@@ -14,7 +14,7 @@ export interface AnalysisSearchProps {
 }
 
 /**
- * “Vorschläge aus den Tonspuren suchen” in the head of the work area. The button starts the audio analysis; while
+ * “Vorschläge aus den Tonspuren suchen” in the head of the task panel. The button starts the audio analysis; while
  * it runs for this session, the audio track in hand, a bar and “Abbrechen” stand in its place. While another
  * session's audio tracks are compared the button rests, since one analysis runs at a time; it stays reachable by
  * keyboard so that its tooltip can say why. Focus on the one that goes moves on to the one that comes.
@@ -70,7 +70,7 @@ function SearchButton({ isOtherRunning, onStart }: { isOtherRunning: boolean; on
       }
       onClick={onStart}
     >
-      <Trans comment="Button in the work area of the room “Zeitachse”: compares the audio tracks and suggests clock offsets">
+      <Trans comment="Button in the task panel of the room “Zeitachse”: compares the audio tracks and suggests clock offsets">
         Vorschläge aus den Tonspuren suchen
       </Trans>
     </Button>

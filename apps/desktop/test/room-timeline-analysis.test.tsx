@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, “Vorschläge aus den Tonspuren suchen” (`apps/desktop/src/renderer/rooms/timeline`): the audio
- * analysis as the user meets it in the work area. The main process holds the run; the tests play its part.
+ * analysis as the user meets it in the task panel. The main process holds the run; the tests play its part.
  */
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -92,7 +92,7 @@ describe("searching the audio tracks for suggestions", () => {
     // When
     const app = await openSearchingApp({ getAnalysisRun: vi.fn(async () => running) });
 
-    // Then: the work area shows it in place of the button, without having started anything
+    // Then: the task panel shows it in place of the button, without having started anything
     expect(app.getProgressBar()?.value).toBe(0.4);
     expect(app.getSearchStatus()?.textContent).toBe("Tonspur 3 von 5 · a.wav");
     expect(app.getButton(SEARCH)).toBeUndefined();

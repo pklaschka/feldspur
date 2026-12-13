@@ -4,7 +4,7 @@
  * there), a diary entry opens there as well, and every other file (a photo, a GPS track, a note) is shown in
  * “Material”.
  */
-import type { LaneItem } from "./tracks.ts";
+import type { TimelineItem } from "./tracks.ts";
 
 /** What a double click does with an item, each with the room it leads to. */
 const ROOM_BY_OPEN_ACTION = {
@@ -27,7 +27,7 @@ export interface OpenTarget {
 }
 
 /** What a double click does with an item; the card at the item says so. */
-export function getOpenAction(item: LaneItem): OpenAction {
+export function getOpenAction(item: TimelineItem): OpenAction {
   if (item.kind === "diaryEntry") return "openDiaryEntry";
   const isSoundOrVideo = item.row.kind === "audio" || item.row.kind === "video";
   return item.kind === "recording" && isSoundOrVideo ? "transcribeRecording" : "showInMaterial";
@@ -39,7 +39,7 @@ export function getOpenAction(item: LaneItem): OpenAction {
  * @param positionPlainDateTimeMs Where the playhead stands; a recording opens at this point if the playhead lies on
  *   it, otherwise at its start. `null`: no playhead yet.
  */
-export function getOpenTarget(item: LaneItem, positionPlainDateTimeMs: number | null): OpenTarget {
+export function getOpenTarget(item: TimelineItem, positionPlainDateTimeMs: number | null): OpenTarget {
   const action = getOpenAction(item);
   const room = ROOM_BY_OPEN_ACTION[action];
   if (item.kind === "diaryEntry") return { room, search: { entry: item.entry.id } };
