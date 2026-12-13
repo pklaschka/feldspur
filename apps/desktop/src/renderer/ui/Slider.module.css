@@ -1,0 +1,46 @@
+/* Slider (`Slider.tsx`): `<input type="range">` drawn as a thin track with a round thumb. */
+@layer ui {
+  .slider {
+    --track-height: var(--grid);
+    --thumb-size: 14px;
+    --thumb-border-width: 1.5px;
+    /* Shortest track that still lets the thumb be placed with some care. */
+    --track-width: 90px;
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target);
+    color: var(--muted);
+  }
+
+  .track {
+    appearance: none;
+    inline-size: var(--track-width);
+    block-size: var(--thumb-size);
+    margin: 0;
+    background: none;
+
+    &::-webkit-slider-runnable-track {
+      block-size: var(--track-height);
+      border-radius: var(--radius-round);
+      background-color: var(--control-border);
+    }
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      inline-size: var(--thumb-size);
+      block-size: var(--thumb-size);
+      /* The thumb sits in the middle of the thinner track. */
+      margin-block-start: calc((var(--track-height) - var(--thumb-size)) / 2);
+      border: var(--thumb-border-width) solid var(--ink-2);
+      border-radius: var(--radius-round);
+      background-color: var(--panel);
+      transition: scale var(--motion-fast) var(--ease-out);
+    }
+
+    &:active::-webkit-slider-thumb {
+      scale: 1.15;
+    }
+  }
+}

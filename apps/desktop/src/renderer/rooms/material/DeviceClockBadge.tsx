@@ -1,7 +1,7 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge } from "../../ui/index.ts";
-import type { DeviceClockState } from "./devices.ts";
+import type { DeviceClockState } from "../../platform/index.ts";
 
 /**
  * How a device's clock stands, in the head of the device: “Referenzuhr”, the known offset with the number of anchors

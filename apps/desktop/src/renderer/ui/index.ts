@@ -27,6 +27,7 @@ export { ScrollList } from "./ScrollList.tsx";
 export { Segmented } from "./Segmented.tsx";
 export { useSettle } from "./settle.ts";
 export { Sheet } from "./Sheet.tsx";
+export { Slider } from "./Slider.tsx";
 export { Switch } from "./Switch.tsx";
 export { Table } from "./Table.tsx";
 export { TagInput } from "./TagInput.tsx";

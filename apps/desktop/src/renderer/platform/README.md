@@ -31,6 +31,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `useMediaAddress()`, `MediaAddressProvider`: die Adresse eines Originals für `<img>`, `<audio>`, `<video>`; die
   Zustandsgalerie setzt dort ein Ersatzbild ein.
+- `getDeviceClockState()`: wie die Uhr eines Geräts steht (Referenzuhr, abgeglichen, Vorschlag, nicht abgeglichen), aus
+  der Ansicht des Einsatzes gelesen; „Material“ und „Zeitachse“ sagen es beide, die Worte stehen dort.
 - `createRoomStore()`, `resetRoomStores()`: Store eines Raums aus Anfangszustand und reiner Ablauf-Funktion.
 
 **Regeln:**

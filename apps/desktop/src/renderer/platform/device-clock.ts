@@ -1,0 +1,55 @@
+/**
+ * How a device's clock stands, as every part of the UI says it: the room “Material” in the head of a device, the room
+ * “Zeitachse” in the head of its track and in the table of clocks. It is read off the project's state (the session's
+ * view), so it lives here and not in one of the rooms, which do not know each other. The words are written where
+ * they are shown.
+ */
+import type { DeviceRow, SessionView } from "../../shared/api.ts";
+
+/**
+ * What a device's head says about its clock. This list is the source of `DeviceClockStateKind`; the words
+ * are written where the state is shown.
+ */
+const DEVICE_CLOCK_STATES = {
+  /** The session's reference clock: all others are measured against it. */
+  reference: true,
+  /** The offset from the reference clock is known. */
+  synced: true,
+  /** Not synced yet, but the audio analysis suggests an offset. */
+  proposed: true,
+  /** Has a clock of its own and no offset yet. */
+  unsynced: true,
+  /** Needs no sync: a diary, notes, or only context. */
+  none: true,
+} as const satisfies Record<string, true>;
+
+/** How a device's clock stands: a key of `DEVICE_CLOCK_STATES`. */
+type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
+
+/** A device's clock as the UI shows it. */
+export interface DeviceClockState {
+  kind: DeviceClockStateKind;
+  /** Offset in ms, positive = runs ahead: the known one (“synced”) or the suggested one (“proposed”). */
+  offsetMs: number | null;
+  /** How many anchors tie the device's recordings to others (“synced” only). */
+  anchors: number;
+}
+
+/**
+ * How a device's clock stands.
+ *
+ * @param view The session; it knows which devices need a sync, the anchors and the open suggestions.
+ */
+export function getDeviceClockState(device: DeviceRow, view: SessionView): DeviceClockState {
+  const noOffset = { offsetMs: null, anchors: 0 };
+  if (device.isReference) return { kind: "reference", ...noOffset };
+  if (!view.devices.some((d) => d.id === device.id)) return { kind: "none", ...noOffset };
+  if (device.offsetMs !== null) {
+    const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
+    const anchors = view.anchors.filter((a) => ownSourceIds.has(a.a.sourceId) || ownSourceIds.has(a.b.sourceId)).length;
+    return { kind: "synced", offsetMs: device.offsetMs, anchors };
+  }
+  const proposal = view.proposals.find((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
+  if (proposal) return { kind: "proposed", offsetMs: proposal.impliedOffsetMs, anchors: 0 };
+  return { kind: "unsynced", ...noOffset };
+}

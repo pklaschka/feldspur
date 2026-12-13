@@ -10,6 +10,7 @@ import {
   RadioGroup,
   Select,
   Sheet,
+  Slider,
   TagInput,
   TextArea,
   TextInput,
@@ -62,6 +63,18 @@ function TextFields() {
           </Field>
         </Column>
       </Sheet>
+    </Stage>
+  );
+}
+
+function Sliders() {
+  const [zoom, setZoom] = useState(30);
+  return (
+    <Stage title="Regler">
+      <Row label="Slider: with an icon, plain">
+        <Slider label="Zeitachse vergrößern" icon="zoom" min={0} max={100} step={1} value={zoom} onChange={setZoom} />
+        <Slider label="Lautstärke" min={0} max={100} step={5} value={zoom} onChange={setZoom} />
+      </Row>
     </Stage>
   );
 }
@@ -138,5 +151,6 @@ function PlainTimeAndTags() {
 export const UI_FIELDS: readonly GalleryState[] = [
   { id: "ui-field", group: "ui", title: "Field: text, select, hint, error", render: () => <TextFields /> },
   { id: "ui-choice", group: "ui", title: "Checkbox and radio group", render: () => <Choices /> },
+  { id: "ui-slider", group: "ui", title: "Slider: one value on a stretch", render: () => <Sliders /> },
   { id: "ui-plain-time-tags", group: "ui", title: "Time field and tag field", render: () => <PlainTimeAndTags /> },
 ];
