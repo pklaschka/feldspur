@@ -5,7 +5,7 @@
  * they are shown.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { DeviceRow, SessionView } from "../../shared/api.ts";
+import type { DeviceRow, ProposalRow, SessionView } from "../../shared/api.ts";
 
 /**
  * What a device's head says about its clock. This list is the source of `DeviceClockStateKind`; the words
@@ -57,9 +57,23 @@ export function getDeviceClockState(device: DeviceRow, view: SessionView): Devic
     const anchors = view.anchors.filter((a) => ownSourceIds.has(a.a.sourceId) || ownSourceIds.has(a.b.sourceId)).length;
     return { kind: "synced", offsetMs: device.offsetMs - dateShiftDurationMs, anchors };
   }
-  const proposal = view.proposals.find((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
+  const proposal = findDeviceProposal(device, view);
   if (proposal?.impliedOffsetMs != null) {
     return { kind: "proposed", offsetMs: proposal.impliedOffsetMs - dateShiftDurationMs, anchors: 0 };
   }
   return { kind: "unsynced", ...noOffset };
+}
+
+/**
+ * The suggestion from the audio analysis that counts for a device: of those that say how far its clock is off, the
+ * most confident, as accepting several at once picks it too (`main/edits.findProposalsToConfirm`).
+ *
+ * @returns `null` when no such suggestion waits for the device.
+ */
+export function findDeviceProposal(device: DeviceRow, view: Pick<SessionView, "proposals">): ProposalRow | null {
+  const proposals = view.proposals.filter((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
+  return proposals.reduce<ProposalRow | null>(
+    (best, proposal) => (best && (best.confidence ?? 0) >= (proposal.confidence ?? 0) ? best : proposal),
+    null,
+  );
 }

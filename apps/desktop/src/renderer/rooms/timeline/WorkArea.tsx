@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { IconButton, LinkButton, Segmented } from "../../ui/index.ts";
 import { AnalysisSearch, type AnalysisSearchProps } from "./AnalysisSearch.tsx";
+import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
 import { ClockHelp } from "./ClockHelp.tsx";
 import { ClockTable } from "./ClockTable.tsx";
 import { timeline } from "./store.ts";
@@ -55,6 +56,7 @@ export function WorkArea({ view }: { view: SessionView }) {
         isCollapsed={isCollapsed}
         bodyId={bodyId}
         analysisSearchProps={analysisSearchProps}
+        clearProposalsButton={<ClearProposalsButton view={view} />}
       />
       <div id={bodyId} hidden={isCollapsed}>
         <p className={styles.lead}>
@@ -86,6 +88,8 @@ function WorkAreaHead(props: {
   isCollapsed: boolean;
   bodyId: string;
   analysisSearchProps: AnalysisSearchProps;
+  /** “Alle eindeutigen übernehmen”, in front of the search. */
+  clearProposalsButton: ReactNode;
 }) {
   const { t } = useLingui();
   const helpId = useId();
@@ -104,7 +108,10 @@ function WorkAreaHead(props: {
           /* lingui-reset */
         ]}
       />
-      <AnalysisSearch {...props.analysisSearchProps} />
+      <span className={styles.tools}>
+        {props.clearProposalsButton}
+        <AnalysisSearch {...props.analysisSearchProps} />
+      </span>
       <LinkButton
         className={styles.helpLink}
         aria-haspopup="dialog"

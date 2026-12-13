@@ -3,7 +3,6 @@
  * running analysis in its place, after the line that says how far it is (empty while none runs).
  */
 @layer app {
-  /* Pushes itself and what follows (help, folding) to the right end of the head. */
   .analysisSearch {
     --progress-bar-width: calc(var(--space-6) * 4);
 
@@ -11,7 +10,6 @@
     align-items: center;
     gap: var(--space-3);
     min-inline-size: 0;
-    margin-inline-start: auto;
     font-size: var(--text-small);
   }
 

@@ -1,11 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
 import type { Platform } from "../../platform/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 
 /** Properties of `ClockMenu`. */
 export interface ClockMenuProps {
   device: DeviceRow;
+  /** The suggestion that waits for the device and can be discarded here; `null`: none. */
+  proposal: ProposalRow | null;
   /** Makes a change to the device's clock; the caller reports what fails. */
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
   /** Turns the device's row into the fields for typing the offset. */
@@ -13,12 +15,12 @@ export interface ClockMenuProps {
 }
 
 /**
- * The button “⋯” at the end of a device's row in the table of clocks with its menu: type the offset by hand, and
- * make this device the reference clock, which works out all others anew. Where anchors or a time said aloud give the
+ * The button “⋯” at the end of a device's row in the table of clocks with its menu: type the offset by hand, discard
+ * the suggestion that waits for the device, and make this device the reference clock, which works out all others anew. Where anchors or a time said aloud give the
  * offset, they come before a typed one, so typing is not offered. Listening, fine alignment and the anchors join
  * with the next steps of stage 4.
  */
-export function ClockMenu({ device, onChange, onEditOffset }: ClockMenuProps) {
+export function ClockMenu({ device, proposal, onChange, onEditOffset }: ClockMenuProps) {
   const { t } = useLingui();
   const { label } = device;
   const hasOffset = device.offsetMs !== null;
@@ -50,6 +52,11 @@ export function ClockMenu({ device, onChange, onEditOffset }: ClockMenuProps) {
       >
         {hasOffset ? t`Abweichung von Hand ändern` : t`Abweichung von Hand eintragen`}
       </MenuItem>
+      {proposal && (
+        <MenuItem onSelect={() => onChange((platform) => platform.rejectAnchor(proposal.anchorId))}>
+          {t`Vorschlag verwerfen`}
+        </MenuItem>
+      )}
       <MenuSeparator />
       <MenuItem
         detail={t({

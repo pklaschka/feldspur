@@ -65,6 +65,17 @@ function getEvidenceLabel(store: ProjectStore, evidenceId: string): { source: st
   };
 }
 
+/**
+ * The label of the step that accepts a suggestion: its name, and after a colon the device whose clock is synced by
+ * it (“Vorschlag übernommen: Handy Testperson A”), so the message with “Rückgängig” says which one it was.
+ */
+function getProposalConfirmedLabel(store: ProjectStore, anchorId: string): string {
+  const deviceId = store.getSource(store.getAnchor(anchorId).b.sourceId).deviceId;
+  return deviceId
+    ? `${NOTIFYING_STEP.proposalConfirmed}: ${store.getDevice(deviceId).label}`
+    : NOTIFYING_STEP.proposalConfirmed;
+}
+
 export function registerSyncIpc(): void {
   handle(IPC.getAnalysisRun, () => getCurrentAnalysisRun());
   handle(IPC.cancelAnalyze, (_event, sessionId: string) => {
@@ -185,7 +196,7 @@ export function registerSyncIpc(): void {
   );
 
   // Anchors: accept or discard suggestions from the analysis.
-  handleSessionChange(IPC.confirmAnchor, NOTIFYING_STEP.proposalConfirmed, (store, anchorId: string) => {
+  handleSessionChange(IPC.confirmAnchor, getProposalConfirmedLabel, (store, anchorId: string) => {
     const anchor = store.getAnchor(anchorId);
     store.confirmAnchor(anchorId);
     // Further suggestions for the same device are thereby settled: its clock is now synced.
@@ -199,8 +210,11 @@ export function registerSyncIpc(): void {
   handleSessionChange(
     IPC.confirmAnchors,
     (store, sessionId: string, anchorIds: string[]) => {
-      const confirmedCount = findProposalsToConfirm(store, sessionId, anchorIds).length;
-      return confirmedCount === 1 ? NOTIFYING_STEP.proposalConfirmed : `${confirmedCount} Vorschläge übernommen`;
+      const confirmedIds = findProposalsToConfirm(store, sessionId, anchorIds);
+      const [onlyId] = confirmedIds;
+      return confirmedIds.length === 1 && onlyId !== undefined
+        ? getProposalConfirmedLabel(store, onlyId)
+        : `${confirmedIds.length} Vorschläge übernommen`;
     },
     (store, sessionId: string, anchorIds: string[]) => {
       confirmAnchors(store, sessionId, anchorIds);

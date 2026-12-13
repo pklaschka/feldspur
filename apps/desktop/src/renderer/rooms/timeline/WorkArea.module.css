@@ -17,9 +17,18 @@
   }
 
   /*
-   * The search, help and folding stand at the right end (the search pushes them there, `AnalysisSearch.module.css`);
+   * The tools, help and folding stand at the right end (the tools push them there);
    * the explanation hangs below its link (`ClockHelp.module.css`).
    */
+  /* Accepting all clear suggestions and the search, at the right end with help and folding. */
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin-inline-start: auto;
+  }
+
   .helpLink {
     flex: none;
     font-size: var(--text-small);

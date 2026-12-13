@@ -25,6 +25,7 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `WorkArea.tsx`, `ClockHelp.tsx`                                                                                                       | Arbeitsbereich unter den Spuren: Aufgaben als Reiter, „Wie funktioniert das?“, einklappen                         |
 | `ClockTable.tsx`, `ClockRow.tsx`, `ClockDevice.tsx`, `ClockBasis.tsx`, `ClockMenu.tsx`, `ClockOffsetRow.tsx`, `clockOffset.ts`        | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                      |
 | `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                         |
+| `proposals.ts`, `ClockActions.tsx`, `ClearProposalsButton.tsx`                                                                        | Vorschläge in der Uhrentabelle: „Übernehmen“, „Vorschlag verwerfen“ (Menü), „Alle eindeutigen übernehmen“         |
 | `EmptyTimelineMessage.tsx`                                                                                                            | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                       |
 | `store.ts`                                                                                                                            | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                        |
 
@@ -130,3 +131,10 @@ und sein Tooltip sagt, warum). Knopf und laufende Suche lösen einander ab: Die 
 Am Ende sagt eine Meldung am unteren Rand, wie viele Vorschläge warten. Was nicht verglichen werden konnte, steht als
 Hinweis über der Tabelle, bis er ausgeblendet wird oder eine neue Suche beginnt. Ein Gerät, dessen Tonspuren alle
 verglichen sind (`SourceRow.hasAudioAnalysis`) und zu keiner anderen Aufnahme passen, zeigt „kein Vorschlag“.
+
+Je Gerät zählt der sicherste Vorschlag (`findDeviceProposal` in `platform`). Passt die Tonspur deutlich
+(`isClearProposal`), ist „Übernehmen“ der Hauptknopf der Zeile; sonst bittet die Zeile, erst hineinzuhören. „Alle
+eindeutigen übernehmen“ steht neben der Suche, sobald zwei eindeutige Vorschläge warten, und ist ein Schritt im
+Verlauf. Die Meldung mit „Rückgängig“ kommt vom Rahmen (`NOTIFYING_STEP.proposalConfirmed`, mit dem Gerät hinter dem
+Doppelpunkt). Die Zeile, um die es gerade geht, ist abgesetzt (`aria-current`): der erste wartende Vorschlag oder die
+eben abgeglichene Uhr.

@@ -1,11 +1,23 @@
 import { Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { AnchorRow, DeviceRow, SessionView, SourceRow } from "../../../shared/api.ts";
+import type { AnchorRow, DeviceRow, ProposalRow, SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import type { DeviceClockState } from "../../platform/index.ts";
 import { Badge, Icon } from "../../ui/index.ts";
 import { DeviceClockLine } from "./DeviceClockLine.tsx";
+import { isClearProposal } from "./proposals.ts";
 import styles from "./ClockBasis.module.css";
+
+/** Properties of `ClockBasis`. */
+export interface ClockBasisProps {
+  device: DeviceRow;
+  view: SessionView;
+  state: DeviceClockState;
+  /** The suggestion that counts for the device; `null`: none waits. */
+  proposal: ProposalRow | null;
+  /** The device's suggestion was accepted a moment ago; the cell says so after the anchor. */
+  isJustSynced?: boolean;
+}
 
 /**
  * The cell “Abgleich” of a device in the table of clocks: what its clock's offset follows from. The reference clock
@@ -13,8 +25,8 @@ import styles from "./ClockBasis.module.css";
  * or that the offset was typed or comes from a time said aloud; a clock without a sync says so, with the suggested
  * offset where the audio tracks gave one.
  */
-export function ClockBasis(props: { device: DeviceRow; view: SessionView; state: DeviceClockState }) {
-  const { device, view, state } = props;
+export function ClockBasis(props: ClockBasisProps) {
+  const { device, view, state, proposal, isJustSynced } = props;
   if (state.kind === "reference") {
     return (
       <span className={styles.clockBasis}>
@@ -27,13 +39,7 @@ export function ClockBasis(props: { device: DeviceRow; view: SessionView; state:
       </span>
     );
   }
-  if (state.kind === "proposed") {
-    return (
-      <span className={styles.clockBasis}>
-        <DeviceClockLine state={state} />
-      </span>
-    );
-  }
+  if (state.kind === "proposed") return <ProposedBasis state={state} proposal={proposal} />;
   if (state.kind !== "synced") return <UnsyncedBasis device={device} view={view} />;
   const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
   const anchors = view.anchors.filter(
@@ -47,6 +53,11 @@ export function ClockBasis(props: { device: DeviceRow; view: SessionView; state:
           <AnchorSentence anchor={anchor} view={view} />
         </span>
       ))}
+      {isJustSynced && anchors.length > 0 && (
+        <Trans comment="In the table of clocks after the anchor of a clock whose suggestion was accepted a moment ago">
+          eben übernommen
+        </Trans>
+      )}
       {device.offsetBasis === "manual" && (
         <Trans comment="In the table of clocks: the offset of this clock was typed by hand">von Hand</Trans>
       )}
@@ -54,6 +65,31 @@ export function ClockBasis(props: { device: DeviceRow; view: SessionView; state:
         <Trans comment="In the table of clocks: the offset follows from a time of day said aloud in a recording">
           aus einer angesagten Uhrzeit
         </Trans>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The cell of a clock a suggestion waits for: the suggested offset, and how well the audio tracks matched. A weak
+ * match asks to listen first.
+ */
+function ProposedBasis({ state, proposal }: { state: DeviceClockState; proposal: ProposalRow | null }) {
+  return (
+    <span className={styles.clockBasis}>
+      <DeviceClockLine state={state} />
+      {proposal && (
+        <span className={styles.sentence}>
+          {isClearProposal(proposal) ? (
+            <Trans comment="In the table of clocks next to a suggested offset: the audio tracks matched clearly">
+              Tonspur passt deutlich
+            </Trans>
+          ) : (
+            <Trans comment="In the table of clocks next to a suggested offset: the audio tracks matched only weakly">
+              Tonspur passt nur schwach. Hör erst hinein.
+            </Trans>
+          )}
+        </span>
       )}
     </span>
   );

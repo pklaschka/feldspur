@@ -747,6 +747,11 @@ msgstr "Choose all files of {name}"
 msgid "Alle einblenden"
 msgstr "Show All"
 
+#. Button in the work area of the room “Zeitachse”: accepts all suggestions whose audio tracks matched clearly
+#: apps/desktop/src/renderer/rooms/timeline/ClearProposalsButton.tsx
+msgid "Alle eindeutigen übernehmen"
+msgstr "Accept all clear ones"
+
 #. Table of folders with originals: the folder holds files of every session
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "alle Einsätze"
@@ -1598,7 +1603,7 @@ msgid "Die Tonspuren dieses Einsatzes werden schon analysiert."
 msgstr "The audio tracks of this field session are already being analyzed."
 
 #. Tooltip of “Uhr stimmt” in the table of clocks
-#: apps/desktop/src/renderer/rooms/timeline/ClockRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockActions.tsx
 msgid "Die Uhr dieses Geräts ging richtig. Seine Dateien gelten dann als sicher."
 msgstr "This device's clock was right. Its files then count as certain."
 
@@ -1692,6 +1697,11 @@ msgstr "E"
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeBar.tsx
 msgid "E{index} · {startPlainTimeString} – {endPlainTimeString}"
 msgstr "E{index} · {startPlainTimeString} – {endPlainTimeString}"
+
+#. In the table of clocks after the anchor of a clock whose suggestion was accepted a moment ago
+#: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
+msgid "eben übernommen"
+msgstr "just accepted"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -3732,6 +3742,16 @@ msgstr "Audio and video cannot be context."
 msgid "Tonspur {trackNumber} von {totalCount} · <0>{fileName}</0>"
 msgstr "Audio track {trackNumber} of {totalCount} · <0>{fileName}</0>"
 
+#. In the table of clocks next to a suggested offset: the audio tracks matched clearly
+#: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
+msgid "Tonspur passt deutlich"
+msgstr "Audio track matches clearly"
+
+#. In the table of clocks next to a suggested offset: the audio tracks matched only weakly
+#: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
+msgid "Tonspur passt nur schwach. Hör erst hinein."
+msgstr "Audio track matches only weakly. Listen first."
+
 #. Name of the progress bar while the audio tracks are compared
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
 msgid "Tonspuren vergleichen"
@@ -3785,6 +3805,17 @@ msgstr "Everywhere"
 msgid "Übernehmen"
 msgstr "Apply"
 
+#. Button in the table of clocks: accepts the suggested offset of this device's clock as an anchor
+#: apps/desktop/src/renderer/rooms/timeline/ClockActions.tsx
+msgctxt "suggestion"
+msgid "Übernehmen"
+msgstr "Accept"
+
+#. Tooltip of “Alle eindeutigen übernehmen” in the work area of the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/ClearProposalsButton.tsx
+msgid "Übernimmt jeden Vorschlag, dessen Tonspur deutlich passt. Schwache Vorschläge bleiben stehen."
+msgstr "Accepts every suggestion whose audio track matches clearly. Weak suggestions stay."
+
 #. Command and entry in the bar on the left: opens the project overview
 #. Name of the main area of the project overview
 #: apps/desktop/src/renderer/shell/commands.ts
@@ -3800,7 +3831,7 @@ msgid "Uhr nicht abgeglichen"
 msgstr "Clock not synced"
 
 #. Button in the table of clocks: this device's clock showed the right time, no offset
-#: apps/desktop/src/renderer/rooms/timeline/ClockRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockActions.tsx
 msgid "Uhr stimmt"
 msgstr "Clock is right"
 
@@ -4003,6 +4034,11 @@ msgstr "before new version"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Vorschau"
 msgstr "Preview"
+
+#. Entry in a device's menu in the table of clocks in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/ClockMenu.tsx
+msgid "Vorschlag verwerfen"
+msgstr "Discard suggestion"
 
 #. Badge: the audio analysis suggests the device's clock runs behind by {offset} (m:ss)
 #. Badge: the audio analysis suggests the device's clock runs behind by {offset} (m:ss)
