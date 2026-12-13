@@ -56,7 +56,7 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
   );
   const tracks = getTracks(view, range);
   const timelineId = useId();
-  const { inspectedFile, closeInspector } = useInspectedFile(view);
+  const { inspectedFile, closeInspector, closeInspectorOfRemovedFile } = useInspectedFile(view);
   const contentRange = getContentRange(view) ?? range;
   // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis; while an
   // anchor is set, the recordings in its panes are the ones to hear.
@@ -87,7 +87,13 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
           <TaskPanel view={view} />
         </div>
         {inspectedFile && (
-          <FileInspector key={inspectedFile.id} row={inspectedFile} view={view} onClose={closeInspector} />
+          <FileInspector
+            key={inspectedFile.id}
+            row={inspectedFile}
+            view={view}
+            onClose={closeInspector}
+            onRemoved={closeInspectorOfRemovedFile}
+          />
         )}
       </div>
     </div>

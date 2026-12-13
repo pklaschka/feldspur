@@ -34,22 +34,14 @@ export interface VolumeControlProps {
 /**
  * “Lautstärke im Montagevideo”, unfolded: whether the recording is brought to the same speech level as the others
  * (automatic), raised or lowered by hand, or left as it is in the file; and whether quiet passages are raised. It
- * holds while listening and in the montage video. The slider keeps a draft and saves on release, not at every
- * value in between.
+ * holds while listening and in the montage video. The slider keeps a draft and saves it when the pointer lets go,
+ * when an arrow key is released, or when the focus leaves it, not at every value in between. While a change is on
+ * its way, no further one is sent, since it would start from the setting as it was and undo the first: a choice
+ * or switch stays as it is, and a draft of the slider stays until its next release.
  */
 export function VolumeControl({ sourceId, sessionId, level }: VolumeControlProps) {
   const { t, i18n } = useLingui();
-  const sessionChangeMutation = useSessionChange(sessionId);
-  const [draftGainDb, setDraftGainDb] = useState<number | null>(null);
-  const manualGainDb = draftGainDb ?? level.manualGainDb;
-  const changeLevel = (change: Parameters<typeof getChangedLevelInput>[1]) =>
-    sessionChangeMutation.mutate((platform) => platform.setLevel(sourceId, getChangedLevelInput(level, change)), {
-      onSettled: () => setDraftGainDb(null),
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
-    });
-  const saveDraftGain = () => {
-    if (draftGainDb !== null && draftGainDb !== level.manualGainDb) changeLevel({ manualGainDb: draftGainDb });
-  };
+  const { manualGainDb, changeLevel, setDraftGainDb, saveDraftGain } = useLevelChange(sourceId, sessionId, level);
   const [minGainDb, maxGainDb] = LEVEL_MANUAL_RANGE_DB;
   return (
     <div className={styles.volumeControl}>
@@ -69,7 +61,7 @@ export function VolumeControl({ sourceId, sessionId, level }: VolumeControlProps
         ]}
       />
       {level.mode === "manual" && (
-        <div className={styles.gain} onPointerUp={saveDraftGain} onKeyUp={saveDraftGain}>
+        <div className={styles.gain} onPointerUp={saveDraftGain} onKeyUp={saveDraftGain} onBlur={saveDraftGain}>
           <Slider
             label={t({ comment: "Name of the slider that sets a recording's gain by hand", message: "Verstärkung" })}
             min={minGainDb}
@@ -79,7 +71,10 @@ export function VolumeControl({ sourceId, sessionId, level }: VolumeControlProps
             onChange={setDraftGainDb}
             valueText={formatGainDb(manualGainDb, i18n.locale)}
           />
-          <span className={styles.gainValue}>{formatGainDb(manualGainDb, i18n.locale)}</span>
+          {/* The slider says its value itself (`valueText`). */}
+          <span className={styles.gainValue} aria-hidden="true">
+            {formatGainDb(manualGainDb, i18n.locale)}
+          </span>
         </div>
       )}
       {level.mode !== "off" && (
@@ -94,6 +89,39 @@ export function VolumeControl({ sourceId, sessionId, level }: VolumeControlProps
       </p>
     </div>
   );
+}
+
+/**
+ * Changes a recording's loudness setting one part at a time, and holds the slider's draft of the gain by hand until it
+ * is saved. A change is not sent while another one is on its way (see `VolumeControl`).
+ *
+ * @returns `manualGainDb`, the gain the slider shows (the draft, else the saved one); `changeLevel`;
+ *   `setDraftGainDb` for every value in between; and `saveDraftGain`, which sends the draft unless it is the saved
+ *   value.
+ */
+function useLevelChange(sourceId: string, sessionId: string, level: LoudnessRow) {
+  const { i18n } = useLingui();
+  const sessionChangeMutation = useSessionChange(sessionId);
+  const [draftGainDb, setDraftGainDb] = useState<number | null>(null);
+  const manualGainDb = draftGainDb ?? level.manualGainDb;
+  const changeLevel = (change: Parameters<typeof getChangedLevelInput>[1]) => {
+    if (sessionChangeMutation.isPending) return;
+    const levelInput = getChangedLevelInput(level, change);
+    sessionChangeMutation.mutate((platform) => platform.setLevel(sourceId, levelInput), {
+      // A draft moved on meanwhile stays, to be saved at its own release.
+      onSuccess: () => setDraftGainDb((draft) => (draft === levelInput.manualGainDb ? null : draft)),
+      onError: (error) => {
+        setDraftGainDb(null);
+        showToast({ text: formatErrorLine(error, i18n) });
+      },
+    });
+  };
+  const saveDraftGain = () => {
+    if (draftGainDb === null) return;
+    if (draftGainDb === level.manualGainDb) setDraftGainDb(null);
+    else changeLevel({ manualGainDb: draftGainDb });
+  };
+  return { manualGainDb, changeLevel, setDraftGainDb, saveDraftGain };
 }
 
 /** One sentence on what the setting does to this recording right now. */

@@ -18,7 +18,7 @@ import {
   toFileTimeInput,
 } from "../src/renderer/rooms/timeline/fileInspector.ts";
 import { getPlayheadAtMediaMs, getTranscribeTarget } from "../src/renderer/rooms/timeline/open.ts";
-import { click, closeApps, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
+import { click, closeApps, fire, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const VIDEO = VIEW_WITH_EVIDENCE.rows.find((row) => row.id === "v2")!;
@@ -219,7 +219,7 @@ describe("the sidebar of the selected file", () => {
     // Given: taking out answers with the session without the video
     const without = { ...VIEW_WITH_EVIDENCE, rows: VIEW_WITH_EVIDENCE.rows.filter((row) => row.id !== "v2") };
     const removeSource = vi.fn().mockResolvedValue(without);
-    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, removeSource });
+    const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, removeSource });
 
     // When: “Aus dem Einsatz nehmen” is chosen in the menu
     await click(getInspector()!.querySelector(`button[aria-label="Mehr zu ${VIDEO.label}"]`));
@@ -228,6 +228,11 @@ describe("the sidebar of the selected file", () => {
     // Then: the room asks to take it out, and no sidebar stays for a file that is gone
     expect(removeSource).toHaveBeenCalledExactlyOnceWith("v2");
     expect(getInspector()).toBeNull();
+
+    // And: the address no longer selects it, and the focus is on another item on the axis, not at the page's start
+    expect(history.location.search).not.toContain("source=");
+    expect(document.activeElement!.getAttribute("data-item-id")).toMatch(/.+/);
+    expect(document.activeElement!.getAttribute("data-item-id")).not.toBe("v2");
   });
 
   it("offers no “Mitschreiben” for a photo", async () => {
@@ -285,6 +290,77 @@ describe("the sidebar of the selected file", () => {
 
     // Then: the room asks to store that, with the other parts as they were
     expect(setLevel).toHaveBeenCalledExactlyOnceWith("v2", { mode: "manual", manualGainDb: 0, compress: false });
+  });
+
+  it("puts the focus into the time field when the form opens, and back on the link when it closes", async () => {
+    // Given: the sidebar of the second video
+    const addTime = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, addTime });
+    const getOpener = () => getButton("Uhrzeit eintragen oder Stelle mit Uhrzeit markieren");
+
+    // When: the link is followed
+    await click(getOpener());
+
+    // Then: the focus is in the time field
+    const input = getInspector()!.querySelector<HTMLInputElement>('form input[inputmode="numeric"]')!;
+    expect(document.activeElement).toBe(input);
+
+    // When: “Abbrechen” is pressed, then: the focus is on the link again
+    await click(getButton("Abbrechen"));
+    expect(document.activeElement).toBe(getOpener());
+
+    // When: a time is entered, then: the form closes and the focus is on the link again
+    await click(getOpener());
+    await type(getInspector()!.querySelector<HTMLInputElement>('form input[inputmode="numeric"]')!, "103520");
+    await click(getButton("Eintragen"));
+    expect(addTime).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(getOpener());
+  });
+
+  it("enters the time at the point under the playhead when “Eintragen” is pressed", async () => {
+    // Given: the form is open while the playhead is 12 s into the video
+    const addTime = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, addTime });
+    await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));
+    await click(getButton("Uhrzeit eintragen oder Stelle mit Uhrzeit markieren"));
+
+    // When: the playhead moves on to 30.4 s
+    await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 30_400));
+
+    // Then: the sentence names the whole second
+    expect(getInspector()!.textContent).toContain("0:30 Min. nach Beginn der Aufnahme");
+
+    // When: the time is entered
+    await type(getInspector()!.querySelector<HTMLInputElement>('form input[inputmode="numeric"]')!, "103520");
+    await click(getButton("Eintragen"));
+
+    // Then: the time belongs to the exact point under the playhead at that moment
+    expect(addTime).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ atMedia: "30.400" }));
+  });
+
+  it("saves the gain by hand when the key that changed it is released", async () => {
+    // Given: the video is leveled by hand at 0 dB
+    const manualView = {
+      ...VIEW_WITH_EVIDENCE,
+      rows: VIEW_WITH_EVIDENCE.rows.map((row) =>
+        row.id === "v2" ? { ...row, level: { ...row.level!, mode: "manual" as const, manualGainDb: 0 } } : row,
+      ),
+    };
+    const setLevel = vi.fn().mockResolvedValue(manualView);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => manualView, setLevel });
+    const slider = getInspector()!.querySelector<HTMLInputElement>('input[type="range"]')!;
+
+    // When: an arrow key moves the slider to +0.5 dB
+    await type(slider, "0.5");
+
+    // Then: nothing is saved while the key is held
+    expect(setLevel).not.toHaveBeenCalled();
+
+    // When: the key is released
+    await fire(slider, new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
+
+    // Then: the room asks to store the new gain, with the other parts as they were
+    expect(setLevel).toHaveBeenCalledExactlyOnceWith("v2", { mode: "manual", manualGainDb: 0.5, compress: false });
   });
 
   it("leaves the focus on the axis when an item there opens the sidebar", async () => {

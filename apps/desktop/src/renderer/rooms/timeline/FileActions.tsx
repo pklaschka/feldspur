@@ -9,12 +9,21 @@ import { getTranscribeTarget } from "./open.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./FileActions.module.css";
 
+/** Properties of `FileActions`. */
+export interface FileActionsProps {
+  row: SourceRow;
+  sessionId: string;
+  /** Called once the file is out of the session: the sidebar closes and the focus needs a new place. */
+  onRemoved: () => void;
+}
+
 /**
  * What can be done with the file in the sidebar, under its picture: “Mitschreiben” opens a recording in
  * “Transkription” at the point under the playhead (as a double click on the axis does), and “⋯” leads to the file
- * in “Material” or takes it out of the session. Taking out does not ask first; it can be undone.
+ * in “Material” or takes it out of the session. Taking out does not ask first; it can be undone. Should it fail,
+ * the sidebar stays and a message says why.
  */
-export function FileActions({ row, sessionId }: { row: SourceRow; sessionId: string }) {
+export function FileActions({ row, sessionId, onRemoved }: FileActionsProps) {
   const { t, i18n } = useLingui();
   const navigate = useNavigate();
   const sessionChangeMutation = useSessionChange(sessionId);
@@ -29,10 +38,14 @@ export function FileActions({ row, sessionId }: { row: SourceRow; sessionId: str
       params: { sessionId, room: "material" },
       search: { source: row.id },
     });
-  const removeFromSession = () =>
+  const removeFromSession = () => {
+    // A second choice while the first runs would take out a file that is about to be gone, and fail.
+    if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate((platform) => platform.removeSource(row.id), {
+      onSuccess: onRemoved,
       onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
     });
+  };
   return (
     <div className={styles.fileActions}>
       {isRecording(row) && (

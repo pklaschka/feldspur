@@ -31,6 +31,11 @@ export interface FileInspectorProps {
   view: SessionView;
   /** Closes the sidebar, which unselects the file. */
   onClose: () => void;
+  /**
+   * Closes the sidebar after its file was taken out of the session (“⋯”, “Aus dem Einsatz nehmen”): the file's item
+   * on the axis goes too, so the focus needs another place.
+   */
+  onRemoved: (removedFileId: string) => void;
 }
 
 /**
@@ -39,9 +44,9 @@ export interface FileInspectorProps {
  * for it, each with its switch, and `SpokenTimeEntry` for a time said or shown) and, folded, the loudness in the
  * montage video (`VolumeControl`) and the original file with its checksum. A region of its own beside the
  * time axis; closing it unselects the file. Opening it leaves the focus where it is (on the axis, where the arrow
- * keys lead from item to item); `onClose` decides where the focus goes after closing.
+ * keys lead from item to item); `onClose` and `onRemoved` decide where the focus goes after closing.
  */
-export function FileInspector({ row, view, onClose }: FileInspectorProps) {
+export function FileInspector({ row, view, onClose, onRemoved }: FileInspectorProps) {
   const { t } = useLingui();
   const deviceLabel = row.deviceLabel || null;
   return (
@@ -69,7 +74,7 @@ export function FileInspector({ row, view, onClose }: FileInspectorProps) {
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={row.durationMs} />
       <FilePicture row={row} />
-      <FileActions row={row} sessionId={view.session.id} />
+      <FileActions row={row} sessionId={view.session.id} onRemoved={() => onRemoved(row.id)} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>
       </Caption>
