@@ -2,9 +2,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useRef } from "react";
 import type { AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
-import { useCommand } from "../../commands/index.ts";
+import { useCommand, useCommandInfo } from "../../commands/index.ts";
 import { formatOffsetDigits } from "../../i18n/index.ts";
-import { CommandButton, Icon, IconButton } from "../../ui/index.ts";
+import { CommandButton, Icon, IconButton, Kbd } from "../../ui/index.ts";
 import { findAnchoredDevice, findAnchorPlainDateTimeMs } from "./anchors.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { useOpenAnchor } from "./useOpenAnchor.ts";
@@ -83,7 +83,7 @@ function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId
       {anchor.note && <p className={styles.note}>{anchor.note}</p>}
       <AnchoredClockSentence device={findAnchoredDevice(anchor, view)} />
       <div className={styles.actions}>
-        <CommandButton size="sm" className={styles.deleteButton} command={TIMELINE_COMMANDS.deleteAnchor} />
+        <DeleteAnchorButton />
       </div>
       <p className={styles.hint}>
         <Trans comment="Below “Anker löschen” on the card of an anchor: what deleting does">
@@ -91,6 +91,17 @@ function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId
         </Trans>
       </p>
     </>
+  );
+}
+
+/** “Anker löschen” with its key written on it, as the design shows it. */
+function DeleteAnchorButton() {
+  const { label, keys } = useCommandInfo(TIMELINE_COMMANDS.deleteAnchor);
+  return (
+    <CommandButton size="sm" className={styles.deleteButton} command={TIMELINE_COMMANDS.deleteAnchor}>
+      {label}
+      {keys && <Kbd>{keys}</Kbd>}
+    </CommandButton>
   );
 }
 

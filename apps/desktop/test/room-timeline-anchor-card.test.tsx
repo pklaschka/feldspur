@@ -124,8 +124,6 @@ describe("the card of a set anchor", () => {
     [...getRoom().querySelectorAll<HTMLElement>('[role="dialog"]')].find((dialog) =>
       dialog.textContent.includes("Anker: A-01"),
     );
-  const getButton = (within: Element, text: string) =>
-    [...within.querySelectorAll("button")].find((button) => button.textContent === text);
   const getMenuItem = (text: string) =>
     [...getRoom().querySelectorAll('[role="menuitem"]')].find((item) => item.textContent.includes(text));
   const getDeviceClockRow = (deviceLabel: string) =>
@@ -217,7 +215,12 @@ describe("the card of a set anchor", () => {
     await click(getAnchorMarks()[0]);
 
     // When
-    if (way === "button") await click(getButton(findAnchorCard()!, "Anker löschen"));
+    if (way === "button")
+      await click(
+        [...findAnchorCard()!.querySelectorAll("button")].find((button) =>
+          button.textContent.startsWith("Anker löschen"),
+        ),
+      );
     else await press({ key: "Delete" });
 
     // Then
