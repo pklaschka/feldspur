@@ -14,7 +14,7 @@ import styles from "./Collected.module.css";
 /**
  * What still needs a look after collecting, in the room “Material” above the devices: files that could not be read
  * and were skipped (each with its reason), files that were taken over although something about them stayed unknown
- * (no time of day, no length), files of another day than the session's (with the question whether they belong into a
+ * (no time of day, no length) or that the app window cannot show, files of another day than the session's (with the question whether they belong into a
  * session of their own), that collecting was cancelled, or that it failed as a whole. A collecting run that went
  * through without remarks shows nothing here; its message appears at the lower edge. Stays until closed or until
  * the next collecting run starts.
@@ -94,14 +94,28 @@ function CancelledNote(props: { readCount: number; totalCount: number; closeLink
   );
 }
 
-/** The files that were taken over although reading could not find out everything, each with what is missing. */
+/**
+ * The files that were taken over although reading could not find out everything, each with what is missing; below
+ * them “Welche Formate gehen?” once a file is in a format the app window cannot show.
+ */
 function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warnings"] }) {
   const { i18n } = useLingui();
+  const platform = usePlatform();
   const count = new Set(props.warnings.map((warning) => warning.fileName)).size;
+  const hasFormatWarning = props.warnings.some((warning) => warning.kind === "notShownInApp");
   return (
     <Note
       tone="warn"
       role="status"
+      actions={
+        hasFormatWarning && (
+          <LinkButton onClick={() => void platform.openCitationLink(getHandbookSectionUrl(FORMATS_SECTION))}>
+            <Trans comment="Link: opens the handbook's list of file formats in the browser">
+              Welche Formate gehen?
+            </Trans>
+          </LinkButton>
+        )
+      }
       title={
         <Plural
           comment="Note after collecting, above a list of files with what could not be read about each"
@@ -131,37 +145,18 @@ function keepPresent(otherDays: readonly OtherDay[], presentIds: ReadonlySet<str
 
 /** Handbook section with the formats the app window shows, and how to convert the others. */
 const FORMATS_SECTION = "sec-formate";
-const FORMAT_NOT_SHOWN = "media/import.formatNotShown";
 
-/**
- * The files that were skipped, each with its reason and a way on: “So geht es” (how to convert) for a format Feldspur
- * cannot show, “Erneut versuchen” (try again) for a file that could not be read; below all of them “Welche Formate
- * gehen?” once a format was the reason.
- *
- * @param props.paths The skipped paths, in the order of the individual errors.
- */
+/** The files that were skipped because they could not be read, each with its reason and “Erneut versuchen” (try again). */
 function SkippedFiles(props: {
   error: Extract<Outcome, { kind: "done" }>["skipped"] & object;
   paths: readonly string[];
   onRetry: (paths: string[]) => void;
 }) {
-  const platform = usePlatform();
   const error = restoreFromWire(props.error);
-  const openFormatsSection = () => void platform.openCitationLink(getHandbookSectionUrl(FORMATS_SECTION));
-  const hasFormatReason = error.errors.some((part) => part.code === FORMAT_NOT_SHOWN);
   return (
     <ErrorNote
       error={error}
-      renderPartAction={(code, index) => {
-        if (code === FORMAT_NOT_SHOWN) {
-          return (
-            <LinkButton onClick={openFormatsSection}>
-              <Trans comment="Link behind a skipped file in a format Feldspur cannot show: opens the handbook on converting">
-                So geht es
-              </Trans>
-            </LinkButton>
-          );
-        }
+      renderPartAction={(_code, index) => {
         const path = props.paths[index];
         return path === undefined ? null : (
           <LinkButton onClick={() => props.onRetry([path])}>
@@ -169,15 +164,6 @@ function SkippedFiles(props: {
           </LinkButton>
         );
       }}
-      actions={
-        hasFormatReason && (
-          <LinkButton onClick={openFormatsSection}>
-            <Trans comment="Link: opens the handbook's list of file formats in the browser">
-              Welche Formate gehen?
-            </Trans>
-          </LinkButton>
-        )
-      }
     />
   );
 }

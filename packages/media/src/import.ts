@@ -20,7 +20,7 @@ import {
   type Source,
   type SourceKind,
 } from "@feldspur/core";
-import { classify, getFilenameFamily, isIgnored, isShownInApp } from "./classify.ts";
+import { classify, getFilenameFamily, isIgnored, isShownInApp, isVideoCodecShownInApp } from "./classify.ts";
 import {
   isEvidenceUsefulFor,
   getEvidenceFromExif,
@@ -32,17 +32,12 @@ import { refineClipTimes } from "./clip-times.ts";
 import { computeFileSha256 } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
 import { probeMedia, readImageExif, type ImageExif, type MediaProbe } from "./probe.ts";
-import { defineErrors, type ErrorsOf, FeldspurError, input, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 
 const E = defineErrors("media/import", {
   fileUnreadable: outside<{ fileName: string }>(),
   folderUnreadable: outside<{ folderName: string }>(),
-  /**
-   * A format the app window cannot show or play (HEIC, TIFF, AVI, HEVC, …; handbook “Formate”): skipped, the
-   * researcher converts it and collects the copy. `kind` says what to convert it into.
-   */
-  formatNotShown: input<{ fileName: string; kind: "photo" | "video" | "audio" }>(),
   /** ffprobe could not read the audio or video file: damaged or copied only in part. */
   fileDamaged: outside<{ fileName: string }>(),
 });
@@ -78,6 +73,11 @@ export const IMPORT_WARNINGS = {
   durationUnreadable: "length unreadable",
   /** Neither metadata nor file name carry a time; the source has no position yet. */
   noTime: "no time found",
+  /**
+   * A format the app window cannot show or play (HEIC, TIFF, AVI, MTS, …; handbook “Formate”). Taken over all the same:
+   * time, checksum and the export (ffmpeg) do not need the window; to look at it in Feldspur, the researcher converts it.
+   */
+  notShownInApp: "format not shown in the app window",
 } as const satisfies Record<string, string>;
 
 /** One thing reading a file could not find out: a key of `IMPORT_WARNINGS`. */
@@ -366,8 +366,7 @@ export async function inspectFile(
   const stats = await stat(path);
   const warnings: ImportWarning[] = [];
   let kind = classify(fileName);
-  const mediaKind = kind === "video" || kind === "audio" ? kind : "photo";
-  if (!isShownInApp(fileName)) throw E.formatNotShown({ fileName, kind: mediaKind });
+  if (!isShownInApp(fileName)) warnings.push("notShownInApp");
   let probe: MediaProbe | null = null;
   let exif: ImageExif | null = null;
 
@@ -384,8 +383,9 @@ export async function inspectFile(
       if (error instanceof FeldspurError && error.code === "media/process.toolNotStarted") throw error;
       throw E.fileDamaged({ fileName }, { cause: error });
     }
-    // HEVC plays only where the system brings a decoder; Feldspur does not count on it (Zuri, 11.12.2026).
-    if (probe.videoCodec === "hevc") throw E.formatNotShown({ fileName, kind: "video" });
+    if (kind === "video" && !isVideoCodecShownInApp(probe.videoCodec) && !warnings.includes("notShownInApp")) {
+      warnings.push("notShownInApp");
+    }
   } else if (kind === "photo" || kind === "diary") {
     exif = await readImageExif(path);
     // Second estimate, now with EXIF: an image with camera data is a photo, even if the name sounds like a scan.
@@ -488,8 +488,8 @@ export async function scanPaths(paths: string[], options: ScanOptions = {}): Pro
       options.signal?.throwIfAborted();
       if (!options.onSkipped) throw error;
       log("collect", `skipped ${file.path}: ${getErrorReason(error)}`);
-      // A file Feldspur reads but does not take keeps its own reason; anything else could not be read at all.
-      const hasOwnReason = error instanceof FeldspurError && (E.formatNotShown.is(error) || E.fileDamaged.is(error));
+      // A damaged file keeps its own reason; anything else could not be read at all.
+      const hasOwnReason = error instanceof FeldspurError && E.fileDamaged.is(error);
       options.onSkipped(
         file.path,
         hasOwnReason ? error : E.fileUnreadable({ fileName: basename(file.path) }, { cause: error }),

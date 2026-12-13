@@ -310,11 +310,6 @@ msgstr "{fileName}: Die Originaldatei ist nicht zu finden."
 msgid "{fileName}: Die Tonspur ließ sich nicht lesen."
 msgstr "{fileName}: Die Tonspur ließ sich nicht lesen."
 
-#. {fileName}: file name; a HEIC photo, HEVC or AVI video, WMA recording or the like was skipped
-#: apps/desktop/src/renderer/errors/texts/media.ts
-msgid "{fileName}: Dieses Format kann Feldspur nicht zeigen oder abspielen."
-msgstr "{fileName}: Dieses Format kann Feldspur nicht zeigen oder abspielen."
-
 #. Span of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
 #: apps/desktop/src/renderer/project/SessionDateRange.tsx
 msgid "{first} bis {last}"
@@ -1811,6 +1806,11 @@ msgstr "Feldspur darf die Datei nicht lesen."
 msgid "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
 msgstr "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
 
+#. Behind a file in a format the app window cannot show or play (HEIC, AVI, ProRes …); it was taken over
+#: apps/desktop/src/renderer/rooms/material/collectText.ts
+msgid "Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei aber in die Ausgabe auf."
+msgstr "Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei aber in die Ausgabe auf."
+
 #: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Feldspur liest die Originale nur und verändert keins."
 msgstr "Feldspur liest die Originale nur und verändert keins."
@@ -3135,11 +3135,6 @@ msgstr "Sind Ortszeit, so lesen, wie sie dastehen"
 msgid "Sind UTC, in Ortszeit umrechnen"
 msgstr "Sind UTC, in Ortszeit umrechnen"
 
-#. Link behind a skipped file in a format Feldspur cannot show: opens the handbook on converting
-#: apps/desktop/src/renderer/rooms/material/Collected.tsx
-msgid "So geht es"
-msgstr "So geht es"
-
 #. Heading of the note on how backups work
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "So sichert Feldspur"
@@ -3176,11 +3171,6 @@ msgstr "Sobald das fertig ist, geht es weiter."
 #: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
 msgstr "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
-
-#. Below a skipped photo in a format Feldspur cannot show
-#: apps/desktop/src/renderer/errors/texts/media.ts
-msgid "Speichere das Foto als JPEG und leg es neu hinein."
-msgstr "Speichere das Foto als JPEG und leg es neu hinein."
 
 #. Button that saves the changed researcher
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
@@ -3560,16 +3550,6 @@ msgstr "wählen"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
 msgstr "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
-
-#. Below a skipped video in a format Feldspur cannot play
-#: apps/desktop/src/renderer/errors/texts/media.ts
-msgid "Wandle das Video in MP4 mit H.264 um und leg es neu hinein."
-msgstr "Wandle das Video in MP4 mit H.264 um und leg es neu hinein."
-
-#. Below a skipped recording in a format Feldspur cannot play
-#: apps/desktop/src/renderer/errors/texts/media.ts
-msgid "Wandle die Aufnahme in WAV um und leg sie neu hinein."
-msgstr "Wandle die Aufnahme in WAV um und leg sie neu hinein."
 
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Was zu sehen und zu hören ist, wo und wozu es entstand."

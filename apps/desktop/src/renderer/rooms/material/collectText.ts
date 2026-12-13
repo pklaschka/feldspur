@@ -81,4 +81,8 @@ export function formatCollectedText(result: Taken, i18n: I18n): string {
 export const WARNING_TEXT = {
   durationUnreadable: msg`Die Länge ließ sich nicht lesen.`,
   noTime: msg`Keine Uhrzeit gefunden. Trag sie auf der Zeitachse ein oder führ die Datei als Kontext.`,
+  notShownInApp: msg({
+    comment: "Behind a file in a format the app window cannot show or play (HEIC, AVI, ProRes …); it was taken over",
+    message: "Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei aber in die Ausgabe auf.",
+  }),
 } as const satisfies Record<ImportWarning, MessageDescriptor>;

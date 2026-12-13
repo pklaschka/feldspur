@@ -32,7 +32,7 @@ export function getH264Args(): string[] {
   return h264Args;
 }
 
-/** Whether the installed ffmpeg can write HEVC (libx265), for the test that HEVC is skipped. */
+/** Whether the installed ffmpeg can write HEVC (libx265), for the test that HEVC is taken over. */
 export function hasX265(): boolean {
   try {
     return / libx265 /.test(execFileSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8" }));
@@ -41,7 +41,16 @@ export function hasX265(): boolean {
   }
 }
 
-export function makeVideo(path: string, options: { seconds: number; creationTime?: string; codec?: "hevc" }) {
+/** Video arguments per codec beside H.264: HEVC (libx265) and MPEG-4 Part 2, which the app window does not play. */
+const VIDEO_CODEC_ARGS = {
+  hevc: ["-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=error"],
+  mpeg4: ["-c:v", "mpeg4"],
+} as const;
+
+export function makeVideo(
+  path: string,
+  options: { seconds: number; creationTime?: string; codec?: keyof typeof VIDEO_CODEC_ARGS },
+) {
   runFFmpeg(
     "-f",
     "lavfi",
@@ -51,9 +60,7 @@ export function makeVideo(path: string, options: { seconds: number; creationTime
     "lavfi",
     "-i",
     `sine=frequency=440:duration=${options.seconds}`,
-    ...(options.codec === "hevc"
-      ? ["-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=error"]
-      : getH264Args()),
+    ...(options.codec ? VIDEO_CODEC_ARGS[options.codec] : getH264Args()),
     "-c:a",
     "aac",
     "-shortest",

@@ -275,34 +275,22 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     rmSync(brokenFolder, { recursive: true, force: true });
   });
 
-  it("skips a format the app cannot show, with what to convert it into, before reading it whole", async () => {
-    // Given: a HEIC photo and a WMA recording
+  it("takes over a photo in a format the app cannot show, with a note", async () => {
+    // Given: a HEIC photo
     const formatsFolder = join(dir, "formats");
     mkdirSync(formatsFolder);
     writeFileSync(join(formatsFolder, "IMG_0418.HEIC"), "heic");
-    writeFileSync(join(formatsFolder, "Interview.wma"), "wma");
-    // When: they are read
+    // When: it is read
     const skipped: unknown[] = [];
-    const found = await scanPaths([formatsFolder], {
-      onSkipped: (path, error) => skipped.push({ file: basename(path), error }),
-    });
-    // Then: neither is taken over, each with its own reason
-    expect(found).toEqual([]);
-    expect(skipped).toEqual([
-      {
-        file: "IMG_0418.HEIC",
-        error: expect.objectContaining({
-          code: "media/import.formatNotShown",
-          params: { fileName: "IMG_0418.HEIC", kind: "photo" },
-        }),
-      },
-      {
-        file: "Interview.wma",
-        error: expect.objectContaining({
-          code: "media/import.formatNotShown",
-          params: { fileName: "Interview.wma", kind: "audio" },
-        }),
-      },
+    const found = await scanPaths([formatsFolder], { onSkipped: (_path, error) => skipped.push(error) });
+    // Then: it is taken over, with the note that the window cannot show it
+    expect(skipped).toEqual([]);
+    expect(found).toEqual([
+      expect.objectContaining({
+        fileName: "IMG_0418.HEIC",
+        kind: "photo",
+        warnings: expect.arrayContaining(["notShownInApp"]),
+      }),
     ]);
     rmSync(formatsFolder, { recursive: true, force: true });
   });
@@ -326,13 +314,24 @@ describe.skipIf(!hasFFmpeg())("Files Feldspur reads but does not take", () => {
     rmSync(join(dir, "DSC_0090.MOV"));
   });
 
-  it.skipIf(!hasX265())("skips an HEVC video: it plays only where the system brings a decoder", async () => {
+  it.skipIf(!hasX265())("takes over an HEVC video without a note: macOS and Windows play it", async () => {
     const path = join(dir, "PXL_20260914_101500.mp4");
     makeVideo(path, { seconds: 1, codec: "hevc" });
     const skipped: unknown[] = [];
     const found = await scanPaths([path], { onSkipped: (_path, error) => skipped.push(error) });
-    expect(found).toEqual([]);
-    expect(skipped).toEqual([expect.objectContaining({ code: "media/import.formatNotShown" })]);
+    expect(skipped).toEqual([]);
+    expect(found).toEqual([expect.objectContaining({ kind: "video", warnings: [] })]);
+  });
+
+  it("takes over a video whose codec the app cannot play, with a note", async () => {
+    const path = join(dir, "C0001.mov");
+    makeVideo(path, { seconds: 1, codec: "mpeg4" });
+    const skipped: unknown[] = [];
+    const found = await scanPaths([path], { onSkipped: (_path, error) => skipped.push(error) });
+    expect(skipped).toEqual([]);
+    expect(found).toEqual([
+      expect.objectContaining({ kind: "video", warnings: expect.arrayContaining(["notShownInApp"]) }),
+    ]);
   });
 });
 

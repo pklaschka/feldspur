@@ -28,13 +28,8 @@ const TONE: Record<ErrorKind, "warn" | "bad"> = {
  *
  * @param props.renderPartAction For an aggregate error: a way on behind one individual error (a link), by its code and its
  *   place in the list; nothing for none.
- * @param props.actions Ways on below the whole note.
  */
-export function ErrorNote(props: {
-  error: unknown;
-  renderPartAction?: (code: string, index: number) => ReactNode;
-  actions?: ReactNode;
-}) {
+export function ErrorNote(props: { error: unknown; renderPartAction?: (code: string, index: number) => ReactNode }) {
   const { i18n } = useLingui();
   const shown = getShownError(props.error, i18n);
   return (
@@ -42,7 +37,6 @@ export function ErrorNote(props: {
       <Note tone={TONE[shown.kind]} role="alert" title={shown.title}>
         {shown.hint && <p>{shown.hint}</p>}
         {shown.parts.length > 0 && <Parts parts={shown.parts} renderAction={props.renderPartAction} />}
-        {props.actions && <p className={styles.actions}>{props.actions}</p>}
         {shown.details && <Details text={shown.details} />}
       </Note>
     </div>
