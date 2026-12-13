@@ -8,20 +8,45 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 
 ## Aufbau
 
-| Datei                                                                                  | Was sie tut                                                                                                     |
-| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `Room.tsx`                                                                             | liest die Ansicht des Einsatzes, legt die Steuerung der Achse an, setzt Tagesleiste, Leiste und Spuren zusammen |
-| `axis.ts`                                                                              | reine Rechnung: Zeitraum der Achse, Anteile, Zoom, Schritte des Lineals                                         |
-| `tracks.ts`                                                                            | reine Rechnung: welche Datei auf welcher Spur liegt, wohin die Pfeiltasten führen                               |
-| `timelineViewport.ts`                                                                  | Steuerung von Zoom und Rollen außerhalb von React                                                               |
-| `Minimap.tsx`                                                                          | Tagesleiste: der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                         |
-| `TimelineToolbar.tsx`                                                                  | Leiste über der Achse (bisher: Zoom)                                                                            |
-| `Timeline.tsx`, `TimelineTrack.tsx`, `TimelineItemButton.tsx`, `DeviceClockStatus.tsx` | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                          |
-| `envelope.ts`, `EnvelopeCanvas.tsx`                                                    | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                           |
-| `TimelineItemHoverCard.tsx`                                                            | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                          |
-| `open.ts`                                                                              | wohin ein Doppelklick führt                                                                                     |
-| `EmptyTimelineMessage.tsx`                                                             | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                     |
-| `store.ts`                                                                             | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                      |
+| Datei                                                         | Was sie tut                                                                                                 |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Room.tsx`                                                    | liest die Ansicht des Einsatzes, legt die Steuerung der Achse an, setzt Minimap, Leiste und Spuren zusammen |
+| `axis.ts`                                                     | reine Rechnung: Zeitraum der Achse, Anteile, Zoom, Schritte des Lineals                                     |
+| `tracks.ts`                                                   | reine Rechnung: welche Datei auf welcher Spur liegt, wohin die Pfeiltasten führen                           |
+| `timelineViewport.ts`                                         | `TimelineViewport`: Zoom und Rollen außerhalb von React                                                     |
+| `Minimap.tsx`                                                 | der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                                  |
+| `TimelineToolbar.tsx`                                         | Leiste über der Achse (bisher: Zoom)                                                                        |
+| `Timeline.tsx`, `TimelineTrack.tsx`, `TimelineItemButton.tsx` | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                      |
+| `envelope.ts`, `EnvelopeCanvas.tsx`                           | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                       |
+| `TimelineItemHoverCard.tsx`                                   | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                      |
+| `open.ts`                                                     | wohin ein Doppelklick führt                                                                                 |
+| `EmptyTimelineMessage.tsx`                                    | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                 |
+| `store.ts`                                                    | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                  |
+
+## Teile des Raums und ihre Namen
+
+Von Zuri gewählt (Review #386, Entwurf mit Varianten: https://claude.ai/artifact/RHxWbNJRqEdBV5yF3Xy9oY). Neue Teile
+bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu gehört, teilt ein Wort
+(`Timeline…`, `Track…`, `DeviceClock…`); „Uhr“ heißt im Code immer `deviceClock`.
+
+| Teil auf dem Bildschirm                                    | Name im Code                                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Übersicht oben: der ganze Einsatz in einer Zeile           | `Minimap`, ihre Zeile `MinimapLine`                                                               |
+| Rahmen in der Minimap: der sichtbare Ausschnitt            | `viewport…` (`viewportStartAxisFraction`)                                                         |
+| Zoom und Rollstand der Zeitachse                           | `class TimelineViewport`, `useTimelineViewport()`, beim Verlassen gemerkt `RememberedViewport`    |
+| Leiste über den Spuren: Abspielen, Uhrzeit, Episoden, Zoom | `TimelineToolbar`                                                                                 |
+| Rollender Bereich mit Lineal und allen Spuren              | `Timeline`                                                                                        |
+| Lineal mit Uhrzeiten                                       | `Ruler`, `tick…`                                                                                  |
+| Eine Spur: ein Gerät mit allem, was darauf liegt           | Komponente `TimelineTrack`, Daten `Track`                                                         |
+| Kopf einer Spur links: Gerät und Uhr                       | `TrackHeader`, `TRACK_HEADER_ATTRIBUTE`                                                           |
+| Bahn rechts vom Kopf, auf der die Dinge liegen             | `trackLane`                                                                                       |
+| Ein Ding auf einer Spur: Aufnahme, Foto, Tagebucheintrag   | `TimelineItem`, `TimelineItemButton`; Arten `recording`, `moment`, `diaryEntry`                   |
+| Karte beim Überfahren eines Dings                          | `TimelineItemHoverCard`                                                                           |
+| Uhrstand unter dem Gerätenamen (auch im Material)          | `DeviceClockStatus` (in `ui`, Typ `DeviceClockState` in `shared/api`)                             |
+| Zeile „Episoden“ über den Spuren                           | `EpisodeTrack`, eine Episode darin `EpisodeTrackItem`                                             |
+| Laute Stelle in einer Lücke                                | `LoudSpotMark`                                                                                    |
+| Arbeitsbereich unter den Spuren mit Reitern                | `TaskPanel` (in der Oberfläche „Arbeitsbereich“)                                                  |
+| Uhrentabelle im Arbeitsbereich                             | `DeviceClockTable`, `DeviceClockRow`, `DeviceClockName`, `DeviceClockBasis`, `DeviceClockMenu`, … |
 
 ## Die Achse ist HTML
 
