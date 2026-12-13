@@ -4,12 +4,14 @@ import type { SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { IconButton, LinkButton, Segmented } from "../../ui/index.ts";
 import { AnalysisSearch, type AnalysisSearchProps } from "./AnalysisSearch.tsx";
+import { AnchorSetup } from "./AnchorSetup.tsx";
 import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
 import { ClockHelp } from "./ClockHelp.tsx";
 import { ClockTable, type ClockTableProps } from "./ClockTable.tsx";
 import { ProposalCheck } from "./ProposalCheck.tsx";
 import { timeline } from "./store.ts";
 import { useAnalysis } from "./useAnalysis.ts";
+import { useAnchoredDevice } from "./useAnchoredDevice.ts";
 import { useListenedProposal } from "./useListenedProposal.ts";
 import styles from "./WorkArea.module.css";
 
@@ -32,10 +34,61 @@ const TASKS = {
  * folds the sheet to its head. Below the head a sentence says what the task is about, then what went wrong in the
  * last search, if anything, then the task itself: for “Uhren” the table of clocks. The count on “Uhren” is the
  * number of clocks that still wait for a sync. While a suggestion is listened to (“Anhören” in its row), the pane
- * `ProposalCheck` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back.
+ * `ProposalCheck` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back. While
+ * an anchor is set (“Anker setzen” in a row), `AnchorSetup` takes the place of head and task.
  */
 export function WorkArea({ view }: { view: SessionView }) {
   const { t } = useLingui();
+  // The devices whose clocks were synced here a moment ago (suggestion accepted, anchor set): their rows say so.
+  // Forgotten as the room is left.
+  const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
+  const anchoredDevice = useAnchoredDevice(view);
+  // Still known after the flow closed: the device's row takes the focus as the table comes back.
+  const [lastAnchoredDeviceId, setLastAnchoredDeviceId] = useState<string | null>(null);
+  if (anchoredDevice && anchoredDevice.id !== lastAnchoredDeviceId) setLastAnchoredDeviceId(anchoredDevice.id);
+  return (
+    <section
+      className={styles.workArea}
+      aria-label={t({
+        comment: "Name of the region below the time axis in which the room's tasks are worked through",
+        message: "Arbeitsbereich",
+      })}
+    >
+      {anchoredDevice ? (
+        <AnchorSetup
+          key={anchoredDevice.id}
+          view={view}
+          device={anchoredDevice}
+          onClose={(isAnchorSet) => {
+            if (isAnchorSet) setJustSyncedDeviceIds([anchoredDevice.id]);
+            timeline.send({ type: "stopAnchor" });
+          }}
+        />
+      ) : (
+        <TaskWithHeader
+          view={view}
+          justSyncedDeviceIds={justSyncedDeviceIds}
+          onDevicesSynced={setJustSyncedDeviceIds}
+          lastAnchoredDeviceId={lastAnchoredDeviceId}
+        />
+      )}
+    </section>
+  );
+}
+
+/**
+ * The head of the work area with the task below it, or, while a suggestion is listened to, with the pane
+ * `ProposalCheck` in the task's place.
+ */
+function TaskWithHeader(props: {
+  view: SessionView;
+  justSyncedDeviceIds: readonly string[];
+  /** Notes which devices' clocks were just synced by accepting their suggestions. */
+  onDevicesSynced: (deviceIds: readonly string[]) => void;
+  /** The device an anchor was last set for here; its row takes the focus if the focus went with that flow. */
+  lastAnchoredDeviceId: string | null;
+}) {
+  const { view, justSyncedDeviceIds, onDevicesSynced, lastAnchoredDeviceId } = props;
   const bodyId = useId();
   const isCollapsed = timeline.useValue((state) => state.isWorkAreaCollapsed);
   const analysis = useAnalysis(view.session.id);
@@ -46,31 +99,18 @@ export function WorkArea({ view }: { view: SessionView }) {
     onCancel: analysis.cancel,
   };
   const openClockCount = view.devices.filter((device) => !device.isReference && device.offsetMs === null).length;
-  // The devices whose suggestions were accepted here a moment ago: their rows say “eben übernommen”. Forgotten as the
-  // room is left.
-  const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
   // The suggestion that is listened to takes the place of the task.
-  const proposalCheck = useListenedProposal(view, (deviceId) => setJustSyncedDeviceIds([deviceId]));
+  const proposalCheck = useListenedProposal(view, (deviceId) => onDevicesSynced([deviceId]));
   const { listenedProposal } = proposalCheck;
   return (
-    <section
-      className={styles.workArea}
-      aria-label={t({
-        comment: "Name of the region below the time axis in which the room's tasks are worked through",
-        message: "Arbeitsbereich",
-      })}
-    >
+    <>
       <WorkAreaHead
         openClockCount={openClockCount}
         isCollapsed={isCollapsed}
         bodyId={bodyId}
         onShowClocks={listenedProposal ? () => proposalCheck.close(false) : null}
         tools={
-          <WorkAreaTools
-            view={view}
-            analysisSearchProps={analysisSearchProps}
-            onProposalsAccepted={setJustSyncedDeviceIds}
-          />
+          <WorkAreaTools view={view} analysisSearchProps={analysisSearchProps} onProposalsAccepted={onDevicesSynced} />
         }
       />
       <div id={bodyId} hidden={isCollapsed}>
@@ -86,12 +126,12 @@ export function WorkArea({ view }: { view: SessionView }) {
             view={view}
             analysis={analysis}
             justSyncedDeviceIds={justSyncedDeviceIds}
-            onProposalsAccepted={setJustSyncedDeviceIds}
-            initialFocusDeviceId={proposalCheck.lastListenedDeviceId}
+            onProposalsAccepted={onDevicesSynced}
+            initialFocusDeviceId={proposalCheck.lastListenedDeviceId ?? lastAnchoredDeviceId}
           />
         )}
       </div>
-    </section>
+    </>
   );
 }
 

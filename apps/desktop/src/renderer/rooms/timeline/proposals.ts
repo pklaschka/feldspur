@@ -1,8 +1,9 @@
 /**
  * Suggestions from the audio analysis as the table of clocks reads them: which one counts for a device, and whether
- * the audio tracks matched clearly enough to accept it without listening first.
+ * the audio tracks matched clearly enough to accept it without listening first; and whether a device's audio tracks
+ * were compared without any suggestion coming out of it.
  */
-import type { ProposalRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceRow, ProposalRow, SessionView, SourceRow } from "../../../shared/api.ts";
 import { findDeviceProposal } from "../../platform/index.ts";
 
 /**
@@ -28,4 +29,16 @@ export function findClearProposals(view: Pick<SessionView, "devices" | "proposal
     const proposal = findDeviceProposal(device, view);
     return proposal && isClearProposal(proposal) ? [proposal] : [];
   });
+}
+
+/** Kinds of files that carry an audio track the audio analysis compares. */
+const AUDIO_TRACK_KINDS: ReadonlySet<SourceRow["kind"]> = new Set(["audio", "video"]);
+
+/**
+ * Was every audio track of the device compared without a suggestion coming out of it? Only then the row may say “kein
+ * Vorschlag”: before the search, or while some of its recordings wait for it, nothing is known yet.
+ */
+export function hasFruitlessAnalysis(device: DeviceRow, view: SessionView): boolean {
+  const audioTrackRows = view.rows.filter((row) => row.deviceId === device.id && AUDIO_TRACK_KINDS.has(row.kind));
+  return audioTrackRows.length > 0 && audioTrackRows.every((row) => row.hasAudioAnalysis);
 }

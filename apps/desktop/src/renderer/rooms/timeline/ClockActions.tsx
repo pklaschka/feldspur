@@ -3,13 +3,14 @@ import type { DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts
 import type { DeviceClockState, Platform } from "../../platform/index.ts";
 import { Button } from "../../ui/index.ts";
 import { ClockMenu } from "./ClockMenu.tsx";
-import { isClearProposal } from "./proposals.ts";
+import { hasFruitlessAnalysis, isClearProposal } from "./proposals.ts";
 import { timeline } from "./store.ts";
 import styles from "./ClockActions.module.css";
 
 /** Properties of `ClockActions`. */
 export interface ClockActionsProps {
   device: DeviceRow;
+  view: SessionView;
   state: DeviceClockState;
   /** The suggestion that counts for the device; `null`: none waits. */
   proposal: ProposalRow | null;
@@ -23,11 +24,14 @@ export interface ClockActionsProps {
 
 /**
  * What can be done about a device's clock, at the end of its row in the table of clocks: “Übernehmen” and “Anhören”
- * where a suggestion waits (`ProposalButtons`), “Uhr stimmt” for a clock without a
- * sync and without a suggestion, and the menu “⋯”. The reference clock has no actions.
+ * where a suggestion waits (`ProposalButtons`), “Anker setzen” and “Uhr stimmt” for a clock without a sync and
+ * without a suggestion, and the menu “⋯”. Once a search found nothing for the device, “Anker setzen” is the row's
+ * main button and stands alone. The reference clock has no actions.
  */
 export function ClockActions(props: ClockActionsProps) {
-  const { device, state, proposal, onChange, onAcceptProposal, onEditOffset } = props;
+  const { device, view, state, proposal, onChange, onAcceptProposal, onEditOffset } = props;
+  // After a search that found nothing for the device, the anchor is the way on: its button is the row's main one.
+  const isAnchorNext = state.kind === "unsynced" && hasFruitlessAnalysis(device, view);
   if (state.kind === "reference") return null;
   return (
     <span className={styles.clockActions}>
@@ -35,6 +39,18 @@ export function ClockActions(props: ClockActionsProps) {
         <ProposalButtons proposal={proposal} onAccept={() => onAcceptProposal(proposal)} />
       )}
       {state.kind === "unsynced" && (
+        <Button
+          size="sm"
+          icon="anchor"
+          variant={isAnchorNext ? "primary" : "default"}
+          onClick={() => timeline.send({ type: "startAnchor", deviceId: device.id })}
+        >
+          <Trans comment="Button in the table of clocks: opens the flow that sets an anchor for this device by hand">
+            Anker setzen
+          </Trans>
+        </Button>
+      )}
+      {state.kind === "unsynced" && !isAnchorNext && (
         <Button
           size="sm"
           tooltip={

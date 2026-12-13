@@ -1,0 +1,18 @@
+/*
+ * The line of controls below a recording in which a point is searched (`MediaScrubber.tsx`): the slider takes the
+ * room between the buttons.
+ */
+@layer app {
+  .mediaScrubber {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .slider {
+    --track-width: 100%;
+
+    flex: 1;
+    min-inline-size: 0;
+  }
+}

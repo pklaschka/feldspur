@@ -3,7 +3,7 @@
  * in as the design shows it, with a file the address points at, a session in which nothing has a position, and a
  * long day with as many files as the large test project holds, a session that forms episodes, the legend, and the
  * work area with the table of clocks, and the search for suggestions in the audio tracks (running, and without a
- * match for a device).
+ * match for a device), and the flow that sets an anchor by hand.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { ReactNode } from "react";
@@ -53,6 +53,17 @@ function getSilentRecordingAddress(): string {
   const headerText = String.fromCharCode(...new Uint8Array(header.buffer));
   silentRecordingAddress = `data:audio/wav;base64,${btoa(headerText)}${"gICA".repeat(groupCount)}`;
   return silentRecordingAddress;
+}
+
+/** The gallery's picture, in place of every photo. */
+const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
+/** The photos of the session: they show the picture, where a silent recording would show nothing. */
+const PHOTO_IDS = new Set(VIEW.rows.filter((row) => row.kind === "photo").map((row) => row.id));
+
+/** Shows the state with photos that show a picture and recordings whose players can be moved. */
+function withPicturesAndPlayableRecordings(render: () => ReactNode): () => ReactNode {
+  const getAddress = (sourceId: string) => (PHOTO_IDS.has(sourceId) ? PICTURE_ADDRESS : getSilentRecordingAddress());
+  return () => <MediaAddressProvider value={getAddress}>{render()}</MediaAddressProvider>;
 }
 
 /** Shows the state with players that can play (`getSilentRecordingAddress`). */
@@ -292,6 +303,15 @@ export const TIMELINE_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Listening to a suggestion whose phone video cannot be played (missing original)",
     render: showAfterSteps([{ click: `${PHONE_ROW_SELECTOR} td:last-child button:nth-of-type(2)` }], showApp(ROOM)),
+  },
+  {
+    id: "timeline-anchor",
+    design: "zeitachse-anker",
+    group: "rooms/timeline",
+    title: "Work area with the flow that sets an anchor for the photos by hand",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps([{ click: `${CAMERA_ROW_SELECTOR} td:last-child button:first-of-type` }], showApp(ROOM)),
+    ),
   },
   {
     id: "timeline-playhead",

@@ -73,6 +73,7 @@ export function ClockRow(props: ClockRowProps) {
       <td>
         <ClockActions
           device={device}
+          view={view}
           state={state}
           proposal={proposal}
           onChange={onChange}

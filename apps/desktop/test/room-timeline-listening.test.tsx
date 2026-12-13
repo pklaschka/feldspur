@@ -45,7 +45,12 @@ describe("the two recordings of a suggestion", () => {
 describe("what the room remembers about listening", () => {
   it("unfolds the work area for the suggestion and forgets it when listening stops", () => {
     // Given
-    const state: TimelineState = { rememberedAxisView: null, isWorkAreaCollapsed: true, listenedProposalId: null };
+    const state: TimelineState = {
+      rememberedAxisView: null,
+      isWorkAreaCollapsed: true,
+      listenedProposalId: null,
+      anchoredDeviceId: null,
+    };
 
     // When
     step(state, { type: "listenToProposal", anchorId: "proposal-1" });
