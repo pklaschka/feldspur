@@ -90,16 +90,16 @@ function AnchorMenuItems({ anchor, canRefineAnchor }: { anchor: AnchorRow; canRe
   return (
     <>
       {/* lingui-set comment="Entry in a device's menu in the table of clocks in the room “Zeitachse”" */}
-      <MenuItem
-        onSelect={() =>
-          void navigate({ to: ".", search: (previous) => ({ ...previous, anchor: anchor.id }), replace: true })
-        }
-      >{t`Anker ansehen oder löschen…`}</MenuItem>
       {canRefineAnchor && (
         <MenuItem
           onSelect={() => timeline.send({ type: "startFlow", flow: { kind: "anchorRefinement", anchorId: anchor.id } })}
         >{t`Fein abgleichen…`}</MenuItem>
       )}
+      <MenuItem
+        onSelect={() =>
+          void navigate({ to: ".", search: (previous) => ({ ...previous, anchor: anchor.id }), replace: true })
+        }
+      >{t`Anker ansehen oder löschen…`}</MenuItem>
       {/* lingui-reset */}
     </>
   );

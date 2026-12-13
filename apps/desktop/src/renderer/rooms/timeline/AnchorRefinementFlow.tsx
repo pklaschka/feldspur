@@ -49,7 +49,7 @@ export interface AnchorRefinementFlowProps {
 export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: AnchorRefinementFlowProps) {
   const { i18n } = useLingui();
   const { trueTimePoint, previousOffsetMs } = anchorRefinement;
-  const [visibleDuration, setVisibleDuration] = useState<VisibleDuration>("fiveSeconds");
+  const [visibleDuration, setVisibleDuration] = useState<VisibleDuration>("oneSecond");
   const [scale, setScale] = useState<WaveformScale>("log");
   const visibleDurationMs = VISIBLE_DURATIONS_MS[visibleDuration];
   const reportError = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });

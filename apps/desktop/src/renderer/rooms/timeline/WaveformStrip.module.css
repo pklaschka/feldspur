@@ -18,7 +18,10 @@
       color: var(--kind-video);
     }
 
+    /* The wave that is dragged stands out, as in the design. */
     &[role="slider"] {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 var(--space-1) var(--accent-soft);
       cursor: ew-resize;
       touch-action: none;
     }

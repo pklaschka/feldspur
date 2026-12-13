@@ -194,6 +194,11 @@ describe("fine alignment in the task panel", () => {
   const openRefinement = async (calls: Parameters<typeof openApp>[2] = {}) => {
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_INNER_ANCHOR, waveformPeaks, ...calls });
     await click(getMenuItem("Fein abgleichen…"));
+    // The numbers below are for a view of 5 s; the flow opens with 1 s.
+    const fiveSecondsLabel = [...getTaskPanel().querySelectorAll("label")].find(
+      (candidate) => candidate.textContent === "5 s",
+    )!;
+    await click(fiveSecondsLabel.querySelector("input")!);
   };
 
   it("opens from the menu of the device's clock, names both devices and rests “Übernehmen” until something moved", async () => {
@@ -520,14 +525,14 @@ describe("fine alignment in the task panel", () => {
     // Then
     expect(document.activeElement).toBe(getTaskPanel().querySelector("h2"));
 
-    // When
+    // When: one key step, 2 ms while 1 s is visible
     await pressOnSlider("ArrowLeft");
     await click(getButton("Übernehmen"));
 
     // Then: the suggestion is replaced, its ends in their order
     expect(replaceAnchor).toHaveBeenCalledExactlyOnceWith(
       "proposal-1",
-      expect.objectContaining({ aSourceId: "a1", aAt: "1340.000", bSourceId: "v3", bAt: "20.010" }),
+      expect.objectContaining({ aSourceId: "a1", aAt: "1340.000", bSourceId: "v3", bAt: "20.002" }),
     );
   });
 
