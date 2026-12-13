@@ -18,14 +18,14 @@ export function usePlayer(recordings: readonly PlayableRecording[], contentRange
   const isPlaying = usePlayback((state) => state.playing);
   // Recordings and content are read anew at every frame, not handed to the effect: a new view of the session while
   // playing (fetched again, a clock synced) must not start every sound anew.
-  const getLatestContentSpan = useEffectEvent(() => contentRange);
+  const getLatestContentRange = useEffectEvent(() => contentRange);
   const syncSoundsAt = useEffectEvent((sounds: Map<string, Sound>, positionPlainDateTimeMs: number) =>
     syncSounds(sounds, recordings, positionPlainDateTimeMs, (sourceId) => new Audio(getMediaAddress(sourceId))),
   );
   useEffect(() => {
     if (!isPlaying || isResting) return;
     const sounds = new Map<string, Sound>();
-    const { startPlainDateTimeMs, endPlainDateTimeMs } = getLatestContentSpan();
+    const { startPlainDateTimeMs, endPlainDateTimeMs } = getLatestContentRange();
     const startPosition = playback.get().positionPlainDateTimeMs;
     const isInsideContent =
       startPosition !== null && startPosition >= startPlainDateTimeMs && startPosition < endPlainDateTimeMs;
@@ -40,7 +40,7 @@ export function usePlayer(recordings: readonly PlayableRecording[], contentRange
       const elapsedDurationMs = Math.max(0, nowMs - lastFrameMs);
       positionPlainDateTimeMs = wasSought ? storedPosition : positionPlainDateTimeMs + elapsedDurationMs;
       lastFrameMs = nowMs;
-      const contentEndPlainDateTimeMs = getLatestContentSpan().endPlainDateTimeMs;
+      const contentEndPlainDateTimeMs = getLatestContentRange().endPlainDateTimeMs;
       if (positionPlainDateTimeMs >= contentEndPlainDateTimeMs) {
         playback.tick(contentEndPlainDateTimeMs);
         playback.pause();
