@@ -1,9 +1,11 @@
 /** Numbers for the message after collecting (issue #197, `apps/desktop/src/main/import-tally.ts`). */
 import { describe, expect, it } from "vite-plus/test";
+import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { tallyRows } from "../src/main/import-tally.ts";
 import type { SourceRow } from "../src/shared/api.ts";
 
-const getPlainDateTimeMsAt = (plainTimeString: string) => Date.parse(`2026-09-14T${plainTimeString}:00Z`);
+const getPlainDateTimeMsAt = (plainTimeString: string) =>
+  toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(plainTimeString));
 const createRow = (p: Partial<SourceRow>) =>
   ({
     id: "x",
