@@ -64,6 +64,8 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
     [axisView, startPlainDateTimeMs, endPlainDateTimeMs],
   );
   const platform = usePlatform();
+  // Not through Suspense: the curves are a picture on top, the axis does not wait for them. Should they fail to come,
+  // the bars stay without them; nothing the room needs is lost.
   const { data: envelopes = NO_ENVELOPES } = useQuery(
     getEnvelopesQuery(platform, view.session.id, view.analyzedCount ?? 0),
   );

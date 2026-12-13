@@ -1,24 +1,49 @@
 /**
  * Where a double click on an item of the time axis leads: to the place where one goes on working with it (#276).
- * A recording opens in “Transkription” at the point under the playhead (the first click has put it there), a diary
- * entry opens there as well, and a photo is shown in “Material”.
+ * A sound or video recording opens in “Transkription” at the point under the playhead (the first click has put it
+ * there), a diary entry opens there as well, and every other file (a photo, a GPS track, a note) is shown in
+ * “Material”.
  */
 import type { LaneItem } from "./tracks.ts";
 
+/** What a double click does with an item, each with the room it leads to. */
+const ROOM_BY_OPEN_ACTION = {
+  /** An audio or video recording: transcribe it, at the point under the playhead. */
+  transcribeRecording: "transcription",
+  /** A diary entry: open it in the diary, which lives in “Transkription”. */
+  openDiaryEntry: "transcription",
+  /** Any other file, with or without a length: show it in “Material”. */
+  showInMaterial: "material",
+} as const satisfies Record<string, string>;
+
+/** What a double click does with an item: the keys of `ROOM_BY_OPEN_ACTION`. */
+export type OpenAction = keyof typeof ROOM_BY_OPEN_ACTION;
+
 /** A room and the spot in it, as the address carries them. */
 export interface OpenTarget {
-  room: "transcription" | "material";
+  room: (typeof ROOM_BY_OPEN_ACTION)[OpenAction];
+  /** `at`: point in the recording in ms from the start of the file, as the address of “Transkription” takes it. */
   search: { source?: string; at?: number; entry?: string };
+}
+
+/** What a double click does with an item; the card at the item says so. */
+export function getOpenAction(item: LaneItem): OpenAction {
+  if (item.kind === "diaryEntry") return "openDiaryEntry";
+  const isSoundOrVideo = item.row.kind === "audio" || item.row.kind === "video";
+  return item.kind === "recording" && isSoundOrVideo ? "transcribeRecording" : "showInMaterial";
 }
 
 /**
  * Where an item opens.
  *
- * @param positionPlainDateTimeMs Where the playhead stands; a recording opens at this point if the playhead lies on it.
+ * @param positionPlainDateTimeMs Where the playhead stands; a recording opens at this point if the playhead lies on
+ *   it, otherwise at its start. `null`: no playhead yet.
  */
 export function getOpenTarget(item: LaneItem, positionPlainDateTimeMs: number | null): OpenTarget {
-  if (item.kind === "diaryEntry") return { room: "transcription", search: { entry: item.entry.id } };
-  if (item.kind === "moment") return { room: "material", search: { source: item.id } };
+  const action = getOpenAction(item);
+  const room = ROOM_BY_OPEN_ACTION[action];
+  if (item.kind === "diaryEntry") return { room, search: { entry: item.entry.id } };
+  if (action === "showInMaterial") return { room, search: { source: item.id } };
   const startPlainDateTimeMs = item.row.startPlainDateTimeMs ?? 0;
   const endPlainDateTimeMs = item.row.endPlainDateTimeMs ?? startPlainDateTimeMs;
   const isUnderPlayhead =
@@ -26,5 +51,5 @@ export function getOpenTarget(item: LaneItem, positionPlainDateTimeMs: number | 
     positionPlainDateTimeMs >= startPlainDateTimeMs &&
     positionPlainDateTimeMs < endPlainDateTimeMs;
   const atMediaMs = isUnderPlayhead ? Math.round(positionPlainDateTimeMs - startPlainDateTimeMs) : 0;
-  return { room: "transcription", search: { source: item.id, at: atMediaMs } };
+  return { room, search: { source: item.id, at: atMediaMs } };
 }

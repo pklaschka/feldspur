@@ -173,7 +173,7 @@ const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"
 
 /**
  * The envelopes of a session's analysed sound tracks, by the id of their source: how loud each recording is over its
- * length, four values per second. They change only when the analysis ran again, so the number of analysed tracks is
+ * length, about four values per second. They change only when the analysis ran again, so the number of analysed tracks is
  * part of the key; without any there is nothing to ask for.
  *
  * @param analyzedCount How many sound tracks the session's view counts as analysed.

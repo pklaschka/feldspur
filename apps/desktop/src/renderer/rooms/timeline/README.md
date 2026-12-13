@@ -60,9 +60,13 @@ Fenster. Auf den Dingen der Spuren und auf „Abspielen“ spielt sie trotzdem a
 
 Die Hüllkurven aller Tonspuren kommen in **einer** Abfrage (`getEnvelopesQuery`, neu geladen, wenn mehr Dateien
 ausgewertet sind). Jeder Balken malt seine Kurve einmal auf ein Canvas fester Größe (höchstens 320 Spalten); CSS zieht
-es auf die Breite des Balkens, der Zoom malt also nichts neu. Die Farbe kommt aus der Schriftfarbe des Balkens.
+es auf die Breite des Balkens, der Zoom malt also nichts neu. Die Farbe kommt aus der Schriftfarbe des Balkens
+(`getComputedStyle`); beim Wechsel zwischen hell und dunkel malt jedes Canvas neu. Die Abfrage läuft ohne Suspense:
+Die Achse wartet nicht auf die Kurven, und scheitert sie, bleiben die Balken ohne.
 
 Über allen Dingen der Spuren liegt **eine** Karte (`ItemHoverCard`), die auf Zeiger und Fokus an der Liste hört, statt
 je Ding ein eigener Tooltip (bei 708 Dateien wären das 708). Ein Doppelklick öffnet das Ding dort, wo man weiterarbeitet
-(`getOpenTarget`): eine Aufnahme zum Mitschreiben an der Stelle der Abspielmarke, einen Tagebucheintrag im
-Mitschreiben, ein Foto im Material. Das Ziel ist eine Adresse des Routers.
+(`getOpenTarget`): eine Ton- oder Videoaufnahme zum Mitschreiben an der Stelle der Abspielmarke, einen
+Tagebucheintrag im Mitschreiben, jede andere Datei (Foto, GPS-Spur, Notiz) im Material. Das Ziel ist eine Adresse des
+Routers; was die Karte zum Doppelklick sagt, folgt derselben Unterscheidung (`getOpenAction`). Die Karte liegt außerhalb
+des rollenden Elements, damit ein Klick auf sie nicht spult.

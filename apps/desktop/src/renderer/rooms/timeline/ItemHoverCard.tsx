@@ -1,11 +1,31 @@
-import { Trans } from "@lingui/react/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useEffect, useState, type RefObject } from "react";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Tooltip } from "../../ui/index.ts";
 import { ITEM_ID_ATTRIBUTE } from "./LaneItemButton.tsx";
+import { getOpenAction, type OpenAction } from "./open.ts";
 import type { LaneItem, Track } from "./tracks.ts";
 import styles from "./ItemHoverCard.module.css";
+
+/** What the card says a double click does, by what it does (`open.ts`). */
+const OPEN_HINT = {
+  transcribeRecording: msg({
+    comment: "On the card of a sound or video recording on the time axis: what a double click does",
+    message: "Doppelklick: mitschreiben",
+  }),
+  openDiaryEntry: msg({
+    comment: "On the card of a diary entry on the time axis: what a double click does",
+    message: "Doppelklick: im Tagebuch öffnen",
+  }),
+  showInMaterial: msg({
+    comment:
+      "On the card of a photo or another file on the time axis: what a double click does; “Material” is the name of a room",
+    message: "Doppelklick: im Material zeigen",
+  }),
+} as const satisfies Record<OpenAction, MessageDescriptor>;
 
 /** Properties of `ItemHoverCard`. */
 export interface ItemHoverCardProps {
@@ -46,7 +66,9 @@ export function ItemHoverCard({ id, tracks, container }: ItemHoverCardProps) {
 
 /** What the card says about one item. */
 function ItemSummary({ item }: { item: LaneItem }) {
+  const { i18n } = useLingui();
   const { row } = item;
+  // A diary entry lies on the axis only with the stretch it looks back on (`getTracks`), so `window` is there.
   const startPlainDateTimeMs =
     item.kind === "diaryEntry" ? item.entry.window!.fromPlainDateTimeMs : (row.startPlainDateTimeMs ?? 0);
   const endPlainDateTimeMs =
@@ -79,21 +101,7 @@ function ItemSummary({ item }: { item: LaneItem }) {
           </Trans>
         </span>
       )}
-      <span className={styles.hint}>
-        {item.kind === "recording" ? (
-          <Trans comment="On the card of a recording on the time axis: what a double click does">
-            Doppelklick: mitschreiben
-          </Trans>
-        ) : item.kind === "diaryEntry" ? (
-          <Trans comment="On the card of a diary entry on the time axis: what a double click does">
-            Doppelklick: im Tagebuch öffnen
-          </Trans>
-        ) : (
-          <Trans comment="On the card of a photo on the time axis: what a double click does">
-            Doppelklick: im Material zeigen
-          </Trans>
-        )}
-      </span>
+      <span className={styles.hint}>{i18n._(OPEN_HINT[getOpenAction(item)])}</span>
     </span>
   );
 }

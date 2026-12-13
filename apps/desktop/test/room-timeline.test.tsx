@@ -396,6 +396,18 @@ describe("double click on an item", () => {
     expect(getOpenTarget(findLaneItem("entry-e2"), null)).toEqual({ room: "transcription", search: { entry: "e2" } });
     expect(getOpenTarget(photo, null)).toEqual({ room: "material", search: { source: photo.id } });
   });
+
+  it("shows a file with a length that is neither sound nor video in the material", () => {
+    // Given: a GPS track lies on the axis as a bar, like a recording
+    const recording = findLaneItem("v2");
+    const gpsTrack = { ...recording, id: "g1", row: { ...recording.row, id: "g1", kind: "gps" as const } };
+
+    // Then
+    expect(getOpenTarget(gpsTrack, recording.row.startPlainDateTimeMs!)).toEqual({
+      room: "material",
+      search: { source: "g1" },
+    });
+  });
 });
 
 describe("what the room remembers", () => {
@@ -564,9 +576,25 @@ describe("room “Zeitachse”", () => {
     expect(card.textContent).toContain("Doppelklick: mitschreiben");
   });
 
-  it("draws the envelope of an analysed recording behind its label", async () => {
+  it("says more about the item in keyboard focus on the same card", async () => {
     // Given
-    const envelopes = { v2: { rate: 4, data: Uint8Array.from([10, 200, 40]) } };
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    const card = document.querySelector('main [role="tooltip"]')!;
+
+    // When
+    await fire(getLaneItemButton("entry-e2"), new FocusEvent("focusin", { bubbles: true }));
+
+    // Then
+    expect(getLaneItemButton("entry-e2").getAttribute("aria-describedby")).toBe(card.id);
+    expect(card.textContent).toContain("Doppelklick: im Tagebuch öffnen");
+  });
+
+  it("draws the envelope of an analysed recording behind its label, and nothing for an empty one", async () => {
+    // Given
+    const envelopes = {
+      v2: { rate: 4, data: Uint8Array.from([10, 200, 40]) },
+      v3: { rate: 4, data: new Uint8Array() },
+    };
 
     // When
     await openApp(ROOM, PROJECT, {
@@ -577,6 +605,7 @@ describe("room “Zeitachse”", () => {
     // Then
     expect(getLaneItemButton("v2").querySelector("canvas")?.width).toBe(3);
     expect(getLaneItemButton("v1").querySelector("canvas")).toBeNull();
+    expect(getLaneItemButton("v3").querySelector("canvas")).toBeNull();
   });
 
   it("says so when nothing has a position yet, and leads to “Material”", async () => {

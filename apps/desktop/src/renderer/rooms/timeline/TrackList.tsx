@@ -101,11 +101,12 @@ export function TrackList(props: TrackListProps) {
             );
           })}
         </ul>
-        <ItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
         <div className={styles.playheadLayer}>
           <Playhead range={range} />
         </div>
       </div>
+      {/* Outside the scrolling element: a click on the card, which stays open under the pointer, must not seek. */}
+      <ItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
     </section>
   );
 }

@@ -1510,7 +1510,7 @@ msgstr "DOI dieser Version nachschlagen"
 msgid "DOI von Version {version} eingesetzt."
 msgstr "DOI von Version {version} eingesetzt."
 
-#. On the card of a photo on the time axis: what a double click does
+#. On the card of a photo or another file on the time axis: what a double click does; “Material” is the name of a room
 #: apps/desktop/src/renderer/rooms/timeline/ItemHoverCard.tsx
 msgid "Doppelklick: im Material zeigen"
 msgstr "Doppelklick: im Material zeigen"
@@ -1520,7 +1520,7 @@ msgstr "Doppelklick: im Material zeigen"
 msgid "Doppelklick: im Tagebuch öffnen"
 msgstr "Doppelklick: im Tagebuch öffnen"
 
-#. On the card of a recording on the time axis: what a double click does
+#. On the card of a sound or video recording on the time axis: what a double click does
 #: apps/desktop/src/renderer/rooms/timeline/ItemHoverCard.tsx
 msgid "Doppelklick: mitschreiben"
 msgstr "Doppelklick: mitschreiben"
