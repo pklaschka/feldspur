@@ -15,7 +15,7 @@ export interface Envelope {
 const MAX_LOUDNESS = 250;
 
 /**
- * Reduces an envelope to at most `maxColumns` columns: each column is the loudest value of its stretch, as a share
+ * Reduces an envelope to at most `maxColumns` columns: each column is the loudest value of its stretch, as a fraction
  * of the highest possible loudness (0 … 1). The loudest and not the mean, so that a short loud spot in a long quiet
  * recording stays visible.
  */

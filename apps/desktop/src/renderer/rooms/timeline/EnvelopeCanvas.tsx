@@ -29,8 +29,8 @@ export const EnvelopeCanvas = memo(function EnvelopeCanvas({ envelope }: { envel
       context.clearRect(0, 0, element.width, element.height);
       // The colour of the kind, as the bar's text has it: a canvas cannot read a CSS variable by itself.
       context.fillStyle = getComputedStyle(element).color;
-      columns.forEach((loudnessShare, column) => {
-        const columnHeightPx = Math.max(1, Math.round(loudnessShare * HEIGHT_PX));
+      columns.forEach((loudnessFraction, column) => {
+        const columnHeightPx = Math.max(1, Math.round(loudnessFraction * HEIGHT_PX));
         context.fillRect(column, HEIGHT_PX - columnHeightPx, 1, columnHeightPx);
       });
     };

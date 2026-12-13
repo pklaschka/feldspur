@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { EpisodeRow } from "../../../shared/api.ts";
-import { getPlainDateTimeMsAtShare, type AxisRange } from "./axis.ts";
+import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "./axis.ts";
 import type { AxisView } from "./axisView.ts";
 import {
   clampEdgePlainDateTimeMs,
@@ -55,8 +55,8 @@ export function useEdgeMove({ episode, range, axisView, onMoveEdge }: EdgeMoveIn
     ...(movingEdge?.edge === "end" && { endPlainDateTimeMs: movingEdge.plainDateTimeMs }),
   };
   const getAskedPlainDateTimeMs = (clientX: number) => {
-    const share = axisView.getShareAtClientX(clientX);
-    return share === null ? null : getPlainDateTimeMsAtShare(range, share);
+    const axisFraction = axisView.getAxisFractionAtClientX(clientX);
+    return axisFraction === null ? null : getPlainDateTimeMsAtAxisFraction(range, axisFraction);
   };
   const moveEdge = (edge: EpisodeEdge, askedPlainDateTimeMs: number) => {
     // From where the view has the boundary: the main process adds or removes the stretch in between.
