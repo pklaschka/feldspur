@@ -13,36 +13,37 @@ import {
   getAxisWidthPx,
   getContentSpan,
   getFitPxPerMinute,
-  getOverviewTickStepMs,
+  getOverviewTickStepDurationMs,
   getPlainDateTimeMsAtShare,
   getPxPerMinuteAtSliderShare,
   getScrollLeftPx,
   getShare,
-  getTickStepMs,
-  getTicks,
+  getTickStepDurationMs,
+  getTickPlainDateTimeMsList,
   getWheelZoomFactor,
   MAX_PX_PER_MINUTE,
+  toHourMinutePlainTimeString,
   toPercent,
   toSliderShare,
 } from "../src/renderer/rooms/timeline/axis.ts";
-import { findKeyTarget, getTracks, type LaneItem } from "../src/renderer/rooms/timeline/tracks.ts";
+import { findItemIdForKey, getTracks, type LaneItem } from "../src/renderer/rooms/timeline/tracks.ts";
 
 const view = VIEW as SessionView;
 const MINUTE_MS = 60_000;
 const range = getAxisRange(view)!;
 const tracks = getTracks(view, range);
 /** The kinds of items on a track, each named once. */
-const getKinds = (items: readonly LaneItem[]) => [...new Set(items.map((item) => item.kind))];
-const getTrack = (label: string) => tracks.find((track) => track.device?.label === label)!;
+const getItemKinds = (laneItems: readonly LaneItem[]) => [...new Set(laneItems.map((item) => item.kind))];
+const getTrackOfDevice = (label: string) => tracks.find((track) => track.device?.label === label)!;
 
 describe("range of the axis", () => {
   it("spans everything with a position, with room on both sides, on round five minutes", () => {
     // When
-    const span = getContentSpan(view)!;
+    const contentSpan = getContentSpan(view)!;
 
     // Then
-    expect(range.startPlainDateTimeMs).toBeLessThan(span.startPlainDateTimeMs);
-    expect(range.endPlainDateTimeMs).toBeGreaterThan(span.endPlainDateTimeMs);
+    expect(range.startPlainDateTimeMs).toBeLessThan(contentSpan.startPlainDateTimeMs);
+    expect(range.endPlainDateTimeMs).toBeGreaterThan(contentSpan.endPlainDateTimeMs);
     expect(range.startPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
     expect(range.endPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
   });
@@ -67,25 +68,26 @@ describe("range of the axis", () => {
     expect(share).toBeLessThan(1);
     expect(getPlainDateTimeMsAtShare(range, share)).toBeCloseTo(moment, 3);
     expect(toPercent(0.123456789)).toBe("12.3457%");
+    expect(toHourMinutePlainTimeString(moment)).toBe("11:00");
   });
 });
 
 describe("zoom of the axis", () => {
-  const hour = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 60 * MINUTE_MS };
+  const hourRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 60 * MINUTE_MS };
 
   it("fits the whole axis into the visible width and never zooms further out", () => {
     // When
-    const fit = getFitPxPerMinute(hour, 600);
+    const fitPxPerMinute = getFitPxPerMinute(hourRange, 600);
 
     // Then
-    expect(fit).toBe(10);
-    expect(clampPxPerMinute(2, fit)).toBe(fit);
-    expect(clampPxPerMinute(100_000, fit)).toBe(MAX_PX_PER_MINUTE);
+    expect(fitPxPerMinute).toBe(10);
+    expect(clampPxPerMinute(2, fitPxPerMinute)).toBe(fitPxPerMinute);
+    expect(clampPxPerMinute(100_000, fitPxPerMinute)).toBe(MAX_PX_PER_MINUTE);
   });
 
   it("makes the axis as wide as its minutes take at the zoom", () => {
     // Then
-    expect(getAxisWidthPx(hour, 10)).toBe(600);
+    expect(getAxisWidthPx(hourRange, 10)).toBe(600);
   });
 
   it("zooms in when the wheel turns away from the user, and faster for a pinch", () => {
@@ -103,21 +105,21 @@ describe("zoom of the axis", () => {
 
   it("names only a handful of times on the day strip, however long the session is", () => {
     // Given
-    const day = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 10 * 60 * MINUTE_MS };
+    const tenHourRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 10 * 60 * MINUTE_MS };
 
     // Then
-    expect(getOverviewTickStepMs(hour)).toBe(15 * MINUTE_MS);
-    expect(getOverviewTickStepMs(day)).toBe(120 * MINUTE_MS);
+    expect(getOverviewTickStepDurationMs(hourRange)).toBe(15 * MINUTE_MS);
+    expect(getOverviewTickStepDurationMs(tenHourRange)).toBe(120 * MINUTE_MS);
   });
 
   it("maps the slider to the zoom and back, from “everything fits” to closest", () => {
     // Given
-    const fit = 10;
+    const fitPxPerMinute = 10;
 
     // Then
-    expect(getPxPerMinuteAtSliderShare(0, fit)).toBeCloseTo(fit);
-    expect(getPxPerMinuteAtSliderShare(1, fit)).toBeCloseTo(MAX_PX_PER_MINUTE);
-    expect(toSliderShare(getPxPerMinuteAtSliderShare(0.4, fit), fit)).toBeCloseTo(0.4);
+    expect(getPxPerMinuteAtSliderShare(0, fitPxPerMinute)).toBeCloseTo(fitPxPerMinute);
+    expect(getPxPerMinuteAtSliderShare(1, fitPxPerMinute)).toBeCloseTo(MAX_PX_PER_MINUTE);
+    expect(toSliderShare(getPxPerMinuteAtSliderShare(0.4, fitPxPerMinute), fitPxPerMinute)).toBeCloseTo(0.4);
   });
 
   it("scrolls so that a share of the axis stays under the pointer", () => {
@@ -128,12 +130,14 @@ describe("zoom of the axis", () => {
 
   it("names fewer times on the ruler the further one zooms out", () => {
     // When
-    const closeStepMs = getTickStepMs(120);
-    const farStepMs = getTickStepMs(1);
+    const closeStepDurationMs = getTickStepDurationMs(120);
+    const farStepDurationMs = getTickStepDurationMs(1);
 
     // Then
-    expect(closeStepMs).toBeLessThan(farStepMs);
-    expect(getTicks(hour, 15 * MINUTE_MS)).toEqual([0, 15, 30, 45].map((minutes) => minutes * MINUTE_MS));
+    expect(closeStepDurationMs).toBeLessThan(farStepDurationMs);
+    expect(getTickPlainDateTimeMsList(hourRange, 15 * MINUTE_MS)).toEqual(
+      [0, 15, 30, 45].map((minutes) => minutes * MINUTE_MS),
+    );
   });
 });
 
@@ -141,6 +145,7 @@ describe("tracks of the axis", () => {
   it("puts the reference clock first and gives every device its track", () => {
     // Then
     expect(tracks[0]!.device?.isReference).toBe(true);
+    expect(tracks[0]!.clockState?.kind).toBe("reference");
     expect(tracks.map((track) => track.device?.label).toSorted()).toEqual(
       view.allDevices.map((device) => device.label).toSorted(),
     );
@@ -148,51 +153,52 @@ describe("tracks of the axis", () => {
 
   it("draws recordings as bars, photos as moments and the diary by its entries, in the order of time", () => {
     // When
-    const tripod = getTrack("Kamera Stativ");
-    const camera = getTrack("Fotos Gehege");
-    const diary = getTrack("Tagebuch");
+    const tripod = getTrackOfDevice("Kamera Stativ");
+    const camera = getTrackOfDevice("Fotos Gehege");
+    const diary = getTrackOfDevice("Tagebuch");
 
     // Then
-    expect(getKinds(tripod.items)).toEqual(["recording"]);
-    expect(getKinds(camera.items)).toEqual(["moment"]);
-    expect(diary.items.map((item) => item.id)).toEqual(["entry-e2"]);
+    expect(getItemKinds(tripod.laneItems)).toEqual(["recording"]);
+    expect(getItemKinds(camera.laneItems)).toEqual(["moment"]);
+    expect(diary.laneItems.map((item) => item.id)).toEqual(["entry-e2"]);
     for (const track of tracks) {
-      const starts = track.items.map((item) => item.startShare);
+      const starts = track.laneItems.map((item) => item.startShare);
       expect(starts).toEqual(starts.toSorted((a, b) => a - b));
     }
   });
 
-  it("leaves files without a time off the axis but counts them for the head", () => {
+  it("leaves files without a time off the axis but keeps them with the track of their device", () => {
     // Given
     const untimed = view.rows.find((row) => row.startPlainDateTimeMs === null && row.kind !== "diary")!;
     const track = tracks.find((candidate) => candidate.rows.includes(untimed))!;
 
     // Then
-    expect(track.items.some((item) => item.id === untimed.id)).toBe(false);
+    expect(track.laneItems.some((item) => item.id === untimed.id)).toBe(false);
   });
 });
 
 describe("arrow keys on the axis", () => {
-  const tripod = getTrack("Kamera Stativ");
-  const [first, second] = tripod.items;
+  const tripod = getTrackOfDevice("Kamera Stativ");
+  const [first, second] = tripod.laneItems;
 
   it("walk along the track and stop at its ends", () => {
     // Then
-    expect(findKeyTarget(tracks, first!.id, "ArrowRight")).toBe(second!.id);
-    expect(findKeyTarget(tracks, second!.id, "ArrowLeft")).toBe(first!.id);
-    expect(findKeyTarget(tracks, first!.id, "ArrowLeft")).toBeNull();
-    expect(findKeyTarget(tracks, first!.id, "End")).toBe(tripod.items.at(-1)!.id);
-    expect(findKeyTarget(tracks, tripod.items.at(-1)!.id, "Home")).toBe(first!.id);
+    expect(findItemIdForKey(tracks, first!.id, "ArrowRight")).toBe(second!.id);
+    expect(findItemIdForKey(tracks, second!.id, "ArrowLeft")).toBe(first!.id);
+    expect(findItemIdForKey(tracks, first!.id, "ArrowLeft")).toBeNull();
+    expect(findItemIdForKey(tracks, first!.id, "End")).toBe(tripod.laneItems.at(-1)!.id);
+    expect(findItemIdForKey(tracks, tripod.laneItems.at(-1)!.id, "Home")).toBe(first!.id);
   });
 
   it("change to the item nearest in time on the next track that holds anything", () => {
     // When
-    const below = findKeyTarget(tracks, first!.id, "ArrowDown")!;
+    const below = findItemIdForKey(tracks, first!.id, "ArrowDown")!;
 
     // Then
-    const trackIndex = tracks.findIndex((track) => track.items.some((item) => item.id === below));
+    const trackIndex = tracks.findIndex((track) => track.laneItems.some((item) => item.id === below));
     expect(trackIndex).toBeGreaterThan(tracks.indexOf(tripod));
-    expect(findKeyTarget(tracks, tracks[0]!.items[0]!.id, "ArrowUp")).toBeNull();
-    expect(findKeyTarget(tracks, first!.id, "a")).toBeNull();
+    expect(findItemIdForKey(tracks, tracks[0]!.laneItems[0]!.id, "ArrowUp")).toBeNull();
+    expect(findItemIdForKey(tracks, first!.id, "a")).toBeNull();
+    expect(findItemIdForKey(tracks, first!.id, "toString")).toBeNull();
   });
 });
