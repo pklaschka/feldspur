@@ -53,14 +53,27 @@ const EXT: Record<string, SourceKind> = {
 };
 
 /**
- * Extensions Feldspur takes over but the app window cannot show or play (handbook, “Formate”): the researcher converts
- * them herself and collects the copy as well. HEVC inside an MP4 or MOV is decided by the codec, not here.
+ * Extensions the app window cannot show or play (handbook, “Formate”). Feldspur takes them over all the same and says
+ * so; to look at them in Feldspur, the researcher converts them herself. Video inside MP4 or MOV is decided by the codec
+ * (`isVideoCodecShownInApp`).
  */
 const NOT_SHOWN_EXTENSIONS = new Set(["mts", "m2ts", "avi", "wma", "amr", "heic", "heif", "tif", "tiff", "dng"]);
 
 /** Whether the app window can show or play a file of this name; false for the formats the handbook asks to convert. */
 export function isShownInApp(fileName: string): boolean {
   return !NOT_SHOWN_EXTENSIONS.has(getExtension(fileName));
+}
+
+/**
+ * Video codecs (ffprobe `codec_name`) the app window plays. HEVC plays on macOS and Windows with the system's decoder,
+ * which nearly every computer brings (Zuri, 13.12.2026: do not skip it); ProRes, MPEG-2, MPEG-4 Part 2 and the like
+ * do not play at all.
+ */
+const SHOWN_VIDEO_CODECS = new Set(["h264", "hevc", "vp8", "vp9", "av1"]);
+
+/** Whether the app window plays a video stream of this codec; true if ffprobe named none (nothing to judge by). */
+export function isVideoCodecShownInApp(codec: string | undefined): boolean {
+  return codec === undefined || SHOWN_VIDEO_CODECS.has(codec);
 }
 
 /** Names that sound like a scanned or photographed diary page (“Scan”, “Seite 3”, “S012”). */

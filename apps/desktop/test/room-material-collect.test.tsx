@@ -295,40 +295,41 @@ describe("collecting in the app", () => {
     expect(room().textContent).not.toContain("DSC_0090.MOV");
   });
 
-  it("says how to convert a format it cannot show, and tries a file that could not be read again", async () => {
-    // Given: a HEIC photo skipped for its format, a video that could not be read
+  it("takes over a format it cannot show with a note, and tries a file that could not be read again", async () => {
+    // Given: a HEIC photo taken over with a note, a video that could not be read
     const openCitationLink = vi.fn(async () => {});
     const { room, button, end, main } = await openCollectingApp(view, { openCitationLink });
     await click(button("Dateien einsammeln…"));
-    const createPart = (code: string, params: Record<string, string>) => ({
-      code,
-      origin: "media/import",
-      kind: "outside" as const,
-      params,
-      message: "",
-    });
     const skipped = {
       code: "main/ipc/sessions.filesSkipped",
       origin: "main/ipc/sessions",
       kind: "outside" as const,
-      params: { count: 2, total: 7 },
+      params: { count: 1, total: 7 },
       message: "",
       errors: [
-        createPart("media/import.formatNotShown", { fileName: "IMG_0418.HEIC", kind: "photo" }),
-        createPart("media/import.fileDamaged", { fileName: "DSC_0090.MOV" }),
+        {
+          code: "media/import.fileDamaged",
+          origin: "media/import",
+          kind: "outside" as const,
+          params: { fileName: "DSC_0090.MOV" },
+          message: "",
+        },
       ],
     };
-    await end({ ...TAKEN, skipped, skippedPaths: ["/Feld/IMG_0418.HEIC", "/Feld/DSC_0090.MOV"] });
+    await end({
+      ...TAKEN,
+      skipped,
+      skippedPaths: ["/Feld/DSC_0090.MOV"],
+      warnings: [{ fileName: "IMG_0418.HEIC", kind: "notShownInApp" }],
+    });
     expect(room().textContent).toContain(
-      "IMG_0418.HEIC: Dieses Format kann Feldspur nicht zeigen oder abspielen. Speichere das Foto als JPEG und leg es neu hinein.",
+      "IMG_0418.HEIC Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei aber in die Ausgabe auf.",
     );
     expect(room().textContent).toContain("DSC_0090.MOV: Die Datei ist beschädigt oder unvollständig kopiert.");
 
-    // When: “So geht es” and “Welche Formate gehen?”
-    await click(button("So geht es"));
+    // When: “Welche Formate gehen?”
     await click(button("Welche Formate gehen?"));
-    // Then: both open the handbook at the formats
-    expect(openCitationLink).toHaveBeenCalledTimes(2);
+    // Then: it opens the handbook at the formats
     expect(openCitationLink).toHaveBeenLastCalledWith(expect.stringContaining("#sec-formate"));
 
     // When: “Erneut versuchen”
