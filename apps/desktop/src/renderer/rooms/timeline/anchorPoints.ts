@@ -4,7 +4,7 @@
  * points are handed to the main process. The time of the moment may also be read or heard in the device's own file
  * (“Uhrzeit ist zu sehen oder zu hören”): then the typed time takes the place of the second point.
  */
-import { getDayStartPlainDateTimeMs, toMilliseconds, toPlainDateString } from "@feldspur/core/time";
+import { addDays, toMilliseconds, toPlainDateTime, toPlainDateTimeMs } from "@feldspur/core/time";
 import {
   PRECISION_MS,
   type AnchorInput,
@@ -142,12 +142,13 @@ export function toAnchorInput(
   };
 }
 
-/**
- * Where the time of the moment is known from. `recording`: the same moment is shown in a recording whose clock is
- * synced. `visibleTime`: the time can be read or heard at the point in the device's own file (a clock in the picture,
- * a time said aloud).
- */
-const TRUE_TIME_SOURCES = { recording: true, visibleTime: true } as const satisfies Record<string, true>;
+/** Where the time of the moment is known from. */
+const TRUE_TIME_SOURCES = {
+  /** The same moment is shown in a recording of another device whose clock is synced. */
+  recording: true,
+  /** The time can be read or heard at the point in the device's own file: a clock in the picture, a time said aloud. */
+  visibleTime: true,
+} as const satisfies Record<string, true>;
 
 /** Where the time of the moment is known from: the keys of `TRUE_TIME_SOURCES`. */
 export type TrueTimeSource = keyof typeof TRUE_TIME_SOURCES;
@@ -169,21 +170,29 @@ export const VISIBLE_TIME_PRECISION_MS = {
 export type VisibleTimePrecision = keyof typeof VISIBLE_TIME_PRECISION_MS;
 
 /**
+ * A typed time of day as the main process reads it (`parsePlainTimeString`): hours, then minutes and seconds with two
+ * digits each. What `PlainTimeInput` reports while a part is still being typed (“10:2”, “10:”, “10:20:4”) does not
+ * match, so nothing follows from half a time, and nothing is handed on that the main process would refuse.
+ */
+const COMPLETE_PLAIN_TIME_STRING_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+
+/**
  * The date and time a typed time of day means, on the day that brings it closest to a known point: a time read off
  * shortly after midnight belongs to the next day when the device's clock still showed the evening before.
  *
- * @param plainTimeString “10:15” or “10:15:30”, as `PlainTimeInput` reports it.
- * @returns `null` for a text that is no time of day.
+ * @param plainTimeString “10:15” or “10:15:30”, as `PlainTimeInput` reports a complete time.
+ * @returns `null` for a text that is no complete time of day (half typed, or past 23:59:59).
  */
 function findPlainDateTimeMsNear(plainTimeString: string, nearPlainDateTimeMs: number): number | null {
-  const [hours, minutes, seconds = 0, ...rest] = plainTimeString.split(":").map(Number);
-  if (hours === undefined || minutes === undefined || rest.length > 0) return null;
-  if (![hours, minutes, seconds].every(Number.isInteger) || hours > 23 || minutes > 59 || seconds > 59) return null;
-  const fromDayStartMs = toMilliseconds({ hours, minutes, seconds });
-  const dayStartPlainDateTimeMs = getDayStartPlainDateTimeMs(toPlainDateString(nearPlainDateTimeMs));
-  const dayDurationMs = toMilliseconds({ hours: 24 });
-  const candidates = [-1, 0, 1].map((dayCount) => dayStartPlainDateTimeMs + dayCount * dayDurationMs + fromDayStartMs);
-  return candidates.reduce((closest, candidate) =>
+  const match = COMPLETE_PLAIN_TIME_STRING_PATTERN.exec(plainTimeString.trim());
+  if (!match) return null;
+  const [hour, minute, second] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  const sameDayPlainDateTimeMs = toPlainDateTimeMs(
+    toPlainDateTime(nearPlainDateTimeMs).withPlainTime({ hour, minute, second }),
+  );
+  const candidatePlainDateTimeMs = [-1, 0, 1].map((days) => addDays(sameDayPlainDateTimeMs, days));
+  return candidatePlainDateTimeMs.reduce((closest, candidate) =>
     Math.abs(candidate - nearPlainDateTimeMs) < Math.abs(closest - nearPlainDateTimeMs) ? candidate : closest,
   );
 }
@@ -192,15 +201,16 @@ function findPlainDateTimeMsNear(plainTimeString: string, nearPlainDateTimeMs: n
  * How far the device's clock is off if the typed time was to be read or heard at the point: what the clock showed
  * minus the time it was. Positive: the clock runs ahead.
  *
- * @returns `null` while the text is no time of day.
+ * @param visibleTimeString The time as typed into `PlainTimeInput`.
+ * @returns `null` while the text is no complete time of day (empty, half typed, or past 23:59:59).
  */
 export function getAnchorOffsetMsFromVisibleTime(
   deviceClockPoint: AnchorPoint,
   visibleTimeString: string,
 ): number | null {
   const deviceClockPlainDateTimeMs = getDeviceClockPlainDateTimeMs(deviceClockPoint);
-  const visiblePlainDateTimeMs = findPlainDateTimeMsNear(visibleTimeString, deviceClockPlainDateTimeMs);
-  return visiblePlainDateTimeMs === null ? null : deviceClockPlainDateTimeMs - visiblePlainDateTimeMs;
+  const visibleTimePlainDateTimeMs = findPlainDateTimeMsNear(visibleTimeString, deviceClockPlainDateTimeMs);
+  return visibleTimePlainDateTimeMs === null ? null : deviceClockPlainDateTimeMs - visibleTimePlainDateTimeMs;
 }
 
 /**
@@ -215,8 +225,13 @@ export function toVisibleTimeInput(
   note: string,
 ): TimeInput {
   const { row, atMediaMs } = deviceClockPoint;
-  const shared = { sourceId: row.id, plainTimeString: visibleTimeString, precision: visibleTimePrecision, note };
+  const typedTime = {
+    sourceId: row.id,
+    plainTimeString: visibleTimeString.trim(),
+    precision: visibleTimePrecision,
+    note,
+  };
   return isRecording(row)
-    ? { ...shared, kind: "spoken", atMedia: toMediaPosition(atMediaMs) }
-    : { ...shared, kind: "manual", atMedia: "", origin: "read", syncDevice: true };
+    ? { ...typedTime, kind: "spoken", atMedia: toMediaPosition(atMediaMs) }
+    : { ...typedTime, kind: "manual", atMedia: "", origin: "read", syncDevice: true };
 }

@@ -215,8 +215,10 @@ Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu h
 gesetzt wird mit `platform.addTime` (`toVisibleTimeInput`): in einer Aufnahme als angesagte Uhrzeit an dieser Stelle
 (`spoken`), bei einem Foto als abgelesene Uhrzeit, die die Uhr des Geräts stellt (`manual`, `origin: "read"`,
 `syncDevice`), weil der Hauptprozess `spoken` nur für Aufnahmen mit Ton annimmt. Die getippte Uhrzeit gilt für den
-Tag, der sie der Geräteuhr am nächsten bringt (`findPlainDateTimeMsNear`). Die Genauigkeit sind hier die Stufen
-jeder von Hand eingetragenen Uhrzeit (`VISIBLE_TIME_PRECISION_MS`: 1 s, 1 Min., 5 Min.).
+Tag, der sie der Geräteuhr am nächsten bringt (`findPlainDateTimeMsNear`); erst eine vollständige Uhrzeit, wie der
+Hauptprozess sie liest („10:20“, „10:20:47“), ergibt eine Abweichung, eine halb getippte („10:2“) noch nicht. Die
+Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`VISIBLE_TIME_PRECISION_MS`: 1 s, 1 Min.,
+5 Min.).
 
 ## Maße auf der Achse und ihre Namen
 
