@@ -202,6 +202,68 @@ describe("“Anker setzen” in the task panel", () => {
     );
   });
 
+  it("says in the same live region how far the clock runs behind as the slider moves the moment", async () => {
+    // Given: the search starts in the recorder at the moment the camera's clock names for the photo
+    await openAnchorFlow();
+    const status = getTaskPanel().querySelector('[role="status"]')!;
+    const slider = getTaskPanel().querySelector<HTMLInputElement>('input[type="range"][aria-label="Stelle in A-01"]')!;
+    const photoAtMediaMs = PHOTO.startPlainDateTimeMs! - PHOTO.correctionMs - RECORDER_AUDIO.startPlainDateTimeMs!;
+
+    // When: the same moment lies 1:03 later in the recorder
+    await type(slider, String(photoAtMediaMs + 63_000));
+
+    // Then
+    expect(getTaskPanel().querySelector('[role="status"]')).toBe(status);
+    expect(status.textContent).toBe("Fotos Gehege geht 1:03 nach.8 Dateien rücken 1:03 Min. später.");
+  });
+
+  it("names no offset below half a second", async () => {
+    // Given
+    await openAnchorFlow();
+
+    // When: one small step on in the recorder
+    await click(getTaskPanel().querySelector('button[aria-label="Ein Stück vor"]'));
+
+    // Then
+    expect(getTaskPanel().querySelector('[role="status"]')!.textContent).toBe("Fotos Gehege geht richtig.");
+  });
+
+  it("says why no anchor can be set for a device without a file on the axis", async () => {
+    // Given: none of the camera's files carries a time of its clock
+    const view: SessionView = {
+      ...VIEW,
+      rows: VIEW.rows.map((row) => (row.deviceId === "camera" ? { ...row, hasDeviceClock: false } : row)),
+    };
+
+    // When
+    await openAnchorFlow({ getSession: async () => view });
+
+    // Then
+    expect(getTaskPanel().textContent).toContain("Ohne eine solche Datei lässt sich kein Anker setzen.");
+    expect(getTaskPanel().querySelector('[role="status"]')).toBeNull();
+    expect(getButton(getTaskPanel(), "Uhren")).toBeDefined();
+  });
+
+  it("lets the anchor rest while no recording has a known time", async () => {
+    // Given: no clock is the reference or synced yet
+    const addAnchor = vi.fn(async () => AFTER_ANCHOR);
+    const view: SessionView = {
+      ...VIEW,
+      devices: VIEW.devices.map((device) => ({ ...device, isReference: false, offsetMs: null })),
+    };
+    await openAnchorFlow({ getSession: async () => view, addAnchor });
+
+    // When
+    const setButton = getButton(getTaskPanel(), "Anker setzen")!;
+    await click(setButton);
+
+    // Then
+    expect(getTaskPanel().textContent).toContain("Noch hat keine Aufnahme eine abgeglichene Uhr.");
+    expect(setButton.getAttribute("aria-disabled")).toBe("true");
+    expect(getTaskPanel().querySelector('[role="status"]')!.textContent).toBe("");
+    expect(addAnchor).not.toHaveBeenCalled();
+  });
+
   it("chooses another file of the device from the strip", async () => {
     // Given
     await openAnchorFlow();
@@ -260,6 +322,7 @@ describe("“Anker setzen” in the task panel", () => {
 
     // Then
     expect(getTaskPanel().querySelector("table")).not.toBeNull();
+    expect(getClockRow("Fotos Gehege").contains(document.activeElement)).toBe(true);
     expect(addAnchor).not.toHaveBeenCalled();
   });
 
