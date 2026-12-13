@@ -1,32 +1,35 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceRow } from "../../../shared/api.ts";
-import { Segmented, Select } from "../../ui/index.ts";
+import { Field, PlainTimeInput, Segmented, Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
-import { getTrueTimePlainDateTimeMs, type AnchorPoint } from "./anchorPoints.ts";
+import { getTrueTimePlainDateTimeMs, type AnchorPoint, type TrueTimeSource } from "./anchorPoints.ts";
 import { FramePicker } from "./FramePicker.tsx";
 
 /** Properties of `TrueTimePointPane`. */
 export interface TrueTimePointPaneProps {
+  /** Where the time of the moment is known from. */
+  trueTimeSource: TrueTimeSource;
+  onTrueTimeSourceChange: (trueTimeSource: TrueTimeSource) => void;
   /** The recordings whose clock is known, in the order of the axis. */
   recordings: readonly SourceRow[];
   /** `null` while there is no recording with a known time. */
   trueTimePoint: AnchorPoint | null;
   onChange: (trueTimePoint: AnchorPoint) => void;
+  /** The time that is read or heard at the first point, as typed. */
+  visibleTimeString: string;
+  onVisibleTimeStringChange: (visibleTimeString: string) => void;
 }
 
 /**
- * The second pane of “Anker setzen”: the same moment in a recording whose clock is known. A list chooses the
- * recording; beside the picture stands the time of the point. The other way to know the time (“Uhrzeit ist zu sehen
- * oder zu hören”) is shown and follows with its own step.
+ * The second pane of “Anker setzen”: the time of the moment. Either the same moment in a recording whose clock is
+ * known (a list chooses the recording; beside the picture stands the time of the point), or the time that is read
+ * or heard at the first point, typed into a field (“Uhrzeit ist zu sehen oder zu hören”).
  */
-export function TrueTimePointPane({ recordings, trueTimePoint, onChange }: TrueTimePointPaneProps) {
-  const { t } = useLingui();
-  const sourceQuestion = t({
-    comment: "Name of the choice in “Anker setzen” of where the time of the moment is known from",
-    message: "Woher die Uhrzeit bekannt ist",
-  });
+export function TrueTimePointPane(props: TrueTimePointPaneProps) {
+  const { trueTimeSource, recordings, trueTimePoint, onChange } = props;
   const { row } = trueTimePoint ?? {};
+  const isFromRecording = trueTimeSource === "recording";
   return (
     <AnchorPointPane
       number={2}
@@ -35,51 +38,100 @@ export function TrueTimePointPane({ recordings, trueTimePoint, onChange }: TrueT
       }
       controls={
         <>
-          <Segmented
-            size="sm"
-            label={sourceQuestion}
-            value="recording"
-            onChange={() => undefined}
-            options={[
-              /* lingui-set comment="Choice in “Anker setzen”: where the time of the moment is known from" */
-              { value: "recording", label: t`In einer Aufnahme` },
-              { value: "clock", label: t`Uhrzeit ist zu sehen oder zu hören`, disabled: true },
-              /* lingui-reset */
-            ]}
-          />
-          {row && <RecordingSelect recordings={recordings} selectedRecordingId={row.id} onChange={onChange} />}
+          <TrueTimeSourceChoice trueTimeSource={trueTimeSource} onChange={props.onTrueTimeSourceChange} />
+          {isFromRecording && row && (
+            <RecordingSelect recordings={recordings} selectedRecordingId={row.id} onChange={onChange} />
+          )}
         </>
       }
       file={
-        trueTimePoint &&
-        row && (
-          <FramePicker
-            key={row.id}
-            row={row}
-            atMediaMs={trueTimePoint.atMediaMs}
-            onChange={(atMediaMs) => onChange({ row, atMediaMs })}
-          />
+        isFromRecording ? (
+          trueTimePoint &&
+          row && (
+            <FramePicker
+              key={row.id}
+              row={row}
+              atMediaMs={trueTimePoint.atMediaMs}
+              onChange={(atMediaMs) => onChange({ row, atMediaMs })}
+            />
+          )
+        ) : (
+          <VisibleTimeField visibleTimeString={props.visibleTimeString} onChange={props.onVisibleTimeStringChange} />
         )
       }
       timeAtPoint={
-        trueTimePoint ? (
-          <>
-            <Trans comment="In “Anker setzen” above the time of the point in the recording with the known clock">
-              Der Moment war um
-            </Trans>
-            <AnchorPointTime plainTimeString={toPlainTimeString(getTrueTimePlainDateTimeMs(trueTimePoint))} />
-            <Trans comment="Hint in the second pane of “Anker setzen”">
-              Zieh den Regler oder spiel ab, bis das Bild passt.
-            </Trans>
-          </>
+        isFromRecording ? (
+          <RecordingTimeAtPoint trueTimePoint={trueTimePoint} />
         ) : (
-          <Trans comment="In “Anker setzen” when no recording has a synced clock yet">
-            Noch hat keine Aufnahme eine abgeglichene Uhr. Gleich zuerst ein Gerät mit Ton ab oder nimm eines als
-            Referenzuhr.
+          <Trans comment="Hint in the second pane of “Anker setzen” beside the field for a time that is read or heard">
+            Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie
+            kennst.
           </Trans>
         )
       }
     />
+  );
+}
+
+/** The choice of where the time of the moment is known from. */
+function TrueTimeSourceChoice(props: {
+  trueTimeSource: TrueTimeSource;
+  onChange: (trueTimeSource: TrueTimeSource) => void;
+}) {
+  const { t } = useLingui();
+  return (
+    <Segmented
+      size="sm"
+      label={t({
+        comment: "Name of the choice in “Anker setzen” of where the time of the moment is known from",
+        message: "Woher die Uhrzeit bekannt ist",
+      })}
+      value={props.trueTimeSource}
+      onChange={props.onChange}
+      options={
+        [
+          /* lingui-set comment="Choice in “Anker setzen”: where the time of the moment is known from" */
+          { value: "recording", label: t`In einer Aufnahme` },
+          { value: "visibleTime", label: t`Uhrzeit ist zu sehen oder zu hören` },
+          /* lingui-reset */
+        ] satisfies { value: TrueTimeSource; label: string }[]
+      }
+    />
+  );
+}
+
+/** The field for the time that is read or heard at the first point, with seconds. */
+function VisibleTimeField(props: { visibleTimeString: string; onChange: (visibleTimeString: string) => void }) {
+  const { t } = useLingui();
+  return (
+    <Field
+      label={t({
+        comment: "Label of the field in “Anker setzen” for a time of day that is read or heard at the point",
+        message: "Uhrzeit an dieser Stelle",
+      })}
+    >
+      <PlainTimeInput seconds value={props.visibleTimeString} onChange={props.onChange} />
+    </Field>
+  );
+}
+
+/** What the recording says about the time at its point, or that no recording knows the time yet. */
+function RecordingTimeAtPoint({ trueTimePoint }: { trueTimePoint: AnchorPoint | null }) {
+  return trueTimePoint ? (
+    <>
+      <Trans comment="In “Anker setzen” above the time of the point in the recording with the known clock">
+        Der Moment war um
+      </Trans>
+      <AnchorPointTime plainTimeString={toPlainTimeString(getTrueTimePlainDateTimeMs(trueTimePoint))} />
+      <Trans comment="Hint in the second pane of “Anker setzen”">
+        Zieh den Regler oder spiel ab, bis das Bild passt.
+      </Trans>
+    </>
+  ) : (
+    <Trans comment="In “Anker setzen” when no recording has a synced clock yet">
+      Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät
+      mit Ton ab oder nimm eines als Referenzuhr.
+    </Trans>
   );
 }
 

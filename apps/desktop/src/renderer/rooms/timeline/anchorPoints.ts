@@ -1,10 +1,18 @@
 /**
  * Setting an anchor by hand (“Anker setzen”): which files of a device can carry the first point, which recordings know
  * the time of the moment, how far the device's clock is off if the two points show the same moment, and how the two
- * points are handed to the main process.
+ * points are handed to the main process. The time of the moment may also be read or heard in the device's own file
+ * (“Uhrzeit ist zu sehen oder zu hören”): then the typed time takes the place of the second point.
  */
-import { toMilliseconds } from "@feldspur/core/time";
-import type { AnchorInput, SessionView, SourceRow } from "../../../shared/api.ts";
+import { getDayStartPlainDateTimeMs, toMilliseconds, toPlainDateString } from "@feldspur/core/time";
+import {
+  PRECISION_MS,
+  type AnchorInput,
+  type Precision,
+  type SessionView,
+  type SourceRow,
+  type TimeInput,
+} from "../../../shared/api.ts";
 
 /** A point in a file: the file and how far into it, from its start. A photo has only the point 0. */
 export interface AnchorPoint {
@@ -13,7 +21,7 @@ export interface AnchorPoint {
 }
 
 /** How exactly the two points show the same moment: ± in ms per choice, the most exact first. */
-export const ANCHOR_PRECISION_MS = {
+const ANCHOR_PRECISION_MS = {
   /** On the second: a clap, a door, a word. */
   second: toMilliseconds({ seconds: 1 }),
   /** Within five seconds. */
@@ -132,4 +140,83 @@ export function toAnchorInput(
     uncertaintyMs: ANCHOR_PRECISION_MS[anchorPrecision],
     note,
   };
+}
+
+/**
+ * Where the time of the moment is known from. `recording`: the same moment is shown in a recording whose clock is
+ * synced. `visibleTime`: the time can be read or heard at the point in the device's own file (a clock in the picture,
+ * a time said aloud).
+ */
+const TRUE_TIME_SOURCES = { recording: true, visibleTime: true } as const satisfies Record<string, true>;
+
+/** Where the time of the moment is known from: the keys of `TRUE_TIME_SOURCES`. */
+export type TrueTimeSource = keyof typeof TRUE_TIME_SOURCES;
+
+/**
+ * How exactly a time that is read or heard can be typed: ± in ms per level the flow offers, the most exact first.
+ * The levels are those of every time typed by hand (`PRECISION_MS`), without the roughest.
+ */
+export const VISIBLE_TIME_PRECISION_MS = {
+  /** A clock that shows seconds, or a time said to the second. */
+  exact: PRECISION_MS.exact,
+  /** A clock that shows minutes. */
+  approx: PRECISION_MS.approx,
+  /** A clock far away or hard to read. */
+  near: PRECISION_MS.near,
+} as const satisfies Partial<Record<Precision, number>>;
+
+/** How exactly a time that is read or heard was typed: the keys of `VISIBLE_TIME_PRECISION_MS`. */
+export type VisibleTimePrecision = keyof typeof VISIBLE_TIME_PRECISION_MS;
+
+/**
+ * The date and time a typed time of day means, on the day that brings it closest to a known point: a time read off
+ * shortly after midnight belongs to the next day when the device's clock still showed the evening before.
+ *
+ * @param plainTimeString “10:15” or “10:15:30”, as `PlainTimeInput` reports it.
+ * @returns `null` for a text that is no time of day.
+ */
+function findPlainDateTimeMsNear(plainTimeString: string, nearPlainDateTimeMs: number): number | null {
+  const [hours, minutes, seconds = 0, ...rest] = plainTimeString.split(":").map(Number);
+  if (hours === undefined || minutes === undefined || rest.length > 0) return null;
+  if (![hours, minutes, seconds].every(Number.isInteger) || hours > 23 || minutes > 59 || seconds > 59) return null;
+  const fromDayStartMs = toMilliseconds({ hours, minutes, seconds });
+  const dayStartPlainDateTimeMs = getDayStartPlainDateTimeMs(toPlainDateString(nearPlainDateTimeMs));
+  const dayDurationMs = toMilliseconds({ hours: 24 });
+  const candidates = [-1, 0, 1].map((dayCount) => dayStartPlainDateTimeMs + dayCount * dayDurationMs + fromDayStartMs);
+  return candidates.reduce((closest, candidate) =>
+    Math.abs(candidate - nearPlainDateTimeMs) < Math.abs(closest - nearPlainDateTimeMs) ? candidate : closest,
+  );
+}
+
+/**
+ * How far the device's clock is off if the typed time was to be read or heard at the point: what the clock showed
+ * minus the time it was. Positive: the clock runs ahead.
+ *
+ * @returns `null` while the text is no time of day.
+ */
+export function getAnchorOffsetMsFromVisibleTime(
+  deviceClockPoint: AnchorPoint,
+  visibleTimeString: string,
+): number | null {
+  const deviceClockPlainDateTimeMs = getDeviceClockPlainDateTimeMs(deviceClockPoint);
+  const visiblePlainDateTimeMs = findPlainDateTimeMsNear(visibleTimeString, deviceClockPlainDateTimeMs);
+  return visiblePlainDateTimeMs === null ? null : deviceClockPlainDateTimeMs - visiblePlainDateTimeMs;
+}
+
+/**
+ * The time that is read or heard at the point, as the main process takes it. In a recording it is a time said or
+ * shown at that point (`spoken`); a photo has no point in time of its own, so its time is entered as read off a
+ * clock, and the device's clock is set by it.
+ */
+export function toVisibleTimeInput(
+  deviceClockPoint: AnchorPoint,
+  visibleTimeString: string,
+  visibleTimePrecision: VisibleTimePrecision,
+  note: string,
+): TimeInput {
+  const { row, atMediaMs } = deviceClockPoint;
+  const shared = { sourceId: row.id, plainTimeString: visibleTimeString, precision: visibleTimePrecision, note };
+  return isRecording(row)
+    ? { ...shared, kind: "spoken", atMedia: toMediaPosition(atMediaMs) }
+    : { ...shared, kind: "manual", atMedia: "", origin: "read", syncDevice: true };
 }

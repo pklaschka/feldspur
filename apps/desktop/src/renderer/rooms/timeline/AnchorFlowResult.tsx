@@ -2,7 +2,6 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { toMilliseconds } from "@feldspur/core/time";
 import { formatOffsetDigits } from "../../i18n/index.ts";
 import { Button, Field, Segmented, TextInput } from "../../ui/index.ts";
-import { ANCHOR_PRECISION_MS, type AnchorPrecision } from "./anchorPoints.ts";
 import styles from "./AnchorFlowResult.module.css";
 
 /**
@@ -12,14 +11,16 @@ import styles from "./AnchorFlowResult.module.css";
 const SMALLEST_SHOWN_ANCHOR_OFFSET_MS = toMilliseconds({ milliseconds: 500 });
 
 /** Properties of `AnchorFlowResult`. */
-export interface AnchorFlowResultProps {
+export interface AnchorFlowResultProps<Precision extends string> {
   deviceLabel: string;
   /** How many files of the device move with its clock. */
   fileCount: number;
   /** What follows from the two points; `null` until the moment was shown in the second pane. */
   anchorOffsetMs: number | null;
-  anchorPrecision: AnchorPrecision;
-  onAnchorPrecisionChange: (anchorPrecision: AnchorPrecision) => void;
+  /** How exactly the moment is hit: the chosen level, the levels on offer with their words, and the choice. */
+  precision: Precision;
+  precisionOptions: readonly { value: Precision; label: string }[];
+  onPrecisionChange: (precision: Precision) => void;
   note: string;
   onNoteChange: (note: string) => void;
   isPending: boolean;
@@ -32,9 +33,9 @@ export interface AnchorFlowResultProps {
  * device's files move), how exactly the moment is hit, a note, and the buttons “Anker setzen” and “Abbrechen”. The
  * sentence is a live region that is always there.
  */
-export function AnchorFlowResult(props: AnchorFlowResultProps) {
+export function AnchorFlowResult<Precision extends string>(props: AnchorFlowResultProps<Precision>) {
   const { t } = useLingui();
-  const { anchorOffsetMs, anchorPrecision, isPending } = props;
+  const { anchorOffsetMs, isPending } = props;
   const precisionQuestion = t({
     comment: "Label of the choice in “Anker setzen” of how exactly the two points show the same moment",
     message: "Wie genau triffst du den Moment?",
@@ -60,17 +61,9 @@ export function AnchorFlowResult(props: AnchorFlowResultProps) {
         <Segmented
           size="sm"
           label={precisionQuestion}
-          value={anchorPrecision}
-          onChange={props.onAnchorPrecisionChange}
-          options={
-            [
-              /* lingui-set comment="Choice in “Anker setzen”: how exactly the two points show the same moment" */
-              { value: "second", label: t`auf 1 s` },
-              { value: "fiveSeconds", label: t`auf 5 s` },
-              { value: "halfMinute", label: t`auf 30 s` },
-              /* lingui-reset */
-            ] satisfies { value: keyof typeof ANCHOR_PRECISION_MS; label: string }[]
-          }
+          value={props.precision}
+          onChange={props.onPrecisionChange}
+          options={props.precisionOptions}
         />
       </Field>
       <Field label={t({ comment: "Label of the field for a note on an anchor set by hand", message: "Notiz" })}>

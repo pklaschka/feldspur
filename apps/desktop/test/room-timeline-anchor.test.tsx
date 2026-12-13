@@ -12,8 +12,10 @@ import {
   findLikelyTrueTimePoint,
   findTrueTimeRecordings,
   getAnchorOffsetMs,
+  getAnchorOffsetMsFromVisibleTime,
   toAnchorInput,
   toMediaPosition,
+  toVisibleTimeInput,
 } from "../src/renderer/rooms/timeline/anchorPoints.ts";
 import { click, closeApps, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
 
@@ -115,6 +117,55 @@ describe("points of an anchor set by hand", () => {
       precision: "exact",
       uncertaintyMs: 5000,
       note: " Kiste ",
+    });
+  });
+
+  it("measures the device's clock against a time that is read at the point, on the closest day", () => {
+    // Given: the camera's clock says 10:19:44 for the photo
+    const deviceClockPoint = { row: PHOTO, atMediaMs: 0 };
+
+    // Then: a clock in the picture that shows 10:20:47 means the camera runs 1:03 behind
+    expect(getAnchorOffsetMsFromVisibleTime(deviceClockPoint, "10:20:47")).toBe(-63_000);
+    expect(getAnchorOffsetMsFromVisibleTime(deviceClockPoint, "10:19")).toBe(44_000);
+    // And: a time just before midnight is the evening before, not thirteen hours later
+    expect(
+      getAnchorOffsetMsFromVisibleTime(
+        {
+          row: {
+            ...PHOTO,
+            correctionMs: 0,
+            startPlainDateTimeMs: PHOTO.startPlainDateTimeMs! - 10 * 3_600_000 - 15 * 60_000,
+          },
+          atMediaMs: 0,
+        },
+        "23:59:44",
+      ),
+    ).toBe(5 * 60_000);
+    expect(getAnchorOffsetMsFromVisibleTime(deviceClockPoint, "")).toBeNull();
+    expect(getAnchorOffsetMsFromVisibleTime(deviceClockPoint, "25:00")).toBeNull();
+  });
+
+  it("hands a time read in a photo to the main process as read off a clock that sets the device's clock", () => {
+    expect(toVisibleTimeInput({ row: PHOTO, atMediaMs: 0 }, "10:20:47", "exact", "Turmuhr")).toEqual({
+      sourceId: "f9",
+      kind: "manual",
+      origin: "read",
+      syncDevice: true,
+      plainTimeString: "10:20:47",
+      atMedia: "",
+      precision: "exact",
+      note: "Turmuhr",
+    });
+  });
+
+  it("hands a time heard in a recording to the main process as said at that point", () => {
+    expect(toVisibleTimeInput({ row: TRIPOD_VIDEO, atMediaMs: 12_500 }, "10:08", "approx", "")).toEqual({
+      sourceId: "v1",
+      kind: "spoken",
+      plainTimeString: "10:08",
+      atMedia: "12.500",
+      precision: "approx",
+      note: "",
     });
   });
 });
@@ -306,6 +357,55 @@ describe("“Anker setzen” in the task panel", () => {
     expect(row.textContent).toContain("eben gesetzt");
     expect(row.getAttribute("aria-current")).toBe("true");
     expect(row.contains(document.activeElement)).toBe(true);
+  });
+
+  it("sets the clock by a time that is read in the photo, without a second recording", async () => {
+    // Given
+    const afterTime: SessionView = {
+      ...VIEW,
+      devices: VIEW.devices.map((device) =>
+        device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "manual" } : device,
+      ),
+    };
+    const addTime = vi.fn(async () => afterTime);
+    await openAnchorFlow({ addTime });
+    const getSourceChoice = (text: string) =>
+      [...getTaskPanel().querySelectorAll("label")].find((label) => label.textContent === text)!.querySelector("input");
+
+    // When: the time comes from a clock in the picture
+    await click(getSourceChoice("Uhrzeit ist zu sehen oder zu hören"));
+
+    // Then: the recording gives way to a field, and nothing follows yet
+    const taskPanel = getTaskPanel();
+    expect(taskPanel.querySelector("select")).toBeNull();
+    expect(getButton(taskPanel, "Anker setzen")!.getAttribute("aria-disabled")).toBe("true");
+    expect([...taskPanel.querySelectorAll('[role="radiogroup"] label')].map((label) => label.textContent)).toEqual(
+      expect.arrayContaining(["auf 1 Sek.", "auf 1 Min.", "auf 5 Min."]),
+    );
+
+    // When
+    await type(taskPanel.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!, "10:20:47");
+
+    // Then
+    expect(taskPanel.querySelector('[role="status"]')!.textContent).toBe(
+      "Fotos Gehege geht 1:03 nach.8 Dateien rücken 1:03 Min. später.",
+    );
+
+    // When
+    await click(getButton(taskPanel, "Anker setzen"));
+
+    // Then
+    expect(addTime).toHaveBeenCalledExactlyOnceWith({
+      sourceId: "f9",
+      kind: "manual",
+      origin: "read",
+      syncDevice: true,
+      plainTimeString: "10:20:47",
+      atMedia: "",
+      precision: "exact",
+      note: "",
+    });
+    expect(getClockRow("Fotos Gehege").textContent).toContain("geht 1:03 nach");
   });
 
   it("leaves without an anchor by “Abbrechen” and by “Uhren”", async () => {

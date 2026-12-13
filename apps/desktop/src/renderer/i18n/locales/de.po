@@ -1072,23 +1072,25 @@ msgstr "Arbeitsbereich ausklappen"
 msgid "Arbeitsbereich einklappen"
 msgstr "Arbeitsbereich einklappen"
 
+#. Choice in “Anker setzen”: how exactly the typed time is known; {tolerance}: a length such as “1 Min.”
 #. Entering a time by hand: how precise the time is; {tolerance}: a length such as “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
 msgid "auf {tolerance}"
 msgstr "auf {tolerance}"
 
 #. Choice in “Anker setzen”: how exactly the two points show the same moment
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
 msgid "auf 1 s"
 msgstr "auf 1 s"
 
 #. Choice in “Anker setzen”: how exactly the two points show the same moment
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
 msgid "auf 30 s"
 msgstr "auf 30 s"
 
 #. Choice in “Anker setzen”: how exactly the two points show the same moment
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
 msgid "auf 5 s"
 msgstr "auf 5 s"
 
@@ -3249,8 +3251,8 @@ msgstr "Noch einmal anhören"
 
 #. In “Anker setzen” when no recording has a synced clock yet
 #: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
-msgid "Noch hat keine Aufnahme eine abgeglichene Uhr. Gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
-msgstr "Noch hat keine Aufnahme eine abgeglichene Uhr. Gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
+msgid "Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
+msgstr "Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
 
 #. Heading on the overview of a project without sessions
 #: apps/desktop/src/renderer/project/FirstSession.tsx
@@ -3951,6 +3953,11 @@ msgstr "Trag den Tag ein, an dem du im Feld warst."
 msgid "Trag die Uhrzeit ein, zum Beispiel 11:05."
 msgstr "Trag die Uhrzeit ein, zum Beispiel 11:05."
 
+#. Hint in the second pane of “Anker setzen” beside the field for a time that is read or heard
+#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+msgid "Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie kennst."
+msgstr "Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie kennst."
+
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 msgid "Trag ein, wie die Person heißt."
 msgstr "Trag ein, wie die Person heißt."
@@ -4036,6 +4043,11 @@ msgstr "Uhrzeit"
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackTimeField.tsx
 msgid "Uhrzeit an der Abspielmarke"
 msgstr "Uhrzeit an der Abspielmarke"
+
+#. Label of the field in “Anker setzen” for a time of day that is read or heard at the point
+#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+msgid "Uhrzeit an dieser Stelle"
+msgstr "Uhrzeit an dieser Stelle"
 
 #. Link in the row of a file without a time of day: opens the dialog to enter one by hand
 #: apps/desktop/src/renderer/rooms/material/UntimedLinks.tsx

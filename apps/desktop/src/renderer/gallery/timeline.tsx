@@ -258,6 +258,22 @@ export const TIMELINE_STATES: GalleryState[] = [
     ),
   },
   {
+    id: "timeline-anchor-visible-time",
+    group: "rooms/timeline",
+    title: "Anchor flow with a time that is read in the photo instead of a second recording",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${CAMERA_ROW_SELECTOR} td:last-child button:first-of-type` },
+          // “Uhrzeit ist zu sehen oder zu hören”
+          { click: 'main h3 + div [role="radiogroup"] label:last-child input' },
+          { type: "10:20:47", into: 'main h3 + div + div input[inputmode="numeric"]' },
+        ],
+        showApp(ROOM),
+      ),
+    ),
+  },
+  {
     id: "timeline-playhead",
     group: "rooms/timeline",
     title: "Time axis with the playhead at a typed time",

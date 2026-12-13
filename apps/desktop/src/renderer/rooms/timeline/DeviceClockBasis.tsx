@@ -51,7 +51,9 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
           <AnchorSentence anchor={anchor} view={view} />
         </span>
       ))}
-      {isJustSynced && anchors.length > 0 && <JustSyncedNote isSetByHand={anchors.some(isSetByHand)} />}
+      {isJustSynced && (anchors.length > 0 || device.offsetBasis === "spoken") && (
+        <JustSyncedNote isSetByHand={anchors.some(isSetByHand) || device.offsetBasis === "spoken"} />
+      )}
       {device.offsetBasis === "manual" && (
         <Trans comment="In the table of clocks: the offset of this clock was typed by hand">von Hand</Trans>
       )}
