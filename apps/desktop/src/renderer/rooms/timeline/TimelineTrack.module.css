@@ -1,9 +1,9 @@
 /*
- * One track of the time axis (`TrackRow.tsx`): header and lane side by side, in the two columns of the time axis
- * (`TrackList.module.css`), which the row takes over as a subgrid.
+ * One track of the time axis (`TimelineTrack.tsx`): header and track lane side by side, in the two columns of the time axis
+ * (`Timeline.module.css`), which the row takes over as a subgrid.
  */
 @layer app {
-  .trackRow {
+  .timelineTrack {
     /* A track is this high: room for a header of two lines. */
     --track-height: calc(13.5 * var(--grid));
     /* The round ground of the kind's icon. */
@@ -86,7 +86,7 @@
     white-space: nowrap;
   }
 
-  .lane {
+  .trackLane {
     position: relative;
   }
 }

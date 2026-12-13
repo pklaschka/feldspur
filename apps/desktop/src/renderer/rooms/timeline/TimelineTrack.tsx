@@ -1,25 +1,24 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { memo } from "react";
 import { KIND_ICON } from "../../platform/index.ts";
-import { Icon } from "../../ui/index.ts";
-import { AXIS_HEADER_ATTRIBUTE } from "./axisView.ts";
+import { DeviceClockStatus, Icon } from "../../ui/index.ts";
+import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
 import type { Envelope } from "./envelope.ts";
-import { DeviceClockLine } from "./DeviceClockLine.tsx";
-import { LaneItemButton } from "./LaneItemButton.tsx";
-import type { LaneItem, Track } from "./tracks.ts";
-import styles from "./TrackRow.module.css";
+import { TimelineItemButton } from "./TimelineItemButton.tsx";
+import type { TimelineItem, Track } from "./tracks.ts";
+import styles from "./TimelineTrack.module.css";
 
-/** Properties of `TrackRow`. */
-export interface TrackRowProps {
+/** Properties of `TimelineTrack`. */
+export interface TimelineTrackProps {
   track: Track;
   /** Id of the selected item, if it lies on this track. */
   selectedItemId: string | null;
   /** Id of the item Tab reaches, if it lies on this track. */
   tabStopItemId: string | null;
   /** Selects an item; keep it stable, or every row is drawn anew. */
-  onSelect: (item: LaneItem) => void;
+  onSelect: (item: TimelineItem) => void;
   /** Opens an item (double click); keep it stable as well. */
-  onOpen: (item: LaneItem) => void;
+  onOpen: (item: TimelineItem) => void;
   /** The envelopes of the session's analysed sound tracks, by the id of their source. */
   envelopes: Readonly<Record<string, Envelope>>;
   hoverCardId: string;
@@ -27,18 +26,18 @@ export interface TrackRowProps {
 
 /**
  * One track of the time axis: in front the header with the device (icon of its kind, name, how its clock stands),
- * then the lane with everything of the device that has a position. The header stays in place while the lane scrolls.
+ * then the track lane with everything of the device that has a position. The header stays in place while the track lane scrolls.
  * A diary says how many entries it holds instead of a clock; files without a device share a track “Ohne Gerät”. In
  * `memo`: selecting an item draws only the tracks of the old and the new one anew.
  */
-export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
+export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackProps) {
   const { track } = props;
   const { device, clockState } = track;
   const kind = device?.kind ?? "other";
-  const entryCount = track.laneItems.filter((item) => item.kind === "diaryEntry").length;
+  const entryCount = track.timelineItems.filter((item) => item.kind === "diaryEntry").length;
   return (
-    <li className={styles.trackRow}>
-      <div className={styles.trackHeader} {...{ [AXIS_HEADER_ATTRIBUTE]: true }}>
+    <li className={styles.timelineTrack}>
+      <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
         <span className={styles.kindIcon} data-kind={kind}>
           <Icon name={KIND_ICON[kind]} />
         </span>
@@ -55,14 +54,14 @@ export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
                 other="# Einträge"
               />
             ) : (
-              clockState && <DeviceClockLine state={clockState} />
+              clockState && <DeviceClockStatus state={clockState} showAnchorIcon />
             )}
           </div>
         </div>
       </div>
-      <div className={styles.lane}>
-        {track.laneItems.map((item) => (
-          <LaneItemButton
+      <div className={styles.trackLane}>
+        {track.timelineItems.map((item) => (
+          <TimelineItemButton
             key={item.id}
             item={item}
             isSelected={item.id === props.selectedItemId}

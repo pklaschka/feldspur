@@ -1,6 +1,6 @@
 /**
  * Room “Zeitachse” (timeline): everything the session holds on one axis of time, a track per device. Stage 4 of the
- * implementation plan (#251) builds it up: the axis itself here, then playback, episodes, the work area with the
+ * implementation plan (#251) builds it up: the axis itself here, then playback, episodes, the task panel with the
  * clocks and the sidebar of a file. What the old UI did well here in the small is listed in
  * `docs/redesign/bestandsliste.md`.
  */
@@ -10,23 +10,23 @@ import type { SessionView } from "../../../shared/api.ts";
 import { runCommand, useCommand } from "../../commands/index.ts";
 import { getEnvelopesQuery, getSessionViewQuery, onPosition, playback, usePlatform } from "../../platform/index.ts";
 import { getAxisRange, getContentRange, getAxisFraction, type AxisRange } from "./axis.ts";
-import { createAxisView } from "./axisView.ts";
+import { TimelineViewport } from "./timelineViewport.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import { DayStrip } from "./DayStrip.tsx";
+import { Minimap } from "./Minimap.tsx";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
 import { getPlayableRecordings } from "./sounds.ts";
 import { keepSpaceFromPressing, playOnSpace } from "./spaceKey.ts";
 import { timeline } from "./store.ts";
-import { Toolbar } from "./Toolbar.tsx";
-import { TrackList } from "./TrackList.tsx";
+import { TimelineToolbar } from "./TimelineToolbar.tsx";
+import { Timeline } from "./Timeline.tsx";
 import { getTracks } from "./tracks.ts";
 import { usePlayer } from "./usePlayer.ts";
 import styles from "./Room.module.css";
 
 /**
- * The room “Zeitachse” of a session: at the top a strip with the whole day and a frame around the part one sees,
+ * The room “Zeitachse” of a session: at the top the minimap with the whole day and a frame around the part one sees,
  * below it a bar with “Abspielen”, the time under the playhead and the zoom, and then the time axis itself, with a
- * ruler of times and one track per device (`TrackList`). A session in which nothing has a position yet says so and
+ * ruler of times and one track per device (`Timeline`). A session in which nothing has a position yet says so and
  * leads back to “Material”. Reads the session's view itself; the route has loaded it.
  */
 export function TimelineRoom({ sessionId }: { sessionId: string }) {
@@ -41,29 +41,29 @@ export function TimelineRoom({ sessionId }: { sessionId: string }) {
 /** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */
 const NO_ENVELOPES = {};
 
-/** The time axis of a session with something on it: day strip, bar and tracks, sharing one zoom and scroll position. */
+/** The time axis of a session with something on it: minimap, bar and tracks, sharing one zoom and scroll position. */
 function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
-  const [axisView] = useState(() => createAxisView(range, timeline.get().rememberedAxisView ?? undefined));
+  const [viewport] = useState(() => new TimelineViewport(range, timeline.get().rememberedViewport ?? undefined));
   const { startPlainDateTimeMs, endPlainDateTimeMs } = range;
   useEffect(
-    () => axisView.setRange({ startPlainDateTimeMs, endPlainDateTimeMs }),
-    [axisView, startPlainDateTimeMs, endPlainDateTimeMs],
+    () => viewport.setRange({ startPlainDateTimeMs, endPlainDateTimeMs }),
+    [viewport, startPlainDateTimeMs, endPlainDateTimeMs],
   );
   // Leaving the room keeps where the axis stood; coming back opens it there.
   useEffect(
-    () => () => timeline.send({ type: "rememberAxisView", rememberedAxisView: axisView.getRememberedAxisView() }),
-    [axisView],
+    () => () => timeline.send({ type: "rememberViewport", rememberedViewport: viewport.getRememberedViewport() }),
+    [viewport],
   );
   // The visible part follows the playhead: a typed time or the playing must not leave it out of sight.
   useEffect(
     () =>
       onPosition((positionPlainDateTimeMs) => {
         if (positionPlainDateTimeMs === null) return;
-        axisView.revealAxisFraction(
+        viewport.revealAxisFraction(
           getAxisFraction({ startPlainDateTimeMs, endPlainDateTimeMs }, positionPlainDateTimeMs),
         );
       }),
-    [axisView, startPlainDateTimeMs, endPlainDateTimeMs],
+    [viewport, startPlainDateTimeMs, endPlainDateTimeMs],
   );
   const platform = usePlatform();
   // Not through Suspense: the curves are a picture on top, the axis does not wait for them. Should they fail to come,
@@ -72,7 +72,7 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
     getEnvelopesQuery(platform, view.session.id, view.analyzedCount ?? 0),
   );
   const tracks = getTracks(view, range);
-  const trackListId = useId();
+  const timelineId = useId();
   const contentRange = getContentRange(view) ?? range;
   usePlayer(getPlayableRecordings(view), contentRange);
   useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
@@ -85,21 +85,15 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
       onKeyDownCapture={(event) => playOnSpace(event, () => void runCommand(TIMELINE_COMMANDS.togglePlayback))}
       onKeyUpCapture={keepSpaceFromPressing}
     >
-      <DayStrip
-        tracks={tracks}
-        range={range}
-        contentRange={contentRange}
-        axisView={axisView}
-        trackListId={trackListId}
-      />
+      <Minimap tracks={tracks} range={range} contentRange={contentRange} viewport={viewport} timelineId={timelineId} />
       <div className={styles.column}>
-        <Toolbar axisView={axisView} range={range} />
-        <TrackList
-          id={trackListId}
+        <TimelineToolbar viewport={viewport} range={range} />
+        <Timeline
+          id={timelineId}
           sessionId={view.session.id}
           tracks={tracks}
           range={range}
-          axisView={axisView}
+          viewport={viewport}
           envelopes={envelopes}
         />
       </div>

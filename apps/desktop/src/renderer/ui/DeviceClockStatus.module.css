@@ -1,8 +1,8 @@
 /*
- * How a device's clock stands, in the head of its track (`DeviceClockLine.tsx`).
+ * How a device's clock stands, in the head of a device or of its track (`DeviceClockStatus.tsx`).
  */
-@layer app {
-  .deviceClockLine {
+@layer ui {
+  .deviceClockStatus {
     display: flex;
     align-items: center;
     gap: var(--space-2);

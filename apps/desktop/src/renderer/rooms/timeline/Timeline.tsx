@@ -11,22 +11,22 @@ import {
   formatPercent,
   type AxisRange,
 } from "./axis.ts";
-import { AXIS_HEADER_ATTRIBUTE, type AxisView } from "./axisView.ts";
+import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
 import type { Envelope } from "./envelope.ts";
-import { ItemHoverCard } from "./ItemHoverCard.tsx";
+import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
 import { getOpenTarget } from "./open.ts";
 import { Playhead } from "./Playhead.tsx";
-import { TrackRow } from "./TrackRow.tsx";
-import type { LaneItem, Track } from "./tracks.ts";
+import { TimelineTrack } from "./TimelineTrack.tsx";
+import type { TimelineItem, Track } from "./tracks.ts";
 import { useItemFocus } from "./useItemFocus.ts";
-import styles from "./TrackList.module.css";
+import styles from "./Timeline.module.css";
 
-/** Properties of `TrackList`. */
-export interface TrackListProps {
+/** Properties of `Timeline`. */
+export interface TimelineProps {
   tracks: readonly Track[];
   range: AxisRange;
-  axisView: AxisView;
-  /** Id for the scrolling element, which the frame on the day strip controls. */
+  viewport: TimelineViewport;
+  /** Id for the scrolling element, which the frame on the minimap controls. */
   id: string;
   sessionId: string;
   /** The envelopes of the session's analysed sound tracks, by the id of their source. */
@@ -40,29 +40,29 @@ function getSelectedItemId(search: { source?: string; entry?: string }): string 
 }
 
 /**
- * The time axis itself: a ruler with the times and, below it, one track per device (`TrackRow`), on one sheet. The
- * headers of the tracks stay in place at the left under “Gerät und Uhr”, the lanes scroll sideways; the wheel zooms
+ * The time axis itself: a ruler with the times and, below it, one track per device (`TimelineTrack`), on one sheet. The
+ * headers of the tracks stay in place at the left under “Gerät und Uhr”, the track lanes scroll sideways; the wheel zooms
  * around the pointer, Shift and the wheel scroll. A click puts the playhead where it lands and, on an item, selects
  * it, which the address then carries; a double click opens it where one goes on working with it, and a card at the
  * item under the pointer says more about it. Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
  * the first and last of the track.
  */
-export function TrackList(props: TrackListProps) {
+export function Timeline(props: TimelineProps) {
   const { t } = useLingui();
-  const { tracks, range, axisView } = props;
+  const { tracks, range, viewport } = props;
   const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => axisView.attach(scroller.current!), [axisView]);
+  useEffect(() => viewport.attach(scroller.current!), [viewport]);
 
   const navigate = useNavigate();
   const selectedItemId = getSelectedItemId(useSearch({ strict: false }));
   // Depends on `navigate` only, which the router keeps stable: the compiler keeps the function, and `memo` holds.
-  const selectItem = (item: LaneItem) => {
+  const selectItem = (item: TimelineItem) => {
     const search = item.kind === "diaryEntry" ? { entry: item.entry.id } : { source: item.id };
     void navigate({ to: ".", search, replace: true });
   };
   // Depends on the session and `navigate` only, so it stays stable as well.
   const { sessionId } = props;
-  const openItem = (item: LaneItem) => {
+  const openItem = (item: TimelineItem) => {
     const { room, search } = getOpenTarget(item, playback.get().positionPlainDateTimeMs);
     void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room }, search });
   };
@@ -70,25 +70,25 @@ export function TrackList(props: TrackListProps) {
   const hoverCardId = useId();
   // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
   const seekToPointer = (event: MouseEvent<HTMLDivElement>) => {
-    const axisFraction = axisView.getAxisFractionAtClientX(event.clientX);
+    const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
     if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(range, axisFraction));
   };
   const itemFocus = useItemFocus(tracks, selectedItemId);
   return (
     <section
-      className={styles.trackList}
+      className={styles.timeline}
       aria-label={t({
         comment: "Name of the region with the ruler and the tracks of all devices",
         message: "Zeitachse",
       })}
     >
       <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
-        <Ruler range={range} axisView={axisView} />
+        <Ruler range={range} viewport={viewport} />
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
-            const isOnTrack = (itemId: string | null) => track.laneItems.some((item) => item.id === itemId);
+            const isOnTrack = (itemId: string | null) => track.timelineItems.some((item) => item.id === itemId);
             return (
-              <TrackRow
+              <TimelineTrack
                 key={track.device?.id ?? "withoutDevice"}
                 track={track}
                 selectedItemId={isOnTrack(selectedItemId) ? selectedItemId : null}
@@ -106,7 +106,7 @@ export function TrackList(props: TrackListProps) {
         </div>
       </div>
       {/* Outside the scrolling element: a click on the card, which stays open under the pointer, must not seek. */}
-      <ItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
+      <TimelineItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
     </section>
   );
 }
@@ -116,13 +116,13 @@ export function TrackList(props: TrackListProps) {
  * all tracks. Of the zoom, React hears only the step between two times; the rest is one CSS variable on the scrolling
  * element.
  */
-function Ruler({ range, axisView }: Pick<TrackListProps, "range" | "axisView">) {
-  const tickStepDurationMs = useSyncExternalStore(axisView.subscribe, () => axisView.getSnapshot().tickStepDurationMs);
+function Ruler({ range, viewport }: Pick<TimelineProps, "range" | "viewport">) {
+  const tickStepDurationMs = useSyncExternalStore(viewport.subscribe, () => viewport.getSnapshot().tickStepDurationMs);
   const tickPlainDateTimeMsList = tickStepDurationMs > 0 ? getTickPlainDateTimeMsList(range, tickStepDurationMs) : [];
   return (
     <>
       <div className={styles.ruler}>
-        <h2 className={styles.rulerHeader} {...{ [AXIS_HEADER_ATTRIBUTE]: true }}>
+        <h2 className={styles.rulerHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
           <Trans comment="Heading of the column with the devices in front of the time axis">Gerät und Uhr</Trans>
         </h2>
         <div className={styles.times} aria-hidden="true">

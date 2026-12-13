@@ -64,7 +64,7 @@ export const TIMELINE_STATES: GalleryState[] = [
     id: "timeline-zoomed",
     design: "zeitachse",
     group: "rooms/timeline",
-    title: "Time axis zoomed in: the frame on the day strip marks the visible part",
+    title: "Time axis zoomed in: the frame on the minimap marks the visible part",
     render: showAfterSteps([{ type: "22", into: ZOOM_SLIDER_SELECTOR }], showApp(ROOM)),
   },
   {

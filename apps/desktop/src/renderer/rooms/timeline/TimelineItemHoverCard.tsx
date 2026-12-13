@@ -5,10 +5,10 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { useEffect, useState, type RefObject } from "react";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Tooltip } from "../../ui/index.ts";
-import { ITEM_ID_ATTRIBUTE } from "./LaneItemButton.tsx";
+import { ITEM_ID_ATTRIBUTE } from "./TimelineItemButton.tsx";
 import { getOpenAction, type OpenAction } from "./open.ts";
-import type { LaneItem, Track } from "./tracks.ts";
-import styles from "./ItemHoverCard.module.css";
+import type { TimelineItem, Track } from "./tracks.ts";
+import styles from "./TimelineItemHoverCard.module.css";
 
 /** What the card says a double click does, by what it does (`open.ts`). */
 const OPEN_HINT = {
@@ -27,8 +27,8 @@ const OPEN_HINT = {
   }),
 } as const satisfies Record<OpenAction, MessageDescriptor>;
 
-/** Properties of `ItemHoverCard`. */
-export interface ItemHoverCardProps {
+/** Properties of `TimelineItemHoverCard`. */
+export interface TimelineItemHoverCardProps {
   /** Id of the card; every item names it as its tooltip. */
   id: string;
   tracks: readonly Track[];
@@ -42,7 +42,7 @@ export interface ItemHoverCardProps {
  * a look, and what a double click does. One card serves all items, so that hundreds of them do not each carry one;
  * it keeps to itself which item it shows, and the tracks are not drawn anew.
  */
-export function ItemHoverCard({ id, tracks, container }: ItemHoverCardProps) {
+export function TimelineItemHoverCard({ id, tracks, container }: TimelineItemHoverCardProps) {
   const [itemId, setItemId] = useState<string | null>(null);
   useEffect(() => {
     const element = container.current;
@@ -56,7 +56,7 @@ export function ItemHoverCard({ id, tracks, container }: ItemHoverCardProps) {
     element.addEventListener("focusin", showItemOf, { signal: listening.signal });
     return () => listening.abort();
   }, [container]);
-  const item = tracks.flatMap((track) => track.laneItems).find((candidate) => candidate.id === itemId);
+  const item = tracks.flatMap((track) => track.timelineItems).find((candidate) => candidate.id === itemId);
   return (
     <Tooltip id={id} describes>
       {item && <ItemSummary item={item} />}
@@ -65,7 +65,7 @@ export function ItemHoverCard({ id, tracks, container }: ItemHoverCardProps) {
 }
 
 /** What the card says about one item. */
-function ItemSummary({ item }: { item: LaneItem }) {
+function ItemSummary({ item }: { item: TimelineItem }) {
   const { i18n } = useLingui();
   const { row } = item;
   // A diary entry lies on the axis only with the stretch it looks back on (`getTracks`), so `window` is there.
@@ -79,7 +79,7 @@ function ItemSummary({ item }: { item: LaneItem }) {
   const endPlainTimeString = toPlainTimeString(endPlainDateTimeMs);
   const duration = formatDurationDigits(endPlainDateTimeMs - startPlainDateTimeMs);
   return (
-    <span className={styles.itemHoverCard}>
+    <span className={styles.timelineItemHoverCard}>
       <strong>
         {item.kind === "diaryEntry" ? `${row.label} · ${item.entry.number}` : row.label}
         {item.kind !== "diaryEntry" && <span className={styles.fileName}> {row.fileName}</span>}

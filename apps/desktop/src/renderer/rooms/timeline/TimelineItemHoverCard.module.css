@@ -1,8 +1,8 @@
 /*
- * What the card at an item of the tracks says (`ItemHoverCard.tsx`): a few short lines, one below the other.
+ * What the card at an item of the tracks says (`TimelineItemHoverCard.tsx`): a few short lines, one below the other.
  */
 @layer app {
-  .itemHoverCard {
+  .timelineItemHoverCard {
     /* A card never grows wider than this, however long a diary entry's text is. */
     --card-width: calc(70 * var(--grid));
 
