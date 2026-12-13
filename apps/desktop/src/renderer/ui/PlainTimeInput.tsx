@@ -8,7 +8,12 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useLayoutEffect, useRef } from "react";
-import { getPlainTimeLength, maskPlainTime, normalizePlainTime, stepPlainTime } from "./plainTime.ts";
+import {
+  getPlainTimeStringLength,
+  maskPlainTimeString,
+  normalizePlainTimeString,
+  stepPlainTimeString,
+} from "./plainTimeString.ts";
 import styles from "./PlainTimeInput.module.css";
 import { cx } from "./cx.ts";
 import { useFieldAttributes } from "./Field.tsx";
@@ -35,7 +40,7 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
   const { t } = useLingui();
   const { value, onChange, onCommit, seconds = false, className, ...rest } = props;
   const options = { seconds };
-  const valid = normalizePlainTime(value, options) !== null;
+  const valid = normalizePlainTimeString(value, options) !== null;
   const field = useFieldAttributes({ "aria-invalid": !valid || undefined });
   const input = useRef<HTMLInputElement>(null);
   // Where the caret belongs after the next render; null: nothing to do.
@@ -51,7 +56,7 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
   const reported = useRef<string | null>(null);
 
   const commit = () => {
-    const normalized = normalizePlainTime(value, options);
+    const normalized = normalizePlainTimeString(value, options);
     if (normalized === null) return; // no time: leave it and mark it, commit nothing
     if (normalized === value && normalized === reported.current) return;
     reported.current = normalized;
@@ -75,11 +80,11 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
           ? t({ comment: "Placeholder of a time field: hours, minutes, seconds", message: "hh:mm:ss" })
           : t({ comment: "Placeholder of a time field: hours, minutes", message: "hh:mm" })
       }
-      maxLength={getPlainTimeLength(options) + 1}
+      maxLength={getPlainTimeStringLength(options) + 1}
       value={value}
       onChange={(event) => {
         const element = event.target;
-        const masked = maskPlainTime(element.value, element.selectionStart ?? element.value.length, options);
+        const masked = maskPlainTimeString(element.value, element.selectionStart ?? element.value.length, options);
         caret.current = masked.caret;
         reported.current = null;
         onChange(masked.value);
@@ -93,7 +98,7 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
         } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
           event.preventDefault();
           reported.current = null;
-          onChange(stepPlainTime(value, (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1), options));
+          onChange(stepPlainTimeString(value, (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1), options));
         }
       }}
       onBlur={commit}

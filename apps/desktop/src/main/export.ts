@@ -39,7 +39,7 @@ import {
   unpackEnvelope,
   getViewerParts,
 } from "@feldspur/media";
-import { formatPlainTime, getNowIso } from "@feldspur/core/time";
+import { toPlainTimeString, getNowIso } from "@feldspur/core/time";
 import {
   EXPORT_CHECK_STEP,
   EXPORT_LEVELS_STEP,
@@ -378,7 +378,7 @@ export function exportCard(
   const { input } = transcript;
   // Without tail: “to” is the end of the session, not of the video.
   const segments = getSessionSegments(transcript.plan);
-  const formatHoursMinutes = (plainDateTimeMs: number) => formatPlainTime(plainDateTimeMs).slice(0, 5);
+  const formatHoursMinutes = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
   return {
     title: session.title,
     date: session.date,

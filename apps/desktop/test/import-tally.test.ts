@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { tallyRows } from "../src/main/import-tally.ts";
 import type { SourceRow } from "../src/shared/api.ts";
 
-const getPlainDateTimeMsAt = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
+const getPlainDateTimeMsAt = (plainTimeString: string) => Date.parse(`2026-09-14T${plainTimeString}:00Z`);
 const createRow = (p: Partial<SourceRow>) =>
   ({
     id: "x",

@@ -16,7 +16,7 @@
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { createHash } from "node:crypto";
 import {
-  formatPlainTime,
+  toPlainTimeString,
   formatDuration,
   planMontage,
   resolveTimeline,
@@ -181,7 +181,7 @@ const ORDER: Record<SessionTranscriptKind, number> = {
   end: 7,
 };
 
-const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => formatPlainTime(plainDateTimeMs).slice(0, 5);
+const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
 
 /** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
 export function formatTimeMark(montageMs: number): string {
@@ -267,9 +267,9 @@ export function createSessionTranscript(
       push({
         montageMs: seg.montageStartMs,
         kind: "episode",
-        plainTimeString: formatPlainTime(seg.fromPlainDateTimeMs),
+        plainTimeString: toPlainTimeString(seg.fromPlainDateTimeMs),
         head: `Episode ${seg.episode.index}`,
-        body: `${formatPlainTime(seg.fromPlainDateTimeMs)}–${formatPlainTime(seg.toPlainDateTimeMs)}, Quellen: ${names.join(", ")}`,
+        body: `${toPlainTimeString(seg.fromPlainDateTimeMs)}–${toPlainTimeString(seg.toPlainDateTimeMs)}, Quellen: ${names.join(", ")}`,
         origin: {
           kind: "episode",
           id: "",
@@ -304,7 +304,7 @@ export function createSessionTranscript(
       loudHere.length
         ? `Prüfhinweis: laut um ${loudHere
             .sort((a, b) => a - b)
-            .map(formatPlainTime)
+            .map(toPlainTimeString)
             .join(", ")}`
         : "",
     ].filter(Boolean);
@@ -313,8 +313,8 @@ export function createSessionTranscript(
       kind: "card",
       plainTimeString:
         gapDurationMs > 0
-          ? `${formatPlainTime(seg.fromPlainDateTimeMs)}–${formatPlainTime(seg.toPlainDateTimeMs)}`
-          : formatPlainTime(seg.fromPlainDateTimeMs),
+          ? `${toPlainTimeString(seg.fromPlainDateTimeMs)}–${toPlainTimeString(seg.toPlainDateTimeMs)}`
+          : toPlainTimeString(seg.fromPlainDateTimeMs),
       head: !named ? "Leerlauf" : plan.mode === "realtime" ? "Zwischenzeit" : "Zwischentafel",
       body: parts.join(". "),
     });
@@ -333,7 +333,7 @@ export function createSessionTranscript(
         {
           montageMs: at,
           kind: "start",
-          plainTimeString: formatPlainTime(filePlacement.startPlainDateTimeMs),
+          plainTimeString: toPlainTimeString(filePlacement.startPlainDateTimeMs),
           head: `${what} ${file.label} beginnt`,
           body: `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}${continuationText}. Zeit: ${getBasisText(file)}`,
           origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startPlainDateTimeMs },
@@ -347,7 +347,7 @@ export function createSessionTranscript(
         {
           montageMs: at,
           kind: "photo",
-          plainTimeString: formatPlainTime(filePlacement.startPlainDateTimeMs),
+          plainTimeString: toPlainTimeString(filePlacement.startPlainDateTimeMs),
           plainDateTimeMs: filePlacement.startPlainDateTimeMs,
           head: `Foto ${file.label}`,
           body: `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}. Zeit: ${getBasisText(file)}`,
@@ -428,7 +428,7 @@ export function createSessionTranscript(
       {
         montageMs: at,
         kind: "sync",
-        plainTimeString: formatPlainTime(clapPlainDateTimeMs),
+        plainTimeString: toPlainTimeString(clapPlainDateTimeMs),
         head: "Sync-Signal",
         body: `Klatschen in ${getSourceLabel(anchor.a.sourceId)} und ${getSourceLabel(anchor.b.sourceId)}, Anker für den Abgleich`,
         origin: {
@@ -456,7 +456,7 @@ export function createSessionTranscript(
       {
         montageMs: at,
         kind: "line",
-        plainTimeString: formatPlainTime(linePlainDateTimeMs),
+        plainTimeString: toPlainTimeString(linePlainDateTimeMs),
         head: transcribed.size > 1 ? getSourceLabel(line.sourceId) : "",
         body: `${speaker}${line.text}`,
         ...(line.speaker ? { speaker: line.speaker } : {}),
@@ -536,9 +536,9 @@ export function createSessionTranscript(
 
 /** One line of the session transcript as text (without images), as it appears in the document. */
 export function formatEntryText(entry: SessionTranscriptEntry): string {
-  const plainTimeText = entry.plainTimeString ? `Uhrzeit ${entry.plainTimeString} · ` : "";
+  const plainTimePrefix = entry.plainTimeString ? `Uhrzeit ${entry.plainTimeString} · ` : "";
   const head = entry.head ? `${entry.head}: ` : "";
-  return `${formatTimeMark(entry.montageMs)} ${plainTimeText}${head}${entry.body}`;
+  return `${formatTimeMark(entry.montageMs)} ${plainTimePrefix}${head}${entry.body}`;
 }
 
 // Without easily confused characters (0/O, 1/I).

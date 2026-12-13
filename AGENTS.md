@@ -256,8 +256,13 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   ist unlesbar oder hat sich geändert“). (#356)
 - **Fachwort oder allgemeiner Begriff: der Name entscheidet es.** Wo ein Wort in Feldspur eine eigene Bedeutung hat,
   darf ein Name nicht offenlassen, welche gemeint ist. „Uhr“ (`clock`) ist die Uhr eines Geräts (`deviceClock`);
-  eine Uhrzeit heißt wie in Temporal „plain time“ (`plainTimeString` für den Text „10:40“, `formatPlainTime()`), das
-  Eintragen von Hand `TimeEntry`/`canEnterTimeByHand`. „time of day“ steht in Namen nicht mehr (#376); ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des
+  eine Uhrzeit heißt wie in Temporal „plain time“, das
+  Eintragen von Hand `TimeEntry`/`canEnterTimeByHand`. „time of day“ steht in Namen nicht mehr (#376). Der Name sagt,
+  in welcher Form die Uhrzeit vorliegt: `plainTime` ist ein `Temporal.PlainTime`, `plainTimeString` der Text „10:40“;
+  Funktionen auf dem Text heißen `…PlainTimeString` (`normalizePlainTimeString`, `parsePlainTimeString` → `PlainTime`),
+  wer aus einer anderen Form Text macht, nennt Ziel und Quelle (`toPlainTimeString(plainDateTimeMs)`, nicht
+  `formatPlainTime`). Bei Feldern kein `to…`/`from…` vor einem Typnamen (`endPlainTimeString`), sonst liest es sich
+  als Funktion. Kebab-Namen folgen: `--session-transcript-plain-time-color`, `#current-plain-time`. (#376) Ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des
   Einsatzes, Typ `PlainDateTimeMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
   es klingt nach der Zeitzone des Rechners. Solche Zahlen tragen immer `Ms` im Namen (`getPlainDateTimeMsAt()`, nicht
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)

@@ -3,12 +3,12 @@
  * that there are none. The field and the keys are in `Search.tsx`.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { formatPlainTime } from "@feldspur/core/time";
+import { toPlainTimeString } from "@feldspur/core/time";
 import { useEffect } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { useOverflows } from "../ui/index.ts";
-import { highlight, isPlainTimeQuery, type Hit, type HitGroup } from "./search.ts";
+import { highlight, isPlainTimeStringQuery, type Hit, type HitGroup } from "./search.ts";
 import styles from "./SearchResults.module.css";
 
 /** A hit with its place in the list (for the keys) and the session it is in. */
@@ -115,8 +115,8 @@ function HitRow(props: {
       onClick={props.onPick}
     >
       <span className={styles.kind}>{hit.label}</span>
-      <span className={styles.plainTimeString}>
-        {hit.plainDateTimeMs === null ? "–" : formatPlainTime(hit.plainDateTimeMs)}
+      <span className={styles.plainTime}>
+        {hit.plainDateTimeMs === null ? "–" : toPlainTimeString(hit.plainDateTimeMs)}
       </span>
       <span className={styles.text}>
         {hit.speaker && <span className={styles.speaker}>{hit.speaker}</span>}
@@ -179,7 +179,7 @@ export function SearchStatus(props: { query: string; total: number; shown: numbe
 /** The sentence that nothing was found, worded for a time of day when the query is one. */
 function NothingFound(props: { query: string; sessionCount: number }) {
   const { query, sessionCount } = props;
-  if (isPlainTimeQuery(query)) {
+  if (isPlainTimeStringQuery(query)) {
     return sessionCount === 1 ? (
       <Trans comment="Search found nothing; {query} is the time of day that was typed, such as 10:15">
         Um {query} Uhr liegt in diesem Einsatz kein Eintrag.

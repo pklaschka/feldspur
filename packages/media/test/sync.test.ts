@@ -5,7 +5,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatPlainTime, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { toPlainTimeString, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession, getSessionEpisodes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
@@ -56,8 +56,8 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
     store.confirmAnchor(proposed[0]!.id);
     // Then: both clips are placed correctly
     const after = resolveTimeline(store.loadResolveInput(sessionId));
-    expect(formatPlainTime(after.placements.get(findSource("C0001.MP4").id)!.startPlainDateTimeMs)).toBe("10:16:00");
-    expect(formatPlainTime(after.placements.get(findSource("C0002.MP4").id)!.startPlainDateTimeMs)).toBe("10:23:00");
+    expect(toPlainTimeString(after.placements.get(findSource("C0001.MP4").id)!.startPlainDateTimeMs)).toBe("10:16:00");
+    expect(toPlainTimeString(after.placements.get(findSource("C0002.MP4").id)!.startPlainDateTimeMs)).toBe("10:23:00");
   });
 
   it("second analysis uses the cache", async () => {
@@ -74,15 +74,15 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
     const { episodes, gaps } = getSessionEpisodes(store, sessionId);
     // Then: two episodes, idle gap in between
     expect(
-      episodes.map((e) => [formatPlainTime(e.startPlainDateTimeMs), formatPlainTime(e.endPlainDateTimeMs)]),
+      episodes.map((e) => [toPlainTimeString(e.startPlainDateTimeMs), toPlainTimeString(e.endPlainDateTimeMs)]),
     ).toEqual([
       ["10:15:00", "10:16:30"],
       ["10:22:50", "10:25:00"],
     ]);
     expect(episodes[1]!.sourceIds).toContain(findSource("C0002.MP4").id);
-    expect(gaps.map((g) => [formatPlainTime(g.startPlainDateTimeMs), formatPlainTime(g.endPlainDateTimeMs)])).toEqual([
-      ["10:16:30", "10:22:50"],
-    ]);
+    expect(
+      gaps.map((g) => [toPlainTimeString(g.startPlainDateTimeMs), toPlainTimeString(g.endPlainDateTimeMs)]),
+    ).toEqual([["10:16:30", "10:22:50"]]);
     const analysis = store.listAudioAnalyses(sessionId).find((a) => a.sourceId === findSource("ZOOM0001.m4a").id)!;
     // Watchdog: the clap at 5:00 in the middle of the silence is reported.
     expect(analysis.loudInIdle.some((l) => Math.abs(l.atMediaMs - 300_000) < 200)).toBe(true);

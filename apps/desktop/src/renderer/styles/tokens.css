@@ -80,7 +80,7 @@
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   /* Preview of the session transcript: exactly the colours of the .docx (packages/media/src/docx.ts, kept equal by a
      test). */
-  --session-transcript-time-of-day-color: #5f6b73;
+  --session-transcript-plain-time-color: #5f6b73;
   --session-transcript-card-color: #6b7a80;
   --session-transcript-episode-color: #1d2b33;
   --session-transcript-start-color: #2a52be;
@@ -187,7 +187,7 @@
     --rail-tint: 0.03;
     --shadow: 0 0 0;
     /* The same hues, lightened for the dark ground (contrast at least 7:1). */
-    --session-transcript-time-of-day-color: #a9b2b7;
+    --session-transcript-plain-time-color: #a9b2b7;
     --session-transcript-card-color: #a3b0b5;
     --session-transcript-episode-color: #efe8dc;
     --session-transcript-start-color: #9fb6f2;

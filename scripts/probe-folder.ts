@@ -7,7 +7,7 @@
  *   pnpm probe <folder> [--reference <file name>] [--anchor <a.ext>@<sec>=<b.ext>@<sec>] [--diary <file>@<hh:mm>]
  */
 import {
-  formatPlainTime,
+  toPlainTimeString,
   formatDuration,
   createPlainDateTimeMs,
   ProjectStore,
@@ -85,8 +85,8 @@ const rows = input.sources.map((s) => {
   const dev = s.deviceId ? devices.get(s.deviceId) : undefined;
   const position = p
     ? p.endPlainDateTimeMs > p.startPlainDateTimeMs
-      ? `${formatPlainTime(p.startPlainDateTimeMs)} – ${formatPlainTime(p.endPlainDateTimeMs)}`
-      : formatPlainTime(p.startPlainDateTimeMs)
+      ? `${toPlainTimeString(p.startPlainDateTimeMs)} – ${toPlainTimeString(p.endPlainDateTimeMs)}`
+      : toPlainTimeString(p.startPlainDateTimeMs)
     : "?";
   const status = p ? [STATUS[p.status], ...p.notes].join(" · ") : STATUS.unplaced;
   const corr = p?.deviceCorrectionMs ? formatDuration(p.deviceCorrectionMs, { sign: true }) : "";

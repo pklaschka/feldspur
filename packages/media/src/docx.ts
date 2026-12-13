@@ -42,15 +42,13 @@ export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntr
 /** Colour of a context item's heading line (like episodes: ink, neutral). Preview: --session-transcript-context-color. */
 export const SESSION_TRANSCRIPT_CONTEXT_COLOR = "1D2B33";
 /** Colour of the time of day after the timestamp and of the heading lines. */
-export const SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR = "5F6B73";
+export const SESSION_TRANSCRIPT_PLAIN_TIME_COLOR = "5F6B73";
 
 /** One line of the chronology: timestamp, time of day, heading and text in one paragraph, its images below. */
 function toEntryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)[], width: number): Paragraph[] {
   const runs: TextRun[] = [new TextRun({ text: `${formatTimeMark(entry.montageMs)} ` })];
   if (entry.plainTimeString)
-    runs.push(
-      new TextRun({ text: `Uhrzeit ${entry.plainTimeString} · `, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR }),
-    );
+    runs.push(new TextRun({ text: `Uhrzeit ${entry.plainTimeString} · `, color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR }));
   if (entry.head) {
     runs.push(
       new TextRun({
@@ -115,7 +113,7 @@ function toContextParagraphs(context: SessionTranscriptContext, stills: (Still |
       children: [
         new TextRun({ text: context.head, bold: true, color: SESSION_TRANSCRIPT_CONTEXT_COLOR }),
         ...(context.details
-          ? [new TextRun({ text: context.details, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR })]
+          ? [new TextRun({ text: context.details, color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR })]
           : []),
       ],
     }),
@@ -141,7 +139,7 @@ function toContextSection(transcript: SessionTranscript, options: DocxOptions, w
       children: [
         new TextRun({
           text: "Diese Stücke gehören nicht in die Chronologie und haben keine Zeitmarke.",
-          color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR,
+          color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR,
           size: 20,
         }),
       ],
@@ -190,7 +188,7 @@ export async function createSessionTranscriptDocx(
           ...meta.map(
             (text) =>
               new Paragraph({
-                children: [new TextRun({ text, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR, size: 20 })],
+                children: [new TextRun({ text, color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR, size: 20 })],
                 alignment: AlignmentType.LEFT,
               }),
           ),
