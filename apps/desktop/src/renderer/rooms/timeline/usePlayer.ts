@@ -9,14 +9,14 @@ import { stopSounds, syncSounds, type PlayableRecording, type Sound } from "./so
  * the content. A seek while playing (a click on the axis, a typed time) is taken up at the next frame. Leaving the
  * room stops the playback.
  *
- * @param contentSpan From when to when the session's content reaches.
+ * @param contentRange From when to when the session's content reaches.
  */
-export function usePlayer(recordings: readonly PlayableRecording[], contentSpan: AxisRange): void {
+export function usePlayer(recordings: readonly PlayableRecording[], contentRange: AxisRange): void {
   const getMediaAddress = useMediaAddress();
   const isPlaying = usePlayback((state) => state.playing);
   // Recordings and content are read anew at every frame, not handed to the effect: a new view of the session while
   // playing (fetched again, a clock synced) must not start every sound anew.
-  const getLatestContentSpan = useEffectEvent(() => contentSpan);
+  const getLatestContentSpan = useEffectEvent(() => contentRange);
   const syncSoundsAt = useEffectEvent((sounds: Map<string, Sound>, positionPlainDateTimeMs: number) =>
     syncSounds(sounds, recordings, positionPlainDateTimeMs, (sourceId) => new Audio(getMediaAddress(sourceId))),
   );

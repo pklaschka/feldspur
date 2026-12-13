@@ -15,20 +15,20 @@ import {
   findPlainDateTimeMsAtPlainTime,
   getAxisRange,
   getAxisWidthPx,
-  getContentSpan,
+  getContentRange,
   getFitPxPerMinute,
   getOverviewTickStepDurationMs,
-  getPlainDateTimeMsAtShare,
-  getPxPerMinuteAtSliderShare,
+  getPlainDateTimeMsAtAxisFraction,
+  getPxPerMinuteAtSliderFraction,
   getScrollLeftPx,
-  getShare,
+  getAxisFraction,
   getTickStepDurationMs,
   getTickPlainDateTimeMsList,
   getWheelZoomFactor,
   MAX_PX_PER_MINUTE,
   toHourMinutePlainTimeString,
-  toPercent,
-  toSliderShare,
+  formatPercent,
+  toSliderFraction,
 } from "../src/renderer/rooms/timeline/axis.ts";
 import { getEnvelopeColumns } from "../src/renderer/rooms/timeline/envelope.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
@@ -41,7 +41,7 @@ import {
 } from "../src/renderer/rooms/timeline/sounds.ts";
 import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/commands.ts";
 import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
-import { findItemIdForKey, getTracks, type LaneItem } from "../src/renderer/rooms/timeline/tracks.ts";
+import { findItemIdForKey, getTracks, isItemMoveKey, type LaneItem } from "../src/renderer/rooms/timeline/tracks.ts";
 import { click, closeApps, fire, leave, openApp, settleAfter, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
@@ -56,11 +56,11 @@ const getTrackOfDevice = (label: string) => tracks.find((track) => track.device?
 describe("range of the axis", () => {
   it("spans everything with a position, with room on both sides, on round five minutes", () => {
     // When
-    const contentSpan = getContentSpan(view)!;
+    const contentRange = getContentRange(view)!;
 
     // Then
-    expect(range.startPlainDateTimeMs).toBeLessThan(contentSpan.startPlainDateTimeMs);
-    expect(range.endPlainDateTimeMs).toBeGreaterThan(contentSpan.endPlainDateTimeMs);
+    expect(range.startPlainDateTimeMs).toBeLessThan(contentRange.startPlainDateTimeMs);
+    expect(range.endPlainDateTimeMs).toBeGreaterThan(contentRange.endPlainDateTimeMs);
     expect(range.startPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
     expect(range.endPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
   });
@@ -73,18 +73,18 @@ describe("range of the axis", () => {
     expect(getAxisRange({ rows, diary: [] })).toBeNull();
   });
 
-  it("turns a moment into a share of the axis and back", () => {
+  it("turns a moment into a fraction of the axis and back", () => {
     // Given
     const momentPlainDateTimeMs = getSessionPlainDateTimeMs(11, 0);
 
     // When
-    const share = getShare(range, momentPlainDateTimeMs);
+    const axisFraction = getAxisFraction(range, momentPlainDateTimeMs);
 
     // Then
-    expect(share).toBeGreaterThan(0);
-    expect(share).toBeLessThan(1);
-    expect(getPlainDateTimeMsAtShare(range, share)).toBeCloseTo(momentPlainDateTimeMs, 3);
-    expect(toPercent(0.123456789)).toBe("12.3457%");
+    expect(axisFraction).toBeGreaterThan(0);
+    expect(axisFraction).toBeLessThan(1);
+    expect(getPlainDateTimeMsAtAxisFraction(range, axisFraction)).toBeCloseTo(momentPlainDateTimeMs, 3);
+    expect(formatPercent(0.123456789)).toBe("12.3457%");
     expect(toHourMinutePlainTimeString(momentPlainDateTimeMs)).toBe("11:00");
   });
 });
@@ -134,12 +134,12 @@ describe("zoom of the axis", () => {
     const fitPxPerMinute = 10;
 
     // Then
-    expect(getPxPerMinuteAtSliderShare(0, fitPxPerMinute)).toBeCloseTo(fitPxPerMinute);
-    expect(getPxPerMinuteAtSliderShare(1, fitPxPerMinute)).toBeCloseTo(MAX_PX_PER_MINUTE);
-    expect(toSliderShare(getPxPerMinuteAtSliderShare(0.4, fitPxPerMinute), fitPxPerMinute)).toBeCloseTo(0.4);
+    expect(getPxPerMinuteAtSliderFraction(0, fitPxPerMinute)).toBeCloseTo(fitPxPerMinute);
+    expect(getPxPerMinuteAtSliderFraction(1, fitPxPerMinute)).toBeCloseTo(MAX_PX_PER_MINUTE);
+    expect(toSliderFraction(getPxPerMinuteAtSliderFraction(0.4, fitPxPerMinute), fitPxPerMinute)).toBeCloseTo(0.4);
   });
 
-  it("scrolls so that a share of the axis stays under the pointer", () => {
+  it("scrolls so that a fraction of the axis stays under the pointer", () => {
     // Then
     expect(getScrollLeftPx(0.5, 200, 2000)).toBe(800);
     expect(getScrollLeftPx(0.01, 200, 2000)).toBe(0);
@@ -179,8 +179,8 @@ describe("tracks of the axis", () => {
     expect(getItemKinds(camera.laneItems)).toEqual(["moment"]);
     expect(diary.laneItems.map((item) => item.id)).toEqual(["entry-e2"]);
     for (const track of tracks) {
-      const startShares = track.laneItems.map((item) => item.startShare);
-      expect(startShares).toEqual(startShares.toSorted((a, b) => a - b));
+      const startAxisFractions = track.laneItems.map((item) => item.startAxisFraction);
+      expect(startAxisFractions).toEqual(startAxisFractions.toSorted((a, b) => a - b));
     }
   });
 
@@ -215,8 +215,13 @@ describe("arrow keys on the axis", () => {
     const trackIndex = tracks.findIndex((track) => track.laneItems.some((item) => item.id === itemIdBelow));
     expect(trackIndex).toBeGreaterThan(tracks.indexOf(tripod));
     expect(findItemIdForKey(tracks, tracks[0]!.laneItems[0]!.id, "ArrowUp")).toBeNull();
-    expect(findItemIdForKey(tracks, first!.id, "a")).toBeNull();
-    expect(findItemIdForKey(tracks, first!.id, "toString")).toBeNull();
+  });
+
+  it("are told apart from other keys", () => {
+    // Then
+    expect(["ArrowUp", "Home", "End"].every(isItemMoveKey)).toBe(true);
+    expect(isItemMoveKey("a")).toBe(false);
+    expect(isItemMoveKey("toString")).toBe(false);
   });
 });
 
@@ -359,7 +364,7 @@ describe("sounds under the playhead", () => {
 });
 
 describe("envelope of a recording", () => {
-  it("keeps the loudest value of every stretch, as a share of the highest loudness", () => {
+  it("keeps the loudest value of every stretch, as a fraction of the highest loudness", () => {
     // Given
     const data = Uint8Array.from([0, 250, 10, 20, 125, 0]);
 

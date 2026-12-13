@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { onPosition, playback } from "../../platform/index.ts";
-import { getShare, toPercent, type AxisRange } from "./axis.ts";
+import { getAxisFraction, formatPercent, type AxisRange } from "./axis.ts";
 import styles from "./Playhead.module.css";
 
 /**
@@ -15,12 +15,12 @@ export function Playhead({ range }: { range: AxisRange }) {
     const writePosition = (positionPlainDateTimeMs: number | null) => {
       const element = playheadLine.current;
       if (!element) return;
-      const share =
+      const axisFraction =
         positionPlainDateTimeMs === null
           ? null
-          : getShare({ startPlainDateTimeMs, endPlainDateTimeMs }, positionPlainDateTimeMs);
-      element.hidden = share === null || share < 0 || share > 1;
-      if (share !== null) element.style.setProperty("--at", toPercent(share));
+          : getAxisFraction({ startPlainDateTimeMs, endPlainDateTimeMs }, positionPlainDateTimeMs);
+      element.hidden = axisFraction === null || axisFraction < 0 || axisFraction > 1;
+      if (axisFraction !== null) element.style.setProperty("--at", formatPercent(axisFraction));
     };
     writePosition(playback.get().positionPlainDateTimeMs);
     return onPosition(writePosition);

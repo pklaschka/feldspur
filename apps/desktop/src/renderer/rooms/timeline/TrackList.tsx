@@ -4,11 +4,11 @@ import { useEffect, useId, useRef, useSyncExternalStore, type MouseEvent } from 
 import { playback } from "../../platform/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
 import {
-  getPlainDateTimeMsAtShare,
-  getShare,
+  getPlainDateTimeMsAtAxisFraction,
+  getAxisFraction,
   getTickPlainDateTimeMsList,
   toHourMinutePlainTimeString,
-  toPercent,
+  formatPercent,
   type AxisRange,
 } from "./axis.ts";
 import { AXIS_HEADER_ATTRIBUTE, type AxisView } from "./axisView.ts";
@@ -70,8 +70,8 @@ export function TrackList(props: TrackListProps) {
   const hoverCardId = useId();
   // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
   const seekToPointer = (event: MouseEvent<HTMLDivElement>) => {
-    const share = axisView.getShareAtClientX(event.clientX);
-    if (share !== null) playback.seek(getPlainDateTimeMsAtShare(range, share));
+    const axisFraction = axisView.getAxisFractionAtClientX(event.clientX);
+    if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(range, axisFraction));
   };
   const itemFocus = useItemFocus(tracks, selectedItemId);
   return (
@@ -130,7 +130,7 @@ function Ruler({ range, axisView }: Pick<TrackListProps, "range" | "axisView">) 
             <span
               key={tickPlainDateTimeMs}
               className={styles.time}
-              style={toCSSVars({ at: toPercent(getShare(range, tickPlainDateTimeMs)) })}
+              style={toCSSVars({ at: formatPercent(getAxisFraction(range, tickPlainDateTimeMs)) })}
             >
               {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
             </span>
@@ -142,7 +142,7 @@ function Ruler({ range, axisView }: Pick<TrackListProps, "range" | "axisView">) 
           <span
             key={tickPlainDateTimeMs}
             className={styles.gridLine}
-            style={toCSSVars({ at: toPercent(getShare(range, tickPlainDateTimeMs)) })}
+            style={toCSSVars({ at: formatPercent(getAxisFraction(range, tickPlainDateTimeMs)) })}
           />
         ))}
       </div>

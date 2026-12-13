@@ -1,6 +1,6 @@
 /*
  * The time axis (`TrackList.tsx`): a sheet whose content scrolls sideways. `--axis-width` is the zoom; the controller
- * (`axisView.ts`) writes it to the scrolling element, and everything on the tracks is placed in shares of it.
+ * (`axisView.ts`) writes it to the scrolling element, and everything on the tracks is placed in fractions of it.
  */
 @layer app {
   .trackList {

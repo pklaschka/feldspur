@@ -21,7 +21,7 @@ export function Toolbar({ axisView, range }: { axisView: AxisView; range: AxisRa
   useEffect(() => {
     const writeZoomSliderValue = () => {
       if (!zoomSlider.current) return;
-      zoomSlider.current.value = String(Math.round(axisView.getSnapshot().sliderShare * ZOOM_STEPS));
+      zoomSlider.current.value = String(Math.round(axisView.getSnapshot().sliderFraction * ZOOM_STEPS));
     };
     writeZoomSliderValue();
     return axisView.subscribe(writeZoomSliderValue);
@@ -41,7 +41,7 @@ export function Toolbar({ axisView, range }: { axisView: AxisView; range: AxisRa
         max={ZOOM_STEPS}
         step={1}
         ref={zoomSlider}
-        onChange={(sliderValue) => axisView.zoomToSliderShare(sliderValue / ZOOM_STEPS)}
+        onChange={(sliderValue) => axisView.zoomToSliderFraction(sliderValue / ZOOM_STEPS)}
       />
     </div>
   );
