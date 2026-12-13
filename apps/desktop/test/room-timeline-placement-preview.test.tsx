@@ -80,6 +80,44 @@ describe("what a track shows of the anchor that is being set", () => {
     });
   });
 
+  it("leaves a file where it lies when its time was typed by hand", () => {
+    // Given: the first photo lies at a time typed by hand, which the anchor for the clock does not change
+    const handTimedEvidence = {
+      id: "ev-hand",
+      kind: "manual",
+      detail: "Von Hand",
+      raw: "10:20",
+      chosen: true,
+      enabled: true,
+      own: true,
+      derived: false,
+      uncertaintyMs: 1000,
+      compare: null,
+    };
+    const viewWithHandTime: SessionView = {
+      ...VIEW,
+      rows: VIEW.rows.map((row) => (row.id === FIRST_PHOTO.row.id ? { ...row, evidence: [handTimedEvidence] } : row)),
+    };
+    const photoTrack = getTracks(viewWithHandTime, RANGE).find((track) => track.device?.id === "camera")!;
+
+    // When
+    const placementPreview = getPendingAnchorPreview(photoTrack, RANGE, { ...pendingAnchor, anchorOffsetMs: -63_000 })!;
+
+    // Then
+    expect(placementPreview.ghosts.map((ghost) => ghost.itemId)).toEqual(
+      PHOTO_TRACK.timelineItems.slice(1).map((item) => item.id),
+    );
+  });
+
+  it("shows no ghost for a move of less than half a second, which would read “rückt 0:00 Min.”", () => {
+    // When
+    const placementPreview = getPendingAnchorPreview(PHOTO_TRACK, RANGE, { ...pendingAnchor, anchorOffsetMs: -300 })!;
+
+    // Then
+    expect(placementPreview.ghosts).toEqual([]);
+    expect(placementPreview.placementShift).toBeNull();
+  });
+
   it("shows no ghost when the files would stay where they lie", () => {
     // When
     const placementPreview = getPendingAnchorPreview(PHOTO_TRACK, RANGE, { ...pendingAnchor, anchorOffsetMs: 0 })!;

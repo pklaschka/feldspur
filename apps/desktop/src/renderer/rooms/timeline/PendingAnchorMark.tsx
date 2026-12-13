@@ -14,6 +14,8 @@ export function PendingAnchorMark({ axisFraction }: { axisFraction: number }) {
     message: "Stelle 1",
   });
   return (
+    // `role="img"`: a sign with a name and nothing to press; no element means that. The native `title` names it to the
+    // pointer as in the design; a `Tooltip` needs a control to hang on (`interestfor`), and the name is read already.
     <span
       role="img"
       aria-label={label}

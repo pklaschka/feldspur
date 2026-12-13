@@ -4,6 +4,8 @@
  * Pure functions over a track.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
+import type { SourceRow } from "../../../shared/api.ts";
+import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "./anchorPoints.ts";
 import { getAxisFraction, type AxisRange } from "./axis.ts";
 import type { PendingAnchor } from "./store.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
@@ -36,6 +38,22 @@ export interface TrackPlacementPreview {
 /** The files of a track that lie on the axis as bars or diamonds; diary entries follow no device clock. */
 const getFileItems = (track: Track) => track.timelineItems.filter((item) => item.kind !== "diaryEntry");
 
+/**
+ * Kinds of time evidence that give the true time rather than what the device's clock showed: a time typed by hand or
+ * said (`manual`, `spoken`) and a time taken over from an anchor with a file of another device (`anchor`).
+ */
+const TRUE_TIME_EVIDENCE_KINDS: ReadonlySet<string> = new Set(["manual", "spoken", "anchor"]);
+
+/**
+ * Whether a file's place follows its device's clock, so that an anchor for the clock moves it: not when the place
+ * rests on a true time. A confirmed place (`checked`) counts as following, as it mostly confirms a time the device
+ * read; the view does not say which clock its basis had.
+ */
+function followsDeviceClock(row: SourceRow): boolean {
+  const chosenEvidence = row.evidence.find((evidence) => evidence.chosen);
+  return !chosenEvidence || !TRUE_TIME_EVIDENCE_KINDS.has(chosenEvidence.kind);
+}
+
 function toGhost(item: TimelineItem, startPlainDateTimeMs: PlainDateTimeMs, range: AxisRange): TrackItemGhost {
   return {
     itemId: item.id,
@@ -61,8 +79,14 @@ export function getPendingAnchorPreview(
   const { anchorOffsetMs } = pendingAnchor;
   // A file lies at what its device's clock showed plus the clock's correction; the anchor replaces the correction.
   const getShiftDurationMs = (item: TimelineItem) => -(anchorOffsetMs ?? 0) - item.row.correctionMs;
+  // Files placed by a true time stay; a move too small to be written as “0:01” is none.
   const movedItems =
-    anchorOffsetMs === null ? [] : getFileItems(track).filter((item) => Math.round(getShiftDurationMs(item)) !== 0);
+    anchorOffsetMs === null
+      ? []
+      : getFileItems(track).filter(
+          (item) =>
+            followsDeviceClock(item.row) && Math.abs(getShiftDurationMs(item)) >= SMALLEST_SHOWN_ANCHOR_OFFSET_MS,
+        );
   const ghosts = movedItems.map((item) =>
     toGhost(item, item.row.startPlainDateTimeMs! + getShiftDurationMs(item), range),
   );
