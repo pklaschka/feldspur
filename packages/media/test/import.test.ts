@@ -188,13 +188,18 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     const seen: ScanProgress[] = [];
     await scanPaths([dir], { onProgress: (p) => seen.push(p) });
     // Then: the progress names the file, and at the end count and bytes are right
-    const reading = seen.filter((p) => p.phase === "reading");
-    expect(reading.length).toBeGreaterThan(0);
-    expect(reading.some((p) => p.path.endsWith("Notiz_1.txt"))).toBe(true);
-    expect(reading.at(-1)).toMatchObject({ done: FILES, total: FILES, bytesDone: FILES * 256 * 1024, path: "" });
-    expect(reading.at(-1)!.bytesTotal).toBe(FILES * 256 * 1024);
+    const readingProgress = seen.filter((p) => p.phase === "reading");
+    expect(readingProgress.length).toBeGreaterThan(0);
+    expect(readingProgress.some((p) => p.path.endsWith("Notiz_1.txt"))).toBe(true);
+    expect(readingProgress.at(-1)).toMatchObject({
+      done: FILES,
+      total: FILES,
+      bytesDone: FILES * 256 * 1024,
+      path: "",
+    });
+    expect(readingProgress.at(-1)!.bytesTotal).toBe(FILES * 256 * 1024);
     // And: it counts what was found (issue #197); notes carry no time and no device of their own
-    expect(reading.at(-1)!.found).toEqual({
+    expect(readingProgress.at(-1)!.found).toEqual({
       kinds: { note: FILES },
       devices: 0,
       fromMs: null,
@@ -209,13 +214,13 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     const cache = new ScanCache();
     const controller = new AbortController();
     // When: cancelled after two files have been read
-    const scanning = scanPaths([dir], {
+    const cancelledScan = scanPaths([dir], {
       cache,
       signal: controller.signal,
       onProgress: (p) => p.phase === "reading" && p.done >= 2 && controller.abort(),
     });
     // Then: the scan ends with cancellation, nothing in the project, what was read is in the cache
-    await expect(scanning).rejects.toMatchObject({ name: "AbortError" });
+    await expect(cancelledScan).rejects.toMatchObject({ name: "AbortError" });
     expect(store.listSources(session.id)).toEqual([]);
     expect(cache.size).toBeGreaterThanOrEqual(2);
     expect(cache.size).toBeLessThan(FILES);

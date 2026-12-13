@@ -43,13 +43,13 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
   it("cancels when the signal aborts", async () => {
     // Given: an ffmpeg that renders silence endlessly
     const controller = new AbortController();
-    const running = runTool("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-"], {
+    const cancelledRun = runTool("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-"], {
       signal: controller.signal,
     });
     // When: cancelled after 200 ms
     setTimeout(() => controller.abort(), 200);
     // Then: the call ends with a cancellation
-    await expect(running).rejects.toMatchObject({ name: "AbortError" });
+    await expect(cancelledRun).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("rejects immediately when the signal is already aborted", async () => {
@@ -95,10 +95,10 @@ describe.skipIf(process.platform === "win32")("runTool on cancellation", () => {
     setToolPaths({ ffmpeg: fake });
     // When: cancelled after 200 ms
     const controller = new AbortController();
-    const running = runTool("ffmpeg", [], { signal: controller.signal });
+    const cancelledRun = runTool("ffmpeg", [], { signal: controller.signal });
     setTimeout(() => controller.abort(), 200);
     // Then: the cancellation only comes once the marker is written
-    await expect(running).rejects.toMatchObject({ name: "AbortError" });
+    await expect(cancelledRun).rejects.toMatchObject({ name: "AbortError" });
     expect(existsSync(marker)).toBe(true);
   });
 });

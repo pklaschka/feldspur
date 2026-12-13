@@ -22,7 +22,7 @@ function createEnvelope(parts: [number, number][]): Envelope {
   return { rate: 100, db: Float32Array.from(db) };
 }
 
-function addClap(envelope: Envelope, atSec: number): Envelope {
+function getEnvelopeWithClap(envelope: Envelope, atSec: number): Envelope {
   const db = Float32Array.from(envelope.db);
   const i = Math.round(atSec * 100);
   [-10, -14, -22, -30, -38, -44].forEach((v, k) => (db[i + k] = v));
@@ -47,7 +47,7 @@ function createTalk(seconds: number, seed: number): Envelope {
 describe("Idle gaps", () => {
   it("finds long silence and reports loud spots in it", () => {
     // Given: 1 min conversation, 10 min silence with a clap at 5:00, 1 min conversation
-    const envelope = addClap(
+    const envelope = getEnvelopeWithClap(
       createEnvelope([
         [60, -25],
         [600, -55],
@@ -56,14 +56,14 @@ describe("Idle gaps", () => {
       300,
     );
     // When: idle gaps are searched
-    const idle = detectIdle(envelope);
+    const idleAnalysis = detectIdle(envelope);
     // Then: one idle gap from about 1:00 to 11:00, the clap in it is reported
-    expect(idle.idle).toHaveLength(1);
-    expect(idle.idle[0]!.startMs).toBeGreaterThanOrEqual(60_000);
-    expect(idle.idle[0]!.startMs).toBeLessThanOrEqual(65_000);
-    expect(idle.idle[0]!.endMs).toBeGreaterThanOrEqual(655_000);
-    expect(idle.idle[0]!.endMs).toBeLessThanOrEqual(660_000);
-    expect(idle.loudInIdle.map((l) => l.atMs)).toEqual([300_000]);
+    expect(idleAnalysis.idle).toHaveLength(1);
+    expect(idleAnalysis.idle[0]!.startMs).toBeGreaterThanOrEqual(60_000);
+    expect(idleAnalysis.idle[0]!.startMs).toBeLessThanOrEqual(65_000);
+    expect(idleAnalysis.idle[0]!.endMs).toBeGreaterThanOrEqual(655_000);
+    expect(idleAnalysis.idle[0]!.endMs).toBeLessThanOrEqual(660_000);
+    expect(idleAnalysis.loudInIdle.map((l) => l.atMs)).toEqual([300_000]);
   });
 
   it("short silence is no idle gap", () => {
@@ -83,7 +83,7 @@ describe("Idle gaps", () => {
 describe("Sync signals", () => {
   it("recognizes clapping, but not even speech", () => {
     // Given: 30 s silence with a clap at 0:10, then 30 s of even speech
-    const envelope = addClap(
+    const envelope = getEnvelopeWithClap(
       createEnvelope([
         [30, -55],
         [30, -25],

@@ -263,9 +263,9 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
     expect(result.files).toContain(project);
     // A copy of it is opened: opening writes into the file, the check below should see it unchanged.
     copyFileSync(join(out, project), join(dir, "geoeffnet.feldspur"));
-    const reopened = ProjectStore.open(join(dir, "geoeffnet.feldspur"));
-    expect(reopened.listSessions().map((x) => x.title)).toEqual(["Testmarkt"]);
-    reopened.close();
+    const openedProjectCopy = ProjectStore.open(join(dir, "geoeffnet.feldspur"));
+    expect(openedProjectCopy.listSessions().map((x) => x.title)).toEqual(["Testmarkt"]);
+    openedProjectCopy.close();
     expect(readme).toContain(`<dt>${project}</dt><dd>Projektdatei:`);
     // And: the checksum list covers it, “Ordner prüfen” (check folder) finds everything unchanged
     const folderCheck = await verifyFolder(out);
