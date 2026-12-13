@@ -22,7 +22,7 @@ import {
   setSourceKind,
   setSourcesKind,
 } from "../src/main/sources.ts";
-import { buildSessionView } from "../src/main/view.ts";
+import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -99,7 +99,7 @@ describe("Maintaining sources", () => {
     const { session, a1, a2, p1, g1 } = seed();
     setFollows(store, a2.id, a1.id);
     // When: the view is built
-    const basisOf = Object.fromEntries(buildSessionView(store, session.id).rows.map((r) => [r.id, r.basisKind]));
+    const basisOf = Object.fromEntries(getSessionView(store, session.id).rows.map((r) => [r.id, r.basisKind]));
     // Then: evidence gives its kind, a follow-up recording says so, and what has no position has no basis
     expect(basisOf[a1.id]).toBe("metadata");
     expect(basisOf[a2.id]).toBe("follows");
@@ -224,7 +224,7 @@ describe("Maintaining sources", () => {
     // When: the GoPro is theirs
     setDevicePerson(store, gopro.id, person.id);
     // Then: the view names them with their initials
-    const row = () => buildSessionView(store, session.id).allDevices.find((d) => d.id === gopro.id)!;
+    const row = () => getSessionView(store, session.id).allDevices.find((d) => d.id === gopro.id)!;
     expect(row()).toMatchObject({ personId: person.id, personName: "Testperson B", personShort: "TB" });
     // When: nobody carries it
     setDevicePerson(store, gopro.id, null);
@@ -368,7 +368,7 @@ describe("treating an image as a diary page or a photo", () => {
 
   it("a diary page is positioned only by its margin notes; as a photo by EXIF again", () => {
     const { session, photo } = seedPhoto();
-    const row = () => buildSessionView(store, session.id).rows.find((r) => r.id === photo.id)!;
+    const row = () => getSessionView(store, session.id).rows.find((r) => r.id === photo.id)!;
     // Given: the photo is positioned by its EXIF data
     expect(row().startMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
     // When: it becomes a diary page

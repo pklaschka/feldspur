@@ -53,8 +53,8 @@ const api: FeldspurApi = {
   copyTable: (html, text) => call(IPC.copyTable, html, text),
   openCitationLink: (url) => call(IPC.openCitationLink, url),
   setMenu: (menus) => call(IPC.setMenu, menus),
-  onMenuCommand: (cb) => {
-    const listener = (_e: unknown, id: string) => cb(id);
+  onMenuCommand: (callback) => {
+    const listener = (_e: unknown, id: string) => callback(id);
     ipcRenderer.on(IPC.menuCommand, listener);
     return () => ipcRenderer.removeListener(IPC.menuCommand, listener);
   },
@@ -66,8 +66,8 @@ const api: FeldspurApi = {
   importPaths: (id, paths) => call(IPC.importPaths, id, paths),
   cancelImport: (id) => call(IPC.cancelImport, id),
   getCollecting: () => call(IPC.getCollecting),
-  onCollecting: (cb) => {
-    const listener = (_e: unknown, collecting: Collecting | null) => cb(collecting);
+  onCollecting: (callback) => {
+    const listener = (_e: unknown, collecting: Collecting | null) => callback(collecting);
     ipcRenderer.on(IPC.collecting, listener);
     return () => ipcRenderer.removeListener(IPC.collecting, listener);
   },
@@ -132,8 +132,8 @@ const api: FeldspurApi = {
   sortContextByPage: (sessionId) => call(IPC.sortContextByPage, sessionId),
   setEntryRefs: (entryId, refs) => call(IPC.setEntryRefs, entryId, refs),
   createContextText: (sessionId, input) => call(IPC.createContextText, sessionId, input),
-  onProgress: (cb) => {
-    const listener = (_e: unknown, p: { done: number; total: number; fileName: string }) => cb(p);
+  onProgress: (callback) => {
+    const listener = (_e: unknown, p: { done: number; total: number; fileName: string }) => callback(p);
     ipcRenderer.on(IPC.progress, listener);
     return () => ipcRenderer.removeListener(IPC.progress, listener);
   },
@@ -159,15 +159,15 @@ const api: FeldspurApi = {
   setMontageFormat: (id, format) => call(IPC.setMontageFormat, id, format),
   exportSession: (id, opts) => call(IPC.exportSession, id, opts),
   cancelExport: (id) => call(IPC.cancelExport, id),
-  onExportProgress: (cb) => {
-    const listener = (_e: unknown, p: ExportProgress) => cb(p);
+  onExportProgress: (callback) => {
+    const listener = (_e: unknown, p: ExportProgress) => callback(p);
     ipcRenderer.on(IPC.exportProgress, listener);
     return () => ipcRenderer.removeListener(IPC.exportProgress, listener);
   },
   exportProject: (ids, opts) => call(IPC.exportProject, ids, opts),
   cancelProjectExport: () => call(IPC.cancelProjectExport),
-  onProjectExportProgress: (cb) => {
-    const listener = (_e: unknown, p: ProjectExportProgress) => cb(p);
+  onProjectExportProgress: (callback) => {
+    const listener = (_e: unknown, p: ProjectExportProgress) => callback(p);
     ipcRenderer.on(IPC.projectExportProgress, listener);
     return () => ipcRenderer.removeListener(IPC.projectExportProgress, listener);
   },
@@ -203,15 +203,15 @@ const api: FeldspurApi = {
   searchProjectOriginals: (dir) => call(IPC.searchProjectOriginals, dir),
   checkFolder: (dir) => call(IPC.checkFolder, dir),
   cancelFolderCheck: () => call(IPC.cancelFolderCheck),
-  onFolderCheckProgress: (cb) => {
-    const listener = (_e: unknown, p: FolderCheckProgress) => cb(p);
+  onFolderCheckProgress: (callback) => {
+    const listener = (_e: unknown, p: FolderCheckProgress) => callback(p);
     ipcRenderer.on(IPC.folderCheckProgress, listener);
     return () => ipcRenderer.removeListener(IPC.folderCheckProgress, listener);
   },
   getFileCheckRun: () => call(IPC.getFileCheckRun),
   cancelFileCheckRun: () => call(IPC.cancelFileCheckRun),
-  onFileCheckRun: (cb) => {
-    const listener = (_e: unknown, run: FileCheckRun | null) => cb(run);
+  onFileCheckRun: (callback) => {
+    const listener = (_e: unknown, run: FileCheckRun | null) => callback(run);
     ipcRenderer.on(IPC.fileCheckRun, listener);
     return () => ipcRenderer.removeListener(IPC.fileCheckRun, listener);
   },

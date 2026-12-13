@@ -10,7 +10,7 @@ import { getDayStartPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { findOtherDays } from "../src/main/import-tally.ts";
 import { moveSourcesToSession } from "../src/main/session-move.ts";
-import { buildSessionView } from "../src/main/view.ts";
+import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -76,7 +76,7 @@ function seed() {
 describe("otherDays", () => {
   it("names the new files of another day, by day", () => {
     const { session, a1, b1, b2 } = seed();
-    const rows = buildSessionView(store, session.id).rows;
+    const rows = getSessionView(store, session.id).rows;
     expect(findOtherDays(rows, new Set([a1.id, b1.id, b2.id]), session.date)).toEqual([
       { date: "2026-09-15", sourceIds: [b1.id, b2.id] },
     ]);
@@ -84,7 +84,7 @@ describe("otherDays", () => {
 
   it("stays silent about files that were there before and about files without a time", () => {
     const { session, a1, page } = seed();
-    const rows = buildSessionView(store, session.id).rows;
+    const rows = getSessionView(store, session.id).rows;
     expect(findOtherDays(rows, new Set([a1.id, page.id]), session.date)).toEqual([]);
   });
 });

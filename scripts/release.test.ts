@@ -8,10 +8,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
   bumpFiles,
-  changelogSection,
+  getChangelogSection,
   checkNewVersion,
   compareVersions,
-  previousTag,
+  findPreviousTag,
   releaseBody,
   tidyGeneratedNotes,
   updateChangelog,
@@ -46,7 +46,7 @@ describe("Versions", () => {
     ${["v0.1.0", "v0.2.0-rc.1", "v0.2.0-rc.2"]} | ${"0.2.0-rc.3"} | ${"v0.2.0-rc.2"} | ${"pre-release: since the last tag"}
     ${[]}                                       | ${"0.1.0"}      | ${null}          | ${"first release: from the beginning"}
   `("collects for $version since $since ($scenario)", ({ tags, version, since }) => {
-    expect(previousTag(tags, version)).toBe(since);
+    expect(findPreviousTag(tags, version)).toBe(since);
   });
 });
 
@@ -92,8 +92,8 @@ describe("Changelog", () => {
     expect(md).not.toContain("rc.2");
     expect(md).toContain("## 0.2.0 – 2026-11-20\n\n- A\n- B");
     expect(md).toContain("## 0.1.0 – 2026-11-01");
-    expect(changelogSection(md, "0.2.0")).toBe("- A\n- B");
-    expect(changelogSection(md, "0.1.0")).toBe("- Alt");
+    expect(getChangelogSection(md, "0.2.0")).toBe("- A\n- B");
+    expect(getChangelogSection(md, "0.1.0")).toBe("- Alt");
   });
 
   it.each`

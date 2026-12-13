@@ -108,7 +108,7 @@ export interface ProjectApi {
    */
   setMenu(menus: AppMenu[]): Promise<void>;
   /** A command was chosen in the application menu; `id` as sent with `setMenu`. Returns the unsubscribe function. */
-  onMenuCommand(cb: (id: string) => void): () => void;
+  onMenuCommand(callback: (id: string) => void): () => void;
   /** Takes back or restores typing in the focused text field, as the field's own undo does. */
   editText(action: TextEdit): Promise<void>;
   /** The currently open project, null without one; this is how the UI finds its state on load. */
@@ -149,7 +149,7 @@ export interface SessionApi {
   /** Labels of the steps undo and redo would hit next; null = none. */
   historyState(): Promise<{ undo: string | null; redo: string | null; serial: number }>;
   /** Permanent change log of the project, newest steps first; `before` pages further back. */
-  changeLog(opts: { limit?: number; before?: number }): Promise<ChangeStep[]>;
+  changeLog(options: { limit?: number; before?: number }): Promise<ChangeStep[]>;
   /** Save the whole change log as CSV (save dialog). Returns the path, null on cancel. */
   exportChangeLog(): Promise<string | null>;
 }
@@ -176,7 +176,7 @@ export interface MaterialApi {
    *
    * @returns Stops listening.
    */
-  onCollecting(cb: (collecting: Collecting | null) => void): () => void;
+  onCollecting(callback: (collecting: Collecting | null) => void): () => void;
   /** Make this device the session's reference clock. */
   setReference(deviceId: string): Promise<SessionView>;
   renameDevice(deviceId: string, label: string): Promise<SessionView>;
@@ -276,7 +276,7 @@ export interface MaterialApi {
   /** Measure the speech level of a source (decodes the whole file). */
   measureLevel(sourceId: string): Promise<SessionView>;
   /** Progress of the audio analysis (`analyze`). */
-  onProgress(cb: (p: { done: number; total: number; fileName: string }) => void): () => void;
+  onProgress(callback: (progress: { done: number; total: number; fileName: string }) => void): () => void;
   /**
    * Check all originals of a session: present, size and SHA-256 as when collected. video = with montage video (then
    * missing audio and video files also block the export).
@@ -304,7 +304,7 @@ export interface MaterialApi {
   /** The check or search of originals that runs right now; `null` while none runs. */
   getFileCheckRun(): Promise<FileCheckRun | null>;
   /** The check or search of originals in full, whenever it changes; `null` once it is over. */
-  onFileCheckRun(cb: (run: FileCheckRun | null) => void): () => void;
+  onFileCheckRun(callback: (announcedRun: FileCheckRun | null) => void): () => void;
   /** Asks the running check over the whole project to stop; what was read so far counts. */
   cancelFileCheckRun(): Promise<void>;
   /**
@@ -314,7 +314,7 @@ export interface MaterialApi {
    */
   checkFolder(dir?: string): Promise<FolderCheck | null>;
   cancelFolderCheck(): Promise<void>;
-  onFolderCheckProgress(cb: (p: FolderCheckProgress) => void): () => void;
+  onFolderCheckProgress(callback: (progress: FolderCheckProgress) => void): () => void;
 }
 
 /** Room “Transkription” (transcription): taking notes, diary, context, notes, import of finished transcripts. */
@@ -356,7 +356,7 @@ export interface TranscriptionApi {
    */
   importTranscript(
     sourceId: string,
-    opts: { mode: "append" | "replace"; path?: string },
+    options: { mode: "append" | "replace"; path?: string },
   ): Promise<{ view: SessionView; count: number; dropped: number } | null>;
   /** New transcript line; also returns the id. */
   addTranscriptLine(
@@ -399,9 +399,9 @@ export interface OutputApi {
    */
   previewExport(sessionId: string, realtime?: boolean): Promise<SessionTranscriptPreview>;
   /** Last export compared with the current state and the chosen settings; null = never exported. */
-  exportStatus(sessionId: string, opts: ExportRequestOptions): Promise<ExportStatus | null>;
+  exportStatus(sessionId: string, options: ExportRequestOptions): Promise<ExportStatus | null>;
   /** Numbers for the receipt card after the export (issue #192). */
-  exportCard(sessionId: string, opts: ExportRequestOptions): Promise<ExportCard>;
+  exportCard(sessionId: string, options: ExportRequestOptions): Promise<ExportCard>;
   /**
    * Open a file of the last export with the default program (the viewer in the browser). Only files that belong to this
    * export; false if it does not exist (any more).
@@ -421,21 +421,21 @@ export interface OutputApi {
    * there. The first step after choosing the folder is checking the originals; if that finds something, { originals,
    * parent } comes back (unless acceptOriginals skips findings).
    */
-  exportSession(sessionId: string, opts: ExportRequest): Promise<ExportRunResult | null>;
+  exportSession(sessionId: string, options: ExportRequest): Promise<ExportRunResult | null>;
   /** Cancel the running export; ffmpeg is stopped, the export does not count as finished. */
   cancelExport(sessionId: string): Promise<void>;
-  onExportProgress(cb: (p: ExportProgress) => void): () => void;
+  onExportProgress(callback: (progress: ExportProgress) => void): () => void;
   /**
    * “Alle Einsätze ausgeben…” (export all sessions, issue #209): the sessions `sessionIds` into a shared project
    * folder, one subfolder per session, with a LIESMICH (readme) on top. Asks for the folder unless `dir` names the
    * project folder. Sessions already there in their current state stay untouched. null = no folder chosen.
    */
-  exportProject(sessionIds: string[], opts: ProjectExportRequest): Promise<ProjectExportResult | null>;
+  exportProject(sessionIds: string[], options: ProjectExportRequest): Promise<ProjectExportResult | null>;
   /**
    * Cancel “Alle Einsätze ausgeben…” (export all sessions): the running session is cancelled, no further ones start.
    */
   cancelProjectExport(): Promise<void>;
-  onProjectExportProgress(cb: (p: ProjectExportProgress) => void): () => void;
+  onProjectExportProgress(callback: (progress: ProjectExportProgress) => void): () => void;
   /**
    * Open the LIESMICH (readme) of the most recently written project folder in the browser; false if it does not exist.
    */

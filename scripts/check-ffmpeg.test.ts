@@ -7,7 +7,7 @@ import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { checkFfmpeg, missing, parseList, REQUIRED } from "./check-ffmpeg.mjs";
+import { checkFFmpeg, missing, parseList, REQUIRED } from "./check-ffmpeg.mjs";
 
 const decoders = `Decoders:
  V..... = Video
@@ -50,7 +50,7 @@ describe("ffmpeg check", () => {
     available = false;
   }
   it.skipIf(!available)("the installed ffmpeg passes the check including the test run", () => {
-    expect(checkFfmpeg(ffmpeg)).toEqual([]);
+    expect(checkFFmpeg(ffmpeg)).toEqual([]);
   });
 
   it.skipIf(!available || process.platform === "win32")("fails with an ffmpeg without PNG decoder", () => {
@@ -63,6 +63,6 @@ describe("ffmpeg check", () => {
     );
     chmodSync(fake, 0o755);
     // Then: it fails, and the message names the missing decoder
-    expect(checkFfmpeg(fake)).toEqual(["decoders: png"]);
+    expect(checkFFmpeg(fake)).toEqual(["decoders: png"]);
   });
 });

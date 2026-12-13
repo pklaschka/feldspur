@@ -6,7 +6,7 @@
 import type { ProjectStore } from "@feldspur/core";
 import { handle } from "./handle.ts";
 import { requireStore } from "../state.ts";
-import { buildSessionView } from "../view.ts";
+import { getSessionView } from "../view.ts";
 
 /**
  * Register an IPC call that changes data, as one undo step with the label `label`. Whatever `handler` returns goes back
@@ -37,6 +37,6 @@ export function handleSessionChange<A extends unknown[]>(
 ): void {
   handleUndoableChange(channel, label, (_event, ...args: A) => {
     const store = requireStore();
-    return buildSessionView(store, change(store, ...args));
+    return getSessionView(store, change(store, ...args));
   });
 }

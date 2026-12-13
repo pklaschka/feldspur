@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { app, net } from "electron";
 import { log } from "@feldspur/media";
 import type { CitationInfo, CitationLookup } from "../shared/api.ts";
-import { pickVersionDoi, zenodoVersionUrl, type VersionDoi } from "../shared/citation.ts";
+import { pickVersionDoi, getZenodoVersionUrl, type VersionDoi } from "../shared/citation.ts";
 import { nowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
 
@@ -57,7 +57,7 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
   const controller = new AbortController();
   running = controller;
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(LOOKUP_TIMEOUT_MS)]);
-  const url = zenodoVersionUrl(version);
+  const url = getZenodoVersionUrl(version);
   log("cite", `asks Zenodo for version ${version}: ${url}`);
   try {
     const response = await net.fetch(url, { signal, headers: { Accept: "application/json" } });

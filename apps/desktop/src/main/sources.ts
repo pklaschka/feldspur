@@ -248,12 +248,12 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: "diar
   store.transaction(() => {
     const from = source.deviceId ? store.getDevice(source.deviceId) : null;
     const to = chooseTargetDevice(store, source, kind, from);
-    for (const x of [source, ...parts]) {
-      store.updateSource(x.id, { kind, label: store.nextLabel(source.sessionId, kind), deviceId: to.id });
-      if (kind === "photo" && !store.listEvidence(source.sessionId).some((e) => e.sourceId === x.id)) {
-        const exif = (x.metadata.exif ?? null) as ImageExif | null;
-        for (const draft of [...getEvidenceFromExif(exif), ...getEvidenceFromFilename(x.fileName)]) {
-          store.addEvidence({ ...draft, sourceId: x.id });
+    for (const movedSource of [source, ...parts]) {
+      store.updateSource(movedSource.id, { kind, label: store.nextLabel(source.sessionId, kind), deviceId: to.id });
+      if (kind === "photo" && !store.listEvidence(source.sessionId).some((e) => e.sourceId === movedSource.id)) {
+        const exif = (movedSource.metadata.exif ?? null) as ImageExif | null;
+        for (const draft of [...getEvidenceFromExif(exif), ...getEvidenceFromFilename(movedSource.fileName)]) {
+          store.addEvidence({ ...draft, sourceId: movedSource.id });
         }
       }
     }

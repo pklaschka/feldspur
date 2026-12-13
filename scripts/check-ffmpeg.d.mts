@@ -9,4 +9,4 @@ export function missing(
   lists: Partial<Record<string, Set<string>>>,
   required?: Partial<Record<string, string[]>>,
 ): Partial<Record<string, string[]>>;
-export function checkFfmpeg(ffmpeg: string): string[];
+export function checkFFmpeg(ffmpeg: string): string[];

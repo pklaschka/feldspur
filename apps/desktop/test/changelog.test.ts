@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { formatSessionChangeLogCsv } from "../src/main/changelog.ts";
 import { MIGRATIONS } from "../../../packages/core/src/db/migrations.ts";
 import { addLine } from "../src/main/transcript.ts";
-import { stepLabel, TABLE_LABEL } from "../src/shared/changelog.ts";
+import { formatStepLabel, TABLE_LABEL } from "../src/shared/changelog.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -90,6 +90,6 @@ describe("labels in the change log", () => {
     ${"from the audio sync"}       | ${null}             | ${["sync_anchors"]}                        | ${"Anker vorgeschlagen"}
     ${"otherwise without a label"} | ${null}             | ${["sessions"]}                            | ${"Automatisch geändert"}
   `("a step $scenario is called “$name”", ({ label, tables, name }) => {
-    expect(stepLabel({ label, changes: (tables as string[]).map(change) })).toBe(name);
+    expect(formatStepLabel({ label, changes: (tables as string[]).map(change) })).toBe(name);
   });
 });

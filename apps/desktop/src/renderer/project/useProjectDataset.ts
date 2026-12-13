@@ -18,10 +18,10 @@ export function useProjectDataset() {
   const client = useQueryClient();
   const query = getProjectOverviewQuery(platform);
   const { data, error } = useQuery(query);
-  const save = useMutation({
+  const saveMutation = useMutation({
     mutationFn: (dataset: DatasetInfo) => platform.setProjectDataset(dataset),
     onSuccess: (dataset) =>
       client.setQueryData(query.queryKey, (old: ProjectOverview | undefined) => old && { ...old, dataset }),
   });
-  return { dataset: data?.dataset, researchers: data?.researchers, error, save };
+  return { dataset: data?.dataset, researchers: data?.researchers, error, saveMutation };
 }

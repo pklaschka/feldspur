@@ -17,7 +17,7 @@ import styles from "./SessionName.module.css";
 export function SessionName(props: { session: ProjectSession }) {
   const { i18n, t } = useLingui();
   const sessionActions = useSessionActions();
-  const { update } = useSessions();
+  const { updateMutation } = useSessions();
   const { session } = props;
   const editing = sessionActions.renamingSessionId === session.id;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -31,7 +31,7 @@ export function SessionName(props: { session: ProjectSession }) {
   const finish = (name: string | null) => {
     const title = name?.trim();
     if (title && title !== session.title) {
-      update.mutate(
+      updateMutation.mutate(
         { sessionId: session.id, patch: { title } },
         // The field is gone and the old name is back; without a message the new one would seem lost.
         { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) },

@@ -7,15 +7,15 @@
 import { dirname } from "node:path";
 import { dialog } from "electron";
 import { IPC } from "../../shared/api.ts";
-import { acceptNewVersion, listAllSources, searchOriginalsAmong } from "../originals.ts";
+import { acceptNewVersion, getAllSources, searchOriginalsAmong } from "../originals.ts";
 import { trackFileCheckRun, cancelFileCheckRun } from "../file-check-run.ts";
-import { buildProjectOriginals, checkProjectOriginals } from "../project-originals.ts";
+import { getProjectOriginals, checkProjectOriginals } from "../project-originals.ts";
 import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
-import { buildSessionView } from "../view.ts";
+import { getSessionView } from "../view.ts";
 import { handle } from "./handle.ts";
 
 export function registerOriginalsIpc(): void {
-  handle(IPC.getProjectOriginals, () => buildProjectOriginals(requireStore()));
+  handle(IPC.getProjectOriginals, () => getProjectOriginals(requireStore()));
 
   handle(IPC.checkProjectOriginals, async () => {
     const store = requireStore();
@@ -28,7 +28,7 @@ export function registerOriginalsIpc(): void {
         return await runWhileOpen(store, checkRun);
       } catch (error) {
         // Stopped with “Abbrechen”: what was read so far counts, the rest stays as it was.
-        if (signal.aborted) return buildProjectOriginals(requireStillOpen(store));
+        if (signal.aborted) return getProjectOriginals(requireStillOpen(store));
         throw error;
       }
     });
@@ -47,7 +47,7 @@ export function registerOriginalsIpc(): void {
     if (dialogResult.canceled || !chosenDir) return null;
     requireStillOpen(store);
     // From a row of the table only the originals stored in that folder are meant.
-    const sources = listAllSources(store).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
+    const sources = getAllSources(store).filter((src) => dir === undefined || dirname(src.originalPath) === dir);
     const result = await trackFileCheckRun({ sessionId: null, task: "searching" }, (reportProgress) =>
       runWhileOpen(
         store,
@@ -56,12 +56,12 @@ export function registerOriginalsIpc(): void {
         ),
       ),
     );
-    return { originals: buildProjectOriginals(store), result };
+    return { originals: getProjectOriginals(store), result };
   });
 
   handle(IPC.acceptOriginalVersion, async (_event, sourceId: string) => {
     const store = requireStore();
     const sessionId = await runWhileOpen(store, acceptNewVersion(store, sourceId));
-    return buildSessionView(requireStillOpen(store), sessionId);
+    return getSessionView(requireStillOpen(store), sessionId);
   });
 }

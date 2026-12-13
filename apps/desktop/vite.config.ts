@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { defineConfig, type UserConfig } from "vite-plus";
-import { rendererPlugins } from "../../scripts/renderer-plugins.ts";
+import { getRendererPlugins } from "../../scripts/renderer-plugins.ts";
 
 type PackConfig = Extract<NonNullable<UserConfig["pack"]>, unknown[]>[number];
 
@@ -43,7 +43,7 @@ export const renderer = {
   root: "src/renderer",
   base: "./",
   // Lingui and the React Compiler: `scripts/renderer-plugins.ts`.
-  plugins: rendererPlugins(),
+  plugins: getRendererPlugins(),
   build: {
     outDir: "../../out/renderer",
     emptyOutDir: true,

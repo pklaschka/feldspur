@@ -5,10 +5,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   ALL_VERSIONS_DOI,
-  citationText,
+  formatCitation,
   isCitationLink,
   pickVersionDoi,
-  zenodoVersionUrl,
+  getZenodoVersionUrl,
 } from "../src/shared/citation.ts";
 
 const v050 = { version: "0.5.0", released: "2026-12-03", doi: ALL_VERSIONS_DOI };
@@ -30,14 +30,14 @@ const zenodo = {
 
 describe("citation for Feldspur", () => {
   it("names author, year, title, version and DOI in APA", () => {
-    expect(citationText("apa", v050)).toBe(
+    expect(formatCitation("apa", v050)).toBe(
       "Klaschka, Z. N. (2026). Feldspur: Multimediale Feldaufzeichnungen auf einer gemeinsamen Zeitachse " +
         "zusammenführen (Version 0.5.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.24289969",
     );
   });
 
   it("returns BibTeX with version, license and DOI", () => {
-    const bib = citationText("bibtex", v050);
+    const bib = formatCitation("bibtex", v050);
     expect(bib).toMatch(/^@software\{klaschka_feldspur_2026,/);
     for (const line of ["version   = {0.5.0}", "license   = {EUPL-1.2}", `doi       = {${ALL_VERSIONS_DOI}}`])
       expect(bib).toContain(line);
@@ -45,13 +45,13 @@ describe("citation for Feldspur", () => {
   });
 
   it("gives the doi.org address as the plain DOI", () => {
-    expect(citationText("doi", v050)).toBe(`https://doi.org/${ALL_VERSIONS_DOI}`);
+    expect(formatCitation("doi", v050)).toBe(`https://doi.org/${ALL_VERSIONS_DOI}`);
   });
 });
 
 describe("DOI of the version on Zenodo", () => {
   it("searches specifically for the version, with and without “v”, in at most 25 records", () => {
-    const url = new URL(zenodoVersionUrl("v0.3.0-rc.3"));
+    const url = new URL(getZenodoVersionUrl("v0.3.0-rc.3"));
     expect(url.origin + url.pathname).toBe("https://zenodo.org/api/records");
     expect(url.searchParams.get("q")).toBe(
       `conceptrecid:24289969 AND (metadata.version:"0.3.0-rc.3" OR metadata.version:"v0.3.0-rc.3")`,

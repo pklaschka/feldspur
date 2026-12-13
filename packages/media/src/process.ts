@@ -94,9 +94,9 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
     // stdin as a pipe like with execFile, closed right away: ffmpeg reads key commands there and so sees the end
     // immediately.
     const child = spawn(getToolPaths()[tool], args, { stdio: ["pipe", "pipe", "pipe"] });
-    const run = ++runCount;
+    const runNumber = ++runCount;
     const started = performance.now();
-    log("ffmpeg", `#${run} starts ${logCommand(tool, args)}`);
+    log("ffmpeg", `#${runNumber} starts ${logCommand(tool, args)}`);
     child.stdin.on("error", () => {});
     child.stdin.end();
     const out: Buffer[] = [];
@@ -191,7 +191,7 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
     child.on("error", (childError) => {
       // Start error (program missing) or error while terminating; without a process no close comes.
       if (child.pid === undefined) {
-        log("ffmpeg", `#${run} cannot be started: ${childError.message}`);
+        log("ffmpeg", `#${runNumber} cannot be started: ${childError.message}`);
         finish(() =>
           reject(
             new ToolError(`${tool} cannot be started: ${childError.message}`, tool, null, error, {
@@ -217,14 +217,14 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
       finish(() => {
         if (stopReason !== null) {
           const why = stopReason instanceof Error ? stopReason.message : String(stopReason);
-          log("ffmpeg", `#${run} terminated after ${logSince(started)} (${why})`);
+          log("ffmpeg", `#${runNumber} terminated after ${logSince(started)} (${why})`);
           return reject(stopReason);
         }
         if (code !== 0) {
-          log("ffmpeg", `#${run} failed after ${logSince(started)}: ${failMessage(tool, code, error)}`);
+          log("ffmpeg", `#${runNumber} failed after ${logSince(started)}: ${failMessage(tool, code, error)}`);
           return reject(new ToolError(failMessage(tool, code, error), tool, code, error));
         }
-        log("ffmpeg", `#${run} done after ${logSince(started)}`);
+        log("ffmpeg", `#${runNumber} done after ${logSince(started)}`);
         resolve(options.onStdout ? "" : Buffer.concat(out).toString());
       });
     });

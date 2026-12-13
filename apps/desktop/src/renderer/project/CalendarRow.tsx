@@ -6,11 +6,11 @@
  * **The track** is a time line of one day. All rows share one axis (`Axis` from `calendar.ts`): a span of clock times
  * in ms since midnight of each session's own date, so 10:00 stands at the same place in every row even though the
  * days differ. A time before midnight is negative, one after the next midnight above 24 h (night shifts). Every place
- * in the track is a percentage of the axis's width (`position`): 0 % is `axis.fromMs`, 100 % is `axis.toMs`.
+ * in the track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.fromMs`, 100 % is `axis.toMs`.
  *
  * **The marks** come from the main process (`getCalendarMarks` in `packages/media/src/field-calendar.ts`), with their
  * times as the timeline counts them (local ms since 1970). `getFromDayStartMs` turns such a time into ms since midnight of the
- * session's date, `position` that into a percentage. Recordings (audio, video) are bars from start to end, photos and
+ * session's date, `getAxisPercent` that into a percentage. Recordings (audio, video) are bars from start to end, photos and
  * diary entries points; each kind has its own lane, a fixed height in the track. The graphic saved as SVG draws the
  * same marks with the same arithmetic.
  *
@@ -154,12 +154,12 @@ function Track(props: RowProps & { label: string }) {
  */
 function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   const { session, axis } = props;
-  return session.marks.map((mark, index) => {
-    const from = getAxisPercent(axis, getFromDayStartMs(session.date, mark.fromMs));
-    const lasts = mark.kind === "audio" || mark.kind === "video";
-    const to = lasts ? getAxisPercent(axis, getFromDayStartMs(session.date, mark.toMs)) : undefined;
+  return session.marks.map((calendarMark, index) => {
+    const from = getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.fromMs));
+    const lasts = calendarMark.kind === "audio" || calendarMark.kind === "video";
+    const to = lasts ? getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.toMs)) : undefined;
     // Marks have no identity of their own; the list is drawn anew as a whole.
-    return <CalendarMarkSign key={index} kind={mark.kind} from={from} to={to} />;
+    return <CalendarMarkSign key={index} kind={calendarMark.kind} from={from} to={to} />;
   });
 }
 
@@ -189,7 +189,7 @@ function Facts(props: { session: OverviewSession }) {
   }
   const { sources, unsynced } = session;
   const { lines, farFromDate } = session.output;
-  const open = unsynced > 0 || farFromDate > 0;
+  const needsAttention = unsynced > 0 || farFromDate > 0;
   return (
     <>
       <p className={styles.counted}>
@@ -209,7 +209,7 @@ function Facts(props: { session: OverviewSession }) {
             <Plural value={farFromDate} one="# Quelle weit vom Datum" other="# Quellen weit vom Datum" />
           </Badge>
         )}
-        {open && (
+        {needsAttention && (
           <Link {...to("timeline")}>
             <Trans>Zur Zeitachse</Trans>
           </Link>

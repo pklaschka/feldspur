@@ -20,41 +20,41 @@ const KIND_SUBJECT: Record<string, [string, string]> = {
   checked: ["Bisherige Entscheidung", "gilt"],
 };
 /** Kind of evidence as a word (“Metadaten”); unknown kinds stay as they are. */
-export const kindName = (kind: string) => KIND_SUBJECT[kind]?.[0] ?? kind;
+export const getKindName = (kind: string) => KIND_SUBJECT[kind]?.[0] ?? kind;
 /** Verb matching the kind: “Metadaten widersprechen”, “Dateiname widerspricht”. */
-export const kindVerb = (kind: string, singular: string, plural: string) =>
+export const formatKindVerb = (kind: string, singular: string, plural: string) =>
   KIND_SUBJECT[kind]?.[1] === "gelten" ? plural : singular;
 /** “Metadaten gelten”, “Dateiname gilt”: the core of a decision's sentence. */
-export const kindHolds = (kind: string) => (KIND_SUBJECT[kind] ? KIND_SUBJECT[kind].join(" ") : `${kind} gilt`);
+export const formatKindHolds = (kind: string) => (KIND_SUBJECT[kind] ? KIND_SUBJECT[kind].join(" ") : `${kind} gilt`);
 
 /** Strength of a conflict in words (strong from 5 minutes, see the handbook, “Widerspruch”). */
 export const SEVERITY_TEXT: Record<ConflictSeverity, string> = { clear: "deutlich", strong: "stark" };
 
 /** Distance with sign for badges (“+13:23”, “−1 Tag 2:00:00”). */
-export const signed = (ms: number) => formatDuration(ms, { sign: true });
+export const formatSigned = (ms: number) => formatDuration(ms, { sign: true });
 /** Distance without sign for sentences (“liegen 13:23 auseinander”). */
-export const plain = (ms: number) => formatDuration(Math.abs(ms));
+export const formatUnsigned = (ms: number) => formatDuration(Math.abs(ms));
 
 /** Short verdict for an evidence badge. */
-export function verdictBadge(c: EvidenceComparison, decided = false): string {
-  if (!c.enabled) return "abgeschaltet";
-  switch (c.verdict) {
+export function formatVerdictBadge(comparison: EvidenceComparison, decided = false): string {
+  if (!comparison.enabled) return "abgeschaltet";
+  switch (comparison.verdict) {
     case "chosen":
       return "verwendet";
     case "agrees":
-      return c.convertedFromUtc ? "passt · aus UTC umgerechnet" : "passt";
+      return comparison.convertedFromUtc ? "passt · aus UTC umgerechnet" : "passt";
     case "rounding":
-      return `Rundung (${signed(c.differenceMs)})`;
+      return `Rundung (${formatSigned(comparison.differenceMs)})`;
     case "unsynced":
       return "Uhr nicht abgeglichen";
     case "conflict":
-      return `widerspricht ${signed(c.differenceMs)}${decided ? " · entschieden" : ""}`;
+      return `widerspricht ${formatSigned(comparison.differenceMs)}${decided ? " · entschieden" : ""}`;
   }
 }
 
 /** Explanation for the badge (tooltip): why something is not a conflict. */
-export function verdictHelp(c: EvidenceComparison): string {
-  switch (c.verdict) {
+export function formatVerdictHelp(comparison: EvidenceComparison): string {
+  switch (comparison.verdict) {
     case "agrees":
       return "Liegt im Rahmen der Genauigkeit beider Angaben.";
     case "rounding":
@@ -62,17 +62,17 @@ export function verdictHelp(c: EvidenceComparison): string {
     case "unsynced":
       return "Die Geräteuhr ist noch nicht abgeglichen. Ein Abstand zur echten Zeit ist dann zu erwarten, kein Widerspruch.";
     case "conflict":
-      return `Weiter entfernt, als die Genauigkeit beider Angaben erklärt (erlaubt ± ${plain(c.allowedMs)}).`;
+      return `Weiter entfernt, als die Genauigkeit beider Angaben erklärt (erlaubt ± ${formatUnsigned(comparison.allowedMs)}).`;
     default:
       return "";
   }
 }
 
 /** “1 Stunde”, “2 Stunden”, “5:30 Stunden” for round offsets. */
-export function hoursText(ms: number): string {
-  const min = Math.round(Math.abs(ms) / 60_000 / 15) * 15;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  if (!m) return h === 1 ? "1 Stunde" : `${h} Stunden`;
-  return `${h}:${String(m).padStart(2, "0")} Stunden`;
+export function formatHours(ms: number): string {
+  const totalMinutes = Math.round(Math.abs(ms) / 60_000 / 15) * 15;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (!minutes) return hours === 1 ? "1 Stunde" : `${hours} Stunden`;
+  return `${hours}:${String(minutes).padStart(2, "0")} Stunden`;
 }

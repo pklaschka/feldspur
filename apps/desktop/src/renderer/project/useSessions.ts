@@ -25,19 +25,19 @@ export function findAddedSession(before: ProjectInfo | null, after: ProjectInfo)
 export function useSessions() {
   const platform = usePlatform();
   const client = useQueryClient();
-  const create = useMutation({
+  const createMutation = useMutation({
     mutationFn: (input: NewSessionInput) => platform.createSession(input),
     onSuccess: (project) => setProject(client, project),
   });
-  const update = useMutation({
+  const updateMutation = useMutation({
     mutationFn: (change: { sessionId: string; patch: SessionPatch }) =>
       platform.updateSession(change.sessionId, change.patch),
-    onSuccess: (result, change) => {
+    onSuccess: (result, request) => {
       setProject(client, result.project);
-      setSessionView(client, change.sessionId, result.view);
+      setSessionView(client, request.sessionId, result.view);
     },
   });
-  const remove = useMutation({
+  const removeMutation = useMutation({
     mutationFn: (sessionId: string) => platform.deleteSession(sessionId),
     onSuccess: (project, sessionId) => {
       setProject(client, project);
@@ -45,5 +45,5 @@ export function useSessions() {
       client.removeQueries({ queryKey: getSessionViewQuery(platform, sessionId).queryKey });
     },
   });
-  return { create, update, remove };
+  return { createMutation, updateMutation, removeMutation };
 }

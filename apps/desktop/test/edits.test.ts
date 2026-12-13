@@ -29,7 +29,7 @@ import {
 } from "../src/main/edits.ts";
 import { createEntry, patchEntry } from "../src/main/diary.ts";
 import { updateSessionDetails } from "../src/main/session.ts";
-import { buildSessionView } from "../src/main/view.ts";
+import { getSessionView } from "../src/main/view.ts";
 import { addDays } from "@feldspur/core/time";
 
 let dir: string;
@@ -101,14 +101,14 @@ function seed() {
   return { session, cam, audio, video, photo };
 }
 
-const row = (sessionId: string, id: string) => buildSessionView(store, sessionId).rows.find((r) => r.id === id)!;
+const row = (sessionId: string, id: string) => getSessionView(store, sessionId).rows.find((r) => r.id === id)!;
 
 describe("checking positions", () => {
   it("remove a device's confirmations all at once", () => {
     const { session, cam, video } = seed();
     // Given: a position of the camera is confirmed
     confirmPlacement(store, video.id, row(session.id, video.id).startMs!);
-    const device = () => buildSessionView(store, session.id).allDevices.find((d) => d.id === cam.id)!;
+    const device = () => getSessionView(store, session.id).allDevices.find((d) => d.id === cam.id)!;
     expect(device().checkedCount).toBe(1);
     // When: the camera's confirmations are removed, the position needs checking again
     expect(clearDeviceChecks(store, cam.id)).toBe(session.id);
@@ -259,7 +259,7 @@ describe("Times by hand", () => {
       note: "",
     });
     // Then: the camera is off by 2:47, and the video starts at 10:16
-    const view = buildSessionView(store, session.id);
+    const view = getSessionView(store, session.id);
     const d = view.devices.find((x) => x.id === cam.id)!;
     expect(d.offsetBasis).toBe("spoken");
     expect(d.offsetMs).toBe(167_000);
@@ -297,11 +297,11 @@ describe("Times by hand", () => {
       kind: "manual" as const,
     };
     addTimeEvidence(store, { ...t, sourceId: video.id });
-    expect(buildSessionView(store, session.id).devices.find((d) => d.id === cam.id)!.offsetMs).toBeNull();
+    expect(getSessionView(store, session.id).devices.find((d) => d.id === cam.id)!.offsetMs).toBeNull();
     // When: it is entered with device sync, it becomes the camera's offset (clock showed 10:19:07, real 10:16:20), and
     // the second clip moves along
     addTimeEvidence(store, { ...t, sourceId: video.id, syncDevice: true });
-    const view = buildSessionView(store, session.id);
+    const view = getSessionView(store, session.id);
     const d = view.devices.find((x) => x.id === cam.id)!;
     expect(d).toMatchObject({ offsetBasis: "manual", offsetMs: 167_000 });
     expect(formatTimeOfDay(view.rows.find((r) => r.id === second.id)!.startMs!)).toBe("10:40:10");
@@ -377,7 +377,7 @@ describe("Times by hand", () => {
       note: "Tür knallt",
     });
     // Then: the camera is off by 2:47, and the anchor is described
-    const view = buildSessionView(store, session.id);
+    const view = getSessionView(store, session.id);
     expect(view.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000);
     expect(view.anchors).toEqual([
       expect.objectContaining({
@@ -413,7 +413,7 @@ describe("Fine alignment", () => {
       precision: "exact",
       note: "",
     });
-    const old = buildSessionView(store, session.id).anchors[0]!;
+    const old = getSessionView(store, session.id).anchors[0]!;
     expect(old.a).toEqual({ sourceId: audio.id, atMs: 80_000 });
     // When: it is replaced by one finely adjusted to milliseconds
     replaceAnchor(store, old.id, {
@@ -426,7 +426,7 @@ describe("Fine alignment", () => {
       note: "Feinabgleich",
     });
     // Then: it stays an anchor, with milliseconds in position and offset
-    const view = buildSessionView(store, session.id);
+    const view = getSessionView(store, session.id);
     expect(view.anchors).toHaveLength(1);
     expect(view.anchors[0]!.b.atMs).toBe(20_347);
     expect(store.listAnchors(session.id)[0]!.uncertaintyMs).toBe(20);
@@ -454,7 +454,7 @@ describe("Fine alignment", () => {
         note: "",
       },
     ]);
-    const [p] = buildSessionView(store, session.id).proposals;
+    const [p] = getSessionView(store, session.id).proposals;
     // When: the first one is accepted finely adjusted
     replaceAnchor(store, p!.anchorId, {
       aSourceId: audio.id,
@@ -466,7 +466,7 @@ describe("Fine alignment", () => {
       note: "",
     });
     // Then: the second one is settled too
-    const view = buildSessionView(store, session.id);
+    const view = getSessionView(store, session.id);
     expect(view.proposals).toHaveLength(0);
     expect(view.anchors).toHaveLength(1);
   });
@@ -642,12 +642,12 @@ describe("Deciding a contradiction", () => {
     // Given: three photos from the same device with the same conflict
     const ids = [0, 1, 2].map((n) => mk(n).src.id);
     // Then: they form a group
-    const view = buildSessionView(store, session.id);
+    const view = getSessionView(store, session.id);
     expect(view.conflictGroups).toHaveLength(1);
     expect(view.conflictGroups[0]).toMatchObject({ usedKind: "metadata", otherKind: "filename", sourceIds: ids });
     // When: the group is resolved at once, all three are resolved
     decideMany(store, { sourceIds: ids, kind: "metadata", reason: "Kamera benennt beim Kopieren um" });
-    const after = buildSessionView(store, session.id);
+    const after = getSessionView(store, session.id);
     expect(after.conflictGroups).toHaveLength(0);
     for (const id of ids) expect(row(session.id, id).conflict.state).toBe("decided");
   });

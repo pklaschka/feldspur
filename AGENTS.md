@@ -275,6 +275,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   liest sich wie ein Wert. (#365) Eine Prüfung darf auch ein Verb in der dritten Person sein, das schon wie eine
   Ja/Nein-Frage liest (`acceptsDrag()`, `matches()`, `showsUndoMessage()`); ein `is…` davor macht es schlechter
   (`isAcceptedDrag`). `isNotifying` hieße „meldet gerade“, nicht „meldet sich überhaupt“. (#370)
+  Umgekehrt beginnt ein Wert nicht mit einem Verb, auch wenn das Wort auch ein Nomen ist: `exportRecord` liest sich
+  wie „exportiere den Eintrag“, darum `lastExport`; ebenso `expectedCheckDigit` statt `checkDigit`. `add…` heißt „ändert das Übergebene“; eine Funktion, die eine neue Liste liefert, heißt `get…With…`
+  (`getChosenWithPageImages()`). Eine Mutation (React Query) endet immer auf `Mutation`, auch als Rückgabewert eines
+  Hooks und als Prop (`createMutation`, `sessionChangeMutation`, `lookupMutation`). (#373)
 - **`FFmpeg` und `CSS` stehen in Namen wie geschrieben** (`runFFmpeg()`, `toCSSVars()`), nicht `Ffmpeg` oder `Css`.
   Andere Abkürzungen bleiben im üblichen camelCase (`getDoiUrl()`, `formatSessionTranscriptHtml()`). Ausnahme bei
   Kurznamen: `cx()` für Klassennamen ist branchenüblich und bleibt kurz. (#368, #370)

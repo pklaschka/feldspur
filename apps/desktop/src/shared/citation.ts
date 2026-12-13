@@ -35,17 +35,17 @@ export const FORMAT_LABEL = {
 /** A format in which the citation is offered. */
 export type CitationFormat = keyof typeof FORMAT_LABEL;
 
-export const doiUrl = (doi: string) => `https://doi.org/${doi}`;
+export const getDoiUrl = (doi: string) => `https://doi.org/${doi}`;
 
-const bareVersion = (v: string) => v.trim().replace(/^v/i, "");
+const toBareVersion = (v: string) => v.trim().replace(/^v/i, "");
 
 /**
  * Search for exactly this Feldspur version in the public Zenodo API (without a token). The search targets the version
  * number (with and without “v”), so it does not matter how many versions already exist: without login, Zenodo returns
  * at most 25 records per page (it rejects larger pages with 400).
  */
-export function zenodoVersionUrl(version: string): string {
-  const bare = bareVersion(version).replace(/[^\w.+-]/g, "");
+export function getZenodoVersionUrl(version: string): string {
+  const bare = toBareVersion(version).replace(/[^\w.+-]/g, "");
   const params = new URLSearchParams({
     q: `conceptrecid:${ZENODO_CONCEPT_ID} AND (metadata.version:"${bare}" OR metadata.version:"v${bare}")`,
     all_versions: "true",
@@ -71,15 +71,15 @@ export interface CitationInput {
 }
 
 /** The citation in the requested format, in pieces (for display) and as text (for copying). */
-export function citationParts(format: CitationFormat, c: CitationInput): CitationPart[] {
-  const year = c.released.slice(0, 4);
-  const url = doiUrl(c.doi);
+export function getCitationParts(format: CitationFormat, citation: CitationInput): CitationPart[] {
+  const year = citation.released.slice(0, 4);
+  const url = getDoiUrl(citation.doi);
   if (format === "doi") return [{ text: url, doi: true }];
   if (format === "apa")
     return [
       { text: `${AUTHOR.family}, ${AUTHOR.initials} (${year}). ` },
       { text: SOFTWARE_TITLE, italic: true },
-      { text: ` (Version ${c.version}) [Software]. Zenodo. ` },
+      { text: ` (Version ${citation.version}) [Software]. Zenodo. ` },
       { text: url, doi: true },
     ];
   const key = `${AUTHOR.family.toLowerCase()}_feldspur_${year}`;
@@ -90,20 +90,20 @@ export function citationParts(format: CitationFormat, c: CitationInput): Citatio
         `  author    = {${AUTHOR.family}, ${AUTHOR.given}},`,
         `  title     = {{${SOFTWARE_TITLE}}},`,
         `  year      = {${year}},`,
-        `  version   = {${c.version}},`,
+        `  version   = {${citation.version}},`,
         `  publisher = {Zenodo},`,
         `  license   = {${SOFTWARE_LICENSE}},`,
         `  doi       = {`,
       ].join("\n"),
     },
-    { text: c.doi, doi: true },
+    { text: citation.doi, doi: true },
     { text: `},\n  url       = {${url}}\n}` },
   ];
 }
 
 /** The same citation as plain text: for copying and for the software line (`methods-table.ts`). */
-export function citationText(format: CitationFormat, c: CitationInput): string {
-  return citationParts(format, c)
+export function formatCitation(format: CitationFormat, citation: CitationInput): string {
+  return getCitationParts(format, citation)
     .map((p) => p.text)
     .join("");
 }
@@ -122,14 +122,14 @@ export interface VersionDoi {
 export function pickVersionDoi(response: unknown, version: string): VersionDoi | null {
   const hits = (response as { hits?: { hits?: unknown } } | null)?.hits?.hits;
   if (!Array.isArray(hits)) throw E.zenodoShape();
-  const want = bareVersion(version);
+  const want = toBareVersion(version);
   for (const hit of hits as {
     doi?: unknown;
     id?: unknown;
     metadata?: { version?: unknown };
     links?: { self_html?: unknown };
   }[]) {
-    if (typeof hit?.metadata?.version !== "string" || bareVersion(hit.metadata.version) !== want) continue;
+    if (typeof hit?.metadata?.version !== "string" || toBareVersion(hit.metadata.version) !== want) continue;
     if (typeof hit.doi !== "string" || !/^10\.\d{4,}\/\S+$/.test(hit.doi)) continue;
     const page =
       typeof hit.links?.self_html === "string" && hit.links.self_html.startsWith("https://zenodo.org/")

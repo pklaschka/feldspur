@@ -37,7 +37,7 @@ import { parseTimeOfDayNear, getSessionTimeRange, setPageNumbering } from "../ed
 import { addNote, deleteNote, updateNote } from "../notes.ts";
 import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
 import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";
-import { buildSessionView } from "../view.ts";
+import { getSessionView } from "../view.ts";
 import { getParentWindow, requireStore, requireStillOpen } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
@@ -95,7 +95,7 @@ export function registerReviewIpc(): void {
     (_event, sourceId: string, line: { atMs: number; speaker: string; text: string }) => {
       const store = requireStore();
       const addedLine = addLine(store, sourceId, line);
-      return { view: buildSessionView(store, store.getSource(sourceId).sessionId), lineId: addedLine.id };
+      return { view: getSessionView(store, store.getSource(sourceId).sessionId), lineId: addedLine.id };
     },
   );
   handleSessionChange(IPC.updateTranscriptLine, "Zeile geändert", (s, lineId: string, patch: TranscriptPatch) =>
@@ -135,7 +135,7 @@ export function registerReviewIpc(): void {
       // Only the writing part is an undo step; file dialog and parsing come before it.
       const label = options.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
       const imported = store.history.record(label, () => importLines(store, sourceId, lines, options.mode));
-      return { view: buildSessionView(store, imported.sessionId), count: imported.count, dropped: imported.dropped };
+      return { view: getSessionView(store, imported.sessionId), count: imported.count, dropped: imported.dropped };
     },
   );
 
@@ -147,7 +147,7 @@ export function registerReviewIpc(): void {
   handleUndoableChange(IPC.createDiaryEntry, "Tagebucheintrag angelegt", (_event, sourceId: string, region: Region) => {
     const store = requireStore();
     const createdEntry = createEntry(store, sourceId, region);
-    return { view: buildSessionView(store, createdEntry.sessionId), entryId: createdEntry.entry.id };
+    return { view: getSessionView(store, createdEntry.sessionId), entryId: createdEntry.entry.id };
   });
   handleSessionChange(IPC.addDiaryRegion, "Rahmen ergänzt", (s, entryId: string, sourceId: string, region: Region) =>
     addRegion(s, entryId, sourceId, region),
@@ -201,15 +201,15 @@ export function registerReviewIpc(): void {
       const before = store.getDiaryEntry(entryId).contextRefs;
       const added = refs.filter((k) => !before.includes(k));
       const removed = before.filter((k) => !refs.includes(k));
-      const name = (k: string) => {
+      const getName = (k: string) => {
         try {
           return getContextName(store, k);
         } catch {
           return "?";
         }
       };
-      if (added.length === 1 && !removed.length) return `Verweis gesetzt: → ${name(added[0]!)}`;
-      if (removed.length === 1 && !added.length) return `Verweis entfernt: → ${name(removed[0]!)}`;
+      if (added.length === 1 && !removed.length) return `Verweis gesetzt: → ${getName(added[0]!)}`;
+      if (removed.length === 1 && !added.length) return `Verweis entfernt: → ${getName(removed[0]!)}`;
       return "Verweise geändert";
     },
     (s, entryId: string, refs: string[]) => setEntryRefs(s, entryId, refs),
@@ -220,7 +220,7 @@ export function registerReviewIpc(): void {
     (_event, sessionId: string, input: { title: string; text: string }) => {
       const store = requireStore();
       const id = createContextText(store, sessionId, input);
-      return { view: buildSessionView(store, sessionId), key: `entry:${id}` };
+      return { view: getSessionView(store, sessionId), key: `entry:${id}` };
     },
   );
 }

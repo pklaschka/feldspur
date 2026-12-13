@@ -38,7 +38,7 @@ import {
   setSourceKind,
   setSourcesKind,
 } from "../sources.ts";
-import { buildSessionView } from "../view.ts";
+import { getSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
 import { analyzing, getCurrentStore, importing, getParentWindow, getProjectInfo, requireStore } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
@@ -65,7 +65,7 @@ export function registerSessionsIpc(): void {
     return getProjectInfo();
   });
 
-  handle(IPC.getSession, (_e, id: string) => buildSessionView(requireStore(), id));
+  handle(IPC.getSession, (_e, id: string) => getSessionView(requireStore(), id));
 
   handle(IPC.pickFiles, async (_event, what: PickKind) => {
     const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
@@ -134,7 +134,7 @@ export function registerSessionsIpc(): void {
       store,
       importResult.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
     );
-    const view = buildSessionView(store, sessionId);
+    const view = getSessionView(store, sessionId);
     const addedIds = new Set(importResult.sources.map((x) => x.id));
     return {
       added: importResult.sources.length,
@@ -164,7 +164,7 @@ export function registerSessionsIpc(): void {
   handleUndoableChange(IPC.updateSession, "Einsatzdaten geändert", (_event, sessionId: string, patch: SessionPatch) => {
     const store = requireStore();
     updateSessionDetails(store, sessionId, patch);
-    return { view: buildSessionView(store, sessionId), project: getProjectInfo()! };
+    return { view: getSessionView(store, sessionId), project: getProjectInfo()! };
   });
   handleUndoableChange(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_event, sessionId: string) => {
     const store = requireStore();
@@ -199,7 +199,7 @@ export function registerSessionsIpc(): void {
     (_event, sourceIds: string[], target: SessionTarget): SessionMoved => {
       const store = requireStore();
       const { fromSessionId, toSessionId } = moveSourcesToSession(store, sourceIds, target);
-      return { view: buildSessionView(store, fromSessionId), project: getProjectInfo()!, sessionId: toSessionId };
+      return { view: getSessionView(store, fromSessionId), project: getProjectInfo()!, sessionId: toSessionId };
     },
   );
   handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: "diary" | "photo") =>

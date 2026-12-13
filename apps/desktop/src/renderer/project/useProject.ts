@@ -24,21 +24,21 @@ export function useProject() {
     void client.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
   };
   const openMutation = useMutation({ mutationFn: () => platform.openProject(), onSuccess: adopt });
-  const create = useMutation({ mutationFn: () => platform.newProject(), onSuccess: adopt });
-  const recent = useMutation({ mutationFn: (path: string) => platform.openRecent(path), onSuccess: adopt });
-  const backup = useMutation({ mutationFn: () => platform.openBackupCopy(), onSuccess: adopt });
+  const createMutation = useMutation({ mutationFn: () => platform.newProject(), onSuccess: adopt });
+  const openRecentMutation = useMutation({ mutationFn: (path: string) => platform.openRecent(path), onSuccess: adopt });
+  const openBackupMutation = useMutation({ mutationFn: () => platform.openBackupCopy(), onSuccess: adopt });
   return {
     project,
     open: () => openMutation.mutate(),
-    create: () => create.mutate(),
-    openRecent: (path: string) => recent.mutate(path),
-    openBackup: () => backup.mutate(),
-    error: openMutation.error ?? create.error ?? recent.error ?? backup.error,
+    create: () => createMutation.mutate(),
+    openRecent: (path: string) => openRecentMutation.mutate(path),
+    openBackup: () => openBackupMutation.mutate(),
+    error: openMutation.error ?? createMutation.error ?? openRecentMutation.error ?? openBackupMutation.error,
     dismissError: () => {
       openMutation.reset();
-      create.reset();
-      recent.reset();
-      backup.reset();
+      createMutation.reset();
+      openRecentMutation.reset();
+      openBackupMutation.reset();
     },
   };
 }

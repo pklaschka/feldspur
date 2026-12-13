@@ -19,7 +19,7 @@ import type { UserConfig } from "vite-plus";
 
 type Plugins = NonNullable<UserConfig["plugins"]>;
 
-export function rendererPlugins(): Plugins {
+export function getRendererPlugins(): Plugins {
   // The plugins bring the types of plain Vite; at runtime they fit Vite+.
   return [lingui({ macroTransform: true }), react(), babel({ presets: [reactCompilerPreset()] })] as unknown as Plugins;
 }

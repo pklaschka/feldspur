@@ -162,21 +162,21 @@ export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleA
 
   const windows = Math.ceil(envelope.db.length / window);
   const active = new Uint8Array(windows);
-  for (let w = 0; w < windows; w++) {
+  for (let windowIndex = 0; windowIndex < windows; windowIndex++) {
     let loud = 0;
-    for (let i = w * window; i < Math.min(envelope.db.length, (w + 1) * window); i++)
+    for (let i = windowIndex * window; i < Math.min(envelope.db.length, (windowIndex + 1) * window); i++)
       if (envelope.db[i]! >= floor + silenceMargin) loud++;
-    active[w] = loud >= minActive ? 1 : 0;
+    active[windowIndex] = loud >= minActive ? 1 : 0;
   }
 
   const idle: Interval[] = [];
   let start = -1;
-  for (let w = 0; w <= windows; w++) {
-    const quiet = w < windows && !active[w];
-    if (quiet && start < 0) start = w;
+  for (let windowIndex = 0; windowIndex <= windows; windowIndex++) {
+    const quiet = windowIndex < windows && !active[windowIndex];
+    if (quiet && start < 0) start = windowIndex;
     if (!quiet && start >= 0) {
       const startMs = Math.round(start * window * frameMs);
-      const endMs = Math.round(Math.min(w * window, envelope.db.length) * frameMs);
+      const endMs = Math.round(Math.min(windowIndex * window, envelope.db.length) * frameMs);
       if (endMs - startMs >= minIdle) idle.push({ startMs, endMs });
       start = -1;
     }

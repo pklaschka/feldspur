@@ -35,20 +35,20 @@ const session = store.addSession({ title: "Probe", date: day });
 applyImport(store, session.id, candidates);
 
 const byName = new Map(store.listSources(session.id).map((s) => [s.fileName, s]));
-const need = (name: string) => {
+const requireTool = (name: string) => {
   const s = byName.get(name);
   if (!s) throw new Error(`File not in import: ${name}`);
   return s;
 };
-for (const r of refs) store.setReferenceDevice(need(r).deviceId!);
+for (const r of refs) store.setReferenceDevice(requireTool(r).deviceId!);
 for (const a of anchors) {
   const m = /^(.+)@([\d.]+)=(.+)@([\d.]+)$/.exec(a);
   if (!m) throw new Error(`Anchor format: a.ext@sec=b.ext@sec, not ${a}`);
   store.addAnchor({
     sessionId: session.id,
     kind: "clap",
-    a: { sourceId: need(m[1]!).id, atMediaMs: Math.round(Number(m[2]) * 1000) },
-    b: { sourceId: need(m[3]!).id, atMediaMs: Math.round(Number(m[4]) * 1000) },
+    a: { sourceId: requireTool(m[1]!).id, atMediaMs: Math.round(Number(m[2]) * 1000) },
+    b: { sourceId: requireTool(m[3]!).id, atMediaMs: Math.round(Number(m[4]) * 1000) },
   });
 }
 const [Y, M, D] = day.split("-").map(Number) as [number, number, number];
@@ -57,7 +57,7 @@ for (const d of diary) {
   if (!m) throw new Error(`Diary format: file@hh:mm, not ${d}`);
   store.addDiaryEntry({
     sessionId: session.id,
-    regions: [{ sourceId: need(m[1]!).id }],
+    regions: [{ sourceId: requireTool(m[1]!).id }],
     notedAtMs: localMs(Y, M, D, Number(m[2]), Number(m[3])),
   });
 }
@@ -80,10 +80,10 @@ const rows = input.sources.map((s) => {
 });
 const head = ["Source", "File", "Device", "Time detected from", "Korrektur", "Lage", "Status"];
 const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i]!.length)));
-const line = (r: string[]) => r.map((c, i) => c.padEnd(w[i]!)).join("  ");
-console.log(line(head));
+const formatRow = (r: string[]) => r.map((c, i) => c.padEnd(w[i]!)).join("  ");
+console.log(formatRow(head));
 console.log(w.map((n) => "─".repeat(n)).join("  "));
-for (const r of rows) console.log(line(r));
+for (const r of rows) console.log(formatRow(r));
 for (const c of res.deviceClocks.values()) {
   if (c.basis === "anchor") {
     console.log(

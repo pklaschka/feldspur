@@ -27,17 +27,17 @@ export function DeviceClockBadge(props: { state: DeviceClockState }) {
       </Badge>
     );
   }
-  const span = formatDurationDigits(offsetMs ?? 0);
+  const offset = formatDurationDigits(offsetMs ?? 0);
   if (kind === "proposed") {
     return (
       <Badge tone="warn">
         {(offsetMs ?? 0) < 0 ? (
-          <Trans comment="Badge: the audio analysis suggests the device's clock runs behind by {span} (m:ss)">
-            Vorschlag: {span} nach
+          <Trans comment="Badge: the audio analysis suggests the device's clock runs behind by {offset} (m:ss)">
+            Vorschlag: {offset} nach
           </Trans>
         ) : (
-          <Trans comment="Badge: the audio analysis suggests the device's clock runs ahead by {span} (m:ss)">
-            Vorschlag: {span} vor
+          <Trans comment="Badge: the audio analysis suggests the device's clock runs ahead by {offset} (m:ss)">
+            Vorschlag: {offset} vor
           </Trans>
         )}
       </Badge>
@@ -48,9 +48,9 @@ export function DeviceClockBadge(props: { state: DeviceClockState }) {
       {offsetMs === 0 ? (
         <Trans comment="A device's clock shows the same time as the reference clock">geht richtig</Trans>
       ) : (offsetMs ?? 0) < 0 ? (
-        <Trans comment="A device's clock runs behind the reference clock by {span} (m:ss)">geht {span} nach</Trans>
+        <Trans comment="A device's clock runs behind the reference clock by {offset} (m:ss)">geht {offset} nach</Trans>
       ) : (
-        <Trans comment="A device's clock runs ahead of the reference clock by {span} (m:ss)">geht {span} vor</Trans>
+        <Trans comment="A device's clock runs ahead of the reference clock by {offset} (m:ss)">geht {offset} vor</Trans>
       )}
       {anchors > 0 && (
         <>

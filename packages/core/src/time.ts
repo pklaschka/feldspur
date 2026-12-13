@@ -65,8 +65,8 @@ export function countDaysBetween(from: string, to: string): number | null {
 }
 
 /** A span written as a Temporal duration (`{ minutes: 5 }`) in milliseconds, for limits and tolerances. */
-export function toMilliseconds(span: Temporal.DurationLike): number {
-  return Temporal.Duration.from(span).total("milliseconds");
+export function toMilliseconds(duration: Temporal.DurationLike): number {
+  return Temporal.Duration.from(duration).total("milliseconds");
 }
 
 /**
@@ -171,13 +171,13 @@ export function formatDuration(ms: number, options: { sign?: boolean } = {}): st
   let seconds = Math.round(Math.abs(ms) / 1000);
   const days = Math.floor(seconds / 86_400);
   seconds -= days * 86_400;
-  const h = Math.floor(seconds / 3600);
-  seconds -= h * 3600;
+  const hours = Math.floor(seconds / 3600);
+  seconds -= hours * 3600;
   const minutes = Math.floor(seconds / 60);
   seconds -= minutes * 60;
   // From one day on (wrongly set clocks): „+3 Tage 2:00:00“.
-  if (days) return `${sign}${days} ${days === 1 ? "Tag" : "Tage"} ${h}:${pad(minutes)}:${pad(seconds)}`;
-  return h ? `${sign}${h}:${pad(minutes)}:${pad(seconds)}` : `${sign}${minutes}:${pad(seconds)}`;
+  if (days) return `${sign}${days} ${days === 1 ? "Tag" : "Tage"} ${hours}:${pad(minutes)}:${pad(seconds)}`;
+  return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds)}` : `${sign}${minutes}:${pad(seconds)}`;
 }
 
 /**

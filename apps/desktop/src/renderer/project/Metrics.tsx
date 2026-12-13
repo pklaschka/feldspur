@@ -15,7 +15,7 @@ import {
   formatMethodsMarkdown,
   formatMethodsPlainText,
   getOutputTable,
-  softwareLine,
+  formatSoftwareLine,
   type MethodsTable,
 } from "../../shared/methods-table.ts";
 import { usePlatform } from "../platform/index.ts";
@@ -54,7 +54,7 @@ export function Metrics(props: { total: number; chosen: readonly OverviewSession
   const [copied, setCopied] = useState<{ what: Copied; of: string }>({ what: null, of: key });
   const status = copied.of === key ? copied.what : null;
   const tables = [getMaterialTable([...chosen]), getOutputTable([...chosen])];
-  const software = softwareLine({
+  const software = formatSoftwareLine({
     version: citation.version,
     released: citation.released,
     doi: citation.versionDoi?.doi ?? ALL_VERSIONS_DOI,

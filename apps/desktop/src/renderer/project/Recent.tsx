@@ -51,9 +51,9 @@ export function Recent(props: { onOpen: (path: string) => void }) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: recent } = useSuspenseQuery(getRecentProjectsQuery(platform));
+  const { data: recentProjects } = useSuspenseQuery(getRecentProjectsQuery(platform));
   const list = useRef<HTMLUListElement>(null);
-  const forget = useMutation({
+  const forgetMutation = useMutation({
     mutationFn: (entry: RecentProject) => platform.forgetRecent(entry.path),
     onSuccess: (rest, entry) => {
       client.setQueryData(getRecentProjectsQuery(platform).queryKey, rest);
@@ -72,10 +72,10 @@ export function Recent(props: { onOpen: (path: string) => void }) {
     // The row's button goes with the row; focus moves to a neighbour first, so it does not fall back to the page.
     const rows = [...(list.current?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? [])];
     (rows[index + 1] ?? rows[index - 1] ?? list.current)?.focus();
-    forget.mutate(entry);
+    forgetMutation.mutate(entry);
   };
   const heading = t({ comment: "Heading above the list of recently opened projects", message: "Zuletzt geöffnet" });
-  if (recent.length === 0) {
+  if (recentProjects.length === 0) {
     return (
       <Sheet heading={t`Noch kein Projekt geöffnet.`}>
         <p className={styles.explanation}>
@@ -87,7 +87,7 @@ export function Recent(props: { onOpen: (path: string) => void }) {
   return (
     <Sheet heading={heading} className={styles.recent}>
       <ul ref={list} tabIndex={-1} aria-label={heading} className={styles.list}>
-        {recent.map((entry, index) => (
+        {recentProjects.map((entry, index) => (
           <Row
             key={entry.path}
             entry={entry}

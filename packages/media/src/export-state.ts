@@ -157,12 +157,12 @@ export function getSettingsDifferences(then: ExportSettings, now: ExportSettings
  */
 export function compareExport(
   store: ProjectStore,
-  record: ExportRecord,
+  exportRecord: ExportRecord,
   settings: ExportSettings,
-  now: ExportFingerprint = exportFingerprint(store, record.sessionId, settings),
+  now: ExportFingerprint = exportFingerprint(store, exportRecord.sessionId, settings),
 ): ExportStatus {
   const differences: ExportDifference[] = [];
-  const then = record.fingerprint;
+  const then = exportRecord.fingerprint;
   if (then.version !== now.version) {
     differences.push({
       kind: "version",
@@ -174,13 +174,13 @@ export function compareExport(
       text: "Im Einsatz hat sich seitdem etwas geändert (Zeiten, Mitschrift, Tagebuch, Episoden oder Angaben).",
     });
   }
-  const settingsDiff = getSettingsDifferences(record.options, settings);
+  const settingsDiff = getSettingsDifferences(exportRecord.options, settings);
   if (settingsDiff.length) {
     const head = settingsDiff.length === 1 ? "Einstellung anders" : "Einstellungen anders";
     differences.push({ kind: "settings", text: `${head}: ${settingsDiff.join("; ")}.` });
   }
   // Originals: size and modification time per source, compared with the state at export.
-  const sources = new Map<Id, Source>(store.listSources(record.sessionId).map((s) => [s.id, s]));
+  const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((s) => [s.id, s]));
   const getSourceLabel = (id: Id) => sources.get(id)?.label ?? "?";
   const changed: Id[] = [];
   const missing: Id[] = [];
@@ -218,6 +218,6 @@ export function compareExport(
     if (removed) parts.push(`${removed} ${removed === 1 ? "Quelle" : "Quellen"} entfernt`);
     differences.push({ kind: "sources", text: `Seitdem ${parts.join(", ")}.` });
   }
-  const missingFiles = record.files.filter((f) => !existsSync(join(record.dir, f)));
-  return { record, differences, missingFiles };
+  const missingFiles = exportRecord.files.filter((f) => !existsSync(join(exportRecord.dir, f)));
+  return { record: exportRecord, differences, missingFiles };
 }

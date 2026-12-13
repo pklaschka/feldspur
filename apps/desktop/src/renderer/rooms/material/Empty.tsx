@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { handbookAt } from "../../../shared/handbook.ts";
+import { getHandbookSectionUrl } from "../../../shared/handbook.ts";
 import { useCommandInfo } from "../../commands/index.ts";
 import { APP_NAME } from "../../i18n/index.ts";
 import { usePlatform } from "../../platform/index.ts";
@@ -50,7 +50,7 @@ export function Empty() {
         </Trans>
       </p>
       <p className={styles.links}>
-        <LinkButton onClick={() => void platform.openCitationLink(handbookAt(FORMATS))}>
+        <LinkButton onClick={() => void platform.openCitationLink(getHandbookSectionUrl(FORMATS))}>
           <Trans comment="Link: opens the handbook's list of file formats in the browser">Welche Formate gehen?</Trans>
         </LinkButton>
       </p>

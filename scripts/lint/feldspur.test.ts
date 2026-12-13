@@ -72,8 +72,8 @@ describe("Run in Oxlint", () => {
   let dir: string;
   let output: string;
 
-  const long = (n: number) => Array.from({ length: n }, (_, i) => `  void ${i};`).join("\n");
-  const big = Array.from({ length: 7 }, (_, i) => `export const a${i} = () => {\n${long(50)}\n};\n`).join("");
+  const createLongBody = (n: number) => Array.from({ length: n }, (_, i) => `  void ${i};`).join("\n");
+  const big = Array.from({ length: 7 }, (_, i) => `export const a${i} = () => {\n${createLongBody(50)}\n};\n`).join("");
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-lint-"));
@@ -97,8 +97,8 @@ describe("Run in Oxlint", () => {
       "ui/channel.ts": `declare const ipcMain: { handle(c: string, f: () => void): void };\nipcMain.handle("a", () => {});\n`,
       "ui/export.ts": `/** Head of the file. */\nimport "react";\n\nexport const undocumented = 1;\n// only a line comment\nexport function alsoUndocumented() {}\n/** Documented. */\nexport const documented = 2;\n/** Documented. */\nexport interface Documented {}\nexport type { Documented as Forwarded };\n`,
       "ui/german.ts": `// Wenn: something happens\n// When: it is fine\nexport const größe = 1;\nexport const size = 2;\n`,
-      "ui/long.ts": `export function long() {\n${long(61)}\n}\n`,
-      "ui/long-justified.ts": `// long-function: a table that reads better in one piece\nexport function table() {\n${long(61)}\n}\n`,
+      "ui/long.ts": `export function long() {\n${createLongBody(61)}\n}\n`,
+      "ui/long-justified.ts": `// long-function: a table that reads better in one piece\nexport function table() {\n${createLongBody(61)}\n}\n`,
       "ui/Styled.tsx": `import styles from "./Styled.module.css";\nexport const A = (p: { k: "a" }) => <p className={styles.styled}><b className={styles.missing} /><i className={styles[p.k]} /></p>;\n`,
       "ui/Styled.module.css": `@layer ui {\n  .styled {\n    & .unused {\n      margin: 0;\n    }\n  }\n}\n`,
       "ui/Fine.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
@@ -155,7 +155,7 @@ ${big}`,
 
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  const hits = (file: string, rule: string) =>
+  const findHits = (file: string, rule: string) =>
     output.split("\n").filter((l) => l.includes(`${file}:`) && l.includes(`feldspur(${rule})`)).length;
 
   it.each`
@@ -188,6 +188,6 @@ ${big}`,
     ${"file.ts"}           | ${"max-lines"}          | ${1}
     ${"file-justified.ts"} | ${"max-lines"}          | ${0}
   `("$file: $rule fires $hits times", ({ file, rule, hits: expected }) => {
-    expect(hits(file, rule), output).toBe(expected);
+    expect(findHits(file, rule), output).toBe(expected);
   });
 });

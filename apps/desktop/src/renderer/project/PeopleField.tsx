@@ -160,7 +160,9 @@ export function PeopleField(props: PeopleFieldProps) {
     // Focus moves after the next drawing; without a change nothing would draw.
     setActive(null);
   };
-  const open = (props.suggestions ?? []).filter((name) => !shown.some((row) => row.name.trim() === name));
+  const remainingSuggestions = (props.suggestions ?? []).filter(
+    (name) => !shown.some((row) => row.name.trim() === name),
+  );
   const nothing = rows.every(isBlank);
   return (
     <FieldGroup layout="row" label={props.label} hint={props.hint ?? (nothing && !inheritedNames && props.emptyHint)}>
@@ -208,7 +210,7 @@ export function PeopleField(props: PeopleFieldProps) {
               </Trans>
             </Button>
           )}
-          {open.length > 0 && (
+          {remainingSuggestions.length > 0 && (
             <span
               role="group"
               aria-label={t({
@@ -220,7 +222,7 @@ export function PeopleField(props: PeopleFieldProps) {
               <span className={styles.lead}>
                 <Trans comment="People of a dataset: in front of the suggested names">An den Geräten:</Trans>
               </span>
-              {open.map((name) => (
+              {remainingSuggestions.map((name) => (
                 <Button key={name} size="sm" variant="ghost" icon="plus" onClick={() => add(name)}>
                   {name}
                 </Button>

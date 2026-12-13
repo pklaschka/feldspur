@@ -89,14 +89,14 @@ function toImageParagraphs(images: ImageRef[], stills: (Still | null)[], width: 
       );
       return;
     }
-    const w = Math.min(width, still.width);
+    const stillWidth = Math.min(width, still.width);
     out.push(
       new Paragraph({
         children: [
           new ImageRun({
             type: "jpg",
             data: still.data,
-            transformation: { width: w, height: Math.round((still.height / still.width) * w) },
+            transformation: { width: stillWidth, height: Math.round((still.height / still.width) * stillWidth) },
           }),
         ],
       }),
@@ -161,30 +161,30 @@ export async function createSessionTranscriptDocx(
   transcript: SessionTranscript,
   options: DocxOptions,
 ): Promise<Buffer> {
-  const h = transcript.header;
-  const [year, month, day] = h.date.split("-");
+  const header = transcript.header;
+  const [year, month, day] = header.date.split("-");
   const meta = [
-    `Feldtag: ${day}.${month}.${year}${h.place ? `, ${h.place}` : ""}`,
-    h.researchers.length ? `Forschende: ${h.researchers.join(", ")}` : "",
-    h.reference ? `Referenzuhr: ${h.reference}` : "",
-    `Mediendatei: ${options.mediaFileName} (Montage-ID ${h.montageId}, ${h.modeLabel})`,
-    h.sources.length ? `Quellen: ${h.sources.join(", ")}` : "",
-    ...Object.entries(h.extra)
+    `Feldtag: ${day}.${month}.${year}${header.place ? `, ${header.place}` : ""}`,
+    header.researchers.length ? `Forschende: ${header.researchers.join(", ")}` : "",
+    header.reference ? `Referenzuhr: ${header.reference}` : "",
+    `Mediendatei: ${options.mediaFileName} (Montage-ID ${header.montageId}, ${header.modeLabel})`,
+    header.sources.length ? `Quellen: ${header.sources.join(", ")}` : "",
+    ...Object.entries(header.extra)
       .filter(([, value]) => value.trim())
       .map(([key, value]) => `${key}: ${value}`),
-    ...(h.dataset ?? []).map(([key, value]) => `${key}: ${value}`),
-    formatContextHeaderLine(h.contextCount),
+    ...(header.dataset ?? []).map(([key, value]) => `${key}: ${value}`),
+    formatContextHeaderLine(header.contextCount),
     "Zeitmarken = Stelle im Montagevideo; die Uhrzeit steht jeweils dahinter.",
   ].filter(Boolean);
   const width = options.imageWidth ?? 420;
   const document = new Document({
     creator: "Feldspur",
-    title: `${h.title} ${h.date}`,
+    title: `${header.title} ${header.date}`,
     styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
     sections: [
       {
         children: [
-          new Paragraph({ text: `${h.title} · ${day}.${month}.${year}`, heading: HeadingLevel.HEADING_1 }),
+          new Paragraph({ text: `${header.title} · ${day}.${month}.${year}`, heading: HeadingLevel.HEADING_1 }),
           ...meta.map(
             (text) =>
               new Paragraph({

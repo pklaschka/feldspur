@@ -44,8 +44,8 @@ export const getMainWindow = (): BrowserWindow | null => window;
 /** The main window as parent for dialogs. */
 export const getParentWindow = (): BrowserWindow => window!;
 
-export function setWindow(w: BrowserWindow): void {
-  window = w;
+export function setWindow(createdWindow: BrowserWindow): void {
+  window = createdWindow;
 }
 
 /** The bundled app loads better-sqlite3 via a file next to the app (see scripts/fetch-electron-sqlite.mjs). */
@@ -116,13 +116,13 @@ export function openStore(path: string, create: boolean, fresh = create): Projec
   if (exportRunning()) throw E.openDuringExport();
   const options = getBindingOptions();
   if (!create) {
-    const check = checkProjectFile(path, options);
-    if (!check.ok) {
+    const projectFileCheck = checkProjectFile(path, options);
+    if (!projectFileCheck.ok) {
       failedPath = path;
       const hint = getBackups(path).length
         ? ` Sicherungen dieses Projekts liegen im Ordner „${basename(getBackupDir(path))}“ daneben; mit „Sicherung als Kopie öffnen…“ lässt sich eine davon öffnen.`
         : "";
-      throw E.cannotOpen({ file: basename(path), problem: `${check.problem}${hint}` });
+      throw E.cannotOpen({ file: basename(path), problem: `${projectFileCheck.problem}${hint}` });
     }
   }
   // First open the new project, then close the old one: if opening fails (for instance because no backup can be made

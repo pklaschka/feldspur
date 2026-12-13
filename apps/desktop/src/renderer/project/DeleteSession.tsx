@@ -23,14 +23,14 @@ export function DeleteSession(props: {
   onDeleted: (sessionId: string) => void;
 }) {
   const { t } = useLingui();
-  const { remove } = useSessions();
+  const { removeMutation } = useSessions();
   const { session } = props;
   // While the dialog closes, it still names the session it asked about.
   const [last, setLast] = useState(session);
   if (session && session !== last) setLast(session);
   const title = (session ?? last)?.title ?? "";
   const leave = () => {
-    remove.reset();
+    removeMutation.reset();
     props.onClose();
   };
   return (
@@ -56,15 +56,17 @@ export function DeleteSession(props: {
           </Button>
           <Button
             variant="primary"
-            disabled={remove.isPending}
-            onClick={() => session && remove.mutate(session.id, { onSuccess: () => props.onDeleted(session.id) })}
+            disabled={removeMutation.isPending}
+            onClick={() =>
+              session && removeMutation.mutate(session.id, { onSuccess: () => props.onDeleted(session.id) })
+            }
           >
             <Trans comment="Button that confirms deleting the session">Einsatz löschen</Trans>
           </Button>
         </>
       }
     >
-      {remove.error && <ErrorNote error={remove.error} />}
+      {removeMutation.error && <ErrorNote error={removeMutation.error} />}
     </Dialog>
   );
 }
