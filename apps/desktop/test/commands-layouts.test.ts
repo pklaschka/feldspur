@@ -37,7 +37,7 @@ const LAYOUTS: Record<string, string> = {
 
 const PLATFORMS: KeyPlatform[] = ["windows", "mac", "linux"];
 
-interface Press {
+interface KeyCombination {
   code: string;
   mod: boolean;
   shift: boolean;
@@ -45,17 +45,17 @@ interface Press {
 }
 
 /** Presses a key the way the layout reports it and returns the ids of the triggered commands. */
-function press(layout: string, platform: KeyPlatform, p: Press, fired: string[]): string[] {
-  const char = LAYOUTS[layout]![CODES.indexOf(p.code)] ?? "";
+function press(layout: string, platform: KeyPlatform, keyCombination: KeyCombination, fired: string[]): string[] {
+  const char = LAYOUTS[layout]![CODES.indexOf(keyCombination.code)] ?? "";
   fired.length = 0;
   document.dispatchEvent(
     new KeyboardEvent("keydown", {
-      key: p.shift ? char.toUpperCase() : char,
-      code: p.code,
-      ctrlKey: p.mod && platform !== "mac",
-      metaKey: p.mod && platform === "mac",
-      shiftKey: p.shift,
-      altKey: p.alt,
+      key: keyCombination.shift ? char.toUpperCase() : char,
+      code: keyCombination.code,
+      ctrlKey: keyCombination.mod && platform !== "mac",
+      metaKey: keyCombination.mod && platform === "mac",
+      shiftKey: keyCombination.shift,
+      altKey: keyCombination.alt,
       bubbles: true,
       cancelable: true,
     }),
@@ -64,7 +64,7 @@ function press(layout: string, platform: KeyPlatform, p: Press, fired: string[])
 }
 
 /** The key a shortcut is on in this layout: by position, by character, otherwise at the US place. */
-function where(binding: string, layout: string): Press | null {
+function findKeyCombination(binding: string, layout: string): KeyCombination | null {
   const parts = binding.split("+");
   const key = parts.pop()!;
   const mods = { mod: parts.includes("Mod"), shift: parts.includes("Shift"), alt: parts.includes("Alt") };
@@ -91,7 +91,7 @@ describe.each(PLATFORMS)("keyboard shortcuts on %s", (platform) => {
   );
 
   it.each(cases)("$layout: $key triggers $command.id", ({ layout, command, key }) => {
-    const target = where(key, layout);
+    const target = findKeyCombination(key, layout);
     if (!target) return;
     expect(target.code, `${key} is not reachable on ${layout}`).not.toBe("");
     expect(press(layout, platform, target, fired)).toEqual([command.id]);

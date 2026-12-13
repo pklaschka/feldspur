@@ -27,9 +27,9 @@ const E = defineErrors("main/session", {
 
 describe("registering and throwing errors", () => {
   it("carries code, module, kind and values, but no sentence for people using the app", () => {
-    const e = E.dateFormat({ given: "12.3." });
-    expect(e).toBeInstanceOf(FeldspurError);
-    expect(e).toMatchObject({
+    const error = E.dateFormat({ given: "12.3." });
+    expect(error).toBeInstanceOf(FeldspurError);
+    expect(error).toMatchObject({
       code: "main/session.dateFormat",
       origin: "main/session",
       kind: "input",
@@ -40,8 +40,8 @@ describe("registering and throwing errors", () => {
 
   it("takes cause and addition for development along", () => {
     const cause = new Error("ENOSPC: no space left");
-    const e = E.diskFull({}, { cause, detail: "while writing a.mp4" });
-    expect(e).toMatchObject({
+    const error = E.diskFull({}, { cause, detail: "while writing a.mp4" });
+    expect(error).toMatchObject({
       message: "main/session.diskFull: while writing a.mp4",
       detail: "while writing a.mp4",
       cause,
@@ -73,9 +73,9 @@ describe("Unexpected errors", () => {
     ${"a string"}            | ${"kaputt"}
     ${"nothing (undefined)"} | ${undefined}
   `("$scenario becomes an unexpected error from the module that caught it", ({ thrown }) => {
-    const e = toFeldspurError(thrown, "main/ipc");
-    expect(e).toMatchObject({ code: UNEXPECTED, origin: "main/ipc", kind: "bug" });
-    expect(e.message).toContain(thrown instanceof Error ? thrown.message : String(thrown));
+    const error = toFeldspurError(thrown, "main/ipc");
+    expect(error).toMatchObject({ code: UNEXPECTED, origin: "main/ipc", kind: "bug" });
+    expect(error.message).toContain(thrown instanceof Error ? thrown.message : String(thrown));
   });
 
   it("keeps the stack of a foreign error and leaves one of our own as it is", () => {
@@ -137,7 +137,7 @@ describe("transfer", () => {
     let deep: Error = new Error("Grund");
     for (let i = 0; i < CAUSE_DEPTH + 5; i++) deep = new Error(`Stufe ${i}`, { cause: deep });
     let links = 0;
-    for (let c = toCauseInfo(deep); c; c = c.cause!) links++;
+    for (let causeInfo = toCauseInfo(deep); causeInfo; causeInfo = causeInfo.cause!) links++;
     expect(links).toBe(CAUSE_DEPTH + 1);
 
     // An already transferred chain inside an error of our own counts towards the depth too
@@ -145,13 +145,13 @@ describe("transfer", () => {
     let wrapped: Error = carried;
     for (let i = 0; i < 3; i++) wrapped = new Error(`outer ${i}`, { cause: wrapped });
     links = 0;
-    for (let c = toCauseInfo(wrapped); c; c = c.cause!) links++;
+    for (let causeInfo = toCauseInfo(wrapped); causeInfo; causeInfo = causeInfo.cause!) links++;
     expect(links).toBe(CAUSE_DEPTH + 1);
   });
 
   it("does not throw itself if a cause cannot be turned into text", () => {
-    const e = E.diskFull({}, { cause: new Error("x", { cause: Object.create(null) }) });
-    expect(e.causeChain?.cause).toMatchObject({ name: "object", message: "[object Object]" });
+    const error = E.diskFull({}, { cause: new Error("x", { cause: Object.create(null) }) });
+    expect(error.causeChain?.cause).toMatchObject({ name: "object", message: "[object Object]" });
   });
 
   it("survives the bridge as text in a plain Error", () => {
@@ -175,10 +175,10 @@ describe("Aggregate errors", () => {
 
   it("carries its individual errors; anything foreign in it becomes an unexpected error from the module", () => {
     const one = S.fileUnreadable({ fileName: "a.wav" }, { cause: new Error("EACCES") });
-    const e = S.filesSkipped({ count: 2, total: 40 }, { errors: [one, new TypeError("kaputt")] });
-    expect(e.message).toBe('media/import.filesSkipped {"count":2,"total":40} [2 Einzelfehler]');
-    expect(e.errors[0]).toBe(one);
-    expect(e.errors[1]).toMatchObject({ code: UNEXPECTED, origin: "media/import", kind: "bug" });
+    const error = S.filesSkipped({ count: 2, total: 40 }, { errors: [one, new TypeError("kaputt")] });
+    expect(error.message).toBe('media/import.filesSkipped {"count":2,"total":40} [2 Einzelfehler]');
+    expect(error.errors[0]).toBe(one);
+    expect(error.errors[1]).toMatchObject({ code: UNEXPECTED, origin: "media/import", kind: "bug" });
   });
 
   it("arrives over IPC with all individual errors including causes", () => {

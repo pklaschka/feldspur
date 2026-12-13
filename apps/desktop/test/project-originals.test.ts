@@ -22,7 +22,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const sha256Of = (content: string) => createHash("sha256").update(content).digest("hex");
+const computeSha256 = (content: string) => createHash("sha256").update(content).digest("hex");
 
 /** Made-up project: two sessions, each with its own folder, and diary scans of both in a shared folder. */
 function seed() {
@@ -40,7 +40,7 @@ function seed() {
       fileName,
       originalPath,
       sizeBytes: Buffer.byteLength(content),
-      sha256: sha256Of(content),
+      sha256: computeSha256(content),
       durationMs: null,
       metadata: {},
     });
@@ -159,7 +159,10 @@ describe("taking a changed file as the new original", () => {
 
     // Then
     expect(sessionId).not.toBe(first.id);
-    expect(store.getSource(sourceC.id)).toMatchObject({ sizeBytes: 22, sha256: sha256Of("ton-c, neu geschnitten") });
+    expect(store.getSource(sourceC.id)).toMatchObject({
+      sizeBytes: 22,
+      sha256: computeSha256("ton-c, neu geschnitten"),
+    });
     expect(getProjectOriginals(store).atRisk).toEqual([]);
     expect(store.history.changeLog({ limit: 1 })[0]!.label).toBe("Neue Fassung einer Originaldatei übernommen");
 

@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
 const read = (file: string) => readFileSync(new URL(`../src/renderer/${file}`, import.meta.url), "utf8");
-const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("order of the layers", () => {
   it.each`
@@ -15,11 +15,11 @@ describe("order of the layers", () => {
     ${"main.tsx"}         | ${"./styles.css"}
     ${"gallery/main.tsx"} | ${"../styles.css"}
   `("$entry imports the stylesheet before anything else", ({ entry, sheet }) => {
-    const first = /import\s[^;]*;/.exec(code(read(entry)))?.[0];
+    const first = /import\s[^;]*;/.exec(stripComments(read(entry)))?.[0];
     expect(first).toBe(`import "${sheet}";`);
   });
 
   it("names all layers in the first statement of the stylesheet", () => {
-    expect(code(read("styles.css")).trimStart()).toMatch(/^@layer reset, base, ui, app;/);
+    expect(stripComments(read("styles.css")).trimStart()).toMatch(/^@layer reset, base, ui, app;/);
   });
 });

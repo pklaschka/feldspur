@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 /** Made-up session with a recorder and one audio recording, as one step in the history. */
-function seed(title: string, sha: string) {
+function seed(title: string, checksum: string) {
   return store.history.record(`${title} angelegt`, () => {
     const session = store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
     const rec = store.addDevice({
@@ -41,7 +41,7 @@ function seed(title: string, sha: string) {
       metadata: {},
       kind: "audio",
       fileName: `${title}.m4a`,
-      sha256: sha.padStart(64, "0"),
+      sha256: checksum.padStart(64, "0"),
       durationMs: 600_000,
     });
     return { session, audio };

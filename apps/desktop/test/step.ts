@@ -9,17 +9,17 @@
 const names: string[] = [];
 const named = new WeakSet<Error>();
 
-export async function step<T>(name: string, run: () => Promise<T>): Promise<T> {
+export async function step<T>(name: string, action: () => Promise<T>): Promise<T> {
   names.push(name);
   console.log(`${"  ".repeat(names.length - 1)}— ${name}`);
   try {
-    return await run();
-  } catch (e) {
-    if (e instanceof Error && !named.has(e)) {
-      e.message = `${names.join(" › ")}: ${e.message}`;
-      named.add(e);
+    return await action();
+  } catch (error) {
+    if (error instanceof Error && !named.has(error)) {
+      error.message = `${names.join(" › ")}: ${error.message}`;
+      named.add(error);
     }
-    throw e;
+    throw error;
   } finally {
     names.pop();
   }

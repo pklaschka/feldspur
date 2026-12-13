@@ -12,11 +12,12 @@ import { click, closeApps, openApp } from "./shell-app.tsx";
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const main = () => document.querySelector("main")!;
-const button = (name: string) => [...main().querySelectorAll("button")].find((b) => b.textContent.trim() === name);
-const statuses = () => [...main().querySelectorAll('[role="status"]')].map((s) => s.textContent).filter(Boolean);
-const parts = () =>
-  [...main().querySelectorAll("nav a")].map((a) => `${a.textContent}${a.getAttribute("aria-current") ? "*" : ""}`);
+const getMain = () => document.querySelector("main")!;
+const getButton = (name: string) =>
+  [...getMain().querySelectorAll("button")].find((b) => b.textContent.trim() === name);
+const getStatuses = () => [...getMain().querySelectorAll('[role="status"]')].map((s) => s.textContent).filter(Boolean);
+const getParts = () =>
+  [...getMain().querySelectorAll("nav a")].map((a) => `${a.textContent}${a.getAttribute("aria-current") ? "*" : ""}`);
 
 describe("moments and sizes", () => {
   it("writes a local moment as it is and an instant in the computer's time", () => {
@@ -31,10 +32,10 @@ describe("moments and sizes", () => {
 
   it("writes sizes in the unit that fits", () => {
     // Between number and unit stands whatever blank the language asks for.
-    const plain = (text: string) => text.replace(/\s/g, " ");
-    expect(plain(formatBytes(4_210_000, "de"))).toBe("4,2 MB");
-    expect(plain(formatBytes(880_000, "en"))).toBe("880 kB");
-    expect(plain(formatBytes(2_500_000_000, "de"))).toBe("2,5 GB");
+    const normalizeSpaces = (text: string) => text.replace(/\s/g, " ");
+    expect(normalizeSpaces(formatBytes(4_210_000, "de"))).toBe("4,2 MB");
+    expect(normalizeSpaces(formatBytes(880_000, "en"))).toBe("880 kB");
+    expect(normalizeSpaces(formatBytes(2_500_000_000, "de"))).toBe("2,5 GB");
   });
 });
 
@@ -42,7 +43,7 @@ describe("the parts of “Projekt und Datensatz”", () => {
   it("opens the dataset details when the address names no part", async () => {
     const { history } = await openApp("/project", PROJECT);
     expect(history.location.pathname).toBe("/project/dataset");
-    expect(parts()).toEqual([
+    expect(getParts()).toEqual([
       "Angaben zum Datensatz*",
       "Forschende",
       "Sicherungen",
@@ -53,54 +54,54 @@ describe("the parts of “Projekt und Datensatz”", () => {
 
   it("marks the part that is shown and leads to the others", async () => {
     const { history } = await openApp("/project/dataset", PROJECT, { backups: async () => BACKUPS });
-    await click(main().querySelector('nav a[href$="/project/backups"]'));
+    await click(getMain().querySelector('nav a[href$="/project/backups"]'));
     expect(history.location.pathname).toBe("/project/backups");
-    expect(parts()).toEqual([
+    expect(getParts()).toEqual([
       "Angaben zum Datensatz",
       "Forschende",
       "Sicherungen*",
       "Änderungsprotokoll",
       "Originaldateien",
     ]);
-    expect(main().querySelector("h2")?.textContent).toBe("Sicherungen");
+    expect(getMain().querySelector("h2")?.textContent).toBe("Sicherungen");
   });
 });
 
 describe("backups", () => {
-  const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+  const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
     openApp("/project/backups", PROJECT, { backups: async () => BACKUPS, ...calls });
-  const rows = () => [...main().querySelectorAll("tbody tr")].map((row) => row.textContent);
+  const getRows = () => [...getMain().querySelectorAll("tbody tr")].map((row) => row.textContent);
 
   it("lists them newest first with reason and size, and says how Feldspur backs up", async () => {
-    await open();
-    expect(rows().slice(0, 4)).toEqual([
+    await openPage();
+    expect(getRows().slice(0, 4)).toEqual([
       "30.11.2026, 14:02automatisch4,2 MBAls Kopie öffnen…",
       "30.11.2026, 13:31automatisch4,2 MBAls Kopie öffnen…",
       "29.11.2026, 18:40von Hand4,1 MBAls Kopie öffnen…",
       "29.11.2026, 09:12vor neuer Version3,9 MBAls Kopie öffnen…",
     ]);
-    expect(main().querySelector("aside")?.textContent).toContain("Die letzten 10 automatischen Sicherungen bleiben");
-    expect(main().querySelector("aside")?.textContent).toContain("Zuletzt automatisch gesichert: 30.11.2026, 14:02");
-    expect(main().querySelector("tbody button")?.getAttribute("aria-label")).toBe(
+    expect(getMain().querySelector("aside")?.textContent).toContain("Die letzten 10 automatischen Sicherungen bleiben");
+    expect(getMain().querySelector("aside")?.textContent).toContain("Zuletzt automatisch gesichert: 30.11.2026, 14:02");
+    expect(getMain().querySelector("tbody button")?.getAttribute("aria-label")).toBe(
       "Sicherung vom 30.11.2026, 14:02 als Kopie öffnen…",
     );
   });
 
   it("opens a backup as a copy, which becomes the open project", async () => {
-    const copy = { ...PROJECT, path: "/Beispiel/Zoo_Stand.feldspur", name: "Zoo_Stand" };
-    const openBackupCopy = vi.fn(async () => copy);
-    await open({ openBackupCopy });
-    await click(main().querySelectorAll("tbody button")[2]);
+    const otherProject = { ...PROJECT, path: "/Beispiel/Zoo_Stand.feldspur", name: "Zoo_Stand" };
+    const openBackupCopy = vi.fn(async () => otherProject);
+    await openPage({ openBackupCopy });
+    await click(getMain().querySelectorAll("tbody button")[2]);
     expect(openBackupCopy).toHaveBeenCalledWith(BACKUPS.backups[2]!.path);
     expect(document.querySelector("nav")?.textContent).toContain("Zoo_Stand");
   });
 
   it("asks for a file when the backup is not in the list, and stays put when that is cancelled", async () => {
     const openBackupCopy = vi.fn(async () => null);
-    await open({ openBackupCopy });
-    await click(button("Andere Datei als Kopie öffnen…"));
+    await openPage({ openBackupCopy });
+    await click(getButton("Andere Datei als Kopie öffnen…"));
     expect(openBackupCopy).toHaveBeenCalledWith(undefined);
-    expect(main().querySelector("h2")?.textContent).toBe("Sicherungen");
+    expect(getMain().querySelector("h2")?.textContent).toBe("Sicherungen");
   });
 
   it("writes a backup on request, says where and lists it", async () => {
@@ -110,14 +111,14 @@ describe("backups", () => {
       list = { ...BACKUPS, backups: [created, ...BACKUPS.backups] };
       return created.path;
     });
-    await open({ backups: async () => list, createBackup });
-    await click(button("Sicherung erstellen…"));
-    expect(statuses()).toEqual(["Gesichert: /Beispiel/neu.feldspur"]);
-    expect(rows()[0]).toBe("01.12.2026, 09:00von Hand4,1 MBAls Kopie öffnen…");
+    await openPage({ backups: async () => list, createBackup });
+    await click(getButton("Sicherung erstellen…"));
+    expect(getStatuses()).toEqual(["Gesichert: /Beispiel/neu.feldspur"]);
+    expect(getRows()[0]).toBe("01.12.2026, 09:00von Hand4,1 MBAls Kopie öffnen…");
   });
 
   it("says so when there are none, and shows why the last automatic backup failed", async () => {
-    await open({
+    await openPage({
       backups: async () => ({
         ...BACKUPS,
         backups: [],
@@ -130,26 +131,26 @@ describe("backups", () => {
         },
       }),
     });
-    expect(main().querySelector("table")).toBeNull();
-    expect(main().textContent).toContain("Noch keine Sicherungen.");
-    expect(main().textContent).toContain("Die automatische Sicherung ist fehlgeschlagen.");
+    expect(getMain().querySelector("table")).toBeNull();
+    expect(getMain().textContent).toContain("Noch keine Sicherungen.");
+    expect(getMain().textContent).toContain("Die automatische Sicherung ist fehlgeschlagen.");
   });
 
   it("shows why a backup could not be opened", async () => {
-    await open({ openBackupCopy: () => Promise.reject(new Error("kaputt")) });
-    await click(main().querySelector("tbody button"));
-    expect(main().textContent).toContain("Einzelheiten");
+    await openPage({ openBackupCopy: () => Promise.reject(new Error("kaputt")) });
+    await click(getMain().querySelector("tbody button"));
+    expect(getMain().textContent).toContain("Einzelheiten");
   });
 });
 
 describe("change log", () => {
-  const open = (calls: Parameters<typeof openApp>[2] = {}) =>
+  const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
     openApp("/project/log", PROJECT, { changeLog: async () => CHANGE_LOG, ...calls });
-  const steps = () => [...main().querySelectorAll("ol > li")];
+  const getSteps = () => [...getMain().querySelectorAll("ol > li")];
 
   it("lists the steps newest first and names those without a label after what they changed", async () => {
-    await open();
-    expect(steps().map((step) => step.querySelector("summary")?.textContent.replace(/^[\d.,: ]+/, ""))).toEqual([
+    await openPage();
+    expect(getSteps().map((step) => step.querySelector("summary")?.textContent.replace(/^[\d.,: ]+/, ""))).toEqual([
       "Angaben zum Datensatz geändert1 Änderung",
       "Zeitbeleg gewählt2 Änderungen",
       "Dateien eingesammelt1 Änderung",
@@ -158,44 +159,44 @@ describe("change log", () => {
   });
 
   it("shows per changed row the fields before and after, a decision in words", async () => {
-    await open();
-    const rows = [...steps()[1]!.querySelectorAll("ul > li")];
+    await openPage();
+    const rows = [...getSteps()[1]!.querySelectorAll("ul > li")];
     expect(rows[0]?.querySelector("div")?.textContent).toBe("Zeitbeleg geändert#ev-12");
     expect([...rows[0]!.querySelectorAll("dl > div")].map((f) => f.textContent)).toEqual([
       "eingeschaltet0 → 1",
       "EntscheidungStand beim Entscheiden: Metadaten ±0 · Dateiname −2:47; Begründung: Pixel schreibt das Aufnahmeende.",
     ]);
     // A deleted row shows what was there, a new one what came.
-    expect(steps()[3]!.querySelector("dl del")?.textContent).toBe("a1");
-    expect(steps()[3]!.querySelector("dl ins")).toBeNull();
-    expect(steps()[2]!.querySelector("dl del")).toBeNull();
+    expect(getSteps()[3]!.querySelector("dl del")?.textContent).toBe("a1");
+    expect(getSteps()[3]!.querySelector("dl ins")).toBeNull();
+    expect(getSteps()[2]!.querySelector("dl del")).toBeNull();
   });
 
   it("loads earlier steps on request, starting before the oldest one shown", async () => {
-    const page = (from: number) =>
+    const getPage = (from: number) =>
       Array.from({ length: 50 }, (_, i) => ({ ...CHANGE_LOG[0]!, step: from - i, label: `Schritt ${from - i}` }));
-    const changeLog = vi.fn(async (opts: { before?: number }) => (opts.before ? CHANGE_LOG : page(300)));
-    await open({ changeLog });
-    expect(steps()).toHaveLength(50);
-    await click(button("Frühere Einträge zeigen"));
+    const changeLog = vi.fn(async (opts: { before?: number }) => (opts.before ? CHANGE_LOG : getPage(300)));
+    await openPage({ changeLog });
+    expect(getSteps()).toHaveLength(50);
+    await click(getButton("Frühere Einträge zeigen"));
     expect(changeLog).toHaveBeenLastCalledWith({ limit: 50, before: 251 });
-    expect(steps()).toHaveLength(54);
-    expect(button("Frühere Einträge zeigen")).toBeUndefined();
+    expect(getSteps()).toHaveLength(54);
+    expect(getButton("Frühere Einträge zeigen")).toBeUndefined();
   });
 
   it("saves the log as CSV and says where; a cancelled dialog says nothing", async () => {
     let path: string | null = null;
     const exportChangeLog = vi.fn(async () => path);
-    await open({ exportChangeLog });
-    await click(button("Als CSV speichern…"));
-    expect(statuses()).toEqual([]);
+    await openPage({ exportChangeLog });
+    await click(getButton("Als CSV speichern…"));
+    expect(getStatuses()).toEqual([]);
     path = "/Beispiel/Zoo-Protokoll.csv";
-    await click(button("Als CSV speichern…"));
-    expect(statuses()).toEqual(["Gespeichert: /Beispiel/Zoo-Protokoll.csv"]);
+    await click(getButton("Als CSV speichern…"));
+    expect(getStatuses()).toEqual(["Gespeichert: /Beispiel/Zoo-Protokoll.csv"]);
   });
 
   it("says so when nothing was changed yet", async () => {
-    await open({ changeLog: async () => [] });
-    expect(main().textContent).toContain("Noch keine Änderungen.");
+    await openPage({ changeLog: async () => [] });
+    expect(getMain().textContent).toContain("Noch keine Änderungen.");
   });
 });

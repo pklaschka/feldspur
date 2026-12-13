@@ -49,12 +49,12 @@ describe("rules for keys", () => {
   });
 
   it("rejects the same key twice in the same scope, even with modifiers in a different order", () => {
-    const twice = () =>
+    const defineTwice = () =>
       defineCommands("app", {
         a: { label: msg`A`, keys: ["Mod+Shift+K"] },
         b: { label: msg`B`, keys: ["Shift+Mod+K"] },
       });
-    expect(twice).toThrow("app.a and app.b");
+    expect(defineTwice).toThrow("app.a and app.b");
   });
 
   it("finds overlaps between a room and the whole app, not between two rooms", () => {
@@ -72,13 +72,13 @@ describe("Actions", () => {
   const { save } = defineCommands("test", { save: { label: msg`Sichern`, keys: ["Mod+S"] } });
 
   it("applies only while a handler is attached", () => {
-    let n = 0;
+    let callCount = 0;
     expect(runCommand(save)).toBe(false);
-    const detach = attachHandler(save, () => n++);
+    const detach = attachHandler(save, () => callCount++);
     expect(runCommand(save)).toBe(true);
     detach();
     expect(runCommand(save)).toBe(false);
-    expect(n).toBe(1);
+    expect(callCount).toBe(1);
   });
 
   it("takes the most recently attached handler and falls back to the earlier one after it detaches", () => {
@@ -105,13 +105,13 @@ describe("Actions", () => {
       document.dispatchEvent(event);
       return event.defaultPrevented;
     };
-    let n = 0;
+    let callCount = 0;
     expect(press()).toBe(false);
-    const detach = attachHandler(save, () => n++);
+    const detach = attachHandler(save, () => callCount++);
     expect(press()).toBe(true);
     detach();
     unbind();
-    expect(n).toBe(1);
+    expect(callCount).toBe(1);
   });
 });
 

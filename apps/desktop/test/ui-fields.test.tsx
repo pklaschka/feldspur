@@ -72,7 +72,7 @@ describe("Field", () => {
 });
 
 describe("Field with an error that appears", () => {
-  const field = (error?: string) => (
+  const renderField = (error?: string) => (
     <Field label="Datum" error={error}>
       <TextInput defaultValue="12.3." />
     </Field>
@@ -81,9 +81,9 @@ describe("Field with an error that appears", () => {
   it("is announced a moment later, since focus is in the next field by then", async () => {
     vi.useFakeTimers();
     // Given: a field without an error
-    await show(field());
+    await show(renderField());
     // When: the error appears, then it is announced after a moment, not at once
-    await mounted!.update(field("„12.3.“ ist kein Datum."));
+    await mounted!.update(renderField("„12.3.“ ist kein Datum."));
     expect(document.querySelector("[data-announcer]")).toBeNull();
     await interact(() => vi.advanceTimersByTime(500));
     expect(document.querySelector("[data-announcer]")?.textContent).toBe("„12.3.“ ist kein Datum.");
@@ -92,7 +92,7 @@ describe("Field with an error that appears", () => {
 
   it("is not read out of turn when it was there from the start", async () => {
     vi.useFakeTimers();
-    await show(field("„12.3.“ ist kein Datum."));
+    await show(renderField("„12.3.“ ist kein Datum."));
     await interact(() => vi.advanceTimersByTime(500));
     expect(document.querySelector("[data-announcer]")).toBeNull();
     vi.useRealTimers();
@@ -209,7 +209,7 @@ describe("Clock field and Enter", () => {
 
 describe("Tag field", () => {
   /** A tag field whose value the test holds, as a form would. */
-  async function tagField(start: string[]) {
+  async function renderTagField(start: string[]) {
     let tags = start;
     const onChange = vi.fn((next: string[]) => (tags = next));
     const render = () => <TagInput aria-label="Schlagworte" value={tags} onChange={onChange} />;
@@ -217,51 +217,52 @@ describe("Tag field", () => {
     const sync = () => mounted!.update(render());
     return { host, input: host.querySelector("input")!, onChange, sync, tags: () => tags };
   }
-  const marks = (host: HTMLElement) => [...host.querySelectorAll("span:has(> button)")].map((mark) => mark.textContent);
+  const getMarks = (host: HTMLElement) =>
+    [...host.querySelectorAll("span:has(> button)")].map((mark) => mark.textContent);
 
   it("counts what is being typed, and Enter turns it into a mark", async () => {
-    const field = await tagField(["Markt"]);
+    const field = await renderTagField(["Markt"]);
 
     // When: a word is typed, then it already counts but is no mark yet
     await type(field.input, "Stadtteil");
     await field.sync();
     expect(field.tags()).toEqual(["Markt", "Stadtteil"]);
-    expect(marks(field.host)).toEqual(["Markt"]);
+    expect(getMarks(field.host)).toEqual(["Markt"]);
 
     // When: Enter is pressed, then it becomes a mark and the field is empty again
     await press(field.input, "Enter");
     await field.sync();
-    expect(marks(field.host)).toEqual(["Markt", "Stadtteil"]);
+    expect(getMarks(field.host)).toEqual(["Markt", "Stadtteil"]);
     expect(field.input.value).toBe("");
     expect(document.querySelector("[data-announcer]")?.textContent).toBe("Stadtteil hinzugefügt");
   });
 
   it("a comma finishes an entry, pasted lists are split, doubles are left out", async () => {
-    const field = await tagField(["Markt"]);
+    const field = await renderTagField(["Markt"]);
     await type(field.input, "Stadtteil; markt, teilnehmende  Beobachtung,Ha");
     await field.sync();
-    expect(marks(field.host)).toEqual(["Markt", "Stadtteil", "teilnehmende Beobachtung"]);
+    expect(getMarks(field.host)).toEqual(["Markt", "Stadtteil", "teilnehmende Beobachtung"]);
     expect(field.input.value).toBe("Ha");
     expect(field.tags()).toEqual(["Markt", "Stadtteil", "teilnehmende Beobachtung", "Ha"]);
   });
 
   it("typing an entry that is already the last mark leaves that mark standing", async () => {
     // Given: “Markt” as the only mark
-    const field = await tagField(["Markt"]);
+    const field = await renderTagField(["Markt"]);
     // When: “Markt” is typed again, then the mark stays and nothing is added
     await type(field.input, "Markt");
     await field.sync();
-    expect(marks(field.host)).toEqual(["Markt"]);
+    expect(getMarks(field.host)).toEqual(["Markt"]);
     expect(field.tags()).toEqual(["Markt"]);
     // When: Enter, then the field says it is already there
     await press(field.input, "Enter");
     await field.sync();
-    expect(marks(field.host)).toEqual(["Markt"]);
+    expect(getMarks(field.host)).toEqual(["Markt"]);
     expect(document.querySelector("[data-announcer]")?.textContent).toBe("Schon eingetragen");
   });
 
   it("Backspace in the empty field removes the last mark, the cross on a mark that one", async () => {
-    const field = await tagField(["Markt", "Stadtteil", "Zoo"]);
+    const field = await renderTagField(["Markt", "Stadtteil", "Zoo"]);
     await press(field.input, "Backspace");
     await field.sync();
     expect(field.tags()).toEqual(["Markt", "Stadtteil"]);

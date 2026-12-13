@@ -35,7 +35,7 @@ const FROZEN = [
   "4be265cdc492802f",
 ];
 
-const fingerprint = (sql: string) => createHash("sha256").update(sql).digest("hex").slice(0, 16);
+const getFingerprint = (sql: string) => createHash("sha256").update(sql).digest("hex").slice(0, 16);
 
 let dir: string;
 let file: string;
@@ -47,7 +47,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("migrations of the project file", () => {
   it("do not change a stage that is already published, and only append new ones", () => {
-    const now = MIGRATIONS.map(fingerprint);
+    const now = MIGRATIONS.map(getFingerprint);
     expect(now.slice(0, FROZEN.length)).toEqual(FROZEN);
     // Neue Stufe? Ihren Fingerabdruck oben nachtragen, sobald sie in einem Release steckt.
     expect(now.length).toBeGreaterThanOrEqual(FROZEN.length);
@@ -101,7 +101,7 @@ describe("migrations of the project file", () => {
     "lift an empty file from state %i to today's without errors",
     (version) => {
       const db = new Database(file);
-      for (let v = 0; v < version; v++) db.exec(MIGRATIONS[v]!);
+      for (let userVersion = 0; userVersion < version; userVersion++) db.exec(MIGRATIONS[userVersion]!);
       db.pragma(`user_version = ${version}`);
       db.prepare("INSERT INTO project_meta (key, value) VALUES ('name', 'Alt')").run();
       db.close();
