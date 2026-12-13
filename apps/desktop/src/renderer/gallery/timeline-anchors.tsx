@@ -46,7 +46,7 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
       showAfterSteps(
         [
           { click: `${TRIPOD_ROW_SELECTOR} button[aria-haspopup="menu"]` },
-          { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(2)` },
+          { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(1)` },
           // “Automatisch ausrichten”, the first button of the row that holds the two players.
           { click: "main div:has(> audio) > button:first-of-type" },
         ],
