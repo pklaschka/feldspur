@@ -6,6 +6,10 @@
 **Nach außen** (`index.ts`): `I18nRoot` (stellt den Katalog bereit), `setLocale`, `LOCALES`, `LOCALE_NAME`, `Locale`,
 `APP_NAME` für Namen, die nie übersetzt werden, und `formatDate` für einen Kalendertag in der Sprache der Oberfläche.
 
+Ohne eigene Wahl startet die Oberfläche deutsch, gleich welche Sprache das System hat; Englisch gibt es über das
+Hilfe-Menü, die Wahl merkt sich der Rechner. Das gilt vorerst (Entscheidung vom 13.12.2026) und ändert sich mit der
+Unterstützung mehrerer Sprachen in v0.7.0.
+
 ## Text schreiben
 
 Jeder Text der Oberfläche steht in einem Makro von Lingui. Der deutsche Text steht dabei im Code, nicht hinter

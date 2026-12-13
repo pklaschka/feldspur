@@ -28,17 +28,17 @@ const STORAGE_KEY = "feldspur.language";
 const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as Locale);
 
 /**
- * Remembered choice, otherwise the system language, otherwise German. Without storage the choice lasts until restart.
+ * Remembered choice, otherwise German, whatever the system language is: German is the main language, English only on
+ * request (Help menu); for now, until multi-language support in v0.7.0. Without storage the choice lasts until restart.
  */
 function getInitialLocale(): Locale {
   try {
     const stored = globalThis.localStorage?.getItem(STORAGE_KEY);
     if (isLocale(stored)) return stored;
   } catch {
-    // blocked storage: continue with the system language
+    // blocked storage: start in German
   }
-  const system = globalThis.navigator?.language?.slice(0, 2);
-  return isLocale(system) ? system : "de";
+  return "de";
 }
 
 i18n.load({ de, en });

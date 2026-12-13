@@ -16,7 +16,7 @@ const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-"));
 // FELDSPUR_E2E_APP=<executable> checks the finished package instead of the development state.
 const packaged = process.env.FELDSPUR_E2E_APP;
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
-// The UI starts in the system language; the test sets German.
+// The UI starts in German anyway; LANG keeps the main process German as well.
 const env = { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
 const app = await electron.launch(
   packaged
