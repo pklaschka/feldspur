@@ -37,4 +37,3 @@ export {
 } from "./queries.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { readStored, writeStored } from "./stored.ts";
-export { useSessionChange } from "./useSessionChange.ts";

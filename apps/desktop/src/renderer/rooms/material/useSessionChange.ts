@@ -4,14 +4,11 @@
  * undone.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SessionView } from "../../shared/api.ts";
-import { usePlatform } from "./context.tsx";
-import type { Platform } from "./platform.ts";
-import { setSessionView } from "./queries.ts";
+import type { SessionView } from "../../../shared/api.ts";
+import { setSessionView, usePlatform, type Platform } from "../../platform/index.ts";
 
 /**
- * One mutation for all changes to what a session holds: its devices and files (rename, person, time zone, merge,
- * move, remove) and its episodes.
+ * One mutation for all changes to a session's devices and files (rename, person, time zone, merge, move, remove).
  *
  * @param sessionId The session whose view the replies replace.
  * @returns A mutation whose `mutate` takes the call to make, such as `(platform) => platform.renameDevice(id, name)`;

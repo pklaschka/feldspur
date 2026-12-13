@@ -26,7 +26,7 @@ export interface EdgeMoveInput {
 export interface EdgeGripHandlers {
   onPointerDown: (event: PointerEvent<HTMLElement>) => void;
   onPointerMove: (event: PointerEvent<HTMLElement>) => void;
-  onPointerUp: () => void;
+  onPointerUp: (event: PointerEvent<HTMLElement>) => void;
   onPointerCancel: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
@@ -49,48 +49,64 @@ interface MovingEdge {
 export function useEdgeMove({ episode, range, axisView, onMoveEdge }: EdgeMoveInput) {
   const [movingEdge, setMovingEdge] = useState<MovingEdge | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const moveEdge = (edge: EpisodeEdge, askedPlainDateTimeMs: number) => {
-    const fromPlainDateTimeMs = getEdgePlainDateTimeMs(episode, edge);
-    const toPlainDateTimeMs = clampEdgePlainDateTimeMs(episode, edge, askedPlainDateTimeMs, range);
-    if (toPlainDateTimeMs === fromPlainDateTimeMs) return setMovingEdge(null);
-    setMovingEdge({ edge, plainDateTimeMs: toPlainDateTimeMs });
-    void onMoveEdge(edge, fromPlainDateTimeMs, toPlainDateTimeMs).finally(() => setMovingEdge(null));
-  };
-  const cancelDrag = () => {
-    setIsDragging(false);
-    setMovingEdge(null);
-  };
-  const getGripProps = (edge: EpisodeEdge): EdgeGripHandlers => ({
-    onPointerDown: (event) => {
-      if (event.button !== 0) return;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setIsDragging(true);
-      setMovingEdge({ edge, plainDateTimeMs: getEdgePlainDateTimeMs(episode, edge) });
-    },
-    onPointerMove: (event) => {
-      const share = isDragging ? axisView.getShareAtClientX(event.clientX) : null;
-      if (share === null) return;
-      const askedPlainDateTimeMs = getPlainDateTimeMsAtShare(range, share);
-      setMovingEdge({ edge, plainDateTimeMs: clampEdgePlainDateTimeMs(episode, edge, askedPlainDateTimeMs, range) });
-    },
-    onPointerUp: () => {
-      if (!isDragging || !movingEdge) return;
-      setIsDragging(false);
-      moveEdge(edge, movingEdge.plainDateTimeMs);
-    },
-    onPointerCancel: cancelDrag,
-    onKeyDown: (event) => {
-      if (event.key === "Escape" && isDragging) return cancelDrag();
-      const stepDurationMs = findEdgeStepDurationMs(event.key, event.shiftKey);
-      if (stepDurationMs === null) return;
-      event.preventDefault();
-      moveEdge(edge, getEdgePlainDateTimeMs(episode, edge) + stepDurationMs);
-    },
-  });
   const shownEpisode: EpisodeRow = {
     ...episode,
     ...(movingEdge?.edge === "start" && { startPlainDateTimeMs: movingEdge.plainDateTimeMs }),
     ...(movingEdge?.edge === "end" && { endPlainDateTimeMs: movingEdge.plainDateTimeMs }),
   };
-  return { shownEpisode, isMoving: movingEdge !== null, getGripProps };
+  const getAskedPlainDateTimeMs = (clientX: number) => {
+    const share = axisView.getShareAtClientX(clientX);
+    return share === null ? null : getPlainDateTimeMsAtShare(range, share);
+  };
+  const moveEdge = (edge: EpisodeEdge, askedPlainDateTimeMs: number) => {
+    // From where the view has the boundary: the main process adds or removes the stretch in between.
+    const fromPlainDateTimeMs = getEdgePlainDateTimeMs(episode, edge);
+    const toPlainDateTimeMs = clampEdgePlainDateTimeMs(episode, edge, askedPlainDateTimeMs, range);
+    if (toPlainDateTimeMs === fromPlainDateTimeMs) return setMovingEdge(null);
+    const sentEdge = { edge, plainDateTimeMs: toPlainDateTimeMs };
+    setMovingEdge(sentEdge);
+    // A later move (another key press) keeps its own place until its reply comes.
+    void onMoveEdge(edge, fromPlainDateTimeMs, toPlainDateTimeMs).finally(() =>
+      setMovingEdge((current) => (current === sentEdge ? null : current)),
+    );
+  };
+  const cancelDrag = () => {
+    setIsDragging(false);
+    setMovingEdge(null);
+  };
+  const getGripHandlers = (edge: EpisodeEdge): EdgeGripHandlers => ({
+    onPointerDown: (event) => {
+      if (event.button !== 0) return;
+      // Released anywhere, even outside the window, the grip still hears it.
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setIsDragging(true);
+      setMovingEdge({ edge, plainDateTimeMs: getEdgePlainDateTimeMs(shownEpisode, edge) });
+    },
+    onPointerMove: (event) => {
+      const askedPlainDateTimeMs = isDragging ? getAskedPlainDateTimeMs(event.clientX) : null;
+      if (askedPlainDateTimeMs === null) return;
+      setMovingEdge({ edge, plainDateTimeMs: clampEdgePlainDateTimeMs(episode, edge, askedPlainDateTimeMs, range) });
+    },
+    // Where the pointer is let go, not where the last move was drawn: that render may not have happened yet.
+    onPointerUp: (event) => {
+      if (!isDragging) return;
+      setIsDragging(false);
+      const askedPlainDateTimeMs = getAskedPlainDateTimeMs(event.clientX) ?? movingEdge?.plainDateTimeMs;
+      if (askedPlainDateTimeMs === undefined) return setMovingEdge(null);
+      moveEdge(edge, askedPlainDateTimeMs);
+    },
+    onPointerCancel: cancelDrag,
+    onKeyDown: (event) => {
+      if (event.key === "Escape" && isDragging) {
+        event.preventDefault();
+        return cancelDrag();
+      }
+      const stepDurationMs = findEdgeStepDurationMs(event.key, event.shiftKey);
+      if (stepDurationMs === null || isDragging) return;
+      event.preventDefault();
+      // From where the grip is shown: quick presses add up before the view has the first.
+      moveEdge(edge, getEdgePlainDateTimeMs(shownEpisode, edge) + stepDurationMs);
+    },
+  });
+  return { shownEpisode, isMoving: movingEdge !== null, getGripHandlers };
 }

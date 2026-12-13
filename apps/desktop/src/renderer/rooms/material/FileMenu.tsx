@@ -11,7 +11,7 @@ import { FILTERS } from "./filter.ts";
 import { getContextChoice, isImage, isRecording, getPages, getPredecessors, canEnterTimeByHand } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
-import { useSessionChange } from "../../platform/index.ts";
+import { useSessionChange } from "./useSessionChange.ts";
 
 /**
  * The button “⋯” at the end of a file's row with its menu: enter a time of day by hand, put the file under another device, join an image to a

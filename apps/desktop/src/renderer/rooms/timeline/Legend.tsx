@@ -17,7 +17,21 @@ export function Legend({ id }: { id: string }) {
   useCommand(TIMELINE_COMMANDS.showLegend, () => legend.current?.showPopover());
   const headingId = `${id}-heading`;
   return (
-    <div id={id} ref={legend} popover="auto" role="dialog" aria-labelledby={headingId} className={styles.legend}>
+    <div
+      id={id}
+      ref={legend}
+      popover="auto"
+      role="dialog"
+      aria-labelledby={headingId}
+      className={styles.legend}
+      tabIndex={-1}
+      // Into the sheet on opening, from the button and from the help menu alike, so a screen reader names it and Tab
+      // goes on inside; the sheet itself, not its close button, whose tooltip would cover the first line. The browser
+      // gives focus back on closing.
+      onToggle={(event) => {
+        if (event.newState === "open") legend.current?.focus();
+      }}
+    >
       <div className={styles.head}>
         <h2 id={headingId} className={styles.heading}>
           <Trans comment="Heading of the small sheet that explains the shapes on the time axis">Zeichenerklärung</Trans>
@@ -30,51 +44,65 @@ export function Legend({ id }: { id: string }) {
           onClick={() => legend.current?.hidePopover()}
         />
       </div>
-      <dl>
-        {/* lingui-set comment="Legend of the time axis: name of a shape, or the sentence that explains it" */}
-        <LegendEntry
-          sample={
-            <>
-              <i className={styles.barSample} data-kind="audio" />
-              <i className={styles.barSample} data-kind="video" />
-            </>
-          }
-          name={t`Aufnahme`}
-        >{t`Grün ist Ton, Blau ist Video. Die Länge ist die Dauer.`}</LegendEntry>
-        <LegendEntry
-          sample={
-            <>
-              <i className={styles.diamondSample} />
-              <i className={styles.diamondSample} data-check />
-            </>
-          }
-          name={t`Foto`}
-        >{t`Gefüllt: Lage sicher. Hohl und gestrichelt: Die Lage ist noch zu prüfen.`}</LegendEntry>
-        <LegendEntry sample={<i className={styles.entrySample} />} name={t`Tagebucheintrag`}>
-          {t`Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sich der Eintrag bezieht.`}
-        </LegendEntry>
-        <LegendEntry sample={<i className={styles.episodeSample} />} name={t`Episode`}>
-          {t`Ein Abschnitt, in dem etwas läuft. Die Enden lassen sich ziehen. Die Zwischenzeiten kann das Montagevideo überspringen.`}
-        </LegendEntry>
-        <LegendEntry sample={<i className={styles.loudSample} />} name={t`Laute Stelle`}>
-          {t`Zwischen zwei Episoden war es kurz laut. Ein Klick legt dort eine Mini-Episode an.`}
-        </LegendEntry>
-        <LegendEntry sample={<i className={styles.playheadSample} />} name={t`Abspielmarke`}>
-          {t`Ein Klick in die Zeitachse setzt sie.`}
-        </LegendEntry>
-      </dl>
+      <LegendEntries />
     </div>
   );
 }
 
-/** One line of the legend: the sample in front, then the shape's name and what it means. */
+/** The entries of the legend, in the order the shapes come on the axis, each with its sample. */
+function LegendEntries() {
+  const { t } = useLingui();
+  return (
+    <dl>
+      {/* lingui-set comment="Legend of the time axis: name of a shape, or the sentence that explains it" */}
+      <LegendEntry
+        sample={
+          <>
+            <i className={styles.barSample} data-kind="audio" />
+            <i className={styles.barSample} data-kind="video" />
+          </>
+        }
+        name={t`Aufnahme`}
+      >{t`Grün ist Ton, Blau ist Video. Die Länge ist die Dauer.`}</LegendEntry>
+      <LegendEntry
+        sample={
+          <>
+            <i className={styles.diamondSample} />
+            <i className={styles.diamondSample} data-check />
+          </>
+        }
+        name={t`Foto`}
+      >{t`Gefüllt: Lage sicher. Hohl und gestrichelt: Die Lage ist noch zu prüfen.`}</LegendEntry>
+      <LegendEntry sample={<i className={styles.entrySample} />} name={t`Tagebucheintrag`}>
+        {t`Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sich der Eintrag bezieht.`}
+      </LegendEntry>
+      <LegendEntry sample={<i className={styles.episodeSample} />} name={t`Episode`}>
+        {t`Ein Abschnitt, in dem etwas läuft. Die Enden lassen sich ziehen. Die Zwischenzeiten kann das Montagevideo überspringen.`}
+      </LegendEntry>
+      <LegendEntry sample={<i className={styles.loudSample} />} name={t`Laute Stelle`}>
+        {t`Zwischen zwei Episoden war es kurz laut. Ein Klick legt dort eine Mini-Episode an.`}
+      </LegendEntry>
+      <LegendEntry sample={<i className={styles.playheadSample} />} name={t`Abspielmarke`}>
+        {t`Ein Klick in die Zeitachse setzt sie.`}
+      </LegendEntry>
+      {/* lingui-reset */}
+    </dl>
+  );
+}
+
+/**
+ * One line of the legend: the sample in front, then the shape's name and what it means. The sample stands inside the
+ * term, because a group in a `<dl>` holds nothing but `<dt>` and `<dd>`.
+ */
 function LegendEntry(props: { sample: ReactNode; name: string; children: ReactNode }) {
   return (
     <div className={styles.entry}>
-      <span className={styles.sample} aria-hidden="true">
-        {props.sample}
-      </span>
-      <dt className={styles.name}>{props.name}</dt>
+      <dt className={styles.name}>
+        <span className={styles.sample} aria-hidden="true">
+          {props.sample}
+        </span>
+        {props.name}
+      </dt>
       <dd className={styles.meaning}>{props.children}</dd>
     </div>
   );

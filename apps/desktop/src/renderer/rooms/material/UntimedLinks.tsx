@@ -8,7 +8,7 @@ import { formatErrorLine } from "../../errors/index.ts";
 import { LinkButton, showToast } from "../../ui/index.ts";
 import { getContextChoice, canEnterTimeByHand } from "./fileTasks.ts";
 import { material } from "./store.ts";
-import { useSessionChange } from "../../platform/index.ts";
+import { useSessionChange } from "./useSessionChange.ts";
 
 /**
  * The two ways out for a file without a time of day, as links in the column “Zeitbeleg” of its row: “Uhrzeit

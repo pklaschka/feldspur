@@ -16,6 +16,7 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `DeviceMenu.tsx`, `DeviceName.tsx`                       | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                       |
 | `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx` | die Dialoge des Menüs: Person, Zeitzone/UTC/Lesart, zusammenlegen                     |
 | `DeviceDate.tsx`                                         | Dialog „Datum der Geräteuhr war falsch“: alle Dateien des Geräts um ganze Tage        |
+| `useSessionChange.ts`                                    | eine Mutation für alle Änderungen an einem Gerät; die Antwort ist die neue Sicht      |
 | `FileRow.tsx`                                            | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals                |
 | `kinds.ts`                                               | Zählwort je Art von Datei (das Symbol steht in `platform`)                            |
 | `collect.ts`, `collectText.ts`                           | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu               |

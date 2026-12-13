@@ -12,7 +12,7 @@ import { getPages, getPredecessors } from "./fileTasks.ts";
 import { SessionMove } from "./SessionMove.tsx";
 import { material } from "./store.ts";
 import { TimeEntry } from "./TimeEntry.tsx";
-import { useSessionChange } from "../../platform/index.ts";
+import { useSessionChange } from "./useSessionChange.ts";
 
 /** A file as a choice names it: short label and file name. */
 const toOption = (row: SourceRow) => ({ value: row.id, label: row.label, description: row.fileName });

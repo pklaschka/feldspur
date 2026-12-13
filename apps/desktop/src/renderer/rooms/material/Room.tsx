@@ -12,11 +12,10 @@ import { useCommand } from "../../commands/index.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import {
   getCollectedQuery,
-  getSessionViewQuery,
   keepOtherDay,
+  getSessionViewQuery,
   setCollected,
   usePlatform,
-  useSessionChange,
 } from "../../platform/index.ts";
 import { CommandButton, showToast } from "../../ui/index.ts";
 import { useCollect } from "./collect.ts";
@@ -38,6 +37,7 @@ import { FileCheckNote } from "./FileCheckNote.tsx";
 import { RunningFileCheck } from "./RunningFileCheck.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
 import { material } from "./store.ts";
+import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./Room.module.css";
 
 /**

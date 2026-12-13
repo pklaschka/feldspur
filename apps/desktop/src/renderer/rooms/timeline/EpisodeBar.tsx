@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { toCSSVars } from "../../ui/index.ts";
-import { getShare, toHourMinutePlainTimeString, toPercent, type AxisRange } from "./axis.ts";
-import type { EpisodeEdge } from "./episodes.ts";
+import { getShare, toHourMinutePlainTimeString, toPercent } from "./axis.ts";
+import { clampEdgePlainDateTimeMs, type EpisodeEdge } from "./episodes.ts";
 import { useEdgeMove, type EdgeGripHandlers, type EdgeMoveInput } from "./useEdgeMove.ts";
 import styles from "./EpisodeBar.module.css";
 
@@ -16,12 +16,13 @@ export type EpisodeBarProps = EdgeMoveInput;
 export function EpisodeBar(props: EpisodeBarProps) {
   const { t } = useLingui();
   const { episode, range } = props;
-  const { shownEpisode: shown, isMoving, getGripProps } = useEdgeMove(props);
+  const { shownEpisode, isMoving, getGripHandlers } = useEdgeMove(props);
   const { index } = episode;
-  const startPlainTimeString = toHourMinutePlainTimeString(shown.startPlainDateTimeMs);
-  const endPlainTimeString = toHourMinutePlainTimeString(shown.endPlainDateTimeMs);
-  const startShare = getShare(range, shown.startPlainDateTimeMs);
-  const lengthShare = getShare(range, shown.endPlainDateTimeMs) - startShare;
+  const startPlainTimeString = toHourMinutePlainTimeString(shownEpisode.startPlainDateTimeMs);
+  const endPlainTimeString = toHourMinutePlainTimeString(shownEpisode.endPlainDateTimeMs);
+  const startShare = getShare(range, shownEpisode.startPlainDateTimeMs);
+  const lengthShare = getShare(range, shownEpisode.endPlainDateTimeMs) - startShare;
+  // A group, so the two grips are read out with the episode they belong to; no element means that.
   return (
     <div
       role="group"
@@ -36,13 +37,14 @@ export function EpisodeBar(props: EpisodeBarProps) {
     >
       <EdgeGrip
         edge="start"
-        range={range}
-        plainDateTimeMs={shown.startPlainDateTimeMs}
+        minPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "start", -Infinity, range)}
+        maxPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "start", Infinity, range)}
+        plainDateTimeMs={shownEpisode.startPlainDateTimeMs}
         label={t({
           comment: "Name of the grip at the start of an episode on the time axis; {index}: the episode's number",
           message: `Anfang von Episode ${index}`,
         })}
-        handlers={getGripProps("start")}
+        handlers={getGripHandlers("start")}
       />
       <span className={styles.label} aria-hidden="true">
         {t({
@@ -53,29 +55,34 @@ export function EpisodeBar(props: EpisodeBarProps) {
       </span>
       <EdgeGrip
         edge="end"
-        range={range}
-        plainDateTimeMs={shown.endPlainDateTimeMs}
+        minPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "end", -Infinity, range)}
+        maxPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "end", Infinity, range)}
+        plainDateTimeMs={shownEpisode.endPlainDateTimeMs}
         label={t({
           comment: "Name of the grip at the end of an episode on the time axis; {index}: the episode's number",
           message: `Ende von Episode ${index}`,
         })}
-        handlers={getGripProps("end")}
+        handlers={getGripHandlers("end")}
       />
     </div>
   );
 }
 
 /**
- * The grip at one end of an episode: a slider over the time of day. A click on it does not reach the axis, so it does
- * not move the playhead.
+ * The grip at one end of an episode: a slider over the time of day, from as early to as late as the boundary may go.
+ * A click on it does not reach the axis, so it does not move the playhead.
  */
 function EdgeGrip(props: {
   edge: EpisodeEdge;
-  range: AxisRange;
+  /** Earliest and latest point the boundary may go to (`clampEdgePlainDateTimeMs`). */
+  minPlainDateTimeMs: number;
+  maxPlainDateTimeMs: number;
   plainDateTimeMs: number;
   label: string;
   handlers: EdgeGripHandlers;
 }) {
+  // A span with the role, not `<input type="range">`: the grip is the thumb alone, at one end of the bar it moves,
+  // and the input would draw a track of its own across the axis.
   return (
     <span
       role="slider"
@@ -84,8 +91,8 @@ function EdgeGrip(props: {
       data-edge={props.edge}
       aria-label={props.label}
       aria-orientation="horizontal"
-      aria-valuemin={props.range.startPlainDateTimeMs}
-      aria-valuemax={props.range.endPlainDateTimeMs}
+      aria-valuemin={props.minPlainDateTimeMs}
+      aria-valuemax={props.maxPlainDateTimeMs}
       aria-valuenow={props.plainDateTimeMs}
       aria-valuetext={toPlainTimeString(props.plainDateTimeMs)}
       onClick={(event) => event.stopPropagation()}

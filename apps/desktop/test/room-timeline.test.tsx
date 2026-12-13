@@ -709,6 +709,48 @@ describe("room “Zeitachse”", () => {
       );
     });
 
+    it("adds up quick presses on a grip before the main process has replied", async () => {
+      // Given: the main process has not answered yet
+      const moveEpisodeEdge = vi.fn(() => new Promise<SessionView>(() => {}));
+      await openApp(ROOM, PROJECT, { getSession: async () => viewWithEpisodes, moveEpisodeEdge });
+      const endGrip = getByLabel("Ende von Episode 1");
+
+      // When
+      for (let press = 0; press < 2; press++) {
+        await fire(endGrip, new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+      }
+
+      // Then: the second move goes on from where the first one left the grip
+      const { endPlainDateTimeMs } = firstEpisode;
+      expect(moveEpisodeEdge).toHaveBeenLastCalledWith(
+        SESSION_ID,
+        "end",
+        endPlainDateTimeMs,
+        endPlainDateTimeMs + 2 * EDGE_STEP_DURATION_MS,
+      );
+      expect(endGrip.getAttribute("aria-valuetext")).toBe("10:58:20");
+    });
+
+    it("ends a drag with Esc: the boundary stays, and the arrow keys move it again", async () => {
+      // Given: a grip held down
+      const moveEpisodeEdge = vi.fn(async () => viewWithEpisodes);
+      await openApp(ROOM, PROJECT, { getSession: async () => viewWithEpisodes, moveEpisodeEdge });
+      const endGrip = getByLabel("Ende von Episode 1");
+      endGrip.setPointerCapture = vi.fn();
+      await fire(endGrip, new PointerEvent("pointerdown", { button: 0, pointerId: 1, bubbles: true }));
+
+      // When
+      await fire(endGrip, new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await fire(endGrip, new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+      await fire(endGrip, new PointerEvent("pointerup", { button: 0, pointerId: 1, bubbles: true }));
+
+      // Then: only the key moved the boundary, letting go did not
+      const { endPlainDateTimeMs } = firstEpisode;
+      expect(moveEpisodeEdge.mock.calls).toEqual([
+        [SESSION_ID, "end", endPlainDateTimeMs, endPlainDateTimeMs + EDGE_STEP_DURATION_MS],
+      ]);
+    });
+
     it("makes a short episode around a loud spot on a click, without moving the playhead", async () => {
       // Given
       const addEpisodeAround = vi.fn(async () => viewWithEpisodes);
@@ -760,6 +802,8 @@ describe("room “Zeitachse”", () => {
       "Laute Stelle",
       "Abspielmarke",
     ]);
+    // And: each group of the list holds nothing but its term and its meaning
+    expect(legend.querySelectorAll("dl > div > :not(dt, dd)")).toHaveLength(0);
   });
 
   it("says so when nothing has a position yet, and leads to “Material”", async () => {

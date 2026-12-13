@@ -55,6 +55,7 @@ export function EpisodeMenu({ view, onChange }: EpisodeMenuProps) {
         }
         onSelect={() => void onChange((platform) => platform.resetEpisodes(sessionId))}
       >{t`Anpassungen zurücksetzen`}</MenuItem>
+      {/* lingui-reset */}
     </MenuButton>
   );
 }

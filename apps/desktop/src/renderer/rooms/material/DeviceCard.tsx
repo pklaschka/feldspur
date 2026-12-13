@@ -13,10 +13,11 @@ import { getDeviceTally, type DeviceGroup } from "./devices.ts";
 import { DeviceMenu } from "./DeviceMenu.tsx";
 import { DeviceName } from "./DeviceName.tsx";
 import { FileRow } from "./FileRow.tsx";
-import { getDeviceClockState, KIND_ICON, useSessionChange } from "../../platform/index.ts";
+import { getDeviceClockState, KIND_ICON } from "../../platform/index.ts";
 import { KIND_COUNT } from "./kinds.ts";
 import { material } from "./store.ts";
 import { useDropTarget } from "./useDropTarget.ts";
+import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./DeviceCard.module.css";
 
 /** What a list of files needs to know about the chosen ones. */

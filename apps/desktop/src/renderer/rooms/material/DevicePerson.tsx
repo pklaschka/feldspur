@@ -8,8 +8,9 @@ import { Link } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
 import type { DeviceRow } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
-import { getResearchersQuery, usePlatform, useSessionChange } from "../../platform/index.ts";
+import { getResearchersQuery, usePlatform } from "../../platform/index.ts";
 import { Button, Dialog, RadioGroup } from "../../ui/index.ts";
+import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./DevicePerson.module.css";
 
 /** The choice that names nobody; no researcher has this id. */

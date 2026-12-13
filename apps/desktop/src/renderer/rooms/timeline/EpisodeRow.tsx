@@ -2,12 +2,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { useSessionChange } from "../../platform/index.ts";
 import { showToast, toCSSVars } from "../../ui/index.ts";
 import { getShare, toPercent, type AxisRange } from "./axis.ts";
 import { AXIS_HEADER_ATTRIBUTE, type AxisView } from "./axisView.ts";
 import { EpisodeBar } from "./EpisodeBar.tsx";
 import { EpisodeMenu, type EpisodeMenuProps } from "./EpisodeMenu.tsx";
+import { useEpisodeChange } from "./useEpisodeChange.ts";
 import styles from "./EpisodeRow.module.css";
 
 /** Properties of `EpisodeRow`. */
@@ -26,9 +26,9 @@ export interface EpisodeRowProps {
 export function EpisodeRow({ view, range, axisView }: EpisodeRowProps) {
   const { i18n } = useLingui();
   const sessionId = view.session.id;
-  const sessionChangeMutation = useSessionChange(sessionId);
-  const changeEpisodes = (call: Parameters<typeof sessionChangeMutation.mutateAsync>[0]) =>
-    sessionChangeMutation.mutateAsync(call).catch((error: unknown) => {
+  const episodeChangeMutation = useEpisodeChange(sessionId);
+  const changeEpisodes = (call: Parameters<typeof episodeChangeMutation.mutateAsync>[0]) =>
+    episodeChangeMutation.mutateAsync(call).catch((error: unknown) => {
       showToast({ text: formatErrorLine(error, i18n) });
     });
   const getPlacement = (startPlainDateTimeMs: number, endPlainDateTimeMs: number) => {
