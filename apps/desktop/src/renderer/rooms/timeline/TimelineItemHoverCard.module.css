@@ -1,0 +1,23 @@
+/*
+ * What the card at an item of the tracks says (`TimelineItemHoverCard.tsx`): a few short lines, one below the other.
+ */
+@layer app {
+  .timelineItemHoverCard {
+    /* A card never grows wider than this, however long a diary entry's text is. */
+    --card-width: calc(70 * var(--grid));
+
+    display: grid;
+    gap: var(--space-1);
+    max-inline-size: var(--card-width);
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+  }
+
+  .fileName {
+    font-weight: var(--weight-normal);
+  }
+
+  .hint {
+    opacity: 0.75;
+  }
+}

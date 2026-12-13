@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse”, the work area (`apps/desktop/src/renderer/rooms/timeline`): reading an offset typed by hand,
+ * Room “Zeitachse”, the task panel (`apps/desktop/src/renderer/rooms/timeline`): reading an offset typed by hand,
  * dividing it into days and rest, and the table of clocks as the user meets it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -9,7 +9,7 @@ import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatOffsetDigits, setLocale } from "../src/renderer/i18n/index.ts";
 import { getDeviceClockState, resetRoomStores } from "../src/renderer/platform/index.ts";
-import { parseTypedOffsetDurationMs, splitTotalOffsetMs } from "../src/renderer/rooms/timeline/clockOffset.ts";
+import { parseTypedOffsetDurationMs, splitTotalOffsetMs } from "../src/renderer/rooms/timeline/deviceClockOffset.ts";
 import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import { click, closeApps, fire, openApp, type } from "./shell-app.tsx";
 
@@ -95,18 +95,18 @@ describe("offset typed by hand", () => {
   });
 });
 
-describe("what the room remembers about the work area", () => {
-  it("folds the work area and unfolds it again", () => {
+describe("what the room remembers about the task panel", () => {
+  it("folds the task panel and unfolds it again", () => {
     // Given
-    const state: TimelineState = { rememberedAxisView: null, isWorkAreaCollapsed: false };
+    const state: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false };
 
     // When
-    step(state, { type: "toggleWorkArea" });
+    step(state, { type: "toggleTaskPanel" });
 
     // Then
-    expect(state.isWorkAreaCollapsed).toBe(true);
-    step(state, { type: "toggleWorkArea" });
-    expect(state.isWorkAreaCollapsed).toBe(false);
+    expect(state.isTaskPanelCollapsed).toBe(true);
+    step(state, { type: "toggleTaskPanel" });
+    expect(state.isTaskPanelCollapsed).toBe(false);
   });
 });
 
@@ -116,7 +116,7 @@ describe("table of clocks", () => {
     closeApps();
     resetRoomStores();
   });
-  const getClockRow = (deviceLabel: string) =>
+  const getDeviceClockRow = (deviceLabel: string) =>
     [...document.querySelectorAll<HTMLElement>("main tbody tr")].find((row) =>
       row.querySelector("th")!.textContent.includes(deviceLabel),
     )!;
@@ -131,10 +131,10 @@ describe("table of clocks", () => {
     const rowTexts = [...document.querySelectorAll("main tbody tr")].map((row) => row.textContent);
     expect(rowTexts).toHaveLength(view.devices.length);
     expect(rowTexts[0]).toContain("Rekorder–ReferenzuhrAlle anderen Uhren werden an ihr gemessen.");
-    expect(getClockRow("Kamera Stativ").textContent).toContain("geht 2:47 vor");
-    expect(getClockRow("Kamera Stativ").textContent).toContain("A-01 = V-01 bei 10:08:10");
-    expect(getClockRow("Handy Testperson A").textContent).toContain("Vorschlag: 0:12 vor");
-    expect(getClockRow("Fotos Gehege").textContent).toContain("nicht abgeglichenKein Ton, also kein Vorschlag");
+    expect(getDeviceClockRow("Kamera Stativ").textContent).toContain("geht 2:47 vor");
+    expect(getDeviceClockRow("Kamera Stativ").textContent).toContain("A-01 = V-01 bei 10:08:10");
+    expect(getDeviceClockRow("Handy Testperson A").textContent).toContain("Vorschlag: 0:12 vor");
+    expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("nicht abgeglichenKein Ton, also kein Vorschlag");
     expect(document.querySelector('main [role="radiogroup"][aria-label="Aufgabe"]')!.textContent).toContain("Uhren2");
   });
 
@@ -144,7 +144,7 @@ describe("table of clocks", () => {
     await openApp(ROOM, PROJECT, { getSession: async () => view, setDeviceOffset });
 
     // When
-    await click(getButton(getClockRow("Fotos Gehege"), "Uhr stimmt"));
+    await click(getButton(getDeviceClockRow("Fotos Gehege"), "Uhr stimmt"));
 
     // Then
     expect(setDeviceOffset).toHaveBeenCalledWith("camera", 0);
@@ -154,20 +154,22 @@ describe("table of clocks", () => {
     // Given
     const setDeviceOffset = vi.fn(async () => view);
     await openApp(ROOM, PROJECT, { getSession: async () => view, setDeviceOffset });
-    await click(getButton(getClockRow("Fotos Gehege"), "Abweichung von Hand eintragen"));
-    const offsetInput = getClockRow("Fotos Gehege").querySelector("input")!;
+    await click(getButton(getDeviceClockRow("Fotos Gehege"), "Abweichung von Hand eintragen"));
+    const offsetInput = getDeviceClockRow("Fotos Gehege").querySelector("input")!;
 
     // When
     await type(offsetInput, "1 T 103");
-    await click(getClockRow("Fotos Gehege").querySelectorAll('input[type="radio"]')[1]);
-    expect(getClockRow("Fotos Gehege").textContent).toContain("rücken dann 1 Tag 1:03 später.");
+    await click(getDeviceClockRow("Fotos Gehege").querySelectorAll('input[type="radio"]')[1]);
+    expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("rücken dann 1 Tag 1:03 später.");
     await fire(offsetInput, new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 
     // Then
     expect(setDeviceOffset).toHaveBeenCalledWith("camera", -63_000, 1);
-    expect(getClockRow("Fotos Gehege").querySelector("input")).toBeNull();
+    expect(getDeviceClockRow("Fotos Gehege").querySelector("input")).toBeNull();
     // And: the focus goes back to the row's menu, from where typing began
-    expect(document.activeElement).toBe(getClockRow("Fotos Gehege").querySelector('button[aria-haspopup="menu"]'));
+    expect(document.activeElement).toBe(
+      getDeviceClockRow("Fotos Gehege").querySelector('button[aria-haspopup="menu"]'),
+    );
   });
 
   it("opens with the whole offset, days and all, and takes both away when the field is emptied", async () => {
@@ -176,22 +178,22 @@ describe("table of clocks", () => {
     const cameraView = { ...view, devices: view.devices.map((device) => (device.id === "camera" ? camera : device)) };
     const setDeviceOffset = vi.fn(async () => cameraView);
     await openApp(ROOM, PROJECT, { getSession: async () => cameraView, setDeviceOffset });
-    expect(getClockRow("Fotos Gehege").textContent).toContain("geht 1 Tag 1:03 nach");
+    expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("geht 1 Tag 1:03 nach");
 
     // When
-    await click(getButton(getClockRow("Fotos Gehege"), "Abweichung von Hand ändern"));
-    const offsetInput = getClockRow("Fotos Gehege").querySelector("input")!;
+    await click(getButton(getDeviceClockRow("Fotos Gehege"), "Abweichung von Hand ändern"));
+    const offsetInput = getDeviceClockRow("Fotos Gehege").querySelector("input")!;
 
     // Then
     expect(offsetInput.value).toBe("1 Tag 1:03");
     expect(
-      getClockRow("Fotos Gehege").querySelector<HTMLInputElement>('input[type="radio"]:checked')!.parentElement!
+      getDeviceClockRow("Fotos Gehege").querySelector<HTMLInputElement>('input[type="radio"]:checked')!.parentElement!
         .textContent,
     ).toBe("geht nach");
 
     // When
     await type(offsetInput, "");
-    expect(getClockRow("Fotos Gehege").textContent).toContain("Korrektur des Datums entfallen");
+    expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("Korrektur des Datums entfallen");
     await fire(offsetInput, new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 
     // Then
@@ -202,8 +204,8 @@ describe("table of clocks", () => {
     // Given
     const setDeviceOffset = vi.fn(async () => view);
     await openApp(ROOM, PROJECT, { getSession: async () => view, setDeviceOffset });
-    await click(getButton(getClockRow("Fotos Gehege"), "Abweichung von Hand eintragen"));
-    const offsetInput = getClockRow("Fotos Gehege").querySelector("input")!;
+    await click(getButton(getDeviceClockRow("Fotos Gehege"), "Abweichung von Hand eintragen"));
+    const offsetInput = getDeviceClockRow("Fotos Gehege").querySelector("input")!;
 
     // When
     await type(offsetInput, "bald");
@@ -211,18 +213,20 @@ describe("table of clocks", () => {
 
     // Then
     expect(offsetInput.getAttribute("aria-invalid")).toBe("true");
-    expect(getButton(getClockRow("Fotos Gehege"), "Festhalten").disabled).toBe(true);
+    expect(getButton(getDeviceClockRow("Fotos Gehege"), "Festhalten").disabled).toBe(true);
     await fire(offsetInput, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    expect(getClockRow("Fotos Gehege").querySelector("input")).toBeNull();
+    expect(getDeviceClockRow("Fotos Gehege").querySelector("input")).toBeNull();
     expect(setDeviceOffset).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(getClockRow("Fotos Gehege").querySelector('button[aria-haspopup="menu"]'));
+    expect(document.activeElement).toBe(
+      getDeviceClockRow("Fotos Gehege").querySelector('button[aria-haspopup="menu"]'),
+    );
   });
 
   it("makes another device the reference clock from its menu, and offers no typing where anchors give the offset", async () => {
     // Given
     const setReference = vi.fn(async () => view);
     await openApp(ROOM, PROJECT, { getSession: async () => view, setReference });
-    const tripodRow = getClockRow("Kamera Stativ");
+    const tripodRow = getDeviceClockRow("Kamera Stativ");
 
     // When
     await click(getButton(tripodRow, "Als Referenzuhr nehmen"));
@@ -230,7 +234,7 @@ describe("table of clocks", () => {
     // Then
     expect(setReference).toHaveBeenCalledWith("tripod");
     expect(getButton(tripodRow, "Abweichung von Hand ändern").disabled).toBe(true);
-    expect(getClockRow("Rekorder").querySelector("button")).toBeNull();
+    expect(getDeviceClockRow("Rekorder").querySelector("button")).toBeNull();
   });
 
   it("folds to its head and says so on the button", async () => {

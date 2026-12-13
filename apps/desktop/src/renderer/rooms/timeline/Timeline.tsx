@@ -1,0 +1,157 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useEffect, useId, useRef, useSyncExternalStore, type MouseEvent } from "react";
+import type { SessionView } from "../../../shared/api.ts";
+import { playback } from "../../platform/index.ts";
+import { toCSSVars } from "../../ui/index.ts";
+import {
+  getPlainDateTimeMsAtAxisFraction,
+  getAxisFraction,
+  getTickPlainDateTimeMsList,
+  toHourMinutePlainTimeString,
+  formatPercent,
+  type AxisRange,
+} from "./axis.ts";
+import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
+import type { Envelope } from "./envelope.ts";
+import { EpisodeTrack } from "./EpisodeTrack.tsx";
+import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
+import { getOpenTarget } from "./open.ts";
+import { Playhead } from "./Playhead.tsx";
+import { TimelineTrack } from "./TimelineTrack.tsx";
+import type { TimelineItem, Track } from "./tracks.ts";
+import { useItemFocus } from "./useItemFocus.ts";
+import styles from "./Timeline.module.css";
+
+/** Properties of `Timeline`. */
+export interface TimelineProps {
+  tracks: readonly Track[];
+  range: AxisRange;
+  viewport: TimelineViewport;
+  /** Id for the scrolling element, which the frame on the minimap controls. */
+  id: string;
+  /** The session on the axis: its id for the addresses, its episodes for their row. */
+  view: SessionView;
+  /** The envelopes of the session's analysed sound tracks, by the id of their source. */
+  envelopes: Readonly<Record<string, Envelope>>;
+}
+
+/** The id of the selected item as the address names it: a file by `source`, a diary entry by `entry`. */
+function getSelectedItemId(search: { source?: string; entry?: string }): string | null {
+  if (search.entry) return `entry-${search.entry}`;
+  return search.source ?? null;
+}
+
+/**
+ * The time axis itself: a ruler with the times and, below it, the episode track of a session that forms episodes
+ * (`EpisodeTrack`) and one track per device (`TimelineTrack`), on one sheet. The
+ * headers of the tracks stay in place at the left under “Gerät und Uhr”, the track lanes scroll sideways; the wheel zooms
+ * around the pointer, Shift and the wheel scroll. A click puts the playhead where it lands and, on an item, selects
+ * it, which the address then carries; a double click opens it where one goes on working with it, and a card at the
+ * item under the pointer says more about it. Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
+ * the first and last of the track.
+ */
+export function Timeline(props: TimelineProps) {
+  const { t } = useLingui();
+  const { tracks, range, viewport } = props;
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => viewport.attach(scroller.current!), [viewport]);
+
+  const navigate = useNavigate();
+  const selectedItemId = getSelectedItemId(useSearch({ strict: false }));
+  // Depends on `navigate` only, which the router keeps stable: the compiler keeps the function, and `memo` holds.
+  const selectItem = (item: TimelineItem) => {
+    const search = item.kind === "diaryEntry" ? { entry: item.entry.id } : { source: item.id };
+    void navigate({ to: ".", search, replace: true });
+  };
+  // Depends on the session and `navigate` only, so it stays stable as well.
+  const openItem = (item: TimelineItem) => {
+    const { room, search } = getOpenTarget(item, playback.get().positionPlainDateTimeMs);
+    void navigate({ to: "/session/$sessionId/$room", params: { sessionId: props.view.session.id, room }, search });
+  };
+  const trackElements = useRef<HTMLUListElement>(null);
+  const hoverCardId = useId();
+  // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
+  const seekToPointer = (event: MouseEvent<HTMLDivElement>) => {
+    // Not from a header: its menu lies over the track lanes when open, and choosing from it is no click on the axis.
+    if ((event.target as Element).closest(`[${TRACK_HEADER_ATTRIBUTE}]`)) return;
+    const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
+    if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(range, axisFraction));
+  };
+  const itemFocus = useItemFocus(tracks, selectedItemId);
+  return (
+    <section
+      className={styles.timeline}
+      aria-label={t({
+        comment: "Name of the region with the ruler and the tracks of all devices",
+        message: "Zeitachse",
+      })}
+    >
+      <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
+        <Ruler range={range} viewport={viewport} />
+        {props.view.session.episodes && <EpisodeTrack view={props.view} range={range} viewport={viewport} />}
+        <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
+          {tracks.map((track) => {
+            const isOnTrack = (itemId: string | null) => track.timelineItems.some((item) => item.id === itemId);
+            return (
+              <TimelineTrack
+                key={track.device?.id ?? "withoutDevice"}
+                track={track}
+                selectedItemId={isOnTrack(selectedItemId) ? selectedItemId : null}
+                tabStopItemId={isOnTrack(itemFocus.tabStopItemId) ? itemFocus.tabStopItemId : null}
+                onSelect={selectItem}
+                onOpen={openItem}
+                envelopes={props.envelopes}
+                hoverCardId={hoverCardId}
+              />
+            );
+          })}
+        </ul>
+        <div className={styles.playheadLayer}>
+          <Playhead range={range} />
+        </div>
+      </div>
+      {/* Outside the scrolling element: a click on the card, which stays open under the pointer, must not seek. */}
+      <TimelineItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
+    </section>
+  );
+}
+
+/**
+ * The ruler above the tracks: the heading of the headers' column, the times, and the lines of the times down over
+ * all tracks. Of the zoom, React hears only the step between two times; the rest is one CSS variable on the scrolling
+ * element.
+ */
+function Ruler({ range, viewport }: Pick<TimelineProps, "range" | "viewport">) {
+  const tickStepDurationMs = useSyncExternalStore(viewport.subscribe, () => viewport.getSnapshot().tickStepDurationMs);
+  const tickPlainDateTimeMsList = tickStepDurationMs > 0 ? getTickPlainDateTimeMsList(range, tickStepDurationMs) : [];
+  return (
+    <>
+      <div className={styles.ruler}>
+        <h2 className={styles.rulerHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
+          <Trans comment="Heading of the column with the devices in front of the time axis">Gerät und Uhr</Trans>
+        </h2>
+        <div className={styles.times} aria-hidden="true">
+          {tickPlainDateTimeMsList.map((tickPlainDateTimeMs) => (
+            <span
+              key={tickPlainDateTimeMs}
+              className={styles.time}
+              style={toCSSVars({ at: formatPercent(getAxisFraction(range, tickPlainDateTimeMs)) })}
+            >
+              {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className={styles.gridLines} aria-hidden="true">
+        {tickPlainDateTimeMsList.map((tickPlainDateTimeMs) => (
+          <span
+            key={tickPlainDateTimeMs}
+            className={styles.gridLine}
+            style={toCSSVars({ at: formatPercent(getAxisFraction(range, tickPlainDateTimeMs)) })}
+          />
+        ))}
+      </div>
+    </>
+  );
+}

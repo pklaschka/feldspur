@@ -1,0 +1,26 @@
+/*
+ * One device in the table of clocks (`DeviceClockRow.tsx`).
+ */
+@layer app {
+  .deviceClockRow {
+    /* Lines of a plain row are as high as those of a row with fields, so the table does not jump. */
+    block-size: calc(12 * var(--grid));
+  }
+
+  .offset {
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-strong);
+  }
+
+  .none {
+    color: var(--muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+}

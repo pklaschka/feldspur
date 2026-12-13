@@ -1,5 +1,5 @@
 /*
- * “Vorschläge aus den Tonspuren suchen” in the head of the work area (`AnalysisSearch.tsx`): the button, or the
+ * “Vorschläge aus den Tonspuren suchen” in the head of the task panel (`AnalysisSearch.tsx`): the button, or the
  * running analysis in its place, after the line that says how far it is (empty while none runs).
  */
 @layer app {

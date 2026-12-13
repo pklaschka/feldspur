@@ -2,43 +2,10 @@
  * How a device's clock stands, as every part of the UI says it: the room “Material” in the head of a device, the room
  * “Zeitachse” in the head of its track and in the table of clocks. It is read off the project's state (the session's
  * view), so it lives here and not in one of the rooms, which do not know each other. The words are written where
- * they are shown.
+ * they are shown. The type `DeviceClockState` lives in `shared/api/material.ts`, so that `ui` can show it.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { DeviceRow, SessionView } from "../../shared/api.ts";
-
-/**
- * What a device's head says about its clock. This list is the source of `DeviceClockStateKind`; the words
- * are written where the state is shown.
- */
-const DEVICE_CLOCK_STATES = {
-  /** The session's reference clock: all others are measured against it. */
-  reference: true,
-  /** The offset from the reference clock is known. */
-  synced: true,
-  /** Not synced yet, but the audio analysis suggests an offset. */
-  proposed: true,
-  /** Has a clock of its own and no offset yet. */
-  unsynced: true,
-  /** Needs no sync: a diary, notes, or only context. */
-  none: true,
-} as const satisfies Record<string, true>;
-
-/** How a device's clock stands: a key of `DEVICE_CLOCK_STATES`. */
-type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
-
-/** A device's clock as the UI shows it. */
-export interface DeviceClockState {
-  kind: DeviceClockStateKind;
-  /**
-   * Offset in ms, positive = runs ahead: the known one (“synced”) or the suggested one (“proposed”). Both include the
-   * whole days by which the clock's date was corrected (`DeviceRow.dateShiftDays`), so this is how far what the clock
-   * showed lies from the reference clock.
-   */
-  offsetMs: number | null;
-  /** How many anchors tie the device's recordings to others (“synced” only). */
-  anchors: number;
-}
+import type { DeviceClockState, DeviceRow, SessionView } from "../../shared/api.ts";
 
 /**
  * How a device's clock stands.

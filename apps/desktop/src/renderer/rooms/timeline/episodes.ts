@@ -1,5 +1,5 @@
 /**
- * The episodes row without React: where the boundary of an episode may go, and how far a key moves it.
+ * The episode track without React: where the boundary of an episode may go, and how far a key moves it.
  *
  * Times: `…PlainDateTimeMs` are points on the time axis, `…DurationMs` lengths, both in milliseconds
  * (`packages/core/README.md`).

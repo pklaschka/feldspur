@@ -11,7 +11,7 @@ export interface EpisodeMenuProps {
 }
 
 /**
- * The button “⋯” in the header of the episodes row with its menu: a short episode around the playhead, and taking
+ * The button “⋯” in the header of the episode track with its menu: a short episode around the playhead, and taking
  * back everything that was adjusted by hand. A short episode needs a playhead outside every episode; taking back
  * needs something that was adjusted.
  */
