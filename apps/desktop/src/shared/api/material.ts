@@ -304,8 +304,9 @@ type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
 /** A device's clock as the UI shows it; `getDeviceClockState()` in the renderer's `platform` reads it off the session. */
 export interface DeviceClockState {
   kind: DeviceClockStateKind;
-  /** Offset in ms, positive = runs ahead: the known one (“synced”) or the suggested one (“proposed”). */
-  offsetMs: number | null;
+  /** How far the device's clock runs ahead of the reference clock, in ms (negative = behind): the known offset (“synced”) or
+   * the suggested one (“proposed”). */
+  aheadOfReferenceMs: number | null;
   /** How many anchors tie the device's recordings to others (“synced” only). */
   anchors: number;
 }

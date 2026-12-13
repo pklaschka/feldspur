@@ -28,7 +28,7 @@ export interface Track {
   /** `null` gathers the files that belong to no device. */
   device: DeviceRow | null;
   /** How the device's clock stands, for the head of the track; `null` for the files without a device. */
-  clockState: DeviceClockState | null;
+  deviceClockState: DeviceClockState | null;
   /** All files of the device, with or without a position. */
   rows: SourceRow[];
   /** What has a position, in the order of time. */
@@ -95,7 +95,7 @@ export function getTracks(view: SessionView, range: AxisRange): Track[] {
     const timelineItems = [...fileItems, ...getDiaryItems(rows, view.diary, range)];
     return {
       device,
-      clockState: device && getDeviceClockState(device, view),
+      deviceClockState: device && getDeviceClockState(device, view),
       rows,
       timelineItems: timelineItems.toSorted((a, b) => a.startAxisFraction - b.startAxisFraction),
     };

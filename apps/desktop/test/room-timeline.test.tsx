@@ -155,7 +155,7 @@ describe("tracks of the axis", () => {
   it("puts the reference clock first and gives every device its track", () => {
     // Then
     expect(tracks[0]!.device?.isReference).toBe(true);
-    expect(tracks[0]!.clockState?.kind).toBe("reference");
+    expect(tracks[0]!.deviceClockState?.kind).toBe("reference");
     expect(tracks.map((track) => track.device?.label).toSorted()).toEqual(
       view.allDevices.map((device) => device.label).toSorted(),
     );
