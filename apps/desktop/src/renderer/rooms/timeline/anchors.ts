@@ -25,7 +25,7 @@ export function findAnchorPlainDateTimeMs(anchor: AnchorRow, view: Pick<SessionV
  * @returns `null` when that file belongs to no device of the session.
  */
 export function findAnchoredDevice(
-  anchor: AnchorRow,
+  anchor: Pick<AnchorRow, "a" | "b">,
   view: Pick<SessionView, "rows" | "allDevices">,
 ): DeviceRow | null {
   const findDeviceOfSource = (sourceId: string) => {

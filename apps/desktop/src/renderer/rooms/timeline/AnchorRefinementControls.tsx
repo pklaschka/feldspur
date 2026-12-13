@@ -1,0 +1,120 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { WaveformScale } from "@feldspur/core/waveform";
+import { useMediaAddress } from "../../platform/index.ts";
+import { Button, Segmented } from "../../ui/index.ts";
+import {
+  getRefinementStereoPair,
+  LISTEN_DURATION_MS,
+  type AnchorRefinement,
+  type VisibleDuration,
+} from "./anchorRefinement.ts";
+import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
+import styles from "./AnchorRefinementControls.module.css";
+
+/** Properties of `AnchorRefinementControls`. */
+export interface AnchorRefinementControlsProps {
+  anchorRefinement: AnchorRefinement;
+  refinementOffsetMs: number;
+  visibleDuration: VisibleDuration;
+  onVisibleDurationChange: (visibleDuration: VisibleDuration) => void;
+  scale: WaveformScale;
+  onScaleChange: (scale: WaveformScale) => void;
+  isAligning: boolean;
+  onAlignAutomatically: () => void;
+}
+
+/**
+ * The row below the waves: how much they show (“Ausschnitt”), how their height is scaled, “Automatisch ausrichten”,
+ * and “Anhören”, which plays a short stretch around the moment with the recording that stands still in the left ear
+ * and the moved one in the right. The two players only sound; they live here with their button.
+ */
+// long-function: one row of controls, read left to right as it stands on the screen
+export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
+  const { t } = useLingui();
+  const getMediaAddress = useMediaAddress();
+  const pair = getRefinementStereoPair(props.anchorRefinement, props.refinementOffsetMs);
+  const pairPlayer = useStereoPairPlayer(pair, { isStartedAtOnce: false, listenDurationMs: LISTEN_DURATION_MS });
+  const leftLabel = pair.left.label;
+  const rightLabel = pair.right.label;
+  const visibleDurationLabel = t({
+    comment: "Label of the choice in fine alignment of how much time the waves show",
+    message: "Ausschnitt",
+  });
+  const scaleLabel = t({
+    comment: "Label of the choice in fine alignment of how the height of the waves is scaled",
+    message: "Skala",
+  });
+  return (
+    <div className={styles.anchorRefinementControls}>
+      <span className={styles.label}>{visibleDurationLabel}</span>
+      <Segmented
+        size="sm"
+        label={visibleDurationLabel}
+        value={props.visibleDuration}
+        onChange={props.onVisibleDurationChange}
+        options={[
+          // lingui-set comment="Choice of “Ausschnitt” in fine alignment: how many seconds the waves show"
+          { value: "oneSecond", label: t`1 s` },
+          { value: "fiveSeconds", label: t`5 s` },
+          { value: "thirtySeconds", label: t`30 s` },
+          // lingui-reset
+        ]}
+      />
+      <span className={styles.label}>{scaleLabel}</span>
+      <Segmented
+        size="sm"
+        label={scaleLabel}
+        value={props.scale}
+        onChange={props.onScaleChange}
+        options={[
+          {
+            value: "log",
+            label: t({
+              comment: "Choice of “Skala” in fine alignment: decibels, quiet parts stay visible",
+              message: "dB",
+            }),
+          },
+          {
+            value: "linear",
+            label: t({ comment: "Choice of “Skala” in fine alignment: heights as measured", message: "linear" }),
+          },
+        ]}
+      />
+      <Button
+        size="sm"
+        aria-disabled={props.isAligning || undefined}
+        tooltip={t({
+          comment: "Tooltip of “Automatisch ausrichten” in fine alignment",
+          message: "Schiebt die untere Welle auf den nächsten passenden Ausschlag",
+        })}
+        onClick={props.onAlignAutomatically}
+      >
+        <Trans comment="Button in fine alignment: lets Feldspur move the lower wave onto the nearest match">
+          Automatisch ausrichten
+        </Trans>
+      </Button>
+      <Button size="sm" icon="headphones" onClick={pairPlayer.restart}>
+        <Trans comment="Button in fine alignment: plays a short stretch of both recordings; {leftLabel}, {rightLabel}: short labels of the recordings">
+          Anhören: {leftLabel} linkes Ohr, {rightLabel} rechtes
+        </Trans>
+      </Button>
+      <span className={styles.hint}>
+        <Trans comment="Beside “Anhören” in fine alignment: how to tell by ear that the waves lie right">
+          Liegen sie richtig, verschmelzen beide zu einem Klang.
+        </Trans>
+      </span>
+      <audio
+        {...pairPlayer.leftPlayerProps}
+        src={getMediaAddress(pair.left.sourceId)}
+        crossOrigin="anonymous"
+        preload="auto"
+      />
+      <audio
+        {...pairPlayer.rightPlayerProps}
+        src={getMediaAddress(pair.right.sourceId)}
+        crossOrigin="anonymous"
+        preload="auto"
+      />
+    </div>
+  );
+}

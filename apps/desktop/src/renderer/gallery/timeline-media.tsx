@@ -3,6 +3,7 @@
  * load and can play, and the gallery's picture in place of every photo.
  */
 import { toMilliseconds } from "@feldspur/core/time";
+import type { Peaks } from "@feldspur/core/waveform";
 import type { ReactNode } from "react";
 import { MediaAddressProvider } from "../platform/index.ts";
 import { VIEW } from "./fixtures.ts";
@@ -60,4 +61,25 @@ export function withPicturesAndPlayableRecordings(render: () => ReactNode): () =
 /** Shows the state with players that can play (`getSilentRecordingAddress`). */
 export function withPlayableRecordings(render: () => ReactNode): () => ReactNode {
   return () => <MediaAddressProvider value={getSilentRecordingAddress}>{render()}</MediaAddressProvider>;
+}
+
+/**
+ * Waveform peaks in place of a real sound track: quiet, uneven noise with one loud moment at a point of the file, the
+ * same for every file, so two waves have something to lay over each other.
+ *
+ * @param loudMomentMediaMs Where the loud moment lies, in ms from the start of the file.
+ */
+export function createPeaksWithLoudMoment(
+  fromMediaMs: number,
+  toMediaMs: number,
+  bucketCount: number,
+  loudMomentMediaMs: number,
+): Peaks {
+  const bucketMs = (toMediaMs - fromMediaMs) / bucketCount;
+  const max = Float32Array.from({ length: bucketCount }, (_, bucket) => {
+    const distanceMs = Math.abs(fromMediaMs + bucket * bucketMs - loudMomentMediaMs);
+    const noise = 0.004 + ((Math.round((fromMediaMs + bucket * bucketMs) / bucketMs) * 37) % 7) / 900;
+    return distanceMs < 40 ? 0.9 : distanceMs < 160 ? 0.12 - distanceMs / 2000 : noise;
+  });
+  return { fromMediaMs, toMediaMs, bucketMs, max, min: max.map((level) => -level), rms: max.map((level) => level / 2) };
 }

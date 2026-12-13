@@ -9,9 +9,13 @@ import type { RememberedViewport } from "./timelineViewport.ts";
 /**
  * What takes the place of the task in the task panel for a while, until it is settled or left.
  * `proposalCheck`: a suggestion is listened to (“Zur Kontrolle anhören”), named by its anchor. `anchor`: an anchor
- * is set by hand for a device (“Anker setzen”).
+ * is set by hand for a device (“Anker setzen”). `anchorRefinement`: a set anchor or a suggestion is finely aligned
+ * (“Feinabgleich”), named by its anchor.
  */
-type TaskPanelFlow = { kind: "proposalCheck"; anchorId: string } | { kind: "anchor"; deviceId: string };
+type TaskPanelFlow =
+  | { kind: "proposalCheck"; anchorId: string }
+  | { kind: "anchor"; deviceId: string }
+  | { kind: "anchorRefinement"; anchorId: string };
 
 /** What the room remembers while a session is open. */
 export interface TimelineState {
@@ -21,7 +25,7 @@ export interface TimelineState {
   isTaskPanelCollapsed: boolean;
   /**
    * The flow that stands in the place of the task; `null`: the task itself is shown. Forgotten as the room is left
-   * or what the flow is about is gone (`useProposalCheck`, `useAnchorFlowDevice`).
+   * or what the flow is about is gone (`useProposalCheck`, `useAnchorFlowDevice`, `useAnchorRefinement`).
    */
   taskPanelFlow: TaskPanelFlow | null;
 }

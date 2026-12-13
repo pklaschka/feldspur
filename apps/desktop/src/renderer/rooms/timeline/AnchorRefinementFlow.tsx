@@ -1,0 +1,167 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
+import type { WaveformScale } from "@feldspur/core/waveform";
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import type { SessionView } from "../../../shared/api.ts";
+import { formatErrorLine } from "../../errors/index.ts";
+import { usePlatform } from "../../platform/index.ts";
+import { showToast } from "../../ui/index.ts";
+import {
+  getRefinedDeviceClockMediaMs,
+  getRefinedOffsetMs,
+  isRefinedPointInFile,
+  toRefinedAnchorInput,
+  VISIBLE_DURATIONS_MS,
+  type AnchorRefinement,
+  type VisibleDuration,
+} from "./anchorRefinement.ts";
+import { AnchorRefinementControls } from "./AnchorRefinementControls.tsx";
+import { AnchorRefinementResult, type AutomaticAlignment } from "./AnchorRefinementResult.tsx";
+import { AnchorRefinementWaves } from "./AnchorRefinementWaves.tsx";
+import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
+import { useSessionChange } from "./useSessionChange.ts";
+import styles from "./AnchorRefinementFlow.module.css";
+
+/** “Automatisch ausrichten” looks at least this far to both sides of where the wave lies. */
+const SMALLEST_SEARCH_DURATION_MS = toMilliseconds({ milliseconds: 250 });
+
+/** Properties of `AnchorRefinementFlow`. */
+export interface AnchorRefinementFlowProps {
+  view: SessionView;
+  anchorRefinement: AnchorRefinement;
+  /** Called as the flow is left; `isRefined` says whether the anchor was stored anew. */
+  onClose: (isRefined: boolean) => void;
+}
+
+/**
+ * Fine alignment in the task panel (“Feinabgleich”): the two recordings of an anchor as waves over each other, the
+ * moment under a line in the middle. The upper wave (the recording whose time is known) stands still, the lower one
+ * (the device's) is dragged, or moved with ← and →, until the peaks coincide; “Automatisch ausrichten” lets the main
+ * process find the nearest match, “Anhören” plays a short stretch around the moment, one recording in each ear. The
+ * last column says what the move comes to; “Übernehmen” replaces the anchor with the refined one, which the message
+ * that follows can undo. Give it `key` by the anchor: every anchor starts unmoved.
+ */
+export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: AnchorRefinementFlowProps) {
+  const { i18n } = useLingui();
+  const { trueTimePoint, previousOffsetMs } = anchorRefinement;
+  const [visibleDuration, setVisibleDuration] = useState<VisibleDuration>("fiveSeconds");
+  const [scale, setScale] = useState<WaveformScale>("log");
+  const visibleDurationMs = VISIBLE_DURATIONS_MS[visibleDuration];
+  const reportError = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
+  const { refinementOffsetMs, automaticAlignment, moveWave, alignMutation, alignAutomatically } = useRefinementOffset(
+    anchorRefinement,
+    visibleDurationMs,
+    reportError,
+  );
+  const sessionChangeMutation = useSessionChange(view.session.id);
+  const acceptRefinement = () => {
+    const anchorInput = toRefinedAnchorInput(anchorRefinement, refinementOffsetMs);
+    sessionChangeMutation.mutate((platform) => platform.replaceAnchor(anchorRefinement.anchorId, anchorInput), {
+      onSuccess: () => onClose(true),
+      onError: reportError,
+    });
+  };
+  const anchorPlainDateTimeMs = (trueTimePoint.row.startPlainDateTimeMs ?? 0) + trueTimePoint.atMediaMs;
+  return (
+    <>
+      <AnchorRefinementFlowHeader anchorRefinement={anchorRefinement} onBack={() => onClose(false)} />
+      <div className={styles.anchorRefinementFlow}>
+        <div className={styles.waves}>
+          <AnchorRefinementWaves
+            anchorRefinement={anchorRefinement}
+            refinementOffsetMs={refinementOffsetMs}
+            visibleDurationMs={visibleDurationMs}
+            scale={scale}
+            onMove={moveWave}
+          />
+          <AnchorRefinementControls
+            anchorRefinement={anchorRefinement}
+            refinementOffsetMs={refinementOffsetMs}
+            visibleDuration={visibleDuration}
+            onVisibleDurationChange={setVisibleDuration}
+            scale={scale}
+            onScaleChange={setScale}
+            isAligning={alignMutation.isPending}
+            onAlignAutomatically={alignAutomatically}
+          />
+        </div>
+        <AnchorRefinementResult
+          refinementOffsetMs={refinementOffsetMs}
+          automaticAlignment={automaticAlignment}
+          isOutsideFile={!isRefinedPointInFile(anchorRefinement, refinementOffsetMs)}
+          anchorPlainTimeString={toPlainTimeString(anchorPlainDateTimeMs)}
+          previousOffsetMs={previousOffsetMs}
+          refinedOffsetMs={previousOffsetMs === null ? null : getRefinedOffsetMs(previousOffsetMs, refinementOffsetMs)}
+          isPending={sessionChangeMutation.isPending}
+          onAccept={acceptRefinement}
+          onCancel={() => onClose(false)}
+        />
+      </div>
+    </>
+  );
+}
+
+/** The head of the task panel during fine alignment: the way back, whose clock is aligned to which, what to do. */
+function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement; onBack: () => void }) {
+  const deviceLabel = props.anchorRefinement.device.label;
+  const trueTimeDeviceLabel = props.anchorRefinement.trueTimePoint.row.deviceLabel;
+  return (
+    <TaskPanelFlowHeader
+      onBack={props.onBack}
+      title={
+        <Trans comment="Title of the task panel during fine alignment; {deviceLabel}: device whose clock is aligned; {trueTimeDeviceLabel}: device it is aligned to">
+          Feinabgleich: {deviceLabel} an {trueTimeDeviceLabel}
+        </Trans>
+      }
+      hint={
+        <Trans comment="Next to the title “Feinabgleich: …”: what to do">
+          Zieh die untere Welle, bis beide Wellen übereinanderliegen. Mit ← und → geht es in kleinen Schritten.
+        </Trans>
+      }
+    />
+  );
+}
+
+/**
+ * How far the lower wave is moved, by hand or by “Automatisch ausrichten”, which asks the main process for the
+ * nearest match around where the wave lies, at least a quarter of a second and at most half the view to each side.
+ *
+ * @returns `refinementOffsetMs`: the move, in whole ms; `automaticAlignment`: what was last found, forgotten with the
+ *   next move by hand; `moveWave`: a move by hand; `alignMutation`, `alignAutomatically`: “Automatisch ausrichten”, which does
+ *   nothing while it is already looking.
+ */
+function useRefinementOffset(
+  anchorRefinement: AnchorRefinement,
+  visibleDurationMs: number,
+  onError: (error: unknown) => void,
+) {
+  const platform = usePlatform();
+  const { trueTimePoint, deviceClockPoint } = anchorRefinement;
+  const [refinementOffsetMs, setRefinementOffsetMs] = useState(0);
+  const [automaticAlignment, setAutomaticAlignment] = useState<AutomaticAlignment>(null);
+  const moveWave = (nextRefinementOffsetMs: number) => {
+    setRefinementOffsetMs(Math.round(nextRefinementOffsetMs));
+    // What was found held for the place the wave lay at.
+    setAutomaticAlignment(null);
+  };
+  const alignMutation = useMutation({
+    mutationFn: () =>
+      platform.alignRefine({
+        aSourceId: trueTimePoint.row.id,
+        positionInAMediaMs: trueTimePoint.atMediaMs,
+        bSourceId: deviceClockPoint.row.id,
+        positionInBMediaMs: getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs),
+        searchMs: Math.max(SMALLEST_SEARCH_DURATION_MS, visibleDurationMs / 2),
+      }),
+    onSuccess: (alignResult) => {
+      if (alignResult) setRefinementOffsetMs(Math.round(alignResult.positionInBMediaMs - deviceClockPoint.atMediaMs));
+      setAutomaticAlignment(alignResult ?? "none");
+    },
+    onError,
+  });
+  const alignAutomatically = () => {
+    if (!alignMutation.isPending) alignMutation.mutate();
+  };
+  return { refinementOffsetMs, automaticAlignment, moveWave, alignMutation, alignAutomatically };
+}

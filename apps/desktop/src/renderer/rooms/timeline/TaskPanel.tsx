@@ -5,6 +5,7 @@ import { ErrorNote } from "../../errors/index.ts";
 import { IconButton, LinkButton, Segmented } from "../../ui/index.ts";
 import { AnalysisSearch, type AnalysisSearchProps } from "./AnalysisSearch.tsx";
 import { AnchorFlow } from "./AnchorFlow.tsx";
+import { AnchorRefinementFlow } from "./AnchorRefinementFlow.tsx";
 import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
@@ -13,6 +14,7 @@ import { timeline } from "./store.ts";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { useAnalysis } from "./useAnalysis.ts";
 import { useAnchorFlowDevice } from "./useAnchorFlowDevice.ts";
+import { useAnchorRefinement } from "./useAnchorRefinement.ts";
 import { useProposalCheck } from "./useProposalCheck.ts";
 import styles from "./TaskPanel.module.css";
 
@@ -36,7 +38,8 @@ const TASKS = {
  * last search, if anything, then the task itself: for “Uhren” the table of clocks. The count on “Uhren” is the
  * number of clocks that still wait for a sync. While a suggestion is listened to (“Anhören” in its row), the pane
  * `ProposalCheckFlow` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back. While
- * an anchor is set (“Anker setzen” in a row), `AnchorFlow` takes the place of head and task.
+ * an anchor is set (“Anker setzen” in a row), `AnchorFlow` takes the place of head and task, and so does
+ * `AnchorRefinementFlow` while an anchor is finely aligned (“Fein abgleichen”).
  */
 export function TaskPanel({ view }: { view: SessionView }) {
   const { t } = useLingui();
@@ -44,6 +47,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
   // Forgotten as the room is left.
   const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
   const anchorFlowDevice = useAnchorFlowDevice(view);
+  const anchorRefinement = useAnchorRefinement(view);
   // Leaving the room ends a flow: coming back shows the task, nothing sounds.
   useEffect(() => () => timeline.send({ type: "endFlow" }), []);
   // Still known after the flow closed: the device's row takes the focus as the table comes back.
@@ -58,7 +62,18 @@ export function TaskPanel({ view }: { view: SessionView }) {
         message: "Arbeitsbereich",
       })}
     >
-      {anchorFlowDevice ? (
+      {anchorRefinement ? (
+        <AnchorRefinementFlow
+          key={anchorRefinement.anchorId}
+          view={view}
+          anchorRefinement={anchorRefinement}
+          onClose={(isRefined) => {
+            if (isRefined) setJustSyncedDeviceIds([anchorRefinement.device.id]);
+            setLastAnchorFlowDeviceId(anchorRefinement.device.id);
+            timeline.send({ type: "endFlow" });
+          }}
+        />
+      ) : anchorFlowDevice ? (
         <AnchorFlow
           key={anchorFlowDevice.id}
           view={view}

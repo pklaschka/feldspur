@@ -11,6 +11,14 @@ import {
 } from "./stereoPair.ts";
 import { timeline } from "./store.ts";
 
+/** How `useStereoPairPlayer` lets a pair sound. */
+export interface StereoPairPlayerOptions {
+  /** The pair sounds as its players appear (the default); otherwise only once the shared playback plays. */
+  isStartedAtOnce?: boolean;
+  /** The pair stops by itself this long after its starting points; `null` (the default): it plays on. */
+  listenDurationMs?: number | null;
+}
+
 /**
  * Plays the two recordings of a suggestion together, the reference in the left ear and the other in the right, each
  * from its starting point, and keeps them in step. While the pane is open, the pair is what the shared playback
@@ -22,13 +30,18 @@ import { timeline } from "./store.ts";
  * The media elements are drawn by the caller (the video shows its picture) and take `leftPlayerProps` and
  * `rightPlayerProps`; they must allow `crossOrigin`, or the sound cannot be routed to one ear.
  *
+ * @param options Whether the pair sounds at once, and for how long (fine alignment listens to a short stretch on
+ *   request).
  * @returns `leftPlayerProps`, `rightPlayerProps`: for the two players; `unplayableRecording`: the recording
  *   whose file cannot be played (missing original, say), `null` while both can; `restart`: lets the two sound again
  *   from their starting points.
  */
 // long-function: one pair of players and its life; split into hooks, each part would need the players, the pending
 // start and the effect events handed over, and effect events must not be handed on.
-export function useStereoPairPlayer(pair: StereoPair) {
+export function useStereoPairPlayer(
+  pair: StereoPair,
+  { isStartedAtOnce = true, listenDurationMs = null }: StereoPairPlayerOptions = {},
+) {
   const [leftPlayer, setLeftPlayer] = useState<HTMLMediaElement | null>(null);
   const [rightPlayer, setRightPlayer] = useState<HTMLMediaElement | null>(null);
   const [unplayableRecording, setUnplayableRecording] = useState<StereoPairSide | null>(null);
@@ -56,9 +69,18 @@ export function useStereoPairPlayer(pair: StereoPair) {
     if (playback.get().playing) startAt(startPoints);
     else playback.play();
   };
-  // Goes on where the pair stopped; from the start when it has not sounded yet or the left recording is over.
+  const hasListenedEnough = useEffectEvent(
+    () =>
+      listenDurationMs !== null &&
+      leftPlayer !== null &&
+      leftPlayer.currentTime * 1000 >= pair.left.startMediaMs + listenDurationMs,
+  );
+
+  // Goes on where the pair stopped; from the start when it has not sounded yet or the left recording is over. A
+  // short listen always starts over: its pair may have been moved since.
   const resume = useEffectEvent(() => {
-    const points = leftPlayer && rightPlayer && !leftPlayer.ended ? getPointsInStep(leftPlayer, pair) : null;
+    const canGoOn = leftPlayer && rightPlayer && !leftPlayer.ended && listenDurationMs === null;
+    const points = canGoOn ? getPointsInStep(leftPlayer, pair) : null;
     startAt(points ?? startPoints);
   });
   const stopAsAsked = useEffectEvent(stop);
@@ -76,12 +98,14 @@ export function useStereoPairPlayer(pair: StereoPair) {
     if (!leftPlayer || !rightPlayer) return;
     const disconnect = connectToEars(leftPlayer, rightPlayer);
     showStartOnAxis();
-    playback.play();
+    if (isStartedAtOnce) playback.play();
     return () => {
       playback.pause();
       stopAsAsked();
       disconnect();
     };
+    // Whether the pair starts at once is read as the players appear, not followed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leftPlayer, rightPlayer]);
 
   // The pair does what the shared playback says.
@@ -104,6 +128,7 @@ export function useStereoPairPlayer(pair: StereoPair) {
     const follow = () => {
       if (startPlainDateTimeMs !== null) playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * 1000);
       restartInStep();
+      if (hasListenedEnough()) playback.pause();
       frame = requestAnimationFrame(follow);
     };
     frame = requestAnimationFrame(follow);

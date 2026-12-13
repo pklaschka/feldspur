@@ -1,0 +1,197 @@
+/**
+ * Fine alignment of an anchor (“Feinabgleich”): the two recordings of the anchor as two waves over each other, the
+ * lower one moved until the peaks coincide. Which end stands still and which moves, what part of each file the waves
+ * show, how far the device's clock is off after the move, and how the refined anchor is handed to the main process.
+ */
+import { toMilliseconds } from "@feldspur/core/time";
+import { getPeakLevel, type Peaks, type WaveformScale } from "@feldspur/core/waveform";
+import type { AnchorInput, AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
+import { findAnchoredDevice } from "./anchors.ts";
+import { isRecording, type AnchorPoint } from "./anchorPoints.ts";
+import type { StereoPair } from "./stereoPair.ts";
+
+/** How much time the waves show from edge to edge, per choice of “Ausschnitt”, the closest first. */
+export const VISIBLE_DURATIONS_MS = {
+  oneSecond: toMilliseconds({ seconds: 1 }),
+  fiveSeconds: toMilliseconds({ seconds: 5 }),
+  thirtySeconds: toMilliseconds({ seconds: 30 }),
+} as const satisfies Record<string, number>;
+
+/** A choice of “Ausschnitt”: the keys of `VISIBLE_DURATIONS_MS`. */
+export type VisibleDuration = keyof typeof VISIBLE_DURATIONS_MS;
+
+/**
+ * A wave is drawn over three times what is visible, one part to each side of it, so that moving the wave shifts a
+ * finished picture instead of drawing a new one.
+ */
+export const DRAWN_PER_VISIBLE = 3;
+
+/** How exactly a finely aligned anchor hits the moment: the “two hundredths of a second” the result names. */
+const REFINED_UNCERTAINTY_MS = toMilliseconds({ milliseconds: 20 });
+
+/** From this distinctness on, the match found by “Automatisch ausrichten” counts as clear (`AlignResult`). */
+export const CLEAR_DISTINCTNESS = 1.5;
+
+/** Listening starts this long before the anchor's moment and ends as long after it. */
+const LISTEN_MARGIN_DURATION_MS = toMilliseconds({ milliseconds: 1500 });
+
+/** An anchor (or a suggestion for one) as fine alignment sees it. */
+export interface AnchorRefinement {
+  anchorId: string;
+  /** The point in the recording whose time is known: its wave stands still. */
+  trueTimePoint: AnchorPoint;
+  /** The point in the recording of the device whose clock the anchor sets: its wave is moved. */
+  deviceClockPoint: AnchorPoint;
+  /** Which of the anchor's two ends the device's point is; the refined anchor keeps the order of the ends. */
+  deviceClockEndName: "a" | "b";
+  /** The device whose clock the anchor sets. */
+  device: DeviceRow;
+  /** How far the device's clock is off as the anchor stands, before any move; `null` if that is not known. */
+  previousOffsetMs: number | null;
+  note: string;
+}
+
+/**
+ * What fine alignment needs to know of an anchor or a suggestion.
+ *
+ * @param previousOffsetMs How far the device's clock is off as the anchor stands.
+ * @returns `null` when one of the two files is gone, is no recording, or the device the anchor sets is not known.
+ */
+export function findAnchorRefinement(
+  anchor: Pick<AnchorRow, "id" | "a" | "b" | "note">,
+  view: Pick<SessionView, "rows" | "allDevices">,
+  previousOffsetMs: number | null,
+): AnchorRefinement | null {
+  const device = findAnchoredDevice(anchor, view);
+  const firstRow = view.rows.find((row) => row.id === anchor.a.sourceId);
+  const secondRow = view.rows.find((row) => row.id === anchor.b.sourceId);
+  if (!device || !firstRow || !secondRow || !isRecording(firstRow) || !isRecording(secondRow)) return null;
+  const firstPoint = { row: firstRow, atMediaMs: anchor.a.atMediaMs };
+  const secondPoint = { row: secondRow, atMediaMs: anchor.b.atMediaMs };
+  const deviceClockEndName = firstRow.deviceId === device.id ? "a" : "b";
+  return {
+    anchorId: anchor.id,
+    trueTimePoint: deviceClockEndName === "a" ? secondPoint : firstPoint,
+    deviceClockPoint: deviceClockEndName === "a" ? firstPoint : secondPoint,
+    deviceClockEndName,
+    device,
+    previousOffsetMs,
+    note: anchor.note,
+  };
+}
+
+/**
+ * How far the device's clock is off once its wave is moved: a later point of its recording at the same true moment
+ * means its clock is that much further ahead.
+ */
+export function getRefinedOffsetMs(previousOffsetMs: number, refinementOffsetMs: number): number {
+  return previousOffsetMs + refinementOffsetMs;
+}
+
+/**
+ * The part of a file a wave is drawn over: `DRAWN_PER_VISIBLE` times what is visible, around a centre that jumps in
+ * steps of what is visible. So the picture is fetched anew only when the wave was moved a whole view further.
+ *
+ * @param pointMediaMs The point of the file under the middle line.
+ * @returns Start and length of the drawn part, in ms from the start of the file; the start may lie before the file.
+ */
+export function getDrawnWindow(pointMediaMs: number, visibleDurationMs: number) {
+  const centerMediaMs = Math.round(pointMediaMs / visibleDurationMs) * visibleDurationMs;
+  const drawnDurationMs = DRAWN_PER_VISIBLE * visibleDurationMs;
+  return { startMediaMs: centerMediaMs - drawnDurationMs / 2, drawnDurationMs };
+}
+
+/**
+ * How high a wave stands in each column of its picture, 0 … 1, the loudest column at 1: devices that record at
+ * different levels compare equally well.
+ *
+ * @param peaks The peaks of the file around the drawn part; `null` while they load.
+ * @param startMediaMs, drawnDurationMs The drawn part (`getDrawnWindow`); columns outside the peaks stay empty.
+ */
+export function getWaveColumns(
+  peaks: Peaks | null,
+  { startMediaMs, drawnDurationMs }: ReturnType<typeof getDrawnWindow>,
+  columnCount: number,
+  scale: WaveformScale,
+): Float32Array {
+  const columns = new Float32Array(columnCount);
+  if (!peaks || peaks.bucketMs <= 0) return columns;
+  const columnDurationMs = drawnDurationMs / columnCount;
+  for (let bucket = 0; bucket < peaks.max.length; bucket++) {
+    const bucketStartMediaMs = peaks.fromMediaMs + bucket * peaks.bucketMs;
+    const firstColumn = Math.floor((bucketStartMediaMs - startMediaMs) / columnDurationMs);
+    const lastColumn = Math.ceil((bucketStartMediaMs + peaks.bucketMs - startMediaMs) / columnDurationMs) - 1;
+    const level = getPeakLevel(Math.max(-peaks.min[bucket]!, peaks.max[bucket]!), scale);
+    for (let column = Math.max(0, firstColumn); column <= Math.min(columnCount - 1, lastColumn); column++) {
+      if (level > columns[column]!) columns[column] = level;
+    }
+  }
+  const highestLevel = columns.reduce((highest, level) => Math.max(highest, level), 0);
+  return highestLevel > 0 ? columns.map((level) => level / highestLevel) : columns;
+}
+
+/** The point of the device's recording under the middle line once its wave is moved. */
+export function getRefinedDeviceClockMediaMs(refinement: AnchorRefinement, refinementOffsetMs: number): number {
+  return refinement.deviceClockPoint.atMediaMs + refinementOffsetMs;
+}
+
+/**
+ * Whether the moved wave still shows a point of its recording under the middle line; outside the file there is
+ * nothing to tie.
+ */
+export function isRefinedPointInFile(refinement: AnchorRefinement, refinementOffsetMs: number): boolean {
+  const refinedMediaMs = getRefinedDeviceClockMediaMs(refinement, refinementOffsetMs);
+  const fileDurationMs = refinement.deviceClockPoint.row.durationMs;
+  return refinedMediaMs >= 0 && (fileDurationMs === null || refinedMediaMs <= fileDurationMs);
+}
+
+/** A point of a file as the main process reads it: seconds with a decimal point, to the millisecond. */
+const toMediaSeconds = (mediaMs: number) => (mediaMs / 1000).toFixed(3);
+
+/**
+ * The refined anchor as the main process takes it (`platform.replaceAnchor`): the same two files in the same order,
+ * the device's point moved, exact to two hundredths of a second.
+ */
+export function toRefinedAnchorInput(refinement: AnchorRefinement, refinementOffsetMs: number): AnchorInput {
+  const { trueTimePoint, deviceClockPoint, deviceClockEndName } = refinement;
+  const refinedPoint = {
+    row: deviceClockPoint.row,
+    atMediaMs: getRefinedDeviceClockMediaMs(refinement, refinementOffsetMs),
+  };
+  const [firstPoint, secondPoint] =
+    deviceClockEndName === "a" ? [refinedPoint, trueTimePoint] : [trueTimePoint, refinedPoint];
+  return {
+    aSourceId: firstPoint.row.id,
+    aAt: toMediaSeconds(firstPoint.atMediaMs),
+    bSourceId: secondPoint.row.id,
+    bAt: toMediaSeconds(secondPoint.atMediaMs),
+    precision: "exact",
+    uncertaintyMs: REFINED_UNCERTAINTY_MS,
+    note: refinement.note,
+  };
+}
+
+/**
+ * The two recordings to listen to as the waves lie now: the one that stands still in the left ear, the moved one in
+ * the right, both from a moment before the anchor's.
+ */
+export function getRefinementStereoPair(refinement: AnchorRefinement, refinementOffsetMs: number): StereoPair {
+  const { trueTimePoint, deviceClockPoint } = refinement;
+  const refinedMediaMs = getRefinedDeviceClockMediaMs(refinement, refinementOffsetMs);
+  const leadInDurationMs = Math.max(0, Math.min(LISTEN_MARGIN_DURATION_MS, trueTimePoint.atMediaMs, refinedMediaMs));
+  const toSide = ({ row }: AnchorPoint, startMediaMs: number) => ({
+    sourceId: row.id,
+    label: row.label,
+    deviceLabel: row.deviceLabel,
+    isVideo: row.kind === "video",
+    startMediaMs,
+    startPlainDateTimeMs: row.startPlainDateTimeMs,
+  });
+  return {
+    left: toSide(trueTimePoint, trueTimePoint.atMediaMs - leadInDurationMs),
+    right: toSide(deviceClockPoint, refinedMediaMs - leadInDurationMs),
+  };
+}
+
+/** How long the two recordings sound for one listen: the margin before the moment and the same after it. */
+export const LISTEN_DURATION_MS = 2 * LISTEN_MARGIN_DURATION_MS;

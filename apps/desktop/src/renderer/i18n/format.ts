@@ -112,6 +112,21 @@ export function formatDurationDigits(durationMs: number): string {
     : `${minutes}:${padTwoDigits(seconds)}`;
 }
 
+/**
+ * Formats a duration to the tenth of a second, as fine alignment shows how far a clock is off: “2:47,3” in German,
+ * “2:47.3” in English. Otherwise like `formatDurationDigits`, without a sign.
+ *
+ * @param durationMs The duration in milliseconds.
+ * @param locale The UI language (`i18n.locale`); it decides the decimal sign.
+ */
+export function formatDurationTenthsDigits(durationMs: number, locale: string): string {
+  const totalTenths = Math.round(Math.abs(durationMs) / 100);
+  const wholeSecondsDigits = formatDurationDigits(Math.floor(totalTenths / 10) * 1000);
+  const decimalSign =
+    new Intl.NumberFormat(locale).formatToParts(0.5).find((part) => part.type === "decimal")?.value ?? ".";
+  return `${wholeSecondsDigits}${decimalSign}${totalTenths % 10}`;
+}
+
 /** One day in seconds, for offsets that span whole days. */
 const DAY_SECONDS = 24 * 60 * 60;
 

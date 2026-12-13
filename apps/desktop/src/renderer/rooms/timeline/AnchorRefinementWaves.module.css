@@ -1,0 +1,37 @@
+/*
+ * The two waves of fine alignment over each other (`AnchorRefinementWaves.tsx`), the line of the moment through
+ * their middle and the mark of where the lower wave lay before.
+ */
+@layer app {
+  .anchorRefinementWaves {
+    display: grid;
+    position: relative;
+    gap: var(--space-1);
+  }
+
+  /* The moment both waves are tied at: a line through the middle of both strips. */
+  .momentLine {
+    --moment-line-width: 1.5px;
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(50% - var(--moment-line-width) / 2);
+    inline-size: var(--moment-line-width);
+    background-color: var(--accent);
+    pointer-events: none;
+  }
+
+  .previousAlignmentMark {
+    --at: 50%;
+    --mark-width: 2px;
+    --mark-height: calc(3 * var(--grid));
+
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: var(--at);
+    inline-size: var(--mark-width);
+    block-size: var(--mark-height);
+    background-color: var(--muted);
+    translate: -50% 0;
+  }
+}

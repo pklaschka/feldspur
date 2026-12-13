@@ -30,6 +30,7 @@ export {
   getRecentProjectsQuery,
   getResearchersQuery,
   getSessionViewQuery,
+  getWaveformPeaksQuery,
   setProject,
   setProjectOriginals,
   setResearchers,

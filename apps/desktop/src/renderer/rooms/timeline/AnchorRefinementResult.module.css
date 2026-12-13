@@ -1,0 +1,57 @@
+/*
+ * The last column of fine alignment (`AnchorRefinementResult.tsx`): the result in the reading face, the offset, the
+ * buttons. As wide as the last column of “Anker setzen”.
+ */
+@layer app {
+  .anchorRefinementResult {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    inline-size: calc(64 * var(--grid));
+    border-inline-start: var(--hairline) solid var(--line);
+    padding-inline-start: var(--space-4);
+  }
+
+  /* Always there, so screen readers announce what a move comes to. */
+  .outcome {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .sentence {
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+  }
+
+  .consequence {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .offset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .offsetLabel {
+    color: var(--muted);
+    font-size: var(--text-label);
+  }
+
+  .offsetValue {
+    font-weight: var(--weight-strong);
+  }
+
+  .previousOffset {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+}
