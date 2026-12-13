@@ -35,9 +35,9 @@ export function WorkArea({ view }: { view: SessionView }) {
   const bodyId = useId();
   const isCollapsed = timeline.useValue((state) => state.isWorkAreaCollapsed);
   const analysis = useAnalysis(view.session.id);
-  const search = {
+  const analysisSearchProps = {
     sessionId: view.session.id,
-    running: analysis.running,
+    currentRun: analysis.currentRun,
     onStart: analysis.start,
     onCancel: analysis.cancel,
   };
@@ -50,7 +50,12 @@ export function WorkArea({ view }: { view: SessionView }) {
         message: "Arbeitsbereich",
       })}
     >
-      <WorkAreaHead openClockCount={openClockCount} isCollapsed={isCollapsed} bodyId={bodyId} search={search} />
+      <WorkAreaHead
+        openClockCount={openClockCount}
+        isCollapsed={isCollapsed}
+        bodyId={bodyId}
+        analysisSearchProps={analysisSearchProps}
+      />
       <div id={bodyId} hidden={isCollapsed}>
         <p className={styles.lead}>
           <Trans comment="Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.">
@@ -80,7 +85,7 @@ function WorkAreaHead(props: {
   openClockCount: number;
   isCollapsed: boolean;
   bodyId: string;
-  search: AnalysisSearchProps;
+  analysisSearchProps: AnalysisSearchProps;
 }) {
   const { t } = useLingui();
   const helpId = useId();
@@ -99,7 +104,7 @@ function WorkAreaHead(props: {
           /* lingui-reset */
         ]}
       />
-      <AnalysisSearch {...props.search} />
+      <AnalysisSearch {...props.analysisSearchProps} />
       <LinkButton
         className={styles.helpLink}
         aria-haspopup="dialog"

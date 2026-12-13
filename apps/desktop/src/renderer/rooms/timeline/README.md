@@ -123,7 +123,9 @@ deutschen Satz `AnchorRow.description` aus dem Hauptprozess zeigt die Tabelle ni
 und ist ein laufender Vorgang (`platform/README.md`, „Laufende Vorgänge“): Der Hauptprozess führt den Stand
 (`main/analysis-run.ts`), `platform` spiegelt ihn (`getAnalysisRunQuery`), `useAnalysis` fragt an und setzt die
 Antwort ein. Fortschritt und „Abbrechen“ bleiben deshalb stehen, wenn der Raum zwischendurch verlassen wird. Es läuft
-immer nur eine Suche; gehört sie einem anderen Einsatz, ruht der Knopf.
+immer nur eine Suche; gehört sie einem anderen Einsatz, ruht der Knopf (`aria-disabled`, damit er fokussierbar bleibt
+und sein Tooltip sagt, warum). Knopf und laufende Suche lösen einander ab: Die Zeile mit `role="status"` steht immer
+(auch leer), und der Fokus geht vom verschwindenden Knopf auf den neuen über („Abbrechen“ und zurück).
 
 Am Ende sagt eine Meldung am unteren Rand, wie viele Vorschläge warten. Was nicht verglichen werden konnte, steht als
 Hinweis über der Tabelle, bis er ausgeblendet wird oder eine neue Suche beginnt. Ein Gerät, dessen Tonspuren alle

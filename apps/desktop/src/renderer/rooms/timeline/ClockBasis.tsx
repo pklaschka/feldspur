@@ -11,7 +11,7 @@ import styles from "./ClockBasis.module.css";
  * The cell “Abgleich” of a device in the table of clocks: what its clock's offset follows from. The reference clock
  * says that the others are measured against it; a synced clock names its anchors (each a mark with the moment it ties)
  * or that the offset was typed or comes from a time said aloud; a clock without a sync says so, with the suggested
- * offset where the sound tracks gave one.
+ * offset where the audio tracks gave one.
  */
 export function ClockBasis(props: { device: DeviceRow; view: SessionView; state: DeviceClockState }) {
   const { device, view, state } = props;
@@ -61,7 +61,7 @@ export function ClockBasis(props: { device: DeviceRow; view: SessionView; state:
 
 /**
  * The cell of a clock without a sync and without a suggestion: “nicht abgeglichen”, or “kein Vorschlag” once all its
- * sound tracks were compared and matched nothing.
+ * audio tracks were compared and matched nothing.
  */
 function UnsyncedBasis({ device, view }: { device: DeviceRow; view: SessionView }) {
   if (hasFruitlessAnalysis(device, view)) return <NoProposal />;
@@ -81,24 +81,24 @@ function UnsyncedBasis({ device, view }: { device: DeviceRow; view: SessionView 
   );
 }
 
-/** Kinds of files that carry a sound track the audio analysis compares. */
-const SOUND_KINDS: ReadonlySet<SourceRow["kind"]> = new Set(["audio", "video"]);
+/** Kinds of files that carry an audio track the audio analysis compares. */
+const AUDIO_TRACK_KINDS: ReadonlySet<SourceRow["kind"]> = new Set(["audio", "video"]);
 
 /**
- * Was every sound track of the device compared without a suggestion coming out of it? Only then the row may say “kein
+ * Was every audio track of the device compared without a suggestion coming out of it? Only then the row may say “kein
  * Vorschlag”: before the search, or while some of its recordings wait for it, nothing is known yet.
  */
 function hasFruitlessAnalysis(device: DeviceRow, view: SessionView): boolean {
-  const soundRows = view.rows.filter((row) => row.deviceId === device.id && SOUND_KINDS.has(row.kind));
-  return soundRows.length > 0 && soundRows.every((row) => row.hasAudioAnalysis);
+  const audioTrackRows = view.rows.filter((row) => row.deviceId === device.id && AUDIO_TRACK_KINDS.has(row.kind));
+  return audioTrackRows.length > 0 && audioTrackRows.every((row) => row.hasAudioAnalysis);
 }
 
-/** The cell of a clock whose sound tracks were compared and matched no other recording. */
+/** The cell of a clock whose audio tracks were compared and matched no other recording. */
 function NoProposal() {
   return (
     <span className={styles.clockBasis}>
       <Badge>
-        <Trans comment="Badge in the table of clocks: the sound tracks were compared, none matched for this device">
+        <Trans comment="Badge in the table of clocks: the audio tracks were compared, none matched for this device">
           kein Vorschlag
         </Trans>
       </Badge>

@@ -1,7 +1,7 @@
 /*
  * Buttons (`Button.tsx`; DESIGN.md, “Buttons”). Every button carries `.button`; how much it stands out (`.plain`,
  * `.primary` …), whether it is small (`.small`) and whether it is square (`.square`) are classes beside it, taken from
- * the tables in `Button.tsx`. Its states come from what the element itself says (`:disabled`, `aria-pressed`,
+ * the tables in `Button.tsx`. Its states come from what the element itself says (`:disabled`, `aria-disabled`, `aria-pressed`,
  * `aria-expanded`).
  */
 @layer ui {
@@ -21,12 +21,13 @@
     transition-duration: var(--motion-fast);
     transition-timing-function: var(--ease-out);
 
-    &:disabled {
+    /* `aria-disabled` rests a button that must stay focusable: to keep the focus, or to show why it rests. */
+    &:is(:disabled, [aria-disabled="true"]) {
       opacity: 0.4;
     }
 
     /* Pressed down by a pixel: the button answers before anything else happens. */
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
       --press: 1px;
 
       translate: 0 var(--press);
@@ -59,7 +60,7 @@
       color: var(--ink);
       box-shadow: var(--shadow-hint);
 
-      &:hover:where(:not(:disabled)) {
+      &:hover:where(:not(:disabled, [aria-disabled="true"])) {
         background-color: var(--panel-2);
       }
     }
@@ -71,7 +72,7 @@
       color: var(--accent-ink);
       font-weight: var(--weight-strong);
 
-      &:hover:where(:not(:disabled)) {
+      &:hover:where(:not(:disabled, [aria-disabled="true"])) {
         filter: brightness(1.1);
       }
     }
@@ -80,7 +81,7 @@
       border-color: transparent;
       color: var(--ink-2);
 
-      &:hover:where(:not(:disabled)) {
+      &:hover:where(:not(:disabled, [aria-disabled="true"])) {
         background-color: var(--sunken);
       }
     }
@@ -92,7 +93,7 @@
       color: var(--warn);
       font-weight: var(--weight-strong);
 
-      &:hover:where(:not(:disabled)) {
+      &:hover:where(:not(:disabled, [aria-disabled="true"])) {
         filter: brightness(1.03);
       }
     }
@@ -102,7 +103,7 @@
       border-color: color-mix(in oklab, var(--rail-muted) 70%, transparent);
       color: var(--rail-ink);
 
-      &:hover:where(:not(:disabled)),
+      &:hover:where(:not(:disabled, [aria-disabled="true"])),
       &[aria-expanded="true"] {
         background-color: var(--rail-hover);
       }

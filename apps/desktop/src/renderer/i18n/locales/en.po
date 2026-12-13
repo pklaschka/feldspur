@@ -494,7 +494,7 @@ msgstr "{missingCount, plural, one {It belongs to the field session {sessionsTex
 msgid "{problem}"
 msgstr "{problem}"
 
-#. Toast after the sound tracks were compared; {proposalCount}: suggestions that wait in the table
+#. Toast after the audio tracks were compared; {proposalCount}: suggestions that wait in the table
 #: apps/desktop/src/renderer/rooms/timeline/useAnalysis.ts
 msgid "{proposalCount, plural, =0 {Tonspuren verglichen: kein Vorschlag.} one {Tonspuren verglichen: # Vorschlag.} other {Tonspuren verglichen: # Vorschläge.}}"
 msgstr "{proposalCount, plural, =0 {Audio tracks compared: no suggestion.} one {Audio tracks compared: # suggestion.} other {Audio tracks compared: # suggestions.}}"
@@ -637,7 +637,7 @@ msgstr "<0>The clocks first.</0> Every device needs an anchor or “Clock is rig
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
-#. Button: stops comparing the sound tracks; what is compared until then stays
+#. Button: stops comparing the audio tracks; what is compared until then stays
 #. Button: stops the check of all originals; what was read so far counts
 #. Button: stops the collecting run; nothing is taken over
 #. Button: stops the running lookup on Zenodo
@@ -2047,7 +2047,7 @@ msgid "Feldspur beenden"
 msgstr "Quit Feldspur"
 
 #. While collecting, after “Abbrechen”
-#. While the sound tracks are compared, after “Abbrechen”
+#. While the audio tracks are compared, after “Abbrechen”
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
 msgid "Feldspur bricht ab."
@@ -2660,7 +2660,7 @@ msgstr "No project open."
 msgid "Kein Ton, also kein Vorschlag"
 msgstr "No sound, so no suggestion"
 
-#. Badge in the table of clocks: the sound tracks were compared, none matched for this device
+#. Badge in the table of clocks: the audio tracks were compared, none matched for this device
 #: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
 msgid "kein Vorschlag"
 msgstr "no suggestion"
@@ -3663,7 +3663,7 @@ msgstr "Please give the position as m:ss or h:mm:ss, not “{given}”."
 msgid "Strg"
 msgstr "Ctrl"
 
-#. Toast after “Abbrechen” while the sound tracks were compared
+#. Toast after “Abbrechen” while the audio tracks were compared
 #: apps/desktop/src/renderer/rooms/timeline/useAnalysis.ts
 msgid "Suche abgebrochen. Was schon verglichen ist, bleibt."
 msgstr "Search cancelled. What has been compared so far is kept."
@@ -3727,17 +3727,17 @@ msgstr "Audio"
 msgid "Ton und Video können kein Kontext sein."
 msgstr "Audio and video cannot be context."
 
-#. While the sound tracks are compared; {doneCount}, {totalCount}: counts of sound tracks; {fileName}: the file in hand
+#. While the audio tracks are compared; {trackNumber}: the audio track in hand, counted from 1; {totalCount}: all audio tracks of the session; {fileName}: the file in hand
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
-msgid "Tonspur {doneCount} von {totalCount} · <0>{fileName}</0>"
-msgstr "Audio track {doneCount} of {totalCount} · <0>{fileName}</0>"
+msgid "Tonspur {trackNumber} von {totalCount} · <0>{fileName}</0>"
+msgstr "Audio track {trackNumber} of {totalCount} · <0>{fileName}</0>"
 
-#. Name of the progress bar while the sound tracks are compared
+#. Name of the progress bar while the audio tracks are compared
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
 msgid "Tonspuren vergleichen"
 msgstr "Comparing audio tracks"
 
-#. While the sound tracks are compared, before the first file
+#. While the audio tracks are compared, before the first file
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
 msgid "Tonspuren werden verglichen."
 msgstr "Comparing the audio tracks."
@@ -4018,10 +4018,15 @@ msgstr "Suggestion: {offset} behind"
 msgid "Vorschlag: {offset} vor"
 msgstr "Suggestion: {offset} ahead"
 
-#. Button in the work area of the room “Zeitachse”: compares the sound tracks and suggests clock offsets
+#. Button in the work area of the room “Zeitachse”: compares the audio tracks and suggests clock offsets
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
 msgid "Vorschläge aus den Tonspuren suchen"
 msgstr "Find suggestions in the audio tracks"
+
+#. While the audio tracks are compared: all are read, the suggestions are worked out
+#: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
+msgid "Vorschläge werden gesucht."
+msgstr "Looking for suggestions."
 
 #: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Wähl das Bild, zu dessen Seite dieses gehört."

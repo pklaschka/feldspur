@@ -7,10 +7,10 @@
 import { IPC, type AnalysisRun } from "../shared/api.ts";
 import { getMainWindow } from "./state.ts";
 
-let running: AnalysisRun | null = null;
+let currentRun: AnalysisRun | null = null;
 
 /** The audio analysis that runs right now; `null` while none runs. */
-export const getCurrentAnalysisRun = (): AnalysisRun | null => running;
+export const getCurrentAnalysisRun = (): AnalysisRun | null => currentRun;
 
 /**
  * Remembers the running audio analysis and tells the window.
@@ -20,9 +20,9 @@ export const getCurrentAnalysisRun = (): AnalysisRun | null => running;
  */
 export function reportAnalysisRun(next: AnalysisRun | null | ((now: AnalysisRun) => AnalysisRun)): void {
   if (typeof next === "function") {
-    if (!running) return;
-    running = next(running);
-  } else running = next;
+    if (!currentRun) return;
+    currentRun = next(currentRun);
+  } else currentRun = next;
   const contents = getMainWindow()?.webContents;
-  if (contents && !contents.isDestroyed()) contents.send(IPC.analysisRun, running);
+  if (contents && !contents.isDestroyed()) contents.send(IPC.analysisRun, currentRun);
 }

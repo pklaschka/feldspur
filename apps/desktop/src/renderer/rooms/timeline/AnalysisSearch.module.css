@@ -1,22 +1,21 @@
 /*
  * “Vorschläge aus den Tonspuren suchen” in the head of the work area (`AnalysisSearch.tsx`): the button, or the
- * running analysis in its place.
+ * running analysis in its place, after the line that says how far it is (empty while none runs).
  */
 @layer app {
   /* Pushes itself and what follows (help, folding) to the right end of the head. */
   .analysisSearch {
-    margin-inline-start: auto;
+    --progress-bar-width: calc(var(--space-6) * 4);
 
-    &:not(button) {
-      display: flex;
-      align-items: center;
-      gap: var(--space-3);
-      min-inline-size: 0;
-      font-size: var(--text-small);
-    }
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    margin-inline-start: auto;
+    font-size: var(--text-small);
   }
 
-  .state {
+  .progressText {
     min-inline-size: 0;
     overflow: hidden;
     color: var(--ink-2);
@@ -25,12 +24,12 @@
     white-space: nowrap;
   }
 
-  .file {
+  .fileName {
     color: var(--muted);
   }
 
-  .bar {
+  .progressBar {
     flex: none;
-    inline-size: calc(var(--space-6) * 4);
+    inline-size: var(--progress-bar-width);
   }
 }

@@ -17,16 +17,16 @@ import {
 import { showToast } from "../../ui/index.ts";
 
 /** Names the mutation in the cache, so that a second start can see the first before any report has come back. */
-const ANALYSIS_KEY = ["rooms/timeline", "analysis"] as const;
+const ANALYSIS_MUTATION_KEY = ["rooms/timeline", "analysis"] as const;
 
 /**
- * The audio analysis for the work area: asks the main process to compare the session's sound tracks and puts its
+ * The audio analysis for the work area: asks the main process to compare the session's audio tracks and puts its
  * answer into the cache (the new view with the suggestions, what went wrong). A run that went through says at the
  * lower edge how many suggestions wait now; so does a cancelled one. What runs meanwhile is the main process's to
  * say; it arrives in the cache through `platform`.
  *
- * @param sessionId The session whose sound tracks are compared.
- * @returns `running`: the run, whichever session it belongs to (`null`: none); `error`: what went wrong last time
+ * @param sessionId The session whose audio tracks are compared.
+ * @returns `currentRun`: the run, whichever session it belongs to (`null`: none); `error`: what went wrong last time
  *   (`null`: nothing); `start`: starts a run, a call while one runs does nothing; `cancel`: asks the main process to
  *   stop, what is analysed until then stays; `dismissError`: takes the note about the last run away.
  */
@@ -34,10 +34,10 @@ export function useAnalysis(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
   const { t } = useLingui();
-  const { data: running = null } = useQuery(getAnalysisRunQuery(platform));
+  const { data: currentRun = null } = useQuery(getAnalysisRunQuery(platform));
   const { data: error } = useQuery(getAnalysisErrorQuery(sessionId));
   const analysisMutation = useMutation({
-    mutationKey: ANALYSIS_KEY,
+    mutationKey: ANALYSIS_MUTATION_KEY,
     mutationFn: (analyzedSessionId: string) => platform.analyze(analyzedSessionId),
     // On the mutation, not on the call: they also run when the room that started it has been left meanwhile.
     onMutate: (analyzedSessionId) => setAnalysisError(client, analyzedSessionId, null),
@@ -46,7 +46,7 @@ export function useAnalysis(sessionId: string) {
       if (result.cancelled) {
         showToast({
           text: t({
-            comment: "Toast after “Abbrechen” while the sound tracks were compared",
+            comment: "Toast after “Abbrechen” while the audio tracks were compared",
             message: "Suche abgebrochen. Was schon verglichen ist, bleibt.",
           }),
         });
@@ -56,7 +56,7 @@ export function useAnalysis(sessionId: string) {
       const proposalCount = result.view.proposals.length;
       showToast({
         text: t({
-          comment: "Toast after the sound tracks were compared; {proposalCount}: suggestions that wait in the table",
+          comment: "Toast after the audio tracks were compared; {proposalCount}: suggestions that wait in the table",
           message: plural(proposalCount, {
             0: "Tonspuren verglichen: kein Vorschlag.",
             one: "Tonspuren verglichen: # Vorschlag.",
@@ -68,15 +68,15 @@ export function useAnalysis(sessionId: string) {
     onError: (analysisError, analyzedSessionId) => setAnalysisError(client, analyzedSessionId, analysisError),
   });
   return {
-    running,
+    currentRun,
     error,
     start: () => {
       // Asked from the mutation cache too: two clicks in a row come before the main process has said that one runs.
-      const isBusy = running !== null || client.isMutating({ mutationKey: ANALYSIS_KEY }) > 0;
+      const isBusy = currentRun !== null || client.isMutating({ mutationKey: ANALYSIS_MUTATION_KEY }) > 0;
       if (!isBusy) analysisMutation.mutate(sessionId);
     },
     cancel: () => {
-      if (running && !running.cancelling) void platform.cancelAnalyze(running.sessionId);
+      if (currentRun && !currentRun.cancelling) void platform.cancelAnalyze(currentRun.sessionId);
     },
     dismissError: () => setAnalysisError(client, sessionId, null),
   };

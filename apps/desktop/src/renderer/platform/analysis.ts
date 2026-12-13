@@ -36,7 +36,7 @@ export function followAnalysisRun(platform: Platform, client: QueryClient): () =
 
 /**
  * What went wrong in the session's last audio analysis: the error of a run that failed, or the one that names the
- * sound tracks a finished run could not analyse; `null` when there is nothing left to say.
+ * audio tracks a finished run could not analyse; `null` when there is nothing left to say.
  */
 export function getAnalysisErrorQuery(sessionId: string) {
   return queryOptions({

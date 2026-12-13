@@ -2,7 +2,7 @@
  * States of the gallery for the room “Zeitachse” (stage 4 of the implementation plan, #251): the time axis zoomed
  * in as the design shows it, with a file the address points at, a session in which nothing has a position, and a
  * long day with as many files as the large test project holds, a session that forms episodes, the legend, and the
- * work area with the table of clocks, and the search for suggestions in the sound tracks (running, and without a
+ * work area with the table of clocks, and the search for suggestions in the audio tracks (running, and without a
  * match for a device).
  */
 import { toMilliseconds } from "@feldspur/core/time";
@@ -27,7 +27,7 @@ const VIEW_WITHOUT_POSITIONS: SessionView = {
   diary: [],
 };
 
-/** The sound tracks were compared and the phone's matched no other recording. */
+/** The audio tracks were compared and the phone's matched no other recording. */
 const VIEW_WITHOUT_PROPOSAL: SessionView = {
   ...VIEW,
   rows: VIEW.rows.map((row) => ({ ...row, hasAudioAnalysis: row.kind === "audio" || row.kind === "video" })),
@@ -165,7 +165,7 @@ export const TIMELINE_STATES: GalleryState[] = [
   {
     id: "timeline-search-running",
     group: "rooms/timeline",
-    title: "Work area while the sound tracks are compared",
+    title: "Work area while the audio tracks are compared",
     render: showApp(ROOM, {
       getAnalysisRun: async () => ({
         sessionId: SESSION_ID,
