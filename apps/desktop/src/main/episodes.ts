@@ -28,8 +28,8 @@ function findRunningAv(store: ProjectStore, sessionId: Id, fromMs: number, toMs:
   return input.sources.flatMap((source) => {
     if (source.kind !== "audio" && source.kind !== "video") return [];
     const placement = resolvedTimeline.placements.get(source.id);
-    if (!placement || placement.endMs <= fromMs || placement.startMs >= toMs) return [];
-    return [{ source, startMs: placement.startMs, endMs: placement.endMs }];
+    if (!placement || placement.endPlainDateTimeMs <= fromMs || placement.startPlainDateTimeMs >= toMs) return [];
+    return [{ source, startMs: placement.startPlainDateTimeMs, endMs: placement.endPlainDateTimeMs }];
   });
 }
 

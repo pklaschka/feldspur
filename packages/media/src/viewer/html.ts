@@ -137,8 +137,9 @@ export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number
   if (!segment) return 0;
   const linear = segment.kind === "episode" || plan.mode === "realtime";
   return linear
-    ? segment.fromMs + Math.min(montageMs - segment.montageStartMs, segment.toMs - segment.fromMs)
-    : segment.fromMs;
+    ? segment.fromPlainDateTimeMs +
+        Math.min(montageMs - segment.montageStartMs, segment.toPlainDateTimeMs - segment.fromPlainDateTimeMs)
+    : segment.fromPlainDateTimeMs;
 }
 
 /**
@@ -299,8 +300,8 @@ export function getViewerData(
       ...(segment.kind === "episode" && transcript.episodes ? { n: segment.episode.index } : {}),
       m0: Math.round(segment.montageStartMs),
       m1: Math.round(segment.montageStartMs + segment.montageMs),
-      c0: Math.round(segment.fromMs),
-      c1: Math.round(segment.toMs),
+      c0: Math.round(segment.fromPlainDateTimeMs),
+      c1: Math.round(segment.toPlainDateTimeMs),
     })),
     audio: audioTracks.map((t) => t.title),
     lanes: getLanes(transcript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
@@ -389,7 +390,7 @@ function formatEntryHtml(
     const position = transcript.plan.segments
       .map((segment) => {
         const className = segment.kind === "episode" ? (segment.episode.index === episodeNumber ? "on" : "") : "gap";
-        return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.toMs - segment.fromMs) / 1000))} 1 0"></i>`;
+        return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.toPlainDateTimeMs - segment.fromPlainDateTimeMs) / 1000))} 1 0"></i>`;
       })
       .join("");
     textHtml = `<h2>${escapeHtml(entry.head)}</h2><span class="body tabular-digits">${escapeHtml(entry.body)}</span><span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${position}</span>`;

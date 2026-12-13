@@ -269,7 +269,7 @@ describe("a clock that stood on a wrong day", () => {
   it("is not offered for a device none of whose files has a time", async () => {
     const untimed = {
       ...view,
-      rows: view.rows.map((row) => (row.deviceId === "phone" ? { ...row, startMs: null } : row)),
+      rows: view.rows.map((row) => (row.deviceId === "phone" ? { ...row, startPlainDateTimeMs: null } : row)),
     };
     await openRoom({ getSession: async () => untimed });
     await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));

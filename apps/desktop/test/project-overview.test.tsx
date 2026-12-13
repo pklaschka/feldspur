@@ -62,14 +62,14 @@ describe("arithmetic of the field calendar", () => {
   });
 
   it("places a time on the axis in percent", () => {
-    const axis = { fromMs: 9 * HOUR, toMs: 13 * HOUR, ticks: [] };
+    const axis = { startFromDayStartMs: 9 * HOUR, endFromDayStartMs: 13 * HOUR, ticks: [] };
     expect(getAxisPercent(axis, 9 * HOUR)).toBe(0);
     expect(getAxisPercent(axis, 10 * HOUR)).toBe(25);
     expect(getAxisPercent(axis, 13 * HOUR)).toBe(100);
   });
 
   it("reads the clock time of a click from its place in the track; the keyboard gets the first mark", () => {
-    const axis = { fromMs: 9 * HOUR, toMs: 13 * HOUR, ticks: [] };
+    const axis = { startFromDayStartMs: 9 * HOUR, endFromDayStartMs: 13 * HOUR, ticks: [] };
     expect(getPlainDateTimeMsAt(FIRST, axis, 0.5)).toBe(getDayStart(FIRST.date) + 11 * HOUR);
     expect(getPlainDateTimeMsAt(FIRST, axis, null)).toBe(getDayStart(FIRST.date) + 10 * HOUR);
     expect(getPlainDateTimeMsAt(THIRD, axis, null)).toBeUndefined();
@@ -134,7 +134,10 @@ describe("field calendar", () => {
   });
 
   it("keeps the axis over all days", () => {
-    expect(getCalendarAxis(getCalendarDays(OVERVIEW.sessions))).toMatchObject({ fromMs: 9 * HOUR, toMs: 14 * HOUR });
+    expect(getCalendarAxis(getCalendarDays(OVERVIEW.sessions))).toMatchObject({
+      startFromDayStartMs: 9 * HOUR,
+      endFromDayStartMs: 14 * HOUR,
+    });
   });
 });
 

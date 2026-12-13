@@ -82,7 +82,7 @@ function seed(store: ProjectStore) {
   store.addDiaryEntry({
     sessionId: session.id,
     regions: [{ sourceId: page.id }],
-    notedAtMs: getPlainDateTimeMsAt(10, 12),
+    notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
     lookbackMs: 7 * 60_000,
     mode: "short",
     shortText: "Ankunft",
@@ -108,9 +108,9 @@ describe("Project file", () => {
     expect(input.session.extra).toEqual({ doi: "" });
     expect(input.diaryEntries[0]!.regions[0]).toEqual({ sourceId: page.id, page: 0, x: 0, y: 0, w: 1, h: 1 });
     const timeline = resolveTimeline(input);
-    expect(formatTimeOfDay(timeline.placements.get(video.id)!.startMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(timeline.placements.get(audio.id)!.startMs)).toBe("10:15:00");
-    expect(formatTimeOfDay(timeline.placements.get(page.id)!.startMs)).toBe("10:12:00");
+    expect(formatTimeOfDay(timeline.placements.get(video.id)!.startPlainDateTimeMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(timeline.placements.get(audio.id)!.startPlainDateTimeMs)).toBe("10:15:00");
+    expect(formatTimeOfDay(timeline.placements.get(page.id)!.startPlainDateTimeMs)).toBe("10:12:00");
     again.close();
   });
 

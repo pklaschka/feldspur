@@ -94,8 +94,8 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
       b: { sourceId: findSource("C0012.MP4").id, atMediaMs: 20_000 },
     });
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatTimeOfDay(timeline.placements.get(findSource("C0012.MP4").id)!.startMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(timeline.placements.get(findSource("C0013.MP4").id)!.startMs)).toBe("10:40:10");
+    expect(formatTimeOfDay(timeline.placements.get(findSource("C0012.MP4").id)!.startPlainDateTimeMs)).toBe("10:16:00");
+    expect(formatTimeOfDay(timeline.placements.get(findSource("C0013.MP4").id)!.startPlainDateTimeMs)).toBe("10:40:10");
 
     // When: the same files are collected once more, then nothing is created twice
     const again = applyImport(store, session.id, plan);
@@ -139,7 +139,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     // Then: the device counts as UTC, and the video lies at 13:29:15 Berlin time
     expect(result.devicesCreated[0]!.timestampsAreUtc).toBe(true);
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatTimeOfDay(timeline.placements.get(result.sources[0]!.id)!.startMs)).toBe("13:29:15");
+    expect(formatTimeOfDay(timeline.placements.get(result.sources[0]!.id)!.startPlainDateTimeMs)).toBe("13:29:15");
     store.close();
   });
 
@@ -203,8 +203,8 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     expect(readingProgress.at(-1)!.found).toEqual({
       kinds: { note: FILES },
       devices: 0,
-      fromMs: null,
-      toMs: null,
+      fromPlainDateTimeMs: null,
+      toPlainDateTimeMs: null,
       durationMs: 0,
     });
   });
@@ -379,8 +379,8 @@ describe("Summary when collecting (issue #197)", () => {
     expect(found).toEqual({
       kinds: { video: 1, audio: 1, photo: 1, diary: 1 },
       devices: 2,
-      fromMs: toUtcMs("09:57"),
-      toMs: toUtcMs("13:42"),
+      fromPlainDateTimeMs: toUtcMs("09:57"),
+      toPlainDateTimeMs: toUtcMs("13:42"),
       durationMs: 90 * 60_000,
     });
   });
@@ -390,6 +390,6 @@ describe("Summary when collecting (issue #197)", () => {
       [createCandidate({ evidence: [createEvidence(toUtcMs("08:00"), toUtcMs("08:00"))] })],
       "Europe/Berlin",
     );
-    expect(found.fromMs).toBe(toUtcMs("10:00"));
+    expect(found.fromPlainDateTimeMs).toBe(toUtcMs("10:00"));
   });
 });

@@ -388,16 +388,16 @@ describe("treating an image as a diary page or a photo", () => {
     const { session, photo } = seedPhoto();
     const getRow = () => getSessionView(store, session.id).rows.find((r) => r.id === photo.id)!;
     // Given: the photo is positioned by its EXIF data
-    expect(getRow().startMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
+    expect(getRow().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
     // When: it becomes a diary page
     setSourceKind(store, photo.id, "diary");
     // Then: the page stays without a position, because the photo's capture time is not a noted-at time
-    expect(getRow().startMs).toBeNull();
+    expect(getRow().startPlainDateTimeMs).toBeNull();
     expect(store.listEvidence(session.id).filter((e) => e.sourceId === photo.id)).toHaveLength(1);
     // When: a margin note with a noted-at time is added, the page is positioned by it and can no longer become a photo
     const entry = createEntry(store, photo.id, { x: 0, y: 0, w: 1, h: 1 }).entry;
     patchEntry(store, entry.id, { notedAt: "14:30" });
-    expect(getRow().startMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
+    expect(getRow().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
     expect(() => setSourceKind(store, photo.id, "photo")).toThrow(
       expect.objectContaining({ code: "main/sources.hasDiaryEntries", params: expect.objectContaining({ count: 1 }) }),
     );
@@ -410,7 +410,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(back).toMatchObject({ kind: "photo", label: "F-001" }); // F-001 is free again
     // Then: like when collecting, it goes to the device named after the model from the EXIF data
     expect(store.getDevice(back.deviceId!)).toMatchObject({ matchKey: "model:fairphone fp5", label: "Fairphone FP5" });
-    expect(getRow().startMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
+    expect(getRow().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
   });
 
   it("a file collected as a diary gets its time evidence back as a photo", () => {

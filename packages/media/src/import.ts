@@ -114,8 +114,8 @@ export interface ScanTally {
   /** Distinct device guesses (`deviceKey`). */
   devices: number;
   /** Earliest start and latest end as date and time at the session's place (`PlainDateTimeMs`); null as long as no file carries a time. */
-  fromMs: number | null;
-  toMs: number | null;
+  fromPlainDateTimeMs: number | null;
+  toPlainDateTimeMs: number | null;
   /** Sum of the lengths of all audio and video recordings in ms (0 if no length was readable). */
   durationMs: number;
 }
@@ -158,8 +158,8 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
   );
   const kinds: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
-  let fromMs: number | null = null;
-  let toMs: number | null = null;
+  let fromPlainDateTimeMs: number | null = null;
+  let toPlainDateTimeMs: number | null = null;
   let durationMs = 0;
   for (const candidate of refined) {
     kinds[candidate.kind] = (kinds[candidate.kind] ?? 0) + 1;
@@ -167,14 +167,21 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
     durationMs += candidate.durationMs ?? 0;
     const timeRange = getDeviceTimeRange(candidate, timeZone, local.has(candidate.deviceKey));
     if (timeRange) {
-      fromMs = fromMs === null ? timeRange.from : Math.min(fromMs, timeRange.from);
-      toMs = toMs === null ? timeRange.to : Math.max(toMs, timeRange.to);
+      fromPlainDateTimeMs =
+        fromPlainDateTimeMs === null ? timeRange.from : Math.min(fromPlainDateTimeMs, timeRange.from);
+      toPlainDateTimeMs = toPlainDateTimeMs === null ? timeRange.to : Math.max(toPlainDateTimeMs, timeRange.to);
     }
   }
-  return { kinds, devices: devices.size, fromMs, toMs, durationMs };
+  return { kinds, devices: devices.size, fromPlainDateTimeMs, toPlainDateTimeMs, durationMs };
 }
 
-const EMPTY_TALLY: ScanTally = { kinds: {}, devices: 0, fromMs: null, toMs: null, durationMs: 0 };
+const EMPTY_TALLY: ScanTally = {
+  kinds: {},
+  devices: 0,
+  fromPlainDateTimeMs: null,
+  toPlainDateTimeMs: null,
+  durationMs: 0,
+};
 
 export interface ScanOptions {
   onProgress?: (progress: ScanProgress) => void;

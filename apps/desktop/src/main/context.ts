@@ -162,14 +162,14 @@ function markPageContext(store: ProjectStore, sourceId: Id): Id {
   if (page.partOf) page = store.getSource(page.partOf);
   if (page.kind !== "diary") throw E.notDiaryPage();
   const entries = findEntriesOnPage(store, page);
-  if (entries.some((e) => e.role === "timeline" && e.notedAtMs !== null)) throw E.pageHasEntries();
+  if (entries.some((e) => e.role === "timeline" && e.notedAtPlainDateTimeMs !== null)) throw E.pageHasEntries();
   store.transaction(() => {
     const orderedCount = getCurrentOrder(store, page.sessionId).length;
     if (!entries.length)
       store.addDiaryEntry({
         sessionId: page.sessionId,
         regions: [{ sourceId: page.id }],
-        notedAtMs: null,
+        notedAtPlainDateTimeMs: null,
         mode: "scan",
         role: "context",
         contextOrder: orderedCount + 1,
@@ -249,7 +249,7 @@ export function createContextText(store: ProjectStore, sessionId: Id, input: { t
     id = store.addDiaryEntry({
       sessionId,
       regions: [],
-      notedAtMs: null,
+      notedAtPlainDateTimeMs: null,
       mode: "full",
       fullText: input.text,
       role: "context",

@@ -100,10 +100,10 @@ export interface EvidenceComparison {
   evidenceId: Id;
   kind: EvidenceKind;
   /** Start of the source if this evidence applied (`PlainDateTimeMs`, device clock corrected). */
-  startMs: PlainDateTimeMs;
+  startPlainDateTimeMs: PlainDateTimeMs;
   uncertaintyMs: number;
   /** Value as read (or as the device clock showed it), at position atMediaMs. */
-  readMs: PlainDateTimeMs;
+  readPlainDateTimeMs: PlainDateTimeMs;
   /** Converted into local time from a timestamp marked as UTC. */
   convertedFromUtc: boolean;
   /** Applied device clock correction (−offset); 0 for true time. */
@@ -146,9 +146,9 @@ const NO_CONFLICT: ConflictSummary = { state: "none", severity: null, worstMs: 0
  */
 export interface Placement {
   sourceId: Id;
-  startMs: PlainDateTimeMs;
+  startPlainDateTimeMs: PlainDateTimeMs;
   /** Equal to startMs for photos; end of the lookback for diary pages. */
-  endMs: PlainDateTimeMs;
+  endPlainDateTimeMs: PlainDateTimeMs;
   /** ± uncertainty of the position. */
   uncertaintyMs: number;
   basis: PlacementBasis;
@@ -170,10 +170,10 @@ export interface Placement {
 /** Position of a diary entry: noted-at time and the lookback before it (fromMs … toMs, toMs = noted-at time). */
 export interface DiaryPlacement {
   entryId: Id;
-  notedAtMs: PlainDateTimeMs;
+  notedAtPlainDateTimeMs: PlainDateTimeMs;
   /** Start of the lookback. This is where the entry is placed in the session transcript. */
-  fromMs: PlainDateTimeMs;
-  toMs: PlainDateTimeMs;
+  fromPlainDateTimeMs: PlainDateTimeMs;
+  toPlainDateTimeMs: PlainDateTimeMs;
 }
 
 /** Everything a session's time resolution needs, unchanged from the project file. */
@@ -198,11 +198,11 @@ export interface ContextItem {
   /** 1 … n in the order of the session transcript. */
   position: number;
   /** Noted-at time of a context entry as information; it places nothing. */
-  notedAtMs: PlainDateTimeMs | null;
+  notedAtPlainDateTimeMs: PlainDateTimeMs | null;
   /** Where the item would lie if it came back into the chronology; null = then “ohne Uhrzeit” (without time of day). */
-  wouldStartMs: PlainDateTimeMs | null;
+  wouldStartPlainDateTimeMs: PlainDateTimeMs | null;
   /** Dated entries that refer to the item, by noted-at time. */
-  mentionedBy: { entryId: Id; notedAtMs: PlainDateTimeMs }[];
+  mentionedBy: { entryId: Id; notedAtPlainDateTimeMs: PlainDateTimeMs }[];
 }
 
 /** Build the key of a context item as it appears in `DiaryEntry.contextRefs`. */
@@ -322,7 +322,7 @@ interface Candidate {
   /** Local time according to the evidence (reading and time zone of the device clock applied, offset not yet). */
   plainDateTimeMs: PlainDateTimeMs;
   /** Start of the source if this evidence applied (device clock offset subtracted). */
-  startMs: number;
+  startPlainDateTimeMs: number;
   uncertaintyMs: number;
   correctionMs: number;
   /** True time or device clock with a known offset. Only such positions are “certain” without confirmation. */
@@ -386,7 +386,7 @@ function getCandidates(
         return {
           evidence: evidenceItem,
           plainDateTimeMs,
-          startMs: plainDateTimeMs - evidenceItem.atMediaMs,
+          startPlainDateTimeMs: plainDateTimeMs - evidenceItem.atMediaMs,
           uncertaintyMs: evidenceItem.uncertaintyMs,
           correctionMs: 0,
           trusted: true,
@@ -402,7 +402,7 @@ function getCandidates(
       return {
         evidence: evidenceItem,
         plainDateTimeMs,
-        startMs: plainDateTimeMs - evidenceItem.atMediaMs - offset,
+        startPlainDateTimeMs: plainDateTimeMs - evidenceItem.atMediaMs - offset,
         uncertaintyMs: Math.round(offsetUnc),
         correctionMs: -offset,
         trusted: known,
@@ -427,8 +427,8 @@ function followBasis(candidates: Candidate[]): Candidate[] {
     const seenMs = decision.seen.find((x) => x.id === decision.basisId)?.differenceMs ?? 0;
     return {
       ...candidate,
-      startMs: basis.startMs - seenMs,
-      plainDateTimeMs: basis.startMs - seenMs,
+      startPlainDateTimeMs: basis.startPlainDateTimeMs - seenMs,
+      plainDateTimeMs: basis.startPlainDateTimeMs - seenMs,
       uncertaintyMs: basis.uncertaintyMs,
     };
   });
@@ -501,18 +501,19 @@ function compareEvidence(
   // Start in the other reading UTC/local time; null if the evidence carries no UTC stamp.
   const getAlternativeStart = (candidate: Candidate) =>
     candidate.evidence.utcMs !== null && alt
-      ? candidate.startMs + (getEffectivePlainDateTimeMs(candidate.evidence, alt, timeZone) - candidate.plainDateTimeMs)
+      ? candidate.startPlainDateTimeMs +
+        (getEffectivePlainDateTimeMs(candidate.evidence, alt, timeZone) - candidate.plainDateTimeMs)
       : null;
   const out = all.map((candidate): EvidenceComparison => {
     const base = {
       evidenceId: candidate.evidence.id,
       kind: candidate.evidence.kind,
-      startMs: candidate.startMs,
+      startPlainDateTimeMs: candidate.startPlainDateTimeMs,
       uncertaintyMs: candidate.uncertaintyMs,
-      readMs: candidate.evidence.plainDateTimeMs,
+      readPlainDateTimeMs: candidate.evidence.plainDateTimeMs,
       convertedFromUtc: candidate.evidence.utcMs !== null && !!device?.timestampsAreUtc,
       correctionMs: candidate.correctionMs,
-      differenceMs: candidate.startMs - best.startMs,
+      differenceMs: candidate.startPlainDateTimeMs - best.startPlainDateTimeMs,
       enabled: candidate.evidence.enabled,
     };
     if (candidate.evidence.id === best.evidence.id) return { ...base, allowedMs: 0, verdict: "chosen" };
@@ -529,9 +530,9 @@ function compareEvidence(
     const limit = getRoundingLimit(allowedMs);
     const cAlt = getAlternativeStart(candidate);
     const bAlt = getAlternativeStart(best);
-    if (cAlt !== null && Math.abs(cAlt - best.startMs) <= limit)
+    if (cAlt !== null && Math.abs(cAlt - best.startPlainDateTimeMs) <= limit)
       return { ...comparison, cause: "utc", utcEvidenceId: candidate.evidence.id };
-    if (bAlt !== null && Math.abs(candidate.startMs - bAlt) <= limit)
+    if (bAlt !== null && Math.abs(candidate.startPlainDateTimeMs - bAlt) <= limit)
       return { ...comparison, cause: "utc", utcEvidenceId: best.evidence.id };
     if (assessment.hours) return { ...comparison, cause: "hours" };
     const mixed = (candidate.evidence.clock === "true") !== (best.evidence.clock === "true");
@@ -587,8 +588,8 @@ function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, pl
     placements.set(source.id, {
       sourceId: source.id,
       // Pages stand where notes were taken; the lookback belongs to the individual entry.
-      startMs: Math.min(...placed.map((p) => p.notedAtMs)),
-      endMs: Math.max(...placed.map((p) => p.notedAtMs)),
+      startPlainDateTimeMs: Math.min(...placed.map((p) => p.notedAtPlainDateTimeMs)),
+      endPlainDateTimeMs: Math.max(...placed.map((p) => p.notedAtPlainDateTimeMs)),
       uncertaintyMs: toMilliseconds({ minutes: 1 }),
       basis: {
         kind: "diary",
@@ -618,13 +619,13 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   // Diary entries depend only on the noted-at time, not on devices.
   const diary = new Map<Id, DiaryPlacement>();
   for (const diaryEntry of input.diaryEntries) {
-    if (diaryEntry.notedAtMs === null || diaryEntry.role === "context") continue;
+    if (diaryEntry.notedAtPlainDateTimeMs === null || diaryEntry.role === "context") continue;
     const back = diaryEntry.lookbackMs ?? session.diaryLookbackMs;
     diary.set(diaryEntry.id, {
       entryId: diaryEntry.id,
-      notedAtMs: diaryEntry.notedAtMs,
-      fromMs: diaryEntry.notedAtMs - back,
-      toMs: diaryEntry.notedAtMs,
+      notedAtPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
+      fromPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs - back,
+      toPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
     });
   }
 
@@ -674,8 +675,8 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         (best.trusted && best.uncertaintyMs <= OK_UNCERTAINTY_MS && conflicts.length === 0);
       placements.set(source.id, {
         sourceId: source.id,
-        startMs: best.startMs,
-        endMs: best.startMs + (source.durationMs ?? 0),
+        startPlainDateTimeMs: best.startPlainDateTimeMs,
+        endPlainDateTimeMs: best.startPlainDateTimeMs + (source.durationMs ?? 0),
         uncertaintyMs: best.uncertaintyMs,
         basis: {
           kind: best.evidence.kind,
@@ -708,11 +709,11 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         const own = placements.get(source.id);
         if (own && (own.basis.kind === "manual" || own.basis.kind === "spoken" || own.basis.kind === "checked"))
           continue;
-        if (own?.basis.kind === "follows" && own.startMs === previous.endMs) continue;
+        if (own?.basis.kind === "follows" && own.startPlainDateTimeMs === previous.endPlainDateTimeMs) continue;
         placements.set(source.id, {
           sourceId: source.id,
-          startMs: previous.endMs,
-          endMs: previous.endMs + (source.durationMs ?? 0),
+          startPlainDateTimeMs: previous.endPlainDateTimeMs,
+          endPlainDateTimeMs: previous.endPlainDateTimeMs + (source.durationMs ?? 0),
           uncertaintyMs: previous.uncertaintyMs,
           basis: { kind: "follows", detail: `Folgeaufnahme von ${prevSrc.label}` },
           deviceCorrectionMs: previous.deviceCorrectionMs,
@@ -815,7 +816,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       ] as const) {
         const knownPlacement = getTrustedPlacement(known.sourceId);
         if (!knownPlacement) continue;
-        const moment = knownPlacement.startMs + known.atMediaMs;
+        const moment = knownPlacement.startPlainDateTimeMs + known.atMediaMs;
         const unc = combineUncertainty(anchor.uncertaintyMs, knownPlacement.uncertaintyMs);
         const otherSrc = sourceById.get(other.sourceId);
         if (!otherSrc) continue;
@@ -866,7 +867,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         // the evidence moves along with the known side below (#228, photo without its own time).
         const ownDerived = !deviceEv && otherPlacement?.basis.evidenceId === `anchor:${anchor.id}:${other.sourceId}`;
         if (otherPlacement && !refines && !ownDerived) {
-          const diff = otherPlacement.startMs + other.atMediaMs - moment;
+          const diff = otherPlacement.startPlainDateTimeMs + other.atMediaMs - moment;
           if (
             Math.abs(diff) > combineUncertainty(unc, otherPlacement.uncertaintyMs) + CONFLICT_TOLERANCE_MS &&
             known === anchor.a
@@ -974,7 +975,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     const main = placedSource.partOf ? sourceById.get(placedSource.partOf) : placedSource;
     if (main?.role !== "context" || main.kind === "diary") continue;
     const mainPlacement = placements.get(placedSource.id);
-    if (mainPlacement && !placedSource.partOf) wouldStart.set(placedSource.id, mainPlacement.startMs);
+    if (mainPlacement && !placedSource.partOf) wouldStart.set(placedSource.id, mainPlacement.startPlainDateTimeMs);
     placements.delete(placedSource.id);
   }
 
@@ -1018,8 +1019,8 @@ export function getContextItems(
     const item = { key: contextKey.source(source.id), sourceId: source.id };
     raw.push({
       ...item,
-      notedAtMs: null,
-      wouldStartMs: wouldStart.get(source.id) ?? null,
+      notedAtPlainDateTimeMs: null,
+      wouldStartPlainDateTimeMs: wouldStart.get(source.id) ?? null,
       order: source.contextOrder,
       find: findKey(input, item),
     });
@@ -1029,8 +1030,8 @@ export function getContextItems(
     const it = { key: contextKey.entry(diaryEntry.id), entryId: diaryEntry.id };
     raw.push({
       ...it,
-      notedAtMs: diaryEntry.notedAtMs,
-      wouldStartMs: diaryEntry.notedAtMs,
+      notedAtPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
+      wouldStartPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
       order: diaryEntry.contextOrder,
       find: findKey(input, it),
     });
@@ -1039,17 +1040,20 @@ export function getContextItems(
     (a, b) =>
       (a.order ?? Infinity) - (b.order ?? Infinity) || compareByCode(a.find, b.find) || compareByCode(a.key, b.key),
   );
-  const mentions = new Map<string, { entryId: Id; notedAtMs: PlainDateTimeMs }[]>();
+  const mentions = new Map<string, { entryId: Id; notedAtPlainDateTimeMs: PlainDateTimeMs }[]>();
   for (const entry of input.diaryEntries) {
     const diaryPlacement = diary.get(entry.id);
     if (!diaryPlacement) continue;
     for (const k of new Set(entry.contextRefs))
-      mentions.set(k, [...(mentions.get(k) ?? []), { entryId: entry.id, notedAtMs: diaryPlacement.notedAtMs }]);
+      mentions.set(k, [
+        ...(mentions.get(k) ?? []),
+        { entryId: entry.id, notedAtPlainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs },
+      ]);
   }
   return raw.map(({ order: _o, find: _f, ...rest }, i) => ({
     ...rest,
     position: i + 1,
-    mentionedBy: (mentions.get(rest.key) ?? []).toSorted((a, b) => a.notedAtMs - b.notedAtMs),
+    mentionedBy: (mentions.get(rest.key) ?? []).toSorted((a, b) => a.notedAtPlainDateTimeMs - b.notedAtPlainDateTimeMs),
   }));
 }
 

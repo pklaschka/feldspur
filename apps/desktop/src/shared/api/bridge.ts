@@ -248,7 +248,7 @@ export interface MaterialApi {
   /** Enter a time of day by hand or an announced time of day as time evidence. */
   addTime(input: TimeInput): Promise<SessionView>;
   /** Confirm an uncertain position as it was seen (startMs = seen position). */
-  confirmPlacement(sourceId: string, startMs: number): Promise<SessionView>;
+  confirmPlacement(sourceId: string, startPlainDateTimeMs: number): Promise<SessionView>;
   /** Decide which time applies when time evidence conflicts (evidenceId null = confirm the position as is). */
   decidePlacement(input: DecideInput): Promise<SessionView>;
   /** The same decision for several sources: for each source its evidence of kind `kind` applies. One undo step. */

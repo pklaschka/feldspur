@@ -16,8 +16,8 @@ function createCalendarMarks(date: string, spans: readonly Span[]): CalendarMark
     toPlainDateTimeMs(Temporal.PlainDate.from(date).toPlainDateTime({ hour, minute }));
   return spans.map(([kind, from, to]) => ({
     kind,
-    fromMs: getPlainDateTimeMsAt(from),
-    toMs: getPlainDateTimeMsAt(to ?? from),
+    fromPlainDateTimeMs: getPlainDateTimeMsAt(from),
+    toPlainDateTimeMs: getPlainDateTimeMsAt(to ?? from),
   }));
 }
 

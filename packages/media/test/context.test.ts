@@ -86,7 +86,7 @@ describe("Context in the session transcript (issue #108)", () => {
     store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: page, page: 0, x: 0, y: 0, w: 1, h: 0.4 }],
-      notedAtMs: null,
+      notedAtPlainDateTimeMs: null,
       mode: "short",
       shortText: "Standplan",
       role: "context",
@@ -97,7 +97,7 @@ describe("Context in the session transcript (issue #108)", () => {
     const d1 = store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: page, page: 0, x: 0, y: 0.5, w: 1, h: 0.5 }],
-      notedAtMs: getUtcMs(10, 24),
+      notedAtPlainDateTimeMs: getUtcMs(10, 24),
       mode: "short",
       shortText: "Streit am Käsestand",
     }).id;
@@ -199,7 +199,11 @@ describe("Context in the session transcript (issue #108)", () => {
 
   it("montage stays the same when an entry without position becomes context", () => {
     // Given: an entry without time of day (so without position)
-    const diaryEntry = store.addDiaryEntry({ sessionId, regions: [{ sourceId: ids.page }], notedAtMs: null });
+    const diaryEntry = store.addDiaryEntry({
+      sessionId,
+      regions: [{ sourceId: ids.page }],
+      notedAtPlainDateTimeMs: null,
+    });
     const before = createSessionTranscript(store, sessionId).header.montageVideoId;
     // When: it becomes context
     store.updateDiaryEntry(diaryEntry.id, { role: "context" });

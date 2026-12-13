@@ -36,8 +36,8 @@ const createSession = (n: number, patch: Partial<ProjectFolderSession> = {}): Pr
   marks: [
     {
       kind: "video",
-      fromMs: Date.parse(`2026-09-1${3 + n}T10:00:00Z`),
-      toMs: Date.parse(`2026-09-1${3 + n}T10:01:00Z`),
+      fromPlainDateTimeMs: Date.parse(`2026-09-1${3 + n}T10:00:00Z`),
+      toPlainDateTimeMs: Date.parse(`2026-09-1${3 + n}T10:01:00Z`),
     },
   ],
   exportedAt: "2026-09-20T08:00:00.000Z",

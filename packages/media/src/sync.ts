@@ -96,7 +96,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   // Sync signals of the reference side in real time.
   const refEvents: { sourceId: Id; clap: Transient; referencePlainDateTimeMs: PlainDateTimeMs }[] = [];
   for (const trustedSource of trusted) {
-    const start = resolvedTimeline.placements.get(trustedSource.id)!.startMs;
+    const start = resolvedTimeline.placements.get(trustedSource.id)!.startPlainDateTimeMs;
     for (const clap of detectTransients(input.envelopes.get(trustedSource.id)!))
       refEvents.push({ sourceId: trustedSource.id, clap, referencePlainDateTimeMs: start + clap.atMs });
   }
@@ -114,7 +114,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   // 1. Audio comparison per clip against every overlapping reference recording.
   for (const clip of pending) {
     const envelope = input.envelopes.get(clip.id)!;
-    const guess = resolvedTimeline.placements.get(clip.id)?.startMs;
+    const guess = resolvedTimeline.placements.get(clip.id)?.startPlainDateTimeMs;
     let best: AnchorProposal | null = null;
     for (const reference of trusted) {
       const referencePlacement = resolvedTimeline.placements.get(reference.id)!;
@@ -123,13 +123,13 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
       let offsetEstimate = estimateOffset(
         input.envelopes.get(reference.id)!,
         envelope,
-        guess !== undefined ? { expectedLagMs: guess - referencePlacement.startMs, searchMs } : {},
+        guess !== undefined ? { expectedLagMs: guess - referencePlacement.startPlainDateTimeMs, searchMs } : {},
       );
       // If the device clock is off by hours or days, the expected position is wrong: search the whole recording.
       if (!isGood(offsetEstimate) && guess !== undefined)
         offsetEstimate = estimateOffset(input.envelopes.get(reference.id)!, envelope);
       if (!offsetEstimate || !isGood(offsetEstimate)) continue;
-      const referenceStartPlainDateTimeMs = referencePlacement.startMs + offsetEstimate.lagMs;
+      const referenceStartPlainDateTimeMs = referencePlacement.startPlainDateTimeMs + offsetEstimate.lagMs;
       const deviceClockStartPlainDateTimeMs = getDeviceClockStartPlainDateTimeMs(clip);
       // The anchor's position is the start of the recording that begins later: both surely run there.
       const candidate: AnchorProposal = {
@@ -190,7 +190,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
       // Precedence: more votes, then smaller deviation (clocks are rarely far off).
       const prior = byDevice
         ? Math.abs(pair.value)
-        : Math.abs(pair.value - (resolvedTimeline.placements.get(pair.clip.id)?.startMs ?? pair.value));
+        : Math.abs(pair.value - (resolvedTimeline.placements.get(pair.clip.id)?.startPlainDateTimeMs ?? pair.value));
       if (distinct > bestDistinct || (distinct === bestDistinct && prior < bestPrior)) {
         bestCluster = cluster;
         bestPrior = prior;

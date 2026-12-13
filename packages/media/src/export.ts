@@ -213,8 +213,8 @@ export function getDocumentVariables(transcript: SessionTranscript, documentName
     ["Quellen", header.sources.length],
     // Only with context: that way exports without context stay character for character as before issue #108.
     ...(header.contextCount ? [["Kontextstücke", header.contextCount] as [string, Cell]] : []),
-    ["Beginn", first ? formatTimeOfDay(first.fromMs) : ""],
-    ["Ende", last ? formatTimeOfDay(last.toMs) : ""],
+    ["Beginn", first ? formatTimeOfDay(first.fromPlainDateTimeMs) : ""],
+    ["Ende", last ? formatTimeOfDay(last.toPlainDateTimeMs) : ""],
     ["Videolänge (Min.)", Math.round(transcript.plan.durationMs / 6000) / 10],
     ["Montage", header.modeLabel],
     ["Montage-ID", header.montageId],
@@ -303,13 +303,15 @@ export function formatProtocolCsv(
       made: made.join("; "),
     };
   };
-  const contextResting = new Map(transcript.resolvedTimeline.context.map((c) => [c.sourceId ?? "", c.wouldStartMs]));
+  const contextResting = new Map(
+    transcript.resolvedTimeline.context.map((c) => [c.sourceId ?? "", c.wouldStartPlainDateTimeMs]),
+  );
   if (withContext) head.push("Rolle", "Kontext", "Kontext entstanden");
   const getSourceLabel = (id: Id | null) => (id ? (input.sources.find((s) => s.id === id)?.label ?? "") : "");
   const rows = input.sources.map((source) => {
     const placement = resolvedTimeline.placements.get(source.id);
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
-    const at = placement ? transcript.plan.toMontageMs(placement.startMs, source.id) : null;
+    const at = placement ? transcript.plan.toMontageMs(placement.startPlainDateTimeMs, source.id) : null;
     return [
       source.label,
       source.kind,
@@ -318,8 +320,10 @@ export function formatProtocolCsv(
       source.sha256,
       device?.label ?? "",
       device?.personId ? (persons.get(device.personId) ?? "") : "",
-      placement ? formatTimeOfDay(placement.startMs) : "",
-      placement && placement.endMs !== placement.startMs ? formatTimeOfDay(placement.endMs) : "",
+      placement ? formatTimeOfDay(placement.startPlainDateTimeMs) : "",
+      placement && placement.endPlainDateTimeMs !== placement.startPlainDateTimeMs
+        ? formatTimeOfDay(placement.endPlainDateTimeMs)
+        : "",
       placement ? `± ${formatDuration(placement.uncertaintyMs)}` : "",
       placement?.basis.detail ??
         (withContext && getRole(source) === "Kontext"

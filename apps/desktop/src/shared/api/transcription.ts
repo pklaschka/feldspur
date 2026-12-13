@@ -1,8 +1,8 @@
 /**
  * Room “Transkription” (transcription): transcript, diary, context and notes on sources.
  *
- * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (`startMs`, `endMs`, `plainDateTimeMs`,
- * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`PlainDateTimeMs`,
+ * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (fields ending in `…PlainDateTimeMs`) are the
+ * date and time at the session's place (`PlainDateTimeMs`,
  * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
  *
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
@@ -79,7 +79,7 @@ export interface DiaryEntryRow {
   /** "10:12" or null */
   notedAt: string | null;
   /** Lookback, if a noted-at time is set. */
-  window: { fromMs: number; toMs: number } | null;
+  window: { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null;
   /** Own lookback in minutes; null = the session's default. */
   lookbackMin: number | null;
   mode: DiaryMode;
@@ -127,7 +127,7 @@ export interface ContextRow {
   /** Noted-at time of a context entry, “13:05”; null = none. */
   notedAt: string | null;
   /** Where the item would land back in the chronology; null = then “without a time of day”. */
-  wouldStartMs: number | null;
+  wouldStartPlainDateTimeMs: number | null;
   /** What this position would come from (“Metadaten”, “Randnotiz”). */
   wouldStartBasis: string;
   /** Can be brought back into the chronology (not for text without a scan). */

@@ -80,7 +80,7 @@ export function getLabelledContextItems(
     return [device?.label, getEntryPerson(source)].filter(Boolean).join(", ");
   };
   return resolvedTimeline.context.map((item) => {
-    const mentionedAt = item.mentionedBy.map((m) => formatHoursAndMinutes(m.notedAtMs));
+    const mentionedAt = item.mentionedBy.map((m) => formatHoursAndMinutes(m.notedAtPlainDateTimeMs));
     if (item.sourceId) {
       const source = sourceById.get(item.sourceId)!;
       const text = source.kind === "note" ? (getNoteText(source) ?? "") : "";
@@ -126,7 +126,8 @@ export function getLabelledContextItems(
       mode: diaryEntry.mode,
       text,
       made: diaryEntry.contextMade,
-      notedAt: diaryEntry.notedAtMs === null ? null : formatHoursAndMinutes(diaryEntry.notedAtMs),
+      notedAt:
+        diaryEntry.notedAtPlainDateTimeMs === null ? null : formatHoursAndMinutes(diaryEntry.notedAtPlainDateTimeMs),
       mentionedAt,
       images: diaryEntry.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
     };

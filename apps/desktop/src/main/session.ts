@@ -78,8 +78,10 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
       store.updateEvidenceTime(evidence.id, addDays(evidence.plainDateTimeMs, dateChangeDays));
     }
     for (const diaryEntry of store.listDiaryEntries(sessionId)) {
-      if (diaryEntry.notedAtMs !== null)
-        store.updateDiaryEntry(diaryEntry.id, { notedAtMs: addDays(diaryEntry.notedAtMs, dateChangeDays) });
+      if (diaryEntry.notedAtPlainDateTimeMs !== null)
+        store.updateDiaryEntry(diaryEntry.id, {
+          notedAtPlainDateTimeMs: addDays(diaryEntry.notedAtPlainDateTimeMs, dateChangeDays),
+        });
     }
   });
 }

@@ -75,7 +75,7 @@ describe("Document variables for MAXQDA", () => {
     },
     plan: {
       durationMs: 90_000,
-      segments: [{ fromMs: 10 * 3_600_000, toMs: 10 * 3_600_000 + 90_000 }],
+      segments: [{ fromPlainDateTimeMs: 10 * 3_600_000, toPlainDateTimeMs: 10 * 3_600_000 + 90_000 }],
     },
     input: {
       session: { timeZone: "Europe/Berlin" },

@@ -11,11 +11,12 @@ const MIN = 60_000;
 const audio = { id: "a", kind: "audio" } as Source;
 // Recording 10:00–11:00 (here 0–60 min), silence from minute 10 to 50.
 const resolvedTimeline = {
-  placements: new Map([["a", { startMs: 0, endMs: 60 * MIN }]]),
+  placements: new Map([["a", { startPlainDateTimeMs: 0, endPlainDateTimeMs: 60 * MIN }]]),
   diary: new Map(),
 } as unknown as ResolveResult;
 const idle = new Map([["a", [{ startMs: 10 * MIN, endMs: 50 * MIN }]]]);
-const getSpans = (r: ReturnType<typeof computeEpisodes>) => r.episodes.map((e) => [e.startMs / MIN, e.endMs / MIN]);
+const getSpans = (r: ReturnType<typeof computeEpisodes>) =>
+  r.episodes.map((e) => [e.startPlainDateTimeMs / MIN, e.endPlainDateTimeMs / MIN]);
 
 describe("Episodes by hand", () => {
   it("without adjustment two episodes form around the silence", () => {

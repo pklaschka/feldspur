@@ -59,12 +59,13 @@ function setDiaryNote(store: ProjectStore, sourceId: string, noteTimeOfDay: stri
   if (source.kind !== "diary") throw E.notDiaryPage();
   const session = store.getSession(source.sessionId);
   const entries = store.listDiaryEntries(session.id).filter((e) => e.regions.some((r) => r.sourceId === sourceId));
-  const notedAtMs = noteTimeOfDay.trim()
+  const notedAtPlainDateTimeMs = noteTimeOfDay.trim()
     ? parseTimeOfDayNear(session.date, noteTimeOfDay, getSessionTimeRange(store, session.id), { seconds: false })
     : null;
   const first = entries[0];
-  if (first) store.updateDiaryEntry(first.id, { notedAtMs });
-  else if (notedAtMs !== null) store.addDiaryEntry({ sessionId: session.id, regions: [{ sourceId }], notedAtMs });
+  if (first) store.updateDiaryEntry(first.id, { notedAtPlainDateTimeMs });
+  else if (notedAtPlainDateTimeMs !== null)
+    store.addDiaryEntry({ sessionId: session.id, regions: [{ sourceId }], notedAtPlainDateTimeMs });
   return session.id;
 }
 

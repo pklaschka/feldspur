@@ -5,7 +5,15 @@ import type { SourceRow } from "../src/shared/api.ts";
 
 const toUtcMs = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
 const createRow = (p: Partial<SourceRow>) =>
-  ({ id: "x", kind: "video", deviceId: "d1", startMs: null, endMs: null, durationMs: null, ...p }) as SourceRow;
+  ({
+    id: "x",
+    kind: "video",
+    deviceId: "d1",
+    startPlainDateTimeMs: null,
+    endPlainDateTimeMs: null,
+    durationMs: null,
+    ...p,
+  }) as SourceRow;
 
 describe("message after collecting", () => {
   // Given: two new recordings, a new diary and an already existing recording from a third device
@@ -14,16 +22,16 @@ describe("message after collecting", () => {
       id: "v",
       kind: "video",
       deviceId: "kamera",
-      startMs: toUtcMs("09:57"),
-      endMs: toUtcMs("10:57"),
+      startPlainDateTimeMs: toUtcMs("09:57"),
+      endPlainDateTimeMs: toUtcMs("10:57"),
       durationMs: 3_600_000,
     }),
     createRow({
       id: "a",
       kind: "audio",
       deviceId: "rekorder",
-      startMs: toUtcMs("12:00"),
-      endMs: toUtcMs("13:42"),
+      startPlainDateTimeMs: toUtcMs("12:00"),
+      endPlainDateTimeMs: toUtcMs("13:42"),
       durationMs: 6_120_000,
     }),
     createRow({ id: "s", kind: "diary", deviceId: "tagebuch" }),
@@ -31,8 +39,8 @@ describe("message after collecting", () => {
       id: "alt",
       kind: "audio",
       deviceId: "handy",
-      startMs: toUtcMs("07:00"),
-      endMs: toUtcMs("18:00"),
+      startPlainDateTimeMs: toUtcMs("07:00"),
+      endPlainDateTimeMs: toUtcMs("18:00"),
       durationMs: 1,
     }),
   ];
@@ -41,13 +49,19 @@ describe("message after collecting", () => {
     expect(tallyRows(rows, new Set(["v", "a", "s"]))).toEqual({
       kinds: { video: 1, audio: 1, diary: 1 },
       devices: 2,
-      fromMs: toUtcMs("09:57"),
-      toMs: toUtcMs("13:42"),
+      fromPlainDateTimeMs: toUtcMs("09:57"),
+      toPlainDateTimeMs: toUtcMs("13:42"),
       durationMs: 9_720_000,
     });
   });
 
   it("is empty if nothing new was added", () => {
-    expect(tallyRows(rows, new Set())).toEqual({ kinds: {}, devices: 0, fromMs: null, toMs: null, durationMs: 0 });
+    expect(tallyRows(rows, new Set())).toEqual({
+      kinds: {},
+      devices: 0,
+      fromPlainDateTimeMs: null,
+      toPlainDateTimeMs: null,
+      durationMs: 0,
+    });
   });
 });

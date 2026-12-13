@@ -27,7 +27,7 @@ sollen dasselbe Wort benutzen.
 | Episode                | episode             | `Episode`           |                                                                   |
 | Folgeaufnahme          | continuation        |                     |                                                                   |
 | Tagebuch               | field diary         |                     | kurz „diary“                                                      |
-| Notierzeit             | time noted          | `notedAtMs`         |                                                                   |
+| Notierzeit             | time noted          | `notedAtPlainDateTimeMs` |                                                                   |
 | Bezugszeitraum         | lookback            | `diaryLookbackMs`   |                                                                   |
 | Randnotiz              | margin note         |                     |                                                                   |
 | Kontext                | context             |                     | Material ohne Uhrzeit                                             |

@@ -15,20 +15,21 @@ const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
 export function tallyRows(rows: readonly SourceRow[], ids: ReadonlySet<string>): ScanTally {
   const kinds: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
-  let fromMs: number | null = null;
-  let toMs: number | null = null;
+  let fromPlainDateTimeMs: number | null = null;
+  let toPlainDateTimeMs: number | null = null;
   let durationMs = 0;
   for (const row of rows) {
     if (!ids.has(row.id)) continue;
     kinds[row.kind] = (kinds[row.kind] ?? 0) + 1;
     if (row.deviceId && DEVICE_KINDS.has(row.kind)) devices.add(row.deviceId);
     if (row.kind === "audio" || row.kind === "video") durationMs += row.durationMs ?? 0;
-    if (row.startMs === null) continue;
-    fromMs = fromMs === null ? row.startMs : Math.min(fromMs, row.startMs);
-    const end = row.endMs ?? row.startMs;
-    toMs = toMs === null ? end : Math.max(toMs, end);
+    if (row.startPlainDateTimeMs === null) continue;
+    fromPlainDateTimeMs =
+      fromPlainDateTimeMs === null ? row.startPlainDateTimeMs : Math.min(fromPlainDateTimeMs, row.startPlainDateTimeMs);
+    const end = row.endPlainDateTimeMs ?? row.startPlainDateTimeMs;
+    toPlainDateTimeMs = toPlainDateTimeMs === null ? end : Math.max(toPlainDateTimeMs, end);
   }
-  return { kinds, devices: devices.size, fromMs, toMs, durationMs };
+  return { kinds, devices: devices.size, fromPlainDateTimeMs, toPlainDateTimeMs, durationMs };
 }
 
 /**
@@ -40,8 +41,8 @@ export function tallyRows(rows: readonly SourceRow[], ids: ReadonlySet<string>):
 export function findOtherDays(rows: readonly SourceRow[], ids: ReadonlySet<string>, sessionDate: string): OtherDay[] {
   const days = new Map<string, string[]>();
   for (const row of rows) {
-    if (!ids.has(row.id) || row.startMs === null) continue;
-    const date = toPlainDateString(row.startMs);
+    if (!ids.has(row.id) || row.startPlainDateTimeMs === null) continue;
+    const date = toPlainDateString(row.startPlainDateTimeMs);
     if (date !== sessionDate) days.set(date, [...(days.get(date) ?? []), row.id]);
   }
   return [...days].map(([date, sourceIds]) => ({ date, sourceIds })).toSorted((a, b) => a.date.localeCompare(b.date));

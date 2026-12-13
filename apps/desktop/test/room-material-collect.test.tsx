@@ -17,7 +17,13 @@ import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 const view = VIEW as SessionView;
 const NO_FILES: SessionView = { ...view, rows: [], allDevices: [], devices: [] };
 const ROOM = `/session/${SESSION_ID}/material`;
-const TALLY = { kinds: { video: 1, photo: 4 }, devices: 1, fromMs: 37_142_000, toMs: 37_900_000, durationMs: 0 };
+const TALLY = {
+  kinds: { video: 1, photo: 4 },
+  devices: 1,
+  fromPlainDateTimeMs: 37_142_000,
+  toPlainDateTimeMs: 37_900_000,
+  durationMs: 0,
+};
 const TAKEN: ImportResult = {
   added: 5,
   duplicates: 0,
@@ -51,7 +57,7 @@ describe("the message after collecting", () => {
   });
 
   it("leaves out the span when no file carries a time", () => {
-    const found = { ...TALLY, kinds: { diary: 2 }, fromMs: null, toMs: null };
+    const found = { ...TALLY, kinds: { diary: 2 }, fromPlainDateTimeMs: null, toPlainDateTimeMs: null };
     expect(formatCollectedText({ ...TAKEN, added: 2, found }, i18n)).toBe("Eingesammelt: 2 Tagebuchscans.");
   });
 

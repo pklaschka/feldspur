@@ -44,7 +44,7 @@ describe("Session transcript by episodes", () => {
     store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: page.id, page: 0, x: 0, y: 0, w: 1, h: 1 }],
-      notedAtMs: getUtcMs(10, 5),
+      notedAtPlainDateTimeMs: getUtcMs(10, 5),
       mode: "short",
       shortText: "Ankunft",
     });

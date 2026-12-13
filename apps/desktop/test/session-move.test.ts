@@ -156,7 +156,12 @@ describe("moveSourcesToSession", () => {
     });
     store.updateSource(part.id, { partOf: page.id });
     const region = { sourceId: page.id, x: 0, y: 0, w: 1, h: 1 };
-    const entry = store.addDiaryEntry({ sessionId: session.id, regions: [region], notedAtMs: null, lookbackMs: null });
+    const entry = store.addDiaryEntry({
+      sessionId: session.id,
+      regions: [region],
+      notedAtPlainDateTimeMs: null,
+      lookbackMs: null,
+    });
     const { toSessionId } = moveSourcesToSession(store, [page.id], { newTitle: "Zweiter Tag" });
     expect(
       store

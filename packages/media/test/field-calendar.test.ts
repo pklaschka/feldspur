@@ -10,9 +10,9 @@ const createDay = (date: string, title: string, von: string, bis: string): Calen
   title,
   place: "Markt <Ost>",
   marks: [
-    { kind: "audio", fromMs: toUtcMs(date, von), toMs: toUtcMs(date, bis) },
-    { kind: "photo", fromMs: toUtcMs(date, von), toMs: toUtcMs(date, von) },
-    { kind: "diary", fromMs: toUtcMs(date, bis), toMs: toUtcMs(date, bis) },
+    { kind: "audio", fromPlainDateTimeMs: toUtcMs(date, von), toPlainDateTimeMs: toUtcMs(date, bis) },
+    { kind: "photo", fromPlainDateTimeMs: toUtcMs(date, von), toPlainDateTimeMs: toUtcMs(date, von) },
+    { kind: "diary", fromPlainDateTimeMs: toUtcMs(date, bis), toPlainDateTimeMs: toUtcMs(date, bis) },
   ],
 });
 
@@ -22,14 +22,14 @@ describe("Field calendar", () => {
       createDay("2026-09-14", "A", "09:40", "11:10"),
       createDay("2026-09-15", "B", "10:00", "12:20"),
     ]);
-    expect(axis.fromMs).toBe(9 * 3_600_000);
-    expect(axis.toMs).toBe(13 * 3_600_000);
+    expect(axis.startFromDayStartMs).toBe(9 * 3_600_000);
+    expect(axis.endFromDayStartMs).toBe(13 * 3_600_000);
     expect(axis.ticks.map(formatHourLabel)).toEqual(["09", "10", "11", "12", "13"]);
   });
 
   it("shows an ordinary working day without marks", () => {
     const axis = getCalendarAxis([{ date: "2026-09-14", title: "leer", place: "", marks: [] }]);
-    expect([axis.fromMs, axis.toMs].map(formatHourLabel)).toEqual(["08", "18"]);
+    expect([axis.startFromDayStartMs, axis.endFromDayStartMs].map(formatHourLabel)).toEqual(["08", "18"]);
   });
 
   it("writes a self-contained SVG graphic with days, legend and escaped texts", () => {
