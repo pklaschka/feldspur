@@ -55,7 +55,7 @@
     border-radius: inherit;
   }
 
-  /* A time with its line; `--at` is its share of the strip. */
+  /* A time with its line; `--at` is its fraction of the strip. */
   .tick {
     --at: 0%;
 

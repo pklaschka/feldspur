@@ -1,6 +1,6 @@
 import { useState, type FocusEvent, type KeyboardEvent } from "react";
 import { ITEM_ID_ATTRIBUTE } from "./LaneItemButton.tsx";
-import { findItemIdForKey, type Track } from "./tracks.ts";
+import { findItemIdForKey, isItemMoveKey, type Track } from "./tracks.ts";
 
 /**
  * The keyboard's way over the items of the tracks: Tab reaches one item only (the one focused last, else the
@@ -18,7 +18,7 @@ export function useItemFocus(tracks: readonly Track[], selectedItemId: string | 
     onFocus: (event: FocusEvent<HTMLElement>) => setFocusedItemId(event.target.getAttribute(ITEM_ID_ATTRIBUTE)),
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
       const fromItemId = (event.target as HTMLElement).getAttribute(ITEM_ID_ATTRIBUTE);
-      const targetItemId = fromItemId && findItemIdForKey(tracks, fromItemId, event.key);
+      const targetItemId = fromItemId && isItemMoveKey(event.key) && findItemIdForKey(tracks, fromItemId, event.key);
       if (!targetItemId) return;
       event.preventDefault();
       const selector = `[${ITEM_ID_ATTRIBUTE}="${CSS.escape(targetItemId)}"]`;

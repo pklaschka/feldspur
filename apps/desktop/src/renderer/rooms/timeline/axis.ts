@@ -39,7 +39,7 @@ export interface AxisRange {
  *
  * @returns `null` while nothing in the session has a position.
  */
-export function getContentSpan(view: Pick<SessionView, "rows" | "diary">): AxisRange | null {
+export function getContentRange(view: Pick<SessionView, "rows" | "diary">): AxisRange | null {
   let startPlainDateTimeMs = Infinity;
   let endPlainDateTimeMs = -Infinity;
   const includeStretch = (fromPlainDateTimeMs: number, toPlainDateTimeMs: number) => {
@@ -58,18 +58,18 @@ export function getContentSpan(view: Pick<SessionView, "rows" | "diary">): AxisR
 }
 
 /**
- * The stretch of time the axis spans: the session's content (`getContentSpan`) with a little room on both sides,
+ * The stretch of time the axis spans: the session's content (`getContentRange`) with a little room on both sides,
  * rounded outwards to five minutes.
  *
  * @returns `null` while nothing in the session has a position.
  */
 export function getAxisRange(view: Pick<SessionView, "rows" | "diary">): AxisRange | null {
-  const contentSpan = getContentSpan(view);
-  if (!contentSpan) return null;
+  const contentRange = getContentRange(view);
+  if (!contentRange) return null;
   return {
     startPlainDateTimeMs:
-      Math.floor((contentSpan.startPlainDateTimeMs - RANGE_MARGIN_MS) / RANGE_STEP_MS) * RANGE_STEP_MS,
-    endPlainDateTimeMs: Math.ceil((contentSpan.endPlainDateTimeMs + RANGE_MARGIN_MS) / RANGE_STEP_MS) * RANGE_STEP_MS,
+      Math.floor((contentRange.startPlainDateTimeMs - RANGE_MARGIN_MS) / RANGE_STEP_MS) * RANGE_STEP_MS,
+    endPlainDateTimeMs: Math.ceil((contentRange.endPlainDateTimeMs + RANGE_MARGIN_MS) / RANGE_STEP_MS) * RANGE_STEP_MS,
   };
 }
 
@@ -77,18 +77,18 @@ export function getAxisRange(view: Pick<SessionView, "rows" | "diary">): AxisRan
 const getAxisDurationMs = (range: AxisRange) => range.endPlainDateTimeMs - range.startPlainDateTimeMs;
 
 /**
- * Where a moment lies on the axis, as a share of its length: 0 at its start, 1 at its end. Moments outside give
- * shares outside 0 … 1.
+ * Where a moment lies on the axis, as a fraction of its length: 0 at its start, 1 at its end. Moments outside give
+ * fractions outside 0 … 1.
  */
-export const getShare = (range: AxisRange, plainDateTimeMs: number) =>
+export const getAxisFraction = (range: AxisRange, plainDateTimeMs: number) =>
   (plainDateTimeMs - range.startPlainDateTimeMs) / getAxisDurationMs(range);
 
-/** The moment at a share of the axis; the reverse of `getShare`. */
-export const getPlainDateTimeMsAtShare = (range: AxisRange, share: number) =>
-  range.startPlainDateTimeMs + share * getAxisDurationMs(range);
+/** The moment at a fraction of the axis; the reverse of `getAxisFraction`. */
+export const getPlainDateTimeMsAtAxisFraction = (range: AxisRange, axisFraction: number) =>
+  range.startPlainDateTimeMs + axisFraction * getAxisDurationMs(range);
 
-/** A share of the axis as the stylesheet takes it: “12.5%”. */
-export const toPercent = (share: number) => `${Number((share * 100).toFixed(4))}%`;
+/** A fraction of the axis written for the stylesheet: “12.5%”. */
+export const formatPercent = (axisFraction: number) => `${Number((axisFraction * 100).toFixed(4))}%`;
 
 /** How wide the whole axis is at a zoom. */
 export const getAxisWidthPx = (range: AxisRange, pxPerMinute: number) =>
@@ -110,25 +110,25 @@ export const clampPxPerMinute = (pxPerMinute: number, fitPxPerMinute: number) =>
  * How far the tracks must be scrolled so that a moment stands at a place on screen, for instance under the pointer
  * while zooming.
  *
- * @param share Where the moment lies on the axis (`getShare`).
+ * @param axisFraction Where the moment lies on the axis (`getAxisFraction`).
  * @param atPx Where it shall stand, counted from the left edge of the visible part of the tracks.
  * @returns The scroll position in pixels, never negative; the browser caps it at the far end by itself.
  */
-export const getScrollLeftPx = (share: number, atPx: number, axisWidthPx: number) =>
-  Math.max(0, share * axisWidthPx - atPx);
+export const getScrollLeftPx = (axisFraction: number, atPx: number, axisWidthPx: number) =>
+  Math.max(0, axisFraction * axisWidthPx - atPx);
 
 /**
  * The zoom as a position of the slider: 0 where everything fits, 1 at the closest zoom. Each step of the slider zooms
  * by the same factor, so it feels even at both ends.
  */
-export function toSliderShare(pxPerMinute: number, fitPxPerMinute: number): number {
+export function toSliderFraction(pxPerMinute: number, fitPxPerMinute: number): number {
   const logZoomRatio = Math.log(Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute) / fitPxPerMinute);
   return logZoomRatio === 0 ? 0 : Math.log(pxPerMinute / fitPxPerMinute) / logZoomRatio;
 }
 
-/** The zoom at a position of the slider; the reverse of `toSliderShare`. */
-export const getPxPerMinuteAtSliderShare = (sliderShare: number, fitPxPerMinute: number) =>
-  fitPxPerMinute * Math.pow(Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute) / fitPxPerMinute, sliderShare);
+/** The zoom at a position of the slider; the reverse of `toSliderFraction`. */
+export const getPxPerMinuteAtSliderFraction = (sliderFraction: number, fitPxPerMinute: number) =>
+  fitPxPerMinute * Math.pow(Math.max(MAX_PX_PER_MINUTE, fitPxPerMinute) / fitPxPerMinute, sliderFraction);
 
 /**
  * By which factor one notch of the wheel zooms. A pinch on a trackpad arrives as wheel events with Ctrl in much

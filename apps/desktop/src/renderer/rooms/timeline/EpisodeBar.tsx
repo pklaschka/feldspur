@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { toCSSVars } from "../../ui/index.ts";
-import { getShare, toHourMinutePlainTimeString, toPercent } from "./axis.ts";
+import { getAxisFraction, toHourMinutePlainTimeString, formatPercent } from "./axis.ts";
 import { clampEdgePlainDateTimeMs, type EpisodeEdge } from "./episodes.ts";
 import { useEdgeMove, type EdgeGripHandlers, type EdgeMoveInput } from "./useEdgeMove.ts";
 import styles from "./EpisodeBar.module.css";
@@ -20,15 +20,15 @@ export function EpisodeBar(props: EpisodeBarProps) {
   const { index } = episode;
   const startPlainTimeString = toHourMinutePlainTimeString(shownEpisode.startPlainDateTimeMs);
   const endPlainTimeString = toHourMinutePlainTimeString(shownEpisode.endPlainDateTimeMs);
-  const startShare = getShare(range, shownEpisode.startPlainDateTimeMs);
-  const lengthShare = getShare(range, shownEpisode.endPlainDateTimeMs) - startShare;
+  const startAxisFraction = getAxisFraction(range, shownEpisode.startPlainDateTimeMs);
+  const lengthAxisFraction = getAxisFraction(range, shownEpisode.endPlainDateTimeMs) - startAxisFraction;
   // A group, so the two grips are read out with the episode they belong to; no element means that.
   return (
     <div
       role="group"
       className={styles.episodeBar}
       data-moving={isMoving || undefined}
-      style={toCSSVars({ start: toPercent(startShare), length: toPercent(lengthShare) })}
+      style={toCSSVars({ start: formatPercent(startAxisFraction), length: formatPercent(lengthAxisFraction) })}
       aria-label={t({
         comment:
           "Read out for an episode on the time axis; {index}: its number; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm",
