@@ -50,6 +50,12 @@ const PATHS = {
       <path d="m20 20-4.5-4.5" />
     </>
   ),
+  zoom: (
+    <>
+      <circle cx="11" cy="11" r="6" />
+      <path d="m20 20-4.5-4.5M11 8v6M8 11h6" />
+    </>
+  ),
   check: <path d="m5 12 5 5 9-10" />,
   play: <path d="M7 5v14l12-7z" />,
   pause: <path d="M9 6v12M15 6v12" />,

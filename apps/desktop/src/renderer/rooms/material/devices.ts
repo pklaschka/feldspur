@@ -95,54 +95,6 @@ export function getDeviceGroups(view: SessionView, filter: FilterId, unfolded: r
   return loose.files.length ? [...groups, loose] : groups;
 }
 
-/**
- * What a device's head says about its clock. This list is the source of `DeviceClockStateKind`; the badge and its words
- * are in `DeviceClockBadge.tsx`.
- */
-const DEVICE_CLOCK_STATES = {
-  /** The session's reference clock: all others are measured against it. */
-  reference: true,
-  /** The offset from the reference clock is known. */
-  synced: true,
-  /** Not synced yet, but the audio analysis suggests an offset. */
-  proposed: true,
-  /** Has a clock of its own and no offset yet. */
-  unsynced: true,
-  /** Needs no sync: a diary, notes, or only context. */
-  none: true,
-} as const satisfies Record<string, true>;
-
-/** How a device's clock stands: a key of `DEVICE_CLOCK_STATES`. */
-type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
-
-/** A device's clock as its head shows it. */
-export interface DeviceClockState {
-  kind: DeviceClockStateKind;
-  /** Offset in ms, positive = runs ahead: the known one (“synced”) or the suggested one (“proposed”). */
-  offsetMs: number | null;
-  /** How many anchors tie the device's recordings to others (“synced” only). */
-  anchors: number;
-}
-
-/**
- * How a device's clock stands, for the badge in its head.
- *
- * @param view The session; it knows which devices need a sync, the anchors and the open suggestions.
- */
-export function getDeviceClockState(device: DeviceRow, view: SessionView): DeviceClockState {
-  const noOffset = { offsetMs: null, anchors: 0 };
-  if (device.isReference) return { kind: "reference", ...noOffset };
-  if (!view.devices.some((d) => d.id === device.id)) return { kind: "none", ...noOffset };
-  if (device.offsetMs !== null) {
-    const ownIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
-    const anchors = view.anchors.filter((a) => ownIds.has(a.a.sourceId) || ownIds.has(a.b.sourceId)).length;
-    return { kind: "synced", offsetMs: device.offsetMs, anchors };
-  }
-  const proposal = view.proposals.find((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
-  if (proposal) return { kind: "proposed", offsetMs: proposal.impliedOffsetMs, anchors: 0 };
-  return { kind: "unsynced", ...noOffset };
-}
-
 /** What a device holds, for the line in its head. */
 export interface DeviceTally {
   /** Files per kind, only kinds that occur, in the order of `KINDS`. */
