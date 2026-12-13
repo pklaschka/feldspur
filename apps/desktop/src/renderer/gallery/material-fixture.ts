@@ -15,7 +15,7 @@ const NO_CONFLICT: SourceRow["conflict"] = { state: "none", severity: null, wors
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
 function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "label" | "kind" | "fileName">): SourceRow {
-  const timed = given.startMs !== undefined && given.startMs !== null;
+  const timed = given.startPlainDateTimeMs !== undefined && given.startPlainDateTimeMs !== null;
   return {
     partOf: null,
     parts: [],
@@ -25,8 +25,8 @@ function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "lab
     deviceLabel: "",
     personName: "",
     basisKind: timed ? "metadata" : null,
-    startMs: null,
-    endMs: given.startMs ?? null,
+    startPlainDateTimeMs: null,
+    endPlainDateTimeMs: given.startPlainDateTimeMs ?? null,
     correctionMs: 0,
     diaryNote: null,
     diaryWindow: null,
@@ -39,7 +39,7 @@ function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "lab
     evidence: [],
     hasDeviceClock: timed,
     idle: [],
-    loudAtMs: [],
+    loudAtPlainDateTimeMs: [],
     previewable: given.kind === "photo",
     isPdf: false,
     firstPage: null,
@@ -61,7 +61,7 @@ const createRecording = (
   given: Pick<SourceRow, "id" | "label" | "kind" | "fileName"> & Partial<SourceRow>,
   from: number,
   to: number,
-) => createSourceRow({ startMs: from, endMs: to, durationMs: to - from, ...given });
+) => createSourceRow({ startPlainDateTimeMs: from, endPlainDateTimeMs: to, durationMs: to - from, ...given });
 
 const RECORDER = { deviceId: "recorder", deviceLabel: "Rekorder", personName: "TB" };
 const TRIPOD = { deviceId: "tripod", deviceLabel: "Kamera Stativ", personName: "TB", correctionMs: -167_000 };
@@ -75,7 +75,7 @@ const createPhoto = (number: number, at: number | null, device: typeof PHONE | t
     label: `F-${String(number).padStart(3, "0")}`,
     kind: "photo",
     fileName: name,
-    startMs: at,
+    startPlainDateTimeMs: at,
     sizeBytes: 4_200_000,
     ...device,
   });
@@ -146,8 +146,8 @@ export const SOURCES: SourceRow[] = [
     label: "T-01",
     kind: "diary",
     fileName: "Heft_Seite_1.jpg",
-    startMs: getSessionPlainDateTimeMs(10, 41),
-    endMs: getSessionPlainDateTimeMs(10, 56),
+    startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
+    endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
     basisKind: "diary",
     hasDeviceClock: false,
     parts: ["t1b"],
@@ -158,8 +158,8 @@ export const SOURCES: SourceRow[] = [
     label: "T-01b",
     kind: "diary",
     fileName: "Heft_Seite_1_Ausschnitt.jpg",
-    startMs: getSessionPlainDateTimeMs(10, 41),
-    endMs: getSessionPlainDateTimeMs(10, 56),
+    startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
+    endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
     basisKind: "part",
     hasDeviceClock: false,
     partOf: "t1",

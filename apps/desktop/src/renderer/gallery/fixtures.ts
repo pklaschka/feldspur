@@ -92,7 +92,10 @@ export const VIEW = {
       shortText: "… „Seit die Zufahrt frei bleiben muss, ist alles enger.“ (Feuerwehr)",
       fullText: "",
       notedAt: "10:56",
-      window: { fromMs: getSessionPlainDateTimeMs(10, 41), toMs: getSessionPlainDateTimeMs(10, 56) },
+      window: {
+        fromPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
+        toPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
+      },
       regions: [{ sourceId: "t2", pageLabel: "S. 2" }],
     },
   ],

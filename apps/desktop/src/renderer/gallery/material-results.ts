@@ -20,7 +20,13 @@ export const WITH_REMARKS: ImportResult = {
   added: 5,
   duplicates: 1,
   relinked: 0,
-  found: { kinds: { video: 1, photo: 4 }, devices: 1, fromMs: 37_142_000, toMs: 37_900_000, durationMs: 448_000 },
+  found: {
+    kinds: { video: 1, photo: 4 },
+    devices: 1,
+    fromPlainDateTimeMs: 37_142_000,
+    toPlainDateTimeMs: 37_900_000,
+    durationMs: 448_000,
+  },
   warnings: [{ fileName: "IMG_0234.jpg", kind: "noTime" }],
   skipped: {
     code: "main/ipc/sessions.filesSkipped",

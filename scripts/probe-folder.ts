@@ -58,7 +58,7 @@ for (const d of diary) {
   store.addDiaryEntry({
     sessionId: session.id,
     regions: [{ sourceId: requireTool(m[1]!).id }],
-    notedAtMs: createPlainDateTimeMs(Y, M, D, Number(m[2]), Number(m[3])),
+    notedAtPlainDateTimeMs: createPlainDateTimeMs(Y, M, D, Number(m[2]), Number(m[3])),
   });
 }
 
@@ -70,9 +70,9 @@ const rows = input.sources.map((s) => {
   const p = res.placements.get(s.id);
   const dev = s.deviceId ? devices.get(s.deviceId) : undefined;
   const position = p
-    ? p.endMs > p.startMs
-      ? `${formatTimeOfDay(p.startMs)} – ${formatTimeOfDay(p.endMs)}`
-      : formatTimeOfDay(p.startMs)
+    ? p.endPlainDateTimeMs > p.startPlainDateTimeMs
+      ? `${formatTimeOfDay(p.startPlainDateTimeMs)} – ${formatTimeOfDay(p.endPlainDateTimeMs)}`
+      : formatTimeOfDay(p.startPlainDateTimeMs)
     : "?";
   const status = p ? [STATUS[p.status], ...p.notes].join(" · ") : STATUS.unplaced;
   const corr = p?.deviceCorrectionMs ? formatDuration(p.deviceCorrectionMs, { sign: true }) : "";

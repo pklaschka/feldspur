@@ -345,7 +345,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
   const toFrame = (ms: number) => Math.round(ms / getFrameDurationMs(fps));
   const isCovering = (source: Source, plainDateTimeMs: PlainDateTimeMs) => {
     const placement = place(source.id)!;
-    return plainDateTimeMs >= placement.startMs && plainDateTimeMs < placement.endMs;
+    return plainDateTimeMs >= placement.startPlainDateTimeMs && plainDateTimeMs < placement.endPlainDateTimeMs;
   };
   const formatSourceName = (source: Source) => {
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
@@ -361,7 +361,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
         startFrame: toFrame(seg.montageStartMs),
         endFrame: toFrame(seg.montageStartMs + seg.montageMs),
         kind: "card",
-        startPlainDateTimeMs: seg.fromMs,
+        startPlainDateTimeMs: seg.fromPlainDateTimeMs,
         title: seg.tail ? "Nachlauf" : "Zwischenzeit übersprungen",
         body: card ? `${card.timeOfDay}\n${card.body}` : "",
         videos: [],
@@ -371,14 +371,16 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
     }
 
     // Episode (or interval in real time): cut points at the start and end of every recording.
-    const from = seg.fromMs;
-    const to = seg.toMs;
+    const from = seg.fromPlainDateTimeMs;
+    const to = seg.toPlainDateTimeMs;
     const toMontageMs = (plainDateTimeMs: PlainDateTimeMs) => seg.montageStartMs + (plainDateTimeMs - from);
     const cuts = new Set<number>([from, to]);
     for (const recording of recordings) {
       const recordingPlacement = place(recording.id)!;
-      if (recordingPlacement.startMs > from && recordingPlacement.startMs < to) cuts.add(recordingPlacement.startMs);
-      if (recordingPlacement.endMs > from && recordingPlacement.endMs < to) cuts.add(recordingPlacement.endMs);
+      if (recordingPlacement.startPlainDateTimeMs > from && recordingPlacement.startPlainDateTimeMs < to)
+        cuts.add(recordingPlacement.startPlainDateTimeMs);
+      if (recordingPlacement.endPlainDateTimeMs > from && recordingPlacement.endPlainDateTimeMs < to)
+        cuts.add(recordingPlacement.endPlainDateTimeMs);
     }
     const sorted = [...cuts].sort((a, b) => a - b);
     for (let i = 0; i + 1 < sorted.length; i++) {
@@ -392,7 +394,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
       const running = recordings.filter((s) => isCovering(s, mid));
       const videos = running
         .filter((s) => s.kind === "video")
-        .sort((x, y) => place(x.id)!.startMs - place(y.id)!.startMs)
+        .sort((x, y) => place(x.id)!.startPlainDateTimeMs - place(y.id)!.startPlainDateTimeMs)
         .slice(0, MAX_TILES);
       const audioOnly = running.filter((s) => s.kind === "audio");
       // Main source: the audio recording of the reference device, otherwise the longest audio recording, otherwise the
@@ -405,7 +407,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
       const audios = mainAudio ? [mainAudio, ...sounding.filter((s) => s !== mainAudio)] : sounding;
       const toMediaRef = (source: Source): MediaRef => ({
         source,
-        fromMs: cutPlainDateTimeMs - place(source.id)!.startMs,
+        fromMs: cutPlainDateTimeMs - place(source.id)!.startPlainDateTimeMs,
         label: formatSourceName(source),
       });
       shots.push({
@@ -432,7 +434,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
   return shots.filter((p) => p.endFrame > p.startFrame);
 }
 
-const getPlacementLength = (placement: Placement) => placement.endMs - placement.startMs;
+const getPlacementLength = (placement: Placement) => placement.endPlainDateTimeMs - placement.startPlainDateTimeMs;
 
 /** One audio track of its own per device in the montage video. */
 export interface DeviceTrack {
@@ -1101,8 +1103,8 @@ function formatChapterFile(transcript: SessionTranscript): string {
   for (const segment of transcript.episodes ? getSessionSegments(transcript.plan) : []) {
     const title =
       segment.kind === "episode"
-        ? `Episode ${segment.episode.index} · ${formatTimeOfDay(segment.fromMs)}–${formatTimeOfDay(segment.toMs)}`
-        : `Zwischentafel · ${formatTimeOfDay(segment.fromMs)}`;
+        ? `Episode ${segment.episode.index} · ${formatTimeOfDay(segment.fromPlainDateTimeMs)}–${formatTimeOfDay(segment.toPlainDateTimeMs)}`
+        : `Zwischentafel · ${formatTimeOfDay(segment.fromPlainDateTimeMs)}`;
     lines.push(
       "[CHAPTER]",
       "TIMEBASE=1/1000",

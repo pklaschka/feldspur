@@ -65,11 +65,11 @@ export interface EntryOrigin {
   /** Position in the recording in ms (line, sync). */
   atMs?: number;
   /**
-   * Point on the timeline at the position (`PlainDateTimeMs`); for episodes their start, `endMs` their
-   * end.
+   * Point on the timeline at the position (`PlainDateTimeMs`); for episodes their start,
+   * `endPlainDateTimeMs` their end.
    */
   plainDateTimeMs: PlainDateTimeMs;
-  endMs?: number;
+  endPlainDateTimeMs?: PlainDateTimeMs;
 }
 
 /** A line of the chronology: in the document a paragraph with time mark. */
@@ -222,8 +222,8 @@ export function createSessionTranscript(
   const events = [
     ...input.sources
       .filter((s) => s.kind !== "audio" && s.kind !== "video")
-      .map((s) => resolvedTimeline.placements.get(s.id)?.startMs),
-    ...[...resolvedTimeline.diary.values()].map((d) => d.notedAtMs),
+      .map((s) => resolvedTimeline.placements.get(s.id)?.startPlainDateTimeMs),
+    ...[...resolvedTimeline.diary.values()].map((d) => d.notedAtPlainDateTimeMs),
   ].filter((t): t is number => t !== undefined);
   // Intervals contain photos and diary entries; diary pages show through their entries.
   const plan = planMontage(
@@ -231,10 +231,10 @@ export function createSessionTranscript(
     (kind, id) =>
       kind === "source"
         ? photos.has(id)
-          ? resolvedTimeline.placements.get(id)?.startMs
+          ? resolvedTimeline.placements.get(id)?.startPlainDateTimeMs
           : undefined
-        : resolvedTimeline.diary.get(id)?.notedAtMs,
-    { mode: options.mode, lastEventMs: events.length ? Math.max(...events) : undefined },
+        : resolvedTimeline.diary.get(id)?.notedAtPlainDateTimeMs,
+    { mode: options.mode, lastEventPlainDateTimeMs: events.length ? Math.max(...events) : undefined },
   );
   const named = plan.mode === "episodes" || options.episodes === true;
 
@@ -267,27 +267,34 @@ export function createSessionTranscript(
       push({
         montageMs: seg.montageStartMs,
         kind: "episode",
-        timeOfDay: formatTimeOfDay(seg.fromMs),
+        timeOfDay: formatTimeOfDay(seg.fromPlainDateTimeMs),
         head: `Episode ${seg.episode.index}`,
-        body: `${formatTimeOfDay(seg.fromMs)}–${formatTimeOfDay(seg.toMs)}, Quellen: ${names.join(", ")}`,
-        origin: { kind: "episode", id: "", plainDateTimeMs: seg.fromMs, endMs: seg.toMs },
+        body: `${formatTimeOfDay(seg.fromPlainDateTimeMs)}–${formatTimeOfDay(seg.toPlainDateTimeMs)}, Quellen: ${names.join(", ")}`,
+        origin: {
+          kind: "episode",
+          id: "",
+          plainDateTimeMs: seg.fromPlainDateTimeMs,
+          endPlainDateTimeMs: seg.toPlainDateTimeMs,
+        },
       });
       continue;
     }
-    const lengthMs = seg.toMs - seg.fromMs;
+    const lengthMs = seg.toPlainDateTimeMs - seg.fromPlainDateTimeMs;
     // Recordings that ran in this interval without an episode there.
     const idleSources = input.sources.filter((source) => {
       const placement = resolvedTimeline.placements.get(source.id);
       return (
         placement &&
         (source.kind === "audio" || source.kind === "video") &&
-        placement.startMs < seg.toMs &&
-        placement.endMs > seg.fromMs
+        placement.startPlainDateTimeMs < seg.toPlainDateTimeMs &&
+        placement.endPlainDateTimeMs > seg.fromPlainDateTimeMs
       );
     });
     const loudHere = idleSources.flatMap((source) => {
-      const start = resolvedTimeline.placements.get(source.id)!.startMs;
-      return (loud.get(source.id) ?? []).map((l) => start + l.atMs).filter((t) => t >= seg.fromMs && t <= seg.toMs);
+      const start = resolvedTimeline.placements.get(source.id)!.startPlainDateTimeMs;
+      return (loud.get(source.id) ?? [])
+        .map((l) => start + l.atMs)
+        .filter((t) => t >= seg.fromPlainDateTimeMs && t <= seg.toPlainDateTimeMs);
     });
     // Without episodes an interval only counts if a recording kept running there during an idle gap; likewise the tail.
     if ((!named || seg.tail) && !idleSources.length) continue;
@@ -305,7 +312,9 @@ export function createSessionTranscript(
       montageMs: seg.montageStartMs,
       kind: "card",
       timeOfDay:
-        lengthMs > 0 ? `${formatTimeOfDay(seg.fromMs)}–${formatTimeOfDay(seg.toMs)}` : formatTimeOfDay(seg.fromMs),
+        lengthMs > 0
+          ? `${formatTimeOfDay(seg.fromPlainDateTimeMs)}–${formatTimeOfDay(seg.toPlainDateTimeMs)}`
+          : formatTimeOfDay(seg.fromPlainDateTimeMs),
       head: !named ? "Leerlauf" : plan.mode === "realtime" ? "Zwischenzeit" : "Zwischentafel",
       body: parts.join(". "),
     });
@@ -316,7 +325,7 @@ export function createSessionTranscript(
     const filePlacement = resolvedTimeline.placements.get(file.id);
     if (!filePlacement || file.partOf) continue;
     if (file.kind === "audio" || file.kind === "video") {
-      const at = plan.toMontageMs(filePlacement.startMs);
+      const at = plan.toMontageMs(filePlacement.startPlainDateTimeMs);
       if (at === null) continue;
       const what = file.kind === "video" ? "Video" : "Audio";
       const continuationText = file.follows ? `, setzt ${getSourceLabel(file.follows)} fort` : "";
@@ -324,28 +333,28 @@ export function createSessionTranscript(
         {
           montageMs: at,
           kind: "start",
-          timeOfDay: formatTimeOfDay(filePlacement.startMs),
+          timeOfDay: formatTimeOfDay(filePlacement.startPlainDateTimeMs),
           head: `${what} ${file.label} beginnt`,
           body: `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}${continuationText}. Zeit: ${getBasisText(file)}`,
-          origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startMs },
+          origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startPlainDateTimeMs },
         },
-        filePlacement.startMs,
+        filePlacement.startPlainDateTimeMs,
       );
     } else if (file.kind === "photo") {
-      const at = plan.toMontageMs(filePlacement.startMs, file.id);
+      const at = plan.toMontageMs(filePlacement.startPlainDateTimeMs, file.id);
       if (at === null) continue;
       push(
         {
           montageMs: at,
           kind: "photo",
-          timeOfDay: formatTimeOfDay(filePlacement.startMs),
-          plainDateTimeMs: filePlacement.startMs,
+          timeOfDay: formatTimeOfDay(filePlacement.startPlainDateTimeMs),
+          plainDateTimeMs: filePlacement.startPlainDateTimeMs,
           head: `Foto ${file.label}`,
           body: `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}. Zeit: ${getBasisText(file)}`,
           images: [{ sourceId: file.id }],
-          origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startMs },
+          origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startPlainDateTimeMs },
         },
-        filePlacement.startMs,
+        filePlacement.startPlainDateTimeMs,
       );
     }
   }
@@ -364,14 +373,14 @@ export function createSessionTranscript(
 
   // Diary: at the start of the lookback.
   const numbered = input.diaryEntries.toSorted((entryA, entryB) => {
-    const notedAtA = resolvedTimeline.diary.get(entryA.id)?.notedAtMs ?? Infinity;
-    const notedAtB = resolvedTimeline.diary.get(entryB.id)?.notedAtMs ?? Infinity;
+    const notedAtA = resolvedTimeline.diary.get(entryA.id)?.notedAtPlainDateTimeMs ?? Infinity;
+    const notedAtB = resolvedTimeline.diary.get(entryB.id)?.notedAtPlainDateTimeMs ?? Infinity;
     return notedAtA - notedAtB;
   });
   for (const diaryEntry of numbered) {
     const diaryPlacement = resolvedTimeline.diary.get(diaryEntry.id);
     if (!diaryPlacement) continue;
-    const at = plan.toMontageMs(diaryPlacement.notedAtMs, diaryEntry.id);
+    const at = plan.toMontageMs(diaryPlacement.notedAtPlainDateTimeMs, diaryEntry.id);
     if (at === null) continue;
     // The first frame determines under which page the entry is listed; parts of a page count toward the page.
     const first = diaryEntry.regions[0] ? sourceById.get(diaryEntry.regions[0].sourceId) : undefined;
@@ -387,17 +396,23 @@ export function createSessionTranscript(
       {
         montageMs: at,
         kind: "diary",
-        timeOfDay: `${formatHoursAndMinutes(diaryPlacement.notedAtMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.fromMs)}–${formatHoursAndMinutes(diaryPlacement.toMs)})`,
-        plainDateTimeMs: diaryPlacement.notedAtMs,
+        timeOfDay: `${formatHoursAndMinutes(diaryPlacement.notedAtPlainDateTimeMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.fromPlainDateTimeMs)}–${formatHoursAndMinutes(diaryPlacement.toPlainDateTimeMs)})`,
+        plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
         head: `Tagebuch ${first && diaryEntry.regions[0] ? getDiaryPageLabel(first, diaryEntry.regions[0]) : (page?.label ?? "?")}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
         images: diaryEntry.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
         ...(page
-          ? { origin: { kind: "diary" as const, id: diaryEntry.id, plainDateTimeMs: diaryPlacement.notedAtMs } }
+          ? {
+              origin: {
+                kind: "diary" as const,
+                id: diaryEntry.id,
+                plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
+              },
+            }
           : {}),
       },
-      diaryPlacement.notedAtMs,
+      diaryPlacement.notedAtPlainDateTimeMs,
     );
   }
 
@@ -406,7 +421,7 @@ export function createSessionTranscript(
     if (anchor.proposed || anchor.kind !== "clap") continue;
     const clapPlacement = resolvedTimeline.placements.get(anchor.a.sourceId);
     if (!clapPlacement) continue;
-    const clapPlainDateTimeMs = clapPlacement.startMs + anchor.a.atMediaMs;
+    const clapPlainDateTimeMs = clapPlacement.startPlainDateTimeMs + anchor.a.atMediaMs;
     const at = plan.toMontageMs(clapPlainDateTimeMs);
     if (at === null) continue;
     push(
@@ -428,7 +443,7 @@ export function createSessionTranscript(
   for (const line of transcript) {
     const linePlacement = resolvedTimeline.placements.get(line.sourceId);
     if (!linePlacement) continue;
-    const linePlainDateTimeMs = linePlacement.startMs + line.atMs;
+    const linePlainDateTimeMs = linePlacement.startPlainDateTimeMs + line.atMs;
     const at = plan.toMontageMs(linePlainDateTimeMs);
     if (at === null) continue;
     const speaker = line.speaker ? `${line.speaker}: ` : "";
@@ -559,7 +574,7 @@ function getMontageId(
       durationMs: Math.round(plan.durationMs),
       sources: sources
         .filter((s) => resolvedTimeline.placements.has(s.id))
-        .map((s) => [s.sha256, Math.round(resolvedTimeline.placements.get(s.id)!.startMs)])
+        .map((s) => [s.sha256, Math.round(resolvedTimeline.placements.get(s.id)!.startPlainDateTimeMs)])
         .sort(),
     },
     8,

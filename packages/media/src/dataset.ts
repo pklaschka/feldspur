@@ -343,8 +343,11 @@ export function getExportDescription(transcript: SessionTranscript, options: Des
         sha256: source.sha256,
         device: source.deviceId ? (devices.get(source.deviceId)?.label ?? null) : null,
         person: getDevicePerson(source.deviceId),
-        start: placement ? toIsoInstant(placement.startMs) : null,
-        end: placement && placement.endMs !== placement.startMs ? toIsoInstant(placement.endMs) : null,
+        start: placement ? toIsoInstant(placement.startPlainDateTimeMs) : null,
+        end:
+          placement && placement.endPlainDateTimeMs !== placement.startPlainDateTimeMs
+            ? toIsoInstant(placement.endPlainDateTimeMs)
+            : null,
         sizeBytes: source.sizeBytes,
         copy: options.copies?.get(source.id) ?? null,
       };
@@ -383,8 +386,8 @@ export function getExportDescription(transcript: SessionTranscript, options: Des
       montageId: header.montageId,
       modeLabel: header.modeLabel,
     },
-    start: segments.length ? toIsoInstant(segments[0]!.fromMs) : null,
-    end: segments.length ? toIsoInstant(segments.at(-1)!.toMs) : null,
+    start: segments.length ? toIsoInstant(segments[0]!.fromPlainDateTimeMs) : null,
+    end: segments.length ? toIsoInstant(segments.at(-1)!.toPlainDateTimeMs) : null,
     devices: described,
     sources,
     files: options.files.map((name) => ({ name, role: getFileRole(name, options.format) })),

@@ -33,7 +33,7 @@ export function placeGroups(sessions: readonly OverviewSession[]): { place: stri
 }
 
 /**
- * The calendar's axis, shared by all rows: its first and last clock time (`fromMs`, `toMs`, ms since midnight, on full
+ * The calendar's axis, shared by all rows: its first and last clock time (`startFromDayStartMs`, `endFromDayStartMs`, ms since midnight, on full
  * hours) and the clock times that get a line and a label (`ticks`: every hour, or every second or third on a wide
  * axis).
  */
@@ -59,7 +59,7 @@ export function formatTimeOfDayLabel(fromDayStartMs: number): string {
  * @param fromDayStartMs Time of day in ms since midnight of the session's date.
  */
 export function getAxisPercent(axis: Axis, fromDayStartMs: number): number {
-  return ((fromDayStartMs - axis.fromMs) / (axis.toMs - axis.fromMs)) * 100;
+  return ((fromDayStartMs - axis.startFromDayStartMs) / (axis.endFromDayStartMs - axis.startFromDayStartMs)) * 100;
 }
 
 /**
@@ -71,7 +71,10 @@ export function getAxisPercent(axis: Axis, fromDayStartMs: number): number {
  *   `undefined` when there is none.
  */
 export function getPlainDateTimeMsAt(session: OverviewSession, axis: Axis, share: number | null): number | undefined {
-  if (share !== null) return getDayStart(session.date) + axis.fromMs + share * (axis.toMs - axis.fromMs);
-  const first = Math.min(...session.marks.map((mark) => mark.fromMs));
+  if (share !== null)
+    return (
+      getDayStart(session.date) + axis.startFromDayStartMs + share * (axis.endFromDayStartMs - axis.startFromDayStartMs)
+    );
+  const first = Math.min(...session.marks.map((mark) => mark.fromPlainDateTimeMs));
   return Number.isFinite(first) ? first : undefined;
 }

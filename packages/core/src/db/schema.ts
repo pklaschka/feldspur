@@ -195,7 +195,7 @@ export const diaryEntries = sqliteTable(
     regions: json<DiaryRegionRow[]>("regions")
       .notNull()
       .default(sql`'[]'`),
-    notedAtMs: integer("noted_at_ms"),
+    notedAtPlainDateTimeMs: integer("noted_at_ms"),
     lookbackMs: integer("lookback_ms"),
     mode: text("mode", { enum: ["scan", "short", "full"] })
       .notNull()

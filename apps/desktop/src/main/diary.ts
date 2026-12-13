@@ -52,7 +52,7 @@ export function createEntry(store: ProjectStore, sourceId: Id, region: Region): 
   const entry = store.addDiaryEntry({
     sessionId: source.sessionId,
     regions: [{ sourceId, ...cleaned }],
-    notedAtMs: null,
+    notedAtPlainDateTimeMs: null,
     mode: typed.at(-1)?.mode ?? "short",
   });
   return { sessionId: source.sessionId, entry };
@@ -123,7 +123,7 @@ export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch):
   const session = store.getSession(diaryEntry.sessionId);
   const next: Partial<DiaryEntry> = {};
   if (patch.notedAt !== undefined) {
-    next.notedAtMs = patch.notedAt.trim()
+    next.notedAtPlainDateTimeMs = patch.notedAt.trim()
       ? parseTimeOfDayNear(session.date, patch.notedAt, getSessionTimeRange(store, session.id))
       : null;
   }

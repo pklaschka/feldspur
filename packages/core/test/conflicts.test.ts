@@ -282,7 +282,7 @@ describe("time zones and UTC", () => {
       { ...known, timeZone: "Europe/London" },
       "2026-10-25",
     );
-    expect(Number.isFinite(p.startMs)).toBe(true);
+    expect(Number.isFinite(p.startPlainDateTimeMs)).toBe(true);
     expect(p.comparison).toHaveLength(2);
   });
 
@@ -437,7 +437,7 @@ describe("Decisions", () => {
       clockOffsetMs: 120_000,
     });
     expect(createState(p)).toEqual(["decided", "ok"]);
-    expect(formatTimeOfDay(p.startMs)).toBe("10:30:07");
+    expect(formatTimeOfDay(p.startPlainDateTimeMs)).toBe("10:30:07");
   });
 
   it("a confirmation without contradiction also follows the newly synced clock (#117)", () => {
@@ -450,7 +450,7 @@ describe("Decisions", () => {
       clockOffsetMs: 20_000,
       clockOffsetUncertaintyMs: 500,
     });
-    expect(formatTimeOfDay(p.startMs)).toBe("10:31:47");
+    expect(formatTimeOfDay(p.startPlainDateTimeMs)).toBe("10:31:47");
     expect(p.basis.kind).toBe("checked");
     expect(p.status).toBe("ok");
   });

@@ -103,16 +103,20 @@ const NEAR_DAY_MARGIN_MS = toMilliseconds({ hours: 3 });
 export function parseTimeOfDayNear(
   date: string,
   text: string,
-  near: { fromMs: number; toMs: number } | null,
+  near: { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null,
   options: { seconds?: boolean } = {},
 ): number {
   const base = parseTimeOfDayOnDate(date, text, options);
   if (!near) return base;
   // Calendar days as "2026-09-14" compare in order as text.
-  const firstDay = toPlainDateString(near.fromMs - NEAR_DAY_MARGIN_MS);
-  const lastDay = toPlainDateString(near.toMs + NEAR_DAY_MARGIN_MS);
+  const firstDay = toPlainDateString(near.fromPlainDateTimeMs - NEAR_DAY_MARGIN_MS);
+  const lastDay = toPlainDateString(near.toPlainDateTimeMs + NEAR_DAY_MARGIN_MS);
   const measureDistance = (candidateMs: number) =>
-    candidateMs < near.fromMs ? near.fromMs - candidateMs : candidateMs > near.toMs ? candidateMs - near.toMs : 0;
+    candidateMs < near.fromPlainDateTimeMs
+      ? near.fromPlainDateTimeMs - candidateMs
+      : candidateMs > near.toPlainDateTimeMs
+        ? candidateMs - near.toPlainDateTimeMs
+        : 0;
   let best = base;
   for (const candidateMs of [addDays(base, -1), addDays(base, 1)]) {
     const candidateDay = toPlainDateString(candidateMs);
@@ -126,18 +130,21 @@ export function parseTimeOfDayNear(
  * Span of a session's recordings (audio, video, photos) by their current position; diary pages do not count because
  * their position depends on times entered by hand. `null` as long as nothing is placed.
  */
-export function getSessionTimeRange(store: ProjectStore, sessionId: Id): { fromMs: number; toMs: number } | null {
+export function getSessionTimeRange(
+  store: ProjectStore,
+  sessionId: Id,
+): { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null {
   const input = store.loadResolveInput(sessionId);
   const kinds = new Map(input.sources.map((x) => [x.id, x.kind]));
-  let fromMs = Infinity;
-  let toMs = -Infinity;
+  let fromPlainDateTimeMs = Infinity;
+  let toPlainDateTimeMs = -Infinity;
   for (const placement of resolveTimeline(input).placements.values()) {
     const kind = kinds.get(placement.sourceId);
     if (kind !== "audio" && kind !== "video" && kind !== "photo") continue;
-    fromMs = Math.min(fromMs, placement.startMs);
-    toMs = Math.max(toMs, placement.endMs);
+    fromPlainDateTimeMs = Math.min(fromPlainDateTimeMs, placement.startPlainDateTimeMs);
+    toPlainDateTimeMs = Math.max(toPlainDateTimeMs, placement.endPlainDateTimeMs);
   }
-  return fromMs <= toMs ? { fromMs, toMs } : null;
+  return fromPlainDateTimeMs <= toPlainDateTimeMs ? { fromPlainDateTimeMs, toPlainDateTimeMs } : null;
 }
 
 /** Point in a recording: "3:20", "1:03:20", "320" (= 3:20), "45" (seconds), "12,5", empty = start. */
@@ -203,7 +210,7 @@ export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
   // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
   const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
   const near = placed
-    ? { fromMs: placed.startMs + at, toMs: placed.startMs + at }
+    ? { fromPlainDateTimeMs: placed.startPlainDateTimeMs + at, toPlainDateTimeMs: placed.startPlainDateTimeMs + at }
     : getSessionTimeRange(store, session.id);
   const plainDateTimeMs = parseTimeOfDayNear(session.date, input.timeOfDay, near);
   const where = at ? ` bei ${input.atMedia.trim()}` : "";
@@ -251,11 +258,16 @@ function dropChecks(store: ProjectStore, sessionId: Id, sourceId: Id): void {
 
 /**
  * Confirm an uncertain position (“prüfen”, check) as it currently stands on the timeline. The position is recorded as
- * evidence of its own; deleting it withdraws the confirmation. `startMs` is the position the researcher saw. If it has
+ * evidence of its own; deleting it withdraws the confirmation. `startPlainDateTimeMs` is the position the researcher saw. If it has
  * moved in the meantime, nothing is confirmed.
  */
-export function confirmPlacement(store: ProjectStore, sourceId: Id, startMs: number): Id {
-  return decidePlacement(store, { sourceId, evidenceId: null, expectedStartMs: startMs, reason: "" });
+export function confirmPlacement(store: ProjectStore, sourceId: Id, startPlainDateTimeMs: number): Id {
+  return decidePlacement(store, {
+    sourceId,
+    evidenceId: null,
+    expectedStartPlainDateTimeMs: startPlainDateTimeMs,
+    reason: "",
+  });
 }
 
 // Passed on for `ipc/sync.ts` (labels in the history).
@@ -274,16 +286,16 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   const session = store.getSession(source.sessionId);
   const current = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
   if (!current) throw E.notOnTimeline();
-  if (current.startMs !== input.expectedStartMs) throw E.placementChanged();
+  if (current.startPlainDateTimeMs !== input.expectedStartPlainDateTimeMs) throw E.placementChanged();
   const chosen = input.evidenceId
     ? current.comparison.find((c) => c.evidenceId === input.evidenceId)
     : current.comparison.find((c) => c.verdict === "chosen");
   if (input.evidenceId && !chosen) throw E.evidenceNotOfSource();
-  const startMs = chosen?.startMs ?? current.startMs;
+  const startMs = chosen?.startPlainDateTimeMs ?? current.startPlainDateTimeMs;
   const uncertaintyMs = chosen?.uncertaintyMs ?? current.uncertaintyMs;
   // An earlier decision does not count as evidence of its own: the comparison is with what it displaced.
   const others = current.comparison.filter((c) => c.kind !== "checked" && c.enabled);
-  const seen = others.map((c) => ({ id: c.evidenceId, kind: c.kind, differenceMs: c.startMs - startMs }));
+  const seen = others.map((c) => ({ id: c.evidenceId, kind: c.kind, differenceMs: c.startPlainDateTimeMs - startMs }));
   // The kind of the chosen evidence; for an earlier decision, that of the evidence it followed.
   const prior = current.basis.kind === "checked" ? store.getEvidence(current.basis.evidenceId!).decision : null;
   const basisKind = chosen?.kind === "checked" ? (prior?.basisKind ?? "checked") : (chosen?.kind ?? current.basis.kind);
@@ -338,7 +350,7 @@ export function decideMany(store: ProjectStore, input: { sourceIds: Id[]; kind: 
     decidePlacement(store, {
       sourceId: id,
       evidenceId: comparison.evidenceId,
-      expectedStartMs: placement.startMs,
+      expectedStartPlainDateTimeMs: placement.startPlainDateTimeMs,
       reason: input.reason,
     });
   }

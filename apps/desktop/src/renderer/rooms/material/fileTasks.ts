@@ -73,7 +73,7 @@ export function getTimedNeighbours(
   row: SourceRow,
   view: SessionView,
 ): { before: SourceRow | null; after: SourceRow | null } {
-  const hasTime = (other: SourceRow) => other.startMs !== null && other.status !== "context";
+  const hasTime = (other: SourceRow) => other.startPlainDateTimeMs !== null && other.status !== "context";
   const sameDeviceFiles = view.rows
     .filter((other) => other.deviceId === row.deviceId && (other.id === row.id || hasTime(other)))
     .toSorted((a, b) => BY_NAME.compare(a.fileName, b.fileName));

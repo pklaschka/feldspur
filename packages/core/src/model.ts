@@ -271,7 +271,7 @@ export const TimeEvidence = z.object({
    * "true": time is already reference time (announcement, manual, anchor).
    *
    * Diary pages get no time evidence: their position follows from the entries
-   * (`DiaryEntry.notedAtMs`), because one page can carry several times of day.
+   * (`DiaryEntry.notedAtPlainDateTimeMs`), because one page can carry several times of day.
    */
   clock: z.enum(["device", "true"]),
   /** Position in the source for which the time applies (0 = start). */
@@ -344,7 +344,7 @@ export const DiaryEntry = z.object({
     )
     .default([]),
   /** Noted-at time (margin note). null = not assigned yet. */
-  notedAtMs: PlainDateTimeMs.nullable(),
+  notedAtPlainDateTimeMs: PlainDateTimeMs.nullable(),
   /** Different lookback for this entry; null = the session's default. */
   lookbackMs: z.number().int().nonnegative().nullable().default(null),
   mode: DiaryMode.default("scan"),

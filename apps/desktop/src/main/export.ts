@@ -383,8 +383,8 @@ export function exportCard(
     title: session.title,
     date: session.date,
     place: session.place,
-    from: segments.length ? formatHoursMinutes(segments[0]!.fromMs) : null,
-    to: segments.length ? formatHoursMinutes(segments.at(-1)!.toMs) : null,
+    from: segments.length ? formatHoursMinutes(segments[0]!.fromPlainDateTimeMs) : null,
+    to: segments.length ? formatHoursMinutes(segments.at(-1)!.toPlainDateTimeMs) : null,
     sources: input.sources.length,
     // Diary pages do not belong to a device, even if a scanner is entered.
     devices: new Set(input.sources.filter((x) => x.kind !== "diary" && x.deviceId).map((x) => x.deviceId)).size,

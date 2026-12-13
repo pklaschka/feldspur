@@ -118,7 +118,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       return {
         kind: "diary",
         entry: entry.id,
-        plainDateTimeMs: entry.window?.toMs ?? null,
+        plainDateTimeMs: entry.window?.toPlainDateTimeMs ?? null,
         label: `${(page && label.get(page.sourceId)) ?? searchWords.diary} · ${entry.number}`,
         text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
       };
@@ -129,7 +129,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
     view.rows.map((row) => ({
       kind: "source",
       source: row.id,
-      plainDateTimeMs: row.startMs,
+      plainDateTimeMs: row.startPlainDateTimeMs,
       label: row.label,
       text: [row.fileName, row.deviceLabel, row.personName].filter(Boolean).join(" · "),
     })),
@@ -137,10 +137,10 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
     (view.episodes ?? []).map((episode) => ({
       kind: "episode",
       episode: episode.index,
-      plainDateTimeMs: episode.startMs,
-      untilMs: episode.endMs,
+      plainDateTimeMs: episode.startPlainDateTimeMs,
+      untilMs: episode.endPlainDateTimeMs,
       label: searchWords.episode(episode.index),
-      text: `${formatTimeOfDay(episode.startMs)}–${formatTimeOfDay(episode.endMs)} · ${episode.sourceLabels.join(", ")}`,
+      text: `${formatTimeOfDay(episode.startPlainDateTimeMs)}–${formatTimeOfDay(episode.endPlainDateTimeMs)} · ${episode.sourceLabels.join(", ")}`,
     })),
 };
 
@@ -167,7 +167,7 @@ export function indexSession(view: SessionView, searchWords: SearchWords): Searc
   if (built?.language === searchWords.language) return built.index;
   const lookup: Lookup = {
     label: new Map(view.rows.map((row) => [row.id, row.label])),
-    start: new Map(view.rows.map((row) => [row.id, row.startMs])),
+    start: new Map(view.rows.map((row) => [row.id, row.startPlainDateTimeMs])),
     words: searchWords,
   };
   const index = Object.values(FIND)

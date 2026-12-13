@@ -55,7 +55,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
-      notedAtMs: Date.UTC(2026, 8, 14, 10, 12),
+      notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 12),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
@@ -83,7 +83,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       /^#00:00:00-0# Uhrzeit 10:12 \(notiert, bezieht sich auf ca\. 09:57–10:12\)/,
     );
     const episode = transcript.plan.segments.find((s) => s.kind === "episode")!;
-    expect(formatTimeOfDay(episode.fromMs)).toBe("10:15:00");
+    expect(formatTimeOfDay(episode.fromPlainDateTimeMs)).toBe("10:15:00");
     const line = transcript.entries.find((e) => e.kind === "line")!;
     expect(line.montageMs).toBe(episode.montageStartMs + 10_000);
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
@@ -104,7 +104,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     expect(lines.some((l) => /Episode|Zwischentafel|Zwischenzeit/.test(l))).toBe(false);
     // Video time = time of day from the first event (diary 10:12, noted).
     const line = transcript.entries.find((e) => e.kind === "line")!;
-    const first = transcript.plan.segments[0]!.fromMs;
+    const first = transcript.plan.segments[0]!.fromPlainDateTimeMs;
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
     expect(transcript.plan.toMontageMs(first + 60_000)).toBe(60_000);
     // When: episodes are named, then the real-time montage stays the same length, only with episode lines

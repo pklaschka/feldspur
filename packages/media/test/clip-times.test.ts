@@ -134,9 +134,9 @@ describe("creation_time: start or end?", () => {
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
     const [placementA, placementB, placementC] = result.sources.map((s) => timeline.placements.get(s.id)!);
     // Summer time: 08:14:41 UTC = 10:14:41 local time, to the millisecond from the name.
-    expect(formatPlainDateTimeMs(placementA!.startMs)).toBe("2026-09-14T10:14:41.849");
-    expect(placementA!.endMs!).toBeLessThan(placementB!.startMs);
-    expect(placementB!.endMs!).toBeLessThan(placementC!.startMs);
+    expect(formatPlainDateTimeMs(placementA!.startPlainDateTimeMs)).toBe("2026-09-14T10:14:41.849");
+    expect(placementA!.endPlainDateTimeMs!).toBeLessThan(placementB!.startPlainDateTimeMs);
+    expect(placementB!.endPlainDateTimeMs!).toBeLessThan(placementC!.startPlainDateTimeMs);
     for (const placement of [placementA, placementB, placementC]) {
       expect(placement!.basis.kind).toBe("filename");
       expect(placement!.conflicts).toEqual([]);
@@ -290,9 +290,9 @@ describe("Camera timecode", () => {
       const [hours, minutes, seconds] = timeOfDay.split(":").map(Number) as [number, number, number];
       return createPlainDateTimeMs(2026, 9, 14, hours, minutes, Math.floor(seconds), Math.round((seconds % 1) * 1000));
     });
-    starts.forEach((p, i) => expect(Math.abs(p.startMs - expected[i]!)).toBeLessThanOrEqual(200));
+    starts.forEach((p, i) => expect(Math.abs(p.startPlainDateTimeMs - expected[i]!)).toBeLessThanOrEqual(200));
     // Among each other the distance is frame-accurate.
-    expect(starts[1]!.startMs - starts[0]!.startMs).toBe(expected[1]! - expected[0]!);
+    expect(starts[1]!.startPlainDateTimeMs - starts[0]!.startPlainDateTimeMs).toBe(expected[1]! - expected[0]!);
     store.close();
   });
 });
@@ -317,7 +317,9 @@ describe("Camera time zone", () => {
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
     // Both lie at 10:18:27, as the cameras showed.
     for (const source of result.sources)
-      expect(formatPlainDateTimeMs(timeline.placements.get(source.id)!.startMs)).toBe("2026-09-14T10:18:27");
+      expect(formatPlainDateTimeMs(timeline.placements.get(source.id)!.startPlainDateTimeMs)).toBe(
+        "2026-09-14T10:18:27",
+      );
     store.close();
   });
 });
@@ -404,7 +406,7 @@ describe("RC findings v0.3.0", () => {
     const session = store.addSession({ title: "Test", date: "2026-09-14", timeZone: "Europe/Berlin" });
     const result = applyImport(store, session.id, [candidate]);
     const placement = resolveTimeline(store.loadResolveInput(session.id)).placements.get(result.sources[0]!.id)!;
-    expect(formatPlainDateTimeMs(placement.startMs)).toBe("2026-09-14T10:30:00.789");
+    expect(formatPlainDateTimeMs(placement.startPlainDateTimeMs)).toBe("2026-09-14T10:30:00.789");
     expect(getConflicts(store, session.id)).toEqual([]);
     store.close();
   });
@@ -434,8 +436,8 @@ describe("RC findings v0.3.0", () => {
     expect(second.refreshed).toBe(1);
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
     const [placementA, placementB] = [first.sources[0]!, second.sources[0]!].map((s) => timeline.placements.get(s.id)!);
-    expect(formatPlainDateTimeMs(placementA!.startMs)).toBe("2026-09-14T10:40:00");
-    expect(formatPlainDateTimeMs(placementB!.startMs)).toBe("2026-09-14T10:42:05");
+    expect(formatPlainDateTimeMs(placementA!.startPlainDateTimeMs)).toBe("2026-09-14T10:40:00");
+    expect(formatPlainDateTimeMs(placementB!.startPlainDateTimeMs)).toBe("2026-09-14T10:42:05");
     expect(placementA!.basis.detail).toMatch(/Aufnahmeende/);
     // When: the same file comes once more, then it is a duplicate and does not count as a third clip
     const again = applyImport(store, session.id, [parts[1]!]);

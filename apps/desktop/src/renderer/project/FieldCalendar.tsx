@@ -84,7 +84,9 @@ export function FieldCalendar(props: {
     list.style.setProperty("--at", `${share * 100}%`);
     const timeOfDayLabelElement = list.querySelector("[data-time-of-day]");
     if (timeOfDayLabelElement)
-      timeOfDayLabelElement.textContent = formatTimeOfDayLabel(axis.fromMs + share * (axis.toMs - axis.fromMs));
+      timeOfDayLabelElement.textContent = formatTimeOfDayLabel(
+        axis.startFromDayStartMs + share * (axis.endFromDayStartMs - axis.startFromDayStartMs),
+      );
   };
   return (
     <Sheet

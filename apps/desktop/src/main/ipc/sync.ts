@@ -224,7 +224,7 @@ export function registerSyncIpc(): void {
   handleSessionChange(
     IPC.confirmPlacement,
     (s, sourceId: string, _startMs: number) => `${NOTIFYING_STEP.placementConfirmed}: ${s.getSource(sourceId).label}`,
-    (s, sourceId: string, startMs: number) => confirmPlacement(s, sourceId, startMs),
+    (s, sourceId: string, startPlainDateTimeMs: number) => confirmPlacement(s, sourceId, startPlainDateTimeMs),
   );
   handleSessionChange(
     IPC.decidePlacement,

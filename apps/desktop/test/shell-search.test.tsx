@@ -28,9 +28,16 @@ const view = {
       deviceLabel: "Rekorder",
       fileName: "Marktplatz.wav",
       personName: "Kim",
-      startMs: toPlainDateTimeMs(10, 0),
+      startPlainDateTimeMs: toPlainDateTimeMs(10, 0),
     },
-    { id: "t1", label: "T-01", deviceLabel: "Tagebuch", fileName: "Heft.pdf", personName: "", startMs: null },
+    {
+      id: "t1",
+      label: "T-01",
+      deviceLabel: "Tagebuch",
+      fileName: "Heft.pdf",
+      personName: "",
+      startPlainDateTimeMs: null,
+    },
   ],
   transcript: [
     {
@@ -56,11 +63,18 @@ const view = {
       shortText: "Gespräch über Brunnenfest",
       fullText: "",
       notedAt: "10:30",
-      window: { fromMs: toPlainDateTimeMs(10, 15), toMs: toPlainDateTimeMs(10, 30) },
+      window: { fromPlainDateTimeMs: toPlainDateTimeMs(10, 15), toPlainDateTimeMs: toPlainDateTimeMs(10, 30) },
       regions: [{ sourceId: "t1", pageLabel: "S. 1" }],
     },
   ],
-  episodes: [{ index: 1, startMs: toPlainDateTimeMs(10, 0), endMs: toPlainDateTimeMs(10, 30), sourceLabels: ["A-01"] }],
+  episodes: [
+    {
+      index: 1,
+      startPlainDateTimeMs: toPlainDateTimeMs(10, 0),
+      endPlainDateTimeMs: toPlainDateTimeMs(10, 30),
+      sourceLabels: ["A-01"],
+    },
+  ],
 } as unknown as SessionView;
 
 /** The index of a session whose transcript has exactly these lines. */

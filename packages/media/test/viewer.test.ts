@@ -60,7 +60,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
-      notedAtMs: Date.UTC(2026, 8, 14, 10, 16),
+      notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 16),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
@@ -160,8 +160,8 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
   it("computes time of day from video time like the script", () => {
     const transcript = createSessionTranscript(store, sessionId);
     const first = transcript.plan.segments[0]!;
-    expect(getPlainDateTimeMsAtMontage(transcript.plan, 0)).toBe(first.fromMs);
-    expect(getPlainDateTimeMsAtMontage(transcript.plan, 61_000)).toBe(first.fromMs + 61_000);
+    expect(getPlainDateTimeMsAtMontage(transcript.plan, 0)).toBe(first.fromPlainDateTimeMs);
+    expect(getPlainDateTimeMsAtMontage(transcript.plan, 61_000)).toBe(first.fromPlainDateTimeMs + 61_000);
   });
 
   it("writes no track data without device tracks", () => {

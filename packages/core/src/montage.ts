@@ -28,7 +28,7 @@ export interface MontageOptions {
    * Time of day of the last event (photo, scan, diary entry). The video ends no earlier than `tailMs` after its
    * position in the video.
    */
-  lastEventMs?: PlainDateTimeMs;
+  lastEventPlainDateTimeMs?: PlainDateTimeMs;
   /** Tail after the last event, measured in the video. Default: one minute. */
   tailMs?: number;
 }
@@ -37,7 +37,7 @@ export interface MontageOptions {
 export interface CardItem {
   kind: "source" | "diary";
   id: Id;
-  atMs: PlainDateTimeMs;
+  plainDateTimeMs: PlainDateTimeMs;
 }
 
 /**
@@ -49,16 +49,16 @@ export type MontageSegment =
   | {
       kind: "episode";
       episode: Episode;
-      fromMs: PlainDateTimeMs;
-      toMs: PlainDateTimeMs;
+      fromPlainDateTimeMs: PlainDateTimeMs;
+      toPlainDateTimeMs: PlainDateTimeMs;
       montageStartMs: number;
       montageMs: number;
     }
   | {
       kind: "card";
       gap: Gap;
-      fromMs: PlainDateTimeMs;
-      toMs: PlainDateTimeMs;
+      fromPlainDateTimeMs: PlainDateTimeMs;
+      toPlainDateTimeMs: PlainDateTimeMs;
       items: CardItem[];
       montageStartMs: number;
       montageMs: number;
@@ -105,23 +105,34 @@ export function planMontage(
     : never;
   const parts: { at: number; len: number; seg: Seg }[] = [
     ...episodeResult.episodes.map((episode) => ({
-      at: episode.startMs,
-      len: episode.endMs - episode.startMs,
-      seg: { kind: "episode" as const, episode, fromMs: episode.startMs, toMs: episode.endMs },
+      at: episode.startPlainDateTimeMs,
+      len: episode.endPlainDateTimeMs - episode.startPlainDateTimeMs,
+      seg: {
+        kind: "episode" as const,
+        episode,
+        fromPlainDateTimeMs: episode.startPlainDateTimeMs,
+        toPlainDateTimeMs: episode.endPlainDateTimeMs,
+      },
     })),
     ...episodeResult.gaps.map((gap) => {
       const items: CardItem[] = [
-        ...gap.sourceIds.map((id) => ({ kind: "source" as const, id, atMs: timeOf("source", id) })),
-        ...gap.diaryEntryIds.map((id) => ({ kind: "diary" as const, id, atMs: timeOf("diary", id) })),
+        ...gap.sourceIds.map((id) => ({ kind: "source" as const, id, plainDateTimeMs: timeOf("source", id) })),
+        ...gap.diaryEntryIds.map((id) => ({ kind: "diary" as const, id, plainDateTimeMs: timeOf("diary", id) })),
       ]
         // Without a time (e.g. diary pages that appear via their entries) no still of their own.
-        .filter((x): x is CardItem => x.atMs !== undefined)
-        .sort((x, y) => x.atMs - y.atMs || x.id.localeCompare(y.id));
+        .filter((x): x is CardItem => x.plainDateTimeMs !== undefined)
+        .sort((x, y) => x.plainDateTimeMs - y.plainDateTimeMs || x.id.localeCompare(y.id));
       return {
-        at: gap.startMs,
+        at: gap.startPlainDateTimeMs,
         // Real time: the interval runs at full length; otherwise a short card.
-        len: mode === "realtime" ? gap.endMs - gap.startMs : cardMs,
-        seg: { kind: "card" as const, gap, fromMs: gap.startMs, toMs: gap.endMs, items },
+        len: mode === "realtime" ? gap.endPlainDateTimeMs - gap.startPlainDateTimeMs : cardMs,
+        seg: {
+          kind: "card" as const,
+          gap,
+          fromPlainDateTimeMs: gap.startPlainDateTimeMs,
+          toPlainDateTimeMs: gap.endPlainDateTimeMs,
+          items,
+        },
       };
     }),
     // With the same start, the interval first: it ends where the episode begins.
@@ -137,36 +148,44 @@ export function planMontage(
   const toMontageMs = (plainDateTimeMs: PlainDateTimeMs): number | null => {
     // Episodes first: at the boundaries the time of day belongs to the running recording, not to the card.
     for (const segment of segments) {
-      if (segment.kind === "episode" && plainDateTimeMs >= segment.fromMs && plainDateTimeMs <= segment.toMs)
-        return segment.montageStartMs + (plainDateTimeMs - segment.fromMs);
+      if (
+        segment.kind === "episode" &&
+        plainDateTimeMs >= segment.fromPlainDateTimeMs &&
+        plainDateTimeMs <= segment.toPlainDateTimeMs
+      )
+        return segment.montageStartMs + (plainDateTimeMs - segment.fromPlainDateTimeMs);
     }
     for (const segment of segments) {
-      if (segment.kind === "card" && plainDateTimeMs >= segment.fromMs && plainDateTimeMs <= segment.toMs)
+      if (
+        segment.kind === "card" &&
+        plainDateTimeMs >= segment.fromPlainDateTimeMs &&
+        plainDateTimeMs <= segment.toPlainDateTimeMs
+      )
         return mode === "realtime"
-          ? segment.montageStartMs + (plainDateTimeMs - segment.fromMs)
+          ? segment.montageStartMs + (plainDateTimeMs - segment.fromPlainDateTimeMs)
           : segment.montageStartMs;
     }
     return null;
   };
 
   // Tail: the video ends no earlier than `tailMs` after the position of the last event (Zuri, 29.11.2026).
-  const lastAt = options.lastEventMs === undefined ? null : toMontageMs(options.lastEventMs);
+  const lastAt = options.lastEventPlainDateTimeMs === undefined ? null : toMontageMs(options.lastEventPlainDateTimeMs);
   const extra = lastAt === null ? 0 : lastAt + (options.tailMs ?? 60_000) - montageMs;
   const last = segments.at(-1);
   if (last && extra > 0) {
     // Separate segment at the end, so the end of the session and the end of the video stay distinguishable. In real
     // time the clock keeps running in it, with episodes the clock stands still as on a card.
     const gap: Gap = {
-      startMs: last.toMs,
-      endMs: last.toMs + (mode === "realtime" ? extra : 0),
+      startPlainDateTimeMs: last.toPlainDateTimeMs,
+      endPlainDateTimeMs: last.toPlainDateTimeMs + (mode === "realtime" ? extra : 0),
       sourceIds: [],
       diaryEntryIds: [],
     };
     segments.push({
       kind: "card",
       gap,
-      fromMs: gap.startMs,
-      toMs: gap.endMs,
+      fromPlainDateTimeMs: gap.startPlainDateTimeMs,
+      toPlainDateTimeMs: gap.endPlainDateTimeMs,
       items: [],
       montageStartMs: montageMs,
       montageMs: extra,

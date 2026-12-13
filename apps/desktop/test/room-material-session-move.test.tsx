@@ -116,7 +116,7 @@ describe("moving one file from its menu", () => {
 });
 
 describe("files of another day after collecting", () => {
-  const TALLY = { kinds: { photo: 3 }, devices: 1, fromMs: null, toMs: null, durationMs: 0 };
+  const TALLY = { kinds: { photo: 3 }, devices: 1, fromPlainDateTimeMs: null, toPlainDateTimeMs: null, durationMs: 0 };
   const createImportResult = (sourceIds: string[]): ImportResult => ({
     added: 3,
     duplicates: 0,
