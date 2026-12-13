@@ -459,7 +459,13 @@ describe("“Anker setzen” in the task panel", () => {
       ),
       proposals: [],
     };
-    const addTime = vi.fn(async () => view);
+    const afterSpokenTime: SessionView = {
+      ...view,
+      devices: view.devices.map((device) =>
+        device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "spoken" } : device,
+      ),
+    };
+    const addTime = vi.fn(async () => afterSpokenTime);
     await openApp(ROOM, PROJECT, { getSession: async () => view, addTime });
     await click(getButton(getClockRow("Handy Testperson A"), "Anker setzen"));
 
@@ -484,6 +490,9 @@ describe("“Anker setzen” in the task panel", () => {
       precision: "exact",
       note: "",
     });
+    const row = getClockRow("Handy Testperson A");
+    expect(row.textContent).toContain("eben gesetzt");
+    expect(row.textContent).toContain("aus einer angesagten Uhrzeit");
   });
 
   it("leaves without an anchor by “Abbrechen” and by “Uhren”", async () => {
