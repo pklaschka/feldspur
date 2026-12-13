@@ -11,7 +11,7 @@
   .framePicker {
     position: relative;
     overflow: hidden;
-    inline-size: calc(64 * var(--grid));
+    inline-size: 100%;
     aspect-ratio: 16 / 9;
     margin: 0;
     border-radius: var(--radius-control);
