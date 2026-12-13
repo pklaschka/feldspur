@@ -5,7 +5,7 @@
 import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../../commands/index.ts";
 
-/** Playing what lies under the playhead. */
+/** Playing what lies under the playhead, and the legend of the axis. */
 export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   togglePlayback: {
     label: msg({
@@ -14,5 +14,13 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
       message: "Abspielen oder anhalten",
     }),
     keys: ["Space"],
+  },
+  showLegend: {
+    label: msg({
+      comment:
+        "Command in the room “Zeitachse” and entry in the help menu: opens the small sheet that explains what the shapes on the time axis mean",
+      message: "Zeichenerklärung",
+    }),
+    keys: [],
   },
 });

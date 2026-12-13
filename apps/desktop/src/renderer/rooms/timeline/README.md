@@ -8,20 +8,22 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 
 ## Aufbau
 
-| Datei                                                                        | Was sie tut                                                                                                     |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `Room.tsx`                                                                   | liest die Ansicht des Einsatzes, legt die Steuerung der Achse an, setzt Tagesleiste, Leiste und Spuren zusammen |
-| `axis.ts`                                                                    | reine Rechnung: Zeitraum der Achse, Anteile, Zoom, Schritte des Lineals                                         |
-| `tracks.ts`                                                                  | reine Rechnung: welche Datei auf welcher Spur liegt, wohin die Pfeiltasten führen                               |
-| `axisView.ts`                                                                | Steuerung von Zoom und Rollen außerhalb von React                                                               |
-| `DayStrip.tsx`                                                               | Tagesleiste: der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                         |
-| `Toolbar.tsx`                                                                | Leiste über der Achse (bisher: Zoom)                                                                            |
-| `TrackList.tsx`, `TrackRow.tsx`, `LaneItemButton.tsx`, `DeviceClockLine.tsx` | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                          |
-| `envelope.ts`, `EnvelopeCanvas.tsx`                                          | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                           |
-| `ItemHoverCard.tsx`                                                          | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                          |
-| `open.ts`                                                                    | wohin ein Doppelklick führt                                                                                     |
-| `EmptyTimelineMessage.tsx`                                                   | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                     |
-| `store.ts`                                                                   | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                      |
+| Datei                                                                                                          | Was sie tut                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `Room.tsx`                                                                                                     | liest die Ansicht des Einsatzes, legt die Steuerung der Achse an, setzt Tagesleiste, Leiste und Spuren zusammen |
+| `axis.ts`                                                                                                      | reine Rechnung: Zeitraum der Achse, Anteile, Zoom, Schritte des Lineals                                         |
+| `tracks.ts`                                                                                                    | reine Rechnung: welche Datei auf welcher Spur liegt, wohin die Pfeiltasten führen                               |
+| `axisView.ts`                                                                                                  | Steuerung von Zoom und Rollen außerhalb von React                                                               |
+| `DayStrip.tsx`                                                                                                 | Tagesleiste: der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                         |
+| `Toolbar.tsx`                                                                                                  | Leiste über der Achse: Abspielen, Uhrzeit, „Episoden zeigen“, Zeichenerklärung, Zoom                            |
+| `TrackList.tsx`, `TrackRow.tsx`, `LaneItemButton.tsx`, `DeviceClockLine.tsx`                                   | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                          |
+| `envelope.ts`, `EnvelopeCanvas.tsx`                                                                            | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                           |
+| `ItemHoverCard.tsx`                                                                                            | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                          |
+| `open.ts`                                                                                                      | wohin ein Doppelklick führt                                                                                     |
+| `episodes.ts`, `EpisodeRow.tsx`, `EpisodeBar.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useEpisodesSwitch.ts` | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; „Episoden zeigen“                    |
+| `Legend.tsx`                                                                                                   | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                        |
+| `EmptyTimelineMessage.tsx`                                                                                     | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                     |
+| `store.ts`                                                                                                     | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                      |
 
 ## Die Achse ist HTML
 
@@ -70,3 +72,19 @@ je Ding ein eigener Tooltip (bei 708 Dateien wären das 708). Ein Doppelklick ö
 Tagebucheintrag im Mitschreiben, jede andere Datei (Foto, GPS-Spur, Notiz) im Material. Das Ziel ist eine Adresse des
 Routers; was die Karte zum Doppelklick sagt, folgt derselben Unterscheidung (`getOpenAction`). Die Karte liegt außerhalb
 des rollenden Elements, damit ein Klick auf sie nicht spult.
+
+## Episoden
+
+„Episoden zeigen“ schaltet die Episoden des Einsatzes ein (`session.episodes`, derselbe Schalter wie bisher „Episoden
+bilden“); die Zeile „Episoden“ liegt dann zwischen Lineal und Spuren. Der Hauptprozess rechnet die Episoden aus den
+Tonspuren und den Anpassungen von Hand; der Raum zeigt sie und meldet Änderungen (`moveEpisodeEdge`,
+`addEpisodeAround`, `resetEpisodes`), jede ein Schritt im Verlauf.
+
+Ein Griff an jedem Ende eines Balkens ist ein Regler über die Uhrzeit: Ziehen verschiebt die Grenze, ← → um zehn
+Sekunden, mit Umschalt um eine Minute, Esc beim Ziehen legt sie zurück (`useEdgeMove`). Der Balken folgt sofort und
+hält die neue Lage, bis die Ansicht des Einsatzes sie hat. Ein Strich an einer lauten Stelle in einer Zwischenzeit
+legt auf Klick eine Mini-Episode an; dasselbe an der Abspielmarke bietet das Menü „⋯“ der Zeile, dazu „Anpassungen
+zurücksetzen“. Klicks auf Griffe, Striche und in die Köpfe der Zeilen spulen nicht.
+
+Die **Zeichenerklärung** ist ein `popover="auto"` unter ihrem Knopf (CSS-Anker `--legend-button`). Der Befehl
+`TIMELINE_COMMANDS.showLegend` öffnet sie auch aus dem Hilfe-Menü; dort steht er nur, solange der Raum offen ist.

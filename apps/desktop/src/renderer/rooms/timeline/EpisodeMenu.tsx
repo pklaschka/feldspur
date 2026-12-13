@@ -1,0 +1,60 @@
+import { useLingui } from "@lingui/react/macro";
+import type { SessionView } from "../../../shared/api.ts";
+import { usePlayback, type Platform } from "../../platform/index.ts";
+import { MenuButton, MenuItem } from "../../ui/index.ts";
+
+/** Properties of `EpisodeMenu`. */
+export interface EpisodeMenuProps {
+  view: SessionView;
+  /** Makes a change to the session's episodes; the caller reports what fails. */
+  onChange: (call: (platform: Platform) => Promise<SessionView>) => Promise<unknown>;
+}
+
+/**
+ * The button “⋯” in the header of the episodes row with its menu: a short episode around the playhead, and taking
+ * back everything that was adjusted by hand. A short episode needs a playhead outside every episode; taking back
+ * needs something that was adjusted.
+ */
+export function EpisodeMenu({ view, onChange }: EpisodeMenuProps) {
+  const { t } = useLingui();
+  const sessionId = view.session.id;
+  const positionPlainDateTimeMs = usePlayback((state) => (state.playing ? null : state.positionPlainDateTimeMs));
+  const isInEpisode = (view.episodes ?? []).some(
+    (episode) =>
+      positionPlainDateTimeMs !== null &&
+      positionPlainDateTimeMs >= episode.startPlainDateTimeMs &&
+      positionPlainDateTimeMs <= episode.endPlainDateTimeMs,
+  );
+  const { episodeEdits } = view;
+  return (
+    <MenuButton
+      iconOnly
+      variant="ghost"
+      size="sm"
+      align="end"
+      label={t({
+        comment: "Name of the button with three dots in the header of the row “Episoden” on the time axis",
+        message: "Mehr zu den Episoden",
+      })}
+    >
+      {/* lingui-set comment="Entry in the menu of the row “Episoden” on the time axis" */}
+      <MenuItem
+        disabled={view.episodes === null || positionPlainDateTimeMs === null || isInEpisode}
+        onSelect={() => void onChange((platform) => platform.addEpisodeAround(sessionId, positionPlainDateTimeMs ?? 0))}
+      >{t`Mini-Episode an der Abspielmarke`}</MenuItem>
+      <MenuItem
+        disabled={episodeEdits === 0}
+        detail={
+          episodeEdits > 0
+            ? t({
+                comment:
+                  "Next to “Anpassungen zurücksetzen” in the episodes' menu: how many adjustments were made by hand; {episodeEdits}: the number",
+                message: `${episodeEdits} von Hand`,
+              })
+            : undefined
+        }
+        onSelect={() => void onChange((platform) => platform.resetEpisodes(sessionId))}
+      >{t`Anpassungen zurücksetzen`}</MenuItem>
+    </MenuButton>
+  );
+}

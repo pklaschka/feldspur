@@ -29,7 +29,7 @@ import {
 import { getContextChoice } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChange } from "../../platform/index.ts";
 
 /** Where the person knows the time from, in words, and how precise such a time usually is. */
 const TIME_ORIGINS = {

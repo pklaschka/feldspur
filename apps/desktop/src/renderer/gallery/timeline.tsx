@@ -1,7 +1,7 @@
 /**
  * States of the gallery for the room “Zeitachse” (stage 4 of the implementation plan, #251): the time axis zoomed
  * in as the design shows it, with a file the address points at, a session in which nothing has a position, and a
- * long day with as many files as the large test project holds.
+ * long day with as many files as the large test project holds, a session that forms episodes, and the legend.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, SourceRow } from "../../shared/api.ts";
@@ -23,6 +23,40 @@ const VIEW_WITHOUT_POSITIONS: SessionView = {
   ...VIEW,
   rows: VIEW.rows.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
   diary: [],
+};
+
+/** “Zeichenerklärung” above the axis. */
+const LEGEND_BUTTON_SELECTOR = 'main button[aria-haspopup="dialog"]';
+
+/** Start and end of the session's three episodes, as hours and minutes of the day. */
+const EPISODE_TIMES = [
+  [10, 2, 10, 58],
+  [11, 40, 12, 31],
+  [13, 5, 13, 40],
+] as const;
+const EPISODES = EPISODE_TIMES.map(([startHour, startMinute, endHour, endMinute], index) => ({
+  index: index + 1,
+  startPlainDateTimeMs: getSessionPlainDateTimeMs(startHour, startMinute),
+  endPlainDateTimeMs: getSessionPlainDateTimeMs(endHour, endMinute),
+  sourceLabels: ["A-01"],
+}));
+
+/** The session with episodes switched on: three episodes, the gaps between them, one loud spot in the middle of each gap. */
+const VIEW_WITH_EPISODES: SessionView = {
+  ...VIEW,
+  session: { ...VIEW.session, episodes: true },
+  episodes: EPISODES,
+  gaps: EPISODES.slice(1).map((episode, index) => {
+    const startPlainDateTimeMs = EPISODES[index]!.endPlainDateTimeMs;
+    const endPlainDateTimeMs = episode.startPlainDateTimeMs;
+    return {
+      startPlainDateTimeMs,
+      endPlainDateTimeMs,
+      itemLabels: [],
+      loudAtPlainDateTimeMs: [(startPlainDateTimeMs + endPlainDateTimeMs) / 2],
+    };
+  }),
+  episodeEdits: 1,
 };
 
 /** The 708 files of the large test project by kind: how many, and the device of the fixture they go to. */
@@ -62,10 +96,26 @@ const VIEW_WITH_MANY_FILES: SessionView = {
 export const TIMELINE_STATES: GalleryState[] = [
   {
     id: "timeline-zoomed",
-    design: "zeitachse",
     group: "rooms/timeline",
     title: "Time axis zoomed in: the frame on the day strip marks the visible part",
     render: showAfterSteps([{ type: "22", into: ZOOM_SLIDER_SELECTOR }], showApp(ROOM)),
+  },
+  {
+    id: "timeline-episodes",
+    design: "zeitachse",
+    group: "rooms/timeline",
+    title: "Time axis of a session that forms episodes: the episodes row with grips, gaps and loud spots",
+    render: showApp(ROOM, { getSession: async () => VIEW_WITH_EPISODES }),
+  },
+  {
+    id: "timeline-legend",
+    design: "zeichenerklaerung",
+    group: "rooms/timeline",
+    title: "Time axis with its legend open",
+    render: showAfterSteps(
+      [{ click: LEGEND_BUTTON_SELECTOR }],
+      showApp(ROOM, { getSession: async () => VIEW_WITH_EPISODES }),
+    ),
   },
   {
     id: "timeline-playhead",

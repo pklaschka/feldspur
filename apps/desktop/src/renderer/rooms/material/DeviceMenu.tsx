@@ -11,13 +11,12 @@ import { useState } from "react";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { formatUtcOffset } from "../../i18n/index.ts";
-import { setSessionView, usePlatform } from "../../platform/index.ts";
+import { setSessionView, usePlatform, useSessionChange } from "../../platform/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { DeviceClock } from "./DeviceClock.tsx";
 import { DeviceDate, findDayShownByClock } from "./DeviceDate.tsx";
 import { DeviceMerge } from "./DeviceMerge.tsx";
 import { DevicePerson } from "./DevicePerson.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
 
 /** The keys of the menu's dialogs, one per dialog; at most one dialog is open. */
 const DEVICE_DIALOG_KEYS = {

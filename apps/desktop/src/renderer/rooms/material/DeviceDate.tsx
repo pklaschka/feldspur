@@ -10,7 +10,7 @@ import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { Button, Dialog, Field, LinkButton, TextInput } from "../../ui/index.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChange } from "../../platform/index.ts";
 import styles from "./DeviceDate.module.css";
 
 /**

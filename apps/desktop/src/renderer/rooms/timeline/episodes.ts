@@ -1,0 +1,59 @@
+/**
+ * The episodes row without React: where the boundary of an episode may go, and how far a key moves it.
+ *
+ * Times: `…PlainDateTimeMs` are points on the time axis, `…DurationMs` lengths, both in milliseconds
+ * (`packages/core/README.md`).
+ */
+import { toMilliseconds } from "@feldspur/core/time";
+import type { EpisodeRow } from "../../../shared/api.ts";
+import type { AxisRange } from "./axis.ts";
+
+/** The two boundaries of an episode. */
+// union: the values of `edge` that `moveEpisodeEdge` of the main process takes (`shared/api/bridge.ts`)
+export type EpisodeEdge = "start" | "end";
+
+/** An arrow key moves a boundary this far; with Shift, `EDGE_LARGE_STEP_DURATION_MS`. */
+export const EDGE_STEP_DURATION_MS = toMilliseconds({ seconds: 10 });
+/** An arrow key with Shift moves a boundary this far. */
+export const EDGE_LARGE_STEP_DURATION_MS = toMilliseconds({ minutes: 1 });
+/** However far a boundary is pulled inward, this much of the episode stays. */
+const SHORTEST_EPISODE_DURATION_MS = toMilliseconds({ seconds: 1 });
+
+/** Which way each arrow key moves a boundary along the axis. */
+const DIRECTION_BY_KEY: Readonly<Record<string, 1 | -1>> = { ArrowLeft: -1, ArrowRight: 1 };
+
+/** The point on the axis at which one boundary of an episode lies. */
+export function getEdgePlainDateTimeMs(episode: EpisodeRow, edge: EpisodeEdge): number {
+  return edge === "start" ? episode.startPlainDateTimeMs : episode.endPlainDateTimeMs;
+}
+
+/**
+ * Keeps a boundary where it may lie: on the axis, and on its own side of the episode's other boundary.
+ *
+ * @param plainDateTimeMs Where the boundary is asked to go.
+ * @returns The nearest point it may go to.
+ */
+export function clampEdgePlainDateTimeMs(
+  episode: EpisodeRow,
+  edge: EpisodeEdge,
+  plainDateTimeMs: number,
+  range: AxisRange,
+): number {
+  if (edge === "start") {
+    const latestPlainDateTimeMs = episode.endPlainDateTimeMs - SHORTEST_EPISODE_DURATION_MS;
+    return Math.max(range.startPlainDateTimeMs, Math.min(plainDateTimeMs, latestPlainDateTimeMs));
+  }
+  const earliestPlainDateTimeMs = episode.startPlainDateTimeMs + SHORTEST_EPISODE_DURATION_MS;
+  return Math.min(range.endPlainDateTimeMs, Math.max(plainDateTimeMs, earliestPlainDateTimeMs));
+}
+
+/**
+ * How far a key moves a boundary: ← and → by ten seconds, with Shift by a minute.
+ *
+ * @returns The signed length, or `null` for a key that moves nothing.
+ */
+export function findEdgeStepDurationMs(key: string, isShiftHeld: boolean): number | null {
+  const direction = DIRECTION_BY_KEY[key];
+  if (!direction) return null;
+  return direction * (isShiftHeld ? EDGE_LARGE_STEP_DURATION_MS : EDGE_STEP_DURATION_MS);
+}

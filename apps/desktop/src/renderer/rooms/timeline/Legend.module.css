@@ -1,0 +1,130 @@
+/*
+ * The legend of the time axis (`Legend.tsx`): a `popover="auto"` in the top layer, hung below its button in the bar
+ * above the axis (`Toolbar.module.css` names the anchor). The samples repeat the shapes of the axis in small.
+ */
+@layer app {
+  .legend {
+    /* Width of the sheet, and the room it leaves to the window's edge. */
+    --legend-width: 24rem;
+    --window-gap: 1rem;
+    /* The column of the samples, and a sample bar in it. */
+    --sample-column-width: calc(14 * var(--grid));
+    --sample-width: calc(11 * var(--grid));
+    --sample-height: calc(3.5 * var(--grid));
+    --diamond-size: calc(2.5 * var(--grid));
+    /* Lines of the samples, as on the axis. */
+    --check-line-width: 1.5px;
+    --noted-line-width: 2.5px;
+    --playhead-width: 2px;
+
+    position-anchor: --legend-button;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block;
+    inset: auto;
+    inline-size: min(var(--legend-width), calc(100vw - var(--window-gap)));
+    margin: var(--space-1) 0;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-floating);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .heading {
+    font-size: var(--text-body);
+    font-weight: var(--weight-strong);
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: var(--sample-column-width) minmax(0, 1fr);
+    column-gap: var(--space-3);
+    align-items: center;
+    padding-block: var(--space-2);
+  }
+
+  .sample {
+    display: flex;
+    grid-row: 1 / span 2;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .name {
+    font-size: var(--text-small);
+    font-weight: var(--weight-strong);
+  }
+
+  .meaning {
+    color: var(--muted);
+    font-size: var(--text-label);
+    line-height: var(--leading-tight);
+  }
+
+  .barSample {
+    --kind: var(--kind-audio);
+    --kind-soft: var(--kind-audio-soft);
+
+    inline-size: var(--sample-width);
+    block-size: var(--sample-height);
+    border: var(--hairline) solid color-mix(in oklch, var(--kind) 45%, transparent);
+    border-radius: var(--radius-row);
+    background-color: var(--kind-soft);
+
+    &[data-kind="video"] {
+      --kind: var(--kind-video);
+      --kind-soft: var(--kind-video-soft);
+    }
+  }
+
+  .diamondSample {
+    inline-size: var(--diamond-size);
+    block-size: var(--diamond-size);
+    background-color: var(--kind-photo);
+    rotate: 45deg;
+
+    &[data-check] {
+      border: var(--check-line-width) dashed var(--kind-photo);
+      background-color: var(--panel);
+    }
+  }
+
+  .entrySample {
+    inline-size: var(--sample-width);
+    block-size: var(--sample-height);
+    border-inline-end: var(--noted-line-width) solid var(--kind-diary);
+    background: linear-gradient(to right, transparent, var(--kind-diary-soft) 70%);
+  }
+
+  .episodeSample {
+    inline-size: var(--sample-width);
+    block-size: var(--sample-height);
+    border: var(--hairline) solid var(--accent);
+    border-inline-width: var(--grid);
+    border-radius: var(--radius-row);
+    background-color: var(--accent-soft);
+  }
+
+  .loudSample {
+    inline-size: var(--noted-line-width);
+    block-size: var(--sample-height);
+    border-radius: var(--hairline);
+    background-color: var(--warn);
+  }
+
+  .playheadSample {
+    inline-size: var(--playhead-width);
+    block-size: calc(1.25 * var(--sample-height));
+    background-color: var(--accent);
+  }
+}

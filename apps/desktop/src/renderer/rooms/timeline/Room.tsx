@@ -85,10 +85,10 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
     >
       <DayStrip tracks={tracks} range={range} contentSpan={contentSpan} axisView={axisView} trackListId={trackListId} />
       <div className={styles.column}>
-        <Toolbar axisView={axisView} range={range} />
+        <Toolbar axisView={axisView} range={range} session={view.session} />
         <TrackList
           id={trackListId}
-          sessionId={view.session.id}
+          view={view}
           tracks={tracks}
           range={range}
           axisView={axisView}
