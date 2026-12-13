@@ -1,0 +1,21 @@
+import type { DeviceRow } from "../../../shared/api.ts";
+import { KIND_ICON } from "../../platform/index.ts";
+import { Icon } from "../../ui/index.ts";
+import styles from "./ClockDevice.module.css";
+
+/**
+ * The first cell of a device's row in the table of clocks: the icon of its kind on a round ground, as in the head of
+ * its track, and its name. The heading of the row.
+ */
+export function ClockDevice({ device }: { device: DeviceRow }) {
+  return (
+    <th scope="row">
+      <span className={styles.clockDevice}>
+        <span className={styles.kindIcon} data-kind={device.kind}>
+          <Icon name={KIND_ICON[device.kind]} />
+        </span>
+        {device.label}
+      </span>
+    </th>
+  );
+}

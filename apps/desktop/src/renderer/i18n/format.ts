@@ -112,6 +112,25 @@ export function formatDurationDigits(durationMs: number): string {
     : `${minutes}:${padTwoDigits(seconds)}`;
 }
 
+/** One day in seconds, for offsets that span whole days. */
+const DAY_SECONDS = 24 * 60 * 60;
+
+/**
+ * Formats how far a clock is off: like `formatDurationDigits`, but whole days are named (“1 Tag 0:12” in German,
+ * “1 day 0:12” in English), because a clock that is a day off stood on a wrong date.
+ *
+ * @param durationMs The offset in milliseconds; written without its sign, as in `formatDurationDigits`.
+ * @param locale The UI language (`i18n.locale`).
+ */
+export function formatOffsetDigits(durationMs: number, locale: string): string {
+  const totalSeconds = Math.round(Math.abs(durationMs) / 1000);
+  const days = Math.floor(totalSeconds / DAY_SECONDS);
+  const restDigits = formatDurationDigits((totalSeconds % DAY_SECONDS) * 1000);
+  if (days === 0) return restDigits;
+  const dayCount = new Intl.NumberFormat(locale, { style: "unit", unit: "day", unitDisplay: "long" }).format(days);
+  return `${dayCount} ${restDigits}`;
+}
+
 /**
  * Formats a duration with short unit names, for summaries: “3 Std., 4 Min.” in German, “3 hr, 4 min” in English.
  * Rounded to whole minutes; a duration under one minute is given in seconds.

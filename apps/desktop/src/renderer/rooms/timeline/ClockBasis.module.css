@@ -1,0 +1,26 @@
+/*
+ * What a clock's offset follows from (`ClockBasis.tsx`): marks and a few words in one line that may wrap.
+ */
+@layer app {
+  .clockBasis {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    color: var(--muted);
+  }
+
+  /* An anchor: a dark mark with the two points it ties together. */
+  .anchor {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    border-radius: var(--radius-round);
+    padding: var(--hairline) var(--space-2);
+    background-color: var(--ink);
+    color: var(--panel);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+  }
+}

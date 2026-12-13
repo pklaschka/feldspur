@@ -4,6 +4,7 @@
  * view), so it lives here and not in one of the rooms, which do not know each other. The words are written where
  * they are shown.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import type { DeviceRow, SessionView } from "../../shared/api.ts";
 
 /**
@@ -29,7 +30,10 @@ type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
 /** A device's clock as the UI shows it. */
 export interface DeviceClockState {
   kind: DeviceClockStateKind;
-  /** Offset in ms, positive = runs ahead: the known one (“synced”) or the suggested one (“proposed”). */
+  /**
+   * Offset in ms, positive = runs ahead: the known one (“synced”) or the suggested one (“proposed”). The known one
+   * includes the whole days by which the clock's date was corrected (`DeviceRow.dateShiftDays`).
+   */
   offsetMs: number | null;
   /** How many anchors tie the device's recordings to others (“synced” only). */
   anchors: number;
@@ -47,7 +51,9 @@ export function getDeviceClockState(device: DeviceRow, view: SessionView): Devic
   if (device.offsetMs !== null) {
     const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
     const anchors = view.anchors.filter((a) => ownSourceIds.has(a.a.sourceId) || ownSourceIds.has(a.b.sourceId)).length;
-    return { kind: "synced", offsetMs: device.offsetMs, anchors };
+    // A clock that stood on a wrong day is off by those days too; the correction is what is added, hence the minus.
+    const offsetMs = device.offsetMs - toMilliseconds({ hours: 24 * device.dateShiftDays });
+    return { kind: "synced", offsetMs, anchors };
   }
   const proposal = view.proposals.find((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
   if (proposal) return { kind: "proposed", offsetMs: proposal.impliedOffsetMs, anchors: 0 };

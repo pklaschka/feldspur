@@ -49,11 +49,20 @@ describe("the menu of a device", () => {
       "Person zuordnen…TA",
       "Zeitzone der Geräteuhr…",
       "Datum der Geräteuhr war falsch…",
+      "Als Referenzuhr nehmen",
       "Mit anderem Gerät zusammenlegen…",
       "Zeitbelege neu lesen",
       "Bestätigung entfernen (1 Datei)",
       "Gerät aus dem Einsatz nehmen",
     ]);
+  });
+
+  it("makes the device the session's reference clock", async () => {
+    const setReference = vi.fn(async () => VIEW);
+    await openRoom({ setReference });
+    await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));
+    await click(getDeviceMenuEntries().find((entry) => entry.textContent === "Als Referenzuhr nehmen"));
+    expect(setReference).toHaveBeenCalledWith("phone");
   });
 
   it("leaves out what concerns a clock for the diary, which has none", async () => {

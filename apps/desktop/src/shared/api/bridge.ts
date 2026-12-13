@@ -226,8 +226,12 @@ export interface MaterialApi {
   setSourceKind(sourceId: string, kind: "diary" | "photo"): Promise<SessionView>;
   /** Mark a recording as the continuation of prevId; null detaches it. */
   setFollows(sourceId: string, prevId: string | null): Promise<SessionView>;
-  /** null = offset unknown */
-  setDeviceOffset(deviceId: string, offsetMs: number | null): Promise<SessionView>;
+  /**
+   * Set a device's offset from the reference clock by hand; null = offset unknown. With `dateShiftDays`, the
+   * correction of the clock's date (`DeviceRow.dateShiftDays`) is set in the same step: the whole days of an offset
+   * typed as “1 T 0:12”.
+   */
+  setDeviceOffset(deviceId: string, offsetMs: number | null, dateShiftDays?: number): Promise<SessionView>;
   /** Analyse audio tracks (envelope, idle gaps) and suggest anchors. `cancelled`: cancelled, without suggestions. */
   /**
    * Analyse audio tracks and suggest anchors. `failed`: aggregate error (`main/ipc/sync.sourcesNotAnalyzed`) with one

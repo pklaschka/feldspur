@@ -1,0 +1,58 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useRef } from "react";
+import { IconButton } from "../../ui/index.ts";
+import styles from "./ClockHelp.module.css";
+
+/**
+ * “Wie funktioniert das?” for the task “Uhren”: a small sheet that floats at its link in the head of the work area
+ * and says in two paragraphs how the clocks are synced. The link names it by `id`; Esc, its close button and a click
+ * elsewhere close it. Opening moves the focus onto the sheet, closing gives it back to the link.
+ */
+export function ClockHelp({ id }: { id: string }) {
+  const { t } = useLingui();
+  const help = useRef<HTMLDivElement>(null);
+  const headingId = `${id}-heading`;
+  return (
+    <div
+      id={id}
+      ref={help}
+      popover="auto"
+      role="dialog"
+      tabIndex={-1}
+      aria-labelledby={headingId}
+      className={styles.clockHelp}
+      onToggle={(event) => {
+        if (event.newState === "open") help.current?.focus();
+      }}
+    >
+      <div className={styles.head}>
+        <h2 id={headingId} className={styles.heading}>
+          <Trans comment="Heading of the short explanation of how clocks are synced">So gleichst du die Uhren ab</Trans>
+        </h2>
+        <IconButton
+          icon="close"
+          variant="ghost"
+          size="sm"
+          label={t({
+            comment: "Name of the button that closes the explanation of syncing clocks",
+            message: "Schließen",
+          })}
+          onClick={() => help.current?.hidePopover()}
+        />
+      </div>
+      <p>
+        <Trans comment="Explanation of syncing clocks, first paragraph. “Referenzuhr” and “Anker” are set bold.">
+          Jedes Gerät hat seine eigene Uhr, und keine geht genau. Eine gilt als <b>Referenzuhr</b>, meist der
+          Audiorekorder. Jedes andere Gerät braucht einen <b>Anker</b>: einen Moment, der in zwei Quellen vorkommt, etwa
+          ein Klatschen oder ein Satz.
+        </Trans>
+      </p>
+      <p>
+        <Trans comment="Explanation of syncing clocks, second paragraph">
+          Haben beide Geräte Ton, schlägt Feldspur den Anker vor und du hörst nach. Ohne Ton zeigst du den Moment
+          selbst. Fertig ist die Aufgabe, wenn bei jedem Gerät eine Abweichung steht oder „Uhr stimmt“.
+        </Trans>
+      </p>
+    </div>
+  );
+}

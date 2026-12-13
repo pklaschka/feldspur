@@ -20,8 +20,10 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `envelope.ts`, `EnvelopeCanvas.tsx`                                                                                                   | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                             |
 | `ItemHoverCard.tsx`                                                                                                                   | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                            |
 | `open.ts`                                                                                                                             | wohin ein Doppelklick führt                                                                                       |
-| `episodes.ts`, `EpisodeRow.tsx`, `EpisodeBar.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useEpisodeChange.ts`, `useEpisodesSwitch.ts` | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“ |
+| `episodes.ts`, `EpisodeRow.tsx`, `EpisodeBar.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useSessionChange.ts`, `useEpisodesSwitch.ts` | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“ |
 | `Legend.tsx`                                                                                                                          | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                          |
+| `WorkArea.tsx`, `ClockHelp.tsx`                                                                                                       | Arbeitsbereich unter den Spuren: Aufgaben als Reiter, „Wie funktioniert das?“, einklappen                         |
+| `ClockTable.tsx`, `ClockRow.tsx`, `ClockDevice.tsx`, `ClockBasis.tsx`, `ClockMenu.tsx`, `ClockOffsetRow.tsx`, `clockOffset.ts`        | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                      |
 | `EmptyTimelineMessage.tsx`                                                                                                            | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                       |
 | `store.ts`                                                                                                                            | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                        |
 
@@ -78,7 +80,7 @@ des rollenden Elements, damit ein Klick auf sie nicht spult.
 „Episoden zeigen“ schaltet die Episoden des Einsatzes ein (`session.episodes`, derselbe Schalter wie bisher „Episoden
 bilden“); die Zeile „Episoden“ liegt dann zwischen Lineal und Spuren. Der Hauptprozess rechnet die Episoden aus den
 Tonspuren und den Anpassungen von Hand; der Raum zeigt sie und meldet Änderungen (`moveEpisodeEdge`,
-`addEpisodeAround`, `resetEpisodes`), jede ein Schritt im Verlauf. Die Mutation dafür (`useEpisodeChange`) gleicht der
+`addEpisodeAround`, `resetEpisodes`), jede ein Schritt im Verlauf. Die Mutation dafür (`useSessionChange`) gleicht der
 in „Material“ (`useSessionChange`); sie steht hier eigens, weil Räume keinen Code teilen und `platform` keine
 Mutationen hält.
 
@@ -95,3 +97,17 @@ Die **Zeichenerklärung** ist ein `popover="auto"` unter ihrem Knopf (CSS-Anker 
 `Toolbar.module.css`, damit sie auch am Knopf hängt, wenn das Hilfe-Menü sie öffnet). Beim Öffnen geht der Fokus auf
 das Blatt selbst, beim Schließen gibt der Browser ihn zurück. Der Befehl
 `TIMELINE_COMMANDS.showLegend` öffnet sie auch aus dem Hilfe-Menü; dort steht er nur, solange der Raum offen ist.
+
+## Arbeitsbereich und Uhren
+
+Unter den Spuren liegt der Arbeitsbereich mit den Aufgaben des Raums als Reiter. Gebaut ist „Uhren“; „Tagebuch“ und
+„Zu entscheiden“ folgen mit Stufe 5 und sind bis dahin nicht wählbar. Die Zahl am Reiter zählt die Uhren ohne
+Abgleich. Ob der Bereich eingeklappt ist, merkt sich `store.ts`.
+
+Die Uhrentabelle zeigt je Gerät mit Uhr, wie weit sie abweicht und woraus das folgt (`getDeviceClockState` aus
+`platform`, dieselbe Aussage wie im Kopf der Spur und im Material). Die Abweichung von Hand wird in der Zeile selbst
+getippt (`ClockOffsetRow`): Feld, „geht vor“ oder „geht nach“, Enter hält fest, Esc bricht ab. Ganze Tage („1 T 0:12“)
+sind die Datumskorrektur der Geräteuhr (`DeviceRow.dateShiftDays`, mit umgekehrtem Vorzeichen), der Rest die
+Abweichung; `setDeviceOffset` setzt beides in einem Schritt. Angezeigt wird überall die ganze Abweichung („geht 1 Tag
+0:12 vor“, `formatOffsetDigits`). Wo Anker oder eine angesagte Uhrzeit die Abweichung geben, gehen sie einer getippten
+vor (#213); dort ist „Abweichung von Hand ändern“ nicht wählbar.

@@ -1,5 +1,5 @@
-import { Plural, Trans } from "@lingui/react/macro";
-import { formatDurationDigits } from "../../i18n/index.ts";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { formatOffsetDigits } from "../../i18n/index.ts";
 import type { DeviceClockState } from "../../platform/index.ts";
 import { Badge, Icon } from "../../ui/index.ts";
 import styles from "./DeviceClockLine.module.css";
@@ -10,9 +10,10 @@ import styles from "./DeviceClockLine.module.css";
  * Shows nothing for a device that needs no sync.
  */
 export function DeviceClockLine({ state }: { state: DeviceClockState }) {
+  const { i18n } = useLingui();
   const { kind, anchors } = state;
   const offsetMs = state.offsetMs ?? 0;
-  const offset = formatDurationDigits(Math.abs(offsetMs));
+  const offset = formatOffsetDigits(offsetMs, i18n.locale);
   if (kind === "none") return null;
   if (kind === "reference") {
     return (

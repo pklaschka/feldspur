@@ -182,6 +182,16 @@ msgstr "{count, plural, one {# more piece of time evidence} other {# more pieces
 msgid "{count, plural, one {Bei # Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 msgstr "{count, plural, one {Something is still missing for # file.} other {Something is still missing for # files.}}"
 
+#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
+msgid "{count, plural, one {Die Datei rückt dann {move} früher.} other {Die # Dateien rücken dann {move} früher.}}"
+msgstr "{count, plural, one {The file then moves {move} earlier.} other {The # files then move {move} earlier.}}"
+
+#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
+msgid "{count, plural, one {Die Datei rückt dann {move} später.} other {Die # Dateien rücken dann {move} später.}}"
+msgstr "{count, plural, one {The file then moves {move} later.} other {The # files then move {move} later.}}"
+
 #. Aggregate error after collecting; below it, one sentence of its own per file or folder
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{count, plural, one {Eine} other {#}} von {total} Dateien {count, plural, one {ließ} other {ließen}} sich nicht einsammeln."
@@ -591,6 +601,12 @@ msgstr "<0>{shiftKey}</0> + click chooses a range. Drag files onto another devic
 msgid "<0>Neues Gerät:</0> hier loslassen, wenn die Dateien von einem Gerät stammen, das noch nicht in der Liste steht"
 msgstr "<0>New device:</0> drop here if the files come from a device that is not in the list yet"
 
+#. Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.
+#: apps/desktop/src/renderer/rooms/timeline/WorkArea.tsx
+msgid "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur den Anker vor."
+msgstr "<0>The clocks first.</0> Every device needs an anchor or “Clock is right”. Where there is sound, Feldspur suggests the anchor."
+
+#. Button that gives up typing a clock's offset
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
@@ -616,6 +632,7 @@ msgstr "<0>New device:</0> drop here if the files come from a device that is not
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Abbrechen"
 msgstr "Cancel"
@@ -624,6 +641,11 @@ msgstr "Cancel"
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 msgid "Abgelesen"
 msgstr "Read off"
+
+#. Column heading in the table of clocks in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/ClockTable.tsx
+msgid "Abgleich"
+msgstr "Sync"
 
 #. Button above the time axis: plays all recordings under the playhead together
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
@@ -640,15 +662,37 @@ msgstr "Play or pause"
 msgid "Abspielmarke"
 msgstr "Playhead"
 
+#. Column heading in the table of clocks in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/ClockTable.tsx
+msgid "Abweichung"
+msgstr "Offset"
+
+#. Name of the field for typing how far a device's clock is off; {label}: the device's name
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
+msgid "Abweichung der Uhr von {label}"
+msgstr "Clock offset of {label}"
+
+#. Entry in a device's menu in the table of clocks in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/ClockMenu.tsx
+msgid "Abweichung von Hand ändern"
+msgstr "Change offset by hand"
+
+#. Entry in a device's menu in the table of clocks in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/ClockMenu.tsx
+msgid "Abweichung von Hand eintragen"
+msgstr "Enter offset by hand"
+
 #. Screen reader: appended to a message that offers a button, such as “Rückgängig”
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Aktion verfügbar"
 msgstr "Action available"
 
 #. Column of the files' table with the menu of each file; read by screen readers only
+#. Heading, read out only, of the column with the buttons in the table of clocks
 #. Researchers: column with the menu of a row; read by screen readers only
 #: apps/desktop/src/renderer/project/Researchers.tsx
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockTable.tsx
 msgid "Aktionen"
 msgstr "Actions"
 
@@ -660,6 +704,11 @@ msgstr "All"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 msgstr "Everything else has been collected. What did not work is listed below."
+
+#. Next to the badge “Referenzuhr” in the table of clocks
+#: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
+msgid "Alle anderen Uhren werden an ihr gemessen."
+msgstr "All other clocks are measured against it."
 
 #. Merging devices: sentence below the heading; {label}: the device that goes
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
@@ -761,6 +810,13 @@ msgstr "Copy as Markdown"
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Als Markdown kopiert."
 msgstr "Copied as Markdown."
+
+#. Entry in a device's menu in the room “Material”
+#. Entry in a device's menu in the table of clocks in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockMenu.tsx
+msgid "Als Referenzuhr nehmen"
+msgstr "Use as reference clock"
 
 #. Key figures: copies the tables so that a word processor pastes real tables
 #: apps/desktop/src/renderer/project/Metrics.tsx
@@ -878,6 +934,11 @@ msgstr "Pause"
 msgid "Anker"
 msgstr "Anchor"
 
+#. Next to the disabled entry “Abweichung von Hand ändern”: why it is not offered
+#: apps/desktop/src/renderer/rooms/timeline/ClockMenu.tsx
+msgid "Anker gehen vor"
+msgstr "Anchors take precedence"
+
 #. Moving files into another session: what is lost, below the choices
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "Anker und Fortsetzungen zu Dateien, die hier bleiben, entfallen. Die Uhr des Geräts gleichst du im anderen Einsatz neu ab."
@@ -908,6 +969,21 @@ msgstr "View"
 msgid "APA"
 msgstr "APA"
 
+#. Name of the region below the time axis in which the room's tasks are worked through
+#: apps/desktop/src/renderer/rooms/timeline/WorkArea.tsx
+msgid "Arbeitsbereich"
+msgstr "Work area"
+
+#. Name of the button that unfolds the work area again
+#: apps/desktop/src/renderer/rooms/timeline/WorkArea.tsx
+msgid "Arbeitsbereich ausklappen"
+msgstr "Expand work area"
+
+#. Name of the button that folds the work area to its head
+#: apps/desktop/src/renderer/rooms/timeline/WorkArea.tsx
+msgid "Arbeitsbereich einklappen"
+msgstr "Collapse work area"
+
 #. Entering a time by hand: how precise the time is; {tolerance}: a length such as “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 msgid "auf {tolerance}"
@@ -921,6 +997,11 @@ msgstr "The page has dated entries."
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Auf Zenodo ansehen"
 msgstr "View on Zenodo"
+
+#. Name of the tabs in the work area of the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/WorkArea.tsx
+msgid "Aufgabe"
+msgstr "Task"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -953,6 +1034,11 @@ msgstr "Take out of the field session"
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 msgid "Aus dem Tagebuch"
 msgstr "From the diary"
+
+#. In the table of clocks: the offset follows from a time of day said aloud in a recording
+#: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
+msgid "aus einer angesagten Uhrzeit"
+msgstr "from a time said aloud"
 
 #. Link in a note: takes the note away, nothing else changes
 #. Link in a note: takes the note away, nothing else changes
@@ -1487,6 +1573,11 @@ msgstr "The audio tracks of this field session are being analyzed right now."
 msgid "Die Tonspuren dieses Einsatzes werden schon analysiert."
 msgstr "The audio tracks of this field session are already being analyzed."
 
+#. Tooltip of “Uhr stimmt” in the table of clocks
+#: apps/desktop/src/renderer/rooms/timeline/ClockRow.tsx
+msgid "Die Uhr dieses Geräts ging richtig. Seine Dateien gelten dann als sicher."
+msgstr "This device's clock was right. Its files then count as certain."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Zeit kommt von der Hauptseite."
 msgstr "The time comes from the main page."
@@ -1781,6 +1872,8 @@ msgid "Ende von Episode {index}"
 msgstr "End of episode {index}"
 
 #. Label of the Enter key, as printed on the keyboard
+#. Name of the Enter key, shown on the button it presses
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Enter"
 msgstr "Enter"
@@ -2039,6 +2132,11 @@ msgstr "Close Window"
 msgid "Fertig"
 msgstr "Done"
 
+#. Button that keeps the offset typed for a device's clock; the key Enter does the same
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
+msgid "Festhalten"
+msgstr "Keep"
+
 #. Name of the choice between citation formats
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Format des Zitats"
@@ -2150,24 +2248,40 @@ msgstr "Part of"
 
 #. A device's clock runs behind the reference clock by {offset} (m:ss)
 #. A device's clock runs behind the reference clock by {offset} (m:ss)
+#. A device's clock runs behind the reference clock by {offset} (m:ss, with whole days in front)
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockRow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockLine.tsx
 msgid "geht {offset} nach"
 msgstr "runs {offset} behind"
 
 #. A device's clock runs ahead of the reference clock by {offset} (m:ss)
 #. A device's clock runs ahead of the reference clock by {offset} (m:ss)
+#. A device's clock runs ahead of the reference clock by {offset} (m:ss, with whole days in front)
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockRow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockLine.tsx
 msgid "geht {offset} vor"
 msgstr "runs {offset} ahead"
 
+#. Choice: the clock runs behind
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
+msgid "geht nach"
+msgstr "runs behind"
+
+#. A device's clock shows the same time as the reference clock
 #. A device's clock shows the same time as the reference clock
 #. A device's clock shows the same time as the reference clock
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockRow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockLine.tsx
 msgid "geht richtig"
 msgstr "runs true"
+
+#. Choice: the clock runs ahead
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
+msgid "geht vor"
+msgstr "runs ahead"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Gelesene Zeitbelege lassen sich nur abschalten."
@@ -2182,6 +2296,11 @@ msgstr "The DOI of version {version} is more precise. To find it, Feldspur fetch
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 msgid "gerade {file}"
 msgstr "now {file}"
+
+#. Column heading in the table of clocks in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/ClockTable.tsx
+msgid "Gerät"
+msgstr "Device"
 
 #. Entry in a device's menu: removes the device and its files from the session; the originals stay
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
@@ -2273,6 +2392,11 @@ msgstr "Size differs."
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Grün ist Ton, Blau ist Video. Die Länge ist die Dauer."
 msgstr "Green is audio, blue is video. The length is the duration."
+
+#. Explanation of syncing clocks, second paragraph
+#: apps/desktop/src/renderer/rooms/timeline/ClockHelp.tsx
+msgid "Haben beide Geräte Ton, schlägt Feldspur den Anker vor und du hörst nach. Ohne Ton zeigst du den Moment selbst. Fertig ist die Aufgabe, wenn bei jedem Gerät eine Abweichung steht oder „Uhr stimmt“."
+msgstr "If both devices have sound, Feldspur suggests the anchor and you listen to check. Without sound, you show the moment yourself. The task is done when every device has an offset or “Clock is right”."
 
 #. Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser
 #. Link on the start page: opens the handbook at “Erste Schritte” in the system's browser
@@ -2458,9 +2582,19 @@ msgstr "Content"
 msgid "Initialen"
 msgstr "Initials"
 
+#. Next to “Als Referenzuhr nehmen” on the device that is the reference clock
+#: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
+msgid "ist sie schon"
+msgstr "already is"
+
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe mit."
 msgstr "Every change to the project, newest first, with the values before and after. It is part of every export."
+
+#. Explanation of syncing clocks, first paragraph. “Referenzuhr” and “Anker” are set bold.
+#: apps/desktop/src/renderer/rooms/timeline/ClockHelp.tsx
+msgid "Jedes Gerät hat seine eigene Uhr, und keine geht genau. Eine gilt als <0>Referenzuhr</0>, meist der Audiorekorder. Jedes andere Gerät braucht einen <1>Anker</1>: einen Moment, der in zwei Quellen vorkommt, etwa ein Klatschen oder ein Satz."
+msgstr "Every device has its own clock, and none is exact. One counts as the <0>reference clock</0>, usually the audio recorder. Every other device needs an <1>anchor</1>: a moment that occurs in two sources, such as a clap or a sentence."
 
 #. Link after the sentence that the originals were not read in full yet
 #: apps/desktop/src/renderer/project/Originals.tsx
@@ -2479,6 +2613,11 @@ msgstr "no device assigned"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Kein Projekt geöffnet."
 msgstr "No project open."
+
+#. In the table of clocks next to “nicht abgeglichen” for a device that records no sound
+#: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
+msgid "Kein Ton, also kein Vorschlag"
+msgstr "No sound, so no suggestion"
 
 #: apps/desktop/src/renderer/rooms/timeline/EmptyTimelineMessage.tsx
 msgid "Keine Datei dieses Einsatzes hat bisher eine Uhrzeit. Im Material trägst du Uhrzeiten von Hand ein."
@@ -2599,6 +2738,11 @@ msgstr "Loud spot"
 msgid "Laute Stelle um {loudPlainTimeString}: Mini-Episode anlegen"
 msgstr "Loud spot at {loudPlainTimeString}: create mini episode"
 
+#. Hint at the emptied offset field of a clock
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
+msgid "Leer: Die Abweichung von Hand entfällt."
+msgstr "Empty: the offset entered by hand is removed."
+
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Leertaste"
@@ -2676,6 +2820,11 @@ msgstr "More on {name}"
 msgid "Mehr zu den Episoden"
 msgstr "More on the episodes"
 
+#. Name of the button with three dots at the end of a device's row in the table of clocks; {label}: the device's name
+#: apps/desktop/src/renderer/rooms/timeline/ClockMenu.tsx
+msgid "Mehr zur Uhr von {label}"
+msgstr "More on the clock of {label}"
+
 #. Button with a cross on a short message
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Meldung schließen"
@@ -2705,6 +2854,11 @@ msgstr "Minimize"
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Minuten"
 msgstr "minutes"
+
+#. Hint at the offset field of a clock: how to write an offset; T stands for days (Tage)
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
+msgid "Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1 T 0:12)."
+msgstr "Minutes:seconds, also 1:02:03, without a colon (103) or with days (1 d 0:12)."
 
 #. Heading of the dialog that puts a device's files under another device
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
@@ -2822,6 +2976,11 @@ msgstr "New device…"
 #: apps/desktop/src/renderer/project/commands.ts
 msgid "Neues Projekt…"
 msgstr "New project…"
+
+#. Badge in the table of clocks on a device whose clock is not synced yet
+#: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
+msgid "nicht abgeglichen"
+msgstr "not synced"
 
 #. Researchers: stands where a person has no ORCID iD
 #: apps/desktop/src/renderer/project/Researchers.tsx
@@ -2977,6 +3136,11 @@ msgstr "Open a project first. You then collect files in a field session."
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Öffnen"
 msgstr "Open"
+
+#. Hint at the offset field of a clock, after what the entry does
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
+msgid "Ohne Anker gilt die Zahl als deine Angabe."
+msgstr "Without an anchor, the number counts as your statement."
 
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."
@@ -3214,9 +3378,16 @@ msgstr "Margin note in the diary"
 msgid "Räume"
 msgstr "Rooms"
 
+#. Next to “Als Referenzuhr nehmen” in a device's menu: what choosing it does to the other clocks
+#: apps/desktop/src/renderer/rooms/timeline/ClockMenu.tsx
+msgid "rechnet alle neu"
+msgstr "recalculates all"
+
+#. Badge on the device all other clocks are measured against
 #. Badge on the device all other clocks are measured against
 #. Badge on the device all other clocks are measured against
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockLine.tsx
 msgid "Referenzuhr"
 msgstr "Reference clock"
@@ -3225,6 +3396,11 @@ msgstr "Reference clock"
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 msgid "Richtiger Tag"
 msgstr "Right day"
+
+#. Name of the choice next to the offset field: which way the clock is off
+#: apps/desktop/src/renderer/rooms/timeline/ClockOffsetRow.tsx
+msgid "Richtung der Abweichung"
+msgstr "Direction of the offset"
 
 #. Button in a message: takes the step back
 #. Command: reverts the last change
@@ -3245,7 +3421,9 @@ msgstr "Keywords"
 
 #. Button that closes a dialog which only reports something
 #. Button with a cross in the corner of a dialog
+#. Name of the button that closes the explanation of syncing clocks
 #. Name of the button that closes the legend of the time axis
+#: apps/desktop/src/renderer/rooms/timeline/ClockHelp.tsx
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 #: apps/desktop/src/renderer/ui/Dialog.tsx
@@ -3353,6 +3531,11 @@ msgstr "Are local time, read them as they stand"
 msgid "Sind UTC, in Ortszeit umrechnen"
 msgstr "Are UTC, convert to local time"
 
+#. Heading of the short explanation of how clocks are synced
+#: apps/desktop/src/renderer/rooms/timeline/ClockHelp.tsx
+msgid "So gleichst du die Uhren ab"
+msgstr "How to sync the clocks"
+
 #. Heading of the note on how backups work
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "So sichert Feldspur"
@@ -3445,8 +3628,10 @@ msgstr "Search in"
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
 #. Search: short name of a diary entry whose page is unknown
+#. Tab in the work area of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
+#: apps/desktop/src/renderer/rooms/timeline/WorkArea.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Tagebuch"
 msgstr "Diary"
@@ -3542,6 +3727,21 @@ msgstr "Overview"
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockLine.tsx
 msgid "Uhr nicht abgeglichen"
 msgstr "Clock not synced"
+
+#. Button in the table of clocks: this device's clock showed the right time, no offset
+#: apps/desktop/src/renderer/rooms/timeline/ClockRow.tsx
+msgid "Uhr stimmt"
+msgstr "Clock is right"
+
+#. Tab in the work area of the room “Zeitachse”: one of its tasks
+#: apps/desktop/src/renderer/rooms/timeline/WorkArea.tsx
+msgid "Uhren"
+msgstr "Clocks"
+
+#. Name of the table of clocks in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/ClockTable.tsx
+msgid "Uhren der Geräte"
+msgstr "Clocks of the devices"
 
 #. Entering a time by hand: label of the field for the time of day
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
@@ -3706,7 +3906,9 @@ msgid "Von dir geprüft"
 msgstr "Checked by you"
 
 #. Backups: reason of a backup the user asked for
+#. In the table of clocks: the offset of this clock was typed by hand
 #: apps/desktop/src/renderer/project/Backups.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockBasis.tsx
 msgid "von Hand"
 msgstr "by hand"
 
@@ -3877,6 +4079,11 @@ msgstr "Conflict"
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
 msgid "Wie der Einsatz ({sessionZone})"
 msgstr "As the field session ({sessionZone})"
+
+#. Link in the head of the work area that opens a short explanation of the task at hand
+#: apps/desktop/src/renderer/rooms/timeline/WorkArea.tsx
+msgid "Wie funktioniert das?"
+msgstr "How does this work?"
 
 #. Entering a time by hand: question above three choices
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
@@ -4064,6 +4271,11 @@ msgstr "No file matches this filter right now."
 #: apps/desktop/src/renderer/project/PeopleField.tsx
 msgid "Zu dieser ORCID iD fehlt der Name."
 msgstr "This ORCID iD has no name."
+
+#. Tab in the work area of the room “Zeitachse”: one of its tasks
+#: apps/desktop/src/renderer/rooms/timeline/WorkArea.tsx
+msgid "Zu entscheiden"
+msgstr "To decide"
 
 #. Dataset details: label of who may access the data
 #: apps/desktop/src/renderer/project/DatasetFields.tsx

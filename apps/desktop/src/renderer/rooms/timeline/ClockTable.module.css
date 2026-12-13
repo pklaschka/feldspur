@@ -1,0 +1,33 @@
+/*
+ * The table of clocks (`ClockTable.tsx`) and what its rows share (`ClockRow.tsx`, `ClockOffsetRow.tsx` bring their
+ * own): the columns keep their widths while a row turns into fields.
+ */
+@layer app {
+  .clockTable {
+    /* Device, offset (wide enough for the field with its choice) and buttons keep their widths; the rest explains. */
+    --device-column-width: calc(50 * var(--grid));
+    --offset-column-width: calc(67 * var(--grid));
+    --actions-column-width: calc(54 * var(--grid));
+
+    & table {
+      inline-size: 100%;
+      table-layout: fixed;
+    }
+
+    & th:nth-child(1) {
+      inline-size: var(--device-column-width);
+    }
+
+    & th:nth-child(2) {
+      inline-size: var(--offset-column-width);
+    }
+
+    & th:nth-child(4) {
+      inline-size: var(--actions-column-width);
+    }
+
+    & tbody :is(th, td) {
+      vertical-align: middle;
+    }
+  }
+}

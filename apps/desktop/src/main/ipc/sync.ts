@@ -115,8 +115,10 @@ export function registerSyncIpc(): void {
   handleSessionChange(
     IPC.setDeviceOffset,
     "Uhrabweichung geändert",
-    (store, deviceId: string, offsetMs: number | null) =>
-      store.updateDevice(
+    (store, deviceId: string, offsetMs: number | null, dateShiftDays?: number) => {
+      // Whole days of an offset typed by hand are the correction of the clock's date; both change in one step.
+      if (dateShiftDays !== undefined) setDeviceDateShift(store, deviceId, dateShiftDays);
+      return store.updateDevice(
         deviceId,
         offsetMs === null
           ? { offsetBasis: "unknown", clockOffsetMs: 0, isReference: false }
@@ -126,7 +128,8 @@ export function registerSyncIpc(): void {
               clockOffsetUncertaintyMs: 1000,
               isReference: false,
             },
-      ).sessionId,
+      ).sessionId;
+    },
   );
   handleSessionChange(IPC.setDeviceDateShift, "Datum der Geräteuhr berichtigt", (s, deviceId: string, days: number) =>
     setDeviceDateShift(s, deviceId, days),

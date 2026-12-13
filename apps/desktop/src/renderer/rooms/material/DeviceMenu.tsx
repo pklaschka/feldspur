@@ -119,6 +119,20 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
             onSelect={() => setShownDialog("deviceDateDialog")}
           >{t`Datum der Geräteuhr war falsch…`}</MenuItem>
         )}
+        {hasOwnClock && (
+          <MenuItem
+            disabled={device.isReference}
+            detail={
+              device.isReference
+                ? t({
+                    comment: "Next to “Als Referenzuhr nehmen” on the device that is the reference clock",
+                    message: "ist sie schon",
+                  })
+                : undefined
+            }
+            onSelect={() => changeDirectly((platform) => platform.setReference(id))}
+          >{t`Als Referenzuhr nehmen`}</MenuItem>
+        )}
         <MenuSeparator />
         <MenuItem disabled={view.allDevices.length < 2} onSelect={() => setShownDialog("deviceMergeDialog")}>
           {t`Mit anderem Gerät zusammenlegen…`}

@@ -6,6 +6,7 @@ export {
   formatDateTime,
   formatDay,
   formatDurationDigits,
+  formatOffsetDigits,
   formatDurationShort,
   toIntlLocale,
 } from "./format.ts";

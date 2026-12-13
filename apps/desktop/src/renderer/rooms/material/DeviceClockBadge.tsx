@@ -1,5 +1,5 @@
-import { Plural, Trans } from "@lingui/react/macro";
-import { formatDurationDigits } from "../../i18n/index.ts";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { formatOffsetDigits } from "../../i18n/index.ts";
 import { Badge } from "../../ui/index.ts";
 import type { DeviceClockState } from "../../platform/index.ts";
 
@@ -9,6 +9,7 @@ import type { DeviceClockState } from "../../platform/index.ts";
  * that needs no sync (a diary, notes). Syncing itself happens in the room “Zeitachse”.
  */
 export function DeviceClockBadge(props: { state: DeviceClockState }) {
+  const { i18n } = useLingui();
   const { kind, offsetMs, anchors } = props.state;
   if (kind === "none") return null;
   if (kind === "reference") {
@@ -27,7 +28,7 @@ export function DeviceClockBadge(props: { state: DeviceClockState }) {
       </Badge>
     );
   }
-  const offset = formatDurationDigits(offsetMs ?? 0);
+  const offset = formatOffsetDigits(offsetMs ?? 0, i18n.locale);
   if (kind === "proposed") {
     return (
       <Badge tone="warn">
