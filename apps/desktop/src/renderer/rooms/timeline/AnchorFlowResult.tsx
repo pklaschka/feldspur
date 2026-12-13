@@ -2,10 +2,10 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { formatOffsetDigits } from "../../i18n/index.ts";
 import { Button, Field, Segmented, TextInput } from "../../ui/index.ts";
 import { ANCHOR_PRECISION_MS, type AnchorPrecision } from "./anchorPoints.ts";
-import styles from "./AnchorSetupResult.module.css";
+import styles from "./AnchorFlowResult.module.css";
 
-/** Properties of `AnchorSetupResult`. */
-export interface AnchorSetupResultProps {
+/** Properties of `AnchorFlowResult`. */
+export interface AnchorFlowResultProps {
   deviceLabel: string;
   /** How many files of the device move with its clock. */
   fileCount: number;
@@ -25,7 +25,7 @@ export interface AnchorSetupResultProps {
  * device's files move), how exactly the moment is hit, a note, and the buttons “Anker setzen” and “Abbrechen”. The
  * sentence is a live region that is always there.
  */
-export function AnchorSetupResult(props: AnchorSetupResultProps) {
+export function AnchorFlowResult(props: AnchorFlowResultProps) {
   const { t } = useLingui();
   const { anchorOffsetMs, anchorPrecision, isPending } = props;
   const precisionQuestion = t({
@@ -33,7 +33,7 @@ export function AnchorSetupResult(props: AnchorSetupResultProps) {
     message: "Wie genau triffst du den Moment?",
   });
   return (
-    <div className={styles.anchorSetupResult}>
+    <div className={styles.anchorFlowResult}>
       <div role="status" className={styles.outcome}>
         {anchorOffsetMs !== null && (
           <AnchorOffset deviceLabel={props.deviceLabel} fileCount={props.fileCount} anchorOffsetMs={anchorOffsetMs} />

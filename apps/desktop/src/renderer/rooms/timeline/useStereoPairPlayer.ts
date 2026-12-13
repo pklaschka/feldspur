@@ -16,65 +16,65 @@ import { timeline } from "./store.ts";
  * from its starting point, and keeps them in step. While the pane is open, the pair is what the shared playback
  * plays: “Abspielen”/“Anhalten” above the axis and the space bar stop the pair and let it go on, and the time axis
  * itself stays silent (`usePlayer` is muted). The pair starts as the players appear, with the playhead at where the
- * reference starts; while it sounds, the playhead follows the reference, so the red line shows where one listens.
+ * left recording starts; while it sounds, the playhead follows it, so the red line shows where one listens.
  * Folding the task panel stops it, so nothing sounds out of sight; so does the end of either file.
  *
- * The media elements are drawn by the caller (the video shows its picture) and take `referencePlayerProps` and
- * `proposedPlayerProps`; they must allow `crossOrigin`, or the sound cannot be routed to one ear.
+ * The media elements are drawn by the caller (the video shows its picture) and take `leftPlayerProps` and
+ * `rightPlayerProps`; they must allow `crossOrigin`, or the sound cannot be routed to one ear.
  *
- * @returns `referencePlayerProps`, `proposedPlayerProps`: for the two players; `unplayableRecording`: the recording
+ * @returns `leftPlayerProps`, `rightPlayerProps`: for the two players; `unplayableRecording`: the recording
  *   whose file cannot be played (missing original, say), `null` while both can; `restart`: lets the two sound again
  *   from their starting points.
  */
 // long-function: one pair of players and its life; split into hooks, each part would need the players, the pending
 // start and the effect events handed over, and effect events must not be handed on.
 export function useStereoPairPlayer(pair: StereoPair) {
-  const [reference, setReference] = useState<HTMLMediaElement | null>(null);
-  const [proposed, setProposed] = useState<HTMLMediaElement | null>(null);
+  const [leftPlayer, setLeftPlayer] = useState<HTMLMediaElement | null>(null);
+  const [rightPlayer, setRightPlayer] = useState<HTMLMediaElement | null>(null);
   const [unplayableRecording, setUnplayableRecording] = useState<StereoPairSide | null>(null);
   // Calls off a start that still waits for the files to load.
   const pendingStart = useRef<AbortController | null>(null);
   const isPlaying = usePlayback((state) => state.playing);
   const isTaskPanelCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
-  const startPoints = { referenceMediaMs: pair.reference.startMediaMs, proposedMediaMs: pair.proposed.startMediaMs };
+  const startPoints = { leftMediaMs: pair.left.startMediaMs, rightMediaMs: pair.right.startMediaMs };
 
   const startAt = (points: Parameters<typeof startPlayers>[2]) => {
-    if (!reference || !proposed) return;
+    if (!leftPlayer || !rightPlayer) return;
     pendingStart.current?.abort();
     const controller = new AbortController();
     pendingStart.current = controller;
-    void startPlayers(reference, proposed, points, controller.signal);
+    void startPlayers(leftPlayer, rightPlayer, points, controller.signal);
   };
   const stop = () => {
     pendingStart.current?.abort();
-    reference?.pause();
-    proposed?.pause();
+    leftPlayer?.pause();
+    rightPlayer?.pause();
   };
   const restart = () => {
     stop();
-    if (reference) setPlayerTime(reference, startPoints.referenceMediaMs);
+    if (leftPlayer) setPlayerTime(leftPlayer, startPoints.leftMediaMs);
     if (playback.get().playing) startAt(startPoints);
     else playback.play();
   };
-  // Goes on where the pair stopped; from the start when it has not sounded yet or the reference is over.
+  // Goes on where the pair stopped; from the start when it has not sounded yet or the left recording is over.
   const resume = useEffectEvent(() => {
-    const points = reference && proposed && !reference.ended ? getPointsInStep(reference, pair) : null;
+    const points = leftPlayer && rightPlayer && !leftPlayer.ended ? getPointsInStep(leftPlayer, pair) : null;
     startAt(points ?? startPoints);
   });
   const stopAsAsked = useEffectEvent(stop);
   const showStartOnAxis = useEffectEvent(() => {
-    const { startPlainDateTimeMs: fileStartPlainDateTimeMs, startMediaMs } = pair.reference;
+    const { startPlainDateTimeMs: fileStartPlainDateTimeMs, startMediaMs } = pair.left;
     if (fileStartPlainDateTimeMs !== null) playback.seek(fileStartPlainDateTimeMs + startMediaMs);
   });
   const restartInStep = useEffectEvent(() => {
-    const points = reference && proposed && findPointsInStep(reference, proposed, pair);
+    const points = leftPlayer && rightPlayer && findPointsInStep(leftPlayer, rightPlayer, pair);
     if (points) startAt(points);
   });
 
   // Each recording to its ear, once per pair of players; then the shared playback plays the pair.
   useEffect(() => {
-    if (!reference || !proposed) return;
-    const disconnect = connectToEars(reference, proposed);
+    if (!leftPlayer || !rightPlayer) return;
+    const disconnect = connectToEars(leftPlayer, rightPlayer);
     showStartOnAxis();
     playback.play();
     return () => {
@@ -82,33 +82,33 @@ export function useStereoPairPlayer(pair: StereoPair) {
       stopAsAsked();
       disconnect();
     };
-  }, [reference, proposed]);
+  }, [leftPlayer, rightPlayer]);
 
   // The pair does what the shared playback says.
   useEffect(() => {
-    if (!reference || !proposed) return;
+    if (!leftPlayer || !rightPlayer) return;
     if (isPlaying) resume();
     else stopAsAsked();
-  }, [isPlaying, reference, proposed]);
+  }, [isPlaying, leftPlayer, rightPlayer]);
 
   // Nothing sounds in a folded task panel.
   useEffect(() => {
     if (isTaskPanelCollapsed) playback.pause();
   }, [isTaskPanelCollapsed]);
 
-  // While the two sound, the red line follows the reference, and the two are kept in step.
-  const { startPlainDateTimeMs } = pair.reference;
+  // While the two sound, the red line follows the left recording, and the two are kept in step.
+  const { startPlainDateTimeMs } = pair.left;
   useEffect(() => {
-    if (!isPlaying || !reference) return;
+    if (!isPlaying || !leftPlayer) return;
     let frame = 0;
     const follow = () => {
-      if (startPlainDateTimeMs !== null) playback.tick(startPlainDateTimeMs + reference.currentTime * 1000);
+      if (startPlainDateTimeMs !== null) playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * 1000);
       restartInStep();
       frame = requestAnimationFrame(follow);
     };
     frame = requestAnimationFrame(follow);
     return () => cancelAnimationFrame(frame);
-  }, [isPlaying, reference, startPlainDateTimeMs]);
+  }, [isPlaying, leftPlayer, startPlainDateTimeMs]);
 
   const noteUnplayable = (recording: StereoPairSide) => {
     setUnplayableRecording(recording);
@@ -116,8 +116,8 @@ export function useStereoPairPlayer(pair: StereoPair) {
   };
   const pausePlayback = () => playback.pause();
   return {
-    referencePlayerProps: { ref: setReference, onEnded: pausePlayback, onError: () => noteUnplayable(pair.reference) },
-    proposedPlayerProps: { ref: setProposed, onEnded: pausePlayback, onError: () => noteUnplayable(pair.proposed) },
+    leftPlayerProps: { ref: setLeftPlayer, onEnded: pausePlayback, onError: () => noteUnplayable(pair.left) },
+    rightPlayerProps: { ref: setRightPlayer, onEnded: pausePlayback, onError: () => noteUnplayable(pair.right) },
     unplayableRecording,
     restart,
   };

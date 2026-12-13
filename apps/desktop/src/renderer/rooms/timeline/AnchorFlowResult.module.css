@@ -1,9 +1,9 @@
 /*
- * The last column of “Anker setzen” (`AnchorSetupResult.tsx`): the result in the reading face, then the fields and
+ * The last column of “Anker setzen” (`AnchorFlowResult.tsx`): the result in the reading face, then the fields and
  * the buttons.
  */
 @layer app {
-  .anchorSetupResult {
+  .anchorFlowResult {
     display: grid;
     align-content: start;
     gap: var(--space-3);

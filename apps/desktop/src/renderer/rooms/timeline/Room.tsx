@@ -57,9 +57,7 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
   const contentRange = getContentRange(view) ?? range;
   // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis; while an
   // anchor is set, the recordings in its panes are the ones to hear.
-  const hasOwnPlayers = timeline.useValue(
-    (state) => state.listenedProposalId !== null || state.anchoredDeviceId !== null,
-  );
+  const hasOwnPlayers = timeline.useValue((state) => state.taskPanelFlow !== null);
   usePlayer(getPlayableRecordings(view), contentRange, hasOwnPlayers);
   useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
     if (playback.get().playing) playback.pause();

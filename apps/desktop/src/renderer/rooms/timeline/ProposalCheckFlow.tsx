@@ -8,9 +8,9 @@ import { Button, showToast } from "../../ui/index.ts";
 import type { StereoPair, StereoPairSide } from "./stereoPair.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import { useSessionChange } from "./useSessionChange.ts";
-import styles from "./ProposalCheck.module.css";
+import styles from "./ProposalCheckFlow.module.css";
 
-/** Properties of `ProposalCheck`. */
+/** Properties of `ProposalCheckFlow`. */
 export interface ProposalCheckProps {
   view: SessionView;
   proposal: ProposalRow;
@@ -28,7 +28,7 @@ export interface ProposalCheckProps {
  * The heading takes the focus as the pane appears; it sits below the title “Zur Kontrolle anhören” (`h2`) in the
  * head of the task panel. Give it `key` by the suggestion: new players for each.
  */
-export function ProposalCheck({ view, proposal, pair, onClose }: ProposalCheckProps) {
+export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalCheckProps) {
   const { i18n } = useLingui();
   const heading = useRef<HTMLHeadingElement>(null);
   const pairPlayer = useStereoPairPlayer(pair);
@@ -46,11 +46,11 @@ export function ProposalCheck({ view, proposal, pair, onClose }: ProposalCheckPr
     );
   };
   return (
-    <div className={styles.proposalCheck}>
+    <div className={styles.proposalCheckFlow}>
       <Players
         pair={pair}
-        referencePlayerProps={pairPlayer.referencePlayerProps}
-        proposedPlayerProps={pairPlayer.proposedPlayerProps}
+        leftPlayerProps={pairPlayer.leftPlayerProps}
+        rightPlayerProps={pairPlayer.rightPlayerProps}
       />
       <div className={styles.text}>
         <h3 ref={heading} tabIndex={-1} className={styles.heading}>
@@ -62,8 +62,8 @@ export function ProposalCheck({ view, proposal, pair, onClose }: ProposalCheckPr
           </Trans>
         </p>
         <ul className={styles.ears}>
-          <EarLine recording={pair.reference} ear="left" />
-          <EarLine recording={pair.proposed} ear="right" />
+          <EarLine recording={pair.left} ear="left" />
+          <EarLine recording={pair.right} ear="right" />
         </ul>
         <p role="status" className={styles.problem}>
           {pairPlayer.unplayableRecording && <UnplayableSentence recording={pairPlayer.unplayableRecording} />}
@@ -102,40 +102,35 @@ function ListenAgainButton({ pairPlayer }: { pairPlayer: ReturnType<typeof useSt
 }
 
 /** What a player of `Players` takes from `useStereoPairPlayer`: its `ref` and what it reports. */
-type PlayerProps = ReturnType<typeof useStereoPairPlayer>["proposedPlayerProps"];
+type PlayerProps = ReturnType<typeof useStereoPairPlayer>["rightPlayerProps"];
 
 /**
  * The players of the two recordings. The reference only sounds; the other recording shows its picture when it is a
  * video, with its name in a corner. Both allow `crossOrigin`, so each can be routed to one ear.
  */
-function Players(props: { pair: StereoPair; referencePlayerProps: PlayerProps; proposedPlayerProps: PlayerProps }) {
-  const { pair, referencePlayerProps, proposedPlayerProps } = props;
+function Players(props: { pair: StereoPair; leftPlayerProps: PlayerProps; rightPlayerProps: PlayerProps }) {
+  const { pair, leftPlayerProps, rightPlayerProps } = props;
   const getMediaAddress = useMediaAddress();
-  const proposedAddress = getMediaAddress(pair.proposed.sourceId);
+  const rightAddress = getMediaAddress(pair.right.sourceId);
   return (
     <>
-      <audio
-        {...referencePlayerProps}
-        src={getMediaAddress(pair.reference.sourceId)}
-        crossOrigin="anonymous"
-        preload="auto"
-      />
-      {pair.proposed.isVideo ? (
+      <audio {...leftPlayerProps} src={getMediaAddress(pair.left.sourceId)} crossOrigin="anonymous" preload="auto" />
+      {pair.right.isVideo ? (
         <figure className={styles.picture}>
           <video
-            {...proposedPlayerProps}
+            {...rightPlayerProps}
             className={styles.video}
-            src={proposedAddress}
+            src={rightAddress}
             crossOrigin="anonymous"
             preload="auto"
             playsInline
           />
           <figcaption className={styles.caption}>
-            {pair.proposed.label} · {pair.proposed.deviceLabel}
+            {pair.right.label} · {pair.right.deviceLabel}
           </figcaption>
         </figure>
       ) : (
-        <audio {...proposedPlayerProps} src={proposedAddress} crossOrigin="anonymous" preload="auto" />
+        <audio {...rightPlayerProps} src={rightAddress} crossOrigin="anonymous" preload="auto" />
       )}
     </>
   );

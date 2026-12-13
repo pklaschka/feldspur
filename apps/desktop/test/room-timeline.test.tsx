@@ -469,12 +469,7 @@ describe("boundary of an episode", () => {
 describe("what the room remembers", () => {
   it("keeps where the axis stood when the room is left", () => {
     // Given
-    const state: TimelineState = {
-      rememberedViewport: null,
-      isTaskPanelCollapsed: false,
-      listenedProposalId: null,
-      anchoredDeviceId: null,
-    };
+    const state: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false, taskPanelFlow: null };
     const rememberedViewport = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
 
     // When

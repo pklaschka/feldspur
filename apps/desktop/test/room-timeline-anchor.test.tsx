@@ -131,7 +131,7 @@ describe("“Anker setzen” in the task panel", () => {
     [...getRoom().querySelectorAll("tbody tr")].find((row) => row.textContent.includes(deviceLabel))!;
   const getButton = (within: Element, text: string) =>
     [...within.querySelectorAll("button")].find((button) => button.textContent === text);
-  const openAnchorSetup = async (calls: Parameters<typeof openApp>[2] = {}) => {
+  const openAnchorFlow = async (calls: Parameters<typeof openApp>[2] = {}) => {
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...calls });
     await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
   };
@@ -167,7 +167,7 @@ describe("“Anker setzen” in the task panel", () => {
 
   it("shows the two points side by side in the place of the task, with the title in focus", async () => {
     // When
-    await openAnchorSetup();
+    await openAnchorFlow();
 
     // Then
     const taskPanel = getTaskPanel();
@@ -189,7 +189,7 @@ describe("“Anker setzen” in the task panel", () => {
 
   it("says what follows from the two points as they change", async () => {
     // Given
-    await openAnchorSetup();
+    await openAnchorFlow();
 
     // When: the same moment is the start of the tripod's video, at 10:08:10
     await type(getTaskPanel().querySelector("select")!, "v1");
@@ -204,7 +204,7 @@ describe("“Anker setzen” in the task panel", () => {
 
   it("chooses another file of the device from the strip", async () => {
     // Given
-    await openAnchorSetup();
+    await openAnchorFlow();
     const strip = getTaskPanel().querySelector('[role="group"][aria-label="Dateien von Fotos Gehege"]')!;
 
     // When
@@ -218,7 +218,7 @@ describe("“Anker setzen” in the task panel", () => {
   it("sets the anchor, goes back to the table and says so in the row", async () => {
     // Given
     const addAnchor = vi.fn(async () => AFTER_ANCHOR);
-    await openAnchorSetup({ addAnchor });
+    await openAnchorFlow({ addAnchor });
     await type(getTaskPanel().querySelector("select")!, "v1");
     await type(getTaskPanel().querySelector<HTMLInputElement>('input[type="text"], input:not([type])')!, "Kiste");
 
@@ -245,7 +245,7 @@ describe("“Anker setzen” in the task panel", () => {
   it("leaves without an anchor by “Abbrechen” and by “Uhren”", async () => {
     // Given
     const addAnchor = vi.fn(async () => AFTER_ANCHOR);
-    await openAnchorSetup({ addAnchor });
+    await openAnchorFlow({ addAnchor });
 
     // When
     await click(getButton(getTaskPanel(), "Abbrechen"));
@@ -265,7 +265,7 @@ describe("“Anker setzen” in the task panel", () => {
 
   it("stays in the flow and says what went wrong when the anchor cannot be set", async () => {
     // Given
-    await openAnchorSetup({ addAnchor: async () => Promise.reject(new Error("kaputt")) });
+    await openAnchorFlow({ addAnchor: async () => Promise.reject(new Error("kaputt")) });
 
     // When
     await click(getButton(getTaskPanel(), "Anker setzen"));

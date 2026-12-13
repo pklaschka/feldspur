@@ -1,9 +1,9 @@
 /*
- * “Zur Kontrolle anhören” in the task panel (`ProposalCheck.tsx`): the picture of the recording on the left, beside it
+ * “Zur Kontrolle anhören” in the task panel (`ProposalCheckFlow.tsx`): the picture of the recording on the left, beside it
  * what the suggestion says, which recording sounds in which ear, and the buttons.
  */
 @layer app {
-  .proposalCheck {
+  .proposalCheckFlow {
     display: flex;
     align-items: flex-start;
     gap: var(--space-4);

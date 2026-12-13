@@ -1,10 +1,17 @@
 /**
  * State of the room “Zeitachse” that is not part of the project: where the time axis stood (zoom, scroll position)
- * when the room was last left, whether the task panel is folded, which suggestion is listened to, and for which device
- * an anchor is being set. Cleared when the session switches (`resetRoomStores`).
+ * when the room was last left, whether the task panel is folded, and which flow stands in the place of its task.
+ * Cleared when the session switches (`resetRoomStores`).
  */
 import { createRoomStore } from "../../platform/index.ts";
 import type { RememberedViewport } from "./timelineViewport.ts";
+
+/**
+ * What takes the place of the task in the task panel for a while, until it is settled or left.
+ * `proposalCheck`: a suggestion is listened to (“Zur Kontrolle anhören”), named by its anchor. `anchor`: an anchor
+ * is set by hand for a device (“Anker setzen”).
+ */
+type TaskPanelFlow = { kind: "proposalCheck"; anchorId: string } | { kind: "anchor"; deviceId: string };
 
 /** What the room remembers while a session is open. */
 export interface TimelineState {
@@ -13,15 +20,10 @@ export interface TimelineState {
   /** The task panel below the tracks is folded to its head, to leave the tracks more room. */
   isTaskPanelCollapsed: boolean;
   /**
-   * The suggestion that is listened to in the task panel (“Zur Kontrolle anhören”), by its anchor; `null`: none.
-   * Forgotten as the room is left or the suggestion is gone (`useProposalCheck`).
+   * The flow that stands in the place of the task; `null`: the task itself is shown. Forgotten as the room is left
+   * or what the flow is about is gone (`useProposalCheck`, `useAnchorFlowDevice`).
    */
-  listenedProposalId: string | null;
-  /**
-   * The device an anchor is being set for in the task panel (“Anker setzen”); `null`: none. Forgotten as the room is
-   * left or the device is gone (`useAnchoredDevice`).
-   */
-  anchoredDeviceId: string | null;
+  taskPanelFlow: TaskPanelFlow | null;
 }
 
 /** What can happen in the room. */
@@ -30,21 +32,13 @@ export type TimelineEvent =
   | { type: "rememberViewport"; rememberedViewport: RememberedViewport }
   /** The task panel is folded to its head, or unfolded again. */
   | { type: "toggleTaskPanel" }
-  /** “Anhören” on a suggestion: the task panel shows it and lets its two recordings sound; unfolds the panel. */
-  | { type: "listenToProposal"; anchorId: string }
-  /** The suggestion is settled, left, gone, or the room is left: the task panel shows its task again. */
-  | { type: "stopListening" }
-  /** “Anker setzen” on a device: the task panel shows the two spots to tie; unfolds the panel, listening ends. */
-  | { type: "startAnchor"; deviceId: string }
-  /** The anchor is set, given up, its device gone, or the room is left: the task panel shows its task again. */
-  | { type: "stopAnchor" };
+  /** A flow starts (“Anhören” on a suggestion, “Anker setzen” on a device): it takes the place of the task and of a
+   * flow that was open; unfolds the panel. */
+  | { type: "startFlow"; flow: TaskPanelFlow }
+  /** The flow is settled, left, what it is about is gone, or the room is left: the task panel shows its task again. */
+  | { type: "endFlow" };
 
-const START: TimelineState = {
-  rememberedViewport: null,
-  isTaskPanelCollapsed: false,
-  listenedProposalId: null,
-  anchoredDeviceId: null,
-};
+const START: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false, taskPanelFlow: null };
 
 /** The next state of the room after an event. */
 export function step(state: TimelineState, event: TimelineEvent): void {
@@ -55,21 +49,12 @@ export function step(state: TimelineState, event: TimelineEvent): void {
     case "toggleTaskPanel":
       state.isTaskPanelCollapsed = !state.isTaskPanelCollapsed;
       break;
-    case "listenToProposal":
-      state.listenedProposalId = event.anchorId;
-      state.anchoredDeviceId = null;
+    case "startFlow":
+      state.taskPanelFlow = event.flow;
       state.isTaskPanelCollapsed = false;
       break;
-    case "stopListening":
-      state.listenedProposalId = null;
-      break;
-    case "startAnchor":
-      state.anchoredDeviceId = event.deviceId;
-      state.listenedProposalId = null;
-      state.isTaskPanelCollapsed = false;
-      break;
-    case "stopAnchor":
-      state.anchoredDeviceId = null;
+    case "endFlow":
+      state.taskPanelFlow = null;
   }
 }
 

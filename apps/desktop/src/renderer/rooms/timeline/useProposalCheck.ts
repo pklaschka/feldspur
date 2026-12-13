@@ -7,7 +7,8 @@ import { timeline } from "./store.ts";
  * The suggestion that is listened to in the task panel (“Zur Kontrolle anhören”), as the room's store names it, with
  * its two recordings. A suggestion that is gone (accepted, discarded, undone elsewhere) or whose files left the
  * session is not listened to: the store forgets it, so it does not come back by itself (with “Wiederholen”, say), and
- * the task panel shows its task. Leaving the room forgets it as well: coming back shows the table, nothing sounds.
+ * the task panel shows its task. Leaving the room forgets it as well (`TaskPanel`): coming back shows the table,
+ * nothing sounds.
  *
  * @param onAccepted Called with the device whose suggestion was accepted from the pane.
  * @returns `listenedProposal`: the suggestion and its pair, or `null`; `close`: leaves the pane, saying whether the
@@ -15,7 +16,8 @@ import { timeline } from "./store.ts";
  *   takes the focus as the table of clocks comes back, if the focus went with the pane.
  */
 export function useProposalCheck(view: SessionView, onAccepted: (deviceId: string) => void) {
-  const listenedProposalId = timeline.useValue((state) => state.listenedProposalId);
+  const flow = timeline.useValue((state) => state.taskPanelFlow);
+  const listenedProposalId = flow?.kind === "proposalCheck" ? flow.anchorId : null;
   const proposal = view.proposals.find((candidate) => candidate.anchorId === listenedProposalId) ?? null;
   const pair = proposal && getStereoPair(proposal, view);
   const listenedProposal = proposal && pair ? { proposal, pair } : null;
@@ -25,16 +27,15 @@ export function useProposalCheck(view: SessionView, onAccepted: (deviceId: strin
 
   const isGone = listenedProposalId !== null && listenedProposal === null;
   useEffect(() => {
-    if (isGone) timeline.send({ type: "stopListening" });
+    if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);
-  useEffect(() => () => timeline.send({ type: "stopListening" }), []);
 
   return {
     listenedProposal,
     lastListenedDeviceId,
     close: (isAccepted: boolean) => {
       if (isAccepted && proposal?.deviceId) onAccepted(proposal.deviceId);
-      timeline.send({ type: "stopListening" });
+      timeline.send({ type: "endFlow" });
     },
   };
 }

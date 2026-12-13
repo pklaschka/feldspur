@@ -43,7 +43,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
           size="sm"
           icon="anchor"
           variant={isAnchorNext ? "primary" : "default"}
-          onClick={() => timeline.send({ type: "startAnchor", deviceId: device.id })}
+          onClick={() => timeline.send({ type: "startFlow", flow: { kind: "anchor", deviceId: device.id } })}
         >
           <Trans comment="Button in the table of clocks: opens the flow that sets an anchor for this device by hand">
             Anker setzen
@@ -103,7 +103,7 @@ function ProposalButtons({ proposal, onAccept }: { proposal: ProposalRow; onAcce
           Mit {refLabel} zusammen anhören
         </Trans>
       }
-      onClick={() => timeline.send({ type: "listenToProposal", anchorId: proposal.anchorId })}
+      onClick={() => timeline.send({ type: "startFlow", flow: { kind: "proposalCheck", anchorId: proposal.anchorId } })}
     >
       <Trans comment="Button in the table of clocks: lets the suggestion's two recordings sound together, to check it by ear">
         Anhören

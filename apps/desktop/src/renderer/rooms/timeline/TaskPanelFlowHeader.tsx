@@ -1,0 +1,63 @@
+import { Trans } from "@lingui/react/macro";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Button, LinkButton } from "../../ui/index.ts";
+import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
+import styles from "./TaskPanelFlowHeader.module.css";
+
+/** Properties of `TaskPanelFlowHeader`. */
+export interface TaskPanelFlowHeaderProps {
+  /** The title of the flow: the heading of its pane (`h2`, under which the pane's own headings stand). */
+  title: ReactNode;
+  /** A quiet word beside the title: what to look at, or what to do. */
+  hint: ReactNode;
+  /**
+   * Leaves the flow for the table of clocks. With it the header is the whole head of the task panel: “Uhren” leads
+   * back, the title takes the focus as it appears, and “Wie funktioniert das?” stands at the end. Without it the
+   * header stands inside the head of the task panel, whose tabs lead back.
+   */
+  onBack?: () => void;
+}
+
+/**
+ * The header of a flow in the task panel (`TaskPanelFlow`): its title with a quiet word beside it. A flow that takes
+ * the place of the whole head gives `onBack`.
+ */
+export function TaskPanelFlowHeader({ title, hint, onBack }: TaskPanelFlowHeaderProps) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const helpId = useId();
+  const isWholeHead = onBack !== undefined;
+  useEffect(() => {
+    if (isWholeHead) titleRef.current?.focus();
+  }, [isWholeHead]);
+  if (!onBack) {
+    return (
+      <span className={styles.taskPanelFlowHeader}>
+        <h2 className={styles.title}>{title}</h2>
+        <span className={styles.hint}>{hint}</span>
+      </span>
+    );
+  }
+  return (
+    <div className={styles.taskPanelFlowHeader} data-whole-head>
+      <Button variant="ghost" size="sm" icon="back" onClick={onBack}>
+        <Trans comment="Button in the head of a flow in the task panel that leads back to the table of clocks">
+          Uhren
+        </Trans>
+      </Button>
+      <h2 ref={titleRef} tabIndex={-1} className={styles.title}>
+        {title}
+      </h2>
+      <p className={styles.hint}>{hint}</p>
+      <LinkButton
+        className={styles.helpLink}
+        aria-haspopup="dialog"
+        {...{ commandfor: helpId, command: "toggle-popover" }}
+      >
+        <Trans comment="Link in the head of the task panel that opens a short explanation of the task at hand">
+          Wie funktioniert das?
+        </Trans>
+      </LinkButton>
+      <DeviceClockHelp id={helpId} />
+    </div>
+  );
+}

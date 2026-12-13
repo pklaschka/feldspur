@@ -23,16 +23,16 @@ export interface StereoPairSide {
 /** The two recordings of a suggestion: the one the clock is measured against, and the one whose clock would be synced. */
 export interface StereoPair {
   /** Sounds in the left ear. */
-  reference: StereoPairSide;
+  left: StereoPairSide;
   /** Sounds in the right ear. */
-  proposed: StereoPairSide;
+  right: StereoPairSide;
 }
 
 /** Listening starts this long before the moment the suggestion names, as far as both files reach back. */
 const LEAD_IN_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 /** Where each recording sounds: all the way to one side, so the ear tells them apart. */
-const PAN_BY_ROLE = { reference: -1, proposed: 1 } as const satisfies Record<keyof StereoPair, number>;
+const PAN_BY_SIDE = { left: -1, right: 1 } as const satisfies Record<keyof StereoPair, number>;
 
 /**
  * The two recordings to listen to for a suggestion, each from the same span before the moment the suggestion names.
@@ -40,13 +40,13 @@ const PAN_BY_ROLE = { reference: -1, proposed: 1 } as const satisfies Record<key
  * @returns `null` when one of the two files is not in the session any more.
  */
 export function getStereoPair(proposal: ProposalRow, view: Pick<SessionView, "rows">): StereoPair | null {
-  const referenceRow = view.rows.find((row) => row.id === proposal.a.sourceId);
-  const proposedRow = view.rows.find((row) => row.id === proposal.b.sourceId);
-  if (!referenceRow || !proposedRow) return null;
+  const leftRow = view.rows.find((row) => row.id === proposal.a.sourceId);
+  const rightRow = view.rows.find((row) => row.id === proposal.b.sourceId);
+  if (!leftRow || !rightRow) return null;
   const leadInDurationMs = Math.min(LEAD_IN_DURATION_MS, proposal.a.atMediaMs, proposal.b.atMediaMs);
   return {
-    reference: toStereoPairSide(referenceRow, proposal.a.atMediaMs - leadInDurationMs),
-    proposed: toStereoPairSide(proposedRow, proposal.b.atMediaMs - leadInDurationMs),
+    left: toStereoPairSide(leftRow, proposal.a.atMediaMs - leadInDurationMs),
+    right: toStereoPairSide(rightRow, proposal.b.atMediaMs - leadInDurationMs),
   };
 }
 
@@ -85,12 +85,12 @@ const earRoutings = new WeakMap<HTMLMediaElement, EarRouting>();
  * @returns Lets go of the audio routing again: closes its `AudioContext` once the players are not connected again in
  *   the same task.
  */
-export function connectToEars(reference: HTMLMediaElement, proposed: HTMLMediaElement): () => void {
-  const knownRouting = earRoutings.get(reference);
+export function connectToEars(leftPlayer: HTMLMediaElement, rightPlayer: HTMLMediaElement): () => void {
+  const knownRouting = earRoutings.get(leftPlayer);
   const routing =
-    knownRouting && earRoutings.get(proposed) === knownRouting && knownRouting.audioContext.state !== "closed"
+    knownRouting && earRoutings.get(rightPlayer) === knownRouting && knownRouting.audioContext.state !== "closed"
       ? knownRouting
-      : createEarRouting(reference, proposed);
+      : createEarRouting(leftPlayer, rightPlayer);
   if (routing.closeTimer !== null) clearTimeout(routing.closeTimer);
   routing.closeTimer = null;
   return () => {
@@ -98,18 +98,18 @@ export function connectToEars(reference: HTMLMediaElement, proposed: HTMLMediaEl
   };
 }
 
-function createEarRouting(reference: HTMLMediaElement, proposed: HTMLMediaElement): EarRouting {
+function createEarRouting(leftPlayer: HTMLMediaElement, rightPlayer: HTMLMediaElement): EarRouting {
   const audioContext = new AudioContext();
   for (const [player, pan] of [
-    [reference, PAN_BY_ROLE.reference],
-    [proposed, PAN_BY_ROLE.proposed],
+    [leftPlayer, PAN_BY_SIDE.left],
+    [rightPlayer, PAN_BY_SIDE.right],
   ] as const) {
     const ear = new StereoPannerNode(audioContext, { pan });
     audioContext.createMediaElementSource(player).connect(ear).connect(audioContext.destination);
   }
   const routing = { audioContext, closeTimer: null };
-  earRoutings.set(reference, routing);
-  earRoutings.set(proposed, routing);
+  earRoutings.set(leftPlayer, routing);
+  earRoutings.set(rightPlayer, routing);
   return routing;
 }
 
@@ -118,23 +118,23 @@ function createEarRouting(reference: HTMLMediaElement, proposed: HTMLMediaElemen
  * waits until it can play on, then both start together, so they do not sound apart by what one of them took to load.
  * A file that cannot play keeps both silent (its player reports the error).
  *
- * @param referenceMediaMs, proposedMediaMs Where in each file to start, in ms from its start.
+ * @param leftMediaMs, rightMediaMs Where in each file to start, in ms from its start.
  * @param signal Calls off a start that still waits for the files.
  */
 export async function startPlayers(
-  reference: HTMLMediaElement,
-  proposed: HTMLMediaElement,
-  { referenceMediaMs, proposedMediaMs }: { referenceMediaMs: number; proposedMediaMs: number },
+  leftPlayer: HTMLMediaElement,
+  rightPlayer: HTMLMediaElement,
+  { leftMediaMs, rightMediaMs }: { leftMediaMs: number; rightMediaMs: number },
   signal: AbortSignal,
 ): Promise<void> {
-  for (const player of [reference, proposed]) player.pause();
-  reference.currentTime = referenceMediaMs / 1000;
-  proposed.currentTime = proposedMediaMs / 1000;
-  await Promise.all([whenPlayable(reference, signal), whenPlayable(proposed, signal)]);
+  for (const player of [leftPlayer, rightPlayer]) player.pause();
+  leftPlayer.currentTime = leftMediaMs / 1000;
+  rightPlayer.currentTime = rightMediaMs / 1000;
+  await Promise.all([whenPlayable(leftPlayer, signal), whenPlayable(rightPlayer, signal)]);
   if (signal.aborted) return;
   // The routing may have been made without a click right before it; a suspended context would stay silent.
-  void earRoutings.get(reference)?.audioContext.resume();
-  for (const player of [reference, proposed]) void player.play().catch(() => {});
+  void earRoutings.get(leftPlayer)?.audioContext.resume();
+  for (const player of [leftPlayer, rightPlayer]) void player.play().catch(() => {});
 }
 
 /** Resolves once the player has reached its new position and holds enough to play on, or the start is called off. */
@@ -156,27 +156,27 @@ function whenPlayable(player: HTMLMediaElement, signal: AbortSignal): Promise<vo
  * Whether the two sounding players drifted apart, further than the ear lets pass (one stalled for its file, say).
  * Both run on the same `AudioContext`, so a drift comes from such a stall, not from running at different speeds.
  *
- * @returns The points to start both from again, in step with the reference; `null` while they are in step.
+ * @returns The points to start both from again, in step with the left player; `null` while they are in step.
  */
-export function findPointsInStep(reference: HTMLMediaElement, proposed: HTMLMediaElement, pair: StereoPair) {
-  if (reference.seeking || proposed.seeking) return null;
-  const points = getPointsInStep(reference, pair);
+export function findPointsInStep(leftPlayer: HTMLMediaElement, rightPlayer: HTMLMediaElement, pair: StereoPair) {
+  if (leftPlayer.seeking || rightPlayer.seeking) return null;
+  const points = getPointsInStep(leftPlayer, pair);
   if (!points) return null;
-  if (Math.abs(proposed.currentTime * 1000 - points.proposedMediaMs) <= MAX_DRIFT_DURATION_MS) return null;
+  if (Math.abs(rightPlayer.currentTime * 1000 - points.rightMediaMs) <= MAX_DRIFT_DURATION_MS) return null;
   return points;
 }
 
 /**
- * Where both players stand when the other recording is in step with the reference's player.
+ * Where both players stand when the other recording is in step with the left player.
  *
- * @returns `null` while the reference stands before its starting point (the pair has not sounded yet).
+ * @returns `null` while the left player stands before its starting point (the pair has not sounded yet).
  */
-export function getPointsInStep(reference: HTMLMediaElement, pair: StereoPair) {
-  const referenceMediaMs = reference.currentTime * 1000;
-  if (referenceMediaMs < pair.reference.startMediaMs) return null;
+export function getPointsInStep(leftPlayer: HTMLMediaElement, pair: StereoPair) {
+  const leftMediaMs = leftPlayer.currentTime * 1000;
+  if (leftMediaMs < pair.left.startMediaMs) return null;
   return {
-    referenceMediaMs,
-    proposedMediaMs: referenceMediaMs + pair.proposed.startMediaMs - pair.reference.startMediaMs,
+    leftMediaMs,
+    rightMediaMs: leftMediaMs + pair.right.startMediaMs - pair.left.startMediaMs,
   };
 }
 

@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useId, useRef, useState } from "react";
+import { useState } from "react";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { Button, LinkButton, showToast } from "../../ui/index.ts";
+import { showToast } from "../../ui/index.ts";
 import {
   findDeviceClockFiles,
   findLikelyTrueTimePoint,
@@ -12,15 +12,15 @@ import {
   type AnchorPoint,
   type AnchorPrecision,
 } from "./anchorPoints.ts";
-import { AnchorSetupResult } from "./AnchorSetupResult.tsx";
-import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
+import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
+import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { TrueTimePointPane } from "./TrueTimePointPane.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
-import styles from "./AnchorSetup.module.css";
+import styles from "./AnchorFlow.module.css";
 
-/** Properties of `AnchorSetup`. */
-export interface AnchorSetupProps {
+/** Properties of `AnchorFlow`. */
+export interface AnchorFlowProps {
   view: SessionView;
   /** The device whose clock the anchor syncs. */
   device: DeviceRow;
@@ -34,7 +34,7 @@ export interface AnchorSetupProps {
  * anchor. The head leads back to “Uhren” and says in a sentence what to do. The title takes the focus as the flow
  * appears. A device without a file on the axis cannot get an anchor; the flow says so.
  */
-export function AnchorSetup({ view, device, onClose }: AnchorSetupProps) {
+export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
   const { i18n } = useLingui();
   const files = findDeviceClockFiles(view, device.id);
   const recordings = findTrueTimeRecordings(view, device.id);
@@ -58,9 +58,9 @@ export function AnchorSetup({ view, device, onClose }: AnchorSetupProps) {
   };
   return (
     <>
-      <AnchorSetupHeader deviceLabel={device.label} onShowClocks={() => onClose(false)} />
+      <AnchorFlowHeader deviceLabel={device.label} onBack={() => onClose(false)} />
       {deviceClockPoint ? (
-        <div className={styles.anchorSetup}>
+        <div className={styles.anchorFlow}>
           <DeviceClockPointPane
             deviceLabel={device.label}
             files={files}
@@ -71,7 +71,7 @@ export function AnchorSetup({ view, device, onClose }: AnchorSetupProps) {
             =
           </span>
           <TrueTimePointPane recordings={recordings} trueTimePoint={trueTimePoint} onChange={setTrueTimePoint} />
-          <AnchorSetupResult
+          <AnchorFlowResult
             deviceLabel={device.label}
             fileCount={files.length}
             anchorOffsetMs={trueTimePoint ? getAnchorOffsetMs(deviceClockPoint, trueTimePoint) : null}
@@ -96,39 +96,21 @@ export function AnchorSetup({ view, device, onClose }: AnchorSetupProps) {
   );
 }
 
-/**
- * The head of the task panel while an anchor is set: “Uhren” leads back, then the title, a sentence on what to do, and
- * “Wie funktioniert das?”. The title takes the focus as it appears.
- */
-function AnchorSetupHeader({ deviceLabel, onShowClocks }: { deviceLabel: string; onShowClocks: () => void }) {
-  const title = useRef<HTMLHeadingElement>(null);
-  const helpId = useId();
-  useEffect(() => title.current?.focus(), []);
+/** The head of the flow: “Uhren” leads back, then the title with the device, and a sentence on what to do. */
+function AnchorFlowHeader({ deviceLabel, onBack }: { deviceLabel: string; onBack: () => void }) {
   return (
-    <div className={styles.header}>
-      <Button variant="ghost" size="sm" icon="back" onClick={onShowClocks}>
-        <Trans comment="Button in the head of “Anker setzen” that leads back to the table of clocks">Uhren</Trans>
-      </Button>
-      <h2 ref={title} tabIndex={-1} className={styles.title}>
+    <TaskPanelFlowHeader
+      onBack={onBack}
+      title={
         <Trans comment="Title of the task panel while an anchor is set; {deviceLabel}: name of the device">
           Anker für {deviceLabel}
         </Trans>
-      </h2>
-      <p className={styles.task}>
+      }
+      hint={
         <Trans comment="Next to the title “Anker für …”: what to do">
           Zeig denselben Moment in zwei Quellen. Daraus berechnet Feldspur, wie weit die Uhr abweicht.
         </Trans>
-      </p>
-      <LinkButton
-        className={styles.helpLink}
-        aria-haspopup="dialog"
-        {...{ commandfor: helpId, command: "toggle-popover" }}
-      >
-        <Trans comment="Link in the head of the task panel that opens a short explanation of the task at hand">
-          Wie funktioniert das?
-        </Trans>
-      </LinkButton>
-      <DeviceClockHelp id={helpId} />
-    </div>
+      }
+    />
   );
 }
