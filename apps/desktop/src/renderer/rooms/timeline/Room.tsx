@@ -8,7 +8,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
-import { getAxisRange, getContentSpan, type AxisRange } from "./axis.ts";
+import { getAxisRange, getContentRange, type AxisRange } from "./axis.ts";
 import { createAxisView } from "./axisView.ts";
 import { DayStrip } from "./DayStrip.tsx";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
@@ -53,7 +53,7 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
       <DayStrip
         tracks={tracks}
         range={range}
-        contentSpan={getContentSpan(view) ?? range}
+        contentRange={getContentRange(view) ?? range}
         axisView={axisView}
         trackListId={trackListId}
       />

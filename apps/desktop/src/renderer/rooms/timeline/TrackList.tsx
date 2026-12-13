@@ -3,16 +3,16 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { toCSSVars } from "../../ui/index.ts";
 import {
-  getShare,
+  getAxisFraction,
   getTickPlainDateTimeMsList,
   toHourMinutePlainTimeString,
-  toPercent,
+  formatPercent,
   type AxisRange,
 } from "./axis.ts";
 import { AXIS_HEADER_ATTRIBUTE, type AxisView } from "./axisView.ts";
 import { ITEM_ID_ATTRIBUTE } from "./LaneItemButton.tsx";
 import { TrackRow } from "./TrackRow.tsx";
-import { findItemIdForKey, type LaneItem, type Track } from "./tracks.ts";
+import { findItemIdForKey, isItemMoveKey, type LaneItem, type Track } from "./tracks.ts";
 import styles from "./TrackList.module.css";
 
 /** Properties of `TrackList`. */
@@ -58,7 +58,7 @@ export function TrackList(props: TrackListProps) {
 
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     const fromItemId = (event.target as HTMLElement).getAttribute(ITEM_ID_ATTRIBUTE);
-    const targetItemId = fromItemId && findItemIdForKey(tracks, fromItemId, event.key);
+    const targetItemId = fromItemId && isItemMoveKey(event.key) && findItemIdForKey(tracks, fromItemId, event.key);
     if (!targetItemId) return;
     event.preventDefault();
     const selector = `[${ITEM_ID_ATTRIBUTE}="${CSS.escape(targetItemId)}"]`;
@@ -116,7 +116,7 @@ function Ruler({ range, axisView }: Pick<TrackListProps, "range" | "axisView">) 
             <span
               key={tickPlainDateTimeMs}
               className={styles.time}
-              style={toCSSVars({ at: toPercent(getShare(range, tickPlainDateTimeMs)) })}
+              style={toCSSVars({ at: formatPercent(getAxisFraction(range, tickPlainDateTimeMs)) })}
             >
               {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
             </span>
@@ -128,7 +128,7 @@ function Ruler({ range, axisView }: Pick<TrackListProps, "range" | "axisView">) 
           <span
             key={tickPlainDateTimeMs}
             className={styles.gridLine}
-            style={toCSSVars({ at: toPercent(getShare(range, tickPlainDateTimeMs)) })}
+            style={toCSSVars({ at: formatPercent(getAxisFraction(range, tickPlainDateTimeMs)) })}
           />
         ))}
       </div>
