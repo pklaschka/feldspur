@@ -17,7 +17,7 @@
     "e2e": "vp run @feldspur/desktop#e2e",
     "gallery": "vp run @feldspur/desktop#gallery",
     "i18n": "lingui extract --clean",
-    "i18n:check": "lingui check sync --clean",
+    "i18n:check": "lingui check sync --clean && lingui check missing --mode catalog",
     "handbook": "quarto render handbuch",
     "handbook:druck": "quarto render handbuch --profile druck --to typst",
     "readme": "quarto render README.qmd && vp fmt README.md"

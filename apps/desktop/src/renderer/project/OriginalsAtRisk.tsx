@@ -137,7 +137,10 @@ function MissingFiles(props: { files: OriginalAtRisk[]; totalCount: number }) {
   const sessionIds = new Set(props.files.map((file) => file.sessionId));
   const sessionTitles = (project?.sessions ?? [])
     .filter((session) => sessionIds.has(session.id))
-    .map((session) => `„${session.title}“`);
+    .map((session) => {
+      const title = session.title;
+      return t({ comment: "A session's title in quotation marks, within a list of titles", message: `„${title}“` });
+    });
   const sessionsText = new Intl.ListFormat(toIntlLocale(i18n.locale), { type: "conjunction" }).format(sessionTitles);
   return (
     <Note

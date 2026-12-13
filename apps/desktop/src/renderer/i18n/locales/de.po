@@ -32,7 +32,7 @@ msgstr "„{file}“ lässt sich nicht öffnen."
 msgid "„{given}“ ist keine gültige ORCID iD."
 msgstr "„{given}“ ist keine gültige ORCID iD."
 
-#. {given}: was eingetippt wurde
+#. {given}: what was typed
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "„{given}“ ist keine gültige Stelle (Sekunden über 59)."
 msgstr "„{given}“ ist keine gültige Stelle (Sekunden über 59)."
@@ -56,6 +56,11 @@ msgstr "„{name}“ bleibt geöffnet."
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "„{name}“ steht nicht mehr in der Liste. Die Datei bleibt."
 msgstr "„{name}“ steht nicht mehr in der Liste. Die Datei bleibt."
+
+#. A session's title in quotation marks, within a list of titles
+#: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+msgid "„{title}“"
+msgstr "„{title}“"
 
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "„Originale suchen…“ durchsucht einen Ordner und erkennt jede Datei an ihrer Prüfsumme wieder, auch wenn sie anders heißt."
@@ -295,7 +300,7 @@ msgstr "{fileName} liegt in dem anderen Einsatz schon."
 msgid "{fileName}: Die Datei ist beschädigt oder unvollständig kopiert."
 msgstr "{fileName}: Die Datei ist beschädigt oder unvollständig kopiert."
 
-#. {fileName}: Dateiname
+#. {fileName}: file name
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{fileName}: Die Datei ließ sich nicht lesen."
 msgstr "{fileName}: Die Datei ließ sich nicht lesen."
@@ -492,7 +497,7 @@ msgstr "{tag} entfernen"
 msgid "{tag} entfernt"
 msgstr "{tag} entfernt"
 
-#. {taken}, {prev}: Kurznamen zweier Aufnahmen
+#. {taken}, {prev}: short labels of two recordings
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{taken} setzt {prev} schon fort."
 msgstr "{taken} setzt {prev} schon fort."
@@ -1210,7 +1215,7 @@ msgstr "Dateiname"
 msgid "Datum"
 msgstr "Datum"
 
-#. {given}: was eingetippt wurde
+#. {given}: what was typed
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Datum bitte als JJJJ-MM-TT, nicht „{given}“."
 msgstr "Datum bitte als JJJJ-MM-TT, nicht „{given}“."
@@ -1256,7 +1261,7 @@ msgstr "Der Rahmen ist zu klein."
 msgid "Der Titel darf nicht leer sein."
 msgstr "Der Titel darf nicht leer sein."
 
-#. {name}: Dateiname
+#. {name}: file name
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Die {name} in diesem Ordner enthält keine Prüfsummen."
 msgstr "Die {name} in diesem Ordner enthält keine Prüfsummen."
@@ -2257,7 +2262,7 @@ msgstr "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben,
 msgid "In diesem Ordner lag keins der gesuchten Originale."
 msgstr "In diesem Ordner lag keins der gesuchten Originale."
 
-#. {name}: Dateiname
+#. {name}: file name
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "In diesem Ordner liegt keine {name}."
 msgstr "In diesem Ordner liegt keine {name}."
@@ -3207,7 +3212,7 @@ msgstr "Stand die Uhr von {label} auf einem falschen Tag, etwa nach einem Batter
 msgid "Stand vom"
 msgstr "Stand vom"
 
-#. {given}: was eingetippt wurde
+#. {given}: what was typed
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."
 msgstr "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."
@@ -3373,7 +3378,7 @@ msgstr "Umgezogen oder neue Festplatte?"
 msgid "Umschalt"
 msgstr "Umschalt"
 
-#. {given}: was eingetippt wurde
+#. {given}: what was typed
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Unbekannte Zeitzone „{given}“."
 msgstr "Unbekannte Zeitzone „{given}“."
@@ -3779,7 +3784,7 @@ msgstr "Zeitzone der Geräteuhr"
 msgid "Zeitzone der Geräteuhr…"
 msgstr "Zeitzone der Geräteuhr…"
 
-#. {status}: HTTP-Statuscode
+#. {status}: HTTP status code
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Zenodo hat nicht wie erwartet geantwortet (Status {status})."
 msgstr "Zenodo hat nicht wie erwartet geantwortet (Status {status})."
