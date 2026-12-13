@@ -8,27 +8,27 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 
 ## Aufbau
 
-| Datei                                                                                                                                 | Was sie tut                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `Room.tsx`                                                                                                                            | liest die Ansicht des Einsatzes, legt die Steuerung der Achse an, setzt Tagesleiste, Leiste und Spuren zusammen   |
-| `axis.ts`                                                                                                                             | reine Rechnung: Zeitraum der Achse, Anteile, Zoom, Schritte des Lineals                                           |
-| `tracks.ts`                                                                                                                           | reine Rechnung: welche Datei auf welcher Spur liegt, wohin die Pfeiltasten führen                                 |
-| `axisView.ts`                                                                                                                         | Steuerung von Zoom und Rollen außerhalb von React                                                                 |
-| `DayStrip.tsx`                                                                                                                        | Tagesleiste: der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                           |
-| `Toolbar.tsx`                                                                                                                         | Leiste über der Achse: Abspielen, Uhrzeit, „Episoden zeigen“, Zeichenerklärung, Zoom                              |
-| `TrackList.tsx`, `TrackRow.tsx`, `LaneItemButton.tsx`, `DeviceClockLine.tsx`                                                          | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                            |
-| `envelope.ts`, `EnvelopeCanvas.tsx`                                                                                                   | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                             |
-| `ItemHoverCard.tsx`                                                                                                                   | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                            |
-| `open.ts`                                                                                                                             | wohin ein Doppelklick führt                                                                                       |
-| `episodes.ts`, `EpisodeRow.tsx`, `EpisodeBar.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useSessionChange.ts`, `useEpisodesSwitch.ts` | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“ |
-| `Legend.tsx`                                                                                                                          | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                          |
-| `WorkArea.tsx`, `ClockHelp.tsx`                                                                                                       | Arbeitsbereich unter den Spuren: Aufgaben als Reiter, „Wie funktioniert das?“, einklappen                         |
-| `ClockTable.tsx`, `ClockRow.tsx`, `ClockDevice.tsx`, `ClockBasis.tsx`, `ClockMenu.tsx`, `ClockOffsetRow.tsx`, `clockOffset.ts`        | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                      |
-| `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                         |
-| `proposals.ts`, `ClockActions.tsx`, `ClearProposalsButton.tsx`                                                                        | Vorschläge in der Uhrentabelle: „Übernehmen“, „Vorschlag verwerfen“ (Menü), „Alle eindeutigen übernehmen“         |
-| `listenedPair.ts`, `usePairPlayer.ts`, `useListenedProposal.ts`, `ProposalCheck.tsx`                                                  | „Zur Kontrolle anhören“: die zwei Aufnahmen eines Vorschlags, links und rechts; Bereich im Arbeitsbereich         |
-| `EmptyTimelineMessage.tsx`                                                                                                            | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                       |
-| `store.ts`                                                                                                                            | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                        |
+| Datei                                                                                                                                 | Was sie tut                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `Room.tsx`                                                                                                                            | liest die Ansicht des Einsatzes, legt die Steuerung der Achse an, setzt Tagesleiste, Leiste und Spuren zusammen                      |
+| `axis.ts`                                                                                                                             | reine Rechnung: Zeitraum der Achse, Anteile, Zoom, Schritte des Lineals                                                              |
+| `tracks.ts`                                                                                                                           | reine Rechnung: welche Datei auf welcher Spur liegt, wohin die Pfeiltasten führen                                                    |
+| `axisView.ts`, `useAxisView.ts`                                                                                                       | Steuerung von Zoom und Rollen außerhalb von React; der Hook legt sie je Einsatz an, merkt sie sich und hält die Abspielmarke im Bild |
+| `DayStrip.tsx`                                                                                                                        | Tagesleiste: der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                                              |
+| `Toolbar.tsx`                                                                                                                         | Leiste über der Achse: Abspielen, Uhrzeit, „Episoden zeigen“, Zeichenerklärung, Zoom                                                 |
+| `TrackList.tsx`, `TrackRow.tsx`, `LaneItemButton.tsx`, `DeviceClockLine.tsx`                                                          | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                                               |
+| `envelope.ts`, `EnvelopeCanvas.tsx`                                                                                                   | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                                                |
+| `ItemHoverCard.tsx`                                                                                                                   | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                                               |
+| `open.ts`                                                                                                                             | wohin ein Doppelklick führt                                                                                                          |
+| `episodes.ts`, `EpisodeRow.tsx`, `EpisodeBar.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useSessionChange.ts`, `useEpisodesSwitch.ts` | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“                    |
+| `Legend.tsx`                                                                                                                          | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                                             |
+| `WorkArea.tsx`, `ClockHelp.tsx`                                                                                                       | Arbeitsbereich unter den Spuren: Aufgaben als Reiter, „Wie funktioniert das?“, einklappen                                            |
+| `ClockTable.tsx`, `ClockRow.tsx`, `ClockDevice.tsx`, `ClockBasis.tsx`, `ClockMenu.tsx`, `ClockOffsetRow.tsx`, `clockOffset.ts`        | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                                         |
+| `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                                            |
+| `proposals.ts`, `ClockActions.tsx`, `ClearProposalsButton.tsx`                                                                        | Vorschläge in der Uhrentabelle: „Übernehmen“, „Vorschlag verwerfen“ (Menü), „Alle eindeutigen übernehmen“                            |
+| `listenedPair.ts`, `usePairPlayer.ts`, `useListenedProposal.ts`, `ProposalCheck.tsx`                                                  | „Zur Kontrolle anhören“: die zwei Aufnahmen eines Vorschlags, links und rechts; Bereich im Arbeitsbereich                            |
+| `EmptyTimelineMessage.tsx`                                                                                                            | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                                          |
+| `store.ts`                                                                                                                            | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                                           |
 
 ## Die Achse ist HTML
 
@@ -156,3 +156,23 @@ spielbereit sind (`startPlayers`); laufen sie danach mehr als 40 ms auseinander,
 keine, und der Bereich sagt, welche. Die Abspielmarke der Achse springt auf den Anfang der Referenz und folgt ihr. Es
 klingt immer nur eines: die Achse oder der Vorschlag; „Abspielen“ (und die Leertaste) spielt die Achse und hält den
 Vorschlag an. Eingeklappt klingt nichts. „Uhren“ im Kopf führt zurück zur Tabelle.
+
+## Maße auf der Achse und ihre Namen
+
+Die Achse rechnet mit drei Arten von Zahlen: Zeit, Anteil der Achse und Pixel auf dem Bildschirm. Wie bei den
+Zeitskalen (`packages/core/README.md`) nennt die **Endung des Namens** die Art (Regel in `AGENTS.md`, „Anteile und
+Zeiträume sagen, wovon“):
+
+| Maß          | Endung             | Bedeutung                                                                                                          | Beispiele                                                      |
+| ------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Zeitpunkt    | `…PlainDateTimeMs` | Datum und Uhrzeit am Ort des Einsatzes (siehe `packages/core/README.md`)                                           | `startPlainDateTimeMs`, `getPlainDateTimeMsAtAxisFraction()`   |
+| Zeitraum     | `…Range`           | von–bis auf der Zeitachse, als `{ startPlainDateTimeMs, endPlainDateTimeMs }`                                      | `AxisRange`, `getAxisRange()`, `getContentRange()`             |
+| Dauer        | `…DurationMs`      | Länge in der Zeit, keine Position                                                                                  | `getTickStepDurationMs()`                                      |
+| Achsenanteil | `…AxisFraction`    | Position oder Länge als Anteil der ganzen Achse: 0 an ihrem Anfang, 1 an ihrem Ende, außerhalb davor oder dahinter | `getAxisFraction()`, `startAxisFraction`, `lengthAxisFraction` |
+| Regleranteil | `sliderFraction`   | Stellung des Zoom-Reglers: 0 „alles passt“, 1 nächster Zoom; jeder Schritt zoomt um denselben Faktor               | `toSliderFraction()`, `getPxPerMinuteAtSliderFraction()`       |
+| Bildschirm   | `…Px`              | CSS-Pixel                                                                                                          | `axisWidthPx`, `getScrollLeftPx()`, `visibleWidthPx`           |
+| Zoom         | `pxPerMinute`      | wie viele Pixel eine Minute breit ist                                                                              | `getFitPxPerMinute()`, `MAX_PX_PER_MINUTE`                     |
+
+Ins Stylesheet kommt ein Achsenanteil als Prozent (`formatPercent()`, „12.5%“) in `--start` und `--length`; erst dort
+wird er über `--axis-width` zu Pixeln. Text fürs Stylesheet oder für Menschen liefert `format…`, `to…` nur eine
+zurücklesbare Umwandlung.
