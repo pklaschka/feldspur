@@ -26,6 +26,20 @@
   }
 
   /* The explanation hangs below its link (`ClockHelp.module.css`). */
+  /* “Zur Kontrolle anhören” while a suggestion sounds, with a quiet word about the red line; fills the head. */
+  .listeningTitle {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-inline-size: 0;
+
+    & span {
+      color: var(--muted);
+      font-size: var(--text-small);
+    }
+  }
+
   .helpLink {
     flex: none;
     font-size: var(--text-small);

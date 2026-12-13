@@ -98,7 +98,7 @@ describe("offset typed by hand", () => {
 describe("what the room remembers about the work area", () => {
   it("folds the work area and unfolds it again", () => {
     // Given
-    const state: TimelineState = { rememberedAxisView: null, isWorkAreaCollapsed: false };
+    const state: TimelineState = { rememberedAxisView: null, isWorkAreaCollapsed: false, listenedProposalId: null };
 
     // When
     step(state, { type: "toggleWorkArea" });

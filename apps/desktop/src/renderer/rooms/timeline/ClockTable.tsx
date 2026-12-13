@@ -16,6 +16,8 @@ export interface ClockTableProps {
   justSyncedDeviceIds: readonly string[];
   /** Notes which devices' suggestions were just accepted (by the button “Übernehmen” of a row). */
   onProposalsAccepted: (deviceIds: readonly string[]) => void;
+  /** The device whose row takes the focus as the table appears (after listening to its suggestion); `null`: none. */
+  initialFocusDeviceId?: string | null;
 }
 
 /**
@@ -25,11 +27,14 @@ export interface ClockTableProps {
  * back to the row's menu, as it does when “Übernehmen” goes after accepting. The row to look at now is set off: the
  * one whose suggestion was accepted a moment ago, else the first whose suggestion waits.
  */
-export function ClockTable({ view, justSyncedDeviceIds, onProposalsAccepted }: ClockTableProps) {
+export function ClockTable(props: ClockTableProps) {
+  const { view, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
   const { i18n, t } = useLingui();
   const [editedDeviceId, setEditedDeviceId] = useState<string | null>(null);
   // The row that lost what held the focus (its fields closed, its “Übernehmen” went) takes it back.
-  const [rowFocusRequest, setRowFocusRequest] = useState<RowFocusRequest | null>(null);
+  const [rowFocusRequest, setRowFocusRequest] = useState<RowFocusRequest | null>(
+    initialFocusDeviceId ? { deviceId: initialFocusDeviceId } : null,
+  );
   const sessionChangeMutation = useSessionChange(view.session.id);
   const changeClock = (call: (platform: Platform) => Promise<SessionView>) =>
     sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });

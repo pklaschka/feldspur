@@ -26,6 +26,7 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `ClockTable.tsx`, `ClockRow.tsx`, `ClockDevice.tsx`, `ClockBasis.tsx`, `ClockMenu.tsx`, `ClockOffsetRow.tsx`, `clockOffset.ts`        | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                      |
 | `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                         |
 | `proposals.ts`, `ClockActions.tsx`, `ClearProposalsButton.tsx`                                                                        | Vorschläge in der Uhrentabelle: „Übernehmen“, „Vorschlag verwerfen“ (Menü), „Alle eindeutigen übernehmen“         |
+| `listening.ts`, `useListening.ts`, `useListenedProposal.ts`, `ProposalCheck.tsx`                                                      | „Zur Kontrolle anhören“: die zwei Aufnahmen eines Vorschlags, links und rechts; Bereich im Arbeitsbereich         |
 | `EmptyTimelineMessage.tsx`                                                                                                            | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                       |
 | `store.ts`                                                                                                                            | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                        |
 
@@ -142,3 +143,9 @@ Verlauf. Die Meldung mit „Rückgängig“ kommt vom Rahmen (`NOTIFYING_STEP.pr
 Zeile, um die es gerade geht, ist abgesetzt (`aria-current`): die erste eben abgeglichene Uhr, sonst der erste
 wartende Vorschlag. Verschwindet ein Knopf mit dem Fokus, geht er weiter: von „Übernehmen“ zum Menü der Zeile, von
 „Alle eindeutigen übernehmen“ zur Suche daneben.
+
+„Anhören“ in der Zeile öffnet im Arbeitsbereich „Zur Kontrolle anhören“ (`ProposalCheck`) an der Stelle der Tabelle;
+welcher Vorschlag das ist, hält der Store des Raums (`listenedProposalId`). Beide Aufnahmen beginnen gleich weit vor
+dem Moment, den der Vorschlag nennt (`getListenedPair`), die Referenz im linken Ohr, die andere im rechten
+(`connectToEars`, Web Audio; die Player brauchen dafür `crossOrigin`). Die Abspielmarke der Achse folgt der Referenz.
+Es klingt immer nur eines: die Achse oder der Vorschlag. „Uhren“ im Kopf führt zurück zur Tabelle.

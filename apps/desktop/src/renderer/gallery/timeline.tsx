@@ -233,6 +233,13 @@ export const TIMELINE_STATES: GalleryState[] = [
     ),
   },
   {
+    id: "timeline-proposal-listening",
+    design: "zeitachse-wiedergabe",
+    group: "rooms/timeline",
+    title: "Work area while the two recordings of a suggestion sound together",
+    render: showAfterSteps([{ click: `${PHONE_ROW_SELECTOR} td:last-child button:nth-of-type(2)` }], showApp(ROOM)),
+  },
+  {
     id: "timeline-playhead",
     group: "rooms/timeline",
     title: "Time axis with the playhead at a typed time",

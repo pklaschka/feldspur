@@ -6,9 +6,11 @@ import { IconButton, LinkButton, Segmented } from "../../ui/index.ts";
 import { AnalysisSearch, type AnalysisSearchProps } from "./AnalysisSearch.tsx";
 import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
 import { ClockHelp } from "./ClockHelp.tsx";
-import { ClockTable } from "./ClockTable.tsx";
+import { ClockTable, type ClockTableProps } from "./ClockTable.tsx";
+import { ProposalCheck } from "./ProposalCheck.tsx";
 import { timeline } from "./store.ts";
 import { useAnalysis } from "./useAnalysis.ts";
+import { useListenedProposal } from "./useListenedProposal.ts";
 import styles from "./WorkArea.module.css";
 
 /**
@@ -29,7 +31,8 @@ const TASKS = {
  * entscheiden”), “Vorschläge aus den Tonspuren suchen” (`AnalysisSearch`), “Wie funktioniert das?” and a button that
  * folds the sheet to its head. Below the head a sentence says what the task is about, then what went wrong in the
  * last search, if anything, then the task itself: for “Uhren” the table of clocks. The count on “Uhren” is the
- * number of clocks that still wait for a sync.
+ * number of clocks that still wait for a sync. While a suggestion is listened to (“Anhören” in its row), the pane
+ * `ProposalCheck` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back.
  */
 export function WorkArea({ view }: { view: SessionView }) {
   const { t } = useLingui();
@@ -46,6 +49,8 @@ export function WorkArea({ view }: { view: SessionView }) {
   // The devices whose suggestions were accepted here a moment ago: their rows say “eben übernommen”. Forgotten as the
   // room is left.
   const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
+  // The suggestion that is listened to takes the place of the task.
+  const listening = useListenedProposal(view, (deviceId) => setJustSyncedDeviceIds([deviceId]));
   return (
     <section
       className={styles.workArea}
@@ -58,6 +63,7 @@ export function WorkArea({ view }: { view: SessionView }) {
         openClockCount={openClockCount}
         isCollapsed={isCollapsed}
         bodyId={bodyId}
+        onShowClocks={listening.listened ? () => listening.close(false) : null}
         tools={
           <WorkAreaTools
             view={view}
@@ -67,27 +73,56 @@ export function WorkArea({ view }: { view: SessionView }) {
         }
       />
       <div id={bodyId} hidden={isCollapsed}>
-        <p className={styles.lead}>
-          <Trans comment="Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.">
-            <b>Zuerst die Uhren.</b> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur
-            den Anker vor.
-          </Trans>
-        </p>
-        {analysis.error != null && (
-          <div className={styles.searchError}>
-            <ErrorNote error={analysis.error} />
-            <LinkButton onClick={analysis.dismissError}>
-              <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
-            </LinkButton>
-          </div>
+        {listening.listened ? (
+          <ProposalCheck
+            key={listening.listened.proposal.anchorId}
+            view={view}
+            {...listening.listened}
+            onClose={(outcome) => listening.close(outcome === "accepted")}
+          />
+        ) : (
+          <ClockTask
+            view={view}
+            analysis={analysis}
+            justSyncedDeviceIds={justSyncedDeviceIds}
+            onProposalsAccepted={setJustSyncedDeviceIds}
+            initialFocusDeviceId={listening.lastDeviceId}
+          />
         )}
-        <ClockTable
-          view={view}
-          justSyncedDeviceIds={justSyncedDeviceIds}
-          onProposalsAccepted={setJustSyncedDeviceIds}
-        />
       </div>
     </section>
+  );
+}
+
+/**
+ * The task “Uhren” in the body of the work area: a sentence that says what it is about, what went wrong in the last
+ * search for suggestions, if anything, and the table of clocks.
+ */
+function ClockTask(props: ClockTableProps & { analysis: ReturnType<typeof useAnalysis> }) {
+  const { view, analysis, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
+  return (
+    <>
+      <p className={styles.lead}>
+        <Trans comment="Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.">
+          <b>Zuerst die Uhren.</b> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur
+          den Anker vor.
+        </Trans>
+      </p>
+      {analysis.error != null && (
+        <div className={styles.searchError}>
+          <ErrorNote error={analysis.error} />
+          <LinkButton onClick={analysis.dismissError}>
+            <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
+          </LinkButton>
+        </div>
+      )}
+      <ClockTable
+        view={view}
+        justSyncedDeviceIds={justSyncedDeviceIds}
+        onProposalsAccepted={onProposalsAccepted}
+        initialFocusDeviceId={initialFocusDeviceId}
+      />
+    </>
   );
 }
 
@@ -102,16 +137,21 @@ function WorkAreaHead(props: {
   bodyId: string;
   /** “Alle eindeutigen übernehmen” and the search (`WorkAreaTools`). */
   tools: ReactNode;
+  /**
+   * While a suggestion is listened to: goes back to the table of clocks. Then no tab is chosen, the tools give way
+   * to the title “Zur Kontrolle anhören”, and “Uhren” leads back. `null` while the task itself is shown.
+   */
+  onShowClocks: (() => void) | null;
 }) {
   const { t } = useLingui();
   const helpId = useId();
-  const { openClockCount, isCollapsed, bodyId } = props;
+  const { openClockCount, isCollapsed, bodyId, onShowClocks } = props;
   return (
     <div className={styles.head}>
       <Segmented
         label={t({ comment: "Name of the tabs in the work area of the room “Zeitachse”", message: "Aufgabe" })}
-        value="clocks"
-        onChange={() => {}}
+        value={onShowClocks ? null : "clocks"}
+        onChange={() => onShowClocks?.()}
         options={[
           /* lingui-set comment="Tab in the work area of the room “Zeitachse”: one of its tasks" */
           { value: "clocks", label: t`Uhren`, count: openClockCount, disabled: !TASKS.clocks },
@@ -120,7 +160,7 @@ function WorkAreaHead(props: {
           /* lingui-reset */
         ]}
       />
-      {props.tools}
+      {onShowClocks ? <ListeningTitle /> : props.tools}
       <LinkButton
         className={styles.helpLink}
         aria-haspopup="dialog"
@@ -152,6 +192,24 @@ function WorkAreaHead(props: {
         onClick={() => timeline.send({ type: "toggleWorkArea" })}
       />
     </div>
+  );
+}
+
+/** The title in the head while a suggestion is listened to, in the place of the tools. */
+function ListeningTitle() {
+  return (
+    <span className={styles.listeningTitle}>
+      <b>
+        <Trans comment="Title in the head of the work area while the two recordings of a suggestion sound together">
+          Zur Kontrolle anhören
+        </Trans>
+      </b>
+      <span>
+        <Trans comment="Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis">
+          2 Aufnahmen an der roten Linie
+        </Trans>
+      </span>
+    </span>
   );
 }
 

@@ -28,7 +28,8 @@ interface SegmentedOption<T extends string> {
 export interface SegmentedProps<T extends string> {
   /** Name of the group for screen readers: what is being chosen. */
   label: string;
-  value: T;
+  /** The chosen option; `null` while none is chosen (something else takes the place of all of them). */
+  value: T | null;
   onChange: (value: T) => void;
   options: readonly SegmentedOption<T>[];
   size?: keyof typeof SIZES;
