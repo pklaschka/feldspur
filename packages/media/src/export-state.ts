@@ -22,8 +22,12 @@ import { getSessionDataset } from "./dataset.ts";
 import { formatText, toValidMontageFormat } from "./layout.ts";
 import { createSessionTranscript, formatEntryText, type SessionTranscript } from "./session-transcript.ts";
 
-/** Method of the fingerprint. Increase when what goes into an export changes. */
-export const FINGERPRINT_VERSION = 2;
+/**
+ * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
+ * change. 3: fields renamed for v0.6.0 (`…PlainDateTimeMs`, `continuesSourceId`, frames with `width`/`height`); exports
+ * from before say “older version” instead of “content changed”.
+ */
+export const FINGERPRINT_VERSION = 3;
 
 /** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
 function toStableJson(value: unknown): string {

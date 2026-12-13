@@ -411,7 +411,7 @@ export class ProjectStore {
         | "title"
         | "label"
         | "partOf"
-        | "follows"
+        | "continuesSourceId"
         | "levelMode"
         | "levelGainDb"
         | "levelCompress"

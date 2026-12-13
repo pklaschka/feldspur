@@ -97,6 +97,110 @@ describe("migrations of the project file", () => {
     }
   });
 
+  it("carry every value over when columns and keys get the names of the code (stage 19)", () => {
+    // Given: a project file at stage 18 with a time evidence, a follow-up recording, a framed diary entry and entries in
+    // the change log that still use the old names
+    const db = new Database(file);
+    for (let stage = 0; stage < 18; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 18");
+    const evidencePlainDateTimeMs = Date.UTC(2026, 8, 14, 8, 0, 0, 500);
+    const notedAtPlainDateTimeMs = Date.UTC(2026, 8, 14, 8, 5);
+    const oldRegions = JSON.stringify([
+      { sourceId: "page", page: 0, x: 0.1, y: 0.2, w: 0.30000000000000004, h: 0.25, pageNo: 7 },
+      { sourceId: "page", page: 1, x: 0, y: 0 },
+    ]);
+    const insertLog = db.prepare(
+      "INSERT INTO change_log (at, step, label, tbl, op, row_key, before, after) VALUES (?, 1, 'Test', ?, ?, ?, ?, ?)",
+    );
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Rekorder');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          duration_ms, imported_at)
+        VALUES ('q1', 's1', 'd1', 'A-01', 'audio', '/raw/1.WAV', '1.WAV', 1, '${"1".repeat(64)}', 600000,
+          '2026-09-14T12:00:00.000Z'),
+          ('q2', 's1', 'd1', 'A-02', 'audio', '/raw/2.WAV', '2.WAV', 1, '${"2".repeat(64)}', 600000,
+          '2026-09-14T12:00:00.000Z'),
+          ('page', 's1', 'd1', 'T-01', 'diary', '/raw/S1.jpg', 'S1.jpg', 1, '${"3".repeat(64)}', NULL,
+          '2026-09-14T12:00:00.000Z');
+      UPDATE sources SET follows = 'q1' WHERE id = 'q2';
+      INSERT INTO time_evidence (id, source_id, kind, clock, local_ms, uncertainty_ms, detail)
+        VALUES ('e1', 'q1', 'metadata', 'device', ${evidencePlainDateTimeMs}, 1000, 'Aufnahmebeginn');
+    `);
+    db.prepare("INSERT INTO diary_entries (id, session_id, regions, noted_at_ms) VALUES ('t1', 's1', ?, ?)").run(
+      oldRegions,
+      notedAtPlainDateTimeMs,
+    );
+    insertLog.run(
+      "2026-09-14T12:00:00.000Z",
+      "time_evidence",
+      "update",
+      "e1",
+      '{"local_ms":1,"detail":"a"}',
+      `{"local_ms":${evidencePlainDateTimeMs},"detail":"a"}`,
+    );
+    insertLog.run("2026-09-14T12:00:01.000Z", "sources", "update", "q2", '{"follows":null}', '{"follows":"q1"}');
+    insertLog.run(
+      "2026-09-14T12:00:02.000Z",
+      "diary_entries",
+      "insert",
+      "t1",
+      null,
+      JSON.stringify({ regions: oldRegions, noted_at_ms: notedAtPlainDateTimeMs }),
+    );
+    // A key named like an old one in another table stays as it is.
+    insertLog.run("2026-09-14T12:00:03.000Z", "devices", "update", "d1", '{"follows":"x"}', '{"follows":"y"}');
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: every value arrives under its new name
+      expect(store.listEvidence("s1")[0]!.plainDateTimeMs).toBe(evidencePlainDateTimeMs);
+      expect(store.getSource("q2").continuesSourceId).toBe("q1");
+      const entry = store.getDiaryEntry("t1");
+      expect(entry.notedAtPlainDateTimeMs).toBe(notedAtPlainDateTimeMs);
+      expect(entry.regions).toEqual([
+        { sourceId: "page", page: 0, x: 0.1, y: 0.2, width: 0.30000000000000004, height: 0.25, pageNo: 7 },
+        { sourceId: "page", page: 1, x: 0, y: 0, width: 1, height: 1 },
+      ]);
+      // And: the change log uses the same names, with the same values
+      const changes = store.history
+        .changeLog()
+        .flatMap((step) => step.changes)
+        .filter((change) => change.table !== "project_meta");
+      expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
+        {
+          table: "time_evidence",
+          before: { detail: "a", plain_date_time_ms: 1 },
+          after: { detail: "a", plain_date_time_ms: evidencePlainDateTimeMs },
+        },
+        { table: "sources", before: { continues_source_id: null }, after: { continues_source_id: "q1" } },
+        {
+          table: "diary_entries",
+          before: null,
+          after: {
+            regions: JSON.stringify([
+              { sourceId: "page", page: 0, x: 0.1, y: 0.2, pageNo: 7, width: 0.30000000000000004, height: 0.25 },
+              { sourceId: "page", page: 1, x: 0, y: 0 },
+            ]),
+            noted_at_plain_date_time_ms: notedAtPlainDateTimeMs,
+          },
+        },
+        { table: "devices", before: { follows: "x" }, after: { follows: "y" } },
+      ]);
+      // And: new changes are logged under the new names
+      store.history.record("Zeit geändert", () => store.updateEvidenceTime("e1", evidencePlainDateTimeMs + 1000));
+      expect(store.history.changeLog()[0]!.changes[0]!.after).toMatchObject({
+        plain_date_time_ms: evidencePlainDateTimeMs + 1000,
+      });
+    } finally {
+      store.close();
+    }
+  });
+
   it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, i) => i + 1))(
     "lift an empty file from state %i to today's without errors",
     (version) => {

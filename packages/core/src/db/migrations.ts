@@ -232,4 +232,70 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE devices ADD COLUMN date_shift_days INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE devices ADD COLUMN stamp_meaning TEXT NOT NULL DEFAULT 'auto';
   `,
+  // 19: column and key names as in the code (rules in AGENTS.md, “Aus Reviews gelernt”). Only names change, never
+  // values. A point on the timeline without time zone is “plain date time” as in Temporal; the column `follows` names the
+  // recording that is continued; frames of diary entries spell out width and height; the change log names the table in full.
+  // Entries of the change log written before get the same new names, so a field never appears under two names in it.
+  `
+  ALTER TABLE time_evidence RENAME COLUMN local_ms TO plain_date_time_ms;
+  ALTER TABLE diary_entries RENAME COLUMN noted_at_ms TO noted_at_plain_date_time_ms;
+  ALTER TABLE sources RENAME COLUMN follows TO continues_source_id;
+  ALTER TABLE change_log RENAME COLUMN tbl TO table_name;
+
+  -- Renamed columns in the columns before and after of the change log (JSON objects).
+  CREATE TEMP TABLE renamed_columns (table_name TEXT NOT NULL, old_name TEXT NOT NULL, new_name TEXT NOT NULL);
+  INSERT INTO temp.renamed_columns VALUES
+    ('time_evidence', 'local_ms', 'plain_date_time_ms'),
+    ('diary_entries', 'noted_at_ms', 'noted_at_plain_date_time_ms'),
+    ('sources', 'follows', 'continues_source_id');
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.' || renamed.old_name), '$.' || renamed.new_name,
+      json_extract(before, '$.' || renamed.old_name))
+    FROM temp.renamed_columns AS renamed
+    WHERE change_log.table_name = renamed.table_name AND json_valid(before)
+      AND json_type(before, '$.' || renamed.old_name) IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.' || renamed.old_name), '$.' || renamed.new_name,
+      json_extract(after, '$.' || renamed.old_name))
+    FROM temp.renamed_columns AS renamed
+    WHERE change_log.table_name = renamed.table_name AND json_valid(after)
+      AND json_type(after, '$.' || renamed.old_name) IS NOT NULL;
+  DROP TABLE temp.renamed_columns;
+
+  -- Frames of diary entries (a JSON array as text): in every frame “w” becomes “width” and “h” becomes “height”. The
+  -- same text sits in the table and, as a string, in the columns before and after of the change log; all of them are
+  -- collected, renamed once, and written back.
+  CREATE TEMP TABLE old_frames (place TEXT NOT NULL, row_id TEXT NOT NULL, regions TEXT NOT NULL);
+  INSERT INTO temp.old_frames
+    SELECT 'entry', id, regions FROM diary_entries WHERE json_valid(regions) AND json_type(regions) = 'array';
+  INSERT INTO temp.old_frames
+    SELECT 'before', id, json_extract(before, '$.regions') FROM change_log
+    WHERE table_name = 'diary_entries' AND json_valid(before) AND json_type(before, '$.regions') = 'text'
+      AND json_valid(json_extract(before, '$.regions')) AND json_type(json_extract(before, '$.regions')) = 'array';
+  INSERT INTO temp.old_frames
+    SELECT 'after', id, json_extract(after, '$.regions') FROM change_log
+    WHERE table_name = 'diary_entries' AND json_valid(after) AND json_type(after, '$.regions') = 'text'
+      AND json_valid(json_extract(after, '$.regions')) AND json_type(json_extract(after, '$.regions')) = 'array';
+  CREATE TEMP TABLE new_frames AS
+    SELECT place, row_id, (
+      SELECT '' || json_group_array(json(
+        CASE WHEN json_type(value, '$.h') IS NULL THEN value
+          ELSE json_set(json_remove(value, '$.h'), '$.height', json_extract(value, '$.h')) END
+      ) ORDER BY key)
+      FROM (
+        SELECT key, CASE WHEN json_type(value, '$.w') IS NULL THEN value
+          ELSE json_set(json_remove(value, '$.w'), '$.width', json_extract(value, '$.w')) END AS value
+        FROM json_each(old_frames.regions)
+      )
+    ) AS regions
+    FROM temp.old_frames;
+  UPDATE diary_entries SET regions = frames.regions
+    FROM temp.new_frames AS frames WHERE frames.place = 'entry' AND frames.row_id = diary_entries.id;
+  UPDATE change_log SET before = json_set(before, '$.regions', frames.regions)
+    FROM temp.new_frames AS frames WHERE frames.place = 'before' AND frames.row_id = CAST(change_log.id AS TEXT);
+  UPDATE change_log SET after = json_set(after, '$.regions', frames.regions)
+    FROM temp.new_frames AS frames WHERE frames.place = 'after' AND frames.row_id = CAST(change_log.id AS TEXT);
+  DROP TABLE temp.old_frames;
+  DROP TABLE temp.new_frames;
+  `,
 ];

@@ -52,8 +52,8 @@ describe("Typing up the diary", () => {
   it("two entries on one page, each with its own time", () => {
     const { session, p1 } = seed();
     // When: one entry each with its own time is created at the bottom and at the top of the page
-    const a = createEntry(store, p1.id, { x: 0.1, y: 0.5, w: 0.8, h: 0.3 }).entry;
-    const b = createEntry(store, p1.id, { x: 0.1, y: 0.1, w: 0.8, h: 0.3 }).entry;
+    const a = createEntry(store, p1.id, { x: 0.1, y: 0.5, width: 0.8, height: 0.3 }).entry;
+    const b = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.8, height: 0.3 }).entry;
     patchEntry(store, a.id, { notedAt: "14:23", shortText: "Streit am Käsestand", mode: "short" });
     patchEntry(store, b.id, { notedAt: "14:05", lookbackMin: 5, fullText: "Ankunft, viel los.", mode: "full" });
     const view = getSessionView(store, session.id);
@@ -77,8 +77,8 @@ describe("Typing up the diary", () => {
   it("entry runs across two pages", () => {
     const { session, p1, p2 } = seed();
     // When: an entry starts at the bottom of page 1 and continues at the top of page 2
-    const entry = createEntry(store, p1.id, { x: 0, y: 0.7, w: 1, h: 0.3 }).entry;
-    addRegion(store, entry.id, p2.id, { x: 0, y: 0, w: 1, h: 0.2 });
+    const entry = createEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).entry;
+    addRegion(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
     patchEntry(store, entry.id, { notedAt: "15:00" });
     // Then: it names both pages, and page 2 also lies on the axis
     const view = getSessionView(store, session.id);
@@ -94,9 +94,9 @@ describe("Typing up the diary", () => {
   it("double pages: first left, then right, with page numbers from the notebook", () => {
     const { session, p1, p2 } = seed();
     // Given: top right was created before bottom left, plus an entry on the next double page
-    const right = createEntry(store, p1.id, { x: 0.55, y: 0.05, w: 0.4, h: 0.3 }).entry;
-    const left = createEntry(store, p1.id, { x: 0.05, y: 0.6, w: 0.4, h: 0.3 }).entry;
-    const next = createEntry(store, p2.id, { x: 0.05, y: 0.1, w: 0.4, h: 0.3 }).entry;
+    const right = createEntry(store, p1.id, { x: 0.55, y: 0.05, width: 0.4, height: 0.3 }).entry;
+    const left = createEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.3 }).entry;
+    const next = createEntry(store, p2.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
     // When: the notebook is counted as double pages from page 11
     setPageNumbering(store, [
       { sourceId: p1.id, firstPage: 11, spread: true },
@@ -119,7 +119,7 @@ describe("Typing up the diary", () => {
 
   it("page number by hand on the entry, also overriding the scan's numbering", () => {
     const { session, p1 } = seed();
-    const entry = createEntry(store, p1.id, { x: 0.05, y: 0.1, w: 0.4, h: 0.3 }).entry;
+    const entry = createEntry(store, p1.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
     // Given: the scan counts from page 11
     setPageNumbering(store, [{ sourceId: p1.id, firstPage: 11, spread: true }]);
     // When: page 23 is entered on the entry, it applies
@@ -138,16 +138,18 @@ describe("Typing up the diary", () => {
   it("frames are clamped to the page, too small ones rejected", () => {
     const { p1 } = seed();
     // When: a frame extends beyond the page, it is clamped
-    const entry = createEntry(store, p1.id, { x: 0.9, y: -0.2, w: 0.5, h: 0.5 }).entry;
-    expect(entry.regions[0]).toMatchObject({ x: 0.9, y: 0, h: 0.5 });
-    expect(entry.regions[0]!.w).toBeCloseTo(0.1);
+    const entry = createEntry(store, p1.id, { x: 0.9, y: -0.2, width: 0.5, height: 0.5 }).entry;
+    expect(entry.regions[0]).toMatchObject({ x: 0.9, y: 0, height: 0.5 });
+    expect(entry.regions[0]!.width).toBeCloseTo(0.1);
     // When: it is too narrow, the app rejects it
-    expect(() => createEntry(store, p1.id, { x: 0.5, y: 0.5, w: 0.001, h: 0.2 })).toThrow("main/diary.regionTooSmall");
+    expect(() => createEntry(store, p1.id, { x: 0.5, y: 0.5, width: 0.001, height: 0.2 })).toThrow(
+      "main/diary.regionTooSmall",
+    );
   });
 
   it("input is validated, deleting removes the entry", () => {
     const { session, p1 } = seed();
-    const entry = createEntry(store, p1.id, { x: 0, y: 0, w: 1, h: 1 }).entry;
+    const entry = createEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 1 }).entry;
     // When: noted-at time or lookback are unreadable, the app rejects them
     expect(() => patchEntry(store, entry.id, { notedAt: "später" })).toThrow();
     expect(() => patchEntry(store, entry.id, { lookbackMin: -3 })).toThrow();
@@ -160,16 +162,16 @@ describe("Typing up the diary", () => {
   it("a new entry takes the form of the most recently created one, except “Nur Scan”", () => {
     const { session, p1, p2 } = seed();
     // When: the first entry is created, then in short form
-    const a = createEntry(store, p1.id, { x: 0, y: 0, w: 1, h: 0.3 }).entry;
+    const a = createEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 0.3 }).entry;
     expect(a.mode).toBe("short");
     // When: it is switched to full text, the next one comes as full text
     patchEntry(store, a.id, { mode: "full" });
-    const b = createEntry(store, p1.id, { x: 0, y: 0.4, w: 1, h: 0.3 }).entry;
+    const b = createEntry(store, p1.id, { x: 0, y: 0.4, width: 1, height: 0.3 }).entry;
     expect(b.mode).toBe("full");
     // When: the second one is switched to “Nur Scan” (scan only)
     patchEntry(store, b.id, { mode: "scan" });
     // When: one is created on the next page, the last typed-up one counts, not the scan
-    expect(createEntry(store, p2.id, { x: 0, y: 0, w: 1, h: 0.3 }).entry.mode).toBe("full");
+    expect(createEntry(store, p2.id, { x: 0, y: 0, width: 1, height: 0.3 }).entry.mode).toBe("full");
     // When: one is created in another session, then short form again
     const other = store.addSession({ title: "Zweiter Tag", date: "2026-09-15", place: "", extra: {} });
     const dev = store.addDevice({ sessionId: other.id, label: "Tagebuch" });
@@ -180,28 +182,32 @@ describe("Typing up the diary", () => {
       deviceId: dev.id,
       sha256: "3".padStart(64, "0"),
     });
-    expect(createEntry(store, p3.id, { x: 0, y: 0, w: 1, h: 0.3 }).entry.mode).toBe("short");
+    expect(createEntry(store, p3.id, { x: 0, y: 0, width: 1, height: 0.3 }).entry.mode).toBe("short");
     expect(getSessionView(store, session.id).diary).toHaveLength(3);
   });
 
   it("move and resize frames, page and page number stay", () => {
     const { p1, p2 } = seed();
-    const entry = createEntry(store, p1.id, { x: 0.1, y: 0.1, w: 0.5, h: 0.2 }).entry;
+    const entry = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry;
     // Given: an entry across two pages, the second frame has page 7
-    addRegion(store, entry.id, p2.id, { x: 0, y: 0, w: 1, h: 0.5 });
+    addRegion(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.5 });
     setRegionPage(store, entry.id, 1, 7);
     // When: the second frame is moved and enlarged
-    moveRegion(store, entry.id, 1, { x: 0.2, y: 0.3, w: 0.6, h: 0.4 });
+    moveRegion(store, entry.id, 1, { x: 0.2, y: 0.3, width: 0.6, height: 0.4 });
     // Then: page and page number stay, the first frame is unchanged
     const [first, second] = store.getDiaryEntry(entry.id).regions;
-    expect(first).toMatchObject({ sourceId: p1.id, x: 0.1, y: 0.1, w: 0.5, h: 0.2 });
-    expect(second).toMatchObject({ sourceId: p2.id, page: 0, x: 0.2, y: 0.3, w: 0.6, h: 0.4, pageNo: 7 });
+    expect(first).toMatchObject({ sourceId: p1.id, x: 0.1, y: 0.1, width: 0.5, height: 0.2 });
+    expect(second).toMatchObject({ sourceId: p2.id, page: 0, x: 0.2, y: 0.3, width: 0.6, height: 0.4, pageNo: 7 });
     // When: moved beyond the edge, it is clamped; too small or wrong frame is rejected
-    moveRegion(store, entry.id, 0, { x: 0.8, y: 0.9, w: 0.5, h: 0.5 });
+    moveRegion(store, entry.id, 0, { x: 0.8, y: 0.9, width: 0.5, height: 0.5 });
     expect(store.getDiaryEntry(entry.id).regions[0]).toMatchObject({ x: 0.8, y: 0.9 });
-    expect(store.getDiaryEntry(entry.id).regions[0]!.w).toBeCloseTo(0.2);
-    expect(store.getDiaryEntry(entry.id).regions[0]!.h).toBeCloseTo(0.1);
-    expect(() => moveRegion(store, entry.id, 0, { x: 0, y: 0, w: 0.001, h: 0.5 })).toThrow("main/diary.regionTooSmall");
-    expect(() => moveRegion(store, entry.id, 5, { x: 0, y: 0, w: 0.5, h: 0.5 })).toThrow("main/diary.regionNotFound");
+    expect(store.getDiaryEntry(entry.id).regions[0]!.width).toBeCloseTo(0.2);
+    expect(store.getDiaryEntry(entry.id).regions[0]!.height).toBeCloseTo(0.1);
+    expect(() => moveRegion(store, entry.id, 0, { x: 0, y: 0, width: 0.001, height: 0.5 })).toThrow(
+      "main/diary.regionTooSmall",
+    );
+    expect(() => moveRegion(store, entry.id, 5, { x: 0, y: 0, width: 0.5, height: 0.5 })).toThrow(
+      "main/diary.regionNotFound",
+    );
   });
 });

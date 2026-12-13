@@ -43,7 +43,7 @@ function createSource(name: string, content: string, kind: Source["kind"] = "aud
     metadata: {},
     importedAt: new Date().toISOString(),
     partOf: null,
-    follows: null,
+    continuesSourceId: null,
     levelMode: "auto",
     levelGainDb: 0,
     levelCompress: true,

@@ -41,7 +41,7 @@ export function formatStepLabel(step: Pick<ChangeStep, "label" | "changes">): st
 export const FIELD_LABEL: Record<string, string> = {
   kind: "Art",
   clock: "Uhr",
-  local_ms: "Zeit (Geräteuhr)",
+  plain_date_time_ms: "Zeit (Geräteuhr)",
   utc_ms: "Zeit (UTC)",
   at_media_ms: "Stelle in der Datei",
   uncertainty_ms: "Genauigkeit",
@@ -127,7 +127,7 @@ export function formatValue(value: unknown, max = 80, field?: string): string {
     // Times as time of day, spans in seconds; the raw value is in the CSV output.
     const formatDateTime = (plainDateTimeMs: PlainDateTimeMs) =>
       formatPlainDateTimeMs(Math.floor(plainDateTimeMs / 1000) * 1000).replace("T", " ");
-    if (field === "local_ms") return formatDateTime(value);
+    if (field === "plain_date_time_ms") return formatDateTime(value);
     if (field === "utc_ms") return `${formatDateTime(value)} UTC`;
     if (field === "uncertainty_ms") return `± ${(value / 1000).toLocaleString("de-DE")} s`;
     if (field === "at_media_ms") return `${(value / 1000).toLocaleString("de-DE")} s`;

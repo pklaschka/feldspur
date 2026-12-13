@@ -108,7 +108,9 @@ export const sources = sqliteTable(
       .default(sql`'{}'`),
     importedAt: text("imported_at").notNull(),
     partOf: text("part_of").references((): AnySQLiteColumn => sources.id, { onDelete: "set null" }),
-    follows: text("follows").references((): AnySQLiteColumn => sources.id, { onDelete: "set null" }),
+    continuesSourceId: text("continues_source_id").references((): AnySQLiteColumn => sources.id, {
+      onDelete: "set null",
+    }),
     levelMode: text("level_mode", { enum: ["auto", "manual", "off"] })
       .notNull()
       .default("auto"),
@@ -139,7 +141,7 @@ export const evidence = sqliteTable(
     kind: text("kind", { enum: ["metadata", "filename", "spoken", "anchor", "manual", "checked"] }).notNull(),
     clock: text("clock", { enum: ["device", "true"] }).notNull(),
     atMediaMs: integer("at_media_ms").notNull().default(0),
-    plainDateTimeMs: integer("local_ms").notNull(),
+    plainDateTimeMs: integer("plain_date_time_ms").notNull(),
     utcMs: integer("utc_ms"),
     uncertaintyMs: integer("uncertainty_ms").notNull(),
     detail: text("detail").notNull(),
@@ -180,8 +182,8 @@ export interface DiaryRegionRow {
   sourceId: string;
   x: number;
   y: number;
-  w: number;
-  h: number;
+  width: number;
+  height: number;
   pageNo?: number | null;
 }
 
@@ -195,7 +197,7 @@ export const diaryEntries = sqliteTable(
     regions: json<DiaryRegionRow[]>("regions")
       .notNull()
       .default(sql`'[]'`),
-    notedAtPlainDateTimeMs: integer("noted_at_ms"),
+    notedAtPlainDateTimeMs: integer("noted_at_plain_date_time_ms"),
     lookbackMs: integer("lookback_ms"),
     mode: text("mode", { enum: ["scan", "short", "full"] })
       .notNull()
@@ -272,7 +274,7 @@ export const changeLog = sqliteTable(
     at: text("at").notNull(),
     step: integer("step"),
     label: text("label"),
-    tbl: text("tbl").notNull(),
+    tableName: text("table_name").notNull(),
     op: text("op", { enum: ["insert", "update", "delete"] }).notNull(),
     rowKey: text("row_key").notNull(),
     before: text("before"),

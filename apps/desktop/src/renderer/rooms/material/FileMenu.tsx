@@ -71,7 +71,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
           {row.kind === "photo" ? t`Als Tagebuchseite führen` : t`Als Foto führen`}
         </MenuItem>
       )}
-      {isRecording(row) && row.follows && (
+      {isRecording(row) && row.continuesSourceId && (
         <MenuItem onSelect={() => runChange((platform) => platform.setFollows(id, null))}>
           {t({
             comment: "Entry in a file's menu: the recording stops continuing another; {other}: the other recording",
@@ -79,7 +79,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
           })}
         </MenuItem>
       )}
-      {isRecording(row) && !row.follows && (
+      {isRecording(row) && !row.continuesSourceId && (
         <MenuItem disabled={getPredecessors(row, view).length === 0} onSelect={() => openDialog("continuationDialog")}>
           {t`Setzt eine Aufnahme fort…`}
         </MenuItem>

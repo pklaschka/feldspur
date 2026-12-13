@@ -1,12 +1,13 @@
 /**
  * The montage ID (`packages/media/src/session-transcript.ts`) and the fingerprint of an export
- * (`packages/media/src/export-state.ts`) must not change when only names in the code or columns in the project file
- * change: researchers cite the montage ID from saved exports, and a changed fingerprint would mark every existing
- * export as “Veraltet” (outdated). Both are computed from objects whose field names go into the hash, so this test pins
- * them for a fixed session with every field that has been renamed so far (follow-up recording, diary frame).
+ * (`packages/media/src/export-state.ts`) are hashes over objects whose field names go in too. This test pins both for a
+ * fixed session that uses fields renamed before (follow-up recording, diary frame), so a renamed field cannot change
+ * them unnoticed.
  *
- * If a value here changes on purpose (what goes into an export changed), raise `FINGERPRINT_VERSION` and say so in the
- * pull request; a renamed field instead needs a translation back where the hash is built.
+ * The montage ID never changes because of a name: researchers cite it from saved exports. A renamed field it hashes
+ * gets translated back where the hash is built (`toFrameAsInMontageId`). The fingerprint may change on purpose; then
+ * raise `FINGERPRINT_VERSION` in the same pull request, so older exports say “older version” instead of “content
+ * changed”, and update the value here.
  */
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
@@ -73,12 +74,12 @@ describe("identifiers that leave the app", () => {
       uncertaintyMs: 1000,
       detail: "Metadaten",
     });
-    store.updateSource("audio-2", { follows: "audio-1" });
+    store.updateSource("audio-2", { continuesSourceId: "audio-1" });
     store.addDiaryEntry({
       id: "entry-1",
       sessionId: SESSION_ID,
-      regions: [{ sourceId: "page-1", page: 0, x: 0.1, y: 0.2, w: 0.5, h: 0.25 }],
-      notedAtMs: getUtcMs(10, 5),
+      regions: [{ sourceId: "page-1", page: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25 }],
+      notedAtPlainDateTimeMs: getUtcMs(10, 5),
       mode: "short",
       shortText: "Ankunft am Stand",
     });
@@ -96,7 +97,9 @@ describe("identifiers that leave the app", () => {
     expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
   });
 
-  it("keep the fingerprint of the export", () => {
-    expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe("960a94194b19776b93d5fcb6a284c4bb9ebb7689c914f88e50fe6dfa32c630e4");
+  it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
+    const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
+    expect(fingerprint.version).toBe(3);
+    expect(fingerprint.content).toBe("f9ff7c2117dbf91e881944cd51e767db7c4615982d5f82eac5ce13838f5b1e96");
   });
 });

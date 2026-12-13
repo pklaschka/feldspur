@@ -20,12 +20,12 @@ export interface PagedSource {
   pageSpread: boolean;
 }
 
-/** Frame of a diary entry on a scan, as far as it counts for the page (x and w relative, 0 … 1). */
+/** Frame of a diary entry on a scan, as far as it counts for the page (x and width relative, 0 … 1). */
 export interface PageRegion {
   /** PDF page from 0; 0 or omitted for images. */
   page?: number;
   x: number;
-  w: number;
+  width: number;
   /** Page number entered by hand on the entry; takes precedence over the scan's numbering. */
   pageNo?: number | null;
 }
@@ -42,8 +42,8 @@ export function isPdfName(fileName: string): boolean {
 }
 
 /** On which half of a double page does the frame lie? */
-export function getPageSide(region: { x: number; w: number }): PageSide {
-  if (region.x + region.w <= 0.5 + FOLD_SLACK) return "left";
+export function getPageSide(region: { x: number; width: number }): PageSide {
+  if (region.x + region.width <= 0.5 + FOLD_SLACK) return "left";
   if (region.x >= 0.5 - FOLD_SLACK) return "right";
   return "both";
 }
@@ -84,7 +84,10 @@ export function getDiaryPageLabel(source: PagedSource, region?: PageRegion): str
 }
 
 /** Order on one image: on double pages first the left page, then the right. */
-export function getPageSideSortKey(source: Pick<PagedSource, "pageSpread">, region: { x: number; w: number }): number {
+export function getPageSideSortKey(
+  source: Pick<PagedSource, "pageSpread">,
+  region: { x: number; width: number },
+): number {
   return source.pageSpread && getPageSide(region) === "right" ? 1 : 0;
 }
 
@@ -120,7 +123,7 @@ export interface PlacedRegion {
   sourceId: string;
   page?: number;
   x: number;
-  w: number;
+  width: number;
 }
 
 /**

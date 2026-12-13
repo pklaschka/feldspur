@@ -284,7 +284,7 @@ describe("deleting a session", () => {
       metadata: {},
     });
     // SQLite sets references between sources (follow-up recording) to NULL on delete; that must come back too.
-    store.updateSource(video.id, { follows: source.id });
+    store.updateSource(video.id, { continuesSourceId: source.id });
     store.addAnchor({
       sessionId: session.id,
       kind: "clap",

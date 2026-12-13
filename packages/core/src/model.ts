@@ -202,7 +202,7 @@ export const Source = z.object({
    * Follow-up recording: this file seamlessly continues the named recording (a recorder splits a
    * continuous recording into several files). Start = end of the previous file.
    */
-  follows: Id.nullable().default(null),
+  continuesSourceId: Id.nullable().default(null),
   /**
    * Loudness when listening and in the montage (see level.ts): automatically to the same
    * speech level, by hand (levelGainDb) or unchanged. The original stays as it is.
@@ -336,8 +336,8 @@ export const DiaryEntry = z.object({
         page: z.number().int().nonnegative().default(0),
         x: z.number().min(0).max(1).default(0),
         y: z.number().min(0).max(1).default(0),
-        w: z.number().min(0).max(1).default(1),
-        h: z.number().min(0).max(1).default(1),
+        width: z.number().min(0).max(1).default(1),
+        height: z.number().min(0).max(1).default(1),
         /** Page number in the notebook, entered by hand on the entry; missing = from the scan's numbering. */
         pageNo: z.number().int().nonnegative().nullable().optional(),
       }),

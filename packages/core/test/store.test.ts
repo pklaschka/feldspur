@@ -106,7 +106,7 @@ describe("Project file", () => {
     const input = again.loadResolveInput(session.id);
     expect(input.sources.map((s) => s.label)).toEqual(["A-01", "T-01", "V-01"]);
     expect(input.session.extra).toEqual({ doi: "" });
-    expect(input.diaryEntries[0]!.regions[0]).toEqual({ sourceId: page.id, page: 0, x: 0, y: 0, w: 1, h: 1 });
+    expect(input.diaryEntries[0]!.regions[0]).toEqual({ sourceId: page.id, page: 0, x: 0, y: 0, width: 1, height: 1 });
     const timeline = resolveTimeline(input);
     expect(formatTimeOfDay(timeline.placements.get(video.id)!.startPlainDateTimeMs)).toBe("10:16:00");
     expect(formatTimeOfDay(timeline.placements.get(audio.id)!.startPlainDateTimeMs)).toBe("10:15:00");

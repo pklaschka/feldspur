@@ -97,7 +97,7 @@ export class History {
 
   constructor(private readonly sqlite: Database.Database) {
     sqlite.exec(
-      "CREATE TEMP TABLE IF NOT EXISTS undolog(seq INTEGER PRIMARY KEY AUTOINCREMENT, tbl TEXT NOT NULL, sql TEXT NOT NULL)",
+      "CREATE TEMP TABLE IF NOT EXISTS undolog(seq INTEGER PRIMARY KEY AUTOINCREMENT, table_name TEXT NOT NULL, sql TEXT NOT NULL)",
     );
     const tables = sqlite
       .prepare(
@@ -114,7 +114,8 @@ export class History {
       // Three triggers per table that assemble the inverse statement as text: after INSERT a DELETE, after UPDATE an
       // UPDATE with the old values, after DELETE an INSERT of the old row. quote() writes the values so that SQL can
       // read them again.
-      const log = (sql: string) => `INSERT INTO temp.undolog(tbl, sql) VALUES (${toSqlStringLiteral(table)}, ${sql});`;
+      const log = (sql: string) =>
+        `INSERT INTO temp.undolog(table_name, sql) VALUES (${toSqlStringLiteral(table)}, ${sql});`;
       const oldValueAssignments = columnNames
         .map((c) => `${toSqlStringLiteral(`${toSqlIdentifier(c)}=`)}||quote(OLD.${toSqlIdentifier(c)})`)
         .join(`||','||`);
@@ -149,7 +150,7 @@ export class History {
       cols.includes("id") ? `CAST(${row}."id" AS TEXT)` : `CAST(${row}.rowid AS TEXT)`;
     const changed = cols.map((c) => `OLD.${toSqlIdentifier(c)} IS NOT NEW.${toSqlIdentifier(c)}`).join(" OR ");
     const toLogInsertSql = (operation: string, k: string, before: string, after: string) =>
-      `INSERT INTO main.${LOG_TABLE}(at, tbl, op, row_key, before, after) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ${toSqlStringLiteral(table)}, '${operation}', ${k}, ${before}, ${after});`;
+      `INSERT INTO main.${LOG_TABLE}(at, table_name, op, row_key, before, after) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ${toSqlStringLiteral(table)}, '${operation}', ${k}, ${before}, ${after});`;
     this.sqlite.exec(`
       DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_ins_${table}`)};
       DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_upd_${table}`)};
@@ -202,11 +203,11 @@ export class History {
     if (!steps.length) return [];
     const rows = this.sqlite
       .prepare(
-        `SELECT step, tbl, op, row_key, before, after FROM main.${LOG_TABLE} WHERE step BETWEEN ? AND ? ORDER BY id`,
+        `SELECT step, table_name, op, row_key, before, after FROM main.${LOG_TABLE} WHERE step BETWEEN ? AND ? ORDER BY id`,
       )
       .all(steps.at(-1)!.step, steps[0]!.step) as {
       step: number;
-      tbl: string;
+      table_name: string;
       op: ChangeEntry["op"];
       row_key: string;
       before: string | null;
@@ -216,7 +217,7 @@ export class History {
     const parse = (json: string | null) => (json === null ? null : (JSON.parse(json) as Record<string, unknown>));
     for (const row of rows)
       stepByNumber.get(row.step)?.changes.push({
-        table: row.tbl,
+        table: row.table_name,
         op: row.op,
         rowKey: row.row_key,
         before: parse(row.before),
@@ -239,7 +240,7 @@ export class History {
     const max = this.maxSeq();
     if (max <= this.seen) return;
     const real = this.sqlite
-      .prepare("SELECT tbl FROM temp.undolog WHERE seq > ? GROUP BY tbl")
+      .prepare("SELECT table_name FROM temp.undolog WHERE seq > ? GROUP BY table_name")
       .pluck()
       .all(this.seen) as string[];
     if (real.some((t) => !CACHE_TABLES.has(t))) this.clear();

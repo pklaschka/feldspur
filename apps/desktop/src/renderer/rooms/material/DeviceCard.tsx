@@ -243,7 +243,7 @@ function Files(props: FilesProps) {
             row={row}
             nested={nested}
             current={row.id === props.currentId}
-            other={getLabel(row.follows ?? row.partOf)}
+            other={getLabel(row.continuesSourceId ?? row.partOf)}
             view={props.view}
             isChosen={props.chosenIds.has(row.id)}
             onToggleChosen={props.onToggleChosen}
