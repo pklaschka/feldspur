@@ -14,7 +14,7 @@ export interface TimelineState {
 /** What can happen in the room. */
 export type TimelineEvent =
   /** The room is left: keeps where the time axis stood, so it opens there again. */
-  { type: "rememberAxisView"; remembered: RememberedAxisView };
+  { type: "rememberAxisView"; rememberedAxisView: RememberedAxisView };
 
 const START: TimelineState = { rememberedAxisView: null };
 
@@ -22,7 +22,7 @@ const START: TimelineState = { rememberedAxisView: null };
 export function step(state: TimelineState, event: TimelineEvent): void {
   switch (event.type) {
     case "rememberAxisView":
-      state.rememberedAxisView = event.remembered;
+      state.rememberedAxisView = event.rememberedAxisView;
   }
 }
 

@@ -2,14 +2,14 @@ import { Plural, Trans } from "@lingui/react/macro";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import type { DeviceClockState } from "../../platform/index.ts";
 import { Badge, Icon } from "../../ui/index.ts";
-import styles from "./ClockLine.module.css";
+import styles from "./DeviceClockLine.module.css";
 
 /**
  * The line below a device's name in the head of its track: how its clock stands. “Referenzuhr”, the known offset
  * with the number of anchors (“geht 2:47 vor ⚓ 1 Anker”), a suggested offset, or that the clock is not synced yet.
  * Shows nothing for a device that needs no sync.
  */
-export function ClockLine({ state }: { state: DeviceClockState }) {
+export function DeviceClockLine({ state }: { state: DeviceClockState }) {
   const { kind, anchors } = state;
   const offsetMs = state.offsetMs ?? 0;
   const offset = formatDurationDigits(Math.abs(offsetMs));
@@ -46,7 +46,7 @@ export function ClockLine({ state }: { state: DeviceClockState }) {
     );
   }
   return (
-    <span className={styles.clockLine}>
+    <span className={styles.deviceClockLine}>
       {offsetMs === 0 ? (
         <Trans comment="A device's clock shows the same time as the reference clock">geht richtig</Trans>
       ) : offsetMs < 0 ? (

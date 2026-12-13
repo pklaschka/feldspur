@@ -1,13 +1,13 @@
 /*
- * One track of the time axis (`TrackRow.tsx`): head and lane side by side, in the two columns of the time axis
- * (`Lanes.module.css`), which the row takes over as a subgrid.
+ * One track of the time axis (`TrackRow.tsx`): header and lane side by side, in the two columns of the time axis
+ * (`TrackList.module.css`), which the row takes over as a subgrid.
  */
 @layer app {
   .trackRow {
-    /* A track is this high: room for a head of two lines. */
+    /* A track is this high: room for a header of two lines. */
     --track-height: calc(13.5 * var(--grid));
     /* The round ground of the kind's icon. */
-    --kind-circle: calc(6 * var(--grid));
+    --kind-circle-size: calc(6 * var(--grid));
 
     display: grid;
     grid-template-columns: subgrid;
@@ -16,7 +16,7 @@
     border-block-start: var(--hairline) solid var(--line);
   }
 
-  .head {
+  .trackHeader {
     display: flex;
     position: sticky;
     inset-inline-start: 0;
@@ -29,15 +29,15 @@
     background-color: var(--panel);
   }
 
-  .kind {
+  .kindIcon {
     --kind: var(--kind-other);
     --kind-soft: var(--panel-2);
 
     display: grid;
     flex: none;
     place-items: center;
-    inline-size: var(--kind-circle);
-    block-size: var(--kind-circle);
+    inline-size: var(--kind-circle-size);
+    block-size: var(--kind-circle-size);
     border-radius: var(--radius-round);
     background-color: var(--kind-soft);
     color: var(--kind);
@@ -63,20 +63,20 @@
     }
   }
 
-  .text {
+  .headerText {
     min-inline-size: 0;
   }
 
-  .name {
+  .deviceName {
     overflow: hidden;
     font-size: var(--text-small);
-    font-weight: 600;
+    font-weight: var(--weight-strong);
     line-height: var(--leading-tight);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .clock {
+  .deviceClock {
     display: flex;
     align-items: center;
     gap: var(--space-2);

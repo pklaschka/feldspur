@@ -4,11 +4,11 @@ import { MessagePage } from "../../ui/index.ts";
 
 /**
  * The room “Zeitachse” of a session in which nothing has a position yet: says why the axis is empty (no files at all,
- * or none with a time of day) and leads to the room “Material”, where files are collected and times entered.
+ * or none with a plain time) and leads to the room “Material”, where files are collected and times entered.
  *
- * @param props.hasFiles Whether the session holds files at all; then they only lack a time of day.
+ * @param props.hasFiles Whether the session holds files at all; then they only lack a plain time.
  */
-export function Empty(props: { sessionId: string; hasFiles: boolean }) {
+export function EmptyTimelineMessage(props: { sessionId: string; hasFiles: boolean }) {
   return (
     <MessagePage
       as="section"

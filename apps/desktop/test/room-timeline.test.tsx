@@ -212,13 +212,13 @@ describe("what the room remembers", () => {
   it("keeps where the axis stood when the room is left", () => {
     // Given
     const state: TimelineState = { rememberedAxisView: null };
-    const remembered = { pxPerMinute: 12, startShare: 0.25 };
+    const rememberedAxisView = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
 
     // When
-    step(state, { type: "rememberAxisView", remembered });
+    step(state, { type: "rememberAxisView", rememberedAxisView });
 
     // Then
-    expect(state.rememberedAxisView).toEqual(remembered);
+    expect(state.rememberedAxisView).toEqual(rememberedAxisView);
   });
 });
 
@@ -228,7 +228,7 @@ describe("room “Zeitachse”", () => {
     closeApps();
     resetRoomStores();
   });
-  const getItem = (id: string) => document.querySelector<HTMLElement>(`[data-item-id="${id}"]`)!;
+  const getLaneItemButton = (itemId: string) => document.querySelector<HTMLElement>(`[data-item-id="${itemId}"]`)!;
 
   it("shows a track per device under “Gerät und Uhr” and says how each clock stands", async () => {
     // When
@@ -239,7 +239,7 @@ describe("room “Zeitachse”", () => {
     expect(heads).toEqual(tracks.map((track) => track.device!.label));
     expect(document.querySelector("main")!.textContent).toContain("Gerät und Uhr");
     expect(document.querySelector("main li")!.textContent).toContain("Referenzuhr");
-    expect(getItem("v1").getAttribute("aria-label")).toContain("V-01, C0001.MP4");
+    expect(getLaneItemButton("v1").getAttribute("aria-label")).toContain("V-01, C0001.MP4");
   });
 
   it("selects the clicked item, carries it in the address, and lets Tab reach only one item", async () => {
@@ -247,25 +247,25 @@ describe("room “Zeitachse”", () => {
     const app = await openApp(ROOM, PROJECT, { getSession: async () => view });
 
     // When
-    await click(getItem("v2"));
+    await click(getLaneItemButton("v2"));
 
     // Then
     expect(app.history.location.search).toContain("source=v2");
-    expect(getItem("v2").getAttribute("aria-current")).toBe("true");
+    expect(getLaneItemButton("v2").getAttribute("aria-current")).toBe("true");
     expect(document.querySelectorAll('main [data-item-id][tabindex="0"]')).toHaveLength(1);
   });
 
   it("moves the focus along the track with the arrow keys", async () => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => view });
-    await settleAfter(() => getItem("v1").focus());
+    await settleAfter(() => getLaneItemButton("v1").focus());
 
     // When
-    await fire(getItem("v1"), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await fire(getLaneItemButton("v1"), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
 
     // Then
-    expect(document.activeElement).not.toBe(getItem("v1"));
-    expect(document.activeElement?.closest("li")).toBe(getItem("v1").closest("li"));
+    expect(document.activeElement).not.toBe(getLaneItemButton("v1"));
+    expect(document.activeElement?.closest("li")).toBe(getLaneItemButton("v1").closest("li"));
   });
 
   it("says so when nothing has a position yet, and leads to “Material”", async () => {

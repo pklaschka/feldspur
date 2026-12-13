@@ -1,8 +1,8 @@
 /*
- * Something on a track of the time axis (`LaneItem.tsx`), placed by its share of the axis: `--start` and `--length`.
+ * Something on a track of the time axis (`LaneItemButton.tsx`), placed by its share of the axis: `--start` and `--length`.
  */
 @layer app {
-  .laneItem {
+  .laneItemButton {
     --start: 0%;
     --length: 0%;
     --kind: var(--kind-other);
@@ -10,10 +10,10 @@
     /* Room above and below an item inside its track. */
     --item-inset: calc(2.5 * var(--grid));
     /* Edge of a diamond; half of it is hung to the left, so its middle sits on the moment. */
-    --diamond: calc(3 * var(--grid));
-    /* The line that marks the noted-at time of a diary entry, and the dashes of what needs a look. */
-    --mark-line: 1.5px;
-    --noted-line: 2.5px;
+    --diamond-size: calc(3 * var(--grid));
+    /* The dashed border of what needs a look, and the line that marks the noted-at time of a diary entry. */
+    --check-line-width: 1.5px;
+    --noted-line-width: 2.5px;
 
     position: absolute;
     inset-block: var(--item-inset);
@@ -24,11 +24,11 @@
     overflow: hidden;
     border: var(--hairline) solid color-mix(in oklch, var(--kind) 45%, transparent);
     border-radius: var(--radius-row);
-    padding: 0 var(--space-1);
+    padding-inline: var(--space-1);
     background-color: var(--kind-soft);
     color: var(--kind);
     font-size: var(--text-label);
-    font-weight: 600;
+    font-weight: var(--weight-strong);
     line-height: var(--leading-tight);
     text-align: start;
     cursor: pointer;
@@ -54,7 +54,7 @@
     }
 
     &[data-check] {
-      border-width: var(--mark-line);
+      border-width: var(--check-line-width);
       border-style: dashed;
     }
 
@@ -69,11 +69,11 @@
   }
 
   /* A file at one moment: a diamond whose middle sits on the moment. */
-  .laneItem[data-shape="moment"] {
+  .laneItemButton[data-shape="moment"] {
     inset-block: 0;
-    inline-size: var(--diamond);
+    inline-size: var(--diamond-size);
     min-inline-size: 0;
-    block-size: var(--diamond);
+    block-size: var(--diamond-size);
     margin-block: auto;
     border: 0;
     padding: 0;
@@ -82,18 +82,18 @@
     translate: -50% 0;
 
     &[data-check] {
-      border: var(--mark-line) dashed var(--kind);
+      border: var(--check-line-width) dashed var(--kind);
       background-color: var(--panel);
     }
   }
 
   /* A diary entry: fades in from the start of the time it looks back on, a line marks when it was noted. */
-  .laneItem[data-shape="diaryEntry"] {
+  .laneItemButton[data-shape="diaryEntry"] {
     border: 0;
-    border-inline-end: var(--noted-line) solid var(--kind);
+    border-inline-end: var(--noted-line-width) solid var(--kind);
     border-radius: 0;
     background: linear-gradient(to right, transparent, var(--kind-soft) 70%);
-    font-weight: 400;
+    font-weight: var(--weight-normal);
     text-align: end;
   }
 

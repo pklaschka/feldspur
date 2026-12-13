@@ -1,11 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
-import { toPlainTimeString } from "@feldspur/core/time";
 import { memo, useEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Icon, toCSSVars } from "../../ui/index.ts";
 import {
   getOverviewTickStepDurationMs,
-  getTickPlainDateTimeMsList,
+  getPlainDateTimeMsAtShare,
   getShare,
+  getTickPlainDateTimeMsList,
+  toHourMinutePlainTimeString,
   toPercent,
   type AxisRange,
 } from "./axis.ts";
@@ -15,13 +16,19 @@ import styles from "./DayStrip.module.css";
 
 /** The arrow keys move the frame by this share of its own length. */
 const KEY_STEP_SHARE = 0.1;
-/** Hours and minutes of a time on the strip: “10:00”. */
-const toHourMinute = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
+
+/** The keys on the frame and where each puts its start, from where the frame starts and how long it is (shares). */
+const FRAME_KEY_TARGETS = {
+  ArrowLeft: (startShare, lengthShare) => startShare - lengthShare * KEY_STEP_SHARE,
+  ArrowRight: (startShare, lengthShare) => startShare + lengthShare * KEY_STEP_SHARE,
+  Home: () => 0,
+  End: (_startShare, lengthShare) => 1 - lengthShare,
+} as const satisfies Record<string, (startShare: number, lengthShare: number) => number>;
 
 /** The share of the strip's line that lies under the pointer. */
-function getPointerShare(event: globalThis.PointerEvent, lane: HTMLElement): number {
-  const box = lane.getBoundingClientRect();
-  return box.width === 0 ? 0 : (event.clientX - box.left) / box.width;
+function getPointerShare(event: globalThis.PointerEvent, stripLine: HTMLElement): number {
+  const stripLineBox = stripLine.getBoundingClientRect();
+  return stripLineBox.width === 0 ? 0 : (event.clientX - stripLineBox.left) / stripLineBox.width;
 }
 
 /** Properties of `DayStrip`. */
@@ -29,38 +36,41 @@ export interface DayStripProps {
   tracks: readonly Track[];
   range: AxisRange;
   /** From when to when the session's content reaches, for the times in front of the strip. */
-  span: AxisRange;
+  contentSpan: AxisRange;
   axisView: AxisView;
   /** Id of the scrolling element of the tracks, which the frame moves. */
-  lanesId: string;
+  trackListId: string;
 }
 
 /**
- * The day strip above the time axis: the whole session in one narrow line, with a thin bar per recording and a dot
- * per photo, the hours as ticks and, in front, from when to when the session reaches. A frame marks the part the
- * tracks below show; dragging it, clicking beside it or the arrow keys on it scroll the tracks (it is their
+ * The day strip above the time axis: the whole session in one narrow line, with a thin bar per recording and a
+ * diamond per photo, the hours as ticks and, in front, from when to when the session reaches. A frame marks the part
+ * the tracks below show; dragging it, clicking beside it or the arrow keys on it scroll the tracks (it is their
  * scrollbar).
  */
 export function DayStrip(props: DayStripProps) {
   const { t } = useLingui();
   const { range, axisView } = props;
-  const fromTime = toHourMinute(props.span.startPlainDateTimeMs);
-  const toTime = toHourMinute(props.span.endPlainDateTimeMs);
+  const startPlainTimeString = toHourMinutePlainTimeString(props.contentSpan.startPlainDateTimeMs);
+  const endPlainTimeString = toHourMinutePlainTimeString(props.contentSpan.endPlainDateTimeMs);
   return (
     <div className={styles.dayStrip}>
-      <p
-        className={styles.span}
-        aria-label={t({
-          comment: "Read out for the times in front of the day strip; {fromTime}, {toTime}: times of day, hh:mm",
-          message: `Der Einsatz reicht von ${fromTime} bis ${toTime}`,
-        })}
-      >
+      <p className={styles.sessionTimes}>
         <Icon name="clock" />
-        {fromTime} – {toTime}
+        <span data-visually-hidden>
+          {t({
+            comment:
+              "Read out for the times in front of the day strip; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm",
+            message: `Der Einsatz reicht von ${startPlainTimeString} bis ${endPlainTimeString}`,
+          })}
+        </span>
+        <span aria-hidden="true">
+          {startPlainTimeString} – {endPlainTimeString}
+        </span>
       </p>
-      <DayWindow axisView={axisView} lanesId={props.lanesId}>
+      <StripLine range={range} axisView={axisView} trackListId={props.trackListId}>
         <DayMarks tracks={props.tracks} range={range} />
-      </DayWindow>
+      </StripLine>
     </div>
   );
 }
@@ -71,12 +81,12 @@ export function DayStrip(props: DayStripProps) {
  * drawing anew: the controller says so, the element is written to.
  */
 // long-function: pointer and keys both move the one frame and share its reading of the controller
-function DayWindow(props: Pick<DayStripProps, "axisView" | "lanesId"> & { children: ReactNode }) {
+function StripLine(props: Pick<DayStripProps, "range" | "axisView" | "trackListId"> & { children: ReactNode }) {
   const { t } = useLingui();
-  const { axisView } = props;
+  const { range, axisView } = props;
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const write = () => {
+    const writeFrame = () => {
       const { windowStartShare, windowLengthShare } = axisView.getSnapshot();
       const element = frame.current;
       if (!element) return;
@@ -84,47 +94,56 @@ function DayWindow(props: Pick<DayStripProps, "axisView" | "lanesId"> & { childr
       element.style.setProperty("--window-length", toPercent(Math.min(1, windowLengthShare)));
       const hiddenShare = 1 - windowLengthShare;
       element.ariaValueNow = String(hiddenShare <= 0 ? 0 : Math.round((windowStartShare / hiddenShare) * 100));
+      const visibleStartPlainTimeString = toHourMinutePlainTimeString(
+        getPlainDateTimeMsAtShare(range, windowStartShare),
+      );
+      const visibleEndPlainTimeString = toHourMinutePlainTimeString(
+        getPlainDateTimeMsAtShare(range, Math.min(1, windowStartShare + windowLengthShare)),
+      );
+      element.ariaValueText = t({
+        comment:
+          "Read out for the frame on the day strip: which part of the time axis the tracks show; {visibleStartPlainTimeString}, {visibleEndPlainTimeString}: times, hh:mm",
+        message: `Sichtbar von ${visibleStartPlainTimeString} bis ${visibleEndPlainTimeString}`,
+      });
     };
-    write();
-    return axisView.subscribe(write);
-  }, [axisView]);
+    writeFrame();
+    return axisView.subscribe(writeFrame);
+  }, [axisView, range, t]);
 
-  const onLanePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+  const onStripLinePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
     const { windowStartShare, windowLengthShare } = axisView.getSnapshot();
     const pointerShare = getPointerShare(event.nativeEvent, event.currentTarget);
     const isOnFrame = pointerShare >= windowStartShare && pointerShare <= windowStartShare + windowLengthShare;
     // A click beside the frame brings its middle there; from then on it is dragged like the frame itself.
     const grabbedAtShare = isOnFrame ? pointerShare - windowStartShare : windowLengthShare / 2;
-    const lane = event.currentTarget;
+    const stripLine = event.currentTarget;
     const dragTo = (moved: globalThis.PointerEvent) =>
-      axisView.scrollToShare(getPointerShare(moved, lane) - grabbedAtShare);
+      axisView.scrollToShare(getPointerShare(moved, stripLine) - grabbedAtShare);
     dragTo(event.nativeEvent);
-    lane.setPointerCapture(event.pointerId);
-    lane.addEventListener("pointermove", dragTo);
-    lane.addEventListener("pointerup", () => lane.removeEventListener("pointermove", dragTo), { once: true });
+    stripLine.setPointerCapture(event.pointerId);
+    const drag = new AbortController();
+    stripLine.addEventListener("pointermove", dragTo, { signal: drag.signal });
+    // The capture is lost after `pointerup` and after `pointercancel` alike (or when the browser takes it away), so
+    // the drag ends in every case.
+    stripLine.addEventListener("lostpointercapture", () => drag.abort(), { signal: drag.signal });
   };
   const onFrameKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const { windowStartShare, windowLengthShare } = axisView.getSnapshot();
-    const stepShare = windowLengthShare * KEY_STEP_SHARE;
-    const targetShare = {
-      ArrowLeft: windowStartShare - stepShare,
-      ArrowRight: windowStartShare + stepShare,
-      Home: 0,
-      End: 1 - windowLengthShare,
-    }[event.key];
-    if (targetShare === undefined) return;
+    if (!Object.hasOwn(FRAME_KEY_TARGETS, event.key)) return;
     event.preventDefault();
-    axisView.scrollToShare(targetShare);
+    const { windowStartShare, windowLengthShare } = axisView.getSnapshot();
+    const getTargetShare = FRAME_KEY_TARGETS[event.key as keyof typeof FRAME_KEY_TARGETS];
+    axisView.scrollToShare(getTargetShare(windowStartShare, windowLengthShare));
   };
   return (
-    <div className={styles.lane} onPointerDown={onLanePointerDown}>
+    <div className={styles.stripLine} onPointerDown={onStripLinePointerDown}>
       {props.children}
       <div
         ref={frame}
         className={styles.frame}
         role="scrollbar"
         tabIndex={0}
-        aria-controls={props.lanesId}
+        aria-controls={props.trackListId}
         aria-orientation="horizontal"
         aria-valuemin={0}
         aria-valuemax={100}
@@ -146,17 +165,21 @@ function DayWindow(props: Pick<DayStripProps, "axisView" | "lanesId"> & { childr
 const DayMarks = memo(function DayMarks({ tracks, range }: { tracks: readonly Track[]; range: AxisRange }) {
   return (
     <div className={styles.marks} aria-hidden="true">
-      {getTickPlainDateTimeMsList(range, getOverviewTickStepDurationMs(range)).map((tick) => (
-        <span key={tick} className={styles.tick} style={toCSSVars({ at: toPercent(getShare(range, tick)) })}>
-          {toHourMinute(tick)}
+      {getTickPlainDateTimeMsList(range, getOverviewTickStepDurationMs(range)).map((tickPlainDateTimeMs) => (
+        <span
+          key={tickPlainDateTimeMs}
+          className={styles.tick}
+          style={toCSSVars({ at: toPercent(getShare(range, tickPlainDateTimeMs)) })}
+        >
+          {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
         </span>
       ))}
       {tracks.flatMap((track) =>
         track.laneItems.map((item) =>
           item.kind === "diaryEntry" ? null : (
-            <i
+            <span
               key={item.id}
-              className={item.kind === "recording" ? styles.bar : styles.dot}
+              className={item.kind === "recording" ? styles.recordingMark : styles.momentMark}
               data-kind={item.row.kind}
               style={toCSSVars({
                 at: toPercent(item.startShare),

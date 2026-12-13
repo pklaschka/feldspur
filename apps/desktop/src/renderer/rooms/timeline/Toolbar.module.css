@@ -9,7 +9,7 @@
     min-block-size: var(--head-line);
   }
 
-  .zoom {
+  .zoomSlider {
     margin-inline-start: auto;
   }
 }

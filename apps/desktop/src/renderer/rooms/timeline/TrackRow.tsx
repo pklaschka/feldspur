@@ -1,47 +1,46 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { memo } from "react";
-import type { SessionView } from "../../../shared/api.ts";
-import { getDeviceClockState, KIND_ICON } from "../../platform/index.ts";
+import { KIND_ICON } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
-import { AXIS_HEAD_ATTRIBUTE } from "./axisView.ts";
-import { ClockLine } from "./ClockLine.tsx";
-import { LaneItem } from "./LaneItem.tsx";
-import type { LaneItem as Item, Track } from "./tracks.ts";
+import { AXIS_HEADER_ATTRIBUTE } from "./axisView.ts";
+import { DeviceClockLine } from "./DeviceClockLine.tsx";
+import { LaneItemButton } from "./LaneItemButton.tsx";
+import type { LaneItem, Track } from "./tracks.ts";
 import styles from "./TrackRow.module.css";
 
 /** Properties of `TrackRow`. */
 export interface TrackRowProps {
   track: Track;
-  /** The session: its anchors and suggestions say how the device's clock stands. */
-  view: SessionView;
   /** Id of the selected item, if it lies on this track. */
-  selectedId: string | null;
+  selectedItemId: string | null;
   /** Id of the item Tab reaches, if it lies on this track. */
-  tabStopId: string | null;
-  onSelect: (item: Item) => void;
+  tabStopItemId: string | null;
+  /** Selects an item; keep it stable, or every row is drawn anew. */
+  onSelect: (item: LaneItem) => void;
 }
 
 /**
- * One track of the time axis: in front the head with the device (icon of its kind, name, how its clock stands), then
- * the lane with everything of the device that has a position. The head stays in place while the lane scrolls. A diary
- * says how many entries it holds instead of a clock; files without a device share a track “Ohne Gerät”.
+ * One track of the time axis: in front the header with the device (icon of its kind, name, how its clock stands),
+ * then the lane with everything of the device that has a position. The header stays in place while the lane scrolls.
+ * A diary says how many entries it holds instead of a clock; files without a device share a track “Ohne Gerät”. In
+ * `memo`: selecting an item draws only the tracks of the old and the new one anew.
  */
 export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
-  const { track, view } = props;
-  const { device } = track;
+  const { track } = props;
+  const { device, clockState } = track;
   const kind = device?.kind ?? "other";
   const entryCount = track.laneItems.filter((item) => item.kind === "diaryEntry").length;
   return (
     <li className={styles.trackRow}>
-      <div className={styles.head} {...{ [AXIS_HEAD_ATTRIBUTE]: "" }}>
-        <span className={styles.kind} data-kind={kind}>
+      <div className={styles.trackHeader} {...{ [AXIS_HEADER_ATTRIBUTE]: true }}>
+        <span className={styles.kindIcon} data-kind={kind}>
           <Icon name={KIND_ICON[kind]} />
         </span>
-        <div className={styles.text}>
-          <h3 className={styles.name}>
+        <div className={styles.headerText}>
+          <h3 className={styles.deviceName}>
             {device?.label ?? <Trans comment="Name of the track for files that belong to no device">Ohne Gerät</Trans>}
           </h3>
-          <div className={styles.clock}>
+          <div className={styles.deviceClock}>
             {kind === "diary" ? (
               <Plural
                 comment="In the head of the diary's track: how many of its entries lie on the time axis"
@@ -50,18 +49,18 @@ export const TrackRow = memo(function TrackRow(props: TrackRowProps) {
                 other="# Einträge"
               />
             ) : (
-              device && <ClockLine state={getDeviceClockState(device, view)} />
+              clockState && <DeviceClockLine state={clockState} />
             )}
           </div>
         </div>
       </div>
       <div className={styles.lane}>
         {track.laneItems.map((item) => (
-          <LaneItem
+          <LaneItemButton
             key={item.id}
             item={item}
-            isSelected={item.id === props.selectedId}
-            isTabStop={item.id === props.tabStopId}
+            isSelected={item.id === props.selectedItemId}
+            isTabStop={item.id === props.tabStopItemId}
             onSelect={props.onSelect}
           />
         ))}

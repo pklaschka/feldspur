@@ -11,24 +11,24 @@ import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { getAxisRange, getContentSpan, type AxisRange } from "./axis.ts";
 import { createAxisView } from "./axisView.ts";
 import { DayStrip } from "./DayStrip.tsx";
-import { Empty } from "./Empty.tsx";
-import { Lanes } from "./Lanes.tsx";
+import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
 import { timeline } from "./store.ts";
 import { Toolbar } from "./Toolbar.tsx";
+import { TrackList } from "./TrackList.tsx";
 import { getTracks } from "./tracks.ts";
 import styles from "./Room.module.css";
 
 /**
  * The room “Zeitachse” of a session: at the top a strip with the whole day and a frame around the part one sees,
  * below it a bar with the zoom, and then the time axis itself, with a ruler of times and one track per device
- * (`Lanes`). A session in which nothing has a position yet says so and leads back to “Material”. Reads the session's
+ * (`TrackList`). A session in which nothing has a position yet says so and leads back to “Material”. Reads the session's
  * view itself; the route has loaded it.
  */
 export function TimelineRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
   const { data: view } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
   const range = getAxisRange(view);
-  if (!range) return <Empty sessionId={sessionId} hasFiles={view.rows.length > 0} />;
+  if (!range) return <EmptyTimelineMessage sessionId={sessionId} hasFiles={view.rows.length > 0} />;
   // A new session starts with its own zoom and scroll position.
   return <TimeAxis key={sessionId} view={view} range={range} />;
 }
@@ -42,21 +42,24 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
     [axisView, startPlainDateTimeMs, endPlainDateTimeMs],
   );
   // Leaving the room keeps where the axis stood; coming back opens it there.
-  useEffect(() => () => timeline.send({ type: "rememberAxisView", remembered: axisView.getRemembered() }), [axisView]);
+  useEffect(
+    () => () => timeline.send({ type: "rememberAxisView", rememberedAxisView: axisView.getRememberedAxisView() }),
+    [axisView],
+  );
   const tracks = getTracks(view, range);
-  const lanesId = useId();
+  const trackListId = useId();
   return (
     <div className={styles.room}>
       <DayStrip
         tracks={tracks}
         range={range}
-        span={getContentSpan(view) ?? range}
+        contentSpan={getContentSpan(view) ?? range}
         axisView={axisView}
-        lanesId={lanesId}
+        trackListId={trackListId}
       />
       <div className={styles.column}>
         <Toolbar axisView={axisView} />
-        <Lanes id={lanesId} view={view} tracks={tracks} range={range} axisView={axisView} />
+        <TrackList id={trackListId} tracks={tracks} range={range} axisView={axisView} />
       </div>
     </div>
   );

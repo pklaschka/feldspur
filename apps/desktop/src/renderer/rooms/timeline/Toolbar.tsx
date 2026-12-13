@@ -13,19 +13,20 @@ const ZOOM_STEPS = 100;
  */
 export function Toolbar({ axisView }: { axisView: AxisView }) {
   const { t } = useLingui();
-  const zoom = useRef<HTMLInputElement>(null);
+  const zoomSlider = useRef<HTMLInputElement>(null);
   // The wheel changes the zoom many times per second: the slider is written to, not drawn anew.
   useEffect(() => {
-    const write = () => {
-      if (zoom.current) zoom.current.value = String(Math.round(axisView.getSnapshot().sliderShare * ZOOM_STEPS));
+    const writeZoomSliderValue = () => {
+      if (!zoomSlider.current) return;
+      zoomSlider.current.value = String(Math.round(axisView.getSnapshot().sliderShare * ZOOM_STEPS));
     };
-    write();
-    return axisView.subscribe(write);
+    writeZoomSliderValue();
+    return axisView.subscribe(writeZoomSliderValue);
   }, [axisView]);
   return (
     <div className={styles.toolbar}>
       <Slider
-        className={styles.zoom}
+        className={styles.zoomSlider}
         icon="zoom"
         label={t({
           comment: "Name of the slider above the time axis that sets how closely one looks at it",
@@ -34,8 +35,8 @@ export function Toolbar({ axisView }: { axisView: AxisView }) {
         min={0}
         max={ZOOM_STEPS}
         step={1}
-        ref={zoom}
-        onChange={(value) => axisView.zoomToSliderShare(value / ZOOM_STEPS)}
+        ref={zoomSlider}
+        onChange={(sliderValue) => axisView.zoomToSliderShare(sliderValue / ZOOM_STEPS)}
       />
     </div>
   );
