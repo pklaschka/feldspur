@@ -24,6 +24,7 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `Legend.tsx`                                                                                                                          | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                          |
 | `WorkArea.tsx`, `ClockHelp.tsx`                                                                                                       | Arbeitsbereich unter den Spuren: Aufgaben als Reiter, „Wie funktioniert das?“, einklappen                         |
 | `ClockTable.tsx`, `ClockRow.tsx`, `ClockDevice.tsx`, `ClockBasis.tsx`, `ClockMenu.tsx`, `ClockOffsetRow.tsx`, `clockOffset.ts`        | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                      |
+| `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                         |
 | `EmptyTimelineMessage.tsx`                                                                                                            | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                       |
 | `store.ts`                                                                                                                            | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                        |
 
@@ -115,3 +116,15 @@ nimmt Abweichung und Datumskorrektur zurück. Nach „Festhalten“ oder „Abbr
 Zeile. Wo Anker oder eine angesagte Uhrzeit die Abweichung geben, gehen sie einer getippten vor (#213); dort ist
 „Abweichung von Hand ändern“ nicht wählbar. Ein Anker steht als „A-01 = V-02 bei 10:36:10“ (Uhrzeit des Moments); den
 deutschen Satz `AnchorRow.description` aus dem Hauptprozess zeigt die Tabelle nicht.
+
+## Vorschläge aus den Tonspuren
+
+„Vorschläge aus den Tonspuren suchen“ im Kopf des Arbeitsbereichs vergleicht die Tonspuren des Einsatzes. Das dauert
+und ist ein laufender Vorgang (`platform/README.md`, „Laufende Vorgänge“): Der Hauptprozess führt den Stand
+(`main/analysis-run.ts`), `platform` spiegelt ihn (`getAnalysisRunQuery`), `useAnalysis` fragt an und setzt die
+Antwort ein. Fortschritt und „Abbrechen“ bleiben deshalb stehen, wenn der Raum zwischendurch verlassen wird. Es läuft
+immer nur eine Suche; gehört sie einem anderen Einsatz, ruht der Knopf.
+
+Am Ende sagt eine Meldung am unteren Rand, wie viele Vorschläge warten. Was nicht verglichen werden konnte, steht als
+Hinweis über der Tabelle, bis er ausgeblendet wird oder eine neue Suche beginnt. Ein Gerät, dessen Tonspuren alle
+verglichen sind (`SourceRow.hasAudioAnalysis`) und zu keiner anderen Aufnahme passen, zeigt „kein Vorschlag“.

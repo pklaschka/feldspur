@@ -8,6 +8,17 @@
     align-items: center;
     gap: var(--space-1) var(--space-2);
     color: var(--muted);
+
+    /* The sentence that says what is the case, before the one that says what follows from it. */
+    & b {
+      color: var(--ink);
+      font-weight: inherit;
+    }
+  }
+
+  /* Sentences next to a mark: with room they wrap in themselves, in a narrow cell they go below the mark. */
+  .sentence {
+    flex: 1 1 60%;
   }
 
   /* An anchor: a dark mark with the two points it ties together. */

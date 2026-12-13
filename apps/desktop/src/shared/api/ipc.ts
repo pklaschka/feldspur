@@ -21,14 +21,14 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * - `project.ts` (project, overview, history, dialogs): `project:`, `backup:`, `citation:`, `clipboard:`, `history:`
  * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename`,
  *   `device:merge`, `device:remove` and `device:set-person`
- * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `level:` and `progress`
+ * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `level:`
  * - `review.ts` (reviewing, transcribing, diary, context): `episodes:`, `transcript:`, `waveform:`, `note:`, `diary:`,
  *   `context:`
  * - `export.ts` (exporting, originals of a session): `export:`, `originals:`, `shell:`
  * - `originals.ts` (originals of the whole project, taking a new version): `originals:project`,
  *   `originals:check-project`, `originals:search-project`, `originals:accept-version`
  *
- * Channels ending in `…:progress` and `progress` are messages from the main process to the UI, not calls. `overlay:`
+ * Channels ending in `…:progress` and `…-state` are messages from the main process to the UI, not calls. `overlay:`
  * and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
  * `apps/desktop/src/main/export.ts`). The order of the entries has no meaning.
  */
@@ -97,6 +97,8 @@ export const IPC = {
   setDiaryNote: "diary:set-note",
   analyze: "audio:analyze",
   cancelAnalyze: "audio:analyze-cancel",
+  getAnalysisRun: "audio:analyze-running",
+  analysisRun: "audio:analyze-state",
   confirmAnchor: "anchor:confirm",
   confirmAnchors: "anchor:confirm-many",
   rejectAnchor: "anchor:reject",
@@ -125,7 +127,6 @@ export const IPC = {
   sortContextByPage: "context:sort",
   setEntryRefs: "context:refs",
   createContextText: "context:text",
-  progress: "progress",
   undo: "history:undo",
   moveEpisodeEdge: "episodes:move-edge",
   addEpisodeAround: "episodes:add-around",

@@ -19,6 +19,7 @@ import {
   type SourceFileMetadata,
 } from "@feldspur/media";
 import { handle } from "./handle.ts";
+import { getCurrentAnalysisRun, reportAnalysisRun } from "../analysis-run.ts";
 import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../device-clock.ts";
 import { IPC, type AnchorInput, type LevelInput, type TimeInput } from "../../shared/api.ts";
 import {
@@ -65,23 +66,25 @@ function getEvidenceLabel(store: ProjectStore, evidenceId: string): { source: st
 }
 
 export function registerSyncIpc(): void {
+  handle(IPC.getAnalysisRun, () => getCurrentAnalysisRun());
   handle(IPC.cancelAnalyze, (_event, sessionId: string) => {
     analyzing.get(sessionId)?.abort();
+    reportAnalysisRun((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
   });
   // Like collecting, not an undo step: envelopes and anchor suggestions are created automatically.
-  handle(IPC.analyze, async (event, sessionId: string) => {
+  handle(IPC.analyze, async (_event, sessionId: string) => {
     const store = requireStore();
-    if (analyzing.has(sessionId)) throw E.analysisRunning();
+    // One at a time, for all sessions: the UI shows one analysis.
+    if (analyzing.size > 0) throw E.analysisRunning();
     const controller = new AbortController();
     analyzing.set(sessionId, controller);
+    reportAnalysisRun({ sessionId, done: 0, total: 0, fileName: "", cancelling: false });
     let analysis;
     try {
       analysis = await analyzeSession(store, sessionId, {
         signal: controller.signal,
         skip: findUnreachableSourcesForAnalysis(store, sessionId),
-        onProgress: (done, total, fileName) => {
-          if (!event.sender.isDestroyed()) event.sender.send(IPC.progress, { done, total, fileName });
-        },
+        onProgress: (done, total, fileName) => reportAnalysisRun((now) => ({ ...now, done, total, fileName })),
       });
     } catch (error) {
       if (!controller.signal.aborted) throw error;
@@ -90,6 +93,7 @@ export function registerSyncIpc(): void {
       return { view: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
     } finally {
       analyzing.delete(sessionId);
+      reportAnalysisRun(null);
     }
     return {
       view: getSessionView(store, sessionId),

@@ -1,10 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import type { SessionView } from "../../../shared/api.ts";
+import { ErrorNote } from "../../errors/index.ts";
 import { IconButton, LinkButton, Segmented } from "../../ui/index.ts";
+import { AnalysisSearch, type AnalysisSearchProps } from "./AnalysisSearch.tsx";
 import { ClockHelp } from "./ClockHelp.tsx";
 import { ClockTable } from "./ClockTable.tsx";
 import { timeline } from "./store.ts";
+import { useAnalysis } from "./useAnalysis.ts";
 import styles from "./WorkArea.module.css";
 
 /**
@@ -22,14 +25,22 @@ const TASKS = {
 
 /**
  * The work area below the tracks: a sheet whose head offers the room's tasks as tabs (“Uhren”, “Tagebuch”, “Zu
- * entscheiden”), “Wie funktioniert das?” and a button that folds the sheet to its head. Below the head a sentence
- * says what the task is about, then comes the task itself: for “Uhren” the table of clocks. The count on “Uhren” is
- * the number of clocks that still wait for a sync.
+ * entscheiden”), “Vorschläge aus den Tonspuren suchen” (`AnalysisSearch`), “Wie funktioniert das?” and a button that
+ * folds the sheet to its head. Below the head a sentence says what the task is about, then what went wrong in the
+ * last search, if anything, then the task itself: for “Uhren” the table of clocks. The count on “Uhren” is the
+ * number of clocks that still wait for a sync.
  */
 export function WorkArea({ view }: { view: SessionView }) {
   const { t } = useLingui();
   const bodyId = useId();
   const isCollapsed = timeline.useValue((state) => state.isWorkAreaCollapsed);
+  const analysis = useAnalysis(view.session.id);
+  const search = {
+    sessionId: view.session.id,
+    running: analysis.running,
+    onStart: analysis.start,
+    onCancel: analysis.cancel,
+  };
   const openClockCount = view.devices.filter((device) => !device.isReference && device.offsetMs === null).length;
   return (
     <section
@@ -39,7 +50,7 @@ export function WorkArea({ view }: { view: SessionView }) {
         message: "Arbeitsbereich",
       })}
     >
-      <WorkAreaHead openClockCount={openClockCount} isCollapsed={isCollapsed} bodyId={bodyId} />
+      <WorkAreaHead openClockCount={openClockCount} isCollapsed={isCollapsed} bodyId={bodyId} search={search} />
       <div id={bodyId} hidden={isCollapsed}>
         <p className={styles.lead}>
           <Trans comment="Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.">
@@ -47,6 +58,14 @@ export function WorkArea({ view }: { view: SessionView }) {
             den Anker vor.
           </Trans>
         </p>
+        {analysis.error != null && (
+          <div className={styles.searchError}>
+            <ErrorNote error={analysis.error} />
+            <LinkButton onClick={analysis.dismissError}>
+              <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
+            </LinkButton>
+          </div>
+        )}
         <ClockTable view={view} />
       </div>
     </section>
@@ -54,10 +73,15 @@ export function WorkArea({ view }: { view: SessionView }) {
 }
 
 /**
- * The head line of the work area: the tasks as tabs, “Wie funktioniert das?” with its explanation, and the button
- * that folds the area to this line.
+ * The head line of the work area: the tasks as tabs, the search for suggestions, “Wie funktioniert das?” with its
+ * explanation, and the button that folds the area to this line.
  */
-function WorkAreaHead(props: { openClockCount: number; isCollapsed: boolean; bodyId: string }) {
+function WorkAreaHead(props: {
+  openClockCount: number;
+  isCollapsed: boolean;
+  bodyId: string;
+  search: AnalysisSearchProps;
+}) {
   const { t } = useLingui();
   const helpId = useId();
   const { openClockCount, isCollapsed, bodyId } = props;
@@ -75,6 +99,7 @@ function WorkAreaHead(props: { openClockCount: number; isCollapsed: boolean; bod
           /* lingui-reset */
         ]}
       />
+      <AnalysisSearch {...props.search} />
       <LinkButton
         className={styles.helpLink}
         aria-haspopup="dialog"

@@ -45,8 +45,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 
 ## Laufende Vorgänge
 
-Was im Hauptprozess länger läuft und unterwegs berichtet (Einsammeln, später Originale prüfen und Ausgabe), gehört dem
-Hauptprozess, auch der Stand „läuft gerade“. Die Oberfläche setzt ihn nie selbst zusammen. Jeder solche Vorgang hat
+Was im Hauptprozess länger läuft und unterwegs berichtet (Einsammeln, Originale prüfen, Tonspuren vergleichen, später
+die Ausgabe), gehört dem Hauptprozess, auch der Stand „läuft gerade“. Die Oberfläche setzt ihn nie selbst zusammen. Jeder solche Vorgang hat
 dieselben drei Teile:
 
 1. **Der Hauptprozess führt den Stand** (`main/collecting.ts`) und sagt ihn bei jeder Änderung vollständig an: läuft

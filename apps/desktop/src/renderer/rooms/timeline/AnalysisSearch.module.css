@@ -1,0 +1,36 @@
+/*
+ * “Vorschläge aus den Tonspuren suchen” in the head of the work area (`AnalysisSearch.tsx`): the button, or the
+ * running analysis in its place.
+ */
+@layer app {
+  /* Pushes itself and what follows (help, folding) to the right end of the head. */
+  .analysisSearch {
+    margin-inline-start: auto;
+
+    &:not(button) {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-inline-size: 0;
+      font-size: var(--text-small);
+    }
+  }
+
+  .state {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file {
+    color: var(--muted);
+  }
+
+  .bar {
+    flex: none;
+    inline-size: calc(var(--space-6) * 4);
+  }
+}

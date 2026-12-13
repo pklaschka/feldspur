@@ -15,6 +15,7 @@ import {
   type IpcReply,
   type ExportProgress,
   type FeldspurApi,
+  type AnalysisRun,
   type Collecting,
   type FileCheckRun,
   type ProjectExportProgress,
@@ -104,6 +105,12 @@ const api: FeldspurApi = {
   setDiaryNote: (id, notePlainTimeString) => call(IPC.setDiaryNote, id, notePlainTimeString),
   analyze: (id) => call(IPC.analyze, id),
   cancelAnalyze: (id) => call(IPC.cancelAnalyze, id),
+  getAnalysisRun: () => call(IPC.getAnalysisRun),
+  onAnalysisRun: (callback) => {
+    const listener = (_e: unknown, run: AnalysisRun | null) => callback(run);
+    ipcRenderer.on(IPC.analysisRun, listener);
+    return () => ipcRenderer.removeListener(IPC.analysisRun, listener);
+  },
   confirmAnchor: (id) => call(IPC.confirmAnchor, id),
   confirmAnchors: (sessionId, ids) => call(IPC.confirmAnchors, sessionId, ids),
   rejectAnchor: (id) => call(IPC.rejectAnchor, id),
@@ -132,11 +139,6 @@ const api: FeldspurApi = {
   sortContextByPage: (sessionId) => call(IPC.sortContextByPage, sessionId),
   setEntryRefs: (entryId, refs) => call(IPC.setEntryRefs, entryId, refs),
   createContextText: (sessionId, input) => call(IPC.createContextText, sessionId, input),
-  onProgress: (callback) => {
-    const listener = (_e: unknown, p: { done: number; total: number; fileName: string }) => callback(p);
-    ipcRenderer.on(IPC.progress, listener);
-    return () => ipcRenderer.removeListener(IPC.progress, listener);
-  },
   undo: (id) => call(IPC.undo, id),
   moveEpisodeEdge: (id, edge, from, to) => call(IPC.moveEpisodeEdge, id, edge, from, to),
   addEpisodeAround: (id, at) => call(IPC.addEpisodeAround, id, at),
