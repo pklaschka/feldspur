@@ -110,7 +110,7 @@ function getPercentile(values: Float32Array, fraction: number): number {
 // ── Idle gaps and loud passages ──────────────────────────────────────────
 
 /** Range within a file, in ms from the start of the file (not time of day). */
-export interface Interval {
+export interface MediaRange {
   startMediaMs: number;
   endMediaMs: number;
 }
@@ -126,7 +126,7 @@ export interface IdleAnalysis {
   /** Grundrauschen (10. Perzentil), in dBFS. */
   noiseFloorDb: number;
   /** Silent ranges from the minimum length, in ms from the start of the file. */
-  idle: Interval[];
+  idle: MediaRange[];
   /** Short loud passages within the silence (watchdog): voices, claps, doors. */
   loudInIdle: LoudEvent[];
 }
@@ -169,7 +169,7 @@ export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleA
     active[windowIndex] = loud >= minActive ? 1 : 0;
   }
 
-  const idle: Interval[] = [];
+  const idle: MediaRange[] = [];
   let start = -1;
   for (let windowIndex = 0; windowIndex <= windows; windowIndex++) {
     const quiet = windowIndex < windows && !active[windowIndex];

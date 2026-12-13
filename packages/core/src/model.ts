@@ -413,8 +413,8 @@ export const EpisodeEdit = z.object({
 export type EpisodeEdit = z.infer<typeof EpisodeEdit>;
 
 /** Range within a file, in ms from its start (audio analysis). */
-export const Interval = z.object({ startMediaMs: z.number().int(), endMediaMs: z.number().int() });
-export type Interval = z.infer<typeof Interval>;
+export const MediaRange = z.object({ startMediaMs: z.number().int(), endMediaMs: z.number().int() });
+export type MediaRange = z.infer<typeof MediaRange>;
 
 /**
  * Result of a source's audio analysis (cached because
@@ -429,7 +429,7 @@ export const AudioAnalysis = z.object({
   /** Grundrauschen in dBFS. */
   noiseFloorDb: z.number(),
   /** Idle gaps: ranges of long silence. They do not count towards episodes (episodes.ts). */
-  idle: z.array(Interval),
+  idle: z.array(MediaRange),
   /** Short loud passages within the silence (voices, claps), with dB above the noise floor. */
   loudInIdle: z.array(z.object({ atMediaMs: z.number().int(), aboveFloorDb: z.number() })),
   /** Speech level in dBFS (level.ts speechLevelDb); null = nothing audible or not computed yet. */

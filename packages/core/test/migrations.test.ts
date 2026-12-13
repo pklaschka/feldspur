@@ -11,6 +11,7 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { ProjectStore, SCHEMA_VERSION } from "../src/index.ts";
 import { MIGRATIONS } from "../src/db/migrations.ts";
+import { createPlainDateTimeMs } from "../src/time.ts";
 
 /**
  * Fingerprints of the migrations that are already part of published versions. Project files live in research archives
@@ -103,8 +104,10 @@ describe("migrations of the project file", () => {
     const db = new Database(file);
     for (let stage = 0; stage < 18; stage++) db.exec(MIGRATIONS[stage]!);
     db.pragma("user_version = 18");
-    const evidencePlainDateTimeMs = Date.UTC(2026, 8, 14, 8, 0, 0, 500);
-    const notedAtPlainDateTimeMs = Date.UTC(2026, 8, 14, 8, 5);
+    const evidencePlainDateTimeMs = createPlainDateTimeMs(2026, 9, 14, 8, 0, 0) + 500;
+    // The same moment as a UTC timestamp: 08:00:00.5 in Berlin in September is 06:00:00.5 UTC.
+    const evidenceEpochMs = Date.UTC(2026, 8, 14, 6, 0, 0, 500);
+    const notedAtPlainDateTimeMs = createPlainDateTimeMs(2026, 9, 14, 8, 5, 0);
     const oldRegions = JSON.stringify([
       { sourceId: "page", page: 0, x: 0.1, y: 0.2, w: 0.30000000000000004, h: 0.25, pageNo: 7 },
       { sourceId: "page", page: 1, x: 0, y: 0 },
@@ -127,7 +130,7 @@ describe("migrations of the project file", () => {
           '2026-09-14T12:00:00.000Z');
       UPDATE sources SET follows = 'q1' WHERE id = 'q2';
       INSERT INTO time_evidence (id, source_id, kind, clock, local_ms, utc_ms, uncertainty_ms, detail)
-        VALUES ('e1', 'q1', 'metadata', 'device', ${evidencePlainDateTimeMs}, ${evidencePlainDateTimeMs - 7_200_000},
+        VALUES ('e1', 'q1', 'metadata', 'device', ${evidencePlainDateTimeMs}, ${evidenceEpochMs},
           1000, 'Aufnahmebeginn');
       INSERT INTO transcript_lines (id, source_id, at_ms, text) VALUES ('l1', 'q1', 61000, 'Guten Morgen');
       INSERT INTO source_notes (id, source_id, from_ms, to_ms, text, created_at)
@@ -178,7 +181,7 @@ describe("migrations of the project file", () => {
       // Then: every value arrives under its new name
       expect(store.listEvidence("s1")[0]).toMatchObject({
         plainDateTimeMs: evidencePlainDateTimeMs,
-        epochMs: evidencePlainDateTimeMs - 7_200_000,
+        epochMs: evidenceEpochMs,
       });
       expect(store.getSource("q2").continuesSourceId).toBe("q1");
       const entry = store.getDiaryEntry("t1");
