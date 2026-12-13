@@ -13,20 +13,20 @@ const E = defineErrors("main/notes", {
 export type NotesErrors = ErrorsOf<typeof E>;
 
 /** Clamp a point to the length of the recording; null stays null. */
-function clampMs(max: number | null, ms: number | null | undefined): number | null {
-  if (ms === null || ms === undefined) return null;
-  if (!Number.isFinite(ms)) throw createBugError("main/notes", "point in the recording is not a finite number");
-  return Math.min(Math.max(0, Math.round(ms)), max ?? Number.MAX_SAFE_INTEGER);
+function clampMediaMs(maxMediaMs: number | null, mediaMs: number | null | undefined): number | null {
+  if (mediaMs === null || mediaMs === undefined) return null;
+  if (!Number.isFinite(mediaMs)) throw createBugError("main/notes", "point in the recording is not a finite number");
+  return Math.min(Math.max(0, Math.round(mediaMs)), maxMediaMs ?? Number.MAX_SAFE_INTEGER);
 }
 
 /** Order a stretch: end before start is swapped, end without start is not allowed. */
-function orderRange(max: number | null, fromMs: number | null | undefined, toMs: number | null | undefined) {
-  let from = clampMs(max, fromMs);
-  let to = clampMs(max, toMs);
+function orderRange(max: number | null, fromMediaMs: number | null | undefined, toMediaMs: number | null | undefined) {
+  let from = clampMediaMs(max, fromMediaMs);
+  let to = clampMediaMs(max, toMediaMs);
   if (from === null) to = null;
   if (from !== null && to !== null && to < from) [from, to] = [to, from];
   if (from !== null && to === from) to = null;
-  return { fromMs: from, toMs: to };
+  return { fromMediaMs: from, toMediaMs: to };
 }
 
 /** Returns the session id. */
@@ -38,7 +38,7 @@ export function addNote(store: ProjectStore, sourceId: string, input: SourceNote
     sourceId,
     text,
     done: input.done ?? false,
-    ...orderRange(source.durationMs, input.fromMs, input.toMs),
+    ...orderRange(source.durationMs, input.fromMediaMs, input.toMediaMs),
   });
   return source.sessionId;
 }
@@ -48,13 +48,13 @@ export function updateNote(store: ProjectStore, noteId: string, patch: SourceNot
   const note = store.getSourceNote(noteId);
   const source = store.getSource(note.sourceId);
   const next: Partial<SourceNote> = {};
-  if (patch.fromMs !== undefined || patch.toMs !== undefined)
+  if (patch.fromMediaMs !== undefined || patch.toMediaMs !== undefined)
     Object.assign(
       next,
       orderRange(
         source.durationMs,
-        patch.fromMs !== undefined ? patch.fromMs : note.fromMs,
-        patch.toMs !== undefined ? patch.toMs : note.toMs,
+        patch.fromMediaMs !== undefined ? patch.fromMediaMs : note.fromMediaMs,
+        patch.toMediaMs !== undefined ? patch.toMediaMs : note.toMediaMs,
       ),
     );
   if (patch.text !== undefined) {

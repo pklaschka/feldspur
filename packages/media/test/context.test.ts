@@ -26,7 +26,7 @@ const SETTINGS: ExportSettings = {
   videoHeight: 720,
   videoFps: 25,
 };
-const getUtcMs = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
 
 describe("Context in the session transcript (issue #108)", () => {
   let dir: string;
@@ -71,7 +71,7 @@ describe("Context in the session transcript (issue #108)", () => {
       sourceId: audio,
       kind: "metadata",
       clock: "device",
-      plainDateTimeMs: getUtcMs(10, 15),
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
       uncertaintyMs: 1000,
       detail: "Metadaten",
     });
@@ -79,7 +79,7 @@ describe("Context in the session transcript (issue #108)", () => {
       sourceId: photo,
       kind: "metadata",
       clock: "device",
-      plainDateTimeMs: getUtcMs(9, 41, 12),
+      plainDateTimeMs: getPlainDateTimeMsAt(9, 41, 12),
       uncertaintyMs: 1000,
       detail: "EXIF",
     });
@@ -97,7 +97,7 @@ describe("Context in the session transcript (issue #108)", () => {
     const d1 = store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: page, page: 0, x: 0, y: 0.5, width: 1, height: 0.5 }],
-      notedAtPlainDateTimeMs: getUtcMs(10, 24),
+      notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 24),
       mode: "short",
       shortText: "Streit am Käsestand",
     }).id;

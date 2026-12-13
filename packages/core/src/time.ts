@@ -23,7 +23,7 @@ import { createBugError } from "./errors.ts";
  *
  * Names: a value of this type ends in `PlainDateTimeMs` (`startPlainDateTimeMs`, `notedAtPlainDateTimeMs`). Other
  * millisecond scales say theirs: `…UtcMs` (a moment), `…FromDayStartMs` (since midnight of the session's date),
- * `atMs`/`atMediaMs` (position in a file), `…DurationMs` or a bare `…Ms` for a span. Convert only with the helpers in
+ * `…MediaMs` (position in a file, such as `atMediaMs`), `…DurationMs` or a bare `…Ms` for a span. Convert only with the helpers in
  * this file (`toPlainDateTime`, `convertUtcMsToPlainDateTimeMs`, `convertPlainDateTimeMsToUtcMs`).
  */
 export type PlainDateTimeMs = number;
@@ -91,9 +91,9 @@ export function createPlainDateTimeMs(
   hour = 0,
   minute = 0,
   second = 0,
-  ms = 0,
+  millisecond = 0,
 ): PlainDateTimeMs {
-  const fields = [year, month, day, hour, minute, second, ms];
+  const fields = [year, month, day, hour, minute, second, millisecond];
   if (!fields.every(Number.isFinite)) return Number.NaN;
   const [wholeYear, wholeMonth, wholeDay, wholeHour, wholeMinute, wholeSecond, wholeMs] = fields.map(Math.trunc) as [
     number,
@@ -177,10 +177,15 @@ const NO_TIME_OF_DAY = "NaN:NaN:NaN";
 const NO_DATE = "NaN-NaN-NaN";
 
 /** PlainDateTimeMs → "2026-09-14T10:15:00" (with `.sss` if needed or wanted). */
-export function formatPlainDateTimeMs(plainDateTimeMs: PlainDateTimeMs, options: { ms?: boolean } = {}): string {
+export function formatPlainDateTimeMs(
+  plainDateTimeMs: PlainDateTimeMs,
+  options: { withMilliseconds?: boolean } = {},
+): string {
   if (!Number.isFinite(plainDateTimeMs)) return `${NO_DATE}T${NO_TIME_OF_DAY}`;
   const plainDateTime = toPlainDateTime(plainDateTimeMs);
-  return plainDateTime.toString({ fractionalSecondDigits: options.ms || plainDateTime.millisecond ? 3 : 0 });
+  return plainDateTime.toString({
+    fractionalSecondDigits: options.withMilliseconds || plainDateTime.millisecond ? 3 : 0,
+  });
 }
 
 /** PlainDateTimeMs → "10:15:00". */

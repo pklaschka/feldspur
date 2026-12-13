@@ -128,6 +128,11 @@ describe("migrations of the project file", () => {
       UPDATE sources SET follows = 'q1' WHERE id = 'q2';
       INSERT INTO time_evidence (id, source_id, kind, clock, local_ms, uncertainty_ms, detail)
         VALUES ('e1', 'q1', 'metadata', 'device', ${evidencePlainDateTimeMs}, 1000, 'Aufnahmebeginn');
+      INSERT INTO transcript_lines (id, source_id, at_ms, text) VALUES ('l1', 'q1', 61000, 'Guten Morgen');
+      INSERT INTO source_notes (id, source_id, from_ms, to_ms, text, created_at)
+        VALUES ('n1', 'q1', 120000, 180000, 'noch abtippen', '2026-09-14T12:00:00.000Z');
+      INSERT INTO episode_edits (id, source_id, from_ms, to_ms, mode, created_at)
+        VALUES ('x1', 'q1', 300000, 360000, 'exclude', '2026-09-14T12:00:00.000Z');
     `);
     db.prepare("INSERT INTO diary_entries (id, session_id, regions, noted_at_ms) VALUES ('t1', 's1', ?, ?)").run(
       oldRegions,
@@ -150,6 +155,14 @@ describe("migrations of the project file", () => {
       null,
       JSON.stringify({ regions: oldRegions, noted_at_ms: notedAtPlainDateTimeMs }),
     );
+    insertLog.run(
+      "2026-09-14T12:00:02.500Z",
+      "source_notes",
+      "update",
+      "n1",
+      '{"from_ms":1,"to_ms":2}',
+      '{"from_ms":120000,"to_ms":180000}',
+    );
     // A key named like an old one in another table stays as it is.
     insertLog.run("2026-09-14T12:00:03.000Z", "devices", "update", "d1", '{"follows":"x"}', '{"follows":"y"}');
     db.close();
@@ -166,6 +179,9 @@ describe("migrations of the project file", () => {
         { sourceId: "page", page: 0, x: 0.1, y: 0.2, width: 0.30000000000000004, height: 0.25, pageNo: 7 },
         { sourceId: "page", page: 1, x: 0, y: 0, width: 1, height: 1 },
       ]);
+      expect(store.listTranscript("s1").map((line) => line.atMediaMs)).toEqual([61000]);
+      expect(store.getSourceNote("n1")).toMatchObject({ fromMediaMs: 120000, toMediaMs: 180000 });
+      expect(store.listEpisodeEdits("s1")).toMatchObject([{ fromMediaMs: 300000, toMediaMs: 360000 }]);
       // And: the change log uses the same names, with the same values
       const changes = store.history
         .changeLog()
@@ -188,6 +204,11 @@ describe("migrations of the project file", () => {
             ]),
             noted_at_plain_date_time_ms: notedAtPlainDateTimeMs,
           },
+        },
+        {
+          table: "source_notes",
+          before: { from_media_ms: 1, to_media_ms: 2 },
+          after: { from_media_ms: 120000, to_media_ms: 180000 },
         },
         { table: "devices", before: { follows: "x" }, after: { follows: "y" } },
       ]);

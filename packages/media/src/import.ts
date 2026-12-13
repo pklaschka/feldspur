@@ -535,10 +535,10 @@ export function isLocalStampLikely(candidates: ImportCandidate[], timeZone: stri
     for (const evidence of candidate.evidence) {
       if (evidence.kind !== "metadata" || evidence.utcMs === null || evidence.utcMs === undefined) continue;
       // The start is compared: a stamp at the end of recording (see clip-times.ts) computed back by the length.
-      const atMs = evidence.atMediaMs ?? 0;
-      const asWritten = Math.abs(evidence.plainDateTimeMs - atMs - named.plainDateTimeMs);
+      const atMediaMs = evidence.atMediaMs ?? 0;
+      const asWritten = Math.abs(evidence.plainDateTimeMs - atMediaMs - named.plainDateTimeMs);
       const converted = Math.abs(
-        convertUtcMsToPlainDateTimeMs(evidence.utcMs, timeZone) - atMs - named.plainDateTimeMs,
+        convertUtcMsToPlainDateTimeMs(evidence.utcMs, timeZone) - atMediaMs - named.plainDateTimeMs,
       );
       if (Math.abs(asWritten - converted) < NEAR) continue; // time zone UTC or no difference
       if (asWritten <= NEAR && asWritten < converted) local++;

@@ -424,7 +424,11 @@ describe("Decisions", () => {
     const { p } = createPhoto([exif, name, spoken, createCheckedEvidence(createDecision(seenNow))], known);
     expect(createState(p)).toEqual(["stale", "check"]);
     expect(p.conflict.staleBecause).toEqual([
-      { evidenceId: "ansage", wasMs: null, nowMs: getPlainDateTimeMsAt(10, 31, 10) - getPlainDateTimeMsAt(10, 32, 7) },
+      {
+        evidenceId: "ansage",
+        decidedDifferenceMs: null,
+        currentDifferenceMs: getPlainDateTimeMsAt(10, 31, 10) - getPlainDateTimeMsAt(10, 32, 7),
+      },
     ]);
     expect(p.notes).toContain("Entscheidung neu prüfen");
   });

@@ -42,20 +42,20 @@ const view = {
   transcript: [
     {
       sourceId: "a1",
-      atMs: 5_000,
+      atMediaMs: 5_000,
       plainDateTimeMs: toPlainDateTimeMs(10, 0) + 5_000,
       speaker: "S1",
       text: "Wir treffen uns am Brunnen.",
     },
     {
       sourceId: "a1",
-      atMs: 65_000,
+      atMediaMs: 65_000,
       plainDateTimeMs: toPlainDateTimeMs(10, 1) + 5_000,
       speaker: "S2",
       text: "Die Straße ist gesperrt.",
     },
   ],
-  notes: [{ id: "n1", sourceId: "a1", fromMs: 120_000, toMs: null, text: "Hier noch abtippen", done: false }],
+  notes: [{ id: "n1", sourceId: "a1", fromMediaMs: 120_000, toMediaMs: null, text: "Hier noch abtippen", done: false }],
   diary: [
     {
       id: "e1",

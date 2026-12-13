@@ -233,32 +233,58 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE devices ADD COLUMN stamp_meaning TEXT NOT NULL DEFAULT 'auto';
   `,
   // 19: column and key names as in the code (rules in AGENTS.md, “Aus Reviews gelernt”). Only names change, never
-  // values. A point on the timeline without time zone is “plain date time” as in Temporal; the column `follows` names the
-  // recording that is continued; frames of diary entries spell out width and height; the change log names the table in full.
-  // Entries of the change log written before get the same new names, so a field never appears under two names in it.
+  // values. A point on the timeline without time zone is “plain date time” as in Temporal, a position in a file is
+  // “media”; the column `follows` names the recording that is continued; frames of diary entries spell out width and
+  // height; the change log names the table in full. Entries of the change log written before get the same new names,
+  // so a field never appears under two names in it.
   `
   ALTER TABLE time_evidence RENAME COLUMN local_ms TO plain_date_time_ms;
   ALTER TABLE diary_entries RENAME COLUMN noted_at_ms TO noted_at_plain_date_time_ms;
   ALTER TABLE sources RENAME COLUMN follows TO continues_source_id;
   ALTER TABLE change_log RENAME COLUMN tbl TO table_name;
+  ALTER TABLE transcript_lines RENAME COLUMN at_ms TO at_media_ms;
+  ALTER TABLE source_notes RENAME COLUMN from_ms TO from_media_ms;
+  ALTER TABLE source_notes RENAME COLUMN to_ms TO to_media_ms;
+  ALTER TABLE episode_edits RENAME COLUMN from_ms TO from_media_ms;
+  ALTER TABLE episode_edits RENAME COLUMN to_ms TO to_media_ms;
 
-  -- Renamed columns in the columns before and after of the change log (JSON objects).
-  CREATE TEMP TABLE renamed_columns (table_name TEXT NOT NULL, old_name TEXT NOT NULL, new_name TEXT NOT NULL);
+  -- Renamed columns in the columns before and after of the change log (JSON objects). An UPDATE … FROM applies only
+  -- one matching rename per row, so tables with two renamed columns get a second pass.
+  CREATE TEMP TABLE renamed_columns (
+    pass INTEGER NOT NULL, table_name TEXT NOT NULL, old_name TEXT NOT NULL, new_name TEXT NOT NULL
+  );
   INSERT INTO temp.renamed_columns VALUES
-    ('time_evidence', 'local_ms', 'plain_date_time_ms'),
-    ('diary_entries', 'noted_at_ms', 'noted_at_plain_date_time_ms'),
-    ('sources', 'follows', 'continues_source_id');
+    (1, 'time_evidence', 'local_ms', 'plain_date_time_ms'),
+    (1, 'diary_entries', 'noted_at_ms', 'noted_at_plain_date_time_ms'),
+    (1, 'sources', 'follows', 'continues_source_id'),
+    (1, 'transcript_lines', 'at_ms', 'at_media_ms'),
+    (1, 'source_notes', 'from_ms', 'from_media_ms'),
+    (2, 'source_notes', 'to_ms', 'to_media_ms'),
+    (1, 'episode_edits', 'from_ms', 'from_media_ms'),
+    (2, 'episode_edits', 'to_ms', 'to_media_ms');
   UPDATE change_log
     SET before = json_set(json_remove(before, '$.' || renamed.old_name), '$.' || renamed.new_name,
       json_extract(before, '$.' || renamed.old_name))
     FROM temp.renamed_columns AS renamed
-    WHERE change_log.table_name = renamed.table_name AND json_valid(before)
+    WHERE renamed.pass = 1 AND change_log.table_name = renamed.table_name AND json_valid(before)
       AND json_type(before, '$.' || renamed.old_name) IS NOT NULL;
   UPDATE change_log
     SET after = json_set(json_remove(after, '$.' || renamed.old_name), '$.' || renamed.new_name,
       json_extract(after, '$.' || renamed.old_name))
     FROM temp.renamed_columns AS renamed
-    WHERE change_log.table_name = renamed.table_name AND json_valid(after)
+    WHERE renamed.pass = 1 AND change_log.table_name = renamed.table_name AND json_valid(after)
+      AND json_type(after, '$.' || renamed.old_name) IS NOT NULL;
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.' || renamed.old_name), '$.' || renamed.new_name,
+      json_extract(before, '$.' || renamed.old_name))
+    FROM temp.renamed_columns AS renamed
+    WHERE renamed.pass = 2 AND change_log.table_name = renamed.table_name AND json_valid(before)
+      AND json_type(before, '$.' || renamed.old_name) IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.' || renamed.old_name), '$.' || renamed.new_name,
+      json_extract(after, '$.' || renamed.old_name))
+    FROM temp.renamed_columns AS renamed
+    WHERE renamed.pass = 2 AND change_log.table_name = renamed.table_name AND json_valid(after)
       AND json_type(after, '$.' || renamed.old_name) IS NOT NULL;
   DROP TABLE temp.renamed_columns;
 

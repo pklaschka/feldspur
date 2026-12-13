@@ -29,18 +29,18 @@ export function getPeakSampleRate(sectionLengthMs: number, buckets: number): num
 }
 
 /**
- * Peaks of the section `fromMs` to `toMs` (ms from the start of the file) in `buckets` buckets. If the section reaches
+ * Peaks of the section `fromMediaMs` to `toMediaMs` (ms from the start of the file) in `buckets` buckets. If the section reaches
  * past the end of the file, the buckets after it stay empty (0).
  */
 export async function readPeaks(
   path: string,
-  fromMs: number,
-  toMs: number,
+  fromMediaMs: number,
+  toMediaMs: number,
   buckets: number,
   options: { signal?: AbortSignal } = {},
 ): Promise<Peaks> {
-  const from = Math.max(0, Math.round(fromMs));
-  const to = Math.max(from + 1, Math.round(toMs));
+  const from = Math.max(0, Math.round(fromMediaMs));
+  const to = Math.max(from + 1, Math.round(toMediaMs));
   const bucketCount = Math.max(1, Math.min(MAX_PEAK_BUCKETS, Math.round(buckets)));
   const rate = getPeakSampleRate(to - from, bucketCount);
   const total = Math.max(1, Math.round(((to - from) / 1000) * rate));
@@ -96,5 +96,5 @@ export async function readPeaks(
   const rms = new Float32Array(bucketCount);
   for (let bucket = 0; bucket < bucketCount; bucket++)
     rms[bucket] = count[bucket] ? Math.sqrt(sumOfSquares[bucket]! / count[bucket]!) : 0;
-  return { fromMs: from, toMs: to, bucketMs: (to - from) / bucketCount, min, max, rms };
+  return { fromMediaMs: from, toMediaMs: to, bucketMs: (to - from) / bucketCount, min, max, rms };
 }

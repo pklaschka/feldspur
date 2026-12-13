@@ -4,7 +4,7 @@
  *
  * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (fields ending in `…PlainDateTimeMs`) are the
  * date and time at the session's place (`PlainDateTimeMs`,
- * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
+ * `packages/core/src/time.ts`); points in a recording (`…MediaMs`) count from the start of the file.
  *
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
@@ -198,16 +198,16 @@ export interface AnchorRow {
   description: string;
   note: string;
   /** Widerspricht anderen Belegen um so viel; null = passt. */
-  conflictMs: number | null;
+  conflictDifferenceMs: number | null;
   /** The two points, for fine alignment. */
   a: AnchorEnd;
   b: AnchorEnd;
 }
 
-/** One side of an anchor: point `atMs` (from the start of the file) in a source. */
+/** One side of an anchor: point `atMediaMs` (from the start of the file) in a source. */
 interface AnchorEnd {
   sourceId: string;
-  atMs: number;
+  atMediaMs: number;
 }
 
 /**
@@ -215,7 +215,7 @@ interface AnchorEnd {
  * one.
  */
 export interface AlignResult {
-  bAtMs: number;
+  bAtMediaMs: number;
   /** Korrelation 0 … 1 */
   score: number;
   /** Distance to the next-best position (from about 1.5 unambiguous). */

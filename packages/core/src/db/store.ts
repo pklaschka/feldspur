@@ -695,7 +695,7 @@ export class ProjectStore {
       .from(schema.transcriptLines)
       .innerJoin(schema.sources, eq(schema.sources.id, schema.transcriptLines.sourceId))
       .where(eq(schema.sources.sessionId, sessionId))
-      .orderBy(asc(schema.transcriptLines.sourceId), asc(schema.transcriptLines.atMs))
+      .orderBy(asc(schema.transcriptLines.sourceId), asc(schema.transcriptLines.atMediaMs))
       .all()
       .map(({ l: line }) => TranscriptLine.parse(line));
   }
@@ -762,7 +762,7 @@ export class ProjectStore {
       .from(schema.sourceNotes)
       .innerJoin(schema.sources, eq(schema.sources.id, schema.sourceNotes.sourceId))
       .where(eq(schema.sources.sessionId, sessionId))
-      .orderBy(asc(schema.sourceNotes.sourceId), asc(schema.sourceNotes.fromMs), asc(schema.sourceNotes.createdAt))
+      .orderBy(asc(schema.sourceNotes.sourceId), asc(schema.sourceNotes.fromMediaMs), asc(schema.sourceNotes.createdAt))
       .all()
       .map(({ n: note }) => SourceNote.parse(note));
   }

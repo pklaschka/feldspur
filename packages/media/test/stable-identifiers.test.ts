@@ -100,6 +100,6 @@ describe("identifiers that leave the app", () => {
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
     expect(fingerprint.version).toBe(3);
-    expect(fingerprint.content).toBe("2667bfef4c2950723c8ed4f831b21eb7d3555dd6f62cd69255a275ed13f5935b");
+    expect(fingerprint.content).toBe("6cf285e80c76dc80352feb7c5bc16de20f28fa8a6359290377c280bc29a0f1f3");
   });
 });

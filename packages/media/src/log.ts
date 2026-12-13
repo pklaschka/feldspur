@@ -58,10 +58,10 @@ export function logSize(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 }
 
-/** Duration since `startMs` (from `performance.now()`), e.g. “1.4 s” or “320 ms”. */
-export function logSince(startMs: number): string {
-  const ms = performance.now() - startMs;
-  return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
+/** Duration since `performanceStartMs` (from `performance.now()`), e.g. “1.4 s” or “320 ms”. */
+export function logSince(performanceStartMs: number): string {
+  const elapsedMs = performance.now() - performanceStartMs;
+  return elapsedMs < 1000 ? `${Math.round(elapsedMs)} ms` : `${(elapsedMs / 1000).toFixed(1).replace(".", ",")} s`;
 }
 
 /** Command line for reproducing: arguments with spaces or special characters in quotes. */

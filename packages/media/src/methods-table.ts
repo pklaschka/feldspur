@@ -54,24 +54,24 @@ const BASIS_TEXT: [MethodsBasis, string][] = [
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /** Duration always as h:mm:ss, so “4:10” cannot be read as hours or minutes. */
-export function formatHms(ms: number): string {
-  const seconds = Math.round(ms / 1000);
+export function formatHms(durationMs: number): string {
+  const seconds = Math.round(durationMs / 1000);
   return `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
 }
 
 /** “+0:42”, “−2:47”, from one hour “+1:00:00”. */
-function formatCorrection(ms: number): string {
-  const seconds = Math.round(Math.abs(ms) / 1000);
-  const sign = ms < 0 ? "−" : "+";
+function formatCorrection(correctionMs: number): string {
+  const seconds = Math.round(Math.abs(correctionMs) / 1000);
+  const sign = correctionMs < 0 ? "−" : "+";
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor(seconds / 60) % 60;
   return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds % 60)}` : `${sign}${minutes}:${pad(seconds % 60)}`;
 }
 
 /** „2026-09-14“ → „14.09.2026“. */
-export function formatGermanDate(iso: string): string {
-  const [year, month, day] = iso.split("-");
-  return year && month && day ? `${day}.${month}.${year}` : iso;
+export function formatGermanDate(plainDateString: string): string {
+  const [year, month, day] = plainDateString.split("-");
+  return year && month && day ? `${day}.${month}.${year}` : plainDateString;
 }
 
 const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;

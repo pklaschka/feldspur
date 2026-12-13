@@ -101,13 +101,13 @@ export function formatDecision(storedValue: unknown): string | null {
     }
   }
   if (!decision || typeof decision !== "object" || !("seen" in decision) || !Array.isArray(decision.seen)) return null;
-  const formatSignedDuration = (ms: number) => {
-    const seconds = Math.round(Math.abs(ms) / 1000);
+  const formatSignedDuration = (durationMs: number) => {
+    const seconds = Math.round(Math.abs(durationMs) / 1000);
     const t =
       seconds >= 3600
         ? `${Math.floor(seconds / 3600)}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`
         : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    return ms === 0 ? "±0" : `${ms < 0 ? "−" : "+"}${t}`;
+    return durationMs === 0 ? "±0" : `${durationMs < 0 ? "−" : "+"}${t}`;
   };
   const seen = (decision.seen as { kind: string; differenceMs: number }[])
     .map((x) => `${KIND_TEXT[x.kind] ?? x.kind} ${formatSignedDuration(x.differenceMs)}`)

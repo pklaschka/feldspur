@@ -389,7 +389,7 @@ export function estimateOffset(
 
 export interface Transient {
   /** Peak, in ms from the start of the file. */
-  atMs: number;
+  atMediaMs: number;
   /** Anstieg in dB innerhalb von 20 ms. */
   riseDb: number;
   /** Level of the peak in dBFS. */
@@ -423,8 +423,8 @@ export function detectTransients(
     if (peak - minAfter < minDecay) continue;
     // At most one hit per 300 ms.
     const last = out.at(-1);
-    if (last && i * frameMs - last.atMs < 300) continue;
-    out.push({ atMs: Math.round(i * frameMs), riseDb: Math.round(rise), peakDb: Math.round(peak) });
+    if (last && i * frameMs - last.atMediaMs < 300) continue;
+    out.push({ atMediaMs: Math.round(i * frameMs), riseDb: Math.round(rise), peakDb: Math.round(peak) });
   }
   return out;
 }

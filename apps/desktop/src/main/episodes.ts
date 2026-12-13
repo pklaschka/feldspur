@@ -21,29 +21,47 @@ export type EpisodesErrors = ErrorsOf<typeof E>;
 /** Half the length of a mini episode around a loud spot. */
 const MINI_EPISODE_HALF_MS = 15_000;
 
-/** Recordings with audio that run between fromMs and toMs (time of day), with their position. */
-function findRunningAv(store: ProjectStore, sessionId: Id, fromMs: number, toMs: number) {
+/** Recordings with audio that run between fromPlainDateTimeMs and toPlainDateTimeMs (time of day), with their position. */
+function findRunningAv(store: ProjectStore, sessionId: Id, fromPlainDateTimeMs: number, toPlainDateTimeMs: number) {
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
   return input.sources.flatMap((source) => {
     if (source.kind !== "audio" && source.kind !== "video") return [];
     const placement = resolvedTimeline.placements.get(source.id);
-    if (!placement || placement.endPlainDateTimeMs <= fromMs || placement.startPlainDateTimeMs >= toMs) return [];
-    return [{ source, startMs: placement.startPlainDateTimeMs, endMs: placement.endPlainDateTimeMs }];
+    if (
+      !placement ||
+      placement.endPlainDateTimeMs <= fromPlainDateTimeMs ||
+      placement.startPlainDateTimeMs >= toPlainDateTimeMs
+    )
+      return [];
+    return [
+      {
+        source,
+        startPlainDateTimeMs: placement.startPlainDateTimeMs,
+        endPlainDateTimeMs: placement.endPlainDateTimeMs,
+      },
+    ];
   });
 }
 
 /** Store a time-of-day stretch as an adjustment on all recordings running there. Returns the count. */
-function addEdit(store: ProjectStore, sessionId: Id, fromMs: number, toMs: number, mode: "include" | "exclude") {
-  const startMs = Math.round(Math.min(fromMs, toMs));
-  const endMs = Math.round(Math.max(fromMs, toMs));
-  if (endMs - startMs < 500) return 0;
-  const running = findRunningAv(store, sessionId, startMs, endMs);
+function addEdit(
+  store: ProjectStore,
+  sessionId: Id,
+  fromPlainDateTimeMs: number,
+  toPlainDateTimeMs: number,
+  mode: "include" | "exclude",
+) {
+  const startPlainDateTimeMs = Math.round(Math.min(fromPlainDateTimeMs, toPlainDateTimeMs));
+  const endPlainDateTimeMs = Math.round(Math.max(fromPlainDateTimeMs, toPlainDateTimeMs));
+  if (endPlainDateTimeMs - startPlainDateTimeMs < 500) return 0;
+  const running = findRunningAv(store, sessionId, startPlainDateTimeMs, endPlainDateTimeMs);
   for (const runningRecording of running) {
     store.addEpisodeEdit({
       sourceId: runningRecording.source.id,
-      fromMs: Math.max(0, startMs - runningRecording.startMs),
-      toMs: Math.min(runningRecording.endMs, endMs) - runningRecording.startMs,
+      fromMediaMs: Math.max(0, startPlainDateTimeMs - runningRecording.startPlainDateTimeMs),
+      toMediaMs:
+        Math.min(runningRecording.endPlainDateTimeMs, endPlainDateTimeMs) - runningRecording.startPlainDateTimeMs,
       mode,
     });
   }
@@ -58,20 +76,26 @@ export function moveEpisodeEdge(
   store: ProjectStore,
   sessionId: Id,
   edge: "start" | "end",
-  fromMs: number,
-  toMs: number,
+  fromPlainDateTimeMs: number,
+  toPlainDateTimeMs: number,
 ): void {
-  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs))
+  if (!Number.isFinite(fromPlainDateTimeMs) || !Number.isFinite(toPlainDateTimeMs))
     throw createBugError("main/episodes", "time of day is not a finite number");
-  const grow = edge === "start" ? toMs < fromMs : toMs > fromMs;
-  const editCount = addEdit(store, sessionId, fromMs, toMs, grow ? "include" : "exclude");
+  const grow = edge === "start" ? toPlainDateTimeMs < fromPlainDateTimeMs : toPlainDateTimeMs > fromPlainDateTimeMs;
+  const editCount = addEdit(store, sessionId, fromPlainDateTimeMs, toPlainDateTimeMs, grow ? "include" : "exclude");
   if (!editCount && grow) throw E.noRecordingThere();
 }
 
 /** Short episode around a time of day, from all recordings running there. */
-export function addEpisodeAround(store: ProjectStore, sessionId: Id, atMs: number): void {
-  if (!Number.isFinite(atMs)) throw createBugError("main/episodes", "time of day is not a finite number");
-  const editCount = addEdit(store, sessionId, atMs - MINI_EPISODE_HALF_MS, atMs + MINI_EPISODE_HALF_MS, "include");
+export function addEpisodeAround(store: ProjectStore, sessionId: Id, plainDateTimeMs: number): void {
+  if (!Number.isFinite(plainDateTimeMs)) throw createBugError("main/episodes", "time of day is not a finite number");
+  const editCount = addEdit(
+    store,
+    sessionId,
+    plainDateTimeMs - MINI_EPISODE_HALF_MS,
+    plainDateTimeMs + MINI_EPISODE_HALF_MS,
+    "include",
+  );
   if (!editCount) throw E.noRecordingAt();
 }
 

@@ -95,7 +95,7 @@ export function toCrateId(path: string): string {
 }
 
 /** Date as in the head of the LIESMICH (“14.09.2026”). */
-const formatGermanDate = (iso: string) => iso.split("-").reverse().join(".");
+const formatGermanDate = (plainDateString: string) => plainDateString.split("-").reverse().join(".");
 
 /** Identifier in the graph from a text: lower-case letters, digits and hyphens. */
 function toSlug(text: string): string {

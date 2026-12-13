@@ -742,9 +742,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       `Uhrzeit ${formatTimeOfDayAt(state.time)}, Video ${formatVideoTime(state.time)}`,
     );
     placeHead();
-    const ms = state.time * 1000;
+    const montageMs = state.time * 1000;
     episodeTrack.querySelectorAll<HTMLElement>(".segment.episode").forEach((episodeElement) => {
-      const on = ms >= Number(episodeElement.dataset.m0) && ms < Number(episodeElement.dataset.m1);
+      const on = montageMs >= Number(episodeElement.dataset.m0) && montageMs < Number(episodeElement.dataset.m1);
       if (on) episodeElement.setAttribute("aria-current", "true");
       else episodeElement.removeAttribute("aria-current");
     });

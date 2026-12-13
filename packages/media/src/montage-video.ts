@@ -111,7 +111,7 @@ export type OverlayRenderer = (
 export interface MediaRef {
   source: Source;
   /** Position in the file at the start of the shot. */
-  fromMs: number;
+  fromMediaMs: number;
   /** Short label and device, e.g. “V-01 Kamera Stativ”. */
   label: string;
 }
@@ -149,7 +149,7 @@ const removeHwaccel = (args: string[]) => args.filter((a, k) => a !== "-hwaccel"
 /** ffmpeg with progress: reports the output time already written in ms. */
 async function runFFmpegWithProgress(
   args: string[],
-  onTimeMs: (ms: number) => void,
+  onWrittenMs: (writtenMs: number) => void,
   signal?: AbortSignal,
 ): Promise<void> {
   let buffer = "";
@@ -163,7 +163,7 @@ async function runFFmpegWithProgress(
       buffer = lines.pop() ?? "";
       for (const line of lines) {
         const match = /^out_time_us=(\d+)/.exec(line);
-        if (match) onTimeMs(Number(match[1]) / 1000);
+        if (match) onWrittenMs(Number(match[1]) / 1000);
       }
     },
   });
@@ -342,7 +342,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
   const place = (id: Id) => resolvedTimeline.placements.get(id);
   const recordings = input.sources.filter((s) => (s.kind === "audio" || s.kind === "video") && place(s.id));
   const refDevice = input.devices.find((d) => d.isReference)?.id;
-  const toFrame = (ms: number) => Math.round(ms / getFrameDurationMs(fps));
+  const toFrame = (montageMs: number) => Math.round(montageMs / getFrameDurationMs(fps));
   const isCovering = (source: Source, plainDateTimeMs: PlainDateTimeMs) => {
     const placement = place(source.id)!;
     return plainDateTimeMs >= placement.startPlainDateTimeMs && plainDateTimeMs < placement.endPlainDateTimeMs;
@@ -407,7 +407,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
       const audios = mainAudio ? [mainAudio, ...sounding.filter((s) => s !== mainAudio)] : sounding;
       const toMediaRef = (source: Source): MediaRef => ({
         source,
-        fromMs: cutPlainDateTimeMs - place(source.id)!.startPlainDateTimeMs,
+        fromMediaMs: cutPlainDateTimeMs - place(source.id)!.startPlainDateTimeMs,
         label: formatSourceName(source),
       });
       shots.push({
@@ -483,7 +483,7 @@ function getOverlayFrameAt(shot: MontageShot, offsetMs: number, fps: number): Ov
   const toOverlayMedia = (mediaRef: MediaRef): OverlayMedia => ({
     label: mediaRef.label,
     fileName: mediaRef.source.fileName,
-    plainDateTimeMs: mediaRef.fromMs + offsetMs,
+    plainDateTimeMs: mediaRef.fromMediaMs + offsetMs,
   });
   const shown = new Set(shot.videos.map((v) => v.source.id));
   return {
@@ -568,8 +568,8 @@ function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {
         startFrame,
         endFrame: Math.min(shot.endFrame, startFrame + most),
         startPlainDateTimeMs: shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + skippedMs,
-        videos: shot.videos.map((v) => ({ ...v, fromMs: v.fromMs + skippedMs })),
-        audios: shot.audios.map((v) => ({ ...v, fromMs: v.fromMs + skippedMs })),
+        videos: shot.videos.map((v) => ({ ...v, fromMediaMs: v.fromMediaMs + skippedMs })),
+        audios: shot.audios.map((v) => ({ ...v, fromMediaMs: v.fromMediaMs + skippedMs })),
       });
     }
     return out;
@@ -716,7 +716,7 @@ export async function renderMontage(
               await Promise.all(
                 sounds[i]!.map(async (audio) => [
                   await getFileId(audio.source.originalPath),
-                  audio.fromMs,
+                  audio.fromMediaMs,
                   options.levels?.get(audio.source.id) ?? null,
                 ]),
               ),
@@ -752,7 +752,14 @@ export async function renderMontage(
         const args: string[] = [];
         const filters: string[] = [];
         for (const [k, audio] of source.entries()) {
-          args.push("-ss", (audio.fromMs / 1000).toFixed(3), "-t", durS.toFixed(3), "-i", audio.source.originalPath);
+          args.push(
+            "-ss",
+            (audio.fromMediaMs / 1000).toFixed(3),
+            "-t",
+            durS.toFixed(3),
+            "-i",
+            audio.source.originalPath,
+          );
           const level = getLevelFilter(options.levels?.get(audio.source.id) ?? null);
           filters.push(
             `[${k}:a]aresample=${RATE},aformat=sample_fmts=fltp:channel_layouts=stereo${level ? `,${level}` : ""}[a${k}]`,
@@ -845,7 +852,10 @@ export async function renderMontage(
               frameCount,
               kind: part.kind,
               videos: await Promise.all(
-                part.videos.map(async (v) => ({ id: await getFileId(v.source.originalPath), fromMs: v.fromMs })),
+                part.videos.map(async (v) => ({
+                  id: await getFileId(v.source.originalPath),
+                  fromMediaMs: v.fromMediaMs,
+                })),
               ),
               // The position in the video does not belong to the image: segments stay valid if something changes before
               // them.
@@ -897,7 +907,7 @@ export async function renderMontage(
         const tiles = getVideoTiles(part.videos.length, layout);
         for (const [k, video] of part.videos.entries()) {
           const box = tiles[k]!;
-          args.push("-hwaccel", "auto", "-ss", (video.fromMs / 1000).toFixed(3), "-t", durS.toFixed(3));
+          args.push("-hwaccel", "auto", "-ss", (video.fromMediaMs / 1000).toFixed(3), "-t", durS.toFixed(3));
           args.push("-i", video.source.originalPath);
           filters.push(
             `[${input}:v]fps=${fps},scale=${box.width}:${box.height}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[v${input}]`,
@@ -943,8 +953,8 @@ export async function renderMontage(
           segmentVideoPath,
         ];
         // ffmpeg reports the time before the stills are stretched (`getStillTimes`): there every frame counts `fps` times.
-        const reportProgress = (ms: number) => {
-          doneFrames.set(i, Math.min(frameCount, Math.round(ms / oneFrameMs) * (still ? fps : 1)));
+        const reportProgress = (writtenMs: number) => {
+          doneFrames.set(i, Math.min(frameCount, Math.round(writtenMs / oneFrameMs) * (still ? fps : 1)));
           report();
         };
         // Several segments run at the same time: each remembers whether it started with hardware decoding.

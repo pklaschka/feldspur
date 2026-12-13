@@ -345,10 +345,15 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
     const previous =
       peers.find((a) => guessNextGoproChapter(a.fileName) === candidate.fileName.toUpperCase()) ??
       peers.find((peer) => {
-        const peerStartMs = findMetadataStart(peer.id);
-        const candidateStartMs = findMetadataStart(candidate.id);
-        if (peerStartMs === undefined || candidateStartMs === undefined || peer.durationMs === null) return false;
-        return Math.abs(peerStartMs + peer.durationMs - candidateStartMs) <= FOLLOW_GAP_MS;
+        const peerStartPlainDateTimeMs = findMetadataStart(peer.id);
+        const candidateStartPlainDateTimeMs = findMetadataStart(candidate.id);
+        if (
+          peerStartPlainDateTimeMs === undefined ||
+          candidateStartPlainDateTimeMs === undefined ||
+          peer.durationMs === null
+        )
+          return false;
+        return Math.abs(peerStartPlainDateTimeMs + peer.durationMs - candidateStartPlainDateTimeMs) <= FOLLOW_GAP_MS;
       });
     if (!previous || followed.has(previous.id) || previous.continuesSourceId === candidate.id) continue;
     store.updateSource(candidate.id, { continuesSourceId: previous.id });

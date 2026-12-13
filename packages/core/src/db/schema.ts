@@ -224,11 +224,11 @@ export const transcriptLines = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    atMs: integer("at_ms").notNull(),
+    atMediaMs: integer("at_media_ms").notNull(),
     speaker: text("speaker").notNull().default(""),
     text: text("text").notNull().default(""),
   },
-  (t) => [index("transcript_source").on(t.sourceId, t.atMs)],
+  (t) => [index("transcript_source").on(t.sourceId, t.atMediaMs)],
 );
 
 export const sourceNotes = sqliteTable(
@@ -238,8 +238,8 @@ export const sourceNotes = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    fromMs: integer("from_ms"),
-    toMs: integer("to_ms"),
+    fromMediaMs: integer("from_media_ms"),
+    toMediaMs: integer("to_media_ms"),
     text: text("text").notNull().default(""),
     done: integer("done", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at").notNull(),
@@ -254,8 +254,8 @@ export const episodeEdits = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    fromMs: integer("from_ms").notNull(),
-    toMs: integer("to_ms").notNull(),
+    fromMediaMs: integer("from_media_ms").notNull(),
+    toMediaMs: integer("to_media_ms").notNull(),
     mode: text("mode", { enum: ["include", "exclude"] }).notNull(),
     createdAt: text("created_at").notNull(),
   },

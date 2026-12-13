@@ -151,9 +151,9 @@ describe("Project file", () => {
     const store = ProjectStore.open(":memory:");
     const { session, video, audio } = seed(store);
     // Given: two lines for the recorder (created in the wrong order) and one for the video
-    const b = store.addTranscriptLine({ sourceId: audio.id, atMs: 70_000, speaker: "H", text: "Zwölf Jahre" });
-    store.addTranscriptLine({ sourceId: audio.id, atMs: 66_000, speaker: "B1", text: "Wie lange schon?" });
-    store.addTranscriptLine({ sourceId: video.id, atMs: 1_000, text: "Ruf im Hintergrund" });
+    const b = store.addTranscriptLine({ sourceId: audio.id, atMediaMs: 70_000, speaker: "H", text: "Zwölf Jahre" });
+    store.addTranscriptLine({ sourceId: audio.id, atMediaMs: 66_000, speaker: "B1", text: "Wie lange schon?" });
+    store.addTranscriptLine({ sourceId: video.id, atMediaMs: 1_000, text: "Ruf im Hintergrund" });
     // Then: they come back sorted by time
     expect(
       store

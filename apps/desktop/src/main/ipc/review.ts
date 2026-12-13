@@ -79,8 +79,8 @@ export function registerReviewIpc(): void {
       return id;
     },
   );
-  handleSessionChange(IPC.addEpisodeAround, "Mini-Episode angelegt", (store, id: string, atMs: number) => {
-    addEpisodeAround(store, id, atMs);
+  handleSessionChange(IPC.addEpisodeAround, "Mini-Episode angelegt", (store, id: string, plainDateTimeMs: number) => {
+    addEpisodeAround(store, id, plainDateTimeMs);
     return id;
   });
   handleSessionChange(IPC.resetEpisodes, "Episoden zurückgesetzt", (store, id: string) => {
@@ -93,7 +93,7 @@ export function registerReviewIpc(): void {
   handleUndoableChange(
     IPC.addTranscriptLine,
     "Zeile angelegt",
-    (_event, sourceId: string, line: { atMs: number; speaker: string; text: string }) => {
+    (_event, sourceId: string, line: { atMediaMs: number; speaker: string; text: string }) => {
       const store = requireStore();
       const addedLine = addLine(store, sourceId, line);
       return { view: getSessionView(store, store.getSource(sourceId).sessionId), lineId: addedLine.id };
@@ -111,10 +111,10 @@ export function registerReviewIpc(): void {
     updateNote(s, noteId, patch),
   );
   handleSessionChange(IPC.deleteSourceNote, NOTIFYING_STEP.noteDeleted, (s, noteId: string) => deleteNote(s, noteId));
-  handle(IPC.waveformPeaks, (_event, sourceId: string, fromMs: number, toMs: number, buckets: number) => {
+  handle(IPC.waveformPeaks, (_event, sourceId: string, fromMediaMs: number, toMediaMs: number, buckets: number) => {
     const source = requireStore().getSource(sourceId);
     if (source.kind !== "audio" && source.kind !== "video") throw E.noSoundTrack({ label: source.label });
-    return readPeaks(source.originalPath, fromMs, toMs, buckets);
+    return readPeaks(source.originalPath, fromMediaMs, toMediaMs, buckets);
   });
 
   handle(

@@ -91,7 +91,7 @@ describe("Sync signals", () => {
       10,
     );
     // Then: only the clap counts as a sync signal
-    expect(detectTransients(envelope).map((t) => t.atMs)).toEqual([10_000]);
+    expect(detectTransients(envelope).map((t) => t.atMediaMs)).toEqual([10_000]);
   });
 });
 

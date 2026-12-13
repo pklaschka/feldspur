@@ -49,8 +49,8 @@ export function parseStamp(text: string): ParsedStamp | null {
   if (!isValidPlainDateTime(year, month, day, hour, minute, second)) return null;
   // Placeholder dates of old devices (1904, 1970, 2000-01-01) are not a time.
   if (year < 2000 || (year === 2000 && month === 1 && day === 1)) return null;
-  const ms = match[7] ? Number(match[7].slice(0, 3).padEnd(3, "0")) : 0;
-  const plainDateTimeMs = createPlainDateTimeMs(year, month, day, hour, minute, second, ms);
+  const millisecond = match[7] ? Number(match[7].slice(0, 3).padEnd(3, "0")) : 0;
+  const plainDateTimeMs = createPlainDateTimeMs(year, month, day, hour, minute, second, millisecond);
   const zone = match[8] ?? null;
   let utc: number | null = null;
   if (zone === "Z") utc = plainDateTimeMs;

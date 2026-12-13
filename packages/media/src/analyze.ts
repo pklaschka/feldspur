@@ -135,8 +135,8 @@ export async function analyzeSession(
     proposals.map((proposal) => ({
       sessionId,
       kind: proposal.method,
-      a: { sourceId: proposal.refSourceId, atMediaMs: proposal.refAtMs },
-      b: { sourceId: proposal.sourceId, atMediaMs: proposal.atMs },
+      a: { sourceId: proposal.refSourceId, atMediaMs: proposal.refAtMediaMs },
+      b: { sourceId: proposal.sourceId, atMediaMs: proposal.atMediaMs },
       // Claps are sharper than comparing whole audio tracks.
       // Confidence: “high” lands in 0.5 … 1, everything else in 0 … 0.5.
       uncertaintyMs: proposal.method === "clap" ? 20 : 50,

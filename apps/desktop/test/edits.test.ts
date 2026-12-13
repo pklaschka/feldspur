@@ -81,12 +81,12 @@ function seed() {
     sha256: fakeSha256(3),
     durationMs: null,
   });
-  const getUtcMs = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+  const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
   store.addEvidence({
     sourceId: audio.id,
     kind: "metadata",
     clock: "device",
-    plainDateTimeMs: getUtcMs(10, 15),
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -94,7 +94,7 @@ function seed() {
     sourceId: video.id,
     kind: "metadata",
     clock: "device",
-    plainDateTimeMs: getUtcMs(10, 18, 47),
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -386,7 +386,7 @@ describe("Times by hand", () => {
         kind: "manual",
         description: "A-01 bei 1:20 = V-01 bei 0:20",
         note: "Tür knallt",
-        conflictMs: null,
+        conflictDifferenceMs: null,
       }),
     ]);
     // When: an anchor connects the same source twice, the app rejects it
@@ -416,7 +416,7 @@ describe("Fine alignment", () => {
       note: "",
     });
     const old = getSessionView(store, session.id).anchors[0]!;
-    expect(old.a).toEqual({ sourceId: audio.id, atMs: 80_000 });
+    expect(old.a).toEqual({ sourceId: audio.id, atMediaMs: 80_000 });
     // When: it is replaced by one finely adjusted to milliseconds
     replaceAnchor(store, old.id, {
       aSourceId: audio.id,
@@ -430,7 +430,7 @@ describe("Fine alignment", () => {
     // Then: it stays an anchor, with milliseconds in position and offset
     const view = getSessionView(store, session.id);
     expect(view.anchors).toHaveLength(1);
-    expect(view.anchors[0]!.b.atMs).toBe(20_347);
+    expect(view.anchors[0]!.b.atMediaMs).toBe(20_347);
     expect(store.listAnchors(session.id)[0]!.uncertaintyMs).toBe(20);
     expect(view.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000 + 347);
   });
@@ -523,7 +523,7 @@ describe("loudness", () => {
 });
 
 describe("Deciding a contradiction", () => {
-  const getUtcMs = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+  const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
   /** Photo on the recorder device (reference): EXIF 10:32:07, file name 10:45 (to the minute). */
   function seedConflicted() {
     const seeded = seed();
@@ -544,7 +544,7 @@ describe("Deciding a contradiction", () => {
         sourceId: source.id,
         kind: "metadata",
         clock: "device",
-        plainDateTimeMs: getUtcMs(10, 32, 7 + number),
+        plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7 + number),
         uncertaintyMs: 1000,
         detail: "EXIF DateTimeOriginal",
       });
@@ -552,7 +552,7 @@ describe("Deciding a contradiction", () => {
         sourceId: source.id,
         kind: "filename",
         clock: "device",
-        plainDateTimeMs: getUtcMs(10, 45, 30),
+        plainDateTimeMs: getPlainDateTimeMsAt(10, 45, 30),
         uncertaintyMs: 30_000,
         detail: "Dateiname",
       });
@@ -627,7 +627,7 @@ describe("Deciding a contradiction", () => {
       sourceId: src.id,
       kind: "spoken",
       clock: "true",
-      plainDateTimeMs: getUtcMs(10, 31, 10),
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 31, 10),
       uncertaintyMs: 1000,
       detail: "angesagt",
     });
@@ -766,22 +766,31 @@ describe("accept all unambiguous suggestions", () => {
 });
 
 describe("session past midnight (issue #152)", () => {
-  const getUtcMs = (day: number, h: number, m: number, sec = 0) => Date.UTC(2026, 8, day, h, m, sec);
+  const getPlainDateTimeMsAt = (day: number, h: number, m: number, sec = 0) => Date.UTC(2026, 8, day, h, m, sec);
 
   it("assigns times of day without a date to the day that fits the recordings", () => {
     // When: the recordings run past midnight, the day that fits them applies
-    const night = { fromPlainDateTimeMs: getUtcMs(14, 23, 55), toPlainDateTimeMs: getUtcMs(15, 0, 5) };
-    expect(parseTimeOfDayNear("2026-09-14", "00:02", night)).toBe(getUtcMs(15, 0, 2));
-    expect(parseTimeOfDayNear("2026-09-14", "23:58", night)).toBe(getUtcMs(14, 23, 58));
+    const night = {
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(14, 23, 55),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 5),
+    };
+    expect(parseTimeOfDayNear("2026-09-14", "00:02", night)).toBe(getPlainDateTimeMsAt(15, 0, 2));
+    expect(parseTimeOfDayNear("2026-09-14", "23:58", night)).toBe(getPlainDateTimeMsAt(14, 23, 58));
     // When: the old day is still announced at a point shortly after midnight, the old day applies
-    const point = { fromPlainDateTimeMs: getUtcMs(15, 0, 0, 5), toPlainDateTimeMs: getUtcMs(15, 0, 0, 5) };
-    expect(parseTimeOfDayNear("2026-09-14", "23:59:50", point)).toBe(getUtcMs(14, 23, 59, 50));
-    expect(parseTimeOfDayNear("2026-09-14", "00:03:10", point)).toBe(getUtcMs(15, 0, 3, 10));
+    const point = {
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 0, 5),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 0, 5),
+    };
+    expect(parseTimeOfDayNear("2026-09-14", "23:59:50", point)).toBe(getPlainDateTimeMsAt(14, 23, 59, 50));
+    expect(parseTimeOfDayNear("2026-09-14", "00:03:10", point)).toBe(getPlainDateTimeMsAt(15, 0, 3, 10));
     // When: the recordings do not run past midnight, the session day stays, even far off
-    const day = { fromPlainDateTimeMs: getUtcMs(14, 8, 0), toPlainDateTimeMs: getUtcMs(14, 9, 0) };
-    expect(parseTimeOfDayNear("2026-09-14", "21:00", day)).toBe(getUtcMs(14, 21, 0));
-    expect(parseTimeOfDayNear("2026-09-14", "00:30", day)).toBe(getUtcMs(14, 0, 30));
-    expect(parseTimeOfDayNear("2026-09-14", "00:30", null)).toBe(getUtcMs(14, 0, 30));
+    const day = {
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(14, 8, 0),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(14, 9, 0),
+    };
+    expect(parseTimeOfDayNear("2026-09-14", "21:00", day)).toBe(getPlainDateTimeMsAt(14, 21, 0));
+    expect(parseTimeOfDayNear("2026-09-14", "00:30", day)).toBe(getPlainDateTimeMsAt(14, 0, 30));
+    expect(parseTimeOfDayNear("2026-09-14", "00:30", null)).toBe(getPlainDateTimeMsAt(14, 0, 30));
   });
 
   it("margin note and announced time after midnight land on the next day", () => {
@@ -815,13 +824,13 @@ describe("session past midnight (issue #152)", () => {
       durationMs: null,
     });
     const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
-    store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getUtcMs(14, 23, 55) });
-    store.addEvidence({ ...evidence, sourceId: video.id, plainDateTimeMs: getUtcMs(15, 0, 3) });
+    store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getPlainDateTimeMsAt(14, 23, 55) });
+    store.addEvidence({ ...evidence, sourceId: video.id, plainDateTimeMs: getPlainDateTimeMsAt(15, 0, 3) });
 
     // When: a margin note is noted at 00:02, then on the next day
     const entry = createEntry(store, page.id, { x: 0, y: 0, width: 1, height: 1 }).entry.id;
     patchEntry(store, entry, { notedAt: "00:02" });
-    expect(store.getDiaryEntry(entry).notedAtPlainDateTimeMs).toBe(getUtcMs(15, 0, 2));
+    expect(store.getDiaryEntry(entry).notedAtPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 2));
 
     // When: 00:03:10 is announced in the video, the same, without a conflict
     addTimeEvidence(store, {
@@ -833,9 +842,9 @@ describe("session past midnight (issue #152)", () => {
       note: "",
     });
     const spoken = store.listEvidence(session.id).find((e) => e.kind === "spoken")!;
-    expect(spoken.plainDateTimeMs).toBe(getUtcMs(15, 0, 3, 10));
+    expect(spoken.plainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 3, 10));
     const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(video.id)!;
-    expect(placed.startPlainDateTimeMs).toBe(getUtcMs(15, 0, 3));
+    expect(placed.startPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 3));
     expect(placed.conflicts).toEqual([]);
   });
 });

@@ -120,8 +120,8 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ESC[c]!);
 const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** Video time like “1:02:03”. */
-function formatVideoTime(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000);
+function formatVideoTime(montageMs: number): string {
+  const totalSeconds = Math.floor(montageMs / 1000);
   return `${Math.floor(totalSeconds / 3600)}:${padTwoDigits(Math.floor(totalSeconds / 60) % 60)}:${padTwoDigits(totalSeconds % 60)}`;
 }
 
@@ -172,9 +172,9 @@ export const VIEWER_CSP =
   "script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'";
 
 /** “2026-09-14” → “14.09.2026”; everything else stays as it is. */
-function formatDisplayDate(iso: string): string {
-  const [year, month, day] = iso.split("-");
-  return year && month && day ? `${day}.${month}.${year}` : iso;
+function formatDisplayDate(plainDateString: string): string {
+  const [year, month, day] = plainDateString.split("-");
+  return year && month && day ? `${day}.${month}.${year}` : plainDateString;
 }
 
 /** Waveform: at most this many values per recording, not finer than WAVE_STEP_MS. */
@@ -192,15 +192,20 @@ function getWaveBoostDb(envelope: Envelope): number {
 }
 
 /** Envelope of a section for the timeline: per value the loudest level, 0 … 255. */
-function encodeWaveSection(envelope: Envelope, fromMs: number, durMs: number, boostDb = 0): { w: string; ws: number } {
-  const stepMs = Math.max(WAVE_STEP_MS, durMs / WAVE_MAX);
-  const valueCount = Math.max(1, Math.ceil(durMs / stepMs));
+function encodeWaveSection(
+  envelope: Envelope,
+  fromMediaMs: number,
+  durationMs: number,
+  boostDb = 0,
+): { w: string; ws: number } {
+  const stepMs = Math.max(WAVE_STEP_MS, durationMs / WAVE_MAX);
+  const valueCount = Math.max(1, Math.ceil(durationMs / stepMs));
   const out = Buffer.alloc(valueCount);
   for (let i = 0; i < valueCount; i++) {
-    const fromIndex = Math.max(0, Math.floor(((fromMs + i * stepMs) / 1000) * envelope.rate));
+    const fromIndex = Math.max(0, Math.floor(((fromMediaMs + i * stepMs) / 1000) * envelope.rate));
     const toIndex = Math.min(
       envelope.db.length,
-      Math.max(fromIndex + 1, Math.floor(((fromMs + (i + 1) * stepMs) / 1000) * envelope.rate)),
+      Math.max(fromIndex + 1, Math.floor(((fromMediaMs + (i + 1) * stepMs) / 1000) * envelope.rate)),
     );
     let db = -Infinity;
     for (let k = fromIndex; k < toIndex; k++) if (envelope.db[k]! > db) db = envelope.db[k]!;
@@ -222,16 +227,16 @@ function getLanes(
   const frameMs = 1000 / fps;
   const clips = new Map<
     Id,
-    { label: string; file: string; startFrame: number; endFrame: number; source: Id; fromMs: number }[]
+    { label: string; file: string; startFrame: number; endFrame: number; source: Id; fromMediaMs: number }[]
   >();
   const boosts = new Map<Id, number>();
-  const encodeClipWave = (clip: { source: Id; fromMs: number; startFrame: number; endFrame: number }) => {
+  const encodeClipWave = (clip: { source: Id; fromMediaMs: number; startFrame: number; endFrame: number }) => {
     const envelope = envelopes?.get(clip.source);
     if (!envelope) return {};
     if (!boosts.has(clip.source)) boosts.set(clip.source, getWaveBoostDb(envelope));
     return encodeWaveSection(
       envelope,
-      clip.fromMs,
+      clip.fromMediaMs,
       (clip.endFrame - clip.startFrame) * frameMs,
       boosts.get(clip.source),
     );
@@ -255,7 +260,7 @@ function getLanes(
           startFrame: montageShot.startFrame,
           endFrame: montageShot.endFrame,
           source: audio.source.id,
-          fromMs: audio.fromMs,
+          fromMediaMs: audio.fromMediaMs,
         });
     }
   const referenceDeviceId = transcript.input.devices.find((d) => d.isReference)?.id;

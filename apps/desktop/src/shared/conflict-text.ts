@@ -31,9 +31,9 @@ export const formatKindHolds = (kind: string) => (KIND_SUBJECT[kind] ? KIND_SUBJ
 export const SEVERITY_TEXT: Record<ConflictSeverity, string> = { clear: "deutlich", strong: "stark" };
 
 /** Distance with sign for badges (“+13:23”, “−1 Tag 2:00:00”). */
-export const formatSigned = (ms: number) => formatDuration(ms, { sign: true });
+export const formatSigned = (differenceMs: number) => formatDuration(differenceMs, { sign: true });
 /** Distance without sign for sentences (“liegen 13:23 auseinander”). */
-export const formatUnsigned = (ms: number) => formatDuration(Math.abs(ms));
+export const formatUnsigned = (differenceMs: number) => formatDuration(Math.abs(differenceMs));
 
 /** Short verdict for an evidence badge. */
 export function formatVerdictBadge(comparison: EvidenceComparison, decided = false): string {
@@ -69,8 +69,8 @@ export function formatVerdictHelp(comparison: EvidenceComparison): string {
 }
 
 /** “1 Stunde”, “2 Stunden”, “5:30 Stunden” for round offsets. */
-export function formatHours(ms: number): string {
-  const totalMinutes = Math.round(Math.abs(ms) / 60_000 / 15) * 15;
+export function formatHours(offsetMs: number): string {
+  const totalMinutes = Math.round(Math.abs(offsetMs) / 60_000 / 15) * 15;
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   if (!minutes) return hours === 1 ? "1 Stunde" : `${hours} Stunden`;

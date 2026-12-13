@@ -53,7 +53,7 @@ export function formatTimeOfDayLabel(fromDayStartMs: number): string {
 }
 
 /**
- * Place of a clock time on the axis, in percent of its width: 0 at `axis.fromMs`, 100 at `axis.toMs`. On an axis
+ * Place of a clock time on the axis, in percent of its width: 0 at `axis.startFromDayStartMs`, 100 at `axis.endFromDayStartMs`. On an axis
  * from 8:00 to 18:00, 13:00 lies at 50. Used as CSS `left` and `width` in the tracks and for the hours above them.
  *
  * @param fromDayStartMs Time of day in ms since midnight of the session's date.
@@ -63,7 +63,7 @@ export function getAxisPercent(axis: Axis, fromDayStartMs: number): number {
 }
 
 /**
- * The point in the session's local time a click into its track means.
+ * The point on the timeline (`PlainDateTimeMs`) a click into its track means.
  *
  * @param share Where in the track the click landed, 0 (left edge) to 1; `null` for the keyboard, which has no place.
  * @returns The point as the timeline counts it (`PlainDateTimeMs`: date and time of day); for the keyboard the

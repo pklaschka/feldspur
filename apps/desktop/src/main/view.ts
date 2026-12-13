@@ -255,7 +255,13 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       contextEntries,
       entryCount: onPage.length,
       notes: placement?.notes ?? [],
-      conflict: placement?.conflict ?? { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] },
+      conflict: placement?.conflict ?? {
+        state: "none",
+        severity: null,
+        worstDifferenceMs: 0,
+        count: 0,
+        staleBecause: [],
+      },
       basisReason: placement?.basis.reason ?? "",
       decision: checkedEv
         ? {
@@ -331,8 +337,8 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       const what = anchor.kind === "clap" ? "Klatschen" : "Gleicher Ton";
       return {
         anchorId: anchor.id,
-        a: { sourceId: anchor.a.sourceId, atMs: anchor.a.atMediaMs },
-        b: { sourceId: anchor.b.sourceId, atMs: anchor.b.atMediaMs },
+        a: { sourceId: anchor.a.sourceId, atMediaMs: anchor.a.atMediaMs },
+        b: { sourceId: anchor.b.sourceId, atMediaMs: anchor.b.atMediaMs },
         sourceLabel: clip?.label ?? "?",
         fileName: clip?.fileName ?? "",
         refLabel: ref?.label ?? "?",
@@ -391,9 +397,9 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
         kind: anchor.kind,
         description: `${labelA} bei ${formatDuration(anchor.a.atMediaMs)} = ${labelB} bei ${formatDuration(anchor.b.atMediaMs)}`,
         note: anchor.note,
-        conflictMs: conflictBy.get(anchor.id) ?? null,
-        a: { sourceId: anchor.a.sourceId, atMs: anchor.a.atMediaMs },
-        b: { sourceId: anchor.b.sourceId, atMs: anchor.b.atMediaMs },
+        conflictDifferenceMs: conflictBy.get(anchor.id) ?? null,
+        a: { sourceId: anchor.a.sourceId, atMediaMs: anchor.a.atMediaMs },
+        b: { sourceId: anchor.b.sourceId, atMediaMs: anchor.b.atMediaMs },
       };
     });
 
@@ -504,8 +510,8 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     return {
       id: line.id,
       sourceId: line.sourceId,
-      atMs: line.atMs,
-      plainDateTimeMs: placement ? placement.startPlainDateTimeMs + line.atMs : null,
+      atMediaMs: line.atMediaMs,
+      plainDateTimeMs: placement ? placement.startPlainDateTimeMs + line.atMediaMs : null,
       speaker: line.speaker,
       text: line.text,
     };
@@ -514,8 +520,8 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
   const notes: SourceNoteRow[] = store.listSourceNotes(sessionId).map((note) => ({
     id: note.id,
     sourceId: note.sourceId,
-    fromMs: note.fromMs,
-    toMs: note.toMs,
+    fromMediaMs: note.fromMediaMs,
+    toMediaMs: note.toMediaMs,
     text: note.text,
     done: note.done,
   }));
