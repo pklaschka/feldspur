@@ -210,6 +210,14 @@ des Geräts; Positionen als Sekunden mit Dezimalpunkt, weil der Hauptprozess blo
 Schritt meldet sich selbst mit Toast und „Rückgängig“. Solange ein Ablauf offen ist, schweigt die gemeinsame
 Wiedergabe der Achse. Das Verlassen des Raums beendet jeden Ablauf (`TaskPanel`).
 
+Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu hören sein (`TrueTimeSource`
+`visibleTime`: eine Uhr im Bild, eine angesagte Uhrzeit). Dann tritt ein Feld an die Stelle der zweiten Aufnahme, und
+gesetzt wird mit `platform.addTime` (`toVisibleTimeInput`): in einer Aufnahme als angesagte Uhrzeit an dieser Stelle
+(`spoken`), bei einem Foto als abgelesene Uhrzeit, die die Uhr des Geräts stellt (`manual`, `origin: "read"`,
+`syncDevice`), weil der Hauptprozess `spoken` nur für Aufnahmen mit Ton annimmt. Die getippte Uhrzeit gilt für den
+Tag, der sie der Geräteuhr am nächsten bringt (`findPlainDateTimeMsNear`). Die Genauigkeit sind hier die Stufen
+jeder von Hand eingetragenen Uhrzeit (`VISIBLE_TIME_PRECISION_MS`: 1 s, 1 Min., 5 Min.).
+
 ## Maße auf der Achse und ihre Namen
 
 Die Achse rechnet mit drei Arten von Zahlen: Zeit, Anteil der Achse und Pixel auf dem Bildschirm. Wie bei den
