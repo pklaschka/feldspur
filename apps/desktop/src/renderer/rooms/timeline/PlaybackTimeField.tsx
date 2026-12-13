@@ -18,8 +18,12 @@ export function PlaybackTimeField({ range }: { range: AxisRange }) {
   );
   // What is being typed; `null` while the field shows the playhead.
   const [typedPlainTimeString, setTypedPlainTimeString] = useState<string | null>(null);
-  const seek = (plainTimeString: string) => {
+  const seekToPlainTimeString = (plainTimeString: string) => {
+    const wasTyped = typedPlainTimeString !== null;
     setTypedPlainTimeString(null);
+    // Leaving the field without typing reports the time it shows, cut to the whole second; seeking there would set
+    // a playing playhead back.
+    if (!wasTyped) return;
     const positionPlainDateTimeMs = findPlainDateTimeMsAtPlainTime(range, plainTimeString);
     if (positionPlainDateTimeMs !== null) playback.seek(positionPlainDateTimeMs);
   };
@@ -29,7 +33,7 @@ export function PlaybackTimeField({ range }: { range: AxisRange }) {
       seconds
       value={typedPlainTimeString ?? positionPlainTimeString}
       onChange={setTypedPlainTimeString}
-      onCommit={seek}
+      onCommit={seekToPlainTimeString}
       aria-label={t({
         comment: "Name of the field above the time axis that shows the time of day under the playhead and takes one",
         message: "Uhrzeit an der Abspielmarke",

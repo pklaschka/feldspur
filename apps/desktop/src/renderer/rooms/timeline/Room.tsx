@@ -15,7 +15,7 @@ import { TIMELINE_COMMANDS } from "./commands.ts";
 import { DayStrip } from "./DayStrip.tsx";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
 import { getPlayableRecordings } from "./sounds.ts";
-import { isSpaceTakenByFocus, keepSpaceFromPressing, playOnSpace } from "./spaceKey.ts";
+import { keepSpaceFromPressing, playOnSpace } from "./spaceKey.ts";
 import { timeline } from "./store.ts";
 import { Toolbar } from "./Toolbar.tsx";
 import { TrackList } from "./TrackList.tsx";
@@ -25,9 +25,9 @@ import styles from "./Room.module.css";
 
 /**
  * The room “Zeitachse” of a session: at the top a strip with the whole day and a frame around the part one sees,
- * below it a bar with “Abspielen”, the time under the playhead and the zoom, and then the time axis itself, with a ruler of times and one track per device
- * (`TrackList`). A session in which nothing has a position yet says so and leads back to “Material”. Reads the session's
- * view itself; the route has loaded it.
+ * below it a bar with “Abspielen”, the time under the playhead and the zoom, and then the time axis itself, with a
+ * ruler of times and one track per device (`TrackList`). A session in which nothing has a position yet says so and
+ * leads back to “Material”. Reads the session's view itself; the route has loaded it.
  */
 export function TimelineRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
@@ -65,7 +65,6 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
   const contentSpan = getContentSpan(view) ?? range;
   usePlayer(getPlayableRecordings(view), contentSpan);
   useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
-    if (isSpaceTakenByFocus()) return;
     if (playback.get().playing) playback.pause();
     else playback.play();
   });
