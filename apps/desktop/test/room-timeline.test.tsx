@@ -235,11 +235,12 @@ describe("room “Zeitachse”", () => {
     await openApp(ROOM, PROJECT, { getSession: async () => view });
 
     // Then
-    const heads = [...document.querySelectorAll("main li h3")].map((head) => head.textContent);
-    expect(heads).toEqual(tracks.map((track) => track.device!.label));
+    const deviceNames = [...document.querySelectorAll("main li h3")].map((heading) => heading.textContent);
+    expect(deviceNames).toEqual(tracks.map((track) => track.device!.label));
     expect(document.querySelector("main")!.textContent).toContain("Gerät und Uhr");
     expect(document.querySelector("main li")!.textContent).toContain("Referenzuhr");
     expect(getLaneItemButton("v1").getAttribute("aria-label")).toContain("V-01, C0001.MP4");
+    expect(document.querySelector('[role="scrollbar"]')!.getAttribute("aria-valuetext")).toMatch(/^Sichtbar von /);
   });
 
   it("selects the clicked item, carries it in the address, and lets Tab reach only one item", async () => {

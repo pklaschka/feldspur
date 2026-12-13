@@ -93,18 +93,20 @@ function StripLine(props: Pick<DayStripProps, "range" | "axisView" | "trackListI
       element.style.setProperty("--window-start", toPercent(windowStartShare));
       element.style.setProperty("--window-length", toPercent(Math.min(1, windowLengthShare)));
       const hiddenShare = 1 - windowLengthShare;
-      element.ariaValueNow = String(hiddenShare <= 0 ? 0 : Math.round((windowStartShare / hiddenShare) * 100));
+      const scrollbarValueNow = hiddenShare <= 0 ? 0 : Math.round((windowStartShare / hiddenShare) * 100);
+      element.setAttribute("aria-valuenow", String(scrollbarValueNow));
       const visibleStartPlainTimeString = toHourMinutePlainTimeString(
         getPlainDateTimeMsAtShare(range, windowStartShare),
       );
       const visibleEndPlainTimeString = toHourMinutePlainTimeString(
         getPlainDateTimeMsAtShare(range, Math.min(1, windowStartShare + windowLengthShare)),
       );
-      element.ariaValueText = t({
+      const scrollbarValueText = t({
         comment:
           "Read out for the frame on the day strip: which part of the time axis the tracks show; {visibleStartPlainTimeString}, {visibleEndPlainTimeString}: times, hh:mm",
         message: `Sichtbar von ${visibleStartPlainTimeString} bis ${visibleEndPlainTimeString}`,
       });
+      element.setAttribute("aria-valuetext", scrollbarValueText);
     };
     writeFrame();
     return axisView.subscribe(writeFrame);
