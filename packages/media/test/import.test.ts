@@ -357,7 +357,7 @@ describe("Summary when collecting (issue #197)", () => {
     detail: "",
     raw: "",
   });
-  const toUtcMs = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
+  const getPlainDateTimeMsAt = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
 
   it("counts kinds and devices (without diary) and takes the span by device time including length", () => {
     const found = tallyCandidates([
@@ -365,31 +365,31 @@ describe("Summary when collecting (issue #197)", () => {
         kind: "video",
         deviceKey: "a",
         durationMs: 60 * 60_000,
-        evidence: [createEvidence(toUtcMs("09:57"))],
+        evidence: [createEvidence(getPlainDateTimeMsAt("09:57"))],
       }),
       createCandidate({
         kind: "audio",
         deviceKey: "b",
         durationMs: 30 * 60_000,
-        evidence: [createEvidence(toUtcMs("12:00"))],
+        evidence: [createEvidence(getPlainDateTimeMsAt("12:00"))],
       }),
-      createCandidate({ kind: "photo", deviceKey: "a", evidence: [createEvidence(toUtcMs("13:42"))] }),
+      createCandidate({ kind: "photo", deviceKey: "a", evidence: [createEvidence(getPlainDateTimeMsAt("13:42"))] }),
       createCandidate({ kind: "diary", deviceKey: "diary" }),
     ]);
     expect(found).toEqual({
       kinds: { video: 1, audio: 1, photo: 1, diary: 1 },
       devices: 2,
-      fromPlainDateTimeMs: toUtcMs("09:57"),
-      toPlainDateTimeMs: toUtcMs("13:42"),
+      fromPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
+      toPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
       durationMs: 90 * 60_000,
     });
   });
 
   it("converts times marked as UTC into the session's time zone", () => {
     const found = tallyCandidates(
-      [createCandidate({ evidence: [createEvidence(toUtcMs("08:00"), toUtcMs("08:00"))] })],
+      [createCandidate({ evidence: [createEvidence(getPlainDateTimeMsAt("08:00"), getPlainDateTimeMsAt("08:00"))] })],
       "Europe/Berlin",
     );
-    expect(found.fromPlainDateTimeMs).toBe(toUtcMs("10:00"));
+    expect(found.fromPlainDateTimeMs).toBe(getPlainDateTimeMsAt("10:00"));
   });
 });

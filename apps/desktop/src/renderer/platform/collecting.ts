@@ -77,11 +77,11 @@ export function setCollected(client: QueryClient, sessionId: string, collected: 
  * The files of another day stay in the session: forgets the question about that day. Whether the note has anything
  * left to say is for the note to judge (`Collected.tsx`).
  *
- * @param date The calendar day, “2026-09-15”.
+ * @param plainDateString The calendar day, “2026-09-15”.
  */
-export function keepOtherDay(client: QueryClient, sessionId: string, date: string): void {
+export function keepOtherDay(client: QueryClient, sessionId: string, plainDateString: string): void {
   const collected = client.getQueryData(getCollectedQuery(sessionId).queryKey);
   if (collected?.kind !== "done") return;
-  const otherDays = collected.otherDays.filter((day) => day.date !== date);
+  const otherDays = collected.otherDays.filter((day) => day.date !== plainDateString);
   setCollected(client, sessionId, { ...collected, otherDays });
 }

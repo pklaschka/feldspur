@@ -63,7 +63,7 @@ export interface EntryOrigin {
   /** Source (source, line, sync), diary entry (diary; the app opens its page) or empty (episode). */
   id: Id;
   /** Position in the recording in ms (line, sync). */
-  atMs?: number;
+  atMediaMs?: number;
   /**
    * Point on the timeline at the position (`PlainDateTimeMs`); for episodes their start,
    * `endPlainDateTimeMs` their end.
@@ -184,8 +184,8 @@ const ORDER: Record<SessionTranscriptKind, number> = {
 const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
 
 /** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
-export function formatTimeMark(ms: number): string {
-  const tenthsTotal = Math.max(0, Math.round(ms / 100));
+export function formatTimeMark(montageMs: number): string {
+  const tenthsTotal = Math.max(0, Math.round(montageMs / 100));
   const tenths = tenthsTotal % 10;
   const seconds = Math.floor(tenthsTotal / 10);
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -252,11 +252,11 @@ export function createSessionTranscript(
   const entries: SessionTranscriptEntry[] = [];
   // Time of day per line, only for sorting at the same position in the video (interval card after episodes, issue
   // #153).
-  const realMs = new Map<SessionTranscriptEntry, number>();
-  const push = (draft: Omit<SessionTranscriptEntry, "images"> & { images?: ImageRef[] }, atMs?: number) => {
+  const plainDateTimeMsByEntry = new Map<SessionTranscriptEntry, number>();
+  const push = (draft: Omit<SessionTranscriptEntry, "images"> & { images?: ImageRef[] }, plainDateTimeMs?: number) => {
     const entry = { images: [], ...draft };
     entries.push(entry);
-    if (atMs !== undefined) realMs.set(entry, atMs);
+    if (plainDateTimeMs !== undefined) plainDateTimeMsByEntry.set(entry, plainDateTimeMs);
   };
 
   // Cards and episodes.
@@ -431,7 +431,12 @@ export function createSessionTranscript(
         timeOfDay: formatTimeOfDay(clapPlainDateTimeMs),
         head: "Sync-Signal",
         body: `Klatschen in ${getSourceLabel(anchor.a.sourceId)} und ${getSourceLabel(anchor.b.sourceId)}, Anker für den Abgleich`,
-        origin: { kind: "sync", id: anchor.a.sourceId, atMs: anchor.a.atMediaMs, plainDateTimeMs: clapPlainDateTimeMs },
+        origin: {
+          kind: "sync",
+          id: anchor.a.sourceId,
+          atMediaMs: anchor.a.atMediaMs,
+          plainDateTimeMs: clapPlainDateTimeMs,
+        },
       },
       clapPlainDateTimeMs,
     );
@@ -443,7 +448,7 @@ export function createSessionTranscript(
   for (const line of transcript) {
     const linePlacement = resolvedTimeline.placements.get(line.sourceId);
     if (!linePlacement) continue;
-    const linePlainDateTimeMs = linePlacement.startPlainDateTimeMs + line.atMs;
+    const linePlainDateTimeMs = linePlacement.startPlainDateTimeMs + line.atMediaMs;
     const at = plan.toMontageMs(linePlainDateTimeMs);
     if (at === null) continue;
     const speaker = line.speaker ? `${line.speaker}: ` : "";
@@ -455,7 +460,7 @@ export function createSessionTranscript(
         head: transcribed.size > 1 ? getSourceLabel(line.sourceId) : "",
         body: `${speaker}${line.text}`,
         ...(line.speaker ? { speaker: line.speaker } : {}),
-        origin: { kind: "line", id: line.sourceId, atMs: line.atMs, plainDateTimeMs: linePlainDateTimeMs },
+        origin: { kind: "line", id: line.sourceId, atMediaMs: line.atMediaMs, plainDateTimeMs: linePlainDateTimeMs },
       },
       linePlainDateTimeMs,
     );
@@ -469,7 +474,7 @@ export function createSessionTranscript(
     (entryA, entryB) =>
       entryA.montageMs - entryB.montageMs ||
       getSortRank(entryA) - getSortRank(entryB) ||
-      (realMs.get(entryA) ?? 0) - (realMs.get(entryB) ?? 0) ||
+      (plainDateTimeMsByEntry.get(entryA) ?? 0) - (plainDateTimeMsByEntry.get(entryB) ?? 0) ||
       ORDER[entryA.kind] - ORDER[entryB.kind],
   );
 

@@ -3,7 +3,7 @@
  *
  * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (fields ending in `…PlainDateTimeMs`) are the
  * date and time at the session's place (`PlainDateTimeMs`,
- * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
+ * `packages/core/src/time.ts`); points in a recording (`…MediaMs`) count from the start of the file.
  *
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
@@ -40,33 +40,33 @@ export interface TranscriptRow {
   id: string;
   sourceId: string;
   /** Point in the recording */
-  atMs: number;
+  atMediaMs: number;
   plainDateTimeMs: PlainDateTimeMs | null;
   speaker: string;
   text: string;
 }
 
-/** Work note on a file; fromMs/toMs = point in the recording, null = whole file. */
+/** Work note on a file; `fromMediaMs`/`toMediaMs` = point in the recording, null = whole file. */
 export interface SourceNoteRow {
   id: string;
   sourceId: string;
-  fromMs: number | null;
-  toMs: number | null;
+  fromMediaMs: number | null;
+  toMediaMs: number | null;
   text: string;
   done: boolean;
 }
 
 /** Create or change a work note; only fields that are set are taken over. */
 export interface SourceNoteInput {
-  fromMs?: number | null;
-  toMs?: number | null;
+  fromMediaMs?: number | null;
+  toMediaMs?: number | null;
   text?: string;
   done?: boolean;
 }
 
 /** Change a transcript line; only fields that are set are taken over. */
 export interface TranscriptPatch {
-  atMs?: number;
+  atMediaMs?: number;
   speaker?: string;
   text?: string;
 }

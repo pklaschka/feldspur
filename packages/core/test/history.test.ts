@@ -76,7 +76,7 @@ describe("undo and redo", () => {
     // Given: a new transcript line as a step
     const { store, source } = setup();
     const line = store.history.record("Mitschrift geändert", () =>
-      store.addTranscriptLine({ sourceId: source.id, atMs: 12_000, speaker: "", text: "Hallo" }),
+      store.addTranscriptLine({ sourceId: source.id, atMediaMs: 12_000, speaker: "", text: "Hallo" }),
     );
     // When: undone
     store.history.undo();
@@ -299,9 +299,9 @@ describe("deleting a session", () => {
       mode: "short",
       shortText: "Ankunft",
     });
-    store.addTranscriptLine({ sourceId: source.id, atMs: 1000, speaker: "A", text: "Hallo" });
-    store.addSourceNote({ sourceId: source.id, fromMs: null, toMs: null, text: "nachhören", done: false });
-    store.addEpisodeEdit({ sourceId: source.id, fromMs: 0, toMs: 1000, mode: "include" });
+    store.addTranscriptLine({ sourceId: source.id, atMediaMs: 1000, speaker: "A", text: "Hallo" });
+    store.addSourceNote({ sourceId: source.id, fromMediaMs: null, toMediaMs: null, text: "nachhören", done: false });
+    store.addEpisodeEdit({ sourceId: source.id, fromMediaMs: 0, toMediaMs: 1000, mode: "include" });
     store.saveAudioAnalysis({
       sourceId: source.id,
       envelope: new Uint8Array([1, 2, 3]),

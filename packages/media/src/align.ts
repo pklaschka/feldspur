@@ -103,10 +103,10 @@ export function findBestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number
 /** Two roughly set points (ms from the start of the file) in the original files A and B. */
 export interface RefineInput {
   aPath: string;
-  aAtMs: number;
+  aAtMediaMs: number;
   bPath: string;
-  bAtMs: number;
-  /** So weit um bAtMs suchen (ms, Standard 1500). */
+  bAtMediaMs: number;
+  /** How far around `bAtMediaMs` to search (ms, default 1500). */
   searchMs?: number;
   /** This much around the point in A is compared (per side, in ms, default 4000). */
   windowMs?: number;
@@ -119,15 +119,15 @@ export interface RefineInput {
  */
 export async function refineAlignment(
   input: RefineInput,
-): Promise<{ bAtMs: number; score: number; distinctness: number } | null> {
-  const toFrameGrid = (ms: number) => Math.floor(ms / ALIGN_FRAME_MS) * ALIGN_FRAME_MS;
+): Promise<{ bAtMediaMs: number; score: number; distinctness: number } | null> {
+  const toFrameGrid = (mediaMs: number) => Math.floor(mediaMs / ALIGN_FRAME_MS) * ALIGN_FRAME_MS;
   // Close to the start of the file (clap right after switching on): shorten search and window towards the front.
-  const search = toFrameGrid(Math.min(input.searchMs ?? 1500, Math.max(0, input.bAtMs)));
+  const search = toFrameGrid(Math.min(input.searchMs ?? 1500, Math.max(0, input.bAtMediaMs)));
   const window = input.windowMs ?? 4000;
-  const lead = toFrameGrid(Math.max(0, Math.min(window, input.aAtMs, input.bAtMs - search)));
-  const aFrom = input.aAtMs - lead;
-  const aTo = input.aAtMs + window;
-  const bFrom = input.bAtMs - lead - search;
+  const lead = toFrameGrid(Math.max(0, Math.min(window, input.aAtMediaMs, input.bAtMediaMs - search)));
+  const aFrom = input.aAtMediaMs - lead;
+  const aTo = input.aAtMediaMs + window;
+  const bFrom = input.bAtMediaMs - lead - search;
   const aBuckets = Math.round((aTo - aFrom) / ALIGN_FRAME_MS);
   const bSpan = aTo - aFrom + 2 * search;
   const [peaksA, peaksB] = await Promise.all([
@@ -137,7 +137,7 @@ export async function refineAlignment(
   const lagEstimate = findBestLag(toDb(peaksA.rms), toDb(peaksB.rms), Math.round(search / ALIGN_FRAME_MS));
   if (!lagEstimate) return null;
   return {
-    bAtMs: Math.round(input.bAtMs + lagEstimate.lag * ALIGN_FRAME_MS),
+    bAtMediaMs: Math.round(input.bAtMediaMs + lagEstimate.lag * ALIGN_FRAME_MS),
     score: lagEstimate.score,
     distinctness: lagEstimate.distinctness,
   };

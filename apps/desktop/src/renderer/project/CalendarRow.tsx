@@ -6,7 +6,7 @@
  * **The track** is a time line of one day. All rows share one axis (`Axis` from `calendar.ts`): a span of clock times
  * in ms since midnight of each session's own date, so 10:00 stands at the same place in every row even though the
  * days differ. A time before midnight is negative, one after the next midnight above 24 h (night shifts). Every place
- * in the track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.fromMs`, 100 % is `axis.toMs`.
+ * in the track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.startFromDayStartMs`, 100 % is `axis.endFromDayStartMs`.
  *
  * **The marks** come from the main process (`getCalendarMarks` in `packages/media/src/field-calendar.ts`), with their
  * times as the timeline counts them (local ms since 1970). `getFromDayStartMs` turns such a time into ms since midnight of the

@@ -176,9 +176,9 @@ Lizenz: [EUPL-1.2](https://github.com/${repo}/blob/v${version}/LICENSE). Zitiere
 }
 
 /** Date as in the README head and in the handbook (“D. MMMM YYYY”, German), e.g. 16. November 2026. */
-export function formatGermanDate(isoDate: string): string {
+export function formatGermanDate(plainDateString: string): string {
   return new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(`${isoDate}T00:00:00Z`),
+    new Date(`${plainDateString}T00:00:00Z`),
   );
 }
 

@@ -307,10 +307,14 @@ export interface DescribeOptions {
 }
 
 /** "2026-09-14" → "14.09.2026"; a date that is not a calendar date (older project files) stays as it is. */
-const formatGermanDate = (iso: string) =>
-  isPlainDateString(iso)
-    ? Temporal.PlainDate.from(iso).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })
-    : iso;
+const formatGermanDate = (plainDateString: string) =>
+  isPlainDateString(plainDateString)
+    ? Temporal.PlainDate.from(plainDateString).toLocaleString("de-DE", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+    : plainDateString;
 
 /** The description of an export: the one data object for LIESMICH and metadata. */
 export function getExportDescription(transcript: SessionTranscript, options: DescribeOptions): ExportDescription {
@@ -318,8 +322,8 @@ export function getExportDescription(transcript: SessionTranscript, options: Des
   const { input, resolvedTimeline } = transcript;
   const dataset = cleanDataset(options.dataset);
   const timeZone = input.session.timeZone;
-  const toIsoInstant = (ms: number) =>
-    Temporal.Instant.fromEpochMilliseconds(Math.floor(convertPlainDateTimeMsToUtcMs(ms, timeZone)))
+  const toIsoInstant = (plainDateTimeMs: number) =>
+    Temporal.Instant.fromEpochMilliseconds(Math.floor(convertPlainDateTimeMsToUtcMs(plainDateTimeMs, timeZone)))
       .toString({ smallestUnit: "millisecond" })
       .replace(/\.000Z$/, "Z");
   const persons = new Map((options.persons ?? []).map((p) => [p.id, p.name]));

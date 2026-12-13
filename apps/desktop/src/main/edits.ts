@@ -84,10 +84,14 @@ export function parseTimeOfDay(
   return { h, mi, se };
 }
 
-/** "10:15", "10:15:30", "10.15" → local time on the session's day. */
-export function parseTimeOfDayOnDate(date: string, text: string, options: { seconds?: boolean } = {}): number {
+/** "10:15", "10:15:30", "10.15" → date and time at the session's place on the session's day (`PlainDateTimeMs`). */
+export function parseTimeOfDayOnDate(
+  plainDateString: string,
+  text: string,
+  options: { seconds?: boolean } = {},
+): number {
   const { h, mi, se } = parseTimeOfDay(text, options);
-  const [y, mo, d] = date.split("-").map(Number) as [number, number, number];
+  const [y, mo, d] = plainDateString.split("-").map(Number) as [number, number, number];
   return createPlainDateTimeMs(y, mo, d, h, mi, se);
 }
 
@@ -101,27 +105,27 @@ const NEAR_DAY_MARGIN_MS = toMilliseconds({ hours: 3 });
  * on a tie and without `near`, the session day is kept.
  */
 export function parseTimeOfDayNear(
-  date: string,
+  plainDateString: string,
   text: string,
   near: { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null,
   options: { seconds?: boolean } = {},
 ): number {
-  const base = parseTimeOfDayOnDate(date, text, options);
+  const base = parseTimeOfDayOnDate(plainDateString, text, options);
   if (!near) return base;
   // Calendar days as "2026-09-14" compare in order as text.
   const firstDay = toPlainDateString(near.fromPlainDateTimeMs - NEAR_DAY_MARGIN_MS);
   const lastDay = toPlainDateString(near.toPlainDateTimeMs + NEAR_DAY_MARGIN_MS);
-  const measureDistance = (candidateMs: number) =>
-    candidateMs < near.fromPlainDateTimeMs
-      ? near.fromPlainDateTimeMs - candidateMs
-      : candidateMs > near.toPlainDateTimeMs
-        ? candidateMs - near.toPlainDateTimeMs
+  const measureDistance = (candidatePlainDateTimeMs: number) =>
+    candidatePlainDateTimeMs < near.fromPlainDateTimeMs
+      ? near.fromPlainDateTimeMs - candidatePlainDateTimeMs
+      : candidatePlainDateTimeMs > near.toPlainDateTimeMs
+        ? candidatePlainDateTimeMs - near.toPlainDateTimeMs
         : 0;
   let best = base;
-  for (const candidateMs of [addDays(base, -1), addDays(base, 1)]) {
-    const candidateDay = toPlainDateString(candidateMs);
+  for (const candidatePlainDateTimeMs of [addDays(base, -1), addDays(base, 1)]) {
+    const candidateDay = toPlainDateString(candidatePlainDateTimeMs);
     if (candidateDay < firstDay || candidateDay > lastDay) continue;
-    if (measureDistance(candidateMs) < measureDistance(best)) best = candidateMs;
+    if (measureDistance(candidatePlainDateTimeMs) < measureDistance(best)) best = candidatePlainDateTimeMs;
   }
   return best;
 }
@@ -291,11 +295,15 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
     ? current.comparison.find((c) => c.evidenceId === input.evidenceId)
     : current.comparison.find((c) => c.verdict === "chosen");
   if (input.evidenceId && !chosen) throw E.evidenceNotOfSource();
-  const startMs = chosen?.startPlainDateTimeMs ?? current.startPlainDateTimeMs;
+  const startPlainDateTimeMs = chosen?.startPlainDateTimeMs ?? current.startPlainDateTimeMs;
   const uncertaintyMs = chosen?.uncertaintyMs ?? current.uncertaintyMs;
   // An earlier decision does not count as evidence of its own: the comparison is with what it displaced.
   const others = current.comparison.filter((c) => c.kind !== "checked" && c.enabled);
-  const seen = others.map((c) => ({ id: c.evidenceId, kind: c.kind, differenceMs: c.startPlainDateTimeMs - startMs }));
+  const seen = others.map((c) => ({
+    id: c.evidenceId,
+    kind: c.kind,
+    differenceMs: c.startPlainDateTimeMs - startPlainDateTimeMs,
+  }));
   // The kind of the chosen evidence; for an earlier decision, that of the evidence it followed.
   const prior = current.basis.kind === "checked" ? store.getEvidence(current.basis.evidenceId!).decision : null;
   const basisKind = chosen?.kind === "checked" ? (prior?.basisKind ?? "checked") : (chosen?.kind ?? current.basis.kind);
@@ -310,7 +318,7 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   const decision: Decision = { at: getNowIso(), basisId, basisKind, reason, seen };
   const sentence = hasConflict
     ? [
-        `Entschieden: ${formatKindHolds(basisKind)} (${formatTimeOfDay(startMs)}).`,
+        `Entschieden: ${formatKindHolds(basisKind)} (${formatTimeOfDay(startPlainDateTimeMs)}).`,
         ...against.map(
           (x) =>
             `${getKindName(x.kind)} ${formatKindVerb(x.kind, "weicht", "weichen")} ab (${formatDuration(x.differenceMs, { sign: true })}).`,
@@ -326,10 +334,10 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
     kind: "checked",
     clock: "true",
     atMediaMs: 0,
-    plainDateTimeMs: startMs,
+    plainDateTimeMs: startPlainDateTimeMs,
     uncertaintyMs,
     detail: sentence,
-    raw: formatTimeOfDay(startMs),
+    raw: formatTimeOfDay(startPlainDateTimeMs),
     decision,
   });
   return session.id;
@@ -385,8 +393,8 @@ export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
     [sourceB, input.bAt],
   ] as const) {
     if (source.kind === "diary") throw E.diaryTimeFromNote();
-    const ms = parseMediaPos(position);
-    if (source.durationMs !== null && ms > source.durationMs) throw E.positionPastEndOf({ label: source.label });
+    const atMediaMs = parseMediaPos(position);
+    if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEndOf({ label: source.label });
   }
   store.addAnchor({
     sessionId: sourceA.sessionId,

@@ -84,9 +84,9 @@ function findHistoryTarget(rows: TouchedRow[], view: SessionView): HistoryTarget
   for (const { table, row } of rows) {
     const sourceId = toStringOrNull(row.source_id);
     if (table === "transcript_lines" && sourceId && known.has(sourceId))
-      return { kind: "line", sourceId, atMs: Number(row.at_ms) };
+      return { kind: "line", sourceId, atMediaMs: Number(row.at_ms) };
     if (table === "source_notes" && sourceId && known.has(sourceId))
-      return { kind: "note", sourceId, atMs: row.from_ms == null ? undefined : Number(row.from_ms) };
+      return { kind: "note", sourceId, atMediaMs: row.from_ms == null ? undefined : Number(row.from_ms) };
     if (table === "diary_entries") {
       let regions: { sourceId?: string }[] = [];
       try {

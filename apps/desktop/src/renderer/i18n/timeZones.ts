@@ -18,12 +18,12 @@ export function getTimeZones(current: string): string[] {
  * The offset of a zone from UTC on a day, as “UTC+2” or “UTC−3:30”.
  *
  * @param zone IANA name of the zone.
- * @param date Calendar day, “2026-09-14”; noon of that day decides between summer and winter time.
+ * @param plainDateString Calendar day, “2026-09-14”; noon of that day decides between summer and winter time.
  * @returns The offset, or an empty text for a zone or a day the system cannot read.
  */
-export function formatUtcOffset(zone: string, date: string): string {
+export function formatUtcOffset(zone: string, plainDateString: string): string {
   try {
-    const noon = Temporal.PlainDate.from(date).toZonedDateTime({ timeZone: zone, plainTime: "12:00" });
+    const noon = Temporal.PlainDate.from(plainDateString).toZonedDateTime({ timeZone: zone, plainTime: "12:00" });
     // “+02:00” reads as “UTC+2”, “-03:30” as “UTC−3:30”, with a real minus sign.
     const [, sign, hours, minutes] = /^([+-])(\d\d):(\d\d)/.exec(noon.offset) ?? [];
     if (!sign) return "";
@@ -36,8 +36,8 @@ export function formatUtcOffset(zone: string, date: string): string {
 /**
  * A zone as a list of zones names it: “Europe/Berlin · UTC+2”, with the offset on a day.
  *
- * @param date Calendar day, “2026-09-14”, usually the day of the session.
+ * @param plainDateString Calendar day, “2026-09-14”, usually the day of the session.
  */
-export function formatZoneName(zone: string, date: string): string {
-  return [zone.replaceAll("_", " "), formatUtcOffset(zone, date)].filter(Boolean).join(" · ");
+export function formatZoneName(zone: string, plainDateString: string): string {
+  return [zone.replaceAll("_", " "), formatUtcOffset(zone, plainDateString)].filter(Boolean).join(" · ");
 }

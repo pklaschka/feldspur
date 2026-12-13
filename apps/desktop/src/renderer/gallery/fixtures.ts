@@ -71,14 +71,14 @@ export const VIEW = {
   transcript: [
     {
       sourceId: "v2",
-      atMs: 410_000,
+      atMediaMs: 410_000,
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 2),
       speaker: "B2",
       text: "Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
     },
     {
       sourceId: "a1",
-      atMs: 2_291_000,
+      atMediaMs: 2_291_000,
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 11),
       speaker: "",
       text: "Im Rekorder schon mitgeschrieben: Drei Meter. Wegen der Feuerwehrzufahrt, ja.",

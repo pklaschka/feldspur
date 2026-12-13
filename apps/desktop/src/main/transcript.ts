@@ -18,24 +18,25 @@ export type TranscriptErrors = ErrorsOf<typeof E>;
 const AUDIO_VIDEO_KINDS = new Set(["audio", "video"]);
 
 /** Clamp a point to the length of the recording. */
-function clampAt(store: ProjectStore, sourceId: string, atMs: number): number {
-  if (!Number.isFinite(atMs)) throw createBugError("main/transcript", "point in the recording is not a finite number");
+function clampAt(store: ProjectStore, sourceId: string, atMediaMs: number): number {
+  if (!Number.isFinite(atMediaMs))
+    throw createBugError("main/transcript", "point in the recording is not a finite number");
   const source = store.getSource(sourceId);
   const max = source.durationMs ?? Number.MAX_SAFE_INTEGER;
-  return Math.min(Math.max(0, Math.round(atMs)), max);
+  return Math.min(Math.max(0, Math.round(atMediaMs)), max);
 }
 
 /** New line at a point in the recording; speaker and text without surrounding whitespace. */
 export function addLine(
   store: ProjectStore,
   sourceId: string,
-  line: { atMs: number; speaker: string; text: string },
+  line: { atMediaMs: number; speaker: string; text: string },
 ): TranscriptLine {
   const source = store.getSource(sourceId);
   if (!AUDIO_VIDEO_KINDS.has(source.kind)) throw E.notAv({ label: source.label });
   return store.addTranscriptLine({
     sourceId,
-    atMs: clampAt(store, sourceId, line.atMs),
+    atMediaMs: clampAt(store, sourceId, line.atMediaMs),
     speaker: line.speaker.trim(),
     text: line.text.trim(),
   });
@@ -45,7 +46,7 @@ export function addLine(
 export function updateLine(store: ProjectStore, lineId: string, patch: TranscriptPatch): string {
   const line = store.getTranscriptLine(lineId);
   const next: Partial<TranscriptLine> = {};
-  if (patch.atMs !== undefined) next.atMs = clampAt(store, line.sourceId, patch.atMs);
+  if (patch.atMediaMs !== undefined) next.atMediaMs = clampAt(store, line.sourceId, patch.atMediaMs);
   if (patch.speaker !== undefined) next.speaker = patch.speaker.trim();
   if (patch.text !== undefined) next.text = patch.text.trim();
   store.updateTranscriptLine(lineId, next);
@@ -66,13 +67,13 @@ export function deleteLine(store: ProjectStore, lineId: string): string {
 export function importLines(
   store: ProjectStore,
   sourceId: string,
-  lines: { atMs: number; speaker: string; text: string }[],
+  lines: { atMediaMs: number; speaker: string; text: string }[],
   mode: "append" | "replace",
 ): { sessionId: string; count: number; dropped: number } {
   const source = store.getSource(sourceId);
   if (!AUDIO_VIDEO_KINDS.has(source.kind)) throw E.notAv({ label: source.label });
   const max = source.durationMs ?? Number.MAX_SAFE_INTEGER;
-  const keep = lines.filter((l) => l.atMs <= max + 1000);
+  const keep = lines.filter((l) => l.atMediaMs <= max + 1000);
   store.transaction(() => {
     if (mode === "replace")
       for (const line of store.listTranscript(source.sessionId))

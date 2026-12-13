@@ -10,12 +10,12 @@ import type { SpotKind, SpotSearch } from "./spot.ts";
 /** What every hit has, whatever it points at. */
 interface HitBase {
   /**
-   * Point on the timeline for sorting and display (session's local time, `PlainDateTimeMs`); `null` without a place
+   * Point on the timeline for sorting and display (`PlainDateTimeMs`, date and time at the session's place); `null` without a place
    * there.
    */
   plainDateTimeMs: PlainDateTimeMs | null;
   /** End of the span on the timeline, for what lasts (episodes); a time of day inside it finds the hit too. */
-  untilMs?: number;
+  untilPlainDateTimeMs?: number;
   /** Short name in front of the hit: “V-02”, “T-02 · 2”, “Episode 3”. */
   label: string;
   /** Who speaks (transcript lines only); searched and shown in front of the text. */
@@ -26,9 +26,9 @@ interface HitBase {
 /** Per kind of spot, what a hit of that kind points at. A new kind in `ROOM_OF` does not compile without its entry. */
 interface PointsAt {
   /** The source of the line and the point in it, in ms from the start of the file. */
-  line: { source: string; atMs: number };
+  line: { source: string; atMediaMs: number };
   /** The source of the note and, for a note at a point, that point in ms from the start of the file. */
-  note: { source: string; atMs?: number };
+  note: { source: string; atMediaMs?: number };
   /** The diary entry itself, so that its page and its text can be found. */
   diary: { entry: string };
   /** The source as a whole. */
@@ -94,7 +94,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
     view.transcript.map((line) => ({
       kind: "line",
       source: line.sourceId,
-      atMs: line.atMs,
+      atMediaMs: line.atMediaMs,
       plainDateTimeMs: line.plainDateTimeMs,
       label: label.get(line.sourceId) ?? "?",
       speaker: line.speaker || undefined,
@@ -106,8 +106,8 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       return {
         kind: "note",
         source: note.sourceId,
-        atMs: note.fromMs ?? undefined,
-        plainDateTimeMs: from == null ? null : from + (note.fromMs ?? 0),
+        atMediaMs: note.fromMediaMs ?? undefined,
+        plainDateTimeMs: from == null ? null : from + (note.fromMediaMs ?? 0),
         label: label.get(note.sourceId) ?? "?",
         text: note.done ? `${note.text} · ${searchWords.done}` : note.text,
       };
@@ -138,7 +138,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       kind: "episode",
       episode: episode.index,
       plainDateTimeMs: episode.startPlainDateTimeMs,
-      untilMs: episode.endPlainDateTimeMs,
+      untilPlainDateTimeMs: episode.endPlainDateTimeMs,
       label: searchWords.episode(episode.index),
       text: `${formatTimeOfDay(episode.startPlainDateTimeMs)}–${formatTimeOfDay(episode.endPlainDateTimeMs)} · ${episode.sourceLabels.join(", ")}`,
     })),
@@ -175,7 +175,8 @@ export function indexSession(view: SessionView, searchWords: SearchWords): Searc
     .sort((a, b) => (a.plainDateTimeMs ?? Infinity) - (b.plainDateTimeMs ?? Infinity))
     .map((hit) => {
       const from = hit.plainDateTimeMs === null ? null : formatTimeOfDay(hit.plainDateTimeMs);
-      const to = hit.untilMs === undefined || from === null ? from : formatTimeOfDay(hit.untilMs);
+      const to =
+        hit.untilPlainDateTimeMs === undefined || from === null ? from : formatTimeOfDay(hit.untilPlainDateTimeMs);
       return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`), from, to };
     });
   BUILT.set(view, { language: searchWords.language, index });
@@ -253,7 +254,7 @@ export function isTimeOfDayQuery(query: string): boolean {
 export function toSpot(hit: Hit): SpotSearch {
   if (hit.kind === "diary") return { entry: hit.entry };
   if (hit.kind === "episode") return { episode: hit.episode };
-  const at = hit.kind === "source" ? undefined : hit.atMs;
+  const at = hit.kind === "source" ? undefined : hit.atMediaMs;
   return at === undefined ? { source: hit.source } : { source: hit.source, at };
 }
 

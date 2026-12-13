@@ -378,7 +378,7 @@ export function exportCard(
   const { input } = transcript;
   // Without tail: “to” is the end of the session, not of the video.
   const segments = getSessionSegments(transcript.plan);
-  const formatHoursMinutes = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
+  const formatHoursMinutes = (plainDateTimeMs: number) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
   return {
     title: session.title,
     date: session.date,

@@ -50,7 +50,7 @@ export function createMontageFcpxml(
   /** Rational time in frames of the sequence. */
   const formatFrameTime = (frames: number) => (frames === 0 ? "0s" : `${frames}/${fps}s`);
   /** Milliseconds → frames of the sequence (rounded). */
-  const toFrames = (ms: number) => Math.round((ms * fps) / 1000);
+  const toFrames = (montageMs: number) => Math.round((montageMs * fps) / 1000);
   /**
    * Place an image into a cell: centre in FCPXML units (frame height = 100, origin in the middle,
    * y upwards), scale relative to the whole frame.
@@ -96,12 +96,12 @@ export function createMontageFcpxml(
     const children: string[] = [];
     const [main, ...more] = shot.videos;
     // Connected clips live in the time of the main track clips: for the video from its start position.
-    const base = main ? toFrames(main.fromMs) : 0;
+    const base = main ? toFrames(main.fromMediaMs) : 0;
     const tiles = getVideoTiles(shot.videos.length, layout);
     more.forEach((video, k) => {
       const id = getAssetId(video.source.originalPath, video.source.fileName, "av", video.source.durationMs);
       children.push(
-        `          <asset-clip ref="${id}" lane="${k + 1}" offset="${formatFrameTime(base)}" start="${formatFrameTime(toFrames(video.fromMs))}" duration="${formatFrameTime(length)}" srcEnable="video" name="${escapeXml(video.label)}">\n            ${transform(tiles[k + 1]!)}\n          </asset-clip>`,
+        `          <asset-clip ref="${id}" lane="${k + 1}" offset="${formatFrameTime(base)}" start="${formatFrameTime(toFrames(video.fromMediaMs))}" duration="${formatFrameTime(length)}" srcEnable="video" name="${escapeXml(video.label)}">\n            ${transform(tiles[k + 1]!)}\n          </asset-clip>`,
       );
     });
     // Audio of every running source on its own track, so it can be adjusted individually in Resolve.
@@ -115,7 +115,7 @@ export function createMontageFcpxml(
         source.durationMs,
       );
       children.push(
-        `          <asset-clip ref="${id}" lane="${-(k + 1)}" offset="${formatFrameTime(base)}" start="${formatFrameTime(toFrames(audio.fromMs))}" duration="${formatFrameTime(length)}" srcEnable="audio" name="${escapeXml(audio.label)}"/>`,
+        `          <asset-clip ref="${id}" lane="${-(k + 1)}" offset="${formatFrameTime(base)}" start="${formatFrameTime(toFrames(audio.fromMediaMs))}" duration="${formatFrameTime(length)}" srcEnable="audio" name="${escapeXml(audio.label)}"/>`,
       );
     });
     children.push(...formatMarkersIn(shot, base));

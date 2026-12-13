@@ -61,7 +61,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     });
     store.addTranscriptLine({
       sourceId: findSource("ZOOM0001.m4a").id,
-      atMs: 10_000,
+      atMediaMs: 10_000,
       speaker: "B1",
       text: "Wie lange schon?",
     });
@@ -269,8 +269,8 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     expect(preview.durationMs).toBeCloseTo(transcript.plan.durationMs, -2);
     let expectedFromMs = 0;
     for (const shot of preview.shots) {
-      expect(shot.fromMs).toBeCloseTo(expectedFromMs, 6);
-      expectedFromMs = shot.toMs;
+      expect(shot.fromMontageMs).toBeCloseTo(expectedFromMs, 6);
+      expectedFromMs = shot.toMontageMs;
     }
     const episodeShot = preview.shots.find((x) => x.kind === "episode" && x.audios.length)!;
     expect(transcript.input.sources.some((s) => s.id === episodeShot.audios[0]!.sourceId)).toBe(true);
@@ -353,7 +353,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     };
     const line = store.addTranscriptLine({
       sourceId: findSource("ZOOM0001.m4a").id,
-      atMs: 12_000,
+      atMediaMs: 12_000,
       text: "Seit sieben.",
     });
     getChanged();

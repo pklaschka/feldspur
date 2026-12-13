@@ -261,9 +261,9 @@ const pad = (value: number) => String(value).padStart(2, "0");
  * midnight.
  */
 export const formatOffset = (offsetMs: number) => {
-  const ms = ((((offsetMs + DAY / 2) % DAY) + DAY) % DAY) - DAY / 2;
-  const sign = ms < 0 ? "−" : "+";
-  const tenths = Math.round(Math.abs(ms) / 100);
+  const offsetWithinDayMs = ((((offsetMs + DAY / 2) % DAY) + DAY) % DAY) - DAY / 2;
+  const sign = offsetWithinDayMs < 0 ? "−" : "+";
+  const tenths = Math.round(Math.abs(offsetWithinDayMs) / 100);
   const hours = Math.floor(tenths / 36_000);
   const minutes = Math.floor((tenths % 36_000) / 600);
   return `${sign}${hours}:${pad(minutes)}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`;

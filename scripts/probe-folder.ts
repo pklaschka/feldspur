@@ -29,8 +29,8 @@ if (!folders.length) {
 const candidates = await scanPaths(folders);
 const store = ProjectStore.open(":memory:");
 // Date of the session: the day of the first time evidence found, today without evidence.
-const firstDate = candidates.flatMap((c) => c.evidence)[0]?.plainDateTimeMs ?? Date.now();
-const day = new Date(firstDate).toISOString().slice(0, 10);
+const firstPlainDateTimeMs = candidates.flatMap((c) => c.evidence)[0]?.plainDateTimeMs ?? Date.now();
+const day = new Date(firstPlainDateTimeMs).toISOString().slice(0, 10);
 const session = store.addSession({ title: "Probe", date: day });
 applyImport(store, session.id, candidates);
 

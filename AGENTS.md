@@ -56,7 +56,7 @@ release. Add a tool name to select part of the graph. For example, run
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
   (bewusst entschieden am 20.11.2026, Issue #134).
 - Zeiten: mit `Temporal` rechnen, nicht mit `Date` (`packages/core/src/time.ts` zeigt die Muster; Node 26, Electron 45).
-  Gespeichert und über IPC gereicht werden weiter Zahlen (`LocalMs`, ms seit 1970) und ISO-Texte, weil
+  Gespeichert und über IPC gereicht werden weiter Zahlen (`PlainDateTimeMs`, ms seit 1970 am Ort) und ISO-Texte, weil
   Temporal-Objekte nicht durch IPC gehen. `Date.now()` für Laufzeiten und Drosseln ist in Ordnung. Zwei Ausnahmen
   bleiben bei `Date`: das Skript des Viewers (`packages/media/src/viewer/runtime.ts`, läuft in fremden Browsern) und
   `utimes` in `packages/media/src/montage-video.ts` (Node verlangt dort ein `Date`).
@@ -245,18 +245,21 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   darf ein Name nicht offenlassen, welche gemeint ist. „Uhr“ (`clock`) ist die Uhr eines Geräts (`deviceClock`);
   eine Uhrzeit heißt `timeOfDay`, das Eintragen von Hand `TimeEntry`/`canEnterTimeByHand`. `timeOfDay` steht nur für
   eine Uhrzeit ohne Datum (der Text „10:40“); ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des
-  Einsatzes, `LocalMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
+  Einsatzes, Typ `PlainDateTimeMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
   es klingt nach der Zeitzone des Rechners. Solche Zahlen tragen immer `Ms` im Namen (`getPlainDateTimeMsAt()`, nicht
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
   (`canEnterTimeByHand` statt `takesClock`). (#347)
 - **Millisekunden sagen, worauf sie sich beziehen.** `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine
   Position gemeint ist. Zeitpunkt in Einsatzzeit: `…PlainDateTimeMs` (`startPlainDateTimeMs`, nicht
-  `startTimeOfDayMs`); Abstand von Mitternacht eines Tages: `…FromDayStartMs`; Position in einer Datei: `atMediaMs`;
-  in der Montage: `montageMs`; Dauer: `…DurationMs` (`getFrameDurationMs`); Differenz zweier Zeitpunkte: beide nennen
+  `startTimeOfDayMs`); Abstand von Mitternacht eines Tages: `…FromDayStartMs`; Position in einer Datei: `…MediaMs` (`atMediaMs`,
+  `fromMediaMs`); in der Montage: `…MontageMs` bzw. `montageMs`; Moment in UTC: `…UtcMs`; Dauer: `…DurationMs` (`getFrameDurationMs`); Differenz zweier Zeitpunkte: beide nennen
   (`creationTimeMinusNameTimeMs`). Was eine Geräteuhr anzeigt, sagt Uhr und Bezug
   (`deviceClockStartPlainDateTimeMs`), im Unterschied zum Abgleich (`referenceStartPlainDateTimeMs`). Ein Wort wie
-  „start“, „after“ oder „by“ vor `Ms` reicht nicht: Am Namen muss stehen, welche Skala gemeint ist.
+  „start“, „after“ oder „by“ vor `Ms` reicht nicht: Am Namen muss stehen, welche Skala gemeint ist. Das gilt auch für
+  Parameter (`durationMs` statt `ms`) und für Felder in IPC-Typen. Ein Datum als Text („2026-09-14“) heißt
+  `plainDateString` (wie `toPlainDateString`), nicht `date`, `iso` oder `calendarDate`; `plainDate` allein wäre ein
+  `Temporal.PlainDate`. Nur gespeichertes JSON behält alte Schlüssel (`Interval.startMs`). (#376)
   Auch ein Wort wie `reading`, `estimate` oder `renderError` lässt Wortart oder Bezug offen: `fileMetadata`,
   `lagEstimate`, `errorWhileRendering`. (#368)
 - **Wortart passt zur Sache.** Funktionen und Befehle sind Verben (`enterTime()`, `moveFiles()`); Werte, Zustände
@@ -352,9 +355,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (`queryKey[2] === "view"`); ein Test prüft, dass der Hinweis den Schritt übersteht. (Selbst-Review Stufe 3, #343)
 - **Mit der Zeit rechnet Temporal, nicht die Hand.** Kalendertage, Tagesabstände und Uhrzeiten an einem Tag gehen über
   `Temporal.PlainDate`/`PlainDateTime` (`add`, `until`) und die Helfer in `packages/core/src/time.ts` (`addDays`,
-  `countDaysBetween`, `toPlainDateString`, `toLocalMs`), nicht über `86_400_000`, `* 60_000` oder `formatLocal(…).slice(0, 10)`.
+  `countDaysBetween`, `toPlainDateString`, `toPlainDateTimeMs`), nicht über `86_400_000`, `* 60_000` oder `formatPlainDateTimeMs(…).slice(0, 10)`.
   Grenzen und Toleranzen sind benannte Konstanten aus `toMilliseconds({ minutes: 5 })`. Gespeichert und über IPC
-  gereicht wird weiter `LocalMs`. Ausnahmen (Viewer, `utimes`) stehen oben unter den Arbeitsregeln. (#351)
+  gereicht wird weiter `PlainDateTimeMs`. Ausnahmen (Viewer, `utimes`) stehen oben unter den Arbeitsregeln. (#351)
 
 ## Tests lesbar schreiben
 

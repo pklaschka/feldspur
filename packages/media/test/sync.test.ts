@@ -42,8 +42,8 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
     expect(p1.method).toBe("clap");
     expect(p1.confidence).toBe("high");
     expect(Math.abs(p1.impliedDeviceOffsetMs! - 167_000)).toBeLessThanOrEqual(30);
-    expect(Math.abs(p1.refAtMs - 80_000)).toBeLessThanOrEqual(30);
-    expect(Math.abs(p2.refAtMs - 502_500)).toBeLessThanOrEqual(30);
+    expect(Math.abs(p1.refAtMediaMs - 80_000)).toBeLessThanOrEqual(30);
+    expect(Math.abs(p2.refAtMediaMs - 502_500)).toBeLessThanOrEqual(30);
   });
 
   it("proposals count only after confirmation", () => {

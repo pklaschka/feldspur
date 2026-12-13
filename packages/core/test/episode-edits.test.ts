@@ -30,7 +30,7 @@ describe("Episodes by hand", () => {
   it("a minute included by hand becomes a mini episode in the silence", () => {
     const result = computeEpisodes([audio], resolvedTimeline, idle, {
       padMs: 0,
-      edits: [{ sourceId: "a", fromMs: 30 * MIN, toMs: 31 * MIN, mode: "include" }],
+      edits: [{ sourceId: "a", fromMediaMs: 30 * MIN, toMediaMs: 31 * MIN, mode: "include" }],
     });
     expect(getSpans(result)).toEqual([
       [0, 10],
@@ -43,8 +43,8 @@ describe("Episodes by hand", () => {
     const result = computeEpisodes([audio], resolvedTimeline, idle, {
       padMs: 0,
       edits: [
-        { sourceId: "a", fromMs: 8 * MIN, toMs: 10 * MIN, mode: "exclude" },
-        { sourceId: "a", fromMs: 48 * MIN, toMs: 50 * MIN, mode: "include" },
+        { sourceId: "a", fromMediaMs: 8 * MIN, toMediaMs: 10 * MIN, mode: "exclude" },
+        { sourceId: "a", fromMediaMs: 48 * MIN, toMediaMs: 50 * MIN, mode: "include" },
       ],
     });
     expect(getSpans(result)).toEqual([
@@ -57,8 +57,8 @@ describe("Episodes by hand", () => {
     const result = computeEpisodes([audio], resolvedTimeline, idle, {
       padMs: 0,
       edits: [
-        { sourceId: "a", fromMs: 5 * MIN, toMs: 10 * MIN, mode: "exclude" },
-        { sourceId: "a", fromMs: 5 * MIN, toMs: 7 * MIN, mode: "include" },
+        { sourceId: "a", fromMediaMs: 5 * MIN, toMediaMs: 10 * MIN, mode: "exclude" },
+        { sourceId: "a", fromMediaMs: 5 * MIN, toMediaMs: 7 * MIN, mode: "include" },
       ],
     });
     expect(getSpans(result)[0]).toEqual([0, 7]);

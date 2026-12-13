@@ -26,16 +26,16 @@ import {
 import { detectTransients, estimateOffset, type Envelope, type Transient } from "./audio.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
-/** Proposal for an anchor: position `refAtMs` in one recording is the same moment as `atMs` in the other. */
+/** Proposal for an anchor: position `refAtMediaMs` in one recording is the same moment as `atMediaMs` in the other. */
 export interface AnchorProposal {
   /** Recording placed reliably (reference side). */
   refSourceId: Id;
   /** Position in the reference recording, in ms from the start of the file. */
-  refAtMs: number;
+  refAtMediaMs: number;
   /** Recording being aligned. */
   sourceId: Id;
   /** Position in this recording, in ms from the start of the file. */
-  atMs: number;
+  atMediaMs: number;
   method: "clap" | "audio-correlation";
   /** How many claps or how unambiguous the correlation is. */
   votes: number;
@@ -98,7 +98,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   for (const trustedSource of trusted) {
     const start = resolvedTimeline.placements.get(trustedSource.id)!.startPlainDateTimeMs;
     for (const clap of detectTransients(input.envelopes.get(trustedSource.id)!))
-      refEvents.push({ sourceId: trustedSource.id, clap, referencePlainDateTimeMs: start + clap.atMs });
+      refEvents.push({ sourceId: trustedSource.id, clap, referencePlainDateTimeMs: start + clap.atMediaMs });
   }
 
   // The clip's start according to its device's own clock (`plainDateTimeMs`, before any correction).
@@ -134,9 +134,9 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
       // The anchor's position is the start of the recording that begins later: both surely run there.
       const candidate: AnchorProposal = {
         refSourceId: reference.id,
-        refAtMs: Math.max(0, offsetEstimate.lagMs),
+        refAtMediaMs: Math.max(0, offsetEstimate.lagMs),
         sourceId: clip.id,
-        atMs: Math.max(0, -offsetEstimate.lagMs),
+        atMediaMs: Math.max(0, -offsetEstimate.lagMs),
         method: "audio-correlation",
         votes: 1,
         score: offsetEstimate.score,
@@ -164,7 +164,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
     const list = groups.get(key) ?? [];
     for (const clap of detectTransients(input.envelopes.get(clip.id)!)) {
       for (const ref of refEvents) {
-        const referenceStartPlainDateTimeMs = ref.referencePlainDateTimeMs - clap.atMs;
+        const referenceStartPlainDateTimeMs = ref.referencePlainDateTimeMs - clap.atMediaMs;
         // With a device clock the vote is over the offset, otherwise over the clip's position.
         const value =
           deviceClockStartPlainDateTimeMs !== null
@@ -185,8 +185,8 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
     let bestPrior = Infinity;
     for (const pair of pairs) {
       const cluster = pairs.filter((other) => Math.abs(other.value - pair.value) <= tol);
-      const distinct = new Set(cluster.map((other) => `${other.clip.id}@${other.clap.atMs}`)).size;
-      const bestDistinct = new Set(bestCluster.map((other) => `${other.clip.id}@${other.clap.atMs}`)).size;
+      const distinct = new Set(cluster.map((other) => `${other.clip.id}@${other.clap.atMediaMs}`)).size;
+      const bestDistinct = new Set(bestCluster.map((other) => `${other.clip.id}@${other.clap.atMediaMs}`)).size;
       // Precedence: more votes, then smaller deviation (clocks are rarely far off).
       const prior = byDevice
         ? Math.abs(pair.value)
@@ -196,7 +196,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
         bestPrior = prior;
       }
     }
-    const votes = new Set(bestCluster.map((pair) => `${pair.clip.id}@${pair.clap.atMs}`)).size;
+    const votes = new Set(bestCluster.map((pair) => `${pair.clip.id}@${pair.clap.atMediaMs}`)).size;
     const median = bestCluster.map((pair) => pair.value).sort((a, b) => a - b)[Math.floor(bestCluster.length / 2)]!;
     // Per clip propose the strongest fitting clap as anchor.
     const perClip = new Map<Id, Pair>();
@@ -208,9 +208,9 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
     for (const pair of perClip.values()) {
       out.push({
         refSourceId: pair.ref.sourceId,
-        refAtMs: pair.ref.clap.atMs,
+        refAtMediaMs: pair.ref.clap.atMediaMs,
         sourceId: pair.clip.id,
-        atMs: pair.clap.atMs,
+        atMediaMs: pair.clap.atMediaMs,
         method: "clap",
         votes,
         score: Math.min(1, (pair.clap.riseDb + pair.ref.clap.riseDb) / 80),

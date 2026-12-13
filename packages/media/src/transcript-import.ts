@@ -20,7 +20,7 @@ export type TranscriptImportErrors = ErrorsOf<typeof E>;
 /** A line read in, not yet related to a source. */
 export interface ImportedLine {
   /** Start of the line in ms from the start of the recording. */
-  atMs: number;
+  atMediaMs: number;
   /** Speaker, empty if the file names none. */
   speaker: string;
   text: string;
@@ -79,7 +79,7 @@ function parseCues(text: string): ImportedLine[] {
     const body = lines.slice(i + 1).join("\n");
     const speakerAndText = splitSpeaker(body);
     const cleaned = clean(speakerAndText.text);
-    if (cleaned) out.push({ atMs: at, speaker: speakerAndText.speaker, text: cleaned });
+    if (cleaned) out.push({ atMediaMs: at, speaker: speakerAndText.speaker, text: cleaned });
   }
   return out;
 }
@@ -101,7 +101,9 @@ function parseJson(text: string): ImportedLine[] {
       ? { speaker: toSpeakerName(segment.speaker), text: segment.text }
       : splitSpeaker(segment.text);
     const cleaned = clean(speakerAndText.text);
-    return cleaned ? [{ atMs: Math.round(segment.start * 1000), speaker: speakerAndText.speaker, text: cleaned }] : [];
+    return cleaned
+      ? [{ atMediaMs: Math.round(segment.start * 1000), speaker: speakerAndText.speaker, text: cleaned }]
+      : [];
   });
 }
 
@@ -115,7 +117,7 @@ function parseTsv(text: string): ImportedLine[] {
       if (!start || !/^\d+$/.test(start)) return [];
       const speakerAndText = splitSpeaker(rest.join("\t"));
       const cleaned = clean(speakerAndText.text);
-      return cleaned ? [{ atMs: Number(start), speaker: speakerAndText.speaker, text: cleaned }] : [];
+      return cleaned ? [{ atMediaMs: Number(start), speaker: speakerAndText.speaker, text: cleaned }] : [];
     });
 }
 
@@ -133,7 +135,7 @@ export function parseTranscript(text: string, fileName: string): ImportedLine[] 
   else if (extension === "srt" || extension === "vtt" || body.includes("-->")) lines = parseCues(body);
   else throw E.unknownFormat();
   if (!lines.length) throw E.noTimedLines();
-  return lines.sort((a, b) => a.atMs - b.atMs);
+  return lines.sort((a, b) => a.atMediaMs - b.atMediaMs);
 }
 
 /** Extensions for the file dialog. */
