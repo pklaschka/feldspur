@@ -235,13 +235,19 @@ const CHOSEN_STATES: readonly GalleryState[] = [
     ),
   },
   {
+    id: "material-chosen-dragging",
+    group: "rooms/material",
+    title: "Material: a file that was not chosen is dragged; the bar offers a new device",
+    render: showAfterSteps([{ click: getFileCheckboxSelector("v1") }, { dragStart: "main #file-v2" }], showApp(ROOM)),
+  },
+  {
     id: "material-chosen-photos",
     group: "rooms/material",
     title: "Material: photos are chosen and can become diary pages; the list of devices is open",
     render: showAfterSteps(
       [
         { click: UNFOLD_SELECTOR },
-        { click: 'main section:nth-of-type(3) thead input[type="checkbox"]' },
+        { click: 'main section:nth-of-type(4) thead input[type="checkbox"]' },
         { click: 'main section[aria-label] button[aria-haspopup="menu"]' },
       ],
       showApp(ROOM),

@@ -47,13 +47,29 @@ describe("what several files can do together", () => {
 });
 
 describe("choosing files in the list", () => {
-  it("shows the bar instead of the filters as soon as a file is chosen", async () => {
+  it("lays the bar over the filters as soon as a file is chosen, which keep their place out of reach", async () => {
     await openRoom();
     expect(getBar()).toBeNull();
     await click(getCheckbox("v1"));
     expect(count()).toBe("1 Datei gewählt");
-    expect(document.querySelector('main [role="radiogroup"]')).toBeNull();
+    expect(document.querySelector('main [role="radiogroup"]')?.closest("[inert]")).not.toBeNull();
     expect(getFileRow("v1").hasAttribute("data-chosen")).toBe(true);
+  });
+
+  it("chooses a file and lets it go with a click anywhere in its row, but not on its controls", async () => {
+    await openRoom();
+    // When: the file name of a row is clicked
+    await click(getFileRow("v1").querySelector("td:nth-of-type(2)")!);
+    // Then
+    expect(count()).toBe("1 Datei gewählt");
+    // When: a range is clicked with Shift, then the first row again
+    await shiftClick(getFileRow("v4").querySelector("td:nth-of-type(2)")!);
+    expect(count()).toBe("3 Dateien gewählt");
+    await click(getFileRow("v1").querySelector("td:nth-of-type(2)")!);
+    expect(count()).toBe("2 Dateien gewählt");
+    // When: the menu of a row is opened, its file is not chosen
+    await click(getFileRow("v1").querySelector('button[aria-haspopup="menu"]')!);
+    expect(getCheckbox("v1").checked).toBe(false);
   });
 
   it("chooses a range with Shift, across what lies between", async () => {
@@ -93,6 +109,28 @@ describe("choosing files in the list", () => {
     expect(count()).toBe("1 Datei gewählt");
     // When: the dialog is closed and Esc is pressed again
     await settleAfter(() => document.querySelector<HTMLDialogElement>("dialog[open]")!.close());
+    await press({ key: "Escape", code: "Escape" });
+    expect(getBar()).toBeNull();
+  });
+
+  it("leaves Esc to what lies on top even when the browser closes it before the key reaches the selection", async () => {
+    // Given: the dialog for another session lies on top, and it closes as soon as Esc goes down, as menus do in
+    // Electron (the test's DOM knows no popovers)
+    await openRoom();
+    await click(getCheckbox("v1"));
+    await click(getBarButton("Anderer Einsatz"));
+    const closeFirst = (event: KeyboardEvent) => {
+      if (event.key === "Escape") document.querySelector<HTMLDialogElement>("dialog[open]")?.close();
+    };
+    document.addEventListener("keydown", closeFirst, { capture: true });
+
+    // When: Esc is pressed
+    await press({ key: "Escape", code: "Escape" });
+    // Then: only the dialog is gone
+    expect(document.querySelector("dialog[open]")).toBeNull();
+    expect(count()).toBe("1 Datei gewählt");
+    // When: Esc is pressed again
+    document.removeEventListener("keydown", closeFirst, { capture: true });
     await press({ key: "Escape", code: "Escape" });
     expect(getBar()).toBeNull();
   });
@@ -184,16 +222,33 @@ const drag = async (element: Element, kind: string, types: string[]) => {
   return data;
 };
 const CHOSEN = ["application/x-feldspur-chosen"];
-const getDevice = (position: number) => document.querySelector(`main section:nth-of-type(${position})`)!;
+/** A device's sheet by its place in the list, counted from 1; the bar of chosen files is no device. */
+const getDevice = (position: number) =>
+  [...document.querySelectorAll("main section")].filter((section) => section !== getBar())[position - 1]!;
 
 describe("dragging the chosen files", () => {
-  it("lets only chosen rows be dragged and marks the drag as one of the list", async () => {
+  it("marks a drag from a chosen row as one of the chosen files", async () => {
     await openRoom();
     await click(getCheckbox("v1"));
-    expect(getFileRow("v1").getAttribute("draggable")).toBe("true");
-    expect(getFileRow("v2").hasAttribute("draggable")).toBe(false);
+    await click(getCheckbox("v2"));
     const data = await drag(getFileRow("v1"), "dragstart", []);
     expect(data.setData).toHaveBeenCalledWith(CHOSEN[0], "chosen");
+    expect(count()).toBe("2 Dateien gewählt");
+  });
+
+  it("drags a row that is not chosen by itself, without choosing it first", async () => {
+    // Given: another file is chosen
+    await openRoom();
+    await click(getCheckbox("v1"));
+    expect(getFileRow("v2").getAttribute("draggable")).toBe("true");
+
+    // When: the drag starts on a file that is not chosen
+    const data = await drag(getFileRow("v2"), "dragstart", []);
+    // Then: only that file goes along
+    expect(data.setData).toHaveBeenCalledWith(CHOSEN[0], "chosen");
+    expect(count()).toBe("1 Datei gewählt");
+    expect(getCheckbox("v2").checked).toBe(true);
+    expect(getCheckbox("v1").checked).toBe(false);
   });
 
   it("says on a device what letting go does, and moves the files there on the drop", async () => {
@@ -203,13 +258,13 @@ describe("dragging the chosen files", () => {
     await click(getCheckbox("v1"));
     await click(getCheckbox("v2"));
 
-    // When: they hover over the recorder (the bar is the first section, the recorder the second)
-    await drag(getDevice(2), "dragover", CHOSEN);
+    // When: they hover over the recorder (the first device)
+    await drag(getDevice(1), "dragover", CHOSEN);
     // Then
-    expect(getDevice(2).textContent).toContain("Loslassen legt 2 Dateien zu diesem Gerät.");
+    expect(getDevice(1).textContent).toContain("Loslassen legt 2 Dateien zu diesem Gerät.");
 
     // When: dropped
-    await drag(getDevice(2), "drop", CHOSEN);
+    await drag(getDevice(1), "drop", CHOSEN);
     expect(moveSources).toHaveBeenCalledWith(["v1", "v2"], "recorder");
     expect(getBar()).toBeNull();
   });
@@ -218,20 +273,35 @@ describe("dragging the chosen files", () => {
     const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
     await openRoom({ moveSources });
     await click(getCheckbox("v1"));
-    await drag(getDevice(3), "drop", CHOSEN);
-    await drag(getDevice(2), "drop", ["Files"]);
+    await drag(getDevice(2), "drop", CHOSEN);
+    await drag(getDevice(1), "drop", ["Files"]);
     expect(moveSources).not.toHaveBeenCalled();
   });
 
-  it("asks for the name of a new device when the files are dropped on its zone", async () => {
+  it("offers a place for a new device in the bar while files are dragged, and asks for its name on the drop", async () => {
     await openRoom();
     await click(getCheckbox("v1"));
-    const zone = [...document.querySelectorAll("main button")].find((button) =>
-      button.textContent.startsWith("Neues Gerät:"),
-    )!;
-    await drag(zone, "drop", CHOSEN);
+    const getZone = () =>
+      [...getBar()!.querySelectorAll("button")].find((button) => button.textContent.startsWith("Neues Gerät:"));
+    expect(getZone()).toBeUndefined();
+
+    // When: the chosen file is dragged
+    await drag(getFileRow("v1"), "dragstart", []);
+    // Then: the place for a new device stands in for the buttons
+    expect(getBarButton("Aus dem Einsatz nehmen")).toBeUndefined();
+
+    // When: dropped there
+    await drag(getZone()!, "drop", CHOSEN);
     const dialog = document.querySelector("dialog[open]")!;
     expect(dialog.querySelector<HTMLInputElement>('input[type="radio"]:checked')).not.toBeNull();
     expect(dialog.querySelector('input:not([type="radio"])')).not.toBeNull();
+  });
+
+  it("brings the buttons back when a drag is given up", async () => {
+    await openRoom();
+    await click(getCheckbox("v1"));
+    await drag(getFileRow("v1"), "dragstart", []);
+    await drag(getFileRow("v1"), "dragend", []);
+    expect(getBarButton("Aus dem Einsatz nehmen")).toBeDefined();
   });
 });

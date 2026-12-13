@@ -3,7 +3,7 @@
  * new one.
  */
 import { useState, type DragEvent } from "react";
-import { isChosenFilesDrag } from "./drag.ts";
+import { endChosenDrag, isChosenFilesDrag } from "./drag.ts";
 
 /**
  * A place the chosen files can be dragged onto. Spread `targetProps` on the element that is the place: it then takes the
@@ -34,6 +34,7 @@ export function useDropTarget(options: { disabled?: boolean; onDrop: () => void 
       if (!acceptsDrag(event)) return;
       event.preventDefault();
       setIsOver(false);
+      endChosenDrag();
       options.onDrop();
     },
   };

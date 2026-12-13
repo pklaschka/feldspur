@@ -35,7 +35,6 @@ import { Filters } from "./Filters.tsx";
 import { useFileCheck } from "./file-check.ts";
 import { FileCheckNote } from "./FileCheckNote.tsx";
 import { RunningFileCheck } from "./RunningFileCheck.tsx";
-import { NewDeviceZone } from "./NewDeviceZone.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
 import { material } from "./store.ts";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -49,7 +48,7 @@ import styles from "./Room.module.css";
  * not at their place or changed, a note says so and offers “Originale suchen…”. When the address names a file (`?source=`, from the search
  * or “Zeigen”), its row is marked and scrolled into view, and its device shows all its files. A session without
  * files invites to collect. While files are chosen (the boxes in the rows), a bar with what can be done to all of
- * them takes the place of the filters (`SelectionBar`). Reads the session's view itself; the route has loaded it.
+ * them lies over the filters (`SelectionBar`). Reads the session's view itself; the route has loaded it.
  */
 export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
@@ -68,20 +67,16 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   // Files that left the session in the meantime (undo, another step) are no longer chosen.
   const chosenIds = material.useValue((state) => state.chosenIds);
   const chosenFiles = getChosenRows(view, chosenIds);
+  const isChoosing = chosenFiles.length > 0;
   return (
     <DropZone busy={running !== null} onDrop={(paths) => start(sessionId, paths)}>
       <div className={styles.room} data-empty={(isEmpty && !runningHere) || undefined}>
-        {chosenFiles.length > 0 && <SelectionBar rows={chosenFiles} view={view} />}
-        {!isEmpty && chosenFiles.length === 0 && (
-          <div className={styles.tools}>
-            <Filters counts={filterCounts(view.rows)} />
-            <span className={styles.collect}>
-              <CommandButton command={MATERIAL_COMMANDS.checkOriginals} icon="shield" />
-              <CommandButton command={MATERIAL_COMMANDS.collectFolders} icon="folder" />
-              <CommandButton command={MATERIAL_COMMANDS.collectFiles} icon="plus" />
-            </span>
+        {isChoosing && (
+          <div className={styles.selectionBarPlace}>
+            <SelectionBar rows={chosenFiles} view={view} />
           </div>
         )}
+        {!isEmpty && <ListToolbar rows={view.rows} isCovered={isChoosing} />}
         {runningHere && <Collecting running={runningHere} onCancel={cancel} />}
         {collected && (
           <Collected
@@ -111,6 +106,24 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
         {isEmpty ? !runningHere && <Empty /> : <Devices view={view} />}
       </div>
     </DropZone>
+  );
+}
+
+/**
+ * The line above the list: the filters, and the buttons that check the originals and collect. While files are chosen,
+ * the bar of chosen files lies over it (`isCovered`); it keeps its place, unseen and out of reach, so the list below
+ * does not move (`Room.module.css`).
+ */
+function ListToolbar(props: { rows: SessionView["rows"]; isCovered: boolean }) {
+  return (
+    <div className={styles.tools} data-covered={props.isCovered || undefined} inert={props.isCovered}>
+      <Filters counts={filterCounts(props.rows)} />
+      <span className={styles.collect}>
+        <CommandButton command={MATERIAL_COMMANDS.checkOriginals} icon="shield" />
+        <CommandButton command={MATERIAL_COMMANDS.collectFolders} icon="folder" />
+        <CommandButton command={MATERIAL_COMMANDS.collectFiles} icon="plus" />
+      </span>
+    </div>
   );
 }
 
@@ -147,16 +160,6 @@ function Devices({ view }: { view: SessionView }) {
             Zu diesem Filter passt gerade keine Datei.
           </Trans>
         </p>
-      )}
-      {chosenFiles.length > 0 && (
-        <NewDeviceZone
-          onOpenDialog={() =>
-            material.send({
-              type: "openFileDialog",
-              dialog: { kind: "deviceMoveDialog", sourceIds: chosenFileIds, startOnNew: true },
-            })
-          }
-        />
       )}
       {groups.map((group) => (
         <DeviceCard

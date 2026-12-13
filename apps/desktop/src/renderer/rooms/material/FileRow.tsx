@@ -7,13 +7,15 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
+import { flushSync } from "react-dom";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge, Checkbox, Icon, LinkButton } from "../../ui/index.ts";
-import { startChosenDrag } from "./drag.ts";
+import { endChosenDrag, startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
 import { needsRelink, useRelink } from "./relink.ts";
 import styles from "./FileRow.module.css";
+import { material } from "./store.ts";
 import { UntimedLinks } from "./UntimedLinks.tsx";
 
 /**
@@ -78,8 +80,8 @@ export interface FileRowProps {
   /** The file is among the chosen ones. */
   isChosen: boolean;
   /**
-   * The file was clicked to be chosen or let go; `extendRange` (Shift) asks for everything from the file chosen last up
-   * to this one.
+   * The file was clicked to be chosen or let go (its box or anywhere else in the row); `extendRange` (Shift) asks for
+   * everything from the file chosen last up to this one.
    */
   onToggleChosen: (id: string, extendRange: boolean) => void;
 }
@@ -102,12 +104,21 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       className={styles.fileRow}
       aria-current={props.current ? "true" : undefined}
       data-chosen={props.isChosen || undefined}
-      // A chosen row can be dragged onto another device; it takes all chosen files with it.
-      draggable={props.isChosen || undefined}
-      onDragStart={startChosenDrag}
+      // Every row can be dragged onto another device: a chosen one takes all chosen files with it, any other goes alone.
+      draggable
+      onDragStart={(event) => {
+        // The picture under the pointer counts the chosen files, so the row must be the only chosen one before it is
+        // taken.
+        if (!props.isChosen) flushSync(() => material.send({ type: "chooseOnly", id: row.id }));
+        startChosenDrag(event);
+      }}
+      onDragEnd={endChosenDrag}
+      // Shift with a click would mark the text of the rows in between; it chooses a range instead.
+      onMouseDown={(event) => {
+        if (event.shiftKey) event.preventDefault();
+      }}
       onClick={(event) => {
-        // Ctrl (Cmd on the Mac) or Shift with a click anywhere in the row chooses; controls keep their own click.
-        if (!(event.ctrlKey || event.metaKey || event.shiftKey)) return;
+        // A click anywhere in the row chooses the file or lets it go, Shift a range; controls keep their own click.
         if ((event.target as Element).closest("button, a, input, label")) return;
         props.onToggleChosen(row.id, event.shiftKey);
       }}

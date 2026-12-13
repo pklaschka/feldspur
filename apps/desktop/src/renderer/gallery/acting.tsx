@@ -34,8 +34,15 @@ export function showApp(at: string, calls: Partial<Platform> = {}): () => ReactN
   );
 }
 
-/** One step towards a state that only appears after an action: a click, text typed into a field, or leaving one. */
-export type Step = { click: string } | { type: string; into: string } | { leave: string };
+/**
+ * One step towards a state that only appears after an action: a click, text typed into a field, leaving one, or the
+ * start of a drag that is never dropped.
+ */
+export type Step = { click: string } | { type: string; into: string } | { leave: string } | { dragStart: string };
+
+/** The element a step acts on, by its selector. */
+const getStepSelector = (step: Step) =>
+  "click" in step ? step.click : "leave" in step ? step.leave : "dragStart" in step ? step.dragStart : step.into;
 
 /**
  * A state that only appears after an action: draws `render` and then takes the steps one after the other, each as soon
@@ -48,13 +55,15 @@ export function showAfterSteps(steps: readonly Step[], render: () => ReactNode):
       const timer = setInterval(() => {
         const step = steps[next];
         if (!step) return clearInterval(timer);
-        const target = document.querySelector<HTMLElement>(
-          "click" in step ? step.click : "leave" in step ? step.leave : step.into,
-        );
+        const target = document.querySelector<HTMLElement>(getStepSelector(step));
         if (!target) return;
         next++;
         if ("click" in step) return target.click();
         if ("leave" in step) return void target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+        if ("dragStart" in step) {
+          const dragStart = new DragEvent("dragstart", { bubbles: true, dataTransfer: new DataTransfer() });
+          return void target.dispatchEvent(dragStart);
+        }
         // React only notices a value that was set the way typing sets it.
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(target, step.type);
         target.dispatchEvent(new Event("input", { bubbles: true }));
