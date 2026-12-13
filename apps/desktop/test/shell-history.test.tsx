@@ -81,7 +81,7 @@ describe("undo and redo in the header", () => {
     const { host, history } = await openShell("/session/s1/material", {
       historyState: async () => createState("Notiz gelöscht"),
       undo: async () =>
-        createHistoryResult("Notiz gelöscht", { view, target: { kind: "note", sourceId: "a1", atMs: 61_000 } }),
+        createHistoryResult("Notiz gelöscht", { view, target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 } }),
     });
     await click(getButton(host, "Rückgängig"));
     await click(getToastButton("Zeigen"));

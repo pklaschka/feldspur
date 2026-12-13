@@ -18,11 +18,11 @@ import { ErrorNote } from "../../errors/index.ts";
 import { formatDate, formatDurationShort } from "../../i18n/index.ts";
 import {
   Button,
-  TimeOfDayInput,
+  PlainTimeInput,
   Dialog,
   Field,
   LinkButton,
-  normalizeTimeOfDay,
+  normalizePlainTimeString,
   Note,
   Segmented,
 } from "../../ui/index.ts";
@@ -117,15 +117,15 @@ function EntryForm(props: {
   const [chosenPrecision, setChosenPrecision] = useState<Precision | null>(null);
   const [submitTried, setSubmitTried] = useState(false);
   const precision = chosenPrecision ?? TIME_ORIGINS[timeOrigin].usualPrecision;
-  const timeOfDay = typedTime ? normalizeTimeOfDay(typedTime) : null;
+  const plainTimeString = typedTime ? normalizePlainTimeString(typedTime) : null;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitTried(true);
-    if (timeOfDay === null || sessionChangeMutation.isPending) return;
+    if (plainTimeString === null || sessionChangeMutation.isPending) return;
     const manualTime = {
       sourceId: row.id,
       kind: "manual",
-      timeOfDay,
+      plainTimeString,
       atMedia: "",
       precision,
       origin: timeOrigin,
@@ -140,9 +140,9 @@ function EntryForm(props: {
         <Field
           layout="row"
           label={<Trans comment="Entering a time by hand: label of the field for the time of day">Uhrzeit</Trans>}
-          error={submitTried && timeOfDay === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
+          error={submitTried && plainTimeString === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
         >
-          <TimeOfDayField value={typedTime} onChange={setTypedTime} sessionDate={view.session.date} />
+          <PlainTimeField value={typedTime} onChange={setTypedTime} sessionDate={view.session.date} />
         </Field>
         <OriginAndPrecisionChoices
           timeOrigin={timeOrigin}
@@ -151,19 +151,19 @@ function EntryForm(props: {
           onPrecisionChange={setChosenPrecision}
         />
       </div>
-      {timeOfDay !== null && <EntryOutcome row={row} timeOfDay={timeOfDay} precision={precision} />}
+      {plainTimeString !== null && <EntryOutcome row={row} plainTimeString={plainTimeString} precision={precision} />}
       {sessionChangeMutation.error && <ErrorNote error={sessionChangeMutation.error} />}
     </form>
   );
 }
 
 /** The time field with the day it is on beside it. */
-function TimeOfDayField(props: { value: string; onChange: (value: string) => void; sessionDate: string }) {
+function PlainTimeField(props: { value: string; onChange: (value: string) => void; sessionDate: string }) {
   const { i18n } = useLingui();
   const date = formatDate(props.sessionDate, i18n.locale);
   return (
-    <span className={styles.timeOfDayField}>
-      <TimeOfDayInput data-autofocus value={props.value} onChange={props.onChange} />
+    <span className={styles.plainTimeField}>
+      <PlainTimeInput data-autofocus value={props.value} onChange={props.onChange} />
       <span className={styles.sessionDate}>
         <Trans comment="Entering a time by hand, beside the time field: the day of the session; {date}: a date">
           am {date}
@@ -228,21 +228,21 @@ function OriginAndPrecisionChoices(props: {
 }
 
 /** What entering the time leads to, in one sentence: where the file will lie and how the log will name it. */
-function EntryOutcome(props: { row: SourceRow; timeOfDay: string; precision: Precision }) {
+function EntryOutcome(props: { row: SourceRow; plainTimeString: string; precision: Precision }) {
   const { i18n } = useLingui();
-  const { timeOfDay } = props;
+  const { plainTimeString } = props;
   const tolerance = formatDurationShort(PRECISION_MS[props.precision], i18n.locale);
   return (
     <Note>
       {props.row.kind === "photo" ? (
-        <Trans comment="Entering a time by hand: what follows for a photo; {timeOfDay}: time of day, {tolerance}: e.g. “5 Min.”">
-          Das Foto liegt dann bei <strong>{timeOfDay}</strong> auf der Zeitachse, als „von Hand, ± {tolerance}“. So
-          steht es auch im Begleitprotokoll.
+        <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {tolerance}: e.g. “5 Min.”">
+          Das Foto liegt dann bei <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {tolerance}“.
+          So steht es auch im Begleitprotokoll.
         </Trans>
       ) : (
-        <Trans comment="Entering a time by hand: what follows for a recording or other file; {timeOfDay}: time of day, {tolerance}: e.g. “5 Min.”">
-          Die Datei beginnt dann um <strong>{timeOfDay}</strong> auf der Zeitachse, als „von Hand, ± {tolerance}“. So
-          steht es auch im Begleitprotokoll.
+        <Trans comment="Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {tolerance}: e.g. “5 Min.”">
+          Die Datei beginnt dann um <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {tolerance}“.
+          So steht es auch im Begleitprotokoll.
         </Trans>
       )}
     </Note>

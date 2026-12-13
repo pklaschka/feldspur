@@ -10,6 +10,7 @@
  * changed”, and update the value here.
  */
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
+import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { exportFingerprint } from "../src/export-state.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
@@ -29,7 +30,7 @@ const SETTINGS: ExportSettings = {
   videoHeight: 720,
   videoFps: 25,
 };
-const getUtcMs = (hour: number, minute: number) => Date.UTC(2026, 8, 14, hour, minute);
+const getPlainDateTimeMs = (hour: number, minute: number) => createPlainDateTimeMs(2026, 9, 14, hour, minute);
 const IMPORTED_AT = "2026-09-14T18:00:00.000Z";
 const SESSION_ID = "session-1";
 
@@ -70,7 +71,7 @@ describe("identifiers that leave the app", () => {
       sourceId: "audio-1",
       kind: "metadata",
       clock: "device",
-      plainDateTimeMs: getUtcMs(10, 0),
+      plainDateTimeMs: getPlainDateTimeMs(10, 0),
       uncertaintyMs: 1000,
       detail: "Metadaten",
     });
@@ -79,7 +80,7 @@ describe("identifiers that leave the app", () => {
       id: "entry-1",
       sessionId: SESSION_ID,
       regions: [{ sourceId: "page-1", page: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25 }],
-      notedAtPlainDateTimeMs: getUtcMs(10, 5),
+      notedAtPlainDateTimeMs: getPlainDateTimeMs(10, 5),
       mode: "short",
       shortText: "Ankunft am Stand",
     });
@@ -100,6 +101,6 @@ describe("identifiers that leave the app", () => {
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
     expect(fingerprint.version).toBe(3);
-    expect(fingerprint.content).toBe("f9ff7c2117dbf91e881944cd51e767db7c4615982d5f82eac5ce13838f5b1e96");
+    expect(fingerprint.content).toBe("6cf285e80c76dc80352feb7c5bc16de20f28fa8a6359290377c280bc29a0f1f3");
   });
 });

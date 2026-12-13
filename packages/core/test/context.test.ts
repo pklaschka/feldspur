@@ -5,10 +5,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import { resolveTimeline } from "../src/resolve.ts";
-import { formatTimeOfDay } from "../src/time.ts";
+import { toPlainTimeString } from "../src/time.ts";
 import { CONTEXT_DEFAULTS, getPlainDateTimeMsAt, createTestMarket } from "./scenario.ts";
 
-const formatOptionalTimeOfDay = (ms: number | null | undefined) => (ms == null ? ms : formatTimeOfDay(ms));
+const toOptionalPlainTimeString = (ms: number | null | undefined) => (ms == null ? ms : toPlainTimeString(ms));
 
 /** Test market with a map (context entry) on page T-01 next to the dated entry d1. */
 function createMarketWithMap() {
@@ -41,8 +41,10 @@ describe("context: deliberately without time of day", () => {
     expect(timeline.placements.has("IMG_0231.jpg")).toBe(false);
     expect(timeline.context).toHaveLength(1);
     expect(timeline.context[0]).toMatchObject({ key: "source:IMG_0231.jpg", sourceId: "IMG_0231.jpg", position: 1 });
-    expect(formatOptionalTimeOfDay(timeline.context[0]!.wouldStartPlainDateTimeMs)).toBe(
-      formatOptionalTimeOfDay(resolveTimeline(createTestMarket()).placements.get("IMG_0231.jpg")!.startPlainDateTimeMs),
+    expect(toOptionalPlainTimeString(timeline.context[0]!.wouldStartPlainDateTimeMs)).toBe(
+      toOptionalPlainTimeString(
+        resolveTimeline(createTestMarket()).placements.get("IMG_0231.jpg")!.startPlainDateTimeMs,
+      ),
     );
     // Back: lies exactly as before.
     // When: it comes back into the chronology, it lies exactly as before
@@ -98,9 +100,9 @@ describe("context: deliberately without time of day", () => {
     const timeline = resolveTimeline(input);
     // Then: the time is named, but the page is still placed only via the dated entry
     expect(timeline.diary.has("karte")).toBe(false);
-    expect(formatOptionalTimeOfDay(timeline.context[0]!.notedAtPlainDateTimeMs)).toBe("13:05:00");
+    expect(toOptionalPlainTimeString(timeline.context[0]!.notedAtPlainDateTimeMs)).toBe("13:05:00");
     // The page is still placed only via the dated entry.
-    expect(formatOptionalTimeOfDay(timeline.placements.get("Tagebuch_S01.jpg")!.endPlainDateTimeMs)).toBe("10:12:00");
+    expect(toOptionalPlainTimeString(timeline.placements.get("Tagebuch_S01.jpg")!.endPlainDateTimeMs)).toBe("10:12:00");
   });
 
   it("a page with only context does not lie on the timeline", () => {

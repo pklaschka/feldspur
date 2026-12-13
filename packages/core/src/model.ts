@@ -276,10 +276,10 @@ export const TimeEvidence = z.object({
   clock: z.enum(["device", "true"]),
   /** Position in the source for which the time applies (0 = start). */
   atMediaMs: MediaMs.default(0),
-  /** Local time that applied at this position (or that the device clock showed). */
+  /** Date and time at the session's place that applied at this position (or that the device clock showed). */
   plainDateTimeMs: PlainDateTimeMs,
-  /** If the value was marked as UTC: the UTC value, to convert depending on the device setting. */
-  utcMs: z.number().int().nullable().default(null),
+  /** If the value was marked as UTC: the moment (ms since 1970-01-01 00:00 UTC), to convert depending on the device setting. */
+  epochMs: z.number().int().nullable().default(null),
   /** ± uncertainty of the value itself. */
   uncertaintyMs: z.number().int().nonnegative(),
   /** Human-readable origin of the value: "EXIF DateTimeOriginal", "Dateiname REC_…". */
@@ -371,7 +371,7 @@ export const TranscriptLine = z.object({
   id: Id,
   sourceId: Id,
   /** Position in the recording in ms from the start of the file. */
-  atMs: z.number().int().nonnegative(),
+  atMediaMs: z.number().int().nonnegative(),
   /** Speaker abbreviation, e.g. “B1” or “H”; empty = not given. */
   speaker: z.string().default(""),
   text: z.string().default(""),
@@ -380,16 +380,16 @@ export type TranscriptLine = z.infer<typeof TranscriptLine>;
 
 /**
  * Working note on a file, e.g. “ab 12:30 noch abtippen, zwei Stimmen durcheinander”.
- * With a range (fromMs/toMs, position in the recording) or without (applies to the whole file).
+ * With a range (`fromMediaMs`/`toMediaMs`, position in the recording) or without (applies to the whole file).
  * Notes are work in progress, not research material: they do not go into the session transcript.
  */
 export const SourceNote = z.object({
   id: Id,
   sourceId: Id,
   /** Start of the range in ms from the start of the file; null = whole file. */
-  fromMs: z.number().int().nonnegative().nullable().default(null),
-  /** End of the range; null = only a point in time (or whole file if fromMs is null). */
-  toMs: z.number().int().nonnegative().nullable().default(null),
+  fromMediaMs: z.number().int().nonnegative().nullable().default(null),
+  /** End of the range; null = only a point in time (or whole file if `fromMediaMs` is null). */
+  toMediaMs: z.number().int().nonnegative().nullable().default(null),
   text: z.string().default(""),
   /** Ticked off, e.g. when the passage has been typed up in the meantime. */
   done: z.boolean().default(false),
@@ -405,18 +405,16 @@ export type SourceNote = z.infer<typeof SourceNote>;
 export const EpisodeEdit = z.object({
   id: Id,
   sourceId: Id,
-  fromMs: z.number().int().nonnegative(),
-  toMs: z.number().int().nonnegative(),
+  fromMediaMs: z.number().int().nonnegative(),
+  toMediaMs: z.number().int().nonnegative(),
   mode: z.enum(["include", "exclude"]),
   createdAt: z.iso.datetime(),
 });
 export type EpisodeEdit = z.infer<typeof EpisodeEdit>;
 
-/**
- * Range from–to in ms. Depending on the place from the start of the file (audio analysis) or as local time (episodes).
- */
-export const Interval = z.object({ startMs: z.number().int(), endMs: z.number().int() });
-export type Interval = z.infer<typeof Interval>;
+/** Range within a file, in ms from its start (audio analysis). */
+export const MediaRange = z.object({ startMediaMs: z.number().int(), endMediaMs: z.number().int() });
+export type MediaRange = z.infer<typeof MediaRange>;
 
 /**
  * Result of a source's audio analysis (cached because
@@ -431,9 +429,9 @@ export const AudioAnalysis = z.object({
   /** Grundrauschen in dBFS. */
   noiseFloorDb: z.number(),
   /** Idle gaps: ranges of long silence. They do not count towards episodes (episodes.ts). */
-  idle: z.array(Interval),
+  idle: z.array(MediaRange),
   /** Short loud passages within the silence (voices, claps), with dB above the noise floor. */
-  loudInIdle: z.array(z.object({ atMs: z.number().int(), aboveFloorDb: z.number() })),
+  loudInIdle: z.array(z.object({ atMediaMs: z.number().int(), aboveFloorDb: z.number() })),
   /** Speech level in dBFS (level.ts speechLevelDb); null = nothing audible or not computed yet. */
   speechLevelDb: z.number().nullable().default(null),
   /** Version of the analysis method; on a change it is analysed again. */

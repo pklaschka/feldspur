@@ -12,9 +12,9 @@ import {
   type Placement,
 } from "../src/resolve.ts";
 import {
-  formatTimeOfDay,
+  toPlainTimeString,
   createPlainDateTimeMs,
-  convertPlainDateTimeMsToUtcMs,
+  convertPlainDateTimeMsToEpochMs,
   type PlainDateTimeMs,
 } from "../src/time.ts";
 import { getPlainDateTimeMsAt, createTestMarket } from "./scenario.ts";
@@ -38,7 +38,7 @@ function createPhoto(
       clock:
         evidence.kind === "manual" || evidence.kind === "spoken" || evidence.kind === "checked" ? "true" : "device",
       atMediaMs: 0,
-      utcMs: null,
+      epochMs: null,
       uncertaintyMs: 1_000,
       detail: evidence.kind,
       raw: "",
@@ -168,13 +168,13 @@ describe("rounding and uncertainty", () => {
 });
 
 describe("time zones and UTC", () => {
-  const getUtcMs = (h: number, m: number, s: number, date: [number, number, number] = [2026, 9, 14]) =>
-    convertPlainDateTimeMsToUtcMs(createPlainDateTimeMs(...date, h, m, s), "UTC");
+  const getEpochMs = (h: number, m: number, s: number, date: [number, number, number] = [2026, 9, 14]) =>
+    convertPlainDateTimeMsToEpochMs(createPlainDateTimeMs(...date, h, m, s), "UTC");
   const createStamp = (h: number, m: number, s: number, date?: [number, number, number]): TestEvidence => ({
     id: "meta",
     kind: "metadata",
     plainDateTimeMs: createPlainDateTimeMs(...(date ?? [2026, 9, 14]), h, m, s),
-    utcMs: getUtcMs(h, m, s, date),
+    epochMs: getEpochMs(h, m, s, date),
   });
 
   it("8: a stamp marked as UTC, converted correctly, fits the file name", () => {
@@ -424,7 +424,11 @@ describe("Decisions", () => {
     const { p } = createPhoto([exif, name, spoken, createCheckedEvidence(createDecision(seenNow))], known);
     expect(createState(p)).toEqual(["stale", "check"]);
     expect(p.conflict.staleBecause).toEqual([
-      { evidenceId: "ansage", wasMs: null, nowMs: getPlainDateTimeMsAt(10, 31, 10) - getPlainDateTimeMsAt(10, 32, 7) },
+      {
+        evidenceId: "ansage",
+        decidedDifferenceMs: null,
+        currentDifferenceMs: getPlainDateTimeMsAt(10, 31, 10) - getPlainDateTimeMsAt(10, 32, 7),
+      },
     ]);
     expect(p.notes).toContain("Entscheidung neu prüfen");
   });
@@ -437,7 +441,7 @@ describe("Decisions", () => {
       clockOffsetMs: 120_000,
     });
     expect(createState(p)).toEqual(["decided", "ok"]);
-    expect(formatTimeOfDay(p.startPlainDateTimeMs)).toBe("10:30:07");
+    expect(toPlainTimeString(p.startPlainDateTimeMs)).toBe("10:30:07");
   });
 
   it("a confirmation without contradiction also follows the newly synced clock (#117)", () => {
@@ -450,7 +454,7 @@ describe("Decisions", () => {
       clockOffsetMs: 20_000,
       clockOffsetUncertaintyMs: 500,
     });
-    expect(formatTimeOfDay(p.startPlainDateTimeMs)).toBe("10:31:47");
+    expect(toPlainTimeString(p.startPlainDateTimeMs)).toBe("10:31:47");
     expect(p.basis.kind).toBe("checked");
     expect(p.status).toBe("ok");
   });

@@ -13,7 +13,7 @@ describe("Playback", () => {
   beforeEach(() => playback.reset());
 
   it("starts without a position and stopped", () => {
-    expect(playback.get()).toEqual({ positionMs: null, playing: false });
+    expect(playback.get()).toEqual({ positionPlainDateTimeMs: null, playing: false });
   });
 
   it("reports only changes of position, not start and stop", () => {
@@ -27,7 +27,7 @@ describe("Playback", () => {
     stop();
     playback.seek(5000);
     expect(seen).toEqual([1000, 1040]);
-    expect(playback.get()).toEqual({ positionMs: 5000, playing: false });
+    expect(playback.get()).toEqual({ positionPlainDateTimeMs: 5000, playing: false });
   });
 });
 
@@ -88,6 +88,6 @@ describe("a room's store", () => {
     b.send({ type: "drag" });
     playback.seek(1);
     resetRoomStores();
-    expect([a.get(), b.get(), playback.get().positionMs]).toEqual([start, start, null]);
+    expect([a.get(), b.get(), playback.get().positionPlainDateTimeMs]).toEqual([start, start, null]);
   });
 });

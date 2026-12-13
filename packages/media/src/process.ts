@@ -248,6 +248,6 @@ function getAbortReason(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException("Abgebrochen", "AbortError");
 }
 
-function formatSeconds(ms: number): string {
-  return ms % 1000 === 0 ? `${ms / 1000} s` : `${(ms / 1000).toFixed(1)} s`;
+function formatSeconds(durationMs: number): string {
+  return durationMs % 1000 === 0 ? `${durationMs / 1000} s` : `${(durationMs / 1000).toFixed(1)} s`;
 }

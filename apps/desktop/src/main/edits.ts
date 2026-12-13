@@ -3,13 +3,13 @@
  * anchors. Without Electron, so it can be tested directly.
  *
  * Belongs to the “Abgleichen” (sync) step and to resolving conflicts: `ipc/sync.ts` registers these functions as undo
- * steps. The time helpers (`parseTimeOfDayNear`, `getSessionTimeRange`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
+ * steps. The time helpers (`parsePlainTimeNear`, `getSessionTimeRange`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
  * Almost all functions return the session id so the caller can build the new view (`handleSessionChange`).
  */
 import {
   combineUncertainty,
   getEffectivePlainDateTimeMs,
-  formatTimeOfDay,
+  toPlainTimeString,
   formatDuration,
   LEVEL_MANUAL_RANGE_DB,
   createPlainDateTimeMs,
@@ -33,7 +33,7 @@ import { addDays, getNowIso, toPlainDateString, toMilliseconds, type PlainDateTi
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/edits", {
-  timeOfDayInvalid: input<{ given: string; format: string }>(),
+  plainTimeInvalid: input<{ given: string; format: string }>(),
   positionSeconds: input<{ given: string }>(),
   positionFormat: input<{ given: string }>(),
   fileWithoutDevice: state(),
@@ -68,27 +68,28 @@ const TIME_ORIGIN_IN_LOG = {
 } as const satisfies Record<TimeOrigin, string>;
 
 /**
- * Split a time of day "10:15", "10:15:30" or "10.15" into hour/minute/second and check the ranges (hour 0–23, minute
- * and second 0–59). With `seconds: false`, seconds are not allowed.
+ * Read a time of day as text, "10:15", "10:15:30" or "10.15", and check the ranges (hour 0–23, minute and second
+ * 0–59). With `seconds: false`, seconds are not allowed.
  */
-export function parseTimeOfDay(
-  text: string,
-  options: { seconds?: boolean } = {},
-): { h: number; mi: number; se: number } {
+export function parsePlainTimeString(plainTimeString: string, options: { seconds?: boolean } = {}): Temporal.PlainTime {
   const seconds = options.seconds ?? true;
-  const match = /^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/.exec(text.trim());
+  const match = /^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/.exec(plainTimeString.trim());
   const format = seconds ? "hh:mm[:ss]" : "hh:mm";
-  if (!match || (!seconds && match[3] !== undefined)) throw E.timeOfDayInvalid({ given: text, format });
-  const [h, mi, se] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
-  if (h > 23 || mi > 59 || se > 59) throw E.timeOfDayInvalid({ given: text, format });
-  return { h, mi, se };
+  if (!match || (!seconds && match[3] !== undefined)) throw E.plainTimeInvalid({ given: plainTimeString, format });
+  const [hour, minute, second] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
+  if (hour > 23 || minute > 59 || second > 59) throw E.plainTimeInvalid({ given: plainTimeString, format });
+  return Temporal.PlainTime.from({ hour, minute, second });
 }
 
-/** "10:15", "10:15:30", "10.15" → local time on the session's day. */
-export function parseTimeOfDayOnDate(date: string, text: string, options: { seconds?: boolean } = {}): number {
-  const { h, mi, se } = parseTimeOfDay(text, options);
-  const [y, mo, d] = date.split("-").map(Number) as [number, number, number];
-  return createPlainDateTimeMs(y, mo, d, h, mi, se);
+/** "10:15", "10:15:30", "10.15" → date and time at the session's place on the session's day (`PlainDateTimeMs`). */
+export function parsePlainTimeStringOnDate(
+  plainDateString: string,
+  plainTimeString: string,
+  options: { seconds?: boolean } = {},
+): number {
+  const plainTime = parsePlainTimeString(plainTimeString, options);
+  const [year, month, day] = plainDateString.split("-").map(Number) as [number, number, number];
+  return createPlainDateTimeMs(year, month, day, plainTime.hour, plainTime.minute, plainTime.second);
 }
 
 /** This far beyond the edge of the recordings, the neighbouring day is still a candidate (issue #152). */
@@ -100,28 +101,28 @@ const NEAR_DAY_MARGIN_MS = toMilliseconds({ hours: 3 });
  * `near` (a point or span of the recordings). Only days that `near` touches (with a three-hour margin) are candidates;
  * on a tie and without `near`, the session day is kept.
  */
-export function parseTimeOfDayNear(
-  date: string,
-  text: string,
+export function parsePlainTimeStringNear(
+  plainDateString: string,
+  plainTimeString: string,
   near: { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null,
   options: { seconds?: boolean } = {},
 ): number {
-  const base = parseTimeOfDayOnDate(date, text, options);
+  const base = parsePlainTimeStringOnDate(plainDateString, plainTimeString, options);
   if (!near) return base;
   // Calendar days as "2026-09-14" compare in order as text.
   const firstDay = toPlainDateString(near.fromPlainDateTimeMs - NEAR_DAY_MARGIN_MS);
   const lastDay = toPlainDateString(near.toPlainDateTimeMs + NEAR_DAY_MARGIN_MS);
-  const measureDistance = (candidateMs: number) =>
-    candidateMs < near.fromPlainDateTimeMs
-      ? near.fromPlainDateTimeMs - candidateMs
-      : candidateMs > near.toPlainDateTimeMs
-        ? candidateMs - near.toPlainDateTimeMs
+  const measureDistance = (candidatePlainDateTimeMs: number) =>
+    candidatePlainDateTimeMs < near.fromPlainDateTimeMs
+      ? near.fromPlainDateTimeMs - candidatePlainDateTimeMs
+      : candidatePlainDateTimeMs > near.toPlainDateTimeMs
+        ? candidatePlainDateTimeMs - near.toPlainDateTimeMs
         : 0;
   let best = base;
-  for (const candidateMs of [addDays(base, -1), addDays(base, 1)]) {
-    const candidateDay = toPlainDateString(candidateMs);
+  for (const candidatePlainDateTimeMs of [addDays(base, -1), addDays(base, 1)]) {
+    const candidateDay = toPlainDateString(candidatePlainDateTimeMs);
     if (candidateDay < firstDay || candidateDay > lastDay) continue;
-    if (measureDistance(candidateMs) < measureDistance(best)) best = candidateMs;
+    if (measureDistance(candidatePlainDateTimeMs) < measureDistance(best)) best = candidatePlainDateTimeMs;
   }
   return best;
 }
@@ -212,7 +213,7 @@ export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
   const near = placed
     ? { fromPlainDateTimeMs: placed.startPlainDateTimeMs + at, toPlainDateTimeMs: placed.startPlainDateTimeMs + at }
     : getSessionTimeRange(store, session.id);
-  const plainDateTimeMs = parseTimeOfDayNear(session.date, input.timeOfDay, near);
+  const plainDateTimeMs = parsePlainTimeStringNear(session.date, input.plainTimeString, near);
   const where = at ? ` bei ${input.atMedia.trim()}` : "";
   const uncertaintyMs = PRECISION_MS[input.precision];
   if (input.syncDevice && input.kind === "manual")
@@ -227,7 +228,7 @@ export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
     plainDateTimeMs,
     uncertaintyMs,
     detail: logDetailOfTime(input, where),
-    raw: input.timeOfDay.trim(),
+    raw: input.plainTimeString.trim(),
   });
   return session.id;
 }
@@ -291,11 +292,15 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
     ? current.comparison.find((c) => c.evidenceId === input.evidenceId)
     : current.comparison.find((c) => c.verdict === "chosen");
   if (input.evidenceId && !chosen) throw E.evidenceNotOfSource();
-  const startMs = chosen?.startPlainDateTimeMs ?? current.startPlainDateTimeMs;
+  const startPlainDateTimeMs = chosen?.startPlainDateTimeMs ?? current.startPlainDateTimeMs;
   const uncertaintyMs = chosen?.uncertaintyMs ?? current.uncertaintyMs;
   // An earlier decision does not count as evidence of its own: the comparison is with what it displaced.
   const others = current.comparison.filter((c) => c.kind !== "checked" && c.enabled);
-  const seen = others.map((c) => ({ id: c.evidenceId, kind: c.kind, differenceMs: c.startPlainDateTimeMs - startMs }));
+  const seen = others.map((c) => ({
+    id: c.evidenceId,
+    kind: c.kind,
+    differenceMs: c.startPlainDateTimeMs - startPlainDateTimeMs,
+  }));
   // The kind of the chosen evidence; for an earlier decision, that of the evidence it followed.
   const prior = current.basis.kind === "checked" ? store.getEvidence(current.basis.evidenceId!).decision : null;
   const basisKind = chosen?.kind === "checked" ? (prior?.basisKind ?? "checked") : (chosen?.kind ?? current.basis.kind);
@@ -310,7 +315,7 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   const decision: Decision = { at: getNowIso(), basisId, basisKind, reason, seen };
   const sentence = hasConflict
     ? [
-        `Entschieden: ${formatKindHolds(basisKind)} (${formatTimeOfDay(startMs)}).`,
+        `Entschieden: ${formatKindHolds(basisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
         ...against.map(
           (x) =>
             `${getKindName(x.kind)} ${formatKindVerb(x.kind, "weicht", "weichen")} ab (${formatDuration(x.differenceMs, { sign: true })}).`,
@@ -326,10 +331,10 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
     kind: "checked",
     clock: "true",
     atMediaMs: 0,
-    plainDateTimeMs: startMs,
+    plainDateTimeMs: startPlainDateTimeMs,
     uncertaintyMs,
     detail: sentence,
-    raw: formatTimeOfDay(startMs),
+    raw: toPlainTimeString(startPlainDateTimeMs),
     decision,
   });
   return session.id;
@@ -385,8 +390,8 @@ export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
     [sourceB, input.bAt],
   ] as const) {
     if (source.kind === "diary") throw E.diaryTimeFromNote();
-    const ms = parseMediaPos(position);
-    if (source.durationMs !== null && ms > source.durationMs) throw E.positionPastEndOf({ label: source.label });
+    const atMediaMs = parseMediaPos(position);
+    if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEndOf({ label: source.label });
   }
   store.addAnchor({
     sessionId: sourceA.sessionId,

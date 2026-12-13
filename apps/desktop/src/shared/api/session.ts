@@ -5,7 +5,7 @@
  *
  * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (fields ending in `…PlainDateTimeMs`) are the
  * date and time at the session's place (`PlainDateTimeMs`,
- * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
+ * `packages/core/src/time.ts`); points in a recording (`…MediaMs`) count from the start of the file.
  *
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
@@ -104,7 +104,7 @@ export type HistoryTarget =
       kind: "line" | "note" | "source";
       sourceId: string;
       /** Point in the file (transcript, note). */
-      atMs?: number;
+      atMediaMs?: number;
     }
   | {
       kind: "diary";

@@ -58,8 +58,8 @@ const NEAR_FROM = toMilliseconds({ hours: -12 });
 const NEAR_TO = toMilliseconds({ hours: 36 });
 
 /** Does the time point (`plainDateTimeMs`) lie on the session's day or in the night before or after? */
-export const isNearDay = (date: string, plainDateTimeMs: PlainDateTimeMs): boolean => {
-  const fromDayStartMs = getFromDayStartMs(date, plainDateTimeMs);
+export const isNearDay = (plainDateString: string, plainDateTimeMs: PlainDateTimeMs): boolean => {
+  const fromDayStartMs = getFromDayStartMs(plainDateString, plainDateTimeMs);
   return fromDayStartMs >= NEAR_FROM && fromDayStartMs <= NEAR_TO;
 };
 
@@ -128,11 +128,11 @@ export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] 
 }
 
 /** Midnight of the date as `plainDateTimeMs`. */
-export const getDayStart = (calendarDate: string): PlainDateTimeMs => getDayStartPlainDateTimeMs(calendarDate);
+export const getDayStart = (plainDateString: string): PlainDateTimeMs => getDayStartPlainDateTimeMs(plainDateString);
 
 /** Milliseconds from midnight of the date to the time point (more than 24 h past midnight, negative before it). */
-export const getFromDayStartMs = (date: string, plainDateTimeMs: PlainDateTimeMs): number =>
-  plainDateTimeMs - getDayStart(date);
+export const getFromDayStartMs = (plainDateString: string, plainDateTimeMs: PlainDateTimeMs): number =>
+  plainDateTimeMs - getDayStart(plainDateString);
 
 /**
  * Axis for all days, in ms from midnight of each day: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so
@@ -157,24 +157,28 @@ export function getCalendarAxis(days: CalendarDay[]): {
       );
     }
   if (!Number.isFinite(earliestFromDayStartMs)) [earliestFromDayStartMs, latestFromDayStartMs] = [8 * HOUR, 18 * HOUR];
-  let fromMs = Math.floor(earliestFromDayStartMs / HOUR) * HOUR;
-  let toMs = Math.ceil(latestFromDayStartMs / HOUR) * HOUR;
-  if (toMs - fromMs < 2 * HOUR) {
-    fromMs = Math.max(fromMs - HOUR, Math.min(0, fromMs));
-    toMs = fromMs + 2 * HOUR;
+  let startFromDayStartMs = Math.floor(earliestFromDayStartMs / HOUR) * HOUR;
+  let endFromDayStartMs = Math.ceil(latestFromDayStartMs / HOUR) * HOUR;
+  if (endFromDayStartMs - startFromDayStartMs < 2 * HOUR) {
+    startFromDayStartMs = Math.max(startFromDayStartMs - HOUR, Math.min(0, startFromDayStartMs));
+    endFromDayStartMs = startFromDayStartMs + 2 * HOUR;
   }
-  const axisMs = toMs - fromMs;
-  const step = axisMs > 12 * HOUR ? 3 * HOUR : axisMs > 6 * HOUR ? 2 * HOUR : HOUR;
+  const axisDurationMs = endFromDayStartMs - startFromDayStartMs;
+  const step = axisDurationMs > 12 * HOUR ? 3 * HOUR : axisDurationMs > 6 * HOUR ? 2 * HOUR : HOUR;
   const ticks: number[] = [];
-  for (let tickFromDayStartMs = Math.ceil(fromMs / step) * step; tickFromDayStartMs <= toMs; tickFromDayStartMs += step)
+  for (
+    let tickFromDayStartMs = Math.ceil(startFromDayStartMs / step) * step;
+    tickFromDayStartMs <= endFromDayStartMs;
+    tickFromDayStartMs += step
+  )
     ticks.push(tickFromDayStartMs);
-  return { startFromDayStartMs: fromMs, endFromDayStartMs: toMs, ticks };
+  return { startFromDayStartMs: startFromDayStartMs, endFromDayStartMs: endFromDayStartMs, ticks };
 }
 
 /** “10” for 10:00; past midnight “+1 02”. */
-export function formatHourLabel(ms: number): string {
-  const days = Math.floor(ms / DAY);
-  const hours = Math.floor((ms - days * DAY) / HOUR);
+export function formatHourLabel(fromDayStartMs: number): string {
+  const days = Math.floor(fromDayStartMs / DAY);
+  const hours = Math.floor((fromDayStartMs - days * DAY) / HOUR);
   return `${days > 0 ? `+${days} ` : days < 0 ? `${days} ` : ""}${String(hours).padStart(2, "0")}`;
 }
 

@@ -142,7 +142,7 @@ export const evidence = sqliteTable(
     clock: text("clock", { enum: ["device", "true"] }).notNull(),
     atMediaMs: integer("at_media_ms").notNull().default(0),
     plainDateTimeMs: integer("plain_date_time_ms").notNull(),
-    utcMs: integer("utc_ms"),
+    epochMs: integer("epoch_ms"),
     uncertaintyMs: integer("uncertainty_ms").notNull(),
     detail: text("detail").notNull(),
     raw: text("raw").notNull().default(""),
@@ -224,11 +224,11 @@ export const transcriptLines = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    atMs: integer("at_ms").notNull(),
+    atMediaMs: integer("at_media_ms").notNull(),
     speaker: text("speaker").notNull().default(""),
     text: text("text").notNull().default(""),
   },
-  (t) => [index("transcript_source").on(t.sourceId, t.atMs)],
+  (t) => [index("transcript_source").on(t.sourceId, t.atMediaMs)],
 );
 
 export const sourceNotes = sqliteTable(
@@ -238,8 +238,8 @@ export const sourceNotes = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    fromMs: integer("from_ms"),
-    toMs: integer("to_ms"),
+    fromMediaMs: integer("from_media_ms"),
+    toMediaMs: integer("to_media_ms"),
     text: text("text").notNull().default(""),
     done: integer("done", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at").notNull(),
@@ -254,8 +254,8 @@ export const episodeEdits = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    fromMs: integer("from_ms").notNull(),
-    toMs: integer("to_ms").notNull(),
+    fromMediaMs: integer("from_media_ms").notNull(),
+    toMediaMs: integer("to_media_ms").notNull(),
     mode: text("mode", { enum: ["include", "exclude"] }).notNull(),
     createdAt: text("created_at").notNull(),
   },
@@ -291,10 +291,10 @@ export const audioAnalysis = sqliteTable("audio_analysis", {
   envelope: blob("envelope", { mode: "buffer" }).notNull(),
   envelopeRate: integer("envelope_rate").notNull(),
   noiseFloorDb: real("noise_floor_db").notNull(),
-  idle: json<{ startMs: number; endMs: number }[]>("idle")
+  idle: json<{ startMediaMs: number; endMediaMs: number }[]>("idle")
     .notNull()
     .default(sql`'[]'`),
-  loudInIdle: json<{ atMs: number; aboveFloorDb: number }[]>("loud_in_idle")
+  loudInIdle: json<{ atMediaMs: number; aboveFloorDb: number }[]>("loud_in_idle")
     .notNull()
     .default(sql`'[]'`),
   speechLevelDb: real("speech_level_db"),

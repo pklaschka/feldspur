@@ -20,12 +20,12 @@ describe("Reading timestamps", () => {
   it("takes “Z” as local time as written and remembers UTC", () => {
     const stamp = parseStamp("2026-09-14T10:18:47.000000Z")!;
     expect(formatPlainDateTimeMs(stamp.plainDateTimeMs)).toBe("2026-09-14T10:18:47");
-    expect(stamp.utc).toBe(stamp.plainDateTimeMs);
+    expect(stamp.epochMs).toBe(stamp.plainDateTimeMs);
   });
   it("understands zones and EXIF colons", () => {
     const stamp = parseStamp("2026-09-14T10:15:00+0200")!;
     expect(formatPlainDateTimeMs(stamp.plainDateTimeMs)).toBe("2026-09-14T10:15:00");
-    expect(new Date(stamp.utc!).toISOString()).toBe("2026-09-14T08:15:00.000Z");
+    expect(new Date(stamp.epochMs!).toISOString()).toBe("2026-09-14T08:15:00.000Z");
     expect(formatPlainDateTimeMs(parseStamp("2026:09:14 10:12:34")!.plainDateTimeMs)).toBe("2026-09-14T10:12:34");
   });
   it.each`

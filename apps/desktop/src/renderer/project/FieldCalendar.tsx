@@ -26,7 +26,7 @@ import type { OverviewSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { readStored, usePlatform, writeStored } from "../platform/index.ts";
 import { Button, toCSSVars, Sheet, Switch } from "../ui/index.ts";
-import { getCalendarDays, formatTimeOfDayLabel, placeGroups, getAxisPercent, type Axis } from "./calendar.ts";
+import { getCalendarDays, formatFromDayStartMsLabel, placeGroups, getAxisPercent, type Axis } from "./calendar.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { CalendarRow } from "./CalendarRow.tsx";
 import styles from "./FieldCalendar.module.css";
@@ -82,9 +82,9 @@ export function FieldCalendar(props: {
     if (share === null) return void delete list.dataset.hover;
     list.dataset.hover = "";
     list.style.setProperty("--at", `${share * 100}%`);
-    const timeOfDayLabelElement = list.querySelector("[data-time-of-day]");
-    if (timeOfDayLabelElement)
-      timeOfDayLabelElement.textContent = formatTimeOfDayLabel(
+    const pointerLabelElement = list.querySelector("[data-pointer-label]");
+    if (pointerLabelElement)
+      pointerLabelElement.textContent = formatFromDayStartMsLabel(
         axis.startFromDayStartMs + share * (axis.endFromDayStartMs - axis.startFromDayStartMs),
       );
   };
@@ -171,7 +171,7 @@ function AxisRow(props: { axis: Axis }) {
             </span>
           );
         })}
-        <span data-time-of-day className={styles.timeOfDay} />
+        <span data-pointer-label className={styles.pointerLabel} />
       </div>
     </li>
   );

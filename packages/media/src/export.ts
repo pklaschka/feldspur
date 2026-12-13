@@ -13,7 +13,7 @@ import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import {
-  formatTimeOfDay,
+  toPlainTimeString,
   formatDuration,
   getSessionSegments,
   type DatasetInfo,
@@ -213,8 +213,8 @@ export function getDocumentVariables(transcript: SessionTranscript, documentName
     ["Quellen", header.sources.length],
     // Only with context: that way exports without context stay character for character as before issue #108.
     ...(header.contextCount ? [["Kontextstücke", header.contextCount] as [string, Cell]] : []),
-    ["Beginn", first ? formatTimeOfDay(first.fromPlainDateTimeMs) : ""],
-    ["Ende", last ? formatTimeOfDay(last.toPlainDateTimeMs) : ""],
+    ["Beginn", first ? toPlainTimeString(first.fromPlainDateTimeMs) : ""],
+    ["Ende", last ? toPlainTimeString(last.toPlainDateTimeMs) : ""],
     ["Videolänge (Min.)", Math.round(transcript.plan.durationMs / 6000) / 10],
     ["Montage", header.modeLabel],
     ["Montage-ID", header.montageId],
@@ -320,14 +320,14 @@ export function formatProtocolCsv(
       source.sha256,
       device?.label ?? "",
       device?.personId ? (persons.get(device.personId) ?? "") : "",
-      placement ? formatTimeOfDay(placement.startPlainDateTimeMs) : "",
+      placement ? toPlainTimeString(placement.startPlainDateTimeMs) : "",
       placement && placement.endPlainDateTimeMs !== placement.startPlainDateTimeMs
-        ? formatTimeOfDay(placement.endPlainDateTimeMs)
+        ? toPlainTimeString(placement.endPlainDateTimeMs)
         : "",
       placement ? `± ${formatDuration(placement.uncertaintyMs)}` : "",
       placement?.basis.detail ??
         (withContext && getRole(source) === "Kontext"
-          ? `Kontext, bewusst ohne Uhrzeit${contextResting.get(source.id) != null ? ` (Lage ${formatTimeOfDay(contextResting.get(source.id)!)} ruht)` : ""}`
+          ? `Kontext, bewusst ohne Uhrzeit${contextResting.get(source.id) != null ? ` (Lage ${toPlainTimeString(contextResting.get(source.id)!)} ruht)` : ""}`
           : "keine Zeit"),
       placement && placement.deviceCorrectionMs ? formatDuration(placement.deviceCorrectionMs, { sign: true }) : "",
       at === null ? "" : formatDuration(at),

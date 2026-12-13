@@ -1,18 +1,37 @@
 /** Field calendar of the overview (`packages/media/src/field-calendar.ts`): axis, hour labels and the SVG graphic. */
 import { describe, expect, it } from "vite-plus/test";
+import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { getCalendarAxis, createFieldCalendarSvg, formatHourLabel, type CalendarDay } from "../src/field-calendar.ts";
 
-const toUtcMs = (date: string, hhmm: string) => Date.parse(`${date}T${hhmm}:00Z`);
+const getPlainDateTimeMsAt = (plainDateString: string, plainTimeString: string) =>
+  toPlainDateTimeMs(Temporal.PlainDate.from(plainDateString).toPlainDateTime(plainTimeString));
 
 /** Invented days: audio in the morning, a photo, a diary entry. */
-const createDay = (date: string, title: string, von: string, bis: string): CalendarDay => ({
+const createDay = (
+  date: string,
+  title: string,
+  startPlainTimeString: string,
+  endPlainTimeString: string,
+): CalendarDay => ({
   date,
   title,
   place: "Markt <Ost>",
   marks: [
-    { kind: "audio", fromPlainDateTimeMs: toUtcMs(date, von), toPlainDateTimeMs: toUtcMs(date, bis) },
-    { kind: "photo", fromPlainDateTimeMs: toUtcMs(date, von), toPlainDateTimeMs: toUtcMs(date, von) },
-    { kind: "diary", fromPlainDateTimeMs: toUtcMs(date, bis), toPlainDateTimeMs: toUtcMs(date, bis) },
+    {
+      kind: "audio",
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+    },
+    {
+      kind: "photo",
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+    },
+    {
+      kind: "diary",
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+    },
   ],
 });
 

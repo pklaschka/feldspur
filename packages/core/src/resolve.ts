@@ -38,9 +38,9 @@ import type {
 import {
   addDays,
   formatDuration,
-  convertPlainDateTimeMsToUtcMs,
+  convertPlainDateTimeMsToEpochMs,
   toMilliseconds,
-  convertUtcMsToPlainDateTimeMs,
+  convertEpochMsToPlainDateTimeMs,
   type PlainDateTimeMs,
 } from "./time.ts";
 
@@ -102,13 +102,13 @@ export interface EvidenceComparison {
   /** Start of the source if this evidence applied (`PlainDateTimeMs`, device clock corrected). */
   startPlainDateTimeMs: PlainDateTimeMs;
   uncertaintyMs: number;
-  /** Value as read (or as the device clock showed it), at position atMediaMs. */
-  readPlainDateTimeMs: PlainDateTimeMs;
-  /** Converted into local time from a timestamp marked as UTC. */
+  /** Date and time the evidence states for position `atMediaMs` (for a device clock: as the device showed it). */
+  evidencePlainDateTimeMs: PlainDateTimeMs;
+  /** Converted from a timestamp marked as UTC into the date and time at the session's place. */
   convertedFromUtc: boolean;
   /** Applied device clock correction (−offset); 0 for true time. */
   correctionMs: number;
-  /** startMs minus the start of the position used. */
+  /** `startPlainDateTimeMs` minus the start of the position used. */
   differenceMs: number;
   /** This far the two may differ without it standing out. */
   allowedMs: number;
@@ -132,13 +132,19 @@ export interface ConflictSummary {
   /** Most severe contradiction (open or decided); null without contradiction. */
   severity: ConflictSeverity | null;
   /** Largest offset, with sign. */
-  worstMs: number;
+  worstDifferenceMs: number;
   count: number;
-  /** For "stale": what has changed since the decision (wasMs null = new evidence). */
-  staleBecause: { evidenceId: Id; wasMs: number | null; nowMs: number }[];
+  /** For "stale": what has changed since the decision (`decidedDifferenceMs` null = new evidence). */
+  staleBecause: { evidenceId: Id; decidedDifferenceMs: number | null; currentDifferenceMs: number }[];
 }
 
-const NO_CONFLICT: ConflictSummary = { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] };
+const NO_CONFLICT: ConflictSummary = {
+  state: "none",
+  severity: null,
+  worstDifferenceMs: 0,
+  count: 0,
+  staleBecause: [],
+};
 
 /**
  * Position of a source on the timeline (`PlainDateTimeMs`, device clock already corrected) with reason, status and
@@ -147,7 +153,7 @@ const NO_CONFLICT: ConflictSummary = { state: "none", severity: null, worstMs: 0
 export interface Placement {
   sourceId: Id;
   startPlainDateTimeMs: PlainDateTimeMs;
-  /** Equal to startMs for photos; end of the lookback for diary pages. */
+  /** Equal to `startPlainDateTimeMs` for photos; end of the lookback for diary pages. */
   endPlainDateTimeMs: PlainDateTimeMs;
   /** ± uncertainty of the position. */
   uncertaintyMs: number;
@@ -167,7 +173,7 @@ export interface Placement {
   conflict: ConflictSummary;
 }
 
-/** Position of a diary entry: noted-at time and the lookback before it (fromMs … toMs, toMs = noted-at time). */
+/** Position of a diary entry: noted-at time and the lookback before it (`fromPlainDateTimeMs` … `toPlainDateTimeMs`, the latter = noted-at time). */
 export interface DiaryPlacement {
   entryId: Id;
   notedAtPlainDateTimeMs: PlainDateTimeMs;
@@ -261,16 +267,16 @@ export function assessDeviation(
   differenceMs: number,
   allowedMs: number,
 ): { verdict: "agrees" | "rounding" | "conflict"; severity?: ConflictSeverity; hours?: boolean } {
-  const absoluteMs = Math.abs(differenceMs);
-  if (absoluteMs <= allowedMs) return { verdict: "agrees" };
-  if (absoluteMs <= getRoundingLimit(allowedMs)) return { verdict: "rounding" };
-  const severity: ConflictSeverity = absoluteMs >= STRONG_CONFLICT_MS ? "strong" : "clear";
+  const absoluteDifferenceMs = Math.abs(differenceMs);
+  if (absoluteDifferenceMs <= allowedMs) return { verdict: "agrees" };
+  if (absoluteDifferenceMs <= getRoundingLimit(allowedMs)) return { verdict: "rounding" };
+  const severity: ConflictSeverity = absoluteDifferenceMs >= STRONG_CONFLICT_MS ? "strong" : "clear";
   // An even shift only if the values are precise enough for a grid to stand out at all.
-  const rest = absoluteMs % QUARTER_HOUR_MS;
+  const rest = absoluteDifferenceMs % QUARTER_HOUR_MS;
   const hours =
     allowedMs <= HOURS_GRID_MAX_UNCERTAINTY_MS &&
-    absoluteMs >= HOURS_SHIFT_MIN_MS &&
-    absoluteMs <= HOURS_SHIFT_MAX_MS &&
+    absoluteDifferenceMs >= HOURS_SHIFT_MIN_MS &&
+    absoluteDifferenceMs <= HOURS_SHIFT_MAX_MS &&
     Math.min(rest, QUARTER_HOUR_MS - rest) <= Math.max(allowedMs, MINUTE_ONLY_MS);
   return hours ? { verdict: "conflict", severity, hours } : { verdict: "conflict", severity };
 }
@@ -319,7 +325,7 @@ const KIND_RANK: Record<EvidenceKind, number> = {
 /** A piece of time evidence, converted into a possible start of the source. */
 interface Candidate {
   evidence: TimeEvidence;
-  /** Local time according to the evidence (reading and time zone of the device clock applied, offset not yet). */
+  /** Date and time at the session's place according to the evidence (reading and time zone of the device clock applied, offset not yet). */
   plainDateTimeMs: PlainDateTimeMs;
   /** Start of the source if this evidence applied (device clock offset subtracted). */
   startPlainDateTimeMs: number;
@@ -350,7 +356,7 @@ function getInitialClocks(devices: Device[]): Map<Id, DeviceClock> {
 }
 
 /**
- * Session local time according to the device clock: timestamps marked as UTC converted depending on the device setting,
+ * Date and time at the session's place according to the device clock: timestamps marked as UTC converted depending on the device setting,
  * local-time stamps from the device clock's time zone into the session's. A device clock that stood on a wrong day
  * (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left alone.
  */
@@ -360,11 +366,14 @@ export function getEffectivePlainDateTimeMs(
   timeZone: string,
 ): PlainDateTimeMs {
   const correctionDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
-  if (evidence.utcMs !== null && device?.timestampsAreUtc)
-    return addDays(convertUtcMsToPlainDateTimeMs(evidence.utcMs, timeZone), correctionDays);
+  if (evidence.epochMs !== null && device?.timestampsAreUtc)
+    return addDays(convertEpochMsToPlainDateTimeMs(evidence.epochMs, timeZone), correctionDays);
   if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
     return addDays(
-      convertUtcMsToPlainDateTimeMs(convertPlainDateTimeMsToUtcMs(evidence.plainDateTimeMs, device.timeZone), timeZone),
+      convertEpochMsToPlainDateTimeMs(
+        convertPlainDateTimeMsToEpochMs(evidence.plainDateTimeMs, device.timeZone),
+        timeZone,
+      ),
       correctionDays,
     );
   return addDays(evidence.plainDateTimeMs, correctionDays);
@@ -424,11 +433,11 @@ function followBasis(candidates: Candidate[]): Candidate[] {
       (b) => b.evidence.id === decision.basisId && b.evidence.enabled && b.evidence.clock === "device",
     );
     if (!basis) return candidate;
-    const seenMs = decision.seen.find((x) => x.id === decision.basisId)?.differenceMs ?? 0;
+    const seenDifferenceMs = decision.seen.find((x) => x.id === decision.basisId)?.differenceMs ?? 0;
     return {
       ...candidate,
-      startPlainDateTimeMs: basis.startPlainDateTimeMs - seenMs,
-      plainDateTimeMs: basis.startPlainDateTimeMs - seenMs,
+      startPlainDateTimeMs: basis.startPlainDateTimeMs - seenDifferenceMs,
+      plainDateTimeMs: basis.startPlainDateTimeMs - seenDifferenceMs,
       uncertaintyMs: basis.uncertaintyMs,
     };
   });
@@ -452,13 +461,13 @@ function pickBest(candidates: Candidate[]): Candidate | undefined {
 }
 
 /** UTC timestamp → day in the computer's time zone: “20.09.2026”. */
-const formatDate = (iso: string) => {
+const formatDate = (plainDateString: string) => {
   let zoned: Temporal.ZonedDateTime;
   try {
-    zoned = Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId());
+    zoned = Temporal.Instant.from(plainDateString).toZonedDateTimeISO(Temporal.Now.timeZoneId());
   } catch {
     // No readable timestamp: better the raw text than aborting time resolution.
-    return iso;
+    return plainDateString;
   }
   return `${String(zoned.day).padStart(2, "0")}.${String(zoned.month).padStart(2, "0")}.${zoned.year}`;
 };
@@ -500,7 +509,7 @@ function compareEvidence(
   const alt = device ? { ...device, timestampsAreUtc: !device.timestampsAreUtc } : undefined;
   // Start in the other reading UTC/local time; null if the evidence carries no UTC stamp.
   const getAlternativeStart = (candidate: Candidate) =>
-    candidate.evidence.utcMs !== null && alt
+    candidate.evidence.epochMs !== null && alt
       ? candidate.startPlainDateTimeMs +
         (getEffectivePlainDateTimeMs(candidate.evidence, alt, timeZone) - candidate.plainDateTimeMs)
       : null;
@@ -510,8 +519,8 @@ function compareEvidence(
       kind: candidate.evidence.kind,
       startPlainDateTimeMs: candidate.startPlainDateTimeMs,
       uncertaintyMs: candidate.uncertaintyMs,
-      readPlainDateTimeMs: candidate.evidence.plainDateTimeMs,
-      convertedFromUtc: candidate.evidence.utcMs !== null && !!device?.timestampsAreUtc,
+      evidencePlainDateTimeMs: candidate.evidence.plainDateTimeMs,
+      convertedFromUtc: candidate.evidence.epochMs !== null && !!device?.timestampsAreUtc,
       correctionMs: candidate.correctionMs,
       differenceMs: candidate.startPlainDateTimeMs - best.startPlainDateTimeMs,
       enabled: candidate.evidence.enabled,
@@ -552,12 +561,16 @@ function summarizeConflicts(best: Candidate, comparison: EvidenceComparison[]): 
     for (const liveCandidate of live) {
       const seen = decision.seen.find((x) => x.id === liveCandidate.evidenceId);
       if (!seen)
-        staleBecause.push({ evidenceId: liveCandidate.evidenceId, wasMs: null, nowMs: liveCandidate.differenceMs });
+        staleBecause.push({
+          evidenceId: liveCandidate.evidenceId,
+          decidedDifferenceMs: null,
+          currentDifferenceMs: liveCandidate.differenceMs,
+        });
       else if (Math.abs(seen.differenceMs - liveCandidate.differenceMs) > liveCandidate.allowedMs)
         staleBecause.push({
           evidenceId: liveCandidate.evidenceId,
-          wasMs: seen.differenceMs,
-          nowMs: liveCandidate.differenceMs,
+          decidedDifferenceMs: seen.differenceMs,
+          currentDifferenceMs: liveCandidate.differenceMs,
         });
     }
   }
@@ -566,7 +579,7 @@ function summarizeConflicts(best: Candidate, comparison: EvidenceComparison[]): 
   return {
     state: staleBecause.length ? "stale" : checked ? "decided" : "open",
     severity: live.some((c) => c.severity === "strong") ? "strong" : "clear",
-    worstMs: worst.differenceMs,
+    worstDifferenceMs: worst.differenceMs,
     count: live.length,
     staleBecause,
   };
@@ -916,7 +929,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
             clock: "true",
             atMediaMs: other.atMediaMs,
             plainDateTimeMs: moment,
-            utcMs: null,
+            epochMs: null,
             uncertaintyMs: unc,
             detail: `${getAnchorLabel(anchor.kind)} mit ${sourceById.get(known.sourceId)?.label ?? "?"}`,
             raw: "",

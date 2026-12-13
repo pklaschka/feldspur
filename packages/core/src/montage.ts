@@ -42,7 +42,7 @@ export interface CardItem {
 
 /**
  * A segment of the montage video: an episode or an interval (“card”, a short card with “episodes”, the interval at full
- * length with “realtime”). fromMs/toMs are times of day, montageStartMs/montageMs start and length in the video in ms
+ * length with “realtime”). `fromPlainDateTimeMs`/`toPlainDateTimeMs` are points on the timeline, `montageStartMs`/`montageMs` start and length in the video in ms
  * from the video's start.
  */
 export type MontageSegment =

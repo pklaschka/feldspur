@@ -61,10 +61,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (!segment) return 0;
     return segment.k === "c" ? segment.c0 : segment.c0 + Math.min(montageMs - segment.m0, segment.c1 - segment.c0);
   };
-  const formatTimeOfDay = (plainDateTimeMs: number, withSeconds = true) =>
+  const toPlainTimeString = (plainDateTimeMs: number, withSeconds = true) =>
     new Date(plainDateTimeMs).toISOString().slice(11, withSeconds ? 19 : 16);
-  const formatTimeOfDayAt = (seconds: number, withSeconds = true) =>
-    formatTimeOfDay(getPlainDateTimeMsAt(seconds), withSeconds);
+  const toPlainTimeStringAt = (seconds: number, withSeconds = true) =>
+    toPlainTimeString(getPlainDateTimeMsAt(seconds), withSeconds);
   const formatVideoTime = (seconds: number) => {
     const wholeSeconds = Math.floor(seconds);
     return `${Math.floor(wholeSeconds / 3600)}:${padTwoDigits(Math.floor(wholeSeconds / 60) % 60)}:${padTwoDigits(wholeSeconds % 60)}`;
@@ -298,21 +298,21 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     segmentElement.style.width = `calc(${toPercent((segment.m1 - segment.m0) / 1000)} - 2px)`;
     if (isEpisode) {
       (segmentElement as HTMLButtonElement).type = "button";
-      segmentElement.title = `${segment.n ? `Episode ${segment.n}` : "Aufnahmen"}: ${formatTimeOfDay(segment.c0)}–${formatTimeOfDay(segment.c1)}`;
+      segmentElement.title = `${segment.n ? `Episode ${segment.n}` : "Aufnahmen"}: ${toPlainTimeString(segment.c0)}–${toPlainTimeString(segment.c1)}`;
       segmentElement.addEventListener("click", (event) => {
         event.stopPropagation();
         seek(segment.m0 / 1000, true);
       });
       segmentElement.dataset.m0 = String(segment.m0);
       segmentElement.dataset.m1 = String(segment.m1);
-    } else segmentElement.title = `Zwischenzeit ${formatTimeOfDay(segment.c0)}–${formatTimeOfDay(segment.c1)}`;
+    } else segmentElement.title = `Zwischenzeit ${toPlainTimeString(segment.c0)}–${toPlainTimeString(segment.c1)}`;
     episodeTrack.append(segmentElement);
   }
   for (const entry of entries) {
     if (entry.kind !== "photo" && entry.kind !== "diary") continue;
     const tickMark = createElement("i", `tick ${entry.kind}`);
     tickMark.style.left = toPercent(entry.time);
-    tickMark.title = `${entry.item.querySelector(".line-title")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${formatTimeOfDayAt(entry.time, false)}`;
+    tickMark.title = `${entry.item.querySelector(".line-title")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${toPlainTimeStringAt(entry.time, false)}`;
     getElement("marks").append(tickMark);
   }
   const AUDIO_ICON_PATH = "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5";
@@ -364,7 +364,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       const clipElement = createElement("div", "clip");
       clipElement.style.left = toPercent(clip.m0 / 1000);
       clipElement.style.width = toPercent((clip.m1 - clip.m0) / 1000);
-      clipElement.title = `${clip.label} · ${clip.file} · ${formatTimeOfDayAt(clip.m0 / 1000)}–${formatTimeOfDayAt(clip.m1 / 1000 - 0.001)}`;
+      clipElement.title = `${clip.label} · ${clip.file} · ${toPlainTimeStringAt(clip.m0 / 1000)}–${toPlainTimeStringAt(clip.m1 / 1000 - 0.001)}`;
       if (clip.w && clip.ws) {
         // Envelope of the recording; only the visible section is drawn (drawWaves).
         const binary = atob(clip.w);
@@ -488,7 +488,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       if (tickX < 30 || tickX > state.trackWidth - 20) continue;
       const line = createElement("i");
       line.style.left = `${tickX}px`;
-      const labelText = viewerData.realtime ? formatTimeOfDayAt(time, step < 60) : formatVideoTime(time);
+      const labelText = viewerData.realtime ? toPlainTimeStringAt(time, step < 60) : formatVideoTime(time);
       const labelElement = createElement("span", "tabular-digits", labelText);
       labelElement.style.left = `${tickX}px`;
       grid.append(line, labelElement);
@@ -559,7 +559,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const time = getTimeAtPointer(event);
     tip.style.display = "block";
     tip.style.left = `${state.labelWidth + ((time - state.viewFrom) / (state.viewTo - state.viewFrom)) * state.trackWidth}px`;
-    tip.textContent = `${formatTimeOfDayAt(time)} · Video ${formatVideoTime(time)}`;
+    tip.textContent = `${toPlainTimeStringAt(time)} · Video ${formatVideoTime(time)}`;
   });
   const endDrag = () => {
     drag = null;
@@ -734,17 +734,17 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function updateForPosition() {
-    getElement("current-time-of-day").textContent = formatTimeOfDayAt(state.time);
+    getElement("current-plain-time").textContent = toPlainTimeStringAt(state.time);
     getElement("current-video-time").textContent = formatVideoTime(state.time);
     seekSlider.value = String(Math.floor(state.time));
     seekSlider.setAttribute(
       "aria-valuetext",
-      `Uhrzeit ${formatTimeOfDayAt(state.time)}, Video ${formatVideoTime(state.time)}`,
+      `Uhrzeit ${toPlainTimeStringAt(state.time)}, Video ${formatVideoTime(state.time)}`,
     );
     placeHead();
-    const ms = state.time * 1000;
+    const montageMs = state.time * 1000;
     episodeTrack.querySelectorAll<HTMLElement>(".segment.episode").forEach((episodeElement) => {
-      const on = ms >= Number(episodeElement.dataset.m0) && ms < Number(episodeElement.dataset.m1);
+      const on = montageMs >= Number(episodeElement.dataset.m0) && montageMs < Number(episodeElement.dataset.m1);
       if (on) episodeElement.setAttribute("aria-current", "true");
       else episodeElement.removeAttribute("aria-current");
     });
@@ -837,7 +837,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const isOutOfView = top + item.offsetHeight < 30 || top > scroller.clientHeight - 10;
     button.classList.toggle("show", !state.follow && isOutOfView);
     button.dataset.dir = top < 0 ? "up" : "down";
-    getElement("back-text").textContent = `· ${formatTimeOfDayAt(state.time)}`;
+    getElement("back-text").textContent = `· ${toPlainTimeStringAt(state.time)}`;
   }
   // Following ends only when someone scrolls themselves (wheel, finger, scroll bar, page keys).
   let userAt = -1e9;
@@ -907,7 +907,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     toastTimer = setTimeout(() => toastElement.classList.remove("show"), 2600) as unknown as number;
   }
   getElement("copy").addEventListener("click", async () => {
-    const citation = `${viewerData.title} ${viewerData.date} · Uhrzeit ${formatTimeOfDayAt(state.time)} · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
+    const citation = `${viewerData.title} ${viewerData.date} · Uhrzeit ${toPlainTimeStringAt(state.time)} · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
     try {
       history.replaceState(null, "", `#t=${Math.floor(state.time)}`);
     } catch {

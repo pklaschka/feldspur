@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatTimeOfDay, ProjectStore } from "@feldspur/core";
+import { toPlainTimeString, ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession } from "../src/analyze.ts";
 import { exportSession } from "../src/export.ts";
@@ -61,7 +61,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     });
     store.addTranscriptLine({
       sourceId: findSource("ZOOM0001.m4a").id,
-      atMs: 10_000,
+      atMediaMs: 10_000,
       speaker: "B1",
       text: "Wie lange schon?",
     });
@@ -83,7 +83,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       /^#00:00:00-0# Uhrzeit 10:12 \(notiert, bezieht sich auf ca\. 09:57–10:12\)/,
     );
     const episode = transcript.plan.segments.find((s) => s.kind === "episode")!;
-    expect(formatTimeOfDay(episode.fromPlainDateTimeMs)).toBe("10:15:00");
+    expect(toPlainTimeString(episode.fromPlainDateTimeMs)).toBe("10:15:00");
     const line = transcript.entries.find((e) => e.kind === "line")!;
     expect(line.montageMs).toBe(episode.montageStartMs + 10_000);
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
@@ -269,8 +269,8 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     expect(preview.durationMs).toBeCloseTo(transcript.plan.durationMs, -2);
     let expectedFromMs = 0;
     for (const shot of preview.shots) {
-      expect(shot.fromMs).toBeCloseTo(expectedFromMs, 6);
-      expectedFromMs = shot.toMs;
+      expect(shot.fromMontageMs).toBeCloseTo(expectedFromMs, 6);
+      expectedFromMs = shot.toMontageMs;
     }
     const episodeShot = preview.shots.find((x) => x.kind === "episode" && x.audios.length)!;
     expect(transcript.input.sources.some((s) => s.id === episodeShot.audios[0]!.sourceId)).toBe(true);
@@ -353,7 +353,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     };
     const line = store.addTranscriptLine({
       sourceId: findSource("ZOOM0001.m4a").id,
-      atMs: 12_000,
+      atMediaMs: 12_000,
       text: "Seit sieben.",
     });
     getChanged();

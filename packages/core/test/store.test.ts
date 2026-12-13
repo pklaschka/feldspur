@@ -10,7 +10,7 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { ProjectStore, SCHEMA_VERSION } from "../src/db/store.ts";
 import { resolveTimeline } from "../src/resolve.ts";
-import { formatTimeOfDay } from "../src/time.ts";
+import { toPlainTimeString } from "../src/time.ts";
 import { getPlainDateTimeMsAt } from "./scenario.ts";
 
 let dir: string;
@@ -108,9 +108,9 @@ describe("Project file", () => {
     expect(input.session.extra).toEqual({ doi: "" });
     expect(input.diaryEntries[0]!.regions[0]).toEqual({ sourceId: page.id, page: 0, x: 0, y: 0, width: 1, height: 1 });
     const timeline = resolveTimeline(input);
-    expect(formatTimeOfDay(timeline.placements.get(video.id)!.startPlainDateTimeMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(timeline.placements.get(audio.id)!.startPlainDateTimeMs)).toBe("10:15:00");
-    expect(formatTimeOfDay(timeline.placements.get(page.id)!.startPlainDateTimeMs)).toBe("10:12:00");
+    expect(toPlainTimeString(timeline.placements.get(video.id)!.startPlainDateTimeMs)).toBe("10:16:00");
+    expect(toPlainTimeString(timeline.placements.get(audio.id)!.startPlainDateTimeMs)).toBe("10:15:00");
+    expect(toPlainTimeString(timeline.placements.get(page.id)!.startPlainDateTimeMs)).toBe("10:12:00");
     again.close();
   });
 
@@ -151,9 +151,9 @@ describe("Project file", () => {
     const store = ProjectStore.open(":memory:");
     const { session, video, audio } = seed(store);
     // Given: two lines for the recorder (created in the wrong order) and one for the video
-    const b = store.addTranscriptLine({ sourceId: audio.id, atMs: 70_000, speaker: "H", text: "Zwölf Jahre" });
-    store.addTranscriptLine({ sourceId: audio.id, atMs: 66_000, speaker: "B1", text: "Wie lange schon?" });
-    store.addTranscriptLine({ sourceId: video.id, atMs: 1_000, text: "Ruf im Hintergrund" });
+    const b = store.addTranscriptLine({ sourceId: audio.id, atMediaMs: 70_000, speaker: "H", text: "Zwölf Jahre" });
+    store.addTranscriptLine({ sourceId: audio.id, atMediaMs: 66_000, speaker: "B1", text: "Wie lange schon?" });
+    store.addTranscriptLine({ sourceId: video.id, atMediaMs: 1_000, text: "Ruf im Hintergrund" });
     // Then: they come back sorted by time
     expect(
       store

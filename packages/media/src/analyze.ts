@@ -15,7 +15,7 @@ import {
   type AudioAnalysis,
   type EpisodeResult,
   type Id,
-  type Interval,
+  type MediaRange,
   type ProjectStore,
   type ResolveInput,
   type ResolveResult,
@@ -135,8 +135,8 @@ export async function analyzeSession(
     proposals.map((proposal) => ({
       sessionId,
       kind: proposal.method,
-      a: { sourceId: proposal.refSourceId, atMediaMs: proposal.refAtMs },
-      b: { sourceId: proposal.sourceId, atMediaMs: proposal.atMs },
+      a: { sourceId: proposal.refSourceId, atMediaMs: proposal.refAtMediaMs },
+      b: { sourceId: proposal.sourceId, atMediaMs: proposal.atMediaMs },
       // Claps are sharper than comparing whole audio tracks.
       // Confidence: “high” lands in 0.5 … 1, everything else in 0 … 0.5.
       uncertaintyMs: proposal.method === "clap" ? 20 : 50,
@@ -164,7 +164,7 @@ export function getSessionEpisodes(
   const input = known.input ?? store.loadResolveInput(sessionId);
   const resolvedTimeline = known.resolvedTimeline ?? resolveTimeline(input);
   const analyses = known.analyses ?? store.listAudioAnalyses(sessionId);
-  const idle = new Map<Id, Interval[]>(analyses.map((a) => [a.sourceId, a.idle]));
+  const idle = new Map<Id, MediaRange[]>(analyses.map((a) => [a.sourceId, a.idle]));
   return computeEpisodes(input.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
 }
 

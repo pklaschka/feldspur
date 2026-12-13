@@ -41,6 +41,6 @@ export function placeOfTarget(target: HistoryTarget | null, view: SessionView | 
   const room = getRoom(target.kind);
   // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`).
   if (target.kind === "diary") return { room, search: { entry: target.entryId } };
-  const { sourceId: source, atMs: at } = target;
+  const { sourceId: source, atMediaMs: at } = target;
   return { room, search: at === undefined ? { source } : { source, at } };
 }

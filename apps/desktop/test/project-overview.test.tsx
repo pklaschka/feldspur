@@ -12,7 +12,7 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import {
   getCalendarDays,
   getPlainDateTimeMsAt,
-  formatTimeOfDayLabel,
+  formatFromDayStartMsLabel,
   placeGroups,
   getAxisPercent,
 } from "../src/renderer/project/calendar.ts";
@@ -57,8 +57,8 @@ describe("arithmetic of the field calendar", () => {
   });
 
   it("labels a time of day, also past midnight", () => {
-    expect(formatTimeOfDayLabel(10 * HOUR + 42 * 60_000)).toBe("10:42");
-    expect(formatTimeOfDayLabel(26 * HOUR + 15 * 60_000)).toBe("+1 02:15");
+    expect(formatFromDayStartMsLabel(10 * HOUR + 42 * 60_000)).toBe("10:42");
+    expect(formatFromDayStartMsLabel(26 * HOUR + 15 * 60_000)).toBe("+1 02:15");
   });
 
   it("places a time on the axis in percent", () => {

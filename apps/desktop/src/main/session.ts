@@ -3,7 +3,7 @@
  * operated in `src/renderer/SessionDetails.tsx`. Without Electron, so it can be tested directly.
  */
 import type { ProjectStore, TimeEvidence } from "@feldspur/core";
-import { addDays, countDaysBetween, isCalendarDate } from "@feldspur/core/time";
+import { addDays, countDaysBetween, isPlainDateString } from "@feldspur/core/time";
 import { cleanDataset } from "@feldspur/media";
 import type { SessionPatch } from "../shared/api.ts";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
@@ -41,7 +41,7 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
     next.title = patch.title.trim();
   }
   if (patch.date !== undefined) {
-    if (!isCalendarDate(patch.date)) {
+    if (!isPlainDateString(patch.date)) {
       throw E.dateFormat({ given: patch.date });
     }
     next.date = patch.date;

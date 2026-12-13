@@ -24,8 +24,8 @@ const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?\
 export interface ParsedStamp {
   /** Wall-clock time as written, in ms (as if it were UTC, like `PlainDateTimeMs` in the core). */
   plainDateTimeMs: PlainDateTimeMs;
-  /** UTC, if a zone was given. */
-  utc: number | null;
+  /** The moment (`…EpochMs`, ms since 1970-01-01 00:00 UTC), if a zone was given. */
+  epochMs: number | null;
   /** Zone as written (“Z”, “+02:00”, “+0200”); null = none. */
   zone: string | null;
 }
@@ -49,19 +49,19 @@ export function parseStamp(text: string): ParsedStamp | null {
   if (!isValidPlainDateTime(year, month, day, hour, minute, second)) return null;
   // Placeholder dates of old devices (1904, 1970, 2000-01-01) are not a time.
   if (year < 2000 || (year === 2000 && month === 1 && day === 1)) return null;
-  const ms = match[7] ? Number(match[7].slice(0, 3).padEnd(3, "0")) : 0;
-  const plainDateTimeMs = createPlainDateTimeMs(year, month, day, hour, minute, second, ms);
+  const millisecond = match[7] ? Number(match[7].slice(0, 3).padEnd(3, "0")) : 0;
+  const plainDateTimeMs = createPlainDateTimeMs(year, month, day, hour, minute, second, millisecond);
   const zone = match[8] ?? null;
-  let utc: number | null = null;
-  if (zone === "Z") utc = plainDateTimeMs;
+  let epochMs: number | null = null;
+  if (zone === "Z") epochMs = plainDateTimeMs;
   else if (zone) {
     const sign = zone.startsWith("-") ? -1 : 1;
     const digits = zone.replace(/[^0-9]/g, "");
-    utc =
+    epochMs =
       plainDateTimeMs -
       sign * toMilliseconds({ hours: Number(digits.slice(0, 2)), minutes: Number(digits.slice(2, 4)) });
   }
-  return { plainDateTimeMs, utc, zone };
+  return { plainDateTimeMs, epochMs, zone };
 }
 
 /**
@@ -84,7 +84,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       clock: "device",
       atMediaMs: 0,
       plainDateTimeMs: appleStamp.plainDateTimeMs,
-      utcMs: null, // already plainDateTimeMs time with zone, no conversion needed
+      epochMs: null, // already plainDateTimeMs time with zone, no conversion needed
       uncertaintyMs: 1000,
       detail: "Metadaten (Aufnahmebeginn, Apple)",
       raw: `com.apple.quicktime.creationdate=${apple}`,
@@ -99,7 +99,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       atMediaMs: 0,
       plainDateTimeMs: xml.stamp.plainDateTimeMs,
       // As with creation_time: the device setting “Zeitstempel sind UTC” decides which reading applies.
-      utcMs: xml.stamp.utc,
+      epochMs: xml.stamp.epochMs,
       uncertaintyMs: 1000,
       detail: `Metadaten (Aufnahmebeginn, Kamera-XML${zoneText})`,
       raw: `${xml.key}: ${xml.field}=${xml.text}`,
@@ -120,7 +120,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
         clock: "device",
         atMediaMs: 0,
         plainDateTimeMs: stamp.plainDateTimeMs,
-        utcMs: null,
+        epochMs: null,
         uncertaintyMs: 1000,
         detail: "Metadaten (BWF Aufnahmebeginn)",
         raw: `origination_date=${bwfDate} origination_time=${bwfTime}`,
@@ -138,7 +138,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       // Many devices write local time with "Z". Read as written; true UTC
       // is converted via the device setting “Zeitstempel sind UTC”.
       plainDateTimeMs: ctStamp.plainDateTimeMs,
-      utcMs: ctStamp.utc,
+      epochMs: ctStamp.epochMs,
       uncertaintyMs: 1000,
       detail: "Metadaten (Aufnahmebeginn)",
       raw: `creation_time=${creationTime}`,
@@ -185,7 +185,7 @@ export function getEvidenceFromExif(exif: ImageExif | null): EvidenceDraft[] {
       clock: "device",
       atMediaMs: 0,
       plainDateTimeMs: stamp.plainDateTimeMs + Math.round(subSecondMs),
-      utcMs: null,
+      epochMs: null,
       uncertaintyMs: exif.subSec ? 50 : 1000,
       detail: "EXIF",
       raw: `DateTimeOriginal=${exif.dateTimeOriginal}${exif.subSec ? ` SubSec=${exif.subSec}` : ""}${exif.offsetTime ? ` Offset=${exif.offsetTime}` : ""}`,
@@ -207,7 +207,7 @@ export function getEvidenceFromFilename(fileName: string, customPattern?: string
       atMediaMs: 0,
       plainDateTimeMs: filenameTime.plainDateTimeMs,
       // Pixel names carry UTC: converted like metadata marked as UTC.
-      utcMs: filenameTime.utc ? filenameTime.plainDateTimeMs : null,
+      epochMs: filenameTime.utc ? filenameTime.plainDateTimeMs : null,
       uncertaintyMs: filenameTime.uncertaintyMs,
       detail: filenameTime.utc ? `Dateiname „${filenameTime.matched}“ (UTC)` : `Dateiname „${filenameTime.matched}“`,
       raw: fileName,

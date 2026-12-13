@@ -11,7 +11,13 @@ const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
 /** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
 export const getSessionPlainDateTimeMs = (hour: number, minute: number, second = 0) =>
   toPlainDateTimeMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
-const NO_CONFLICT: SourceRow["conflict"] = { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] };
+const NO_CONFLICT: SourceRow["conflict"] = {
+  state: "none",
+  severity: null,
+  worstDifferenceMs: 0,
+  count: 0,
+  staleBecause: [],
+};
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
 function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "label" | "kind" | "fileName">): SourceRow {
@@ -103,7 +109,7 @@ export const SOURCES: SourceRow[] = [
       kind: "video",
       fileName: "PXL_20260914_102412.mp4",
       status: "check",
-      conflict: { state: "open", severity: "strong", worstMs: 448_000, count: 1, staleBecause: [] },
+      conflict: { state: "open", severity: "strong", worstDifferenceMs: 448_000, count: 1, staleBecause: [] },
       ...PHONE,
     },
     getSessionPlainDateTimeMs(10, 24, 12),
@@ -247,9 +253,9 @@ export const ANCHORS: AnchorRow[] = [
     kind: "clap",
     description: "A-01 bei 6:10 = V-01 bei 0:00",
     note: "",
-    conflictMs: null,
-    a: { sourceId: "a1", atMs: 370_000 },
-    b: { sourceId: "v1", atMs: 0 },
+    conflictDifferenceMs: null,
+    a: { sourceId: "a1", atMediaMs: 370_000 },
+    b: { sourceId: "v1", atMediaMs: 0 },
   },
 ];
 
@@ -267,7 +273,7 @@ export const PROPOSALS: ProposalRow[] = [
     impliedOffsetMs: 12_000,
     deviceId: "phone",
     deviceLabel: "Handy Testperson A",
-    a: { sourceId: "a1", atMs: 1_340_000 },
-    b: { sourceId: "v3", atMs: 20_000 },
+    a: { sourceId: "a1", atMediaMs: 1_340_000 },
+    b: { sourceId: "v3", atMediaMs: 20_000 },
   },
 ];

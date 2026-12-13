@@ -12,7 +12,7 @@ import {
   getEffectivePlainDateTimeMs,
   getPageSideSortKey,
   formatDuration,
-  formatTimeOfDay,
+  toPlainTimeString,
   resolveTimeline,
   type EvidenceComparison,
   type Id,
@@ -220,12 +220,12 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       idle:
         placement && analysis
           ? analysis.idle.map((i) => ({
-              startPlainDateTimeMs: placement.startPlainDateTimeMs + i.startMs,
-              endPlainDateTimeMs: placement.startPlainDateTimeMs + i.endMs,
+              startPlainDateTimeMs: placement.startPlainDateTimeMs + i.startMediaMs,
+              endPlainDateTimeMs: placement.startPlainDateTimeMs + i.endMediaMs,
             }))
           : [],
       loudAtPlainDateTimeMs:
-        placement && analysis ? analysis.loudInIdle.map((l) => placement.startPlainDateTimeMs + l.atMs) : [],
+        placement && analysis ? analysis.loudInIdle.map((l) => placement.startPlainDateTimeMs + l.atMediaMs) : [],
       previewable:
         (source.kind === "photo" || source.kind === "diary") && /\.(jpe?g|png|webp|gif)$/i.test(source.fileName),
       isPdf: /\.pdf$/i.test(source.fileName),
@@ -248,14 +248,20 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       correctionMs: placement?.deviceCorrectionMs ?? 0,
       diaryNote:
         source.kind === "diary" && entry?.notedAtPlainDateTimeMs != null
-          ? formatTimeOfDay(entry.notedAtPlainDateTimeMs).slice(0, 5)
+          ? toPlainTimeString(entry.notedAtPlainDateTimeMs).slice(0, 5)
           : null,
       status: isContext ? "context" : (placement?.status ?? "unplaced"),
       role: source.kind === "diary" ? "timeline" : getRoleOf(source),
       contextEntries,
       entryCount: onPage.length,
       notes: placement?.notes ?? [],
-      conflict: placement?.conflict ?? { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] },
+      conflict: placement?.conflict ?? {
+        state: "none",
+        severity: null,
+        worstDifferenceMs: 0,
+        count: 0,
+        staleBecause: [],
+      },
       basisReason: placement?.basis.reason ?? "",
       decision: checkedEv
         ? {
@@ -291,7 +297,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       offsetMs: deviceClock?.offsetMs ?? null,
       offsetBasis: deviceClock?.basis ?? "unknown",
       sourceCount: kinds.length,
-      hasUtcStamps: input.evidence.some((e) => e.utcMs !== null && own.has(e.sourceId)),
+      hasUtcStamps: input.evidence.some((e) => e.epochMs !== null && own.has(e.sourceId)),
       checkedCount: new Set(
         input.evidence.filter((e) => e.kind === "checked" && own.has(e.sourceId)).map((e) => e.sourceId),
       ).size,
@@ -331,8 +337,8 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       const what = anchor.kind === "clap" ? "Klatschen" : "Gleicher Ton";
       return {
         anchorId: anchor.id,
-        a: { sourceId: anchor.a.sourceId, atMs: anchor.a.atMediaMs },
-        b: { sourceId: anchor.b.sourceId, atMs: anchor.b.atMediaMs },
+        a: { sourceId: anchor.a.sourceId, atMediaMs: anchor.a.atMediaMs },
+        b: { sourceId: anchor.b.sourceId, atMediaMs: anchor.b.atMediaMs },
         sourceLabel: clip?.label ?? "?",
         fileName: clip?.fileName ?? "",
         refLabel: ref?.label ?? "?",
@@ -359,9 +365,9 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       endPlainDateTimeMs: episode.endPlainDateTimeMs,
       sourceLabels: episode.sourceIds.map(getLabel).sort(),
     }));
-    const loud = analyses.flatMap((analysis) => {
+    const loudPlainDateTimeMs = analyses.flatMap((analysis) => {
       const start = resolvedTimeline.placements.get(analysis.sourceId)?.startPlainDateTimeMs;
-      return start === undefined ? [] : analysis.loudInIdle.map((l) => start + l.atMs);
+      return start === undefined ? [] : analysis.loudInIdle.map((l) => start + l.atMediaMs);
     });
     const getDiaryEntryLabel = (entryId: Id) => {
       const diaryEntry = input.diaryEntries.find((x) => x.id === entryId);
@@ -371,7 +377,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       startPlainDateTimeMs: gap.startPlainDateTimeMs,
       endPlainDateTimeMs: gap.endPlainDateTimeMs,
       itemLabels: [...gap.sourceIds.map(getLabel), ...gap.diaryEntryIds.map(getDiaryEntryLabel)],
-      loudAtPlainDateTimeMs: loud
+      loudAtPlainDateTimeMs: loudPlainDateTimeMs
         .filter((t) => t >= gap.startPlainDateTimeMs && t <= gap.endPlainDateTimeMs)
         .sort((a, b) => a - b),
     }));
@@ -391,9 +397,9 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
         kind: anchor.kind,
         description: `${labelA} bei ${formatDuration(anchor.a.atMediaMs)} = ${labelB} bei ${formatDuration(anchor.b.atMediaMs)}`,
         note: anchor.note,
-        conflictMs: conflictBy.get(anchor.id) ?? null,
-        a: { sourceId: anchor.a.sourceId, atMs: anchor.a.atMediaMs },
-        b: { sourceId: anchor.b.sourceId, atMs: anchor.b.atMediaMs },
+        conflictDifferenceMs: conflictBy.get(anchor.id) ?? null,
+        a: { sourceId: anchor.a.sourceId, atMediaMs: anchor.a.atMediaMs },
+        b: { sourceId: anchor.b.sourceId, atMediaMs: anchor.b.atMediaMs },
       };
     });
 
@@ -425,7 +431,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
         notedAt:
           diaryEntry.notedAtPlainDateTimeMs === null
             ? null
-            : formatTimeOfDay(diaryEntry.notedAtPlainDateTimeMs).slice(0, 5),
+            : toPlainTimeString(diaryEntry.notedAtPlainDateTimeMs).slice(0, 5),
         window: diaryEntryWindow
           ? {
               fromPlainDateTimeMs: diaryEntryWindow.fromPlainDateTimeMs,
@@ -481,7 +487,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
         return {
           entryId: mentioningEntry.entryId,
           number: numberOf.get(mentioningEntry.entryId) ?? 0,
-          notedAt: formatTimeOfDay(mentioningEntry.notedAtPlainDateTimeMs).slice(0, 5),
+          notedAt: toPlainTimeString(mentioningEntry.notedAtPlainDateTimeMs).slice(0, 5),
           pageId: firstRegion ? getPageOf(firstRegion.sourceId) : null,
         };
       }),
@@ -504,8 +510,8 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     return {
       id: line.id,
       sourceId: line.sourceId,
-      atMs: line.atMs,
-      plainDateTimeMs: placement ? placement.startPlainDateTimeMs + line.atMs : null,
+      atMediaMs: line.atMediaMs,
+      plainDateTimeMs: placement ? placement.startPlainDateTimeMs + line.atMediaMs : null,
       speaker: line.speaker,
       text: line.text,
     };
@@ -514,8 +520,8 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
   const notes: SourceNoteRow[] = store.listSourceNotes(sessionId).map((note) => ({
     id: note.id,
     sourceId: note.sourceId,
-    fromMs: note.fromMs,
-    toMs: note.toMs,
+    fromMediaMs: note.fromMediaMs,
+    toMediaMs: note.toMediaMs,
     text: note.text,
     done: note.done,
   }));

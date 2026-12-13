@@ -1,9 +1,11 @@
 /** Numbers for the message after collecting (issue #197, `apps/desktop/src/main/import-tally.ts`). */
 import { describe, expect, it } from "vite-plus/test";
+import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { tallyRows } from "../src/main/import-tally.ts";
 import type { SourceRow } from "../src/shared/api.ts";
 
-const toUtcMs = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
+const getPlainDateTimeMsAt = (plainTimeString: string) =>
+  toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(plainTimeString));
 const createRow = (p: Partial<SourceRow>) =>
   ({
     id: "x",
@@ -22,16 +24,16 @@ describe("message after collecting", () => {
       id: "v",
       kind: "video",
       deviceId: "kamera",
-      startPlainDateTimeMs: toUtcMs("09:57"),
-      endPlainDateTimeMs: toUtcMs("10:57"),
+      startPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
+      endPlainDateTimeMs: getPlainDateTimeMsAt("10:57"),
       durationMs: 3_600_000,
     }),
     createRow({
       id: "a",
       kind: "audio",
       deviceId: "rekorder",
-      startPlainDateTimeMs: toUtcMs("12:00"),
-      endPlainDateTimeMs: toUtcMs("13:42"),
+      startPlainDateTimeMs: getPlainDateTimeMsAt("12:00"),
+      endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
       durationMs: 6_120_000,
     }),
     createRow({ id: "s", kind: "diary", deviceId: "tagebuch" }),
@@ -39,8 +41,8 @@ describe("message after collecting", () => {
       id: "alt",
       kind: "audio",
       deviceId: "handy",
-      startPlainDateTimeMs: toUtcMs("07:00"),
-      endPlainDateTimeMs: toUtcMs("18:00"),
+      startPlainDateTimeMs: getPlainDateTimeMsAt("07:00"),
+      endPlainDateTimeMs: getPlainDateTimeMsAt("18:00"),
       durationMs: 1,
     }),
   ];
@@ -49,8 +51,8 @@ describe("message after collecting", () => {
     expect(tallyRows(rows, new Set(["v", "a", "s"]))).toEqual({
       kinds: { video: 1, audio: 1, diary: 1 },
       devices: 2,
-      fromPlainDateTimeMs: toUtcMs("09:57"),
-      toPlainDateTimeMs: toUtcMs("13:42"),
+      fromPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
+      toPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
       durationMs: 9_720_000,
     });
   });

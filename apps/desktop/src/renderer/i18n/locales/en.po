@@ -117,7 +117,7 @@ msgstr "{count, plural, one {# file} other {# files}}"
 
 #. Field calendar: number of sessions at this place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
-#: apps/desktop/src/renderer/project/SessionSpan.tsx
+#: apps/desktop/src/renderer/project/SessionDateRange.tsx
 msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{count, plural, one {# field session} other {# field sessions}}"
 
@@ -311,7 +311,7 @@ msgid "{fileName}: Dieses Format kann Feldspur nicht zeigen oder abspielen."
 msgstr ""
 
 #. Span of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
-#: apps/desktop/src/renderer/project/SessionSpan.tsx
+#: apps/desktop/src/renderer/project/SessionDateRange.tsx
 msgid "{first} bis {last}"
 msgstr "{first} to {last}"
 
@@ -1087,10 +1087,10 @@ msgstr "play the result before it is exported"
 msgid "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
 msgstr ""
 
-#. Entering a time by hand: what follows for a photo; {timeOfDay}: time of day, {tolerance}: e.g. “5 Min.”
+#. Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {tolerance}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-msgid "Das Foto liegt dann bei <0>{timeOfDay}</0> auf der Zeitachse, als „von Hand, ± {tolerance}“. So steht es auch im Begleitprotokoll."
-msgstr "The photo will then sit at <0>{timeOfDay}</0> on the timeline, as “by hand, ± {tolerance}”. The accompanying log says the same."
+msgid "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {tolerance}“. So steht es auch im Begleitprotokoll."
+msgstr "The photo will then sit at <0>{plainTimeString}</0> on the timeline, as “by hand, ± {tolerance}”. The accompanying log says the same."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Gerät gehört zu einem anderen Einsatz."
@@ -1272,10 +1272,10 @@ msgstr ""
 msgid "Die Bilder gehören zu verschiedenen Einsätzen."
 msgstr ""
 
-#. Entering a time by hand: what follows for a recording or other file; {timeOfDay}: time of day, {tolerance}: e.g. “5 Min.”
+#. Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {tolerance}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-msgid "Die Datei beginnt dann um <0>{timeOfDay}</0> auf der Zeitachse, als „von Hand, ± {tolerance}“. So steht es auch im Begleitprotokoll."
-msgstr "The file will then start at <0>{timeOfDay}</0> on the timeline, as “by hand, ± {tolerance}”. The accompanying log says the same."
+msgid "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {tolerance}“. So steht es auch im Begleitprotokoll."
+msgstr "The file will then start at <0>{plainTimeString}</0> on the timeline, as “by hand, ± {tolerance}”. The accompanying log says the same."
 
 #. {reason}: finished sentence or system message, not translated; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/core.ts
@@ -2113,12 +2113,12 @@ msgid "heute, {time}"
 msgstr "today, {time}"
 
 #. Placeholder of a time field: hours, minutes
-#: apps/desktop/src/renderer/ui/TimeOfDayInput.tsx
+#: apps/desktop/src/renderer/ui/PlainTimeInput.tsx
 msgid "hh:mm"
 msgstr "hh:mm"
 
 #. Placeholder of a time field: hours, minutes, seconds
-#: apps/desktop/src/renderer/ui/TimeOfDayInput.tsx
+#: apps/desktop/src/renderer/ui/PlainTimeInput.tsx
 msgid "hh:mm:ss"
 msgstr "hh:mm:ss"
 

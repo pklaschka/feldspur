@@ -11,16 +11,16 @@ import {
   toMilliseconds,
   toPlainDateTime,
   getDayStartPlainDateTimeMs,
-  formatTimeOfDay,
+  toPlainTimeString,
   formatDuration,
   formatPlainDateTimeMs,
-  isCalendarDate,
+  isPlainDateString,
   isValidPlainDateTime,
   createPlainDateTimeMs,
-  convertPlainDateTimeMsToUtcMs,
+  convertPlainDateTimeMsToEpochMs,
   getNowIso,
   parsePlainDateTimeMs,
-  convertUtcMsToPlainDateTimeMs,
+  convertEpochMsToPlainDateTimeMs,
 } from "../src/time.ts";
 
 describe("Plain date and time", () => {
@@ -29,7 +29,7 @@ describe("Plain date and time", () => {
     expect(t).toBe(createPlainDateTimeMs(2026, 9, 14, 10, 15));
     expect(formatPlainDateTimeMs(t)).toBe("2026-09-14T10:15:00");
     expect(formatPlainDateTimeMs(parsePlainDateTimeMs("2026-09-14 10:15:00.25"))).toBe("2026-09-14T10:15:00.250");
-    expect(formatTimeOfDay(t)).toBe("10:15:00");
+    expect(toPlainTimeString(t)).toBe("10:15:00");
   });
 
   it("rejects impossible dates", () => {
@@ -49,12 +49,12 @@ describe("Plain date and time", () => {
   });
 
   it.each`
-    utcMs                           | plainDateTimeText        | season
+    epochMs                         | plainDateTimeText        | season
     ${Date.UTC(2026, 8, 14, 8, 15)} | ${"2026-09-14T10:15:00"} | ${"Sommerzeit"}
     ${Date.UTC(2026, 11, 1, 9, 0)}  | ${"2026-12-01T10:00:00"} | ${"Winterzeit"}
-  `("converts UTC into the plain date and time in Berlin ($season) and back", ({ utcMs, plainDateTimeText }) => {
-    expect(formatPlainDateTimeMs(convertUtcMsToPlainDateTimeMs(utcMs, "Europe/Berlin"))).toBe(plainDateTimeText);
-    expect(convertPlainDateTimeMsToUtcMs(parsePlainDateTimeMs(plainDateTimeText), "Europe/Berlin")).toBe(utcMs);
+  `("converts UTC into the plain date and time in Berlin ($season) and back", ({ epochMs, plainDateTimeText }) => {
+    expect(formatPlainDateTimeMs(convertEpochMsToPlainDateTimeMs(epochMs, "Europe/Berlin"))).toBe(plainDateTimeText);
+    expect(convertPlainDateTimeMsToEpochMs(parsePlainDateTimeMs(plainDateTimeText), "Europe/Berlin")).toBe(epochMs);
   });
 
   it.each`
@@ -68,15 +68,15 @@ describe("Plain date and time", () => {
     ${"halbe Stunde Abweichung (Indien)"} | ${"2026-09-14T15:45:00"} | ${"2026-09-14T10:15:00.000Z"}
   `("clock change, $scenario: $plainDateTimeText is $utcText", ({ plainDateTimeText, utcText }) => {
     const zone = utcText.endsWith("10:15:00.000Z") ? "Asia/Kolkata" : "Europe/Berlin";
-    expect(new Date(convertPlainDateTimeMsToUtcMs(parsePlainDateTimeMs(plainDateTimeText), zone)).toISOString()).toBe(
+    expect(new Date(convertPlainDateTimeMsToEpochMs(parsePlainDateTimeMs(plainDateTimeText), zone)).toISOString()).toBe(
       utcText,
     );
   });
 
   it("keeps milliseconds and their fractions when converting", () => {
-    const utcMs = Date.UTC(2026, 8, 14, 8, 15, 0, 250) + 0.5;
-    expect(convertUtcMsToPlainDateTimeMs(utcMs, "Europe/Berlin")).toBe(utcMs + 2 * 3_600_000);
-    expect(convertPlainDateTimeMsToUtcMs(utcMs + 2 * 3_600_000, "Europe/Berlin")).toBe(utcMs);
+    const epochMs = Date.UTC(2026, 8, 14, 8, 15, 0, 250) + 0.5;
+    expect(convertEpochMsToPlainDateTimeMs(epochMs, "Europe/Berlin")).toBe(epochMs + 2 * 3_600_000);
+    expect(convertPlainDateTimeMsToEpochMs(epochMs + 2 * 3_600_000, "Europe/Berlin")).toBe(epochMs);
   });
 
   it("lets fields outside their range overflow instead of throwing", () => {
@@ -94,12 +94,12 @@ describe("Plain date and time", () => {
 
   it("does not throw on nonsense but computes and writes NaN", () => {
     expect(createPlainDateTimeMs(Number.NaN, 9, 14)).toBeNaN();
-    expect(formatTimeOfDay(Number.NaN)).toBe("NaN:NaN:NaN");
+    expect(toPlainTimeString(Number.NaN)).toBe("NaN:NaN:NaN");
     expect(formatPlainDateTimeMs(Number.POSITIVE_INFINITY)).toBe("NaN-NaN-NaNTNaN:NaN:NaN");
   });
 
   it("truncates fractions of a millisecond when displaying instead of rounding", () => {
-    expect(formatTimeOfDay(999.6)).toBe("00:00:00");
+    expect(toPlainTimeString(999.6)).toBe("00:00:00");
     expect(formatPlainDateTimeMs(0.5)).toBe("1970-01-01T00:00:00");
   });
 
@@ -108,9 +108,9 @@ describe("Plain date and time", () => {
     expect(isValidPlainDateTime(2026, 2, 29)).toBe(false);
     expect(isValidPlainDateTime(2028, 2, 29)).toBe(true);
     expect(isValidPlainDateTime(2026, 9, 14, 24)).toBe(false);
-    expect(isCalendarDate("2026-09-14")).toBe(true);
-    expect(isCalendarDate("2026-02-31")).toBe(false);
-    expect(isCalendarDate("14.09.2026")).toBe(false);
+    expect(isPlainDateString("2026-09-14")).toBe(true);
+    expect(isPlainDateString("2026-02-31")).toBe(false);
+    expect(isPlainDateString("14.09.2026")).toBe(false);
   });
 
   it("computes midnight of a calendar date, also for a date that does not exist", () => {

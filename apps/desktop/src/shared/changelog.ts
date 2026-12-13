@@ -42,7 +42,7 @@ export const FIELD_LABEL: Record<string, string> = {
   kind: "Art",
   clock: "Uhr",
   plain_date_time_ms: "Zeit (Geräteuhr)",
-  utc_ms: "Zeit (UTC)",
+  epoch_ms: "Zeit (UTC)",
   at_media_ms: "Stelle in der Datei",
   uncertainty_ms: "Genauigkeit",
   detail: "Angabe",
@@ -101,13 +101,13 @@ export function formatDecision(storedValue: unknown): string | null {
     }
   }
   if (!decision || typeof decision !== "object" || !("seen" in decision) || !Array.isArray(decision.seen)) return null;
-  const formatSignedDuration = (ms: number) => {
-    const seconds = Math.round(Math.abs(ms) / 1000);
+  const formatSignedDuration = (durationMs: number) => {
+    const seconds = Math.round(Math.abs(durationMs) / 1000);
     const t =
       seconds >= 3600
         ? `${Math.floor(seconds / 3600)}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`
         : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    return ms === 0 ? "±0" : `${ms < 0 ? "−" : "+"}${t}`;
+    return durationMs === 0 ? "±0" : `${durationMs < 0 ? "−" : "+"}${t}`;
   };
   const seen = (decision.seen as { kind: string; differenceMs: number }[])
     .map((x) => `${KIND_TEXT[x.kind] ?? x.kind} ${formatSignedDuration(x.differenceMs)}`)
@@ -128,7 +128,7 @@ export function formatValue(value: unknown, max = 80, field?: string): string {
     const formatDateTime = (plainDateTimeMs: PlainDateTimeMs) =>
       formatPlainDateTimeMs(Math.floor(plainDateTimeMs / 1000) * 1000).replace("T", " ");
     if (field === "plain_date_time_ms") return formatDateTime(value);
-    if (field === "utc_ms") return `${formatDateTime(value)} UTC`;
+    if (field === "epoch_ms") return `${formatDateTime(value)} UTC`;
     if (field === "uncertainty_ms") return `± ${(value / 1000).toLocaleString("de-DE")} s`;
     if (field === "at_media_ms") return `${(value / 1000).toLocaleString("de-DE")} s`;
   }

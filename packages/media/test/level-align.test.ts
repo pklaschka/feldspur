@@ -94,10 +94,16 @@ describeWithFFmpeg("Einrasten", () => {
     createSpeech(b, { delayMs: 1234, volumeDb: -18 });
     // Roughly dragged: 180 ms off.
     // When: dragged 180 ms off by hand and snapped
-    const refined = await refineAlignment({ aPath: a, aAtMs: 5000, bPath: b, bAtMs: 5000 + 1234 + 180, searchMs: 600 });
+    const refined = await refineAlignment({
+      aPath: a,
+      positionInAMediaMs: 5000,
+      bPath: b,
+      positionInBMediaMs: 5000 + 1234 + 180,
+      searchMs: 600,
+    });
     // Then: B lies correctly to within 4 ms
     expect(refined).not.toBeNull();
-    expect(Math.abs(refined!.bAtMs - 6234)).toBeLessThanOrEqual(4);
+    expect(Math.abs(refined!.positionInBMediaMs - 6234)).toBeLessThanOrEqual(4);
     expect(refined!.distinctness).toBeGreaterThan(1.2);
   });
 
@@ -108,9 +114,15 @@ describeWithFFmpeg("Einrasten", () => {
     createSpeech(a, { delayMs: 3000 });
     createSpeech(b, { delayMs: 200 });
     // When: snapped with a large search window
-    const refined = await refineAlignment({ aPath: a, aAtMs: 3400, bPath: b, bAtMs: 700, searchMs: 1500 });
+    const refined = await refineAlignment({
+      aPath: a,
+      positionInAMediaMs: 3400,
+      bPath: b,
+      positionInBMediaMs: 700,
+      searchMs: 1500,
+    });
     // Then: B still lies correctly to within 4 ms
-    expect(Math.abs(refined!.bAtMs - 600)).toBeLessThanOrEqual(4);
+    expect(Math.abs(refined!.positionInBMediaMs - 600)).toBeLessThanOrEqual(4);
   });
 
   it("bestLag finds a sequence shifted by 37 steps", () => {

@@ -9,12 +9,23 @@
  * it sounds like the computer's time zone.
  *
  * Basis for everything else: time evidence, positions, episodes and montage compute in `PlainDateTimeMs`. Conversion
- * happens only when reading UTC timestamps and for devices with their own time zone (`convertUtcMsToPlainDateTimeMs`,
- * `convertPlainDateTimeMsToUtcMs`). Without Node; the UI uses the file too (`@feldspur/core/time`).
+ * happens only when reading UTC timestamps and for devices with their own time zone (`convertEpochMsToPlainDateTimeMs`,
+ * `convertPlainDateTimeMsToEpochMs`). Without Node; the UI uses the file too (`@feldspur/core/time`).
  */
 import { createBugError } from "./errors.ts";
 
-/** Date and time of day at the session's place without a time zone, in ms as if it were UTC (see the file's head). */
+/**
+ * A point on the timeline: date and time of day as a clock at the session's place showed it, without a time zone.
+ *
+ * The number is the milliseconds the `Temporal.PlainDateTime` would have if it were UTC, so 0 is 1970-01-01 00:00 at
+ * the place. It is not a moment in UTC: two sessions in different time zones can have the same value for different
+ * moments. Within a session, differences are plain durations (`bMs - aMs`), also across a daylight saving change.
+ *
+ * Names: a value of this type ends in `PlainDateTimeMs` (`startPlainDateTimeMs`, `notedAtPlainDateTimeMs`). Other
+ * millisecond scales say theirs: `…EpochMs` (a moment, ms since 1970-01-01 00:00 UTC, as in `Temporal.Instant.epochMilliseconds`), `…FromDayStartMs` (since midnight of the session's date),
+ * `…MediaMs` (position in a file, such as `atMediaMs`), `…DurationMs` or a bare `…Ms` for a span. Convert only with the helpers in
+ * this file (`toPlainDateTime`, `convertEpochMsToPlainDateTimeMs`, `convertPlainDateTimeMsToEpochMs`).
+ */
 export type PlainDateTimeMs = number;
 
 const PLAIN_DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?$/;
@@ -58,7 +69,7 @@ export function addDays(plainDateTimeMs: PlainDateTimeMs, days: number): PlainDa
  * @returns `null` if either is no calendar day (an empty or half typed date field, 31 February).
  */
 export function countDaysBetween(from: string, to: string): number | null {
-  if (!isCalendarDate(from) || !isCalendarDate(to)) return null;
+  if (!isPlainDateString(from) || !isPlainDateString(to)) return null;
   return Temporal.PlainDate.from(from).until(Temporal.PlainDate.from(to)).days;
 }
 
@@ -80,9 +91,9 @@ export function createPlainDateTimeMs(
   hour = 0,
   minute = 0,
   second = 0,
-  ms = 0,
+  millisecond = 0,
 ): PlainDateTimeMs {
-  const fields = [year, month, day, hour, minute, second, ms];
+  const fields = [year, month, day, hour, minute, second, millisecond];
   if (!fields.every(Number.isFinite)) return Number.NaN;
   const [wholeYear, wholeMonth, wholeDay, wholeHour, wholeMinute, wholeSecond, wholeMs] = fields.map(Math.trunc) as [
     number,
@@ -124,19 +135,19 @@ export function isValidPlainDateTime(
   }
 }
 
-/** Checks a calendar date in the form "2026-09-14" (no 31 February). */
-export function isCalendarDate(text: string): boolean {
+/** Checks a date as `Temporal.PlainDate` text, "2026-09-14" (no 31 February). */
+export function isPlainDateString(text: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   return !!match && isValidPlainDateTime(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
 /**
- * Midnight of a calendar date ("2026-09-14") as PlainDateTimeMs. Does not throw: a day the month does not have (31
+ * Midnight of a date given as `Temporal.PlainDate` text ("2026-09-14") as PlainDateTimeMs. Does not throw: a day the month does not have (31
  * February) overflows as in `createPlainDateTimeMs`; anything else (month 0 or 13, day 0, no date) yields NaN. Older project
  * files can contain such dates.
  */
-export function getDayStartPlainDateTimeMs(calendarDate: string): PlainDateTimeMs {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(calendarDate);
+export function getDayStartPlainDateTimeMs(plainDateString: string): PlainDateTimeMs {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(plainDateString);
   if (!match) return Number.NaN;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? createPlainDateTimeMs(year, month, day) : Number.NaN;
@@ -162,19 +173,24 @@ export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
 const pad = (value: number, w = 2) => String(value).padStart(w, "0");
 
 // No time (NaN, infinite): the display writes that out instead of throwing, as before with `Date`.
-const NO_TIME_OF_DAY = "NaN:NaN:NaN";
-const NO_DATE = "NaN-NaN-NaN";
+const NO_PLAIN_TIME_STRING = "NaN:NaN:NaN";
+const NO_PLAIN_DATE_STRING = "NaN-NaN-NaN";
 
 /** PlainDateTimeMs → "2026-09-14T10:15:00" (with `.sss` if needed or wanted). */
-export function formatPlainDateTimeMs(plainDateTimeMs: PlainDateTimeMs, options: { ms?: boolean } = {}): string {
-  if (!Number.isFinite(plainDateTimeMs)) return `${NO_DATE}T${NO_TIME_OF_DAY}`;
+export function formatPlainDateTimeMs(
+  plainDateTimeMs: PlainDateTimeMs,
+  options: { withMilliseconds?: boolean } = {},
+): string {
+  if (!Number.isFinite(plainDateTimeMs)) return `${NO_PLAIN_DATE_STRING}T${NO_PLAIN_TIME_STRING}`;
   const plainDateTime = toPlainDateTime(plainDateTimeMs);
-  return plainDateTime.toString({ fractionalSecondDigits: options.ms || plainDateTime.millisecond ? 3 : 0 });
+  return plainDateTime.toString({
+    fractionalSecondDigits: options.withMilliseconds || plainDateTime.millisecond ? 3 : 0,
+  });
 }
 
 /** PlainDateTimeMs → "10:15:00". */
-export function formatTimeOfDay(plainDateTimeMs: PlainDateTimeMs): string {
-  if (!Number.isFinite(plainDateTimeMs)) return NO_TIME_OF_DAY;
+export function toPlainTimeString(plainDateTimeMs: PlainDateTimeMs): string {
+  if (!Number.isFinite(plainDateTimeMs)) return NO_PLAIN_TIME_STRING;
   return toPlainDateTime(plainDateTimeMs).toPlainTime().toString({ fractionalSecondDigits: 0 });
 }
 
@@ -197,9 +213,9 @@ export function formatDuration(durationMs: number, options: { sign?: boolean } =
  * True UTC time → wall-clock time in the time zone (IANA, e.g. "Europe/Berlin"). Fractions of a millisecond are kept:
  * only the zone's offset at this moment is computed.
  */
-export function convertUtcMsToPlainDateTimeMs(utcMs: number, timeZone: string): PlainDateTimeMs {
-  const at = Temporal.Instant.fromEpochMilliseconds(Math.floor(utcMs)).toZonedDateTimeISO(timeZone);
-  return utcMs + at.offsetNanoseconds / 1e6;
+export function convertEpochMsToPlainDateTimeMs(epochMs: number, timeZone: string): PlainDateTimeMs {
+  const at = Temporal.Instant.fromEpochMilliseconds(Math.floor(epochMs)).toZonedDateTimeISO(timeZone);
+  return epochMs + at.offsetNanoseconds / 1e6;
 }
 
 /**
@@ -212,10 +228,10 @@ export function convertUtcMsToPlainDateTimeMs(utcMs: number, timeZone: string): 
  *
  * Both correspond to Temporal's `disambiguation: "compatible"`.
  */
-export function convertPlainDateTimeMsToUtcMs(plainDateTimeMs: PlainDateTimeMs, timeZone: string): number {
+export function convertPlainDateTimeMsToEpochMs(plainDateTimeMs: PlainDateTimeMs, timeZone: string): number {
   const whole = Math.floor(plainDateTimeMs);
-  const utcMs = toPlainDateTime(whole).toZonedDateTime(timeZone, { disambiguation: "compatible" }).epochMilliseconds;
-  return utcMs + (plainDateTimeMs - whole);
+  const epochMs = toPlainDateTime(whole).toZonedDateTime(timeZone, { disambiguation: "compatible" }).epochMilliseconds;
+  return epochMs + (plainDateTimeMs - whole);
 }
 
 /** Now as a UTC timestamp for the project file and the export: "2026-09-14T08:15:00.123Z". */
