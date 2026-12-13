@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { highlight, indexSession, search, searchSessions, toSpot } from "../src/renderer/shell/search.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
-import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
+import { click, closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
 
 const toPlainDateTimeMs = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
 const WORDS = {
@@ -211,7 +211,9 @@ describe("search dialog", () => {
   afterEach(closeApps);
 
   const openSearch = async (at: string) => {
-    const app = await openApp(at, project, { getSession: async (id) => (id === "s2" ? view : (other as SessionView)) });
+    const app = await openApp(at, project, {
+      getSession: async (id) => createSessionView(id, id === "s2" ? view : (other as SessionView)),
+    });
     await press({ key: "k", code: "KeyK", ctrlKey: true });
     const dialog = app.host.querySelector<HTMLDialogElement>("dialog[data-bare]")!;
     const field = dialog.querySelector<HTMLInputElement>('[role="combobox"]')!;
