@@ -13,7 +13,7 @@
 import { readdir, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import {
-  convertUtcMsToPlainDateTimeMs,
+  convertEpochMsToPlainDateTimeMs,
   type Device,
   type Id,
   type ProjectStore,
@@ -128,8 +128,8 @@ function getDeviceTimeRange(candidate: ImportCandidate, timeZone: string | undef
   const firstEvidence = candidate.evidence[0];
   if (!firstEvidence) return null;
   const at =
-    firstEvidence.utcMs !== null && timeZone && !local
-      ? convertUtcMsToPlainDateTimeMs(firstEvidence.utcMs, timeZone)
+    firstEvidence.epochMs !== null && timeZone && !local
+      ? convertEpochMsToPlainDateTimeMs(firstEvidence.epochMs, timeZone)
       : firstEvidence.plainDateTimeMs;
   const from = at - firstEvidence.atMediaMs;
   return { from, to: from + (candidate.durationMs ?? 0) };
@@ -531,14 +531,14 @@ export function isLocalStampLikely(candidates: ImportCandidate[], timeZone: stri
   for (const candidate of candidates) {
     const named = candidate.evidence.find((e) => e.kind === "filename");
     // A name in UTC (Pixel) is no good as a local-time comparison.
-    if (!named || (named.utcMs !== null && named.utcMs !== undefined)) continue;
+    if (!named || (named.epochMs !== null && named.epochMs !== undefined)) continue;
     for (const evidence of candidate.evidence) {
-      if (evidence.kind !== "metadata" || evidence.utcMs === null || evidence.utcMs === undefined) continue;
+      if (evidence.kind !== "metadata" || evidence.epochMs === null || evidence.epochMs === undefined) continue;
       // The start is compared: a stamp at the end of recording (see clip-times.ts) computed back by the length.
       const atMediaMs = evidence.atMediaMs ?? 0;
       const asWritten = Math.abs(evidence.plainDateTimeMs - atMediaMs - named.plainDateTimeMs);
       const converted = Math.abs(
-        convertUtcMsToPlainDateTimeMs(evidence.utcMs, timeZone) - atMediaMs - named.plainDateTimeMs,
+        convertEpochMsToPlainDateTimeMs(evidence.epochMs, timeZone) - atMediaMs - named.plainDateTimeMs,
       );
       if (Math.abs(asWritten - converted) < NEAR) continue; // time zone UTC or no difference
       if (asWritten <= NEAR && asWritten < converted) local++;
@@ -559,9 +559,9 @@ export function isCameraZoneDifferent(candidates: ImportCandidate[], timeZone: s
       (evidence) =>
         evidence.kind === "metadata" &&
         evidence.detail.includes("Kamera-XML") &&
-        evidence.utcMs != null &&
-        evidence.plainDateTimeMs - evidence.utcMs !==
-          convertUtcMsToPlainDateTimeMs(evidence.utcMs, timeZone) - evidence.utcMs,
+        evidence.epochMs != null &&
+        evidence.plainDateTimeMs - evidence.epochMs !==
+          convertEpochMsToPlainDateTimeMs(evidence.epochMs, timeZone) - evidence.epochMs,
     ),
   );
 }
@@ -696,7 +696,7 @@ const getEvidenceKey = (evidence: EvidenceDraft) =>
     evidence.clock,
     evidence.atMediaMs,
     evidence.plainDateTimeMs,
-    evidence.utcMs ?? "",
+    evidence.epochMs ?? "",
     evidence.uncertaintyMs,
     evidence.detail,
     evidence.raw,

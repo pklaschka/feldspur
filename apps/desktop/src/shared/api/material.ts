@@ -214,8 +214,8 @@ interface AnchorEnd {
  * one.
  */
 export interface AlignResult {
-  bAtMediaMs: number;
-  /** Korrelation 0 … 1 */
+  positionInBMediaMs: number;
+  /** Correlation, 0 … 1. */
   score: number;
   /** Distance to the next-best position (from about 1.5 unambiguous). */
   distinctness: number;

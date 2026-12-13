@@ -104,7 +104,7 @@ describe("time resolution: special cases", () => {
       clock: "true",
       atMediaMs: 0,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 20),
-      utcMs: null,
+      epochMs: null,
       uncertaintyMs: 60_000,
       detail: "von Hand",
       raw: "",
@@ -131,7 +131,7 @@ describe("time resolution: special cases", () => {
       clock: "true",
       atMediaMs: 30_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 40),
-      utcMs: null,
+      epochMs: null,
       uncertaintyMs: 2_000,
       detail: "angesagt",
       raw: "",
@@ -159,7 +159,7 @@ describe("time resolution: special cases", () => {
       clock: "true",
       atMediaMs: 30_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 20),
-      utcMs: null,
+      epochMs: null,
       uncertaintyMs: 60_000,
       detail: "angesagt",
       raw: "",
@@ -187,7 +187,7 @@ describe("time resolution: special cases", () => {
         clock: "true",
         atMediaMs: 30_000,
         plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 20),
-        utcMs: null,
+        epochMs: null,
         uncertaintyMs: 60_000,
         detail: "angesagt",
         raw: "",
@@ -202,7 +202,7 @@ describe("time resolution: special cases", () => {
         clock: "true",
         atMediaMs: 0,
         plainDateTimeMs: getPlainDateTimeMsAt(10, 16),
-        utcMs: null,
+        epochMs: null,
         uncertaintyMs: 1_000,
         detail: "Geprüft: Lage passt",
         raw: "",
@@ -251,7 +251,7 @@ describe("time resolution: special cases", () => {
       clock: "true",
       atMediaMs: 10_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 16, 10),
-      utcMs: null,
+      epochMs: null,
       uncertaintyMs: 1_000,
       detail: "angesagt",
       raw: "",
@@ -352,7 +352,7 @@ describe("time resolution: special cases", () => {
     // Given: phone B writes UTC, and the device has “Zeitstempel sind UTC” (timestamps are UTC) set
     const input = createTestMarket();
     const evidence = input.evidence.find((e) => e.sourceId === "IMG_20260914_104050.jpg")!;
-    evidence.utcMs = Date.UTC(2026, 8, 14, 8, 40, 50);
+    evidence.epochMs = Date.UTC(2026, 8, 14, 8, 40, 50);
     input.devices.find((d) => d.id === "phoneB")!.timestampsAreUtc = true;
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
@@ -485,7 +485,7 @@ describe("follow-up recordings and pages from several images", () => {
       clock: "true",
       atMediaMs: 0,
       plainDateTimeMs: getPlainDateTimeMsAt(11, 0),
-      utcMs: null,
+      epochMs: null,
       uncertaintyMs: 1000,
       detail: "Von Hand",
       raw: "",

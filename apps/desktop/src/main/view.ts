@@ -297,7 +297,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       offsetMs: deviceClock?.offsetMs ?? null,
       offsetBasis: deviceClock?.basis ?? "unknown",
       sourceCount: kinds.length,
-      hasUtcStamps: input.evidence.some((e) => e.utcMs !== null && own.has(e.sourceId)),
+      hasUtcStamps: input.evidence.some((e) => e.epochMs !== null && own.has(e.sourceId)),
       checkedCount: new Set(
         input.evidence.filter((e) => e.kind === "checked" && own.has(e.sourceId)).map((e) => e.sourceId),
       ).size,

@@ -134,7 +134,7 @@ function countText(row: MethodsMaterialRow): string {
 }
 
 /** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”. */
-function formatSessionsSpan(sessions: MethodsNumbers[]): string {
+function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
   const dates = sessions.map((s) => s.date).sort();
   const first = dates[0];
   const last = dates.at(-1);
@@ -149,7 +149,7 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
   // was the same one on two days, Feldspur does not know. A number would count them twice.
   const several = sessions.length > 1;
   return {
-    caption: `Eingang: Aufzeichnungen aus ${formatSessionsSpan(sessions)}`,
+    caption: `Eingang: Aufzeichnungen aus ${formatSessionsDateRange(sessions)}`,
     head: ["Eingang", ...(several ? [] : ["Gerät"]), "Anzahl", "Dauer (h:mm:ss)", "Zeitbeleg"],
     rows: combineMaterial(sessions, { byKind: several }).map((row) => [
       KIND_TEXT[row.kind],

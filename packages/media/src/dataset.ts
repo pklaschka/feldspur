@@ -15,7 +15,7 @@ import type { Id, Person, ProjectStore, SourceKind } from "@feldspur/core";
 // Subpath instead of package root: the UI loads this file too, and the root pulls in the project file (SQLite).
 import { getSessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
-import { isPlainDateString, convertPlainDateTimeMsToUtcMs } from "@feldspur/core/time";
+import { isPlainDateString, convertPlainDateTimeMsToEpochMs } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, formatText, type MontageFormat } from "./layout.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
@@ -323,7 +323,7 @@ export function getExportDescription(transcript: SessionTranscript, options: Des
   const dataset = cleanDataset(options.dataset);
   const timeZone = input.session.timeZone;
   const toIsoInstant = (plainDateTimeMs: number) =>
-    Temporal.Instant.fromEpochMilliseconds(Math.floor(convertPlainDateTimeMsToUtcMs(plainDateTimeMs, timeZone)))
+    Temporal.Instant.fromEpochMilliseconds(Math.floor(convertPlainDateTimeMsToEpochMs(plainDateTimeMs, timeZone)))
       .toString({ smallestUnit: "millisecond" })
       .replace(/\.000Z$/, "Z");
   const persons = new Map((options.persons ?? []).map((p) => [p.id, p.name]));

@@ -67,8 +67,9 @@ function makeMaterial() {
   mkdirSync(join(raw, "HandyA"), { recursive: true });
   mkdirSync(join(raw, "HandyB"), { recursive: true });
   const L = minutes * 60;
-  const t0 = Date.UTC(2026, 8, 14, 8, 0, 0);
-  const toIsoTime = (s: number) => new Date(t0 + s * 1000).toISOString().replace("Z", "000Z");
+  const startInstant = Temporal.Instant.from("2026-09-14T08:00:00Z");
+  const toIsoTime = (seconds: number) =>
+    startInstant.add({ milliseconds: seconds * 1000 }).toString({ fractionalSecondDigits: 6 });
   const started = performance.now();
   // Audio: room noise and a tone every few seconds, stereo 48 kHz like a field recorder.
   runFFmpeg(

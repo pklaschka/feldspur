@@ -12,7 +12,7 @@ import { formatDate } from "../i18n/index.ts";
  * @param props.sessions The project's sessions, in any order.
  * @returns The line, or `null` for a project without sessions.
  */
-export function SessionSpan(props: { sessions: ProjectInfo["sessions"] }) {
+export function SessionDateRange(props: { sessions: ProjectInfo["sessions"] }) {
   const { i18n } = useLingui();
   const days = props.sessions.map((session) => session.date).toSorted();
   const count = days.length;

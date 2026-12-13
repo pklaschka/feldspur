@@ -96,14 +96,14 @@ describeWithFFmpeg("Einrasten", () => {
     // When: dragged 180 ms off by hand and snapped
     const refined = await refineAlignment({
       aPath: a,
-      aAtMediaMs: 5000,
+      positionInAMediaMs: 5000,
       bPath: b,
-      bAtMediaMs: 5000 + 1234 + 180,
+      positionInBMediaMs: 5000 + 1234 + 180,
       searchMs: 600,
     });
     // Then: B lies correctly to within 4 ms
     expect(refined).not.toBeNull();
-    expect(Math.abs(refined!.bAtMediaMs - 6234)).toBeLessThanOrEqual(4);
+    expect(Math.abs(refined!.positionInBMediaMs - 6234)).toBeLessThanOrEqual(4);
     expect(refined!.distinctness).toBeGreaterThan(1.2);
   });
 
@@ -114,9 +114,15 @@ describeWithFFmpeg("Einrasten", () => {
     createSpeech(a, { delayMs: 3000 });
     createSpeech(b, { delayMs: 200 });
     // When: snapped with a large search window
-    const refined = await refineAlignment({ aPath: a, aAtMediaMs: 3400, bPath: b, bAtMediaMs: 700, searchMs: 1500 });
+    const refined = await refineAlignment({
+      aPath: a,
+      positionInAMediaMs: 3400,
+      bPath: b,
+      positionInBMediaMs: 700,
+      searchMs: 1500,
+    });
     // Then: B still lies correctly to within 4 ms
-    expect(Math.abs(refined!.bAtMediaMs - 600)).toBeLessThanOrEqual(4);
+    expect(Math.abs(refined!.positionInBMediaMs - 600)).toBeLessThanOrEqual(4);
   });
 
   it("bestLag finds a sequence shifted by 37 steps", () => {

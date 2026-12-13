@@ -107,7 +107,7 @@ export function createTestMarket() {
     clock: kind === "manual" || kind === "spoken" ? "true" : "device",
     atMediaMs: 0,
     plainDateTimeMs,
-    utcMs: null,
+    epochMs: null,
     uncertaintyMs: unc,
     detail: kind,
     raw: "",

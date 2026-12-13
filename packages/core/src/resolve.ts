@@ -38,9 +38,9 @@ import type {
 import {
   addDays,
   formatDuration,
-  convertPlainDateTimeMsToUtcMs,
+  convertPlainDateTimeMsToEpochMs,
   toMilliseconds,
-  convertUtcMsToPlainDateTimeMs,
+  convertEpochMsToPlainDateTimeMs,
   type PlainDateTimeMs,
 } from "./time.ts";
 
@@ -366,11 +366,14 @@ export function getEffectivePlainDateTimeMs(
   timeZone: string,
 ): PlainDateTimeMs {
   const correctionDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
-  if (evidence.utcMs !== null && device?.timestampsAreUtc)
-    return addDays(convertUtcMsToPlainDateTimeMs(evidence.utcMs, timeZone), correctionDays);
+  if (evidence.epochMs !== null && device?.timestampsAreUtc)
+    return addDays(convertEpochMsToPlainDateTimeMs(evidence.epochMs, timeZone), correctionDays);
   if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
     return addDays(
-      convertUtcMsToPlainDateTimeMs(convertPlainDateTimeMsToUtcMs(evidence.plainDateTimeMs, device.timeZone), timeZone),
+      convertEpochMsToPlainDateTimeMs(
+        convertPlainDateTimeMsToEpochMs(evidence.plainDateTimeMs, device.timeZone),
+        timeZone,
+      ),
       correctionDays,
     );
   return addDays(evidence.plainDateTimeMs, correctionDays);
@@ -506,7 +509,7 @@ function compareEvidence(
   const alt = device ? { ...device, timestampsAreUtc: !device.timestampsAreUtc } : undefined;
   // Start in the other reading UTC/local time; null if the evidence carries no UTC stamp.
   const getAlternativeStart = (candidate: Candidate) =>
-    candidate.evidence.utcMs !== null && alt
+    candidate.evidence.epochMs !== null && alt
       ? candidate.startPlainDateTimeMs +
         (getEffectivePlainDateTimeMs(candidate.evidence, alt, timeZone) - candidate.plainDateTimeMs)
       : null;
@@ -517,7 +520,7 @@ function compareEvidence(
       startPlainDateTimeMs: candidate.startPlainDateTimeMs,
       uncertaintyMs: candidate.uncertaintyMs,
       evidencePlainDateTimeMs: candidate.evidence.plainDateTimeMs,
-      convertedFromUtc: candidate.evidence.utcMs !== null && !!device?.timestampsAreUtc,
+      convertedFromUtc: candidate.evidence.epochMs !== null && !!device?.timestampsAreUtc,
       correctionMs: candidate.correctionMs,
       differenceMs: candidate.startPlainDateTimeMs - best.startPlainDateTimeMs,
       enabled: candidate.evidence.enabled,
@@ -926,7 +929,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
             clock: "true",
             atMediaMs: other.atMediaMs,
             plainDateTimeMs: moment,
-            utcMs: null,
+            epochMs: null,
             uncertaintyMs: unc,
             detail: `${getAnchorLabel(anchor.kind)} mit ${sourceById.get(known.sourceId)?.label ?? "?"}`,
             raw: "",

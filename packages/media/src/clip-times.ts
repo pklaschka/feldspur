@@ -68,14 +68,14 @@ export function detectCreationTimeMeaning(
   const name = candidate.evidence.find((e) => e.kind === "filename");
   const durationMs = candidate.durationMs;
   if (!creationTime || !name || !durationMs || name.uncertaintyMs > 1_000) return null;
-  const bothUtc = creationTime.utcMs != null && name.utcMs != null;
-  const creationTimeMinusNameTimeMs = bothUtc
-    ? creationTime.utcMs! - name.utcMs!
+  const bothHaveEpochMs = creationTime.epochMs != null && name.epochMs != null;
+  const creationTimeMinusNameTimeMs = bothHaveEpochMs
+    ? creationTime.epochMs! - name.epochMs!
     : creationTime.plainDateTimeMs - name.plainDateTimeMs;
   if (durationMs < MIN_DECIDING_MS) {
     // Short: only without a time zone in between, then with narrow, one-sided windows (Pixel writes up to 3 s after the
     // end).
-    if (!bothUtc) return null;
+    if (!bothHaveEpochMs) return null;
     const startFit = Math.abs(creationTimeMinusNameTimeMs) <= SHORT_START_TOLERANCE_MS;
     const endFit =
       creationTimeMinusNameTimeMs - durationMs >= -SHORT_START_TOLERANCE_MS &&
@@ -84,8 +84,8 @@ export function detectCreationTimeMeaning(
     if (startFit && !endFit) return "start";
     return null;
   }
-  const startFit = getGridResidual(creationTimeMinusNameTimeMs, !bothUtc) <= END_TOLERANCE_MS;
-  const endFit = getGridResidual(creationTimeMinusNameTimeMs - durationMs, !bothUtc) <= END_TOLERANCE_MS;
+  const startFit = getGridResidual(creationTimeMinusNameTimeMs, !bothHaveEpochMs) <= END_TOLERANCE_MS;
+  const endFit = getGridResidual(creationTimeMinusNameTimeMs - durationMs, !bothHaveEpochMs) <= END_TOLERANCE_MS;
   if (endFit && !startFit) return "end";
   if (startFit && !endFit) return "start";
   return null;
@@ -96,7 +96,7 @@ function countOverlaps(
   clips: { stampPlainDateTimeMs: PlainDateTimeMs; durationMs: number }[],
   atStart: boolean,
 ): number {
-  const spans = clips
+  const clipRanges = clips
     .map((c) =>
       atStart
         ? { from: c.stampPlainDateTimeMs, to: c.stampPlainDateTimeMs + c.durationMs }
@@ -104,7 +104,8 @@ function countOverlaps(
     )
     .toSorted((a, b) => a.from - b.from);
   let overlapCount = 0;
-  for (let i = 1; i < spans.length; i++) if (spans[i]!.from < spans[i - 1]!.to - OVERLAP_MS) overlapCount++;
+  for (let i = 1; i < clipRanges.length; i++)
+    if (clipRanges[i]!.from < clipRanges[i - 1]!.to - OVERLAP_MS) overlapCount++;
   return overlapCount;
 }
 
@@ -298,7 +299,7 @@ function createTimecodeDraft(
     clock: "device",
     atMediaMs: 0,
     plainDateTimeMs,
-    utcMs: clip.base.utcMs != null ? plainDateTimeMs + (clip.base.utcMs - clip.base.plainDateTimeMs) : null,
+    epochMs: clip.base.epochMs != null ? plainDateTimeMs + (clip.base.epochMs - clip.base.plainDateTimeMs) : null,
     uncertaintyMs: offset.uncertaintyMs,
     detail: `Kamera-Timecode ${clip.timecode} (bildgenau; Abstand zur Kamerauhr aus ${clipCount} Clips)`,
     raw: `timecode=${clip.timecode} fps=${clip.fps} uhr−timecode=${formatOffset(offset.offsetMs)}`,

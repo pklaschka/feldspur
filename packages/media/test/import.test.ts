@@ -61,7 +61,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     expect(findByName("C0012.MP4").evidence.map((e) => [e.kind, formatTimeOfDay(e.plainDateTimeMs)])).toEqual([
       ["metadata", "08:18:47"], // as written; conversion happens when placing
     ]);
-    expect(new Date(findByName("C0012.MP4").evidence[0]!.utcMs!).toISOString()).toBe("2026-09-14T08:18:47.000Z");
+    expect(new Date(findByName("C0012.MP4").evidence[0]!.epochMs!).toISOString()).toBe("2026-09-14T08:18:47.000Z");
     expect(findByName("IMG_0231.jpg").evidence.map((e) => [e.detail, formatTimeOfDay(e.plainDateTimeMs)])).toEqual([
       ["EXIF", "10:12:34"],
     ]);
@@ -347,12 +347,12 @@ describe("Summary when collecting (issue #197)", () => {
     warnings: [],
     ...p,
   });
-  const createEvidence = (plainDateTimeMs: PlainDateTimeMs, utcMs: number | null = null) => ({
+  const createEvidence = (plainDateTimeMs: PlainDateTimeMs, epochMs: number | null = null) => ({
     kind: "metadata" as const,
     clock: "device" as const,
     atMediaMs: 0,
     plainDateTimeMs,
-    utcMs,
+    epochMs,
     uncertaintyMs: 1000,
     detail: "",
     raw: "",

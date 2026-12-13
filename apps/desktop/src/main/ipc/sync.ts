@@ -279,13 +279,22 @@ export function registerSyncIpc(): void {
   );
   handle(
     IPC.alignRefine,
-    (_event, i: { aSourceId: string; aAtMediaMs: number; bSourceId: string; bAtMediaMs: number; searchMs: number }) => {
+    (
+      _event,
+      i: {
+        aSourceId: string;
+        positionInAMediaMs: number;
+        bSourceId: string;
+        positionInBMediaMs: number;
+        searchMs: number;
+      },
+    ) => {
       const store = requireStore();
       return refineAlignment({
         aPath: store.getSource(i.aSourceId).originalPath,
-        aAtMediaMs: i.aAtMediaMs,
+        positionInAMediaMs: i.positionInAMediaMs,
         bPath: store.getSource(i.bSourceId).originalPath,
-        bAtMediaMs: i.bAtMediaMs,
+        positionInBMediaMs: i.positionInBMediaMs,
         searchMs: i.searchMs,
       });
     },

@@ -278,8 +278,8 @@ export const TimeEvidence = z.object({
   atMediaMs: MediaMs.default(0),
   /** Date and time at the session's place that applied at this position (or that the device clock showed). */
   plainDateTimeMs: PlainDateTimeMs,
-  /** If the value was marked as UTC: the UTC value, to convert depending on the device setting. */
-  utcMs: z.number().int().nullable().default(null),
+  /** If the value was marked as UTC: the moment (ms since 1970-01-01 00:00 UTC), to convert depending on the device setting. */
+  epochMs: z.number().int().nullable().default(null),
   /** ± uncertainty of the value itself. */
   uncertaintyMs: z.number().int().nonnegative(),
   /** Human-readable origin of the value: "EXIF DateTimeOriginal", "Dateiname REC_…". */
