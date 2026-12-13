@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 import { restoreFromWire } from "@feldspur/core/errors";
 import { IPC, type IpcReply } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
@@ -57,10 +57,14 @@ async function answerDialog(path: string): Promise<void> {
 }
 
 let callCount = 0;
+/** The development log (`handle.ts`), where the switch is expected to appear instead of in the test output. */
+let log: MockInstance<typeof console.error>;
 beforeEach(() => {
   electron.dialog = null;
+  log = vi.spyOn(console, "error").mockImplementation(() => {});
   openStore(join(dir, `Erstes-${++callCount}.feldspur`), true);
 });
+afterEach(() => log.mockRestore());
 afterAll(() => {
   closeStore();
   rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -85,6 +89,7 @@ describe("project switch during a file dialog", () => {
     // Then: the call does not continue in the old, closed project
     await expect(pending).rejects.toThrow(SWITCHED);
     expect(existsSync(chosen)).toBe(false);
+    expect(log).toHaveBeenCalledWith(`[fehler] ${channel} main/state ${SWITCHED}`);
   });
 
   it("without a switch the backup is created at the chosen location", async () => {
@@ -118,5 +123,6 @@ describe("project switch while a call is computing", () => {
     openStore(join(dir, `Zweites-${callCount}.feldspur`), true);
     // Then: the switch counts, not what goes wrong in the old project afterwards
     await expect(pending).rejects.toThrow(SWITCHED);
+    expect(log).toHaveBeenCalledWith(`[fehler] ${IPC.measureLevel} main/state ${SWITCHED}`);
   });
 });

@@ -164,3 +164,22 @@ export async function leave(input: HTMLElement) {
     await settle();
   });
 }
+
+/**
+ * Dispatches an event the helpers above do not cover (a drag, a click with Shift) and lets the app come to rest, so
+ * that what React does in answer happens inside `act`.
+ */
+export async function fire(target: EventTarget, event: Event): Promise<void> {
+  await act(async () => {
+    target.dispatchEvent(event);
+    await settle();
+  });
+}
+
+/** Runs a step on the document that changes what React shows (closing a dialog, say) and lets the app come to rest. */
+export async function settleAfter(action: () => void): Promise<void> {
+  await act(async () => {
+    action();
+    await settle();
+  });
+}

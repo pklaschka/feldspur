@@ -51,7 +51,9 @@ export function makeVideo(path: string, options: { seconds: number; creationTime
     "lavfi",
     "-i",
     `sine=frequency=440:duration=${options.seconds}`,
-    ...(options.codec === "hevc" ? ["-c:v", "libx265", "-preset", "ultrafast"] : getH264Args()),
+    ...(options.codec === "hevc"
+      ? ["-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=error"]
+      : getH264Args()),
     "-c:a",
     "aac",
     "-shortest",
