@@ -17,6 +17,16 @@ export interface EpisodeRowProps {
   axisView: AxisView;
 }
 
+/** Where a stretch of time lies on the lane, cut to the axis: `--start` and `--length` for the stylesheet. */
+function getPlacementOnLane(range: AxisRange, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
+  const startAxisFraction = getAxisFraction(range, Math.max(startPlainDateTimeMs, range.startPlainDateTimeMs));
+  const endAxisFraction = getAxisFraction(range, Math.min(endPlainDateTimeMs, range.endPlainDateTimeMs));
+  return toCSSVars({
+    start: formatPercent(startAxisFraction),
+    length: formatPercent(endAxisFraction - startAxisFraction),
+  });
+}
+
 /**
  * The episodes row above the tracks, for a session that forms episodes: in front the header “Episoden” with its
  * menu, then the lane with the gaps between episodes (sunken), the episodes themselves (`EpisodeBar`, their ends can
@@ -31,14 +41,6 @@ export function EpisodeRow({ view, range, axisView }: EpisodeRowProps) {
     sessionChangeMutation.mutateAsync(call).catch((error: unknown) => {
       showToast({ text: formatErrorLine(error, i18n) });
     });
-  const getPlacement = (startPlainDateTimeMs: number, endPlainDateTimeMs: number) => {
-    const startAxisFraction = getAxisFraction(range, Math.max(startPlainDateTimeMs, range.startPlainDateTimeMs));
-    const endAxisFraction = getAxisFraction(range, Math.min(endPlainDateTimeMs, range.endPlainDateTimeMs));
-    return toCSSVars({
-      start: formatPercent(startAxisFraction),
-      length: formatPercent(endAxisFraction - startAxisFraction),
-    });
-  };
   const loudPlainDateTimeMsList = view.gaps.flatMap((gap) => gap.loudAtPlainDateTimeMs);
   return (
     <div className={styles.episodeRow}>
@@ -55,7 +57,7 @@ export function EpisodeRow({ view, range, axisView }: EpisodeRowProps) {
           <span
             key={gap.startPlainDateTimeMs}
             className={styles.gap}
-            style={getPlacement(gap.startPlainDateTimeMs, gap.endPlainDateTimeMs)}
+            style={getPlacementOnLane(range, gap.startPlainDateTimeMs, gap.endPlainDateTimeMs)}
           />
         ))}
         {view.episodes?.map((episode) => (

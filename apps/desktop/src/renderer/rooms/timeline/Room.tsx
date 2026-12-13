@@ -5,22 +5,21 @@
  * `docs/redesign/bestandsliste.md`.
  */
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { runCommand, useCommand } from "../../commands/index.ts";
-import { getEnvelopesQuery, getSessionViewQuery, onPosition, playback, usePlatform } from "../../platform/index.ts";
-import { getAxisRange, getContentRange, getAxisFraction, type AxisRange } from "./axis.ts";
-import { createAxisView } from "./axisView.ts";
+import { getEnvelopesQuery, getSessionViewQuery, playback, usePlatform } from "../../platform/index.ts";
+import { getAxisRange, getContentRange, type AxisRange } from "./axis.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { DayStrip } from "./DayStrip.tsx";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
 import { getPlayableRecordings } from "./sounds.ts";
 import { keepSpaceFromPressing, playOnSpace } from "./spaceKey.ts";
-import { timeline } from "./store.ts";
 import { Toolbar } from "./Toolbar.tsx";
 import { TrackList } from "./TrackList.tsx";
 import { getTracks } from "./tracks.ts";
 import { WorkArea } from "./WorkArea.tsx";
+import { useAxisView } from "./useAxisView.ts";
 import { usePlayer } from "./usePlayer.ts";
 import styles from "./Room.module.css";
 
@@ -45,28 +44,7 @@ const NO_ENVELOPES = {};
 
 /** The time axis of a session with something on it: day strip, bar and tracks, sharing one zoom and scroll position. */
 function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
-  const [axisView] = useState(() => createAxisView(range, timeline.get().rememberedAxisView ?? undefined));
-  const { startPlainDateTimeMs, endPlainDateTimeMs } = range;
-  useEffect(
-    () => axisView.setRange({ startPlainDateTimeMs, endPlainDateTimeMs }),
-    [axisView, startPlainDateTimeMs, endPlainDateTimeMs],
-  );
-  // Leaving the room keeps where the axis stood; coming back opens it there.
-  useEffect(
-    () => () => timeline.send({ type: "rememberAxisView", rememberedAxisView: axisView.getRememberedAxisView() }),
-    [axisView],
-  );
-  // The visible part follows the playhead: a typed time or the playing must not leave it out of sight.
-  useEffect(
-    () =>
-      onPosition((positionPlainDateTimeMs) => {
-        if (positionPlainDateTimeMs === null) return;
-        axisView.revealAxisFraction(
-          getAxisFraction({ startPlainDateTimeMs, endPlainDateTimeMs }, positionPlainDateTimeMs),
-        );
-      }),
-    [axisView, startPlainDateTimeMs, endPlainDateTimeMs],
-  );
+  const axisView = useAxisView(range);
   const platform = usePlatform();
   // Not through Suspense: the curves are a picture on top, the axis does not wait for them. Should they fail to come,
   // the bars stay without them; nothing the room needs is lost.
