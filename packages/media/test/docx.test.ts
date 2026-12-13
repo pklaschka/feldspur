@@ -54,7 +54,7 @@ describe("Session transcript .docx: line breaks", () => {
     const entry: SessionTranscriptEntry = {
       montageMs: 1000,
       kind: "diary",
-      timeOfDay: "",
+      plainTimeString: "",
       head: "Tagebuch S. 1",
       body: "Volltext: a\nb\r\nc",
       images: [],
@@ -77,7 +77,7 @@ describe("Session transcript .docx: context (issue #108)", () => {
   const line: SessionTranscriptEntry = {
     montageMs: 9 * 60_000,
     kind: "diary",
-    timeOfDay: "10:24",
+    plainTimeString: "10:24",
     head: "Tagebuch T-01 · S. 3",
     body: "Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan",
     images: [],

@@ -44,7 +44,7 @@ export type Axis = ReturnType<typeof getCalendarAxis>;
  *
  * @param fromDayStartMs Time of day in ms since midnight of the session's date.
  */
-export function formatTimeOfDayLabel(fromDayStartMs: number): string {
+export function formatPlainTimeLabel(fromDayStartMs: number): string {
   const sinceMidnight = Temporal.Duration.from({ milliseconds: Math.trunc(fromDayStartMs) });
   const wholeHours = Math.floor(sinceMidnight.total("hours"));
   // `PlainTime` wraps around midnight, so the evening before (negative) also gets its minute of the hour.

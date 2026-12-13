@@ -255,7 +255,7 @@ export interface TimeInput {
   sourceId: string;
   kind: "manual" | "spoken";
   /** "10:15" or "10:15:30" */
-  timeOfDay: string;
+  plainTimeString: string;
   /** Point in the recording, "3:20"; empty = start. */
   atMedia: string;
   precision: Precision;

@@ -10,7 +10,7 @@
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import {
   getDiaryPageLabel,
-  formatTimeOfDay,
+  formatPlainTime,
   type ContextItem,
   type DiaryEntry,
   type DiaryMode,
@@ -58,7 +58,7 @@ export interface LabelledContextItem {
 }
 
 /** Time of day without seconds (“13:05”). */
-const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
+const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => formatPlainTime(plainDateTimeMs).slice(0, 5);
 
 const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "Notiz", gps: "GPS", other: "Datei" };
 

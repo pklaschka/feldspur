@@ -7,7 +7,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatTimeOfDay, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { formatPlainTime, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   addManualAnchor,
@@ -17,9 +17,9 @@ import {
   confirmPlacement,
   decideMany,
   decidePlacement,
-  parseTimeOfDay,
-  parseTimeOfDayNear,
-  parseTimeOfDayOnDate,
+  parsePlainTime,
+  parsePlainTimeNear,
+  parsePlainTimeOnDate,
   parseMediaPos,
   pickBestPerDevice,
   removeEvidence,
@@ -139,14 +139,14 @@ describe("checking positions", () => {
     addTimeEvidence(store, {
       sourceId: video.id,
       kind: "manual",
-      timeOfDay: "10:30",
+      plainTimeString: "10:30",
       atMedia: "",
       precision: "exact",
       note: "",
     });
     const manual = getRow(session.id, video.id);
     expect(manual.evidence.some((e) => e.kind === "checked")).toBe(false);
-    expect(formatTimeOfDay(manual.startPlainDateTimeMs!)).toBe("10:30:00");
+    expect(formatPlainTime(manual.startPlainDateTimeMs!)).toBe("10:30:00");
   });
 
   it("keeps where a time by hand comes from and how precise it is", () => {
@@ -157,7 +157,7 @@ describe("checking positions", () => {
     addTimeEvidence(store, {
       sourceId: photo.id,
       kind: "manual",
-      timeOfDay: "11:05",
+      plainTimeString: "11:05",
       atMedia: "",
       precision: "near",
       origin: "estimated",
@@ -169,7 +169,7 @@ describe("checking positions", () => {
     const manual = placed.evidence.find((e) => e.kind === "manual")!;
     expect(manual.detail).toBe("Von Hand, geschätzt");
     expect(manual.uncertaintyMs).toBe(5 * 60_000);
-    expect(formatTimeOfDay(placed.startPlainDateTimeMs!)).toBe("11:05:00");
+    expect(formatPlainTime(placed.startPlainDateTimeMs!)).toBe("11:05:00");
   });
 
   it("confirms nothing if the position has moved in the meantime", () => {
@@ -190,7 +190,7 @@ describe("changing the session date", () => {
     addTimeEvidence(store, {
       sourceId: photo.id,
       kind: "manual",
-      timeOfDay: "10:40",
+      plainTimeString: "10:40",
       atMedia: "",
       precision: "approx",
       note: "",
@@ -238,14 +238,14 @@ describe("Times by hand", () => {
     addTimeEvidence(store, {
       sourceId: photo.id,
       kind: "manual",
-      timeOfDay: "10:40",
+      plainTimeString: "10:40",
       atMedia: "",
       precision: "approx",
       note: "",
     });
     // Then: it lies there, exact to the minute
     const result = getRow(session.id, photo.id);
-    expect(formatTimeOfDay(result.startPlainDateTimeMs!)).toBe("10:40:00");
+    expect(formatPlainTime(result.startPlainDateTimeMs!)).toBe("10:40:00");
     expect(result.evidence[0]).toMatchObject({ kind: "manual", own: true, chosen: true, uncertaintyMs: 60_000 });
   });
 
@@ -255,7 +255,7 @@ describe("Times by hand", () => {
     addTimeEvidence(store, {
       sourceId: video.id,
       kind: "spoken",
-      timeOfDay: "10:16:20",
+      plainTimeString: "10:16:20",
       atMedia: "0:20",
       precision: "exact",
       note: "",
@@ -265,7 +265,7 @@ describe("Times by hand", () => {
     const deviceRow = view.devices.find((x) => x.id === cam.id)!;
     expect(deviceRow.offsetBasis).toBe("spoken");
     expect(deviceRow.offsetMs).toBe(167_000);
-    expect(formatTimeOfDay(view.rows.find((r) => r.id === video.id)!.startPlainDateTimeMs!)).toBe("10:16:00");
+    expect(formatPlainTime(view.rows.find((r) => r.id === video.id)!.startPlainDateTimeMs!)).toBe("10:16:00");
   });
 
   it("a time by hand in one clip sets the device's clock, the other clips follow", () => {
@@ -292,7 +292,7 @@ describe("Times by hand", () => {
     });
     // When: a time is entered by hand without device sync, it applies only to that one clip
     const t = {
-      timeOfDay: "10:16:20",
+      plainTimeString: "10:16:20",
       precision: "exact" as const,
       note: "",
       atMedia: "0:20",
@@ -306,12 +306,12 @@ describe("Times by hand", () => {
     const view = getSessionView(store, session.id);
     const deviceRow = view.devices.find((x) => x.id === cam.id)!;
     expect(deviceRow).toMatchObject({ offsetBasis: "manual", offsetMs: 167_000 });
-    expect(formatTimeOfDay(view.rows.find((r) => r.id === second.id)!.startPlainDateTimeMs!)).toBe("10:40:10");
+    expect(formatPlainTime(view.rows.find((r) => r.id === second.id)!.startPlainDateTimeMs!)).toBe("10:40:10");
   });
 
   it("device sync by hand only with a device clock and not on the reference device", () => {
     const { audio, photo } = seed();
-    const t = { timeOfDay: "10:00", precision: "exact" as const, note: "", atMedia: "", kind: "manual" as const };
+    const t = { plainTimeString: "10:00", precision: "exact" as const, note: "", atMedia: "", kind: "manual" as const };
     // When: the sync is attempted on the reference device or on a source without a device clock, the app rejects it
     expect(() => addTimeEvidence(store, { ...t, sourceId: audio.id, syncDevice: true })).toThrow(
       "main/edits.referenceHasNoOffset",
@@ -323,7 +323,7 @@ describe("Times by hand", () => {
 
   it("announced time only in audio and video, point not beyond the end", () => {
     const { photo, video } = seed();
-    const t = { timeOfDay: "10:00", precision: "exact" as const, note: "" };
+    const t = { plainTimeString: "10:00", precision: "exact" as const, note: "" };
     // When: a photo is to get an announced time, a point beyond the end or 25 o'clock, the app rejects it
     expect(() => addTimeEvidence(store, { ...t, sourceId: photo.id, kind: "spoken", atMedia: "" })).toThrow(
       "main/edits.spokenTimeNeedsSound",
@@ -332,7 +332,7 @@ describe("Times by hand", () => {
       "main/edits.positionPastEnd",
     );
     expect(() =>
-      addTimeEvidence(store, { ...t, sourceId: video.id, kind: "manual", atMedia: "", timeOfDay: "25:00" }),
+      addTimeEvidence(store, { ...t, sourceId: video.id, kind: "manual", atMedia: "", plainTimeString: "25:00" }),
     ).toThrow();
   });
 
@@ -355,7 +355,7 @@ describe("Times by hand", () => {
     addTimeEvidence(store, {
       sourceId: photo.id,
       kind: "manual",
-      timeOfDay: "10:40",
+      plainTimeString: "10:40",
       atMedia: "",
       precision: "rough",
       note: "geschätzt",
@@ -606,7 +606,7 @@ describe("Deciding a contradiction", () => {
     });
     // Then: the photo moves to 10:45:30, only exact to the minute, and counts as resolved
     const after = getRow(session.id, src.id);
-    expect(formatTimeOfDay(after.startPlainDateTimeMs!)).toBe("10:45:30");
+    expect(formatPlainTime(after.startPlainDateTimeMs!)).toBe("10:45:30");
     expect(after.uncertaintyMs).toBe(30_000);
     expect(after.status).toBe("ok");
     expect(after.decision!.detail).toContain("Dateiname gilt");
@@ -677,7 +677,7 @@ describe("checking times of day", () => {
     ${" 23.59.59 "} | ${{ h: 23, mi: 59, se: 59 }}
     ${"00:00"}      | ${{ h: 0, mi: 0, se: 0 }}
   `("splits “$input”", ({ input, parts }) => {
-    expect(parseTimeOfDay(input)).toEqual(parts);
+    expect(parsePlainTime(input)).toEqual(parts);
   });
 
   it.each`
@@ -688,22 +688,22 @@ describe("checking times of day", () => {
     ${"12:30:60"}
     ${"abc"}
   `("rejects “$input” and names the input and the expected form", ({ input }) => {
-    expect(() => parseTimeOfDay(input)).toThrow(
+    expect(() => parsePlainTime(input)).toThrow(
       expect.objectContaining({
-        code: "main/edits.timeOfDayInvalid",
+        code: "main/edits.plainTimeInvalid",
         params: { given: input, format: "hh:mm[:ss]" },
       }),
     );
   });
 
   it("allows no seconds for margin notes", () => {
-    expect(parseTimeOfDay("10:15", { seconds: false })).toEqual({ h: 10, mi: 15, se: 0 });
+    expect(parsePlainTime("10:15", { seconds: false })).toEqual({ h: 10, mi: 15, se: 0 });
     // When: a margin note has seconds, the app rejects it, pointing to hh:mm
-    expect(() => parseTimeOfDay("10:15:30", { seconds: false })).toThrow(
-      expect.objectContaining({ code: "main/edits.timeOfDayInvalid", params: { given: "10:15:30", format: "hh:mm" } }),
+    expect(() => parsePlainTime("10:15:30", { seconds: false })).toThrow(
+      expect.objectContaining({ code: "main/edits.plainTimeInvalid", params: { given: "10:15:30", format: "hh:mm" } }),
     );
-    expect(() => parseTimeOfDayOnDate("2024-05-01", "99:99", { seconds: false })).toThrow(
-      expect.objectContaining({ code: "main/edits.timeOfDayInvalid", params: { given: "99:99", format: "hh:mm" } }),
+    expect(() => parsePlainTimeOnDate("2024-05-01", "99:99", { seconds: false })).toThrow(
+      expect.objectContaining({ code: "main/edits.plainTimeInvalid", params: { given: "99:99", format: "hh:mm" } }),
     );
   });
 });
@@ -774,23 +774,23 @@ describe("session past midnight (issue #152)", () => {
       fromPlainDateTimeMs: getPlainDateTimeMsAt(14, 23, 55),
       toPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 5),
     };
-    expect(parseTimeOfDayNear("2026-09-14", "00:02", night)).toBe(getPlainDateTimeMsAt(15, 0, 2));
-    expect(parseTimeOfDayNear("2026-09-14", "23:58", night)).toBe(getPlainDateTimeMsAt(14, 23, 58));
+    expect(parsePlainTimeNear("2026-09-14", "00:02", night)).toBe(getPlainDateTimeMsAt(15, 0, 2));
+    expect(parsePlainTimeNear("2026-09-14", "23:58", night)).toBe(getPlainDateTimeMsAt(14, 23, 58));
     // When: the old day is still announced at a point shortly after midnight, the old day applies
     const point = {
       fromPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 0, 5),
       toPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 0, 5),
     };
-    expect(parseTimeOfDayNear("2026-09-14", "23:59:50", point)).toBe(getPlainDateTimeMsAt(14, 23, 59, 50));
-    expect(parseTimeOfDayNear("2026-09-14", "00:03:10", point)).toBe(getPlainDateTimeMsAt(15, 0, 3, 10));
+    expect(parsePlainTimeNear("2026-09-14", "23:59:50", point)).toBe(getPlainDateTimeMsAt(14, 23, 59, 50));
+    expect(parsePlainTimeNear("2026-09-14", "00:03:10", point)).toBe(getPlainDateTimeMsAt(15, 0, 3, 10));
     // When: the recordings do not run past midnight, the session day stays, even far off
     const day = {
       fromPlainDateTimeMs: getPlainDateTimeMsAt(14, 8, 0),
       toPlainDateTimeMs: getPlainDateTimeMsAt(14, 9, 0),
     };
-    expect(parseTimeOfDayNear("2026-09-14", "21:00", day)).toBe(getPlainDateTimeMsAt(14, 21, 0));
-    expect(parseTimeOfDayNear("2026-09-14", "00:30", day)).toBe(getPlainDateTimeMsAt(14, 0, 30));
-    expect(parseTimeOfDayNear("2026-09-14", "00:30", null)).toBe(getPlainDateTimeMsAt(14, 0, 30));
+    expect(parsePlainTimeNear("2026-09-14", "21:00", day)).toBe(getPlainDateTimeMsAt(14, 21, 0));
+    expect(parsePlainTimeNear("2026-09-14", "00:30", day)).toBe(getPlainDateTimeMsAt(14, 0, 30));
+    expect(parsePlainTimeNear("2026-09-14", "00:30", null)).toBe(getPlainDateTimeMsAt(14, 0, 30));
   });
 
   it("margin note and announced time after midnight land on the next day", () => {
@@ -836,7 +836,7 @@ describe("session past midnight (issue #152)", () => {
     addTimeEvidence(store, {
       sourceId: video.id,
       kind: "spoken",
-      timeOfDay: "00:03:10",
+      plainTimeString: "00:03:10",
       atMedia: "0:10",
       precision: "exact",
       note: "",

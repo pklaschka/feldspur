@@ -2,29 +2,34 @@
 import { describe, expect, it } from "vite-plus/test";
 import { getCalendarAxis, createFieldCalendarSvg, formatHourLabel, type CalendarDay } from "../src/field-calendar.ts";
 
-const getPlainDateTimeMsAt = (plainDateString: string, timeOfDay: string) =>
-  Date.parse(`${plainDateString}T${timeOfDay}:00Z`);
+const getPlainDateTimeMsAt = (plainDateString: string, plainTimeString: string) =>
+  Date.parse(`${plainDateString}T${plainTimeString}:00Z`);
 
 /** Invented days: audio in the morning, a photo, a diary entry. */
-const createDay = (date: string, title: string, startTimeOfDay: string, endTimeOfDay: string): CalendarDay => ({
+const createDay = (
+  date: string,
+  title: string,
+  startPlainTimeString: string,
+  endPlainTimeString: string,
+): CalendarDay => ({
   date,
   title,
   place: "Markt <Ost>",
   marks: [
     {
       kind: "audio",
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, startTimeOfDay),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(date, endTimeOfDay),
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
     },
     {
       kind: "photo",
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, startTimeOfDay),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(date, startTimeOfDay),
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
     },
     {
       kind: "diary",
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, endTimeOfDay),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(date, endTimeOfDay),
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
     },
   ],
 });

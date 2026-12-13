@@ -13,7 +13,7 @@
  * `runtime.ts` (behaviour) and `mp4-audio.ts` (reading audio tracks). Look: `style.ts`, fonts: `fonts.ts`.
  * Described for researchers in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer (.html)”).
  */
-import { formatTimeOfDay, type Id, type MontagePlan } from "@feldspur/core";
+import { formatPlainTime, type Id, type MontagePlan } from "@feldspur/core";
 import type { Envelope } from "../audio.ts";
 import { DEFAULT_FORMAT } from "../layout.ts";
 import { getDeviceTracks, planShots } from "../montage-video.ts";
@@ -371,8 +371,8 @@ function formatEntryHtml(
   const plainDateTimeMs = getPlainDateTimeMsAtMontage(transcript.plan, entry.montageMs);
   const gutter =
     entry.kind === "diary"
-      ? entry.timeOfDay.slice(0, 5)
-      : (entry.timeOfDay.split("–")[0] ?? "") || formatTimeOfDay(plainDateTimeMs);
+      ? entry.plainTimeString.slice(0, 5)
+      : (entry.plainTimeString.split("–")[0] ?? "") || formatPlainTime(plainDateTimeMs);
   const jump = entry.kind === "end" ? "Zum Ende springen" : `Zu ${gutter} springen`;
   // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
   // chosen
@@ -413,13 +413,13 @@ function formatEntryHtml(
       textHtml += `<span class="line-title">${escapeHtml(entry.head)}${entry.kind === "diary" || entry.kind === "card" ? "" : ": "}</span>`;
     }
     if (entry.kind === "diary") {
-      const rest = entry.timeOfDay.replace(/^\S+ \(/, "").replace(/\)$/, "");
-      if (rest !== entry.timeOfDay)
+      const rest = entry.plainTimeString.replace(/^\S+ \(/, "").replace(/\)$/, "");
+      if (rest !== entry.plainTimeString)
         textHtml += `<span class="inline-time-of-day tabular-digits"> · ${escapeHtml(rest)}</span>`;
       textHtml += "<br>";
     }
-    if (entry.kind === "card" && entry.timeOfDay)
-      textHtml += `<span class="inline-time-of-day tabular-digits"> · ${escapeHtml(entry.timeOfDay)} · </span>`;
+    if (entry.kind === "card" && entry.plainTimeString)
+      textHtml += `<span class="inline-time-of-day tabular-digits"> · ${escapeHtml(entry.plainTimeString)} · </span>`;
     // The reference to context items is in the text at the end of the line (that is how the .docx needs it). Here it is
     // cut off and replaced by buttons that open the context window at that place.
     const refs = (entry.contextRefs ?? []).filter((k) => contextLookup.keyToId.has(k));
@@ -436,7 +436,7 @@ function formatEntryHtml(
     textHtml += formatImagesHtml(
       entry.images,
       stills,
-      `${entry.head} · Uhrzeit ${entry.kind === "diary" ? entry.timeOfDay.slice(0, 5) : entry.timeOfDay}`,
+      `${entry.head} · Uhrzeit ${entry.kind === "diary" ? entry.plainTimeString.slice(0, 5) : entry.plainTimeString}`,
       /: nur Scan$|^nur Scan/.test(entry.body),
       lazy,
     );

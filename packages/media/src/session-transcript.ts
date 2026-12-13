@@ -16,7 +16,7 @@
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { createHash } from "node:crypto";
 import {
-  formatTimeOfDay,
+  formatPlainTime,
   formatDuration,
   planMontage,
   resolveTimeline,
@@ -78,7 +78,7 @@ export interface SessionTranscriptEntry {
   montageMs: number;
   kind: SessionTranscriptKind;
   /** „10:16:20“, „ca. 10:05 (notiert 10:12)“, „10:17:30–10:40:00“. */
-  timeOfDay: string;
+  plainTimeString: string;
   /** Date and time at the session's place as a number (start for spans), for overlays (`PlainDateTimeMs`). */
   plainDateTimeMs?: PlainDateTimeMs;
   /** Bold before the text, e.g. “Foto F-003”; empty for a transcription from only one recording. */
@@ -181,7 +181,7 @@ const ORDER: Record<SessionTranscriptKind, number> = {
   end: 7,
 };
 
-const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
+const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => formatPlainTime(plainDateTimeMs).slice(0, 5);
 
 /** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
 export function formatTimeMark(montageMs: number): string {
@@ -267,9 +267,9 @@ export function createSessionTranscript(
       push({
         montageMs: seg.montageStartMs,
         kind: "episode",
-        timeOfDay: formatTimeOfDay(seg.fromPlainDateTimeMs),
+        plainTimeString: formatPlainTime(seg.fromPlainDateTimeMs),
         head: `Episode ${seg.episode.index}`,
-        body: `${formatTimeOfDay(seg.fromPlainDateTimeMs)}–${formatTimeOfDay(seg.toPlainDateTimeMs)}, Quellen: ${names.join(", ")}`,
+        body: `${formatPlainTime(seg.fromPlainDateTimeMs)}–${formatPlainTime(seg.toPlainDateTimeMs)}, Quellen: ${names.join(", ")}`,
         origin: {
           kind: "episode",
           id: "",
@@ -279,7 +279,7 @@ export function createSessionTranscript(
       });
       continue;
     }
-    const lengthMs = seg.toPlainDateTimeMs - seg.fromPlainDateTimeMs;
+    const gapDurationMs = seg.toPlainDateTimeMs - seg.fromPlainDateTimeMs;
     // Recordings that ran in this interval without an episode there.
     const idleSources = input.sources.filter((source) => {
       const placement = resolvedTimeline.placements.get(source.id);
@@ -299,22 +299,22 @@ export function createSessionTranscript(
     // Without episodes an interval only counts if a recording kept running there during an idle gap; likewise the tail.
     if ((!named || seg.tail) && !idleSources.length) continue;
     const parts = [
-      named && lengthMs > 0 ? `${formatDuration(lengthMs)} ohne Episode` : "",
+      named && gapDurationMs > 0 ? `${formatDuration(gapDurationMs)} ohne Episode` : "",
       idleSources.length ? `${idleSources.map((s) => s.label).join(", ")} lief weiter (Leerlauf)` : "",
       loudHere.length
         ? `Prüfhinweis: laut um ${loudHere
             .sort((a, b) => a - b)
-            .map(formatTimeOfDay)
+            .map(formatPlainTime)
             .join(", ")}`
         : "",
     ].filter(Boolean);
     push({
       montageMs: seg.montageStartMs,
       kind: "card",
-      timeOfDay:
-        lengthMs > 0
-          ? `${formatTimeOfDay(seg.fromPlainDateTimeMs)}–${formatTimeOfDay(seg.toPlainDateTimeMs)}`
-          : formatTimeOfDay(seg.fromPlainDateTimeMs),
+      plainTimeString:
+        gapDurationMs > 0
+          ? `${formatPlainTime(seg.fromPlainDateTimeMs)}–${formatPlainTime(seg.toPlainDateTimeMs)}`
+          : formatPlainTime(seg.fromPlainDateTimeMs),
       head: !named ? "Leerlauf" : plan.mode === "realtime" ? "Zwischenzeit" : "Zwischentafel",
       body: parts.join(". "),
     });
@@ -333,7 +333,7 @@ export function createSessionTranscript(
         {
           montageMs: at,
           kind: "start",
-          timeOfDay: formatTimeOfDay(filePlacement.startPlainDateTimeMs),
+          plainTimeString: formatPlainTime(filePlacement.startPlainDateTimeMs),
           head: `${what} ${file.label} beginnt`,
           body: `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}${continuationText}. Zeit: ${getBasisText(file)}`,
           origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startPlainDateTimeMs },
@@ -347,7 +347,7 @@ export function createSessionTranscript(
         {
           montageMs: at,
           kind: "photo",
-          timeOfDay: formatTimeOfDay(filePlacement.startPlainDateTimeMs),
+          plainTimeString: formatPlainTime(filePlacement.startPlainDateTimeMs),
           plainDateTimeMs: filePlacement.startPlainDateTimeMs,
           head: `Foto ${file.label}`,
           body: `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}. Zeit: ${getBasisText(file)}`,
@@ -396,7 +396,7 @@ export function createSessionTranscript(
       {
         montageMs: at,
         kind: "diary",
-        timeOfDay: `${formatHoursAndMinutes(diaryPlacement.notedAtPlainDateTimeMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.fromPlainDateTimeMs)}–${formatHoursAndMinutes(diaryPlacement.toPlainDateTimeMs)})`,
+        plainTimeString: `${formatHoursAndMinutes(diaryPlacement.notedAtPlainDateTimeMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.fromPlainDateTimeMs)}–${formatHoursAndMinutes(diaryPlacement.toPlainDateTimeMs)})`,
         plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
         head: `Tagebuch ${first && diaryEntry.regions[0] ? getDiaryPageLabel(first, diaryEntry.regions[0]) : (page?.label ?? "?")}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
@@ -428,7 +428,7 @@ export function createSessionTranscript(
       {
         montageMs: at,
         kind: "sync",
-        timeOfDay: formatTimeOfDay(clapPlainDateTimeMs),
+        plainTimeString: formatPlainTime(clapPlainDateTimeMs),
         head: "Sync-Signal",
         body: `Klatschen in ${getSourceLabel(anchor.a.sourceId)} und ${getSourceLabel(anchor.b.sourceId)}, Anker für den Abgleich`,
         origin: {
@@ -456,7 +456,7 @@ export function createSessionTranscript(
       {
         montageMs: at,
         kind: "line",
-        timeOfDay: formatTimeOfDay(linePlainDateTimeMs),
+        plainTimeString: formatPlainTime(linePlainDateTimeMs),
         head: transcribed.size > 1 ? getSourceLabel(line.sourceId) : "",
         body: `${speaker}${line.text}`,
         ...(line.speaker ? { speaker: line.speaker } : {}),
@@ -466,7 +466,7 @@ export function createSessionTranscript(
     );
   }
 
-  push({ montageMs: plan.durationMs, kind: "end", timeOfDay: "", head: "Ende", body: "Ende der Montage" });
+  push({ montageMs: plan.durationMs, kind: "end", plainTimeString: "", head: "Ende", body: "Ende der Montage" });
   // At the same position: card and episode head first, then by time of day, at the same time of day by kind.
   const getSortRank = (entry: SessionTranscriptEntry) =>
     entry.kind === "card" || entry.kind === "episode" ? 0 : entry.kind === "end" ? 2 : 1;
@@ -536,9 +536,9 @@ export function createSessionTranscript(
 
 /** One line of the session transcript as text (without images), as it appears in the document. */
 export function formatEntryText(entry: SessionTranscriptEntry): string {
-  const timeOfDayText = entry.timeOfDay ? `Uhrzeit ${entry.timeOfDay} · ` : "";
+  const plainTimeText = entry.plainTimeString ? `Uhrzeit ${entry.plainTimeString} · ` : "";
   const head = entry.head ? `${entry.head}: ` : "";
-  return `${formatTimeMark(entry.montageMs)} ${timeOfDayText}${head}${entry.body}`;
+  return `${formatTimeMark(entry.montageMs)} ${plainTimeText}${head}${entry.body}`;
 }
 
 // Without easily confused characters (0/O, 1/I).

@@ -47,8 +47,10 @@ export const SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR = "5F6B73";
 /** One line of the chronology: timestamp, time of day, heading and text in one paragraph, its images below. */
 function toEntryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)[], width: number): Paragraph[] {
   const runs: TextRun[] = [new TextRun({ text: `${formatTimeMark(entry.montageMs)} ` })];
-  if (entry.timeOfDay)
-    runs.push(new TextRun({ text: `Uhrzeit ${entry.timeOfDay} · `, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR }));
+  if (entry.plainTimeString)
+    runs.push(
+      new TextRun({ text: `Uhrzeit ${entry.plainTimeString} · `, color: SESSION_TRANSCRIPT_TIME_OF_DAY_COLOR }),
+    );
   if (entry.head) {
     runs.push(
       new TextRun({

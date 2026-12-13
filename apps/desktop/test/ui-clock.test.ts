@@ -1,9 +1,9 @@
 /**
- * The mask of the time-of-day field (`apps/desktop/src/renderer/ui/timeOfDay.ts`): what stands in the field while typing, where
+ * The mask of the time-of-day field (`apps/desktop/src/renderer/ui/plainTimeString.ts`): what stands in the field while typing, where
  * the caret stays during a correction, what a finished entry becomes and how the arrow keys step.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { maskTimeOfDay, normalizeTimeOfDay, stepTimeOfDay } from "../src/renderer/ui/timeOfDay.ts";
+import { maskPlainTime, normalizePlainTime, stepPlainTime } from "../src/renderer/ui/plainTime.ts";
 
 describe("time-of-day field as a mask", () => {
   it.each`
@@ -21,7 +21,7 @@ describe("time-of-day field as a mask", () => {
     ${"9:"}     | ${"09:"}   | ${"single-digit hour with colon"}
     ${"9:15"}   | ${"09:15"} | ${"single-digit hour, whole time"}
   `("“$typed” shows “$field”: $scenario", ({ typed, field }) => {
-    expect(maskTimeOfDay(typed).value).toBe(field);
+    expect(maskPlainTime(typed).value).toBe(field);
   });
 
   it.each`
@@ -35,7 +35,7 @@ describe("time-of-day field as a mask", () => {
     ${"1500"}   | ${2}  | ${{ value: "15:00", caret: 2 }} | ${"colon deleted: digits flow as when typing"}
     ${"103"}    | ${3}  | ${{ value: "10:3", caret: 4 }}  | ${"typing at the end as before"}
   `("corrects in the middle of the time: $scenario", ({ field, caret, result }) => {
-    expect(maskTimeOfDay(field, caret)).toEqual(result);
+    expect(maskPlainTime(field, caret)).toEqual(result);
   });
 
   it.each`
@@ -49,26 +49,26 @@ describe("time-of-day field as a mask", () => {
     ${"10:75"} | ${null}    | ${"minute too large"}
     ${"ab"}    | ${null}    | ${"letters"}
   `("on leaving, “$field” becomes $result: $scenario", ({ field, result }) => {
-    expect(normalizeTimeOfDay(field)).toBe(result);
+    expect(normalizePlainTime(field)).toBe(result);
   });
 
   it("with seconds: hh:mm:ss without typing colons", () => {
     const seconds = { seconds: true };
     // When: digits are typed, then the mask sets both colons
-    expect(maskTimeOfDay("103045", undefined, seconds).value).toBe("10:30:45");
-    expect(maskTimeOfDay("10304", undefined, seconds).value).toBe("10:30:4");
-    expect(maskTimeOfDay("1030:", undefined, seconds).value).toBe("10:30:");
-    expect(maskTimeOfDay("93045", undefined, seconds).value).toBe("09:30:45");
+    expect(maskPlainTime("103045", undefined, seconds).value).toBe("10:30:45");
+    expect(maskPlainTime("10304", undefined, seconds).value).toBe("10:30:4");
+    expect(maskPlainTime("1030:", undefined, seconds).value).toBe("10:30:");
+    expect(maskPlainTime("93045", undefined, seconds).value).toBe("09:30:45");
     // When: the field has no seconds, then it stays at hh:mm
-    expect(maskTimeOfDay("103045").value).toBe("10:30");
+    expect(maskPlainTime("103045").value).toBe("10:30");
     // When: the 4 in the seconds of “10:30:45” is overwritten, then the mask stays intact
-    expect(maskTimeOfDay("10:30:745", 7, seconds)).toEqual({ value: "10:30:75", caret: 7 });
-    expect(maskTimeOfDay("10304", 5, seconds)).toEqual({ value: "10:30:4", caret: 7 });
+    expect(maskPlainTime("10:30:745", 7, seconds)).toEqual({ value: "10:30:75", caret: 7 });
+    expect(maskPlainTime("10304", 5, seconds)).toEqual({ value: "10:30:4", caret: 7 });
     // When: the field is left, then the entry is completed and checked
-    expect(normalizeTimeOfDay("103045", seconds)).toBe("10:30:45");
-    expect(normalizeTimeOfDay("10:30:5", seconds)).toBe("10:30:05");
-    expect(normalizeTimeOfDay("10:30:75", seconds)).toBeNull();
-    expect(normalizeTimeOfDay("10:30:45")).toBeNull();
+    expect(normalizePlainTime("103045", seconds)).toBe("10:30:45");
+    expect(normalizePlainTime("10:30:5", seconds)).toBe("10:30:05");
+    expect(normalizePlainTime("10:30:75", seconds)).toBeNull();
+    expect(normalizePlainTime("10:30:45")).toBeNull();
   });
 
   it.each`
@@ -80,6 +80,6 @@ describe("time-of-day field as a mask", () => {
     ${"10:59:30"} | ${1}    | ${"11:00:30"} | ${"seconds stay"}
     ${"ab"}       | ${1}    | ${"ab"}       | ${"what is no time stays as it is"}
   `("arrow keys: $scenario", ({ value, minutes, result }) => {
-    expect(stepTimeOfDay(value, minutes, { seconds: true })).toBe(result);
+    expect(stepPlainTime(value, minutes, { seconds: true })).toBe(result);
   });
 });

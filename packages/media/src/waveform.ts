@@ -18,13 +18,13 @@ export type { Peaks } from "@feldspur/core";
 export const MAX_PEAK_BUCKETS = 8192;
 
 /**
- * Sample rate for decoding a section of `sectionLengthMs`: enough values per bucket for the peaks to be right, but
+ * Sample rate for decoding a section of `sectionDurationMs`: enough values per bucket for the peaks to be right, but
  * coarse enough for long sections to be quick.
  */
-export function getPeakSampleRate(sectionLengthMs: number, buckets: number): number {
-  const sectionLengthSeconds = Math.max(0.001, sectionLengthMs / 1000);
-  const wanted = Math.ceil((buckets * 32) / sectionLengthSeconds);
-  const minimumSampleRate = sectionLengthSeconds > 600 ? 500 : 4000;
+export function getPeakSampleRate(sectionDurationMs: number, buckets: number): number {
+  const sectionDurationSeconds = Math.max(0.001, sectionDurationMs / 1000);
+  const wanted = Math.ceil((buckets * 32) / sectionDurationSeconds);
+  const minimumSampleRate = sectionDurationSeconds > 600 ? 500 : 4000;
   return Math.min(16_000, Math.max(minimumSampleRate, wanted));
 }
 

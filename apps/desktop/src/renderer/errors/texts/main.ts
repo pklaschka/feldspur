@@ -55,7 +55,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/diary.pageNumber": PAGE_NUMBER,
   "main/diary.lookback": LOOKBACK,
 
-  "main/edits.timeOfDayInvalid": ({ given, format }) => ({
+  "main/edits.plainTimeInvalid": ({ given, format }) => ({
     title: msg({
       comment: "{given}: what was typed; {format}: expected notation, “hh:mm” or “hh:mm[:ss]”",
       message: `„${given}“ ist keine gültige Uhrzeit (${format}).`,

@@ -69,7 +69,7 @@
     white-space: nowrap;
   }
 
-  .timeOfDay {
+  .plainTimeString {
     color: var(--muted);
     font-size: var(--text-small);
     font-variant-numeric: tabular-nums;

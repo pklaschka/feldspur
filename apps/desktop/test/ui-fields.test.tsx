@@ -9,7 +9,7 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import {
   announce,
   Checkbox,
-  TimeOfDayInput,
+  PlainTimeInput,
   Field,
   RadioGroup,
   Select,
@@ -131,12 +131,12 @@ describe("Checkbox and radio group", () => {
   });
 });
 
-describe("Clock field", () => {
+describe("Time field", () => {
   it("masks what is typed and steps with the arrow keys", async () => {
     // Given: a time-of-day field whose value the test holds
     let value = "";
     const onChange = vi.fn((next: string) => (value = next));
-    const render = () => <TimeOfDayInput aria-label="Notiert um" value={value} onChange={onChange} />;
+    const render = () => <PlainTimeInput aria-label="Notiert um" value={value} onChange={onChange} />;
     const host = await show(render());
     const input = host.querySelector("input")!;
 
@@ -161,7 +161,7 @@ describe("Clock field", () => {
   `("on leaving with “$value”: commits $committed, invalid=$invalid", async ({ value, committed, invalid }) => {
     const onCommit = vi.fn();
     const host = await show(
-      <TimeOfDayInput aria-label="Notiert um" value={value} onChange={() => {}} onCommit={onCommit} />,
+      <PlainTimeInput aria-label="Notiert um" value={value} onChange={() => {}} onCommit={onCommit} />,
     );
     const input = host.querySelector("input")!;
     expect(input.getAttribute("aria-invalid")).toBe(invalid);
@@ -171,13 +171,13 @@ describe("Clock field", () => {
   });
 });
 
-describe("Clock field and Enter", () => {
+describe("Time field and Enter", () => {
   it("inside a form completes and reports the time, as leaving the field would", async () => {
     const onChange = vi.fn();
     const onCommit = vi.fn();
     const host = await show(
       <form onSubmit={(event) => event.preventDefault()}>
-        <TimeOfDayInput aria-label="Notiert um" value="930" onChange={onChange} onCommit={onCommit} />
+        <PlainTimeInput aria-label="Notiert um" value="930" onChange={onChange} onCommit={onCommit} />
       </form>,
     );
     await press(host.querySelector("input")!, "Enter");
@@ -190,7 +190,7 @@ describe("Clock field and Enter", () => {
     let value = "930";
     const onCommit = vi.fn();
     const render = () => (
-      <TimeOfDayInput aria-label="Notiert um" value={value} onChange={(next) => (value = next)} onCommit={onCommit} />
+      <PlainTimeInput aria-label="Notiert um" value={value} onChange={(next) => (value = next)} onCommit={onCommit} />
     );
     const host = await show(render());
     const input = host.querySelector("input")!;

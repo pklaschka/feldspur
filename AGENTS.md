@@ -240,7 +240,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Satz liefert (dann liest sich auch der Text drumherum). Probe: Versteht man den Aufruf ohne Doc-Kommentar und ohne
   die Definition? Das gilt auch für CSS-Variablen (`--picture-width` statt `--picture`, `--row-height` statt `--row`,
   `--session-transcript-card-color` statt `--st-card`), Platzhalter in
-  übersetzten Texten (`{beforeTime}` statt `{aAt}`), Zustände (`typedTime`/`timeOfDay` statt `clock`/`time`) und
+  übersetzten Texten (`{beforeTime}` statt `{aAt}`), Zustände (`typedTime`/`plainTimeString` statt `clock`/`time`) und
   Einzelbuchstaben (nur in sehr kurzen Rückrufen wie `(a, b) => …` beim Sortieren). (#311, Stufe 2.5, #345, #347, #359)
 - **Klassen und IDs nennen das Ding, nicht einen Oberbegriff.** Eine Zeile des Einsatztranskripts heißt
   `transcript-line`, nicht `entry`; ihr Zeitknopf `line-time-button`, nicht `entry-time`. „keys“ sind keine
@@ -256,8 +256,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   ist unlesbar oder hat sich geändert“). (#356)
 - **Fachwort oder allgemeiner Begriff: der Name entscheidet es.** Wo ein Wort in Feldspur eine eigene Bedeutung hat,
   darf ein Name nicht offenlassen, welche gemeint ist. „Uhr“ (`clock`) ist die Uhr eines Geräts (`deviceClock`);
-  eine Uhrzeit heißt `timeOfDay`, das Eintragen von Hand `TimeEntry`/`canEnterTimeByHand`. `timeOfDay` steht nur für
-  eine Uhrzeit ohne Datum (der Text „10:40“); ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des
+  eine Uhrzeit heißt wie in Temporal „plain time“ (`plainTimeString` für den Text „10:40“, `formatPlainTime()`), das
+  Eintragen von Hand `TimeEntry`/`canEnterTimeByHand`. „time of day“ steht in Namen nicht mehr (#376); ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des
   Einsatzes, Typ `PlainDateTimeMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
   es klingt nach der Zeitzone des Rechners. Solche Zahlen tragen immer `Ms` im Namen (`getPlainDateTimeMsAt()`, nicht
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)

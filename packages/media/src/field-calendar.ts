@@ -163,8 +163,8 @@ export function getCalendarAxis(days: CalendarDay[]): {
     startFromDayStartMs = Math.max(startFromDayStartMs - HOUR, Math.min(0, startFromDayStartMs));
     endFromDayStartMs = startFromDayStartMs + 2 * HOUR;
   }
-  const axisLengthMs = endFromDayStartMs - startFromDayStartMs;
-  const step = axisLengthMs > 12 * HOUR ? 3 * HOUR : axisLengthMs > 6 * HOUR ? 2 * HOUR : HOUR;
+  const axisDurationMs = endFromDayStartMs - startFromDayStartMs;
+  const step = axisDurationMs > 12 * HOUR ? 3 * HOUR : axisDurationMs > 6 * HOUR ? 2 * HOUR : HOUR;
   const ticks: number[] = [];
   for (
     let tickFromDayStartMs = Math.ceil(startFromDayStartMs / step) * step;
