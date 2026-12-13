@@ -54,10 +54,10 @@ describe("change log in a session's output folder", () => {
     const a = seed("Wochenmarkt", "1");
     const b = seed("Flohmarkt", "2");
     store.history.record("Zeile angelegt", () =>
-      addLine(store, a.audio.id, { atMs: 1_000, speaker: "", text: "Äpfel" }),
+      addLine(store, a.audio.id, { atMediaMs: 1_000, speaker: "", text: "Äpfel" }),
     );
     store.history.record("Zeile angelegt", () =>
-      addLine(store, b.audio.id, { atMs: 1_000, speaker: "", text: "Teller" }),
+      addLine(store, b.audio.id, { atMediaMs: 1_000, speaker: "", text: "Teller" }),
     );
     // And: the source of the first session is deleted afterwards
     store.history.record("Quelle entfernt", () => store.deleteSource(a.audio.id));

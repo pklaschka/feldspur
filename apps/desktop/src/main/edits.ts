@@ -3,16 +3,16 @@
  * anchors. Without Electron, so it can be tested directly.
  *
  * Belongs to the “Abgleichen” (sync) step and to resolving conflicts: `ipc/sync.ts` registers these functions as undo
- * steps. The time helpers (`parseTimeOfDayNear`, `getSessionTimeRange`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
+ * steps. The time helpers (`parsePlainTimeNear`, `getSessionTimeRange`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
  * Almost all functions return the session id so the caller can build the new view (`handleSessionChange`).
  */
 import {
   combineUncertainty,
-  effectiveLocal,
-  formatTimeOfDay,
+  getEffectivePlainDateTimeMs,
+  toPlainTimeString,
   formatDuration,
   LEVEL_MANUAL_RANGE_DB,
-  localMs,
+  createPlainDateTimeMs,
   resolveTimeline,
   type Decision,
   type Id,
@@ -29,11 +29,11 @@ import {
   type TimeInput,
   type TimeOrigin,
 } from "../shared/api.ts";
-import { addDays, nowIso, toPlainDateString, toMilliseconds } from "@feldspur/core/time";
+import { addDays, getNowIso, toPlainDateString, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/edits", {
-  timeOfDayInvalid: input<{ given: string; format: string }>(),
+  plainTimeInvalid: input<{ given: string; format: string }>(),
   positionSeconds: input<{ given: string }>(),
   positionFormat: input<{ given: string }>(),
   fileWithoutDevice: state(),
@@ -68,27 +68,28 @@ const TIME_ORIGIN_IN_LOG = {
 } as const satisfies Record<TimeOrigin, string>;
 
 /**
- * Split a time of day "10:15", "10:15:30" or "10.15" into hour/minute/second and check the ranges (hour 0–23, minute
- * and second 0–59). With `seconds: false`, seconds are not allowed.
+ * Read a time of day as text, "10:15", "10:15:30" or "10.15", and check the ranges (hour 0–23, minute and second
+ * 0–59). With `seconds: false`, seconds are not allowed.
  */
-export function parseTimeOfDay(
-  text: string,
-  options: { seconds?: boolean } = {},
-): { h: number; mi: number; se: number } {
+export function parsePlainTimeString(plainTimeString: string, options: { seconds?: boolean } = {}): Temporal.PlainTime {
   const seconds = options.seconds ?? true;
-  const match = /^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/.exec(text.trim());
+  const match = /^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/.exec(plainTimeString.trim());
   const format = seconds ? "hh:mm[:ss]" : "hh:mm";
-  if (!match || (!seconds && match[3] !== undefined)) throw E.timeOfDayInvalid({ given: text, format });
-  const [h, mi, se] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
-  if (h > 23 || mi > 59 || se > 59) throw E.timeOfDayInvalid({ given: text, format });
-  return { h, mi, se };
+  if (!match || (!seconds && match[3] !== undefined)) throw E.plainTimeInvalid({ given: plainTimeString, format });
+  const [hour, minute, second] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
+  if (hour > 23 || minute > 59 || second > 59) throw E.plainTimeInvalid({ given: plainTimeString, format });
+  return Temporal.PlainTime.from({ hour, minute, second });
 }
 
-/** "10:15", "10:15:30", "10.15" → local time on the session's day. */
-export function parseTimeOfDayOnDate(date: string, text: string, options: { seconds?: boolean } = {}): number {
-  const { h, mi, se } = parseTimeOfDay(text, options);
-  const [y, mo, d] = date.split("-").map(Number) as [number, number, number];
-  return localMs(y, mo, d, h, mi, se);
+/** "10:15", "10:15:30", "10.15" → date and time at the session's place on the session's day (`PlainDateTimeMs`). */
+export function parsePlainTimeStringOnDate(
+  plainDateString: string,
+  plainTimeString: string,
+  options: { seconds?: boolean } = {},
+): number {
+  const plainTime = parsePlainTimeString(plainTimeString, options);
+  const [year, month, day] = plainDateString.split("-").map(Number) as [number, number, number];
+  return createPlainDateTimeMs(year, month, day, plainTime.hour, plainTime.minute, plainTime.second);
 }
 
 /** This far beyond the edge of the recordings, the neighbouring day is still a candidate (issue #152). */
@@ -100,24 +101,28 @@ const NEAR_DAY_MARGIN_MS = toMilliseconds({ hours: 3 });
  * `near` (a point or span of the recordings). Only days that `near` touches (with a three-hour margin) are candidates;
  * on a tie and without `near`, the session day is kept.
  */
-export function parseTimeOfDayNear(
-  date: string,
-  text: string,
-  near: { fromMs: number; toMs: number } | null,
+export function parsePlainTimeStringNear(
+  plainDateString: string,
+  plainTimeString: string,
+  near: { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null,
   options: { seconds?: boolean } = {},
 ): number {
-  const base = parseTimeOfDayOnDate(date, text, options);
+  const base = parsePlainTimeStringOnDate(plainDateString, plainTimeString, options);
   if (!near) return base;
   // Calendar days as "2026-09-14" compare in order as text.
-  const firstDay = toPlainDateString(near.fromMs - NEAR_DAY_MARGIN_MS);
-  const lastDay = toPlainDateString(near.toMs + NEAR_DAY_MARGIN_MS);
-  const measureDistance = (candidateMs: number) =>
-    candidateMs < near.fromMs ? near.fromMs - candidateMs : candidateMs > near.toMs ? candidateMs - near.toMs : 0;
+  const firstDay = toPlainDateString(near.fromPlainDateTimeMs - NEAR_DAY_MARGIN_MS);
+  const lastDay = toPlainDateString(near.toPlainDateTimeMs + NEAR_DAY_MARGIN_MS);
+  const measureDistance = (candidatePlainDateTimeMs: number) =>
+    candidatePlainDateTimeMs < near.fromPlainDateTimeMs
+      ? near.fromPlainDateTimeMs - candidatePlainDateTimeMs
+      : candidatePlainDateTimeMs > near.toPlainDateTimeMs
+        ? candidatePlainDateTimeMs - near.toPlainDateTimeMs
+        : 0;
   let best = base;
-  for (const candidateMs of [addDays(base, -1), addDays(base, 1)]) {
-    const candidateDay = toPlainDateString(candidateMs);
+  for (const candidatePlainDateTimeMs of [addDays(base, -1), addDays(base, 1)]) {
+    const candidateDay = toPlainDateString(candidatePlainDateTimeMs);
     if (candidateDay < firstDay || candidateDay > lastDay) continue;
-    if (measureDistance(candidateMs) < measureDistance(best)) best = candidateMs;
+    if (measureDistance(candidatePlainDateTimeMs) < measureDistance(best)) best = candidatePlainDateTimeMs;
   }
   return best;
 }
@@ -126,18 +131,21 @@ export function parseTimeOfDayNear(
  * Span of a session's recordings (audio, video, photos) by their current position; diary pages do not count because
  * their position depends on times entered by hand. `null` as long as nothing is placed.
  */
-export function getSessionTimeRange(store: ProjectStore, sessionId: Id): { fromMs: number; toMs: number } | null {
+export function getSessionTimeRange(
+  store: ProjectStore,
+  sessionId: Id,
+): { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null {
   const input = store.loadResolveInput(sessionId);
   const kinds = new Map(input.sources.map((x) => [x.id, x.kind]));
-  let fromMs = Infinity;
-  let toMs = -Infinity;
+  let fromPlainDateTimeMs = Infinity;
+  let toPlainDateTimeMs = -Infinity;
   for (const placement of resolveTimeline(input).placements.values()) {
     const kind = kinds.get(placement.sourceId);
     if (kind !== "audio" && kind !== "video" && kind !== "photo") continue;
-    fromMs = Math.min(fromMs, placement.startMs);
-    toMs = Math.max(toMs, placement.endMs);
+    fromPlainDateTimeMs = Math.min(fromPlainDateTimeMs, placement.startPlainDateTimeMs);
+    toPlainDateTimeMs = Math.max(toPlainDateTimeMs, placement.endPlainDateTimeMs);
   }
-  return fromMs <= toMs ? { fromMs, toMs } : null;
+  return fromPlainDateTimeMs <= toPlainDateTimeMs ? { fromPlainDateTimeMs, toPlainDateTimeMs } : null;
 }
 
 /** Point in a recording: "3:20", "1:03:20", "320" (= 3:20), "45" (seconds), "12,5", empty = start. */
@@ -162,7 +170,7 @@ function syncDeviceClock(
   store: ProjectStore,
   sourceId: Id,
   atMediaMs: number,
-  local: number,
+  plainDateTimeMs: PlainDateTimeMs,
   uncertaintyMs: number,
 ): void {
   const source = store.getSource(sourceId);
@@ -175,10 +183,10 @@ function syncDeviceClock(
     .filter((e) => e.sourceId === sourceId && e.enabled && e.clock === "device")
     .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
   if (!best) throw E.noDeviceTime();
-  const deviceShows = effectiveLocal(best, device, timeZone) - best.atMediaMs + atMediaMs;
+  const deviceShows = getEffectivePlainDateTimeMs(best, device, timeZone) - best.atMediaMs + atMediaMs;
   store.updateDevice(device.id, {
     offsetBasis: "manual",
-    clockOffsetMs: Math.round(deviceShows - local),
+    clockOffsetMs: Math.round(deviceShows - plainDateTimeMs),
     clockOffsetUncertaintyMs: combineUncertainty(uncertaintyMs, best.uncertaintyMs),
   });
 }
@@ -203,12 +211,13 @@ export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
   // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
   const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
   const near = placed
-    ? { fromMs: placed.startMs + at, toMs: placed.startMs + at }
+    ? { fromPlainDateTimeMs: placed.startPlainDateTimeMs + at, toPlainDateTimeMs: placed.startPlainDateTimeMs + at }
     : getSessionTimeRange(store, session.id);
-  const local = parseTimeOfDayNear(session.date, input.timeOfDay, near);
+  const plainDateTimeMs = parsePlainTimeStringNear(session.date, input.plainTimeString, near);
   const where = at ? ` bei ${input.atMedia.trim()}` : "";
   const uncertaintyMs = PRECISION_MS[input.precision];
-  if (input.syncDevice && input.kind === "manual") syncDeviceClock(store, source.id, at, local, uncertaintyMs);
+  if (input.syncDevice && input.kind === "manual")
+    syncDeviceClock(store, source.id, at, plainDateTimeMs, uncertaintyMs);
   // A new time replaces an earlier confirmation: what was confirmed was the old position.
   if (input.kind === "manual") dropChecks(store, source.sessionId, source.id);
   store.addEvidence({
@@ -216,10 +225,10 @@ export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
     kind: input.kind,
     clock: "true",
     atMediaMs: at,
-    localMs: local,
+    plainDateTimeMs,
     uncertaintyMs,
     detail: logDetailOfTime(input, where),
-    raw: input.timeOfDay.trim(),
+    raw: input.plainTimeString.trim(),
   });
   return session.id;
 }
@@ -250,11 +259,16 @@ function dropChecks(store: ProjectStore, sessionId: Id, sourceId: Id): void {
 
 /**
  * Confirm an uncertain position (“prüfen”, check) as it currently stands on the timeline. The position is recorded as
- * evidence of its own; deleting it withdraws the confirmation. `startMs` is the position the researcher saw. If it has
+ * evidence of its own; deleting it withdraws the confirmation. `startPlainDateTimeMs` is the position the researcher saw. If it has
  * moved in the meantime, nothing is confirmed.
  */
-export function confirmPlacement(store: ProjectStore, sourceId: Id, startMs: number): Id {
-  return decidePlacement(store, { sourceId, evidenceId: null, expectedStartMs: startMs, reason: "" });
+export function confirmPlacement(store: ProjectStore, sourceId: Id, startPlainDateTimeMs: number): Id {
+  return decidePlacement(store, {
+    sourceId,
+    evidenceId: null,
+    expectedStartPlainDateTimeMs: startPlainDateTimeMs,
+    reason: "",
+  });
 }
 
 // Passed on for `ipc/sync.ts` (labels in the history).
@@ -273,16 +287,20 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   const session = store.getSession(source.sessionId);
   const current = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
   if (!current) throw E.notOnTimeline();
-  if (current.startMs !== input.expectedStartMs) throw E.placementChanged();
+  if (current.startPlainDateTimeMs !== input.expectedStartPlainDateTimeMs) throw E.placementChanged();
   const chosen = input.evidenceId
     ? current.comparison.find((c) => c.evidenceId === input.evidenceId)
     : current.comparison.find((c) => c.verdict === "chosen");
   if (input.evidenceId && !chosen) throw E.evidenceNotOfSource();
-  const startMs = chosen?.startMs ?? current.startMs;
+  const startPlainDateTimeMs = chosen?.startPlainDateTimeMs ?? current.startPlainDateTimeMs;
   const uncertaintyMs = chosen?.uncertaintyMs ?? current.uncertaintyMs;
   // An earlier decision does not count as evidence of its own: the comparison is with what it displaced.
   const others = current.comparison.filter((c) => c.kind !== "checked" && c.enabled);
-  const seen = others.map((c) => ({ id: c.evidenceId, kind: c.kind, differenceMs: c.startMs - startMs }));
+  const seen = others.map((c) => ({
+    id: c.evidenceId,
+    kind: c.kind,
+    differenceMs: c.startPlainDateTimeMs - startPlainDateTimeMs,
+  }));
   // The kind of the chosen evidence; for an earlier decision, that of the evidence it followed.
   const prior = current.basis.kind === "checked" ? store.getEvidence(current.basis.evidenceId!).decision : null;
   const basisKind = chosen?.kind === "checked" ? (prior?.basisKind ?? "checked") : (chosen?.kind ?? current.basis.kind);
@@ -294,10 +312,10 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   // The sentence names the evidence that contradicts the chosen time (rounding stays out).
   const against = seen.filter((x) => x.id !== basisId && (conflicting.has(x.id) || Math.abs(x.differenceMs) > 60_000));
   const hasConflict = conflicting.size > 0 || current.conflict.state !== "none";
-  const decision: Decision = { at: nowIso(), basisId, basisKind, reason, seen };
+  const decision: Decision = { at: getNowIso(), basisId, basisKind, reason, seen };
   const sentence = hasConflict
     ? [
-        `Entschieden: ${formatKindHolds(basisKind)} (${formatTimeOfDay(startMs)}).`,
+        `Entschieden: ${formatKindHolds(basisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
         ...against.map(
           (x) =>
             `${getKindName(x.kind)} ${formatKindVerb(x.kind, "weicht", "weichen")} ab (${formatDuration(x.differenceMs, { sign: true })}).`,
@@ -313,10 +331,10 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
     kind: "checked",
     clock: "true",
     atMediaMs: 0,
-    localMs: startMs,
+    plainDateTimeMs: startPlainDateTimeMs,
     uncertaintyMs,
     detail: sentence,
-    raw: formatTimeOfDay(startMs),
+    raw: toPlainTimeString(startPlainDateTimeMs),
     decision,
   });
   return session.id;
@@ -337,7 +355,7 @@ export function decideMany(store: ProjectStore, input: { sourceIds: Id[]; kind: 
     decidePlacement(store, {
       sourceId: id,
       evidenceId: comparison.evidenceId,
-      expectedStartMs: placement.startMs,
+      expectedStartPlainDateTimeMs: placement.startPlainDateTimeMs,
       reason: input.reason,
     });
   }
@@ -372,8 +390,8 @@ export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
     [sourceB, input.bAt],
   ] as const) {
     if (source.kind === "diary") throw E.diaryTimeFromNote();
-    const ms = parseMediaPos(position);
-    if (source.durationMs !== null && ms > source.durationMs) throw E.positionPastEndOf({ label: source.label });
+    const atMediaMs = parseMediaPos(position);
+    if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEndOf({ label: source.label });
   }
   store.addAnchor({
     sessionId: sourceA.sessionId,

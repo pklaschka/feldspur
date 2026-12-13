@@ -142,7 +142,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     // Given: a project folder with two sessions
     const { store, ids, out } = await createProject();
     await runProjectExport(store, wc, ids, out, OPTS);
-    const getDocxModifiedUtcMs = (id: string) => {
+    const getDocxModifiedEpochMs = (id: string) => {
       const lastExport = store.getExportRecord(id)!;
       return statSync(
         join(
@@ -151,15 +151,15 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
         ),
       ).mtimeMs;
     };
-    const before = ids.map(getDocxModifiedUtcMs);
+    const before = ids.map(getDocxModifiedEpochMs);
     // When: exported again after a change to the second session
     store.updateSession(ids[1]!, { place: "Nordstadt" });
     await new Promise((done) => setTimeout(done, 20));
     const result = await runProjectExport(store, wc, ids, out, OPTS);
     // Then: only the changed session is written again, and the LIESMICH is back
     expect(getOutcomes(result)).toEqual(["unchanged", "written"]);
-    expect(getDocxModifiedUtcMs(ids[0]!)).toBe(before[0]);
-    expect(getDocxModifiedUtcMs(ids[1]!)).toBeGreaterThan(before[1]!);
+    expect(getDocxModifiedEpochMs(ids[0]!)).toBe(before[0]);
+    expect(getDocxModifiedEpochMs(ids[1]!)).toBeGreaterThan(before[1]!);
     expect(result.complete).toBe(true);
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toContain("Nordstadt");
     store.close();

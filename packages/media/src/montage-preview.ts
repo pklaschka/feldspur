@@ -7,6 +7,7 @@
  * from the same `planShots` as the rendered video (`packages/media/src/montage-video.ts`), here only reduced to what
  * can go over IPC (ids and numbers instead of whole sources, ms instead of frames).
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
 import {
   getOverlayHeader,
@@ -22,7 +23,7 @@ import type { SessionTranscript } from "./session-transcript.ts";
 export interface PreviewMedia {
   sourceId: string;
   /** Position in the original file at the start of the shot, in ms. */
-  fromMs: number;
+  fromMediaMs: number;
   /** Short label and device, e.g. “V-01 Kamera Stativ”. */
   label: string;
   fileName: string;
@@ -32,11 +33,11 @@ export interface PreviewMedia {
 /** A shot of the montage (`MontageShot`) for the preview: period in which the same recordings run, or a card. */
 export interface PreviewShot {
   /** Boundaries in ms from the start of the montage. */
-  fromMs: number;
-  toMs: number;
+  fromMontageMs: number;
+  toMontageMs: number;
   kind: OverlayFrame["kind"];
   /** Time point at the start of the shot in session time (`plainDateTimeMs`). */
-  startPlainDateTimeMs: number;
+  startPlainDateTimeMs: PlainDateTimeMs;
   title: string;
   body: string;
   videos: PreviewMedia[];
@@ -55,15 +56,15 @@ export interface MontagePreview {
 
 const toPreviewMedia = (mediaRef: MediaRef): PreviewMedia => ({
   sourceId: mediaRef.source.id,
-  fromMs: mediaRef.fromMs,
+  fromMediaMs: mediaRef.fromMediaMs,
   label: mediaRef.label,
   fileName: mediaRef.source.fileName,
   kind: mediaRef.source.kind === "video" ? "video" : "audio",
 });
 
 const toPreview = (shot: MontageShot, fps: number): PreviewShot => ({
-  fromMs: (shot.startFrame * 1000) / fps,
-  toMs: (shot.endFrame * 1000) / fps,
+  fromMontageMs: (shot.startFrame * 1000) / fps,
+  toMontageMs: (shot.endFrame * 1000) / fps,
   kind: shot.kind,
   startPlainDateTimeMs: shot.startPlainDateTimeMs,
   title: shot.title,
@@ -78,5 +79,5 @@ export function getMontagePreview(
   format: MontageFormat = DEFAULT_FORMAT,
 ): MontagePreview {
   const shots = planShots(transcript, format.fps).map((p) => toPreview(p, format.fps));
-  return { durationMs: shots.at(-1)?.toMs ?? 0, format, header: getOverlayHeader(transcript), shots: shots };
+  return { durationMs: shots.at(-1)?.toMontageMs ?? 0, format, header: getOverlayHeader(transcript), shots: shots };
 }

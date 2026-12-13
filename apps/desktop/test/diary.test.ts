@@ -5,7 +5,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatTimeOfDay, ProjectStore } from "@feldspur/core";
+import { toPlainTimeString, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   addRegion,
@@ -64,14 +64,14 @@ describe("Typing up the diary", () => {
     ]);
     // Then: each lookback reaches back before its noted-at time, 15 minutes if not given
     const [first, second] = view.diary;
-    expect(first!.window).toEqual({ fromMs: expect.any(Number), toMs: expect.any(Number) });
-    expect(formatTimeOfDay(first!.window!.fromMs)).toBe("14:00:00");
-    expect(formatTimeOfDay(second!.window!.fromMs)).toBe("14:08:00"); // 15 Min. Standard
+    expect(first!.window).toEqual({ fromPlainDateTimeMs: expect.any(Number), toPlainDateTimeMs: expect.any(Number) });
+    expect(toPlainTimeString(first!.window!.fromPlainDateTimeMs)).toBe("14:00:00");
+    expect(toPlainTimeString(second!.window!.fromPlainDateTimeMs)).toBe("14:08:00"); // 15 Min. Standard
     expect(second!.shortText).toBe("Streit am Käsestand");
     // Then: the page stands from the first to the last noted-at time
     const page = view.rows.find((r) => r.id === p1.id)!;
-    expect(formatTimeOfDay(page.startMs!)).toBe("14:05:00");
-    expect(formatTimeOfDay(page.endMs!)).toBe("14:23:00");
+    expect(toPlainTimeString(page.startPlainDateTimeMs!)).toBe("14:05:00");
+    expect(toPlainTimeString(page.endPlainDateTimeMs!)).toBe("14:23:00");
   });
 
   it("entry runs across two pages", () => {
@@ -83,7 +83,7 @@ describe("Typing up the diary", () => {
     // Then: it names both pages, and page 2 also lies on the axis
     const view = getSessionView(store, session.id);
     expect(view.diary[0]!.regions.map((r) => r.pageLabel)).toEqual(["T-01", "T-02"]);
-    expect(view.rows.find((r) => r.id === p2.id)!.startMs).not.toBeNull();
+    expect(view.rows.find((r) => r.id === p2.id)!.startPlainDateTimeMs).not.toBeNull();
     // When: a frame is removed, one remains; if that is gone too, then the whole entry
     removeRegion(store, entry.id, 1);
     expect(getSessionView(store, session.id).diary[0]!.regions).toHaveLength(1);

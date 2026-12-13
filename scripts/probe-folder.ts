@@ -6,7 +6,14 @@
  *
  *   pnpm probe <folder> [--reference <file name>] [--anchor <a.ext>@<sec>=<b.ext>@<sec>] [--diary <file>@<hh:mm>]
  */
-import { formatTimeOfDay, formatDuration, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
+import {
+  toPlainTimeString,
+  formatDuration,
+  createPlainDateTimeMs,
+  ProjectStore,
+  resolveTimeline,
+  toPlainDateString,
+} from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 
 const args = process.argv.slice(2);
@@ -29,9 +36,10 @@ if (!folders.length) {
 const candidates = await scanPaths(folders);
 const store = ProjectStore.open(":memory:");
 // Date of the session: the day of the first time evidence found, today without evidence.
-const firstDate = candidates.flatMap((c) => c.evidence)[0]?.localMs ?? Date.now();
-const day = new Date(firstDate).toISOString().slice(0, 10);
-const session = store.addSession({ title: "Probe", date: day });
+const firstPlainDateTimeMs = candidates.flatMap((c) => c.evidence)[0]?.plainDateTimeMs;
+const sessionPlainDateString =
+  firstPlainDateTimeMs === undefined ? Temporal.Now.plainDateISO().toString() : toPlainDateString(firstPlainDateTimeMs);
+const session = store.addSession({ title: "Probe", date: sessionPlainDateString });
 applyImport(store, session.id, candidates);
 
 const byName = new Map(store.listSources(session.id).map((s) => [s.fileName, s]));
@@ -51,14 +59,20 @@ for (const a of anchors) {
     b: { sourceId: requireTool(m[3]!).id, atMediaMs: Math.round(Number(m[4]) * 1000) },
   });
 }
-const [Y, M, D] = day.split("-").map(Number) as [number, number, number];
+const sessionPlainDate = Temporal.PlainDate.from(sessionPlainDateString);
 for (const d of diary) {
   const m = /^(.+)@(\d{1,2}):(\d{2})$/.exec(d);
   if (!m) throw new Error(`Diary format: file@hh:mm, not ${d}`);
   store.addDiaryEntry({
     sessionId: session.id,
     regions: [{ sourceId: requireTool(m[1]!).id }],
-    notedAtMs: localMs(Y, M, D, Number(m[2]), Number(m[3])),
+    notedAtPlainDateTimeMs: createPlainDateTimeMs(
+      sessionPlainDate.year,
+      sessionPlainDate.month,
+      sessionPlainDate.day,
+      Number(m[2]),
+      Number(m[3]),
+    ),
   });
 }
 
@@ -70,9 +84,9 @@ const rows = input.sources.map((s) => {
   const p = res.placements.get(s.id);
   const dev = s.deviceId ? devices.get(s.deviceId) : undefined;
   const position = p
-    ? p.endMs > p.startMs
-      ? `${formatTimeOfDay(p.startMs)} – ${formatTimeOfDay(p.endMs)}`
-      : formatTimeOfDay(p.startMs)
+    ? p.endPlainDateTimeMs > p.startPlainDateTimeMs
+      ? `${toPlainTimeString(p.startPlainDateTimeMs)} – ${toPlainTimeString(p.endPlainDateTimeMs)}`
+      : toPlainTimeString(p.startPlainDateTimeMs)
     : "?";
   const status = p ? [STATUS[p.status], ...p.notes].join(" · ") : STATUS.unplaced;
   const corr = p?.deviceCorrectionMs ? formatDuration(p.deviceCorrectionMs, { sign: true }) : "";

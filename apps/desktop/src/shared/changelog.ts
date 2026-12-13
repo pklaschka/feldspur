@@ -5,7 +5,7 @@
  * here they get German names.
  */
 import type { ChangeEntry, ChangeStep } from "@feldspur/core";
-import { formatLocal } from "@feldspur/core/time";
+import { formatPlainDateTimeMs, type PlainDateTimeMs } from "@feldspur/core/time";
 
 /**
  * Tables of the project file as “Bereich” (area) in the log. Every new table that does not hold intermediate results
@@ -101,13 +101,13 @@ export function formatDecision(storedValue: unknown): string | null {
     }
   }
   if (!decision || typeof decision !== "object" || !("seen" in decision) || !Array.isArray(decision.seen)) return null;
-  const formatSignedDuration = (ms: number) => {
-    const seconds = Math.round(Math.abs(ms) / 1000);
+  const formatSignedDuration = (durationMs: number) => {
+    const seconds = Math.round(Math.abs(durationMs) / 1000);
     const t =
       seconds >= 3600
         ? `${Math.floor(seconds / 3600)}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`
         : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    return ms === 0 ? "±0" : `${ms < 0 ? "−" : "+"}${t}`;
+    return durationMs === 0 ? "±0" : `${durationMs < 0 ? "−" : "+"}${t}`;
   };
   const seen = (decision.seen as { kind: string; differenceMs: number }[])
     .map((x) => `${KIND_TEXT[x.kind] ?? x.kind} ${formatSignedDuration(x.differenceMs)}`)
@@ -125,7 +125,8 @@ export function formatValue(value: unknown, max = 80, field?: string): string {
   if (field === "decision") return formatDecision(value) ?? "—";
   if (typeof value === "number") {
     // Times as time of day, spans in seconds; the raw value is in the CSV output.
-    const formatDateTime = (ms: number) => formatLocal(Math.floor(ms / 1000) * 1000).replace("T", " ");
+    const formatDateTime = (plainDateTimeMs: PlainDateTimeMs) =>
+      formatPlainDateTimeMs(Math.floor(plainDateTimeMs / 1000) * 1000).replace("T", " ");
     if (field === "local_ms") return formatDateTime(value);
     if (field === "utc_ms") return `${formatDateTime(value)} UTC`;
     if (field === "uncertainty_ms") return `± ${(value / 1000).toLocaleString("de-DE")} s`;

@@ -3,7 +3,7 @@
 **Wofür:** Alles über dem einzelnen Einsatz: Start, Übersicht, Projekt und Angaben zum Datensatz.
 
 **Nach außen** (`index.ts`): `Start` (hinter `/`, solange kein Projekt offen ist), `Overview` (`/overview`),
-`ProjectSettings` (`/project`), `SessionSpan` (die Zeile „3 Einsätze · 14.09. bis 21.09.“ für den Kopf),
+`ProjectSettings` (`/project`), `SessionDateRange` (die Zeile „3 Einsätze · 14.09. bis 21.09.“ für den Kopf),
 `SessionActionsProvider`, `SessionMenu`, `SessionName`, `SESSION_COMMANDS`, `PROJECT_COMMANDS` (neues Projekt, Projekt
 öffnen mit Strg+O, Sicherung als Kopie öffnen) und `useProject()`: das offene Projekt und die Wege, es zu wechseln, mit
 dem Fehler des letzten Versuchs.

@@ -9,7 +9,7 @@
 import { contextKey, type DiaryEntry, type Id, type ProjectStore } from "@feldspur/core";
 import type { DiaryPatch, Region } from "../shared/api.ts";
 import { dropRefsTo } from "./context.ts";
-import { parseTimeOfDayNear, getSessionTimeRange } from "./edits.ts";
+import { parsePlainTimeStringNear, getSessionTimeRange } from "./edits.ts";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/diary", {
@@ -52,7 +52,7 @@ export function createEntry(store: ProjectStore, sourceId: Id, region: Region): 
   const entry = store.addDiaryEntry({
     sessionId: source.sessionId,
     regions: [{ sourceId, ...cleaned }],
-    notedAtMs: null,
+    notedAtPlainDateTimeMs: null,
     mode: typed.at(-1)?.mode ?? "short",
   });
   return { sessionId: source.sessionId, entry };
@@ -116,15 +116,15 @@ export function deleteEntry(store: ProjectStore, entryId: Id): Id {
 
 /**
  * Change noted-at time, lookback, title, form and text of an entry; only the fields given. The noted-at time arrives as
- * a time of day without a date and is assigned to the matching day (`parseTimeOfDayNear`). Returns the session id.
+ * a time of day without a date and is assigned to the matching day (`parsePlainTimeNear`). Returns the session id.
  */
 export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch): Id {
   const diaryEntry = store.getDiaryEntry(entryId);
   const session = store.getSession(diaryEntry.sessionId);
   const next: Partial<DiaryEntry> = {};
   if (patch.notedAt !== undefined) {
-    next.notedAtMs = patch.notedAt.trim()
-      ? parseTimeOfDayNear(session.date, patch.notedAt, getSessionTimeRange(store, session.id))
+    next.notedAtPlainDateTimeMs = patch.notedAt.trim()
+      ? parsePlainTimeStringNear(session.date, patch.notedAt, getSessionTimeRange(store, session.id))
       : null;
   }
   if (patch.lookbackMin !== undefined) {

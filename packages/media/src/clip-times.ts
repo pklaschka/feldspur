@@ -17,7 +17,7 @@
  * (`applyImport`) and on “Zeitbelege neu lesen” (re-read time evidence, `applyReread`). The rest is exported for tests.
  */
 import type { StampMeaning } from "@feldspur/core/model";
-import { toMilliseconds } from "@feldspur/core/time";
+import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { MediaProbe } from "./probe.ts";
 import type { EvidenceDraft } from "./evidence.ts";
 import type { ImportCandidate } from "./import.ts";
@@ -68,12 +68,14 @@ export function detectCreationTimeMeaning(
   const name = candidate.evidence.find((e) => e.kind === "filename");
   const durationMs = candidate.durationMs;
   if (!creationTime || !name || !durationMs || name.uncertaintyMs > 1_000) return null;
-  const bothUtc = creationTime.utcMs != null && name.utcMs != null;
-  const creationTimeMinusNameTimeMs = bothUtc ? creationTime.utcMs! - name.utcMs! : creationTime.localMs - name.localMs;
+  const bothHaveEpochMs = creationTime.epochMs != null && name.epochMs != null;
+  const creationTimeMinusNameTimeMs = bothHaveEpochMs
+    ? creationTime.epochMs! - name.epochMs!
+    : creationTime.plainDateTimeMs - name.plainDateTimeMs;
   if (durationMs < MIN_DECIDING_MS) {
     // Short: only without a time zone in between, then with narrow, one-sided windows (Pixel writes up to 3 s after the
     // end).
-    if (!bothUtc) return null;
+    if (!bothHaveEpochMs) return null;
     const startFit = Math.abs(creationTimeMinusNameTimeMs) <= SHORT_START_TOLERANCE_MS;
     const endFit =
       creationTimeMinusNameTimeMs - durationMs >= -SHORT_START_TOLERANCE_MS &&
@@ -82,16 +84,19 @@ export function detectCreationTimeMeaning(
     if (startFit && !endFit) return "start";
     return null;
   }
-  const startFit = getGridResidual(creationTimeMinusNameTimeMs, !bothUtc) <= END_TOLERANCE_MS;
-  const endFit = getGridResidual(creationTimeMinusNameTimeMs - durationMs, !bothUtc) <= END_TOLERANCE_MS;
+  const startFit = getGridResidual(creationTimeMinusNameTimeMs, !bothHaveEpochMs) <= END_TOLERANCE_MS;
+  const endFit = getGridResidual(creationTimeMinusNameTimeMs - durationMs, !bothHaveEpochMs) <= END_TOLERANCE_MS;
   if (endFit && !startFit) return "end";
   if (startFit && !endFit) return "start";
   return null;
 }
 
 /** How many clips would overlap if their stamps applied at the start (`atStart`) or at the end? */
-function countOverlaps(clips: { stampPlainDateTimeMs: number; durationMs: number }[], atStart: boolean): number {
-  const spans = clips
+function countOverlaps(
+  clips: { stampPlainDateTimeMs: PlainDateTimeMs; durationMs: number }[],
+  atStart: boolean,
+): number {
+  const clipRanges = clips
     .map((c) =>
       atStart
         ? { from: c.stampPlainDateTimeMs, to: c.stampPlainDateTimeMs + c.durationMs }
@@ -99,7 +104,8 @@ function countOverlaps(clips: { stampPlainDateTimeMs: number; durationMs: number
     )
     .toSorted((a, b) => a.from - b.from);
   let overlapCount = 0;
-  for (let i = 1; i < spans.length; i++) if (spans[i]!.from < spans[i - 1]!.to - OVERLAP_MS) overlapCount++;
+  for (let i = 1; i < clipRanges.length; i++)
+    if (clipRanges[i]!.from < clipRanges[i - 1]!.to - OVERLAP_MS) overlapCount++;
   return overlapCount;
 }
 
@@ -116,7 +122,7 @@ export function isStampAtEndForDevice(candidates: Pick<ImportCandidate, "evidenc
   const clips = candidates.flatMap((candidate) => {
     const creationTime = candidate.evidence.find(isCreationTime);
     return creationTime && candidate.durationMs
-      ? [{ stampPlainDateTimeMs: creationTime.localMs, durationMs: candidate.durationMs }]
+      ? [{ stampPlainDateTimeMs: creationTime.plainDateTimeMs, durationMs: candidate.durationMs }]
       : [];
   });
   return clips.length >= 2 && countOverlaps(clips, true) > 0 && countOverlaps(clips, false) === 0;
@@ -193,7 +199,7 @@ function toTimedClip(candidate: ImportCandidate, index: number): TimedClip | nul
 const TC_SPREAD_MS = 1_500;
 
 /** Distance clock − timecode, around the timecode's midnight, relative to the first clip. */
-function getResiduals(clips: { plainDateTimeMs: number; timecodeFromDayStartMs: number }[]): number[] {
+function getResiduals(clips: { plainDateTimeMs: PlainDateTimeMs; timecodeFromDayStartMs: number }[]): number[] {
   if (!clips.length) return [];
   const first = clips[0]!.plainDateTimeMs - clips[0]!.timecodeFromDayStartMs;
   return clips.map((clip) => {
@@ -211,7 +217,7 @@ function getResiduals(clips: { plainDateTimeMs: number; timecodeFromDayStartMs: 
  * runs only during recording or was reset), there is no result.
  */
 export function findTimecodeOffset(
-  clips: { plainDateTimeMs: number; timecodeFromDayStartMs: number; frameMs: number }[],
+  clips: { plainDateTimeMs: PlainDateTimeMs; timecodeFromDayStartMs: number; frameMs: number }[],
 ): { offsetMs: number; uncertaintyMs: number } | null {
   if (clips.length < 2) return null;
   const residualList = getResiduals(clips);
@@ -231,7 +237,9 @@ export function findTimecodeOffset(
  * Split clips into groups with the same distance clock − timecode: if the timecode was reset in between, each section
  * forms a group of its own. Single clips without partner are left over. Returns positions in `clips`.
  */
-export function groupByTimecode(clips: { plainDateTimeMs: number; timecodeFromDayStartMs: number }[]): number[][] {
+export function groupByTimecode(
+  clips: { plainDateTimeMs: PlainDateTimeMs; timecodeFromDayStartMs: number }[],
+): number[][] {
   const residualList = getResiduals(clips);
   let left = residualList.map((residual, index) => ({ residual, index })).toSorted((a, b) => a.residual - b.residual);
   const groups: number[][] = [];
@@ -254,9 +262,9 @@ const pad = (value: number) => String(value).padStart(2, "0");
  * midnight.
  */
 export const formatOffset = (offsetMs: number) => {
-  const ms = ((((offsetMs + DAY / 2) % DAY) + DAY) % DAY) - DAY / 2;
-  const sign = ms < 0 ? "−" : "+";
-  const tenths = Math.round(Math.abs(ms) / 100);
+  const offsetWithinDayMs = ((((offsetMs + DAY / 2) % DAY) + DAY) % DAY) - DAY / 2;
+  const sign = offsetWithinDayMs < 0 ? "−" : "+";
+  const tenths = Math.round(Math.abs(offsetWithinDayMs) / 100);
   const hours = Math.floor(tenths / 36_000);
   const minutes = Math.floor((tenths % 36_000) / 600);
   return `${sign}${hours}:${pad(minutes)}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`;
@@ -266,7 +274,7 @@ export const formatOffset = (offsetMs: number) => {
 function getTimecodeEvidence(candidates: ImportCandidate[]): Map<number, EvidenceDraft> {
   const all = candidates.flatMap((c, i) => toTimedClip(c, i) ?? []);
   const timed = all.map((c) => ({
-    plainDateTimeMs: c.base.localMs,
+    plainDateTimeMs: c.base.plainDateTimeMs,
     timecodeFromDayStartMs: c.timecodeFromDayStartMs,
     frameMs: c.frameMs,
   }));
@@ -285,13 +293,13 @@ function createTimecodeDraft(
   offset: { offsetMs: number; uncertaintyMs: number },
   clipCount: number,
 ): EvidenceDraft {
-  const localMs = Math.round(clip.timecodeFromDayStartMs + offset.offsetMs);
+  const plainDateTimeMs = Math.round(clip.timecodeFromDayStartMs + offset.offsetMs);
   return {
     kind: "metadata",
     clock: "device",
     atMediaMs: 0,
-    localMs,
-    utcMs: clip.base.utcMs != null ? localMs + (clip.base.utcMs - clip.base.localMs) : null,
+    plainDateTimeMs,
+    epochMs: clip.base.epochMs != null ? plainDateTimeMs + (clip.base.epochMs - clip.base.plainDateTimeMs) : null,
     uncertaintyMs: offset.uncertaintyMs,
     detail: `Kamera-Timecode ${clip.timecode} (bildgenau; Abstand zur Kamerauhr aus ${clipCount} Clips)`,
     raw: `timecode=${clip.timecode} fps=${clip.fps} uhr−timecode=${formatOffset(offset.offsetMs)}`,

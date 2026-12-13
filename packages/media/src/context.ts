@@ -7,9 +7,10 @@
  * session transcript, i.e. export) and by `apps/desktop/src/main/view.ts` (context rows in the session view). That way
  * app and export show the same names and locations.
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import {
   getDiaryPageLabel,
-  formatTimeOfDay,
+  toPlainTimeString,
   type ContextItem,
   type DiaryEntry,
   type DiaryMode,
@@ -57,7 +58,7 @@ export interface LabelledContextItem {
 }
 
 /** Time of day without seconds (“13:05”). */
-const formatHoursAndMinutes = (plainDateTimeMs: number) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
+const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
 
 const KIND_WORD: Partial<Record<SourceKind, string>> = { photo: "Foto", note: "Notiz", gps: "GPS", other: "Datei" };
 
@@ -79,7 +80,7 @@ export function getLabelledContextItems(
     return [device?.label, getEntryPerson(source)].filter(Boolean).join(", ");
   };
   return resolvedTimeline.context.map((item) => {
-    const mentionedAt = item.mentionedBy.map((m) => formatHoursAndMinutes(m.notedAtMs));
+    const mentionedAt = item.mentionedBy.map((m) => formatHoursAndMinutes(m.notedAtPlainDateTimeMs));
     if (item.sourceId) {
       const source = sourceById.get(item.sourceId)!;
       const text = source.kind === "note" ? (getNoteText(source) ?? "") : "";
@@ -125,7 +126,8 @@ export function getLabelledContextItems(
       mode: diaryEntry.mode,
       text,
       made: diaryEntry.contextMade,
-      notedAt: diaryEntry.notedAtMs === null ? null : formatHoursAndMinutes(diaryEntry.notedAtMs),
+      notedAt:
+        diaryEntry.notedAtPlainDateTimeMs === null ? null : formatHoursAndMinutes(diaryEntry.notedAtPlainDateTimeMs),
       mentionedAt,
       images: diaryEntry.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
     };

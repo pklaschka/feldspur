@@ -2,10 +2,11 @@
  * Collect step (`packages/media/src/import.ts`): import plan of a generated field day and taking it over into the
  * project; plus progress, cancellation and second attempt for large folders.
  */
+import { toPlainDateTimeMs, type PlainDateTimeMs } from "@feldspur/core/time";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { effectiveLocal, formatTimeOfDay, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { getEffectivePlainDateTimeMs, toPlainTimeString, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   applyImport,
@@ -57,11 +58,11 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
   });
 
   it("reads time evidence from metadata, EXIF and file names", () => {
-    expect(findByName("C0012.MP4").evidence.map((e) => [e.kind, formatTimeOfDay(e.localMs)])).toEqual([
+    expect(findByName("C0012.MP4").evidence.map((e) => [e.kind, toPlainTimeString(e.plainDateTimeMs)])).toEqual([
       ["metadata", "08:18:47"], // as written; conversion happens when placing
     ]);
-    expect(new Date(findByName("C0012.MP4").evidence[0]!.utcMs!).toISOString()).toBe("2026-09-14T08:18:47.000Z");
-    expect(findByName("IMG_0231.jpg").evidence.map((e) => [e.detail, formatTimeOfDay(e.localMs)])).toEqual([
+    expect(new Date(findByName("C0012.MP4").evidence[0]!.epochMs!).toISOString()).toBe("2026-09-14T08:18:47.000Z");
+    expect(findByName("IMG_0231.jpg").evidence.map((e) => [e.detail, toPlainTimeString(e.plainDateTimeMs)])).toEqual([
       ["EXIF", "10:12:34"],
     ]);
     expect(findByName("IMG_20260914_104050.jpg").evidence.map((e) => e.kind)).toEqual(["filename"]);
@@ -93,8 +94,12 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
       b: { sourceId: findSource("C0012.MP4").id, atMediaMs: 20_000 },
     });
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatTimeOfDay(timeline.placements.get(findSource("C0012.MP4").id)!.startMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(timeline.placements.get(findSource("C0013.MP4").id)!.startMs)).toBe("10:40:10");
+    expect(toPlainTimeString(timeline.placements.get(findSource("C0012.MP4").id)!.startPlainDateTimeMs)).toBe(
+      "10:16:00",
+    );
+    expect(toPlainTimeString(timeline.placements.get(findSource("C0013.MP4").id)!.startPlainDateTimeMs)).toBe(
+      "10:40:10",
+    );
 
     // When: the same files are collected once more, then nothing is created twice
     const again = applyImport(store, session.id, plan);
@@ -109,7 +114,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     makeAudio(wav, { seconds: 1, bwf: { date: "2026-09-14", time: "11:02:03" } });
     const [candidate] = await scanPaths([wav]);
     // Then: it is read as time evidence
-    expect(candidate!.evidence.map((e) => [e.detail, formatTimeOfDay(e.localMs)])).toEqual([
+    expect(candidate!.evidence.map((e) => [e.detail, toPlainTimeString(e.plainDateTimeMs)])).toEqual([
       ["Metadaten (BWF Aufnahmebeginn)", "11:02:03"],
     ]);
   });
@@ -138,23 +143,23 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     // Then: the device counts as UTC, and the video lies at 13:29:15 Berlin time
     expect(result.devicesCreated[0]!.timestampsAreUtc).toBe(true);
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatTimeOfDay(timeline.placements.get(result.sources[0]!.id)!.startMs)).toBe("13:29:15");
+    expect(toPlainTimeString(timeline.placements.get(result.sources[0]!.id)!.startPlainDateTimeMs)).toBe("13:29:15");
     store.close();
   });
 
   it("recognizes devices that write local time with “Z” by the file name", async () => {
     // Given: two videos whose file name carries the same time of day as creation_time with “Z”
-    const plainTimeFolder = join(dir, "ortszeit");
-    mkdirSync(plainTimeFolder);
-    makeVideo(join(plainTimeFolder, "VID_20260907_140003.mp4"), {
+    const plainDateTimeNamesFolder = join(dir, "ortszeit");
+    mkdirSync(plainDateTimeNamesFolder);
+    makeVideo(join(plainDateTimeNamesFolder, "VID_20260907_140003.mp4"), {
       seconds: 1,
       creationTime: "2026-09-07T14:00:00.000000Z",
     });
-    makeVideo(join(plainTimeFolder, "VID_20260907_141502.mp4"), {
+    makeVideo(join(plainDateTimeNamesFolder, "VID_20260907_141502.mp4"), {
       seconds: 1,
       creationTime: "2026-09-07T14:15:00.000000Z",
     });
-    const candidates = await scanPaths([plainTimeFolder]);
+    const candidates = await scanPaths([plainDateTimeNamesFolder]);
     // When: they are collected
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Beispiel", date: "2026-09-07" });
@@ -165,7 +170,9 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     const input = store.loadResolveInput(session.id);
     const first = result.sources.find((s) => s.fileName.endsWith("140003.mp4"))!;
     const meta = input.evidence.find((e) => e.sourceId === first.id && e.kind === "metadata")!;
-    expect(formatTimeOfDay(effectiveLocal(meta, input.devices[0], input.session.timeZone))).toBe("14:00:00");
+    expect(toPlainTimeString(getEffectivePlainDateTimeMs(meta, input.devices[0], input.session.timeZone))).toBe(
+      "14:00:00",
+    );
     store.close();
   });
 });
@@ -200,8 +207,8 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     expect(readingProgress.at(-1)!.found).toEqual({
       kinds: { note: FILES },
       devices: 0,
-      fromMs: null,
-      toMs: null,
+      fromPlainDateTimeMs: null,
+      toPlainDateTimeMs: null,
       durationMs: 0,
     });
   });
@@ -344,17 +351,18 @@ describe("Summary when collecting (issue #197)", () => {
     warnings: [],
     ...p,
   });
-  const createEvidence = (localMs: number, utcMs: number | null = null) => ({
+  const createEvidence = (plainDateTimeMs: PlainDateTimeMs, epochMs: number | null = null) => ({
     kind: "metadata" as const,
     clock: "device" as const,
     atMediaMs: 0,
-    localMs,
-    utcMs,
+    plainDateTimeMs,
+    epochMs,
     uncertaintyMs: 1000,
     detail: "",
     raw: "",
   });
-  const toUtcMs = (hhmm: string) => Date.parse(`2026-09-14T${hhmm}:00Z`);
+  const getPlainDateTimeMsAt = (plainTimeString: string) =>
+    toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(plainTimeString));
 
   it("counts kinds and devices (without diary) and takes the span by device time including length", () => {
     const found = tallyCandidates([
@@ -362,31 +370,31 @@ describe("Summary when collecting (issue #197)", () => {
         kind: "video",
         deviceKey: "a",
         durationMs: 60 * 60_000,
-        evidence: [createEvidence(toUtcMs("09:57"))],
+        evidence: [createEvidence(getPlainDateTimeMsAt("09:57"))],
       }),
       createCandidate({
         kind: "audio",
         deviceKey: "b",
         durationMs: 30 * 60_000,
-        evidence: [createEvidence(toUtcMs("12:00"))],
+        evidence: [createEvidence(getPlainDateTimeMsAt("12:00"))],
       }),
-      createCandidate({ kind: "photo", deviceKey: "a", evidence: [createEvidence(toUtcMs("13:42"))] }),
+      createCandidate({ kind: "photo", deviceKey: "a", evidence: [createEvidence(getPlainDateTimeMsAt("13:42"))] }),
       createCandidate({ kind: "diary", deviceKey: "diary" }),
     ]);
     expect(found).toEqual({
       kinds: { video: 1, audio: 1, photo: 1, diary: 1 },
       devices: 2,
-      fromMs: toUtcMs("09:57"),
-      toMs: toUtcMs("13:42"),
+      fromPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
+      toPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
       durationMs: 90 * 60_000,
     });
   });
 
   it("converts times marked as UTC into the session's time zone", () => {
     const found = tallyCandidates(
-      [createCandidate({ evidence: [createEvidence(toUtcMs("08:00"), toUtcMs("08:00"))] })],
+      [createCandidate({ evidence: [createEvidence(getPlainDateTimeMsAt("08:00"), getPlainDateTimeMsAt("08:00"))] })],
       "Europe/Berlin",
     );
-    expect(found.fromMs).toBe(toUtcMs("10:00"));
+    expect(found.fromPlainDateTimeMs).toBe(getPlainDateTimeMsAt("10:00"));
   });
 });

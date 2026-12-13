@@ -5,7 +5,7 @@
 import { useState } from "react";
 import {
   Checkbox,
-  TimeOfDayInput,
+  PlainTimeInput,
   Field,
   RadioGroup,
   Select,
@@ -103,7 +103,7 @@ function Choices() {
   );
 }
 
-function TimeOfDayAndTags() {
+function PlainTimeAndTags() {
   const [noted, setNoted] = useState("10:36");
   const [exact, setExact] = useState("10:36:04");
   const [wrong, setWrong] = useState("25:00");
@@ -111,15 +111,15 @@ function TimeOfDayAndTags() {
   const [none, setNone] = useState<string[]>([]);
   return (
     <Stage title="Uhrzeit und Schlagworte">
-      <Row label="Clock field: minutes, with seconds, not a time">
+      <Row label="Time field: minutes, with seconds, not a time">
         <Field label="Notiert um">
-          <TimeOfDayInput value={noted} onChange={setNoted} />
+          <PlainTimeInput value={noted} onChange={setNoted} />
         </Field>
         <Field label="Im Video zu sehen">
-          <TimeOfDayInput seconds value={exact} onChange={setExact} />
+          <PlainTimeInput seconds value={exact} onChange={setExact} />
         </Field>
         <Field label="Uhr des Geräts" error="Diese Uhrzeit gibt es nicht.">
-          <TimeOfDayInput value={wrong} onChange={setWrong} />
+          <PlainTimeInput value={wrong} onChange={setWrong} />
         </Field>
       </Row>
       <Column width="narrow">
@@ -138,5 +138,5 @@ function TimeOfDayAndTags() {
 export const UI_FIELDS: readonly GalleryState[] = [
   { id: "ui-field", group: "ui", title: "Field: text, select, hint, error", render: () => <TextFields /> },
   { id: "ui-choice", group: "ui", title: "Checkbox and radio group", render: () => <Choices /> },
-  { id: "ui-clock-tags", group: "ui", title: "Clock field and tag field", render: () => <TimeOfDayAndTags /> },
+  { id: "ui-plain-time-tags", group: "ui", title: "Time field and tag field", render: () => <PlainTimeAndTags /> },
 ];

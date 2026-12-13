@@ -13,7 +13,7 @@ import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import {
-  formatTimeOfDay,
+  toPlainTimeString,
   formatDuration,
   getSessionSegments,
   type DatasetInfo,
@@ -59,7 +59,7 @@ import { log, logSince, logSize } from "./log.ts";
 import { formatSessionTranscriptHtml } from "./viewer/html.ts";
 import { createXlsx, type Cell } from "./xlsx.ts";
 import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "./write-check.ts";
-import { nowIso } from "@feldspur/core/time";
+import { getNowIso } from "@feldspur/core/time";
 import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("media/export", {
@@ -213,8 +213,8 @@ export function getDocumentVariables(transcript: SessionTranscript, documentName
     ["Quellen", header.sources.length],
     // Only with context: that way exports without context stay character for character as before issue #108.
     ...(header.contextCount ? [["Kontextstücke", header.contextCount] as [string, Cell]] : []),
-    ["Beginn", first ? formatTimeOfDay(first.fromMs) : ""],
-    ["Ende", last ? formatTimeOfDay(last.toMs) : ""],
+    ["Beginn", first ? toPlainTimeString(first.fromPlainDateTimeMs) : ""],
+    ["Ende", last ? toPlainTimeString(last.toPlainDateTimeMs) : ""],
     ["Videolänge (Min.)", Math.round(transcript.plan.durationMs / 6000) / 10],
     ["Montage", header.modeLabel],
     ["Montage-ID", header.montageId],
@@ -303,13 +303,15 @@ export function formatProtocolCsv(
       made: made.join("; "),
     };
   };
-  const contextResting = new Map(transcript.resolvedTimeline.context.map((c) => [c.sourceId ?? "", c.wouldStartMs]));
+  const contextResting = new Map(
+    transcript.resolvedTimeline.context.map((c) => [c.sourceId ?? "", c.wouldStartPlainDateTimeMs]),
+  );
   if (withContext) head.push("Rolle", "Kontext", "Kontext entstanden");
   const getSourceLabel = (id: Id | null) => (id ? (input.sources.find((s) => s.id === id)?.label ?? "") : "");
   const rows = input.sources.map((source) => {
     const placement = resolvedTimeline.placements.get(source.id);
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
-    const at = placement ? transcript.plan.toMontage(placement.startMs, source.id) : null;
+    const at = placement ? transcript.plan.toMontageMs(placement.startPlainDateTimeMs, source.id) : null;
     return [
       source.label,
       source.kind,
@@ -318,12 +320,14 @@ export function formatProtocolCsv(
       source.sha256,
       device?.label ?? "",
       device?.personId ? (persons.get(device.personId) ?? "") : "",
-      placement ? formatTimeOfDay(placement.startMs) : "",
-      placement && placement.endMs !== placement.startMs ? formatTimeOfDay(placement.endMs) : "",
+      placement ? toPlainTimeString(placement.startPlainDateTimeMs) : "",
+      placement && placement.endPlainDateTimeMs !== placement.startPlainDateTimeMs
+        ? toPlainTimeString(placement.endPlainDateTimeMs)
+        : "",
       placement ? `± ${formatDuration(placement.uncertaintyMs)}` : "",
       placement?.basis.detail ??
         (withContext && getRole(source) === "Kontext"
-          ? `Kontext, bewusst ohne Uhrzeit${contextResting.get(source.id) != null ? ` (Lage ${formatTimeOfDay(contextResting.get(source.id)!)} ruht)` : ""}`
+          ? `Kontext, bewusst ohne Uhrzeit${contextResting.get(source.id) != null ? ` (Lage ${toPlainTimeString(contextResting.get(source.id)!)} ruht)` : ""}`
           : "keine Zeit"),
       placement && placement.deviceCorrectionMs ? formatDuration(placement.deviceCorrectionMs, { sign: true }) : "",
       at === null ? "" : formatDuration(at),
@@ -674,7 +678,7 @@ export async function exportSession(
       const sizes = new Map<string, number>();
       for (const fileName of files) sizes.set(fileName, (await stat(getOutPath(outDir, fileName))).size);
       const json = createRoCrateJson(description, {
-        exportedAt: options.exportedAt ?? nowIso(),
+        exportedAt: options.exportedAt ?? getNowIso(),
         sizes,
         software: options.softwareRef,
       });

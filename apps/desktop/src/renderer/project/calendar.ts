@@ -33,7 +33,7 @@ export function placeGroups(sessions: readonly OverviewSession[]): { place: stri
 }
 
 /**
- * The calendar's axis, shared by all rows: its first and last clock time (`fromMs`, `toMs`, ms since midnight, on full
+ * The calendar's axis, shared by all rows: its first and last clock time (`startFromDayStartMs`, `endFromDayStartMs`, ms since midnight, on full
  * hours) and the clock times that get a line and a label (`ticks`: every hour, or every second or third on a wide
  * axis).
  */
@@ -44,7 +44,7 @@ export type Axis = ReturnType<typeof getCalendarAxis>;
  *
  * @param fromDayStartMs Time of day in ms since midnight of the session's date.
  */
-export function formatTimeOfDayLabel(fromDayStartMs: number): string {
+export function formatFromDayStartMsLabel(fromDayStartMs: number): string {
   const sinceMidnight = Temporal.Duration.from({ milliseconds: Math.trunc(fromDayStartMs) });
   const wholeHours = Math.floor(sinceMidnight.total("hours"));
   // `PlainTime` wraps around midnight, so the evening before (negative) also gets its minute of the hour.
@@ -53,24 +53,28 @@ export function formatTimeOfDayLabel(fromDayStartMs: number): string {
 }
 
 /**
- * Place of a clock time on the axis, in percent of its width: 0 at `axis.fromMs`, 100 at `axis.toMs`. On an axis
+ * Place of a clock time on the axis, in percent of its width: 0 at `axis.startFromDayStartMs`, 100 at `axis.endFromDayStartMs`. On an axis
  * from 8:00 to 18:00, 13:00 lies at 50. Used as CSS `left` and `width` in the tracks and for the hours above them.
  *
  * @param fromDayStartMs Time of day in ms since midnight of the session's date.
  */
 export function getAxisPercent(axis: Axis, fromDayStartMs: number): number {
-  return ((fromDayStartMs - axis.fromMs) / (axis.toMs - axis.fromMs)) * 100;
+  return ((fromDayStartMs - axis.startFromDayStartMs) / (axis.endFromDayStartMs - axis.startFromDayStartMs)) * 100;
 }
 
 /**
- * The point in the session's local time a click into its track means.
+ * The point on the timeline (`PlainDateTimeMs`) a click into its track means.
  *
  * @param share Where in the track the click landed, 0 (left edge) to 1; `null` for the keyboard, which has no place.
- * @returns The point as the timeline counts it (`LocalMs`: date and time of day); for the keyboard the session's first mark, and
+ * @returns The point as the timeline counts it (`PlainDateTimeMs`: date and time of day); for the keyboard the
+ *   session's first mark, and
  *   `undefined` when there is none.
  */
 export function getPlainDateTimeMsAt(session: OverviewSession, axis: Axis, share: number | null): number | undefined {
-  if (share !== null) return getDayStart(session.date) + axis.fromMs + share * (axis.toMs - axis.fromMs);
-  const first = Math.min(...session.marks.map((mark) => mark.fromMs));
+  if (share !== null)
+    return (
+      getDayStart(session.date) + axis.startFromDayStartMs + share * (axis.endFromDayStartMs - axis.startFromDayStartMs)
+    );
+  const first = Math.min(...session.marks.map((mark) => mark.fromPlainDateTimeMs));
   return Number.isFinite(first) ? first : undefined;
 }

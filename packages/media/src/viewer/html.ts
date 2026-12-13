@@ -13,7 +13,7 @@
  * `runtime.ts` (behaviour) and `mp4-audio.ts` (reading audio tracks). Look: `style.ts`, fonts: `fonts.ts`.
  * Described for researchers in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer (.html)”).
  */
-import { formatTimeOfDay, type Id, type MontagePlan } from "@feldspur/core";
+import { toPlainTimeString, type Id, type MontagePlan } from "@feldspur/core";
 import type { Envelope } from "../audio.ts";
 import { DEFAULT_FORMAT } from "../layout.ts";
 import { getDeviceTracks, planShots } from "../montage-video.ts";
@@ -95,7 +95,7 @@ export interface ViewerData {
    * Sections of the montage (`MontagePlan.segments`, `packages/core/src/montage.ts`).
    * k = e: episode, g: interval in real time, c: short card (time of day stands still). n: number of the episode, only
    * when episodes are named. m0/m1: start and end in ms video time; c0/c1: the same positions as time of day
-   * (ms, session local time like `LocalMs` in `packages/core/src/time.ts`).
+   * (`PlainDateTimeMs` as in `packages/core/src/time.ts`).
    */
   segments: { k: "e" | "g" | "c"; n?: number; m0: number; m1: number; c0: number; c1: number }[];
   /** Audio tracks in the video; track 0 is the mix. */
@@ -120,8 +120,8 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ESC[c]!);
 const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** Video time like “1:02:03”. */
-function formatVideoTime(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000);
+function formatVideoTime(montageMs: number): string {
+  const totalSeconds = Math.floor(montageMs / 1000);
   return `${Math.floor(totalSeconds / 3600)}:${padTwoDigits(Math.floor(totalSeconds / 60) % 60)}:${padTwoDigits(totalSeconds % 60)}`;
 }
 
@@ -137,8 +137,9 @@ export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number
   if (!segment) return 0;
   const linear = segment.kind === "episode" || plan.mode === "realtime";
   return linear
-    ? segment.fromMs + Math.min(montageMs - segment.montageStartMs, segment.toMs - segment.fromMs)
-    : segment.fromMs;
+    ? segment.fromPlainDateTimeMs +
+        Math.min(montageMs - segment.montageStartMs, segment.toPlainDateTimeMs - segment.fromPlainDateTimeMs)
+    : segment.fromPlainDateTimeMs;
 }
 
 /**
@@ -171,9 +172,9 @@ export const VIEWER_CSP =
   "script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'";
 
 /** “2026-09-14” → “14.09.2026”; everything else stays as it is. */
-function formatDisplayDate(iso: string): string {
-  const [year, month, day] = iso.split("-");
-  return year && month && day ? `${day}.${month}.${year}` : iso;
+function formatDisplayDate(plainDateString: string): string {
+  const [year, month, day] = plainDateString.split("-");
+  return year && month && day ? `${day}.${month}.${year}` : plainDateString;
 }
 
 /** Waveform: at most this many values per recording, not finer than WAVE_STEP_MS. */
@@ -191,15 +192,20 @@ function getWaveBoostDb(envelope: Envelope): number {
 }
 
 /** Envelope of a section for the timeline: per value the loudest level, 0 … 255. */
-function encodeWaveSection(envelope: Envelope, fromMs: number, durMs: number, boostDb = 0): { w: string; ws: number } {
-  const stepMs = Math.max(WAVE_STEP_MS, durMs / WAVE_MAX);
-  const valueCount = Math.max(1, Math.ceil(durMs / stepMs));
+function encodeWaveSection(
+  envelope: Envelope,
+  fromMediaMs: number,
+  durationMs: number,
+  boostDb = 0,
+): { w: string; ws: number } {
+  const stepMs = Math.max(WAVE_STEP_MS, durationMs / WAVE_MAX);
+  const valueCount = Math.max(1, Math.ceil(durationMs / stepMs));
   const out = Buffer.alloc(valueCount);
   for (let i = 0; i < valueCount; i++) {
-    const fromIndex = Math.max(0, Math.floor(((fromMs + i * stepMs) / 1000) * envelope.rate));
+    const fromIndex = Math.max(0, Math.floor(((fromMediaMs + i * stepMs) / 1000) * envelope.rate));
     const toIndex = Math.min(
       envelope.db.length,
-      Math.max(fromIndex + 1, Math.floor(((fromMs + (i + 1) * stepMs) / 1000) * envelope.rate)),
+      Math.max(fromIndex + 1, Math.floor(((fromMediaMs + (i + 1) * stepMs) / 1000) * envelope.rate)),
     );
     let db = -Infinity;
     for (let k = fromIndex; k < toIndex; k++) if (envelope.db[k]! > db) db = envelope.db[k]!;
@@ -221,16 +227,16 @@ function getLanes(
   const frameMs = 1000 / fps;
   const clips = new Map<
     Id,
-    { label: string; file: string; startFrame: number; endFrame: number; source: Id; fromMs: number }[]
+    { label: string; file: string; startFrame: number; endFrame: number; source: Id; fromMediaMs: number }[]
   >();
   const boosts = new Map<Id, number>();
-  const encodeClipWave = (clip: { source: Id; fromMs: number; startFrame: number; endFrame: number }) => {
+  const encodeClipWave = (clip: { source: Id; fromMediaMs: number; startFrame: number; endFrame: number }) => {
     const envelope = envelopes?.get(clip.source);
     if (!envelope) return {};
     if (!boosts.has(clip.source)) boosts.set(clip.source, getWaveBoostDb(envelope));
     return encodeWaveSection(
       envelope,
-      clip.fromMs,
+      clip.fromMediaMs,
       (clip.endFrame - clip.startFrame) * frameMs,
       boosts.get(clip.source),
     );
@@ -254,7 +260,7 @@ function getLanes(
           startFrame: montageShot.startFrame,
           endFrame: montageShot.endFrame,
           source: audio.source.id,
-          fromMs: audio.fromMs,
+          fromMediaMs: audio.fromMediaMs,
         });
     }
   const referenceDeviceId = transcript.input.devices.find((d) => d.isReference)?.id;
@@ -299,8 +305,8 @@ export function getViewerData(
       ...(segment.kind === "episode" && transcript.episodes ? { n: segment.episode.index } : {}),
       m0: Math.round(segment.montageStartMs),
       m1: Math.round(segment.montageStartMs + segment.montageMs),
-      c0: Math.round(segment.fromMs),
-      c1: Math.round(segment.toMs),
+      c0: Math.round(segment.fromPlainDateTimeMs),
+      c1: Math.round(segment.toPlainDateTimeMs),
     })),
     audio: audioTracks.map((t) => t.title),
     lanes: getLanes(transcript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
@@ -365,13 +371,13 @@ function formatEntryHtml(
   const plainDateTimeMs = getPlainDateTimeMsAtMontage(transcript.plan, entry.montageMs);
   const gutter =
     entry.kind === "diary"
-      ? entry.timeOfDay.slice(0, 5)
-      : (entry.timeOfDay.split("–")[0] ?? "") || formatTimeOfDay(plainDateTimeMs);
+      ? entry.plainTimeString.slice(0, 5)
+      : (entry.plainTimeString.split("–")[0] ?? "") || toPlainTimeString(plainDateTimeMs);
   const jump = entry.kind === "end" ? "Zum Ende springen" : `Zu ${gutter} springen`;
   // Three notations of the position (time of day, video time, time mark as in the .docx); which one is visible is
   // chosen
   // in the viewer under “Ansicht” (view) (CSS via `data-line-time`).
-  const timeButton = `<button class="line-time-button tabular-digits" type="button" aria-label="${escapeHtml(jump)}"><span class="line-time-of-day">${escapeHtml(gutter)}</span><span class="line-video-time">${formatVideoTime(entry.montageMs)}</span><span class="line-time-mark">${formatTimeMark(entry.montageMs)}</span></button>`;
+  const timeButton = `<button class="line-time-button tabular-digits" type="button" aria-label="${escapeHtml(jump)}"><span class="line-plain-time">${escapeHtml(gutter)}</span><span class="line-video-time">${formatVideoTime(entry.montageMs)}</span><span class="line-time-mark">${formatTimeMark(entry.montageMs)}</span></button>`;
   const glyph =
     entry.kind === "start"
       ? formatIconSvg(entry.head.startsWith("Video") ? "video" : "audio")
@@ -389,7 +395,7 @@ function formatEntryHtml(
     const position = transcript.plan.segments
       .map((segment) => {
         const className = segment.kind === "episode" ? (segment.episode.index === episodeNumber ? "on" : "") : "gap";
-        return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.toMs - segment.fromMs) / 1000))} 1 0"></i>`;
+        return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.toPlainDateTimeMs - segment.fromPlainDateTimeMs) / 1000))} 1 0"></i>`;
       })
       .join("");
     textHtml = `<h2>${escapeHtml(entry.head)}</h2><span class="body tabular-digits">${escapeHtml(entry.body)}</span><span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${position}</span>`;
@@ -407,13 +413,13 @@ function formatEntryHtml(
       textHtml += `<span class="line-title">${escapeHtml(entry.head)}${entry.kind === "diary" || entry.kind === "card" ? "" : ": "}</span>`;
     }
     if (entry.kind === "diary") {
-      const rest = entry.timeOfDay.replace(/^\S+ \(/, "").replace(/\)$/, "");
-      if (rest !== entry.timeOfDay)
-        textHtml += `<span class="inline-time-of-day tabular-digits"> · ${escapeHtml(rest)}</span>`;
+      const rest = entry.plainTimeString.replace(/^\S+ \(/, "").replace(/\)$/, "");
+      if (rest !== entry.plainTimeString)
+        textHtml += `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(rest)}</span>`;
       textHtml += "<br>";
     }
-    if (entry.kind === "card" && entry.timeOfDay)
-      textHtml += `<span class="inline-time-of-day tabular-digits"> · ${escapeHtml(entry.timeOfDay)} · </span>`;
+    if (entry.kind === "card" && entry.plainTimeString)
+      textHtml += `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(entry.plainTimeString)} · </span>`;
     // The reference to context items is in the text at the end of the line (that is how the .docx needs it). Here it is
     // cut off and replaced by buttons that open the context window at that place.
     const refs = (entry.contextRefs ?? []).filter((k) => contextLookup.keyToId.has(k));
@@ -430,7 +436,7 @@ function formatEntryHtml(
     textHtml += formatImagesHtml(
       entry.images,
       stills,
-      `${entry.head} · Uhrzeit ${entry.kind === "diary" ? entry.timeOfDay.slice(0, 5) : entry.timeOfDay}`,
+      `${entry.head} · Uhrzeit ${entry.kind === "diary" ? entry.plainTimeString.slice(0, 5) : entry.plainTimeString}`,
       /: nur Scan$|^nur Scan/.test(entry.body),
       lazy,
     );
@@ -614,7 +620,7 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
       <button class="play" id="play" type="button" aria-label="Abspielen" title="Abspielen (Leertaste)"><svg viewBox="0 0 16 16" id="play-icon"><path d="M4.5 2.5v11l9-5.5z"/></svg></button>
       <button class="button icon" id="back-5s" type="button" aria-label="5 Sekunden zurück" title="5 Sekunden zurück (←)">${formatSvg("M7.5 4 3.5 8l4 4M12.5 4l-4 4 4 4")}</button>
       <button class="button icon" id="forward-5s" type="button" aria-label="5 Sekunden vor" title="5 Sekunden vor (→)">${formatSvg("m8.5 4 4 4-4 4M3.5 4l4 4-4 4")}</button>
-      <div class="current-position"><span class="tabular-digits" id="current-time-of-day"></span><small>Uhrzeit</small><span class="tabular-digits" id="current-video-position"><span class="wide-only">Video </span><span id="current-video-time"></span><span class="wide-only" id="video-duration"></span></span></div>
+      <div class="current-position"><span class="tabular-digits" id="current-plain-time"></span><small>Uhrzeit</small><span class="tabular-digits" id="current-video-position"><span class="wide-only">Video </span><span id="current-video-time"></span><span class="wide-only" id="video-duration"></span></span></div>
       <button class="button icon" id="copy" type="button"${options.app ? " hidden" : ""} aria-label="Stelle kopieren" title="Stelle kopieren (Uhrzeit, Zeitmarke, Montage-ID)">${formatSvg("M5.5 5.5V3.8a1.3 1.3 0 0 1 1.3-1.3h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3h-1.7M3.8 5.5h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3H3.8a1.3 1.3 0 0 1-1.3-1.3V6.8a1.3 1.3 0 0 1 1.3-1.3Z")}</button>
       <button class="button only-narrow" id="tracks-button" type="button" aria-expanded="false">${formatSvg(ICON.audio!)}Tonspuren</button>
       <button class="button tabular-digits" id="rate" type="button" aria-label="Tempo" title="Tempo (F7 langsamer, Umschalt+F7 schneller)">1×</button>
@@ -659,7 +665,7 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
         <div class="popover">
           <fieldset><legend>Zeilen zeigen</legend><div class="kinds" id="chips"></div></fieldset>
           <fieldset><legend>Schriftgröße</legend><div class="segmented" id="font-size"><button type="button" data-value="0.9">klein</button><button type="button" data-value="1" aria-pressed="true">normal</button><button type="button" data-value="1.15">groß</button></div></fieldset>
-          <fieldset><legend>Zeit am Rand</legend><div class="segmented" id="line-time-format"><button type="button" data-value="time-of-day" aria-pressed="true">Uhrzeit</button><button type="button" data-value="video">Videozeit</button><button type="button" data-value="mark">#Marke#</button></div></fieldset>
+          <fieldset><legend>Zeit am Rand</legend><div class="segmented" id="line-time-format"><button type="button" data-value="plain-time" aria-pressed="true">Uhrzeit</button><button type="button" data-value="video">Videozeit</button><button type="button" data-value="mark">#Marke#</button></div></fieldset>
           <fieldset><legend>Hell oder dunkel</legend><div class="segmented" id="theme"><button type="button" data-value="" aria-pressed="true">System</button><button type="button" data-value="light">hell</button><button type="button" data-value="dark">dunkel</button></div></fieldset>
         </div>
       </details>
@@ -669,7 +675,7 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
     <div class="scroll" id="scroll" tabindex="-1">
       <p class="filtered" id="filtered" hidden><span id="filtered-text"></span> <button class="context-ref" type="button" id="show-all">alle zeigen</button></p>
       <div class="meta" id="meta">${meta.map((m) => `<div>${escapeHtml(m)}</div>`).join("")}</div>
-      <ol class="transcript" id="transcript" data-line-time="time-of-day">
+      <ol class="transcript" id="transcript" data-line-time="plain-time">
 ${lines}
       </ol>
       <p class="empty" id="empty">Keine Zeile passt zu dieser Auswahl.</p>

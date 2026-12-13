@@ -27,8 +27,8 @@ describe("Waveform scale", () => {
   it("combines two buckets each: minimum, maximum and mean level", () => {
     // Given: four buckets of 100 ms each
     const peaks = {
-      fromMs: 0,
-      toMs: 400,
+      fromMediaMs: 0,
+      toMediaMs: 400,
       bucketMs: 100,
       min: Float32Array.from([-0.1, -0.5, 0, -0.2]),
       max: Float32Array.from([0.1, 0.2, 0.9, 0.3]),
@@ -88,7 +88,7 @@ describe.skipIf(!hasFFmpeg())("Waveform peaks from a file", () => {
     // When: only 2.5 to 3.5 s are read
     const peaks = await readPeaks(wav, 2500, 3500, 10);
     // Then: tone in the first half, silence after it
-    expect(peaks.fromMs).toBe(2500);
+    expect(peaks.fromMediaMs).toBe(2500);
     expect(Math.max(...peaks.max.subarray(0, 5))).toBeGreaterThan(0.45);
     expect(Math.max(...peaks.max.subarray(6))).toBeLessThan(0.01);
   });

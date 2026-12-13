@@ -8,7 +8,7 @@
  * Expected values come from the package's companion log.
  */
 import { existsSync } from "node:fs";
-import { formatTimeOfDay, localMs, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { toPlainTimeString, createPlainDateTimeMs, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
 import { analyzeSession, getSessionEpisodes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
@@ -41,23 +41,24 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
       a: { sourceId: findSource("ZOOM0004.m4a").id, atMediaMs: 80_000 },
       b: { sourceId: findSource("C0012.MP4").id, atMediaMs: 20_000 },
     });
-    const T = (h: number, m: number) => localMs(2026, 9, 14, h, m);
+    const getPlainDateTimeMsAt = (h: number, m: number) => createPlainDateTimeMs(2026, 9, 14, h, m);
     store.addDiaryEntry({
       sessionId: session.id,
       regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id }],
-      notedAtMs: T(10, 12),
+      notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
       lookbackMs: 7 * 60_000,
     });
     store.addDiaryEntry({
       sessionId: session.id,
       regions: [{ sourceId: findSource("Tagebuch_S02.jpg").id }],
-      notedAtMs: T(10, 25),
+      notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 25),
       lookbackMs: 8 * 60_000,
     });
 
     // Then: all sources lie as in the companion log
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
-    const formatStartOf = (n: string) => formatTimeOfDay(timeline.placements.get(findSource(n).id)!.startMs);
+    const formatStartOf = (n: string) =>
+      toPlainTimeString(timeline.placements.get(findSource(n).id)!.startPlainDateTimeMs);
     expect({
       "T-01": formatStartOf("Tagebuch_S01.jpg"),
       "F-001": formatStartOf("IMG_0231.jpg"),
@@ -98,13 +99,14 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     for (const a of store.listAnchors(session.id)) store.confirmAnchor(a.id);
 
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
-    expect(formatTimeOfDay(timeline.placements.get(findSource("C0013.MP4").id)!.startMs)).toBe("10:40:10");
+    expect(toPlainTimeString(timeline.placements.get(findSource("C0013.MP4").id)!.startPlainDateTimeMs)).toBe(
+      "10:40:10",
+    );
 
     const { episodes } = getSessionEpisodes(store, session.id);
-    expect(episodes.map((e) => `${formatTimeOfDay(e.startMs)}–${formatTimeOfDay(e.endMs)}`)).toEqual([
-      "10:15:00–10:17:00",
-      "10:39:50–10:41:30",
-    ]);
+    expect(
+      episodes.map((e) => `${toPlainTimeString(e.startPlainDateTimeMs)}–${toPlainTimeString(e.endPlainDateTimeMs)}`),
+    ).toEqual(["10:15:00–10:17:00", "10:39:50–10:41:30"]);
     // Watchdog: the single sound at 10:36 in the silence is reported.
     const zoom = store.listAudioAnalyses(session.id).find((a) => a.sourceId === findSource("ZOOM0004.m4a").id)!;
     expect(zoom.loudInIdle.some((l) => l.atMs === 1_260_000)).toBe(true);

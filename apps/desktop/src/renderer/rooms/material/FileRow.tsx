@@ -5,7 +5,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { formatTimeOfDay } from "@feldspur/core/time";
+import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
@@ -155,7 +155,7 @@ function Basis(props: { row: SourceRow; other: string; view: SessionView }) {
   const { row } = props;
   return (
     <>
-      {row.startMs === null && row.status !== "context" && (
+      {row.startPlainDateTimeMs === null && row.status !== "context" && (
         <span className={styles.untimed}>
           <UntimedLinks row={row} view={props.view} />
         </span>
@@ -201,7 +201,7 @@ function OriginalState(props: { row: SourceRow; sessionId: string }) {
 
 /** Where the file lies on the timeline: a time of day, a span, or why it has none. */
 function Placement(props: { row: SourceRow }) {
-  const { status, startMs, endMs } = props.row;
+  const { status, startPlainDateTimeMs, endPlainDateTimeMs } = props.row;
   if (status === "context") {
     return (
       <Badge>
@@ -209,15 +209,16 @@ function Placement(props: { row: SourceRow }) {
       </Badge>
     );
   }
-  if (startMs === null) {
+  if (startPlainDateTimeMs === null) {
     return (
       <Badge tone="warn">
         <Trans comment="Badge on a file for which no time of day is known">ohne Uhrzeit</Trans>
       </Badge>
     );
   }
-  if (endMs === null || endMs === startMs) return formatTimeOfDay(startMs);
-  const [from, to] = [formatTimeOfDay(startMs), formatTimeOfDay(endMs)];
+  if (endPlainDateTimeMs === null || endPlainDateTimeMs === startPlainDateTimeMs)
+    return toPlainTimeString(startPlainDateTimeMs);
+  const [from, to] = [toPlainTimeString(startPlainDateTimeMs), toPlainTimeString(endPlainDateTimeMs)];
   return (
     <Trans comment="A span on the timeline; {from}, {to}: times of day as hh:mm:ss">
       {from} – {to}

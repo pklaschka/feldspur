@@ -16,7 +16,7 @@ import {
   getBackups,
   getNextBackupPath,
   formatFileStamp,
-  systemLocal,
+  getComputerClockPlainDateTime,
   type TouchedRow,
 } from "@feldspur/core";
 import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
@@ -50,7 +50,7 @@ import {
   requireStore,
   requireStillOpen,
 } from "../state.ts";
-import { nowIso } from "@feldspur/core/time";
+import { getNowIso } from "@feldspur/core/time";
 import { busy, defineErrors, type ErrorsOf, input, missing, outside } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/project", {
@@ -84,9 +84,9 @@ function findHistoryTarget(rows: TouchedRow[], view: SessionView): HistoryTarget
   for (const { table, row } of rows) {
     const sourceId = toStringOrNull(row.source_id);
     if (table === "transcript_lines" && sourceId && known.has(sourceId))
-      return { kind: "line", sourceId, atMs: Number(row.at_ms) };
+      return { kind: "line", sourceId, atMediaMs: Number(row.at_ms) };
     if (table === "source_notes" && sourceId && known.has(sourceId))
-      return { kind: "note", sourceId, atMs: row.from_ms == null ? undefined : Number(row.from_ms) };
+      return { kind: "note", sourceId, atMediaMs: row.from_ms == null ? undefined : Number(row.from_ms) };
     if (table === "diary_entries") {
       let regions: { sourceId?: string }[] = [];
       try {
@@ -244,7 +244,9 @@ export function registerProjectIpc(): void {
     const original = getLastFailedPath() ?? getCurrentStore()?.path;
     const listed = original ? getBackups(original).find((b) => b.path === source) : undefined;
     const stamp = formatFileStamp(
-      systemLocal(listed ? Temporal.Instant.from(listed.createdAt).epochMilliseconds : statSync(source).mtimeMs),
+      getComputerClockPlainDateTime(
+        listed ? Temporal.Instant.from(listed.createdAt).epochMilliseconds : statSync(source).mtimeMs,
+      ),
     );
     const base = (original ? basename(original) : basename(source))
       .replace(/\.feldspur$/i, "")
@@ -269,7 +271,7 @@ export function registerProjectIpc(): void {
     const store = requireStore();
     store.history.record("Aus Sicherung wiederhergestellt", () => {
       store.setMeta("restored_from", basename(source));
-      store.setMeta("restored_at", nowIso());
+      store.setMeta("restored_at", getNowIso());
     });
     store.history.clear();
     return info;

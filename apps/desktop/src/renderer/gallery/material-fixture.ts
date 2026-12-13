@@ -3,19 +3,25 @@
  * clock, a camera that runs ahead, a phone with a suggestion and a conflict, a camera full of photos whose clock is
  * not synced, and the diary. Two originals are missing, one photo has no time of day.
  */
-import { toLocalMs } from "@feldspur/core/time";
+import { toPlainDateTimeMs } from "@feldspur/core/time";
 import type { AnchorRow, DeviceRow, ProposalRow, SourceRow } from "../../shared/api.ts";
 
 const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
 
 /** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
 export const getSessionPlainDateTimeMs = (hour: number, minute: number, second = 0) =>
-  toLocalMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
-const NO_CONFLICT: SourceRow["conflict"] = { state: "none", severity: null, worstMs: 0, count: 0, staleBecause: [] };
+  toPlainDateTimeMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
+const NO_CONFLICT: SourceRow["conflict"] = {
+  state: "none",
+  severity: null,
+  worstDifferenceMs: 0,
+  count: 0,
+  staleBecause: [],
+};
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
 function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "label" | "kind" | "fileName">): SourceRow {
-  const timed = given.startMs !== undefined && given.startMs !== null;
+  const timed = given.startPlainDateTimeMs !== undefined && given.startPlainDateTimeMs !== null;
   return {
     partOf: null,
     parts: [],
@@ -25,8 +31,8 @@ function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "lab
     deviceLabel: "",
     personName: "",
     basisKind: timed ? "metadata" : null,
-    startMs: null,
-    endMs: given.startMs ?? null,
+    startPlainDateTimeMs: null,
+    endPlainDateTimeMs: given.startPlainDateTimeMs ?? null,
     correctionMs: 0,
     diaryNote: null,
     diaryWindow: null,
@@ -39,7 +45,7 @@ function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "lab
     evidence: [],
     hasDeviceClock: timed,
     idle: [],
-    loudAtMs: [],
+    loudAtPlainDateTimeMs: [],
     previewable: given.kind === "photo",
     isPdf: false,
     firstPage: null,
@@ -61,7 +67,7 @@ const createRecording = (
   given: Pick<SourceRow, "id" | "label" | "kind" | "fileName"> & Partial<SourceRow>,
   from: number,
   to: number,
-) => createSourceRow({ startMs: from, endMs: to, durationMs: to - from, ...given });
+) => createSourceRow({ startPlainDateTimeMs: from, endPlainDateTimeMs: to, durationMs: to - from, ...given });
 
 const RECORDER = { deviceId: "recorder", deviceLabel: "Rekorder", personName: "TB" };
 const TRIPOD = { deviceId: "tripod", deviceLabel: "Kamera Stativ", personName: "TB", correctionMs: -167_000 };
@@ -75,7 +81,7 @@ const createPhoto = (number: number, at: number | null, device: typeof PHONE | t
     label: `F-${String(number).padStart(3, "0")}`,
     kind: "photo",
     fileName: name,
-    startMs: at,
+    startPlainDateTimeMs: at,
     sizeBytes: 4_200_000,
     ...device,
   });
@@ -103,7 +109,7 @@ export const SOURCES: SourceRow[] = [
       kind: "video",
       fileName: "PXL_20260914_102412.mp4",
       status: "check",
-      conflict: { state: "open", severity: "strong", worstMs: 448_000, count: 1, staleBecause: [] },
+      conflict: { state: "open", severity: "strong", worstDifferenceMs: 448_000, count: 1, staleBecause: [] },
       ...PHONE,
     },
     getSessionPlainDateTimeMs(10, 24, 12),
@@ -146,8 +152,8 @@ export const SOURCES: SourceRow[] = [
     label: "T-01",
     kind: "diary",
     fileName: "Heft_Seite_1.jpg",
-    startMs: getSessionPlainDateTimeMs(10, 41),
-    endMs: getSessionPlainDateTimeMs(10, 56),
+    startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
+    endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
     basisKind: "diary",
     hasDeviceClock: false,
     parts: ["t1b"],
@@ -158,8 +164,8 @@ export const SOURCES: SourceRow[] = [
     label: "T-01b",
     kind: "diary",
     fileName: "Heft_Seite_1_Ausschnitt.jpg",
-    startMs: getSessionPlainDateTimeMs(10, 41),
-    endMs: getSessionPlainDateTimeMs(10, 56),
+    startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
+    endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
     basisKind: "part",
     hasDeviceClock: false,
     partOf: "t1",
@@ -239,9 +245,9 @@ export const ANCHORS: AnchorRow[] = [
     kind: "clap",
     description: "A-01 bei 6:10 = V-01 bei 0:00",
     note: "",
-    conflictMs: null,
-    a: { sourceId: "a1", atMs: 370_000 },
-    b: { sourceId: "v1", atMs: 0 },
+    conflictDifferenceMs: null,
+    a: { sourceId: "a1", atMediaMs: 370_000 },
+    b: { sourceId: "v1", atMediaMs: 0 },
   },
 ];
 
@@ -259,7 +265,7 @@ export const PROPOSALS: ProposalRow[] = [
     impliedOffsetMs: 12_000,
     deviceId: "phone",
     deviceLabel: "Handy Testperson A",
-    a: { sourceId: "a1", atMs: 1_340_000 },
-    b: { sourceId: "v3", atMs: 20_000 },
+    a: { sourceId: "a1", atMediaMs: 1_340_000 },
+    b: { sourceId: "v3", atMediaMs: 20_000 },
   },
 ];

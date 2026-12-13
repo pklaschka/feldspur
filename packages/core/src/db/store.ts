@@ -40,7 +40,7 @@ import { FILE_FORMAT, getNextBackupPath, rotateBackups, SCHEMA_VERSION, vacuumIn
 import { History } from "./history.ts";
 import { MIGRATIONS } from "./migrations.ts";
 import * as schema from "./schema.ts";
-import { nowIso } from "../time.ts";
+import { getNowIso, type PlainDateTimeMs } from "../time.ts";
 import { defineErrors, type ErrorsOf, missing, outside, state } from "../errors.ts";
 
 const E = defineErrors("core/db", {
@@ -109,7 +109,7 @@ export class ProjectStore {
       throw E.projectExists({ path });
     }
     store.setMeta("name", options.name);
-    store.setMeta("created_at", nowIso());
+    store.setMeta("created_at", getNowIso());
     return store;
   }
 
@@ -368,7 +368,7 @@ export class ProjectStore {
       ...input,
       id: input.id ?? randomUUID(),
       label: input.label ?? this.nextLabel(input.sessionId, input.kind),
-      importedAt: input.importedAt ?? nowIso(),
+      importedAt: input.importedAt ?? getNowIso(),
     });
     this.db.insert(schema.sources).values(source).run();
     return source;
@@ -514,8 +514,8 @@ export class ProjectStore {
   }
 
   /** Shift the time of day of a piece of time evidence (e.g. when the session date is corrected). */
-  updateEvidenceTime(id: Id, localMs: number): void {
-    this.db.update(schema.evidence).set({ localMs }).where(eq(schema.evidence.id, id)).run();
+  updateEvidenceTime(id: Id, plainDateTimeMs: PlainDateTimeMs): void {
+    this.db.update(schema.evidence).set({ plainDateTimeMs }).where(eq(schema.evidence.id, id)).run();
   }
 
   deleteEvidence(id: Id): void {
@@ -695,7 +695,7 @@ export class ProjectStore {
       .from(schema.transcriptLines)
       .innerJoin(schema.sources, eq(schema.sources.id, schema.transcriptLines.sourceId))
       .where(eq(schema.sources.sessionId, sessionId))
-      .orderBy(asc(schema.transcriptLines.sourceId), asc(schema.transcriptLines.atMs))
+      .orderBy(asc(schema.transcriptLines.sourceId), asc(schema.transcriptLines.atMediaMs))
       .all()
       .map(({ l: line }) => TranscriptLine.parse(line));
   }
@@ -722,7 +722,7 @@ export class ProjectStore {
     const note = SourceNote.parse({
       ...input,
       id: input.id ?? randomUUID(),
-      createdAt: input.createdAt ?? nowIso(),
+      createdAt: input.createdAt ?? getNowIso(),
     });
     this.db.insert(schema.sourceNotes).values(note).run();
     return note;
@@ -731,7 +731,7 @@ export class ProjectStore {
   // ── Episodes by hand ─────────────────────────────────────────────────────
 
   addEpisodeEdit(input: Omit<In<typeof EpisodeEdit>, "id" | "createdAt">): EpisodeEdit {
-    const episodeEdit = EpisodeEdit.parse({ ...input, id: randomUUID(), createdAt: nowIso() });
+    const episodeEdit = EpisodeEdit.parse({ ...input, id: randomUUID(), createdAt: getNowIso() });
     this.db.insert(schema.episodeEdits).values(episodeEdit).run();
     return episodeEdit;
   }
@@ -762,7 +762,7 @@ export class ProjectStore {
       .from(schema.sourceNotes)
       .innerJoin(schema.sources, eq(schema.sources.id, schema.sourceNotes.sourceId))
       .where(eq(schema.sources.sessionId, sessionId))
-      .orderBy(asc(schema.sourceNotes.sourceId), asc(schema.sourceNotes.fromMs), asc(schema.sourceNotes.createdAt))
+      .orderBy(asc(schema.sourceNotes.sourceId), asc(schema.sourceNotes.fromMediaMs), asc(schema.sourceNotes.createdAt))
       .all()
       .map(({ n: note }) => SourceNote.parse(note));
   }

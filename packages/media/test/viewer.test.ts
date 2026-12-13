@@ -60,13 +60,13 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
-      notedAtMs: Date.UTC(2026, 8, 14, 10, 16),
+      notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 16),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
     store.addTranscriptLine({
       sourceId: findSource("ZOOM0001.m4a").id,
-      atMs: 10_000,
+      atMediaMs: 10_000,
       speaker: "B1",
       text: "Wie lange schon? </script><b>",
     });
@@ -160,8 +160,8 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
   it("computes time of day from video time like the script", () => {
     const transcript = createSessionTranscript(store, sessionId);
     const first = transcript.plan.segments[0]!;
-    expect(getPlainDateTimeMsAtMontage(transcript.plan, 0)).toBe(first.fromMs);
-    expect(getPlainDateTimeMsAtMontage(transcript.plan, 61_000)).toBe(first.fromMs + 61_000);
+    expect(getPlainDateTimeMsAtMontage(transcript.plan, 0)).toBe(first.fromPlainDateTimeMs);
+    expect(getPlainDateTimeMsAtMontage(transcript.plan, 61_000)).toBe(first.fromPlainDateTimeMs + 61_000);
   });
 
   it("writes no track data without device tracks", () => {
@@ -225,7 +225,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     it("knows recording and position for the transcription line, the entry for the diary entry", () => {
       const { transcript, parts } = getAppParts();
       const getOriginOf = (text: string) => parts.origins[transcript.entries.findIndex((e) => e.body.includes(text))];
-      expect(getOriginOf("Wie lange schon?")).toMatchObject({ id: findSource("ZOOM0001.m4a").id, atMs: 10_000 });
+      expect(getOriginOf("Wie lange schon?")).toMatchObject({ id: findSource("ZOOM0001.m4a").id, atMediaMs: 10_000 });
       // The entry, not the source: only it says which page (e.g. of a PDF) should open
       const entry = store.listDiaryEntries(sessionId).find((e) => e.shortText?.startsWith("Ankunft"))!;
       expect(getOriginOf("Ankunft, Stände bauen")).toMatchObject({ id: entry.id });

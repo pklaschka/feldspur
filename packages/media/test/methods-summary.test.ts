@@ -58,14 +58,14 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
-      notedAtMs: Date.UTC(2026, 8, 14, 10, 12),
+      notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 12),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
     store.addDiaryEntry({
       sessionId,
       regions: [],
-      notedAtMs: Date.UTC(2026, 8, 14, 10, 20),
+      notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 20),
       mode: "short",
       shortText: "Erster Kunde",
     });
@@ -205,7 +205,9 @@ describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () =
     expect(summary.output.farFromDate).toBe(far);
     // And: the field calendar shows only what belongs to the day, so the axis stays readable
     expect(summary.marks).toHaveLength(marks);
-    expect(summary.marks.every((m) => isNearDay(date, m.fromMs) && isNearDay(date, m.toMs))).toBe(true);
+    expect(
+      summary.marks.every((m) => isNearDay(date, m.fromPlainDateTimeMs) && isNearDay(date, m.toPlainDateTimeMs)),
+    ).toBe(true);
     // And: the key figures name no length with five-digit hours
     const scope = getOutputTable([summary]).rows.find((r) => r[1] === "Montagevideo")![3];
     expect(scope).toBe(`Länge unklar, ${far === 1 ? "1 Quelle" : `${far} Quellen`} weit weg vom Datum, Echtzeit`);

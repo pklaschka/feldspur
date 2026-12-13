@@ -10,9 +10,9 @@
 /** Peaks of a section: per bin smallest and largest sample and RMS (samples −1 … 1). */
 export interface Peaks {
   /** Start of the section in ms from the start of the file. */
-  fromMs: number;
+  fromMediaMs: number;
   /** End of the section (as requested; beyond the end of the file the bins are empty). */
-  toMs: number;
+  toMediaMs: number;
   /** Width of a bin in ms. */
   bucketMs: number;
   min: Float32Array;
@@ -42,9 +42,9 @@ export function getPeakLevel(sample: number, scale: WaveformScale, floorDb = WAV
 export function mergePeaks(peaks: Peaks, buckets: number): Peaks {
   const peakCount = peaks.max.length;
   const out = {
-    fromMs: peaks.fromMs,
-    toMs: peaks.toMs,
-    bucketMs: (peaks.toMs - peaks.fromMs) / buckets,
+    fromMediaMs: peaks.fromMediaMs,
+    toMediaMs: peaks.toMediaMs,
+    bucketMs: (peaks.toMediaMs - peaks.fromMediaMs) / buckets,
     min: new Float32Array(buckets),
     max: new Float32Array(buckets),
     rms: new Float32Array(buckets),

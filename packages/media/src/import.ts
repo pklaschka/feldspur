@@ -12,7 +12,14 @@
  */
 import { readdir, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
-import { utcToLocal, type Device, type Id, type ProjectStore, type Source, type SourceKind } from "@feldspur/core";
+import {
+  convertEpochMsToPlainDateTimeMs,
+  type Device,
+  type Id,
+  type ProjectStore,
+  type Source,
+  type SourceKind,
+} from "@feldspur/core";
 import { classify, getFilenameFamily, isIgnored, isShownInApp } from "./classify.ts";
 import {
   isEvidenceUsefulFor,
@@ -106,9 +113,9 @@ export interface ScanTally {
   kinds: Partial<Record<SourceKind, number>>;
   /** Distinct device guesses (`deviceKey`). */
   devices: number;
-  /** Earliest start and latest end as local time (`LocalMs`); null as long as no file carries a time. */
-  fromMs: number | null;
-  toMs: number | null;
+  /** Earliest start and latest end as date and time at the session's place (`PlainDateTimeMs`); null as long as no file carries a time. */
+  fromPlainDateTimeMs: number | null;
+  toPlainDateTimeMs: number | null;
   /** Sum of the lengths of all audio and video recordings in ms (0 if no length was readable). */
   durationMs: number;
 }
@@ -121,9 +128,9 @@ function getDeviceTimeRange(candidate: ImportCandidate, timeZone: string | undef
   const firstEvidence = candidate.evidence[0];
   if (!firstEvidence) return null;
   const at =
-    firstEvidence.utcMs !== null && timeZone && !local
-      ? utcToLocal(firstEvidence.utcMs, timeZone)
-      : firstEvidence.localMs;
+    firstEvidence.epochMs !== null && timeZone && !local
+      ? convertEpochMsToPlainDateTimeMs(firstEvidence.epochMs, timeZone)
+      : firstEvidence.plainDateTimeMs;
   const from = at - firstEvidence.atMediaMs;
   return { from, to: from + (candidate.durationMs ?? 0) };
 }
@@ -151,8 +158,8 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
   );
   const kinds: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
-  let fromMs: number | null = null;
-  let toMs: number | null = null;
+  let fromPlainDateTimeMs: number | null = null;
+  let toPlainDateTimeMs: number | null = null;
   let durationMs = 0;
   for (const candidate of refined) {
     kinds[candidate.kind] = (kinds[candidate.kind] ?? 0) + 1;
@@ -160,18 +167,25 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
     durationMs += candidate.durationMs ?? 0;
     const timeRange = getDeviceTimeRange(candidate, timeZone, local.has(candidate.deviceKey));
     if (timeRange) {
-      fromMs = fromMs === null ? timeRange.from : Math.min(fromMs, timeRange.from);
-      toMs = toMs === null ? timeRange.to : Math.max(toMs, timeRange.to);
+      fromPlainDateTimeMs =
+        fromPlainDateTimeMs === null ? timeRange.from : Math.min(fromPlainDateTimeMs, timeRange.from);
+      toPlainDateTimeMs = toPlainDateTimeMs === null ? timeRange.to : Math.max(toPlainDateTimeMs, timeRange.to);
     }
   }
-  return { kinds, devices: devices.size, fromMs, toMs, durationMs };
+  return { kinds, devices: devices.size, fromPlainDateTimeMs, toPlainDateTimeMs, durationMs };
 }
 
-const EMPTY_TALLY: ScanTally = { kinds: {}, devices: 0, fromMs: null, toMs: null, durationMs: 0 };
+const EMPTY_TALLY: ScanTally = {
+  kinds: {},
+  devices: 0,
+  fromPlainDateTimeMs: null,
+  toPlainDateTimeMs: null,
+  durationMs: 0,
+};
 
 export interface ScanOptions {
   onProgress?: (progress: ScanProgress) => void;
-  /** Time zone of the session: time values marked as UTC count for `found` in this local time. */
+  /** Time zone of the session: time values marked as UTC count for `found` in this zone's date and time. */
   timeZone?: string;
   /** Cancel: scanPaths then throws an AbortError and returns nothing. */
   signal?: AbortSignal;
@@ -517,13 +531,15 @@ export function isLocalStampLikely(candidates: ImportCandidate[], timeZone: stri
   for (const candidate of candidates) {
     const named = candidate.evidence.find((e) => e.kind === "filename");
     // A name in UTC (Pixel) is no good as a local-time comparison.
-    if (!named || (named.utcMs !== null && named.utcMs !== undefined)) continue;
+    if (!named || (named.epochMs !== null && named.epochMs !== undefined)) continue;
     for (const evidence of candidate.evidence) {
-      if (evidence.kind !== "metadata" || evidence.utcMs === null || evidence.utcMs === undefined) continue;
+      if (evidence.kind !== "metadata" || evidence.epochMs === null || evidence.epochMs === undefined) continue;
       // The start is compared: a stamp at the end of recording (see clip-times.ts) computed back by the length.
-      const atMs = evidence.atMediaMs ?? 0;
-      const asWritten = Math.abs(evidence.localMs - atMs - named.localMs);
-      const converted = Math.abs(utcToLocal(evidence.utcMs, timeZone) - atMs - named.localMs);
+      const atMediaMs = evidence.atMediaMs ?? 0;
+      const asWritten = Math.abs(evidence.plainDateTimeMs - atMediaMs - named.plainDateTimeMs);
+      const converted = Math.abs(
+        convertEpochMsToPlainDateTimeMs(evidence.epochMs, timeZone) - atMediaMs - named.plainDateTimeMs,
+      );
       if (Math.abs(asWritten - converted) < NEAR) continue; // time zone UTC or no difference
       if (asWritten <= NEAR && asWritten < converted) local++;
       else if (converted <= NEAR) utc++;
@@ -543,8 +559,9 @@ export function isCameraZoneDifferent(candidates: ImportCandidate[], timeZone: s
       (evidence) =>
         evidence.kind === "metadata" &&
         evidence.detail.includes("Kamera-XML") &&
-        evidence.utcMs != null &&
-        evidence.localMs - evidence.utcMs !== utcToLocal(evidence.utcMs, timeZone) - evidence.utcMs,
+        evidence.epochMs != null &&
+        evidence.plainDateTimeMs - evidence.epochMs !==
+          convertEpochMsToPlainDateTimeMs(evidence.epochMs, timeZone) - evidence.epochMs,
     ),
   );
 }
@@ -589,7 +606,8 @@ export function applyImport(
       .slice(0, candidates.length)
       .toSorted(
         (candidateA, candidateB) =>
-          (candidateA.evidence[0]?.localMs ?? Infinity) - (candidateB.evidence[0]?.localMs ?? Infinity) ||
+          (candidateA.evidence[0]?.plainDateTimeMs ?? Infinity) -
+            (candidateB.evidence[0]?.plainDateTimeMs ?? Infinity) ||
           candidateA.fileName.localeCompare(candidateB.fileName),
       );
     for (const candidate of ordered) {
@@ -677,8 +695,8 @@ const getEvidenceKey = (evidence: EvidenceDraft) =>
     evidence.kind,
     evidence.clock,
     evidence.atMediaMs,
-    evidence.localMs,
-    evidence.utcMs ?? "",
+    evidence.plainDateTimeMs,
+    evidence.epochMs ?? "",
     evidence.uncertaintyMs,
     evidence.detail,
     evidence.raw,

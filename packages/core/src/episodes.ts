@@ -12,14 +12,14 @@
  */
 import type { EpisodeEdit, Id, Interval, Source } from "./model.ts";
 import type { ResolveResult } from "./resolve.ts";
-import { toMilliseconds, type LocalMs } from "./time.ts";
+import { toMilliseconds, type PlainDateTimeMs } from "./time.ts";
 
 /** An episode on the timeline (times of day of the session). */
 export interface Episode {
   /** Running number from 1, in chronological order. */
   index: number;
-  startMs: LocalMs;
-  endMs: LocalMs;
+  startPlainDateTimeMs: PlainDateTimeMs;
+  endPlainDateTimeMs: PlainDateTimeMs;
   /** Recordings that contribute something to the episode. */
   sourceIds: Id[];
 }
@@ -29,8 +29,8 @@ export interface Episode {
  * if something lies there; it then begins or ends at the outermost item.
  */
 export interface Gap {
-  startMs: LocalMs;
-  endMs: LocalMs;
+  startPlainDateTimeMs: PlainDateTimeMs;
+  endPlainDateTimeMs: PlainDateTimeMs;
   /** Photos and diary entries that fall into the interval (entries by their noted-at time). */
   sourceIds: Id[];
   diaryEntryIds: Id[];
@@ -43,7 +43,7 @@ export interface EpisodeOptions {
   /** Padding before and after each activity. */
   padMs?: number;
   /** Manual adjustments, in the order they were made. They apply after the padding. */
-  edits?: Pick<EpisodeEdit, "sourceId" | "fromMs" | "toMs" | "mode">[];
+  edits?: Pick<EpisodeEdit, "sourceId" | "fromMediaMs" | "toMediaMs" | "mode">[];
 }
 
 export interface EpisodeResult {
@@ -51,31 +51,50 @@ export interface EpisodeResult {
   gaps: Gap[];
 }
 
-interface Span extends Interval {
+/** A stretch on the timeline. */
+interface TimelineRange {
+  startPlainDateTimeMs: PlainDateTimeMs;
+  endPlainDateTimeMs: PlainDateTimeMs;
+}
+
+/** A part of one recording on the timeline that is not idle. */
+interface RecordedPart extends TimelineRange {
   sourceId: Id;
 }
 
-/** Interval minus idle ranges (all on the same timeline). */
-function subtract(interval: Interval, holes: Interval[]): Interval[] {
-  let parts: Interval[] = [interval];
+/** TimelineRange minus idle ranges (all on the same timeline). */
+function subtract(interval: TimelineRange, holes: TimelineRange[]): TimelineRange[] {
+  let parts: TimelineRange[] = [interval];
   for (const hole of holes) {
     parts = parts.flatMap((remaining) => {
-      if (hole.endMs <= remaining.startMs || hole.startMs >= remaining.endMs) return [remaining];
-      const out: Interval[] = [];
-      if (hole.startMs > remaining.startMs) out.push({ startMs: remaining.startMs, endMs: hole.startMs });
-      if (hole.endMs < remaining.endMs) out.push({ startMs: hole.endMs, endMs: remaining.endMs });
+      if (
+        hole.endPlainDateTimeMs <= remaining.startPlainDateTimeMs ||
+        hole.startPlainDateTimeMs >= remaining.endPlainDateTimeMs
+      )
+        return [remaining];
+      const out: TimelineRange[] = [];
+      if (hole.startPlainDateTimeMs > remaining.startPlainDateTimeMs)
+        out.push({
+          startPlainDateTimeMs: remaining.startPlainDateTimeMs,
+          endPlainDateTimeMs: hole.startPlainDateTimeMs,
+        });
+      if (hole.endPlainDateTimeMs < remaining.endPlainDateTimeMs)
+        out.push({ startPlainDateTimeMs: hole.endPlainDateTimeMs, endPlainDateTimeMs: remaining.endPlainDateTimeMs });
       return out;
     });
   }
   return parts;
 }
 
-/** Sort intervals and merge overlaps. */
-function normalize(list: Interval[]): Interval[] {
-  const out: Interval[] = [];
-  for (const interval of [...list].filter((i) => i.endMs > i.startMs).sort((a, b) => a.startMs - b.startMs)) {
+/** Sort stretches and merge overlaps. */
+function normalize(list: TimelineRange[]): TimelineRange[] {
+  const out: TimelineRange[] = [];
+  for (const interval of [...list]
+    .filter((i) => i.endPlainDateTimeMs > i.startPlainDateTimeMs)
+    .sort((a, b) => a.startPlainDateTimeMs - b.startPlainDateTimeMs)) {
     const last = out.at(-1);
-    if (last && interval.startMs <= last.endMs) last.endMs = Math.max(last.endMs, interval.endMs);
+    if (last && interval.startPlainDateTimeMs <= last.endPlainDateTimeMs)
+      last.endPlainDateTimeMs = Math.max(last.endPlainDateTimeMs, interval.endPlainDateTimeMs);
     else out.push({ ...interval });
   }
   return out;
@@ -96,29 +115,38 @@ export function computeEpisodes(
   const mergeGap = options.mergeGapMs ?? toMilliseconds({ minutes: 5 });
   const pad = options.padMs ?? 10_000;
 
-  const recordedParts: Span[] = [];
+  const recordedParts: RecordedPart[] = [];
   for (const source of sources) {
     if (source.kind !== "audio" && source.kind !== "video") continue;
     const placement = resolvedTimeline.placements.get(source.id);
-    if (!placement || placement.endMs <= placement.startMs) continue;
+    if (!placement || placement.endPlainDateTimeMs <= placement.startPlainDateTimeMs) continue;
     const holes = (idleBySource.get(source.id) ?? []).map((h) => ({
-      startMs: placement.startMs + h.startMs,
-      endMs: placement.startMs + h.endMs,
+      startPlainDateTimeMs: placement.startPlainDateTimeMs + h.startMs,
+      endPlainDateTimeMs: placement.startPlainDateTimeMs + h.endMs,
     }));
     // Padding only inwards into the recording, never beyond its bounds.
-    let parts = subtract({ startMs: placement.startMs, endMs: placement.endMs }, holes).map((part) => ({
-      startMs: Math.max(placement.startMs, part.startMs - pad),
-      endMs: Math.min(placement.endMs, part.endMs + pad),
+    let parts = subtract(
+      { startPlainDateTimeMs: placement.startPlainDateTimeMs, endPlainDateTimeMs: placement.endPlainDateTimeMs },
+      holes,
+    ).map((part) => ({
+      startPlainDateTimeMs: Math.max(placement.startPlainDateTimeMs, part.startPlainDateTimeMs - pad),
+      endPlainDateTimeMs: Math.min(placement.endPlainDateTimeMs, part.endPlainDateTimeMs + pad),
     }));
     for (const episodeEdit of options.edits ?? []) {
       if (episodeEdit.sourceId !== source.id) continue;
       // The adjustment names positions in the recording; here it is converted to the time of day and clamped to the
       // recording.
       const editInterval = {
-        startMs: Math.max(placement.startMs, placement.startMs + episodeEdit.fromMs),
-        endMs: Math.min(placement.endMs, placement.startMs + episodeEdit.toMs),
+        startPlainDateTimeMs: Math.max(
+          placement.startPlainDateTimeMs,
+          placement.startPlainDateTimeMs + episodeEdit.fromMediaMs,
+        ),
+        endPlainDateTimeMs: Math.min(
+          placement.endPlainDateTimeMs,
+          placement.startPlainDateTimeMs + episodeEdit.toMediaMs,
+        ),
       };
-      if (editInterval.endMs <= editInterval.startMs) continue;
+      if (editInterval.endPlainDateTimeMs <= editInterval.startPlainDateTimeMs) continue;
       parts =
         episodeEdit.mode === "include"
           ? normalize([...parts, editInterval])
@@ -126,19 +154,19 @@ export function computeEpisodes(
     }
     for (const part of normalize(parts)) recordedParts.push({ sourceId: source.id, ...part });
   }
-  recordedParts.sort((a, b) => a.startMs - b.startMs);
+  recordedParts.sort((a, b) => a.startPlainDateTimeMs - b.startPlainDateTimeMs);
 
   const episodes: Episode[] = [];
   for (const recordedPart of recordedParts) {
     const last = episodes.at(-1);
-    if (last && recordedPart.startMs - last.endMs < mergeGap) {
-      last.endMs = Math.max(last.endMs, recordedPart.endMs);
+    if (last && recordedPart.startPlainDateTimeMs - last.endPlainDateTimeMs < mergeGap) {
+      last.endPlainDateTimeMs = Math.max(last.endPlainDateTimeMs, recordedPart.endPlainDateTimeMs);
       if (!last.sourceIds.includes(recordedPart.sourceId)) last.sourceIds.push(recordedPart.sourceId);
     } else {
       episodes.push({
         index: episodes.length + 1,
-        startMs: recordedPart.startMs,
-        endMs: recordedPart.endMs,
+        startPlainDateTimeMs: recordedPart.startPlainDateTimeMs,
+        endPlainDateTimeMs: recordedPart.endPlainDateTimeMs,
         sourceIds: [recordedPart.sourceId],
       });
     }
@@ -148,24 +176,35 @@ export function computeEpisodes(
   const points = [
     ...sources
       .filter((s) => s.kind !== "audio" && s.kind !== "video")
-      .map((s) => ({ id: s.id, diary: false, t: resolvedTimeline.placements.get(s.id)?.startMs })),
-    ...[...resolvedTimeline.diary.values()].map((d) => ({ id: d.entryId, diary: true, t: d.notedAtMs })),
-  ].filter((x): x is { id: Id; diary: boolean; t: number } => x.t !== undefined);
-  const isInEpisode = (timeMs: number) => episodes.some((e) => timeMs >= e.startMs && timeMs <= e.endMs);
-  const outside = points.filter((p) => !isInEpisode(p.t)).sort((a, b) => a.t - b.t);
+      .map((s) => ({
+        id: s.id,
+        diary: false,
+        plainDateTimeMs: resolvedTimeline.placements.get(s.id)?.startPlainDateTimeMs,
+      })),
+    ...[...resolvedTimeline.diary.values()].map((d) => ({
+      id: d.entryId,
+      diary: true,
+      plainDateTimeMs: d.notedAtPlainDateTimeMs,
+    })),
+  ].filter((x): x is { id: Id; diary: boolean; plainDateTimeMs: PlainDateTimeMs } => x.plainDateTimeMs !== undefined);
+  const isInEpisode = (plainDateTimeMs: PlainDateTimeMs) =>
+    episodes.some((e) => plainDateTimeMs >= e.startPlainDateTimeMs && plainDateTimeMs <= e.endPlainDateTimeMs);
+  const outside = points
+    .filter((p) => !isInEpisode(p.plainDateTimeMs))
+    .sort((a, b) => a.plainDateTimeMs - b.plainDateTimeMs);
 
   // Read in pairs: (−∞, start 1), (end 1, start 2), …, (end n, +∞) are the gaps between the episodes.
-  const bounds = [-Infinity, ...episodes.flatMap((e) => [e.startMs, e.endMs]), Infinity];
+  const bounds = [-Infinity, ...episodes.flatMap((e) => [e.startPlainDateTimeMs, e.endPlainDateTimeMs]), Infinity];
   const gaps: Gap[] = [];
   for (let i = 0; i < bounds.length; i += 2) {
     const from = bounds[i]!;
     const to = bounds[i + 1]!;
-    const inside = outside.filter((p) => p.t >= from && p.t <= to);
+    const inside = outside.filter((p) => p.plainDateTimeMs >= from && p.plainDateTimeMs <= to);
     const hasBoth = Number.isFinite(from) && Number.isFinite(to);
     if (!inside.length && !hasBoth) continue;
     gaps.push({
-      startMs: Number.isFinite(from) ? from : inside[0]!.t,
-      endMs: Number.isFinite(to) ? to : inside.at(-1)!.t,
+      startPlainDateTimeMs: Number.isFinite(from) ? from : inside[0]!.plainDateTimeMs,
+      endPlainDateTimeMs: Number.isFinite(to) ? to : inside.at(-1)!.plainDateTimeMs,
       sourceIds: inside.filter((p) => !p.diary).map((p) => p.id),
       diaryEntryIds: inside.filter((p) => p.diary).map((p) => p.id),
     });

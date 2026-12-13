@@ -6,7 +6,7 @@
  * **The track** is a time line of one day. All rows share one axis (`Axis` from `calendar.ts`): a span of clock times
  * in ms since midnight of each session's own date, so 10:00 stands at the same place in every row even though the
  * days differ. A time before midnight is negative, one after the next midnight above 24 h (night shifts). Every place
- * in the track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.fromMs`, 100 % is `axis.toMs`.
+ * in the track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.startFromDayStartMs`, 100 % is `axis.endFromDayStartMs`.
  *
  * **The marks** come from the main process (`getCalendarMarks` in `packages/media/src/field-calendar.ts`), with their
  * times as the timeline counts them (local ms since 1970). `getFromDayStartMs` turns such a time into ms since midnight of the
@@ -18,6 +18,7 @@
  * `track`, `facts`); every row spans it and takes its columns over as a subgrid (`CalendarRow.module.css`). That keeps
  * the hours above in line with every track. Below 50rem track and facts stand under the day.
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { getFromDayStartMs } from "@feldspur/media/field-calendar";
@@ -79,7 +80,7 @@ interface RowProps {
   /** Sets or removes the tick. */
   onToggle: (chosen: boolean) => void;
   /** Opens the session's timeline at a time as the timeline counts it (local ms); `undefined` just opens it. */
-  onOpenAt: (plainDateTimeMs: number | undefined) => void;
+  onOpenAt: (plainDateTimeMs: PlainDateTimeMs | undefined) => void;
   /**
    * Called as the pointer moves over the track, with the share of the axis under it: 0 at the left edge, 1 at the
    * right. `null` when it leaves. The list draws one line through all rows from it (`showHoverAt` in `FieldCalendar`).
@@ -155,9 +156,11 @@ function Track(props: RowProps & { label: string }) {
 function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   const { session, axis } = props;
   return session.marks.map((calendarMark, index) => {
-    const from = getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.fromMs));
+    const from = getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.fromPlainDateTimeMs));
     const lasts = calendarMark.kind === "audio" || calendarMark.kind === "video";
-    const to = lasts ? getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.toMs)) : undefined;
+    const to = lasts
+      ? getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.toPlainDateTimeMs))
+      : undefined;
     // Marks have no identity of their own; the list is drawn anew as a whole.
     return <CalendarMarkSign key={index} kind={calendarMark.kind} from={from} to={to} />;
   });

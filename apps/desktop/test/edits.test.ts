@@ -7,7 +7,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatTimeOfDay, ProjectStore, resolveTimeline } from "@feldspur/core";
+import { toPlainTimeString, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   addManualAnchor,
@@ -17,9 +17,9 @@ import {
   confirmPlacement,
   decideMany,
   decidePlacement,
-  parseTimeOfDay,
-  parseTimeOfDayNear,
-  parseTimeOfDayOnDate,
+  parsePlainTimeString,
+  parsePlainTimeStringNear,
+  parsePlainTimeStringOnDate,
   parseMediaPos,
   pickBestPerDevice,
   removeEvidence,
@@ -81,12 +81,12 @@ function seed() {
     sha256: fakeSha256(3),
     durationMs: null,
   });
-  const getUtcMs = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+  const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
   store.addEvidence({
     sourceId: audio.id,
     kind: "metadata",
     clock: "device",
-    localMs: getUtcMs(10, 15),
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -94,7 +94,7 @@ function seed() {
     sourceId: video.id,
     kind: "metadata",
     clock: "device",
-    localMs: getUtcMs(10, 18, 47),
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -107,7 +107,7 @@ describe("checking positions", () => {
   it("remove a device's confirmations all at once", () => {
     const { session, cam, video } = seed();
     // Given: a position of the camera is confirmed
-    confirmPlacement(store, video.id, getRow(session.id, video.id).startMs!);
+    confirmPlacement(store, video.id, getRow(session.id, video.id).startPlainDateTimeMs!);
     const getDevice = () => getSessionView(store, session.id).allDevices.find((d) => d.id === cam.id)!;
     expect(getDevice().checkedCount).toBe(1);
     // When: the camera's confirmations are removed, the position needs checking again
@@ -122,10 +122,10 @@ describe("checking positions", () => {
     const before = getRow(session.id, video.id);
     expect(before.status).toBe("check"); // camera clock unknown
     // When: it is confirmed, it counts as certain, at the same place, with its own “geprüft” (checked) evidence
-    confirmPlacement(store, video.id, before.startMs!);
+    confirmPlacement(store, video.id, before.startPlainDateTimeMs!);
     const after = getRow(session.id, video.id);
     expect(after.status).toBe("ok");
-    expect(after.startMs).toBe(before.startMs);
+    expect(after.startPlainDateTimeMs).toBe(before.startPlainDateTimeMs);
     expect(after.notes[0]).toBe("geprüft");
     const checkedEvidence = after.evidence[0]!;
     expect(checkedEvidence).toMatchObject({ kind: "checked", chosen: true, own: true });
@@ -135,18 +135,18 @@ describe("checking positions", () => {
     expect(getRow(session.id, video.id).status).toBe("check");
 
     // When: a time by hand comes after a renewed confirmation, it replaces the confirmation
-    confirmPlacement(store, video.id, before.startMs!);
+    confirmPlacement(store, video.id, before.startPlainDateTimeMs!);
     addTimeEvidence(store, {
       sourceId: video.id,
       kind: "manual",
-      timeOfDay: "10:30",
+      plainTimeString: "10:30",
       atMedia: "",
       precision: "exact",
       note: "",
     });
     const manual = getRow(session.id, video.id);
     expect(manual.evidence.some((e) => e.kind === "checked")).toBe(false);
-    expect(formatTimeOfDay(manual.startMs!)).toBe("10:30:00");
+    expect(toPlainTimeString(manual.startPlainDateTimeMs!)).toBe("10:30:00");
   });
 
   it("keeps where a time by hand comes from and how precise it is", () => {
@@ -157,7 +157,7 @@ describe("checking positions", () => {
     addTimeEvidence(store, {
       sourceId: photo.id,
       kind: "manual",
-      timeOfDay: "11:05",
+      plainTimeString: "11:05",
       atMedia: "",
       precision: "near",
       origin: "estimated",
@@ -169,13 +169,15 @@ describe("checking positions", () => {
     const manual = placed.evidence.find((e) => e.kind === "manual")!;
     expect(manual.detail).toBe("Von Hand, geschätzt");
     expect(manual.uncertaintyMs).toBe(5 * 60_000);
-    expect(formatTimeOfDay(placed.startMs!)).toBe("11:05:00");
+    expect(toPlainTimeString(placed.startPlainDateTimeMs!)).toBe("11:05:00");
   });
 
   it("confirms nothing if the position has moved in the meantime", () => {
     const { session, video } = seed();
     const result = getRow(session.id, video.id);
-    expect(() => confirmPlacement(store, video.id, result.startMs! + 1000)).toThrow("main/edits.placementChanged");
+    expect(() => confirmPlacement(store, video.id, result.startPlainDateTimeMs! + 1000)).toThrow(
+      "main/edits.placementChanged",
+    );
   });
 });
 
@@ -184,26 +186,26 @@ describe("changing the session date", () => {
     const { session, video, photo } = seed();
     // Given: the video is confirmed by metadata, the photo by a time by hand
     const before = getRow(session.id, video.id);
-    confirmPlacement(store, video.id, before.startMs!);
+    confirmPlacement(store, video.id, before.startPlainDateTimeMs!);
     addTimeEvidence(store, {
       sourceId: photo.id,
       kind: "manual",
-      timeOfDay: "10:40",
+      plainTimeString: "10:40",
       atMedia: "",
       precision: "approx",
       note: "",
     });
     const photoBefore = getRow(session.id, photo.id);
-    confirmPlacement(store, photo.id, photoBefore.startMs!);
+    confirmPlacement(store, photo.id, photoBefore.startPlainDateTimeMs!);
 
     // When: the session date is set one day later
     updateSessionDetails(store, session.id, { date: "2026-09-15" });
 
     // Then: the video stays on its file's day, the photo moves along
     const videoAfter = getRow(session.id, video.id);
-    expect(videoAfter.startMs).toBe(before.startMs);
+    expect(videoAfter.startPlainDateTimeMs).toBe(before.startPlainDateTimeMs);
     expect(videoAfter.evidence.find((e) => e.chosen)?.kind).toBe("checked");
-    expect(getRow(session.id, photo.id).startMs).toBe(addDays(photoBefore.startMs!, 1));
+    expect(getRow(session.id, photo.id).startPlainDateTimeMs).toBe(addDays(photoBefore.startPlainDateTimeMs!, 1));
   });
 });
 
@@ -236,14 +238,14 @@ describe("Times by hand", () => {
     addTimeEvidence(store, {
       sourceId: photo.id,
       kind: "manual",
-      timeOfDay: "10:40",
+      plainTimeString: "10:40",
       atMedia: "",
       precision: "approx",
       note: "",
     });
     // Then: it lies there, exact to the minute
     const result = getRow(session.id, photo.id);
-    expect(formatTimeOfDay(result.startMs!)).toBe("10:40:00");
+    expect(toPlainTimeString(result.startPlainDateTimeMs!)).toBe("10:40:00");
     expect(result.evidence[0]).toMatchObject({ kind: "manual", own: true, chosen: true, uncertaintyMs: 60_000 });
   });
 
@@ -253,7 +255,7 @@ describe("Times by hand", () => {
     addTimeEvidence(store, {
       sourceId: video.id,
       kind: "spoken",
-      timeOfDay: "10:16:20",
+      plainTimeString: "10:16:20",
       atMedia: "0:20",
       precision: "exact",
       note: "",
@@ -263,7 +265,7 @@ describe("Times by hand", () => {
     const deviceRow = view.devices.find((x) => x.id === cam.id)!;
     expect(deviceRow.offsetBasis).toBe("spoken");
     expect(deviceRow.offsetMs).toBe(167_000);
-    expect(formatTimeOfDay(view.rows.find((r) => r.id === video.id)!.startMs!)).toBe("10:16:00");
+    expect(toPlainTimeString(view.rows.find((r) => r.id === video.id)!.startPlainDateTimeMs!)).toBe("10:16:00");
   });
 
   it("a time by hand in one clip sets the device's clock, the other clips follow", () => {
@@ -284,13 +286,13 @@ describe("Times by hand", () => {
       sourceId: second.id,
       kind: "metadata",
       clock: "device",
-      localMs: Date.UTC(2026, 8, 14, 10, 42, 57),
+      plainDateTimeMs: Date.UTC(2026, 8, 14, 10, 42, 57),
       uncertaintyMs: 1000,
       detail: "Metadaten",
     });
     // When: a time is entered by hand without device sync, it applies only to that one clip
     const t = {
-      timeOfDay: "10:16:20",
+      plainTimeString: "10:16:20",
       precision: "exact" as const,
       note: "",
       atMedia: "0:20",
@@ -304,12 +306,12 @@ describe("Times by hand", () => {
     const view = getSessionView(store, session.id);
     const deviceRow = view.devices.find((x) => x.id === cam.id)!;
     expect(deviceRow).toMatchObject({ offsetBasis: "manual", offsetMs: 167_000 });
-    expect(formatTimeOfDay(view.rows.find((r) => r.id === second.id)!.startMs!)).toBe("10:40:10");
+    expect(toPlainTimeString(view.rows.find((r) => r.id === second.id)!.startPlainDateTimeMs!)).toBe("10:40:10");
   });
 
   it("device sync by hand only with a device clock and not on the reference device", () => {
     const { audio, photo } = seed();
-    const t = { timeOfDay: "10:00", precision: "exact" as const, note: "", atMedia: "", kind: "manual" as const };
+    const t = { plainTimeString: "10:00", precision: "exact" as const, note: "", atMedia: "", kind: "manual" as const };
     // When: the sync is attempted on the reference device or on a source without a device clock, the app rejects it
     expect(() => addTimeEvidence(store, { ...t, sourceId: audio.id, syncDevice: true })).toThrow(
       "main/edits.referenceHasNoOffset",
@@ -321,7 +323,7 @@ describe("Times by hand", () => {
 
   it("announced time only in audio and video, point not beyond the end", () => {
     const { photo, video } = seed();
-    const t = { timeOfDay: "10:00", precision: "exact" as const, note: "" };
+    const t = { plainTimeString: "10:00", precision: "exact" as const, note: "" };
     // When: a photo is to get an announced time, a point beyond the end or 25 o'clock, the app rejects it
     expect(() => addTimeEvidence(store, { ...t, sourceId: photo.id, kind: "spoken", atMedia: "" })).toThrow(
       "main/edits.spokenTimeNeedsSound",
@@ -330,7 +332,7 @@ describe("Times by hand", () => {
       "main/edits.positionPastEnd",
     );
     expect(() =>
-      addTimeEvidence(store, { ...t, sourceId: video.id, kind: "manual", atMedia: "", timeOfDay: "25:00" }),
+      addTimeEvidence(store, { ...t, sourceId: video.id, kind: "manual", atMedia: "", plainTimeString: "25:00" }),
     ).toThrow();
   });
 
@@ -344,7 +346,7 @@ describe("Times by hand", () => {
     expect(getRow(session.id, video.id).status).toBe("unplaced");
     // When: it is switched on again, it is placed again
     toggleEvidence(store, evidence.id, true);
-    expect(getRow(session.id, video.id).startMs).not.toBeNull();
+    expect(getRow(session.id, video.id).startPlainDateTimeMs).not.toBeNull();
   });
 
   it("own evidence can be deleted", () => {
@@ -353,7 +355,7 @@ describe("Times by hand", () => {
     addTimeEvidence(store, {
       sourceId: photo.id,
       kind: "manual",
-      timeOfDay: "10:40",
+      plainTimeString: "10:40",
       atMedia: "",
       precision: "rough",
       note: "geschätzt",
@@ -384,7 +386,7 @@ describe("Times by hand", () => {
         kind: "manual",
         description: "A-01 bei 1:20 = V-01 bei 0:20",
         note: "Tür knallt",
-        conflictMs: null,
+        conflictDifferenceMs: null,
       }),
     ]);
     // When: an anchor connects the same source twice, the app rejects it
@@ -414,7 +416,7 @@ describe("Fine alignment", () => {
       note: "",
     });
     const old = getSessionView(store, session.id).anchors[0]!;
-    expect(old.a).toEqual({ sourceId: audio.id, atMs: 80_000 });
+    expect(old.a).toEqual({ sourceId: audio.id, atMediaMs: 80_000 });
     // When: it is replaced by one finely adjusted to milliseconds
     replaceAnchor(store, old.id, {
       aSourceId: audio.id,
@@ -428,7 +430,7 @@ describe("Fine alignment", () => {
     // Then: it stays an anchor, with milliseconds in position and offset
     const view = getSessionView(store, session.id);
     expect(view.anchors).toHaveLength(1);
-    expect(view.anchors[0]!.b.atMs).toBe(20_347);
+    expect(view.anchors[0]!.b.atMediaMs).toBe(20_347);
     expect(store.listAnchors(session.id)[0]!.uncertaintyMs).toBe(20);
     expect(view.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000 + 347);
   });
@@ -521,7 +523,7 @@ describe("loudness", () => {
 });
 
 describe("Deciding a contradiction", () => {
-  const getUtcMs = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+  const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
   /** Photo on the recorder device (reference): EXIF 10:32:07, file name 10:45 (to the minute). */
   function seedConflicted() {
     const seeded = seed();
@@ -542,7 +544,7 @@ describe("Deciding a contradiction", () => {
         sourceId: source.id,
         kind: "metadata",
         clock: "device",
-        localMs: getUtcMs(10, 32, 7 + number),
+        plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7 + number),
         uncertaintyMs: 1000,
         detail: "EXIF DateTimeOriginal",
       });
@@ -550,7 +552,7 @@ describe("Deciding a contradiction", () => {
         sourceId: source.id,
         kind: "filename",
         clock: "device",
-        localMs: getUtcMs(10, 45, 30),
+        plainDateTimeMs: getPlainDateTimeMsAt(10, 45, 30),
         uncertaintyMs: 30_000,
         detail: "Dateiname",
       });
@@ -570,7 +572,7 @@ describe("Deciding a contradiction", () => {
     decidePlacement(store, {
       sourceId: src.id,
       evidenceId: exif.id,
-      expectedStartMs: before.startMs!,
+      expectedStartPlainDateTimeMs: before.startPlainDateTimeMs!,
       reason: "umbenannt",
     });
     // Then: the position is certain and the decision including the reason can be read
@@ -596,10 +598,15 @@ describe("Deciding a contradiction", () => {
     const { src, name } = mk(0);
     const before = getRow(session.id, src.id);
     // When: the file name is chosen in the conflict
-    decidePlacement(store, { sourceId: src.id, evidenceId: name.id, expectedStartMs: before.startMs!, reason: "" });
+    decidePlacement(store, {
+      sourceId: src.id,
+      evidenceId: name.id,
+      expectedStartPlainDateTimeMs: before.startPlainDateTimeMs!,
+      reason: "",
+    });
     // Then: the photo moves to 10:45:30, only exact to the minute, and counts as resolved
     const after = getRow(session.id, src.id);
-    expect(formatTimeOfDay(after.startMs!)).toBe("10:45:30");
+    expect(toPlainTimeString(after.startPlainDateTimeMs!)).toBe("10:45:30");
     expect(after.uncertaintyMs).toBe(30_000);
     expect(after.status).toBe("ok");
     expect(after.decision!.detail).toContain("Dateiname gilt");
@@ -612,7 +619,7 @@ describe("Deciding a contradiction", () => {
     decidePlacement(store, {
       sourceId: src.id,
       evidenceId: exif.id,
-      expectedStartMs: getRow(session.id, src.id).startMs!,
+      expectedStartPlainDateTimeMs: getRow(session.id, src.id).startPlainDateTimeMs!,
       reason: "",
     });
     // When: an announced time is added that contradicts again
@@ -620,7 +627,7 @@ describe("Deciding a contradiction", () => {
       sourceId: src.id,
       kind: "spoken",
       clock: "true",
-      localMs: getUtcMs(10, 31, 10),
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 31, 10),
       uncertaintyMs: 1000,
       detail: "angesagt",
     });
@@ -634,10 +641,15 @@ describe("Deciding a contradiction", () => {
   it("a moved position is not resolved", () => {
     const { session, mk } = seedConflicted();
     const { src, exif } = mk(0);
-    const start = getRow(session.id, src.id).startMs!;
+    const start = getRow(session.id, src.id).startPlainDateTimeMs!;
     // When: the position has moved in the meantime, the app rejects the decision
     expect(() =>
-      decidePlacement(store, { sourceId: src.id, evidenceId: exif.id, expectedStartMs: start + 1, reason: "" }),
+      decidePlacement(store, {
+        sourceId: src.id,
+        evidenceId: exif.id,
+        expectedStartPlainDateTimeMs: start + 1,
+        reason: "",
+      }),
     ).toThrow("main/edits.placementChanged");
     expect(getRow(session.id, src.id).decision).toBeNull();
   });
@@ -660,12 +672,12 @@ describe("Deciding a contradiction", () => {
 
 describe("checking times of day", () => {
   it.each`
-    input           | parts
-    ${"9:05"}       | ${{ h: 9, mi: 5, se: 0 }}
-    ${" 23.59.59 "} | ${{ h: 23, mi: 59, se: 59 }}
-    ${"00:00"}      | ${{ h: 0, mi: 0, se: 0 }}
-  `("splits “$input”", ({ input, parts }) => {
-    expect(parseTimeOfDay(input)).toEqual(parts);
+    input           | plainTimeString
+    ${"9:05"}       | ${"09:05:00"}
+    ${" 23.59.59 "} | ${"23:59:59"}
+    ${"00:00"}      | ${"00:00:00"}
+  `("reads “$input” as $plainTimeString", ({ input, plainTimeString }) => {
+    expect(parsePlainTimeString(input).toString()).toBe(plainTimeString);
   });
 
   it.each`
@@ -676,22 +688,22 @@ describe("checking times of day", () => {
     ${"12:30:60"}
     ${"abc"}
   `("rejects “$input” and names the input and the expected form", ({ input }) => {
-    expect(() => parseTimeOfDay(input)).toThrow(
+    expect(() => parsePlainTimeString(input)).toThrow(
       expect.objectContaining({
-        code: "main/edits.timeOfDayInvalid",
+        code: "main/edits.plainTimeInvalid",
         params: { given: input, format: "hh:mm[:ss]" },
       }),
     );
   });
 
   it("allows no seconds for margin notes", () => {
-    expect(parseTimeOfDay("10:15", { seconds: false })).toEqual({ h: 10, mi: 15, se: 0 });
+    expect(parsePlainTimeString("10:15", { seconds: false }).toString()).toBe("10:15:00");
     // When: a margin note has seconds, the app rejects it, pointing to hh:mm
-    expect(() => parseTimeOfDay("10:15:30", { seconds: false })).toThrow(
-      expect.objectContaining({ code: "main/edits.timeOfDayInvalid", params: { given: "10:15:30", format: "hh:mm" } }),
+    expect(() => parsePlainTimeString("10:15:30", { seconds: false })).toThrow(
+      expect.objectContaining({ code: "main/edits.plainTimeInvalid", params: { given: "10:15:30", format: "hh:mm" } }),
     );
-    expect(() => parseTimeOfDayOnDate("2024-05-01", "99:99", { seconds: false })).toThrow(
-      expect.objectContaining({ code: "main/edits.timeOfDayInvalid", params: { given: "99:99", format: "hh:mm" } }),
+    expect(() => parsePlainTimeStringOnDate("2024-05-01", "99:99", { seconds: false })).toThrow(
+      expect.objectContaining({ code: "main/edits.plainTimeInvalid", params: { given: "99:99", format: "hh:mm" } }),
     );
   });
 });
@@ -754,22 +766,31 @@ describe("accept all unambiguous suggestions", () => {
 });
 
 describe("session past midnight (issue #152)", () => {
-  const getUtcMs = (day: number, h: number, m: number, sec = 0) => Date.UTC(2026, 8, day, h, m, sec);
+  const getPlainDateTimeMsAt = (day: number, h: number, m: number, sec = 0) => Date.UTC(2026, 8, day, h, m, sec);
 
   it("assigns times of day without a date to the day that fits the recordings", () => {
     // When: the recordings run past midnight, the day that fits them applies
-    const night = { fromMs: getUtcMs(14, 23, 55), toMs: getUtcMs(15, 0, 5) };
-    expect(parseTimeOfDayNear("2026-09-14", "00:02", night)).toBe(getUtcMs(15, 0, 2));
-    expect(parseTimeOfDayNear("2026-09-14", "23:58", night)).toBe(getUtcMs(14, 23, 58));
+    const night = {
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(14, 23, 55),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 5),
+    };
+    expect(parsePlainTimeStringNear("2026-09-14", "00:02", night)).toBe(getPlainDateTimeMsAt(15, 0, 2));
+    expect(parsePlainTimeStringNear("2026-09-14", "23:58", night)).toBe(getPlainDateTimeMsAt(14, 23, 58));
     // When: the old day is still announced at a point shortly after midnight, the old day applies
-    const point = { fromMs: getUtcMs(15, 0, 0, 5), toMs: getUtcMs(15, 0, 0, 5) };
-    expect(parseTimeOfDayNear("2026-09-14", "23:59:50", point)).toBe(getUtcMs(14, 23, 59, 50));
-    expect(parseTimeOfDayNear("2026-09-14", "00:03:10", point)).toBe(getUtcMs(15, 0, 3, 10));
+    const point = {
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 0, 5),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 0, 5),
+    };
+    expect(parsePlainTimeStringNear("2026-09-14", "23:59:50", point)).toBe(getPlainDateTimeMsAt(14, 23, 59, 50));
+    expect(parsePlainTimeStringNear("2026-09-14", "00:03:10", point)).toBe(getPlainDateTimeMsAt(15, 0, 3, 10));
     // When: the recordings do not run past midnight, the session day stays, even far off
-    const day = { fromMs: getUtcMs(14, 8, 0), toMs: getUtcMs(14, 9, 0) };
-    expect(parseTimeOfDayNear("2026-09-14", "21:00", day)).toBe(getUtcMs(14, 21, 0));
-    expect(parseTimeOfDayNear("2026-09-14", "00:30", day)).toBe(getUtcMs(14, 0, 30));
-    expect(parseTimeOfDayNear("2026-09-14", "00:30", null)).toBe(getUtcMs(14, 0, 30));
+    const day = {
+      fromPlainDateTimeMs: getPlainDateTimeMsAt(14, 8, 0),
+      toPlainDateTimeMs: getPlainDateTimeMsAt(14, 9, 0),
+    };
+    expect(parsePlainTimeStringNear("2026-09-14", "21:00", day)).toBe(getPlainDateTimeMsAt(14, 21, 0));
+    expect(parsePlainTimeStringNear("2026-09-14", "00:30", day)).toBe(getPlainDateTimeMsAt(14, 0, 30));
+    expect(parsePlainTimeStringNear("2026-09-14", "00:30", null)).toBe(getPlainDateTimeMsAt(14, 0, 30));
   });
 
   it("margin note and announced time after midnight land on the next day", () => {
@@ -803,27 +824,27 @@ describe("session past midnight (issue #152)", () => {
       durationMs: null,
     });
     const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
-    store.addEvidence({ ...evidence, sourceId: audio.id, localMs: getUtcMs(14, 23, 55) });
-    store.addEvidence({ ...evidence, sourceId: video.id, localMs: getUtcMs(15, 0, 3) });
+    store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getPlainDateTimeMsAt(14, 23, 55) });
+    store.addEvidence({ ...evidence, sourceId: video.id, plainDateTimeMs: getPlainDateTimeMsAt(15, 0, 3) });
 
     // When: a margin note is noted at 00:02, then on the next day
     const entry = createEntry(store, page.id, { x: 0, y: 0, w: 1, h: 1 }).entry.id;
     patchEntry(store, entry, { notedAt: "00:02" });
-    expect(store.getDiaryEntry(entry).notedAtMs).toBe(getUtcMs(15, 0, 2));
+    expect(store.getDiaryEntry(entry).notedAtPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 2));
 
     // When: 00:03:10 is announced in the video, the same, without a conflict
     addTimeEvidence(store, {
       sourceId: video.id,
       kind: "spoken",
-      timeOfDay: "00:03:10",
+      plainTimeString: "00:03:10",
       atMedia: "0:10",
       precision: "exact",
       note: "",
     });
     const spoken = store.listEvidence(session.id).find((e) => e.kind === "spoken")!;
-    expect(spoken.localMs).toBe(getUtcMs(15, 0, 3, 10));
+    expect(spoken.plainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 3, 10));
     const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(video.id)!;
-    expect(placed.startMs).toBe(getUtcMs(15, 0, 3));
+    expect(placed.startPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 3));
     expect(placed.conflicts).toEqual([]);
   });
 });

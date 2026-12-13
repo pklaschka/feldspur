@@ -141,7 +141,7 @@ export const STATES: readonly GalleryState[] = [
           label: "Notiz gelöscht",
           project: PROJECT,
           view: VIEW,
-          target: { kind: "note", sourceId: "a1", atMs: 61_000 },
+          target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 },
         }),
       }),
     ),

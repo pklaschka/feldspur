@@ -247,8 +247,8 @@ export interface MaterialApi {
   rejectAnchor(anchorId: string): Promise<SessionView>;
   /** Enter a time of day by hand or an announced time of day as time evidence. */
   addTime(input: TimeInput): Promise<SessionView>;
-  /** Confirm an uncertain position as it was seen (startMs = seen position). */
-  confirmPlacement(sourceId: string, startMs: number): Promise<SessionView>;
+  /** Confirm an uncertain position as it was seen (`startPlainDateTimeMs` = the position seen). */
+  confirmPlacement(sourceId: string, startPlainDateTimeMs: number): Promise<SessionView>;
   /** Decide which time applies when time evidence conflicts (evidenceId null = confirm the position as is). */
   decidePlacement(input: DecideInput): Promise<SessionView>;
   /** The same decision for several sources: for each source its evidence of kind `kind` applies. One undo step. */
@@ -263,12 +263,12 @@ export interface MaterialApi {
   addAnchor(input: AnchorInput): Promise<SessionView>;
   /** Replace an anchor or suggestion with a finely adjusted anchor. */
   replaceAnchor(anchorId: string, input: AnchorInput): Promise<SessionView>;
-  /** Find the point in B that best matches the point in A (± searchMs around bAtMs). */
+  /** Find the point in B that best matches the point in A (± `searchMs` around `positionInBMediaMs`). */
   alignRefine(input: {
     aSourceId: string;
-    aAtMs: number;
+    positionInAMediaMs: number;
     bSourceId: string;
-    bAtMs: number;
+    positionInBMediaMs: number;
     searchMs: number;
   }): Promise<AlignResult | null>;
   /** Set the loudness normalisation of a source. */
@@ -320,7 +320,7 @@ export interface MaterialApi {
 /** Room “Transkription” (transcription): taking notes, diary, context, notes, import of finished transcripts. */
 export interface TranscriptionApi {
   /** Set the margin note of a diary page ("10:12"); empty = remove. Creates an entry covering the whole page. */
-  setDiaryNote(sourceId: string, noteTimeOfDay: string): Promise<SessionView>;
+  setDiaryNote(sourceId: string, notePlainTimeString: string): Promise<SessionView>;
   /** Set the page numbering of diary scans (several at once, e.g. when continuing the count). */
   setPageNumbering(items: PageNumberingInput[]): Promise<SessionView>;
   /** New diary entry with a frame; also returns the entry's id. */
@@ -361,7 +361,7 @@ export interface TranscriptionApi {
   /** New transcript line; also returns the id. */
   addTranscriptLine(
     sourceId: string,
-    line: { atMs: number; speaker: string; text: string },
+    line: { atMediaMs: number; speaker: string; text: string },
   ): Promise<{ view: SessionView; lineId: string }>;
   updateTranscriptLine(lineId: string, patch: TranscriptPatch): Promise<SessionView>;
   deleteTranscriptLine(lineId: string): Promise<SessionView>;
@@ -373,18 +373,23 @@ export interface TranscriptionApi {
    * Waveform peaks of a section of an audio or video source (ms from the start of the file). Decodes only the window;
    * up to about 2 min and 4000 bins this is quick.
    */
-  waveformPeaks(sourceId: string, fromMs: number, toMs: number, buckets: number): Promise<Peaks>;
+  waveformPeaks(sourceId: string, fromMediaMs: number, toMediaMs: number, buckets: number): Promise<Peaks>;
 }
 
 /** Room “Zeitachse” (timeline): episodes and envelopes. */
 export interface TimelineApi {
   /**
-   * Move an episode boundary (times of day in ms). edge: "start" or "end" of the episode that ends or starts at fromMs.
+   * Move an episode boundary (times of day in ms). edge: "start" or "end" of the episode that ends or starts at fromPlainDateTimeMs.
    * Outward, Feldspur adds the stretch in the running recordings; inward, it removes it.
    */
-  moveEpisodeEdge(sessionId: string, edge: "start" | "end", fromMs: number, toMs: number): Promise<SessionView>;
+  moveEpisodeEdge(
+    sessionId: string,
+    edge: "start" | "end",
+    fromPlainDateTimeMs: number,
+    toPlainDateTimeMs: number,
+  ): Promise<SessionView>;
   /** Short episode around a time of day (loud spot in the silence), from all recordings running there. */
-  addEpisodeAround(sessionId: string, atMs: number): Promise<SessionView>;
+  addEpisodeAround(sessionId: string, plainDateTimeMs: number): Promise<SessionView>;
   /** Discard all manual adjustments to the episodes. */
   resetEpisodes(sessionId: string): Promise<SessionView>;
   /** Envelopes of the analysed audio tracks, four values per second (0–250, logarithmic). */

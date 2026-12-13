@@ -2,6 +2,7 @@
  * Montage video where no video runs (`renderMontage` in `packages/media/src/montage-video.ts`): there is one frame
  * per second instead of the same one 25 times (issue #249). Image track and audio still stay the same length.
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -100,7 +101,7 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     const shots = planShots(transcript);
     expect(shots.map((p) => p.videos.length)).toEqual([0, 1, 0]);
     // Given: every overlay is a grey image, a bit brighter for each second of the time of day
-    const getSecond = (plainDateTimeMs: number) => Math.floor(plainDateTimeMs / 1000) % 60;
+    const getSecond = (plainDateTimeMs: PlainDateTimeMs) => Math.floor(plainDateTimeMs / 1000) % 60;
     const getLevel = (sec: number) => 40 + sec * 20;
     const drawn = new Map<number, Buffer>();
     const renderOverlay: OverlayRenderer = async (_head, shown) =>

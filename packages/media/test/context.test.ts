@@ -26,7 +26,7 @@ const SETTINGS: ExportSettings = {
   videoHeight: 720,
   videoFps: 25,
 };
-const T = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
 
 describe("Context in the session transcript (issue #108)", () => {
   let dir: string;
@@ -71,7 +71,7 @@ describe("Context in the session transcript (issue #108)", () => {
       sourceId: audio,
       kind: "metadata",
       clock: "device",
-      localMs: T(10, 15),
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
       uncertaintyMs: 1000,
       detail: "Metadaten",
     });
@@ -79,14 +79,14 @@ describe("Context in the session transcript (issue #108)", () => {
       sourceId: photo,
       kind: "metadata",
       clock: "device",
-      localMs: T(9, 41, 12),
+      plainDateTimeMs: getPlainDateTimeMsAt(9, 41, 12),
       uncertaintyMs: 1000,
       detail: "EXIF",
     });
     store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: page, page: 0, x: 0, y: 0, w: 1, h: 0.4 }],
-      notedAtMs: null,
+      notedAtPlainDateTimeMs: null,
       mode: "short",
       shortText: "Standplan",
       role: "context",
@@ -97,7 +97,7 @@ describe("Context in the session transcript (issue #108)", () => {
     const d1 = store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: page, page: 0, x: 0, y: 0.5, w: 1, h: 0.5 }],
-      notedAtMs: T(10, 24),
+      notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 24),
       mode: "short",
       shortText: "Streit am Käsestand",
     }).id;
@@ -199,7 +199,11 @@ describe("Context in the session transcript (issue #108)", () => {
 
   it("montage stays the same when an entry without position becomes context", () => {
     // Given: an entry without time of day (so without position)
-    const diaryEntry = store.addDiaryEntry({ sessionId, regions: [{ sourceId: ids.page }], notedAtMs: null });
+    const diaryEntry = store.addDiaryEntry({
+      sessionId,
+      regions: [{ sourceId: ids.page }],
+      notedAtPlainDateTimeMs: null,
+    });
     const before = createSessionTranscript(store, sessionId).header.montageVideoId;
     // When: it becomes context
     store.updateDiaryEntry(diaryEntry.id, { role: "context" });

@@ -10,8 +10,8 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { ProjectStore, SCHEMA_VERSION } from "../src/db/store.ts";
 import { resolveTimeline } from "../src/resolve.ts";
-import { formatTimeOfDay } from "../src/time.ts";
-import { T } from "./scenario.ts";
+import { toPlainTimeString } from "../src/time.ts";
+import { getPlainDateTimeMsAt } from "./scenario.ts";
 
 let dir: string;
 beforeEach(() => {
@@ -53,7 +53,7 @@ function seed(store: ProjectStore) {
     sourceId: audio.id,
     kind: "metadata",
     clock: "device",
-    localMs: T(10, 15),
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -61,7 +61,7 @@ function seed(store: ProjectStore) {
     sourceId: video.id,
     kind: "metadata",
     clock: "device",
-    localMs: T(10, 18, 47),
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
     uncertaintyMs: 1000,
     detail: "Metadaten",
   });
@@ -82,7 +82,7 @@ function seed(store: ProjectStore) {
   store.addDiaryEntry({
     sessionId: session.id,
     regions: [{ sourceId: page.id }],
-    notedAtMs: T(10, 12),
+    notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
     lookbackMs: 7 * 60_000,
     mode: "short",
     shortText: "Ankunft",
@@ -108,9 +108,9 @@ describe("Project file", () => {
     expect(input.session.extra).toEqual({ doi: "" });
     expect(input.diaryEntries[0]!.regions[0]).toEqual({ sourceId: page.id, page: 0, x: 0, y: 0, w: 1, h: 1 });
     const timeline = resolveTimeline(input);
-    expect(formatTimeOfDay(timeline.placements.get(video.id)!.startMs)).toBe("10:16:00");
-    expect(formatTimeOfDay(timeline.placements.get(audio.id)!.startMs)).toBe("10:15:00");
-    expect(formatTimeOfDay(timeline.placements.get(page.id)!.startMs)).toBe("10:12:00");
+    expect(toPlainTimeString(timeline.placements.get(video.id)!.startPlainDateTimeMs)).toBe("10:16:00");
+    expect(toPlainTimeString(timeline.placements.get(audio.id)!.startPlainDateTimeMs)).toBe("10:15:00");
+    expect(toPlainTimeString(timeline.placements.get(page.id)!.startPlainDateTimeMs)).toBe("10:12:00");
     again.close();
   });
 
@@ -151,9 +151,9 @@ describe("Project file", () => {
     const store = ProjectStore.open(":memory:");
     const { session, video, audio } = seed(store);
     // Given: two lines for the recorder (created in the wrong order) and one for the video
-    const b = store.addTranscriptLine({ sourceId: audio.id, atMs: 70_000, speaker: "H", text: "Zwölf Jahre" });
-    store.addTranscriptLine({ sourceId: audio.id, atMs: 66_000, speaker: "B1", text: "Wie lange schon?" });
-    store.addTranscriptLine({ sourceId: video.id, atMs: 1_000, text: "Ruf im Hintergrund" });
+    const b = store.addTranscriptLine({ sourceId: audio.id, atMediaMs: 70_000, speaker: "H", text: "Zwölf Jahre" });
+    store.addTranscriptLine({ sourceId: audio.id, atMediaMs: 66_000, speaker: "B1", text: "Wie lange schon?" });
+    store.addTranscriptLine({ sourceId: video.id, atMediaMs: 1_000, text: "Ruf im Hintergrund" });
     // Then: they come back sorted by time
     expect(
       store

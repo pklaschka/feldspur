@@ -2,9 +2,9 @@
  * Room “Material”: sources and devices, time evidence, anchors and sync, levels, collecting and checking the originals.
  * The `…Row` types are rows of the view, the `…Input` types what the UI sends back.
  *
- * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (`startMs`, `endMs`, `plainDateTimeMs`,
- * `fromMs`/`toMs` of episodes, gaps and lookbacks) are the session's local time (`LocalMs`,
- * `packages/core/src/time.ts`); points in a recording (`atMs`, `atMediaMs`) count from the start of the file.
+ * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (fields ending in `…PlainDateTimeMs`) are the
+ * date and time at the session's place (`PlainDateTimeMs`,
+ * `packages/core/src/time.ts`); points in a recording (`…MediaMs`) count from the start of the file.
  *
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
@@ -57,14 +57,14 @@ export interface SourceRow {
    */
   basisKind: PlacementBasis["kind"] | null;
   /** Position on the timeline; null = no time yet. Computed, never stored. */
-  startMs: number | null;
-  endMs: number | null;
+  startPlainDateTimeMs: number | null;
+  endPlainDateTimeMs: number | null;
   /** Applied correction of the device clock: the negative of the device's offset; 0 without correction. */
   correctionMs: number;
   /** Diary pages only: noted-at time "hh:mm" of the first entry. */
   diaryNote: string | null;
   /** Diary pages only: reference period (start, time noted). */
-  diaryWindow: { fromMs: number; toMs: number } | null;
+  diaryWindow: { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null;
   durationMs: number | null;
   sizeBytes: number;
   sha256: string;
@@ -78,9 +78,9 @@ export interface SourceRow {
   /** Does the source have evidence from the device clock? Only then can the device's clock be synced with it. */
   hasDeviceClock: boolean;
   /** Idle gaps in real time (audio/video only, after analysis). */
-  idle: { startMs: number; endMs: number }[];
+  idle: { startPlainDateTimeMs: number; endPlainDateTimeMs: number }[];
   /** Loud spots within idle gaps, real time. */
-  loudAtMs: number[];
+  loudAtPlainDateTimeMs: number[];
   /** Image that can be shown as a preview (photo, scan). */
   previewable: boolean;
   /** PDF file (scan), displayed with pdf.js. */
@@ -161,7 +161,7 @@ export interface DecideInput {
   /** Evidence that should apply; null = confirm the position as it stands. */
   evidenceId: string | null;
   /** Position that was seen; if it has moved, nothing is stored. */
-  expectedStartMs: number;
+  expectedStartPlainDateTimeMs: number;
   reason: string;
 }
 
@@ -197,16 +197,16 @@ export interface AnchorRow {
   description: string;
   note: string;
   /** Widerspricht anderen Belegen um so viel; null = passt. */
-  conflictMs: number | null;
+  conflictDifferenceMs: number | null;
   /** The two points, for fine alignment. */
   a: AnchorEnd;
   b: AnchorEnd;
 }
 
-/** One side of an anchor: point `atMs` (from the start of the file) in a source. */
+/** One side of an anchor: point `atMediaMs` (from the start of the file) in a source. */
 interface AnchorEnd {
   sourceId: string;
-  atMs: number;
+  atMediaMs: number;
 }
 
 /**
@@ -214,8 +214,8 @@ interface AnchorEnd {
  * one.
  */
 export interface AlignResult {
-  bAtMs: number;
-  /** Korrelation 0 … 1 */
+  positionInBMediaMs: number;
+  /** Correlation, 0 … 1. */
   score: number;
   /** Distance to the next-best position (from about 1.5 unambiguous). */
   distinctness: number;
@@ -254,7 +254,7 @@ export interface TimeInput {
   sourceId: string;
   kind: "manual" | "spoken";
   /** "10:15" or "10:15:30" */
-  timeOfDay: string;
+  plainTimeString: string;
   /** Point in the recording, "3:20"; empty = start. */
   atMedia: string;
   precision: Precision;

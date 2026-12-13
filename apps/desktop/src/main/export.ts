@@ -39,7 +39,7 @@ import {
   unpackEnvelope,
   getViewerParts,
 } from "@feldspur/media";
-import { formatTimeOfDay, nowIso } from "@feldspur/core/time";
+import { toPlainTimeString, getNowIso } from "@feldspur/core/time";
 import {
   EXPORT_CHECK_STEP,
   EXPORT_LEVELS_STEP,
@@ -306,7 +306,7 @@ export function previewExport(store: ProjectStore, sessionId: string, realtime?:
     entries: transcript.entries.map((entry) => ({
       kind: entry.kind,
       stamp: formatTimeMark(entry.montageMs),
-      timeOfDay: entry.timeOfDay,
+      plainTimeString: entry.plainTimeString,
       head: entry.head,
       body: entry.body,
     })),
@@ -378,13 +378,13 @@ export function exportCard(
   const { input } = transcript;
   // Without tail: “to” is the end of the session, not of the video.
   const segments = getSessionSegments(transcript.plan);
-  const formatHoursMinutes = (ms: number) => formatTimeOfDay(ms).slice(0, 5);
+  const formatHoursMinutes = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
   return {
     title: session.title,
     date: session.date,
     place: session.place,
-    from: segments.length ? formatHoursMinutes(segments[0]!.fromMs) : null,
-    to: segments.length ? formatHoursMinutes(segments.at(-1)!.toMs) : null,
+    from: segments.length ? formatHoursMinutes(segments[0]!.fromPlainDateTimeMs) : null,
+    to: segments.length ? formatHoursMinutes(segments.at(-1)!.toPlainDateTimeMs) : null,
     sources: input.sources.length,
     // Diary pages do not belong to a device, even if a scanner is entered.
     devices: new Set(input.sources.filter((x) => x.kind !== "diary" && x.deviceId).map((x) => x.deviceId)).size,
@@ -575,7 +575,7 @@ export async function runExport(
     // Cannot be undone and is not research data: stored outside the history in the project file.
     store.saveExportRecord({
       sessionId,
-      exportedAt: nowIso(),
+      exportedAt: getNowIso(),
       dir: result.dir,
       files: result.files,
       durationMs: result.durationMs,

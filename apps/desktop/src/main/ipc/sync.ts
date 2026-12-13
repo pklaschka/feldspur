@@ -224,7 +224,7 @@ export function registerSyncIpc(): void {
   handleSessionChange(
     IPC.confirmPlacement,
     (s, sourceId: string, _startMs: number) => `${NOTIFYING_STEP.placementConfirmed}: ${s.getSource(sourceId).label}`,
-    (s, sourceId: string, startMs: number) => confirmPlacement(s, sourceId, startMs),
+    (s, sourceId: string, startPlainDateTimeMs: number) => confirmPlacement(s, sourceId, startPlainDateTimeMs),
   );
   handleSessionChange(
     IPC.decidePlacement,
@@ -279,13 +279,22 @@ export function registerSyncIpc(): void {
   );
   handle(
     IPC.alignRefine,
-    (_event, i: { aSourceId: string; aAtMs: number; bSourceId: string; bAtMs: number; searchMs: number }) => {
+    (
+      _event,
+      i: {
+        aSourceId: string;
+        positionInAMediaMs: number;
+        bSourceId: string;
+        positionInBMediaMs: number;
+        searchMs: number;
+      },
+    ) => {
       const store = requireStore();
       return refineAlignment({
         aPath: store.getSource(i.aSourceId).originalPath,
-        aAtMs: i.aAtMs,
+        positionInAMediaMs: i.positionInAMediaMs,
         bPath: store.getSource(i.bSourceId).originalPath,
-        bAtMs: i.bAtMs,
+        positionInBMediaMs: i.positionInBMediaMs,
         searchMs: i.searchMs,
       });
     },

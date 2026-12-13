@@ -41,7 +41,13 @@ const READING: Collecting["progress"] = {
   path: "/Volumes/Feld/2026-09-14/PXL_20260914_102412.mp4",
   reused: 0,
   bytesReused: 0,
-  found: { kinds: { video: 1, photo: 2 }, devices: 1, fromMs: null, toMs: null, durationMs: 0 },
+  found: {
+    kinds: { video: 1, photo: 2 },
+    devices: 1,
+    fromPlainDateTimeMs: null,
+    toPlainDateTimeMs: null,
+    durationMs: 0,
+  },
 };
 
 /** The main process is collecting into the session and stands at `progress` (or still searches for files). */

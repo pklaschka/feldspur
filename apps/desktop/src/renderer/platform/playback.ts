@@ -8,26 +8,28 @@
  */
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 
 /** Playback state shared by all rooms of a session. */
 export interface PlaybackState {
   /**
-   * Playback position as the session's local time in milliseconds (`LocalMs` in the core); `null` without a position.
+   * Playback position on the timeline (`PlainDateTimeMs`, date and time at the session's place); `null` without a
+   * position.
    */
-  positionMs: number | null;
+  positionPlainDateTimeMs: PlainDateTimeMs | null;
   playing: boolean;
 }
 
-const START: PlaybackState = { positionMs: null, playing: false };
+const START: PlaybackState = { positionPlainDateTimeMs: null, playing: false };
 
 const store = createStore<PlaybackState>()(() => START);
 
 /** Actions on the shared playback; reading is done with `usePlayback`. */
 export const playback = {
   /** Jumps to a point; playback continues or stays paused, as it was. */
-  seek: (positionMs: number) => store.setState({ positionMs }),
+  seek: (positionPlainDateTimeMs: PlainDateTimeMs) => store.setState({ positionPlainDateTimeMs }),
   /** Report from the player that playback has moved on. */
-  tick: (positionMs: number) => store.setState({ positionMs }),
+  tick: (positionPlainDateTimeMs: PlainDateTimeMs) => store.setState({ positionPlainDateTimeMs }),
   play: () => store.setState({ playing: true }),
   pause: () => store.setState({ playing: false }),
   /** Forgets position and running state, for instance when switching sessions. */
@@ -41,8 +43,8 @@ export function usePlayback<T>(select: (state: PlaybackState) => T): T {
 }
 
 /** Reports every change of the position, without React; returns the function for unsubscribing. */
-export function onPosition(listener: (positionMs: number | null) => void): () => void {
+export function onPosition(listener: (positionPlainDateTimeMs: PlainDateTimeMs | null) => void): () => void {
   return store.subscribe((state, before) => {
-    if (state.positionMs !== before.positionMs) listener(state.positionMs);
+    if (state.positionPlainDateTimeMs !== before.positionPlainDateTimeMs) listener(state.positionPlainDateTimeMs);
   });
 }

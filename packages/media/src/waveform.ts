@@ -18,29 +18,29 @@ export type { Peaks } from "@feldspur/core";
 export const MAX_PEAK_BUCKETS = 8192;
 
 /**
- * Sample rate for decoding a section of `sectionLengthMs`: enough values per bucket for the peaks to be right, but
+ * Sample rate for decoding a section of `sectionDurationMs`: enough values per bucket for the peaks to be right, but
  * coarse enough for long sections to be quick.
  */
-export function getPeakSampleRate(sectionLengthMs: number, buckets: number): number {
-  const sectionLengthSeconds = Math.max(0.001, sectionLengthMs / 1000);
-  const wanted = Math.ceil((buckets * 32) / sectionLengthSeconds);
-  const minimumSampleRate = sectionLengthSeconds > 600 ? 500 : 4000;
+export function getPeakSampleRate(sectionDurationMs: number, buckets: number): number {
+  const sectionDurationSeconds = Math.max(0.001, sectionDurationMs / 1000);
+  const wanted = Math.ceil((buckets * 32) / sectionDurationSeconds);
+  const minimumSampleRate = sectionDurationSeconds > 600 ? 500 : 4000;
   return Math.min(16_000, Math.max(minimumSampleRate, wanted));
 }
 
 /**
- * Peaks of the section `fromMs` to `toMs` (ms from the start of the file) in `buckets` buckets. If the section reaches
+ * Peaks of the section `fromMediaMs` to `toMediaMs` (ms from the start of the file) in `buckets` buckets. If the section reaches
  * past the end of the file, the buckets after it stay empty (0).
  */
 export async function readPeaks(
   path: string,
-  fromMs: number,
-  toMs: number,
+  fromMediaMs: number,
+  toMediaMs: number,
   buckets: number,
   options: { signal?: AbortSignal } = {},
 ): Promise<Peaks> {
-  const from = Math.max(0, Math.round(fromMs));
-  const to = Math.max(from + 1, Math.round(toMs));
+  const from = Math.max(0, Math.round(fromMediaMs));
+  const to = Math.max(from + 1, Math.round(toMediaMs));
   const bucketCount = Math.max(1, Math.min(MAX_PEAK_BUCKETS, Math.round(buckets)));
   const rate = getPeakSampleRate(to - from, bucketCount);
   const total = Math.max(1, Math.round(((to - from) / 1000) * rate));
@@ -96,5 +96,5 @@ export async function readPeaks(
   const rms = new Float32Array(bucketCount);
   for (let bucket = 0; bucket < bucketCount; bucket++)
     rms[bucket] = count[bucket] ? Math.sqrt(sumOfSquares[bucket]! / count[bucket]!) : 0;
-  return { fromMs: from, toMs: to, bucketMs: (to - from) / bucketCount, min, max, rms };
+  return { fromMediaMs: from, toMediaMs: to, bucketMs: (to - from) / bucketCount, min, max, rms };
 }

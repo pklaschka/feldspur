@@ -3,8 +3,8 @@
  * as marks. Feldspur only stacks the days; recognizing patterns is left to the researchers. Colour stands for the kind
  * of source, never for a quantity.
  *
- * The times are wall-clock times at the session's place (LocalMs). The axis converts them to the time of day, so days
- * with different dates lie on top of each other.
+ * The times are wall-clock times at the session's place (PlainDateTimeMs). The axis converts them to the time of day,
+ * so days with different dates lie on top of each other.
  *
  * Context: overview of all sessions. The marks per session are computed by `packages/media/src/methods-summary.ts`
  * (`getCalendarMarks`) in the main process. The UI draws the field calendar from them
@@ -14,20 +14,18 @@
  */
 import type { SessionTranscript } from "./session-transcript.ts";
 
-/** Wall-clock time at the session's place in ms, read as UTC (like LocalMs in the core). */
-type LocalMs = number;
 import { formatGermanDate } from "./methods-table.ts";
 import { escapeHtml } from "./xml.ts";
-import { getDayStartPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
+import { getDayStartPlainDateTimeMs, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
 export type CalendarKind = "audio" | "video" | "photo" | "diary";
 
 /** A mark: recording (range), photo or diary entry (point in time). */
 export interface CalendarMark {
   kind: CalendarKind;
-  /** For a point in time `fromMs` and `toMs` are equal. */
-  fromMs: LocalMs;
-  toMs: LocalMs;
+  /** For a point in time `fromPlainDateTimeMs` and `toPlainDateTimeMs` are equal. */
+  fromPlainDateTimeMs: PlainDateTimeMs;
+  toPlainDateTimeMs: PlainDateTimeMs;
 }
 
 /** One row of the field calendar: a session (`FieldSession`) with its marks. */
@@ -60,8 +58,8 @@ const NEAR_FROM = toMilliseconds({ hours: -12 });
 const NEAR_TO = toMilliseconds({ hours: 36 });
 
 /** Does the time point (`plainDateTimeMs`) lie on the session's day or in the night before or after? */
-export const isNearDay = (date: string, plainDateTimeMs: number): boolean => {
-  const fromDayStartMs = getFromDayStartMs(date, plainDateTimeMs);
+export const isNearDay = (plainDateString: string, plainDateTimeMs: PlainDateTimeMs): boolean => {
+  const fromDayStartMs = getFromDayStartMs(plainDateString, plainDateTimeMs);
   return fromDayStartMs >= NEAR_FROM && fromDayStartMs <= NEAR_TO;
 };
 
@@ -75,7 +73,8 @@ export function countFarFromDate(transcript: SessionTranscript): number {
     // Only what lies completely outside: a recording across the edge appears clipped in the field calendar.
     if (
       placement &&
-      (getFromDayStartMs(date, placement.endMs) < NEAR_FROM || getFromDayStartMs(date, placement.startMs) > NEAR_TO)
+      (getFromDayStartMs(date, placement.endPlainDateTimeMs) < NEAR_FROM ||
+        getFromDayStartMs(date, placement.startPlainDateTimeMs) > NEAR_TO)
     )
       farCount++;
   }
@@ -92,9 +91,15 @@ export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] 
   const from = getDayStart(date) + NEAR_FROM;
   const to = getDayStart(date) + NEAR_TO;
   const clipMark = (mark: CalendarMark): CalendarMark[] =>
-    mark.toMs < from || mark.fromMs > to
+    mark.toPlainDateTimeMs < from || mark.fromPlainDateTimeMs > to
       ? []
-      : [{ ...mark, fromMs: Math.max(from, mark.fromMs), toMs: Math.min(to, mark.toMs) }];
+      : [
+          {
+            ...mark,
+            fromPlainDateTimeMs: Math.max(from, mark.fromPlainDateTimeMs),
+            toPlainDateTimeMs: Math.min(to, mark.toPlainDateTimeMs),
+          },
+        ];
   const marks: CalendarMark[] = [];
   for (const source of input.sources) {
     if (source.partOf || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) continue;
@@ -102,55 +107,78 @@ export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] 
     if (placement)
       marks.push({
         kind: source.kind,
-        fromMs: placement.startMs,
-        toMs: source.kind === "photo" ? placement.startMs : placement.endMs,
+        fromPlainDateTimeMs: placement.startPlainDateTimeMs,
+        toPlainDateTimeMs: source.kind === "photo" ? placement.startPlainDateTimeMs : placement.endPlainDateTimeMs,
       });
   }
   for (const diaryPlacement of resolvedTimeline.diary.values())
-    marks.push({ kind: "diary", fromMs: diaryPlacement.notedAtMs, toMs: diaryPlacement.notedAtMs });
+    marks.push({
+      kind: "diary",
+      fromPlainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
+      toPlainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
+    });
   // Ranges first so points lie on top; otherwise by time.
   return marks
     .flatMap(clipMark)
-    .sort((a, b) => Number(a.fromMs === a.toMs) - Number(b.fromMs === b.toMs) || a.fromMs - b.fromMs);
+    .sort(
+      (a, b) =>
+        Number(a.fromPlainDateTimeMs === a.toPlainDateTimeMs) - Number(b.fromPlainDateTimeMs === b.toPlainDateTimeMs) ||
+        a.fromPlainDateTimeMs - b.fromPlainDateTimeMs,
+    );
 }
 
 /** Midnight of the date as `plainDateTimeMs`. */
-export const getDayStart = (date: string): number => getDayStartPlainDateTimeMs(date);
+export const getDayStart = (plainDateString: string): PlainDateTimeMs => getDayStartPlainDateTimeMs(plainDateString);
 
 /** Milliseconds from midnight of the date to the time point (more than 24 h past midnight, negative before it). */
-export const getFromDayStartMs = (date: string, plainDateTimeMs: number): number => plainDateTimeMs - getDayStart(date);
+export const getFromDayStartMs = (plainDateString: string, plainDateTimeMs: PlainDateTimeMs): number =>
+  plainDateTimeMs - getDayStart(plainDateString);
 
 /**
  * Axis for all days, in ms from midnight of each day: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so
  * the rows do not stand empty in nowhere.
  */
-export function getCalendarAxis(days: CalendarDay[]): { fromMs: number; toMs: number; ticks: number[] } {
+export function getCalendarAxis(days: CalendarDay[]): {
+  startFromDayStartMs: number;
+  endFromDayStartMs: number;
+  ticks: number[];
+} {
   let earliestFromDayStartMs = Infinity;
   let latestFromDayStartMs = -Infinity;
   for (const day of days)
     for (const calendarMark of day.marks) {
-      earliestFromDayStartMs = Math.min(earliestFromDayStartMs, getFromDayStartMs(day.date, calendarMark.fromMs));
-      latestFromDayStartMs = Math.max(latestFromDayStartMs, getFromDayStartMs(day.date, calendarMark.toMs));
+      earliestFromDayStartMs = Math.min(
+        earliestFromDayStartMs,
+        getFromDayStartMs(day.date, calendarMark.fromPlainDateTimeMs),
+      );
+      latestFromDayStartMs = Math.max(
+        latestFromDayStartMs,
+        getFromDayStartMs(day.date, calendarMark.toPlainDateTimeMs),
+      );
     }
   if (!Number.isFinite(earliestFromDayStartMs)) [earliestFromDayStartMs, latestFromDayStartMs] = [8 * HOUR, 18 * HOUR];
-  let fromMs = Math.floor(earliestFromDayStartMs / HOUR) * HOUR;
-  let toMs = Math.ceil(latestFromDayStartMs / HOUR) * HOUR;
-  if (toMs - fromMs < 2 * HOUR) {
-    fromMs = Math.max(fromMs - HOUR, Math.min(0, fromMs));
-    toMs = fromMs + 2 * HOUR;
+  let startFromDayStartMs = Math.floor(earliestFromDayStartMs / HOUR) * HOUR;
+  let endFromDayStartMs = Math.ceil(latestFromDayStartMs / HOUR) * HOUR;
+  if (endFromDayStartMs - startFromDayStartMs < 2 * HOUR) {
+    startFromDayStartMs = Math.max(startFromDayStartMs - HOUR, Math.min(0, startFromDayStartMs));
+    endFromDayStartMs = startFromDayStartMs + 2 * HOUR;
   }
-  const axisMs = toMs - fromMs;
-  const step = axisMs > 12 * HOUR ? 3 * HOUR : axisMs > 6 * HOUR ? 2 * HOUR : HOUR;
+  const axisDurationMs = endFromDayStartMs - startFromDayStartMs;
+  const step = axisDurationMs > 12 * HOUR ? 3 * HOUR : axisDurationMs > 6 * HOUR ? 2 * HOUR : HOUR;
   const ticks: number[] = [];
-  for (let tickFromDayStartMs = Math.ceil(fromMs / step) * step; tickFromDayStartMs <= toMs; tickFromDayStartMs += step)
+  for (
+    let tickFromDayStartMs = Math.ceil(startFromDayStartMs / step) * step;
+    tickFromDayStartMs <= endFromDayStartMs;
+    tickFromDayStartMs += step
+  )
     ticks.push(tickFromDayStartMs);
-  return { fromMs, toMs, ticks };
+  return { startFromDayStartMs: startFromDayStartMs, endFromDayStartMs: endFromDayStartMs, ticks };
 }
 
 /** “10” for 10:00; past midnight “+1 02”. */
-export function formatHourLabel(ms: number): string {
-  const days = Math.floor(ms / DAY);
-  const hours = Math.floor((ms - days * DAY) / HOUR);
+export function formatHourLabel(fromDayStartMs: number): string {
+  const days = Math.floor(fromDayStartMs / DAY);
+  const hours = Math.floor((fromDayStartMs - days * DAY) / HOUR);
   return `${days > 0 ? `+${days} ` : days < 0 ? `${days} ` : ""}${String(hours).padStart(2, "0")}`;
 }
 
@@ -187,7 +215,9 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
   const LEGEND = 30;
   const HEIGHT = TOP + days.length * ROW + LEGEND;
   const toX = (fromDayStartMs: number) =>
-    LEFT + ((fromDayStartMs - axis.fromMs) / (axis.toMs - axis.fromMs)) * (WIDTH - LEFT - RIGHT);
+    LEFT +
+    ((fromDayStartMs - axis.startFromDayStartMs) / (axis.endFromDayStartMs - axis.startFromDayStartMs)) *
+      (WIDTH - LEFT - RIGHT);
   /** Diamond for a photo, around (cx, cy). */
   const formatDiamondSvg = (centerX: number, centerY: number) =>
     `<rect x="${(centerX - 3).toFixed(1)}" y="${(centerY - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${centerX.toFixed(1)} ${centerY.toFixed(1)})" fill="${KIND_FILL.photo}"/>`;
@@ -215,12 +245,12 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
     for (const calendarMark of day.marks) {
       const lane = CALENDAR_KINDS.indexOf(calendarMark.kind);
       const laneY = rowTop + 9 + lane * LANE;
-      const startX = toX(getFromDayStartMs(day.date, calendarMark.fromMs));
-      const endX = toX(getFromDayStartMs(day.date, calendarMark.toMs));
+      const startX = toX(getFromDayStartMs(day.date, calendarMark.fromPlainDateTimeMs));
+      const endX = toX(getFromDayStartMs(day.date, calendarMark.toPlainDateTimeMs));
       out.push(
         calendarMark.kind === "photo"
           ? formatDiamondSvg(startX, laneY + (LANE - 1) / 2)
-          : calendarMark.fromMs === calendarMark.toMs
+          : calendarMark.fromPlainDateTimeMs === calendarMark.toPlainDateTimeMs
             ? `<rect x="${(startX - 1).toFixed(1)}" y="${laneY - 1}" width="2" height="${LANE + 1}" fill="${KIND_FILL[calendarMark.kind]}"/>`
             : `<rect x="${startX.toFixed(1)}" y="${laneY}" width="${Math.max(2, endX - startX).toFixed(1)}" height="${LANE - 1}" rx="1" fill="${KIND_FILL[calendarMark.kind]}"/>`,
       );

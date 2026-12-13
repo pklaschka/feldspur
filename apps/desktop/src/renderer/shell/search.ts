@@ -3,16 +3,19 @@
  * which of it matches a query. Everything is already in the session's view, so nothing asks the main process.
  * Searching ignores case and accents; several words must all occur. The dialog is `Search.tsx`.
  */
-import { formatTimeOfDay } from "@feldspur/core/time";
+import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
 import type { SpotKind, SpotSearch } from "./spot.ts";
 
 /** What every hit has, whatever it points at. */
 interface HitBase {
-  /** Point on the timeline for sorting and display (session's local time, `LocalMs`); `null` without a place there. */
-  plainDateTimeMs: number | null;
+  /**
+   * Point on the timeline for sorting and display (`PlainDateTimeMs`, date and time at the session's place); `null` without a place
+   * there.
+   */
+  plainDateTimeMs: PlainDateTimeMs | null;
   /** End of the span on the timeline, for what lasts (episodes); a time of day inside it finds the hit too. */
-  untilMs?: number;
+  untilPlainDateTimeMs?: number;
   /** Short name in front of the hit: “V-02”, “T-02 · 2”, “Episode 3”. */
   label: string;
   /** Who speaks (transcript lines only); searched and shown in front of the text. */
@@ -23,9 +26,9 @@ interface HitBase {
 /** Per kind of spot, what a hit of that kind points at. A new kind in `ROOM_OF` does not compile without its entry. */
 interface PointsAt {
   /** The source of the line and the point in it, in ms from the start of the file. */
-  line: { source: string; atMs: number };
+  line: { source: string; atMediaMs: number };
   /** The source of the note and, for a note at a point, that point in ms from the start of the file. */
-  note: { source: string; atMs?: number };
+  note: { source: string; atMediaMs?: number };
   /** The diary entry itself, so that its page and its text can be found. */
   diary: { entry: string };
   /** The source as a whole. */
@@ -65,11 +68,11 @@ interface Entry {
   hay: string;
   /**
    * Time of day the entry covers, as “hh:mm:ss” (compares like the time itself); `null` without a place on the
-   * timeline. An episode covers its whole span, everything else one moment (`from` equals `to`). Compared as text,
-   * so a span past midnight is found only up to midnight.
+   * timeline. An episode covers its whole stretch, everything else one moment (both are equal). Compared as text,
+   * so a stretch past midnight is found only up to midnight.
    */
-  from: string | null;
-  to: string | null;
+  startPlainTimeString: string | null;
+  endPlainTimeString: string | null;
 }
 
 /**
@@ -91,7 +94,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
     view.transcript.map((line) => ({
       kind: "line",
       source: line.sourceId,
-      atMs: line.atMs,
+      atMediaMs: line.atMediaMs,
       plainDateTimeMs: line.plainDateTimeMs,
       label: label.get(line.sourceId) ?? "?",
       speaker: line.speaker || undefined,
@@ -103,8 +106,8 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       return {
         kind: "note",
         source: note.sourceId,
-        atMs: note.fromMs ?? undefined,
-        plainDateTimeMs: from == null ? null : from + (note.fromMs ?? 0),
+        atMediaMs: note.fromMediaMs ?? undefined,
+        plainDateTimeMs: from == null ? null : from + (note.fromMediaMs ?? 0),
         label: label.get(note.sourceId) ?? "?",
         text: note.done ? `${note.text} · ${searchWords.done}` : note.text,
       };
@@ -115,17 +118,18 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       return {
         kind: "diary",
         entry: entry.id,
-        plainDateTimeMs: entry.window?.toMs ?? null,
+        plainDateTimeMs: entry.window?.toPlainDateTimeMs ?? null,
         label: `${(page && label.get(page.sourceId)) ?? searchWords.diary} · ${entry.number}`,
         text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
       };
     }),
-  // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per language.
+  // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per
+  // language.
   source: (view) =>
     view.rows.map((row) => ({
       kind: "source",
       source: row.id,
-      plainDateTimeMs: row.startMs,
+      plainDateTimeMs: row.startPlainDateTimeMs,
       label: row.label,
       text: [row.fileName, row.deviceLabel, row.personName].filter(Boolean).join(" · "),
     })),
@@ -133,10 +137,10 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
     (view.episodes ?? []).map((episode) => ({
       kind: "episode",
       episode: episode.index,
-      plainDateTimeMs: episode.startMs,
-      untilMs: episode.endMs,
+      plainDateTimeMs: episode.startPlainDateTimeMs,
+      untilPlainDateTimeMs: episode.endPlainDateTimeMs,
       label: searchWords.episode(episode.index),
-      text: `${formatTimeOfDay(episode.startMs)}–${formatTimeOfDay(episode.endMs)} · ${episode.sourceLabels.join(", ")}`,
+      text: `${toPlainTimeString(episode.startPlainDateTimeMs)}–${toPlainTimeString(episode.endPlainDateTimeMs)} · ${episode.sourceLabels.join(", ")}`,
     })),
 };
 
@@ -163,16 +167,24 @@ export function indexSession(view: SessionView, searchWords: SearchWords): Searc
   if (built?.language === searchWords.language) return built.index;
   const lookup: Lookup = {
     label: new Map(view.rows.map((row) => [row.id, row.label])),
-    start: new Map(view.rows.map((row) => [row.id, row.startMs])),
+    start: new Map(view.rows.map((row) => [row.id, row.startPlainDateTimeMs])),
     words: searchWords,
   };
   const index = Object.values(FIND)
     .flatMap((find): Hit[] => find(view, lookup))
     .sort((a, b) => (a.plainDateTimeMs ?? Infinity) - (b.plainDateTimeMs ?? Infinity))
     .map((hit) => {
-      const from = hit.plainDateTimeMs === null ? null : formatTimeOfDay(hit.plainDateTimeMs);
-      const to = hit.untilMs === undefined || from === null ? from : formatTimeOfDay(hit.untilMs);
-      return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`), from, to };
+      const startPlainTimeString = hit.plainDateTimeMs === null ? null : toPlainTimeString(hit.plainDateTimeMs);
+      const endPlainTimeString =
+        hit.untilPlainDateTimeMs === undefined || startPlainTimeString === null
+          ? startPlainTimeString
+          : toPlainTimeString(hit.untilPlainDateTimeMs);
+      return {
+        hit,
+        hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`),
+        startPlainTimeString,
+        endPlainTimeString,
+      };
     });
   BUILT.set(view, { language: searchWords.language, index });
   return index;
@@ -197,7 +209,7 @@ export function search(index: SearchIndex, query: string, limit: number): { hits
 }
 
 /** A time of day as people type it: hours with one or two digits, minutes, optionally seconds. */
-const TIME_OF_DAY = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+const PLAIN_TIME_STRING_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 
 /**
  * Whether one word of a query fits an entry. A time of day (“10:15”, “9:05:30”) fits everything at that minute or
@@ -205,19 +217,24 @@ const TIME_OF_DAY = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
  */
 function matches(entry: Entry, term: string): boolean {
   if (entry.hay.includes(term)) return true;
-  const timeRange = parseTimeOfDayRange(term);
-  return timeRange !== null && entry.from !== null && entry.from <= timeRange.to && entry.to! >= timeRange.from;
+  const timeRange = parsePlainTimeStringRange(term);
+  return (
+    timeRange !== null &&
+    entry.startPlainTimeString !== null &&
+    entry.startPlainTimeString <= timeRange.endPlainTimeString &&
+    entry.endPlainTimeString! >= timeRange.startPlainTimeString
+  );
 }
 
 /** The time of day a word names, as the first and last “hh:mm:ss” it covers; `null` if the word is no time. */
-function parseTimeOfDayRange(term: string): { from: string; to: string } | null {
-  const parts = TIME_OF_DAY.exec(term);
+function parsePlainTimeStringRange(term: string): { startPlainTimeString: string; endPlainTimeString: string } | null {
+  const parts = PLAIN_TIME_STRING_PATTERN.exec(term);
   if (!parts) return null;
   const [, hours, minutes, seconds] = parts;
   const minute = `${hours!.padStart(2, "0")}:${minutes}`;
   return seconds
-    ? { from: `${minute}:${seconds}`, to: `${minute}:${seconds}` }
-    : { from: `${minute}:00`, to: `${minute}:59` };
+    ? { startPlainTimeString: `${minute}:${seconds}`, endPlainTimeString: `${minute}:${seconds}` }
+    : { startPlainTimeString: `${minute}:00`, endPlainTimeString: `${minute}:59` };
 }
 
 /** Splits a text into pieces, those that match the query marked (for display). */
@@ -241,15 +258,15 @@ export function highlight(text: string, query: string): { text: string; hit: boo
 }
 
 /** Whether the query is a time of day (“10:15”, “9:05:30”); then “nothing found” is worded for a time. */
-export function isTimeOfDayQuery(query: string): boolean {
-  return TIME_OF_DAY.test(query.trim());
+export function isPlainTimeStringQuery(query: string): boolean {
+  return PLAIN_TIME_STRING_PATTERN.test(query.trim());
 }
 
 /** The spot a hit points at, as the address of its room carries it. */
 export function toSpot(hit: Hit): SpotSearch {
   if (hit.kind === "diary") return { entry: hit.entry };
   if (hit.kind === "episode") return { episode: hit.episode };
-  const at = hit.kind === "source" ? undefined : hit.atMs;
+  const at = hit.kind === "source" ? undefined : hit.atMediaMs;
   return at === undefined ? { source: hit.source } : { source: hit.source, at };
 }
 

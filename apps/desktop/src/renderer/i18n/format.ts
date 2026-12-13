@@ -16,20 +16,20 @@ export function toIntlLocale(locale: string): string {
 /**
  * A calendar day for display: “14.09.2026” in German, “14 Sept 2026” in English.
  *
- * @param isoDate Calendar day as ISO text, “2026-09-14”.
+ * @param plainDateString Calendar day as ISO text, “2026-09-14”.
  * @param locale UI language (`i18n.locale`).
  * @returns The formatted day; the input unchanged if it is not a calendar day.
  */
-export function formatDate(isoDate: string, locale: string): string {
+export function formatDate(plainDateString: string, locale: string): string {
   try {
     // In English the month as a word, so the order cannot be misread.
-    return Temporal.PlainDate.from(isoDate).toLocaleString(toIntlLocale(locale), {
+    return Temporal.PlainDate.from(plainDateString).toLocaleString(toIntlLocale(locale), {
       day: "2-digit",
       month: locale === "de" ? "2-digit" : "short",
       year: "numeric",
     });
   } catch {
-    return isoDate;
+    return plainDateString;
   }
 }
 
@@ -37,18 +37,18 @@ export function formatDate(isoDate: string, locale: string): string {
  * A calendar day without its year, where the year goes without saying (sessions of one project): “14.09.” in German,
  * “14 Sept” in English.
  *
- * @param isoDate Calendar day as ISO text, “2026-09-14”.
+ * @param plainDateString Calendar day as ISO text, “2026-09-14”.
  * @param locale UI language (`i18n.locale`).
  * @returns The formatted day; the input unchanged if it is not a calendar day.
  */
-export function formatDay(isoDate: string, locale: string): string {
+export function formatDay(plainDateString: string, locale: string): string {
   try {
-    const day = Temporal.PlainDate.from(isoDate);
+    const day = Temporal.PlainDate.from(plainDateString);
     // The sessions list writes both digits in German (“14.09.”, not “14.9.”).
     if (locale === "de") return day.toLocaleString(toIntlLocale(locale), { day: "2-digit", month: "2-digit" });
     return day.toLocaleString(toIntlLocale(locale), { day: "numeric", month: "short" });
   } catch {
-    return isoDate;
+    return plainDateString;
   }
 }
 
@@ -62,10 +62,10 @@ export function formatDay(isoDate: string, locale: string): string {
  */
 export function formatDateTime(iso: string, locale: string, seconds = false): string {
   try {
-    const local = /Z|[+-]\d\d:?\d\d$/.test(iso)
+    const plainDateTime = /Z|[+-]\d\d:?\d\d$/.test(iso)
       ? Temporal.Instant.from(iso).toZonedDateTimeISO(Temporal.Now.timeZoneId()).toPlainDateTime()
       : Temporal.PlainDateTime.from(iso);
-    return local.toLocaleString(toIntlLocale(locale), {
+    return plainDateTime.toLocaleString(toIntlLocale(locale), {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -99,11 +99,11 @@ const padTwoDigits = (value: number) => String(value).padStart(2, "0");
  * every language. Hours keep counting past 24; they do not turn into days (unlike `formatDuration` in
  * `@feldspur/core/time`, which writes German day names for the work log).
  *
- * @param ms The duration in milliseconds. A negative duration is written without its minus sign; whoever shows it
+ * @param durationMs The duration in milliseconds. A negative duration is written without its minus sign; whoever shows it
  *   says in words whether it is ahead or behind.
  */
-export function formatDurationDigits(ms: number): string {
-  const totalSeconds = Math.round(Math.abs(ms) / 1000);
+export function formatDurationDigits(durationMs: number): string {
+  const totalSeconds = Math.round(Math.abs(durationMs) / 1000);
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor(totalSeconds / 60) % 60;
   const seconds = totalSeconds % 60;
@@ -116,11 +116,11 @@ export function formatDurationDigits(ms: number): string {
  * Formats a duration with short unit names, for summaries: “3 Std., 4 Min.” in German, “3 hr, 4 min” in English.
  * Rounded to whole minutes; a duration under one minute is given in seconds.
  *
- * @param ms The duration in milliseconds.
+ * @param durationMs The duration in milliseconds.
  * @param locale The UI language (`i18n.locale`).
  */
-export function formatDurationShort(ms: number, locale: string): string {
-  const totalSeconds = Math.round(ms / 1000);
+export function formatDurationShort(durationMs: number, locale: string): string {
+  const totalSeconds = Math.round(durationMs / 1000);
   const totalMinutes = Math.round(totalSeconds / 60);
   const parts =
     totalSeconds < 60

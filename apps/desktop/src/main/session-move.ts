@@ -9,7 +9,7 @@
  */
 import { contextKey, type Device, type ProjectStore, type Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
-import { isCalendarDate, toPlainDateString } from "@feldspur/core/time";
+import { isPlainDateString, toPlainDateString } from "@feldspur/core/time";
 import { dropRefsTo } from "./context.ts";
 import { getSessionOfSources } from "./sources.ts";
 import { getSessionView } from "./view.ts";
@@ -41,7 +41,7 @@ function findEarliestDay(
   fallback: string,
 ): string {
   const starts = getSessionView(store, sessionId).rows.flatMap((row) =>
-    movedIds.has(row.id) && row.startMs !== null ? [row.startMs] : [],
+    movedIds.has(row.id) && row.startPlainDateTimeMs !== null ? [row.startPlainDateTimeMs] : [],
   );
   return starts.length > 0 ? toPlainDateString(Math.min(...starts)) : fallback;
 }
@@ -62,7 +62,7 @@ function findOrCreateTargetSession(
   const fromSession = store.getSession(fromId);
   const date = findEarliestDay(store, fromId, movedIds, fromSession.date);
   // Kept only if the day is real: a time far off (a clock at 1970) must not make the session impossible to create.
-  const validDate = isCalendarDate(date) ? date : fromSession.date;
+  const validDate = isPlainDateString(date) ? date : fromSession.date;
   const { place, timeZone, diaryLookbackMs } = fromSession;
   return store.addSession({ title, date: validDate, place, timeZone, diaryLookbackMs, extra: {} }).id;
 }

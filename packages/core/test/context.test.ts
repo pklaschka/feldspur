@@ -5,10 +5,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import { resolveTimeline } from "../src/resolve.ts";
-import { formatTimeOfDay } from "../src/time.ts";
-import { CONTEXT_DEFAULTS, T, createTestMarket } from "./scenario.ts";
+import { toPlainTimeString } from "../src/time.ts";
+import { CONTEXT_DEFAULTS, getPlainDateTimeMsAt, createTestMarket } from "./scenario.ts";
 
-const formatOptionalTimeOfDay = (ms: number | null | undefined) => (ms == null ? ms : formatTimeOfDay(ms));
+const toOptionalPlainTimeString = (ms: number | null | undefined) => (ms == null ? ms : toPlainTimeString(ms));
 
 /** Test market with a map (context entry) on page T-01 next to the dated entry d1. */
 function createMarketWithMap() {
@@ -17,7 +17,7 @@ function createMarketWithMap() {
     id: "karte",
     sessionId: "s1",
     regions: [{ sourceId: "Tagebuch_S01.jpg", page: 0, x: 0, y: 0, w: 1, h: 0.4 }],
-    notedAtMs: null,
+    notedAtPlainDateTimeMs: null,
     lookbackMs: null,
     mode: "short",
     shortText: "Standplan",
@@ -41,13 +41,17 @@ describe("context: deliberately without time of day", () => {
     expect(timeline.placements.has("IMG_0231.jpg")).toBe(false);
     expect(timeline.context).toHaveLength(1);
     expect(timeline.context[0]).toMatchObject({ key: "source:IMG_0231.jpg", sourceId: "IMG_0231.jpg", position: 1 });
-    expect(formatOptionalTimeOfDay(timeline.context[0]!.wouldStartMs)).toBe(
-      formatOptionalTimeOfDay(resolveTimeline(createTestMarket()).placements.get("IMG_0231.jpg")!.startMs),
+    expect(toOptionalPlainTimeString(timeline.context[0]!.wouldStartPlainDateTimeMs)).toBe(
+      toOptionalPlainTimeString(
+        resolveTimeline(createTestMarket()).placements.get("IMG_0231.jpg")!.startPlainDateTimeMs,
+      ),
     );
     // Back: lies exactly as before.
     // When: it comes back into the chronology, it lies exactly as before
     photo.role = "timeline";
-    expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.startMs).toBe(timeline.context[0]!.wouldStartMs);
+    expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.startPlainDateTimeMs).toBe(
+      timeline.context[0]!.wouldStartPlainDateTimeMs,
+    );
   });
 
   it("a photo without evidence as context: no way back with a time of day", () => {
@@ -57,7 +61,7 @@ describe("context: deliberately without time of day", () => {
     input.sources.find((s) => s.id === "IMG_0232.jpg")!.role = "context";
     const timeline = resolveTimeline(input);
     // Then: there is no time of day for the way back
-    expect(timeline.context[0]!.wouldStartMs).toBeNull();
+    expect(timeline.context[0]!.wouldStartPlainDateTimeMs).toBeNull();
   });
 
   it("a context photo with contradicting evidence reports no contradiction", () => {
@@ -67,7 +71,7 @@ describe("context: deliberately without time of day", () => {
       ...input.evidence.find((e) => e.sourceId === "IMG_0231.jpg")!,
       id: "x",
       kind: "filename",
-      localMs: T(9, 0),
+      plainDateTimeMs: getPlainDateTimeMsAt(9, 0),
     });
     input.sources.find((s) => s.id === "IMG_0231.jpg")!.role = "context";
     const timeline = resolveTimeline(input);
@@ -92,13 +96,13 @@ describe("context: deliberately without time of day", () => {
   it("a context entry with noted-at time: information, but no position", () => {
     // Given: the map has a noted-at time 13:05
     const input = createMarketWithMap();
-    input.diaryEntries.find((e) => e.id === "karte")!.notedAtMs = T(13, 5);
+    input.diaryEntries.find((e) => e.id === "karte")!.notedAtPlainDateTimeMs = getPlainDateTimeMsAt(13, 5);
     const timeline = resolveTimeline(input);
     // Then: the time is named, but the page is still placed only via the dated entry
     expect(timeline.diary.has("karte")).toBe(false);
-    expect(formatOptionalTimeOfDay(timeline.context[0]!.notedAtMs)).toBe("13:05:00");
+    expect(toOptionalPlainTimeString(timeline.context[0]!.notedAtPlainDateTimeMs)).toBe("13:05:00");
     // The page is still placed only via the dated entry.
-    expect(formatOptionalTimeOfDay(timeline.placements.get("Tagebuch_S01.jpg")!.endMs)).toBe("10:12:00");
+    expect(toOptionalPlainTimeString(timeline.placements.get("Tagebuch_S01.jpg")!.endPlainDateTimeMs)).toBe("10:12:00");
   });
 
   it("a page with only context does not lie on the timeline", () => {
@@ -112,7 +116,11 @@ describe("context: deliberately without time of day", () => {
   it("a page with context and an undated chronology entry stays “prüfen” as before", () => {
     // Given: map, dated and undated entry on the same page
     const input = createMarketWithMap();
-    input.diaryEntries.push({ ...input.diaryEntries.find((e) => e.id === "d1")!, id: "offen", notedAtMs: null });
+    input.diaryEntries.push({
+      ...input.diaryEntries.find((e) => e.id === "d1")!,
+      id: "offen",
+      notedAtPlainDateTimeMs: null,
+    });
     const page = resolveTimeline(input).placements.get("Tagebuch_S01.jpg")!;
     // Then: the page stays “prüfen” (check) because of the undated entry
     expect(page.status).toBe("check");
@@ -131,7 +139,7 @@ describe("context: deliberately without time of day", () => {
       id: "text",
       sessionId: "s1",
       regions: [],
-      notedAtMs: null,
+      notedAtPlainDateTimeMs: null,
       lookbackMs: null,
       mode: "full",
       shortText: "",
@@ -173,12 +181,12 @@ describe("context: deliberately without time of day", () => {
   });
 
   it("other photos of the same device lie unchanged", () => {
-    const before = resolveTimeline(createTestMarket()).placements.get("IMG_0232.jpg")!.startMs;
+    const before = resolveTimeline(createTestMarket()).placements.get("IMG_0232.jpg")!.startPlainDateTimeMs;
     // When: a photo from the phone becomes context
     const input = createTestMarket();
     input.sources.find((s) => s.id === "IMG_0231.jpg")!.role = "context";
     // Then: the other photo lies as before
-    expect(resolveTimeline(input).placements.get("IMG_0232.jpg")!.startMs).toBe(before);
+    expect(resolveTimeline(input).placements.get("IMG_0232.jpg")!.startPlainDateTimeMs).toBe(before);
   });
 
   it("without context everything stays as before", () => {

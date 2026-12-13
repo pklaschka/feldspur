@@ -139,8 +139,8 @@ export const evidence = sqliteTable(
     kind: text("kind", { enum: ["metadata", "filename", "spoken", "anchor", "manual", "checked"] }).notNull(),
     clock: text("clock", { enum: ["device", "true"] }).notNull(),
     atMediaMs: integer("at_media_ms").notNull().default(0),
-    localMs: integer("local_ms").notNull(),
-    utcMs: integer("utc_ms"),
+    plainDateTimeMs: integer("local_ms").notNull(),
+    epochMs: integer("utc_ms"),
     uncertaintyMs: integer("uncertainty_ms").notNull(),
     detail: text("detail").notNull(),
     raw: text("raw").notNull().default(""),
@@ -195,7 +195,7 @@ export const diaryEntries = sqliteTable(
     regions: json<DiaryRegionRow[]>("regions")
       .notNull()
       .default(sql`'[]'`),
-    notedAtMs: integer("noted_at_ms"),
+    notedAtPlainDateTimeMs: integer("noted_at_ms"),
     lookbackMs: integer("lookback_ms"),
     mode: text("mode", { enum: ["scan", "short", "full"] })
       .notNull()
@@ -222,11 +222,11 @@ export const transcriptLines = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    atMs: integer("at_ms").notNull(),
+    atMediaMs: integer("at_ms").notNull(),
     speaker: text("speaker").notNull().default(""),
     text: text("text").notNull().default(""),
   },
-  (t) => [index("transcript_source").on(t.sourceId, t.atMs)],
+  (t) => [index("transcript_source").on(t.sourceId, t.atMediaMs)],
 );
 
 export const sourceNotes = sqliteTable(
@@ -236,8 +236,8 @@ export const sourceNotes = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    fromMs: integer("from_ms"),
-    toMs: integer("to_ms"),
+    fromMediaMs: integer("from_ms"),
+    toMediaMs: integer("to_ms"),
     text: text("text").notNull().default(""),
     done: integer("done", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at").notNull(),
@@ -252,8 +252,8 @@ export const episodeEdits = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    fromMs: integer("from_ms").notNull(),
-    toMs: integer("to_ms").notNull(),
+    fromMediaMs: integer("from_ms").notNull(),
+    toMediaMs: integer("to_ms").notNull(),
     mode: text("mode", { enum: ["include", "exclude"] }).notNull(),
     createdAt: text("created_at").notNull(),
   },
