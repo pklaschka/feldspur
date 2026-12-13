@@ -36,6 +36,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Regler                  | `Slider`                                                     | Ein Wert auf einer Strecke, mit Zeiger oder Pfeiltasten: Zoom, Stelle, Lautstärke   |
 | Uhrstand eines Geräts   | `DeviceClockStatus`                                          | „Referenzuhr“, „geht 2:47 vor · 1 Anker“; im Material und im Kopf jeder Spur        |
 | Fortschritt             | `Progress`                                                   | Schmaler Balken: wie weit etwas ist, das dauert; ohne Wert „läuft“                  |
+| Aufklappen              | `Disclosure`                                                 | Zeile, die Seltenes aufklappt; am Ende in wenigen Worten, wie es drinnen steht      |
 | Ansagestelle            | `announce`                                                   | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                |
 
 `Placeholder` steht nur für die Zeit des Umbaus (#251) und verschwindet mit Stufe 10.

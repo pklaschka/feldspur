@@ -25,8 +25,11 @@ export function getEvidenceStatement(evidence: EvidenceRow) {
   };
 }
 
-/** The evidence in the order of the list: the one the place rests on first, then switched on, then switched off. */
+/**
+ * The evidence in the order of the list: the one the place rests on first, the others as the view lists them.
+ * Switched-off evidence keeps its line: a line that moved when its switch was pressed would take the keyboard's focus
+ * along out of sight (and React moving the focused element loses it).
+ */
 export function getEvidenceInListOrder(evidence: readonly EvidenceRow[]): EvidenceRow[] {
-  const getRank = (item: EvidenceRow) => (item.chosen ? 0 : item.enabled ? 1 : 2);
-  return evidence.toSorted((a, b) => getRank(a) - getRank(b));
+  return evidence.toSorted((a, b) => Number(b.chosen) - Number(a.chosen));
 }

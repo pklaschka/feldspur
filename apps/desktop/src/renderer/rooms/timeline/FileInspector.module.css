@@ -75,13 +75,9 @@
     }
   }
 
+  /* A `Caption` that opens a section. */
   .sectionHeading {
     margin-block: var(--space-4) var(--space-2);
-    color: var(--muted);
-    font-size: var(--text-label);
-    font-weight: var(--weight-strong);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
   }
 
   .disclosures {

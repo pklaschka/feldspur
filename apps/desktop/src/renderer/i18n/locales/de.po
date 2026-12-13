@@ -2152,6 +2152,11 @@ msgstr "Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Monta
 msgid "Eine Stelle in {deviceLabel}"
 msgstr "Eine Stelle in {deviceLabel}"
 
+#. Sidebar of a diary page on the time axis, under “Zeitbelege”: a page has no evidence of its own
+#: apps/desktop/src/renderer/rooms/timeline/EvidenceList.tsx
+msgid "Eine Tagebuchseite liegt nach den Uhrzeiten ihrer Einträge."
+msgstr "Eine Tagebuchseite liegt nach den Uhrzeiten ihrer Einträge."
+
 #. Search, at the foot of the dialog: how to search by time of day
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."

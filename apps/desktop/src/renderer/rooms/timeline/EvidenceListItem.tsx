@@ -1,4 +1,5 @@
 import type { MessageDescriptor } from "@lingui/core";
+import type { EvidenceKind } from "@feldspur/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
@@ -8,8 +9,8 @@ import { Switch } from "../../ui/index.ts";
 import { getEvidenceStatement } from "./fileInspector.ts";
 import styles from "./EvidenceListItem.module.css";
 
-/** The kinds of time evidence by their names in the list. The view types the kind only as text. */
-const EVIDENCE_KIND_TEXT: Readonly<Record<string, MessageDescriptor>> = {
+/** The kinds of time evidence by their names in the list, one for each kind `packages/core` knows. */
+const EVIDENCE_KIND_TEXT = {
   // lingui-set comment="Sidebar of a file on the time axis, list “Zeitbelege”: name of a kind of time evidence"
   metadata: msg`Metadaten`,
   filename: msg`Dateiname`,
@@ -18,13 +19,15 @@ const EVIDENCE_KIND_TEXT: Readonly<Record<string, MessageDescriptor>> = {
   manual: msg`Von Hand eingetragen`,
   checked: msg`Von dir geprüft`,
   // lingui-reset
-};
+} as const satisfies Record<EvidenceKind, MessageDescriptor>;
+
+/** The view types the kind only as text: is it one of the kinds with a name? */
+const isNamedEvidenceKind = (kind: string): kind is keyof typeof EVIDENCE_KIND_TEXT =>
+  Object.hasOwn(EVIDENCE_KIND_TEXT, kind);
 
 /** Properties of `EvidenceListItem`. */
 export interface EvidenceListItemProps {
   evidence: EvidenceRow;
-  /** A change is on its way: the switch rests. */
-  isPending: boolean;
   /** Switches the evidence on or off for the file's place. */
   onEnabledChange: (evidenceId: string, isEnabled: boolean) => void;
 }
@@ -35,11 +38,10 @@ export interface EvidenceListItemProps {
  * counts and how exact it is. Evidence derived from an anchor cannot be switched off here: the anchor is deleted on
  * the axis.
  */
-export function EvidenceListItem({ evidence, isPending, onEnabledChange }: EvidenceListItemProps) {
+export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItemProps) {
   const { i18n, t } = useLingui();
-  const kindText = EVIDENCE_KIND_TEXT[evidence.kind];
-  const kindName = kindText
-    ? i18n._(kindText)
+  const kindName = isNamedEvidenceKind(evidence.kind)
+    ? i18n._(EVIDENCE_KIND_TEXT[evidence.kind])
     : t({ comment: "Name of a piece of time evidence of a kind Feldspur has no name for", message: "Zeitbeleg" });
   const tolerance = formatDurationShort(evidence.uncertaintyMs, i18n.locale);
   return (
@@ -48,7 +50,9 @@ export function EvidenceListItem({ evidence, isPending, onEnabledChange }: Evide
       <div className={styles.text}>
         <Switch
           checked={evidence.enabled}
-          disabled={isPending || evidence.derived}
+          // Not while a change is on its way: a switch that turns disabled loses the keyboard's focus. The list
+          // ignores a second change until the first is done.
+          disabled={evidence.derived}
           onChange={(isEnabled) => onEnabledChange(evidence.id, isEnabled)}
         >
           <b>{kindName}</b>

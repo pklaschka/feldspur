@@ -1,11 +1,10 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useRef } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatBytes, formatDurationDigits } from "../../i18n/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
-import { Disclosure, Icon, IconButton } from "../../ui/index.ts";
+import { Caption, Disclosure, Icon, IconButton } from "../../ui/index.ts";
 import { EvidenceList } from "./EvidenceList.tsx";
 import { FilePlacement } from "./FilePlacement.tsx";
 import styles from "./FileInspector.module.css";
@@ -34,13 +33,12 @@ export interface FileInspectorProps {
  * The sidebar of the file that is selected on the time axis: its short label and name, its device and length, its
  * picture, then “Lage” (`FilePlacement`: where it lies and why), “Zeitbelege” (`EvidenceList`: what names a time
  * for it, each with its switch) and, folded, the original file with its checksum. A region of its own beside the
- * time axis; closing it unselects the file. Its heading takes the focus when it opens for another file, so a
- * screen reader says which.
+ * time axis; closing it unselects the file. Opening it leaves the focus where it is (on the axis, where the arrow
+ * keys lead from item to item); `onClose` decides where the focus goes after closing.
  */
 export function FileInspector({ row, view, onClose }: FileInspectorProps) {
   const { t, i18n } = useLingui();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const deviceLabel = view.allDevices.find((device) => device.id === row.deviceId)?.label ?? null;
+  const deviceLabel = row.deviceLabel || null;
   return (
     <aside
       className={styles.fileInspector}
@@ -53,7 +51,7 @@ export function FileInspector({ row, view, onClose }: FileInspectorProps) {
         <b className={styles.label} data-kind={row.kind}>
           {row.label}
         </b>
-        <h2 ref={heading} tabIndex={-1} className={styles.fileName} title={row.fileName}>
+        <h2 className={styles.fileName} title={row.fileName}>
           {row.fileName}
         </h2>
         <IconButton
@@ -66,13 +64,13 @@ export function FileInspector({ row, view, onClose }: FileInspectorProps) {
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={row.durationMs} />
       <FilePicture row={row} />
-      <h3 className={styles.sectionHeading}>
+      <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>
-      </h3>
+      </Caption>
       <FilePlacement row={row} rows={view.rows} />
-      <h3 className={styles.sectionHeading}>
+      <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: everything that names a time for the file">Zeitbelege</Trans>
-      </h3>
+      </Caption>
       <EvidenceList row={row} sessionId={view.session.id} />
       <div className={styles.disclosures}>
         <Disclosure
@@ -111,23 +109,24 @@ function FileSummary({ deviceLabel, durationMs }: { deviceLabel: string | null; 
   );
 }
 
-/** The file's picture: a photo or scan itself, the first picture of a video, a sign for sound and everything else. */
+/**
+ * The file's picture: a photo or scan itself, the first picture of a video, a sign for sound and everything else.
+ * Hidden from screen readers: the heading names the file, and the picture says nothing they could read. A video
+ * without `autoplay` and `controls` stays a still picture; the time axis plays the recordings.
+ */
 function FilePicture({ row }: { row: SourceRow }) {
   const getMediaAddress = useMediaAddress();
-  const picture = useRef<HTMLVideoElement>(null);
   const mediaAddress = getMediaAddress(row.id);
-  // A picture only: the time axis plays the recordings, the sidebar stays silent.
-  useEffect(() => picture.current?.pause(), [mediaAddress]);
   return (
-    <figure className={styles.picture}>
+    <div className={styles.picture} aria-hidden="true">
       {row.previewable && !row.isPdf ? (
         <img src={mediaAddress} alt="" />
       ) : row.kind === "video" ? (
-        <video ref={picture} src={mediaAddress} preload="metadata" muted playsInline />
+        <video src={mediaAddress} preload="metadata" muted playsInline />
       ) : (
         <Icon name={row.kind === "audio" ? "mic" : "file"} />
       )}
-    </figure>
+    </div>
   );
 }
 

@@ -3,7 +3,7 @@ import { ITEM_ID_ATTRIBUTE } from "./TimelineItemButton.tsx";
 import { findItemIdForKey, isItemMoveKey, type Track } from "./tracks.ts";
 
 /** The selector of an item's element on the axis. */
-const getItemSelector = (itemId: string) => `[${ITEM_ID_ATTRIBUTE}="${CSS.escape(itemId)}"]`;
+export const getItemSelector = (itemId: string) => `[${ITEM_ID_ATTRIBUTE}="${CSS.escape(itemId)}"]`;
 
 /**
  * The keyboard's way over the items of the tracks: Tab reaches one item only (the one focused last, else the
