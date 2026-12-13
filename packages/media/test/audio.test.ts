@@ -59,11 +59,11 @@ describe("Idle gaps", () => {
     const idleAnalysis = detectIdle(envelope);
     // Then: one idle gap from about 1:00 to 11:00, the clap in it is reported
     expect(idleAnalysis.idle).toHaveLength(1);
-    expect(idleAnalysis.idle[0]!.startMs).toBeGreaterThanOrEqual(60_000);
-    expect(idleAnalysis.idle[0]!.startMs).toBeLessThanOrEqual(65_000);
-    expect(idleAnalysis.idle[0]!.endMs).toBeGreaterThanOrEqual(655_000);
-    expect(idleAnalysis.idle[0]!.endMs).toBeLessThanOrEqual(660_000);
-    expect(idleAnalysis.loudInIdle.map((l) => l.atMs)).toEqual([300_000]);
+    expect(idleAnalysis.idle[0]!.startMediaMs).toBeGreaterThanOrEqual(60_000);
+    expect(idleAnalysis.idle[0]!.startMediaMs).toBeLessThanOrEqual(65_000);
+    expect(idleAnalysis.idle[0]!.endMediaMs).toBeGreaterThanOrEqual(655_000);
+    expect(idleAnalysis.idle[0]!.endMediaMs).toBeLessThanOrEqual(660_000);
+    expect(idleAnalysis.loudInIdle.map((l) => l.atMediaMs)).toEqual([300_000]);
   });
 
   it("short silence is no idle gap", () => {

@@ -10,7 +10,7 @@
  * `sessionEpisodes` in `packages/media/src/analyze.ts`, which fetches the data from the project file. It continues in
  * `packages/core/src/montage.ts`.
  */
-import type { EpisodeEdit, Id, Interval, Source } from "./model.ts";
+import type { EpisodeEdit, Id, MediaRange, Source } from "./model.ts";
 import type { ResolveResult } from "./resolve.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "./time.ts";
 
@@ -109,7 +109,7 @@ export function computeEpisodes(
   sources: Source[],
   resolvedTimeline: ResolveResult,
   /** Idle gaps per source, in ms from the start of the file. */
-  idleBySource: Map<Id, Interval[]>,
+  idleBySource: Map<Id, MediaRange[]>,
   options: EpisodeOptions = {},
 ): EpisodeResult {
   const mergeGap = options.mergeGapMs ?? toMilliseconds({ minutes: 5 });
@@ -121,8 +121,8 @@ export function computeEpisodes(
     const placement = resolvedTimeline.placements.get(source.id);
     if (!placement || placement.endPlainDateTimeMs <= placement.startPlainDateTimeMs) continue;
     const holes = (idleBySource.get(source.id) ?? []).map((h) => ({
-      startPlainDateTimeMs: placement.startPlainDateTimeMs + h.startMs,
-      endPlainDateTimeMs: placement.startPlainDateTimeMs + h.endMs,
+      startPlainDateTimeMs: placement.startPlainDateTimeMs + h.startMediaMs,
+      endPlainDateTimeMs: placement.startPlainDateTimeMs + h.endMediaMs,
     }));
     // Padding only inwards into the recording, never beyond its bounds.
     let parts = subtract(

@@ -43,16 +43,17 @@ export interface SourceRow {
   partOf: string | null;
   /** Ids of the further images of this page. */
   parts: string[];
-  /** Follow-up recording of … / continued by … */
-  follows: string | null;
-  followedBy: string | null;
+  /** Follow-up recording: id of the recording this one continues; null = none. */
+  continuesSourceId: string | null;
+  /** Id of the follow-up recording that continues this one; null = none. */
+  continuedBySourceId: string | null;
   fileName: string;
   deviceId: string | null;
   deviceLabel: string;
   personName: string;
   /**
    * What the position rests on: the kind of the time evidence used, “diary” (margin note), “follows” (follow-up
-   * recording, see `follows`) or “part” (further image of a page, see `partOf`); null = no position yet. The UI writes
+   * recording, see `continuesSourceId`) or “part” (further image of a page, see `partOf`); null = no position yet. The UI writes
    * the sentence.
    */
   basisKind: PlacementBasis["kind"] | null;

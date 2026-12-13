@@ -82,7 +82,10 @@ describe("undo and redo", () => {
     store.history.undo();
     // On undo the line disappears; it is named anyway, with its old values.
     expect(store.history.lastTouched()).toEqual([
-      { table: "transcript_lines", row: expect.objectContaining({ id: line.id, source_id: source.id, at_ms: 12_000 }) },
+      {
+        table: "transcript_lines",
+        row: expect.objectContaining({ id: line.id, source_id: source.id, at_media_ms: 12_000 }),
+      },
     ]);
     // When: redone, the line is named again
     store.history.redo();
@@ -284,7 +287,7 @@ describe("deleting a session", () => {
       metadata: {},
     });
     // SQLite sets references between sources (follow-up recording) to NULL on delete; that must come back too.
-    store.updateSource(video.id, { follows: source.id });
+    store.updateSource(video.id, { continuesSourceId: source.id });
     store.addAnchor({
       sessionId: session.id,
       kind: "clap",

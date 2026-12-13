@@ -24,7 +24,7 @@ export function getPages(row: SourceRow, view: SessionView): SourceRow[] {
  * device first (a recorder splits its own files).
  */
 export function getPredecessors(row: SourceRow, view: SessionView): SourceRow[] {
-  const taken = new Set(view.rows.map((other) => other.follows));
+  const taken = new Set(view.rows.map((other) => other.continuesSourceId));
   return view.rows
     .filter((other) => other.id !== row.id && isRecording(other) && other.durationMs !== null && !taken.has(other.id))
     .toSorted((a, b) => Number(b.deviceId === row.deviceId) - Number(a.deviceId === row.deviceId));

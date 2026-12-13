@@ -43,7 +43,7 @@ describe("Session transcript by episodes", () => {
     // Noted before the photo: both fall on the interval card before the first recording.
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: page.id, page: 0, x: 0, y: 0, w: 1, h: 1 }],
+      regions: [{ sourceId: page.id, page: 0, x: 0, y: 0, width: 1, height: 1 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 5),
       mode: "short",
       shortText: "Ankunft",

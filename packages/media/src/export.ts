@@ -332,7 +332,7 @@ export function formatProtocolCsv(
       placement && placement.deviceCorrectionMs ? formatDuration(placement.deviceCorrectionMs, { sign: true }) : "",
       at === null ? "" : formatDuration(at),
       getSourceLabel(source.partOf),
-      getSourceLabel(source.follows),
+      getSourceLabel(source.continuesSourceId),
       source.kind === "audio" || source.kind === "video" ? formatLevelText(levels.get(source.id)) : "",
       ...(withContext ? [getRole(source), getContextInfo(source).names, getContextInfo(source).made] : []),
     ];

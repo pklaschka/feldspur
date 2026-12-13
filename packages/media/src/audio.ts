@@ -110,14 +110,14 @@ function getPercentile(values: Float32Array, fraction: number): number {
 // ── Idle gaps and loud passages ──────────────────────────────────────────
 
 /** Range within a file, in ms from the start of the file (not time of day). */
-export interface Interval {
-  startMs: number;
-  endMs: number;
+export interface MediaRange {
+  startMediaMs: number;
+  endMediaMs: number;
 }
 
 export interface LoudEvent {
   /** Loudest point of the event, in ms from the start of the file. */
-  atMs: number;
+  atMediaMs: number;
   /** How far above the noise floor, in dB. */
   aboveFloorDb: number;
 }
@@ -126,7 +126,7 @@ export interface IdleAnalysis {
   /** Grundrauschen (10. Perzentil), in dBFS. */
   noiseFloorDb: number;
   /** Silent ranges from the minimum length, in ms from the start of the file. */
-  idle: Interval[];
+  idle: MediaRange[];
   /** Short loud passages within the silence (watchdog): voices, claps, doors. */
   loudInIdle: LoudEvent[];
 }
@@ -169,23 +169,23 @@ export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleA
     active[windowIndex] = loud >= minActive ? 1 : 0;
   }
 
-  const idle: Interval[] = [];
+  const idle: MediaRange[] = [];
   let start = -1;
   for (let windowIndex = 0; windowIndex <= windows; windowIndex++) {
     const quiet = windowIndex < windows && !active[windowIndex];
     if (quiet && start < 0) start = windowIndex;
     if (!quiet && start >= 0) {
-      const startMs = Math.round(start * window * frameMs);
-      const endMs = Math.round(Math.min(windowIndex * window, envelope.db.length) * frameMs);
-      if (endMs - startMs >= minIdle) idle.push({ startMs, endMs });
+      const startMediaMs = Math.round(start * window * frameMs);
+      const endMediaMs = Math.round(Math.min(windowIndex * window, envelope.db.length) * frameMs);
+      if (endMediaMs - startMediaMs >= minIdle) idle.push({ startMediaMs, endMediaMs });
       start = -1;
     }
   }
 
   const loudInIdle: LoudEvent[] = [];
   for (const interval of idle) {
-    const startFrame = Math.round(interval.startMs / frameMs);
-    const endFrame = Math.min(envelope.db.length, Math.round(interval.endMs / frameMs));
+    const startFrame = Math.round(interval.startMediaMs / frameMs);
+    const endFrame = Math.min(envelope.db.length, Math.round(interval.endMediaMs / frameMs));
     let i = startFrame;
     while (i < endFrame) {
       if (envelope.db[i]! >= floor + loudMargin) {
@@ -195,7 +195,10 @@ export function detectIdle(envelope: Envelope, options: IdleOptions = {}): IdleA
           if (envelope.db[j]! > envelope.db[peak]!) peak = j;
           j++;
         }
-        loudInIdle.push({ atMs: Math.round(peak * frameMs), aboveFloorDb: Math.round(envelope.db[peak]! - floor) });
+        loudInIdle.push({
+          atMediaMs: Math.round(peak * frameMs),
+          aboveFloorDb: Math.round(envelope.db[peak]! - floor),
+        });
         i = j + Math.round(1000 / frameMs); // events at least 1 s apart
       } else i++;
     }

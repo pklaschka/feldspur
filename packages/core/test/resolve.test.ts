@@ -444,7 +444,7 @@ describe("follow-up recordings and pages from several images", () => {
         label: "A-02",
         fileName: "ZOOM0004_002.m4a",
         durationMs: 600_000,
-        follows: "ZOOM0004.m4a",
+        continuesSourceId: "ZOOM0004.m4a",
       },
       {
         ...base,
@@ -452,7 +452,7 @@ describe("follow-up recordings and pages from several images", () => {
         label: "A-03",
         fileName: "ZOOM0004_003.m4a",
         durationMs: 60_000,
-        follows: "ZOOM0004_002.m4a",
+        continuesSourceId: "ZOOM0004_002.m4a",
       },
     );
     // When: Feldspur computes the timeline
@@ -478,7 +478,7 @@ describe("follow-up recordings and pages from several images", () => {
       label: "A-02",
       fileName: "Z2",
       durationMs: 60_000,
-      follows: "ZOOM0004.m4a",
+      continuesSourceId: "ZOOM0004.m4a",
     });
     input.evidence.push({
       id: "ev:Z2",
@@ -507,7 +507,7 @@ describe("follow-up recordings and pages from several images", () => {
     input.diaryEntries.push({
       id: "d9",
       sessionId: "s1",
-      regions: [{ sourceId: "S02b", page: 0, x: 0, y: 0, w: 1, h: 0.5 }],
+      regions: [{ sourceId: "S02b", page: 0, x: 0, y: 0, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 35),
       lookbackMs: null,
       mode: "short",

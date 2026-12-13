@@ -85,7 +85,7 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
     ).toEqual([["10:16:30", "10:22:50"]]);
     const analysis = store.listAudioAnalyses(sessionId).find((a) => a.sourceId === findSource("ZOOM0001.m4a").id)!;
     // Watchdog: the clap at 5:00 in the middle of the silence is reported.
-    expect(analysis.loudInIdle.some((l) => Math.abs(l.atMs - 300_000) < 200)).toBe(true);
+    expect(analysis.loudInIdle.some((l) => Math.abs(l.atMediaMs - 300_000) < 200)).toBe(true);
   });
 });
 

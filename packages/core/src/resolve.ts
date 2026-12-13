@@ -712,12 +712,12 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   const chainTrusted = new Set<Id>();
   const applyFollowUpChain = () => {
     chainTrusted.clear();
-    const pending = input.sources.filter((x) => x.follows && x.kind !== "diary");
+    const pending = input.sources.filter((x) => x.continuesSourceId && x.kind !== "diary");
     for (let round = 0; round < pending.length; round++) {
       let changed = false;
       for (const source of pending) {
-        const previous = placements.get(source.follows!);
-        const prevSrc = sourceById.get(source.follows!);
+        const previous = placements.get(source.continuesSourceId!);
+        const prevSrc = sourceById.get(source.continuesSourceId!);
         if (!previous || !prevSrc || prevSrc.durationMs === null) continue;
         const own = placements.get(source.id);
         if (own && (own.basis.kind === "manual" || own.basis.kind === "spoken" || own.basis.kind === "checked"))

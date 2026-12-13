@@ -273,9 +273,9 @@ describe("Maintaining sources", () => {
     const { session, a1, a2, a3, g1, g2 } = seed();
     // When: follow-up recordings are searched, a2 and g2 count as continuations, a3 after the gap does not
     expect(linkFollowUps(store, session.id)).toBe(2);
-    expect(store.getSource(a2.id).follows).toBe(a1.id);
-    expect(store.getSource(a3.id).follows).toBeNull();
-    expect(store.getSource(g2.id).follows).toBe(g1.id);
+    expect(store.getSource(a2.id).continuesSourceId).toBe(a1.id);
+    expect(store.getSource(a3.id).continuesSourceId).toBeNull();
+    expect(store.getSource(g2.id).continuesSourceId).toBe(g1.id);
     // When: searched again, nothing is added
     expect(linkFollowUps(store, session.id)).toBe(0);
   });
@@ -291,7 +291,7 @@ describe("Maintaining sources", () => {
     expect(() => setFollows(store, p1.id, a1.id)).toThrow("main/sources.onlyAvFollow");
     // When: the continuation is undone, a3 stands alone
     setFollows(store, a3.id, null);
-    expect(store.getSource(a3.id).follows).toBeNull();
+    expect(store.getSource(a3.id).continuesSourceId).toBeNull();
   });
 });
 
@@ -395,7 +395,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(getRow().startPlainDateTimeMs).toBeNull();
     expect(store.listEvidence(session.id).filter((e) => e.sourceId === photo.id)).toHaveLength(1);
     // When: a margin note with a noted-at time is added, the page is positioned by it and can no longer become a photo
-    const entry = createEntry(store, photo.id, { x: 0, y: 0, w: 1, h: 1 }).entry;
+    const entry = createEntry(store, photo.id, { x: 0, y: 0, width: 1, height: 1 }).entry;
     patchEntry(store, entry.id, { notedAt: "14:30" });
     expect(getRow().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
     expect(() => setSourceKind(store, photo.id, "photo")).toThrow(

@@ -202,7 +202,7 @@ export const Source = z.object({
    * Follow-up recording: this file seamlessly continues the named recording (a recorder splits a
    * continuous recording into several files). Start = end of the previous file.
    */
-  follows: Id.nullable().default(null),
+  continuesSourceId: Id.nullable().default(null),
   /**
    * Loudness when listening and in the montage (see level.ts): automatically to the same
    * speech level, by hand (levelGainDb) or unchanged. The original stays as it is.
@@ -336,8 +336,8 @@ export const DiaryEntry = z.object({
         page: z.number().int().nonnegative().default(0),
         x: z.number().min(0).max(1).default(0),
         y: z.number().min(0).max(1).default(0),
-        w: z.number().min(0).max(1).default(1),
-        h: z.number().min(0).max(1).default(1),
+        width: z.number().min(0).max(1).default(1),
+        height: z.number().min(0).max(1).default(1),
         /** Page number in the notebook, entered by hand on the entry; missing = from the scan's numbering. */
         pageNo: z.number().int().nonnegative().nullable().optional(),
       }),
@@ -412,11 +412,9 @@ export const EpisodeEdit = z.object({
 });
 export type EpisodeEdit = z.infer<typeof EpisodeEdit>;
 
-/**
- * Range within a file, in ms from its start (audio analysis). Stored as JSON, so the keys stay `startMs`/`endMs`.
- */
-export const Interval = z.object({ startMs: z.number().int(), endMs: z.number().int() });
-export type Interval = z.infer<typeof Interval>;
+/** Range within a file, in ms from its start (audio analysis). */
+export const MediaRange = z.object({ startMediaMs: z.number().int(), endMediaMs: z.number().int() });
+export type MediaRange = z.infer<typeof MediaRange>;
 
 /**
  * Result of a source's audio analysis (cached because
@@ -431,9 +429,9 @@ export const AudioAnalysis = z.object({
   /** Grundrauschen in dBFS. */
   noiseFloorDb: z.number(),
   /** Idle gaps: ranges of long silence. They do not count towards episodes (episodes.ts). */
-  idle: z.array(Interval),
+  idle: z.array(MediaRange),
   /** Short loud passages within the silence (voices, claps), with dB above the noise floor. */
-  loudInIdle: z.array(z.object({ atMs: z.number().int(), aboveFloorDb: z.number() })),
+  loudInIdle: z.array(z.object({ atMediaMs: z.number().int(), aboveFloorDb: z.number() })),
   /** Speech level in dBFS (level.ts speechLevelDb); null = nothing audible or not computed yet. */
   speechLevelDb: z.number().nullable().default(null),
   /** Version of the analysis method; on a change it is analysed again. */

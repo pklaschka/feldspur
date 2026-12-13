@@ -108,7 +108,9 @@ export const sources = sqliteTable(
       .default(sql`'{}'`),
     importedAt: text("imported_at").notNull(),
     partOf: text("part_of").references((): AnySQLiteColumn => sources.id, { onDelete: "set null" }),
-    follows: text("follows").references((): AnySQLiteColumn => sources.id, { onDelete: "set null" }),
+    continuesSourceId: text("continues_source_id").references((): AnySQLiteColumn => sources.id, {
+      onDelete: "set null",
+    }),
     levelMode: text("level_mode", { enum: ["auto", "manual", "off"] })
       .notNull()
       .default("auto"),
@@ -139,8 +141,8 @@ export const evidence = sqliteTable(
     kind: text("kind", { enum: ["metadata", "filename", "spoken", "anchor", "manual", "checked"] }).notNull(),
     clock: text("clock", { enum: ["device", "true"] }).notNull(),
     atMediaMs: integer("at_media_ms").notNull().default(0),
-    plainDateTimeMs: integer("local_ms").notNull(),
-    epochMs: integer("utc_ms"),
+    plainDateTimeMs: integer("plain_date_time_ms").notNull(),
+    epochMs: integer("epoch_ms"),
     uncertaintyMs: integer("uncertainty_ms").notNull(),
     detail: text("detail").notNull(),
     raw: text("raw").notNull().default(""),
@@ -180,8 +182,8 @@ export interface DiaryRegionRow {
   sourceId: string;
   x: number;
   y: number;
-  w: number;
-  h: number;
+  width: number;
+  height: number;
   pageNo?: number | null;
 }
 
@@ -195,7 +197,7 @@ export const diaryEntries = sqliteTable(
     regions: json<DiaryRegionRow[]>("regions")
       .notNull()
       .default(sql`'[]'`),
-    notedAtPlainDateTimeMs: integer("noted_at_ms"),
+    notedAtPlainDateTimeMs: integer("noted_at_plain_date_time_ms"),
     lookbackMs: integer("lookback_ms"),
     mode: text("mode", { enum: ["scan", "short", "full"] })
       .notNull()
@@ -222,7 +224,7 @@ export const transcriptLines = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    atMediaMs: integer("at_ms").notNull(),
+    atMediaMs: integer("at_media_ms").notNull(),
     speaker: text("speaker").notNull().default(""),
     text: text("text").notNull().default(""),
   },
@@ -236,8 +238,8 @@ export const sourceNotes = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    fromMediaMs: integer("from_ms"),
-    toMediaMs: integer("to_ms"),
+    fromMediaMs: integer("from_media_ms"),
+    toMediaMs: integer("to_media_ms"),
     text: text("text").notNull().default(""),
     done: integer("done", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at").notNull(),
@@ -252,8 +254,8 @@ export const episodeEdits = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    fromMediaMs: integer("from_ms").notNull(),
-    toMediaMs: integer("to_ms").notNull(),
+    fromMediaMs: integer("from_media_ms").notNull(),
+    toMediaMs: integer("to_media_ms").notNull(),
     mode: text("mode", { enum: ["include", "exclude"] }).notNull(),
     createdAt: text("created_at").notNull(),
   },
@@ -272,7 +274,7 @@ export const changeLog = sqliteTable(
     at: text("at").notNull(),
     step: integer("step"),
     label: text("label"),
-    tbl: text("tbl").notNull(),
+    tableName: text("table_name").notNull(),
     op: text("op", { enum: ["insert", "update", "delete"] }).notNull(),
     rowKey: text("row_key").notNull(),
     before: text("before"),
@@ -289,10 +291,10 @@ export const audioAnalysis = sqliteTable("audio_analysis", {
   envelope: blob("envelope", { mode: "buffer" }).notNull(),
   envelopeRate: integer("envelope_rate").notNull(),
   noiseFloorDb: real("noise_floor_db").notNull(),
-  idle: json<{ startMs: number; endMs: number }[]>("idle")
+  idle: json<{ startMediaMs: number; endMediaMs: number }[]>("idle")
     .notNull()
     .default(sql`'[]'`),
-  loudInIdle: json<{ atMs: number; aboveFloorDb: number }[]>("loud_in_idle")
+  loudInIdle: json<{ atMediaMs: number; aboveFloorDb: number }[]>("loud_in_idle")
     .notNull()
     .default(sql`'[]'`),
   speechLevelDb: real("speech_level_db"),

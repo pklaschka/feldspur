@@ -136,11 +136,11 @@ describe("moveSourcesToSession", () => {
 
   it("cuts the link toSessionId a follow-up recording that stays", () => {
     const { a2, b1, b2 } = seed();
-    store.updateSource(b1.id, { follows: a2.id });
-    store.updateSource(b2.id, { follows: b1.id });
+    store.updateSource(b1.id, { continuesSourceId: a2.id });
+    store.updateSource(b2.id, { continuesSourceId: b1.id });
     moveSourcesToSession(store, [b1.id, b2.id], { newTitle: "Zweiter Tag" });
-    expect(store.getSource(b1.id).follows).toBeNull();
-    expect(store.getSource(b2.id).follows).toBe(b1.id);
+    expect(store.getSource(b1.id).continuesSourceId).toBeNull();
+    expect(store.getSource(b2.id).continuesSourceId).toBe(b1.id);
   });
 
   it("takes a page's further images and its diary entries along", () => {
@@ -155,7 +155,7 @@ describe("moveSourcesToSession", () => {
       durationMs: null,
     });
     store.updateSource(part.id, { partOf: page.id });
-    const region = { sourceId: page.id, x: 0, y: 0, w: 1, h: 1 };
+    const region = { sourceId: page.id, x: 0, y: 0, width: 1, height: 1 };
     const entry = store.addDiaryEntry({
       sessionId: session.id,
       regions: [region],

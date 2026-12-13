@@ -64,10 +64,10 @@ export async function renderStill(
   const region = ref.region;
   const filters: string[] = [];
   // A frame over (almost) the whole image needs no cropping.
-  if (region && (region.w < 0.999 || region.h < 0.999)) {
+  if (region && (region.width < 0.999 || region.height < 0.999)) {
     const formatFraction = (value: number) => value.toFixed(5);
     filters.push(
-      `crop=iw*${formatFraction(region.w)}:ih*${formatFraction(region.h)}:iw*${formatFraction(region.x)}:ih*${formatFraction(region.y)}`,
+      `crop=iw*${formatFraction(region.width)}:ih*${formatFraction(region.height)}:iw*${formatFraction(region.x)}:ih*${formatFraction(region.y)}`,
     );
   }
   // Never enlarge; even dimensions for later video use.

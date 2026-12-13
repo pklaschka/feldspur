@@ -90,8 +90,8 @@ function cutTiesToStayingFiles(
   movedIds: ReadonlySet<string>,
 ) {
   for (const source of sessionSources) {
-    if (source.follows && movedIds.has(source.id) !== movedIds.has(source.follows)) {
-      store.updateSource(source.id, { follows: null });
+    if (source.continuesSourceId && movedIds.has(source.id) !== movedIds.has(source.continuesSourceId)) {
+      store.updateSource(source.id, { continuesSourceId: null });
     }
     if (source.partOf && movedIds.has(source.id) && !movedIds.has(source.partOf))
       store.updateSource(source.id, { partOf: null });

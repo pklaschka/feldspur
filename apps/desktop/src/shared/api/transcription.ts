@@ -17,8 +17,8 @@ export interface Region {
   page?: number;
   x: number;
   y: number;
-  w: number;
-  h: number;
+  width: number;
+  height: number;
 }
 
 /**

@@ -50,7 +50,7 @@ export type SessionTranscriptKind = "card" | "episode" | "start" | "photo" | "di
 export interface ImageRef {
   sourceId: Id;
   /** Frame in fractions of the page (0 to 1); missing for the whole image. */
-  region?: { page: number; x: number; y: number; w: number; h: number };
+  region?: { page: number; x: number; y: number; width: number; height: number };
 }
 
 /**
@@ -293,7 +293,7 @@ export function createSessionTranscript(
     const loudHere = idleSources.flatMap((source) => {
       const start = resolvedTimeline.placements.get(source.id)!.startPlainDateTimeMs;
       return (loud.get(source.id) ?? [])
-        .map((l) => start + l.atMs)
+        .map((l) => start + l.atMediaMs)
         .filter((t) => t >= seg.fromPlainDateTimeMs && t <= seg.toPlainDateTimeMs);
     });
     // Without episodes an interval only counts if a recording kept running there during an idle gap; likewise the tail.
@@ -328,7 +328,7 @@ export function createSessionTranscript(
       const at = plan.toMontageMs(filePlacement.startPlainDateTimeMs);
       if (at === null) continue;
       const what = file.kind === "video" ? "Video" : "Audio";
-      const continuationText = file.follows ? `, setzt ${getSourceLabel(file.follows)} fort` : "";
+      const continuationText = file.continuesSourceId ? `, setzt ${getSourceLabel(file.continuesSourceId)} fort` : "";
       push(
         {
           montageMs: at,
@@ -508,7 +508,10 @@ export function createSessionTranscript(
   // First the montage's identifier, then the block for the text: the video carries only the first (`montageVideoId`).
   const montageVideoId = getMontageId(sessionId, plan, named, input.sources, resolvedTimeline);
   // Images via the file's checksum, not via the source's internal identifier.
-  const toImageKey = (i: ImageRef) => [sourceById.get(i.sourceId)?.sha256 ?? i.sourceId, i.region ?? null];
+  const toImageKey = (i: ImageRef) => [
+    sourceById.get(i.sourceId)?.sha256 ?? i.sourceId,
+    i.region ? toFrameAsInMontageId(i.region) : null,
+  ];
   const text = getTextBlock({
     ...stated,
     entries: entries.map((e) => [e.montageMs, e.kind, formatEntryText(e), e.images.map(toImageKey)]),
@@ -554,6 +557,20 @@ function toIdChars(json: unknown, length: number): string {
  * context).
  * Changes with every word, but also when lines stand at a different position in the video.
  */
+/**
+ * Field names of a frame as they go into the montage ID. Frames used to store `w` and `h`; since migration 19 of the
+ * project file they are `width` and `height`. The montage ID hashes the frame with its field names, so the old names
+ * are put back here: a montage that someone already cited keeps its ID. Order and values stay as they are.
+ */
+const FRAME_FIELD_IN_MONTAGE_ID: Record<string, string> = { width: "w", height: "h" };
+
+/** The frame with the field names the montage ID has always used (see `FRAME_FIELD_IN_MONTAGE_ID`). */
+function toFrameAsInMontageId(region: NonNullable<ImageRef["region"]>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(region).map(([field, value]) => [FRAME_FIELD_IN_MONTAGE_ID[field] ?? field, value]),
+  );
+}
+
 function getTextBlock(content: unknown): string {
   return toIdChars(content, 4);
 }

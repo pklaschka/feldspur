@@ -158,7 +158,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
   }
 
   const getPageOf = (id: string) => sourceById.get(id)?.partOf ?? id;
-  const getPageRegionLabel = (id: string, region: { page: number; x: number; w: number }) => {
+  const getPageRegionLabel = (id: string, region: { page: number; x: number; width: number }) => {
     const source = sourceById.get(id);
     return source ? getDiaryPageLabel(source, region) : "?";
   };
@@ -220,12 +220,12 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       idle:
         placement && analysis
           ? analysis.idle.map((i) => ({
-              startPlainDateTimeMs: placement.startPlainDateTimeMs + i.startMs,
-              endPlainDateTimeMs: placement.startPlainDateTimeMs + i.endMs,
+              startPlainDateTimeMs: placement.startPlainDateTimeMs + i.startMediaMs,
+              endPlainDateTimeMs: placement.startPlainDateTimeMs + i.endMediaMs,
             }))
           : [],
       loudAtPlainDateTimeMs:
-        placement && analysis ? analysis.loudInIdle.map((l) => placement.startPlainDateTimeMs + l.atMs) : [],
+        placement && analysis ? analysis.loudInIdle.map((l) => placement.startPlainDateTimeMs + l.atMediaMs) : [],
       previewable:
         (source.kind === "photo" || source.kind === "diary") && /\.(jpe?g|png|webp|gif)$/i.test(source.fileName),
       isPdf: /\.pdf$/i.test(source.fileName),
@@ -236,8 +236,8 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       kind: source.kind,
       partOf: source.partOf,
       parts: input.sources.filter((x) => x.partOf === source.id).map((x) => x.id),
-      follows: source.follows,
-      followedBy: input.sources.find((x) => x.follows === source.id)?.id ?? null,
+      continuesSourceId: source.continuesSourceId,
+      continuedBySourceId: input.sources.find((x) => x.continuesSourceId === source.id)?.id ?? null,
       fileName: source.fileName,
       deviceId: source.deviceId,
       deviceLabel: device?.label ?? "",
@@ -367,7 +367,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     }));
     const loudPlainDateTimeMs = analyses.flatMap((analysis) => {
       const start = resolvedTimeline.placements.get(analysis.sourceId)?.startPlainDateTimeMs;
-      return start === undefined ? [] : analysis.loudInIdle.map((l) => start + l.atMs);
+      return start === undefined ? [] : analysis.loudInIdle.map((l) => start + l.atMediaMs);
     });
     const getDiaryEntryLabel = (entryId: Id) => {
       const diaryEntry = input.diaryEntries.find((x) => x.id === entryId);
@@ -495,7 +495,9 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
         thumbSrc && (thumbSrc.kind === "photo" || thumbSrc.kind === "diary")
           ? {
               sourceId: thumbSrc.id,
-              region: first ? { page: first.page, x: first.x, y: first.y, w: first.w, h: first.h } : null,
+              region: first
+                ? { page: first.page, x: first.x, y: first.y, width: first.width, height: first.height }
+                : null,
               previewable: /\.(jpe?g|png|webp|gif)$/i.test(thumbSrc.fileName),
               isPdf: /\.pdf$/i.test(thumbSrc.fileName),
             }

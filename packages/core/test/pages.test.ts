@@ -22,44 +22,44 @@ const scan = (over: Partial<{ fileName: string; firstPage: number | null; pageSp
 
 describe("page numbering in the diary", () => {
   it("stays at the short label without details (PDF with page number)", () => {
-    expect(getDiaryPageLabel(scan(), { x: 0, w: 1 })).toBe("T-01");
-    expect(getDiaryPageLabel(scan({ fileName: "Scan.pdf" }), { page: 1, x: 0, w: 1 })).toBe("T-01 S. 2");
+    expect(getDiaryPageLabel(scan(), { x: 0, width: 1 })).toBe("T-01");
+    expect(getDiaryPageLabel(scan({ fileName: "Scan.pdf" }), { page: 1, x: 0, width: 1 })).toBe("T-01 S. 2");
   });
 
   it.each`
-    x       | w       | page       | position
+    x       | width   | page       | position
     ${0.05} | ${0.4}  | ${"left"}  | ${"on the left"}
     ${0.1}  | ${0.43} | ${"left"}  | ${"slightly across the fold"}
     ${0.52} | ${0.4}  | ${"right"} | ${"on the right"}
     ${0.2}  | ${0.6}  | ${"both"}  | ${"across both halves"}
-  `("a frame $position belongs to $page on the double page", ({ x, w, page }) => {
-    expect(getPageSide({ x, w })).toBe(page);
+  `("a frame $position belongs to $page on the double page", ({ x, width, page }) => {
+    expect(getPageSide({ x, width })).toBe(page);
   });
 
   it("names the side of a double page in the short label", () => {
-    expect(getDiaryPageLabel(scan({ pageSpread: true }), { x: 0.6, w: 0.3 })).toBe("T-01 rechts");
+    expect(getDiaryPageLabel(scan({ pageSpread: true }), { x: 0.6, width: 0.3 })).toBe("T-01 rechts");
   });
 
   it("counts double pages from the entered page", () => {
     const scanFile = scan({ pageSpread: true, firstPage: 7 });
-    expect(getDiaryPageLabel(scanFile, { x: 0, w: 0.45 })).toBe("T-01 · S. 7");
-    expect(getDiaryPageLabel(scanFile, { x: 0.55, w: 0.45 })).toBe("T-01 · S. 8");
-    expect(getDiaryPageLabel(scanFile, { x: 0, w: 1 })).toBe("T-01 · S. 7–8");
+    expect(getDiaryPageLabel(scanFile, { x: 0, width: 0.45 })).toBe("T-01 · S. 7");
+    expect(getDiaryPageLabel(scanFile, { x: 0.55, width: 0.45 })).toBe("T-01 · S. 8");
+    expect(getDiaryPageLabel(scanFile, { x: 0, width: 1 })).toBe("T-01 · S. 7–8");
     expect(getDiaryPageLabel(scanFile)).toBe("T-01 · S. 7–8");
   });
 
   it("counts on per page in PDFs", () => {
     const scanFile = scan({ fileName: "Heft.pdf", pageSpread: true, firstPage: 1 });
-    expect(getDiaryPageLabel(scanFile, { page: 2, x: 0.6, w: 0.3 })).toBe("T-01 · S. 6");
-    expect(getDiaryPageLabel(scan({ fileName: "Heft.pdf", firstPage: 10 }), { page: 2, x: 0, w: 1 })).toBe(
+    expect(getDiaryPageLabel(scanFile, { page: 2, x: 0.6, width: 0.3 })).toBe("T-01 · S. 6");
+    expect(getDiaryPageLabel(scan({ fileName: "Heft.pdf", firstPage: 10 }), { page: 2, x: 0, width: 1 })).toBe(
       "T-01 · S. 12",
     );
   });
 
   it("takes the left page first on double pages, then the right one", () => {
-    expect(getPageSideSortKey({ pageSpread: true }, { x: 0.6, w: 0.3 })).toBe(1);
-    expect(getPageSideSortKey({ pageSpread: true }, { x: 0.1, w: 0.3 })).toBe(0);
-    expect(getPageSideSortKey({ pageSpread: false }, { x: 0.6, w: 0.3 })).toBe(0);
+    expect(getPageSideSortKey({ pageSpread: true }, { x: 0.6, width: 0.3 })).toBe(1);
+    expect(getPageSideSortKey({ pageSpread: true }, { x: 0.1, width: 0.3 })).toBe(0);
+    expect(getPageSideSortKey({ pageSpread: false }, { x: 0.6, width: 0.3 })).toBe(0);
   });
 
   it("continues numbering across following scans", () => {
@@ -78,13 +78,13 @@ describe("page numbering in the diary", () => {
 
   it("takes a page number entered on the entry before the scan's numbering", () => {
     const scanFile = scan({ fileName: "Heft.pdf", pageSpread: true, firstPage: 1 });
-    expect(getDiaryPageLabel(scanFile, { page: 2, x: 0.6, w: 0.3, pageNo: 9 })).toBe("T-01 · S. 9");
-    expect(getRegionPageNo(scanFile, { page: 2, x: 0.6, w: 0.3 })).toBe(6);
-    expect(getRegionPageNo(scanFile, { page: 2, x: 0, w: 1 })).toBeNull(); // across both halves
-    expect(getRegionPageNo(scan(), { x: 0, w: 1 })).toBeNull();
+    expect(getDiaryPageLabel(scanFile, { page: 2, x: 0.6, width: 0.3, pageNo: 9 })).toBe("T-01 · S. 9");
+    expect(getRegionPageNo(scanFile, { page: 2, x: 0.6, width: 0.3 })).toBe(6);
+    expect(getRegionPageNo(scanFile, { page: 2, x: 0, width: 1 })).toBeNull(); // across both halves
+    expect(getRegionPageNo(scan(), { x: 0, width: 1 })).toBeNull();
   });
 
-  const a = { sourceId: "a", page: 0, x: 0, w: 0.4 };
+  const a = { sourceId: "a", page: 0, x: 0, width: 0.4 };
   it("suggests no page without a previous entry", () => {
     expect(suggestPageNo(null, { region: a, spread: false })).toBeNull();
   });

@@ -30,7 +30,7 @@ function cleanRegion(region: Region): Required<Region> {
   const x = clamp01(region.x);
   const y = clamp01(region.y);
   const page = Number.isInteger(region.page) && region.page! >= 0 ? region.page! : 0;
-  return { page, x, y, w: clamp01(Math.min(region.w, 1 - x)), h: clamp01(Math.min(region.h, 1 - y)) };
+  return { page, x, y, width: clamp01(Math.min(region.width, 1 - x)), height: clamp01(Math.min(region.height, 1 - y)) };
 }
 
 function requirePage(store: ProjectStore, sourceId: Id) {
@@ -46,7 +46,7 @@ function requirePage(store: ProjectStore, sourceId: Id) {
 export function createEntry(store: ProjectStore, sourceId: Id, region: Region): { sessionId: Id; entry: DiaryEntry } {
   const source = requirePage(store, sourceId);
   const cleaned = cleanRegion(region);
-  if (cleaned.w < 0.01 || cleaned.h < 0.01) throw E.regionTooSmall();
+  if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.regionTooSmall();
   // listDiaryEntries returns entries in creation order.
   const typed = store.listDiaryEntries(source.sessionId).filter((e) => e.mode !== "scan");
   const entry = store.addDiaryEntry({
@@ -85,7 +85,7 @@ export function moveRegion(store: ProjectStore, entryId: Id, index: number, regi
   const old = diaryEntry.regions[index];
   if (!old) throw E.regionNotFound();
   const { page: _page, ...box } = cleanRegion({ ...region, page: old.page ?? 0 });
-  if (box.w < 0.01 || box.h < 0.01) throw E.regionTooSmall();
+  if (box.width < 0.01 || box.height < 0.01) throw E.regionTooSmall();
   store.updateDiaryEntry(entryId, { regions: diaryEntry.regions.map((r, i) => (i === index ? { ...r, ...box } : r)) });
   return diaryEntry.sessionId;
 }

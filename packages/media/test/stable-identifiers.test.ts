@@ -1,0 +1,106 @@
+/**
+ * The montage ID (`packages/media/src/session-transcript.ts`) and the fingerprint of an export
+ * (`packages/media/src/export-state.ts`) are hashes over objects whose field names go in too. This test pins both for a
+ * fixed session that uses fields renamed before (follow-up recording, diary frame), so a renamed field cannot change
+ * them unnoticed.
+ *
+ * The montage ID never changes because of a name: researchers cite it from saved exports. A renamed field it hashes
+ * gets translated back where the hash is built (`toFrameAsInMontageId`). The fingerprint may change on purpose; then
+ * raise `FINGERPRINT_VERSION` in the same pull request, so older exports say “older version” instead of “content
+ * changed”, and update the value here.
+ */
+import { ProjectStore, type ExportSettings } from "@feldspur/core";
+import { createPlainDateTimeMs } from "@feldspur/core/time";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { exportFingerprint } from "../src/export-state.ts";
+import { createSessionTranscript } from "../src/session-transcript.ts";
+
+const SETTINGS: ExportSettings = {
+  video: false,
+  resolve: false,
+  mixAudio: true,
+  realtime: true,
+  deviceTracks: false,
+  viewer: false,
+  readme: false,
+  changeLog: false,
+  manifest: false,
+  roCrate: false,
+  originals: false,
+  videoHeight: 720,
+  videoFps: 25,
+};
+const getPlainDateTimeMs = (hour: number, minute: number) => createPlainDateTimeMs(2026, 9, 14, hour, minute);
+const IMPORTED_AT = "2026-09-14T18:00:00.000Z";
+const SESSION_ID = "session-1";
+
+describe("identifiers that leave the app", () => {
+  let store: ProjectStore;
+
+  // Given: a recorder with a follow-up recording and a diary page with a framed entry, all with fixed ids
+  beforeEach(() => {
+    store = ProjectStore.open(":memory:");
+    store.addSession({ id: SESSION_ID, title: "Wochenmarkt", date: "2026-09-14" });
+    store.addPerson({ id: "person-1", name: "Testperson A" });
+    store.addDevice({
+      id: "recorder",
+      sessionId: SESSION_ID,
+      label: "Rekorder",
+      isReference: true,
+      offsetBasis: "reference",
+    });
+    store.addDevice({ id: "diary", sessionId: SESSION_ID, label: "Tagebuch", personId: "person-1" });
+    const addTestSource = (id: string, kind: "audio" | "diary", deviceId: string, fileName: string, n: number) =>
+      store.addSource({
+        id,
+        sessionId: SESSION_ID,
+        deviceId,
+        kind,
+        originalPath: `/raw/${fileName}`,
+        fileName,
+        sizeBytes: 1,
+        sha256: String(n).repeat(64),
+        durationMs: kind === "audio" ? 10 * 60_000 : null,
+        importedAt: IMPORTED_AT,
+      });
+    addTestSource("audio-1", "audio", "recorder", "ZOOM0001.m4a", 1);
+    addTestSource("audio-2", "audio", "recorder", "ZOOM0002.m4a", 2);
+    addTestSource("page-1", "diary", "diary", "Tagebuch_S01.jpg", 3);
+    store.addEvidence({
+      id: "evidence-1",
+      sourceId: "audio-1",
+      kind: "metadata",
+      clock: "device",
+      plainDateTimeMs: getPlainDateTimeMs(10, 0),
+      uncertaintyMs: 1000,
+      detail: "Metadaten",
+    });
+    store.updateSource("audio-2", { continuesSourceId: "audio-1" });
+    store.addDiaryEntry({
+      id: "entry-1",
+      sessionId: SESSION_ID,
+      regions: [{ sourceId: "page-1", page: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25 }],
+      notedAtPlainDateTimeMs: getPlainDateTimeMs(10, 5),
+      mode: "short",
+      shortText: "Ankunft am Stand",
+    });
+  });
+  afterEach(() => store.close());
+
+  it("keep the montage ID", () => {
+    const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
+    // The pinned session really uses both renamed fields: the second file is placed as a follow-up recording, and the
+    // diary entry appears with its frame.
+    expect(transcript.resolvedTimeline.placements.get("audio-2")?.basis.kind).toBe("follows");
+    expect(transcript.entries.flatMap((entry) => entry.images.map((image) => image.region))).toContainEqual(
+      expect.objectContaining({ x: 0.1, y: 0.2 }),
+    );
+    expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
+  });
+
+  it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
+    const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
+    expect(fingerprint.version).toBe(3);
+    expect(fingerprint.content).toBe("6cf285e80c76dc80352feb7c5bc16de20f28fa8a6359290377c280bc29a0f1f3");
+  });
+});

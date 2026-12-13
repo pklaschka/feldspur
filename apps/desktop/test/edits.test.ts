@@ -828,7 +828,7 @@ describe("session past midnight (issue #152)", () => {
     store.addEvidence({ ...evidence, sourceId: video.id, plainDateTimeMs: getPlainDateTimeMsAt(15, 0, 3) });
 
     // When: a margin note is noted at 00:02, then on the next day
-    const entry = createEntry(store, page.id, { x: 0, y: 0, w: 1, h: 1 }).entry.id;
+    const entry = createEntry(store, page.id, { x: 0, y: 0, width: 1, height: 1 }).entry.id;
     patchEntry(store, entry, { notedAt: "00:02" });
     expect(store.getDiaryEntry(entry).notedAtPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 2));
 

@@ -291,7 +291,7 @@ function chooseTargetDevice(store: ProjectStore, source: Source, kind: "diary" |
 export function setFollows(store: ProjectStore, sourceId: string, prevId: string | null): string {
   const source = store.getSource(sourceId);
   if (prevId === null) {
-    store.updateSource(sourceId, { follows: null });
+    store.updateSource(sourceId, { continuesSourceId: null });
     return source.sessionId;
   }
   const previous = store.getSource(prevId);
@@ -305,13 +305,13 @@ export function setFollows(store: ProjectStore, sourceId: string, prevId: string
   for (
     let current: string | null = prevId, steps = 0;
     current && steps < byId.size + 1;
-    current = byId.get(current)?.follows ?? null, steps++
+    current = byId.get(current)?.continuesSourceId ?? null, steps++
   ) {
     if (current === sourceId) throw E.followCycle();
   }
-  const taken = [...byId.values()].find((x) => x.follows === prevId && x.id !== sourceId);
+  const taken = [...byId.values()].find((x) => x.continuesSourceId === prevId && x.id !== sourceId);
   if (taken) throw E.alreadyFollowed({ taken: taken.label, prev: previous.label });
-  store.updateSource(sourceId, { follows: prevId });
+  store.updateSource(sourceId, { continuesSourceId: prevId });
   return source.sessionId;
 }
 
@@ -335,10 +335,10 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
       .filter((e) => e.sourceId === id && e.enabled && (e.kind === "metadata" || e.kind === "filename"))
       .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)
       .map((e) => getEffectivePlainDateTimeMs(e, deviceOf.get(id), timeZone) - e.atMediaMs)[0];
-  const followed = new Set(sources.map((x) => x.follows).filter(Boolean));
+  const followed = new Set(sources.map((x) => x.continuesSourceId).filter(Boolean));
   let linked = 0;
   for (const candidate of sources) {
-    if (candidate.follows) continue;
+    if (candidate.continuesSourceId) continue;
     const peers = sources.filter(
       (a) => a.id !== candidate.id && a.deviceId === candidate.deviceId && a.kind === candidate.kind,
     );
@@ -355,8 +355,8 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
           return false;
         return Math.abs(peerStartPlainDateTimeMs + peer.durationMs - candidateStartPlainDateTimeMs) <= FOLLOW_GAP_MS;
       });
-    if (!previous || followed.has(previous.id) || previous.follows === candidate.id) continue;
-    store.updateSource(candidate.id, { follows: previous.id });
+    if (!previous || followed.has(previous.id) || previous.continuesSourceId === candidate.id) continue;
+    store.updateSource(candidate.id, { continuesSourceId: previous.id });
     followed.add(previous.id);
     linked++;
   }

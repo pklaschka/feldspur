@@ -14,7 +14,7 @@ const resolvedTimeline = {
   placements: new Map([["a", { startPlainDateTimeMs: 0, endPlainDateTimeMs: 60 * MIN }]]),
   diary: new Map(),
 } as unknown as ResolveResult;
-const idle = new Map([["a", [{ startMs: 10 * MIN, endMs: 50 * MIN }]]]);
+const idle = new Map([["a", [{ startMediaMs: 10 * MIN, endMediaMs: 50 * MIN }]]]);
 const getSpans = (r: ReturnType<typeof computeEpisodes>) =>
   r.episodes.map((e) => [e.startPlainDateTimeMs / MIN, e.endPlainDateTimeMs / MIN]);
 
