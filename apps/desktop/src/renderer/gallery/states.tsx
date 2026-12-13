@@ -10,6 +10,7 @@ import { Placeholder } from "../ui/index.ts";
 import { ERROR_STATES, createFailure } from "./errors.tsx";
 import { CITATION, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { MATERIAL_STATES } from "./material.tsx";
+import { TIMELINE_STATES } from "./timeline.tsx";
 import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
@@ -262,4 +263,5 @@ export const STATES: readonly GalleryState[] = [
     render: showApp(`/session/${SESSION_ID}/${room}`),
   })),
   ...MATERIAL_STATES,
+  ...TIMELINE_STATES,
 ];

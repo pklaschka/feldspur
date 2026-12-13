@@ -85,21 +85,21 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 
 ## Zeitachse: Uhren (`rooms/timeline`, Stufe 4)
 
-| ✓   | Feinheit                                                                                                 | Heute                              | Neu                                                        |
-| --- | -------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------- |
-| [ ] | Die Uhr rückt beim Übernehmen sichtbar an ihren Platz, die Zeile bleibt kurz salbeigrün (#193)           | `Sync.tsx`, `styles.css`           | `rooms/timeline`; Bewegung als Variable in `ui`            |
-| [ ] | „Zusammen anhören“ nach dem Übernehmen (#193)                                                            | `Sync.tsx`                         | `rooms/timeline`                                           |
-| [ ] | Esc bricht eine angefangene Eingabe der Abweichung ab                                                    | `Sync.tsx`                         | `rooms/timeline`                                           |
-| [ ] | Feinabgleich: zweite Wellenform ziehen, „Einrasten“, „Anhören“ (eine links, eine rechts), Leertaste, ← → | `FineAlign.tsx`                    | `rooms/timeline`, Anker-Ablauf                             |
-| [ ] | Wellenform logarithmisch (leise Sprache sichtbar) oder linear                                            | `Waveform.tsx`                     | `ui` oder `rooms/timeline`; Zeichnen wird übernommen       |
-| [ ] | Zeitachse auf Canvas: Lineal, Episoden, Spur je Gerät, Hüllkurven der Tonspuren                          | `timeline.ts`, `Review.tsx`        | `rooms/timeline`; `timeline.ts` wird aufgeteilt übernommen |
-| [ ] | Zoom und Rollen mit Maus; waagrechter Rollbalken (#242)                                                  | `Review.tsx`, `review/viewport.ts` | `rooms/timeline`; `viewport.ts` wird übernommen            |
-| [ ] | Hover-Karte über einem Element, Legende, Zoom-Zeichen                                                    | `review/parts.tsx`                 | `rooms/timeline`                                           |
-| [ ] | Doppelklick öffnet das Element dort, wo man weiterarbeitet (Ton: Mitschreiben an der Stelle) (#276)      | `review/open.ts`                   | `rooms/timeline`, über die Adresse des Routers             |
-| [ ] | Klick auf die Zeitachse spult den Player                                                                 | `playback.tsx`                     | Store `playback`                                           |
-| [ ] | Die Zeitachse bleibt geladen, auch wenn ein anderer Schritt zu sehen ist                                 | `app/SessionPane.tsx`              | `shell`: Räume bleiben eingehängt, wo gemessen nötig       |
-| [x] | Uhrzeit von Hand eintragen, mit Herkunft und Genauigkeit                                                 | `inspector/Evidence.tsx`           | `rooms/material` (`TimeEntry`, Stufe 3)                    |
-| [ ] | Zeitbelege je Quelle ab- und einschalten                                                                 | `inspector/Evidence.tsx`           | `rooms/timeline` (Seitenleiste, Stufe 4)                   |
+| ✓   | Feinheit                                                                                                 | Heute                              | Neu                                                                                                         |
+| --- | -------------------------------------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [ ] | Die Uhr rückt beim Übernehmen sichtbar an ihren Platz, die Zeile bleibt kurz salbeigrün (#193)           | `Sync.tsx`, `styles.css`           | `rooms/timeline`; Bewegung als Variable in `ui`                                                             |
+| [ ] | „Zusammen anhören“ nach dem Übernehmen (#193)                                                            | `Sync.tsx`                         | `rooms/timeline`                                                                                            |
+| [ ] | Esc bricht eine angefangene Eingabe der Abweichung ab                                                    | `Sync.tsx`                         | `rooms/timeline`                                                                                            |
+| [ ] | Feinabgleich: zweite Wellenform ziehen, „Einrasten“, „Anhören“ (eine links, eine rechts), Leertaste, ← → | `FineAlign.tsx`                    | `rooms/timeline`, Anker-Ablauf                                                                              |
+| [ ] | Wellenform logarithmisch (leise Sprache sichtbar) oder linear                                            | `Waveform.tsx`                     | `ui` oder `rooms/timeline`; Zeichnen wird übernommen                                                        |
+| [ ] | Zeitachse auf Canvas: Lineal, Episoden, Spur je Gerät, Hüllkurven der Tonspuren                          | `timeline.ts`, `Review.tsx`        | `rooms/timeline`, als HTML (nur Wellenformen und Hüllkurven auf Canvas); Rechnung in `axis.ts`, `tracks.ts` |
+| [x] | Zoom und Rollen mit Maus; waagrechter Rollbalken (#242)                                                  | `Review.tsx`, `review/viewport.ts` | `rooms/timeline` (`axis.ts`, `axisView.ts`); Rahmen der Tagesleiste als Rollbalken                          |
+| [ ] | Hover-Karte über einem Element, Legende, Zoom-Zeichen                                                    | `review/parts.tsx`                 | `rooms/timeline`                                                                                            |
+| [ ] | Doppelklick öffnet das Element dort, wo man weiterarbeitet (Ton: Mitschreiben an der Stelle) (#276)      | `review/open.ts`                   | `rooms/timeline`, über die Adresse des Routers                                                              |
+| [ ] | Klick auf die Zeitachse spult den Player                                                                 | `playback.tsx`                     | Store `playback`                                                                                            |
+| [ ] | Die Zeitachse bleibt geladen, auch wenn ein anderer Schritt zu sehen ist                                 | `app/SessionPane.tsx`              | `shell`: Räume bleiben eingehängt, wo gemessen nötig                                                        |
+| [x] | Uhrzeit von Hand eintragen, mit Herkunft und Genauigkeit                                                 | `inspector/Evidence.tsx`           | `rooms/material` (`TimeEntry`, Stufe 3)                                                                     |
+| [ ] | Zeitbelege je Quelle ab- und einschalten                                                                 | `inspector/Evidence.tsx`           | `rooms/timeline` (Seitenleiste, Stufe 4)                                                                    |
 
 ## Zeitachse: Tagebuch und Entscheiden (`rooms/timeline`, Stufe 5)
 

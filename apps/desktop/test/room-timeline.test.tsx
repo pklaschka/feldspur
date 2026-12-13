@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (range, zoom, ruler),
- * what lies on which track and where the arrow keys lead.
+ * what lies on which track, where the arrow keys lead, and the room as the user meets it.
  */
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
-import { VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
+import { setLocale } from "../src/renderer/i18n/index.ts";
+import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   clampPxPerMinute,
   getAxisRange,
@@ -25,9 +27,12 @@ import {
   toPercent,
   toSliderShare,
 } from "../src/renderer/rooms/timeline/axis.ts";
+import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import { findKeyTarget, getTracks, type LaneItem } from "../src/renderer/rooms/timeline/tracks.ts";
+import { click, closeApps, fire, openApp, settleAfter } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
+const ROOM = `/session/${SESSION_ID}/timeline`;
 const MINUTE_MS = 60_000;
 const range = getAxisRange(view)!;
 const tracks = getTracks(view, range);
@@ -194,5 +199,79 @@ describe("arrow keys on the axis", () => {
     expect(trackIndex).toBeGreaterThan(tracks.indexOf(tripod));
     expect(findKeyTarget(tracks, tracks[0]!.items[0]!.id, "ArrowUp")).toBeNull();
     expect(findKeyTarget(tracks, first!.id, "a")).toBeNull();
+  });
+});
+
+describe("what the room remembers", () => {
+  it("keeps where the axis stood when the room is left", () => {
+    // Given
+    const state: TimelineState = { rememberedAxisView: null };
+    const remembered = { pxPerMinute: 12, startShare: 0.25 };
+
+    // When
+    step(state, { type: "rememberAxisView", remembered });
+
+    // Then
+    expect(state.rememberedAxisView).toEqual(remembered);
+  });
+});
+
+describe("room “Zeitachse”", () => {
+  beforeEach(() => setLocale("de"));
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+  });
+  const getItem = (id: string) => document.querySelector<HTMLElement>(`[data-item-id="${id}"]`)!;
+
+  it("shows a track per device under “Gerät und Uhr” and says how each clock stands", async () => {
+    // When
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+
+    // Then
+    const heads = [...document.querySelectorAll("main li h3")].map((head) => head.textContent);
+    expect(heads).toEqual(tracks.map((track) => track.device!.label));
+    expect(document.querySelector("main")!.textContent).toContain("Gerät und Uhr");
+    expect(document.querySelector("main li")!.textContent).toContain("Referenzuhr");
+    expect(getItem("v1").getAttribute("aria-label")).toContain("V-01, C0001.MP4");
+  });
+
+  it("selects the clicked item, carries it in the address, and lets Tab reach only one item", async () => {
+    // Given
+    const app = await openApp(ROOM, PROJECT, { getSession: async () => view });
+
+    // When
+    await click(getItem("v2"));
+
+    // Then
+    expect(app.history.location.search).toContain("source=v2");
+    expect(getItem("v2").getAttribute("aria-current")).toBe("true");
+    expect(document.querySelectorAll('main [data-item-id][tabindex="0"]')).toHaveLength(1);
+  });
+
+  it("moves the focus along the track with the arrow keys", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await settleAfter(() => getItem("v1").focus());
+
+    // When
+    await fire(getItem("v1"), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+
+    // Then
+    expect(document.activeElement).not.toBe(getItem("v1"));
+    expect(document.activeElement?.closest("li")).toBe(getItem("v1").closest("li"));
+  });
+
+  it("says so when nothing has a position yet, and leads to “Material”", async () => {
+    // Given
+    const rows = view.rows.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null }));
+
+    // When
+    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...view, rows, diary: [] }) });
+
+    // Then
+    const main = document.querySelector("main")!;
+    expect(main.textContent).toContain("Noch liegt nichts auf der Zeitachse.");
+    expect(main.querySelector("a")!.getAttribute("href")).toContain("/material");
   });
 });

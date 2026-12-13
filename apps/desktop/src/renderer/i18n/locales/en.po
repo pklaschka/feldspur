@@ -72,7 +72,9 @@ msgid "(noch nicht abgetippt)"
 msgstr "(not typed yet)"
 
 #. How many anchors tie a device's recordings to other recordings
+#. How many anchors tie a device's recordings to other recordings
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockLine.tsx
 msgid "{anchors, plural, one {# Anker} other {# Anker}}"
 msgstr "{anchors, plural, one {# anchor} other {# anchors}}"
 
@@ -232,6 +234,11 @@ msgstr "{doneCount, plural, one {Feldspur is searching the folder: # file looked
 msgid "{duplicates, plural, one {# Datei war schon da.} other {# Dateien waren schon da.}}"
 msgstr "{duplicates, plural, one {# file was already there.} other {# files were already there.}}"
 
+#. In the head of the diary's track: how many of its entries lie on the time axis
+#: apps/desktop/src/renderer/rooms/timeline/TrackRow.tsx
+msgid "{entryCount, plural, one {# Eintrag} other {# Einträge}}"
+msgstr "{entryCount, plural, one {# entry} other {# entries}}"
+
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDate, plural, one {# source far from the date} other {# sources far from the date}}"
@@ -390,6 +397,16 @@ msgstr "{label} is not a diary page."
 msgid "{label} ist keine Ton- oder Videoaufnahme."
 msgstr "{label} is not an audio or video recording."
 
+#. Read out for a photo on the time axis; {label}: short label like F-01, {startTime}: time of day
+#: apps/desktop/src/renderer/rooms/timeline/LaneItem.tsx
+msgid "{label}, {fileName}, {startTime}"
+msgstr "{label}, {fileName}, {startTime}"
+
+#. Read out for a recording on the time axis; {label}: short label like V-01, {startTime}, {endTime}: times
+#: apps/desktop/src/renderer/rooms/timeline/LaneItem.tsx
+msgid "{label}, {fileName}, {startTime} bis {endTime}"
+msgstr "{label}, {fileName}, {startTime} to {endTime}"
+
 #. After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path
 #. After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path
 #: apps/desktop/src/renderer/project/Originals.tsx
@@ -472,6 +489,11 @@ msgstr "{reused, plural, one {# already read on the last attempt} other {# alrea
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "{sessionCount, plural, one {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden des einen Einsatzes.} other {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden aller # Einsätze.}}"
 msgstr "{sessionCount, plural, one {Searched the transcription, notes, diary, sources and episodes of the one field session.} other {Searched the transcription, notes, diary, sources and episodes of all # field sessions.}}"
+
+#. Read out for a diary entry on the time axis; {shown}: page label and entry number as written on it, like “T-02 · 2”; {notedAt}: time, hh:mm
+#: apps/desktop/src/renderer/rooms/timeline/LaneItem.tsx
+msgid "{shown}, Tagebucheintrag, notiert um {notedAt}"
+msgstr "{shown}, diary entry, noted at {notedAt}"
 
 #. Extra fields: button that removes one field; {shownName}: the field's name
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
@@ -1244,6 +1266,11 @@ msgstr "The pattern “{pattern}” is missing {need}."
 msgid "Der Datenträger ist voll."
 msgstr "The drive is full."
 
+#. Read out for the times in front of the day strip; {fromTime}, {toTime}: times of day, hh:mm
+#: apps/desktop/src/renderer/rooms/timeline/DayStrip.tsx
+msgid "Der Einsatz reicht von {fromTime} bis {toTime}"
+msgstr "The session runs from {fromTime} to {toTime}"
+
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
 msgstr "The field session disappears from the project, with its sources, time evidence, anchors, diary entries, transcription and notes. The original files and earlier outputs stay where they are. You can undo this until you collect or analyse new material."
@@ -1997,17 +2024,23 @@ msgid "Gehört zu"
 msgstr "Part of"
 
 #. A device's clock runs behind the reference clock by {offset} (m:ss)
+#. A device's clock runs behind the reference clock by {offset} (m:ss)
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockLine.tsx
 msgid "geht {offset} nach"
 msgstr "runs {offset} behind"
 
 #. A device's clock runs ahead of the reference clock by {offset} (m:ss)
+#. A device's clock runs ahead of the reference clock by {offset} (m:ss)
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockLine.tsx
 msgid "geht {offset} vor"
 msgstr "runs {offset} ahead"
 
 #. A device's clock shows the same time as the reference clock
+#. A device's clock shows the same time as the reference clock
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockLine.tsx
 msgid "geht richtig"
 msgstr "runs true"
 
@@ -2029,6 +2062,11 @@ msgstr "now {file}"
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
 msgid "Gerät aus dem Einsatz nehmen"
 msgstr "Take device out of the field session"
+
+#. Heading of the column with the devices in front of the time axis
+#: apps/desktop/src/renderer/rooms/timeline/Lanes.tsx
+msgid "Gerät und Uhr"
+msgstr "Device and clock"
 
 #. Half a sentence after a room's name on what happens there
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -2151,11 +2189,6 @@ msgstr "Coming here: transcribing, typing up the diary, import and notes. Field 
 #: apps/desktop/src/renderer/rooms/output/Room.tsx
 msgid "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {sessionId}."
 msgstr "Coming here: folder, video settings, history and citing. Field session {sessionId}."
-
-#. Placeholder of a room not built yet; {sessionId}: internal id of the session
-#: apps/desktop/src/renderer/rooms/timeline/Room.tsx
-msgid "Hier entsteht: Uhren abgleichen, Tagebuch einordnen und Widersprüche entscheiden. Einsatz {sessionId}."
-msgstr "Coming here: aligning clocks, placing the diary and deciding conflicts. Field session {sessionId}."
 
 #. Button in the note about files of another day: they stay, the note goes
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
@@ -2316,6 +2349,10 @@ msgstr "no device assigned"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Kein Projekt geöffnet."
 msgstr "No project open."
+
+#: apps/desktop/src/renderer/rooms/timeline/Empty.tsx
+msgid "Keine Datei dieses Einsatzes hat bisher eine Uhrzeit. Im Material trägst du Uhrzeiten von Hand ein."
+msgstr "No file of this session has a time of day yet. In Material you can enter times by hand."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Keine Datei gewählt."
@@ -2711,6 +2748,11 @@ msgstr "No originals yet. Feldspur remembers where they are as soon as you colle
 msgid "Noch keine Sicherungen. Die erste entsteht beim nächsten Schließen oder nach 30 Minuten Arbeit."
 msgstr "No backups yet. The first one is written on the next closing or after 30 minutes of work."
 
+#. Heading of the room “Zeitachse” while nothing can be shown on the time axis
+#: apps/desktop/src/renderer/rooms/timeline/Empty.tsx
+msgid "Noch liegt nichts auf der Zeitachse."
+msgstr "Nothing lies on the timeline yet."
+
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "noch nicht ausgegeben"
 msgstr "not exported yet"
@@ -2786,7 +2828,9 @@ msgid "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."
 msgstr "Without an entry, the researchers at the devices of the field session count."
 
 #. Heading of the group of files that belong to no device
+#. Name of the track for files that belong to no device
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TrackRow.tsx
 msgid "Ohne Gerät"
 msgstr "No device"
 
@@ -3016,7 +3060,9 @@ msgid "Räume"
 msgstr "Rooms"
 
 #. Badge on the device all other clocks are measured against
+#. Badge on the device all other clocks are measured against
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockLine.tsx
 msgid "Referenzuhr"
 msgstr "Reference clock"
 
@@ -3115,6 +3161,11 @@ msgstr "Backups"
 msgid "Sicherungen, neueste zuerst"
 msgstr "Backups, newest first"
 
+#. Name of the frame on the day strip that marks and moves the visible part of the time axis
+#: apps/desktop/src/renderer/rooms/timeline/DayStrip.tsx
+msgid "Sichtbarer Ausschnitt der Zeitachse"
+msgstr "Visible part of the timeline"
+
 #. Page “Originaldateien”: the sessions the files not found belong to; {sessionsText}: their titles in quotes, joined with “und”
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "Sie gehören zu den Einsätzen {sessionsText}."
@@ -3172,6 +3223,10 @@ msgstr "That is what the device's clock shows, nothing is moved."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Sobald das fertig ist, geht es weiter."
 msgstr "It continues as soon as that is done."
+
+#: apps/desktop/src/renderer/rooms/timeline/Empty.tsx
+msgid "Sobald der Einsatz Dateien hat, liegen sie hier nach ihrer Uhrzeit nebeneinander, eine Spur je Gerät."
+msgstr "Once the session has files, they lie here side by side by their time of day, one track per device."
 
 #: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
@@ -3315,7 +3370,9 @@ msgid "Übersicht"
 msgstr "Overview"
 
 #. Badge on a device whose clock has not been compared with the reference clock yet
+#. Badge on a device whose clock has not been compared with the reference clock yet
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockLine.tsx
 msgid "Uhr nicht abgeglichen"
 msgstr "Clock not synced"
 
@@ -3503,12 +3560,16 @@ msgid "Vorschau"
 msgstr "Preview"
 
 #. Badge: the audio analysis suggests the device's clock runs behind by {offset} (m:ss)
+#. Badge: the audio analysis suggests the device's clock runs behind by {offset} (m:ss)
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockLine.tsx
 msgid "Vorschlag: {offset} nach"
 msgstr "Suggestion: {offset} behind"
 
 #. Badge: the audio analysis suggests the device's clock runs ahead by {offset} (m:ss)
+#. Badge: the audio analysis suggests the device's clock runs ahead by {offset} (m:ss)
 #: apps/desktop/src/renderer/rooms/material/DeviceClockBadge.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ClockLine.tsx
 msgid "Vorschlag: {offset} vor"
 msgstr "Suggestion: {offset} ahead"
 
@@ -3718,10 +3779,16 @@ msgid "zeigt sie in der Vorschau"
 msgstr "shows it in the preview"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
-#: apps/desktop/src/renderer/rooms/timeline/Room.tsx
+#. Name of the region with the ruler and the tracks of all devices
+#: apps/desktop/src/renderer/rooms/timeline/Lanes.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Zeitachse"
 msgstr "Timeline"
+
+#. Name of the slider above the time axis that sets how closely one looks at it
+#: apps/desktop/src/renderer/rooms/timeline/Toolbar.tsx
+msgid "Zeitachse vergrößern"
+msgstr "Zoom the timeline"
 
 #. Column heading in the table of a device's files
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
@@ -3841,6 +3908,11 @@ msgstr "Last fully checked: <0>{checkedAtText}</0>"
 #: apps/desktop/src/renderer/shell/Frame.tsx
 msgid "Zum Inhalt springen"
 msgstr "Skip to content"
+
+#. Link in the empty room “Zeitachse”: leads to the room “Material”
+#: apps/desktop/src/renderer/rooms/timeline/Empty.tsx
+msgid "Zum Material"
+msgstr "Go to Material"
 
 #. Link on the “not found” message when no page of the app is around it
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx

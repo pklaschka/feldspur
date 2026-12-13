@@ -1,0 +1,20 @@
+/*
+ * The room “Zeitachse” (`Room.tsx`): the day strip from edge to edge, below it the column with the bar and the tracks.
+ */
+@layer app {
+  .room {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100%;
+  }
+
+  /* Bar, tracks and (from the next steps on) the work area, one below the other. */
+  .column {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    padding-inline: var(--space-6);
+    padding-block-end: var(--space-5);
+  }
+}

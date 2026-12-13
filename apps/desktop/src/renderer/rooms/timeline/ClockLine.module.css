@@ -1,0 +1,16 @@
+/*
+ * How a device's clock stands, in the head of its track (`ClockLine.tsx`).
+ */
+@layer app {
+  .clockLine {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .anchors {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}
