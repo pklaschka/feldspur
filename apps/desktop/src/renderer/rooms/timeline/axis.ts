@@ -151,13 +151,13 @@ export function getTickStepDurationMs(pxPerMinute: number): number {
   return minutes * MINUTE_MS;
 }
 
-/** The day strip names at most this many times, however long the session is. */
+/** The minimap names at most this many times, however long the session is. */
 const OVERVIEW_TICK_COUNT = 8;
-/** The distances between two times on the day strip, in minutes. */
+/** The distances between two times on the minimap, in minutes. */
 const OVERVIEW_TICK_STEPS_MINUTES = [15, 30, 60, 120, 240, 480, 1440] as const;
 
 /**
- * The distance between two times on the day strip, which always shows the whole axis: the smallest round step that
+ * The distance between two times on the minimap, which always shows the whole axis: the smallest round step that
  * names no more than a handful of times.
  */
 export function getOverviewTickStepDurationMs(range: AxisRange): number {
@@ -182,5 +182,5 @@ export function getTickPlainDateTimeMsList(range: AxisRange, tickStepDurationMs:
   return tickPlainDateTimeMsList;
 }
 
-/** Hours and minutes of a moment, as the ruler and the day strip write it: “10:00”. */
+/** Hours and minutes of a moment, as the ruler and the minimap write it: “10:00”. */
 export const toHourMinutePlainTimeString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs).slice(0, 5);

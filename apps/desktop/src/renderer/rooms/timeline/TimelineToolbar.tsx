@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import { Slider } from "../../ui/index.ts";
-import type { AxisView } from "./axisView.ts";
-import styles from "./Toolbar.module.css";
+import type { TimelineViewport } from "./timelineViewport.ts";
+import styles from "./TimelineToolbar.module.css";
 
 /** The slider counts the zoom in this many steps from “everything fits” to closest. */
 const ZOOM_STEPS = 100;
@@ -11,20 +11,20 @@ const ZOOM_STEPS = 100;
  * The bar above the time axis. For now it holds the zoom at its right end; playing, the time under the playhead, the
  * switch for the episodes and the legend take their places to the left of it with the next steps of stage 4.
  */
-export function Toolbar({ axisView }: { axisView: AxisView }) {
+export function TimelineToolbar({ viewport }: { viewport: TimelineViewport }) {
   const { t } = useLingui();
   const zoomSlider = useRef<HTMLInputElement>(null);
   // The wheel changes the zoom many times per second: the slider is written to, not drawn anew.
   useEffect(() => {
     const writeZoomSliderValue = () => {
       if (!zoomSlider.current) return;
-      zoomSlider.current.value = String(Math.round(axisView.getSnapshot().sliderFraction * ZOOM_STEPS));
+      zoomSlider.current.value = String(Math.round(viewport.getSnapshot().sliderFraction * ZOOM_STEPS));
     };
     writeZoomSliderValue();
-    return axisView.subscribe(writeZoomSliderValue);
-  }, [axisView]);
+    return viewport.subscribe(writeZoomSliderValue);
+  }, [viewport]);
   return (
-    <div className={styles.toolbar}>
+    <div className={styles.timelineToolbar}>
       <Slider
         className={styles.zoomSlider}
         icon="zoom"
@@ -36,7 +36,7 @@ export function Toolbar({ axisView }: { axisView: AxisView }) {
         max={ZOOM_STEPS}
         step={1}
         ref={zoomSlider}
-        onChange={(sliderValue) => axisView.zoomToSliderFraction(sliderValue / ZOOM_STEPS)}
+        onChange={(sliderValue) => viewport.zoomToSliderFraction(sliderValue / ZOOM_STEPS)}
       />
     </div>
   );

@@ -29,7 +29,12 @@ import {
   toSliderFraction,
 } from "../src/renderer/rooms/timeline/axis.ts";
 import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
-import { findItemIdForKey, getTracks, isItemMoveKey, type LaneItem } from "../src/renderer/rooms/timeline/tracks.ts";
+import {
+  findItemIdForKey,
+  getTracks,
+  isItemMoveKey,
+  type TimelineItem,
+} from "../src/renderer/rooms/timeline/tracks.ts";
 import { click, closeApps, fire, openApp, settleAfter } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
@@ -38,7 +43,7 @@ const MINUTE_MS = 60_000;
 const range = getAxisRange(view)!;
 const tracks = getTracks(view, range);
 /** The kinds of items on a track, each named once. */
-const getItemKinds = (laneItems: readonly LaneItem[]) => [...new Set(laneItems.map((item) => item.kind))];
+const getItemKinds = (timelineItems: readonly TimelineItem[]) => [...new Set(timelineItems.map((item) => item.kind))];
 const getTrackOfDevice = (label: string) => tracks.find((track) => track.device?.label === label)!;
 
 describe("range of the axis", () => {
@@ -108,7 +113,7 @@ describe("zoom of the axis", () => {
     expect(pinchIn).toBeGreaterThan(wheelIn);
   });
 
-  it("names only a handful of times on the day strip, however long the session is", () => {
+  it("names only a handful of times on the minimap, however long the session is", () => {
     // Given
     const tenHourRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 10 * 60 * MINUTE_MS };
 
@@ -163,11 +168,11 @@ describe("tracks of the axis", () => {
     const diary = getTrackOfDevice("Tagebuch");
 
     // Then
-    expect(getItemKinds(tripod.laneItems)).toEqual(["recording"]);
-    expect(getItemKinds(camera.laneItems)).toEqual(["moment"]);
-    expect(diary.laneItems.map((item) => item.id)).toEqual(["entry-e2"]);
+    expect(getItemKinds(tripod.timelineItems)).toEqual(["recording"]);
+    expect(getItemKinds(camera.timelineItems)).toEqual(["moment"]);
+    expect(diary.timelineItems.map((item) => item.id)).toEqual(["entry-e2"]);
     for (const track of tracks) {
-      const startAxisFractions = track.laneItems.map((item) => item.startAxisFraction);
+      const startAxisFractions = track.timelineItems.map((item) => item.startAxisFraction);
       expect(startAxisFractions).toEqual(startAxisFractions.toSorted((a, b) => a - b));
     }
   });
@@ -178,21 +183,21 @@ describe("tracks of the axis", () => {
     const track = tracks.find((candidate) => candidate.rows.includes(untimedRow))!;
 
     // Then
-    expect(track.laneItems.some((item) => item.id === untimedRow.id)).toBe(false);
+    expect(track.timelineItems.some((item) => item.id === untimedRow.id)).toBe(false);
   });
 });
 
 describe("arrow keys on the axis", () => {
   const tripod = getTrackOfDevice("Kamera Stativ");
-  const [first, second] = tripod.laneItems;
+  const [first, second] = tripod.timelineItems;
 
   it("walk along the track and stop at its ends", () => {
     // Then
     expect(findItemIdForKey(tracks, first!.id, "ArrowRight")).toBe(second!.id);
     expect(findItemIdForKey(tracks, second!.id, "ArrowLeft")).toBe(first!.id);
     expect(findItemIdForKey(tracks, first!.id, "ArrowLeft")).toBeNull();
-    expect(findItemIdForKey(tracks, first!.id, "End")).toBe(tripod.laneItems.at(-1)!.id);
-    expect(findItemIdForKey(tracks, tripod.laneItems.at(-1)!.id, "Home")).toBe(first!.id);
+    expect(findItemIdForKey(tracks, first!.id, "End")).toBe(tripod.timelineItems.at(-1)!.id);
+    expect(findItemIdForKey(tracks, tripod.timelineItems.at(-1)!.id, "Home")).toBe(first!.id);
   });
 
   it("change to the item nearest in time on the next track that holds anything", () => {
@@ -200,9 +205,9 @@ describe("arrow keys on the axis", () => {
     const itemIdBelow = findItemIdForKey(tracks, first!.id, "ArrowDown")!;
 
     // Then
-    const trackIndex = tracks.findIndex((track) => track.laneItems.some((item) => item.id === itemIdBelow));
+    const trackIndex = tracks.findIndex((track) => track.timelineItems.some((item) => item.id === itemIdBelow));
     expect(trackIndex).toBeGreaterThan(tracks.indexOf(tripod));
-    expect(findItemIdForKey(tracks, tracks[0]!.laneItems[0]!.id, "ArrowUp")).toBeNull();
+    expect(findItemIdForKey(tracks, tracks[0]!.timelineItems[0]!.id, "ArrowUp")).toBeNull();
   });
 
   it("are told apart from other keys", () => {
@@ -216,14 +221,14 @@ describe("arrow keys on the axis", () => {
 describe("what the room remembers", () => {
   it("keeps where the axis stood when the room is left", () => {
     // Given
-    const state: TimelineState = { rememberedAxisView: null };
-    const rememberedAxisView = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
+    const state: TimelineState = { rememberedViewport: null };
+    const rememberedViewport = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
 
     // When
-    step(state, { type: "rememberAxisView", rememberedAxisView });
+    step(state, { type: "rememberViewport", rememberedViewport });
 
     // Then
-    expect(state.rememberedAxisView).toEqual(rememberedAxisView);
+    expect(state.rememberedViewport).toEqual(rememberedViewport);
   });
 });
 
@@ -233,7 +238,7 @@ describe("room “Zeitachse”", () => {
     closeApps();
     resetRoomStores();
   });
-  const getLaneItemButton = (itemId: string) => document.querySelector<HTMLElement>(`[data-item-id="${itemId}"]`)!;
+  const getTimelineItemButton = (itemId: string) => document.querySelector<HTMLElement>(`[data-item-id="${itemId}"]`)!;
 
   it("shows a track per device under “Gerät und Uhr” and says how each clock stands", async () => {
     // When
@@ -244,7 +249,7 @@ describe("room “Zeitachse”", () => {
     expect(deviceNames).toEqual(tracks.map((track) => track.device!.label));
     expect(document.querySelector("main")!.textContent).toContain("Gerät und Uhr");
     expect(document.querySelector("main li")!.textContent).toContain("Referenzuhr");
-    expect(getLaneItemButton("v1").getAttribute("aria-label")).toContain("V-01, C0001.MP4");
+    expect(getTimelineItemButton("v1").getAttribute("aria-label")).toContain("V-01, C0001.MP4");
     expect(document.querySelector('[role="scrollbar"]')!.getAttribute("aria-valuetext")).toMatch(/^Sichtbar von /);
   });
 
@@ -253,25 +258,25 @@ describe("room “Zeitachse”", () => {
     const app = await openApp(ROOM, PROJECT, { getSession: async () => view });
 
     // When
-    await click(getLaneItemButton("v2"));
+    await click(getTimelineItemButton("v2"));
 
     // Then
     expect(app.history.location.search).toContain("source=v2");
-    expect(getLaneItemButton("v2").getAttribute("aria-current")).toBe("true");
+    expect(getTimelineItemButton("v2").getAttribute("aria-current")).toBe("true");
     expect(document.querySelectorAll('main [data-item-id][tabindex="0"]')).toHaveLength(1);
   });
 
   it("moves the focus along the track with the arrow keys", async () => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => view });
-    await settleAfter(() => getLaneItemButton("v1").focus());
+    await settleAfter(() => getTimelineItemButton("v1").focus());
 
     // When
-    await fire(getLaneItemButton("v1"), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await fire(getTimelineItemButton("v1"), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
 
     // Then
-    expect(document.activeElement).not.toBe(getLaneItemButton("v1"));
-    expect(document.activeElement?.closest("li")).toBe(getLaneItemButton("v1").closest("li"));
+    expect(document.activeElement).not.toBe(getTimelineItemButton("v1"));
+    expect(document.activeElement?.closest("li")).toBe(getTimelineItemButton("v1").closest("li"));
   });
 
   it("says so when nothing has a position yet, and leads to “Material”", async () => {
