@@ -499,6 +499,47 @@ describe("follow-up recordings and pages from several images", () => {
     );
   });
 
+  /** Market test data with a follow-up recording A-02 of A-01 that also carries an announced time of day. */
+  const createFollowUpWithSpokenTime = (spokenUncertaintyMs: number) => {
+    const input = createTestMarket();
+    const base = input.sources.find((s) => s.id === "ZOOM0004.m4a")!;
+    input.sources.push({
+      ...base,
+      id: "Z2",
+      label: "A-02",
+      fileName: "Z2",
+      durationMs: 60_000,
+      continuesSourceId: "ZOOM0004.m4a",
+    });
+    input.evidence.push({
+      id: "ev:Z2",
+      sourceId: "Z2",
+      kind: "spoken",
+      clock: "true",
+      atMediaMs: 0,
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 42),
+      epochMs: null,
+      uncertaintyMs: spokenUncertaintyMs,
+      detail: "Angesagt",
+      raw: "10:42",
+      enabled: true,
+    });
+    return input;
+  };
+
+  it.each`
+    announcedAs        | spokenUncertaintyMs | basis        | start
+    ${"to the minute"} | ${60_000}           | ${"follows"} | ${"10:41:30"}
+    ${"exactly"}       | ${0}                | ${"spoken"}  | ${"10:42:00"}
+  `(
+    "a follow-up recording with a time announced $announcedAs rests on the more precise of the two ($basis)",
+    ({ spokenUncertaintyMs, basis, start }) => {
+      const placement = resolveTimeline(createFollowUpWithSpokenTime(spokenUncertaintyMs)).placements.get("Z2")!;
+      expect(placement.basis.kind).toBe(basis);
+      expect(toOptionalPlainTimeString(placement.startPlainDateTimeMs)).toBe(start);
+    },
+  );
+
   it("an additional image of a page lies like the main source, frames on it count for it", () => {
     // Given: a second image of diary page 2, with a frame noted at 10:35
     const input = createTestMarket();

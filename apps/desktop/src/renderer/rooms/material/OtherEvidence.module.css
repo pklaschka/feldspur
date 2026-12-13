@@ -1,0 +1,22 @@
+/* “+1” after the evidence a file's position rests on (`OtherEvidence.tsx`), and the lines of its tooltip. */
+@layer app {
+  .otherEvidence {
+    margin-inline-start: var(--space-1);
+    border-radius: var(--radius-row);
+    padding-inline: var(--space-1);
+    background-color: var(--sunken);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+    transition: background-color var(--motion-fast) var(--ease-out);
+
+    &:hover {
+      background-color: var(--line);
+    }
+  }
+
+  /* One kind of evidence per line. */
+  .otherKind {
+    display: block;
+  }
+}

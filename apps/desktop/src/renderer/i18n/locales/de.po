@@ -170,6 +170,11 @@ msgstr "{count, plural, one {# Video} other {# Videos}}"
 msgid "{count, plural, one {# weitere Datei} other {# weitere Dateien}}"
 msgstr "{count, plural, one {# weitere Datei} other {# weitere Dateien}}"
 
+#. Name of the “+1” after the time evidence a file's position rests on; #: how many more it has
+#: apps/desktop/src/renderer/rooms/material/OtherEvidence.tsx
+msgid "{count, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
+msgstr "{count, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
+
 #. Note after collecting, above a list of files with what could not be read about each
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "{count, plural, one {Bei # Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
@@ -803,7 +808,7 @@ msgid "Angaben zum Datensatz"
 msgstr "Angaben zum Datensatz"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "Angesagte Uhrzeit"
 msgstr "Angesagte Uhrzeit"
 
@@ -812,7 +817,7 @@ msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "Anker"
 msgstr "Anker"
 
@@ -1192,7 +1197,7 @@ msgid "Dateien von {name}"
 msgstr "Dateien von {name}"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "Dateiname"
 msgstr "Dateiname"
 
@@ -2495,7 +2500,7 @@ msgid "Meldungen"
 msgstr "Meldungen"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "Metadaten der Datei"
 msgstr "Metadaten der Datei"
 
@@ -3001,7 +3006,7 @@ msgid "Rahmen gehen nur auf Tagebuchseiten."
 msgstr "Rahmen gehen nur auf Tagebuchseiten."
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "Randnotiz im Tagebuch"
 msgstr "Randnotiz im Tagebuch"
 
@@ -3069,7 +3074,7 @@ msgid "Seitenzahl bitte als ganze Zahl ab 0."
 msgstr "Seitenzahl bitte als ganze Zahl ab 0."
 
 #. Column “Zeitbeleg”: this recording continues another one; {other}: its short label, e.g. V-04
-#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "setzt {other} fort"
 msgstr "setzt {other} fort"
 
@@ -3467,7 +3472,7 @@ msgid "Von diesem Gerät hat keine andere Datei eine Uhrzeit."
 msgstr "Von diesem Gerät hat keine andere Datei eine Uhrzeit."
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "Von dir geprüft"
 msgstr "Von dir geprüft"
 
@@ -3477,7 +3482,7 @@ msgid "von Hand"
 msgstr "von Hand"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "Von Hand eingetragen"
 msgstr "Von Hand eingetragen"
 
@@ -3592,7 +3597,7 @@ msgid "Weiteres"
 msgstr "Weiteres"
 
 #. Column “Zeitbeleg”: this image shows the same page as another one; {other}: its short label
-#: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "weiteres Bild zu {other}"
 msgstr "weiteres Bild zu {other}"
 

@@ -708,7 +708,8 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     applyFollowUpChain();
   };
 
-  // Follow-up recordings: start = end of the previous file. Own manual entries and announced times take precedence.
+  // Follow-up recordings: start = end of the previous file. Own manual entries and confirmations take precedence; an
+  // announced time only where it is the better evidence (`isChainBetterThanSpoken`).
   const chainTrusted = new Set<Id>();
   const applyFollowUpChain = () => {
     chainTrusted.clear();
@@ -720,8 +721,8 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         const prevSrc = sourceById.get(source.continuesSourceId!);
         if (!previous || !prevSrc || prevSrc.durationMs === null) continue;
         const own = placements.get(source.id);
-        if (own && (own.basis.kind === "manual" || own.basis.kind === "spoken" || own.basis.kind === "checked"))
-          continue;
+        if (own && (own.basis.kind === "manual" || own.basis.kind === "checked")) continue;
+        if (own?.basis.kind === "spoken" && !isChainBetterThanSpoken(own, previous, prevSrc.id)) continue;
         if (own?.basis.kind === "follows" && own.startPlainDateTimeMs === previous.endPlainDateTimeMs) continue;
         placements.set(source.id, {
           sourceId: source.id,
@@ -744,6 +745,15 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       if (!changed) break;
     }
   };
+
+  /**
+   * Whether a follow-up recording should rather begin at the end of the previous file than at its own announced time:
+   * as with any two pieces of evidence (`pickBest`), the trustworthy one first (an announced time is true time; the
+   * chain is trustworthy where the previous file is), then the more precise one; at equal precision the chain, as
+   * announced times come last in `KIND_RANK`.
+   */
+  const isChainBetterThanSpoken = (spoken: Placement, previous: Placement, previousId: Id) =>
+    getTrustedPlacement(previousId) !== undefined && previous.uncertaintyMs <= spoken.uncertaintyMs;
 
   // Position an anchor may rely on: its evidence is trustworthy (for follow-up recordings the previous file counts).
   const getTrustedPlacement = (sourceId: Id): Placement | undefined => {

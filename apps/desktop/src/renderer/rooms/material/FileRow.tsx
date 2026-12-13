@@ -11,38 +11,14 @@ import { flushSync } from "react-dom";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge, Checkbox, Icon, LinkButton } from "../../ui/index.ts";
+import { BASIS_TEXT } from "./basisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
+import { OtherEvidence } from "./OtherEvidence.tsx";
 import { needsRelink, useRelink } from "./relink.ts";
 import styles from "./FileRow.module.css";
 import { material } from "./store.ts";
 import { UntimedLinks } from "./UntimedLinks.tsx";
-
-/**
- * What a file's position rests on, in words. `other` is the short label of the file it hangs on (“follows”, “part”);
- * the other kinds do not use it.
- */
-const BASIS_TEXT = {
-  // lingui-set comment="Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on"
-  metadata: () => msg`Metadaten der Datei`,
-  filename: () => msg`Dateiname`,
-  spoken: () => msg`Angesagte Uhrzeit`,
-  anchor: () => msg`Anker`,
-  manual: () => msg`Von Hand eingetragen`,
-  checked: () => msg`Von dir geprüft`,
-  diary: () => msg`Randnotiz im Tagebuch`,
-  // lingui-reset
-  follows: (other) =>
-    msg({
-      comment: "Column “Zeitbeleg”: this recording continues another one; {other}: its short label, e.g. V-04",
-      message: `setzt ${other} fort`,
-    }),
-  part: (other) =>
-    msg({
-      comment: "Column “Zeitbeleg”: this image shows the same page as another one; {other}: its short label",
-      message: `weiteres Bild zu ${other}`,
-    }),
-} as const satisfies Record<NonNullable<SourceRow["basisKind"]>, (other: string) => MessageDescriptor>;
 
 /** Time evidence read from the device's own clock: only there does a corrected clock change the position. */
 const FROM_DEVICE_CLOCK: ReadonlySet<SourceRow["basisKind"]> = new Set(["metadata", "filename"]);
@@ -158,8 +134,8 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
 });
 
 /**
- * The column “Zeitbeleg”: what the file's position rests on, whether the device's clock was corrected for it, and a
- * badge when its evidence is in conflict. A file without a time of day offers what to do about it instead.
+ * The column “Zeitbeleg”: what the file's position rests on, whether the device's clock was corrected for it, how
+ * many further pieces of evidence it has (`OtherEvidence`), and a badge when its evidence is in conflict. A file without a time of day offers what to do about it instead.
  */
 function Basis(props: { row: SourceRow; other: string; view: SessionView }) {
   const { i18n } = useLingui();
@@ -176,7 +152,8 @@ function Basis(props: { row: SourceRow; other: string; view: SessionView }) {
         <Trans comment="Column “Zeitbeleg”, after the kind of evidence: the device's clock offset was applied">
           , Uhr korrigiert
         </Trans>
-      )}{" "}
+      )}
+      <OtherEvidence row={row} other={props.other} />{" "}
       {(row.conflict.state === "open" || row.conflict.state === "stale") && (
         <Badge tone="bad">
           <Trans comment="Badge on a file whose pieces of time evidence contradict each other">Widerspruch</Trans>
