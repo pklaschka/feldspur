@@ -19,14 +19,14 @@
     border-radius: var(--radius-control);
     background-color: var(--ink);
 
-    & video {
+    & .video {
       display: block;
       block-size: calc(48 * var(--grid));
       aspect-ratio: 16 / 9;
       object-fit: contain;
     }
 
-    & figcaption {
+    & .caption {
       position: absolute;
       inset-block-end: var(--space-2);
       inset-inline-start: var(--space-2);
@@ -73,6 +73,12 @@
 
   .side {
     color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* Which file cannot be played; empty while both can, but always there, so screen readers announce it. */
+  .problem {
+    color: var(--bad);
     font-size: var(--text-small);
   }
 

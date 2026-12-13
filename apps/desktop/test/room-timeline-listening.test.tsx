@@ -7,10 +7,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { getListenedPair } from "../src/renderer/rooms/timeline/listening.ts";
-import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
-import { click, closeApps, openApp } from "./shell-app.tsx";
+import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
+import { connectToEars, getListenedPair } from "../src/renderer/rooms/timeline/listenedPair.ts";
+import { step, timeline, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
+import { click, closeApps, fire, openApp, press, settleAfter } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const PROPOSAL = VIEW.proposals[0]!;
@@ -61,34 +61,75 @@ describe("what the room remembers about listening", () => {
   });
 });
 
+/** Players that play and stop as far as the page can tell, and Web Audio that routes nothing: happy-dom has neither. */
+function standInForPlayersAndWebAudio() {
+  const playingPlayers = new WeakSet<HTMLMediaElement>();
+  const play = vi.fn(async function (this: HTMLMediaElement) {
+    playingPlayers.add(this);
+    this.dispatchEvent(new Event("play"));
+  });
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(play);
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (this: HTMLMediaElement) {
+    if (playingPlayers.delete(this)) this.dispatchEvent(new Event("pause"));
+  });
+  vi.spyOn(HTMLMediaElement.prototype, "paused", "get").mockImplementation(function (this: HTMLMediaElement) {
+    return !playingPlayers.has(this);
+  });
+  vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(HTMLMediaElement.HAVE_ENOUGH_DATA);
+  const createNode = () => ({ connect: (next: unknown) => next });
+  const createMediaElementSource = vi.fn(createNode);
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      state = "running";
+      destination = createNode();
+      createMediaElementSource = createMediaElementSource;
+      resume = async () => {};
+      close = async () => {
+        this.state = "closed";
+      };
+    },
+  );
+  vi.stubGlobal(
+    "StereoPannerNode",
+    class {
+      connect = (next: unknown) => next;
+    },
+  );
+  return { play, createMediaElementSource, isPlaying: (player: HTMLMediaElement) => playingPlayers.has(player) };
+}
+
+describe("the routing of the two players to the ears", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("hands each player to Web Audio only once, also when the same players are connected again right away", () => {
+    // Given: React's StrictMode runs the effect, cleans it up and runs it again with the same players
+    const { createMediaElementSource } = standInForPlayersAndWebAudio();
+    const reference = document.createElement("audio");
+    const proposed = document.createElement("video");
+
+    // When
+    connectToEars(reference, proposed)();
+    connectToEars(reference, proposed);
+
+    // Then
+    expect(createMediaElementSource).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("the pane “Zur Kontrolle anhören”", () => {
-  const play = vi.fn(async () => {});
+  let players: ReturnType<typeof standInForPlayersAndWebAudio>;
   beforeEach(() => {
-    // happy-dom has neither players that play nor Web Audio.
-    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(play);
-    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
-    const createNode = () => ({ connect: (next: unknown) => next });
-    vi.stubGlobal(
-      "AudioContext",
-      class {
-        destination = createNode();
-        createMediaElementSource = createNode;
-        close = async () => {};
-      },
-    );
-    vi.stubGlobal(
-      "StereoPannerNode",
-      class {
-        connect = (next: unknown) => next;
-      },
-    );
+    players = standInForPlayersAndWebAudio();
   });
   afterEach(() => {
     closeApps();
     resetRoomStores();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-    play.mockClear();
   });
 
   const getRoom = () => document.querySelector("main")!;
@@ -97,9 +138,12 @@ describe("the pane “Zur Kontrolle anhören”", () => {
   const getButton = (within: Element, text: string) =>
     [...within.querySelectorAll("button")].find((button) => button.textContent === text);
   const openListening = async (calls: Parameters<typeof openApp>[2] = {}) => {
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...calls });
+    const app = await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...calls });
     await click(getButton(getClockRow("Handy Testperson A")!, "Anhören"));
+    return app;
   };
+  const getReferencePlayer = () => getRoom().querySelector("audio")!;
+  const getProposedPlayer = () => getRoom().querySelector("video")!;
 
   it("takes the place of the table, says what the suggestion is and which recording is in which ear", async () => {
     // When
@@ -122,11 +166,103 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     // Then: the reference as sound only, the phone's video with its picture
     const reference = getRoom().querySelector("audio")!;
     const proposed = getRoom().querySelector("video")!;
-    expect(play).toHaveBeenCalledTimes(2);
+    expect(players.play).toHaveBeenCalledTimes(2);
     expect(reference.currentTime).toBe(1335);
     expect(proposed.currentTime).toBe(15);
     expect(reference.crossOrigin).toBe("anonymous");
     expect(proposed.crossOrigin).toBe("anonymous");
+    // And: the red line stands where the reference starts
+    const { startPlainDateTimeMs } = VIEW.rows.find((row) => row.id === "a1")!;
+    expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs! + 1_335_000);
+  });
+
+  it("stops with “Anhalten” and sounds again from the start with “Noch einmal anhören”", async () => {
+    // Given
+    await openListening();
+    getReferencePlayer().currentTime = 1_340;
+
+    // When
+    await click(getButton(getRoom(), "Anhalten"));
+
+    // Then
+    expect(players.isPlaying(getReferencePlayer())).toBe(false);
+    expect(players.isPlaying(getProposedPlayer())).toBe(false);
+
+    // When
+    await click(getButton(getRoom(), "Noch einmal anhören"));
+
+    // Then
+    expect(players.isPlaying(getReferencePlayer())).toBe(true);
+    expect(players.isPlaying(getProposedPlayer())).toBe(true);
+    expect(getReferencePlayer().currentTime).toBe(1335);
+    expect(getButton(getRoom(), "Anhalten")).toBeDefined();
+  });
+
+  it("stops as the time axis starts playing: only one of the two sounds", async () => {
+    // Given
+    await openListening();
+
+    // When
+    await settleAfter(() => playback.play());
+
+    // Then
+    expect(players.isPlaying(getReferencePlayer())).toBe(false);
+    expect(players.isPlaying(getProposedPlayer())).toBe(false);
+    expect(getButton(getRoom(), "Noch einmal anhören")).toBeDefined();
+  });
+
+  it("stops as the work area is folded, so nothing sounds out of sight", async () => {
+    // Given
+    await openListening();
+
+    // When
+    await settleAfter(() => timeline.send({ type: "toggleWorkArea" }));
+
+    // Then
+    expect(players.isPlaying(getReferencePlayer())).toBe(false);
+    expect(players.isPlaying(getProposedPlayer())).toBe(false);
+  });
+
+  it("plays a recording without a picture as sound only", async () => {
+    // Given: the suggestion lays the recorder's second file against the first
+    const proposal = { ...PROPOSAL, b: { sourceId: "a2", atMediaMs: 20_000 } };
+    await openListening({ getSession: async () => ({ ...VIEW, proposals: [proposal] }) });
+
+    // Then
+    expect(getRoom().querySelector("video")).toBeNull();
+    expect(getRoom().querySelectorAll("audio")).toHaveLength(2);
+    expect(getRoom().textContent).toContain("A-02 · Rekorderim rechten Ohr");
+    expect(players.play).toHaveBeenCalledTimes(2);
+  });
+
+  it("says which file cannot be played, and nothing sounds", async () => {
+    // Given
+    await openListening();
+    const status = getRoom().querySelector('[role="status"]:not([data-toast] *)');
+
+    // When: the phone's original is missing
+    await fire(getProposedPlayer(), new Event("error"));
+
+    // Then
+    expect(getRoom().textContent).toContain("V-03 lässt sich nicht abspielen.");
+    expect(getRoom().querySelector('[role="status"]:not([data-toast] *)')).toBe(status);
+    expect(players.isPlaying(getReferencePlayer())).toBe(false);
+    expect(getButton(getRoom(), "Noch einmal anhören")!.disabled).toBe(true);
+  });
+
+  it("is forgotten as the room is left: coming back shows the table, and nothing sounds", async () => {
+    // Given
+    const { history } = await openListening();
+    players.play.mockClear();
+
+    // When
+    await settleAfter(() => history.push(`/session/${SESSION_ID}/material`));
+    await settleAfter(() => history.push(ROOM));
+
+    // Then
+    expect(getClockRow("Handy Testperson A")!.textContent).toContain("Vorschlag: 0:12 vor");
+    expect(getRoom().textContent).not.toContain("Zur Kontrolle anhören");
+    expect(players.play).not.toHaveBeenCalled();
   });
 
   it("accepts the suggestion and goes back to the table, which says so", async () => {
@@ -165,16 +301,44 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     expect(getClockRow("Handy Testperson A")!.textContent).toContain("nicht abgeglichen");
   });
 
-  it("goes back to the table with “Uhren”, the suggestion still waiting", async () => {
+  it("goes back to the table with “Uhren”, the suggestion still waiting and the tab keeping the focus", async () => {
     // Given
     await openListening();
+    const clocksTab = getRoom().querySelector<HTMLInputElement>('input[type="radio"]')!;
 
     // When
-    await click(getRoom().querySelector<HTMLInputElement>('input[type="radio"]'));
+    clocksTab.focus();
+    await click(clocksTab);
 
     // Then
-    const row = getClockRow("Handy Testperson A")!;
-    expect(row.textContent).toContain("Vorschlag: 0:12 vor");
-    expect(row.contains(document.activeElement)).toBe(true);
+    expect(getClockRow("Handy Testperson A")!.textContent).toContain("Vorschlag: 0:12 vor");
+    expect(document.activeElement).toBe(clocksTab);
+    expect(players.isPlaying(getRoom().querySelector("audio") ?? document.createElement("audio"))).toBe(false);
+  });
+
+  it("goes back to the table when the suggestion is undone, the row taking the focus, and stays there on redo", async () => {
+    // Given: the suggestion came with the last step, which is undone and redone
+    let serial = 0;
+    const withoutProposal = { ...VIEW, proposals: [] };
+    await openListening({
+      historyState: async () => ({ undo: "Analyse", redo: "Analyse", serial: ++serial }),
+      undo: async () => ({ label: "Analyse", project: PROJECT, view: withoutProposal, target: null }),
+      redo: async () => ({ label: "Analyse", project: PROJECT, view: VIEW, target: null }),
+    });
+
+    // When
+    await press({ key: "z", ctrlKey: true });
+
+    // Then
+    expect(getRoom().textContent).not.toContain("Zur Kontrolle anhören");
+    expect(getClockRow("Handy Testperson A")!.contains(document.activeElement)).toBe(true);
+    expect(timeline.get().listenedProposalId).toBeNull();
+
+    // When: redone, the suggestion is back
+    await press({ key: "z", ctrlKey: true, shiftKey: true });
+
+    // Then: it waits in its row; nothing sounds by itself
+    expect(getClockRow("Handy Testperson A")!.textContent).toContain("Vorschlag: 0:12 vor");
+    expect(getRoom().textContent).not.toContain("Zur Kontrolle anhören");
   });
 });

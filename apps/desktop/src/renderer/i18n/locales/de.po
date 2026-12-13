@@ -504,6 +504,11 @@ msgstr "{proposalCount, plural, =0 {Tonspuren verglichen: kein Vorschlag.} one {
 msgid "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 msgstr "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 
+#. In the pane “Zur Kontrolle anhören” when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+msgid "{recordingLabel} lässt sich nicht abspielen. Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
+msgstr "{recordingLabel} lässt sich nicht abspielen. Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
+
 #. Message after collecting: files whose original was missing and has now been found again
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
 msgid "{relinked, plural, one {# fehlendes Original ist wieder da.} other {# fehlende Originale sind wieder da.}}"

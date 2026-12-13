@@ -1,30 +1,39 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
-import { getListenedPair } from "./listening.ts";
+import { getListenedPair } from "./listenedPair.ts";
 import { timeline } from "./store.ts";
 
 /**
  * The suggestion that is listened to in the work area (“Zur Kontrolle anhören”), as the room's store names it, with
  * its two recordings. A suggestion that is gone (accepted, discarded, undone elsewhere) or whose files left the
- * session is not listened to: the work area shows its task then.
+ * session is not listened to: the store forgets it, so it does not come back by itself (with “Wiederholen”, say), and
+ * the work area shows its task. Leaving the room forgets it as well: coming back shows the table, nothing sounds.
  *
  * @param onAccepted Called with the device whose suggestion was accepted from the pane.
- * @returns `listened`: the suggestion and its pair, or `null`; `close`: leaves the pane, saying whether the
- *   suggestion was accepted; `lastDeviceId`: the device whose suggestion was listened to last, whose row takes the
- *   focus as the table of clocks comes back.
+ * @returns `listenedProposal`: the suggestion and its pair, or `null`; `close`: leaves the pane, saying whether the
+ *   suggestion was accepted; `lastListenedDeviceId`: the device whose suggestion was listened to last, whose row
+ *   takes the focus as the table of clocks comes back, if the focus went with the pane.
  */
 export function useListenedProposal(view: SessionView, onAccepted: (deviceId: string) => void) {
   const listenedProposalId = timeline.useValue((state) => state.listenedProposalId);
-  const [lastDeviceId, setLastDeviceId] = useState<string | null>(null);
   const proposal = view.proposals.find((candidate) => candidate.anchorId === listenedProposalId) ?? null;
   const pair = proposal && getListenedPair(proposal, view);
+  const listenedProposal = proposal && pair ? { proposal, pair } : null;
+  // Kept apart from the store: the device is still known after the suggestion is gone from the view.
+  const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
+  if (proposal && proposal.deviceId !== lastListenedDeviceId) setLastListenedDeviceId(proposal.deviceId);
+
+  const isGone = listenedProposalId !== null && listenedProposal === null;
+  useEffect(() => {
+    if (isGone) timeline.send({ type: "stopListening" });
+  }, [isGone]);
+  useEffect(() => () => timeline.send({ type: "stopListening" }), []);
+
   return {
-    listened: proposal && pair ? { proposal, pair } : null,
-    lastDeviceId,
+    listenedProposal,
+    lastListenedDeviceId,
     close: (isAccepted: boolean) => {
-      const deviceId = proposal?.deviceId ?? null;
-      if (isAccepted && deviceId) onAccepted(deviceId);
-      setLastDeviceId(deviceId);
+      if (isAccepted && proposal?.deviceId) onAccepted(proposal.deviceId);
       timeline.send({ type: "stopListening" });
     },
   };

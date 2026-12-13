@@ -16,7 +16,10 @@ export interface ClockTableProps {
   justSyncedDeviceIds: readonly string[];
   /** Notes which devices' suggestions were just accepted (by the button “Übernehmen” of a row). */
   onProposalsAccepted: (deviceIds: readonly string[]) => void;
-  /** The device whose row takes the focus as the table appears (after listening to its suggestion); `null`: none. */
+  /**
+   * The device whose row takes the focus as the table appears, if the focus fell to the page (the pane “Zur Kontrolle
+   * anhören” of its suggestion went with the focus in it); `null`: none.
+   */
   initialFocusDeviceId?: string | null;
 }
 
@@ -33,7 +36,7 @@ export function ClockTable(props: ClockTableProps) {
   const [editedDeviceId, setEditedDeviceId] = useState<string | null>(null);
   // The row that lost what held the focus (its fields closed, its “Übernehmen” went) takes it back.
   const [rowFocusRequest, setRowFocusRequest] = useState<RowFocusRequest | null>(
-    initialFocusDeviceId ? { deviceId: initialFocusDeviceId } : null,
+    initialFocusDeviceId ? { deviceId: initialFocusDeviceId, onlyIfFocusLost: true } : null,
   );
   const sessionChangeMutation = useSessionChange(view.session.id);
   const changeClock = (call: (platform: Platform) => Promise<SessionView>) =>

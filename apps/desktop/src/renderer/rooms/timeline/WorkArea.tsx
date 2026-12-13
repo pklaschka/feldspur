@@ -50,7 +50,8 @@ export function WorkArea({ view }: { view: SessionView }) {
   // room is left.
   const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
   // The suggestion that is listened to takes the place of the task.
-  const listening = useListenedProposal(view, (deviceId) => setJustSyncedDeviceIds([deviceId]));
+  const proposalCheck = useListenedProposal(view, (deviceId) => setJustSyncedDeviceIds([deviceId]));
+  const { listenedProposal } = proposalCheck;
   return (
     <section
       className={styles.workArea}
@@ -63,7 +64,7 @@ export function WorkArea({ view }: { view: SessionView }) {
         openClockCount={openClockCount}
         isCollapsed={isCollapsed}
         bodyId={bodyId}
-        onShowClocks={listening.listened ? () => listening.close(false) : null}
+        onShowClocks={listenedProposal ? () => proposalCheck.close(false) : null}
         tools={
           <WorkAreaTools
             view={view}
@@ -73,12 +74,12 @@ export function WorkArea({ view }: { view: SessionView }) {
         }
       />
       <div id={bodyId} hidden={isCollapsed}>
-        {listening.listened ? (
+        {listenedProposal ? (
           <ProposalCheck
-            key={listening.listened.proposal.anchorId}
+            key={listenedProposal.proposal.anchorId}
             view={view}
-            {...listening.listened}
-            onClose={(outcome) => listening.close(outcome === "accepted")}
+            {...listenedProposal}
+            onClose={(outcome) => proposalCheck.close(outcome === "accepted")}
           />
         ) : (
           <ClockTask
@@ -86,7 +87,7 @@ export function WorkArea({ view }: { view: SessionView }) {
             analysis={analysis}
             justSyncedDeviceIds={justSyncedDeviceIds}
             onProposalsAccepted={setJustSyncedDeviceIds}
-            initialFocusDeviceId={listening.lastDeviceId}
+            initialFocusDeviceId={proposalCheck.lastListenedDeviceId}
           />
         )}
       </div>
@@ -139,7 +140,8 @@ function WorkAreaHead(props: {
   tools: ReactNode;
   /**
    * While a suggestion is listened to: goes back to the table of clocks. Then no tab is chosen, the tools give way
-   * to the title “Zur Kontrolle anhören”, and “Uhren” leads back. `null` while the task itself is shown.
+   * to the title “Zur Kontrolle anhören” (`ProposalCheckTitle`), and “Uhren” leads back. `null` while the task itself
+   * is shown.
    */
   onShowClocks: (() => void) | null;
 }) {
@@ -160,7 +162,7 @@ function WorkAreaHead(props: {
           /* lingui-reset */
         ]}
       />
-      {onShowClocks ? <ListeningTitle /> : props.tools}
+      {onShowClocks ? <ProposalCheckTitle /> : props.tools}
       <LinkButton
         className={styles.helpLink}
         aria-haspopup="dialog"
@@ -195,16 +197,19 @@ function WorkAreaHead(props: {
   );
 }
 
-/** The title in the head while a suggestion is listened to, in the place of the tools. */
-function ListeningTitle() {
+/**
+ * The title in the head while a suggestion is listened to, in the place of the tools: the heading of the pane
+ * `ProposalCheck` below (`h2`, under which the pane's own heading stands).
+ */
+function ProposalCheckTitle() {
   return (
-    <span className={styles.listeningTitle}>
-      <b>
+    <span className={styles.proposalCheckTitle}>
+      <h2 className={styles.titleText}>
         <Trans comment="Title in the head of the work area while the two recordings of a suggestion sound together">
           Zur Kontrolle anhören
         </Trans>
-      </b>
-      <span>
+      </h2>
+      <span className={styles.titleHint}>
         <Trans comment="Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis">
           2 Aufnahmen an der roten Linie
         </Trans>
