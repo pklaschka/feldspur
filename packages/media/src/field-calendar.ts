@@ -128,7 +128,7 @@ export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] 
 }
 
 /** Midnight of the date as `plainDateTimeMs`. */
-export const getDayStart = (calendarDate: string): PlainDateTimeMs => getDayStartPlainDateTimeMs(calendarDate);
+export const getDayStart = (plainDateString: string): PlainDateTimeMs => getDayStartPlainDateTimeMs(plainDateString);
 
 /** Milliseconds from midnight of the date to the time point (more than 24 h past midnight, negative before it). */
 export const getFromDayStartMs = (date: string, plainDateTimeMs: PlainDateTimeMs): number =>
