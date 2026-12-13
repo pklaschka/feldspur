@@ -154,7 +154,7 @@ describe("Menu", () => {
     expect(items[0]!.getAttribute("aria-keyshortcuts")).toBeTruthy();
     expect(items[3]!.getAttribute("aria-checked")).toBe("true");
     expect(host.querySelector("hr")).not.toBeNull();
-    detach();
+    await interact(detach);
   });
 
   it("arrow keys, Home, End and letters move through the entries that apply; Tab closes", async () => {
@@ -187,7 +187,7 @@ describe("Menu", () => {
     // When: Tab, then the menu closes
     await press(document.activeElement!, "Tab");
     expect(list.hidePopover).toHaveBeenCalled();
-    detach();
+    await interact(detach);
   });
 
   it("choosing an entry closes the menu and then does what the entry says", async () => {

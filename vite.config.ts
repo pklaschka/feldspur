@@ -101,6 +101,8 @@ export default defineConfig({
   },
   test: {
     include: ["packages/*/test/**/*.test.ts", "apps/*/test/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
+    // A test fails on unexpected console.error/warn (React warnings, crashes caught by an error boundary).
+    setupFiles: ["scripts/quiet-console.ts"],
     testTimeout: 30_000,
     // Fixtures are generated and analysed with FFmpeg; on Windows runners that takes longer than 10 s.
     hookTimeout: 60_000,

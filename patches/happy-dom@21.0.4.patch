@@ -1,0 +1,15 @@
+diff --git a/lib/config/HTMLElementConfig.js b/lib/config/HTMLElementConfig.js
+index 2c7310d18a068852313760f390434fe70dcbd849..d18d50e5962d15184b3641d90bf525fe45f8400e 100644
+--- a/lib/config/HTMLElementConfig.js
++++ b/lib/config/HTMLElementConfig.js
+@@ -405,6 +405,10 @@ export default {
+         className: 'HTMLElement',
+         contentModel: HTMLElementConfigContentModelEnum.anyDescendants
+     },
++    search: {
++        className: 'HTMLElement',
++        contentModel: HTMLElementConfigContentModelEnum.anyDescendants
++    },
+     section: {
+         className: 'HTMLElement',
+         contentModel: HTMLElementConfigContentModelEnum.anyDescendants

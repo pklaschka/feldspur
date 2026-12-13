@@ -7,8 +7,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { act, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createBugError, FeldspurError, restoreFromWire, toWire, type ErrorKind } from "@feldspur/core/errors";
 import { getShownError, ErrorNote } from "../src/renderer/errors/index.ts";
 import { TEXT_CODES } from "../src/renderer/errors/texts.ts";
@@ -43,6 +43,9 @@ function getDefinedCodes(): string[] {
   return codes.sort();
 }
 
+/** What `show` mounted; unmounted after each test, so that a later change of language meets no stale tree. */
+const roots: Root[] = [];
+
 /** Mounts the message for an error and returns its element. */
 async function show(error: unknown, calls: Partial<Platform> = {}) {
   const host = document.createElement("div");
@@ -53,7 +56,9 @@ async function show(error: unknown, calls: Partial<Platform> = {}) {
       </I18nRoot>
     </PlatformProvider>
   );
-  await act(async () => createRoot(host).render(tree));
+  const root = createRoot(host);
+  roots.push(root);
+  await act(async () => root.render(tree));
   return host;
 }
 
@@ -68,6 +73,7 @@ const createFailure = (code: string, kind: ErrorKind, params: Record<string, str
   });
 
 beforeEach(() => setLocale("de"));
+afterEach(() => act(() => roots.splice(0).forEach((root) => root.unmount())));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("texts for the codes", () => {

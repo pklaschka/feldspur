@@ -22,18 +22,26 @@ const REPLIES: Partial<Platform> = {
   getCollecting: async () => null,
   getFileCheckRun: async () => null,
   // A session in which nothing has been collected; every room reads its view.
-  getSession: async (sessionId) =>
-    ({
-      session: { id: sessionId, extra: {} },
-      rows: [],
-      allDevices: [],
-      devices: [],
-      anchors: [],
-      proposals: [],
-    }) as unknown as SessionView,
+  getSession: async (sessionId) => createSessionView(sessionId),
   setMenu: async () => {},
   onMenuCommand: () => () => {},
 };
+
+/**
+ * The view of a session in which nothing has been collected, with what a test fills in on top. Every room reads its
+ * view, so a test that gives only part of one still gets the lists the others expect.
+ */
+export function createSessionView(sessionId: string, more: Partial<SessionView> = {}): SessionView {
+  return {
+    session: { id: sessionId, extra: {} },
+    rows: [],
+    allDevices: [],
+    devices: [],
+    anchors: [],
+    proposals: [],
+    ...more,
+  } as unknown as SessionView;
+}
 
 /** The overview's key figures for a project in which nothing has been collected yet. */
 export function createEmptyOverview(project: ProjectInfo | null): ProjectOverview {
@@ -153,6 +161,25 @@ export async function type(input: HTMLInputElement | HTMLSelectElement | HTMLTex
 export async function leave(input: HTMLElement) {
   await act(async () => {
     input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    await settle();
+  });
+}
+
+/**
+ * Dispatches an event the helpers above do not cover (a drag, a click with Shift) and lets the app come to rest, so
+ * that what React does in answer happens inside `act`.
+ */
+export async function fire(target: EventTarget, event: Event): Promise<void> {
+  await act(async () => {
+    target.dispatchEvent(event);
+    await settle();
+  });
+}
+
+/** Runs a step on the document that changes what React shows (closing a dialog, say) and lets the app come to rest. */
+export async function settleAfter(action: () => void): Promise<void> {
+  await act(async () => {
+    action();
     await settle();
   });
 }

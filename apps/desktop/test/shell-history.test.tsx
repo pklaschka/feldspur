@@ -9,14 +9,14 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import type { Platform } from "../src/renderer/platform/index.ts";
 import { showsUndoMessage, placeOfTarget } from "../src/renderer/shell/history.ts";
 import type { HistoryResult, ProjectInfo, SessionView } from "../src/shared/api.ts";
-import { click, closeApps, openApp, press, getToasts } from "./shell-app.tsx";
+import { click, closeApps, createSessionView, openApp, press, getToasts } from "./shell-app.tsx";
 
 const project = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
   sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
 } as ProjectInfo;
-const view = { rows: [{ id: "a1" }] } as SessionView;
+const view = createSessionView("s1", { rows: [{ id: "a1" }] as SessionView["rows"] });
 const createState = (undo: string | null, redo: string | null = null, serial = 1) => ({ undo, redo, serial });
 const createHistoryResult = (label: string | null, more: Partial<HistoryResult> = {}): HistoryResult => ({
   label,

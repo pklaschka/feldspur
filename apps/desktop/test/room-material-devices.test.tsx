@@ -9,7 +9,7 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { click, closeApps, openApp, settle, getToasts, type } from "./shell-app.tsx";
+import { click, closeApps, fire, openApp, settle, getToasts, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -35,10 +35,8 @@ const choose = async (text: string) => {
   await click(getDeviceMenuEntries().find((entry) => entry.textContent.startsWith(text)));
 };
 /** Presses a key in a field. */
-const pressKey = async (field: Element, name: string) => {
-  field.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
-  await settle();
-};
+const pressKey = (field: Element, name: string) =>
+  fire(field, new KeyboardEvent("keydown", { key: name, bubbles: true }));
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp(ROOM, PROJECT, { getSession: async () => view, researchers: async () => RESEARCHERS, ...calls });
 

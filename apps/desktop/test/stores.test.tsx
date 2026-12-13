@@ -39,13 +39,15 @@ describe("playback in a component", () => {
       return <button>{usePlayback((state) => state.playing) ? "playing" : "stopped"}</button>;
     }
     const host = document.createElement("div");
-    await act(async () => createRoot(host).render(<TestButton />));
+    const root = createRoot(host);
+    await act(async () => root.render(<TestButton />));
     await act(async () => {
       for (let ms = 0; ms < 600; ms += 16) playback.tick(ms);
     });
     expect([host.textContent, drawn]).toEqual(["stopped", 1]);
     await act(async () => playback.play());
     expect([host.textContent, drawn]).toEqual(["playing", 2]);
+    act(() => root.unmount());
     playback.reset();
   });
 });

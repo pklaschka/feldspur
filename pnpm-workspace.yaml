@@ -24,3 +24,7 @@ peerDependencyRules:
     - vite
   allowedVersions:
     vite: "*"
+patchedDependencies:
+  # happy-dom (UI tests) does not know the <search> element yet, so React warns about an unknown tag
+  # (capricorn86/happy-dom#2640). Remove the patch once happy-dom ships the element.
+  happy-dom@21.0.4: patches/happy-dom@21.0.4.patch

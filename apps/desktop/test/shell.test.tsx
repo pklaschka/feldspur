@@ -57,7 +57,8 @@ describe("UI shell", () => {
     });
     await press({ key: "2", code: "Digit2", ctrlKey: true });
     expect(first.history.location.pathname).toBe("/session/s2/timeline");
-    // When: the project is opened again
+    // When: the window is closed and the project is opened again
+    closeApps();
     const { history } = await openShell("/");
     // Then: the app is back there
     expect(history.location.pathname).toBe("/session/s2/timeline");

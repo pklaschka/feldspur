@@ -9,7 +9,7 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getChosenRows, getKindToSwitchAllTo } from "../src/renderer/rooms/material/fileTasks.ts";
-import { click, closeApps, openApp, press, settle, type } from "./shell-app.tsx";
+import { click, closeApps, fire, openApp, press, settle, settleAfter, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -30,10 +30,8 @@ const getBarButton = (text: string) =>
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp(ROOM, PROJECT, { getSession: async () => view, ...calls });
 /** A click with Shift held, as the browser reports it to the box. */
-const shiftClick = async (element: Element) => {
-  element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));
-  await settle();
-};
+const shiftClick = (element: Element) =>
+  fire(element, new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));
 
 describe("what several files can do together", () => {
   it("switches photos to diary pages and diary pages to photos, but not a mix", () => {
@@ -94,8 +92,7 @@ describe("choosing files in the list", () => {
     await press({ key: "Escape", code: "Escape" });
     expect(count()).toBe("1 Datei gewählt");
     // When: the dialog is closed and Esc is pressed again
-    document.querySelector<HTMLDialogElement>("dialog[open]")!.close();
-    await settle();
+    await settleAfter(() => document.querySelector<HTMLDialogElement>("dialog[open]")!.close());
     await press({ key: "Escape", code: "Escape" });
     expect(getBar()).toBeNull();
   });
@@ -180,10 +177,10 @@ describe("the bar of chosen files", () => {
 /** A drag event of the given kind carrying the given types, as the list sends it. */
 const drag = async (element: Element, kind: string, types: string[]) => {
   const event = new Event(kind, { bubbles: true, cancelable: true });
-  const data = { types, setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "", dropEffect: "" };
+  // A drag from the system carries files; the drags here carry none.
+  const data = { types, files: [], setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "", dropEffect: "" };
   Object.defineProperty(event, "dataTransfer", { value: data });
-  element.dispatchEvent(event);
-  await settle();
+  await fire(element, event);
   return data;
 };
 const CHOSEN = ["application/x-feldspur-chosen"];
