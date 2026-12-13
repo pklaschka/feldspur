@@ -7,7 +7,7 @@
     display: grid;
     align-content: start;
     gap: var(--space-3);
-    min-inline-size: calc(56 * var(--grid));
+    inline-size: calc(64 * var(--grid));
     border-inline-start: var(--hairline) solid var(--line);
     padding-inline-start: var(--space-4);
   }

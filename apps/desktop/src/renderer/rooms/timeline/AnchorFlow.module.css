@@ -4,10 +4,10 @@
  */
 @layer app {
   .anchorFlow {
-    display: flex;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    align-items: start;
     gap: var(--space-4);
-    overflow-x: auto;
     border-block-start: var(--hairline) solid var(--line);
     padding: var(--space-3) var(--space-4);
   }
