@@ -202,7 +202,7 @@ function KeyHints(props: { withHits: boolean }) {
           </span>
         </>
       )}
-      <span className={styles.timeOfDayHint}>
+      <span className={styles.plainTimeHint}>
         <Trans comment="Search, at the foot of the dialog: how to search by time of day">
           Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute.
         </Trans>

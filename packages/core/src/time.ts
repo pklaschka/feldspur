@@ -189,7 +189,7 @@ export function formatPlainDateTimeMs(
 }
 
 /** PlainDateTimeMs → "10:15:00". */
-export function formatTimeOfDay(plainDateTimeMs: PlainDateTimeMs): string {
+export function formatPlainTime(plainDateTimeMs: PlainDateTimeMs): string {
   if (!Number.isFinite(plainDateTimeMs)) return NO_TIME_OF_DAY;
   return toPlainDateTime(plainDateTimeMs).toPlainTime().toString({ fractionalSecondDigits: 0 });
 }

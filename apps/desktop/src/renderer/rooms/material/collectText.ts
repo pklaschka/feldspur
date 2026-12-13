@@ -4,7 +4,7 @@
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import { formatTimeOfDay } from "@feldspur/core/time";
+import { formatPlainTime } from "@feldspur/core/time";
 import type { ImportWarning, ScanTally } from "@feldspur/media";
 import type { ImportResult } from "../../../shared/api.ts";
 import { KIND_COUNT, KINDS } from "./kinds.ts";
@@ -32,7 +32,7 @@ export function formatCollectedText(result: Taken, i18n: I18n): string {
   } else {
     const list = formatTallyList(found, i18n);
     const [from, to] = [found.fromPlainDateTimeMs, found.toPlainDateTimeMs].map((plainDateTimeMs) =>
-      plainDateTimeMs === null ? "" : formatTimeOfDay(plainDateTimeMs).slice(0, 5),
+      plainDateTimeMs === null ? "" : formatPlainTime(plainDateTimeMs).slice(0, 5),
     );
     sentences.push(
       found.fromPlainDateTimeMs === null || found.toPlainDateTimeMs === null

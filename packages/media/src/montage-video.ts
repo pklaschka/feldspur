@@ -36,7 +36,7 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
-import { formatTimeOfDay, getSessionSegments, type Id, type Placement, type Source } from "@feldspur/core";
+import { formatPlainTime, getSessionSegments, type Id, type Placement, type Source } from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
 import {
   DEFAULT_FORMAT,
@@ -363,7 +363,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
         kind: "card",
         startPlainDateTimeMs: seg.fromPlainDateTimeMs,
         title: seg.tail ? "Nachlauf" : "Zwischenzeit übersprungen",
-        body: card ? `${card.timeOfDay}\n${card.body}` : "",
+        body: card ? `${card.plainTimeString}\n${card.body}` : "",
         videos: [],
         audios: [],
       });
@@ -1113,8 +1113,8 @@ function formatChapterFile(transcript: SessionTranscript): string {
   for (const segment of transcript.episodes ? getSessionSegments(transcript.plan) : []) {
     const title =
       segment.kind === "episode"
-        ? `Episode ${segment.episode.index} · ${formatTimeOfDay(segment.fromPlainDateTimeMs)}–${formatTimeOfDay(segment.toPlainDateTimeMs)}`
-        : `Zwischentafel · ${formatTimeOfDay(segment.fromPlainDateTimeMs)}`;
+        ? `Episode ${segment.episode.index} · ${formatPlainTime(segment.fromPlainDateTimeMs)}–${formatPlainTime(segment.toPlainDateTimeMs)}`
+        : `Zwischentafel · ${formatPlainTime(segment.fromPlainDateTimeMs)}`;
     lines.push(
       "[CHAPTER]",
       "TIMEBASE=1/1000",

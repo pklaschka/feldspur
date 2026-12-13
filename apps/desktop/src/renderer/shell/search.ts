@@ -3,7 +3,7 @@
  * which of it matches a query. Everything is already in the session's view, so nothing asks the main process.
  * Searching ignores case and accents; several words must all occur. The dialog is `Search.tsx`.
  */
-import { formatTimeOfDay, type PlainDateTimeMs } from "@feldspur/core/time";
+import { formatPlainTime, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
 import type { SpotKind, SpotSearch } from "./spot.ts";
 
@@ -140,7 +140,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       plainDateTimeMs: episode.startPlainDateTimeMs,
       untilPlainDateTimeMs: episode.endPlainDateTimeMs,
       label: searchWords.episode(episode.index),
-      text: `${formatTimeOfDay(episode.startPlainDateTimeMs)}–${formatTimeOfDay(episode.endPlainDateTimeMs)} · ${episode.sourceLabels.join(", ")}`,
+      text: `${formatPlainTime(episode.startPlainDateTimeMs)}–${formatPlainTime(episode.endPlainDateTimeMs)} · ${episode.sourceLabels.join(", ")}`,
     })),
 };
 
@@ -174,9 +174,9 @@ export function indexSession(view: SessionView, searchWords: SearchWords): Searc
     .flatMap((find): Hit[] => find(view, lookup))
     .sort((a, b) => (a.plainDateTimeMs ?? Infinity) - (b.plainDateTimeMs ?? Infinity))
     .map((hit) => {
-      const from = hit.plainDateTimeMs === null ? null : formatTimeOfDay(hit.plainDateTimeMs);
+      const from = hit.plainDateTimeMs === null ? null : formatPlainTime(hit.plainDateTimeMs);
       const to =
-        hit.untilPlainDateTimeMs === undefined || from === null ? from : formatTimeOfDay(hit.untilPlainDateTimeMs);
+        hit.untilPlainDateTimeMs === undefined || from === null ? from : formatPlainTime(hit.untilPlainDateTimeMs);
       return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`), from, to };
     });
   BUILT.set(view, { language: searchWords.language, index });
@@ -210,12 +210,12 @@ const TIME_OF_DAY = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
  */
 function matches(entry: Entry, term: string): boolean {
   if (entry.hay.includes(term)) return true;
-  const timeRange = parseTimeOfDayRange(term);
+  const timeRange = parsePlainTimeRange(term);
   return timeRange !== null && entry.from !== null && entry.from <= timeRange.to && entry.to! >= timeRange.from;
 }
 
 /** The time of day a word names, as the first and last “hh:mm:ss” it covers; `null` if the word is no time. */
-function parseTimeOfDayRange(term: string): { from: string; to: string } | null {
+function parsePlainTimeRange(term: string): { from: string; to: string } | null {
   const parts = TIME_OF_DAY.exec(term);
   if (!parts) return null;
   const [, hours, minutes, seconds] = parts;
@@ -246,7 +246,7 @@ export function highlight(text: string, query: string): { text: string; hit: boo
 }
 
 /** Whether the query is a time of day (“10:15”, “9:05:30”); then “nothing found” is worded for a time. */
-export function isTimeOfDayQuery(query: string): boolean {
+export function isPlainTimeQuery(query: string): boolean {
   return TIME_OF_DAY.test(query.trim());
 }
 

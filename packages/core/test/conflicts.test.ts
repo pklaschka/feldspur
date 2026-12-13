@@ -12,7 +12,7 @@ import {
   type Placement,
 } from "../src/resolve.ts";
 import {
-  formatTimeOfDay,
+  formatPlainTime,
   createPlainDateTimeMs,
   convertPlainDateTimeMsToEpochMs,
   type PlainDateTimeMs,
@@ -441,7 +441,7 @@ describe("Decisions", () => {
       clockOffsetMs: 120_000,
     });
     expect(createState(p)).toEqual(["decided", "ok"]);
-    expect(formatTimeOfDay(p.startPlainDateTimeMs)).toBe("10:30:07");
+    expect(formatPlainTime(p.startPlainDateTimeMs)).toBe("10:30:07");
   });
 
   it("a confirmation without contradiction also follows the newly synced clock (#117)", () => {
@@ -454,7 +454,7 @@ describe("Decisions", () => {
       clockOffsetMs: 20_000,
       clockOffsetUncertaintyMs: 500,
     });
-    expect(formatTimeOfDay(p.startPlainDateTimeMs)).toBe("10:31:47");
+    expect(formatPlainTime(p.startPlainDateTimeMs)).toBe("10:31:47");
     expect(p.basis.kind).toBe("checked");
     expect(p.status).toBe("ok");
   });

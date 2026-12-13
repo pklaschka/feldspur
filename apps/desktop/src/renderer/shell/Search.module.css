@@ -42,7 +42,7 @@
     font-size: var(--text-small);
   }
 
-  .timeOfDayHint {
+  .plainTimeHint {
     margin-inline-start: auto;
   }
 }

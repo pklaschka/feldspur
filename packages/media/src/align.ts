@@ -129,10 +129,10 @@ export async function refineAlignment(
   const aTo = input.positionInAMediaMs + window;
   const bFrom = input.positionInBMediaMs - lead - search;
   const aBuckets = Math.round((aTo - aFrom) / ALIGN_FRAME_MS);
-  const bLengthMs = aTo - aFrom + 2 * search;
+  const bDurationMs = aTo - aFrom + 2 * search;
   const [peaksA, peaksB] = await Promise.all([
     readPeaks(input.aPath, aFrom, aTo, aBuckets),
-    readPeaks(input.bPath, bFrom, bFrom + bLengthMs, Math.round(bLengthMs / ALIGN_FRAME_MS)),
+    readPeaks(input.bPath, bFrom, bFrom + bDurationMs, Math.round(bDurationMs / ALIGN_FRAME_MS)),
   ]);
   const lagEstimate = findBestLag(toDb(peaksA.rms), toDb(peaksB.rms), Math.round(search / ALIGN_FRAME_MS));
   if (!lagEstimate) return null;

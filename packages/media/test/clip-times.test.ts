@@ -286,8 +286,8 @@ describe("Camera timecode", () => {
       .map((s) => timeline.placements.get(s.id)!);
     // Then: they lie via the timecode to within 200 ms, among each other frame-accurate
     for (const placement of starts) expect(placement.basis.detail).toMatch(/^Kamera-Timecode/);
-    const expected = ["09:18:27.400", "09:25:03.900", "09:40:12.620"].map((timeOfDay) => {
-      const [hours, minutes, seconds] = timeOfDay.split(":").map(Number) as [number, number, number];
+    const expected = ["09:18:27.400", "09:25:03.900", "09:40:12.620"].map((plainTimeString) => {
+      const [hours, minutes, seconds] = plainTimeString.split(":").map(Number) as [number, number, number];
       return createPlainDateTimeMs(2026, 9, 14, hours, minutes, Math.floor(seconds), Math.round((seconds % 1) * 1000));
     });
     starts.forEach((p, i) => expect(Math.abs(p.startPlainDateTimeMs - expected[i]!)).toBeLessThanOrEqual(200));

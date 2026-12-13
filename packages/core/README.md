@@ -27,7 +27,7 @@ Ohne `Ms` ist kein Zahlenwert gemeint, sondern ein Temporal-Objekt oder ein Text
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `plainDateTime`   | ein `Temporal.PlainDateTime`                                                                                                  |
 | `plainDateString` | ein Datum als Text, „2026-09-14“ (`toPlainDateString`, `isPlainDateString`); `plainDate` allein wäre ein `Temporal.PlainDate` |
-| `timeOfDay`       | eine Uhrzeit als Text ohne Datum, „10:40“                                                                                     |
+| `plainTimeString` | eine Uhrzeit als Text ohne Datum, „10:40“                                                                                     |
 
 Wörter wie „local“ oder „UTC“ als Skala vermeiden: „local“ klingt nach der Zeitzone des Rechners, und „UTC“ ließe sich
 mit `PlainDateTimeMs` verwechseln, das ja „als wäre es UTC“ gerechnet wird. Was der **Rechner** zeigt (Dateinamen von
