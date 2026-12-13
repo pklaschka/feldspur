@@ -14,7 +14,7 @@ describe("tail after the last event", () => {
   it("lets the real-time video end one minute after the last photo", () => {
     const plan = planMontage(ep, getTimeOfDayMs, { lastEventMs: 640 * MIN });
     expect(plan.durationMs).toBe(41 * MIN);
-    expect(plan.toMontage(640 * MIN)).toBe(40 * MIN);
+    expect(plan.toMontageMs(640 * MIN)).toBe(40 * MIN);
     const tail = plan.segments.at(-1)!;
     expect(tail).toMatchObject({ kind: "card", tail: true, fromMs: 640 * MIN, toMs: 641 * MIN, montageMs: MIN });
     // The tail does not belong to the session.
@@ -36,7 +36,7 @@ describe("tail after the last event", () => {
   it("measures in the video for episodes: the photo's card gets a minute of tail, the clock stands still", () => {
     const plan = planMontage(ep, getTimeOfDayMs, { mode: "episodes", lastEventMs: 640 * MIN });
     // Episode 30 min + card 3 s + tail up to one minute after the start of the card.
-    expect(plan.toMontage(640 * MIN, "foto")).toBe(30 * MIN);
+    expect(plan.toMontageMs(640 * MIN, "foto")).toBe(30 * MIN);
     expect(plan.durationMs).toBe(31 * MIN);
     expect(plan.segments.at(-1)).toMatchObject({ tail: true, fromMs: 640 * MIN, toMs: 640 * MIN });
   });

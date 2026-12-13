@@ -13,6 +13,7 @@
  *
  * The montage ID is also created here (below: `getMontageId`, `getTextBlock`).
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { createHash } from "node:crypto";
 import {
   formatTimeOfDay,
@@ -67,7 +68,7 @@ export interface EntryOrigin {
    * Point on the timeline at the position (`PlainDateTimeMs`); for episodes their start, `endMs` their
    * end.
    */
-  plainDateTimeMs: number;
+  plainDateTimeMs: PlainDateTimeMs;
   endMs?: number;
 }
 
@@ -78,8 +79,8 @@ export interface SessionTranscriptEntry {
   kind: SessionTranscriptKind;
   /** „10:16:20“, „ca. 10:05 (notiert 10:12)“, „10:17:30–10:40:00“. */
   timeOfDay: string;
-  /** Time of day as a number (start for spans), for overlays. Session local time in ms (`PlainDateTimeMs`). */
-  plainDateTimeMs?: number;
+  /** Date and time at the session's place as a number (start for spans), for overlays (`PlainDateTimeMs`). */
+  plainDateTimeMs?: PlainDateTimeMs;
   /** Bold before the text, e.g. “Foto F-003”; empty for a transcription from only one recording. */
   head: string;
   body: string;
@@ -180,7 +181,7 @@ const ORDER: Record<SessionTranscriptKind, number> = {
   end: 7,
 };
 
-const formatHoursAndMinutes = (plainDateTimeMs: number) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
+const formatHoursAndMinutes = (plainDateTimeMs: PlainDateTimeMs) => formatTimeOfDay(plainDateTimeMs).slice(0, 5);
 
 /** MAXQDA/f4 time mark: #hh:mm:ss-z# with tenths of a second. */
 export function formatTimeMark(ms: number): string {
@@ -315,7 +316,7 @@ export function createSessionTranscript(
     const filePlacement = resolvedTimeline.placements.get(file.id);
     if (!filePlacement || file.partOf) continue;
     if (file.kind === "audio" || file.kind === "video") {
-      const at = plan.toMontage(filePlacement.startMs);
+      const at = plan.toMontageMs(filePlacement.startMs);
       if (at === null) continue;
       const what = file.kind === "video" ? "Video" : "Audio";
       const continuationText = file.follows ? `, setzt ${getSourceLabel(file.follows)} fort` : "";
@@ -331,7 +332,7 @@ export function createSessionTranscript(
         filePlacement.startMs,
       );
     } else if (file.kind === "photo") {
-      const at = plan.toMontage(filePlacement.startMs, file.id);
+      const at = plan.toMontageMs(filePlacement.startMs, file.id);
       if (at === null) continue;
       push(
         {
@@ -370,7 +371,7 @@ export function createSessionTranscript(
   for (const diaryEntry of numbered) {
     const diaryPlacement = resolvedTimeline.diary.get(diaryEntry.id);
     if (!diaryPlacement) continue;
-    const at = plan.toMontage(diaryPlacement.notedAtMs, diaryEntry.id);
+    const at = plan.toMontageMs(diaryPlacement.notedAtMs, diaryEntry.id);
     if (at === null) continue;
     // The first frame determines under which page the entry is listed; parts of a page count toward the page.
     const first = diaryEntry.regions[0] ? sourceById.get(diaryEntry.regions[0].sourceId) : undefined;
@@ -406,7 +407,7 @@ export function createSessionTranscript(
     const clapPlacement = resolvedTimeline.placements.get(anchor.a.sourceId);
     if (!clapPlacement) continue;
     const clapPlainDateTimeMs = clapPlacement.startMs + anchor.a.atMediaMs;
-    const at = plan.toMontage(clapPlainDateTimeMs);
+    const at = plan.toMontageMs(clapPlainDateTimeMs);
     if (at === null) continue;
     push(
       {
@@ -428,7 +429,7 @@ export function createSessionTranscript(
     const linePlacement = resolvedTimeline.placements.get(line.sourceId);
     if (!linePlacement) continue;
     const linePlainDateTimeMs = linePlacement.startMs + line.atMs;
-    const at = plan.toMontage(linePlainDateTimeMs);
+    const at = plan.toMontageMs(linePlainDateTimeMs);
     if (at === null) continue;
     const speaker = line.speaker ? `${line.speaker}: ` : "";
     push(

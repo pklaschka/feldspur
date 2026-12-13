@@ -8,6 +8,7 @@
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
 
 /** Frame on a scanned page, relative 0 … 1. */
@@ -40,7 +41,7 @@ export interface TranscriptRow {
   sourceId: string;
   /** Point in the recording */
   atMs: number;
-  plainDateTimeMs: number | null;
+  plainDateTimeMs: PlainDateTimeMs | null;
   speaker: string;
   text: string;
 }

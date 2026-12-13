@@ -309,7 +309,7 @@ export function formatProtocolCsv(
   const rows = input.sources.map((source) => {
     const placement = resolvedTimeline.placements.get(source.id);
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
-    const at = placement ? transcript.plan.toMontage(placement.startMs, source.id) : null;
+    const at = placement ? transcript.plan.toMontageMs(placement.startMs, source.id) : null;
     return [
       source.label,
       source.kind,

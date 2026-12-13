@@ -29,7 +29,7 @@ import {
   type TimeInput,
   type TimeOrigin,
 } from "../shared/api.ts";
-import { addDays, getNowIso, toPlainDateString, toMilliseconds } from "@feldspur/core/time";
+import { addDays, getNowIso, toPlainDateString, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/edits", {
@@ -162,7 +162,7 @@ function syncDeviceClock(
   store: ProjectStore,
   sourceId: Id,
   atMediaMs: number,
-  plainDateTimeMs: number,
+  plainDateTimeMs: PlainDateTimeMs,
   uncertaintyMs: number,
 ): void {
   const source = store.getSource(sourceId);

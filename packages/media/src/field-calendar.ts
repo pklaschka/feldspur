@@ -14,11 +14,9 @@
  */
 import type { SessionTranscript } from "./session-transcript.ts";
 
-/** Wall-clock time at the session's place in ms, read as UTC (like PlainDateTimeMs in the core). */
-type PlainDateTimeMs = number;
 import { formatGermanDate } from "./methods-table.ts";
 import { escapeHtml } from "./xml.ts";
-import { getDayStartPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
+import { getDayStartPlainDateTimeMs, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
 export type CalendarKind = "audio" | "video" | "photo" | "diary";
 
@@ -60,7 +58,7 @@ const NEAR_FROM = toMilliseconds({ hours: -12 });
 const NEAR_TO = toMilliseconds({ hours: 36 });
 
 /** Does the time point (`plainDateTimeMs`) lie on the session's day or in the night before or after? */
-export const isNearDay = (date: string, plainDateTimeMs: number): boolean => {
+export const isNearDay = (date: string, plainDateTimeMs: PlainDateTimeMs): boolean => {
   const fromDayStartMs = getFromDayStartMs(date, plainDateTimeMs);
   return fromDayStartMs >= NEAR_FROM && fromDayStartMs <= NEAR_TO;
 };
@@ -115,10 +113,11 @@ export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] 
 }
 
 /** Midnight of the date as `plainDateTimeMs`. */
-export const getDayStart = (date: string): number => getDayStartPlainDateTimeMs(date);
+export const getDayStart = (calendarDate: string): PlainDateTimeMs => getDayStartPlainDateTimeMs(calendarDate);
 
 /** Milliseconds from midnight of the date to the time point (more than 24 h past midnight, negative before it). */
-export const getFromDayStartMs = (date: string, plainDateTimeMs: number): number => plainDateTimeMs - getDayStart(date);
+export const getFromDayStartMs = (date: string, plainDateTimeMs: PlainDateTimeMs): number =>
+  plainDateTimeMs - getDayStart(date);
 
 /**
  * Axis for all days, in ms from midnight of each day: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so

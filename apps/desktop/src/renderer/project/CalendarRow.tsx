@@ -18,6 +18,7 @@
  * `track`, `facts`); every row spans it and takes its columns over as a subgrid (`CalendarRow.module.css`). That keeps
  * the hours above in line with every track. Below 50rem track and facts stand under the day.
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { getFromDayStartMs } from "@feldspur/media/field-calendar";
@@ -79,7 +80,7 @@ interface RowProps {
   /** Sets or removes the tick. */
   onToggle: (chosen: boolean) => void;
   /** Opens the session's timeline at a time as the timeline counts it (local ms); `undefined` just opens it. */
-  onOpenAt: (plainDateTimeMs: number | undefined) => void;
+  onOpenAt: (plainDateTimeMs: PlainDateTimeMs | undefined) => void;
   /**
    * Called as the pointer moves over the track, with the share of the axis under it: 0 at the left edge, 1 at the
    * right. `null` when it leaves. The list draws one line through all rows from it (`showHoverAt` in `FieldCalendar`).

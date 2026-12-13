@@ -106,7 +106,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     const line = transcript.entries.find((e) => e.kind === "line")!;
     const first = transcript.plan.segments[0]!.fromMs;
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
-    expect(transcript.plan.toMontage(first + 60_000)).toBe(60_000);
+    expect(transcript.plan.toMontageMs(first + 60_000)).toBe(60_000);
     // When: episodes are named, then the real-time montage stays the same length, only with episode lines
     const named = createSessionTranscript(store, sessionId, { episodes: true });
     expect(named.plan.durationMs).toBe(transcript.plan.durationMs);

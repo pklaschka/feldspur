@@ -22,7 +22,7 @@ import { toMilliseconds } from "./time.ts";
 export const Id = z.string().min(1);
 export type Id = z.infer<typeof Id>;
 
-/** Ortszeit in ms (siehe time.ts). */
+/** Date and time at the session's place in ms (see time.ts). */
 const PlainDateTimeMs = z.number().int();
 /** Position within a source in ms from the start of the file. */
 const MediaMs = z.number().int().nonnegative();

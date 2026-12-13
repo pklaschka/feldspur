@@ -14,7 +14,7 @@ import {
   type TimeEvidence,
 } from "@feldspur/core";
 import type { ImageExif, MediaProbe } from "./probe.ts";
-import { toMilliseconds } from "@feldspur/core/time";
+import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
 /** Time evidence (`TimeEvidence`) before storing: still without id and without source. */
 export type EvidenceDraft = Omit<TimeEvidence, "id" | "sourceId" | "enabled">;
@@ -23,7 +23,7 @@ const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?\
 
 export interface ParsedStamp {
   /** Wall-clock time as written, in ms (as if it were UTC, like `PlainDateTimeMs` in the core). */
-  plainDateTimeMs: number;
+  plainDateTimeMs: PlainDateTimeMs;
   /** UTC, if a zone was given. */
   utc: number | null;
   /** Zone as written (“Z”, “+02:00”, “+0200”); null = none. */

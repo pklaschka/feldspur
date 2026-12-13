@@ -1,6 +1,6 @@
 /**
  * Plain date and time (`packages/core/src/time.ts`): reading and writing, durations as text and conversion between UTC and the
- * local time of a time zone.
+ * plain date and time in a time zone.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -24,7 +24,7 @@ import {
 } from "../src/time.ts";
 
 describe("Plain date and time", () => {
-  it("reads and writes local times without loss", () => {
+  it("reads and writes plain dates and times without loss", () => {
     const t = parsePlainDateTimeMs("2026-09-14T10:15:00");
     expect(t).toBe(createPlainDateTimeMs(2026, 9, 14, 10, 15));
     expect(formatPlainDateTimeMs(t)).toBe("2026-09-14T10:15:00");
@@ -49,16 +49,16 @@ describe("Plain date and time", () => {
   });
 
   it.each`
-    utc                             | plainDateTime            | season
+    utcMs                           | plainDateTimeText        | season
     ${Date.UTC(2026, 8, 14, 8, 15)} | ${"2026-09-14T10:15:00"} | ${"Sommerzeit"}
     ${Date.UTC(2026, 11, 1, 9, 0)}  | ${"2026-12-01T10:00:00"} | ${"Winterzeit"}
-  `("converts UTC into Berlin local time ($season) and back", ({ utc, plainDateTime }) => {
-    expect(formatPlainDateTimeMs(convertUtcMsToPlainDateTimeMs(utc, "Europe/Berlin"))).toBe(plainDateTime);
-    expect(convertPlainDateTimeMsToUtcMs(parsePlainDateTimeMs(plainDateTime), "Europe/Berlin")).toBe(utc);
+  `("converts UTC into the plain date and time in Berlin ($season) and back", ({ utcMs, plainDateTimeText }) => {
+    expect(formatPlainDateTimeMs(convertUtcMsToPlainDateTimeMs(utcMs, "Europe/Berlin"))).toBe(plainDateTimeText);
+    expect(convertPlainDateTimeMsToUtcMs(parsePlainDateTimeMs(plainDateTimeText), "Europe/Berlin")).toBe(utcMs);
   });
 
   it.each`
-    scenario                              | plainDateTime            | utc
+    scenario                              | plainDateTimeText        | utcText
     ${"repeated hour: the earlier one"}   | ${"2026-10-25T02:30:00"} | ${"2026-10-25T00:30:00.000Z"}
     ${"just before the repeated hour"}    | ${"2026-10-25T01:59:59"} | ${"2026-10-24T23:59:59.000Z"}
     ${"after the repeated hour"}          | ${"2026-10-25T03:00:00"} | ${"2026-10-25T02:00:00.000Z"}
@@ -66,15 +66,17 @@ describe("Plain date and time", () => {
     ${"just before the missing hour"}     | ${"2026-03-29T01:59:59"} | ${"2026-03-29T00:59:59.000Z"}
     ${"after the missing hour"}           | ${"2026-03-29T03:00:00"} | ${"2026-03-29T01:00:00.000Z"}
     ${"halbe Stunde Abweichung (Indien)"} | ${"2026-09-14T15:45:00"} | ${"2026-09-14T10:15:00.000Z"}
-  `("clock change, $scenario: $plainDateTime is $utc", ({ plainDateTime, utc }) => {
-    const zone = utc.endsWith("10:15:00.000Z") ? "Asia/Kolkata" : "Europe/Berlin";
-    expect(new Date(convertPlainDateTimeMsToUtcMs(parsePlainDateTimeMs(plainDateTime), zone)).toISOString()).toBe(utc);
+  `("clock change, $scenario: $plainDateTimeText is $utcText", ({ plainDateTimeText, utcText }) => {
+    const zone = utcText.endsWith("10:15:00.000Z") ? "Asia/Kolkata" : "Europe/Berlin";
+    expect(new Date(convertPlainDateTimeMsToUtcMs(parsePlainDateTimeMs(plainDateTimeText), zone)).toISOString()).toBe(
+      utcText,
+    );
   });
 
   it("keeps milliseconds and their fractions when converting", () => {
-    const utc = Date.UTC(2026, 8, 14, 8, 15, 0, 250) + 0.5;
-    expect(convertUtcMsToPlainDateTimeMs(utc, "Europe/Berlin")).toBe(utc + 2 * 3_600_000);
-    expect(convertPlainDateTimeMsToUtcMs(utc + 2 * 3_600_000, "Europe/Berlin")).toBe(utc);
+    const utcMs = Date.UTC(2026, 8, 14, 8, 15, 0, 250) + 0.5;
+    expect(convertUtcMsToPlainDateTimeMs(utcMs, "Europe/Berlin")).toBe(utcMs + 2 * 3_600_000);
+    expect(convertPlainDateTimeMsToUtcMs(utcMs + 2 * 3_600_000, "Europe/Berlin")).toBe(utcMs);
   });
 
   it("lets fields outside their range overflow instead of throwing", () => {
@@ -137,7 +139,7 @@ describe("Plain date and time", () => {
     expect(countDaysBetween(from, to)).toBe(days);
   });
 
-  it("turns a calendar date with time of day into local milliseconds and back", () => {
+  it("turns a calendar date with time of day into PlainDateTimeMs and back", () => {
     const plain = Temporal.PlainDateTime.from("2026-09-14T10:02:30");
     expect(toPlainDateTimeMs(plain)).toBe(parsePlainDateTimeMs("2026-09-14T10:02:30"));
     expect(toPlainDateTime(toPlainDateTimeMs(plain)).equals(plain)).toBe(true);

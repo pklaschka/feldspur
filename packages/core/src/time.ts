@@ -19,17 +19,6 @@ export type PlainDateTimeMs = number;
 
 const PLAIN_DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,3}))?)?$/;
 
-/**
- * PlainDateTimeMs as a calendar date with time of day, without zone. The detour via UTC is only reading the number:
- * `PlainDateTimeMs` counts the wall-clock time as if it were UTC. Fractions of a millisecond are dropped (truncated as
- * with `Date`, so a display does not show the next second shortly before the full second).
- */
-function toPlain(plainDateTimeMs: PlainDateTimeMs): Temporal.PlainDateTime {
-  return Temporal.Instant.fromEpochMilliseconds(Math.floor(plainDateTimeMs))
-    .toZonedDateTimeISO("UTC")
-    .toPlainDateTime();
-}
-
 const MS_PER = { day: 86_400_000, hour: 3_600_000, minute: 60_000, second: 1000 };
 
 /** A calendar date with time of day, without zone, as PlainDateTimeMs; the way back from `toPlainDateTime`. */
@@ -38,15 +27,19 @@ export function toPlainDateTimeMs(plainDateTime: Temporal.PlainDateTime): PlainD
 }
 
 /**
- * PlainDateTimeMs as a calendar date with time of day, for computing with the calendar (fractions of a ms are dropped).
+ * PlainDateTimeMs as a calendar date with time of day, without zone. The detour via UTC is only reading the number:
+ * `PlainDateTimeMs` counts the wall-clock time as if it were UTC. Fractions of a millisecond are dropped (truncated as
+ * with `Date`, so a display does not show the next second shortly before the full second).
  */
 export function toPlainDateTime(plainDateTimeMs: PlainDateTimeMs): Temporal.PlainDateTime {
-  return toPlain(plainDateTimeMs);
+  return Temporal.Instant.fromEpochMilliseconds(Math.floor(plainDateTimeMs))
+    .toZonedDateTimeISO("UTC")
+    .toPlainDateTime();
 }
 
 /** The calendar day of a PlainDateTimeMs as `Temporal.PlainDate` text: "2026-09-14". */
 export function toPlainDateString(plainDateTimeMs: PlainDateTimeMs): string {
-  return toPlain(plainDateTimeMs).toPlainDate().toString();
+  return toPlainDateTime(plainDateTimeMs).toPlainDate().toString();
 }
 
 /**
@@ -56,7 +49,7 @@ export function toPlainDateString(plainDateTimeMs: PlainDateTimeMs): string {
 export function addDays(plainDateTimeMs: PlainDateTimeMs, days: number): PlainDateTimeMs {
   if (days === 0) return plainDateTimeMs;
   const whole = Math.floor(plainDateTimeMs);
-  return toPlainDateTimeMs(toPlain(whole).add({ days })) + (plainDateTimeMs - whole);
+  return toPlainDateTimeMs(toPlainDateTime(whole).add({ days })) + (plainDateTimeMs - whole);
 }
 
 /**
@@ -142,8 +135,8 @@ export function isCalendarDate(text: string): boolean {
  * February) overflows as in `createPlainDateTimeMs`; anything else (month 0 or 13, day 0, no date) yields NaN. Older project
  * files can contain such dates.
  */
-export function getDayStartPlainDateTimeMs(date: string): PlainDateTimeMs {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+export function getDayStartPlainDateTimeMs(calendarDate: string): PlainDateTimeMs {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(calendarDate);
   if (!match) return Number.NaN;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   return month >= 1 && month <= 12 && day >= 1 && day <= 31 ? createPlainDateTimeMs(year, month, day) : Number.NaN;
@@ -152,7 +145,7 @@ export function getDayStartPlainDateTimeMs(date: string): PlainDateTimeMs {
 /** "2026-09-14T10:15:00" or "2026-09-14 10:15:00.250" → PlainDateTimeMs. */
 export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
   const match = PLAIN_DATE_TIME_PATTERN.exec(text.trim());
-  if (!match) throw createBugError("core/time", `Keine Ortszeit: "${text}"`);
+  if (!match) throw createBugError("core/time", `Not a plain date and time: "${text}"`);
   const [year, month, day, hour, minute, second = "0", fraction = "0"] = match.slice(1) as string[];
   const parts = [year, month, day, hour, minute, second].map(Number) as [
     number,
@@ -169,20 +162,20 @@ export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
 const pad = (value: number, w = 2) => String(value).padStart(w, "0");
 
 // No time (NaN, infinite): the display writes that out instead of throwing, as before with `Date`.
-const NO_CLOCK = "NaN:NaN:NaN";
-const NO_TIME = "NaN-NaN-NaN";
+const NO_TIME_OF_DAY = "NaN:NaN:NaN";
+const NO_DATE = "NaN-NaN-NaN";
 
 /** PlainDateTimeMs → "2026-09-14T10:15:00" (with `.sss` if needed or wanted). */
 export function formatPlainDateTimeMs(plainDateTimeMs: PlainDateTimeMs, options: { ms?: boolean } = {}): string {
-  if (!Number.isFinite(plainDateTimeMs)) return `${NO_TIME}T${NO_CLOCK}`;
-  const plain = toPlain(plainDateTimeMs);
-  return plain.toString({ fractionalSecondDigits: options.ms || plain.millisecond ? 3 : 0 });
+  if (!Number.isFinite(plainDateTimeMs)) return `${NO_DATE}T${NO_TIME_OF_DAY}`;
+  const plainDateTime = toPlainDateTime(plainDateTimeMs);
+  return plainDateTime.toString({ fractionalSecondDigits: options.ms || plainDateTime.millisecond ? 3 : 0 });
 }
 
 /** PlainDateTimeMs → "10:15:00". */
 export function formatTimeOfDay(plainDateTimeMs: PlainDateTimeMs): string {
-  if (!Number.isFinite(plainDateTimeMs)) return NO_CLOCK;
-  return toPlain(plainDateTimeMs).toPlainTime().toString({ fractionalSecondDigits: 0 });
+  if (!Number.isFinite(plainDateTimeMs)) return NO_TIME_OF_DAY;
+  return toPlainDateTime(plainDateTimeMs).toPlainTime().toString({ fractionalSecondDigits: 0 });
 }
 
 /** Duration in ms → "−2:47" / "+0:04" / "1:02:03". */
@@ -221,8 +214,8 @@ export function convertUtcMsToPlainDateTimeMs(utcMs: number, timeZone: string): 
  */
 export function convertPlainDateTimeMsToUtcMs(plainDateTimeMs: PlainDateTimeMs, timeZone: string): number {
   const whole = Math.floor(plainDateTimeMs);
-  const utc = toPlain(whole).toZonedDateTime(timeZone, { disambiguation: "compatible" }).epochMilliseconds;
-  return utc + (plainDateTimeMs - whole);
+  const utcMs = toPlainDateTime(whole).toZonedDateTime(timeZone, { disambiguation: "compatible" }).epochMilliseconds;
+  return utcMs + (plainDateTimeMs - whole);
 }
 
 /** Now as a UTC timestamp for the project file and the export: "2026-09-14T08:15:00.123Z". */

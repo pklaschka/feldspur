@@ -12,12 +12,12 @@ type Span = [kind: CalendarKind, from: [number, number], to?: [number, number]];
 
 /** Marks of one day from clock times (hours, minutes); a mark without an end is a point in time. */
 function createCalendarMarks(date: string, spans: readonly Span[]): CalendarMark[] {
-  const getPlainDateTimeMs = ([hour, minute]: [number, number]) =>
+  const getPlainDateTimeMsAt = ([hour, minute]: [number, number]) =>
     toPlainDateTimeMs(Temporal.PlainDate.from(date).toPlainDateTime({ hour, minute }));
   return spans.map(([kind, from, to]) => ({
     kind,
-    fromMs: getPlainDateTimeMs(from),
-    toMs: getPlainDateTimeMs(to ?? from),
+    fromMs: getPlainDateTimeMsAt(from),
+    toMs: getPlainDateTimeMsAt(to ?? from),
   }));
 }
 

@@ -113,7 +113,7 @@ export interface ScanTally {
   kinds: Partial<Record<SourceKind, number>>;
   /** Distinct device guesses (`deviceKey`). */
   devices: number;
-  /** Earliest start and latest end as local time (`PlainDateTimeMs`); null as long as no file carries a time. */
+  /** Earliest start and latest end as date and time at the session's place (`PlainDateTimeMs`); null as long as no file carries a time. */
   fromMs: number | null;
   toMs: number | null;
   /** Sum of the lengths of all audio and video recordings in ms (0 if no length was readable). */
@@ -178,7 +178,7 @@ const EMPTY_TALLY: ScanTally = { kinds: {}, devices: 0, fromMs: null, toMs: null
 
 export interface ScanOptions {
   onProgress?: (progress: ScanProgress) => void;
-  /** Time zone of the session: time values marked as UTC count for `found` in this local time. */
+  /** Time zone of the session: time values marked as UTC count for `found` in this zone's date and time. */
   timeZone?: string;
   /** Cancel: scanPaths then throws an AbortError and returns nothing. */
   signal?: AbortSignal;

@@ -320,7 +320,7 @@ const KIND_RANK: Record<EvidenceKind, number> = {
 interface Candidate {
   evidence: TimeEvidence;
   /** Local time according to the evidence (reading and time zone of the device clock applied, offset not yet). */
-  plainDateTimeMs: number;
+  plainDateTimeMs: PlainDateTimeMs;
   /** Start of the source if this evidence applied (device clock offset subtracted). */
   startMs: number;
   uncertaintyMs: number;
@@ -358,7 +358,7 @@ export function getEffectivePlainDateTimeMs(
   evidence: TimeEvidence,
   device: Device | undefined,
   timeZone: string,
-): number {
+): PlainDateTimeMs {
   const correctionDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
   if (evidence.utcMs !== null && device?.timestampsAreUtc)
     return addDays(convertUtcMsToPlainDateTimeMs(evidence.utcMs, timeZone), correctionDays);

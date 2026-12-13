@@ -24,7 +24,7 @@ import {
   type TimeEvidence,
 } from "@feldspur/core";
 import { detectTransients, estimateOffset, type Envelope, type Transient } from "./audio.ts";
-import { toMilliseconds } from "@feldspur/core/time";
+import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
 /** Proposal for an anchor: position `refAtMs` in one recording is the same moment as `atMs` in the other. */
 export interface AnchorProposal {
@@ -94,7 +94,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   if (!trusted.length || !pending.length) return [];
 
   // Sync signals of the reference side in real time.
-  const refEvents: { sourceId: Id; clap: Transient; referencePlainDateTimeMs: number }[] = [];
+  const refEvents: { sourceId: Id; clap: Transient; referencePlainDateTimeMs: PlainDateTimeMs }[] = [];
   for (const trustedSource of trusted) {
     const start = resolvedTimeline.placements.get(trustedSource.id)!.startMs;
     for (const clap of detectTransients(input.envelopes.get(trustedSource.id)!))

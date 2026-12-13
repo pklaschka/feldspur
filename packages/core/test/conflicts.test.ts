@@ -11,8 +11,13 @@ import {
   type EvidenceComparison,
   type Placement,
 } from "../src/resolve.ts";
-import { formatTimeOfDay, createPlainDateTimeMs, convertPlainDateTimeMsToUtcMs } from "../src/time.ts";
-import { getPlainDateTimeMs, createTestMarket } from "./scenario.ts";
+import {
+  formatTimeOfDay,
+  createPlainDateTimeMs,
+  convertPlainDateTimeMsToUtcMs,
+  type PlainDateTimeMs,
+} from "../src/time.ts";
+import { getPlainDateTimeMsAt, createTestMarket } from "./scenario.ts";
 
 type TestEvidence = Partial<TimeEvidence> & Pick<TimeEvidence, "id" | "kind" | "plainDateTimeMs">;
 
@@ -55,7 +60,7 @@ const getVerdict = (c: EvidenceComparison) => c.verdict;
 const createMinuteNameEvidence = (h: number, m: number): TestEvidence => ({
   id: "name",
   kind: "filename",
-  plainDateTimeMs: getPlainDateTimeMs(h, m, 30),
+  plainDateTimeMs: getPlainDateTimeMsAt(h, m, 30),
   uncertaintyMs: 30_000,
 });
 
@@ -63,7 +68,7 @@ describe("rounding and uncertainty", () => {
   it("1: EXIF to the second, file name to the minute, fits", () => {
     const { of, p } = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) },
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) },
         createMinuteNameEvidence(10, 32),
       ],
       known,
@@ -77,7 +82,7 @@ describe("rounding and uncertainty", () => {
     // When: the metadata lie in the same minute, the file name fits
     const ok = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 58) },
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 58) },
         createMinuteNameEvidence(10, 32),
       ],
       known,
@@ -86,7 +91,7 @@ describe("rounding and uncertainty", () => {
     // When: the metadata lie 8 s after the minute, it is rounding, not a contradiction
     const scenario = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 33, 8) },
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 33, 8) },
         createMinuteNameEvidence(10, 32),
       ],
       known,
@@ -100,7 +105,7 @@ describe("rounding and uncertainty", () => {
   it("3: above one minute it is a clear contradiction", () => {
     const { of, p } = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 33, 35) },
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 33, 35) },
         createMinuteNameEvidence(10, 32),
       ],
       known,
@@ -114,8 +119,8 @@ describe("rounding and uncertainty", () => {
     // When: 4 s apart, then rounding
     const a = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) },
-        { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMs(10, 32, 11) },
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) },
+        { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 11) },
       ],
       known,
     );
@@ -123,8 +128,8 @@ describe("rounding and uncertainty", () => {
     // When: 9 s apart, then contradiction
     const b = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) },
-        { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMs(10, 32, 16) },
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) },
+        { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 16) },
       ],
       known,
     );
@@ -139,8 +144,8 @@ describe("rounding and uncertainty", () => {
   it("6: a rough manual entry fits within the margin, no hours hint with large uncertainty", () => {
     const { of } = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) },
-        { id: "hand", kind: "manual", plainDateTimeMs: getPlainDateTimeMs(10, 20), uncertaintyMs: 15 * 60_000 },
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) },
+        { id: "hand", kind: "manual", plainDateTimeMs: getPlainDateTimeMsAt(10, 20), uncertaintyMs: 15 * 60_000 },
       ],
       known,
     );
@@ -151,8 +156,8 @@ describe("rounding and uncertainty", () => {
   it("7: same device clock: the uncertainty of the clock offset does not count twice", () => {
     const { of } = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) },
-        { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMs(10, 32, 47), uncertaintyMs: 500 },
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) },
+        { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 47), uncertaintyMs: 500 },
       ],
       { offsetBasis: "manual", clockOffsetMs: 0, clockOffsetUncertaintyMs: 60_000 },
     );
@@ -174,7 +179,7 @@ describe("time zones and UTC", () => {
 
   it("8: a stamp marked as UTC, converted correctly, fits the file name", () => {
     const { of } = createPhoto(
-      [createStamp(8, 18, 47), { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMs(10, 18, 47) }],
+      [createStamp(8, 18, 47), { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47) }],
       {
         ...known,
         timestampsAreUtc: true,
@@ -200,7 +205,7 @@ describe("time zones and UTC", () => {
   it("10: wrong reading “Sind UTC” stays a strong contradiction with cause utc", () => {
     // Given: the stamp is already local time, but the device is set to “Sind UTC” (are UTC)
     const { of, p, input } = createPhoto(
-      [createStamp(10, 18, 47), { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMs(10, 18, 47) }],
+      [createStamp(10, 18, 47), { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47) }],
       {
         ...known,
         timestampsAreUtc: true,
@@ -220,7 +225,7 @@ describe("time zones and UTC", () => {
 
   it("11: the other way round: device reads as local time, stamp is true UTC", () => {
     const { p } = createPhoto(
-      [createStamp(8, 18, 47), { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMs(10, 18, 47) }],
+      [createStamp(8, 18, 47), { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47) }],
       known,
     );
     expect(p.comparison.find((c) => c.verdict === "conflict")).toMatchObject({ cause: "utc", utcEvidenceId: "meta" });
@@ -229,9 +234,9 @@ describe("time zones and UTC", () => {
   it("12: device clock in UTC: both pieces of evidence from the device clock are converted the same way", () => {
     const { of, p } = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(8, 32, 7) },
-        { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMs(8, 32, 7) },
-        { id: "hand", kind: "manual", plainDateTimeMs: getPlainDateTimeMs(10, 32, 0), uncertaintyMs: 30_000 },
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(8, 32, 7) },
+        { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMsAt(8, 32, 7) },
+        { id: "hand", kind: "manual", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 0), uncertaintyMs: 30_000 },
       ],
       { ...known, timeZone: "UTC" },
     );
@@ -245,8 +250,8 @@ describe("time zones and UTC", () => {
     const createPhotoAt = (h: number, m: number) =>
       createPhoto(
         [
-          { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) },
-          { id: "hand", kind: "manual", plainDateTimeMs: getPlainDateTimeMs(h, m, 0) },
+          { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) },
+          { id: "hand", kind: "manual", plainDateTimeMs: getPlainDateTimeMsAt(h, m, 0) },
         ],
         known,
       ).of("exif");
@@ -287,13 +292,17 @@ describe("time zones and UTC", () => {
 });
 
 describe("device offset", () => {
-  const createManualEvidence = (t: number): TestEvidence => ({ id: "hand", kind: "manual", plainDateTimeMs: t });
+  const createManualEvidence = (plainDateTimeMs: PlainDateTimeMs): TestEvidence => ({
+    id: "hand",
+    kind: "manual",
+    plainDateTimeMs,
+  });
 
   it("17: a known offset is factored out, then it fits", () => {
     const { of } = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 34, 54) },
-        createManualEvidence(getPlainDateTimeMs(10, 32, 7)),
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 34, 54) },
+        createManualEvidence(getPlainDateTimeMsAt(10, 32, 7)),
       ],
       {
         offsetBasis: "manual",
@@ -305,8 +314,8 @@ describe("device offset", () => {
 
   it("18: unknown offset: expected gap, not a contradiction", () => {
     const { of, p } = createPhoto([
-      { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 34, 54) },
-      createManualEvidence(getPlainDateTimeMs(10, 32, 7)),
+      { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 34, 54) },
+      createManualEvidence(getPlainDateTimeMsAt(10, 32, 7)),
     ]);
     expect(getVerdict(of("exif"))).toBe("unsynced");
     expect(p.conflict.state).toBe("none");
@@ -316,8 +325,8 @@ describe("device offset", () => {
   it("19: synced clock, manual entry 2:47 off: cause device clock", () => {
     const { of } = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 34, 54) },
-        createManualEvidence(getPlainDateTimeMs(10, 32, 7)),
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 34, 54) },
+        createManualEvidence(getPlainDateTimeMsAt(10, 32, 7)),
       ],
       known,
     );
@@ -326,8 +335,8 @@ describe("device offset", () => {
 
   it("20: the gap between two pieces of evidence from the device clock stays the same when syncing", () => {
     const evidences: TestEvidence[] = [
-      { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) },
-      { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMs(10, 45, 30) },
+      { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) },
+      { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMsAt(10, 45, 30) },
     ];
     const before = createPhoto(evidences).of("name");
     const after = createPhoto(evidences, { offsetBasis: "manual", clockOffsetMs: 167_000 }).of("name");
@@ -339,7 +348,7 @@ describe("device offset", () => {
     // When: metadata and file name, the more precise value wins
     const { p } = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) },
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) },
         createMinuteNameEvidence(10, 32),
       ],
       known,
@@ -348,15 +357,15 @@ describe("device offset", () => {
     // When: additionally by hand, the manual entry wins
     const hand = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) },
-        createManualEvidence(getPlainDateTimeMs(10, 32, 7)),
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) },
+        createManualEvidence(getPlainDateTimeMsAt(10, 32, 7)),
       ],
       known,
     ).p;
     expect(hand.basis.reason).toContain("von Hand");
     // When: only one piece of evidence, it applies as the only one
     const only = createPhoto(
-      [{ id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) }],
+      [{ id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) }],
       known,
     ).p;
     expect(only.basis.reason).toBe("einziger Zeitbeleg");
@@ -365,8 +374,8 @@ describe("device offset", () => {
   it("switched-off evidence is compared but does not count", () => {
     const { of, p } = createPhoto(
       [
-        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) },
-        { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMs(10, 45, 30), enabled: false },
+        { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) },
+        { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMsAt(10, 45, 30), enabled: false },
       ],
       known,
     );
@@ -377,11 +386,11 @@ describe("device offset", () => {
 });
 
 describe("Decisions", () => {
-  const exif: TestEvidence = { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) };
+  const exif: TestEvidence = { id: "exif", kind: "metadata", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) };
   const name: TestEvidence = {
     id: "name",
     kind: "filename",
-    plainDateTimeMs: getPlainDateTimeMs(10, 45, 30),
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 45, 30),
     uncertaintyMs: 30_000,
   };
   const createDecision = (seen: Decision["seen"]): Decision => ({
@@ -394,12 +403,12 @@ describe("Decisions", () => {
   const createCheckedEvidence = (d: Decision | null): TestEvidence => ({
     id: "chk",
     kind: "checked",
-    plainDateTimeMs: getPlainDateTimeMs(10, 32, 7),
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7),
     decision: d,
   });
   const seenNow: Decision["seen"] = [
     { id: "exif", kind: "metadata", differenceMs: 0 },
-    { id: "name", kind: "filename", differenceMs: getPlainDateTimeMs(10, 45, 30) - getPlainDateTimeMs(10, 32, 7) },
+    { id: "name", kind: "filename", differenceMs: getPlainDateTimeMsAt(10, 45, 30) - getPlainDateTimeMsAt(10, 32, 7) },
   ];
   const createState = (p: Placement) => [p.conflict.state, p.status];
 
@@ -411,11 +420,11 @@ describe("Decisions", () => {
   });
 
   it("new contradicting evidence makes the decision stale", () => {
-    const spoken: TestEvidence = { id: "ansage", kind: "spoken", plainDateTimeMs: getPlainDateTimeMs(10, 31, 10) };
+    const spoken: TestEvidence = { id: "ansage", kind: "spoken", plainDateTimeMs: getPlainDateTimeMsAt(10, 31, 10) };
     const { p } = createPhoto([exif, name, spoken, createCheckedEvidence(createDecision(seenNow))], known);
     expect(createState(p)).toEqual(["stale", "check"]);
     expect(p.conflict.staleBecause).toEqual([
-      { evidenceId: "ansage", wasMs: null, nowMs: getPlainDateTimeMs(10, 31, 10) - getPlainDateTimeMs(10, 32, 7) },
+      { evidenceId: "ansage", wasMs: null, nowMs: getPlainDateTimeMsAt(10, 31, 10) - getPlainDateTimeMsAt(10, 32, 7) },
     ]);
     expect(p.notes).toContain("Entscheidung neu prüfen");
   });
@@ -448,7 +457,7 @@ describe("Decisions", () => {
 
   it("a matching new piece of evidence and switched-off evidence change nothing", () => {
     // When: a matching announcement is added, the decision stays valid
-    const fits: TestEvidence = { id: "ansage", kind: "spoken", plainDateTimeMs: getPlainDateTimeMs(10, 32, 7) };
+    const fits: TestEvidence = { id: "ansage", kind: "spoken", plainDateTimeMs: getPlainDateTimeMsAt(10, 32, 7) };
     expect(
       createState(createPhoto([exif, name, fits, createCheckedEvidence(createDecision(seenNow))], known).p),
     ).toEqual(["decided", "ok"]);
@@ -460,7 +469,7 @@ describe("Decisions", () => {
   });
 
   it("an old confirmation without decision never becomes stale", () => {
-    const spoken: TestEvidence = { id: "ansage", kind: "spoken", plainDateTimeMs: getPlainDateTimeMs(10, 31, 10) };
+    const spoken: TestEvidence = { id: "ansage", kind: "spoken", plainDateTimeMs: getPlainDateTimeMsAt(10, 31, 10) };
     const { p } = createPhoto([exif, name, spoken, createCheckedEvidence(null)], known);
     expect(createState(p)).toEqual(["decided", "ok"]);
     expect(p.basis.reason).toBe("von dir geprüft");

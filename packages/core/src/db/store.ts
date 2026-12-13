@@ -40,7 +40,7 @@ import { FILE_FORMAT, getNextBackupPath, rotateBackups, SCHEMA_VERSION, vacuumIn
 import { History } from "./history.ts";
 import { MIGRATIONS } from "./migrations.ts";
 import * as schema from "./schema.ts";
-import { getNowIso } from "../time.ts";
+import { getNowIso, type PlainDateTimeMs } from "../time.ts";
 import { defineErrors, type ErrorsOf, missing, outside, state } from "../errors.ts";
 
 const E = defineErrors("core/db", {
@@ -514,7 +514,7 @@ export class ProjectStore {
   }
 
   /** Shift the time of day of a piece of time evidence (e.g. when the session date is corrected). */
-  updateEvidenceTime(id: Id, plainDateTimeMs: number): void {
+  updateEvidenceTime(id: Id, plainDateTimeMs: PlainDateTimeMs): void {
     this.db.update(schema.evidence).set({ plainDateTimeMs }).where(eq(schema.evidence.id, id)).run();
   }
 

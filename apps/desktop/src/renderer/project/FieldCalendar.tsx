@@ -15,6 +15,7 @@
  * it. The list holds both as a CSS variable (`--at`, a percentage) and a data attribute (`data-hover`), set directly
  * on the element (`showHoverAt`), so moving the pointer redraws no row.
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { CALENDAR_KINDS, getCalendarAxis, formatHourLabel, type CalendarKind } from "@feldspur/media/field-calendar";
@@ -58,7 +59,7 @@ export function FieldCalendar(props: {
   sessions: readonly OverviewSession[];
   skipped: ReadonlySet<string>;
   onToggle: (sessionId: string, chosen: boolean) => void;
-  onOpenAt: (sessionId: string, plainDateTimeMs: number | undefined) => void;
+  onOpenAt: (sessionId: string, plainDateTimeMs: PlainDateTimeMs | undefined) => void;
 }) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();

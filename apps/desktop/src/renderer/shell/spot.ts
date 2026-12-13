@@ -2,6 +2,7 @@
  * A spot inside a session, as the address carries it: the room in which something is looked at and what is meant there.
  * The search and “Zeigen” after undo both lead to a spot; the rooms read it from the address.
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { RoomId } from "./rooms.ts";
 
 /** The part of a room's address after the `?`. All optional: a room without a spot simply opens. */
@@ -14,7 +15,7 @@ export interface SpotSearch {
    * Point meant, as date and time of day at the session's place without a time zone (`PlainDateTimeMs`), as the
    * timeline counts it; the field calendar leads to one.
    */
-  plainDateTimeMs?: number;
+  plainDateTimeMs?: PlainDateTimeMs;
   /** Id of the diary entry meant. */
   entry?: string;
   /** Number of the episode meant. */

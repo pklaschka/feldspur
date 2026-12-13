@@ -41,17 +41,17 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
       a: { sourceId: findSource("ZOOM0004.m4a").id, atMediaMs: 80_000 },
       b: { sourceId: findSource("C0012.MP4").id, atMediaMs: 20_000 },
     });
-    const getPlainDateTimeMs = (h: number, m: number) => createPlainDateTimeMs(2026, 9, 14, h, m);
+    const getPlainDateTimeMsAt = (h: number, m: number) => createPlainDateTimeMs(2026, 9, 14, h, m);
     store.addDiaryEntry({
       sessionId: session.id,
       regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id }],
-      notedAtMs: getPlainDateTimeMs(10, 12),
+      notedAtMs: getPlainDateTimeMsAt(10, 12),
       lookbackMs: 7 * 60_000,
     });
     store.addDiaryEntry({
       sessionId: session.id,
       regions: [{ sourceId: findSource("Tagebuch_S02.jpg").id }],
-      notedAtMs: getPlainDateTimeMs(10, 25),
+      notedAtMs: getPlainDateTimeMsAt(10, 25),
       lookbackMs: 8 * 60_000,
     });
 

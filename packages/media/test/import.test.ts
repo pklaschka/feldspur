@@ -2,6 +2,7 @@
  * Collect step (`packages/media/src/import.ts`): import plan of a generated field day and taking it over into the
  * project; plus progress, cancellation and second attempt for large folders.
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -346,7 +347,7 @@ describe("Summary when collecting (issue #197)", () => {
     warnings: [],
     ...p,
   });
-  const createEvidence = (plainDateTimeMs: number, utcMs: number | null = null) => ({
+  const createEvidence = (plainDateTimeMs: PlainDateTimeMs, utcMs: number | null = null) => ({
     kind: "metadata" as const,
     clock: "device" as const,
     atMediaMs: 0,

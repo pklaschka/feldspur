@@ -52,7 +52,7 @@ import { getLevelFilter, type AudioLevel } from "./audio.ts";
 import { log, logSince } from "./log.ts";
 import { probeMedia } from "./probe.ts";
 import { PROBE_TIMEOUT_MS, runTool, STALL_MS, ToolError } from "./process.ts";
-import { toMilliseconds } from "@feldspur/core/time";
+import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
 /** Duration of one frame in ms at `fps` frames per second. */
 const getFrameDurationMs = (fps: number) => 1000 / fps;
@@ -76,15 +76,15 @@ export interface OverlayMedia {
   label: string;
   fileName: string;
   /** Position in the original file. */
-  plainDateTimeMs: number;
+  plainDateTimeMs: PlainDateTimeMs;
 }
 
 /** What can be seen in one second of montage. */
 export interface OverlayFrame {
   /** Position in the montage video, in ms from its start. */
   montageMs: number;
-  /** Time of day at this position (session local time in ms, `PlainDateTimeMs`); in cards the start of the interval. */
-  plainDateTimeMs: number;
+  /** Date and time at the session's place at this position (`PlainDateTimeMs`); in cards the start of the interval. */
+  plainDateTimeMs: PlainDateTimeMs;
   /** episode: episode; gap: interval in real time; card: short card for an interval. */
   kind: "episode" | "gap" | "card";
   title: string;
@@ -126,7 +126,7 @@ export interface MontageShot {
   endFrame: number;
   kind: OverlayFrame["kind"];
   /** Time point at the start of the shot in session time (`plainDateTimeMs`); it runs along except in cards. */
-  startPlainDateTimeMs: number;
+  startPlainDateTimeMs: PlainDateTimeMs;
   title: string;
   body: string;
   /** Simultaneously running videos (at most MAX_TILES), side by side in the main area. */
@@ -343,7 +343,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
   const recordings = input.sources.filter((s) => (s.kind === "audio" || s.kind === "video") && place(s.id));
   const refDevice = input.devices.find((d) => d.isReference)?.id;
   const toFrame = (ms: number) => Math.round(ms / getFrameDurationMs(fps));
-  const isCovering = (source: Source, plainDateTimeMs: number) => {
+  const isCovering = (source: Source, plainDateTimeMs: PlainDateTimeMs) => {
     const placement = place(source.id)!;
     return plainDateTimeMs >= placement.startMs && plainDateTimeMs < placement.endMs;
   };
@@ -373,7 +373,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
     // Episode (or interval in real time): cut points at the start and end of every recording.
     const from = seg.fromMs;
     const to = seg.toMs;
-    const toMontageMs = (plainDateTimeMs: number) => seg.montageStartMs + (plainDateTimeMs - from);
+    const toMontageMs = (plainDateTimeMs: PlainDateTimeMs) => seg.montageStartMs + (plainDateTimeMs - from);
     const cuts = new Set<number>([from, to]);
     for (const recording of recordings) {
       const recordingPlacement = place(recording.id)!;
@@ -544,9 +544,9 @@ export interface MontagePosition {
   /** Segment from 1 and number of segments. */
   part: number;
   parts: number;
-  /** Time of day of the field day at this position and at the end of the montage (session local time, `PlainDateTimeMs`). */
-  plainDateTimeMs: number;
-  endPlainDateTimeMs: number;
+  /** Date and time at the session's place at this position and at the end of the montage (`PlainDateTimeMs`). */
+  plainDateTimeMs: PlainDateTimeMs;
+  endPlainDateTimeMs: PlainDateTimeMs;
 }
 
 /** Longer shots are split into segments of this length (in seconds): renderable in parallel, fine progress. */

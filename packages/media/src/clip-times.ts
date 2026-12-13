@@ -17,7 +17,7 @@
  * (`applyImport`) and on “Zeitbelege neu lesen” (re-read time evidence, `applyReread`). The rest is exported for tests.
  */
 import type { StampMeaning } from "@feldspur/core/model";
-import { toMilliseconds } from "@feldspur/core/time";
+import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { MediaProbe } from "./probe.ts";
 import type { EvidenceDraft } from "./evidence.ts";
 import type { ImportCandidate } from "./import.ts";
@@ -92,7 +92,10 @@ export function detectCreationTimeMeaning(
 }
 
 /** How many clips would overlap if their stamps applied at the start (`atStart`) or at the end? */
-function countOverlaps(clips: { stampPlainDateTimeMs: number; durationMs: number }[], atStart: boolean): number {
+function countOverlaps(
+  clips: { stampPlainDateTimeMs: PlainDateTimeMs; durationMs: number }[],
+  atStart: boolean,
+): number {
   const spans = clips
     .map((c) =>
       atStart
@@ -195,7 +198,7 @@ function toTimedClip(candidate: ImportCandidate, index: number): TimedClip | nul
 const TC_SPREAD_MS = 1_500;
 
 /** Distance clock − timecode, around the timecode's midnight, relative to the first clip. */
-function getResiduals(clips: { plainDateTimeMs: number; timecodeFromDayStartMs: number }[]): number[] {
+function getResiduals(clips: { plainDateTimeMs: PlainDateTimeMs; timecodeFromDayStartMs: number }[]): number[] {
   if (!clips.length) return [];
   const first = clips[0]!.plainDateTimeMs - clips[0]!.timecodeFromDayStartMs;
   return clips.map((clip) => {
@@ -213,7 +216,7 @@ function getResiduals(clips: { plainDateTimeMs: number; timecodeFromDayStartMs: 
  * runs only during recording or was reset), there is no result.
  */
 export function findTimecodeOffset(
-  clips: { plainDateTimeMs: number; timecodeFromDayStartMs: number; frameMs: number }[],
+  clips: { plainDateTimeMs: PlainDateTimeMs; timecodeFromDayStartMs: number; frameMs: number }[],
 ): { offsetMs: number; uncertaintyMs: number } | null {
   if (clips.length < 2) return null;
   const residualList = getResiduals(clips);
@@ -233,7 +236,9 @@ export function findTimecodeOffset(
  * Split clips into groups with the same distance clock − timecode: if the timecode was reset in between, each section
  * forms a group of its own. Single clips without partner are left over. Returns positions in `clips`.
  */
-export function groupByTimecode(clips: { plainDateTimeMs: number; timecodeFromDayStartMs: number }[]): number[][] {
+export function groupByTimecode(
+  clips: { plainDateTimeMs: PlainDateTimeMs; timecodeFromDayStartMs: number }[],
+): number[][] {
   const residualList = getResiduals(clips);
   let left = residualList.map((residual, index) => ({ residual, index })).toSorted((a, b) => a.residual - b.residual);
   const groups: number[][] = [];

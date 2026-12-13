@@ -83,7 +83,7 @@ export interface MontagePlan {
    * Position in the montage video for a time of day. Exact within an episode (and everywhere in real time),
    * the start of the card within a card.
    */
-  toMontage(plainDateTimeMs: PlainDateTimeMs, itemId?: Id): number | null;
+  toMontageMs(plainDateTimeMs: PlainDateTimeMs, itemId?: Id): number | null;
 }
 
 /** Build the plan from episodes and intervals (purely computed, in time-of-day order). */
@@ -134,7 +134,7 @@ export function planMontage(
     return out;
   });
 
-  const toMontage = (plainDateTimeMs: PlainDateTimeMs): number | null => {
+  const toMontageMs = (plainDateTimeMs: PlainDateTimeMs): number | null => {
     // Episodes first: at the boundaries the time of day belongs to the running recording, not to the card.
     for (const segment of segments) {
       if (segment.kind === "episode" && plainDateTimeMs >= segment.fromMs && plainDateTimeMs <= segment.toMs)
@@ -150,7 +150,7 @@ export function planMontage(
   };
 
   // Tail: the video ends no earlier than `tailMs` after the position of the last event (Zuri, 29.11.2026).
-  const lastAt = options.lastEventMs === undefined ? null : toMontage(options.lastEventMs);
+  const lastAt = options.lastEventMs === undefined ? null : toMontageMs(options.lastEventMs);
   const extra = lastAt === null ? 0 : lastAt + (options.tailMs ?? 60_000) - montageMs;
   const last = segments.at(-1);
   if (last && extra > 0) {
@@ -174,5 +174,5 @@ export function planMontage(
     });
     montageMs += extra;
   }
-  return { mode, segments, durationMs: montageMs, toMontage };
+  return { mode, segments, durationMs: montageMs, toMontageMs };
 }

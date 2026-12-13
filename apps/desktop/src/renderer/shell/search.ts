@@ -3,7 +3,7 @@
  * which of it matches a query. Everything is already in the session's view, so nothing asks the main process.
  * Searching ignores case and accents; several words must all occur. The dialog is `Search.tsx`.
  */
-import { formatTimeOfDay } from "@feldspur/core/time";
+import { formatTimeOfDay, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
 import type { SpotKind, SpotSearch } from "./spot.ts";
 
@@ -13,7 +13,7 @@ interface HitBase {
    * Point on the timeline for sorting and display (session's local time, `PlainDateTimeMs`); `null` without a place
    * there.
    */
-  plainDateTimeMs: number | null;
+  plainDateTimeMs: PlainDateTimeMs | null;
   /** End of the span on the timeline, for what lasts (episodes); a time of day inside it finds the hit too. */
   untilMs?: number;
   /** Short name in front of the hit: “V-02”, “T-02 · 2”, “Episode 3”. */

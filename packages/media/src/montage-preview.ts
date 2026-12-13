@@ -7,6 +7,7 @@
  * from the same `planShots` as the rendered video (`packages/media/src/montage-video.ts`), here only reduced to what
  * can go over IPC (ids and numbers instead of whole sources, ms instead of frames).
  */
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
 import {
   getOverlayHeader,
@@ -36,7 +37,7 @@ export interface PreviewShot {
   toMs: number;
   kind: OverlayFrame["kind"];
   /** Time point at the start of the shot in session time (`plainDateTimeMs`). */
-  startPlainDateTimeMs: number;
+  startPlainDateTimeMs: PlainDateTimeMs;
   title: string;
   body: string;
   videos: PreviewMedia[];
