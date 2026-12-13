@@ -291,10 +291,10 @@ export const audioAnalysis = sqliteTable("audio_analysis", {
   envelope: blob("envelope", { mode: "buffer" }).notNull(),
   envelopeRate: integer("envelope_rate").notNull(),
   noiseFloorDb: real("noise_floor_db").notNull(),
-  idle: json<{ startMs: number; endMs: number }[]>("idle")
+  idle: json<{ startMediaMs: number; endMediaMs: number }[]>("idle")
     .notNull()
     .default(sql`'[]'`),
-  loudInIdle: json<{ atMs: number; aboveFloorDb: number }[]>("loud_in_idle")
+  loudInIdle: json<{ atMediaMs: number; aboveFloorDb: number }[]>("loud_in_idle")
     .notNull()
     .default(sql`'[]'`),
   speechLevelDb: real("speech_level_db"),

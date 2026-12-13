@@ -120,8 +120,8 @@ export function computeEpisodes(
     const placement = resolvedTimeline.placements.get(source.id);
     if (!placement || placement.endPlainDateTimeMs <= placement.startPlainDateTimeMs) continue;
     const holes = (idleBySource.get(source.id) ?? []).map((h) => ({
-      startPlainDateTimeMs: placement.startPlainDateTimeMs + h.startMs,
-      endPlainDateTimeMs: placement.startPlainDateTimeMs + h.endMs,
+      startPlainDateTimeMs: placement.startPlainDateTimeMs + h.startMediaMs,
+      endPlainDateTimeMs: placement.startPlainDateTimeMs + h.endMediaMs,
     }));
     // Padding only inwards into the recording, never beyond its bounds.
     let parts = subtract(

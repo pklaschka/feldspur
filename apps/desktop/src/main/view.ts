@@ -220,12 +220,12 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       idle:
         placement && analysis
           ? analysis.idle.map((i) => ({
-              startPlainDateTimeMs: placement.startPlainDateTimeMs + i.startMs,
-              endPlainDateTimeMs: placement.startPlainDateTimeMs + i.endMs,
+              startPlainDateTimeMs: placement.startPlainDateTimeMs + i.startMediaMs,
+              endPlainDateTimeMs: placement.startPlainDateTimeMs + i.endMediaMs,
             }))
           : [],
       loudAtPlainDateTimeMs:
-        placement && analysis ? analysis.loudInIdle.map((l) => placement.startPlainDateTimeMs + l.atMs) : [],
+        placement && analysis ? analysis.loudInIdle.map((l) => placement.startPlainDateTimeMs + l.atMediaMs) : [],
       previewable:
         (source.kind === "photo" || source.kind === "diary") && /\.(jpe?g|png|webp|gif)$/i.test(source.fileName),
       isPdf: /\.pdf$/i.test(source.fileName),
@@ -367,7 +367,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     }));
     const loudPlainDateTimeMs = analyses.flatMap((analysis) => {
       const start = resolvedTimeline.placements.get(analysis.sourceId)?.startPlainDateTimeMs;
-      return start === undefined ? [] : analysis.loudInIdle.map((l) => start + l.atMs);
+      return start === undefined ? [] : analysis.loudInIdle.map((l) => start + l.atMediaMs);
     });
     const getDiaryEntryLabel = (entryId: Id) => {
       const diaryEntry = input.diaryEntries.find((x) => x.id === entryId);

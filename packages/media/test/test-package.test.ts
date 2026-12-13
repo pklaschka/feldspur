@@ -107,7 +107,7 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     ).toEqual(["10:15:00–10:17:00", "10:39:50–10:41:30"]);
     // Watchdog: the single sound at 10:36 in the silence is reported.
     const zoom = store.listAudioAnalyses(session.id).find((a) => a.sourceId === findSource("ZOOM0004.m4a").id)!;
-    expect(zoom.loudInIdle.some((l) => l.atMs === 1_260_000)).toBe(true);
+    expect(zoom.loudInIdle.some((l) => l.atMediaMs === 1_260_000)).toBe(true);
     store.close();
   });
 });

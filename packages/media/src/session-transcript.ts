@@ -293,7 +293,7 @@ export function createSessionTranscript(
     const loudHere = idleSources.flatMap((source) => {
       const start = resolvedTimeline.placements.get(source.id)!.startPlainDateTimeMs;
       return (loud.get(source.id) ?? [])
-        .map((l) => start + l.atMs)
+        .map((l) => start + l.atMediaMs)
         .filter((t) => t >= seg.fromPlainDateTimeMs && t <= seg.toPlainDateTimeMs);
     });
     // Without episodes an interval only counts if a recording kept running there during an idle gap; likewise the tail.

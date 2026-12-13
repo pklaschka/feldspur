@@ -235,7 +235,7 @@ export const MIGRATIONS: readonly string[] = [
   // 19: column and key names as in the code (rules in AGENTS.md, “Aus Reviews gelernt”). Only names change, never
   // values. A point on the timeline without time zone is “plain date time” as in Temporal, a position in a file is
   // “media”; the column `follows` names the recording that is continued; frames of diary entries spell out width and
-  // height; the change log names the table in full. Entries of the change log written before get the same new names,
+  // height; the change log names the table in full; the audio analysis stores positions as “media”. Entries of the change log written before get the same new names,
   // so a field never appears under two names in it.
   `
   ALTER TABLE time_evidence RENAME COLUMN local_ms TO plain_date_time_ms;
@@ -323,5 +323,24 @@ export const MIGRATIONS: readonly string[] = [
     FROM temp.new_frames AS frames WHERE frames.place = 'after' AND frames.row_id = CAST(change_log.id AS TEXT);
   DROP TABLE temp.old_frames;
   DROP TABLE temp.new_frames;
+
+  -- Audio analysis (a cache, not in the change log): positions in the file are “media” too. Idle gaps
+  -- {startMs, endMs} become {startMediaMs, endMediaMs}, loud passages {atMs, …} become {atMediaMs, …}; values stay, so
+  -- nothing has to be analysed again.
+  UPDATE audio_analysis SET idle = (
+    SELECT '' || json_group_array(json(
+      CASE WHEN json_type(value, '$.startMs') IS NULL OR json_type(value, '$.endMs') IS NULL THEN value
+        ELSE json_set(json_remove(value, '$.startMs', '$.endMs'),
+          '$.startMediaMs', json_extract(value, '$.startMs'), '$.endMediaMs', json_extract(value, '$.endMs')) END
+    ) ORDER BY key)
+    FROM json_each(audio_analysis.idle)
+  ) WHERE json_valid(idle) AND json_type(idle) = 'array';
+  UPDATE audio_analysis SET loud_in_idle = (
+    SELECT '' || json_group_array(json(
+      CASE WHEN json_type(value, '$.atMs') IS NULL THEN value
+        ELSE json_set(json_remove(value, '$.atMs'), '$.atMediaMs', json_extract(value, '$.atMs')) END
+    ) ORDER BY key)
+    FROM json_each(audio_analysis.loud_in_idle)
+  ) WHERE json_valid(loud_in_idle) AND json_type(loud_in_idle) = 'array';
   `,
 ];

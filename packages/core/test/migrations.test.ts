@@ -133,6 +133,10 @@ describe("migrations of the project file", () => {
         VALUES ('n1', 'q1', 120000, 180000, 'noch abtippen', '2026-09-14T12:00:00.000Z');
       INSERT INTO episode_edits (id, source_id, from_ms, to_ms, mode, created_at)
         VALUES ('x1', 'q1', 300000, 360000, 'exclude', '2026-09-14T12:00:00.000Z');
+      INSERT INTO audio_analysis (source_id, envelope, envelope_rate, noise_floor_db, idle, loud_in_idle, version,
+          analyzed_at)
+        VALUES ('q1', x'0102', 10, -60, '[{"startMs":60000,"endMs":660000},{"startMs":700000,"endMs":800000}]',
+          '[{"atMs":300000,"aboveFloorDb":18}]', 1, '2026-09-14T12:00:00.000Z');
     `);
     db.prepare("INSERT INTO diary_entries (id, session_id, regions, noted_at_ms) VALUES ('t1', 's1', ?, ?)").run(
       oldRegions,
@@ -182,6 +186,15 @@ describe("migrations of the project file", () => {
       expect(store.listTranscript("s1").map((line) => line.atMediaMs)).toEqual([61000]);
       expect(store.getSourceNote("n1")).toMatchObject({ fromMediaMs: 120000, toMediaMs: 180000 });
       expect(store.listEpisodeEdits("s1")).toMatchObject([{ fromMediaMs: 300000, toMediaMs: 360000 }]);
+      expect(store.listAudioAnalyses("s1")).toMatchObject([
+        {
+          idle: [
+            { startMediaMs: 60000, endMediaMs: 660000 },
+            { startMediaMs: 700000, endMediaMs: 800000 },
+          ],
+          loudInIdle: [{ atMediaMs: 300000, aboveFloorDb: 18 }],
+        },
+      ]);
       // And: the change log uses the same names, with the same values
       const changes = store.history
         .changeLog()
