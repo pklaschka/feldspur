@@ -23,6 +23,7 @@ import { TimelineTrack } from "./TimelineTrack.tsx";
 import type { TimelineItem, Track } from "./tracks.ts";
 import { useItemFocus } from "./useItemFocus.ts";
 import { useOpenAnchorId } from "./useOpenAnchor.ts";
+import { usePlacementPreview } from "./usePlacementPreview.ts";
 import styles from "./Timeline.module.css";
 
 /** Properties of `Timeline`. */
@@ -81,6 +82,7 @@ export function Timeline(props: TimelineProps) {
   const { selectedItemId, selectItem, openItem } = useSelectedItem(props.view.session.id);
   const { openAnchorId, openAnchor } = useOpenAnchorId();
   const anchorCardId = useId();
+  const getPlacementPreview = usePlacementPreview(props.view, range);
   const trackElements = useRef<HTMLUListElement>(null);
   const hoverCardId = useId();
   // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
@@ -119,6 +121,7 @@ export function Timeline(props: TimelineProps) {
                 openAnchorId={hasOpenAnchor ? openAnchorId : null}
                 anchorCardId={anchorCardId}
                 onOpenAnchor={openAnchor}
+                placementPreview={getPlacementPreview(track)}
               />
             );
           })}

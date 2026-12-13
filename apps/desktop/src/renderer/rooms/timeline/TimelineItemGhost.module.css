@@ -1,0 +1,38 @@
+/*
+ * The outline of an item at a place it does not lie at (`TimelineItemGhost.tsx`), placed like the item itself by
+ * `--start` and `--length`. The measures repeat those of `TimelineItemButton.module.css`, so both lie alike.
+ */
+@layer app {
+  .timelineItemGhost {
+    --start: 0%;
+    --length: 0%;
+    --item-inset: calc(2.5 * var(--grid));
+    --diamond-size: calc(3 * var(--grid));
+    --ghost-line-width: 1.5px;
+    --ghost-color: var(--line-2);
+
+    position: absolute;
+    inset-block: var(--item-inset);
+    inset-inline-start: var(--start);
+    inline-size: var(--length);
+    min-inline-size: var(--grid);
+    border: var(--ghost-line-width) dashed var(--ghost-color);
+    border-radius: var(--radius-row);
+    pointer-events: none;
+
+    &[data-side="after"] {
+      --ghost-color: var(--accent);
+    }
+
+    &[data-shape="moment"] {
+      inset-block: 0;
+      inline-size: var(--diamond-size);
+      min-inline-size: 0;
+      block-size: var(--diamond-size);
+      margin-block: auto;
+      border-style: solid;
+      rotate: 45deg;
+      translate: -50% 0;
+    }
+  }
+}

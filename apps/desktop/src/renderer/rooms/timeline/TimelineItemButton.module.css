@@ -11,8 +11,8 @@
     --item-inset: calc(2.5 * var(--grid));
     /* Edge of a diamond; half of it is hung to the left, so its middle sits on the moment. */
     --diamond-size: calc(3 * var(--grid));
-    /* The dashed border of what needs a look, and the line that marks the noted-at time of a diary entry. */
-    --check-line-width: 1.5px;
+    /* The dashed border of what lies at an assumed place, and the line that marks the noted-at time of a diary entry. */
+    --uncertain-line-width: 1.5px;
     --noted-line-width: 2.5px;
 
     position: absolute;
@@ -53,8 +53,8 @@
       --kind-soft: var(--kind-diary-soft);
     }
 
-    &[data-check] {
-      border-width: var(--check-line-width);
+    &[data-uncertain] {
+      border-width: var(--uncertain-line-width);
       border-style: dashed;
     }
 
@@ -81,8 +81,8 @@
     rotate: 45deg;
     translate: -50% 0;
 
-    &[data-check] {
-      border: var(--check-line-width) dashed var(--kind);
+    &[data-uncertain] {
+      border: var(--uncertain-line-width) dashed var(--kind);
       background-color: var(--panel);
     }
   }

@@ -37,7 +37,7 @@ export function showApp(at: string, calls: Partial<Platform> = {}): () => ReactN
 }
 
 /**
- * One step towards a state that only appears after an action: a click, text typed into a field, leaving one, or the
+ * One step towards a state that only appears after an action: a click, text typed into a field (or a value chosen in a list), leaving one, or the
  * start of a drag that is never dropped.
  */
 export type Step = { click: string } | { type: string; into: string } | { leave: string } | { dragStart: string };
@@ -66,9 +66,11 @@ export function showAfterSteps(steps: readonly Step[], render: () => ReactNode):
           const dragStart = new DragEvent("dragstart", { bubbles: true, dataTransfer: new DataTransfer() });
           return void target.dispatchEvent(dragStart);
         }
-        // React only notices a value that was set the way typing sets it.
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(target, step.type);
-        target.dispatchEvent(new Event("input", { bubbles: true }));
+        // React only notices a value that was set the way typing sets it, or choosing from a list.
+        const isSelect = target instanceof HTMLSelectElement;
+        const fieldPrototype = isSelect ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(fieldPrototype, "value")?.set?.call(target, step.type);
+        target.dispatchEvent(new Event(isSelect ? "change" : "input", { bubbles: true }));
       }, 20);
       return () => clearInterval(timer);
     }, []);

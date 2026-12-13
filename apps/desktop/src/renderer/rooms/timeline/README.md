@@ -255,6 +255,17 @@ Ein zweiter Druck, solange das Löschen läuft, tut nichts; scheitert es, bleibt
 warum. Was aus dem Anker für die Uhr folgt, ist die ganze Abweichung mit Tagen wie in der Uhrentabelle; setzt ein
 weiterer Anker dieselbe Uhr, sagt der Hinweis unter „Anker löschen“, dass sie abgeglichen bleibt.
 
+## Vorschau auf der Achse, wenn sich eine Uhr ändert
+
+Was Feldspur nur vermutet, liegt gestrichelt auf der Achse (`isPlacementUncertain`, Fotos hohl). Während ein Anker
+gesetzt wird, sagt `AnchorFlow` dem Speicher des Raums, was die Achse davon zeigen soll (`pendingAnchor`,
+`usePendingAnchorOnAxis`): die erste Stelle als `PendingAnchorMark` in der Spur des Geräts und, sobald die Abweichung
+feststeht, jede Datei als Umriss dort, wohin sie rücken würde (`TimelineItemGhost`), mit `PlacementShiftLabel`
+(„rückt 1:03 Min. später“) am ersten Umriss. Gleich nach einem Abgleich (`justSyncedDeviceIds` im Speicher) zeigt
+derselbe Umriss, wo die Dateien vorher lagen; `usePreviousPlacements` merkt sich dafür die Lagen vor der letzten
+Änderung des Einsatzes, mit der nächsten Änderung sind die Umrisse wieder weg. Beides rechnet `placementPreview.ts`
+je Spur aus (`TrackPlacementPreview`), `usePlacementPreview` reicht es an die eine betroffene Spur.
+
 ## Feinabgleich
 
 „Fein abgleichen“ (Menü der Uhr, Karte eines Ankers, „Zur Kontrolle anhören“) startet den Ablauf `anchorRefinement`

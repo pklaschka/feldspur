@@ -32,9 +32,17 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
     id: "timeline-anchor",
     design: "zeitachse-anker",
     group: "rooms/timeline",
-    title: "Work area with the flow that sets an anchor for the photos by hand",
+    title:
+      "Flow that sets an anchor for the photos by hand; the axis shows the first point and where the photos would move",
     render: withPicturesAndPlayableRecordings(
-      showAfterSteps([{ click: `${CAMERA_ROW_SELECTOR} td:last-child button:first-of-type` }], showApp(ROOM)),
+      showAfterSteps(
+        [
+          { click: `${CAMERA_ROW_SELECTOR} td:last-child button:first-of-type` },
+          // The same moment is shown in the tripod's video, so the axis shows where the photos would move.
+          { type: "v1", into: 'main section[aria-label="Arbeitsbereich"] select' },
+        ],
+        showApp(ROOM),
+      ),
     ),
   },
   {

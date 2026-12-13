@@ -7,6 +7,10 @@ import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
 import type { Envelope } from "./envelope.ts";
 import { TimelineItemButton } from "./TimelineItemButton.tsx";
 import type { TimelineItem, Track } from "./tracks.ts";
+import { PendingAnchorMark } from "./PendingAnchorMark.tsx";
+import { PlacementShiftLabel } from "./PlacementShiftLabel.tsx";
+import type { TrackPlacementPreview } from "./placementPreview.ts";
+import { TimelineItemGhost } from "./TimelineItemGhost.tsx";
 import styles from "./TimelineTrack.module.css";
 
 /** Properties of `TimelineTrack`. */
@@ -29,6 +33,8 @@ export interface TimelineTrackProps {
   anchorCardId: string;
   /** Says which anchor the card is to show; keep it stable as well. */
   onOpenAnchor: (anchorId: string) => void;
+  /** What the track shows while its device's clock changes or just changed; `null` for every other track. */
+  placementPreview: TrackPlacementPreview | null;
 }
 
 /**
@@ -79,6 +85,7 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
             hoverCardId={props.hoverCardId}
           />
         ))}
+        {props.placementPreview && <PlacementPreview placementPreview={props.placementPreview} />}
         {track.anchorEnds.map((anchorEnd) => (
           <AnchorMark
             key={anchorEnd.id}
@@ -92,3 +99,17 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
     </li>
   );
 });
+
+/** The outlines, the mark of the first point and the label of a track's `TrackPlacementPreview`. */
+function PlacementPreview({ placementPreview }: { placementPreview: TrackPlacementPreview }) {
+  const { ghosts, ghostSide, pendingAnchorAxisFraction, placementShift } = placementPreview;
+  return (
+    <>
+      {ghosts.map((ghost) => (
+        <TimelineItemGhost key={ghost.itemId} ghost={ghost} side={ghostSide} />
+      ))}
+      {pendingAnchorAxisFraction !== null && <PendingAnchorMark axisFraction={pendingAnchorAxisFraction} />}
+      {placementShift && <PlacementShiftLabel {...placementShift} />}
+    </>
+  );
+}

@@ -31,6 +31,8 @@ const TASKS = {
   decisions: false,
 } as const satisfies Record<string, boolean>;
 
+const markDevicesSynced = (deviceIds: readonly string[]) => timeline.send({ type: "markDevicesSynced", deviceIds });
+
 /**
  * The task panel below the tracks: a sheet whose head offers the room's tasks as tabs (“Uhren”, “Tagebuch”, “Zu
  * entscheiden”), “Vorschläge aus den Tonspuren suchen” (`AnalysisSearch`), “Wie funktioniert das?” and a button that
@@ -43,13 +45,18 @@ const TASKS = {
  */
 export function TaskPanel({ view }: { view: SessionView }) {
   const { t } = useLingui();
-  // The devices whose clocks were synced here a moment ago (suggestion accepted, anchor set): their rows say so.
-  // Forgotten as the room is left.
-  const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
+  const justSyncedDeviceIds = timeline.useValue((state) => state.justSyncedDeviceIds);
   const anchorFlowDevice = useAnchorFlowDevice(view);
   const anchorRefinement = useAnchorRefinement(view);
   // Leaving the room ends a flow: coming back shows the task, nothing sounds.
-  useEffect(() => () => timeline.send({ type: "endFlow" }), []);
+  // It forgets the clocks that were just synced as well.
+  useEffect(
+    () => () => {
+      timeline.send({ type: "endFlow" });
+      markDevicesSynced([]);
+    },
+    [],
+  );
   // Still known after the flow closed: the device's row takes the focus as the table comes back.
   const [lastAnchorFlowDeviceId, setLastAnchorFlowDeviceId] = useState<string | null>(null);
   if (anchorFlowDevice && anchorFlowDevice.id !== lastAnchorFlowDeviceId)
@@ -68,7 +75,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
           view={view}
           anchorRefinement={anchorRefinement}
           onClose={(isRefined) => {
-            if (isRefined) setJustSyncedDeviceIds([anchorRefinement.device.id]);
+            if (isRefined) markDevicesSynced([anchorRefinement.device.id]);
             setLastAnchorFlowDeviceId(anchorRefinement.device.id);
             timeline.send({ type: "endFlow" });
           }}
@@ -79,7 +86,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
           view={view}
           device={anchorFlowDevice}
           onClose={(isAnchorSet) => {
-            if (isAnchorSet) setJustSyncedDeviceIds([anchorFlowDevice.id]);
+            if (isAnchorSet) markDevicesSynced([anchorFlowDevice.id]);
             timeline.send({ type: "endFlow" });
           }}
         />
@@ -87,7 +94,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
         <TaskWithHeader
           view={view}
           justSyncedDeviceIds={justSyncedDeviceIds}
-          onDevicesSynced={setJustSyncedDeviceIds}
+          onDevicesSynced={markDevicesSynced}
           lastAnchorFlowDeviceId={lastAnchorFlowDeviceId}
         />
       )}

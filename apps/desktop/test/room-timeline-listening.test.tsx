@@ -46,7 +46,13 @@ describe("the two recordings of a suggestion", () => {
 describe("what the room remembers about listening", () => {
   it("unfolds the task panel for the suggestion and forgets it when listening stops", () => {
     // Given
-    const state: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: true, taskPanelFlow: null };
+    const state: TimelineState = {
+      rememberedViewport: null,
+      isTaskPanelCollapsed: true,
+      taskPanelFlow: null,
+      pendingAnchor: null,
+      justSyncedDeviceIds: [],
+    };
 
     // When
     step(state, { type: "startFlow", flow: { kind: "proposalCheck", anchorId: "proposal-1" } });

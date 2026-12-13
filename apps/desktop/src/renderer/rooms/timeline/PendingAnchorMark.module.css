@@ -1,0 +1,29 @@
+/*
+ * The first point of the anchor that is being set (`PendingAnchorMark.tsx`): a round mark whose middle sits on the
+ * moment (`--at`), sized like the mark of a set anchor (`AnchorMark.module.css`).
+ */
+@layer app {
+  .pendingAnchorMark {
+    --at: 0%;
+    --anchor-mark-size: calc(6 * var(--grid));
+    --ring-width: 2px;
+    --soft-ring-width: 5px;
+
+    display: grid;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--at);
+    z-index: 1;
+    place-items: center;
+    inline-size: var(--anchor-mark-size);
+    block-size: var(--anchor-mark-size);
+    margin-block: auto;
+    border-radius: var(--radius-round);
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    box-shadow:
+      0 0 0 var(--ring-width) var(--panel),
+      0 0 0 var(--soft-ring-width) var(--accent-soft);
+    translate: -50% 0;
+  }
+}

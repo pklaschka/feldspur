@@ -24,6 +24,7 @@ import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { TrueTimePointPane } from "./TrueTimePointPane.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
+import { usePendingAnchorOnAxis } from "./usePendingAnchorOnAxis.ts";
 import styles from "./AnchorFlow.module.css";
 
 /** Properties of `AnchorFlow`. */
@@ -124,6 +125,7 @@ function AnchorFlowPanes(props: {
   const anchorOffsetMs = isFromRecording
     ? chosenTrueTimePoint && getAnchorOffsetMs(deviceClockPoint, chosenTrueTimePoint)
     : getAnchorOffsetMsFromVisibleTime(deviceClockPoint, visibleTimeString);
+  usePendingAnchorOnAxis(deviceClockPoint, anchorOffsetMs);
   const setAnchor = () => {
     if (isFromRecording && chosenTrueTimePoint) {
       const anchorInput = toAnchorInput(deviceClockPoint, chosenTrueTimePoint, anchorPrecision, note);
