@@ -2,10 +2,10 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import { Slider } from "../../ui/index.ts";
 import type { AxisRange } from "./axis.ts";
-import type { AxisView } from "./axisView.ts";
+import type { TimelineViewport } from "./timelineViewport.ts";
 import { PlaybackButton } from "./PlaybackButton.tsx";
 import { PlaybackTimeField } from "./PlaybackTimeField.tsx";
-import styles from "./Toolbar.module.css";
+import styles from "./TimelineToolbar.module.css";
 
 /** The slider counts the zoom in this many steps from “everything fits” to closest. */
 const ZOOM_STEPS = 100;
@@ -14,20 +14,20 @@ const ZOOM_STEPS = 100;
  * The bar above the time axis: at its start “Abspielen” and the time under the playhead, at its end the zoom. The
  * switch for the episodes and the legend take their places between them with the next steps of stage 4.
  */
-export function Toolbar({ axisView, range }: { axisView: AxisView; range: AxisRange }) {
+export function TimelineToolbar({ viewport, range }: { viewport: TimelineViewport; range: AxisRange }) {
   const { t } = useLingui();
   const zoomSlider = useRef<HTMLInputElement>(null);
   // The wheel changes the zoom many times per second: the slider is written to, not drawn anew.
   useEffect(() => {
     const writeZoomSliderValue = () => {
       if (!zoomSlider.current) return;
-      zoomSlider.current.value = String(Math.round(axisView.getSnapshot().sliderFraction * ZOOM_STEPS));
+      zoomSlider.current.value = String(Math.round(viewport.getSnapshot().sliderFraction * ZOOM_STEPS));
     };
     writeZoomSliderValue();
-    return axisView.subscribe(writeZoomSliderValue);
-  }, [axisView]);
+    return viewport.subscribe(writeZoomSliderValue);
+  }, [viewport]);
   return (
-    <div className={styles.toolbar}>
+    <div className={styles.timelineToolbar}>
       <PlaybackButton />
       <PlaybackTimeField range={range} />
       <Slider
@@ -41,7 +41,7 @@ export function Toolbar({ axisView, range }: { axisView: AxisView; range: AxisRa
         max={ZOOM_STEPS}
         step={1}
         ref={zoomSlider}
-        onChange={(sliderValue) => axisView.zoomToSliderFraction(sliderValue / ZOOM_STEPS)}
+        onChange={(sliderValue) => viewport.zoomToSliderFraction(sliderValue / ZOOM_STEPS)}
       />
     </div>
   );
