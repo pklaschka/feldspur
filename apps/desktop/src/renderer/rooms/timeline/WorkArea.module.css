@@ -16,11 +16,7 @@
     padding: var(--space-2) var(--space-3);
   }
 
-  /*
-   * The tools, help and folding stand at the right end (the tools push them there);
-   * the explanation hangs below its link (`ClockHelp.module.css`).
-   */
-  /* Accepting all clear suggestions and the search, at the right end with help and folding. */
+  /* Accepting all clear suggestions and the search: they push themselves, help and folding to the right end. */
   .tools {
     display: flex;
     align-items: center;
@@ -29,6 +25,7 @@
     margin-inline-start: auto;
   }
 
+  /* The explanation hangs below its link (`ClockHelp.module.css`). */
   .helpLink {
     flex: none;
     font-size: var(--text-small);

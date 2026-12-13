@@ -9,7 +9,8 @@ import type { ProposalRow, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { findDeviceProposal, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { findClearProposals, isClearProposal } from "../src/renderer/rooms/timeline/proposals.ts";
-import { click, closeApps, openApp } from "./shell-app.tsx";
+import { showsUndoMessage } from "../src/renderer/shell/history.ts";
+import { click, closeApps, getToasts, openApp, press } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const PHONE = VIEW.devices.find((device) => device.id === "phone")!;
@@ -17,18 +18,22 @@ const CAMERA = VIEW.devices.find((device) => device.id === "camera")!;
 const CLEAR_PROPOSAL = VIEW.proposals[0]!;
 const createProposal = (more: Partial<ProposalRow>): ProposalRow => ({ ...CLEAR_PROPOSAL, ...more });
 
-/** The session after the phone's suggestion was accepted. */
-const AFTER_ACCEPTING: SessionView = {
+/** The session after the suggestions for the named devices were accepted. */
+const createViewAfterAccepting = (proposals: ProposalRow[]): SessionView => ({
   ...VIEW,
   devices: VIEW.devices.map((device) =>
-    device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device,
+    proposals.some((proposal) => proposal.deviceId === device.id)
+      ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" }
+      : device,
   ),
   anchors: [
     ...VIEW.anchors,
-    { ...VIEW.anchors[0]!, id: CLEAR_PROPOSAL.anchorId, a: CLEAR_PROPOSAL.a, b: CLEAR_PROPOSAL.b },
+    ...proposals.map((proposal) => ({ ...VIEW.anchors[0]!, id: proposal.anchorId, a: proposal.a, b: proposal.b })),
   ],
   proposals: [],
-};
+});
+/** The session after the phone's suggestion was accepted. */
+const AFTER_ACCEPTING = createViewAfterAccepting([CLEAR_PROPOSAL]);
 
 describe("suggestions for a device", () => {
   it("takes the most confident one that says how far the clock is off", () => {
@@ -45,10 +50,23 @@ describe("suggestions for a device", () => {
     expect(findDeviceProposal(CAMERA, VIEW)).toBeNull();
   });
 
-  it("calls a match clear from the upper half of the scale on", () => {
-    expect(isClearProposal({ confidence: 0.5 })).toBe(true);
-    expect(isClearProposal({ confidence: 0.49 })).toBe(false);
-    expect(isClearProposal({ confidence: null })).toBe(false);
+  it.each`
+    confidence | isClear
+    ${0.63}    | ${true}
+    ${0.51}    | ${true}
+    ${0.5}     | ${false}
+    ${0.49}    | ${false}
+    ${null}    | ${false}
+  `("calls a match of confidence $confidence clear: $isClear", ({ confidence, isClear }) => {
+    expect(isClearProposal({ confidence })).toBe(isClear);
+  });
+
+  it.each`
+    label
+    ${"Vorschlag übernommen: Handy Testperson A"}
+    ${"Vorschläge übernommen: 2"}
+  `("announces the step “$label” with a message", ({ label }) => {
+    expect(showsUndoMessage(label)).toBe(true);
   });
 
   it("accepts at once only clear suggestions of clocks that still wait", () => {
@@ -153,5 +171,71 @@ describe("suggestions in the table of clocks", () => {
 
     // Then
     expect(confirmAnchors).toHaveBeenCalledExactlyOnceWith(SESSION_ID, [CLEAR_PROPOSAL.anchorId, "proposal-camera"]);
+  });
+  it("says why when accepting fails, and keeps the button with the focus", async () => {
+    // Given
+    const confirmAnchor = vi.fn(() => Promise.reject(new Error("kaputt")));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, confirmAnchor });
+    const button = getButton(getClockRow("Handy Testperson A"), "Übernehmen")!;
+    button.focus();
+
+    // When
+    await click(button);
+
+    // Then
+    expect(getToasts()).toHaveLength(1);
+    expect(getButton(getClockRow("Handy Testperson A"), "Übernehmen")).toBe(document.activeElement);
+    expect(getClockRow("Handy Testperson A").textContent).not.toContain("eben übernommen");
+    log.mockRestore();
+  });
+
+  it("takes the focus back into the row each time, also after accepting a suggestion again after undo", async () => {
+    // Given
+    let serial = 0;
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW,
+      confirmAnchor: async () => AFTER_ACCEPTING,
+      historyState: async () => ({ undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: ++serial }),
+      undo: async () => ({ label: "Vorschlag übernommen", project: PROJECT, view: VIEW, target: null }),
+    });
+    await click(getButton(getClockRow("Handy Testperson A"), "Übernehmen"));
+
+    // When: undone, then accepted again from the button
+    await press({ key: "z", ctrlKey: true });
+    const button = getButton(getClockRow("Handy Testperson A"), "Übernehmen")!;
+    expect(getClockRow("Handy Testperson A").textContent).not.toContain("eben übernommen");
+    button.focus();
+    await click(button);
+
+    // Then
+    const row = getClockRow("Handy Testperson A");
+    expect(row.textContent).toContain("eben übernommen");
+    expect(row.contains(document.activeElement)).toBe(true);
+  });
+
+  it("accepts all clear suggestions, says so in their rows and moves the focus on to the search", async () => {
+    // Given: clear suggestions for the phone and for the camera's photo F-009
+    const forCamera = createProposal({
+      anchorId: "proposal-camera",
+      deviceId: "camera",
+      b: { sourceId: "f9", atMediaMs: 0 },
+    });
+    const view = { ...VIEW, proposals: [CLEAR_PROPOSAL, forCamera] };
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => view,
+      confirmAnchors: async () => createViewAfterAccepting([CLEAR_PROPOSAL, forCamera]),
+    });
+    const button = getButton(getRoom(), "Alle eindeutigen übernehmen")!;
+    button.focus();
+
+    // When
+    await click(button);
+
+    // Then
+    expect(getButton(getRoom(), "Alle eindeutigen übernehmen")).toBeUndefined();
+    expect(getClockRow("Handy Testperson A").textContent).toContain("eben übernommen");
+    expect(getClockRow("Fotos Gehege").textContent).toContain("eben übernommen");
+    expect(document.activeElement?.textContent).toBe("Vorschläge aus den Tonspuren suchen");
   });
 });

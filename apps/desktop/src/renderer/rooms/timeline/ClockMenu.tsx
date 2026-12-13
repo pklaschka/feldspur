@@ -16,8 +16,8 @@ export interface ClockMenuProps {
 
 /**
  * The button “⋯” at the end of a device's row in the table of clocks with its menu: type the offset by hand, discard
- * the suggestion that waits for the device, and make this device the reference clock, which works out all others anew. Where anchors or a time said aloud give the
- * offset, they come before a typed one, so typing is not offered. Listening, fine alignment and the anchors join
+ * the suggestion that waits for the device, and make this device the reference clock, which works out all others
+ * anew. Where anchors or a time said aloud give the offset, they come before a typed one, so typing is not offered. Listening, fine alignment and the anchors join
  * with the next steps of stage 4.
  */
 export function ClockMenu({ device, proposal, onChange, onEditOffset }: ClockMenuProps) {

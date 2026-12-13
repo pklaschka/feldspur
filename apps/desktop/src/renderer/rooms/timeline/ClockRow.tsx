@@ -11,6 +11,11 @@ import styles from "./ClockRow.module.css";
 /** The button “⋯” at the end of the row, which opens `ClockMenu`. */
 const MENU_BUTTON_SELECTOR = 'button[aria-haspopup="menu"]';
 
+/** Asks the row of a device to take the focus; a new object for each request. */
+export interface RowFocusRequest {
+  deviceId: string;
+}
+
 /** Properties of `ClockRow`. */
 export interface ClockRowProps {
   device: DeviceRow;
@@ -23,9 +28,9 @@ export interface ClockRowProps {
   onEditOffset: () => void;
   /**
    * The row stands in for something that just left with the focus in it (the fields of `ClockOffsetRow`, the button
-   * “Übernehmen”): the focus goes to the row's menu.
+   * “Übernehmen”): the focus goes to the row's menu. A new object for each time, so the same row can take it again.
    */
-  takesFocus?: boolean;
+  focusRequest?: RowFocusRequest | null;
   /** The row to look at now: the next suggestion to decide, or the clock that was just synced. It is set off. */
   isCurrent?: boolean;
   /** The device's suggestion was accepted a moment ago; the row says so. */
@@ -36,18 +41,18 @@ export interface ClockRowProps {
  * One device in the table of clocks: its name, how far its clock is off (“geht 2:47 vor”), what that follows from
  * (`ClockBasis`), and at the end what can be done (`ClockActions`). The reference clock has neither an offset nor
  * actions; another device's menu makes that one the reference. The current row is set off (`aria-current`).
- * With `takesFocus` the row takes the focus as it appears, on its menu button.
+ * With a `focusRequest` the row takes the focus on its menu button, as it appears or as the request comes.
  */
 export function ClockRow(props: ClockRowProps) {
-  const { device, view, onChange, onAcceptProposal, onEditOffset, takesFocus, isCurrent, isJustSynced } = props;
+  const { device, view, onChange, onAcceptProposal, onEditOffset, focusRequest, isCurrent, isJustSynced } = props;
   const state = getDeviceClockState(device, view);
   const proposal = findDeviceProposal(device, view);
   const row = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
-    // As the row comes back (it is new then, or turns into the one): the fields left the DOM with the focus in them,
-    // which would otherwise fall to the page.
-    if (takesFocus) row.current?.querySelector<HTMLElement>(MENU_BUTTON_SELECTOR)?.focus();
-  }, [takesFocus]);
+    // As the row comes back (it is new then, or turns into the one) or its “Übernehmen” goes: what held the focus left
+    // the DOM with it, and the focus would otherwise fall to the page.
+    if (focusRequest) row.current?.querySelector<HTMLElement>(MENU_BUTTON_SELECTOR)?.focus();
+  }, [focusRequest]);
   return (
     <tr ref={row} className={styles.clockRow} aria-current={isCurrent || undefined}>
       <ClockDevice device={device} />

@@ -214,7 +214,7 @@ export function registerSyncIpc(): void {
       const [onlyId] = confirmedIds;
       return confirmedIds.length === 1 && onlyId !== undefined
         ? getProposalConfirmedLabel(store, onlyId)
-        : `${confirmedIds.length} Vorschläge übernommen`;
+        : `${NOTIFYING_STEP.proposalsConfirmed}: ${confirmedIds.length}`;
     },
     (store, sessionId: string, anchorIds: string[]) => {
       confirmAnchors(store, sessionId, anchorIds);

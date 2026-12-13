@@ -133,8 +133,12 @@ Hinweis über der Tabelle, bis er ausgeblendet wird oder eine neue Suche beginnt
 verglichen sind (`SourceRow.hasAudioAnalysis`) und zu keiner anderen Aufnahme passen, zeigt „kein Vorschlag“.
 
 Je Gerät zählt der sicherste Vorschlag (`findDeviceProposal` in `platform`). Passt die Tonspur deutlich
-(`isClearProposal`), ist „Übernehmen“ der Hauptknopf der Zeile; sonst bittet die Zeile, erst hineinzuhören. „Alle
+(`isClearProposal`), ist „Übernehmen“ der Hauptknopf der Zeile; sonst bittet die Zeile, erst hineinzuhören. Eindeutig
+heißt: Zuversicht über 0,5 (die Analyse gibt einem sicheren Treffer 0,5 … 1, jedem anderen 0 … 0,5). „Alle
 eindeutigen übernehmen“ steht neben der Suche, sobald zwei eindeutige Vorschläge warten, und ist ein Schritt im
-Verlauf. Die Meldung mit „Rückgängig“ kommt vom Rahmen (`NOTIFYING_STEP.proposalConfirmed`, mit dem Gerät hinter dem
-Doppelpunkt). Die Zeile, um die es gerade geht, ist abgesetzt (`aria-current`): der erste wartende Vorschlag oder die
-eben abgeglichene Uhr.
+Verlauf. Die Meldung mit „Rückgängig“ kommt vom Rahmen (`NOTIFYING_STEP.proposalConfirmed` mit dem Gerät bzw.
+`proposalsConfirmed` mit der Zahl hinter dem Doppelpunkt). Die Zeilen der eben abgeglichenen Uhren sagen „eben
+übernommen“, bis der Raum verlassen wird (der Zustand liegt in `WorkArea`, weil Kopf und Tabelle ihn teilen). Die
+Zeile, um die es gerade geht, ist abgesetzt (`aria-current`): die erste eben abgeglichene Uhr, sonst der erste
+wartende Vorschlag. Verschwindet ein Knopf mit dem Fokus, geht er weiter: von „Übernehmen“ zum Menü der Zeile, von
+„Alle eindeutigen übernehmen“ zur Suche daneben.

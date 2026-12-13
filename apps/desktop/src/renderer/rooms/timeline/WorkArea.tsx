@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { IconButton, LinkButton, Segmented } from "../../ui/index.ts";
@@ -43,6 +43,9 @@ export function WorkArea({ view }: { view: SessionView }) {
     onCancel: analysis.cancel,
   };
   const openClockCount = view.devices.filter((device) => !device.isReference && device.offsetMs === null).length;
+  // The devices whose suggestions were accepted here a moment ago: their rows say “eben übernommen”. Forgotten as the
+  // room is left.
+  const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
   return (
     <section
       className={styles.workArea}
@@ -55,8 +58,13 @@ export function WorkArea({ view }: { view: SessionView }) {
         openClockCount={openClockCount}
         isCollapsed={isCollapsed}
         bodyId={bodyId}
-        analysisSearchProps={analysisSearchProps}
-        clearProposalsButton={<ClearProposalsButton view={view} />}
+        tools={
+          <WorkAreaTools
+            view={view}
+            analysisSearchProps={analysisSearchProps}
+            onProposalsAccepted={setJustSyncedDeviceIds}
+          />
+        }
       />
       <div id={bodyId} hidden={isCollapsed}>
         <p className={styles.lead}>
@@ -73,23 +81,27 @@ export function WorkArea({ view }: { view: SessionView }) {
             </LinkButton>
           </div>
         )}
-        <ClockTable view={view} />
+        <ClockTable
+          view={view}
+          justSyncedDeviceIds={justSyncedDeviceIds}
+          onProposalsAccepted={setJustSyncedDeviceIds}
+        />
       </div>
     </section>
   );
 }
 
 /**
- * The head line of the work area: the tasks as tabs, the search for suggestions, “Wie funktioniert das?” with its
- * explanation, and the button that folds the area to this line.
+ * The head line of the work area: the tasks as tabs, “Alle eindeutigen übernehmen” while two clear suggestions wait,
+ * the search for suggestions, “Wie funktioniert das?” with its explanation, and the button that folds the area to
+ * this line.
  */
 function WorkAreaHead(props: {
   openClockCount: number;
   isCollapsed: boolean;
   bodyId: string;
-  analysisSearchProps: AnalysisSearchProps;
-  /** “Alle eindeutigen übernehmen”, in front of the search. */
-  clearProposalsButton: ReactNode;
+  /** “Alle eindeutigen übernehmen” and the search (`WorkAreaTools`). */
+  tools: ReactNode;
 }) {
   const { t } = useLingui();
   const helpId = useId();
@@ -108,10 +120,7 @@ function WorkAreaHead(props: {
           /* lingui-reset */
         ]}
       />
-      <span className={styles.tools}>
-        {props.clearProposalsButton}
-        <AnalysisSearch {...props.analysisSearchProps} />
-      </span>
+      {props.tools}
       <LinkButton
         className={styles.helpLink}
         aria-haspopup="dialog"
@@ -143,5 +152,31 @@ function WorkAreaHead(props: {
         onClick={() => timeline.send({ type: "toggleWorkArea" })}
       />
     </div>
+  );
+}
+
+/**
+ * The tools in the head of the work area: “Alle eindeutigen übernehmen” while two clear suggestions wait, and the
+ * search for suggestions. They push help and folding to the right end of the head.
+ */
+function WorkAreaTools(props: {
+  view: SessionView;
+  analysisSearchProps: AnalysisSearchProps;
+  /** Notes which devices' suggestions “Alle eindeutigen übernehmen” just accepted. */
+  onProposalsAccepted: (deviceIds: readonly string[]) => void;
+}) {
+  const toolsRef = useRef<HTMLSpanElement>(null);
+  // “Alle eindeutigen übernehmen” goes away once it has done its work; the focus on it moves on to the search's button
+  // (or “Abbrechen” while a search runs), the last one among the tools.
+  const focusSearch = () => [...(toolsRef.current?.querySelectorAll("button") ?? [])].at(-1)?.focus();
+  return (
+    <span ref={toolsRef} className={styles.tools}>
+      <ClearProposalsButton
+        view={props.view}
+        onProposalsAccepted={props.onProposalsAccepted}
+        onFocusLeaving={focusSearch}
+      />
+      <AnalysisSearch {...props.analysisSearchProps} />
+    </span>
   );
 }
