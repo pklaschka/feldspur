@@ -26,7 +26,7 @@
   }
 
   /* “Zur Kontrolle anhören” while a suggestion sounds, with a quiet word about the red line; fills the head. */
-  .proposalCheckTitle {
+  .flowHeader {
     display: flex;
     flex: 1;
     align-items: baseline;

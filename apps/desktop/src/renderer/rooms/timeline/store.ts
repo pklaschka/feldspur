@@ -1,10 +1,16 @@
 /**
  * State of the room “Zeitachse” that is not part of the project: where the time axis stood (zoom, scroll position)
- * when the room was last left, whether the task panel is folded, and which suggestion is listened to. Cleared when the
- * session switches (`resetRoomStores`).
+ * when the room was last left, whether the task panel is folded, and which flow stands in the place of its task.
+ * Cleared when the session switches (`resetRoomStores`).
  */
 import { createRoomStore } from "../../platform/index.ts";
 import type { RememberedViewport } from "./timelineViewport.ts";
+
+/**
+ * What takes the place of the task in the task panel for a while, until it is settled or left.
+ * `proposalCheck`: a suggestion is listened to (“Zur Kontrolle anhören”), named by its anchor.
+ */
+type TaskPanelFlow = { kind: "proposalCheck"; anchorId: string };
 
 /** What the room remembers while a session is open. */
 export interface TimelineState {
@@ -13,10 +19,10 @@ export interface TimelineState {
   /** The task panel below the tracks is folded to its head, to leave the tracks more room. */
   isTaskPanelCollapsed: boolean;
   /**
-   * The suggestion that is listened to in the task panel (“Zur Kontrolle anhören”), by its anchor; `null`: none.
-   * Forgotten as the room is left or the suggestion is gone (`useListenedProposal`).
+   * The flow that stands in the place of the task; `null`: the task itself is shown. Forgotten as the room is left
+   * or what the flow is about is gone (`useProposalCheck`).
    */
-  listenedProposalId: string | null;
+  taskPanelFlow: TaskPanelFlow | null;
 }
 
 /** What can happen in the room. */
@@ -25,12 +31,12 @@ export type TimelineEvent =
   | { type: "rememberViewport"; rememberedViewport: RememberedViewport }
   /** The task panel is folded to its head, or unfolded again. */
   | { type: "toggleTaskPanel" }
-  /** “Anhören” on a suggestion: the task panel shows it and lets its two recordings sound; unfolds the panel. */
-  | { type: "listenToProposal"; anchorId: string }
-  /** The suggestion is settled, left, gone, or the room is left: the task panel shows its task again. */
-  | { type: "stopListening" };
+  /** A flow starts (“Anhören” on a suggestion): it takes the place of the task; unfolds the panel. */
+  | { type: "startFlow"; flow: TaskPanelFlow }
+  /** The flow is settled, left, what it is about is gone, or the room is left: the task panel shows its task again. */
+  | { type: "endFlow" };
 
-const START: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false, listenedProposalId: null };
+const START: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false, taskPanelFlow: null };
 
 /** The next state of the room after an event. */
 export function step(state: TimelineState, event: TimelineEvent): void {
@@ -41,12 +47,12 @@ export function step(state: TimelineState, event: TimelineEvent): void {
     case "toggleTaskPanel":
       state.isTaskPanelCollapsed = !state.isTaskPanelCollapsed;
       break;
-    case "listenToProposal":
-      state.listenedProposalId = event.anchorId;
+    case "startFlow":
+      state.taskPanelFlow = event.flow;
       state.isTaskPanelCollapsed = false;
       break;
-    case "stopListening":
-      state.listenedProposalId = null;
+    case "endFlow":
+      state.taskPanelFlow = null;
   }
 }
 

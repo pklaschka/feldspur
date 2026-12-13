@@ -7,10 +7,10 @@ import { AnalysisSearch, type AnalysisSearchProps } from "./AnalysisSearch.tsx";
 import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
-import { ProposalCheck } from "./ProposalCheck.tsx";
+import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
 import { timeline } from "./store.ts";
 import { useAnalysis } from "./useAnalysis.ts";
-import { useListenedProposal } from "./useListenedProposal.ts";
+import { useProposalCheck } from "./useProposalCheck.ts";
 import styles from "./TaskPanel.module.css";
 
 /**
@@ -32,7 +32,7 @@ const TASKS = {
  * folds the sheet to its head. Below the head a sentence says what the task is about, then what went wrong in the
  * last search, if anything, then the task itself: for “Uhren” the table of clocks. The count on “Uhren” is the
  * number of clocks that still wait for a sync. While a suggestion is listened to (“Anhören” in its row), the pane
- * `ProposalCheck` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back.
+ * `ProposalCheckFlow` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back.
  */
 export function TaskPanel({ view }: { view: SessionView }) {
   const { t } = useLingui();
@@ -50,7 +50,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
   // room is left.
   const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
   // The suggestion that is listened to takes the place of the task.
-  const proposalCheck = useListenedProposal(view, (deviceId) => setJustSyncedDeviceIds([deviceId]));
+  const proposalCheck = useProposalCheck(view, (deviceId) => setJustSyncedDeviceIds([deviceId]));
   const { listenedProposal } = proposalCheck;
   return (
     <section
@@ -60,7 +60,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
         message: "Arbeitsbereich",
       })}
     >
-      <TaskPanelHead
+      <TaskPanelHeader
         openClockCount={openClockCount}
         isCollapsed={isCollapsed}
         bodyId={bodyId}
@@ -75,7 +75,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
       />
       <div id={bodyId} hidden={isCollapsed}>
         {listenedProposal ? (
-          <ProposalCheck
+          <ProposalCheckFlow
             key={listenedProposal.proposal.anchorId}
             view={view}
             {...listenedProposal}
@@ -132,7 +132,7 @@ function DeviceClockTask(props: DeviceClockTableProps & { analysis: ReturnType<t
  * the search for suggestions, “Wie funktioniert das?” with its explanation, and the button that folds the area to
  * this line.
  */
-function TaskPanelHead(props: {
+function TaskPanelHeader(props: {
   openClockCount: number;
   isCollapsed: boolean;
   bodyId: string;
@@ -140,7 +140,7 @@ function TaskPanelHead(props: {
   tools: ReactNode;
   /**
    * While a suggestion is listened to: goes back to the table of clocks. Then no tab is chosen, the tools give way
-   * to the title “Zur Kontrolle anhören” (`ProposalCheckTitle`), and “Uhren” leads back. `null` while the task itself
+   * to the title “Zur Kontrolle anhören” (`ProposalCheckFlowHeader`), and “Uhren” leads back. `null` while the task itself
    * is shown.
    */
   onShowClocks: (() => void) | null;
@@ -162,7 +162,7 @@ function TaskPanelHead(props: {
           /* lingui-reset */
         ]}
       />
-      {onShowClocks ? <ProposalCheckTitle /> : props.tools}
+      {onShowClocks ? <ProposalCheckFlowHeader /> : props.tools}
       <LinkButton
         className={styles.helpLink}
         aria-haspopup="dialog"
@@ -198,23 +198,33 @@ function TaskPanelHead(props: {
 }
 
 /**
- * The title in the head while a suggestion is listened to, in the place of the tools: the heading of the pane
- * `ProposalCheck` below (`h2`, under which the pane's own heading stands).
+ * The title of a flow in the head of the task panel, in the place of the tools, with a quiet word beside it: the
+ * heading of the flow's pane below (`h2`, under which the pane's own headings stand).
  */
-function ProposalCheckTitle() {
+function TaskPanelFlowHeader({ title, hint }: { title: ReactNode; hint: ReactNode }) {
   return (
-    <span className={styles.proposalCheckTitle}>
-      <h2 className={styles.titleText}>
+    <span className={styles.flowHeader}>
+      <h2 className={styles.titleText}>{title}</h2>
+      <span className={styles.titleHint}>{hint}</span>
+    </span>
+  );
+}
+
+/** The title of the flow in which a suggestion is listened to (`ProposalCheckFlow`). */
+function ProposalCheckFlowHeader() {
+  return (
+    <TaskPanelFlowHeader
+      title={
         <Trans comment="Title in the head of the task panel while the two recordings of a suggestion sound together">
           Zur Kontrolle anhören
         </Trans>
-      </h2>
-      <span className={styles.titleHint}>
+      }
+      hint={
         <Trans comment="Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis">
           2 Aufnahmen an der roten Linie
         </Trans>
-      </span>
-    </span>
+      }
+    />
   );
 }
 

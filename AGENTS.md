@@ -343,12 +343,17 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Maße steht als Tabelle im README des Moduls, das sie einführt (Zeitskalen: `packages/core/README.md`, Maße der
   Achse: `rooms/timeline/README.md`); wer ein neues Maß einführt, trägt es dort ein. (#385)
 - **Namen der Teile vor dem Bauen abstimmen.** Bekommt ein Raum oder eine größere Komponente neue Teile, steht
-  ihre Taxonomie fest, bevor Code entsteht: ein Entwurf (Claude Doc) mit einer Zeile je Teil, heutigem Namen, zwei
-  bis drei Varianten, Empfehlung und einer Spalte „Wahl“, dazu eine Skizze. Gebaut wird erst nach Zuris Wahl; das gilt
+  ihre Taxonomie fest, bevor Code entsteht: ein Entwurf mit einer Zeile je Teil, heutigem Namen, zwei
+  bis drei Varianten, Empfehlung und einer Spalte „Wahl“, am besten als Whiteboard, das die Taxonomie aufzeichnet
+  (welcher Teil in welchem steckt). Gebaut wird erst nach Zuris Wahl; das gilt
   auch beim Nachbessern. Was zusammengehört, teilt ein Wort (`Timeline`, `TimelineTrack`, `TimelineItem`), der Name
   sagt, was ein Teil ist, nicht wie er aussieht (`Minimap` statt `DayStrip`). Die gewählten Namen stehen als Tabelle
   im README des Moduls. Zwei fast gleiche Komponenten in zwei Räumen werden eine in `ui` (`DeviceClockStatus`).
   (#386)
+- **Allgemeine Wörter immer näher bestimmen.** Wörter wie `offset`, `position`, `range` oder `result` sind für
+  keine einzelne Sache reserviert, stehen aber nie allein: Der Name sagt, was für ein Offset es ist
+  (`anchorOffsetMs` aus den zwei Stellen eines Ankers, `refinementOffsetMs` aus dem Feinabgleich). Ein zweites Wort
+  zu erfinden (`shift`, `nudge`), nur um `offset` nicht doppelt zu vergeben, ist der falsche Ausweg. (#394)
 - **Parameter so eng wie die Werte, die eine Funktion versteht.** Nimmt eine Funktion nur bestimmte Werte (Tasten,
   Arten), ist der Parameter ein Typ aus der Werteliste (`ItemMoveKey`), und der Aufrufer prüft vorher mit einem Type
   Guard (`isItemMoveKey(event.key)`), statt dass die Funktion beliebige Strings annimmt und `null` für Fremdes

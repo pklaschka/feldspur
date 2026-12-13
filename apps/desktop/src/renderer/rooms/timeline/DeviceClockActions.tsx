@@ -87,7 +87,7 @@ function ProposalButtons({ proposal, onAccept }: { proposal: ProposalRow; onAcce
           Mit {refLabel} zusammen anhören
         </Trans>
       }
-      onClick={() => timeline.send({ type: "listenToProposal", anchorId: proposal.anchorId })}
+      onClick={() => timeline.send({ type: "startFlow", flow: { kind: "proposalCheck", anchorId: proposal.anchorId } })}
     >
       <Trans comment="Button in the table of clocks: lets the suggestion's two recordings sound together, to check it by ear">
         Anhören

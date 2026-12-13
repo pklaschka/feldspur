@@ -10,10 +10,10 @@ import { stopSounds, syncSounds, type PlayableRecording, type Sound } from "./so
  * room stops the playback.
  *
  * @param contentRange From when to when the session's content reaches.
- * @param isResting Something else plays through the shared playback right now (the two recordings of a suggestion,
- *   `usePairPlayer`): the axis stays silent and leaves the playhead alone.
+ * @param isMuted Something else plays through the shared playback right now (the two recordings of a suggestion,
+ *   `useStereoPairPlayer`): the axis stays silent and leaves the playhead alone.
  */
-export function usePlayer(recordings: readonly PlayableRecording[], contentRange: AxisRange, isResting: boolean): void {
+export function usePlayer(recordings: readonly PlayableRecording[], contentRange: AxisRange, isMuted: boolean): void {
   const getMediaAddress = useMediaAddress();
   const isPlaying = usePlayback((state) => state.playing);
   // Recordings and content are read anew at every frame, not handed to the effect: a new view of the session while
@@ -23,7 +23,7 @@ export function usePlayer(recordings: readonly PlayableRecording[], contentRange
     syncSounds(sounds, recordings, positionPlainDateTimeMs, (sourceId) => new Audio(getMediaAddress(sourceId))),
   );
   useEffect(() => {
-    if (!isPlaying || isResting) return;
+    if (!isPlaying || isMuted) return;
     const sounds = new Map<string, Sound>();
     const { startPlainDateTimeMs, endPlainDateTimeMs } = getLatestContentRange();
     const startPosition = playback.get().positionPlainDateTimeMs;
@@ -56,7 +56,7 @@ export function usePlayer(recordings: readonly PlayableRecording[], contentRange
       cancelAnimationFrame(frame);
       stopSounds(sounds);
     };
-  }, [isPlaying, isResting]);
+  }, [isPlaying, isMuted]);
   // The playback belongs to the session, not to the room: without the room nothing would move the playhead.
   useEffect(() => () => playback.pause(), []);
 }

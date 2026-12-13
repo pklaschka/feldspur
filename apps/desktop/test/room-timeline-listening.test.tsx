@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
-import { connectToEars, getListenedPair } from "../src/renderer/rooms/timeline/listenedPair.ts";
+import { connectToEars, getStereoPair } from "../src/renderer/rooms/timeline/stereoPair.ts";
 import { step, timeline, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import { click, closeApps, fire, openApp, press, settleAfter } from "./shell-app.tsx";
 
@@ -18,11 +18,11 @@ const PROPOSAL = VIEW.proposals[0]!;
 describe("the two recordings of a suggestion", () => {
   it("start the same span before the moment the suggestion names", () => {
     // When: the moment lies at 22:20 of the reference and 0:20 of the phone's video
-    const pair = getListenedPair(PROPOSAL, VIEW)!;
+    const pair = getStereoPair(PROPOSAL, VIEW)!;
 
     // Then: five seconds before it in both
-    expect(pair.reference).toMatchObject({ sourceId: "a1", label: "A-01", startMediaMs: 1_335_000 });
-    expect(pair.proposed).toMatchObject({ sourceId: "v3", label: "V-03", startMediaMs: 15_000, isVideo: true });
+    expect(pair.left).toMatchObject({ sourceId: "a1", label: "A-01", startMediaMs: 1_335_000 });
+    expect(pair.right).toMatchObject({ sourceId: "v3", label: "V-03", startMediaMs: 15_000, isVideo: true });
   });
 
   it("start at the beginning of the file that does not reach back that far", () => {
@@ -30,34 +30,37 @@ describe("the two recordings of a suggestion", () => {
     const proposal = { ...PROPOSAL, b: { ...PROPOSAL.b, atMediaMs: 2_000 } };
 
     // When
-    const pair = getListenedPair(proposal, VIEW)!;
+    const pair = getStereoPair(proposal, VIEW)!;
 
     // Then
-    expect(pair.proposed.startMediaMs).toBe(0);
-    expect(pair.reference.startMediaMs).toBe(PROPOSAL.a.atMediaMs - 2_000);
+    expect(pair.right.startMediaMs).toBe(0);
+    expect(pair.left.startMediaMs).toBe(PROPOSAL.a.atMediaMs - 2_000);
   });
 
   it("are none when a file has left the session", () => {
-    expect(getListenedPair(PROPOSAL, { rows: VIEW.rows.filter((row) => row.id !== "v3") })).toBeNull();
+    expect(getStereoPair(PROPOSAL, { rows: VIEW.rows.filter((row) => row.id !== "v3") })).toBeNull();
   });
 });
 
 describe("what the room remembers about listening", () => {
   it("unfolds the task panel for the suggestion and forgets it when listening stops", () => {
     // Given
-    const state: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: true, listenedProposalId: null };
+    const state: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: true, taskPanelFlow: null };
 
     // When
-    step(state, { type: "listenToProposal", anchorId: "proposal-1" });
+    step(state, { type: "startFlow", flow: { kind: "proposalCheck", anchorId: "proposal-1" } });
 
     // Then
-    expect(state).toMatchObject({ isTaskPanelCollapsed: false, listenedProposalId: "proposal-1" });
+    expect(state).toMatchObject({
+      isTaskPanelCollapsed: false,
+      taskPanelFlow: { kind: "proposalCheck", anchorId: "proposal-1" },
+    });
 
     // When
-    step(state, { type: "stopListening" });
+    step(state, { type: "endFlow" });
 
     // Then
-    expect(state.listenedProposalId).toBeNull();
+    expect(state.taskPanelFlow).toBeNull();
   });
 });
 
@@ -108,12 +111,12 @@ describe("the routing of the two players to the ears", () => {
   it("hands each player to Web Audio only once, also when the same players are connected again right away", () => {
     // Given: React's StrictMode runs the effect, cleans it up and runs it again with the same players
     const { createMediaElementSource } = standInForPlayersAndWebAudio();
-    const reference = document.createElement("audio");
-    const proposed = document.createElement("video");
+    const leftPlayer = document.createElement("audio");
+    const rightPlayer = document.createElement("video");
 
     // When
-    connectToEars(reference, proposed)();
-    connectToEars(reference, proposed);
+    connectToEars(leftPlayer, rightPlayer)();
+    connectToEars(leftPlayer, rightPlayer);
 
     // Then
     expect(createMediaElementSource).toHaveBeenCalledTimes(2);
@@ -142,8 +145,8 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     await click(getButton(getClockRow("Handy Testperson A")!, "Anhören"));
     return app;
   };
-  const getReferencePlayer = () => getRoom().querySelector("audio")!;
-  const getProposedPlayer = () => getRoom().querySelector("video")!;
+  const getLeftPlayer = () => getRoom().querySelector("audio")!;
+  const getRightPlayer = () => getRoom().querySelector("video")!;
 
   it("takes the place of the table, says what the suggestion is and which recording is in which ear", async () => {
     // When
@@ -164,13 +167,13 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     await openListening();
 
     // Then: the reference as sound only, the phone's video with its picture
-    const reference = getRoom().querySelector("audio")!;
-    const proposed = getRoom().querySelector("video")!;
+    const leftPlayer = getRoom().querySelector("audio")!;
+    const rightPlayer = getRoom().querySelector("video")!;
     expect(players.play).toHaveBeenCalledTimes(2);
-    expect(reference.currentTime).toBe(1335);
-    expect(proposed.currentTime).toBe(15);
-    expect(reference.crossOrigin).toBe("anonymous");
-    expect(proposed.crossOrigin).toBe("anonymous");
+    expect(leftPlayer.currentTime).toBe(1335);
+    expect(rightPlayer.currentTime).toBe(15);
+    expect(leftPlayer.crossOrigin).toBe("anonymous");
+    expect(rightPlayer.crossOrigin).toBe("anonymous");
     // And: the red line stands where the reference starts
     const { startPlainDateTimeMs } = VIEW.rows.find((row) => row.id === "a1")!;
     expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs! + 1_335_000);
@@ -181,46 +184,46 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     await openListening();
     const getPlaybackButton = () => getRoom().querySelector<HTMLButtonElement>('button[aria-keyshortcuts="Space"]')!;
     expect(getPlaybackButton().textContent).toContain("Anhalten");
-    getReferencePlayer().currentTime = 1_340;
+    getLeftPlayer().currentTime = 1_340;
 
     // When
     await click(getPlaybackButton());
 
     // Then
-    expect(players.isPlaying(getReferencePlayer())).toBe(false);
-    expect(players.isPlaying(getProposedPlayer())).toBe(false);
+    expect(players.isPlaying(getLeftPlayer())).toBe(false);
+    expect(players.isPlaying(getRightPlayer())).toBe(false);
 
     // When
     await click(getPlaybackButton());
 
     // Then: both go on where they stopped, in step
-    expect(players.isPlaying(getReferencePlayer())).toBe(true);
-    expect(players.isPlaying(getProposedPlayer())).toBe(true);
-    expect(getReferencePlayer().currentTime).toBe(1340);
-    expect(getProposedPlayer().currentTime).toBe(20);
+    expect(players.isPlaying(getLeftPlayer())).toBe(true);
+    expect(players.isPlaying(getRightPlayer())).toBe(true);
+    expect(getLeftPlayer().currentTime).toBe(1340);
+    expect(getRightPlayer().currentTime).toBe(20);
   });
 
   it("sounds again from the start with “Noch einmal anhören”, whether the pair sounds or not", async () => {
     // Given
     await openListening();
-    getReferencePlayer().currentTime = 1_340;
+    getLeftPlayer().currentTime = 1_340;
 
     // When: while it sounds
     await click(getButton(getRoom(), "Noch einmal anhören"));
 
     // Then
-    expect(getReferencePlayer().currentTime).toBe(1335);
-    expect(players.isPlaying(getProposedPlayer())).toBe(true);
+    expect(getLeftPlayer().currentTime).toBe(1335);
+    expect(players.isPlaying(getRightPlayer())).toBe(true);
 
     // When: after it was stopped
     await settleAfter(() => playback.pause());
-    getReferencePlayer().currentTime = 1_340;
+    getLeftPlayer().currentTime = 1_340;
     await click(getButton(getRoom(), "Noch einmal anhören"));
 
     // Then
-    expect(getReferencePlayer().currentTime).toBe(1335);
-    expect(getProposedPlayer().currentTime).toBe(15);
-    expect(players.isPlaying(getReferencePlayer())).toBe(true);
+    expect(getLeftPlayer().currentTime).toBe(1335);
+    expect(getRightPlayer().currentTime).toBe(15);
+    expect(players.isPlaying(getLeftPlayer())).toBe(true);
   });
 
   it("keeps the time axis silent: the shared playback plays the pair alone", async () => {
@@ -240,8 +243,8 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     await settleAfter(() => timeline.send({ type: "toggleTaskPanel" }));
 
     // Then
-    expect(players.isPlaying(getReferencePlayer())).toBe(false);
-    expect(players.isPlaying(getProposedPlayer())).toBe(false);
+    expect(players.isPlaying(getLeftPlayer())).toBe(false);
+    expect(players.isPlaying(getRightPlayer())).toBe(false);
   });
 
   it("plays a recording without a picture as sound only", async () => {
@@ -262,12 +265,12 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     const status = getRoom().querySelector('[role="status"]:not([data-toast] *)');
 
     // When: the phone's original is missing
-    await fire(getProposedPlayer(), new Event("error"));
+    await fire(getRightPlayer(), new Event("error"));
 
     // Then
     expect(getRoom().textContent).toContain("V-03 lässt sich nicht abspielen.");
     expect(getRoom().querySelector('[role="status"]:not([data-toast] *)')).toBe(status);
-    expect(players.isPlaying(getReferencePlayer())).toBe(false);
+    expect(players.isPlaying(getLeftPlayer())).toBe(false);
     expect(getButton(getRoom(), "Noch einmal anhören")!.disabled).toBe(true);
   });
 
@@ -353,7 +356,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     // Then
     expect(getRoom().textContent).not.toContain("Zur Kontrolle anhören");
     expect(getClockRow("Handy Testperson A")!.contains(document.activeElement)).toBe(true);
-    expect(timeline.get().listenedProposalId).toBeNull();
+    expect(timeline.get().taskPanelFlow).toBeNull();
 
     // When: redone, the suggestion is back
     await press({ key: "z", ctrlKey: true, shiftKey: true });

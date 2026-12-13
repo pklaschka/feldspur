@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
-import { getListenedPair } from "./listenedPair.ts";
+import { getStereoPair } from "./stereoPair.ts";
 import { timeline } from "./store.ts";
 
 /**
@@ -14,10 +14,11 @@ import { timeline } from "./store.ts";
  *   suggestion was accepted; `lastListenedDeviceId`: the device whose suggestion was listened to last, whose row
  *   takes the focus as the table of clocks comes back, if the focus went with the pane.
  */
-export function useListenedProposal(view: SessionView, onAccepted: (deviceId: string) => void) {
-  const listenedProposalId = timeline.useValue((state) => state.listenedProposalId);
+export function useProposalCheck(view: SessionView, onAccepted: (deviceId: string) => void) {
+  const flow = timeline.useValue((state) => state.taskPanelFlow);
+  const listenedProposalId = flow?.kind === "proposalCheck" ? flow.anchorId : null;
   const proposal = view.proposals.find((candidate) => candidate.anchorId === listenedProposalId) ?? null;
-  const pair = proposal && getListenedPair(proposal, view);
+  const pair = proposal && getStereoPair(proposal, view);
   const listenedProposal = proposal && pair ? { proposal, pair } : null;
   // Kept apart from the store: the device is still known after the suggestion is gone from the view.
   const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
@@ -25,16 +26,16 @@ export function useListenedProposal(view: SessionView, onAccepted: (deviceId: st
 
   const isGone = listenedProposalId !== null && listenedProposal === null;
   useEffect(() => {
-    if (isGone) timeline.send({ type: "stopListening" });
+    if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);
-  useEffect(() => () => timeline.send({ type: "stopListening" }), []);
+  useEffect(() => () => timeline.send({ type: "endFlow" }), []);
 
   return {
     listenedProposal,
     lastListenedDeviceId,
     close: (isAccepted: boolean) => {
       if (isAccepted && proposal?.deviceId) onAccepted(proposal.deviceId);
-      timeline.send({ type: "stopListening" });
+      timeline.send({ type: "endFlow" });
     },
   };
 }

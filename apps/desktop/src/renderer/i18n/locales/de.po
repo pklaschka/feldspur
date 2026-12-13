@@ -503,7 +503,7 @@ msgid "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuc
 msgstr "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 
 #. In the pane “Zur Kontrolle anhören” when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "{recordingLabel} lässt sich nicht abspielen. Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
 msgstr "{recordingLabel} lässt sich nicht abspielen. Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
 
@@ -1697,7 +1697,7 @@ msgid "Dort liegt schon ein Feldspur-Projekt."
 msgstr "Dort liegt schon ein Feldspur-Projekt."
 
 #. In the pane “Zur Kontrolle anhören”: what one hears and how to tell whether the suggestion fits
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Du hörst beide Tonspuren so, wie der Vorschlag sie legt. Passt er, klingen sie wie eine."
 msgstr "Du hörst beide Tonspuren so, wie der Vorschlag sie legt. Passt er, klingen sie wie eine."
 
@@ -2542,7 +2542,7 @@ msgid "Im JSON wurden keine Segmente gefunden."
 msgstr "Im JSON wurden keine Segmente gefunden."
 
 #. In the pane “Zur Kontrolle anhören” next to a recording: where it sounds
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "im linken Ohr"
 msgstr "im linken Ohr"
 
@@ -2569,7 +2569,7 @@ msgid "Im Projekt ist noch nichts eingetragen."
 msgstr "Im Projekt ist noch nichts eingetragen."
 
 #. In the pane “Zur Kontrolle anhören” next to a recording: where it sounds
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "im rechten Ohr"
 msgstr "im rechten Ohr"
 
@@ -3118,7 +3118,7 @@ msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie si
 msgstr "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
 
 #. Button in the pane “Zur Kontrolle anhören”: lets the two recordings sound again from the start
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Noch einmal anhören"
 msgstr "Noch einmal anhören"
 
@@ -3838,7 +3838,7 @@ msgstr "Übernehmen"
 #. Button in the pane “Zur Kontrolle anhören”: accepts the suggestion
 #. Button in the table of clocks: accepts the suggested offset of this device's clock as an anchor
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgctxt "suggestion"
 msgid "Übernehmen"
 msgstr "Übernehmen"
@@ -4011,7 +4011,7 @@ msgid "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den
 msgstr "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
 
 #. Button in the pane “Zur Kontrolle anhören”: discards the suggestion
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Verwerfen"
 msgstr "Verwerfen"
 
@@ -4076,12 +4076,12 @@ msgid "Vorschlag verwerfen"
 msgstr "Vorschlag verwerfen"
 
 #. Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Vorschlag: {deviceLabel} geht {offset} nach."
 msgstr "Vorschlag: {deviceLabel} geht {offset} nach."
 
 #. Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Vorschlag: {deviceLabel} geht {offset} vor."
 msgstr "Vorschlag: {deviceLabel} geht {offset} vor."
 

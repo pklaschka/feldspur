@@ -503,7 +503,7 @@ msgid "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuc
 msgstr "{readCount} of {totalCount} files had been read. On the next attempt Feldspur will not read them again."
 
 #. In the pane “Zur Kontrolle anhören” when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "{recordingLabel} lässt sich nicht abspielen. Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
 msgstr "{recordingLabel} cannot be played. Without both recordings, the suggestion cannot be listened to."
 
@@ -1697,7 +1697,7 @@ msgid "Dort liegt schon ein Feldspur-Projekt."
 msgstr "There is already a Feldspur project there."
 
 #. In the pane “Zur Kontrolle anhören”: what one hears and how to tell whether the suggestion fits
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Du hörst beide Tonspuren so, wie der Vorschlag sie legt. Passt er, klingen sie wie eine."
 msgstr "You hear both audio tracks as the suggestion places them. If it fits, they sound like one."
 
@@ -2542,7 +2542,7 @@ msgid "Im JSON wurden keine Segmente gefunden."
 msgstr "No segments were found in the JSON."
 
 #. In the pane “Zur Kontrolle anhören” next to a recording: where it sounds
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "im linken Ohr"
 msgstr "in the left ear"
 
@@ -2569,7 +2569,7 @@ msgid "Im Projekt ist noch nichts eingetragen."
 msgstr "Nothing is entered for the project yet."
 
 #. In the pane “Zur Kontrolle anhören” next to a recording: where it sounds
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "im rechten Ohr"
 msgstr "in the right ear"
 
@@ -3118,7 +3118,7 @@ msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie si
 msgstr "Removes the field session from the project. The original files stay where they are."
 
 #. Button in the pane “Zur Kontrolle anhören”: lets the two recordings sound again from the start
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Noch einmal anhören"
 msgstr "Listen again"
 
@@ -3838,7 +3838,7 @@ msgstr "Apply"
 #. Button in the pane “Zur Kontrolle anhören”: accepts the suggestion
 #. Button in the table of clocks: accepts the suggested offset of this device's clock as an anchor
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgctxt "suggestion"
 msgid "Übernehmen"
 msgstr "Accept"
@@ -4011,7 +4011,7 @@ msgid "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den
 msgstr "Try again. If it happens again, a note with the details below helps us."
 
 #. Button in the pane “Zur Kontrolle anhören”: discards the suggestion
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Verwerfen"
 msgstr "Discard"
 
@@ -4076,12 +4076,12 @@ msgid "Vorschlag verwerfen"
 msgstr "Discard suggestion"
 
 #. Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Vorschlag: {deviceLabel} geht {offset} nach."
 msgstr "Suggestion: {deviceLabel} runs {offset} behind."
 
 #. Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Vorschlag: {deviceLabel} geht {offset} vor."
 msgstr "Suggestion: {deviceLabel} runs {offset} ahead."
 

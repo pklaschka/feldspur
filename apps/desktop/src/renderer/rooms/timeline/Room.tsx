@@ -56,7 +56,7 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
   const timelineId = useId();
   const contentRange = getContentRange(view) ?? range;
   // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis.
-  const isListeningToProposal = timeline.useValue((state) => state.listenedProposalId !== null);
+  const isListeningToProposal = timeline.useValue((state) => state.taskPanelFlow?.kind === "proposalCheck");
   usePlayer(getPlayableRecordings(view), contentRange, isListeningToProposal);
   useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
     if (playback.get().playing) playback.pause();
