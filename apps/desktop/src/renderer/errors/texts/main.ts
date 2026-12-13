@@ -14,7 +14,7 @@ const LOOKBACK = { title: msg`Bezugszeitraum bitte zwischen 0 und 1440 Minuten.`
 const NOT_DIARY_PAGE = { title: msg`Das ist keine Tagebuchseite.` };
 const OPEN_DURING_EXPORT = { title: msg`Während einer Ausgabe lässt sich kein anderes Projekt öffnen.` };
 const formatTimeZoneUnknown = ({ given }: { given: string }) => ({
-  title: msg({ comment: "{given}: was eingetippt wurde", message: `Unbekannte Zeitzone „${given}“.` }),
+  title: msg({ comment: "{given}: what was typed", message: `Unbekannte Zeitzone „${given}“.` }),
 });
 
 /** Text per code from the main process and from `shared`. */
@@ -26,7 +26,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
 
   "main/citation.zenodoStatus": ({ status }) => ({
     title: msg({
-      comment: "{status}: HTTP-Statuscode",
+      comment: "{status}: HTTP status code",
       message: `Zenodo hat nicht wie erwartet geantwortet (Status ${status}).`,
     }),
   }),
@@ -63,13 +63,13 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   }),
   "main/edits.positionSeconds": ({ given }) => ({
     title: msg({
-      comment: "{given}: was eingetippt wurde",
+      comment: "{given}: what was typed",
       message: `„${given}“ ist keine gültige Stelle (Sekunden über 59).`,
     }),
   }),
   "main/edits.positionFormat": ({ given }) => ({
     title: msg({
-      comment: "{given}: was eingetippt wurde",
+      comment: "{given}: what was typed",
       message: `Stelle bitte als m:ss oder h:mm:ss, nicht „${given}“.`,
     }),
   }),
@@ -243,7 +243,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
 
   "main/session.titleEmpty": { title: msg`Der Titel darf nicht leer sein.` },
   "main/session.dateFormat": ({ given }) => ({
-    title: msg({ comment: "{given}: was eingetippt wurde", message: `Datum bitte als JJJJ-MM-TT, nicht „${given}“.` }),
+    title: msg({ comment: "{given}: what was typed", message: `Datum bitte als JJJJ-MM-TT, nicht „${given}“.` }),
   }),
   "main/session.timeZoneUnknown": formatTimeZoneUnknown,
   "main/session.lookback": LOOKBACK,
@@ -291,7 +291,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/sources.followCycle": { title: msg`Das ergäbe einen Kreis von Folgeaufnahmen.` },
   "main/sources.alreadyFollowed": ({ taken, prev }) => ({
     title: msg({
-      comment: "{taken}, {prev}: Kurznamen zweier Aufnahmen",
+      comment: "{taken}, {prev}: short labels of two recordings",
       message: `${taken} setzt ${prev} schon fort.`,
     }),
   }),

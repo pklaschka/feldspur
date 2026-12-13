@@ -6,6 +6,10 @@
 **Nach außen** (`index.ts`): `I18nRoot` (stellt den Katalog bereit), `setLocale`, `LOCALES`, `LOCALE_NAME`, `Locale`,
 `APP_NAME` für Namen, die nie übersetzt werden, und `formatDate` für einen Kalendertag in der Sprache der Oberfläche.
 
+Ohne eigene Wahl startet die Oberfläche deutsch, gleich welche Sprache das System hat; Englisch gibt es über das
+Hilfe-Menü, die Wahl merkt sich der Rechner. Das gilt vorerst (Entscheidung vom 13.12.2026) und ändert sich mit der
+Unterstützung mehrerer Sprachen in v0.7.0.
+
 ## Text schreiben
 
 Jeder Text der Oberfläche steht in einem Makro von Lingui. Der deutsche Text steht dabei im Code, nicht hinter
@@ -48,11 +52,12 @@ Regeln und Beispiele dazu stehen in den Lingui-Skills (`.agents/skills/lingui-be
 ## Katalog
 
 - `locales/de.po` und `locales/en.po`. `vp run i18n` zieht beide aus dem Code und räumt Verwaistes weg.
-- `vp run check` prüft, dass der Katalog zum Code passt (`i18n:check`, das ist `lingui check sync --clean` und schreibt nichts). Nach einer Textänderung also
-  `vp run i18n` laufen lassen und die `.po`-Dateien mit committen.
-- Fehlt eine englische Übersetzung, erscheint der deutsche Text. Bis zur Stufe „Englisch“ bricht das den Bau
-  nicht; dort wird `lingui compile --strict` scharf geschaltet. Neue Texte trotzdem gleich mit übersetzen, wenn
-  die Begriffe im Glossar stehen.
+- `vp run check` prüft mit `i18n:check` zweierlei und schreibt nichts: dass der Katalog zum Code passt
+  (`lingui check sync --clean`) und dass keine englische Übersetzung fehlt (`lingui check missing --mode catalog`).
+  Nach einer Textänderung also `vp run i18n` laufen lassen, die neuen Einträge in `en.po` übersetzen und beide
+  `.po`-Dateien mit committen.
+- Fehlt eine englische Übersetzung, erscheint in der englischen Oberfläche der deutsche Text. Deshalb lässt die
+  Prüfung keine Lücke durch (seit 13.12.2026; vorher stand nach Stufe 3 ein Sprachmix im Fenster).
 - Begriffe: `GLOSSAR.md`. Erst dort nachsehen, dann übersetzen.
 
 ## Was noch kommt
