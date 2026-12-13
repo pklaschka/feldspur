@@ -84,23 +84,19 @@ export function ProposalCheck({ view, proposal, pair, onClose }: ProposalCheckPr
   );
 }
 
-/** “Anhalten” while the two sound, else “Noch einmal anhören”; at rest while a file cannot be played. */
+/** “Noch einmal anhören”: lets the two recordings sound again from their starting points. */
 function ListenAgainButton({ pairPlayer }: { pairPlayer: ReturnType<typeof usePairPlayer> }) {
   return (
     <Button
       size="sm"
       variant="ghost"
-      icon={pairPlayer.isPlaying ? "pause" : "play"}
+      icon="play"
       disabled={pairPlayer.unplayableRecording !== null}
-      onClick={pairPlayer.toggle}
+      onClick={pairPlayer.restart}
     >
-      {pairPlayer.isPlaying ? (
-        <Trans comment="Button in the pane “Zur Kontrolle anhören”: stops the two recordings">Anhalten</Trans>
-      ) : (
-        <Trans comment="Button in the pane “Zur Kontrolle anhören”: lets the two recordings sound again from the start">
-          Noch einmal anhören
-        </Trans>
-      )}
+      <Trans comment="Button in the pane “Zur Kontrolle anhören”: lets the two recordings sound again from the start">
+        Noch einmal anhören
+      </Trans>
     </Button>
   );
 }

@@ -160,8 +160,27 @@ function whenPlayable(player: HTMLMediaElement, signal: AbortSignal): Promise<vo
  */
 export function findPointsInStep(reference: HTMLMediaElement, proposed: HTMLMediaElement, pair: ListenedPair) {
   if (reference.seeking || proposed.seeking) return null;
+  const points = getPointsInStep(reference, pair);
+  if (!points) return null;
+  if (Math.abs(proposed.currentTime * 1000 - points.proposedMediaMs) <= MAX_DRIFT_DURATION_MS) return null;
+  return points;
+}
+
+/**
+ * Where both players stand when the other recording is in step with the reference's player.
+ *
+ * @returns `null` while the reference stands before its starting point (the pair has not sounded yet).
+ */
+export function getPointsInStep(reference: HTMLMediaElement, pair: ListenedPair) {
   const referenceMediaMs = reference.currentTime * 1000;
-  const proposedMediaMs = referenceMediaMs + pair.proposed.startMediaMs - pair.reference.startMediaMs;
-  if (Math.abs(proposed.currentTime * 1000 - proposedMediaMs) <= MAX_DRIFT_DURATION_MS) return null;
-  return { referenceMediaMs, proposedMediaMs };
+  if (referenceMediaMs < pair.reference.startMediaMs) return null;
+  return {
+    referenceMediaMs,
+    proposedMediaMs: referenceMediaMs + pair.proposed.startMediaMs - pair.reference.startMediaMs,
+  };
+}
+
+/** Puts a player at a point of its file, in ms from its start. */
+export function setPlayerTime(player: HTMLMediaElement, mediaMs: number): void {
+  player.currentTime = mediaMs / 1000;
 }

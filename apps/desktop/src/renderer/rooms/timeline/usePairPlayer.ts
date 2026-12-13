@@ -1,8 +1,10 @@
-import { useEffect, useEffectEvent, useRef, useState, type SyntheticEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { playback, usePlayback } from "../../platform/index.ts";
 import {
   connectToEars,
   findPointsInStep,
+  getPointsInStep,
+  setPlayerTime,
   startPlayers,
   type ListenedPair,
   type ListenedRecording,
@@ -11,30 +13,30 @@ import { timeline } from "./store.ts";
 
 /**
  * Plays the two recordings of a suggestion together, the reference in the left ear and the other in the right, each
- * from its starting point, and keeps them in step. Starts as the players appear and sets the playhead of the time
- * axis to where the reference starts; while they sound, the playhead follows the reference, so the red line shows
- * where one listens. Only one thing sounds at a time: playing the axis stops the pair, starting the pair stops the
- * axis. Folding the work area stops the pair too, so nothing sounds out of sight.
+ * from its starting point, and keeps them in step. While the pane is open, the pair is what the shared playback
+ * plays: “Abspielen”/“Anhalten” above the axis and the space bar stop the pair and let it go on, and the time axis
+ * itself stays silent (`usePlayer` rests). The pair starts as the players appear, with the playhead at where the
+ * reference starts; while it sounds, the playhead follows the reference, so the red line shows where one listens.
+ * Folding the work area stops it, so nothing sounds out of sight; so does the end of either file.
  *
  * The media elements are drawn by the caller (the video shows its picture) and take `referencePlayerProps` and
- * `proposedPlayerProps`; they must allow `crossOrigin`, or the sound cannot be routed to one ear. Whether the pair
- * sounds is read off the reference's player. When either file is over, both stop.
+ * `proposedPlayerProps`; they must allow `crossOrigin`, or the sound cannot be routed to one ear.
  *
- * @returns `referencePlayerProps`, `proposedPlayerProps`: for the two players; `isPlaying`: whether the two sound
- *   right now; `unplayableRecording`: the recording whose file cannot be played (missing original, say), `null` while
- *   both can; `toggle`: stops the two, or lets them sound again from their starting points.
+ * @returns `referencePlayerProps`, `proposedPlayerProps`: for the two players; `unplayableRecording`: the recording
+ *   whose file cannot be played (missing original, say), `null` while both can; `restart`: lets the two sound again
+ *   from their starting points.
  */
 // long-function: one pair of players and its life; split into hooks, each part would need the players, the pending
 // start and the effect events handed over, and effect events must not be handed on.
 export function usePairPlayer(pair: ListenedPair) {
   const [reference, setReference] = useState<HTMLMediaElement | null>(null);
   const [proposed, setProposed] = useState<HTMLMediaElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
   const [unplayableRecording, setUnplayableRecording] = useState<ListenedRecording | null>(null);
   // Calls off a start that still waits for the files to load.
   const pendingStart = useRef<AbortController | null>(null);
-  const isAxisPlaying = usePlayback((state) => state.playing);
+  const isPlaying = usePlayback((state) => state.playing);
   const isWorkAreaCollapsed = timeline.useValue((state) => state.isWorkAreaCollapsed);
+  const startPoints = { referenceMediaMs: pair.reference.startMediaMs, proposedMediaMs: pair.proposed.startMediaMs };
 
   const startAt = (points: Parameters<typeof startPlayers>[2]) => {
     if (!reference || !proposed) return;
@@ -43,40 +45,56 @@ export function usePairPlayer(pair: ListenedPair) {
     pendingStart.current = controller;
     void startPlayers(reference, proposed, points, controller.signal);
   };
-  const start = () => {
-    playback.pause();
-    const { startPlainDateTimeMs } = pair.reference;
-    if (startPlainDateTimeMs !== null) playback.seek(startPlainDateTimeMs + pair.reference.startMediaMs);
-    startAt({ referenceMediaMs: pair.reference.startMediaMs, proposedMediaMs: pair.proposed.startMediaMs });
-  };
   const stop = () => {
     pendingStart.current?.abort();
     reference?.pause();
     proposed?.pause();
   };
-  const startAsTheyAppear = useEffectEvent(start);
-  const stopAsTheyGo = useEffectEvent(stop);
+  const restart = () => {
+    stop();
+    if (reference) setPlayerTime(reference, startPoints.referenceMediaMs);
+    if (playback.get().playing) startAt(startPoints);
+    else playback.play();
+  };
+  // Goes on where the pair stopped; from the start when it has not sounded yet or the reference is over.
+  const resume = useEffectEvent(() => {
+    const points = reference && proposed && !reference.ended ? getPointsInStep(reference, pair) : null;
+    startAt(points ?? startPoints);
+  });
+  const stopAsAsked = useEffectEvent(stop);
+  const showStartOnAxis = useEffectEvent(() => {
+    const { startPlainDateTimeMs: fileStartPlainDateTimeMs, startMediaMs } = pair.reference;
+    if (fileStartPlainDateTimeMs !== null) playback.seek(fileStartPlainDateTimeMs + startMediaMs);
+  });
   const restartInStep = useEffectEvent(() => {
     const points = reference && proposed && findPointsInStep(reference, proposed, pair);
     if (points) startAt(points);
   });
 
-  // Each recording to its ear, once per pair of players; then the two start.
+  // Each recording to its ear, once per pair of players; then the shared playback plays the pair.
   useEffect(() => {
     if (!reference || !proposed) return;
     const disconnect = connectToEars(reference, proposed);
-    startAsTheyAppear();
+    showStartOnAxis();
+    playback.play();
     return () => {
-      stopAsTheyGo();
+      playback.pause();
+      stopAsAsked();
       disconnect();
     };
   }, [reference, proposed]);
 
-  // Only one sounds: the axis or the pair; and nothing sounds in a folded work area.
-  const mustBeQuiet = isAxisPlaying || isWorkAreaCollapsed;
+  // The pair does what the shared playback says.
   useEffect(() => {
-    if (mustBeQuiet) stopAsTheyGo();
-  }, [mustBeQuiet]);
+    if (!reference || !proposed) return;
+    if (isPlaying) resume();
+    else stopAsAsked();
+  }, [isPlaying, reference, proposed]);
+
+  // Nothing sounds in a folded work area.
+  useEffect(() => {
+    if (isWorkAreaCollapsed) playback.pause();
+  }, [isWorkAreaCollapsed]);
 
   // While the two sound, the red line follows the reference, and the two are kept in step.
   const { startPlainDateTimeMs } = pair.reference;
@@ -92,23 +110,15 @@ export function usePairPlayer(pair: ListenedPair) {
     return () => cancelAnimationFrame(frame);
   }, [isPlaying, reference, startPlainDateTimeMs]);
 
-  const followReference = (event: SyntheticEvent<HTMLMediaElement>) =>
-    setIsPlaying(!event.currentTarget.paused && !event.currentTarget.ended);
   const noteUnplayable = (recording: ListenedRecording) => {
     setUnplayableRecording(recording);
-    stop();
+    playback.pause();
   };
+  const pausePlayback = () => playback.pause();
   return {
-    referencePlayerProps: {
-      ref: setReference,
-      onPlay: followReference,
-      onPause: followReference,
-      onEnded: stop,
-      onError: () => noteUnplayable(pair.reference),
-    },
-    proposedPlayerProps: { ref: setProposed, onEnded: stop, onError: () => noteUnplayable(pair.proposed) },
-    isPlaying,
+    referencePlayerProps: { ref: setReference, onEnded: pausePlayback, onError: () => noteUnplayable(pair.reference) },
+    proposedPlayerProps: { ref: setProposed, onEnded: pausePlayback, onError: () => noteUnplayable(pair.proposed) },
     unplayableRecording,
-    toggle: () => (isPlaying ? stop() : start()),
+    restart,
   };
 }

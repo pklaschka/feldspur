@@ -153,9 +153,10 @@ lässt sich nur einmal an Web Audio hängen; die Verbindung bleibt deshalb am El
 ein Effekt mit denselben Playern erneut läuft (StrictMode). Beide starten gemeinsam, erst wenn beide an ihrer Stelle
 spielbereit sind (`startPlayers`); laufen sie danach mehr als 40 ms auseinander, starten beide neu im Gleichschritt
 (`findPointsInStep`). Endet eine Datei, halten beide an; lässt sich eine nicht abspielen (fehlendes Original), klingt
-keine, und der Bereich sagt, welche. Die Abspielmarke der Achse springt auf den Anfang der Referenz und folgt ihr. Es
-klingt immer nur eines: die Achse oder der Vorschlag; „Abspielen“ (und die Leertaste) spielt die Achse und hält den
-Vorschlag an. Eingeklappt klingt nichts. „Uhren“ im Kopf führt zurück zur Tabelle.
+keine, und der Bereich sagt, welche. Die Abspielmarke der Achse springt auf den Anfang der Referenz und folgt ihr. Solange
+der Bereich offen ist, spielt die gemeinsame Wiedergabe das Paar und nicht die Achse (`usePlayer` ruht): „Anhalten“ und
+„Abspielen“ über der Achse und die Leertaste halten das Paar an und setzen es fort, „Noch einmal anhören“ beginnt von
+vorn. Eingeklappt klingt nichts. „Uhren“ im Kopf führt zurück zur Tabelle.
 
 ## Maße auf der Achse und ihre Namen
 

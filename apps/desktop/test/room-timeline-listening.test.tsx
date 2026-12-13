@@ -176,39 +176,60 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs! + 1_335_000);
   });
 
-  it("stops with “Anhalten” and sounds again from the start with “Noch einmal anhören”", async () => {
+  it("stops and goes on with the button above the axis, as the space bar does", async () => {
+    // Given: the pair has sounded for five seconds
+    await openListening();
+    const getPlaybackButton = () => getRoom().querySelector<HTMLButtonElement>('button[aria-keyshortcuts="Space"]')!;
+    expect(getPlaybackButton().textContent).toContain("Anhalten");
+    getReferencePlayer().currentTime = 1_340;
+
+    // When
+    await click(getPlaybackButton());
+
+    // Then
+    expect(players.isPlaying(getReferencePlayer())).toBe(false);
+    expect(players.isPlaying(getProposedPlayer())).toBe(false);
+
+    // When
+    await click(getPlaybackButton());
+
+    // Then: both go on where they stopped, in step
+    expect(players.isPlaying(getReferencePlayer())).toBe(true);
+    expect(players.isPlaying(getProposedPlayer())).toBe(true);
+    expect(getReferencePlayer().currentTime).toBe(1340);
+    expect(getProposedPlayer().currentTime).toBe(20);
+  });
+
+  it("sounds again from the start with “Noch einmal anhören”, whether the pair sounds or not", async () => {
     // Given
     await openListening();
     getReferencePlayer().currentTime = 1_340;
 
-    // When
-    await click(getButton(getRoom(), "Anhalten"));
-
-    // Then
-    expect(players.isPlaying(getReferencePlayer())).toBe(false);
-    expect(players.isPlaying(getProposedPlayer())).toBe(false);
-
-    // When
+    // When: while it sounds
     await click(getButton(getRoom(), "Noch einmal anhören"));
 
     // Then
-    expect(players.isPlaying(getReferencePlayer())).toBe(true);
-    expect(players.isPlaying(getProposedPlayer())).toBe(true);
     expect(getReferencePlayer().currentTime).toBe(1335);
-    expect(getButton(getRoom(), "Anhalten")).toBeDefined();
-  });
+    expect(players.isPlaying(getProposedPlayer())).toBe(true);
 
-  it("stops as the time axis starts playing: only one of the two sounds", async () => {
-    // Given
-    await openListening();
-
-    // When
-    await settleAfter(() => playback.play());
+    // When: after it was stopped
+    await settleAfter(() => playback.pause());
+    getReferencePlayer().currentTime = 1_340;
+    await click(getButton(getRoom(), "Noch einmal anhören"));
 
     // Then
-    expect(players.isPlaying(getReferencePlayer())).toBe(false);
-    expect(players.isPlaying(getProposedPlayer())).toBe(false);
-    expect(getButton(getRoom(), "Noch einmal anhören")).toBeDefined();
+    expect(getReferencePlayer().currentTime).toBe(1335);
+    expect(getProposedPlayer().currentTime).toBe(15);
+    expect(players.isPlaying(getReferencePlayer())).toBe(true);
+  });
+
+  it("keeps the time axis silent: the shared playback plays the pair alone", async () => {
+    // When: the playhead stands on two recordings of the axis, and the playback runs
+    await openListening();
+
+    // Then: only the two players of the pane were started
+    expect(playback.get().playing).toBe(true);
+    expect(players.play).toHaveBeenCalledTimes(2);
   });
 
   it("stops as the work area is folded, so nothing sounds out of sight", async () => {

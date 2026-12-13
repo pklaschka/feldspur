@@ -962,9 +962,7 @@ msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 
 #. Button above the time axis while recordings play: stops them
-#. Button in the pane “Zur Kontrolle anhören”: stops the two recordings
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheck.tsx
 msgid "Anhalten"
 msgstr "Anhalten"
 

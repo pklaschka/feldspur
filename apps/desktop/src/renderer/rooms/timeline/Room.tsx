@@ -20,6 +20,7 @@ import { TrackList } from "./TrackList.tsx";
 import { getTracks } from "./tracks.ts";
 import { WorkArea } from "./WorkArea.tsx";
 import { useAxisView } from "./useAxisView.ts";
+import { timeline } from "./store.ts";
 import { usePlayer } from "./usePlayer.ts";
 import styles from "./Room.module.css";
 
@@ -54,7 +55,9 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
   const tracks = getTracks(view, range);
   const trackListId = useId();
   const contentRange = getContentRange(view) ?? range;
-  usePlayer(getPlayableRecordings(view), contentRange);
+  // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis.
+  const isListeningToProposal = timeline.useValue((state) => state.listenedProposalId !== null);
+  usePlayer(getPlayableRecordings(view), contentRange, isListeningToProposal);
   useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
     if (playback.get().playing) playback.pause();
     else playback.play();
