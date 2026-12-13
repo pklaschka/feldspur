@@ -173,15 +173,15 @@ export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
 const pad = (value: number, w = 2) => String(value).padStart(w, "0");
 
 // No time (NaN, infinite): the display writes that out instead of throwing, as before with `Date`.
-const NO_TIME_OF_DAY = "NaN:NaN:NaN";
-const NO_DATE = "NaN-NaN-NaN";
+const NO_PLAIN_TIME_STRING = "NaN:NaN:NaN";
+const NO_PLAIN_DATE_STRING = "NaN-NaN-NaN";
 
 /** PlainDateTimeMs → "2026-09-14T10:15:00" (with `.sss` if needed or wanted). */
 export function formatPlainDateTimeMs(
   plainDateTimeMs: PlainDateTimeMs,
   options: { withMilliseconds?: boolean } = {},
 ): string {
-  if (!Number.isFinite(plainDateTimeMs)) return `${NO_DATE}T${NO_TIME_OF_DAY}`;
+  if (!Number.isFinite(plainDateTimeMs)) return `${NO_PLAIN_DATE_STRING}T${NO_PLAIN_TIME_STRING}`;
   const plainDateTime = toPlainDateTime(plainDateTimeMs);
   return plainDateTime.toString({
     fractionalSecondDigits: options.withMilliseconds || plainDateTime.millisecond ? 3 : 0,
@@ -189,8 +189,8 @@ export function formatPlainDateTimeMs(
 }
 
 /** PlainDateTimeMs → "10:15:00". */
-export function formatPlainTime(plainDateTimeMs: PlainDateTimeMs): string {
-  if (!Number.isFinite(plainDateTimeMs)) return NO_TIME_OF_DAY;
+export function toPlainTimeString(plainDateTimeMs: PlainDateTimeMs): string {
+  if (!Number.isFinite(plainDateTimeMs)) return NO_PLAIN_TIME_STRING;
   return toPlainDateTime(plainDateTimeMs).toPlainTime().toString({ fractionalSecondDigits: 0 });
 }
 

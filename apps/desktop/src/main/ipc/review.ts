@@ -33,7 +33,7 @@ import {
 } from "../context.ts";
 import { handle } from "./handle.ts";
 import { addRegion, createEntry, deleteEntry, moveRegion, patchEntry, removeRegion, setRegionPage } from "../diary.ts";
-import { parsePlainTimeNear, getSessionTimeRange, setPageNumbering } from "../edits.ts";
+import { parsePlainTimeStringNear, getSessionTimeRange, setPageNumbering } from "../edits.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
 import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
 import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";
@@ -60,7 +60,9 @@ function setDiaryNote(store: ProjectStore, sourceId: string, notePlainTimeString
   const session = store.getSession(source.sessionId);
   const entries = store.listDiaryEntries(session.id).filter((e) => e.regions.some((r) => r.sourceId === sourceId));
   const notedAtPlainDateTimeMs = notePlainTimeString.trim()
-    ? parsePlainTimeNear(session.date, notePlainTimeString, getSessionTimeRange(store, session.id), { seconds: false })
+    ? parsePlainTimeStringNear(session.date, notePlainTimeString, getSessionTimeRange(store, session.id), {
+        seconds: false,
+      })
     : null;
   const first = entries[0];
   if (first) store.updateDiaryEntry(first.id, { notedAtPlainDateTimeMs });

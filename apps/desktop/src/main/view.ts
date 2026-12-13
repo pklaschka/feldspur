@@ -12,7 +12,7 @@ import {
   getEffectivePlainDateTimeMs,
   getPageSideSortKey,
   formatDuration,
-  formatPlainTime,
+  toPlainTimeString,
   resolveTimeline,
   type EvidenceComparison,
   type Id,
@@ -248,7 +248,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       correctionMs: placement?.deviceCorrectionMs ?? 0,
       diaryNote:
         source.kind === "diary" && entry?.notedAtPlainDateTimeMs != null
-          ? formatPlainTime(entry.notedAtPlainDateTimeMs).slice(0, 5)
+          ? toPlainTimeString(entry.notedAtPlainDateTimeMs).slice(0, 5)
           : null,
       status: isContext ? "context" : (placement?.status ?? "unplaced"),
       role: source.kind === "diary" ? "timeline" : getRoleOf(source),
@@ -431,7 +431,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
         notedAt:
           diaryEntry.notedAtPlainDateTimeMs === null
             ? null
-            : formatPlainTime(diaryEntry.notedAtPlainDateTimeMs).slice(0, 5),
+            : toPlainTimeString(diaryEntry.notedAtPlainDateTimeMs).slice(0, 5),
         window: diaryEntryWindow
           ? {
               fromPlainDateTimeMs: diaryEntryWindow.fromPlainDateTimeMs,
@@ -487,7 +487,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
         return {
           entryId: mentioningEntry.entryId,
           number: numberOf.get(mentioningEntry.entryId) ?? 0,
-          notedAt: formatPlainTime(mentioningEntry.notedAtPlainDateTimeMs).slice(0, 5),
+          notedAt: toPlainTimeString(mentioningEntry.notedAtPlainDateTimeMs).slice(0, 5),
           pageId: firstRegion ? getPageOf(firstRegion.sourceId) : null,
         };
       }),

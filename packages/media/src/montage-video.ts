@@ -36,7 +36,7 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
-import { formatPlainTime, getSessionSegments, type Id, type Placement, type Source } from "@feldspur/core";
+import { toPlainTimeString, getSessionSegments, type Id, type Placement, type Source } from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
 import {
   DEFAULT_FORMAT,
@@ -1113,8 +1113,8 @@ function formatChapterFile(transcript: SessionTranscript): string {
   for (const segment of transcript.episodes ? getSessionSegments(transcript.plan) : []) {
     const title =
       segment.kind === "episode"
-        ? `Episode ${segment.episode.index} · ${formatPlainTime(segment.fromPlainDateTimeMs)}–${formatPlainTime(segment.toPlainDateTimeMs)}`
-        : `Zwischentafel · ${formatPlainTime(segment.fromPlainDateTimeMs)}`;
+        ? `Episode ${segment.episode.index} · ${toPlainTimeString(segment.fromPlainDateTimeMs)}–${toPlainTimeString(segment.toPlainDateTimeMs)}`
+        : `Zwischentafel · ${toPlainTimeString(segment.fromPlainDateTimeMs)}`;
     lines.push(
       "[CHAPTER]",
       "TIMEBASE=1/1000",

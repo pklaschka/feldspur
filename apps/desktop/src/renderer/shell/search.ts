@@ -3,7 +3,7 @@
  * which of it matches a query. Everything is already in the session's view, so nothing asks the main process.
  * Searching ignores case and accents; several words must all occur. The dialog is `Search.tsx`.
  */
-import { formatPlainTime, type PlainDateTimeMs } from "@feldspur/core/time";
+import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
 import type { SpotKind, SpotSearch } from "./spot.ts";
 
@@ -68,11 +68,11 @@ interface Entry {
   hay: string;
   /**
    * Time of day the entry covers, as “hh:mm:ss” (compares like the time itself); `null` without a place on the
-   * timeline. An episode covers its whole span, everything else one moment (`from` equals `to`). Compared as text,
-   * so a span past midnight is found only up to midnight.
+   * timeline. An episode covers its whole stretch, everything else one moment (both are equal). Compared as text,
+   * so a stretch past midnight is found only up to midnight.
    */
-  from: string | null;
-  to: string | null;
+  startPlainTimeString: string | null;
+  endPlainTimeString: string | null;
 }
 
 /**
@@ -140,7 +140,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       plainDateTimeMs: episode.startPlainDateTimeMs,
       untilPlainDateTimeMs: episode.endPlainDateTimeMs,
       label: searchWords.episode(episode.index),
-      text: `${formatPlainTime(episode.startPlainDateTimeMs)}–${formatPlainTime(episode.endPlainDateTimeMs)} · ${episode.sourceLabels.join(", ")}`,
+      text: `${toPlainTimeString(episode.startPlainDateTimeMs)}–${toPlainTimeString(episode.endPlainDateTimeMs)} · ${episode.sourceLabels.join(", ")}`,
     })),
 };
 
@@ -174,10 +174,17 @@ export function indexSession(view: SessionView, searchWords: SearchWords): Searc
     .flatMap((find): Hit[] => find(view, lookup))
     .sort((a, b) => (a.plainDateTimeMs ?? Infinity) - (b.plainDateTimeMs ?? Infinity))
     .map((hit) => {
-      const from = hit.plainDateTimeMs === null ? null : formatPlainTime(hit.plainDateTimeMs);
-      const to =
-        hit.untilPlainDateTimeMs === undefined || from === null ? from : formatPlainTime(hit.untilPlainDateTimeMs);
-      return { hit, hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`), from, to };
+      const startPlainTimeString = hit.plainDateTimeMs === null ? null : toPlainTimeString(hit.plainDateTimeMs);
+      const endPlainTimeString =
+        hit.untilPlainDateTimeMs === undefined || startPlainTimeString === null
+          ? startPlainTimeString
+          : toPlainTimeString(hit.untilPlainDateTimeMs);
+      return {
+        hit,
+        hay: fold(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`),
+        startPlainTimeString,
+        endPlainTimeString,
+      };
     });
   BUILT.set(view, { language: searchWords.language, index });
   return index;
@@ -202,7 +209,7 @@ export function search(index: SearchIndex, query: string, limit: number): { hits
 }
 
 /** A time of day as people type it: hours with one or two digits, minutes, optionally seconds. */
-const TIME_OF_DAY = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+const PLAIN_TIME_STRING_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 
 /**
  * Whether one word of a query fits an entry. A time of day (“10:15”, “9:05:30”) fits everything at that minute or
@@ -210,19 +217,24 @@ const TIME_OF_DAY = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
  */
 function matches(entry: Entry, term: string): boolean {
   if (entry.hay.includes(term)) return true;
-  const timeRange = parsePlainTimeRange(term);
-  return timeRange !== null && entry.from !== null && entry.from <= timeRange.to && entry.to! >= timeRange.from;
+  const timeRange = parsePlainTimeStringRange(term);
+  return (
+    timeRange !== null &&
+    entry.startPlainTimeString !== null &&
+    entry.startPlainTimeString <= timeRange.endPlainTimeString &&
+    entry.endPlainTimeString! >= timeRange.startPlainTimeString
+  );
 }
 
 /** The time of day a word names, as the first and last “hh:mm:ss” it covers; `null` if the word is no time. */
-function parsePlainTimeRange(term: string): { from: string; to: string } | null {
-  const parts = TIME_OF_DAY.exec(term);
+function parsePlainTimeStringRange(term: string): { startPlainTimeString: string; endPlainTimeString: string } | null {
+  const parts = PLAIN_TIME_STRING_PATTERN.exec(term);
   if (!parts) return null;
   const [, hours, minutes, seconds] = parts;
   const minute = `${hours!.padStart(2, "0")}:${minutes}`;
   return seconds
-    ? { from: `${minute}:${seconds}`, to: `${minute}:${seconds}` }
-    : { from: `${minute}:00`, to: `${minute}:59` };
+    ? { startPlainTimeString: `${minute}:${seconds}`, endPlainTimeString: `${minute}:${seconds}` }
+    : { startPlainTimeString: `${minute}:00`, endPlainTimeString: `${minute}:59` };
 }
 
 /** Splits a text into pieces, those that match the query marked (for display). */
@@ -246,8 +258,8 @@ export function highlight(text: string, query: string): { text: string; hit: boo
 }
 
 /** Whether the query is a time of day (“10:15”, “9:05:30”); then “nothing found” is worded for a time. */
-export function isPlainTimeQuery(query: string): boolean {
-  return TIME_OF_DAY.test(query.trim());
+export function isPlainTimeStringQuery(query: string): boolean {
+  return PLAIN_TIME_STRING_PATTERN.test(query.trim());
 }
 
 /** The spot a hit points at, as the address of its room carries it. */

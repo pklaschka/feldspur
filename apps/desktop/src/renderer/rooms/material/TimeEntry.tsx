@@ -22,7 +22,7 @@ import {
   Dialog,
   Field,
   LinkButton,
-  normalizePlainTime,
+  normalizePlainTimeString,
   Note,
   Segmented,
 } from "../../ui/index.ts";
@@ -117,7 +117,7 @@ function EntryForm(props: {
   const [chosenPrecision, setChosenPrecision] = useState<Precision | null>(null);
   const [submitTried, setSubmitTried] = useState(false);
   const precision = chosenPrecision ?? TIME_ORIGINS[timeOrigin].usualPrecision;
-  const plainTimeString = typedTime ? normalizePlainTime(typedTime) : null;
+  const plainTimeString = typedTime ? normalizePlainTimeString(typedTime) : null;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitTried(true);

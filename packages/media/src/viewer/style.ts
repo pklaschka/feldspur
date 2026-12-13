@@ -20,7 +20,7 @@ export const VIEWER_CSS = String.raw`
   --ochre: #e6ab68; --moss: #7f8f5a;
   --kind-video: #3b5d85; --kind-audio: #44692f; --good: #44692f;
   --warn: #8f5a07; --warn-soft: #f6e7c9; --bad: #a3302f;
-  --session-transcript-time-of-day-color: #5f6b73; --session-transcript-card-color: #5f6c71; --session-transcript-episode-color: #1d2b33; --session-transcript-start-color: #2a52be;
+  --session-transcript-plain-time-color: #5f6b73; --session-transcript-card-color: #5f6c71; --session-transcript-episode-color: #1d2b33; --session-transcript-start-color: #2a52be;
   --session-transcript-photo-color: #8a4fbf; --session-transcript-diary-color: #a8571f; --session-transcript-sync-color: #107a5f;
   --mark: #f6dc8c; --mark-ink: #26241f;
   --frame: #1c130e; --frame-2: #2a1c14; --frame-ink: #f5ecdf; --frame-muted: #c9b7a2;
@@ -37,7 +37,7 @@ export const VIEWER_CSS = String.raw`
   --rail: #110e0b; --rail-2: #0a0806; --rail-ink: #efe6da; --rail-muted: #a59683; --rail-hover: #221b16; --rail-line: #3a2e25;
   --kind-video: #91b2da; --kind-audio: #a0c584; --good: #a0c584;
   --warn: #e8b95e; --warn-soft: #3b2e15; --bad: #f08d87;
-  --session-transcript-time-of-day-color: #a9b2b7; --session-transcript-card-color: #a3b0b5; --session-transcript-episode-color: #efe8dc; --session-transcript-start-color: #9fb6f2;
+  --session-transcript-plain-time-color: #a9b2b7; --session-transcript-card-color: #a3b0b5; --session-transcript-episode-color: #efe8dc; --session-transcript-start-color: #9fb6f2;
   --session-transcript-photo-color: #cfa6ee; --session-transcript-diary-color: #e8a672; --session-transcript-sync-color: #79cfb2;
   --mark: #6b5516; --mark-ink: #fff3cf;
   --frame: #070605; --frame-2: #1a1410;
@@ -54,7 +54,7 @@ export const VIEWER_CSS = String.raw`
     --rail: #110e0b; --rail-2: #0a0806; --rail-ink: #efe6da; --rail-muted: #a59683; --rail-hover: #221b16; --rail-line: #3a2e25;
     --kind-video: #91b2da; --kind-audio: #a0c584; --good: #a0c584;
     --warn: #e8b95e; --warn-soft: #3b2e15; --bad: #f08d87;
-    --session-transcript-time-of-day-color: #a9b2b7; --session-transcript-card-color: #a3b0b5; --session-transcript-episode-color: #efe8dc; --session-transcript-start-color: #9fb6f2;
+    --session-transcript-plain-time-color: #a9b2b7; --session-transcript-card-color: #a3b0b5; --session-transcript-episode-color: #efe8dc; --session-transcript-start-color: #9fb6f2;
     --session-transcript-photo-color: #cfa6ee; --session-transcript-diary-color: #e8a672; --session-transcript-sync-color: #79cfb2;
     --mark: #6b5516; --mark-ink: #fff3cf;
     --frame: #070605; --frame-2: #1a1410;
@@ -132,7 +132,7 @@ svg.no-shrink { flex: none; }
 .play:hover { filter: brightness(1.07); }
 .play:active { transform: translateY(1px); box-shadow: 0 1px 0 rgb(0 0 0 / 0.35); }
 .current-position { display: flex; align-items: baseline; gap: 8px; margin-left: 6px; margin-right: auto; min-width: 0; white-space: nowrap; overflow: hidden; }
-#current-time-of-day { font-size: 1.45rem; font-weight: 600; line-height: 1; }
+#current-plain-time { font-size: 1.45rem; font-weight: 600; line-height: 1; }
 #current-video-position { color: var(--rail-muted); font-size: 0.9rem; }
 .current-position small { color: var(--rail-muted); font-size: 0.8rem; }
 .volume { display: inline-flex; align-items: center; gap: 2px; }
@@ -263,13 +263,13 @@ svg.no-shrink { flex: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(#context-button, .context-header) .context-mark { background: var(--ink-2); color: var(--panel); border-color: var(--ink-2); } }
 
 .scroll { flex: 1; min-height: 0; overflow-y: auto; scroll-padding-top: 56px; font-size: calc(16px * var(--font-scale)); line-height: 1.5; }
-.meta { display: none; padding: 16px 22px 6px; color: var(--session-transcript-time-of-day-color); font-size: 0.9em; max-width: 78ch; gap: 1px; }
+.meta { display: none; padding: 16px 22px 6px; color: var(--session-transcript-plain-time-color); font-size: 0.9em; max-width: 78ch; gap: 1px; }
 .transcript { list-style: none; margin: 0; padding: 0 0 40vh; }
 /* Randspalte: Uhrzeit, dann das Zeichen der Zeilenart (Linien-Icons der Marke) */
 .transcript-line { display: grid; grid-template-columns: var(--time-column-width, calc(72px * var(--font-scale))) 20px minmax(0, 68ch); column-gap: 10px; padding: 4px 22px; cursor: pointer; overflow-wrap: anywhere; }
 .transcript[data-line-time="mark"] { --time-column-width: calc(108px * var(--font-scale)); }
 .transcript-line:hover { background: var(--panel-2); }
-.line-time-button { position: relative; border: none; background: none; padding: 0; text-align: left; color: var(--session-transcript-time-of-day-color); align-self: start; font-size: calc(14.7px * var(--font-scale)); line-height: calc(24px * var(--font-scale)); white-space: nowrap; }
+.line-time-button { position: relative; border: none; background: none; padding: 0; text-align: left; color: var(--session-transcript-plain-time-color); align-self: start; font-size: calc(14.7px * var(--font-scale)); line-height: calc(24px * var(--font-scale)); white-space: nowrap; }
 .transcript-line:hover .line-time-button { text-decoration: underline; text-underline-offset: 3px; }
 .line-kind-icon { align-self: start; height: calc(24px * var(--font-scale)); display: grid; place-items: center; color: var(--line-kind-color, var(--line-2)); }
 .line-kind-icon svg { width: 17px; height: 17px; }
@@ -277,9 +277,9 @@ svg.no-shrink { flex: none; }
 .transcript-line[aria-current="true"] { background: color-mix(in srgb, var(--accent-soft) 62%, var(--panel)); }
 .transcript-line[aria-current="true"] .line-time-button { color: var(--accent); font-weight: 600; }
 .line-content { min-width: 0; }
-.line-content .inline-time-of-day { color: var(--session-transcript-time-of-day-color); font-size: 0.92em; }
+.line-content .inline-plain-time { color: var(--session-transcript-plain-time-color); font-size: 0.92em; }
 .line-content .line-title { font-weight: 600; }
-.line-content .source { color: var(--session-transcript-time-of-day-color); font-size: 0.82em; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; margin-right: 2px; white-space: nowrap; }
+.line-content .source { color: var(--session-transcript-plain-time-color); font-size: 0.82em; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; margin-right: 2px; white-space: nowrap; }
 .line-content .speaker { font-weight: 600; }
 .line-content .body { white-space: pre-line; }
 .kind-card { --line-kind-color: var(--session-transcript-card-color); } .kind-card .line-title { color: var(--session-transcript-card-color); } .kind-card .body { font-style: italic; }
@@ -296,7 +296,7 @@ svg.no-shrink { flex: none; }
 .kind-episode:hover, .kind-episode[aria-current="true"] { background: var(--panel); }
 .kind-episode .line-content { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .kind-episode h2 { font-size: 1.36em; color: var(--session-transcript-episode-color); white-space: nowrap; }
-.kind-episode .body { color: var(--session-transcript-time-of-day-color); font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.kind-episode .body { color: var(--session-transcript-plain-time-color); font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
 .kind-episode .line-kind-icon { color: var(--session-transcript-episode-color); height: calc(30px * var(--font-scale)); }
 .kind-episode .line-time-button { line-height: calc(30px * var(--font-scale)); }
 .where { display: flex; gap: 2px; width: 84px; height: 7px; flex: none; align-self: center; }
@@ -319,7 +319,7 @@ svg.no-shrink { flex: none; }
 .context-ref:hover { color: var(--accent); text-decoration-color: currentColor; }
 mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padding: 0 1px; }
 mark.current { outline: 2px solid var(--accent); }
-.transcript[data-line-time="video"] .line-time-button .line-time-of-day, .transcript[data-line-time="mark"] .line-time-button .line-time-of-day, .transcript[data-line-time="time-of-day"] .line-time-button .line-video-time, .transcript[data-line-time="mark"] .line-time-button .line-video-time, .transcript[data-line-time="time-of-day"] .line-time-button .line-time-mark, .transcript[data-line-time="video"] .line-time-button .line-time-mark { display: none; }
+.transcript[data-line-time="video"] .line-time-button .line-plain-time, .transcript[data-line-time="mark"] .line-time-button .line-plain-time, .transcript[data-line-time="plain-time"] .line-time-button .line-video-time, .transcript[data-line-time="mark"] .line-time-button .line-video-time, .transcript[data-line-time="plain-time"] .line-time-button .line-time-mark, .transcript[data-line-time="video"] .line-time-button .line-time-mark { display: none; }
 .transcript.no-line .kind-line, .transcript.no-diary .kind-diary, .transcript.no-photo .kind-photo, .transcript.no-tech .kind-start, .transcript.no-tech .kind-sync, .transcript.no-tech .kind-card { display: none; }
 .back { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; background: var(--rail); color: var(--rail-ink); border: none; border-radius: 999px; padding: 8px 16px 8px 12px; display: none; align-items: center; gap: 8px; box-shadow: 0 0 0 1px var(--rail-line), 0 10px 30px -8px rgb(var(--shadow) / 0.5); font-weight: 600; white-space: nowrap; }
 .back svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -341,7 +341,7 @@ mark.current { outline: 2px solid var(--accent); }
 .context-item { padding: 14px 20px 16px; border-bottom: 1px dashed var(--line-2); scroll-margin-top: 8px; }
 .context-item.flash { background: var(--accent-soft); }
 .context-item h3 { font: 600 1em/1.35 "Source Sans 3", system-ui, sans-serif; letter-spacing: 0; color: var(--session-transcript-episode-color); }
-.context-item .context-details { color: var(--session-transcript-time-of-day-color); font-size: 0.9em; margin-top: 1px; }
+.context-item .context-details { color: var(--session-transcript-plain-time-color); font-size: 0.9em; margin-top: 1px; }
 .context-item .context-details button { border: none; background: none; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .context-item .context-details button:hover { color: var(--accent); }
 .context-item .body { white-space: pre-line; margin-top: 6px; }
@@ -430,7 +430,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
   .video { width: min(100%, calc(30dvh * 16 / 9)); }
   .transport { flex-wrap: nowrap; gap: 0; }
   .current-position { margin-left: 4px; gap: 6px; min-width: 0; }
-  #current-time-of-day { font-size: 1.15rem; }
+  #current-plain-time { font-size: 1.15rem; }
   #current-video-position { font-size: 0.86rem; white-space: nowrap; } #current-video-position .wide-only { display: none; }
   .current-position small, .volume, #back-5s, #forward-5s { display: none; }
   .timeline { padding: 8px 10px 9px 10px; }
@@ -502,7 +502,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 .video-stage:fullscreen .fullscreen-on-icon { display: none; } .video-stage:fullscreen .fullscreen-off-icon { display: block; }
 .video-stage { container: video-stage / inline-size; }
 /* Der Vollbild-Knopf braucht Platz: erst wird der Lautstärkeregler kürzer, dann fallen die Beiworte der Uhr weg. */
-#current-time-of-day { flex: none; }
+#current-plain-time { flex: none; }
 @container video-stage (max-width: 680px) { .volume input { width: 48px; } }
 @container video-stage (max-width: 614px) { .current-position small { display: none; } }
 @container video-stage (max-width: 568px) { #video-duration { display: none; } }

@@ -5,7 +5,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { formatPlainTime } from "@feldspur/core/time";
+import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
@@ -217,8 +217,8 @@ function Placement(props: { row: SourceRow }) {
     );
   }
   if (endPlainDateTimeMs === null || endPlainDateTimeMs === startPlainDateTimeMs)
-    return formatPlainTime(startPlainDateTimeMs);
-  const [from, to] = [formatPlainTime(startPlainDateTimeMs), formatPlainTime(endPlainDateTimeMs)];
+    return toPlainTimeString(startPlainDateTimeMs);
+  const [from, to] = [toPlainTimeString(startPlainDateTimeMs), toPlainTimeString(endPlainDateTimeMs)];
   return (
     <Trans comment="A span on the timeline; {from}, {to}: times of day as hh:mm:ss">
       {from} – {to}

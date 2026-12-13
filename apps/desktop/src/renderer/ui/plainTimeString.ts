@@ -5,7 +5,7 @@
  */
 
 /** Options of the normalized mask. */
-export interface PlainTimeOptions {
+export interface PlainTimeStringOptions {
   /** Seconds allowed (“hh:mm:ss”). */
   seconds?: boolean;
 }
@@ -18,7 +18,7 @@ const SEPARATOR = /[:.,h ]/;
  *
  * @param options Whether the field takes seconds.
  */
-export const getPlainTimeLength = (options: PlainTimeOptions = {}) => (options.seconds ? 8 : 5);
+export const getPlainTimeStringLength = (options: PlainTimeStringOptions = {}) => (options.seconds ? 8 : 5);
 
 /**
  * One part of a time (hours, minutes or seconds) while a correction is made in the middle of the field: brings it
@@ -92,10 +92,10 @@ function maskInside(input: string, caret: number, parts: number): { value: strin
  * @returns `value`: the text the field shows now. `caret`: index in `value` before which the caret belongs, so the
  *   caller can put it there (`setSelectionRange`) instead of letting it jump to the end.
  */
-export function maskPlainTime(
+export function maskPlainTimeString(
   input: string,
   caret = input.length,
-  options: PlainTimeOptions = {},
+  options: PlainTimeStringOptions = {},
 ): { value: string; caret: number } {
   const parts = options.seconds ? 3 : 2;
   const atEnd = caret >= input.length;
@@ -126,7 +126,7 @@ export function maskPlainTime(
  * @returns The time as “hh:mm” or “hh:mm:ss” (with seconds only when they were typed), "" for an empty entry, `null`
  *   for an entry that is no time.
  */
-export function normalizePlainTime(input: string, options: PlainTimeOptions = {}): string | null {
+export function normalizePlainTimeString(input: string, options: PlainTimeStringOptions = {}): string | null {
   const text = input.trim();
   if (!text) return "";
   const match =
@@ -150,8 +150,8 @@ export function normalizePlainTime(input: string, options: PlainTimeOptions = {}
  * @param options Whether the field takes seconds.
  * @returns The moved time as “hh:mm” or “hh:mm:ss”, or `value` unchanged when it is no time or empty.
  */
-export function stepPlainTime(value: string, minutes: number, options: PlainTimeOptions = {}): string {
-  const normalized = normalizePlainTime(value, options);
+export function stepPlainTimeString(value: string, minutes: number, options: PlainTimeStringOptions = {}): string {
+  const normalized = normalizePlainTimeString(value, options);
   if (!normalized) return value;
   const total =
     (((Number(normalized.slice(0, 2)) * 60 + Number(normalized.slice(3, 5)) + minutes) % 1440) + 1440) % 1440;

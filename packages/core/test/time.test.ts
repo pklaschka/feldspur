@@ -11,7 +11,7 @@ import {
   toMilliseconds,
   toPlainDateTime,
   getDayStartPlainDateTimeMs,
-  formatPlainTime,
+  toPlainTimeString,
   formatDuration,
   formatPlainDateTimeMs,
   isPlainDateString,
@@ -29,7 +29,7 @@ describe("Plain date and time", () => {
     expect(t).toBe(createPlainDateTimeMs(2026, 9, 14, 10, 15));
     expect(formatPlainDateTimeMs(t)).toBe("2026-09-14T10:15:00");
     expect(formatPlainDateTimeMs(parsePlainDateTimeMs("2026-09-14 10:15:00.25"))).toBe("2026-09-14T10:15:00.250");
-    expect(formatPlainTime(t)).toBe("10:15:00");
+    expect(toPlainTimeString(t)).toBe("10:15:00");
   });
 
   it("rejects impossible dates", () => {
@@ -94,12 +94,12 @@ describe("Plain date and time", () => {
 
   it("does not throw on nonsense but computes and writes NaN", () => {
     expect(createPlainDateTimeMs(Number.NaN, 9, 14)).toBeNaN();
-    expect(formatPlainTime(Number.NaN)).toBe("NaN:NaN:NaN");
+    expect(toPlainTimeString(Number.NaN)).toBe("NaN:NaN:NaN");
     expect(formatPlainDateTimeMs(Number.POSITIVE_INFINITY)).toBe("NaN-NaN-NaNTNaN:NaN:NaN");
   });
 
   it("truncates fractions of a millisecond when displaying instead of rounding", () => {
-    expect(formatPlainTime(999.6)).toBe("00:00:00");
+    expect(toPlainTimeString(999.6)).toBe("00:00:00");
     expect(formatPlainDateTimeMs(0.5)).toBe("1970-01-01T00:00:00");
   });
 
