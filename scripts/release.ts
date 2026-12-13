@@ -177,9 +177,11 @@ Lizenz: [EUPL-1.2](https://github.com/${repo}/blob/v${version}/LICENSE). Zitiere
 
 /** Date as in the README head and in the handbook (“D. MMMM YYYY”, German), e.g. 16. November 2026. */
 export function formatGermanDate(plainDateString: string): string {
-  return new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(`${plainDateString}T00:00:00Z`),
-  );
+  return Temporal.PlainDate.from(plainDateString).toLocaleString("de-DE", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 /**
@@ -242,7 +244,7 @@ function main(argv: string[]): void {
       break;
     case "prepare": {
       if (!file) throw new Error("prepare needs the file with the notes");
-      const date = new Date().toISOString().slice(0, 10);
+      const releasePlainDateString = Temporal.Now.plainDateISO("UTC").toString();
       const notes = tidyGeneratedNotes(readFileSync(file, "utf8"));
       const changelogPath = join(root, "CHANGELOG.md");
       let current: string | null = null;
@@ -251,8 +253,8 @@ function main(argv: string[]): void {
       } catch {
         current = null;
       }
-      writeFileSync(changelogPath, updateChangelog(current, v, date, notes));
-      console.log(["CHANGELOG.md", ...bumpFiles(root, v, date)].join("\n"));
+      writeFileSync(changelogPath, updateChangelog(current, v, releasePlainDateString, notes));
+      console.log(["CHANGELOG.md", ...bumpFiles(root, v, releasePlainDateString)].join("\n"));
       break;
     }
     case "body": {

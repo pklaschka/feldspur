@@ -263,10 +263,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
   (`canEnterTimeByHand` statt `takesClock`). (#347)
-- **Millisekunden sagen, worauf sie sich beziehen.** `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine
+- **Millisekunden sagen, worauf sie sich beziehen.** Übersicht aller Skalen mit Diagramm: `packages/core/README.md`. `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine
   Position gemeint ist. Zeitpunkt in Einsatzzeit: `…PlainDateTimeMs` (`startPlainDateTimeMs`, nicht
   `startTimeOfDayMs`); Abstand von Mitternacht eines Tages: `…FromDayStartMs`; Position in einer Datei: `…MediaMs` (`atMediaMs`,
-  `fromMediaMs`); in der Montage: `…MontageMs` bzw. `montageMs`; Moment in UTC: `…UtcMs`; Dauer: `…DurationMs` (`getFrameDurationMs`); Differenz zweier Zeitpunkte: beide nennen
+  `fromMediaMs`); in der Montage: `…MontageMs` bzw. `montageMs`; Moment (ms seit 1970-01-01 00:00 UTC): `…EpochMs`; Dauer: `…DurationMs` (`getFrameDurationMs`); Differenz zweier Zeitpunkte: beide nennen
   (`creationTimeMinusNameTimeMs`). Was eine Geräteuhr anzeigt, sagt Uhr und Bezug
   (`deviceClockStartPlainDateTimeMs`), im Unterschied zum Abgleich (`referenceStartPlainDateTimeMs`). Ein Wort wie
   „start“, „after“ oder „by“ vor `Ms` reicht nicht: Am Namen muss stehen, welche Skala gemeint ist. Das gilt auch für

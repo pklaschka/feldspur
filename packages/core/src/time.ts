@@ -9,8 +9,8 @@
  * it sounds like the computer's time zone.
  *
  * Basis for everything else: time evidence, positions, episodes and montage compute in `PlainDateTimeMs`. Conversion
- * happens only when reading UTC timestamps and for devices with their own time zone (`convertUtcMsToPlainDateTimeMs`,
- * `convertPlainDateTimeMsToUtcMs`). Without Node; the UI uses the file too (`@feldspur/core/time`).
+ * happens only when reading UTC timestamps and for devices with their own time zone (`convertEpochMsToPlainDateTimeMs`,
+ * `convertPlainDateTimeMsToEpochMs`). Without Node; the UI uses the file too (`@feldspur/core/time`).
  */
 import { createBugError } from "./errors.ts";
 
@@ -22,9 +22,9 @@ import { createBugError } from "./errors.ts";
  * moments. Within a session, differences are plain durations (`bMs - aMs`), also across a daylight saving change.
  *
  * Names: a value of this type ends in `PlainDateTimeMs` (`startPlainDateTimeMs`, `notedAtPlainDateTimeMs`). Other
- * millisecond scales say theirs: `…UtcMs` (a moment), `…FromDayStartMs` (since midnight of the session's date),
+ * millisecond scales say theirs: `…EpochMs` (a moment, ms since 1970-01-01 00:00 UTC, as in `Temporal.Instant.epochMilliseconds`), `…FromDayStartMs` (since midnight of the session's date),
  * `…MediaMs` (position in a file, such as `atMediaMs`), `…DurationMs` or a bare `…Ms` for a span. Convert only with the helpers in
- * this file (`toPlainDateTime`, `convertUtcMsToPlainDateTimeMs`, `convertPlainDateTimeMsToUtcMs`).
+ * this file (`toPlainDateTime`, `convertEpochMsToPlainDateTimeMs`, `convertPlainDateTimeMsToEpochMs`).
  */
 export type PlainDateTimeMs = number;
 
@@ -213,9 +213,9 @@ export function formatDuration(durationMs: number, options: { sign?: boolean } =
  * True UTC time → wall-clock time in the time zone (IANA, e.g. "Europe/Berlin"). Fractions of a millisecond are kept:
  * only the zone's offset at this moment is computed.
  */
-export function convertUtcMsToPlainDateTimeMs(utcMs: number, timeZone: string): PlainDateTimeMs {
-  const at = Temporal.Instant.fromEpochMilliseconds(Math.floor(utcMs)).toZonedDateTimeISO(timeZone);
-  return utcMs + at.offsetNanoseconds / 1e6;
+export function convertEpochMsToPlainDateTimeMs(epochMs: number, timeZone: string): PlainDateTimeMs {
+  const at = Temporal.Instant.fromEpochMilliseconds(Math.floor(epochMs)).toZonedDateTimeISO(timeZone);
+  return epochMs + at.offsetNanoseconds / 1e6;
 }
 
 /**
@@ -228,10 +228,10 @@ export function convertUtcMsToPlainDateTimeMs(utcMs: number, timeZone: string): 
  *
  * Both correspond to Temporal's `disambiguation: "compatible"`.
  */
-export function convertPlainDateTimeMsToUtcMs(plainDateTimeMs: PlainDateTimeMs, timeZone: string): number {
+export function convertPlainDateTimeMsToEpochMs(plainDateTimeMs: PlainDateTimeMs, timeZone: string): number {
   const whole = Math.floor(plainDateTimeMs);
-  const utcMs = toPlainDateTime(whole).toZonedDateTime(timeZone, { disambiguation: "compatible" }).epochMilliseconds;
-  return utcMs + (plainDateTimeMs - whole);
+  const epochMs = toPlainDateTime(whole).toZonedDateTime(timeZone, { disambiguation: "compatible" }).epochMilliseconds;
+  return epochMs + (plainDateTimeMs - whole);
 }
 
 /** Now as a UTC timestamp for the project file and the export: "2026-09-14T08:15:00.123Z". */

@@ -263,12 +263,12 @@ export interface MaterialApi {
   addAnchor(input: AnchorInput): Promise<SessionView>;
   /** Replace an anchor or suggestion with a finely adjusted anchor. */
   replaceAnchor(anchorId: string, input: AnchorInput): Promise<SessionView>;
-  /** Find the point in B that best matches the point in A (± `searchMs` around `bAtMediaMs`). */
+  /** Find the point in B that best matches the point in A (± `searchMs` around `positionInBMediaMs`). */
   alignRefine(input: {
     aSourceId: string;
-    aAtMediaMs: number;
+    positionInAMediaMs: number;
     bSourceId: string;
-    bAtMediaMs: number;
+    positionInBMediaMs: number;
     searchMs: number;
   }): Promise<AlignResult | null>;
   /** Set the loudness normalisation of a source. */

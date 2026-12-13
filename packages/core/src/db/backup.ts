@@ -102,14 +102,19 @@ export function getBackupDir(projectPath: string): string {
 
 const pad = (value: number, w = 2) => String(value).padStart(w, "0");
 
-/** Timestamp for file names, local time: 2026-11-18_16-47-05. */
+/** Timestamp for file names, from what the computer's clock shows: 2026-11-18_16-47-05. */
 export function formatFileStamp(dateTime: Temporal.PlainDateTime): string {
   return `${dateTime.toPlainDate().toString()}_${pad(dateTime.hour)}-${pad(dateTime.minute)}-${pad(dateTime.second)}`;
 }
 
-/** Point in time (ms since 1970, e.g. a file's `mtimeMs`) as the computer's local time, for `formatFileStamp`. */
-export function toSystemPlainDateTime(utcMs: number): Temporal.PlainDateTime {
-  return Temporal.Instant.fromEpochMilliseconds(Math.round(utcMs))
+/**
+ * What the computer's clock showed at a moment (date and time in the computer's time zone), for file names
+ * (`formatFileStamp`).
+ *
+ * @param epochMs The moment in ms since 1970-01-01 00:00 UTC, such as a file's `mtimeMs` or `Date.now()`.
+ */
+export function getComputerClockPlainDateTime(epochMs: number): Temporal.PlainDateTime {
+  return Temporal.Instant.fromEpochMilliseconds(Math.round(epochMs))
     .toZonedDateTimeISO(Temporal.Now.timeZoneId())
     .toPlainDateTime();
 }

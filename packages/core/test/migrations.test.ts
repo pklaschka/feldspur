@@ -126,8 +126,9 @@ describe("migrations of the project file", () => {
           ('page', 's1', 'd1', 'T-01', 'diary', '/raw/S1.jpg', 'S1.jpg', 1, '${"3".repeat(64)}', NULL,
           '2026-09-14T12:00:00.000Z');
       UPDATE sources SET follows = 'q1' WHERE id = 'q2';
-      INSERT INTO time_evidence (id, source_id, kind, clock, local_ms, uncertainty_ms, detail)
-        VALUES ('e1', 'q1', 'metadata', 'device', ${evidencePlainDateTimeMs}, 1000, 'Aufnahmebeginn');
+      INSERT INTO time_evidence (id, source_id, kind, clock, local_ms, utc_ms, uncertainty_ms, detail)
+        VALUES ('e1', 'q1', 'metadata', 'device', ${evidencePlainDateTimeMs}, ${evidencePlainDateTimeMs - 7_200_000},
+          1000, 'Aufnahmebeginn');
       INSERT INTO transcript_lines (id, source_id, at_ms, text) VALUES ('l1', 'q1', 61000, 'Guten Morgen');
       INSERT INTO source_notes (id, source_id, from_ms, to_ms, text, created_at)
         VALUES ('n1', 'q1', 120000, 180000, 'noch abtippen', '2026-09-14T12:00:00.000Z');
@@ -147,8 +148,8 @@ describe("migrations of the project file", () => {
       "time_evidence",
       "update",
       "e1",
-      '{"local_ms":1,"detail":"a"}',
-      `{"local_ms":${evidencePlainDateTimeMs},"detail":"a"}`,
+      '{"local_ms":1,"utc_ms":null,"detail":"a"}',
+      `{"local_ms":${evidencePlainDateTimeMs},"utc_ms":5,"detail":"a"}`,
     );
     insertLog.run("2026-09-14T12:00:01.000Z", "sources", "update", "q2", '{"follows":null}', '{"follows":"q1"}');
     insertLog.run(
@@ -175,7 +176,10 @@ describe("migrations of the project file", () => {
     const store = ProjectStore.open(file);
     try {
       // Then: every value arrives under its new name
-      expect(store.listEvidence("s1")[0]!.plainDateTimeMs).toBe(evidencePlainDateTimeMs);
+      expect(store.listEvidence("s1")[0]).toMatchObject({
+        plainDateTimeMs: evidencePlainDateTimeMs,
+        epochMs: evidencePlainDateTimeMs - 7_200_000,
+      });
       expect(store.getSource("q2").continuesSourceId).toBe("q1");
       const entry = store.getDiaryEntry("t1");
       expect(entry.notedAtPlainDateTimeMs).toBe(notedAtPlainDateTimeMs);
@@ -203,8 +207,8 @@ describe("migrations of the project file", () => {
       expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
         {
           table: "time_evidence",
-          before: { detail: "a", plain_date_time_ms: 1 },
-          after: { detail: "a", plain_date_time_ms: evidencePlainDateTimeMs },
+          before: { detail: "a", plain_date_time_ms: 1, epoch_ms: null },
+          after: { detail: "a", plain_date_time_ms: evidencePlainDateTimeMs, epoch_ms: 5 },
         },
         { table: "sources", before: { continues_source_id: null }, after: { continues_source_id: "q1" } },
         {

@@ -57,7 +57,8 @@ interface TimelineRange {
   endPlainDateTimeMs: PlainDateTimeMs;
 }
 
-interface Span extends TimelineRange {
+/** A part of one recording on the timeline that is not idle. */
+interface RecordedPart extends TimelineRange {
   sourceId: Id;
 }
 
@@ -114,7 +115,7 @@ export function computeEpisodes(
   const mergeGap = options.mergeGapMs ?? toMilliseconds({ minutes: 5 });
   const pad = options.padMs ?? 10_000;
 
-  const recordedParts: Span[] = [];
+  const recordedParts: RecordedPart[] = [];
   for (const source of sources) {
     if (source.kind !== "audio" && source.kind !== "video") continue;
     const placement = resolvedTimeline.placements.get(source.id);

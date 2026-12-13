@@ -142,7 +142,7 @@ export const evidence = sqliteTable(
     clock: text("clock", { enum: ["device", "true"] }).notNull(),
     atMediaMs: integer("at_media_ms").notNull().default(0),
     plainDateTimeMs: integer("plain_date_time_ms").notNull(),
-    utcMs: integer("utc_ms"),
+    epochMs: integer("epoch_ms"),
     uncertaintyMs: integer("uncertainty_ms").notNull(),
     detail: text("detail").notNull(),
     raw: text("raw").notNull().default(""),

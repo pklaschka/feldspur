@@ -159,7 +159,7 @@ describe("Camera XML", () => {
     expect(evidence).toHaveLength(1);
     expect(evidence[0]!.detail).toBe("Metadaten (Aufnahmebeginn, Kamera-XML, Zeitzone der Kamera +01:00)");
     expect(formatPlainDateTimeMs(evidence[0]!.plainDateTimeMs)).toBe("2026-09-14T10:18:27");
-    expect(new Date(evidence[0]!.utcMs!).toISOString()).toBe("2026-09-14T09:18:27.000Z");
+    expect(new Date(evidence[0]!.epochMs!).toISOString()).toBe("2026-09-14T09:18:27.000Z");
   });
 });
 

@@ -14,7 +14,7 @@ import {
 import {
   formatTimeOfDay,
   createPlainDateTimeMs,
-  convertPlainDateTimeMsToUtcMs,
+  convertPlainDateTimeMsToEpochMs,
   type PlainDateTimeMs,
 } from "../src/time.ts";
 import { getPlainDateTimeMsAt, createTestMarket } from "./scenario.ts";
@@ -38,7 +38,7 @@ function createPhoto(
       clock:
         evidence.kind === "manual" || evidence.kind === "spoken" || evidence.kind === "checked" ? "true" : "device",
       atMediaMs: 0,
-      utcMs: null,
+      epochMs: null,
       uncertaintyMs: 1_000,
       detail: evidence.kind,
       raw: "",
@@ -168,13 +168,13 @@ describe("rounding and uncertainty", () => {
 });
 
 describe("time zones and UTC", () => {
-  const getUtcMs = (h: number, m: number, s: number, date: [number, number, number] = [2026, 9, 14]) =>
-    convertPlainDateTimeMsToUtcMs(createPlainDateTimeMs(...date, h, m, s), "UTC");
+  const getEpochMs = (h: number, m: number, s: number, date: [number, number, number] = [2026, 9, 14]) =>
+    convertPlainDateTimeMsToEpochMs(createPlainDateTimeMs(...date, h, m, s), "UTC");
   const createStamp = (h: number, m: number, s: number, date?: [number, number, number]): TestEvidence => ({
     id: "meta",
     kind: "metadata",
     plainDateTimeMs: createPlainDateTimeMs(...(date ?? [2026, 9, 14]), h, m, s),
-    utcMs: getUtcMs(h, m, s, date),
+    epochMs: getEpochMs(h, m, s, date),
   });
 
   it("8: a stamp marked as UTC, converted correctly, fits the file name", () => {

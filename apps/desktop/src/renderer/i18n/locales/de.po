@@ -117,7 +117,7 @@ msgstr "{count, plural, one {# Datei} other {# Dateien}}"
 
 #. Field calendar: number of sessions at this place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
-#: apps/desktop/src/renderer/project/SessionSpan.tsx
+#: apps/desktop/src/renderer/project/SessionDateRange.tsx
 msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{count, plural, one {# Einsatz} other {# Einsätze}}"
 
@@ -311,7 +311,7 @@ msgid "{fileName}: Dieses Format kann Feldspur nicht zeigen oder abspielen."
 msgstr "{fileName}: Dieses Format kann Feldspur nicht zeigen oder abspielen."
 
 #. Span of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
-#: apps/desktop/src/renderer/project/SessionSpan.tsx
+#: apps/desktop/src/renderer/project/SessionDateRange.tsx
 msgid "{first} bis {last}"
 msgstr "{first} bis {last}"
 

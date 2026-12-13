@@ -252,11 +252,11 @@ export function createSessionTranscript(
   const entries: SessionTranscriptEntry[] = [];
   // Time of day per line, only for sorting at the same position in the video (interval card after episodes, issue
   // #153).
-  const plainDateTimeMsByEntry = new Map<SessionTranscriptEntry, number>();
+  const plainDateTimeMsBySessionTranscriptEntry = new Map<SessionTranscriptEntry, number>();
   const push = (draft: Omit<SessionTranscriptEntry, "images"> & { images?: ImageRef[] }, plainDateTimeMs?: number) => {
     const entry = { images: [], ...draft };
     entries.push(entry);
-    if (plainDateTimeMs !== undefined) plainDateTimeMsByEntry.set(entry, plainDateTimeMs);
+    if (plainDateTimeMs !== undefined) plainDateTimeMsBySessionTranscriptEntry.set(entry, plainDateTimeMs);
   };
 
   // Cards and episodes.
@@ -474,7 +474,8 @@ export function createSessionTranscript(
     (entryA, entryB) =>
       entryA.montageMs - entryB.montageMs ||
       getSortRank(entryA) - getSortRank(entryB) ||
-      (plainDateTimeMsByEntry.get(entryA) ?? 0) - (plainDateTimeMsByEntry.get(entryB) ?? 0) ||
+      (plainDateTimeMsBySessionTranscriptEntry.get(entryA) ?? 0) -
+        (plainDateTimeMsBySessionTranscriptEntry.get(entryB) ?? 0) ||
       ORDER[entryA.kind] - ORDER[entryB.kind],
   );
 

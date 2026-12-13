@@ -10,6 +10,6 @@ export { isProjectPart, ProjectSettings, type ProjectPart } from "./ProjectSetti
 export { SessionActionsProvider } from "./SessionActions.tsx";
 export { SessionMenu } from "./SessionMenu.tsx";
 export { SessionName } from "./SessionName.tsx";
-export { SessionSpan } from "./SessionSpan.tsx";
+export { SessionDateRange } from "./SessionDateRange.tsx";
 export { Start } from "./Start.tsx";
 export { useProject } from "./useProject.ts";

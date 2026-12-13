@@ -233,12 +233,13 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE devices ADD COLUMN stamp_meaning TEXT NOT NULL DEFAULT 'auto';
   `,
   // 19: column and key names as in the code (rules in AGENTS.md, “Aus Reviews gelernt”). Only names change, never
-  // values. A point on the timeline without time zone is “plain date time” as in Temporal, a position in a file is
-  // “media”; the column `follows` names the recording that is continued; frames of diary entries spell out width and
-  // height; the change log names the table in full; the audio analysis stores positions as “media”. Entries of the change log written before get the same new names,
-  // so a field never appears under two names in it.
+  // values. A point on the timeline without time zone is “plain date time” as in Temporal, a moment (UTC) is “epoch”,
+  // a position in a file is “media” (also in the audio analysis); the column `follows` names the recording that is
+  // continued; frames of diary entries spell out width and height; the change log names the table in full. Entries of
+  // the change log written before get the same new names, so a field never appears under two names in it.
   `
   ALTER TABLE time_evidence RENAME COLUMN local_ms TO plain_date_time_ms;
+  ALTER TABLE time_evidence RENAME COLUMN utc_ms TO epoch_ms;
   ALTER TABLE diary_entries RENAME COLUMN noted_at_ms TO noted_at_plain_date_time_ms;
   ALTER TABLE sources RENAME COLUMN follows TO continues_source_id;
   ALTER TABLE change_log RENAME COLUMN tbl TO table_name;
@@ -255,6 +256,7 @@ export const MIGRATIONS: readonly string[] = [
   );
   INSERT INTO temp.renamed_columns VALUES
     (1, 'time_evidence', 'local_ms', 'plain_date_time_ms'),
+    (2, 'time_evidence', 'utc_ms', 'epoch_ms'),
     (1, 'diary_entries', 'noted_at_ms', 'noted_at_plain_date_time_ms'),
     (1, 'sources', 'follows', 'continues_source_id'),
     (1, 'transcript_lines', 'at_ms', 'at_media_ms'),
