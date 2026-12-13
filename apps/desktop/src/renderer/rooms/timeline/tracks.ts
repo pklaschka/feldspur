@@ -3,12 +3,12 @@
  * at their fraction of the axis. Pure functions over the session's view; positions come computed from the main process
  * and are only turned into fractions here.
  */
-import type { DeviceRow, DiaryEntryRow, SessionView, SourceRow } from "../../../shared/api.ts";
-import { getDeviceClockState, type DeviceClockState } from "../../platform/index.ts";
+import type { DeviceClockState, DeviceRow, DiaryEntryRow, SessionView, SourceRow } from "../../../shared/api.ts";
+import { getDeviceClockState } from "../../platform/index.ts";
 import { getAxisFraction, type AxisRange } from "./axis.ts";
 
 /** Something on a track. `startAxisFraction` and `lengthAxisFraction` are fractions of the axis (`getAxisFraction`). */
-export type LaneItem =
+export type TimelineItem =
   /** A file with a length: an audio or video recording, drawn as a bar. */
   | { kind: "recording"; id: string; row: SourceRow; startAxisFraction: number; lengthAxisFraction: number }
   /** A file at one moment: a photo or anything else without a length, drawn as a diamond. */
@@ -32,7 +32,7 @@ export interface Track {
   /** All files of the device, with or without a position. */
   rows: SourceRow[];
   /** What has a position, in the order of time. */
-  laneItems: LaneItem[];
+  timelineItems: TimelineItem[];
 }
 
 /** Where a device's track stands by the kind of the device, from the top; the reference clock always comes first. */
@@ -47,7 +47,7 @@ const TRACK_RANK_BY_KIND = {
 } as const satisfies Record<DeviceRow["kind"], number>;
 
 /** A file as an item of its track; `null` for files without a position and for diary pages (their entries stand in). */
-function toLaneItem(row: SourceRow, range: AxisRange): LaneItem | null {
+function toTimelineItem(row: SourceRow, range: AxisRange): TimelineItem | null {
   if (row.startPlainDateTimeMs === null || row.kind === "diary") return null;
   const startAxisFraction = getAxisFraction(range, row.startPlainDateTimeMs);
   const hasLength = row.endPlainDateTimeMs !== null && row.endPlainDateTimeMs > row.startPlainDateTimeMs;
@@ -62,9 +62,9 @@ function toLaneItem(row: SourceRow, range: AxisRange): LaneItem | null {
 }
 
 /** The diary entries that start on one of these pages and have a time, as items. */
-function getDiaryItems(pages: readonly SourceRow[], diary: readonly DiaryEntryRow[], range: AxisRange): LaneItem[] {
+function getDiaryItems(pages: readonly SourceRow[], diary: readonly DiaryEntryRow[], range: AxisRange): TimelineItem[] {
   const pageById = new Map(pages.map((page) => [page.id, page]));
-  return diary.flatMap((entry): LaneItem[] => {
+  return diary.flatMap((entry): TimelineItem[] => {
     const page = pageById.get(entry.regions[0]?.sourceId ?? "");
     if (!page || !entry.window) return [];
     const startAxisFraction = getAxisFraction(range, entry.window.fromPlainDateTimeMs);
@@ -91,13 +91,13 @@ export function getTracks(view: SessionView, range: AxisRange): Track[] {
   );
   const getTrack = (device: DeviceRow | null): Track => {
     const rows = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
-    const fileItems = rows.flatMap((row) => toLaneItem(row, range) ?? []);
-    const laneItems = [...fileItems, ...getDiaryItems(rows, view.diary, range)];
+    const fileItems = rows.flatMap((row) => toTimelineItem(row, range) ?? []);
+    const timelineItems = [...fileItems, ...getDiaryItems(rows, view.diary, range)];
     return {
       device,
       clockState: device && getDeviceClockState(device, view),
       rows,
-      laneItems: laneItems.toSorted((a, b) => a.startAxisFraction - b.startAxisFraction),
+      timelineItems: timelineItems.toSorted((a, b) => a.startAxisFraction - b.startAxisFraction),
     };
   };
   const trackWithoutDevice = getTrack(null);
@@ -127,17 +127,17 @@ export const isItemMoveKey = (key: string): key is ItemMoveKey =>
  * @returns The id of the item to focus; `null` when there is nowhere to go.
  */
 export function findItemIdForKey(tracks: readonly Track[], fromItemId: string, key: ItemMoveKey): string | null {
-  const trackIndex = tracks.findIndex((track) => track.laneItems.some((item) => item.id === fromItemId));
-  const laneItems = tracks[trackIndex]?.laneItems;
-  if (!laneItems) return null;
-  const itemIndex = laneItems.findIndex((item) => item.id === fromItemId);
-  if (key === "Home") return laneItems[0]!.id;
-  if (key === "End") return laneItems.at(-1)!.id;
+  const trackIndex = tracks.findIndex((track) => track.timelineItems.some((item) => item.id === fromItemId));
+  const timelineItems = tracks[trackIndex]?.timelineItems;
+  if (!timelineItems) return null;
+  const itemIndex = timelineItems.findIndex((item) => item.id === fromItemId);
+  if (key === "Home") return timelineItems[0]!.id;
+  if (key === "End") return timelineItems.at(-1)!.id;
   const move = ARROW_KEY_MOVES[key];
-  if (move.itemStep !== 0) return laneItems[itemIndex + move.itemStep]?.id ?? null;
-  const fromAxisFraction = laneItems[itemIndex]!.startAxisFraction;
+  if (move.itemStep !== 0) return timelineItems[itemIndex + move.itemStep]?.id ?? null;
+  const fromAxisFraction = timelineItems[itemIndex]!.startAxisFraction;
   for (let index = trackIndex + move.trackStep; index >= 0 && index < tracks.length; index += move.trackStep) {
-    const nearest = tracks[index]!.laneItems.toSorted(
+    const nearest = tracks[index]!.timelineItems.toSorted(
       (a, b) => Math.abs(a.startAxisFraction - fromAxisFraction) - Math.abs(b.startAxisFraction - fromAxisFraction),
     )[0];
     if (nearest) return nearest.id;

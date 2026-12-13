@@ -281,6 +281,39 @@ export interface AnchorInput {
   note: string;
 }
 
+/**
+ * What a device's head says about its clock. This list is the source of `DeviceClockStateKind`; the words
+ * are written where the state is shown.
+ */
+const DEVICE_CLOCK_STATES = {
+  /** The session's reference clock: all others are measured against it. */
+  reference: true,
+  /** The offset from the reference clock is known. */
+  synced: true,
+  /** Not synced yet, but the audio analysis suggests an offset. */
+  proposed: true,
+  /** Has a clock of its own and no offset yet. */
+  unsynced: true,
+  /** Needs no sync: a diary, notes, or only context. */
+  none: true,
+} as const satisfies Record<string, true>;
+
+/** How a device's clock stands: a key of `DEVICE_CLOCK_STATES`. */
+type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
+
+/** A device's clock as the UI shows it; `getDeviceClockState()` in the renderer's `platform` reads it off the session. */
+export interface DeviceClockState {
+  kind: DeviceClockStateKind;
+  /**
+   * Offset in ms, positive = runs ahead: the known one (“synced”) or the suggested one (“proposed”). Both include the
+   * whole days by which the clock's date was corrected (`DeviceRow.dateShiftDays`), so this is how far what the clock
+   * showed lies from the reference clock.
+   */
+  offsetMs: number | null;
+  /** How many anchors tie the device's recordings to others (“synced” only). */
+  anchors: number;
+}
+
 /** A device in the view: everything with a clock of its own, including the state of its sync. */
 export interface DeviceRow {
   id: string;
