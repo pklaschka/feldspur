@@ -4,7 +4,7 @@
  * not synced, and the diary. Two originals are missing, one photo has no time of day.
  */
 import { toPlainDateTimeMs } from "@feldspur/core/time";
-import type { AnchorRow, DeviceRow, ProposalRow, SourceRow } from "../../shared/api.ts";
+import type { AnchorRow, DeviceRow, EvidenceRow, ProposalRow, SourceRow } from "../../shared/api.ts";
 
 const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
 
@@ -62,6 +62,20 @@ function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "lab
     ...given,
   };
 }
+
+/** A piece of time evidence the position does not rest on, as the view lists it beside the one used. */
+const createUnusedEvidence = (id: string, kind: string, uncertaintyMs: number): EvidenceRow => ({
+  id,
+  kind,
+  detail: "",
+  raw: "",
+  chosen: false,
+  enabled: true,
+  own: kind === "spoken",
+  derived: false,
+  uncertaintyMs,
+  compare: null,
+});
 
 const createRecording = (
   given: Pick<SourceRow, "id" | "label" | "kind" | "fileName"> & Partial<SourceRow>,
@@ -145,6 +159,11 @@ export const SOURCES: SourceRow[] = [
       file: "missing",
       continuesSourceId: "v4",
       basisKind: "follows",
+      // Continues V-04, and someone announced the time too, less precisely; the file's own time counts once more.
+      evidence: [
+        createUnusedEvidence("ev-v5-spoken", "spoken", 60_000),
+        createUnusedEvidence("ev-v5-metadata", "metadata", 1000),
+      ],
       ...TRIPOD,
     },
     getSessionPlainDateTimeMs(12, 10, 10),

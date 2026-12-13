@@ -7,15 +7,15 @@ import type { Collecting, ImportResult } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
+import { CHOSEN_STATES } from "./material-chosen.tsx";
+import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "./material-selectors.ts";
 import { ORIGINALS_STATES } from "./material-originals.tsx";
 import { WITH_OTHER_DAY, WITH_REMARKS } from "./material-results.ts";
 import { RESEARCHERS } from "./researchers.tsx";
 import type { GalleryState } from "./states.tsx";
 
-const ROOM = `/session/${SESSION_ID}/material`;
-/** A filter above the list by its position, and the link that unfolds a device's photos. */
+/** A filter above the list by its position. */
 const filter = (position: number) => `main [role="radiogroup"] label:nth-of-type(${position}) input`;
-const UNFOLD_SELECTOR = 'main section p button[aria-expanded="false"]';
 
 /** “Dateien einsammeln…” in the empty room. */
 const COLLECT_SELECTOR = "[data-dropzone] button";
@@ -216,45 +216,6 @@ const FILE_STATES: readonly GalleryState[] = [
   },
 ];
 
-/** The box that chooses a file, by the file's id in the fixture. */
-const getFileCheckboxSelector = (id: string) => `main #file-${id} input[type="checkbox"]`;
-
-/** Several files chosen, and what the bar offers for them. */
-const CHOSEN_STATES: readonly GalleryState[] = [
-  {
-    id: "material-chosen",
-    group: "rooms/material",
-    title: "Material: three files of two devices are chosen",
-    render: showAfterSteps(
-      [
-        { click: getFileCheckboxSelector("v1") },
-        { click: getFileCheckboxSelector("v2") },
-        { click: getFileCheckboxSelector("f14") },
-      ],
-      showApp(ROOM),
-    ),
-  },
-  {
-    id: "material-chosen-dragging",
-    group: "rooms/material",
-    title: "Material: a file that was not chosen is dragged; the bar offers a new device",
-    render: showAfterSteps([{ click: getFileCheckboxSelector("v1") }, { dragStart: "main #file-v2" }], showApp(ROOM)),
-  },
-  {
-    id: "material-chosen-photos",
-    group: "rooms/material",
-    title: "Material: photos are chosen and can become diary pages; the list of devices is open",
-    render: showAfterSteps(
-      [
-        { click: UNFOLD_SELECTOR },
-        { click: 'main section:nth-of-type(4) thead input[type="checkbox"]' },
-        { click: 'main section[aria-label] button[aria-haspopup="menu"]' },
-      ],
-      showApp(ROOM),
-    ),
-  },
-];
-
 /** All states of the room “Material”. */
 export const MATERIAL_STATES: readonly GalleryState[] = [
   {
@@ -268,6 +229,12 @@ export const MATERIAL_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: a device shows all its photos",
     render: showAfterSteps([{ click: UNFOLD_SELECTOR }], showApp(ROOM)),
+  },
+  {
+    id: "material-other-evidence",
+    group: "rooms/material",
+    title: "Material: a follow-up recording with two more pieces of time evidence, their list open",
+    render: showAfterSteps([{ click: "main #file-v5 td:nth-of-type(5) button" }], showApp(ROOM)),
   },
   {
     id: "material-pointed-at",

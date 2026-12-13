@@ -10,6 +10,7 @@ import { formatDurationDigits, setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getDeviceClockState, getDeviceGroups, getDeviceTally } from "../src/renderer/rooms/material/devices.ts";
 import { filterCounts, getOfferedFilters } from "../src/renderer/rooms/material/filter.ts";
+import { getOtherBasisKinds } from "../src/renderer/rooms/material/basisText.ts";
 import { step, type MaterialState } from "../src/renderer/rooms/material/store.ts";
 import { click, closeApps, openApp } from "./shell-app.tsx";
 
@@ -123,6 +124,27 @@ describe("a device's head", () => {
   });
 });
 
+describe("the further time evidence of a file", () => {
+  const row = VIEW.rows.find((source) => source.id === "v5")!;
+  const getEvidence = (kind: string, chosen = false, enabled = true) => ({
+    ...row.evidence[0]!,
+    kind,
+    chosen,
+    enabled,
+  });
+
+  it.each`
+    case                                              | basisKind     | continues | evidence                                                                                           | others
+    ${"follows, was announced and has metadata"}      | ${"follows"}  | ${true}   | ${[getEvidence("spoken"), getEvidence("metadata")]}                                                | ${["spoken", "metadata"]}
+    ${"rests on the announcement, continues one"}     | ${"spoken"}   | ${true}   | ${[getEvidence("spoken", true), getEvidence("metadata")]}                                          | ${["follows", "metadata"]}
+    ${"has the same kind twice and one switched off"} | ${"metadata"} | ${false}  | ${[getEvidence("metadata", true), getEvidence("metadata"), getEvidence("filename", false, false)]} | ${[]}
+    ${"is confirmed"}                                 | ${"checked"}  | ${false}  | ${[getEvidence("checked", true), getEvidence("metadata")]}                                         | ${["metadata"]}
+  `("a file that $case has $others besides", ({ basisKind, continues, evidence, others }) => {
+    const given = { ...row, basisKind, continuesSourceId: continues ? "v4" : null, evidence };
+    expect(getOtherBasisKinds(given)).toEqual(others);
+  });
+});
+
 describe("the room's own state", () => {
   const START: MaterialState = {
     filter: "all",
@@ -217,6 +239,14 @@ describe("the room in the app", () => {
   afterEach(() => {
     closeApps();
     resetRoomStores();
+  });
+
+  it("counts the further time evidence of a file after the one it rests on, and names them in a tooltip", async () => {
+    await openApp(`/session/${SESSION_ID}/material`, PROJECT, { getSession: async () => VIEW as SessionView });
+    const cell = document.querySelector("main #file-v5 td:nth-of-type(5)")!;
+    expect(cell.querySelector("button")?.textContent).toBe("+22 weitere Zeitbelege");
+    expect(cell.querySelector('[role="tooltip"]')?.textContent).toBe("Angesagte UhrzeitMetadaten der Datei");
+    expect(document.querySelector("main #file-v4 td:nth-of-type(5) button")).toBeNull();
   });
   const openRoom = (at = ROOM, session: SessionView = view) =>
     openApp(at, PROJECT, { getSession: async () => session });
