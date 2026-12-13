@@ -1,8 +1,15 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { toMilliseconds } from "@feldspur/core/time";
 import { formatOffsetDigits } from "../../i18n/index.ts";
 import { Button, Field, Segmented, TextInput } from "../../ui/index.ts";
 import { ANCHOR_PRECISION_MS, type AnchorPrecision } from "./anchorPoints.ts";
 import styles from "./AnchorFlowResult.module.css";
+
+/**
+ * The smallest offset the sentence names: it speaks in whole seconds (`formatOffsetDigits` rounds), so less than this
+ * reads as a clock that runs right, not as “geht 0:00 nach”.
+ */
+const SMALLEST_SHOWN_ANCHOR_OFFSET_MS = toMilliseconds({ milliseconds: 500 });
 
 /** Properties of `AnchorFlowResult`. */
 export interface AnchorFlowResultProps {
@@ -16,7 +23,7 @@ export interface AnchorFlowResultProps {
   note: string;
   onNoteChange: (note: string) => void;
   isPending: boolean;
-  onSet: () => void;
+  onSetAnchor: () => void;
   onCancel: () => void;
 }
 
@@ -36,7 +43,11 @@ export function AnchorFlowResult(props: AnchorFlowResultProps) {
     <div className={styles.anchorFlowResult}>
       <div role="status" className={styles.outcome}>
         {anchorOffsetMs !== null && (
-          <AnchorOffset deviceLabel={props.deviceLabel} fileCount={props.fileCount} anchorOffsetMs={anchorOffsetMs} />
+          <AnchorOffsetSentences
+            deviceLabel={props.deviceLabel}
+            fileCount={props.fileCount}
+            anchorOffsetMs={anchorOffsetMs}
+          />
         )}
       </div>
       <Field label={precisionQuestion}>
@@ -65,7 +76,7 @@ export function AnchorFlowResult(props: AnchorFlowResultProps) {
           icon="anchor"
           aria-disabled={anchorOffsetMs === null || isPending || undefined}
           onClick={() => {
-            if (anchorOffsetMs !== null && !isPending) props.onSet();
+            if (anchorOffsetMs !== null && !isPending) props.onSetAnchor();
           }}
         >
           <Trans comment="Button that sets the anchor from the two points shown">Anker setzen</Trans>
@@ -78,15 +89,15 @@ export function AnchorFlowResult(props: AnchorFlowResultProps) {
   );
 }
 
-/** How far the clock is off and which way, and how far the device's files move because of it. */
-function AnchorOffset(props: { deviceLabel: string; fileCount: number; anchorOffsetMs: number }) {
+/** The sentences how far the clock is off and which way, and how far the device's files move because of it. */
+function AnchorOffsetSentences(props: { deviceLabel: string; fileCount: number; anchorOffsetMs: number }) {
   const { i18n } = useLingui();
   const { deviceLabel, fileCount, anchorOffsetMs } = props;
-  const offset = formatOffsetDigits(anchorOffsetMs, i18n.locale);
-  if (anchorOffsetMs === 0) {
+  const anchorOffsetDigits = formatOffsetDigits(anchorOffsetMs, i18n.locale);
+  if (Math.abs(anchorOffsetMs) < SMALLEST_SHOWN_ANCHOR_OFFSET_MS) {
     return (
       <p className={styles.sentence}>
-        <Trans comment="Result in “Anker setzen” when the two points show no offset; {deviceLabel}: name of a device">
+        <Trans comment="Result in “Anker setzen” when the two points show the same time, to the second; {deviceLabel}: name of a device">
           {deviceLabel} geht richtig.
         </Trans>
       </p>
@@ -95,32 +106,32 @@ function AnchorOffset(props: { deviceLabel: string; fileCount: number; anchorOff
   return anchorOffsetMs < 0 ? (
     <>
       <p className={styles.sentence}>
-        <Trans comment="Result in “Anker setzen”; {deviceLabel}: name of a device; {offset}: m:ss">
-          {deviceLabel} geht {offset} nach.
+        <Trans comment="Result in “Anker setzen”; {deviceLabel}: name of a device; {anchorOffsetDigits}: m:ss">
+          {deviceLabel} geht {anchorOffsetDigits} nach.
         </Trans>
       </p>
       <p className={styles.consequence}>
         <Plural
-          comment="Below the result in “Anker setzen”: the device's files move later; {offset}: m:ss"
+          comment="Below the result in “Anker setzen”: the device's files move later; {anchorOffsetDigits}: m:ss"
           value={fileCount}
-          one={`# Datei rückt ${offset} Min. später.`}
-          other={`# Dateien rücken ${offset} Min. später.`}
+          one={`# Datei rückt ${anchorOffsetDigits} Min. später.`}
+          other={`# Dateien rücken ${anchorOffsetDigits} Min. später.`}
         />
       </p>
     </>
   ) : (
     <>
       <p className={styles.sentence}>
-        <Trans comment="Result in “Anker setzen”; {deviceLabel}: name of a device; {offset}: m:ss">
-          {deviceLabel} geht {offset} vor.
+        <Trans comment="Result in “Anker setzen”; {deviceLabel}: name of a device; {anchorOffsetDigits}: m:ss">
+          {deviceLabel} geht {anchorOffsetDigits} vor.
         </Trans>
       </p>
       <p className={styles.consequence}>
         <Plural
-          comment="Below the result in “Anker setzen”: the device's files move earlier; {offset}: m:ss"
+          comment="Below the result in “Anker setzen”: the device's files move earlier; {anchorOffsetDigits}: m:ss"
           value={fileCount}
-          one={`# Datei rückt ${offset} Min. früher.`}
-          other={`# Dateien rücken ${offset} Min. früher.`}
+          one={`# Datei rückt ${anchorOffsetDigits} Min. früher.`}
+          other={`# Dateien rücken ${anchorOffsetDigits} Min. früher.`}
         />
       </p>
     </>

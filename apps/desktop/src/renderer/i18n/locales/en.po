@@ -81,6 +81,11 @@ msgstr "{anchors, plural, one {# anchor} other {# anchors}}"
 msgid "{app} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du die Uhren ab und ordnest das Tagebuch ein, in der Transkription schreibst du mit, in der Vorschau siehst du alles zusammen. Die Ausgabe ist ein Ordner für MAXQDA und fürs Archiv."
 msgstr "{app} places everything on the timeline by time of day. There you sync the clocks and place the diary; in Transcription you write along, and Preview shows it all together. The output is a folder for MAXQDA and for the archive."
 
+#. Read out for the slider over a recording; {atMediaDigits}: the point in it, {durationDigits}: its length, both m:ss
+#: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
+msgid "{atMediaDigits} von {durationDigits}"
+msgstr "{atMediaDigits} of {durationDigits}"
+
 #. Page “Originaldateien”: originals that are no longer the files that were collected
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "{changedCount, plural, one {# Originaldatei hat sich seit dem Einsammeln verändert.} other {# Originaldateien haben sich seit dem Einsammeln verändert.}}"
@@ -205,17 +210,17 @@ msgstr "{count, plural, one {One} other {#}} of {total} audio tracks could not b
 msgid "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 msgstr "{count, plural, one {Letting go puts # file under this device. It gets its clock.} other {Letting go puts # files under this device. They get its clock.}}"
 
-#. Result in “Anker setzen”; {deviceLabel}: name of a device; {offset}: m:ss
+#. Result in “Anker setzen”; {deviceLabel}: name of a device; {anchorOffsetDigits}: m:ss
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
-msgid "{deviceLabel} geht {offset} nach."
-msgstr "{deviceLabel} runs {offset} behind."
+msgid "{deviceLabel} geht {anchorOffsetDigits} nach."
+msgstr "{deviceLabel} runs {anchorOffsetDigits} behind."
 
-#. Result in “Anker setzen”; {deviceLabel}: name of a device; {offset}: m:ss
+#. Result in “Anker setzen”; {deviceLabel}: name of a device; {anchorOffsetDigits}: m:ss
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
-msgid "{deviceLabel} geht {offset} vor."
-msgstr "{deviceLabel} runs {offset} ahead."
+msgid "{deviceLabel} geht {anchorOffsetDigits} vor."
+msgstr "{deviceLabel} runs {anchorOffsetDigits} ahead."
 
-#. Result in “Anker setzen” when the two points show no offset; {deviceLabel}: name of a device
+#. Result in “Anker setzen” when the two points show the same time, to the second; {deviceLabel}: name of a device
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
 msgid "{deviceLabel} geht richtig."
 msgstr "{deviceLabel} runs true."
@@ -291,15 +296,15 @@ msgstr "{fileCount, plural, one {The device's # file moves} other {All # files o
 msgid "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
 msgstr "{fileCount, plural, one {# file will then belong to the chosen device and get its clock.} other {# files will then belong to the chosen device and get its clock.}}"
 
-#. Below the result in “Anker setzen”: the device's files move earlier; {offset}: m:ss
+#. Below the result in “Anker setzen”: the device's files move earlier; {anchorOffsetDigits}: m:ss
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
-msgid "{fileCount, plural, one {# Datei rückt {offset} Min. früher.} other {# Dateien rücken {offset} Min. früher.}}"
-msgstr "{fileCount, plural, one {# file moves {offset} min earlier.} other {# files move {offset} min earlier.}}"
+msgid "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. früher.} other {# Dateien rücken {anchorOffsetDigits} Min. früher.}}"
+msgstr "{fileCount, plural, one {# file moves {anchorOffsetDigits} min earlier.} other {# files move {anchorOffsetDigits} min earlier.}}"
 
-#. Below the result in “Anker setzen”: the device's files move later; {offset}: m:ss
+#. Below the result in “Anker setzen”: the device's files move later; {anchorOffsetDigits}: m:ss
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
-msgid "{fileCount, plural, one {# Datei rückt {offset} Min. später.} other {# Dateien rücken {offset} Min. später.}}"
-msgstr "{fileCount, plural, one {# file moves {offset} min later.} other {# files move {offset} min later.}}"
+msgid "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. später.} other {# Dateien rücken {anchorOffsetDigits} Min. später.}}"
+msgstr "{fileCount, plural, one {# file moves {anchorOffsetDigits} min later.} other {# files move {anchorOffsetDigits} min later.}}"
 
 #. Moving files into another session: sentence below the heading; #: how many files
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
@@ -510,11 +515,6 @@ msgstr "{missingCount, plural, one {Feldspur cannot find # original file.} other
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "{missingCount, plural, one {Sie gehört zum Einsatz {sessionsText}.} =2 {Beide gehören zum Einsatz {sessionsText}.} other {Sie gehören alle zum Einsatz {sessionsText}.}}"
 msgstr "{missingCount, plural, one {It belongs to the field session {sessionsText}.} =2 {Both belong to the field session {sessionsText}.} other {They all belong to the field session {sessionsText}.}}"
-
-#. Read out for the slider over a recording; {position}, {duration}: m:ss
-#: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
-msgid "{position} von {duration}"
-msgstr "{position} of {duration}"
 
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged

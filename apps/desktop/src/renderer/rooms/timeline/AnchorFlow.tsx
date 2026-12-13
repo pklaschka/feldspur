@@ -39,8 +39,8 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
   const files = findDeviceClockFiles(view, device.id);
   const recordings = findTrueTimeRecordings(view, device.id);
   const firstFile = files[0];
-  const [chosenDeviceClockPoint, setDeviceClockPoint] = useState<AnchorPoint | null>(null);
-  const [chosenTrueTimePoint, setTrueTimePoint] = useState<AnchorPoint | null>(null);
+  const [chosenDeviceClockPoint, setChosenDeviceClockPoint] = useState<AnchorPoint | null>(null);
+  const [chosenTrueTimePoint, setChosenTrueTimePoint] = useState<AnchorPoint | null>(null);
   const [anchorPrecision, setAnchorPrecision] = useState<AnchorPrecision>("second");
   const [note, setNote] = useState("");
   const sessionChangeMutation = useSessionChange(view.session.id);
@@ -65,12 +65,12 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
             deviceLabel={device.label}
             files={files}
             deviceClockPoint={deviceClockPoint}
-            onChange={setDeviceClockPoint}
+            onChange={setChosenDeviceClockPoint}
           />
           <span className={styles.equals} aria-hidden>
             =
           </span>
-          <TrueTimePointPane recordings={recordings} trueTimePoint={trueTimePoint} onChange={setTrueTimePoint} />
+          <TrueTimePointPane recordings={recordings} trueTimePoint={trueTimePoint} onChange={setChosenTrueTimePoint} />
           <AnchorFlowResult
             deviceLabel={device.label}
             fileCount={files.length}
@@ -80,7 +80,7 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
             note={note}
             onNoteChange={setNote}
             isPending={sessionChangeMutation.isPending}
-            onSet={setAnchor}
+            onSetAnchor={setAnchor}
             onCancel={() => onClose(false)}
           />
         </div>

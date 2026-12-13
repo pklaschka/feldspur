@@ -35,8 +35,8 @@ export function MediaScrubber(props: MediaScrubberProps) {
   const { recordingLabel, isVideo, durationMs, atMediaMs, isPlaying } = props;
   const seekBy = (stepDurationMs: number) =>
     props.onSeek(Math.min(durationMs, Math.max(0, atMediaMs + stepDurationMs)));
-  const position = formatDurationDigits(atMediaMs);
-  const duration = formatDurationDigits(durationMs);
+  const atMediaDigits = formatDurationDigits(atMediaMs);
+  const durationDigits = formatDurationDigits(durationMs);
   return (
     <div className={styles.mediaScrubber}>
       <IconButton
@@ -67,8 +67,9 @@ export function MediaScrubber(props: MediaScrubberProps) {
         step={SLIDER_STEP_DURATION_MS}
         value={atMediaMs}
         valueText={t({
-          comment: "Read out for the slider over a recording; {position}, {duration}: m:ss",
-          message: `${position} von ${duration}`,
+          comment:
+            "Read out for the slider over a recording; {atMediaDigits}: the point in it, {durationDigits}: its length, both m:ss",
+          message: `${atMediaDigits} von ${durationDigits}`,
         })}
         onChange={props.onSeek}
       />

@@ -49,7 +49,7 @@ export function DeviceClockPointPane({ deviceLabel, files, deviceClockPoint, onC
           />
         </>
       }
-      reading={
+      timeAtPoint={
         isRecording(row) ? (
           <>
             <Trans comment="In “Anker setzen” above the time the device's clock showed at the point of a recording">

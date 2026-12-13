@@ -61,7 +61,7 @@ export function TrueTimePointPane({ recordings, trueTimePoint, onChange }: TrueT
           />
         )
       }
-      reading={
+      timeAtPoint={
         trueTimePoint ? (
           <>
             <Trans comment="In “Anker setzen” above the time of the point in the recording with the known clock">

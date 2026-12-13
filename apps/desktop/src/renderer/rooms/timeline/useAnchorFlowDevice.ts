@@ -4,18 +4,20 @@ import { timeline } from "./store.ts";
 
 /**
  * The device an anchor is being set for in the task panel (“Anker setzen”), as the room's store names it. A device
- * that is gone from the session, or whose clock got synced another way meanwhile, has no anchor set: the store
- * forgets it and the task panel shows its task. Leaving the room forgets it as well (`TaskPanel`).
+ * that is gone from the session or became the reference clock has no anchor set: the store forgets it and the task
+ * panel shows its task. A device whose clock got synced meanwhile keeps the flow: setting the anchor syncs it, and the
+ * flow closes itself after that (`onClose` of `AnchorFlow`). Leaving the room forgets it as well (`TaskPanel`).
  *
  * @returns The device, or `null` while no anchor is being set.
  */
 export function useAnchorFlowDevice(view: SessionView) {
   const flow = timeline.useValue((state) => state.taskPanelFlow);
-  const anchoredDeviceId = flow?.kind === "anchor" ? flow.deviceId : null;
-  const anchoredDevice = view.devices.find((device) => device.id === anchoredDeviceId && !device.isReference) ?? null;
-  const isGone = anchoredDeviceId !== null && anchoredDevice === null;
+  const anchorFlowDeviceId = flow?.kind === "anchor" ? flow.deviceId : null;
+  const anchorFlowDevice =
+    view.devices.find((device) => device.id === anchorFlowDeviceId && !device.isReference) ?? null;
+  const isGone = anchorFlowDeviceId !== null && anchorFlowDevice === null;
   useEffect(() => {
     if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);
-  return anchoredDevice;
+  return anchorFlowDevice;
 }

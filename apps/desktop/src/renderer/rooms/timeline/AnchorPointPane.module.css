@@ -44,7 +44,7 @@
   }
 
   /* What the file says: a quiet line, the time large, a quiet hint. */
-  .reading {
+  .timeAtPoint {
     display: grid;
     gap: var(--space-1);
     max-inline-size: calc(40 * var(--grid));

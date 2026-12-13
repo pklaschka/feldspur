@@ -10,15 +10,15 @@ export interface AnchorPointPaneProps {
   controls?: ReactNode;
   /** The file in which the point is picked, with what belongs below it. */
   file: ReactNode;
-  /** What the file says at the point: a quiet line, the time (`AnchorPointTime`), a hint. */
-  reading: ReactNode;
+  /** What the file says about the time at the point: a quiet line, the time (`AnchorPointTime`), a hint. */
+  timeAtPoint: ReactNode;
 }
 
 /**
  * The frame of the two panes of “Anker setzen” (`DeviceClockPointPane`, `TrueTimePointPane`): a numbered heading,
- * below it the file on the left and what it says at the point on the right. Without a file, the reading stands alone.
+ * below it the file on the left and what it says about the time at the point on the right. Without a file, the time at the point stands alone.
  */
-export function AnchorPointPane({ number, heading, controls, file, reading }: AnchorPointPaneProps) {
+export function AnchorPointPane({ number, heading, controls, file, timeAtPoint }: AnchorPointPaneProps) {
   return (
     <section className={styles.anchorPointPane}>
       <h3 className={styles.heading}>
@@ -28,13 +28,13 @@ export function AnchorPointPane({ number, heading, controls, file, reading }: An
       {controls && <div className={styles.controls}>{controls}</div>}
       <div className={styles.body}>
         {file && <div className={styles.file}>{file}</div>}
-        <p className={styles.reading}>{reading}</p>
+        <p className={styles.timeAtPoint}>{timeAtPoint}</p>
       </div>
     </section>
   );
 }
 
-/** The time a file says at its point, set large within the reading of an `AnchorPointPane`. */
+/** The time a file says at its point, set large within `timeAtPoint` of an `AnchorPointPane`. */
 export function AnchorPointTime({ plainTimeString }: { plainTimeString: string }) {
   return <b className={styles.time}>{plainTimeString}</b>;
 }

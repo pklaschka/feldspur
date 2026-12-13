@@ -26,18 +26,18 @@ export function FramePicker({ row, atMediaMs, onChange }: FramePickerProps) {
   const getMediaAddress = useMediaAddress();
   const [player, setPlayer] = useState<HTMLMediaElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const address = getMediaAddress(row.id);
+  const mediaAddress = getMediaAddress(row.id);
   if (!isRecording(row)) {
     return (
       <figure className={styles.framePicker}>
-        {row.previewable ? <img className={styles.picture} src={address} alt="" /> : <NoPicture icon="camera" />}
+        {row.previewable ? <img className={styles.picture} src={mediaAddress} alt="" /> : <NoPicture icon="camera" />}
         <Caption row={row} />
       </figure>
     );
   }
   const playerProps = {
     ref: setPlayer,
-    src: address,
+    src: mediaAddress,
     preload: "auto",
     // The player opens at the point the caller starts with.
     onLoadedMetadata: (event: { currentTarget: HTMLMediaElement }) => {

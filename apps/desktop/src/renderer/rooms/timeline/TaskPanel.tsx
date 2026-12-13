@@ -43,12 +43,13 @@ export function TaskPanel({ view }: { view: SessionView }) {
   // The devices whose clocks were synced here a moment ago (suggestion accepted, anchor set): their rows say so.
   // Forgotten as the room is left.
   const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
-  const anchoredDevice = useAnchorFlowDevice(view);
+  const anchorFlowDevice = useAnchorFlowDevice(view);
   // Leaving the room ends a flow: coming back shows the task, nothing sounds.
   useEffect(() => () => timeline.send({ type: "endFlow" }), []);
   // Still known after the flow closed: the device's row takes the focus as the table comes back.
-  const [lastAnchoredDeviceId, setLastAnchoredDeviceId] = useState<string | null>(null);
-  if (anchoredDevice && anchoredDevice.id !== lastAnchoredDeviceId) setLastAnchoredDeviceId(anchoredDevice.id);
+  const [lastAnchorFlowDeviceId, setLastAnchorFlowDeviceId] = useState<string | null>(null);
+  if (anchorFlowDevice && anchorFlowDevice.id !== lastAnchorFlowDeviceId)
+    setLastAnchorFlowDeviceId(anchorFlowDevice.id);
   return (
     <section
       className={styles.taskPanel}
@@ -57,13 +58,13 @@ export function TaskPanel({ view }: { view: SessionView }) {
         message: "Arbeitsbereich",
       })}
     >
-      {anchoredDevice ? (
+      {anchorFlowDevice ? (
         <AnchorFlow
-          key={anchoredDevice.id}
+          key={anchorFlowDevice.id}
           view={view}
-          device={anchoredDevice}
+          device={anchorFlowDevice}
           onClose={(isAnchorSet) => {
-            if (isAnchorSet) setJustSyncedDeviceIds([anchoredDevice.id]);
+            if (isAnchorSet) setJustSyncedDeviceIds([anchorFlowDevice.id]);
             timeline.send({ type: "endFlow" });
           }}
         />
@@ -72,7 +73,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
           view={view}
           justSyncedDeviceIds={justSyncedDeviceIds}
           onDevicesSynced={setJustSyncedDeviceIds}
-          lastAnchoredDeviceId={lastAnchoredDeviceId}
+          lastAnchorFlowDeviceId={lastAnchorFlowDeviceId}
         />
       )}
     </section>
@@ -81,17 +82,20 @@ export function TaskPanel({ view }: { view: SessionView }) {
 
 /**
  * The head of the task panel with the task below it, or, while a suggestion is listened to, with the pane
- * `ProposalCheck` in the task's place.
+ * `ProposalCheckFlow` in the task's place.
  */
 function TaskWithHeader(props: {
   view: SessionView;
   justSyncedDeviceIds: readonly string[];
   /** Notes which devices' clocks were just synced by accepting their suggestions. */
   onDevicesSynced: (deviceIds: readonly string[]) => void;
-  /** The device an anchor was last set for here; its row takes the focus if the focus went with that flow. */
-  lastAnchoredDeviceId: string | null;
+  /**
+   * The device “Anker setzen” was last open for here, whether the anchor was set or not; its row takes the focus if the
+   * focus went with that flow.
+   */
+  lastAnchorFlowDeviceId: string | null;
 }) {
-  const { view, justSyncedDeviceIds, onDevicesSynced, lastAnchoredDeviceId } = props;
+  const { view, justSyncedDeviceIds, onDevicesSynced, lastAnchorFlowDeviceId } = props;
   const bodyId = useId();
   const isCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
   const analysis = useAnalysis(view.session.id);
@@ -130,7 +134,7 @@ function TaskWithHeader(props: {
             analysis={analysis}
             justSyncedDeviceIds={justSyncedDeviceIds}
             onProposalsAccepted={onDevicesSynced}
-            initialFocusDeviceId={proposalCheck.lastListenedDeviceId ?? lastAnchoredDeviceId}
+            initialFocusDeviceId={proposalCheck.lastListenedDeviceId ?? lastAnchorFlowDeviceId}
           />
         )}
       </div>
