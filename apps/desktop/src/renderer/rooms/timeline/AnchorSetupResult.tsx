@@ -10,7 +10,7 @@ export interface AnchorSetupResultProps {
   /** How many files of the device move with its clock. */
   fileCount: number;
   /** What follows from the two points; `null` while the second one is missing. */
-  impliedOffsetMs: number | null;
+  anchorOffsetMs: number | null;
   anchorPrecision: AnchorPrecision;
   onAnchorPrecisionChange: (anchorPrecision: AnchorPrecision) => void;
   note: string;
@@ -27,7 +27,7 @@ export interface AnchorSetupResultProps {
  */
 export function AnchorSetupResult(props: AnchorSetupResultProps) {
   const { t } = useLingui();
-  const { impliedOffsetMs, anchorPrecision, isPending } = props;
+  const { anchorOffsetMs, anchorPrecision, isPending } = props;
   const precisionQuestion = t({
     comment: "Label of the choice in “Anker setzen” of how exactly the two points show the same moment",
     message: "Wie genau triffst du den Moment?",
@@ -35,12 +35,8 @@ export function AnchorSetupResult(props: AnchorSetupResultProps) {
   return (
     <div className={styles.anchorSetupResult}>
       <div role="status" className={styles.outcome}>
-        {impliedOffsetMs !== null && (
-          <ImpliedOffset
-            deviceLabel={props.deviceLabel}
-            fileCount={props.fileCount}
-            impliedOffsetMs={impliedOffsetMs}
-          />
+        {anchorOffsetMs !== null && (
+          <AnchorOffset deviceLabel={props.deviceLabel} fileCount={props.fileCount} anchorOffsetMs={anchorOffsetMs} />
         )}
       </div>
       <Field label={precisionQuestion}>
@@ -67,9 +63,9 @@ export function AnchorSetupResult(props: AnchorSetupResultProps) {
         <Button
           variant="primary"
           icon="anchor"
-          aria-disabled={impliedOffsetMs === null || isPending || undefined}
+          aria-disabled={anchorOffsetMs === null || isPending || undefined}
           onClick={() => {
-            if (impliedOffsetMs !== null && !isPending) props.onSet();
+            if (anchorOffsetMs !== null && !isPending) props.onSet();
           }}
         >
           <Trans comment="Button that sets the anchor from the two points shown">Anker setzen</Trans>
@@ -83,11 +79,11 @@ export function AnchorSetupResult(props: AnchorSetupResultProps) {
 }
 
 /** How far the clock is off and which way, and how far the device's files move because of it. */
-function ImpliedOffset(props: { deviceLabel: string; fileCount: number; impliedOffsetMs: number }) {
+function AnchorOffset(props: { deviceLabel: string; fileCount: number; anchorOffsetMs: number }) {
   const { i18n } = useLingui();
-  const { deviceLabel, fileCount, impliedOffsetMs } = props;
-  const offset = formatOffsetDigits(impliedOffsetMs, i18n.locale);
-  if (impliedOffsetMs === 0) {
+  const { deviceLabel, fileCount, anchorOffsetMs } = props;
+  const offset = formatOffsetDigits(anchorOffsetMs, i18n.locale);
+  if (anchorOffsetMs === 0) {
     return (
       <p className={styles.sentence}>
         <Trans comment="Result in “Anker setzen” when the two points show no offset; {deviceLabel}: name of a device">
@@ -96,7 +92,7 @@ function ImpliedOffset(props: { deviceLabel: string; fileCount: number; impliedO
       </p>
     );
   }
-  return impliedOffsetMs < 0 ? (
+  return anchorOffsetMs < 0 ? (
     <>
       <p className={styles.sentence}>
         <Trans comment="Result in “Anker setzen”; {deviceLabel}: name of a device; {offset}: m:ss">

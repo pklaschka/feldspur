@@ -76,7 +76,7 @@ export function getTrueTimePlainDateTimeMs(trueTimePoint: AnchorPoint): number {
  * How far the device's clock is off if the two points show the same moment: what the clock showed minus the time
  * it was. Positive: the clock runs ahead.
  */
-export function getImpliedOffsetMs(deviceClockPoint: AnchorPoint, trueTimePoint: AnchorPoint): number {
+export function getAnchorOffsetMs(deviceClockPoint: AnchorPoint, trueTimePoint: AnchorPoint): number {
   return getDeviceClockPlainDateTimeMs(deviceClockPoint) - getTrueTimePlainDateTimeMs(trueTimePoint);
 }
 

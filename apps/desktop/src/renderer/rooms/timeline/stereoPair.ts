@@ -7,7 +7,7 @@ import { toMilliseconds } from "@feldspur/core/time";
 import type { ProposalRow, SessionView, SourceRow } from "../../../shared/api.ts";
 
 /** One of the two recordings that sound together. */
-export interface ListenedRecording {
+export interface StereoPairSide {
   sourceId: string;
   /** Short name of the file, such as “A-01”. */
   label: string;
@@ -21,36 +21,36 @@ export interface ListenedRecording {
 }
 
 /** The two recordings of a suggestion: the one the clock is measured against, and the one whose clock would be synced. */
-export interface ListenedPair {
+export interface StereoPair {
   /** Sounds in the left ear. */
-  reference: ListenedRecording;
+  reference: StereoPairSide;
   /** Sounds in the right ear. */
-  proposed: ListenedRecording;
+  proposed: StereoPairSide;
 }
 
 /** Listening starts this long before the moment the suggestion names, as far as both files reach back. */
 const LEAD_IN_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 /** Where each recording sounds: all the way to one side, so the ear tells them apart. */
-const PAN_BY_ROLE = { reference: -1, proposed: 1 } as const satisfies Record<keyof ListenedPair, number>;
+const PAN_BY_ROLE = { reference: -1, proposed: 1 } as const satisfies Record<keyof StereoPair, number>;
 
 /**
  * The two recordings to listen to for a suggestion, each from the same span before the moment the suggestion names.
  *
  * @returns `null` when one of the two files is not in the session any more.
  */
-export function getListenedPair(proposal: ProposalRow, view: Pick<SessionView, "rows">): ListenedPair | null {
+export function getStereoPair(proposal: ProposalRow, view: Pick<SessionView, "rows">): StereoPair | null {
   const referenceRow = view.rows.find((row) => row.id === proposal.a.sourceId);
   const proposedRow = view.rows.find((row) => row.id === proposal.b.sourceId);
   if (!referenceRow || !proposedRow) return null;
   const leadInDurationMs = Math.min(LEAD_IN_DURATION_MS, proposal.a.atMediaMs, proposal.b.atMediaMs);
   return {
-    reference: toListenedRecording(referenceRow, proposal.a.atMediaMs - leadInDurationMs),
-    proposed: toListenedRecording(proposedRow, proposal.b.atMediaMs - leadInDurationMs),
+    reference: toStereoPairSide(referenceRow, proposal.a.atMediaMs - leadInDurationMs),
+    proposed: toStereoPairSide(proposedRow, proposal.b.atMediaMs - leadInDurationMs),
   };
 }
 
-function toListenedRecording(row: SourceRow, startMediaMs: number): ListenedRecording {
+function toStereoPairSide(row: SourceRow, startMediaMs: number): StereoPairSide {
   return {
     sourceId: row.id,
     label: row.label,
@@ -158,7 +158,7 @@ function whenPlayable(player: HTMLMediaElement, signal: AbortSignal): Promise<vo
  *
  * @returns The points to start both from again, in step with the reference; `null` while they are in step.
  */
-export function findPointsInStep(reference: HTMLMediaElement, proposed: HTMLMediaElement, pair: ListenedPair) {
+export function findPointsInStep(reference: HTMLMediaElement, proposed: HTMLMediaElement, pair: StereoPair) {
   if (reference.seeking || proposed.seeking) return null;
   const points = getPointsInStep(reference, pair);
   if (!points) return null;
@@ -171,7 +171,7 @@ export function findPointsInStep(reference: HTMLMediaElement, proposed: HTMLMedi
  *
  * @returns `null` while the reference stands before its starting point (the pair has not sounded yet).
  */
-export function getPointsInStep(reference: HTMLMediaElement, pair: ListenedPair) {
+export function getPointsInStep(reference: HTMLMediaElement, pair: StereoPair) {
   const referenceMediaMs = reference.currentTime * 1000;
   if (referenceMediaMs < pair.reference.startMediaMs) return null;
   return {

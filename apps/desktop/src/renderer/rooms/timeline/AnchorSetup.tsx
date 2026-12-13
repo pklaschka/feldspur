@@ -7,7 +7,7 @@ import {
   findDeviceClockFiles,
   findLikelyTrueTimePoint,
   findTrueTimeRecordings,
-  getImpliedOffsetMs,
+  getAnchorOffsetMs,
   toAnchorInput,
   type AnchorPoint,
   type AnchorPrecision,
@@ -74,7 +74,7 @@ export function AnchorSetup({ view, device, onClose }: AnchorSetupProps) {
           <AnchorSetupResult
             deviceLabel={device.label}
             fileCount={files.length}
-            impliedOffsetMs={trueTimePoint ? getImpliedOffsetMs(deviceClockPoint, trueTimePoint) : null}
+            anchorOffsetMs={trueTimePoint ? getAnchorOffsetMs(deviceClockPoint, trueTimePoint) : null}
             anchorPrecision={anchorPrecision}
             onAnchorPrecisionChange={setAnchorPrecision}
             note={note}

@@ -4,7 +4,7 @@ import type { SourceRow } from "../../../shared/api.ts";
 import { Segmented, Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
 import { getTrueTimePlainDateTimeMs, type AnchorPoint } from "./anchorPoints.ts";
-import { MediaPointPicker } from "./MediaPointPicker.tsx";
+import { FramePicker } from "./FramePicker.tsx";
 
 /** Properties of `TrueTimePointPane`. */
 export interface TrueTimePointPaneProps {
@@ -53,7 +53,7 @@ export function TrueTimePointPane({ recordings, trueTimePoint, onChange }: TrueT
       file={
         trueTimePoint &&
         row && (
-          <MediaPointPicker
+          <FramePicker
             key={row.id}
             row={row}
             atMediaMs={trueTimePoint.atMediaMs}

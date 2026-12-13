@@ -12,7 +12,7 @@ import { ProposalCheck } from "./ProposalCheck.tsx";
 import { timeline } from "./store.ts";
 import { useAnalysis } from "./useAnalysis.ts";
 import { useAnchoredDevice } from "./useAnchoredDevice.ts";
-import { useListenedProposal } from "./useListenedProposal.ts";
+import { useProposalCheck } from "./useProposalCheck.ts";
 import styles from "./WorkArea.module.css";
 
 /**
@@ -100,7 +100,7 @@ function TaskWithHeader(props: {
   };
   const openClockCount = view.devices.filter((device) => !device.isReference && device.offsetMs === null).length;
   // The suggestion that is listened to takes the place of the task.
-  const proposalCheck = useListenedProposal(view, (deviceId) => onDevicesSynced([deviceId]));
+  const proposalCheck = useProposalCheck(view, (deviceId) => onDevicesSynced([deviceId]));
   const { listenedProposal } = proposalCheck;
   return (
     <>

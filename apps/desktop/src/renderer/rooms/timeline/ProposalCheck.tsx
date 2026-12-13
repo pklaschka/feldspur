@@ -5,8 +5,8 @@ import { formatErrorLine } from "../../errors/index.ts";
 import { formatOffsetDigits } from "../../i18n/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Button, showToast } from "../../ui/index.ts";
-import type { ListenedPair, ListenedRecording } from "./listenedPair.ts";
-import { usePairPlayer } from "./usePairPlayer.ts";
+import type { StereoPair, StereoPairSide } from "./stereoPair.ts";
+import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./ProposalCheck.module.css";
 
@@ -15,7 +15,7 @@ export interface ProposalCheckProps {
   view: SessionView;
   proposal: ProposalRow;
   /** The two recordings that sound together. */
-  pair: ListenedPair;
+  pair: StereoPair;
   /** Called after the suggestion was accepted or discarded: the table of clocks comes back. */
   onClose: (outcome: "accepted" | "discarded") => void;
 }
@@ -31,7 +31,7 @@ export interface ProposalCheckProps {
 export function ProposalCheck({ view, proposal, pair, onClose }: ProposalCheckProps) {
   const { i18n } = useLingui();
   const heading = useRef<HTMLHeadingElement>(null);
-  const pairPlayer = usePairPlayer(pair);
+  const pairPlayer = useStereoPairPlayer(pair);
   const sessionChangeMutation = useSessionChange(view.session.id);
   useEffect(() => heading.current?.focus(), []);
   const settle = (outcome: "accepted" | "discarded") => {
@@ -85,7 +85,7 @@ export function ProposalCheck({ view, proposal, pair, onClose }: ProposalCheckPr
 }
 
 /** “Noch einmal anhören”: lets the two recordings sound again from their starting points. */
-function ListenAgainButton({ pairPlayer }: { pairPlayer: ReturnType<typeof usePairPlayer> }) {
+function ListenAgainButton({ pairPlayer }: { pairPlayer: ReturnType<typeof useStereoPairPlayer> }) {
   return (
     <Button
       size="sm"
@@ -101,14 +101,14 @@ function ListenAgainButton({ pairPlayer }: { pairPlayer: ReturnType<typeof usePa
   );
 }
 
-/** What a player of `Players` takes from `usePairPlayer`: its `ref` and what it reports. */
-type PlayerProps = ReturnType<typeof usePairPlayer>["proposedPlayerProps"];
+/** What a player of `Players` takes from `useStereoPairPlayer`: its `ref` and what it reports. */
+type PlayerProps = ReturnType<typeof useStereoPairPlayer>["proposedPlayerProps"];
 
 /**
  * The players of the two recordings. The reference only sounds; the other recording shows its picture when it is a
  * video, with its name in a corner. Both allow `crossOrigin`, so each can be routed to one ear.
  */
-function Players(props: { pair: ListenedPair; referencePlayerProps: PlayerProps; proposedPlayerProps: PlayerProps }) {
+function Players(props: { pair: StereoPair; referencePlayerProps: PlayerProps; proposedPlayerProps: PlayerProps }) {
   const { pair, referencePlayerProps, proposedPlayerProps } = props;
   const getMediaAddress = useMediaAddress();
   const proposedAddress = getMediaAddress(pair.proposed.sourceId);
@@ -142,7 +142,7 @@ function Players(props: { pair: ListenedPair; referencePlayerProps: PlayerProps;
 }
 
 /** Which recording cannot be played, and that the suggestion cannot be listened to without it. */
-function UnplayableSentence({ recording }: { recording: ListenedRecording }) {
+function UnplayableSentence({ recording }: { recording: StereoPairSide }) {
   const recordingLabel = recording.label;
   return (
     <Trans comment="In the pane “Zur Kontrolle anhören” when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03">
@@ -169,7 +169,7 @@ function ProposalSentence({ proposal }: { proposal: ProposalRow }) {
 }
 
 /** One of the two recordings with the ear it sounds in. */
-function EarLine({ recording, ear }: { recording: ListenedRecording; ear: "left" | "right" }) {
+function EarLine({ recording, ear }: { recording: StereoPairSide; ear: "left" | "right" }) {
   return (
     <li className={styles.ear}>
       <span>

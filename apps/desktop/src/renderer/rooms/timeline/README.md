@@ -26,7 +26,7 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `ClockTable.tsx`, `ClockRow.tsx`, `ClockDevice.tsx`, `ClockBasis.tsx`, `ClockMenu.tsx`, `ClockOffsetRow.tsx`, `clockOffset.ts`        | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                                         |
 | `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                                            |
 | `proposals.ts`, `ClockActions.tsx`, `ClearProposalsButton.tsx`                                                                        | Vorschläge in der Uhrentabelle: „Übernehmen“, „Vorschlag verwerfen“ (Menü), „Alle eindeutigen übernehmen“                            |
-| `listenedPair.ts`, `usePairPlayer.ts`, `useListenedProposal.ts`, `ProposalCheck.tsx`                                                  | „Zur Kontrolle anhören“: die zwei Aufnahmen eines Vorschlags, links und rechts; Bereich im Arbeitsbereich                            |
+| `stereoPair.ts`, `useStereoPairPlayer.ts`, `useProposalCheck.ts`, `ProposalCheck.tsx`                                                 | „Zur Kontrolle anhören“: die zwei Aufnahmen eines Vorschlags, links und rechts; Bereich im Arbeitsbereich                            |
 | `EmptyTimelineMessage.tsx`                                                                                                            | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                                          |
 | `store.ts`                                                                                                                            | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                                           |
 
@@ -147,7 +147,7 @@ wartende Vorschlag. Verschwindet ein Knopf mit dem Fokus, geht er weiter: von �
 „Anhören“ in der Zeile öffnet im Arbeitsbereich „Zur Kontrolle anhören“ (`ProposalCheck`) an der Stelle der Tabelle;
 welcher Vorschlag das ist, hält der Store des Raums (`listenedProposalId`). Er vergisst ihn beim Verlassen des Raums
 und wenn der Vorschlag verschwindet (Rückgängig): beim Zurückkommen steht die Tabelle da, und nichts klingt von selbst.
-Beide Aufnahmen beginnen gleich weit vor dem Moment, den der Vorschlag nennt (`getListenedPair`), die Referenz im
+Beide Aufnahmen beginnen gleich weit vor dem Moment, den der Vorschlag nennt (`getStereoPair`), die Referenz im
 linken Ohr, die andere im rechten (`connectToEars`, Web Audio; die Player brauchen dafür `crossOrigin`). Ein Player
 lässt sich nur einmal an Web Audio hängen; die Verbindung bleibt deshalb am Element und wird wiederverwendet, wenn
 ein Effekt mit denselben Playern erneut läuft (StrictMode). Beide starten gemeinsam, erst wenn beide an ihrer Stelle

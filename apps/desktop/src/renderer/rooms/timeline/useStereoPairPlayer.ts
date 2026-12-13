@@ -6,16 +6,16 @@ import {
   getPointsInStep,
   setPlayerTime,
   startPlayers,
-  type ListenedPair,
-  type ListenedRecording,
-} from "./listenedPair.ts";
+  type StereoPair,
+  type StereoPairSide,
+} from "./stereoPair.ts";
 import { timeline } from "./store.ts";
 
 /**
  * Plays the two recordings of a suggestion together, the reference in the left ear and the other in the right, each
  * from its starting point, and keeps them in step. While the pane is open, the pair is what the shared playback
  * plays: “Abspielen”/“Anhalten” above the axis and the space bar stop the pair and let it go on, and the time axis
- * itself stays silent (`usePlayer` rests). The pair starts as the players appear, with the playhead at where the
+ * itself stays silent (`usePlayer` is muted). The pair starts as the players appear, with the playhead at where the
  * reference starts; while it sounds, the playhead follows the reference, so the red line shows where one listens.
  * Folding the work area stops it, so nothing sounds out of sight; so does the end of either file.
  *
@@ -28,10 +28,10 @@ import { timeline } from "./store.ts";
  */
 // long-function: one pair of players and its life; split into hooks, each part would need the players, the pending
 // start and the effect events handed over, and effect events must not be handed on.
-export function usePairPlayer(pair: ListenedPair) {
+export function useStereoPairPlayer(pair: StereoPair) {
   const [reference, setReference] = useState<HTMLMediaElement | null>(null);
   const [proposed, setProposed] = useState<HTMLMediaElement | null>(null);
-  const [unplayableRecording, setUnplayableRecording] = useState<ListenedRecording | null>(null);
+  const [unplayableRecording, setUnplayableRecording] = useState<StereoPairSide | null>(null);
   // Calls off a start that still waits for the files to load.
   const pendingStart = useRef<AbortController | null>(null);
   const isPlaying = usePlayback((state) => state.playing);
@@ -110,7 +110,7 @@ export function usePairPlayer(pair: ListenedPair) {
     return () => cancelAnimationFrame(frame);
   }, [isPlaying, reference, startPlainDateTimeMs]);
 
-  const noteUnplayable = (recording: ListenedRecording) => {
+  const noteUnplayable = (recording: StereoPairSide) => {
     setUnplayableRecording(recording);
     playback.pause();
   };

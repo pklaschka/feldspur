@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
-import { connectToEars, getListenedPair } from "../src/renderer/rooms/timeline/listenedPair.ts";
+import { connectToEars, getStereoPair } from "../src/renderer/rooms/timeline/stereoPair.ts";
 import { step, timeline, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import { click, closeApps, fire, openApp, press, settleAfter } from "./shell-app.tsx";
 
@@ -18,7 +18,7 @@ const PROPOSAL = VIEW.proposals[0]!;
 describe("the two recordings of a suggestion", () => {
   it("start the same span before the moment the suggestion names", () => {
     // When: the moment lies at 22:20 of the reference and 0:20 of the phone's video
-    const pair = getListenedPair(PROPOSAL, VIEW)!;
+    const pair = getStereoPair(PROPOSAL, VIEW)!;
 
     // Then: five seconds before it in both
     expect(pair.reference).toMatchObject({ sourceId: "a1", label: "A-01", startMediaMs: 1_335_000 });
@@ -30,7 +30,7 @@ describe("the two recordings of a suggestion", () => {
     const proposal = { ...PROPOSAL, b: { ...PROPOSAL.b, atMediaMs: 2_000 } };
 
     // When
-    const pair = getListenedPair(proposal, VIEW)!;
+    const pair = getStereoPair(proposal, VIEW)!;
 
     // Then
     expect(pair.proposed.startMediaMs).toBe(0);
@@ -38,7 +38,7 @@ describe("the two recordings of a suggestion", () => {
   });
 
   it("are none when a file has left the session", () => {
-    expect(getListenedPair(PROPOSAL, { rows: VIEW.rows.filter((row) => row.id !== "v3") })).toBeNull();
+    expect(getStereoPair(PROPOSAL, { rows: VIEW.rows.filter((row) => row.id !== "v3") })).toBeNull();
   });
 });
 

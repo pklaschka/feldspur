@@ -14,7 +14,7 @@ export interface TimelineState {
   isWorkAreaCollapsed: boolean;
   /**
    * The suggestion that is listened to in the work area (“Zur Kontrolle anhören”), by its anchor; `null`: none.
-   * Forgotten as the room is left or the suggestion is gone (`useListenedProposal`).
+   * Forgotten as the room is left or the suggestion is gone (`useProposalCheck`).
    */
   listenedProposalId: string | null;
   /**

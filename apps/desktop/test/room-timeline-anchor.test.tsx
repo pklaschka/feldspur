@@ -11,7 +11,7 @@ import {
   findDeviceClockFiles,
   findLikelyTrueTimePoint,
   findTrueTimeRecordings,
-  getImpliedOffsetMs,
+  getAnchorOffsetMs,
   toAnchorInput,
   toMediaPosition,
 } from "../src/renderer/rooms/timeline/anchorPoints.ts";
@@ -81,13 +81,13 @@ describe("points of an anchor set by hand", () => {
   });
 
   it.each`
-    atMediaMs  | impliedOffsetMs
+    atMediaMs  | anchorOffsetMs
     ${694_000} | ${0}
     ${0}       | ${694_000}
     ${757_000} | ${-63_000}
-  `("reads an offset of $impliedOffsetMs ms from the moment $atMediaMs ms into the video", (example) => {
+  `("reads an offset of $anchorOffsetMs ms from the moment $atMediaMs ms into the video", (example) => {
     const trueTimePoint = { row: TRIPOD_VIDEO, atMediaMs: example.atMediaMs };
-    expect(getImpliedOffsetMs({ row: PHOTO, atMediaMs: 0 }, trueTimePoint)).toBe(example.impliedOffsetMs);
+    expect(getAnchorOffsetMs({ row: PHOTO, atMediaMs: 0 }, trueTimePoint)).toBe(example.anchorOffsetMs);
   });
 
   it("takes the correction of a clock that is already synced out of what the clock showed", () => {
@@ -99,7 +99,7 @@ describe("points of an anchor set by hand", () => {
     };
 
     // Then: the same moment gives the offset the clock already has
-    expect(getImpliedOffsetMs(deviceClockPoint, trueTimePoint)).toBe(167_000);
+    expect(getAnchorOffsetMs(deviceClockPoint, trueTimePoint)).toBe(167_000);
   });
 
   it("hands points to the main process as seconds with a decimal point, the known recording first", () => {

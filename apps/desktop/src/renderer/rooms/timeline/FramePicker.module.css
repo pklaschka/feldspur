@@ -1,5 +1,5 @@
 /*
- * A file in which a point is picked (`MediaPointPicker.tsx`): its picture in a dark frame with its name in the lower
+ * A file in which a point is picked (`FramePicker.tsx`): its picture in a dark frame with its name in the lower
  * corner; a recording has its controls below.
  */
 @layer app {
@@ -8,7 +8,7 @@
     gap: var(--space-1);
   }
 
-  .mediaPointPicker {
+  .framePicker {
     position: relative;
     overflow: hidden;
     inline-size: calc(64 * var(--grid));

@@ -3,12 +3,12 @@ import type { SourceRow } from "../../../shared/api.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
-import { setPlayerTime } from "./listenedPair.ts";
+import { setPlayerTime } from "./stereoPair.ts";
 import { MediaScrubber } from "./MediaScrubber.tsx";
-import styles from "./MediaPointPicker.module.css";
+import styles from "./FramePicker.module.css";
 
-/** Properties of `MediaPointPicker`. */
-export interface MediaPointPickerProps {
+/** Properties of `FramePicker`. */
+export interface FramePickerProps {
   /** The file in which the point is searched. */
   row: SourceRow;
   /** The point in the file, from its start; a photo stays at 0. */
@@ -22,14 +22,14 @@ export interface MediaPointPickerProps {
  * (sound alone shows a sign for it) above a `MediaScrubber`, and the point is where it stands. The file's short name
  * and file name stand in a corner. Give it `key` by the file: a new player for each.
  */
-export function MediaPointPicker({ row, atMediaMs, onChange }: MediaPointPickerProps) {
+export function FramePicker({ row, atMediaMs, onChange }: FramePickerProps) {
   const getMediaAddress = useMediaAddress();
   const [player, setPlayer] = useState<HTMLMediaElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const address = getMediaAddress(row.id);
   if (!isRecording(row)) {
     return (
-      <figure className={styles.mediaPointPicker}>
+      <figure className={styles.framePicker}>
         {row.previewable ? <img className={styles.picture} src={address} alt="" /> : <NoPicture icon="camera" />}
         <Caption row={row} />
       </figure>
@@ -55,7 +55,7 @@ export function MediaPointPicker({ row, atMediaMs, onChange }: MediaPointPickerP
   };
   return (
     <div className={styles.withScrubber}>
-      <figure className={styles.mediaPointPicker}>
+      <figure className={styles.framePicker}>
         {row.kind === "video" ? (
           <video {...playerProps} className={styles.picture} playsInline />
         ) : (

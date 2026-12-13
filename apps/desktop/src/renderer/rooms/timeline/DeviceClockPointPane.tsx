@@ -4,7 +4,7 @@ import type { SourceRow } from "../../../shared/api.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
 import { getDeviceClockPlainDateTimeMs, isRecording, type AnchorPoint } from "./anchorPoints.ts";
 import { FileStrip } from "./FileStrip.tsx";
-import { MediaPointPicker } from "./MediaPointPicker.tsx";
+import { FramePicker } from "./FramePicker.tsx";
 
 /** Properties of `DeviceClockPointPane`. */
 export interface DeviceClockPointPaneProps {
@@ -32,7 +32,7 @@ export function DeviceClockPointPane({ deviceLabel, files, deviceClockPoint, onC
       }
       file={
         <>
-          <MediaPointPicker
+          <FramePicker
             key={row.id}
             row={row}
             atMediaMs={deviceClockPoint.atMediaMs}
