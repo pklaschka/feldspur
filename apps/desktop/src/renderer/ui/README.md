@@ -2,7 +2,8 @@
 
 **Wofür:** Bausteine, die darstellen und nichts vom Fach wissen: kein Einsatz, keine Zeitbelege, kein
 Hauptprozess. So lässt sich das Modul später als eigenes Paket herauslösen, etwa für den Viewer. Bindet nur
-`commands` und `i18n` ein.
+`commands` und `i18n` ein, dazu Typen aus `shared/api` (so `DeviceClockState` für `DeviceClockStatus`, den beide Räume
+zeigen).
 
 Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehlt einer, entsteht er hier.
 
@@ -33,6 +34,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Uhrzeitfeld             | `PlainTimeInput`                                             | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst               |
 | Schlagwortfeld          | `TagInput`                                                   | Schlagworte als Marken; Komma oder Eingabetaste schließt eines ab                   |
 | Regler                  | `Slider`                                                     | Ein Wert auf einer Strecke, mit Zeiger oder Pfeiltasten: Zoom, Stelle, Lautstärke   |
+| Uhrstand eines Geräts   | `DeviceClockStatus`                                          | „Referenzuhr“, „geht 2:47 vor · 1 Anker“; im Material und im Kopf jeder Spur        |
 | Fortschritt             | `Progress`                                                   | Schmaler Balken: wie weit etwas ist, das dauert; ohne Wert „läuft“                  |
 | Ansagestelle            | `announce`                                                   | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                |
 

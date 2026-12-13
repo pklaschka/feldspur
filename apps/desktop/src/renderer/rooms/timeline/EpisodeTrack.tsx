@@ -4,21 +4,21 @@ import type { SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { showToast, toCSSVars } from "../../ui/index.ts";
 import { getAxisFraction, formatPercent, type AxisRange } from "./axis.ts";
-import { AXIS_HEADER_ATTRIBUTE, type AxisView } from "./axisView.ts";
-import { EpisodeBar } from "./EpisodeBar.tsx";
+import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
+import { EpisodeTrackItem } from "./EpisodeTrackItem.tsx";
 import { EpisodeMenu, type EpisodeMenuProps } from "./EpisodeMenu.tsx";
 import { useEpisodeChange } from "./useEpisodeChange.ts";
-import styles from "./EpisodeRow.module.css";
+import styles from "./EpisodeTrack.module.css";
 
-/** Properties of `EpisodeRow`. */
-export interface EpisodeRowProps {
+/** Properties of `EpisodeTrack`. */
+export interface EpisodeTrackProps {
   view: SessionView;
   range: AxisRange;
-  axisView: AxisView;
+  viewport: TimelineViewport;
 }
 
-/** Where a stretch of time lies on the lane, cut to the axis: `--start` and `--length` for the stylesheet. */
-function getPlacementOnLane(range: AxisRange, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
+/** Where a stretch of time lies on the track lane, cut to the axis: `--start` and `--length` for the stylesheet. */
+function getPlacementOnTrackLane(range: AxisRange, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
   const startAxisFraction = getAxisFraction(range, Math.max(startPlainDateTimeMs, range.startPlainDateTimeMs));
   const endAxisFraction = getAxisFraction(range, Math.min(endPlainDateTimeMs, range.endPlainDateTimeMs));
   return toCSSVars({
@@ -28,12 +28,12 @@ function getPlacementOnLane(range: AxisRange, startPlainDateTimeMs: number, endP
 }
 
 /**
- * The episodes row above the tracks, for a session that forms episodes: in front the header “Episoden” with its
- * menu, then the lane with the gaps between episodes (sunken), the episodes themselves (`EpisodeBar`, their ends can
+ * The episode track above the tracks, for a session that forms episodes: in front the header “Episoden” with its
+ * menu, then the track lane with the gaps between episodes (sunken), the episodes themselves (`EpisodeTrackItem`, their ends can
  * be dragged) and a mark at every loud spot inside a gap; a click on a mark makes a short episode around it. Before
- * the sound tracks are analysed there are no episodes yet, and the lane says so.
+ * the sound tracks are analysed there are no episodes yet, and the track lane says so.
  */
-export function EpisodeRow({ view, range, axisView }: EpisodeRowProps) {
+export function EpisodeTrack({ view, range, viewport }: EpisodeTrackProps) {
   const { i18n } = useLingui();
   const sessionId = view.session.id;
   const episodeChangeMutation = useEpisodeChange(sessionId);
@@ -43,9 +43,9 @@ export function EpisodeRow({ view, range, axisView }: EpisodeRowProps) {
     });
   const loudPlainDateTimeMsList = view.gaps.flatMap((gap) => gap.loudAtPlainDateTimeMs);
   return (
-    <div className={styles.episodeRow}>
-      <EpisodeRowHeader view={view} onChange={changeEpisodes} />
-      <div className={styles.lane}>
+    <div className={styles.episodeTrack}>
+      <EpisodeTrackHeader view={view} onChange={changeEpisodes} />
+      <div className={styles.trackLane}>
         {view.episodes === null && (
           <p className={styles.pending}>
             <Trans comment="In the row “Episoden” of the time axis while the sound tracks are not analysed yet">
@@ -57,15 +57,15 @@ export function EpisodeRow({ view, range, axisView }: EpisodeRowProps) {
           <span
             key={gap.startPlainDateTimeMs}
             className={styles.gap}
-            style={getPlacementOnLane(range, gap.startPlainDateTimeMs, gap.endPlainDateTimeMs)}
+            style={getPlacementOnTrackLane(range, gap.startPlainDateTimeMs, gap.endPlainDateTimeMs)}
           />
         ))}
         {view.episodes?.map((episode) => (
-          <EpisodeBar
+          <EpisodeTrackItem
             key={episode.index}
             episode={episode}
             range={range}
-            axisView={axisView}
+            viewport={viewport}
             onMoveEdge={(edge, fromPlainDateTimeMs, toPlainDateTimeMs) =>
               changeEpisodes((platform) =>
                 platform.moveEpisodeEdge(sessionId, edge, fromPlainDateTimeMs, toPlainDateTimeMs),
@@ -74,7 +74,7 @@ export function EpisodeRow({ view, range, axisView }: EpisodeRowProps) {
           />
         ))}
         {loudPlainDateTimeMsList.map((loudPlainDateTimeMs) => (
-          <LoudMark
+          <LoudSpotMark
             key={loudPlainDateTimeMs}
             axisFraction={getAxisFraction(range, loudPlainDateTimeMs)}
             plainDateTimeMs={loudPlainDateTimeMs}
@@ -92,13 +92,13 @@ export function EpisodeRow({ view, range, axisView }: EpisodeRowProps) {
  * A mark at a loud spot between two episodes. A click makes a short episode around it; the click does not reach the
  * axis, so it does not move the playhead.
  */
-function LoudMark(props: { axisFraction: number; plainDateTimeMs: number; onAddEpisode: () => void }) {
+function LoudSpotMark(props: { axisFraction: number; plainDateTimeMs: number; onAddEpisode: () => void }) {
   const { t } = useLingui();
   const loudPlainTimeString = toPlainTimeString(props.plainDateTimeMs);
   return (
     <button
       type="button"
-      className={styles.loudMark}
+      className={styles.loudSpotMark}
       style={toCSSVars({ start: formatPercent(props.axisFraction) })}
       aria-label={t({
         comment:
@@ -113,10 +113,10 @@ function LoudMark(props: { axisFraction: number; plainDateTimeMs: number; onAddE
   );
 }
 
-/** The header of the episodes row: the letter E in a circle, the row's name and the menu “⋯”. */
-function EpisodeRowHeader(props: EpisodeMenuProps) {
+/** The header of the episode track: the letter E in a circle, the row's name and the menu “⋯”. */
+function EpisodeTrackHeader(props: EpisodeMenuProps) {
   return (
-    <div className={styles.header} {...{ [AXIS_HEADER_ATTRIBUTE]: true }}>
+    <div className={styles.header} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
       <span className={styles.letter} aria-hidden="true">
         <Trans comment="One letter in a circle in front of the row “Episoden” on the time axis: E for Episode">E</Trans>
       </span>

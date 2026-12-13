@@ -1,10 +1,10 @@
 /*
- * The episodes row (`EpisodeRow.tsx`): header and lane in the two columns of the time axis (`TrackList.module.css`),
- * which the row takes over as a subgrid. What lies on the lane is placed by its fraction of the axis: `--start`,
+ * The episode track (`EpisodeTrack.tsx`): header and track lane in the two columns of the time axis (`Timeline.module.css`),
+ * which the row takes over as a subgrid. What lies on the track lane is placed by its fraction of the axis: `--start`,
  * `--length`.
  */
 @layer app {
-  .episodeRow {
+  .episodeTrack {
     /* Lower than a device's track: one line. */
     --row-height: calc(9 * var(--grid));
     /* The round ground of the letter, as large as the icon of a device's kind. */
@@ -53,7 +53,7 @@
     font-weight: var(--weight-strong);
   }
 
-  .lane {
+  .trackLane {
     position: relative;
   }
 
@@ -78,7 +78,7 @@
     background-color: var(--sunken);
   }
 
-  .loudMark {
+  .loudSpotMark {
     --start: 0%;
 
     position: absolute;

@@ -1,5 +1,5 @@
 import { useState, type FocusEvent, type KeyboardEvent } from "react";
-import { ITEM_ID_ATTRIBUTE } from "./LaneItemButton.tsx";
+import { ITEM_ID_ATTRIBUTE } from "./TimelineItemButton.tsx";
 import { findItemIdForKey, isItemMoveKey, type Track } from "./tracks.ts";
 
 /**
@@ -11,8 +11,8 @@ import { findItemIdForKey, isItemMoveKey, type Track } from "./tracks.ts";
 export function useItemFocus(tracks: readonly Track[], selectedItemId: string | null) {
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
   const isOnTracks = (itemId: string | null) =>
-    tracks.some((track) => track.laneItems.some((item) => item.id === itemId));
-  const firstItemId = tracks.find((track) => track.laneItems.length > 0)?.laneItems[0]?.id ?? null;
+    tracks.some((track) => track.timelineItems.some((item) => item.id === itemId));
+  const firstItemId = tracks.find((track) => track.timelineItems.length > 0)?.timelineItems[0]?.id ?? null;
   return {
     tabStopItemId: [focusedItemId, selectedItemId].find(isOnTracks) ?? firstItemId,
     onFocus: (event: FocusEvent<HTMLElement>) => setFocusedItemId(event.target.getAttribute(ITEM_ID_ATTRIBUTE)),

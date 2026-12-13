@@ -4,16 +4,16 @@ import { toCSSVars } from "../../ui/index.ts";
 import { getAxisFraction, toHourMinutePlainTimeString, formatPercent } from "./axis.ts";
 import { clampEdgePlainDateTimeMs, type EpisodeEdge } from "./episodes.ts";
 import { useEdgeMove, type EdgeGripHandlers, type EdgeMoveInput } from "./useEdgeMove.ts";
-import styles from "./EpisodeBar.module.css";
+import styles from "./EpisodeTrackItem.module.css";
 
-/** Properties of `EpisodeBar`: the episode, the axis it lies on, and what a moved boundary calls. */
-export type EpisodeBarProps = EdgeMoveInput;
+/** Properties of `EpisodeTrackItem`: the episode, the axis it lies on, and what a moved boundary calls. */
+export type EpisodeTrackItemProps = EdgeMoveInput;
 
 /**
- * One episode in the episodes row: a bar from its start to its end with its number and times, and a grip at each
+ * One episode in the episode track: a bar from its start to its end with its number and times, and a grip at each
  * end, which moves that boundary (`useEdgeMove`).
  */
-export function EpisodeBar(props: EpisodeBarProps) {
+export function EpisodeTrackItem(props: EpisodeTrackItemProps) {
   const { t } = useLingui();
   const { episode, range } = props;
   const { shownEpisode, isMoving, getGripHandlers } = useEdgeMove(props);
@@ -26,7 +26,7 @@ export function EpisodeBar(props: EpisodeBarProps) {
   return (
     <div
       role="group"
-      className={styles.episodeBar}
+      className={styles.episodeTrackItem}
       data-moving={isMoving || undefined}
       style={toCSSVars({ start: formatPercent(startAxisFraction), length: formatPercent(lengthAxisFraction) })}
       aria-label={t({

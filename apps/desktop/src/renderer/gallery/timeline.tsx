@@ -97,14 +97,14 @@ export const TIMELINE_STATES: GalleryState[] = [
   {
     id: "timeline-zoomed",
     group: "rooms/timeline",
-    title: "Time axis zoomed in: the frame on the day strip marks the visible part",
+    title: "Time axis zoomed in: the frame on the minimap marks the visible part",
     render: showAfterSteps([{ type: "22", into: ZOOM_SLIDER_SELECTOR }], showApp(ROOM)),
   },
   {
     id: "timeline-episodes",
     design: "zeitachse",
     group: "rooms/timeline",
-    title: "Time axis of a session that forms episodes: the episodes row with grips, gaps and loud spots",
+    title: "Time axis of a session that forms episodes: the episode track with grips, gaps and loud spots",
     render: showApp(ROOM, { getSession: async () => VIEW_WITH_EPISODES }),
   },
   {

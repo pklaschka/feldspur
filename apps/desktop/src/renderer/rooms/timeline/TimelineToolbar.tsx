@@ -4,19 +4,19 @@ import type { SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { Button, showToast, Slider, Switch } from "../../ui/index.ts";
 import type { AxisRange } from "./axis.ts";
-import type { AxisView } from "./axisView.ts";
+import type { TimelineViewport } from "./timelineViewport.ts";
 import { Legend } from "./Legend.tsx";
 import { PlaybackButton } from "./PlaybackButton.tsx";
 import { PlaybackTimeField } from "./PlaybackTimeField.tsx";
 import { useEpisodesSwitch } from "./useEpisodesSwitch.ts";
-import styles from "./Toolbar.module.css";
+import styles from "./TimelineToolbar.module.css";
 
 /** The slider counts the zoom in this many steps from “everything fits” to closest. */
 const ZOOM_STEPS = 100;
 
-/** Properties of `Toolbar`. */
-export interface ToolbarProps {
-  axisView: AxisView;
+/** Properties of `TimelineToolbar`. */
+export interface TimelineToolbarProps {
+  viewport: TimelineViewport;
   range: AxisRange;
   /** The session on the axis: whether it forms episodes, and whose switch this is. */
   session: SessionView["session"];
@@ -26,7 +26,7 @@ export interface ToolbarProps {
  * The bar above the time axis: at its start “Abspielen”, the time under the playhead and the switch “Episoden
  * zeigen”, which turns the session's episodes on and off; at its end the legend (“Zeichenerklärung”) and the zoom.
  */
-export function Toolbar({ axisView, range, session }: ToolbarProps) {
+export function TimelineToolbar({ viewport, range, session }: TimelineToolbarProps) {
   const { i18n, t } = useLingui();
   const legendId = useId();
   const episodesSwitchMutation = useEpisodesSwitch(session.id);
@@ -35,13 +35,13 @@ export function Toolbar({ axisView, range, session }: ToolbarProps) {
   useEffect(() => {
     const writeZoomSliderValue = () => {
       if (!zoomSlider.current) return;
-      zoomSlider.current.value = String(Math.round(axisView.getSnapshot().sliderFraction * ZOOM_STEPS));
+      zoomSlider.current.value = String(Math.round(viewport.getSnapshot().sliderFraction * ZOOM_STEPS));
     };
     writeZoomSliderValue();
-    return axisView.subscribe(writeZoomSliderValue);
-  }, [axisView]);
+    return viewport.subscribe(writeZoomSliderValue);
+  }, [viewport]);
   return (
-    <div className={styles.toolbar}>
+    <div className={styles.timelineToolbar}>
       <PlaybackButton />
       <PlaybackTimeField range={range} />
       <Switch
@@ -82,7 +82,7 @@ export function Toolbar({ axisView, range, session }: ToolbarProps) {
         max={ZOOM_STEPS}
         step={1}
         ref={zoomSlider}
-        onChange={(sliderValue) => axisView.zoomToSliderFraction(sliderValue / ZOOM_STEPS)}
+        onChange={(sliderValue) => viewport.zoomToSliderFraction(sliderValue / ZOOM_STEPS)}
       />
     </div>
   );

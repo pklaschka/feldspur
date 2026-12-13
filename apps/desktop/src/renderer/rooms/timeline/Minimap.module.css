@@ -1,10 +1,10 @@
 /*
- * The day strip (`DayStrip.tsx`): the whole session in one narrow line on the second paper tone, with a frame around
+ * The minimap (`Minimap.tsx`): the whole session in one narrow line on the second paper tone, with a frame around
  * the part the tracks show.
  */
 @layer app {
-  .dayStrip {
-    /* Height of the strip's line and of the marks in it. */
+  .minimap {
+    /* Height of the minimap's line and of the marks in it. */
     --strip-line-height: calc(10 * var(--grid));
     --recording-mark-height: var(--grid);
     --moment-mark-size: 5px;
@@ -36,7 +36,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .stripLine {
+  .line {
     position: relative;
     flex: 1;
     min-inline-size: 0;

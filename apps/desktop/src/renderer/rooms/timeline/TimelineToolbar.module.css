@@ -1,8 +1,8 @@
 /*
- * The bar above the time axis (`Toolbar.tsx`): one line of controls, legend and zoom at its right end.
+ * The bar above the time axis (`TimelineToolbar.tsx`): one line of controls, legend and zoom at its right end.
  */
 @layer app {
-  .toolbar {
+  .timelineToolbar {
     display: flex;
     align-items: center;
     gap: var(--space-3);

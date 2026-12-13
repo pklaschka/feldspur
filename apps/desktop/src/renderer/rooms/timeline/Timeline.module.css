@@ -1,9 +1,9 @@
 /*
- * The time axis (`TrackList.tsx`): a sheet whose content scrolls sideways. `--axis-width` is the zoom; the controller
- * (`axisView.ts`) writes it to the scrolling element, and everything on the tracks is placed in fractions of it.
+ * The time axis (`Timeline.tsx`): a sheet whose content scrolls sideways. `--axis-width` is the zoom; the controller
+ * (`timelineViewport.ts`) writes it to the scrolling element, and everything on the tracks is placed in fractions of it.
  */
 @layer app {
-  .trackList {
+  .timeline {
     overflow: hidden;
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-surface);
@@ -15,13 +15,13 @@
    * scrolls is itself the grid, so that `--axis-width` is read in one place only (see `@property` below).
    */
   .scroller {
-    /* The column “Gerät und Uhr” with the headers of the tracks, in front of the lanes. */
+    /* The column “Gerät und Uhr” with the headers of the tracks, in front of the track lanes. */
     --header-width: calc(58 * var(--grid));
-    /* Until the controller has measured: the lanes fill what the headers leave. */
+    /* Until the controller has measured: the track lanes fill what the headers leave. */
     --axis-width: 1fr;
 
     display: grid;
-    /* Ruler, episodes row (empty without episodes), tracks. */
+    /* Ruler, episode track (empty without episodes), tracks. */
     grid-template-rows: auto auto auto;
     grid-template-columns: var(--header-width) var(--axis-width);
     overflow: auto hidden;

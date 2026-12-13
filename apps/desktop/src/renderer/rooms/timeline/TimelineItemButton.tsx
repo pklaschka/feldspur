@@ -5,23 +5,23 @@ import { getTooltipProps, toCSSVars } from "../../ui/index.ts";
 import { formatPercent } from "./axis.ts";
 import type { Envelope } from "./envelope.ts";
 import { EnvelopeCanvas } from "./EnvelopeCanvas.tsx";
-import type { LaneItem } from "./tracks.ts";
+import type { TimelineItem } from "./tracks.ts";
 import { SPACE_PLAYS_ATTRIBUTE } from "./spaceKey.ts";
-import styles from "./LaneItemButton.module.css";
+import styles from "./TimelineItemButton.module.css";
 
 /** Marks an item's element with its id, so the arrow keys can find the element to focus. */
 export const ITEM_ID_ATTRIBUTE = "data-item-id";
 
-/** Properties of `LaneItemButton`. */
-export interface LaneItemButtonProps {
-  item: LaneItem;
+/** Properties of `TimelineItemButton`. */
+export interface TimelineItemButtonProps {
+  item: TimelineItem;
   /** The address points at this item: it is the selected one. */
   isSelected: boolean;
   /** Tab reaches this item; the arrow keys lead from it to the others. */
   isTabStop: boolean;
-  onSelect: (item: LaneItem) => void;
+  onSelect: (item: TimelineItem) => void;
   /** Opens the item where one goes on working with it (double click). */
-  onOpen: (item: LaneItem) => void;
+  onOpen: (item: TimelineItem) => void;
   /** How loud the recording is over its length, once its sound track is analysed. */
   envelope?: Envelope;
   /** Id of the card that says more about the item under the pointer or in focus. */
@@ -36,7 +36,7 @@ export interface LaneItemButtonProps {
  * working with it. In `memo`,
  * so that selecting one item does not draw the hundreds of others anew.
  */
-export const LaneItemButton = memo(function LaneItemButton(props: LaneItemButtonProps) {
+export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
   const { t } = useLingui();
   const { item } = props;
   const { row } = item;
@@ -74,7 +74,7 @@ export const LaneItemButton = memo(function LaneItemButton(props: LaneItemButton
   return (
     <button
       type="button"
-      className={styles.laneItemButton}
+      className={styles.timelineItemButton}
       data-shape={item.kind}
       data-kind={row.kind}
       data-check={row.status === "check" || undefined}
