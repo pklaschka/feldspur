@@ -39,7 +39,7 @@ export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalChe
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate(
       (platform) =>
-        outcome === "accepted" ? platform.confirmAnchor(proposal.anchorId) : platform.rejectAnchor(proposal.anchorId),
+        outcome === "accepted" ? platform.confirmAnchor(proposal.anchorId) : platform.removeAnchor(proposal.anchorId),
       {
         onSuccess: () => onClose(outcome),
         onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),

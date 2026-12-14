@@ -277,14 +277,14 @@ describe("the pane “Zur Kontrolle anhören”", () => {
 
   it("discards the suggestion and goes back to the table", async () => {
     // Given
-    const rejectAnchor = vi.fn(async () => ({ ...VIEW, proposals: [] }));
-    await openListening({ rejectAnchor });
+    const removeAnchor = vi.fn(async () => ({ ...VIEW, proposals: [] }));
+    await openListening({ removeAnchor });
 
     // When
     await click(getButton(getRoom(), "Verwerfen"));
 
     // Then
-    expect(rejectAnchor).toHaveBeenCalledExactlyOnceWith(PROPOSAL.anchorId);
+    expect(removeAnchor).toHaveBeenCalledExactlyOnceWith(PROPOSAL.anchorId);
     expect(getClockRow("Handy Testperson A")!.textContent).toContain("nicht abgeglichen");
   });
 

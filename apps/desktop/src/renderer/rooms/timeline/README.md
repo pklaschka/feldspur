@@ -71,8 +71,8 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Bild oder Video mit Reglerzeile, Reglerzeile, Streifen der Dateien | `FramePicker`, `MediaScrubber`, `FileStrip`                                                                          |
 | „Wie genau triffst du den Moment?“                                 | `AnchorPrecision`, `ANCHOR_PRECISION_MS`                                                                             |
 | Abweichung, die aus den zwei Stellen folgt                         | `anchorOffsetMs`, `getAnchorOffsetMs()`                                                                              |
-| Ein Ende eines gesetzten Ankers auf einer Spur                     | Komponente `AnchorMark`, Daten `TrackAnchorEnd` (`Track.anchorEnds`)                                                 |
-| Gestrichelte Linie zwischen den zwei Enden                         | `AnchorLink`, ihre Länge `trackCountUpToOtherEnd`                                                                    |
+| Ein Ende eines gesetzten Ankers auf einer Spur                     | Komponente `AnchorMark`, Daten `AnchorEndPlacement` (`Track.anchorEndPlacements`)                                    |
+| Gestrichelte Linie zwischen den zwei Enden                         | `AnchorLink`, sie führt zu `otherEndTrackIndex`                                                                      |
 | Karte eines Ankers, und welcher gerade offen ist                   | `AnchorCard`; in der Adresse `?anchor=`, `useOpenAnchorId()`                                                         |
 | Gerät, dessen Uhr ein Anker stellt                                 | `findAnchoredDevice()`                                                                                               |
 | „Feinabgleich“                                                     | `AnchorRefinementFlow` (Ablauf `anchorRefinement`), Daten `AnchorRefinement`, rechte Spalte `AnchorRefinementResult` |
@@ -222,20 +222,20 @@ des Geräts; Positionen als Sekunden mit Dezimalpunkt, weil der Hauptprozess blo
 Schritt meldet sich selbst mit Toast und „Rückgängig“. Solange ein Ablauf offen ist, schweigt die gemeinsame
 Wiedergabe der Achse. Das Verlassen des Raums beendet jeden Ablauf (`TaskPanel`).
 
-Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu hören sein (`TrueTimeSource`
-`visibleTime`: eine Uhr im Bild, eine angesagte Uhrzeit). Dann tritt ein Feld an die Stelle der zweiten Aufnahme, und
-gesetzt wird mit `platform.addTime` (`toVisibleTimeInput`): in einer Aufnahme als angesagte Uhrzeit an dieser Stelle
+Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu hören sein (`TrueTimeOrigin`
+`observedTime`: eine Uhr im Bild, eine angesagte Uhrzeit). Dann tritt ein Feld an die Stelle der zweiten Aufnahme, und
+gesetzt wird mit `platform.addTime` (`toObservedTimeInput`): in einer Aufnahme als angesagte Uhrzeit an dieser Stelle
 (`spoken`), bei einem Foto als abgelesene Uhrzeit, die die Uhr des Geräts stellt (`manual`, `origin: "read"`,
 `syncDevice`), weil der Hauptprozess `spoken` nur für Aufnahmen mit Ton annimmt. Die getippte Uhrzeit gilt für den
-Tag, der sie der Geräteuhr am nächsten bringt (`findPlainDateTimeMsNear`); erst eine vollständige Uhrzeit, wie der
+Tag, der sie der Geräteuhr am nächsten bringt (`findNearestPlainDateTimeMs`); erst eine vollständige Uhrzeit, wie der
 Hauptprozess sie liest („10:20“, „10:20:47“), ergibt eine Abweichung, eine halb getippte („10:2“) noch nicht. Die
-Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`VISIBLE_TIME_PRECISION_MS`: 1 s, 1 Min.,
+Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`OBSERVED_TIME_PRECISION_MS`: 1 s, 1 Min.,
 5 Min.).
 
 ## Anker auf der Achse
 
 Jeder gesetzte Anker (`SessionView.anchors`) hat zwei Enden, je einen Punkt in einer Datei. `getTracks` legt jedes Ende
-als `TrackAnchorEnd` auf die Spur des Geräts, dem die Datei gehört, an den Moment des Ankers. Stimmen die Uhren, liegen
+als `AnchorEndPlacement` auf die Spur des Geräts, dem die Datei gehört, an den Moment des Ankers. Stimmen die Uhren, liegen
 beide Enden an derselben Stelle der Achse; das untere Ende zeichnet die gestrichelte Linie zum oberen (`AnchorLink`),
 so lang wie die Spuren dazwischen hoch sind; zwei Enden auf derselben Spur bekommen keine Linie. Ein Ende, dessen
 Datei keine Lage hat, bekommt keine Marke; hat keine der beiden Dateien eine, nennt die Karte den Moment ohne Uhrzeit.
@@ -248,8 +248,8 @@ was daraus für die Uhr folgt. Weil die Adresse führt, öffnet „Anker ansehen
 Karte, bei mehreren Ankern eines Geräts die des ersten (`findDeviceAnchor`); die übrigen erreicht man an ihren Marken. Die Karte hängt als `popover` an der unteren Marke; liegt die Marke außerhalb des
 sichtbaren Teils, rollt die Achse sie zuerst ins Bild.
 
-„Anker löschen“ ist der Befehl `deleteAnchor` (Entf), der nur gilt, solange eine Karte offen ist. Er ruft
-`platform.rejectAnchor`, denselben Aufruf wie „Vorschlag verwerfen“; der Schritt „Anker entfernt“ meldet sich mit
+„Anker löschen“ ist der Befehl `removeAnchor` (Entf), der nur gilt, solange eine Karte offen ist. Er ruft
+`platform.removeAnchor`, denselben Aufruf wie „Vorschlag verwerfen“; der Schritt „Anker entfernt“ meldet sich mit
 „Rückgängig“. Danach nimmt die Achse den Fokus zurück (das Ding, das Tab erreicht), weil die Marken verschwunden sind.
 Ein zweiter Druck, solange das Löschen läuft, tut nichts; scheitert es, bleibt die Karte offen, und eine Meldung sagt,
 warum. Was aus dem Anker für die Uhr folgt, ist die ganze Abweichung mit Tagen wie in der Uhrentabelle; setzt ein

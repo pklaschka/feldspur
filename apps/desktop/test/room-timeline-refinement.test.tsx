@@ -552,11 +552,11 @@ describe("fine alignment in the task panel", () => {
 
   it("closes itself when the anchor is gone from the session", async () => {
     // Given
-    const rejectAnchor = vi.fn(async () => ({ ...VIEW, anchors: [] }));
+    const removeAnchor = vi.fn(async () => ({ ...VIEW, anchors: [] }));
     await openApp(`${ROOM}?anchor=${INNER_ANCHOR.id}`, PROJECT, {
       getSession: async () => VIEW_WITH_INNER_ANCHOR,
       waveformPeaks,
-      rejectAnchor,
+      removeAnchor,
     });
     await click(getMenuItem("Fein abgleichen…"));
     expect(getSlider()).not.toBeNull();
@@ -565,7 +565,7 @@ describe("fine alignment in the task panel", () => {
     await press({ key: "Delete" });
 
     // Then
-    expect(rejectAnchor).toHaveBeenCalled();
+    expect(removeAnchor).toHaveBeenCalled();
     expect(getSlider()).toBeNull();
     expect(getTaskPanel().querySelector("table")).not.toBeNull();
   });
