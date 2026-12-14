@@ -3,14 +3,14 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceRow } from "../../../shared/api.ts";
 import { Field, PlainTimeInput, Segmented, Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
-import { getTrueTimePlainDateTimeMs, type AnchorPoint, type TrueTimeOrigin } from "./anchorPoints.ts";
+import { getTrueTimePlainDateTimeMs, type AnchorPoint, type ReferenceTimeOrigin } from "./anchorPoints.ts";
 import { FramePicker } from "./FramePicker.tsx";
 
 /** Properties of `TrueTimePointPane`. */
 export interface TrueTimePointPaneProps {
   /** Where the time of the moment is known from. */
-  trueTimeOrigin: TrueTimeOrigin;
-  onTrueTimeOriginChange: (trueTimeOrigin: TrueTimeOrigin) => void;
+  referenceTimeOrigin: ReferenceTimeOrigin;
+  onReferenceTimeOriginChange: (referenceTimeOrigin: ReferenceTimeOrigin) => void;
   /** The recordings whose clock is known, in the order of the axis. */
   recordings: readonly SourceRow[];
   /** `null` while there is no recording with a known time. */
@@ -27,9 +27,9 @@ export interface TrueTimePointPaneProps {
  * or heard at the first point, typed into a field (“Uhrzeit ist zu sehen oder zu hören”).
  */
 export function TrueTimePointPane(props: TrueTimePointPaneProps) {
-  const { trueTimeOrigin, recordings, trueTimePoint, onChange } = props;
+  const { referenceTimeOrigin, recordings, trueTimePoint, onChange } = props;
   const { row } = trueTimePoint ?? {};
-  const isFromRecording = trueTimeOrigin === "recording";
+  const isFromRecording = referenceTimeOrigin === "recording";
   return (
     <AnchorPointPane
       number={2}
@@ -38,7 +38,10 @@ export function TrueTimePointPane(props: TrueTimePointPaneProps) {
       }
       controls={
         <>
-          <TrueTimeOriginChoice trueTimeOrigin={trueTimeOrigin} onChange={props.onTrueTimeOriginChange} />
+          <ReferenceTimeOriginChoice
+            referenceTimeOrigin={referenceTimeOrigin}
+            onChange={props.onReferenceTimeOriginChange}
+          />
           {isFromRecording && row && (
             <RecordingSelect recordings={recordings} selectedRecordingId={row.id} onChange={onChange} />
           )}
@@ -77,9 +80,9 @@ export function TrueTimePointPane(props: TrueTimePointPaneProps) {
 }
 
 /** The choice of where the time of the moment is known from. */
-function TrueTimeOriginChoice(props: {
-  trueTimeOrigin: TrueTimeOrigin;
-  onChange: (trueTimeOrigin: TrueTimeOrigin) => void;
+function ReferenceTimeOriginChoice(props: {
+  referenceTimeOrigin: ReferenceTimeOrigin;
+  onChange: (referenceTimeOrigin: ReferenceTimeOrigin) => void;
 }) {
   const { t } = useLingui();
   return (
@@ -89,7 +92,7 @@ function TrueTimeOriginChoice(props: {
         comment: "Name of the choice in “Anker setzen” of where the time of the moment is known from",
         message: "Woher die Uhrzeit bekannt ist",
       })}
-      value={props.trueTimeOrigin}
+      value={props.referenceTimeOrigin}
       onChange={props.onChange}
       options={
         [
@@ -97,7 +100,7 @@ function TrueTimeOriginChoice(props: {
           { value: "recording", label: t`In einer Aufnahme` },
           { value: "observedTime", label: t`Uhrzeit ist zu sehen oder zu hören` },
           /* lingui-reset */
-        ] satisfies { value: TrueTimeOrigin; label: string }[]
+        ] satisfies { value: ReferenceTimeOrigin; label: string }[]
       }
     />
   );

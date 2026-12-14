@@ -151,7 +151,7 @@ const TRUE_TIME_ORIGINS = {
 } as const satisfies Record<string, true>;
 
 /** Where the time of the moment is known from: the keys of `TRUE_TIME_ORIGINS`. */
-export type TrueTimeOrigin = keyof typeof TRUE_TIME_ORIGINS;
+export type ReferenceTimeOrigin = keyof typeof TRUE_TIME_ORIGINS;
 
 /**
  * How exactly a time that is read or heard can be typed: ± in ms per level the flow offers, the most exact first.

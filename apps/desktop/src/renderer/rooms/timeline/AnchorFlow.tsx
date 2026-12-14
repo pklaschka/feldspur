@@ -16,7 +16,7 @@ import {
   OBSERVED_TIME_PRECISION_MS,
   type AnchorPoint,
   type AnchorPrecision,
-  type TrueTimeOrigin,
+  type ReferenceTimeOrigin,
   type ObservedTimePrecision,
 } from "./anchorPoints.ts";
 import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
@@ -110,7 +110,7 @@ function AnchorFlowBody(props: {
   const { view, device, files, deviceClockPoint, note } = props;
   const recordings = findTrueTimeRecordings(view, device.id);
   // The recording comes first, also while none has a known time: its pane then says how to get one.
-  const [trueTimeOrigin, setTrueTimeOrigin] = useState<TrueTimeOrigin>("recording");
+  const [referenceTimeOrigin, setReferenceTimeOrigin] = useState<ReferenceTimeOrigin>("recording");
   const [chosenTrueTimePoint, setChosenTrueTimePoint] = useState<AnchorPoint | null>(null);
   // Until a point is picked in the second pane, it follows the first: the recording that ran at that time.
   const trueTimePoint = chosenTrueTimePoint ?? findLikelyTrueTimePoint(deviceClockPoint, recordings);
@@ -119,7 +119,7 @@ function AnchorFlowBody(props: {
   const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
   const anchorPrecisionOptions = useAnchorPrecisionOptions();
   const observedTimePrecisionOptions = useObservedTimePrecisionOptions();
-  const isFromRecording = trueTimeOrigin === "recording";
+  const isFromRecording = referenceTimeOrigin === "recording";
   // Nothing follows before the moment was shown in the second pane: where the recording starts is only a guess.
   const anchorOffsetMs = isFromRecording
     ? chosenTrueTimePoint && getAnchorOffsetMs(deviceClockPoint, chosenTrueTimePoint)
@@ -155,8 +155,8 @@ function AnchorFlowBody(props: {
         =
       </span>
       <TrueTimePointPane
-        trueTimeOrigin={trueTimeOrigin}
-        onTrueTimeOriginChange={setTrueTimeOrigin}
+        referenceTimeOrigin={referenceTimeOrigin}
+        onReferenceTimeOriginChange={setReferenceTimeOrigin}
         recordings={recordings}
         trueTimePoint={trueTimePoint}
         onChange={setChosenTrueTimePoint}

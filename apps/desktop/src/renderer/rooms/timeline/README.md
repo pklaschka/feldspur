@@ -210,7 +210,7 @@ des Geräts; Positionen als Sekunden mit Dezimalpunkt, weil der Hauptprozess blo
 Schritt meldet sich selbst mit Toast und „Rückgängig“. Solange ein Ablauf offen ist, schweigt die gemeinsame
 Wiedergabe der Achse. Das Verlassen des Raums beendet jeden Ablauf (`TaskPanel`).
 
-Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu hören sein (`TrueTimeOrigin`
+Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu hören sein (`ReferenceTimeOrigin`
 `observedTime`: eine Uhr im Bild, eine angesagte Uhrzeit). Dann tritt ein Feld an die Stelle der zweiten Aufnahme, und
 gesetzt wird mit `platform.addTime` (`toObservedTimeInput`): in einer Aufnahme als angesagte Uhrzeit an dieser Stelle
 (`spoken`), bei einem Foto als abgelesene Uhrzeit, die die Uhr des Geräts stellt (`manual`, `origin: "read"`,
