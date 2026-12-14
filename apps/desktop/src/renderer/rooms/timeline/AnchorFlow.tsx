@@ -11,7 +11,7 @@ import {
   getAnchorOffsetMs,
   getAnchorOffsetMsFromObservedTime,
   toAnchorInput,
-  toObservedTimeInput,
+  createObservedTimeEvidenceInput,
   type AnchorPoint,
   type AnchorPrecision,
   type TrueTimeOrigin,
@@ -130,8 +130,13 @@ function AnchorFlowBody(props: {
       const anchorInput = toAnchorInput(deviceClockPoint, chosenTrueTimePoint, anchorPrecision, note);
       props.onSetAnchor((platform) => platform.addAnchor(anchorInput));
     } else if (!isFromRecording) {
-      const timeInput = toObservedTimeInput(deviceClockPoint, observedPlainTimeString, observedTimePrecision, note);
-      props.onSetAnchor((platform) => platform.addTime(timeInput));
+      const timeEvidenceInput = createObservedTimeEvidenceInput(
+        deviceClockPoint,
+        observedPlainTimeString,
+        observedTimePrecision,
+        note,
+      );
+      props.onSetAnchor((platform) => platform.addTimeEvidence(timeEvidenceInput));
     }
   };
   const sharedAnchorFlowResultProps = {

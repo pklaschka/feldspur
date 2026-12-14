@@ -5,7 +5,7 @@ import { formatErrorLine } from "../../errors/index.ts";
 import { playback } from "../../platform/index.ts";
 import { Button, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
-import { getTranscribeTarget } from "./open.ts";
+import { getTranscriptionOpenTarget } from "./open.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./FileActions.module.css";
 
@@ -29,7 +29,7 @@ export function FileActions({ row, sessionId, onRemoved }: FileActionsProps) {
   const sessionChangeMutation = useSessionChange(sessionId);
   const { label } = row;
   const transcribe = () => {
-    const { room, search } = getTranscribeTarget(row, playback.get().positionPlainDateTimeMs);
+    const { room, search } = getTranscriptionOpenTarget(row, playback.get().positionPlainDateTimeMs);
     void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room }, search });
   };
   const showInMaterial = () =>

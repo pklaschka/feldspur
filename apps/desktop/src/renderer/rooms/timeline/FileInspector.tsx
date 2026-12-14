@@ -7,10 +7,10 @@ import { useMediaAddress } from "../../platform/index.ts";
 import { Caption, Disclosure, Icon, IconButton } from "../../ui/index.ts";
 import { EvidenceList } from "./EvidenceList.tsx";
 import { FileActions } from "./FileActions.tsx";
-import { canEnterTimeByHand } from "./fileInspector.ts";
+import { acceptsTimeEvidence } from "./fileInspector.ts";
 import { FilePlacement } from "./FilePlacement.tsx";
 import { SpokenTimeEntry } from "./SpokenTimeEntry.tsx";
-import { LEVEL_MODE_TEXT, VolumeControl } from "./VolumeControl.tsx";
+import { VOLUME_MODE_TEXT, VolumeControl } from "./VolumeControl.tsx";
 import styles from "./FileInspector.module.css";
 
 /** How the original of a file stands, in the words of the line “Datei und Prüfsumme”. */
@@ -83,7 +83,7 @@ export function FileInspector({ row, view, onClose, onRemoved }: FileInspectorPr
         <Trans comment="Heading in the sidebar of a file: everything that names a time for the file">Zeitbelege</Trans>
       </Caption>
       <EvidenceList row={row} sessionId={view.session.id} />
-      {canEnterTimeByHand(row) && <SpokenTimeEntry key={row.id} row={row} sessionId={view.session.id} />}
+      {acceptsTimeEvidence(row) && <SpokenTimeEntry key={row.id} row={row} sessionId={view.session.id} />}
       <FileDisclosures row={row} sessionId={view.session.id} />
     </aside>
   );
@@ -101,7 +101,7 @@ function FileDisclosures({ row, sessionId }: { row: SourceRow; sessionId: string
               Lautstärke im Montagevideo
             </Trans>
           }
-          summary={i18n._(LEVEL_MODE_TEXT[row.level.mode])}
+          summary={i18n._(VOLUME_MODE_TEXT[row.level.mode])}
         >
           <VolumeControl sourceId={row.id} sessionId={sessionId} level={row.level} />
         </Disclosure>

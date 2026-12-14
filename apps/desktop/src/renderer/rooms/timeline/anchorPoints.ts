@@ -11,7 +11,7 @@ import {
   type Precision,
   type SessionView,
   type SourceRow,
-  type TimeInput,
+  type TimeEvidenceInput,
 } from "../../../shared/api.ts";
 
 /** A point in a file: the file and how far into it, from its start. A photo has only the point 0. */
@@ -229,12 +229,12 @@ export function getAnchorOffsetMsFromObservedTime(
  * shown at that point (`spoken`); a photo has no point in time of its own, so its time is entered as read off a
  * clock, and the device's clock is set by it.
  */
-export function toObservedTimeInput(
+export function createObservedTimeEvidenceInput(
   deviceClockPoint: AnchorPoint,
   observedPlainTimeString: string,
   observedTimePrecision: ObservedTimePrecision,
   note: string,
-): TimeInput {
+): TimeEvidenceInput {
   const { row, atMediaMs } = deviceClockPoint;
   const typedTime = {
     sourceId: row.id,

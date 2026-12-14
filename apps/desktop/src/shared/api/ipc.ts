@@ -102,7 +102,7 @@ export const IPC = {
   confirmAnchor: "anchor:confirm",
   confirmAnchors: "anchor:confirm-many",
   removeAnchor: "anchor:remove",
-  addTime: "evidence:add",
+  addTimeEvidence: "evidence:add",
   confirmPlacement: "evidence:confirm",
   decidePlacement: "evidence:decide",
   decideMany: "evidence:decide-many",

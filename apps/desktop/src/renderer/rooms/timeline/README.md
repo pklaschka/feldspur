@@ -225,7 +225,7 @@ Wiedergabe der Achse. Das Verlassen des Raums beendet jeden Ablauf (`TaskPanel`)
 
 Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu hören sein (`TrueTimeOrigin`
 `observedTime`: eine Uhr im Bild, eine angesagte Uhrzeit). Dann tritt ein Feld an die Stelle der zweiten Aufnahme, und
-gesetzt wird mit `platform.addTime` (`toObservedTimeInput`): in einer Aufnahme als angesagte Uhrzeit an dieser Stelle
+gesetzt wird mit `platform.addTimeEvidence` (`createObservedTimeEvidenceInput`): in einer Aufnahme als angesagte Uhrzeit an dieser Stelle
 (`spoken`), bei einem Foto als abgelesene Uhrzeit, die die Uhr des Geräts stellt (`manual`, `origin: "read"`,
 `syncDevice`), weil der Hauptprozess `spoken` nur für Aufnahmen mit Ton annimmt. Die getippte Uhrzeit gilt für den
 Tag, der sie der Geräteuhr am nächsten bringt (`findNearestPlainDateTimeMs`); erst eine vollständige Uhrzeit, wie der
@@ -280,24 +280,24 @@ Werten der Ansicht (`fileInspector.ts`), nicht aus `detail` des Hauptprozesses. 
 Adresse. Ein ausgewählter Tagebucheintrag öffnet keine Seitenleiste.
 
 `FileActions`: „Mitschreiben“ (nur Aufnahmen) öffnet die Datei in „Transkription“ an der Stelle unter dem Abspielkopf,
-wie ein Doppelklick auf der Achse (`getTranscribeTarget` in `open.ts`); liegt der Abspielkopf nicht auf ihr, am
+wie ein Doppelklick auf der Achse (`getTranscriptionOpenTarget` in `open.ts`); liegt der Abspielkopf nicht auf ihr, am
 Anfang. „⋯“ führt zur Datei in „Material“ oder nimmt sie aus dem Einsatz (`platform.removeSource`, ohne Rückfrage,
 rückgängig zu machen). Danach verschwindet die Seitenleiste; `source` geht aus der Adresse, und der Fokus geht auf ein
 anderes Element der Achse (`closeInspectorOfRemovedFile`), nicht an den Anfang der Seite. „Notiz“ aus dem Entwurf
 kommt in einer späteren Stufe.
 
 `SpokenTimeEntry`: „Uhrzeit eintragen oder Stelle mit Uhrzeit markieren“ (bei Fotos nur „Uhrzeit eintragen“; nicht bei
-Tagebuchseiten und weiteren Bildern einer Seite, `canEnterTimeByHand`) klappt ein kleines Formular auf: Uhrzeit (ohne
+Tagebuchseiten und weiteren Bildern einer Seite, `acceptsTimeEvidence`) klappt ein kleines Formular auf: Uhrzeit (ohne
 Doppelpunkt getippt), wie genau sie bekannt ist, und bei einer Aufnahme ein Satz, zu welcher Stelle sie gehört. Die
-Stelle ist die unter dem Abspielkopf (`getPlayheadAtMediaMs`); gelesen wird sie beim Eintragen, der Satz folgt dem
+Stelle ist die unter dem Abspielkopf (`findMediaMsAtPlayhead`); gelesen wird sie beim Eintragen, der Satz folgt dem
 Abspielkopf nur in ganzen Sekunden. Eine Aufnahme bekommt eine angesagte Uhrzeit (`spoken`), jede andere Datei eine
 von Hand abgelesene (`manual`, `syncDevice: false`); beides gilt nur für diese Datei, die Uhr des Geräts stellt ein
-Anker (`toFileTimeInput`). Öffnen setzt den Fokus ins Uhrzeitfeld, Schließen (nach „Eintragen“ oder mit „Abbrechen“)
+Anker (`createTimeEvidenceInput`). Öffnen setzt den Fokus ins Uhrzeitfeld, Schließen (nach „Eintragen“ oder mit „Abbrechen“)
 zurück auf den Link. „Eintragen“ ruht mit `aria-disabled`, solange die Uhrzeit unvollständig ist oder der Aufruf
 läuft.
 
 `VolumeControl`: wie die Lautstärke der Aufnahme angeglichen wird (automatisch, von Hand, unverändert), bei „von Hand“
-der Regler für die Verstärkung, und ob leise Stellen angehoben werden (`platform.setLevel`, `getLevelInputWith`
+der Regler für die Verstärkung, und ob leise Stellen angehoben werden (`platform.setLevel`, `getVolumeSettingWith`
 ändert einen der drei Teile). Der Regler hält einen Entwurf und speichert ihn erst, wenn der Zeiger loslässt, eine
 Taste losgelassen wird oder der Fokus ihn verlässt. Solange eine Änderung unterwegs ist, geht keine weitere los, weil
 sie vom alten Stand ausginge und die erste zurücknähme. Eine andere ausgewählte Datei bekommt eine neue Seitenleiste

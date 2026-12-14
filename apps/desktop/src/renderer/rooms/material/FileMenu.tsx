@@ -8,7 +8,7 @@ import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
-import { getContextChoice, isImage, isRecording, getPages, getPredecessors, canEnterTimeByHand } from "./fileTasks.ts";
+import { getContextChoice, isImage, isRecording, getPages, getPredecessors, acceptsTimeEvidence } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -47,7 +47,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
       })}
     >
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
-      {canEnterTimeByHand(row) && (
+      {acceptsTimeEvidence(row) && (
         <MenuItem onSelect={() => openDialog("timeEntryDialog")}>{t`Uhrzeit eintragen…`}</MenuItem>
       )}
       {!row.partOf && <MenuItem onSelect={() => openDialog("deviceMoveDialog")}>{t`Anderes Gerät…`}</MenuItem>}
