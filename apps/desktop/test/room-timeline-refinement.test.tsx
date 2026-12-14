@@ -7,14 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { Peaks } from "@feldspur/core/waveform";
 import type { AlignResult, AnchorRow, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { formatDurationTenthsDigits } from "../src/renderer/i18n/index.ts";
+import { formatDurationDigits } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   findAnchorRefinement,
-  getDrawnWindow,
-  getRefinedOffsetMs,
+  getDrawnMediaRange,
+  getRefinedAnchorOffsetMs,
   getRefinementStereoPair,
-  getWaveColumns,
+  getColumnLoudnessFractions,
   isRefinedPointInFile,
   toRefinedAnchorInput,
 } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
@@ -67,14 +67,14 @@ describe("an anchor as fine alignment sees it", () => {
   });
 
   it.each`
-    previousOffsetMs | refinementOffsetMs | refinedOffsetMs
-    ${167_000}       | ${300}             | ${167_300}
-    ${167_000}       | ${-300}            | ${166_700}
-    ${-63_000}       | ${300}             | ${-62_700}
+    previousAnchorOffsetMs | refinementOffsetMs | refinedAnchorOffsetMs
+    ${167_000}             | ${300}             | ${167_300}
+    ${167_000}             | ${-300}            | ${166_700}
+    ${-63_000}             | ${300}             | ${-62_700}
   `(
-    "puts a clock that was $previousOffsetMs ms off at $refinedOffsetMs ms after a move of $refinementOffsetMs ms",
-    ({ previousOffsetMs, refinementOffsetMs, refinedOffsetMs }) => {
-      expect(getRefinedOffsetMs(previousOffsetMs, refinementOffsetMs)).toBe(refinedOffsetMs);
+    "puts a clock that was $previousAnchorOffsetMs ms off at $refinedAnchorOffsetMs ms after a move of $refinementOffsetMs ms",
+    ({ previousAnchorOffsetMs, refinementOffsetMs, refinedAnchorOffsetMs }) => {
+      expect(getRefinedAnchorOffsetMs(previousAnchorOffsetMs, refinementOffsetMs)).toBe(refinedAnchorOffsetMs);
     },
   );
 
@@ -127,12 +127,12 @@ describe("an anchor as fine alignment sees it", () => {
 
 describe("the picture of a wave", () => {
   it("draws three views around a centre that jumps in steps of one view", () => {
-    expect(getDrawnWindow(60_000, 5_000)).toEqual({ startMediaMs: 52_500, drawnDurationMs: 15_000 });
+    expect(getDrawnMediaRange(60_000, 5_000)).toEqual({ startMediaMs: 52_500, drawnDurationMs: 15_000 });
     // Moved by less than half a view: the same picture.
-    expect(getDrawnWindow(62_400, 5_000)).toEqual({ startMediaMs: 52_500, drawnDurationMs: 15_000 });
-    expect(getDrawnWindow(62_600, 5_000)).toEqual({ startMediaMs: 57_500, drawnDurationMs: 15_000 });
+    expect(getDrawnMediaRange(62_400, 5_000)).toEqual({ startMediaMs: 52_500, drawnDurationMs: 15_000 });
+    expect(getDrawnMediaRange(62_600, 5_000)).toEqual({ startMediaMs: 57_500, drawnDurationMs: 15_000 });
     // Near the start of a file the picture reaches before it.
-    expect(getDrawnWindow(300, 1_000).startMediaMs).toBe(-1_500);
+    expect(getDrawnMediaRange(300, 1_000).startMediaMs).toBe(-1_500);
   });
 
   it("puts each peak in its column, the loudest at full height, and leaves empty what the peaks do not cover", () => {
@@ -140,7 +140,7 @@ describe("the picture of a wave", () => {
     const peaks = createPeaks(1_000, [0.25, 0.5], 1_000);
 
     // When
-    const columns = getWaveColumns(peaks, { startMediaMs: 0, drawnDurationMs: 4_000 }, 4, "linear");
+    const columns = getColumnLoudnessFractions(peaks, { startMediaMs: 0, drawnDurationMs: 4_000 }, 4, "linear");
 
     // Then
     expect([...columns]).toEqual([0, 0.5, 1, 0]);
@@ -148,8 +148,8 @@ describe("the picture of a wave", () => {
 
   it("stays empty while the peaks load, and for silence", () => {
     const drawnWindow = { startMediaMs: 0, drawnDurationMs: 4_000 };
-    expect([...getWaveColumns(null, drawnWindow, 2, "log")]).toEqual([0, 0]);
-    expect([...getWaveColumns(createPeaks(0, [0, 0], 2_000), drawnWindow, 2, "log")]).toEqual([0, 0]);
+    expect([...getColumnLoudnessFractions(null, drawnWindow, 2, "log")]).toEqual([0, 0]);
+    expect([...getColumnLoudnessFractions(createPeaks(0, [0, 0], 2_000), drawnWindow, 2, "log")]).toEqual([0, 0]);
   });
 
   it.each`
@@ -159,7 +159,7 @@ describe("the picture of a wave", () => {
     ${-167_040} | ${"de"} | ${"2:47,0"}
     ${59_960}   | ${"de"} | ${"1:00,0"}
   `("writes $durationMs ms to the tenth of a second in $locale: $digits", ({ durationMs, locale, digits }) => {
-    expect(formatDurationTenthsDigits(durationMs, locale)).toBe(digits);
+    expect(formatDurationDigits(durationMs, { fractionDigits: 1, locale: locale })).toBe(digits);
   });
 
   it("announces the step “Anker geändert” with a message that can undo it", () => {

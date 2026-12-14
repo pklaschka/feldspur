@@ -94,37 +94,38 @@ export function formatBytes(bytes: number, locale: string): string {
 /** Two digits: 4 → “04”. */
 const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 
-/**
- * Formats a duration as a clock shows it: “13:02” below an hour, “2:29:00” from one hour on. It reads the same in
- * every language. Hours keep counting past 24; they do not turn into days (unlike `formatDuration` in
- * `@feldspur/core/time`, which writes German day names for the work log).
- *
- * @param durationMs The duration in milliseconds. A negative duration is written without its minus sign; whoever shows it
- *   says in words whether it is ahead or behind.
- */
-export function formatDurationDigits(durationMs: number): string {
-  const totalSeconds = Math.round(Math.abs(durationMs) / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor(totalSeconds / 60) % 60;
-  const seconds = totalSeconds % 60;
-  return hours > 0
-    ? `${hours}:${padTwoDigits(minutes)}:${padTwoDigits(seconds)}`
-    : `${minutes}:${padTwoDigits(seconds)}`;
+/** How `formatDurationDigits` writes fractions of a second. */
+export interface DurationFractionOptions {
+  /** How many digits follow the seconds: 1 writes tenths (“2:47,3”). */
+  fractionDigits: number;
+  /** The UI language (`i18n.locale`); it decides the decimal sign. */
+  locale: string;
 }
 
 /**
- * Formats a duration to the tenth of a second, as fine alignment shows how far a clock is off: “2:47,3” in German,
- * “2:47.3” in English. Otherwise like `formatDurationDigits`, without a sign.
+ * Formats a duration as a clock shows it: “13:02” below an hour, “2:29:00” from one hour on. Without fractions it
+ * reads the same in every language; with them the decimal sign follows the language (“2:47,3” in German, “2:47.3”
+ * in English), as fine alignment shows how far a clock is off. Hours keep counting past 24; they do not turn into
+ * days (unlike `formatDuration` in `@feldspur/core/time`, which writes German day names for the work log).
  *
- * @param durationMs The duration in milliseconds.
- * @param locale The UI language (`i18n.locale`); it decides the decimal sign.
+ * @param durationMs The duration in milliseconds. A negative duration is written without its minus sign; whoever shows it
+ *   says in words whether it is ahead or behind.
+ * @param fraction Leave out for whole seconds.
  */
-export function formatDurationTenthsDigits(durationMs: number, locale: string): string {
-  const totalTenths = Math.round(Math.abs(durationMs) / 100);
-  const wholeSecondsDigits = formatDurationDigits(Math.floor(totalTenths / 10) * 1000);
+export function formatDurationDigits(durationMs: number, fraction?: DurationFractionOptions): string {
+  const fractionDigits = fraction?.fractionDigits ?? 0;
+  const unitsPerSecond = 10 ** fractionDigits;
+  const totalUnits = Math.round((Math.abs(durationMs) / 1000) * unitsPerSecond);
+  const totalSeconds = Math.floor(totalUnits / unitsPerSecond);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor(totalSeconds / 60) % 60;
+  const seconds = totalSeconds % 60;
+  const wholeSecondsDigits =
+    hours > 0 ? `${hours}:${padTwoDigits(minutes)}:${padTwoDigits(seconds)}` : `${minutes}:${padTwoDigits(seconds)}`;
+  if (!fraction || fractionDigits === 0) return wholeSecondsDigits;
   const decimalSign =
-    new Intl.NumberFormat(locale).formatToParts(0.5).find((part) => part.type === "decimal")?.value ?? ".";
-  return `${wholeSecondsDigits}${decimalSign}${totalTenths % 10}`;
+    new Intl.NumberFormat(fraction.locale).formatToParts(0.5).find((part) => part.type === "decimal")?.value ?? ".";
+  return `${wholeSecondsDigits}${decimalSign}${String(totalUnits % unitsPerSecond).padStart(fractionDigits, "0")}`;
 }
 
 /** One day in seconds, for offsets that span whole days. */

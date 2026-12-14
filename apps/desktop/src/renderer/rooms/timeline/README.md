@@ -79,7 +79,7 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Die zwei Wellen: steht still, wird gezogen                         | `trueTimePoint` und `deviceClockPoint`; je ein `WaveformStrip` in `AnchorRefinementWaves`                            |
 | Wie weit die untere Welle verschoben ist                           | `refinementOffsetMs`                                                                                                 |
 | „Ausschnitt“                                                       | `VisibleDuration`, `VISIBLE_DURATIONS_MS`, `visibleDurationMs`                                                       |
-| „Automatisch ausrichten“ und sein Ergebnis                         | `alignAutomatically()`, `AutomaticAlignment`                                                                         |
+| „Automatisch ausrichten“ und sein Ergebnis                         | `alignAutomatically()`, `AutomaticAlignmentResult`                                                                   |
 | Strich, wo die Welle vorher lag                                    | `PreviousAlignmentMark`                                                                                              |
 
 ## Die Achse ist HTML
@@ -264,14 +264,14 @@ Anker stellt). Nur zwischen zwei Aufnahmen; sonst gibt es den Eintrag nicht.
 
 Der einzige Zustand ist `refinementOffsetMs`: um wie viel der Punkt in der Aufnahme des Geräts gegenüber dem Anker
 verschoben ist. Ein späterer Punkt am selben wahren Moment heißt, die Uhr geht um so viel weiter vor
-(`getRefinedOffsetMs`). Ziehen nach rechts holt einen früheren Punkt unter den Strich, die Pfeiltasten schieben die
+(`getRefinedAnchorOffsetMs`). Ziehen nach rechts holt einen früheren Punkt unter den Strich, die Pfeiltasten schieben die
 Welle in ihre Richtung (ein Fünfhundertstel des Ausschnitts, mit Umschalt das Zehnfache). Der Regler zählt darum, wie
 weit die Welle nach rechts gerückt ist (`-refinementOffsetMs`), so dass → ihn erhöht wie jeden Regler. Die Welle bleibt
 in ihrer Aufnahme (`clampRefinementOffsetMs`); ein Fund von „Automatisch ausrichten“, der erst nach einem Zug von Hand
 ankommt, gilt nicht mehr.
 
 Eine Welle (`WaveformStrip`) wird einmal über das Dreifache des Ausschnitts gezeichnet und per CSS verschoben; erst
-wenn sie um einen ganzen Ausschnitt gewandert ist, holt `getWaveformPeaksQuery` den nächsten Teil (`getDrawnWindow`).
+wenn sie um einen ganzen Ausschnitt gewandert ist, holt `getWaveformPeaksQuery` den nächsten Teil (`getDrawnMediaRange`).
 Jede Welle ist auf ihre lauteste Spalte gestreckt, damit leise und laute Geräte gleich gut vergleichbar sind.
 
 „Automatisch ausrichten“ fragt den Hauptprozess (`platform.alignRefine`) um die jetzige Lage herum, höchstens den

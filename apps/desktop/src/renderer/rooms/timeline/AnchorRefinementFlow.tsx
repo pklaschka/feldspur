@@ -10,7 +10,7 @@ import { showToast } from "../../ui/index.ts";
 import {
   clampRefinementOffsetMs,
   getRefinedDeviceClockMediaMs,
-  getRefinedOffsetMs,
+  getRefinedAnchorOffsetMs,
   isRefinedPointInFile,
   toRefinedAnchorInput,
   VISIBLE_DURATIONS_MS,
@@ -18,7 +18,7 @@ import {
   type VisibleDuration,
 } from "./anchorRefinement.ts";
 import { AnchorRefinementControls } from "./AnchorRefinementControls.tsx";
-import { AnchorRefinementResult, type AutomaticAlignment } from "./AnchorRefinementResult.tsx";
+import { AnchorRefinementResult, type AutomaticAlignmentResult } from "./AnchorRefinementResult.tsx";
 import { AnchorRefinementWaves } from "./AnchorRefinementWaves.tsx";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
@@ -48,16 +48,13 @@ export interface AnchorRefinementFlowProps {
  */
 export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: AnchorRefinementFlowProps) {
   const { i18n } = useLingui();
-  const { trueTimePoint, previousOffsetMs } = anchorRefinement;
+  const { trueTimePoint, previousAnchorOffsetMs } = anchorRefinement;
   const [visibleDuration, setVisibleDuration] = useState<VisibleDuration>("oneSecond");
   const [scale, setScale] = useState<WaveformScale>("log");
   const visibleDurationMs = VISIBLE_DURATIONS_MS[visibleDuration];
   const reportError = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
-  const { refinementOffsetMs, automaticAlignment, moveWave, alignMutation, alignAutomatically } = useRefinementOffset(
-    anchorRefinement,
-    visibleDurationMs,
-    reportError,
-  );
+  const refinement = useRefinementOffset(anchorRefinement, visibleDurationMs, reportError);
+  const { refinementOffsetMs, automaticAlignment, moveWave, alignMutation, alignAutomatically } = refinement;
   const sessionChangeMutation = useSessionChange(view.session.id);
   const acceptRefinement = () => {
     const anchorInput = toRefinedAnchorInput(anchorRefinement, refinementOffsetMs);
@@ -95,8 +92,12 @@ export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: Anchor
           automaticAlignment={automaticAlignment}
           isOutsideFile={!isRefinedPointInFile(anchorRefinement, refinementOffsetMs)}
           anchorPlainTimeString={toPlainTimeString(anchorPlainDateTimeMs)}
-          previousOffsetMs={previousOffsetMs}
-          refinedOffsetMs={previousOffsetMs === null ? null : getRefinedOffsetMs(previousOffsetMs, refinementOffsetMs)}
+          previousAnchorOffsetMs={previousAnchorOffsetMs}
+          refinedAnchorOffsetMs={
+            previousAnchorOffsetMs === null
+              ? null
+              : getRefinedAnchorOffsetMs(previousAnchorOffsetMs, refinementOffsetMs)
+          }
           isPending={sessionChangeMutation.isPending}
           onAccept={acceptRefinement}
           onCancel={() => onClose(false)}
@@ -145,7 +146,7 @@ function useRefinementOffset(
   const platform = usePlatform();
   const { trueTimePoint, deviceClockPoint } = anchorRefinement;
   const [refinementOffsetMs, setRefinementOffsetMs] = useState(0);
-  const [automaticAlignment, setAutomaticAlignment] = useState<AutomaticAlignment>(null);
+  const [automaticAlignment, setAutomaticAlignment] = useState<AutomaticAlignmentResult>(null);
   const refinedDeviceClockMediaMs = getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs);
   const moveWave = (nextRefinementOffsetMs: number) => {
     const clampedRefinementOffsetMs = clampRefinementOffsetMs(anchorRefinement, nextRefinementOffsetMs);
