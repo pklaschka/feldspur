@@ -2,7 +2,7 @@
  * The audio analysis as the main process runs it (`ipc/sync.ts` with `main/analysis-run.ts`, “Vorschläge aus den
  * Tonspuren suchen”): it says start, progress and end in full, also when the search fails or the project is switched,
  * lets only one search run at a time, and can be asked to stop. The comparing itself (`analyzeSession`) is played by
- * the test.
+ * the test. Then accepting its suggestions, as steps with a message that names what was accepted.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -161,5 +161,57 @@ describe("the audio analysis in the main process", () => {
     await expect(search).rejects.toThrow("main/ipc/sync.projectSwitchedDuringAnalysis");
     expect(announcedRuns.at(-1)).toBeNull();
     expect(await call(IPC.getAnalysisRun)).toBeNull();
+  });
+});
+
+describe("accepting suggestions in the main process", () => {
+  /** Suggestions for the camera's video (and, with `withPhone`, the phone's) against the recorder's audio. */
+  const createProposals = ({ withPhone }: { withPhone: boolean }) => {
+    const store = requireStore();
+    const recorder = store.addDevice({ sessionId, label: "Rekorder", isReference: true, offsetBasis: "reference" });
+    const camera = store.addDevice({ sessionId, label: "Kamera Stativ" });
+    const phone = store.addDevice({ sessionId, label: "Handy Testperson A" });
+    const base = { sessionId, originalPath: "/x", sizeBytes: 1, metadata: {}, durationMs: 60_000 };
+    const createSource = (deviceId: string, kind: "audio" | "video", fileName: string, sha256: string) =>
+      store.addSource({ ...base, deviceId, kind, fileName, sha256: sha256.padStart(64, "0") });
+    const audio = createSource(recorder.id, "audio", "ZOOM0001.WAV", "1");
+    const clips = [createSource(camera.id, "video", "C0001.MP4", "2")];
+    if (withPhone) clips.push(createSource(phone.id, "video", "VID_0001.MP4", "3"));
+    return store.replaceProposedAnchors(
+      sessionId,
+      clips.map((clip) => ({
+        sessionId,
+        kind: "audio-correlation" as const,
+        a: { sourceId: audio.id, atMediaMs: 20_000 },
+        b: { sourceId: clip.id, atMediaMs: 0 },
+        confidence: 0.9,
+      })),
+    );
+  };
+
+  it("names the device in the step of accepting one suggestion, so that its message says which", async () => {
+    // Given
+    const [proposal] = createProposals({ withPhone: false });
+
+    // When
+    await call(IPC.confirmAnchor, proposal!.id);
+
+    // Then
+    expect(requireStore().history.state().undo).toBe("Vorschlag übernommen: Kamera Stativ");
+  });
+
+  it("names the count in the step of accepting several at once", async () => {
+    // Given
+    const proposals = createProposals({ withPhone: true });
+
+    // When
+    await call(
+      IPC.confirmAnchors,
+      sessionId,
+      proposals.map((proposal) => proposal.id),
+    );
+
+    // Then
+    expect(requireStore().history.state().undo).toBe("Vorschläge übernommen: 2");
   });
 });

@@ -1,9 +1,28 @@
 import { Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { AnchorRow, DeviceClockState, DeviceRow, SessionView, SourceRow } from "../../../shared/api.ts";
+import type {
+  AnchorRow,
+  DeviceClockState,
+  DeviceRow,
+  ProposalRow,
+  SessionView,
+  SourceRow,
+} from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
+import { isClearProposal } from "./proposals.ts";
 import styles from "./DeviceClockBasis.module.css";
+
+/** Properties of `DeviceClockBasis`. */
+export interface DeviceClockBasisProps {
+  device: DeviceRow;
+  view: SessionView;
+  deviceClockState: DeviceClockState;
+  /** The suggestion that counts for the device; `null`: none waits. */
+  proposal: ProposalRow | null;
+  /** The device's suggestion was accepted a moment ago; the cell says so after the anchor. */
+  isJustSynced?: boolean;
+}
 
 /**
  * The cell “Abgleich” of a device in the table of clocks: what its clock's offset follows from. The reference clock
@@ -11,49 +30,92 @@ import styles from "./DeviceClockBasis.module.css";
  * or that the offset was typed or comes from a time said aloud; a clock without a sync says so, with the suggested
  * offset where the audio tracks gave one.
  */
-export function DeviceClockBasis(props: { device: DeviceRow; view: SessionView; deviceClockState: DeviceClockState }) {
-  const { device, view, deviceClockState } = props;
+export function DeviceClockBasis(props: DeviceClockBasisProps) {
+  const { device, view, deviceClockState, proposal, isJustSynced } = props;
   if (deviceClockState.kind === "reference") {
     return (
-      <span className={styles.deviceClockBasis}>
+      <div className={styles.deviceClockBasis}>
         <Badge tone="good">
           <Trans comment="Badge on the device all other clocks are measured against">Referenzuhr</Trans>
         </Badge>
-        <Trans comment="Next to the badge “Referenzuhr” in the table of clocks">
-          Alle anderen Uhren werden an ihr gemessen.
-        </Trans>
-      </span>
+        <p>
+          <Trans comment="Next to the badge “Referenzuhr” in the table of clocks">
+            Alle anderen Uhren werden an ihr gemessen.
+          </Trans>
+        </p>
+      </div>
     );
   }
-  if (deviceClockState.kind === "proposed") {
-    return (
-      <span className={styles.deviceClockBasis}>
-        <DeviceClockStatus deviceClockState={deviceClockState} />
-      </span>
-    );
-  }
+  if (deviceClockState.kind === "proposed")
+    return <ProposedBasis deviceClockState={deviceClockState} proposal={proposal} />;
   if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} view={view} />;
   const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
   const anchors = view.anchors.filter(
     (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
   );
   return (
-    <span className={styles.deviceClockBasis}>
-      {anchors.map((anchor) => (
-        <span key={anchor.id} className={styles.anchor}>
-          <Icon name="anchor" />
-          <AnchorSentence anchor={anchor} view={view} />
-        </span>
-      ))}
+    <div className={styles.deviceClockBasis}>
+      {anchors.length > 0 && (
+        <ul className={styles.anchors}>
+          {anchors.map((anchor) => (
+            <li key={anchor.id} className={styles.anchor}>
+              <Icon name="anchor" />
+              <AnchorSentence anchor={anchor} view={view} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {isJustSynced && anchors.length > 0 && (
+        <p>
+          <Trans comment="In the table of clocks after the anchor of a clock whose suggestion was accepted a moment ago">
+            eben übernommen
+          </Trans>
+        </p>
+      )}
       {device.offsetBasis === "manual" && (
-        <Trans comment="In the table of clocks: the offset of this clock was typed by hand">von Hand</Trans>
+        <p>
+          <Trans comment="In the table of clocks: the offset of this clock was typed by hand">von Hand</Trans>
+        </p>
       )}
       {device.offsetBasis === "spoken" && (
-        <Trans comment="In the table of clocks: the offset follows from a time of day said aloud in a recording">
-          aus einer angesagten Uhrzeit
-        </Trans>
+        <p>
+          <Trans comment="In the table of clocks: the offset follows from a time of day said aloud in a recording">
+            aus einer angesagten Uhrzeit
+          </Trans>
+        </p>
       )}
-    </span>
+    </div>
+  );
+}
+
+/**
+ * The cell of a clock a suggestion waits for: the suggested offset, and how well the audio tracks matched. A weak
+ * match asks to listen first.
+ */
+function ProposedBasis({
+  deviceClockState,
+  proposal,
+}: {
+  deviceClockState: DeviceClockState;
+  proposal: ProposalRow | null;
+}) {
+  return (
+    <div className={styles.deviceClockBasis}>
+      <DeviceClockStatus deviceClockState={deviceClockState} />
+      {proposal && (
+        <p className={styles.sentence}>
+          {isClearProposal(proposal) ? (
+            <Trans comment="In the table of clocks next to a suggested offset: the audio tracks matched clearly">
+              Tonspur passt deutlich
+            </Trans>
+          ) : (
+            <Trans comment="In the table of clocks next to a suggested offset: the audio tracks matched only weakly">
+              Tonspur passt nur schwach. Hör erst hinein.
+            </Trans>
+          )}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -64,18 +126,20 @@ export function DeviceClockBasis(props: { device: DeviceRow; view: SessionView; 
 function UnsyncedBasis({ device, view }: { device: DeviceRow; view: SessionView }) {
   if (hasFruitlessAnalysis(device, view)) return <NoProposal />;
   return (
-    <span className={styles.deviceClockBasis}>
+    <div className={styles.deviceClockBasis}>
       <Badge tone="warn">
         <Trans comment="Badge in the table of clocks on a device whose clock is not synced yet">
           nicht abgeglichen
         </Trans>
       </Badge>
       {device.kind === "photo" && (
-        <Trans comment="In the table of clocks next to “nicht abgeglichen” for a device that records no sound">
-          Kein Ton, also kein Vorschlag
-        </Trans>
+        <p>
+          <Trans comment="In the table of clocks next to “nicht abgeglichen” for a device that records no sound">
+            Kein Ton, also kein Vorschlag
+          </Trans>
+        </p>
       )}
-    </span>
+    </div>
   );
 }
 
@@ -94,18 +158,18 @@ function hasFruitlessAnalysis(device: DeviceRow, view: SessionView): boolean {
 /** The cell of a clock whose audio tracks were compared and matched no other recording. */
 function NoProposal() {
   return (
-    <span className={styles.deviceClockBasis}>
+    <div className={styles.deviceClockBasis}>
       <Badge>
         <Trans comment="Badge in the table of clocks: the audio tracks were compared, none matched for this device">
           kein Vorschlag
         </Trans>
       </Badge>
-      <span className={styles.sentence}>
+      <p className={styles.sentence}>
         <Trans comment="In the table of clocks next to “kein Vorschlag”. The first sentence is set stronger.">
           <b>Kein gemeinsamer Ton mit einer anderen Aufnahme.</b> Die Aufnahmen liegen vorerst nach der Uhr des Geräts.
         </Trans>
-      </span>
-    </span>
+      </p>
+    </div>
   );
 }
 

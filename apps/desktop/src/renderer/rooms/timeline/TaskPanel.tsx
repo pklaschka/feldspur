@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { IconButton, LinkButton, Segmented } from "../../ui/index.ts";
 import { AnalysisSearch, type AnalysisSearchProps } from "./AnalysisSearch.tsx";
+import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { DeviceClockTable } from "./DeviceClockTable.tsx";
 import { timeline } from "./store.ts";
@@ -43,6 +44,9 @@ export function TaskPanel({ view }: { view: SessionView }) {
     onCancel: analysis.cancel,
   };
   const openClockCount = view.devices.filter((device) => !device.isReference && device.offsetMs === null).length;
+  // The devices whose suggestions were accepted here a moment ago: their rows say “eben übernommen”. Forgotten as the
+  // room is left.
+  const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
   return (
     <section
       className={styles.taskPanel}
@@ -55,7 +59,13 @@ export function TaskPanel({ view }: { view: SessionView }) {
         openClockCount={openClockCount}
         isCollapsed={isCollapsed}
         bodyId={bodyId}
-        analysisSearchProps={analysisSearchProps}
+        tools={
+          <TaskPanelTools
+            view={view}
+            analysisSearchProps={analysisSearchProps}
+            onProposalsAccepted={setJustSyncedDeviceIds}
+          />
+        }
       />
       <div id={bodyId} hidden={isCollapsed}>
         <p className={styles.lead}>
@@ -72,21 +82,27 @@ export function TaskPanel({ view }: { view: SessionView }) {
             </LinkButton>
           </div>
         )}
-        <DeviceClockTable view={view} />
+        <DeviceClockTable
+          view={view}
+          justSyncedDeviceIds={justSyncedDeviceIds}
+          onProposalsAccepted={setJustSyncedDeviceIds}
+        />
       </div>
     </section>
   );
 }
 
 /**
- * The head line of the task panel: the tasks as tabs, the search for suggestions, “Wie funktioniert das?” with its
- * explanation, and the button that folds the area to this line.
+ * The head line of the task panel: the tasks as tabs, “Alle eindeutigen übernehmen” while two clear suggestions wait,
+ * the search for suggestions, “Wie funktioniert das?” with its explanation, and the button that folds the area to
+ * this line.
  */
 function TaskPanelHead(props: {
   openClockCount: number;
   isCollapsed: boolean;
   bodyId: string;
-  analysisSearchProps: AnalysisSearchProps;
+  /** “Alle eindeutigen übernehmen” and the search (`TaskPanelTools`). */
+  tools: ReactNode;
 }) {
   const { t } = useLingui();
   const helpId = useId();
@@ -105,7 +121,7 @@ function TaskPanelHead(props: {
           /* lingui-reset */
         ]}
       />
-      <AnalysisSearch {...props.analysisSearchProps} />
+      {props.tools}
       <LinkButton
         className={styles.helpLink}
         aria-haspopup="dialog"
@@ -137,5 +153,35 @@ function TaskPanelHead(props: {
         onClick={() => timeline.send({ type: "toggleTaskPanel" })}
       />
     </header>
+  );
+}
+
+/**
+ * The tools in the head of the task panel: “Alle eindeutigen übernehmen” while two clear suggestions wait, and the
+ * search for suggestions. They push help and folding to the right end of the head.
+ */
+function TaskPanelTools(props: {
+  view: SessionView;
+  analysisSearchProps: AnalysisSearchProps;
+  /** Notes which devices' suggestions “Alle eindeutigen übernehmen” just accepted. */
+  onProposalsAccepted: (deviceIds: readonly string[]) => void;
+}) {
+  const toolsRef = useRef<HTMLSpanElement>(null);
+  // “Alle eindeutigen übernehmen” goes away once it has done its work. The focus on it moves on to the search's button
+  // (or “Abbrechen” while a search runs): the last button among the tools.
+  const focusSearch = () => {
+    const toolButtons = toolsRef.current?.querySelectorAll("button");
+    const searchButton = toolButtons?.item(toolButtons.length - 1);
+    searchButton?.focus();
+  };
+  return (
+    <span ref={toolsRef} className={styles.tools}>
+      <ClearProposalsButton
+        view={props.view}
+        onProposalsAccepted={props.onProposalsAccepted}
+        onFocusLeaving={focusSearch}
+      />
+      <AnalysisSearch {...props.analysisSearchProps} />
+    </span>
   );
 }

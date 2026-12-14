@@ -6,7 +6,7 @@
  * match for a device).
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { SessionView, SourceRow } from "../../shared/api.ts";
+import type { DeviceRow, SessionView, SourceRow } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
@@ -33,6 +33,38 @@ const VIEW_WITHOUT_PROPOSAL: SessionView = {
   rows: VIEW.rows.map((row) => ({ ...row, hasAudioAnalysis: row.kind === "audio" || row.kind === "video" })),
   proposals: [],
 };
+
+/** The audio tracks of the phone matched only weakly: the suggestion is to be listened to first. */
+const VIEW_WITH_WEAK_PROPOSAL: SessionView = {
+  ...VIEW,
+  proposals: VIEW.proposals.map((proposal) => ({ ...proposal, confidence: 0.3 })),
+};
+
+/** The phone with its clock twelve seconds ahead, as its suggestion says; every other device as it is. */
+const withSyncedPhone = (device: DeviceRow): DeviceRow =>
+  device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
+
+/** The session after the phone's suggestion was accepted: its clock is synced by a second anchor. */
+const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
+  ...VIEW,
+  devices: VIEW.devices.map(withSyncedPhone),
+  allDevices: VIEW.allDevices.map(withSyncedPhone),
+  anchors: [
+    ...VIEW.anchors,
+    ...VIEW.proposals.map((proposal) => ({
+      id: proposal.anchorId,
+      kind: "audio-correlation" as const,
+      description: proposal.description,
+      note: "",
+      conflictDifferenceMs: null,
+      a: proposal.a,
+      b: proposal.b,
+    })),
+  ],
+  proposals: [],
+};
+/** The row of the phone in the table of clocks, for which a suggestion waits. */
+const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
 
 /** “Zeichenerklärung” above the axis. */
 const LEGEND_BUTTON_SELECTOR = 'main button[aria-haspopup="dialog"]';
@@ -182,6 +214,23 @@ export const TIMELINE_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Table of clocks after a search that found no match for a device",
     render: showApp(ROOM, { getSession: async () => VIEW_WITHOUT_PROPOSAL }),
+  },
+  {
+    id: "timeline-proposal-weak",
+    design: "zeitachse-unsicher",
+    group: "rooms/timeline",
+    title: "Table of clocks with a suggestion whose audio tracks matched only weakly",
+    render: showApp(ROOM, { getSession: async () => VIEW_WITH_WEAK_PROPOSAL }),
+  },
+  {
+    id: "timeline-proposal-accepted",
+    design: "zeitachse-uebernommen",
+    group: "rooms/timeline",
+    title: "Table of clocks right after a suggestion was accepted",
+    render: showAfterSteps(
+      [{ click: `${PHONE_ROW_SELECTOR} td:last-child button:first-of-type` }],
+      showApp(ROOM, { confirmAnchor: async () => VIEW_WITH_ACCEPTED_PROPOSAL }),
+    ),
   },
   {
     id: "timeline-playhead",

@@ -745,6 +745,11 @@ msgstr "Alle Dateien von {name} auswählen"
 msgid "Alle einblenden"
 msgstr "Alle einblenden"
 
+#. Button in the task panel of the room “Zeitachse”: accepts all suggestions whose audio tracks matched clearly
+#: apps/desktop/src/renderer/rooms/timeline/ClearProposalsButton.tsx
+msgid "Alle eindeutigen übernehmen"
+msgstr "Alle eindeutigen übernehmen"
+
 #. Table of folders with originals: the folder holds files of every session
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "alle Einsätze"
@@ -1596,7 +1601,7 @@ msgid "Die Tonspuren dieses Einsatzes werden schon analysiert."
 msgstr "Die Tonspuren dieses Einsatzes werden schon analysiert."
 
 #. Tooltip of “Uhr stimmt” in the table of clocks
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
 msgid "Die Uhr dieses Geräts ging richtig. Seine Dateien gelten dann als sicher."
 msgstr "Die Uhr dieses Geräts ging richtig. Seine Dateien gelten dann als sicher."
 
@@ -1690,6 +1695,11 @@ msgstr "E"
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeTrackItem.tsx
 msgid "E{index} · {startPlainTimeString} – {endPlainTimeString}"
 msgstr "E{index} · {startPlainTimeString} – {endPlainTimeString}"
+
+#. In the table of clocks after the anchor of a clock whose suggestion was accepted a moment ago
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
+msgid "eben übernommen"
+msgstr "eben übernommen"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -3722,6 +3732,16 @@ msgstr "Ton und Video können kein Kontext sein."
 msgid "Tonspur {trackNumber} von {totalCount} · <0>{fileName}</0>"
 msgstr "Tonspur {trackNumber} von {totalCount} · <0>{fileName}</0>"
 
+#. In the table of clocks next to a suggested offset: the audio tracks matched clearly
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
+msgid "Tonspur passt deutlich"
+msgstr "Tonspur passt deutlich"
+
+#. In the table of clocks next to a suggested offset: the audio tracks matched only weakly
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
+msgid "Tonspur passt nur schwach. Hör erst hinein."
+msgstr "Tonspur passt nur schwach. Hör erst hinein."
+
 #. Name of the progress bar while the audio tracks are compared
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
 msgid "Tonspuren vergleichen"
@@ -3775,6 +3795,17 @@ msgstr "Überall"
 msgid "Übernehmen"
 msgstr "Übernehmen"
 
+#. Button in the table of clocks: accepts the suggested offset of this device's clock as an anchor
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
+msgctxt "suggestion"
+msgid "Übernehmen"
+msgstr "Übernehmen"
+
+#. Tooltip of “Alle eindeutigen übernehmen” in the task panel of the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/ClearProposalsButton.tsx
+msgid "Übernimmt jeden Vorschlag, dessen Tonspur deutlich passt. Schwache Vorschläge bleiben stehen."
+msgstr "Übernimmt jeden Vorschlag, dessen Tonspur deutlich passt. Schwache Vorschläge bleiben stehen."
+
 #. Command and entry in the bar on the left: opens the project overview
 #. Name of the main area of the project overview
 #: apps/desktop/src/renderer/shell/commands.ts
@@ -3788,7 +3819,7 @@ msgid "Uhr nicht abgeglichen"
 msgstr "Uhr nicht abgeglichen"
 
 #. Button in the table of clocks: this device's clock showed the right time, no offset
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
 msgid "Uhr stimmt"
 msgstr "Uhr stimmt"
 
@@ -3991,6 +4022,11 @@ msgstr "vor neuer Version"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Vorschau"
 msgstr "Vorschau"
+
+#. Entry in a device's menu in the table of clocks in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
+msgid "Vorschlag verwerfen"
+msgstr "Vorschlag verwerfen"
 
 #. Badge: the audio analysis suggests the device's clock runs behind by {offset} (m:ss)
 #: apps/desktop/src/renderer/ui/DeviceClockStatus.tsx

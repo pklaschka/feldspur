@@ -1,16 +1,20 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
-import type { DeviceClockState, DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceClockState, DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
-import { getDeviceClockState, type Platform } from "../../platform/index.ts";
-import { Button } from "../../ui/index.ts";
+import { findDeviceProposal, getDeviceClockState, type Platform } from "../../platform/index.ts";
+import { DeviceClockActions } from "./DeviceClockActions.tsx";
 import { DeviceClockName } from "./DeviceClockName.tsx";
 import { DeviceClockBasis } from "./DeviceClockBasis.tsx";
-import { DeviceClockMenu } from "./DeviceClockMenu.tsx";
 import styles from "./DeviceClockRow.module.css";
 
 /** The button “⋯” at the end of the row, which opens `DeviceClockMenu`. */
 const MENU_BUTTON_SELECTOR = 'button[aria-haspopup="menu"]';
+
+/** Asks the row of a device to take the focus; a new object for each request. */
+export interface RowFocusRequest {
+  deviceId: string;
+}
 
 /** Properties of `DeviceClockRow`. */
 export interface DeviceClockRowProps {
@@ -18,59 +22,61 @@ export interface DeviceClockRowProps {
   view: SessionView;
   /** Makes a change to the device's clock; the caller reports what fails. */
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
+  /** Accepts the suggestion as the device's anchor. */
+  onAcceptProposal: (proposal: ProposalRow) => void;
   /** Turns the row into the fields for typing the offset. */
   onEditOffset: () => void;
   /**
-   * The row stands in for the fields of `DeviceClockOffsetRow` that just closed: the focus, which was in them, goes to the
-   * row's menu, from where typing was started.
+   * The row stands in for something that just left with the focus in it (the fields of `DeviceClockOffsetRow`, the button
+   * “Übernehmen”): the focus goes to the row's menu. A new object for each time, so the same row can take it again.
    */
-  takesFocus?: boolean;
+  focusRequest?: RowFocusRequest | null;
+  /** The row to look at now: the next suggestion to decide, or the clock that was just synced. It is set off. */
+  isCurrent?: boolean;
+  /** The device's suggestion was accepted a moment ago; the row says so. */
+  isJustSynced?: boolean;
 }
 
 /**
  * One device in the table of clocks: its name, how far its clock is off (“geht 2:47 vor”), what that follows from
- * (`DeviceClockBasis`), and at the end what can be done: “Uhr stimmt” for a clock without a sync, and the menu “⋯”. The
- * reference clock has neither an offset nor actions; another device's menu makes that one the reference.
- * With `takesFocus` the row takes the focus as it appears, on its menu button.
+ * (`DeviceClockBasis`), and at the end what can be done (`DeviceClockActions`). The reference clock has neither an offset nor
+ * actions; another device's menu makes that one the reference. The current row is set off (`aria-current`).
+ * With a `focusRequest` the row takes the focus on its menu button, as it appears or as the request comes.
  */
-export function DeviceClockRow({ device, view, onChange, onEditOffset, takesFocus }: DeviceClockRowProps) {
+export function DeviceClockRow(props: DeviceClockRowProps) {
+  const { device, view, onChange, onAcceptProposal, onEditOffset, focusRequest, isCurrent, isJustSynced } = props;
   const deviceClockState = getDeviceClockState(device, view);
+  const proposal = findDeviceProposal(device, view);
   const row = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
-    // As the row comes back (it is new then, or turns into the one): the fields left the DOM with the focus in them,
-    // which would otherwise fall to the page.
-    if (takesFocus) row.current?.querySelector<HTMLElement>(MENU_BUTTON_SELECTOR)?.focus();
-  }, [takesFocus]);
+    // As the row comes back (it is new then, or turns into the one) or its “Übernehmen” goes: what held the focus left
+    // the DOM with it, and the focus would otherwise fall to the page.
+    if (focusRequest) row.current?.querySelector<HTMLElement>(MENU_BUTTON_SELECTOR)?.focus();
+  }, [focusRequest]);
   return (
-    <tr ref={row} className={styles.deviceClockRow}>
+    <tr ref={row} className={styles.deviceClockRow} aria-current={isCurrent || undefined}>
       <DeviceClockName device={device} />
       <td>
         <DeviceClockOffset deviceClockState={deviceClockState} />
       </td>
       <td>
-        <DeviceClockBasis device={device} view={view} deviceClockState={deviceClockState} />
+        <DeviceClockBasis
+          device={device}
+          view={view}
+          deviceClockState={deviceClockState}
+          proposal={proposal}
+          isJustSynced={isJustSynced}
+        />
       </td>
       <td>
-        {deviceClockState.kind !== "reference" && (
-          <span className={styles.actions}>
-            {deviceClockState.kind === "unsynced" && (
-              <Button
-                size="sm"
-                tooltip={
-                  <Trans comment="Tooltip of “Uhr stimmt” in the table of clocks">
-                    Die Uhr dieses Geräts ging richtig. Seine Dateien gelten dann als sicher.
-                  </Trans>
-                }
-                onClick={() => onChange((platform) => platform.setDeviceOffset(device.id, 0))}
-              >
-                <Trans comment="Button in the table of clocks: this device's clock showed the right time, no offset">
-                  Uhr stimmt
-                </Trans>
-              </Button>
-            )}
-            <DeviceClockMenu device={device} onChange={onChange} onEditOffset={onEditOffset} />
-          </span>
-        )}
+        <DeviceClockActions
+          device={device}
+          deviceClockState={deviceClockState}
+          proposal={proposal}
+          onChange={onChange}
+          onAcceptProposal={onAcceptProposal}
+          onEditOffset={onEditOffset}
+        />
       </td>
     </tr>
   );

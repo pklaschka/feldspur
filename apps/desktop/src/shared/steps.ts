@@ -23,6 +23,7 @@ export const NOTIFYING_STEP = {
   anchorSet: "Anker gesetzt",
   anchorChanged: "Anker geändert",
   proposalConfirmed: "Vorschlag übernommen",
+  proposalsConfirmed: "Vorschläge übernommen",
   placementConfirmed: "Lage bestätigt",
   evidenceDeleted: "Zeitbeleg gelöscht",
   diaryEntryDeleted: "Tagebucheintrag gelöscht",
