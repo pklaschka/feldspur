@@ -7,7 +7,7 @@ import styles from "./TimelineItemGhost.module.css";
 export interface TimelineItemGhostProps {
   ghost: TrackItemGhost;
   /** Where the item lay before (muted), or where it would move (in the accent colour). */
-  side: TrackPlacementPreview["ghostSide"];
+  side: TrackPlacementPreview["ghostPlacement"];
 }
 
 /**

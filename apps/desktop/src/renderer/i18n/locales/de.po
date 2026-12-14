@@ -3866,12 +3866,12 @@ msgid "Rückgängig gemacht: {label}"
 msgstr "Rückgängig gemacht: {label}"
 
 #. On a track of the time axis while an anchor is set: the device's files would move earlier by {duration}, minutes and seconds like “1:03”
-#: apps/desktop/src/renderer/rooms/timeline/PlacementShiftLabel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
 msgid "rückt {duration} Min. früher"
 msgstr "rückt {duration} Min. früher"
 
 #. On a track of the time axis while an anchor is set: the device's files would move later by {duration}, minutes and seconds like “1:03”
-#: apps/desktop/src/renderer/rooms/timeline/PlacementShiftLabel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
 msgid "rückt {duration} Min. später"
 msgstr "rückt {duration} Min. später"
 
