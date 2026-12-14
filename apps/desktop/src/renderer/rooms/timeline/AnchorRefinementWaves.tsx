@@ -58,7 +58,7 @@ export function AnchorRefinementWaves(props: AnchorRefinementWavesProps) {
         visibleDurationMs={visibleDurationMs}
         scale={scale}
         caption={<WaveCaption point={deviceClockPoint} isMoved />}
-        // A strip with the role, not `<input type="range">`: the wave itself is what is dragged, and the input would draw
+        // A strip with the role, not `<input type="axisRange">`: the wave itself is what is dragged, and the input would draw
         // a track and a thumb of its own.
         stripProps={{
           ...waveDrag,

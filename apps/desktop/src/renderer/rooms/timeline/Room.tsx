@@ -36,28 +36,28 @@ import styles from "./Room.module.css";
 export function TimelineRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
   const { data: view } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
-  const range = getAxisRange(view);
-  if (!range) return <EmptyTimelineMessage sessionId={sessionId} hasFiles={view.rows.length > 0} />;
+  const axisRange = getAxisRange(view);
+  if (!axisRange) return <EmptyTimelineMessage sessionId={sessionId} hasFiles={view.rows.length > 0} />;
   // A new session starts with its own zoom and scroll position.
-  return <TimeAxis key={sessionId} view={view} range={range} />;
+  return <TimeAxis key={sessionId} view={view} axisRange={axisRange} />;
 }
 
 /** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */
 const NO_ENVELOPES = {};
 
 /** The time axis of a session with something on it: minimap, bar and tracks, sharing one zoom and scroll position. */
-function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
-  const viewport = useTimelineViewport(range);
+function TimeAxis({ view, axisRange }: { view: SessionView; axisRange: AxisRange }) {
+  const viewport = useTimelineViewport(axisRange);
   const platform = usePlatform();
   // Not through Suspense: the curves are a picture on top, the axis does not wait for them. Should they fail to come,
   // the bars stay without them; nothing the room needs is lost.
   const { data: envelopes = NO_ENVELOPES } = useQuery(
     getEnvelopesQuery(platform, view.session.id, view.analyzedCount ?? 0),
   );
-  const tracks = getTracks(view, range);
+  const tracks = getTracks(view, axisRange);
   const timelineId = useId();
   const { inspectedFile, closeInspector } = useInspectedFile(view);
-  const contentRange = getContentRange(view) ?? range;
+  const contentRange = getContentRange(view) ?? axisRange;
   // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis; while an
   // anchor is set, the recordings in its panes are the ones to hear.
   const hasOwnPlayers = timeline.useValue((state) => state.taskPanelFlow !== null);
@@ -72,15 +72,21 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
       onKeyDownCapture={(event) => playOnSpace(event, () => void runCommand(TIMELINE_COMMANDS.togglePlayback))}
       onKeyUpCapture={keepSpaceFromPressing}
     >
-      <Minimap tracks={tracks} range={range} contentRange={contentRange} viewport={viewport} timelineId={timelineId} />
+      <Minimap
+        tracks={tracks}
+        axisRange={axisRange}
+        contentRange={contentRange}
+        viewport={viewport}
+        timelineId={timelineId}
+      />
       <div className={styles.body}>
         <div className={styles.column}>
-          <TimelineToolbar viewport={viewport} range={range} session={view.session} />
+          <TimelineToolbar viewport={viewport} axisRange={axisRange} session={view.session} />
           <Timeline
             id={timelineId}
             view={view}
             tracks={tracks}
-            range={range}
+            axisRange={axisRange}
             viewport={viewport}
             envelopes={envelopes}
           />

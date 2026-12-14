@@ -18,15 +18,15 @@ import { getAxisFraction, type AxisRange } from "./axis.ts";
 /** Something on a track. `startAxisFraction` and `lengthAxisFraction` are fractions of the axis (`getAxisFraction`). */
 export type TimelineItem =
   /** A file with a length: an audio or video recording, drawn as a bar. */
-  | { kind: "recording"; id: string; row: SourceRow; startAxisFraction: number; lengthAxisFraction: number }
+  | { kind: "recording"; id: string; source: SourceRow; startAxisFraction: number; lengthAxisFraction: number }
   /** A file at one moment: a photo or anything else without a length, drawn as a diamond. */
-  | { kind: "moment"; id: string; row: SourceRow; startAxisFraction: number }
-  /** A diary entry over the time it refers to; `row` is the page it starts on. */
+  | { kind: "moment"; id: string; source: SourceRow; startAxisFraction: number }
+  /** A diary entry over the time it refers to; `source` is the page it starts on. */
   | {
       kind: "diaryEntry";
       id: string;
-      row: SourceRow;
-      entry: DiaryEntryRow;
+      source: SourceRow;
+      diaryEntry: DiaryEntryRow;
       startAxisFraction: number;
       lengthAxisFraction: number;
     };
@@ -59,9 +59,9 @@ export interface Track {
   /** `null` gathers the files that belong to no device. */
   device: DeviceRow | null;
   /** How the device's clock stands, for the head of the track; `null` for the files without a device. */
-  clockState: DeviceClockState | null;
+  deviceClockState: DeviceClockState | null;
   /** All files of the device, with or without a position. */
-  rows: SourceRow[];
+  sources: SourceRow[];
   /** What has a position, in the order of time. */
   timelineItems: TimelineItem[];
   /** The ends of the session's set anchors that point into files of this track. */
@@ -80,35 +80,39 @@ const TRACK_RANK_BY_KIND = {
 } as const satisfies Record<DeviceRow["kind"], number>;
 
 /** A file as an item of its track; `null` for files without a position and for diary pages (their entries stand in). */
-function toTimelineItem(row: SourceRow, range: AxisRange): TimelineItem | null {
-  if (row.startPlainDateTimeMs === null || row.kind === "diary") return null;
-  const startAxisFraction = getAxisFraction(range, row.startPlainDateTimeMs);
-  const hasLength = row.endPlainDateTimeMs !== null && row.endPlainDateTimeMs > row.startPlainDateTimeMs;
-  if (!hasLength) return { kind: "moment", id: row.id, row, startAxisFraction };
+function toTimelineItem(source: SourceRow, axisRange: AxisRange): TimelineItem | null {
+  if (source.startPlainDateTimeMs === null || source.kind === "diary") return null;
+  const startAxisFraction = getAxisFraction(axisRange, source.startPlainDateTimeMs);
+  const hasLength = source.endPlainDateTimeMs !== null && source.endPlainDateTimeMs > source.startPlainDateTimeMs;
+  if (!hasLength) return { kind: "moment", id: source.id, source, startAxisFraction };
   return {
     kind: "recording",
-    id: row.id,
-    row,
+    id: source.id,
+    source,
     startAxisFraction,
-    lengthAxisFraction: getAxisFraction(range, row.endPlainDateTimeMs!) - startAxisFraction,
+    lengthAxisFraction: getAxisFraction(axisRange, source.endPlainDateTimeMs!) - startAxisFraction,
   };
 }
 
 /** The diary entries that start on one of these pages and have a time, as items. */
-function getDiaryItems(pages: readonly SourceRow[], diary: readonly DiaryEntryRow[], range: AxisRange): TimelineItem[] {
+function getDiaryItems(
+  pages: readonly SourceRow[],
+  diary: readonly DiaryEntryRow[],
+  axisRange: AxisRange,
+): TimelineItem[] {
   const pageById = new Map(pages.map((page) => [page.id, page]));
-  return diary.flatMap((entry): TimelineItem[] => {
-    const page = pageById.get(entry.regions[0]?.sourceId ?? "");
-    if (!page || !entry.window) return [];
-    const startAxisFraction = getAxisFraction(range, entry.window.fromPlainDateTimeMs);
+  return diary.flatMap((diaryEntry): TimelineItem[] => {
+    const page = pageById.get(diaryEntry.regions[0]?.sourceId ?? "");
+    if (!page || !diaryEntry.window) return [];
+    const startAxisFraction = getAxisFraction(axisRange, diaryEntry.window.fromPlainDateTimeMs);
     return [
       {
         kind: "diaryEntry",
-        id: `entry-${entry.id}`,
-        row: page,
-        entry,
+        id: `entry-${diaryEntry.id}`,
+        source: page,
+        diaryEntry,
         startAxisFraction,
-        lengthAxisFraction: getAxisFraction(range, entry.window.toPlainDateTimeMs) - startAxisFraction,
+        lengthAxisFraction: getAxisFraction(axisRange, diaryEntry.window.toPlainDateTimeMs) - startAxisFraction,
       },
     ];
   });
@@ -118,25 +122,25 @@ function getDiaryItems(pages: readonly SourceRow[], diary: readonly DiaryEntryRo
  * The tracks of a session: the reference clock first, then the devices by kind, files without a device last in a
  * track of their own. A device without anything on the axis keeps its track, so its head can say what is missing.
  */
-export function getTracks(view: SessionView, range: AxisRange): Track[] {
+export function getTracks(view: SessionView, axisRange: AxisRange): Track[] {
   const devices = view.allDevices.toSorted(
     (a, b) => Number(b.isReference) - Number(a.isReference) || TRACK_RANK_BY_KIND[a.kind] - TRACK_RANK_BY_KIND[b.kind],
   );
   const getTrack = (device: DeviceRow | null): Track => {
-    const rows = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
-    const fileItems = rows.flatMap((row) => toTimelineItem(row, range) ?? []);
-    const timelineItems = [...fileItems, ...getDiaryItems(rows, view.diary, range)];
+    const sources = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
+    const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
+    const timelineItems = [...fileItems, ...getDiaryItems(sources, view.diary, axisRange)];
     return {
       device,
-      clockState: device && getDeviceClockState(device, view),
-      rows,
+      deviceClockState: device && getDeviceClockState(device, view),
+      sources,
       timelineItems: timelineItems.toSorted((a, b) => a.startAxisFraction - b.startAxisFraction),
       anchorEndPlacements: [],
     };
   };
   const trackWithoutDevice = getTrack(null);
-  const tracks = [...devices.map(getTrack), ...(trackWithoutDevice.rows.length ? [trackWithoutDevice] : [])];
-  return getTracksWithAnchorEndPlacements(tracks, view, range);
+  const tracks = [...devices.map(getTrack), ...(trackWithoutDevice.sources.length ? [trackWithoutDevice] : [])];
+  return getTracksWithAnchorEndPlacements(tracks, view, axisRange);
 }
 
 /**
@@ -146,16 +150,16 @@ export function getTracks(view: SessionView, range: AxisRange): Track[] {
 function getTracksWithAnchorEndPlacements(
   tracks: readonly Track[],
   view: Pick<SessionView, "rows" | "anchors">,
-  range: AxisRange,
+  axisRange: AxisRange,
 ): Track[] {
   const findFileLabel = (sourceId: string) => view.rows.find((row) => row.id === sourceId)?.label ?? "?";
   const findAnchorEndOnTracks = (anchor: AnchorRow, endName: "a" | "b") => {
     const end = anchor[endName];
     for (const [trackIndex, track] of tracks.entries()) {
-      const row = track.rows.find((candidate) => candidate.id === end.sourceId);
+      const row = track.sources.find((candidate) => candidate.id === end.sourceId);
       if (row?.startPlainDateTimeMs == null) continue;
       const momentPlainDateTimeMs = row.startPlainDateTimeMs + end.atMediaMs;
-      const axisFraction = getAxisFraction(range, momentPlainDateTimeMs);
+      const axisFraction = getAxisFraction(axisRange, momentPlainDateTimeMs);
       return { id: `${anchor.id}-${endName}`, momentPlainDateTimeMs, axisFraction, trackIndex };
     }
     return null;

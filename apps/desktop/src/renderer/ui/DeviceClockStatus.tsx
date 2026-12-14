@@ -8,7 +8,7 @@ import styles from "./DeviceClockStatus.module.css";
 /** Properties of `DeviceClockStatus`. */
 export interface DeviceClockStatusProps {
   /** How the clock stands; `getDeviceClockState()` in `platform` reads it off the session. */
-  state: DeviceClockState;
+  deviceClockState: DeviceClockState;
   /** Puts the anchor sign in front of the number of anchors (“⚓ 1 Anker”) instead of a dot (“· 1 Anker”). */
   showAnchorIcon?: boolean;
 }
@@ -19,11 +19,11 @@ export interface DeviceClockStatusProps {
  * the clock is not synced yet. Shows nothing for a device that needs no sync (a diary, notes). One component for both
  * rooms, so the words and their translations exist once.
  */
-export function DeviceClockStatus({ state, showAnchorIcon = false }: DeviceClockStatusProps) {
+export function DeviceClockStatus({ deviceClockState, showAnchorIcon = false }: DeviceClockStatusProps) {
   const { i18n } = useLingui();
-  const { kind, anchors } = state;
-  const offsetMs = state.offsetMs ?? 0;
-  const offset = formatOffsetDigits(offsetMs, i18n.locale);
+  const { kind, anchors } = deviceClockState;
+  const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;
+  const offset = formatOffsetDigits(aheadOfReferenceMs, i18n.locale);
   if (kind === "none") return null;
   if (kind === "reference") {
     return (
@@ -44,7 +44,7 @@ export function DeviceClockStatus({ state, showAnchorIcon = false }: DeviceClock
   if (kind === "proposed") {
     return (
       <Badge tone="warn">
-        {offsetMs < 0 ? (
+        {aheadOfReferenceMs < 0 ? (
           <Trans comment="Badge: the audio analysis suggests the device's clock runs behind by {offset} (m:ss)">
             Vorschlag: {offset} nach
           </Trans>
@@ -58,9 +58,9 @@ export function DeviceClockStatus({ state, showAnchorIcon = false }: DeviceClock
   }
   return (
     <span className={styles.deviceClockStatus}>
-      {offsetMs === 0 ? (
+      {aheadOfReferenceMs === 0 ? (
         <Trans comment="A device's clock shows the same time as the reference clock">geht richtig</Trans>
-      ) : offsetMs < 0 ? (
+      ) : aheadOfReferenceMs < 0 ? (
         <Trans comment="A device's clock runs behind the reference clock by {offset} (m:ss)">geht {offset} nach</Trans>
       ) : (
         <Trans comment="A device's clock runs ahead of the reference clock by {offset} (m:ss)">geht {offset} vor</Trans>
