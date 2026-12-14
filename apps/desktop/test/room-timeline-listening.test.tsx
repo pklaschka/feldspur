@@ -413,6 +413,25 @@ describe("listening to a set anchor", () => {
     expect(players.play).not.toHaveBeenCalled();
   });
 
+  it("gives the focus back to the row of what was listened to last, not to an earlier anchor's row", async () => {
+    // Given: the tripod camera's anchor was listened to, then the phone's suggestion
+    const removeAnchor = vi.fn(async () => ({ ...VIEW, proposals: [] }));
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, removeAnchor });
+    await click(getMenuItem("Mit A-01 anhören"));
+    await click(getButton("Fertig"));
+    const phoneRow = [...getTaskPanel().querySelectorAll("tbody tr")].find((row) =>
+      row.textContent.includes("Handy Testperson A"),
+    )!;
+    await click([...phoneRow.querySelectorAll("button")].find((button) => button.textContent === "Anhören"));
+
+    // When: the suggestion is discarded in the pane, whose button goes with the focus
+    await click(getButton("Verwerfen"));
+
+    // Then: the phone's row takes the focus
+    expect(removeAnchor).toHaveBeenCalledOnce();
+    expect(document.activeElement?.closest("tr")?.textContent).toContain("Handy Testperson A");
+  });
+
   it("goes on to the fine alignment of the same anchor", async () => {
     // Given
     await openAnchorCheck();

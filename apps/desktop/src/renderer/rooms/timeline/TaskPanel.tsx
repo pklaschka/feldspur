@@ -116,8 +116,9 @@ function TaskWithHeader(props: {
   /** Notes which devices' clocks were just synced by accepting their suggestions. */
   onDevicesSynced: (deviceIds: readonly string[]) => void;
   /**
-   * The device “Anker setzen” was last open for here, whether the anchor was set or not; its row takes the focus if the
-   * focus went with that flow.
+   * The device “Anker setzen” or “Feinabgleich” was last open for here, whether the anchor was set or not; its row
+   * takes the focus if the focus went with that flow. Those flows take the place of this component, so a pane listened
+   * to since it came back is newer and goes first.
    */
   lastAnchorFlowDeviceId: string | null;
 }) {
@@ -131,6 +132,11 @@ function TaskWithHeader(props: {
   const anchorCheck = useAnchorCheck(view);
   const { listenedProposal } = proposalCheck;
   const { checkedAnchor } = anchorCheck;
+  // The device of the pane that was open last, whichever of the two it was: its row takes the focus as the table comes
+  // back, if the focus went with the pane. Kept apart from the store: still known once what the pane was about is gone.
+  const listenedDeviceId = listenedProposal?.proposal.deviceId ?? checkedAnchor?.anchorRefinement.device.id ?? null;
+  const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
+  if (listenedDeviceId !== null && listenedDeviceId !== lastListenedDeviceId) setLastListenedDeviceId(listenedDeviceId);
   const showClocks = listenedProposal ? () => proposalCheck.close(false) : checkedAnchor ? anchorCheck.close : null;
   return (
     <>
@@ -161,9 +167,7 @@ function TaskWithHeader(props: {
             analysis={analysis}
             justSyncedDeviceIds={justSyncedDeviceIds}
             onProposalsAccepted={onDevicesSynced}
-            initialFocusDeviceId={
-              anchorCheck.lastCheckedDeviceId ?? proposalCheck.lastListenedDeviceId ?? lastAnchorFlowDeviceId
-            }
+            initialFocusDeviceId={lastListenedDeviceId ?? lastAnchorFlowDeviceId}
           />
         )}
       </div>
@@ -215,9 +219,9 @@ function TaskPanelHeader(props: {
   /** “Alle eindeutigen übernehmen” and the search (`TaskPanelTools`). */
   tools: ReactNode;
   /**
-   * While a suggestion or a set anchor is listened to: goes back to the table of clocks. Then no tab is chosen, the tools give way
-   * to the title “Zur Kontrolle anhören” (`ProposalCheckFlowHeader`), and “Uhren” leads back. `null` while the task itself
-   * is shown.
+   * While a suggestion or a set anchor is listened to: goes back to the table of clocks. Then no tab is chosen, the
+   * tools give way to the title “Zur Kontrolle anhören” (`ProposalCheckFlowHeader`), and “Uhren” leads back. `null`
+   * while the task itself is shown.
    */
   onShowClocks: (() => void) | null;
 }) {

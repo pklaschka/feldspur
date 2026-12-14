@@ -60,7 +60,7 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Laute Stelle in einer Lücke                                        | `LoudSpotMark`                                                                                                                                   |
 | Arbeitsbereich unter den Spuren mit Reitern                        | `TaskPanel` (in der Oberfläche „Arbeitsbereich“)                                                                                                 |
 | Uhrentabelle im Arbeitsbereich                                     | `DeviceClockTable`, `DeviceClockRow`, `DeviceClockName`, `DeviceClockBasis`, `DeviceClockMenu`, …                                                |
-| Was für eine Weile an die Stelle der Aufgabe tritt                 | `TaskPanelFlow` im Store (`startFlow`, `endFlow`); Arten `proposalCheck`, `anchor`, `anchorRefinement`                                           |
+| Was für eine Weile an die Stelle der Aufgabe tritt                 | `TaskPanelFlow` im Store (`startFlow`, `endFlow`); Arten `proposalCheck`, `anchorCheck`, `anchor`, `anchorRefinement`                            |
 | Eine Aufgabe, also ein Reiter                                      | `Task`, `TASKS`, `DeviceClockTask`                                                                                                               |
 | Kopfzeile des Arbeitsbereichs, Kopfzeile eines Ablaufs             | `TaskPanelHeader`, `TaskPanelFlowHeader`                                                                                                         |
 | „Zur Kontrolle anhören“                                            | `StereoPairCheck`; Vorschlag: `ProposalCheckFlow`, `useProposalCheck()`; gesetzter Anker: `AnchorCheckFlow`, `useAnchorCheck()`, `CheckedAnchor` |
@@ -216,7 +216,8 @@ der Uhr und „Anhören“ auf der Karte des Ankers, beides nur, wenn der Anker 
 (`findAnchorRefinement`). Im linken Ohr klingt die Aufnahme, an der die Uhr gemessen wird, im rechten die des
 abgeglichenen Geräts, gleich an welchem Ende des Ankers sie steht (`useAnchorCheck`). Entschieden wird dort nichts:
 „Fertig“ führt zur Tabelle zurück, „Fein abgleichen“ zum Feinabgleich desselben Ankers; gelöscht wird ein Anker auf
-seiner Karte. Was beide Abläufe zeigen (Player, Bild, Ohren, Hinweis auf eine nicht abspielbare Datei, „Noch einmal
+seiner Karte. Geht der Fokus mit dem Bereich (eines Vorschlags oder eines Ankers), nimmt ihn die Zeile des Geräts, das
+zuletzt zu hören war. Was beide Abläufe zeigen (Player, Bild, Ohren, Hinweis auf eine nicht abspielbare Datei, „Noch einmal
 anhören“), ist ein gemeinsamer Baustein (`StereoPairCheck`); die Abläufe geben ihm Überschrift, Hinweis und Knöpfe.
 
 ## Anker setzen
