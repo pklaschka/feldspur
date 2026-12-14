@@ -15,13 +15,13 @@ export type EpisodeTrackItemProps = EdgeMoveInput;
  */
 export function EpisodeTrackItem(props: EpisodeTrackItemProps) {
   const { t } = useLingui();
-  const { episode, range } = props;
+  const { episode, axisRange } = props;
   const { shownEpisode, isMoving, getGripHandlers } = useEdgeMove(props);
   const { index } = episode;
   const startPlainTimeString = toHourMinutePlainTimeString(shownEpisode.startPlainDateTimeMs);
   const endPlainTimeString = toHourMinutePlainTimeString(shownEpisode.endPlainDateTimeMs);
-  const startAxisFraction = getAxisFraction(range, shownEpisode.startPlainDateTimeMs);
-  const lengthAxisFraction = getAxisFraction(range, shownEpisode.endPlainDateTimeMs) - startAxisFraction;
+  const startAxisFraction = getAxisFraction(axisRange, shownEpisode.startPlainDateTimeMs);
+  const lengthAxisFraction = getAxisFraction(axisRange, shownEpisode.endPlainDateTimeMs) - startAxisFraction;
   // A group, so the two grips are read out with the episode they belong to; no element means that.
   return (
     <div
@@ -37,8 +37,8 @@ export function EpisodeTrackItem(props: EpisodeTrackItemProps) {
     >
       <EdgeGrip
         edge="start"
-        minPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "start", -Infinity, range)}
-        maxPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "start", Infinity, range)}
+        minPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "start", -Infinity, axisRange)}
+        maxPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "start", Infinity, axisRange)}
         plainDateTimeMs={shownEpisode.startPlainDateTimeMs}
         label={t({
           comment: "Name of the grip at the start of an episode on the time axis; {index}: the episode's number",
@@ -55,8 +55,8 @@ export function EpisodeTrackItem(props: EpisodeTrackItemProps) {
       </span>
       <EdgeGrip
         edge="end"
-        minPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "end", -Infinity, range)}
-        maxPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "end", Infinity, range)}
+        minPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "end", -Infinity, axisRange)}
+        maxPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "end", Infinity, axisRange)}
         plainDateTimeMs={shownEpisode.endPlainDateTimeMs}
         label={t({
           comment: "Name of the grip at the end of an episode on the time axis; {index}: the episode's number",
@@ -81,7 +81,7 @@ function EdgeGrip(props: {
   label: string;
   handlers: EdgeGripHandlers;
 }) {
-  // A span with the role, not `<input type="range">`: the grip is the thumb alone, at one end of the bar it moves,
+  // A span with the role, not `<input type="axisRange">`: the grip is the thumb alone, at one end of the bar it moves,
   // and the input would draw a track of its own across the axis.
   return (
     <span
