@@ -3,22 +3,22 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceRow } from "../../../shared/api.ts";
 import { Field, PlainTimeInput, Segmented, Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
-import { getTrueTimePlainDateTimeMs, type AnchorPoint, type TrueTimeSource } from "./anchorPoints.ts";
+import { getTrueTimePlainDateTimeMs, type AnchorPoint, type TrueTimeOrigin } from "./anchorPoints.ts";
 import { FramePicker } from "./FramePicker.tsx";
 
 /** Properties of `TrueTimePointPane`. */
 export interface TrueTimePointPaneProps {
   /** Where the time of the moment is known from. */
-  trueTimeSource: TrueTimeSource;
-  onTrueTimeSourceChange: (trueTimeSource: TrueTimeSource) => void;
+  trueTimeOrigin: TrueTimeOrigin;
+  onTrueTimeOriginChange: (trueTimeOrigin: TrueTimeOrigin) => void;
   /** The recordings whose clock is known, in the order of the axis. */
   recordings: readonly SourceRow[];
   /** `null` while there is no recording with a known time. */
   trueTimePoint: AnchorPoint | null;
   onChange: (trueTimePoint: AnchorPoint) => void;
   /** The time that is read or heard at the first point, as typed. */
-  visibleTimeString: string;
-  onVisibleTimeStringChange: (visibleTimeString: string) => void;
+  observedPlainTimeString: string;
+  onObservedPlainTimeStringChange: (observedPlainTimeString: string) => void;
 }
 
 /**
@@ -27,9 +27,9 @@ export interface TrueTimePointPaneProps {
  * or heard at the first point, typed into a field (“Uhrzeit ist zu sehen oder zu hören”).
  */
 export function TrueTimePointPane(props: TrueTimePointPaneProps) {
-  const { trueTimeSource, recordings, trueTimePoint, onChange } = props;
+  const { trueTimeOrigin, recordings, trueTimePoint, onChange } = props;
   const { row } = trueTimePoint ?? {};
-  const isFromRecording = trueTimeSource === "recording";
+  const isFromRecording = trueTimeOrigin === "recording";
   return (
     <AnchorPointPane
       number={2}
@@ -38,7 +38,7 @@ export function TrueTimePointPane(props: TrueTimePointPaneProps) {
       }
       controls={
         <>
-          <TrueTimeSourceChoice trueTimeSource={trueTimeSource} onChange={props.onTrueTimeSourceChange} />
+          <TrueTimeOriginChoice trueTimeOrigin={trueTimeOrigin} onChange={props.onTrueTimeOriginChange} />
           {isFromRecording && row && (
             <RecordingSelect recordings={recordings} selectedRecordingId={row.id} onChange={onChange} />
           )}
@@ -56,7 +56,10 @@ export function TrueTimePointPane(props: TrueTimePointPaneProps) {
             />
           )
         ) : (
-          <VisibleTimeField visibleTimeString={props.visibleTimeString} onChange={props.onVisibleTimeStringChange} />
+          <ObservedTimeField
+            observedPlainTimeString={props.observedPlainTimeString}
+            onChange={props.onObservedPlainTimeStringChange}
+          />
         )
       }
       timeAtPoint={
@@ -74,9 +77,9 @@ export function TrueTimePointPane(props: TrueTimePointPaneProps) {
 }
 
 /** The choice of where the time of the moment is known from. */
-function TrueTimeSourceChoice(props: {
-  trueTimeSource: TrueTimeSource;
-  onChange: (trueTimeSource: TrueTimeSource) => void;
+function TrueTimeOriginChoice(props: {
+  trueTimeOrigin: TrueTimeOrigin;
+  onChange: (trueTimeOrigin: TrueTimeOrigin) => void;
 }) {
   const { t } = useLingui();
   return (
@@ -86,22 +89,25 @@ function TrueTimeSourceChoice(props: {
         comment: "Name of the choice in “Anker setzen” of where the time of the moment is known from",
         message: "Woher die Uhrzeit bekannt ist",
       })}
-      value={props.trueTimeSource}
+      value={props.trueTimeOrigin}
       onChange={props.onChange}
       options={
         [
           /* lingui-set comment="Choice in “Anker setzen”: where the time of the moment is known from" */
           { value: "recording", label: t`In einer Aufnahme` },
-          { value: "visibleTime", label: t`Uhrzeit ist zu sehen oder zu hören` },
+          { value: "observedTime", label: t`Uhrzeit ist zu sehen oder zu hören` },
           /* lingui-reset */
-        ] satisfies { value: TrueTimeSource; label: string }[]
+        ] satisfies { value: TrueTimeOrigin; label: string }[]
       }
     />
   );
 }
 
 /** The field for the time that is read or heard at the first point, with seconds. */
-function VisibleTimeField(props: { visibleTimeString: string; onChange: (visibleTimeString: string) => void }) {
+function ObservedTimeField(props: {
+  observedPlainTimeString: string;
+  onChange: (observedPlainTimeString: string) => void;
+}) {
   const { t } = useLingui();
   return (
     <Field
@@ -110,7 +116,7 @@ function VisibleTimeField(props: { visibleTimeString: string; onChange: (visible
         message: "Uhrzeit an dieser Stelle",
       })}
     >
-      <PlainTimeInput seconds value={props.visibleTimeString} onChange={props.onChange} />
+      <PlainTimeInput seconds value={props.observedPlainTimeString} onChange={props.onChange} />
     </Field>
   );
 }
