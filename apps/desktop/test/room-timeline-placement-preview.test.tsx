@@ -47,7 +47,7 @@ const AFTER_ACCEPTING: SessionView = {
 
 describe("what a track shows of the anchor that is being set", () => {
   const pendingAnchor = {
-    deviceClockPoint: { sourceId: FIRST_PHOTO.row.id, atMediaMs: 0 },
+    deviceClockPoint: { sourceId: FIRST_PHOTO.source.id, atMediaMs: 0 },
     trueTimePoint: null,
     anchorOffsetMs: null,
   };
@@ -70,7 +70,7 @@ describe("what a track shows of the anchor that is being set", () => {
     // Given: the same moment was shown 5 s into the tripod's first video
     const tripodTrack = getTrack("tripod");
     const video = tripodTrack.timelineItems[0]!;
-    const withSecondPoint = { ...pendingAnchor, trueTimePoint: { sourceId: video.row.id, atMediaMs: 5_000 } };
+    const withSecondPoint = { ...pendingAnchor, trueTimePoint: { sourceId: video.source.id, atMediaMs: 5_000 } };
 
     // When
     const placementPreview = getPendingAnchorPlacementPreview(tripodTrack, RANGE, withSecondPoint)!;
@@ -118,7 +118,9 @@ describe("what a track shows of the anchor that is being set", () => {
     };
     const viewWithHandTime: SessionView = {
       ...VIEW,
-      rows: VIEW.rows.map((row) => (row.id === FIRST_PHOTO.row.id ? { ...row, evidence: [handTimedEvidence] } : row)),
+      rows: VIEW.rows.map((row) =>
+        row.id === FIRST_PHOTO.source.id ? { ...row, evidence: [handTimedEvidence] } : row,
+      ),
     };
     const photoTrack = getTracks(viewWithHandTime, RANGE).find((track) => track.device?.id === "camera")!;
 
@@ -199,8 +201,8 @@ describe("what a track shows right after its clock was synced", () => {
 
 describe("the placement of a file", () => {
   it("is uncertain while the file still needs a look", () => {
-    expect(isPlacementUncertain({ ...FIRST_PHOTO, row: { ...FIRST_PHOTO.row, status: "check" } })).toBe(true);
-    expect(isPlacementUncertain({ ...FIRST_PHOTO, row: { ...FIRST_PHOTO.row, status: "ok" } })).toBe(false);
+    expect(isPlacementUncertain({ ...FIRST_PHOTO, source: { ...FIRST_PHOTO.source, status: "check" } })).toBe(true);
+    expect(isPlacementUncertain({ ...FIRST_PHOTO, source: { ...FIRST_PHOTO.source, status: "ok" } })).toBe(false);
   });
 });
 
