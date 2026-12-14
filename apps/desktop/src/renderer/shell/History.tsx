@@ -18,6 +18,7 @@ import {
   invalidateOtherSessionViews,
   takeNextStepMessage,
   usePlatform,
+  type StepMessage,
 } from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
@@ -84,9 +85,7 @@ export function History() {
   // A new step that replaces asking beforehand says so, with the way back. Undo and redo raise no counter, so their
   // own message is not followed by this one.
   const seen = useRef<number | null>(null);
-  const announceStep = useEffectEvent((label: string) => {
-    // The room that made the step may have left sentences that say more than the step's name.
-    const stepMessage = takeNextStepMessage(getStepName(label));
+  const announceStep = useEffectEvent((label: string, stepMessage: StepMessage | null) => {
     showToast({
       ...(stepMessage ? { lead: stepMessage.lead, text: stepMessage.text } : { text: label }),
       action: { label: undoLabel, run: () => stepMutation.mutate(false) },
@@ -96,9 +95,11 @@ export function History() {
     if (!history) return;
     const before = seen.current;
     seen.current = history.serial;
-    if (before !== null && history.serial > before && history.undo && showsUndoMessage(history.undo)) {
-      announceStep(history.undo);
-    }
+    if (before === null || history.serial <= before) return;
+    // The room that made the step may have left sentences that say more than the step's name. They are taken with
+    // every new step, also one without a message (“Uhrzeit eingetragen”), so they cannot turn up after a later step.
+    const stepMessage = takeNextStepMessage(getStepName(history.undo ?? ""));
+    if (history.undo && showsUndoMessage(history.undo)) announceStep(history.undo, stepMessage);
   }, [history]);
   return null;
 }

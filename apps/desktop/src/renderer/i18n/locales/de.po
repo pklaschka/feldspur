@@ -141,12 +141,16 @@ msgid "{count, plural, one {# Foto} other {# Fotos}}"
 msgstr "{count, plural, one {# Foto} other {# Fotos}}"
 
 #. Part of the line in a device's head that counts its files per kind
+#. Part of the message after a clock was synced: how many files of one kind moved
 #: apps/desktop/src/renderer/rooms/material/kinds.ts
+#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
 msgid "{count, plural, one {# GPS-Spur} other {# GPS-Spuren}}"
 msgstr "{count, plural, one {# GPS-Spur} other {# GPS-Spuren}}"
 
 #. Part of the line in a device's head that counts its files per kind
+#. Part of the message after a clock was synced: how many files of one kind moved
 #: apps/desktop/src/renderer/rooms/material/kinds.ts
+#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
 msgid "{count, plural, one {# Notiz} other {# Notizen}}"
 msgstr "{count, plural, one {# Notiz} other {# Notizen}}"
 
@@ -156,7 +160,9 @@ msgid "{count, plural, one {# Original} other {# Originale}} nicht gefunden: {la
 msgstr "{count, plural, one {# Original} other {# Originale}} nicht gefunden: {labels}. Ihre Zeitbelege bleiben, wie sie sind."
 
 #. Part of the line in a device's head that counts its files per kind
+#. Part of the message after a clock was synced: how many files of one kind moved
 #: apps/desktop/src/renderer/rooms/material/kinds.ts
+#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
 msgid "{count, plural, one {# Tagebuchscan} other {# Tagebuchscans}}"
 msgstr "{count, plural, one {# Tagebuchscan} other {# Tagebuchscans}}"
 
@@ -311,15 +317,25 @@ msgstr "{episodeEdits} von Hand"
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 
-#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {shift}: m:ss; the plural follows the number of files
+#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {shift}: m:ss, with whole days in front; the plural follows the number of files
 #: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
 msgid "{fileCount, plural, one {{fileList} liegt jetzt {shift} Min. früher.} other {{fileList} liegen jetzt {shift} Min. früher.}}"
 msgstr "{fileCount, plural, one {{fileList} liegt jetzt {shift} Min. früher.} other {{fileList} liegen jetzt {shift} Min. früher.}}"
 
-#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {shift}: m:ss; the plural follows the number of files
+#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {shift}: m:ss, with whole days in front; the plural follows the number of files
 #: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
 msgid "{fileCount, plural, one {{fileList} liegt jetzt {shift} Min. später.} other {{fileList} liegen jetzt {shift} Min. später.}}"
 msgstr "{fileCount, plural, one {{fileList} liegt jetzt {shift} Min. später.} other {{fileList} liegen jetzt {shift} Min. später.}}"
+
+#. Second sentence of the message after a clock was synced, for a shift of an hour or more; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {shift}: h:mm:ss, with whole days in front; the plural follows the number of files
+#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
+msgid "{fileCount, plural, one {{fileList} liegt jetzt {shift} Std. früher.} other {{fileList} liegen jetzt {shift} Std. früher.}}"
+msgstr "{fileCount, plural, one {{fileList} liegt jetzt {shift} Std. früher.} other {{fileList} liegen jetzt {shift} Std. früher.}}"
+
+#. Second sentence of the message after a clock was synced, for a shift of an hour or more; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {shift}: h:mm:ss, with whole days in front; the plural follows the number of files
+#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
+msgid "{fileCount, plural, one {{fileList} liegt jetzt {shift} Std. später.} other {{fileList} liegen jetzt {shift} Std. später.}}"
+msgstr "{fileCount, plural, one {{fileList} liegt jetzt {shift} Std. später.} other {{fileList} liegen jetzt {shift} Std. später.}}"
 
 #. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx

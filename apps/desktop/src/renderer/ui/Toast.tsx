@@ -119,7 +119,7 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
       onBlur={() => setHeld(false)}
     >
       <span id={textId} className={styles.text}>
-        {toast.lead && <b className={styles.lead}>{toast.lead}</b>}
+        {toast.lead && <strong className={styles.lead}>{toast.lead}</strong>}
         {toast.lead && toast.text ? " " : null}
         {toast.text}
       </span>

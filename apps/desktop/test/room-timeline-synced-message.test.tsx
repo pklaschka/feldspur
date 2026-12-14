@@ -60,6 +60,41 @@ describe("the sentences after a clock was synced", () => {
     expect(message.text).toBe("1 Video und 2 Fotos liegen jetzt 1:03 Min. später.");
   });
 
+  it.each`
+    shiftDurationMs           | expectedText
+    ${-3_612_000}             | ${"1 Video liegt jetzt 1:00:12 Std. früher."}
+    ${86_400_000 + 12_000}    | ${"1 Video liegt jetzt 1 Tag 0:12 Min. später."}
+    ${86_400_000 + 7_200_000} | ${"1 Video liegt jetzt 1 Tag 2:00:00 Std. später."}
+    ${-400}                   | ${""}
+  `("a shift of $shiftDurationMs ms reads “$expectedText”", ({ shiftDurationMs, expectedText }) => {
+    // Given: the phone holds one video
+    const rows = [{ ...PHONE_FILES[0]!, id: "p-video", kind: "video" as const }];
+    const moved = rows.map((row) => ({ ...row, startPlainDateTimeMs: row.startPlainDateTimeMs! + shiftDurationMs }));
+
+    // When
+    const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
+
+    // Then
+    expect(message.text).toBe(expectedText);
+  });
+
+  it("name diary scans and files of no known kind", () => {
+    // Given: the phone holds one diary scan and two files of no known kind
+    const [first] = PHONE_FILES;
+    const rows = [
+      { ...first!, id: "p-diary", kind: "diary" as const },
+      { ...first!, id: "p-other-1", kind: "other" as const },
+      { ...first!, id: "p-other-2", kind: "other" as const },
+    ];
+    const moved = rows.map((row) => ({ ...row, startPlainDateTimeMs: row.startPlainDateTimeMs! - 12_000 }));
+
+    // When
+    const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
+
+    // Then
+    expect(message.text).toBe("1 Tagebuchscan und 2 Dateien liegen jetzt 0:12 Min. früher.");
+  });
+
   it("say only how the clock goes when no file moved", () => {
     expect(getMessage(VIEW_WITH_SYNCED_PHONE, VIEW_WITH_SYNCED_PHONE)!.text).toBe("");
   });
@@ -96,7 +131,10 @@ describe("the message after accepting a suggestion", () => {
 
   const getPhoneRow = () =>
     [...document.querySelectorAll("main tbody tr")].find((row) => row.textContent.includes("Handy Testperson A"))!;
-  const openWithHistory = async (confirmAnchor: () => Promise<SessionView>) => {
+  const openWithHistory = async (
+    confirmAnchor: () => Promise<SessionView>,
+    stepLabel = `${NOTIFYING_STEP.proposalConfirmed}: Handy Testperson A`,
+  ) => {
     let isAccepted = false;
     return openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
@@ -106,9 +144,7 @@ describe("the message after accepting a suggestion", () => {
         return view;
       },
       historyState: async () =>
-        isAccepted
-          ? { undo: `${NOTIFYING_STEP.proposalConfirmed}: Handy Testperson A`, redo: null, serial: 1 }
-          : { undo: null, redo: null, serial: 0 },
+        isAccepted ? { undo: stepLabel, redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
     });
   };
 
@@ -125,7 +161,7 @@ describe("the message after accepting a suggestion", () => {
     expect(toast).toContain("Handy Testperson A geht 0:12 vor.");
     expect(toast).toContain("jetzt 0:12 Min. früher.");
     expect(toast).toContain("Rückgängig");
-    expect(document.querySelector("[data-toast] b")!.textContent).toBe("Handy Testperson A geht 0:12 vor.");
+    expect(document.querySelector("[data-toast] strong")!.textContent).toBe("Handy Testperson A geht 0:12 vor.");
   });
 
   it("falls back to the name of the step when the view does not show the clock as synced", async () => {
@@ -137,5 +173,17 @@ describe("the message after accepting a suggestion", () => {
 
     // Then
     expect(getToasts()[0]).toContain("Vorschlag übernommen: Handy Testperson A");
+  });
+
+  it("drops the sentences when the step that shows up raises no message", async () => {
+    // Given: the history names a step without a message
+    await openWithHistory(async () => VIEW_WITH_SYNCED_PHONE, "Uhrzeit eingetragen");
+
+    // When
+    await click([...getPhoneRow().querySelectorAll("button")].find((button) => button.textContent === "Übernehmen"));
+
+    // Then: no message, and nothing is left that a later step could show
+    expect(getToasts()).toHaveLength(0);
+    expect(takeNextStepMessage(NOTIFYING_STEP.proposalConfirmed)).toBeNull();
   });
 });

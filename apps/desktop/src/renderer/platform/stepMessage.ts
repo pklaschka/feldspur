@@ -25,7 +25,8 @@ export function setNextStepMessage(stepMessage: StepMessage): void {
 
 /**
  * Takes what a room left for a step, so it is used once only. Whatever was left is gone afterwards, also when it
- * belongs to another step: sentences that missed their step must not turn up after a later one.
+ * belongs to another step: sentences that missed their step must not turn up after a later one. The frame calls it
+ * for every new step in the history, also for one that shows no message.
  *
  * @param stepName The name of the step that showed up in the history, without its addition after a colon.
  * @returns The room's sentences for this step, or `null` when it left none.

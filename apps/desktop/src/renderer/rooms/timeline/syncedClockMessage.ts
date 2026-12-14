@@ -5,23 +5,33 @@
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
+import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatOffsetDigits } from "../../i18n/index.ts";
 import { getDeviceClockState, setNextStepMessage, type StepMessage } from "../../platform/index.ts";
 
-/** The kinds of files the message counts by name, in the order it lists them; all others count as “Dateien”. */
-const NAMED_KINDS = ["video", "audio", "photo"] as const satisfies readonly SourceRow["kind"][];
-type CountedKind = (typeof NAMED_KINDS)[number] | "other";
-
-/** “1 Video”, “5 Fotos”: a count of files of one kind. */
+/**
+ * “1 Video”, “5 Fotos”: a count of moved files of one kind, in the order the message lists them. The words are those
+ * of the room “Material” (`rooms/material/kinds.ts`), except that files of no known kind are plain “Dateien”.
+ */
 const KIND_COUNT_TEXT = {
   /* lingui-set comment="Part of the message after a clock was synced: how many files of one kind moved" */
   video: (count) => msg`${plural(count, { one: "# Video", other: "# Videos" })}`,
   audio: (count) => msg`${plural(count, { one: "# Tonaufnahme", other: "# Tonaufnahmen" })}`,
   photo: (count) => msg`${plural(count, { one: "# Foto", other: "# Fotos" })}`,
+  diary: (count) => msg`${plural(count, { one: "# Tagebuchscan", other: "# Tagebuchscans" })}`,
+  note: (count) => msg`${plural(count, { one: "# Notiz", other: "# Notizen" })}`,
+  gps: (count) => msg`${plural(count, { one: "# GPS-Spur", other: "# GPS-Spuren" })}`,
   other: (count) => msg`${plural(count, { one: "# Datei", other: "# Dateien" })}`,
   /* lingui-reset */
-} as const satisfies Record<CountedKind, (count: number) => MessageDescriptor>;
+} as const satisfies Record<SourceRow["kind"], (count: number) => MessageDescriptor>;
+
+/** `formatOffsetDigits` writes whole seconds: a shift below half a second shows as “0:00” and is not worth a sentence. */
+const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
+/** From one hour on (besides whole days), `formatOffsetDigits` writes “1:00:12”: hours, no longer minutes. */
+const HOUR_DURATION_MS = toMilliseconds({ hours: 1 });
+/** Whole days stand in front of the digits (“1 Tag 0:12”); the unit follows what comes after them. */
+const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 
 /**
  * What to say after the clock of a device was synced.
@@ -97,26 +107,40 @@ function findMovedFiles(deviceId: string, previousRows: readonly SourceRow[], ro
   return { files, shiftDurationMs: files[0] ? getShiftDurationMs(files[0]) : 0 };
 }
 
-/** “1 Video und 5 Fotos liegen jetzt 0:12 Min. früher.”; empty when no file moved. */
+/**
+ * “1 Video und 5 Fotos liegen jetzt 0:12 Min. früher.”; empty when no file moved by a second or more. From one hour on
+ * the unit is hours (“1:00:12 Std.”), as a camera set to another time zone is off by whole hours.
+ */
 function formatMovedFilesSentence({ files, shiftDurationMs }: MovedFiles, i18n: I18n): string {
-  if (files.length === 0) return "";
-  const toCountedKind = (row: SourceRow): CountedKind =>
-    NAMED_KINDS.find((namedKind) => namedKind === row.kind) ?? "other";
-  const countedKinds: readonly CountedKind[] = [...NAMED_KINDS, "other"];
+  const roundedShiftDurationMs = Math.round(Math.abs(shiftDurationMs) / SECOND_DURATION_MS) * SECOND_DURATION_MS;
+  if (files.length === 0 || roundedShiftDurationMs === 0) return "";
+  const countedKinds = Object.keys(KIND_COUNT_TEXT) as SourceRow["kind"][];
   const kindCounts = countedKinds
-    .map((countedKind) => ({ countedKind, count: files.filter((row) => toCountedKind(row) === countedKind).length }))
+    .map((kind) => ({ kind, count: files.filter((row) => row.kind === kind).length }))
     .filter(({ count }) => count > 0)
-    .map(({ countedKind, count }) => i18n._(KIND_COUNT_TEXT[countedKind](count)));
+    .map(({ kind, count }) => i18n._(KIND_COUNT_TEXT[kind](count)));
   const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
   const shift = formatOffsetDigits(shiftDurationMs, i18n.locale);
   const fileCount = files.length;
-  /* lingui-set comment="Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {shift}: m:ss; the plural follows the number of files" */
-  return shiftDurationMs < 0
+  const isEarlier = shiftDurationMs < 0;
+  /* lingui-set comment="Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {shift}: m:ss, with whole days in front; the plural follows the number of files" */
+  if (roundedShiftDurationMs % DAY_DURATION_MS < HOUR_DURATION_MS) {
+    return isEarlier
+      ? i18n._(
+          msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${shift} Min. früher.`, other: `${fileList} liegen jetzt ${shift} Min. früher.` })}`,
+        )
+      : i18n._(
+          msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${shift} Min. später.`, other: `${fileList} liegen jetzt ${shift} Min. später.` })}`,
+        );
+  }
+  /* lingui-reset */
+  /* lingui-set comment="Second sentence of the message after a clock was synced, for a shift of an hour or more; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {shift}: h:mm:ss, with whole days in front; the plural follows the number of files" */
+  return isEarlier
     ? i18n._(
-        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${shift} Min. früher.`, other: `${fileList} liegen jetzt ${shift} Min. früher.` })}`,
+        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${shift} Std. früher.`, other: `${fileList} liegen jetzt ${shift} Std. früher.` })}`,
       )
     : i18n._(
-        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${shift} Min. später.`, other: `${fileList} liegen jetzt ${shift} Min. später.` })}`,
+        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${shift} Std. später.`, other: `${fileList} liegen jetzt ${shift} Std. später.` })}`,
       );
   /* lingui-reset */
 }
