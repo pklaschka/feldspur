@@ -30,7 +30,7 @@ import {
   formatPercent,
   toSliderFraction,
 } from "../src/renderer/rooms/timeline/axis.ts";
-import { getEnvelopeColumns } from "../src/renderer/rooms/timeline/envelope.ts";
+import { getEnvelopeShape } from "../src/renderer/rooms/timeline/envelope.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import {
   findRecordingsAt,
@@ -374,9 +374,9 @@ describe("envelope of a recording", () => {
     const data = Uint8Array.from([0, 250, 10, 20, 125, 0]);
 
     // Then
-    expect(getEnvelopeColumns(data, 3)).toEqual([1, 0.08, 0.5]);
-    expect(getEnvelopeColumns(data, 100)).toHaveLength(6);
-    expect(getEnvelopeColumns(new Uint8Array(), 100)).toEqual([]);
+    expect(getEnvelopeShape(data, 3)).toEqual([1, 0.08, 0.5]);
+    expect(getEnvelopeShape(data, 100)).toHaveLength(6);
+    expect(getEnvelopeShape(new Uint8Array(), 100)).toEqual([]);
   });
 });
 
