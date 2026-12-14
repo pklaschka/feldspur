@@ -12,7 +12,7 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   clampPxPerMinute,
-  findPlainDateTimeMsAtPlainTime,
+  findFirstOccurrenceInAxisRange,
   getAxisRange,
   getAxisWidthPx,
   getContentRange,
@@ -36,7 +36,7 @@ import {
   EDGE_STEP_DURATION_MS,
   findEdgeStepDurationMs,
 } from "../src/renderer/rooms/timeline/episodes.ts";
-import { getEnvelopeColumns } from "../src/renderer/rooms/timeline/envelope.ts";
+import { getEnvelopeShape } from "../src/renderer/rooms/timeline/envelope.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import {
   findRecordingsAt,
@@ -245,17 +245,17 @@ describe("time typed at the playhead", () => {
     };
 
     // Then
-    expect(findPlainDateTimeMsAtPlainTime(axisRange, "11:00")).toBe(getSessionPlainDateTimeMs(11, 0));
-    expect(findPlainDateTimeMsAtPlainTime(axisRange, "11:00:30")).toBe(getSessionPlainDateTimeMs(11, 0, 30));
-    expect(findPlainDateTimeMsAtPlainTime(overnightRange, "01:00")).toBe(
+    expect(findFirstOccurrenceInAxisRange(axisRange, "11:00")).toBe(getSessionPlainDateTimeMs(11, 0));
+    expect(findFirstOccurrenceInAxisRange(axisRange, "11:00:30")).toBe(getSessionPlainDateTimeMs(11, 0, 30));
+    expect(findFirstOccurrenceInAxisRange(overnightRange, "01:00")).toBe(
       getSessionPlainDateTimeMs(22, 0) + 3 * 60 * MINUTE_MS,
     );
   });
 
   it("finds nothing for a time the axis never reaches, or for text that is no time", () => {
     // Then
-    expect(findPlainDateTimeMsAtPlainTime(axisRange, "03:00")).toBeNull();
-    expect(findPlainDateTimeMsAtPlainTime(axisRange, "soon")).toBeNull();
+    expect(findFirstOccurrenceInAxisRange(axisRange, "03:00")).toBeNull();
+    expect(findFirstOccurrenceInAxisRange(axisRange, "soon")).toBeNull();
   });
 });
 
@@ -380,9 +380,9 @@ describe("envelope of a recording", () => {
     const data = Uint8Array.from([0, 250, 10, 20, 125, 0]);
 
     // Then
-    expect(getEnvelopeColumns(data, 3)).toEqual([1, 0.08, 0.5]);
-    expect(getEnvelopeColumns(data, 100)).toHaveLength(6);
-    expect(getEnvelopeColumns(new Uint8Array(), 100)).toEqual([]);
+    expect(getEnvelopeShape(data, 3)).toEqual([1, 0.08, 0.5]);
+    expect(getEnvelopeShape(data, 100)).toHaveLength(6);
+    expect(getEnvelopeShape(new Uint8Array(), 100)).toEqual([]);
   });
 });
 
@@ -807,7 +807,7 @@ describe("room “Zeitachse”", () => {
   it("explains the shapes of the axis in a legend, which the help menu opens too", async () => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => view });
-    const legend = document.querySelector<HTMLElement>('main [role="dialog"]')!;
+    const legend = document.querySelector<HTMLElement>("main dialog")!;
     const showPopover = vi.spyOn(legend, "showPopover");
 
     // When

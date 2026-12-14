@@ -13,7 +13,8 @@ import styles from "./TaskPanel.module.css";
 
 /**
  * The tasks of the room, in the order they are worked through. Only the clocks are built so far; the diary and what
- * is left to decide follow with stage 5 and are shown but cannot be chosen yet.
+ * is left to decide follow with stage 5 and are shown but cannot be chosen yet. Stage 5 removes this constant and
+ * turns the tabs into child routes with an `<Outlet />` (see “Arbeitsbereich und Uhren” in this room's README).
  */
 const TASKS = {
   /** Sync the clocks of the devices. */
@@ -107,7 +108,7 @@ function TaskPanelHead(props: {
   const helpId = useId();
   const { openClockCount, isCollapsed, bodyId } = props;
   return (
-    <div className={styles.head}>
+    <header className={styles.head}>
       <Segmented
         label={t({ comment: "Name of the tabs in the task panel of the room “Zeitachse”", message: "Aufgabe" })}
         value="clocks"
@@ -151,7 +152,7 @@ function TaskPanelHead(props: {
         }
         onClick={() => timeline.send({ type: "toggleTaskPanel" })}
       />
-    </div>
+    </header>
   );
 }
 

@@ -6,7 +6,7 @@ import { findDeviceProposal, type Platform } from "../../platform/index.ts";
 import { showToast, Table } from "../../ui/index.ts";
 import { DeviceClockOffsetRow } from "./DeviceClockOffsetRow.tsx";
 import { DeviceClockRow, type RowFocusRequest } from "./DeviceClockRow.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./DeviceClockTable.module.css";
 
 /** Properties of `DeviceClockTable`. */
@@ -30,7 +30,7 @@ export function DeviceClockTable({ view, justSyncedDeviceIds, onProposalsAccepte
   const [editedDeviceId, setEditedDeviceId] = useState<string | null>(null);
   // The row that lost what held the focus (its fields closed, its “Übernehmen” went) takes it back.
   const [rowFocusRequest, setRowFocusRequest] = useState<RowFocusRequest | null>(null);
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const changeClock = (call: (platform: Platform) => Promise<SessionView>) =>
     sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
   const acceptProposal = (deviceId: string, proposal: ProposalRow) => {
