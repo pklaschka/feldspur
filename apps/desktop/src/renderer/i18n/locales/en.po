@@ -71,18 +71,6 @@ msgstr "“Find originals…” searches a folder and recognizes every file by i
 msgid "(noch nicht abgetippt)"
 msgstr "(not typed yet)"
 
-#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
-#. placeholder {0}: device.sourceCount
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
-msgid "{0, plural, one {Die Datei rückt dann {move} früher.} other {Die # Dateien rücken dann {move} früher.}}"
-msgstr "{0, plural, one {The file then moves {move} earlier.} other {The # files then move {move} earlier.}}"
-
-#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
-#. placeholder {0}: device.sourceCount
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
-msgid "{0, plural, one {Die Datei rückt dann {move} später.} other {Die # Dateien rücken dann {move} später.}}"
-msgstr "{0, plural, one {The file then moves {move} later.} other {The # files then move {move} later.}}"
-
 #. How many anchors tie a device's recordings to other recordings
 #: apps/desktop/src/renderer/ui/DeviceClockStatus.tsx
 msgid "{anchors, plural, one {# Anker} other {# Anker}}"
@@ -529,6 +517,16 @@ msgstr "{sessionCount, plural, one {Searched the transcription, notes, diary, so
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "{shownName} entfernen"
 msgstr "Remove {shownName}"
+
+#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
+msgid "{sourceCount, plural, one {Die Datei rückt dann {move} früher.} other {Die # Dateien rücken dann {move} früher.}}"
+msgstr "{sourceCount, plural, one {The file then moves {move} earlier.} other {The # files then move {move} earlier.}}"
+
+#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
+msgid "{sourceCount, plural, one {Die Datei rückt dann {move} später.} other {Die # Dateien rücken dann {move} später.}}"
+msgstr "{sourceCount, plural, one {The file then moves {move} later.} other {The # files then move {move} later.}}"
 
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{sources, plural, one {# Quelle} other {# Quellen}}"
