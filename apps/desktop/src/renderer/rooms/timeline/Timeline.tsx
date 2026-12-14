@@ -26,7 +26,7 @@ import styles from "./Timeline.module.css";
 /** Properties of `Timeline`. */
 export interface TimelineProps {
   tracks: readonly Track[];
-  range: AxisRange;
+  axisRange: AxisRange;
   viewport: TimelineViewport;
   /** Id for the scrolling element, which the frame on the minimap controls. */
   id: string;
@@ -53,7 +53,7 @@ function getSelectedItemId(search: { source?: string; entry?: string }): string 
  */
 export function Timeline(props: TimelineProps) {
   const { t } = useLingui();
-  const { tracks, range, viewport } = props;
+  const { tracks, axisRange, viewport } = props;
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => viewport.attach(scroller.current!), [viewport]);
 
@@ -61,7 +61,7 @@ export function Timeline(props: TimelineProps) {
   const selectedItemId = getSelectedItemId(useSearch({ strict: false }));
   // Depends on `navigate` only, which the router keeps stable: the compiler keeps the function, and `memo` holds.
   const selectItem = (item: TimelineItem) => {
-    const search = item.kind === "diaryEntry" ? { entry: item.entry.id } : { source: item.id };
+    const search = item.kind === "diaryEntry" ? { entry: item.diaryEntry.id } : { source: item.id };
     void navigate({ to: ".", search, replace: true });
   };
   // Depends on the session and `navigate` only, so it stays stable as well.
@@ -76,7 +76,7 @@ export function Timeline(props: TimelineProps) {
     // Not from a header: its menu lies over the track lanes when open, and choosing from it is no click on the axis.
     if ((event.target as Element).closest(`[${TRACK_HEADER_ATTRIBUTE}]`)) return;
     const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
-    if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(range, axisFraction));
+    if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction));
   };
   const itemFocus = useItemFocus(tracks, selectedItemId);
   return (
@@ -88,8 +88,8 @@ export function Timeline(props: TimelineProps) {
       })}
     >
       <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
-        <Ruler range={range} viewport={viewport} />
-        {props.view.session.episodes && <EpisodeTrack view={props.view} range={range} viewport={viewport} />}
+        <Ruler axisRange={axisRange} viewport={viewport} />
+        {props.view.session.episodes && <EpisodeTrack view={props.view} axisRange={axisRange} viewport={viewport} />}
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const isOnTrack = (itemId: string | null) => track.timelineItems.some((item) => item.id === itemId);
@@ -108,7 +108,7 @@ export function Timeline(props: TimelineProps) {
           })}
         </ul>
         <div className={styles.playheadLayer}>
-          <Playhead range={range} />
+          <Playhead axisRange={axisRange} />
         </div>
       </div>
       {/* Outside the scrolling element: a click on the card, which stays open under the pointer, must not seek. */}
@@ -122,9 +122,10 @@ export function Timeline(props: TimelineProps) {
  * all tracks. Of the zoom, React hears only the step between two times; the rest is one CSS variable on the scrolling
  * element.
  */
-function Ruler({ range, viewport }: Pick<TimelineProps, "range" | "viewport">) {
+function Ruler({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewport">) {
   const tickStepDurationMs = useSyncExternalStore(viewport.subscribe, () => viewport.getSnapshot().tickStepDurationMs);
-  const tickPlainDateTimeMsList = tickStepDurationMs > 0 ? getTickPlainDateTimeMsList(range, tickStepDurationMs) : [];
+  const tickPlainDateTimeMsList =
+    tickStepDurationMs > 0 ? getTickPlainDateTimeMsList(axisRange, tickStepDurationMs) : [];
   return (
     <>
       <div className={styles.ruler}>
@@ -136,7 +137,7 @@ function Ruler({ range, viewport }: Pick<TimelineProps, "range" | "viewport">) {
             <span
               key={tickPlainDateTimeMs}
               className={styles.time}
-              style={toCSSVars({ at: formatPercent(getAxisFraction(range, tickPlainDateTimeMs)) })}
+              style={toCSSVars({ at: formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
             >
               {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
             </span>
@@ -148,7 +149,7 @@ function Ruler({ range, viewport }: Pick<TimelineProps, "range" | "viewport">) {
           <span
             key={tickPlainDateTimeMs}
             className={styles.gridLine}
-            style={toCSSVars({ at: formatPercent(getAxisFraction(range, tickPlainDateTimeMs)) })}
+            style={toCSSVars({ at: formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
           />
         ))}
       </div>

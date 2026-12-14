@@ -305,11 +305,11 @@ type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
 export interface DeviceClockState {
   kind: DeviceClockStateKind;
   /**
-   * Offset in ms, positive = runs ahead: the known one (“synced”) or the suggested one (“proposed”). Both include the
-   * whole days by which the clock's date was corrected (`DeviceRow.dateShiftDays`), so this is how far what the clock
-   * showed lies from the reference clock.
+   * How far the device's clock runs ahead of the reference clock, in ms (negative = behind): the known offset
+   * (“synced”) or the suggested one (“proposed”). Both include the whole days by which the clock's date was corrected
+   * (`DeviceRow.dateShiftDays`), so this is how far what the clock showed lies from the reference clock.
    */
-  offsetMs: number | null;
+  aheadOfReferenceMs: number | null;
   /** How many anchors tie the device's recordings to others (“synced” only). */
   anchors: number;
 }

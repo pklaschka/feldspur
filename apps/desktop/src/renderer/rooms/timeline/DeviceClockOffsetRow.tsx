@@ -9,7 +9,7 @@ import { DeviceClockName } from "./DeviceClockName.tsx";
 import {
   OFFSET_SIGN_BY_DIRECTION,
   parseTypedOffsetDurationMs,
-  splitTotalOffsetMs,
+  splitAheadOfReferenceMs,
   type OffsetDirection,
 } from "./deviceClockOffset.ts";
 import styles from "./DeviceClockOffsetRow.module.css";
@@ -27,7 +27,7 @@ export interface DeviceClockOffsetRowProps {
  * The whole offset of a device as the field shows it: its offset and the days by which its clock's date was
  * corrected; `null` while neither is set.
  */
-function getTotalOffsetMs(device: DeviceRow): number | null {
+function getAheadOfReferenceMs(device: DeviceRow): number | null {
   if (device.offsetMs === null && device.dateShiftDays === 0) return null;
   return (device.offsetMs ?? 0) - toMilliseconds({ hours: 24 * device.dateShiftDays });
 }
@@ -42,19 +42,22 @@ function getTotalOffsetMs(device: DeviceRow): number | null {
 export function DeviceClockOffsetRow({ device, onChange, onClose }: DeviceClockOffsetRowProps) {
   const { i18n } = useLingui();
   const hintId = useId();
-  const totalOffsetMs = getTotalOffsetMs(device);
-  const [text, setText] = useState(totalOffsetMs === null ? "" : formatOffsetDigits(totalOffsetMs, i18n.locale));
-  const [direction, setDirection] = useState<OffsetDirection>((totalOffsetMs ?? 0) < 0 ? "behind" : "ahead");
+  const aheadOfReferenceMs = getAheadOfReferenceMs(device);
+  const [text, setText] = useState(
+    aheadOfReferenceMs === null ? "" : formatOffsetDigits(aheadOfReferenceMs, i18n.locale),
+  );
+  const [direction, setDirection] = useState<OffsetDirection>((aheadOfReferenceMs ?? 0) < 0 ? "behind" : "ahead");
   const isEmpty = text.trim() === "";
   const typedDurationMs = parseTypedOffsetDurationMs(text);
-  const typedTotalOffsetMs = typedDurationMs === null ? null : OFFSET_SIGN_BY_DIRECTION[direction] * typedDurationMs;
-  const isInvalid = !isEmpty && typedTotalOffsetMs === null;
+  const typedAheadOfReferenceMs =
+    typedDurationMs === null ? null : OFFSET_SIGN_BY_DIRECTION[direction] * typedDurationMs;
+  const isInvalid = !isEmpty && typedAheadOfReferenceMs === null;
   const keepOffset = () => {
     if (isInvalid) return;
-    if (typedTotalOffsetMs !== null) {
-      const { offsetMs, dateShiftDays } = splitTotalOffsetMs(typedTotalOffsetMs);
+    if (typedAheadOfReferenceMs !== null) {
+      const { offsetMs, dateShiftDays } = splitAheadOfReferenceMs(typedAheadOfReferenceMs);
       onChange((platform) => platform.setDeviceOffset(device.id, offsetMs, dateShiftDays));
-    } else if (totalOffsetMs !== null) {
+    } else if (aheadOfReferenceMs !== null) {
       // The field showed the days as well, so an emptied field takes back the correction of the date too.
       onChange((platform) => platform.setDeviceOffset(device.id, null, 0));
     }
@@ -77,7 +80,7 @@ export function DeviceClockOffsetRow({ device, onChange, onClose }: DeviceClockO
         />
       </td>
       <td id={hintId} className={styles.hint} data-invalid={isInvalid || undefined}>
-        <OffsetHint device={device} typedTotalOffsetMs={typedTotalOffsetMs} isEmpty={isEmpty} />
+        <OffsetHint device={device} typedAheadOfReferenceMs={typedAheadOfReferenceMs} isEmpty={isEmpty} />
       </td>
       <td>
         <span className={styles.actions}>
@@ -165,11 +168,11 @@ function OffsetFields(props: OffsetFieldsProps) {
  * The sentence next to the offset field: how to write an offset while there is none to read, what an emptied field
  * does, or how far the device's files would move.
  */
-function OffsetHint(props: { device: DeviceRow; typedTotalOffsetMs: number | null; isEmpty: boolean }): ReactNode {
+function OffsetHint(props: { device: DeviceRow; typedAheadOfReferenceMs: number | null; isEmpty: boolean }): ReactNode {
   const { i18n } = useLingui();
-  const { device, typedTotalOffsetMs } = props;
-  const totalOffsetMs = getTotalOffsetMs(device);
-  if (props.isEmpty && totalOffsetMs !== null) {
+  const { device, typedAheadOfReferenceMs } = props;
+  const aheadOfReferenceMs = getAheadOfReferenceMs(device);
+  if (props.isEmpty && aheadOfReferenceMs !== null) {
     return device.dateShiftDays === 0 ? (
       <Trans comment="Hint at the emptied offset field of a clock">Leer: Die Abweichung von Hand entfällt.</Trans>
     ) : (
@@ -178,7 +181,7 @@ function OffsetHint(props: { device: DeviceRow; typedTotalOffsetMs: number | nul
       </Trans>
     );
   }
-  if (typedTotalOffsetMs === null) {
+  if (typedAheadOfReferenceMs === null) {
     return (
       <Trans comment="Hint at the offset field of a clock: how to write an offset; T stands for days (Tage)">
         Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1 T 0:12).
@@ -186,17 +189,16 @@ function OffsetHint(props: { device: DeviceRow; typedTotalOffsetMs: number | nul
     );
   }
   // A clock that runs ahead shows later times than it was: what it recorded moves earlier by the difference.
-  const moveDurationMs = (totalOffsetMs ?? 0) - typedTotalOffsetMs;
+  const moveDurationMs = (aheadOfReferenceMs ?? 0) - typedAheadOfReferenceMs;
   // Whole seconds, as the sentence writes them: a fraction alone moves nothing one could read.
   const moveSeconds = Math.round(moveDurationMs / 1000);
   const move = formatOffsetDigits(moveDurationMs, i18n.locale);
-  const count = device.sourceCount;
   return (
     <>
       {moveSeconds < 0 && (
         <Plural
           comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss"
-          value={count}
+          value={device.sourceCount}
           one={`Die Datei rückt dann ${move} früher.`}
           other={`Die # Dateien rücken dann ${move} früher.`}
         />
@@ -204,7 +206,7 @@ function OffsetHint(props: { device: DeviceRow; typedTotalOffsetMs: number | nul
       {moveSeconds > 0 && (
         <Plural
           comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss"
-          value={count}
+          value={device.sourceCount}
           one={`Die Datei rückt dann ${move} später.`}
           other={`Die # Dateien rücken dann ${move} später.`}
         />

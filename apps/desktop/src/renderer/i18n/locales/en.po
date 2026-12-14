@@ -71,6 +71,18 @@ msgstr "“Find originals…” searches a folder and recognizes every file by i
 msgid "(noch nicht abgetippt)"
 msgstr "(not typed yet)"
 
+#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
+#. placeholder {0}: device.sourceCount
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
+msgid "{0, plural, one {Die Datei rückt dann {move} früher.} other {Die # Dateien rücken dann {move} früher.}}"
+msgstr "{0, plural, one {The file then moves {move} earlier.} other {The # files then move {move} earlier.}}"
+
+#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
+#. placeholder {0}: device.sourceCount
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
+msgid "{0, plural, one {Die Datei rückt dann {move} später.} other {Die # Dateien rücken dann {move} später.}}"
+msgstr "{0, plural, one {The file then moves {move} later.} other {The # files then move {move} later.}}"
+
 #. How many anchors tie a device's recordings to other recordings
 #: apps/desktop/src/renderer/ui/DeviceClockStatus.tsx
 msgid "{anchors, plural, one {# Anker} other {# Anker}}"
@@ -179,16 +191,6 @@ msgstr "{count, plural, one {# more piece of time evidence} other {# more pieces
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "{count, plural, one {Bei # Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 msgstr "{count, plural, one {Something is still missing for # file.} other {Something is still missing for # files.}}"
-
-#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
-msgid "{count, plural, one {Die Datei rückt dann {move} früher.} other {Die # Dateien rücken dann {move} früher.}}"
-msgstr "{count, plural, one {The file then moves {move} earlier.} other {The # files then move {move} earlier.}}"
-
-#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
-msgid "{count, plural, one {Die Datei rückt dann {move} später.} other {Die # Dateien rücken dann {move} später.}}"
-msgstr "{count, plural, one {The file then moves {move} later.} other {The # files then move {move} later.}}"
 
 #. Aggregate error after collecting; below it, one sentence of its own per file or folder
 #: apps/desktop/src/renderer/errors/texts/main.ts

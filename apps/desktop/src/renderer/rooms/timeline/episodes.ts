@@ -37,14 +37,14 @@ export function clampEdgePlainDateTimeMs(
   episode: EpisodeRow,
   edge: EpisodeEdge,
   plainDateTimeMs: number,
-  range: AxisRange,
+  axisRange: AxisRange,
 ): number {
   if (edge === "start") {
     const latestPlainDateTimeMs = episode.endPlainDateTimeMs - SHORTEST_EPISODE_DURATION_MS;
-    return Math.max(range.startPlainDateTimeMs, Math.min(plainDateTimeMs, latestPlainDateTimeMs));
+    return Math.max(axisRange.startPlainDateTimeMs, Math.min(plainDateTimeMs, latestPlainDateTimeMs));
   }
   const earliestPlainDateTimeMs = episode.startPlainDateTimeMs + SHORTEST_EPISODE_DURATION_MS;
-  return Math.min(range.endPlainDateTimeMs, Math.max(plainDateTimeMs, earliestPlainDateTimeMs));
+  return Math.min(axisRange.endPlainDateTimeMs, Math.max(plainDateTimeMs, earliestPlainDateTimeMs));
 }
 
 /**
