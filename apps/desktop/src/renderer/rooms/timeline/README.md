@@ -106,7 +106,7 @@ des rollenden Elements, damit ein Klick auf sie nicht spult.
 bilden“); die Zeile „Episoden“ liegt dann zwischen Lineal und Spuren. Der Hauptprozess rechnet die Episoden aus den
 Tonspuren und den Anpassungen von Hand; der Raum zeigt sie und meldet Änderungen (`moveEpisodeEdge`,
 `addEpisodeAround`, `resetEpisodes`), jede ein Schritt im Verlauf. Die Mutation dafür (`useSessionChangeMutation`) gleicht der
-in „Material“ (`useSessionChange`); sie steht hier eigens, weil Räume keinen Code teilen und `platform` keine
+in „Material“ (`useSessionChangeMutation`); sie steht hier eigens, weil Räume keinen Code teilen und `platform` keine
 Mutationen hält.
 
 Ein Griff an jedem Ende eines Balkens ist ein Regler über die Uhrzeit: Ziehen verschiebt die Grenze, ← → um zehn

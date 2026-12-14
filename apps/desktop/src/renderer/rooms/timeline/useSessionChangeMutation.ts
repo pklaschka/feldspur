@@ -8,7 +8,7 @@ import { setSessionView, usePlatform, type Platform } from "../../platform/index
  * Each reply is the session's new view, which goes straight into the cache; each change is a step of the project's
  * history, so it can be undone.
  *
- * The room “Material” has the same mutation for devices and files (`rooms/material/useSessionChange.ts`); rooms do
+ * The room “Material” has the same mutation for devices and files (`rooms/material/useSessionChangeMutation.ts`); rooms do
  * not share code, and `platform` holds no mutations (`platform/README.md`).
  *
  * @param sessionId The session whose view the replies replace.
