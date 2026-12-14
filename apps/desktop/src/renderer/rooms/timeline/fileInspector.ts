@@ -15,11 +15,11 @@ export function findBasisFile(row: SourceRow, rows: readonly SourceRow[]): Sourc
  * clock, how far that clock is corrected. `null` when the view gives no comparison for it (a follow-up recording,
  * part of a page).
  */
-export function getEvidenceStatement(evidence: EvidenceRow) {
+export function getEvidenceTimes(evidence: EvidenceRow) {
   const { compare } = evidence;
   if (!compare) return null;
   return {
-    statedPlainDateTimeMs: compare.evidencePlainDateTimeMs,
+    observedPlainDateTimeMs: compare.evidencePlainDateTimeMs,
     /** How far the device's clock runs ahead (positive) of the true time; 0 for a time that is true already. */
     deviceClockOffsetMs: 0 - compare.correctionMs,
   };

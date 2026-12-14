@@ -63,7 +63,7 @@ export function FileInspector({ row, view, onClose }: FileInspectorProps) {
         />
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={row.durationMs} />
-      <FilePicture row={row} />
+      <FilePreview row={row} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>
       </Caption>
@@ -114,7 +114,7 @@ function FileSummary({ deviceLabel, durationMs }: { deviceLabel: string | null; 
  * Hidden from screen readers: the heading names the file, and the picture says nothing they could read. A video
  * without `autoplay` and `controls` stays a still picture; the time axis plays the recordings.
  */
-function FilePicture({ row }: { row: SourceRow }) {
+function FilePreview({ row }: { row: SourceRow }) {
   const getMediaAddress = useMediaAddress();
   const mediaAddress = getMediaAddress(row.id);
   return (

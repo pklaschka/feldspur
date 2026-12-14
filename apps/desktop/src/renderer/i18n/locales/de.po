@@ -2753,13 +2753,13 @@ msgstr "Gerät aus dem Einsatz nehmen"
 
 #. Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs behind; {offset}: like 2:47
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "Gerät sagt {statedPlainTimeString}, es geht {offset} nach"
-msgstr "Gerät sagt {statedPlainTimeString}, es geht {offset} nach"
+msgid "Gerät sagt {observedPlainTimeString}, es geht {offset} nach"
+msgstr "Gerät sagt {observedPlainTimeString}, es geht {offset} nach"
 
 #. Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs ahead; {offset}: like 2:47
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "Gerät sagt {statedPlainTimeString}, es geht {offset} vor"
-msgstr "Gerät sagt {statedPlainTimeString}, es geht {offset} vor"
+msgid "Gerät sagt {observedPlainTimeString}, es geht {offset} vor"
+msgstr "Gerät sagt {observedPlainTimeString}, es geht {offset} vor"
 
 #. Heading of the column with the devices in front of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/Timeline.tsx
@@ -3483,8 +3483,8 @@ msgstr "Name oder Adresse der Lizenz."
 
 #. Below a piece of time evidence: the time it names, hh:mm:ss
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "nennt {statedPlainTimeString}"
-msgstr "nennt {statedPlainTimeString}"
+msgid "nennt {observedPlainTimeString}"
+msgstr "nennt {observedPlainTimeString}"
 
 #. Button: takes the changed file as it is now as the original; can be undone
 #. Entry in a file's menu in the room “Material”
