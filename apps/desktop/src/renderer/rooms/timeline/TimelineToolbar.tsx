@@ -17,7 +17,7 @@ const ZOOM_STEPS = 100;
 /** Properties of `TimelineToolbar`. */
 export interface TimelineToolbarProps {
   viewport: TimelineViewport;
-  range: AxisRange;
+  axisRange: AxisRange;
   /** The session on the axis: whether it forms episodes, and whose switch this is. */
   session: SessionView["session"];
 }
@@ -26,7 +26,7 @@ export interface TimelineToolbarProps {
  * The bar above the time axis: at its start “Abspielen”, the time under the playhead and the switch “Episoden
  * zeigen”, which turns the session's episodes on and off; at its end the legend (“Zeichenerklärung”) and the zoom.
  */
-export function TimelineToolbar({ viewport, range, session }: TimelineToolbarProps) {
+export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolbarProps) {
   const { i18n, t } = useLingui();
   const legendId = useId();
   const episodesSwitchMutation = useEpisodesSwitch(session.id);
@@ -43,7 +43,7 @@ export function TimelineToolbar({ viewport, range, session }: TimelineToolbarPro
   return (
     <div className={styles.timelineToolbar}>
       <PlaybackButton />
-      <PlaybackTimeField range={range} />
+      <PlaybackTimeField axisRange={axisRange} />
       <Switch
         checked={session.episodes}
         onChange={(hasEpisodes) =>

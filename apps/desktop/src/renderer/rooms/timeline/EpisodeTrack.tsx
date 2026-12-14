@@ -13,14 +13,14 @@ import styles from "./EpisodeTrack.module.css";
 /** Properties of `EpisodeTrack`. */
 export interface EpisodeTrackProps {
   view: SessionView;
-  range: AxisRange;
+  axisRange: AxisRange;
   viewport: TimelineViewport;
 }
 
 /** Where a stretch of time lies on the track lane, cut to the axis: `--start` and `--length` for the stylesheet. */
-function getPlacementOnTrackLane(range: AxisRange, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
-  const startAxisFraction = getAxisFraction(range, Math.max(startPlainDateTimeMs, range.startPlainDateTimeMs));
-  const endAxisFraction = getAxisFraction(range, Math.min(endPlainDateTimeMs, range.endPlainDateTimeMs));
+function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
+  const startAxisFraction = getAxisFraction(axisRange, Math.max(startPlainDateTimeMs, axisRange.startPlainDateTimeMs));
+  const endAxisFraction = getAxisFraction(axisRange, Math.min(endPlainDateTimeMs, axisRange.endPlainDateTimeMs));
   return toCSSVars({
     start: formatPercent(startAxisFraction),
     length: formatPercent(endAxisFraction - startAxisFraction),
@@ -33,7 +33,7 @@ function getPlacementOnTrackLane(range: AxisRange, startPlainDateTimeMs: number,
  * be dragged) and a mark at every loud spot inside a gap; a click on a mark makes a short episode around it. Before
  * the sound tracks are analysed there are no episodes yet, and the track lane says so.
  */
-export function EpisodeTrack({ view, range, viewport }: EpisodeTrackProps) {
+export function EpisodeTrack({ view, axisRange, viewport }: EpisodeTrackProps) {
   const { i18n } = useLingui();
   const sessionId = view.session.id;
   const episodeChangeMutation = useEpisodeChange(sessionId);
@@ -57,14 +57,14 @@ export function EpisodeTrack({ view, range, viewport }: EpisodeTrackProps) {
           <span
             key={gap.startPlainDateTimeMs}
             className={styles.gap}
-            style={getPlacementOnTrackLane(range, gap.startPlainDateTimeMs, gap.endPlainDateTimeMs)}
+            style={getPlacementOnTrackLane(axisRange, gap.startPlainDateTimeMs, gap.endPlainDateTimeMs)}
           />
         ))}
         {view.episodes?.map((episode) => (
           <EpisodeTrackItem
             key={episode.index}
             episode={episode}
-            range={range}
+            axisRange={axisRange}
             viewport={viewport}
             onMoveEdge={(edge, fromPlainDateTimeMs, toPlainDateTimeMs) =>
               changeEpisodes((platform) =>
@@ -76,7 +76,7 @@ export function EpisodeTrack({ view, range, viewport }: EpisodeTrackProps) {
         {loudPlainDateTimeMsList.map((loudPlainDateTimeMs) => (
           <LoudSpotMark
             key={loudPlainDateTimeMs}
-            axisFraction={getAxisFraction(range, loudPlainDateTimeMs)}
+            axisFraction={getAxisFraction(axisRange, loudPlainDateTimeMs)}
             plainDateTimeMs={loudPlainDateTimeMs}
             onAddEpisode={() =>
               void changeEpisodes((platform) => platform.addEpisodeAround(sessionId, loudPlainDateTimeMs))

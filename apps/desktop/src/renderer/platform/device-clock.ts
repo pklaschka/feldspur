@@ -12,15 +12,15 @@ import type { DeviceClockState, DeviceRow, SessionView } from "../../shared/api.
  * @param view The session; it knows which devices need a sync, the anchors and the open suggestions.
  */
 export function getDeviceClockState(device: DeviceRow, view: SessionView): DeviceClockState {
-  const noOffset = { offsetMs: null, anchors: 0 };
+  const noOffset = { aheadOfReferenceMs: null, anchors: 0 };
   if (device.isReference) return { kind: "reference", ...noOffset };
   if (!view.devices.some((d) => d.id === device.id)) return { kind: "none", ...noOffset };
   if (device.offsetMs !== null) {
     const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
     const anchors = view.anchors.filter((a) => ownSourceIds.has(a.a.sourceId) || ownSourceIds.has(a.b.sourceId)).length;
-    return { kind: "synced", offsetMs: device.offsetMs, anchors };
+    return { kind: "synced", aheadOfReferenceMs: device.offsetMs, anchors };
   }
   const proposal = view.proposals.find((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
-  if (proposal) return { kind: "proposed", offsetMs: proposal.impliedOffsetMs, anchors: 0 };
+  if (proposal) return { kind: "proposed", aheadOfReferenceMs: proposal.impliedOffsetMs, anchors: 0 };
   return { kind: "unsynced", ...noOffset };
 }
