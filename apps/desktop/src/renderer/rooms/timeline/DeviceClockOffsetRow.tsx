@@ -2,7 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { toMilliseconds } from "@feldspur/core/time";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
-import { formatOffsetDigits } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { Button, Kbd, Segmented, TextInput } from "../../ui/index.ts";
 import { DeviceClockName } from "./DeviceClockName.tsx";
@@ -44,7 +44,7 @@ export function DeviceClockOffsetRow({ device, onChange, onClose }: DeviceClockO
   const hintId = useId();
   const aheadOfReferenceMs = getAheadOfReferenceMs(device);
   const [text, setText] = useState(
-    aheadOfReferenceMs === null ? "" : formatOffsetDigits(aheadOfReferenceMs, i18n.locale),
+    aheadOfReferenceMs === null ? "" : formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale),
   );
   const [direction, setDirection] = useState<OffsetDirection>((aheadOfReferenceMs ?? 0) < 0 ? "behind" : "ahead");
   const isEmpty = text.trim() === "";
@@ -192,7 +192,7 @@ function OffsetHint(props: { device: DeviceRow; typedAheadOfReferenceMs: number 
   const moveDurationMs = (aheadOfReferenceMs ?? 0) - typedAheadOfReferenceMs;
   // Whole seconds, as the sentence writes them: a fraction alone moves nothing one could read.
   const moveSeconds = Math.round(moveDurationMs / 1000);
-  const move = formatOffsetDigits(moveDurationMs, i18n.locale);
+  const move = formatDurationDigitsWithDays(moveDurationMs, i18n.locale);
   // A plain name, so that the plural's placeholder reads {sourceCount} for translators and not {0}.
   const { sourceCount } = device;
   return (

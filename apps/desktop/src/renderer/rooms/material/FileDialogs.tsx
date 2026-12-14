@@ -12,7 +12,7 @@ import { getPages, getPredecessors } from "./fileTasks.ts";
 import { SessionMove } from "./SessionMove.tsx";
 import { material } from "./store.ts";
 import { TimeEntry } from "./TimeEntry.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** A file as a choice names it: short label and file name. */
 const toOption = (row: SourceRow) => ({ value: row.id, label: row.label, description: row.fileName });
@@ -27,7 +27,7 @@ export function FileDialogs(props: { view: SessionView }) {
   const { t } = useLingui();
   const { view } = props;
   const shownDialog = material.useValue((state) => state.shownFileDialog);
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   // A file that is gone (undo in another window, a removed device) closes its dialog by not being found.
   const rows = view.rows.filter((candidate) => shownDialog?.sourceIds.includes(candidate.id));
   const row = rows[0];

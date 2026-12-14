@@ -4,7 +4,7 @@ import type { SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { Button, showToast } from "../../ui/index.ts";
 import { findClearProposals } from "./proposals.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** From this many clear suggestions on, accepting them all at once is offered; a single one has its own button. */
 const MIN_PROPOSAL_COUNT = 2;
@@ -26,7 +26,7 @@ export interface ClearProposalsButtonProps {
  */
 export function ClearProposalsButton({ view, onProposalsAccepted, onFocusLeaving }: ClearProposalsButtonProps) {
   const { i18n } = useLingui();
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const proposals = findClearProposals(view);
   if (proposals.length < MIN_PROPOSAL_COUNT) return null;

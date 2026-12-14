@@ -37,14 +37,14 @@ export function TimelineRoom({ sessionId }: { sessionId: string }) {
   const axisRange = getAxisRange(view);
   if (!axisRange) return <EmptyTimelineMessage sessionId={sessionId} hasFiles={view.rows.length > 0} />;
   // A new session starts with its own zoom and scroll position.
-  return <TimeAxis key={sessionId} view={view} axisRange={axisRange} />;
+  return <TimelineRoomContent key={sessionId} view={view} axisRange={axisRange} />;
 }
 
 /** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */
 const NO_ENVELOPES = {};
 
 /** The time axis of a session with something on it: minimap, bar and tracks, sharing one zoom and scroll position. */
-function TimeAxis({ view, axisRange }: { view: SessionView; axisRange: AxisRange }) {
+function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange: AxisRange }) {
   const viewport = useTimelineViewport(axisRange);
   const platform = usePlatform();
   // Not through Suspense: the curves are a picture on top, the axis does not wait for them. Should they fail to come,

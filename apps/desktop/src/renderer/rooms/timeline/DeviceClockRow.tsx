@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { DeviceClockState, DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
-import { formatOffsetDigits } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { findDeviceProposal, getDeviceClockState, type Platform } from "../../platform/index.ts";
 import { DeviceClockActions } from "./DeviceClockActions.tsx";
 import { DeviceClockName } from "./DeviceClockName.tsx";
@@ -95,7 +95,7 @@ function DeviceClockOffset({ deviceClockState }: { deviceClockState: DeviceClock
   const { i18n } = useLingui();
   const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;
   if (deviceClockState.kind !== "synced") return <span className={styles.none}>–</span>;
-  const offset = <b className={styles.offset}>{formatOffsetDigits(aheadOfReferenceMs, i18n.locale)}</b>;
+  const offset = <b className={styles.offset}>{formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale)}</b>;
   if (aheadOfReferenceMs === 0)
     return <Trans comment="A device's clock shows the same time as the reference clock">geht richtig</Trans>;
   return aheadOfReferenceMs < 0 ? (

@@ -11,7 +11,7 @@ import { formatDate } from "../../i18n/index.ts";
 import { getProjectQuery, usePlatform } from "../../platform/index.ts";
 import { Button, Dialog, Field, RadioGroup, TextInput } from "../../ui/index.ts";
 import { material } from "./store.ts";
-import { useSessionMove } from "./useSessionMove.ts";
+import { useSessionMoveMutation } from "./useSessionMoveMutation.ts";
 import styles from "./SessionMove.module.css";
 
 /** The choice “a new session”; no session has this id. */
@@ -109,7 +109,7 @@ function SessionChoiceForm(props: {
   const { t } = useLingui();
   const { session } = props.view;
   const options = useSessionOptions(session.id);
-  const sessionMoveMutation = useSessionMove(session.id);
+  const sessionMoveMutation = useSessionMoveMutation(session.id);
   const [chosenSessionId, setChosenSessionId] = useState<string | null>(props.startOnNewSession ? NEW_SESSION : null);
   const [newSessionTitle, setNewSessionTitle] = useState(props.startOnNewSession ? session.title : "");
   // Messages about missing choices appear only once the button was pressed.

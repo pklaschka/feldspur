@@ -15,7 +15,8 @@ import styles from "./TaskPanel.module.css";
 
 /**
  * The tasks of the room, in the order they are worked through. Only the clocks are built so far; the diary and what
- * is left to decide follow with stage 5 and are shown but cannot be chosen yet.
+ * is left to decide follow with stage 5 and are shown but cannot be chosen yet. Stage 5 removes this constant and
+ * turns the tabs into child routes with an `<Outlet />` (see “Arbeitsbereich und Uhren” in this room's README).
  */
 const TASKS = {
   /** Sync the clocks of the devices. */
@@ -149,7 +150,7 @@ function TaskPanelHeader(props: {
   const helpId = useId();
   const { openClockCount, isCollapsed, bodyId, onShowClocks } = props;
   return (
-    <div className={styles.head}>
+    <header className={styles.head}>
       <Segmented
         label={t({ comment: "Name of the tabs in the task panel of the room “Zeitachse”", message: "Aufgabe" })}
         value={onShowClocks ? null : "clocks"}
@@ -193,7 +194,7 @@ function TaskPanelHeader(props: {
         }
         onClick={() => timeline.send({ type: "toggleTaskPanel" })}
       />
-    </div>
+    </header>
   );
 }
 
@@ -239,9 +240,13 @@ function TaskPanelTools(props: {
   onProposalsAccepted: (deviceIds: readonly string[]) => void;
 }) {
   const toolsRef = useRef<HTMLSpanElement>(null);
-  // “Alle eindeutigen übernehmen” goes away once it has done its work; the focus on it moves on to the search's button
-  // (or “Abbrechen” while a search runs), the last one among the tools.
-  const focusSearch = () => [...(toolsRef.current?.querySelectorAll("button") ?? [])].at(-1)?.focus();
+  // “Alle eindeutigen übernehmen” goes away once it has done its work. The focus on it moves on to the search's button
+  // (or “Abbrechen” while a search runs): the last button among the tools.
+  const focusSearch = () => {
+    const toolButtons = toolsRef.current?.querySelectorAll("button");
+    const searchButton = toolButtons?.item(toolButtons.length - 1);
+    searchButton?.focus();
+  };
   return (
     <span ref={toolsRef} className={styles.tools}>
       <ClearProposalsButton
