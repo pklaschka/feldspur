@@ -3,7 +3,7 @@
  * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (axisRange, zoom, ruler),
  * what lies on which track, where the arrow keys lead, and the room as the user meets it.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
@@ -30,6 +30,12 @@ import {
   formatPercent,
   toSliderFraction,
 } from "../src/renderer/rooms/timeline/axis.ts";
+import {
+  clampEdgePlainDateTimeMs,
+  EDGE_LARGE_STEP_DURATION_MS,
+  EDGE_STEP_DURATION_MS,
+  findEdgeStepDurationMs,
+} from "../src/renderer/rooms/timeline/episodes.ts";
 import { getEnvelopeShape } from "../src/renderer/rooms/timeline/envelope.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import {
@@ -423,6 +429,48 @@ describe("double click on an item", () => {
   });
 });
 
+describe("boundary of an episode", () => {
+  const episode = {
+    index: 1,
+    startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 2),
+    endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 58),
+    sourceLabels: [],
+  };
+
+  it("moves by ten seconds with an arrow key, by a minute with Shift, and not with other keys", () => {
+    expect(findEdgeStepDurationMs("ArrowRight", false)).toBe(EDGE_STEP_DURATION_MS);
+    expect(findEdgeStepDurationMs("ArrowLeft", true)).toBe(-EDGE_LARGE_STEP_DURATION_MS);
+    expect(findEdgeStepDurationMs("ArrowUp", false)).toBeNull();
+  });
+
+  it("stays on the axis and on its own side of the other boundary", () => {
+    // When
+    const startPulledPastEnd = clampEdgePlainDateTimeMs(
+      episode,
+      "start",
+      episode.endPlainDateTimeMs + MINUTE_MS,
+      axisRange,
+    );
+    const endPulledOffAxis = clampEdgePlainDateTimeMs(
+      episode,
+      "end",
+      axisRange.endPlainDateTimeMs + MINUTE_MS,
+      axisRange,
+    );
+    const startMovedInward = clampEdgePlainDateTimeMs(
+      episode,
+      "start",
+      episode.startPlainDateTimeMs + MINUTE_MS,
+      axisRange,
+    );
+
+    // Then
+    expect(startPulledPastEnd).toBeLessThan(episode.endPlainDateTimeMs);
+    expect(endPulledOffAxis).toBe(axisRange.endPlainDateTimeMs);
+    expect(startMovedInward).toBe(episode.startPlainDateTimeMs + MINUTE_MS);
+  });
+});
+
 describe("what the room remembers", () => {
   it("keeps where the axis stood when the room is left", () => {
     // Given
@@ -622,6 +670,161 @@ describe("room “Zeitachse”", () => {
     expect(getTimelineItemButton("v2").querySelector("canvas")?.width).toBe(3);
     expect(getTimelineItemButton("v1").querySelector("canvas")).toBeNull();
     expect(getTimelineItemButton("v3").querySelector("canvas")).toBeNull();
+  });
+
+  describe("episode track", () => {
+    const firstEpisode = {
+      index: 1,
+      startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 2),
+      endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 58),
+      sourceLabels: ["A-01"],
+    };
+    const loudPlainDateTimeMs = getSessionPlainDateTimeMs(11, 1);
+    const viewWithEpisodes: SessionView = {
+      ...view,
+      session: { ...view.session, episodes: true },
+      episodes: [firstEpisode],
+      gaps: [
+        {
+          startPlainDateTimeMs: firstEpisode.endPlainDateTimeMs,
+          endPlainDateTimeMs: getSessionPlainDateTimeMs(11, 5),
+          itemLabels: [],
+          loudAtPlainDateTimeMs: [loudPlainDateTimeMs],
+        },
+      ],
+      episodeEdits: 2,
+    };
+    const getByLabel = (label: string) => document.querySelector<HTMLElement>(`main [aria-label="${label}"]`)!;
+
+    it("is left out for a session without episodes, and “Episoden zeigen” switches them on", async () => {
+      // Given
+      const updateSession = vi.fn(async () => ({ view: viewWithEpisodes, project: PROJECT }));
+      await openApp(ROOM, PROJECT, { getSession: async () => view, updateSession });
+      expect(getByLabel("Episode 1, 10:02 bis 10:58")).toBeNull();
+
+      // When
+      await click(document.querySelector('main input[role="switch"]'));
+
+      // Then
+      expect(updateSession).toHaveBeenCalledWith(SESSION_ID, { episodes: true });
+      expect(getByLabel("Episode 1, 10:02 bis 10:58").textContent).toBe("E1 · 10:02 – 10:58");
+    });
+
+    it("moves a boundary with the arrow keys on its grip", async () => {
+      // Given
+      const moveEpisodeEdge = vi.fn(async () => viewWithEpisodes);
+      await openApp(ROOM, PROJECT, { getSession: async () => viewWithEpisodes, moveEpisodeEdge });
+      const endGrip = getByLabel("Ende von Episode 1");
+      expect(endGrip.getAttribute("aria-valuetext")).toBe("10:58:00");
+
+      // When
+      await fire(endGrip, new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+
+      // Then
+      const { endPlainDateTimeMs } = firstEpisode;
+      expect(moveEpisodeEdge).toHaveBeenCalledWith(
+        SESSION_ID,
+        "end",
+        endPlainDateTimeMs,
+        endPlainDateTimeMs + EDGE_STEP_DURATION_MS,
+      );
+    });
+
+    it("adds up quick presses on a grip before the main process has replied", async () => {
+      // Given: the main process has not answered yet
+      const moveEpisodeEdge = vi.fn(() => new Promise<SessionView>(() => {}));
+      await openApp(ROOM, PROJECT, { getSession: async () => viewWithEpisodes, moveEpisodeEdge });
+      const endGrip = getByLabel("Ende von Episode 1");
+
+      // When
+      for (let press = 0; press < 2; press++) {
+        await fire(endGrip, new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+      }
+
+      // Then: the second move goes on from where the first one left the grip
+      const { endPlainDateTimeMs } = firstEpisode;
+      expect(moveEpisodeEdge).toHaveBeenLastCalledWith(
+        SESSION_ID,
+        "end",
+        endPlainDateTimeMs,
+        endPlainDateTimeMs + 2 * EDGE_STEP_DURATION_MS,
+      );
+      expect(endGrip.getAttribute("aria-valuetext")).toBe("10:58:20");
+    });
+
+    it("ends a drag with Esc: the boundary stays, and the arrow keys move it again", async () => {
+      // Given: a grip held down
+      const moveEpisodeEdge = vi.fn(async () => viewWithEpisodes);
+      await openApp(ROOM, PROJECT, { getSession: async () => viewWithEpisodes, moveEpisodeEdge });
+      const endGrip = getByLabel("Ende von Episode 1");
+      endGrip.setPointerCapture = vi.fn();
+      await fire(endGrip, new PointerEvent("pointerdown", { button: 0, pointerId: 1, bubbles: true }));
+
+      // When
+      await fire(endGrip, new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await fire(endGrip, new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+      await fire(endGrip, new PointerEvent("pointerup", { button: 0, pointerId: 1, bubbles: true }));
+
+      // Then: only the key moved the boundary, letting go did not
+      const { endPlainDateTimeMs } = firstEpisode;
+      expect(moveEpisodeEdge.mock.calls).toEqual([
+        [SESSION_ID, "end", endPlainDateTimeMs, endPlainDateTimeMs + EDGE_STEP_DURATION_MS],
+      ]);
+    });
+
+    it("makes a short episode around a loud spot on a click, without moving the playhead", async () => {
+      // Given
+      const addEpisodeAround = vi.fn(async () => viewWithEpisodes);
+      await openApp(ROOM, PROJECT, { getSession: async () => viewWithEpisodes, addEpisodeAround });
+
+      // When
+      await click(getByLabel("Laute Stelle um 11:01:00: Mini-Episode anlegen"));
+
+      // Then
+      expect(addEpisodeAround).toHaveBeenCalledWith(SESSION_ID, loudPlainDateTimeMs);
+      expect(playback.get().positionPlainDateTimeMs).toBeNull();
+    });
+
+    it("takes back what was adjusted by hand from the row's menu", async () => {
+      // Given
+      const resetEpisodes = vi.fn(async () => viewWithEpisodes);
+      await openApp(ROOM, PROJECT, { getSession: async () => viewWithEpisodes, resetEpisodes });
+      const getMenuItem = (text: string) =>
+        [...document.querySelectorAll<HTMLElement>('main [role="menuitem"]')].find((item) =>
+          item.textContent.includes(text),
+        )!;
+
+      // When
+      await click(getMenuItem("Anpassungen zurücksetzen"));
+
+      // Then
+      expect(resetEpisodes).toHaveBeenCalledWith(SESSION_ID);
+      expect(getMenuItem("Anpassungen zurücksetzen").textContent).toContain("2 von Hand");
+      expect((getMenuItem("Mini-Episode an der Abspielmarke") as HTMLButtonElement).disabled).toBe(true);
+    });
+  });
+
+  it("explains the shapes of the axis in a legend, which the help menu opens too", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    const legend = document.querySelector<HTMLElement>('main [role="dialog"]')!;
+    const showPopover = vi.spyOn(legend, "showPopover");
+
+    // When
+    await settleAfter(() => void runCommand(TIMELINE_COMMANDS.showLegend));
+
+    // Then
+    expect(showPopover).toHaveBeenCalled();
+    expect([...legend.querySelectorAll("dt")].map((name) => name.textContent)).toEqual([
+      "Aufnahme",
+      "Foto",
+      "Tagebucheintrag",
+      "Episode",
+      "Laute Stelle",
+      "Abspielmarke",
+    ]);
+    // And: each group of the list holds nothing but its term and its meaning
+    expect(legend.querySelectorAll("dl > div > :not(dt, dd)")).toHaveLength(0);
   });
 
   it("says so when nothing has a position yet, and leads to “Material”", async () => {

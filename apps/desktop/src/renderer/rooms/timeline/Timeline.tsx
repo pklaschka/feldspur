@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useSyncExternalStore, type MouseEvent } from "react";
+import type { SessionView } from "../../../shared/api.ts";
 import { playback } from "../../platform/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
 import {
@@ -13,6 +14,7 @@ import {
 } from "./axis.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
 import type { Envelope } from "./envelope.ts";
+import { EpisodeTrack } from "./EpisodeTrack.tsx";
 import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
 import { getOpenTarget } from "./open.ts";
 import { Playhead } from "./Playhead.tsx";
@@ -28,7 +30,8 @@ export interface TimelineProps {
   viewport: TimelineViewport;
   /** Id for the scrolling element, which the frame on the minimap controls. */
   id: string;
-  sessionId: string;
+  /** The session on the axis: its id for the addresses, its episodes for their row. */
+  view: SessionView;
   /** The envelopes of the session's analysed sound tracks, by the id of their source. */
   envelopes: Readonly<Record<string, Envelope>>;
 }
@@ -40,7 +43,8 @@ function getSelectedItemId(search: { source?: string; entry?: string }): string 
 }
 
 /**
- * The time axis itself: a ruler with the times and, below it, one track per device (`TimelineTrack`), on one sheet. The
+ * The time axis itself: a ruler with the times and, below it, the episode track of a session that forms episodes
+ * (`EpisodeTrack`) and one track per device (`TimelineTrack`), on one sheet. The
  * headers of the tracks stay in place at the left under “Gerät und Uhr”, the track lanes scroll sideways; the wheel zooms
  * around the pointer, Shift and the wheel scroll. A click puts the playhead where it lands and, on an item, selects
  * it, which the address then carries; a double click opens it where one goes on working with it, and a card at the
@@ -61,15 +65,16 @@ export function Timeline(props: TimelineProps) {
     void navigate({ to: ".", search, replace: true });
   };
   // Depends on the session and `navigate` only, so it stays stable as well.
-  const { sessionId } = props;
   const openItem = (item: TimelineItem) => {
     const { room, search } = getOpenTarget(item, playback.get().positionPlainDateTimeMs);
-    void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room }, search });
+    void navigate({ to: "/session/$sessionId/$room", params: { sessionId: props.view.session.id, room }, search });
   };
   const trackElements = useRef<HTMLUListElement>(null);
   const hoverCardId = useId();
   // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
   const seekToPointer = (event: MouseEvent<HTMLDivElement>) => {
+    // Not from a header: its menu lies over the track lanes when open, and choosing from it is no click on the axis.
+    if ((event.target as Element).closest(`[${TRACK_HEADER_ATTRIBUTE}]`)) return;
     const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
     if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction));
   };
@@ -84,6 +89,7 @@ export function Timeline(props: TimelineProps) {
     >
       <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
         <Ruler axisRange={axisRange} viewport={viewport} />
+        {props.view.session.episodes && <EpisodeTrack view={props.view} axisRange={axisRange} viewport={viewport} />}
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const isOnTrack = (itemId: string | null) => track.timelineItems.some((item) => item.id === itemId);

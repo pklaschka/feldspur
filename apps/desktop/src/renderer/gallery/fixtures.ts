@@ -100,7 +100,9 @@ export const VIEW = {
       regions: [{ sourceId: "t2", pageLabel: "S. 2" }],
     },
   ],
-  episodes: [],
+  episodes: null,
+  gaps: [],
+  episodeEdits: 0,
 } as unknown as SessionView;
 
 /** Values per second of a made-up envelope, as the main process gives them. */

@@ -1,21 +1,35 @@
 import { useLingui } from "@lingui/react/macro";
-import { useEffect, useRef } from "react";
-import { Slider } from "../../ui/index.ts";
+import { useEffect, useId, useRef } from "react";
+import type { SessionView } from "../../../shared/api.ts";
+import { formatErrorLine } from "../../errors/index.ts";
+import { Button, showToast, Slider, Switch } from "../../ui/index.ts";
 import type { AxisRange } from "./axis.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
+import { Legend } from "./Legend.tsx";
 import { PlaybackButton } from "./PlaybackButton.tsx";
 import { PlaybackTimeField } from "./PlaybackTimeField.tsx";
+import { useEpisodesSwitchMutation } from "./useEpisodesSwitchMutation.ts";
 import styles from "./TimelineToolbar.module.css";
 
 /** The slider counts the zoom in this many steps from “everything fits” to closest. */
 const ZOOM_STEPS = 100;
 
+/** Properties of `TimelineToolbar`. */
+export interface TimelineToolbarProps {
+  viewport: TimelineViewport;
+  axisRange: AxisRange;
+  /** The session on the axis: whether it forms episodes, and whose switch this is. */
+  session: SessionView["session"];
+}
+
 /**
- * The bar above the time axis: at its start “Abspielen” and the time under the playhead, at its end the zoom. The
- * switch for the episodes and the legend take their places between them with the next steps of stage 4.
+ * The bar above the time axis: at its start “Abspielen”, the time under the playhead and the switch “Episoden
+ * zeigen”, which turns the session's episodes on and off; at its end the legend (“Zeichenerklärung”) and the zoom.
  */
-export function TimelineToolbar({ viewport, axisRange }: { viewport: TimelineViewport; axisRange: AxisRange }) {
-  const { t } = useLingui();
+export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolbarProps) {
+  const { i18n, t } = useLingui();
+  const legendId = useId();
+  const episodesSwitchMutation = useEpisodesSwitchMutation(session.id);
   const zoomSlider = useRef<HTMLInputElement>(null);
   // The wheel changes the zoom many times per second: the slider is written to, not drawn anew.
   useEffect(() => {
@@ -30,8 +44,35 @@ export function TimelineToolbar({ viewport, axisRange }: { viewport: TimelineVie
     <div className={styles.timelineToolbar}>
       <PlaybackButton />
       <PlaybackTimeField axisRange={axisRange} />
+      <Switch
+        checked={session.episodes}
+        onChange={(hasEpisodes) =>
+          episodesSwitchMutation.mutate(hasEpisodes, {
+            onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+          })
+        }
+      >
+        {t({
+          comment:
+            "Switch above the time axis: on, the session forms episodes (the stretches in which something was recorded) and shows them as a row above the tracks",
+          message: "Episoden zeigen",
+        })}
+      </Switch>
+      <Button
+        className={styles.legendButton}
+        variant="ghost"
+        size="sm"
+        icon="help"
+        aria-haspopup="dialog"
+        {...{ commandfor: legendId, command: "toggle-popover" }}
+      >
+        {t({
+          comment: "Button above the time axis that opens the small sheet explaining the shapes on the axis",
+          message: "Zeichenerklärung",
+        })}
+      </Button>
+      <Legend id={legendId} />
       <Slider
-        className={styles.zoomSlider}
         icon="zoom"
         label={t({
           comment: "Name of the slider above the time axis that sets how closely one looks at it",

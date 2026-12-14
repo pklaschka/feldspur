@@ -1,5 +1,5 @@
 /*
- * The bar above the time axis (`TimelineToolbar.tsx`): one line of controls, the zoom at its right end.
+ * The bar above the time axis (`TimelineToolbar.tsx`): one line of controls, legend and zoom at its right end.
  */
 @layer app {
   .timelineToolbar {
@@ -9,7 +9,9 @@
     min-block-size: var(--head-line);
   }
 
-  .zoomSlider {
+  /* Legend and zoom stand at the right end; the legend hangs below its button (`Legend.module.css`). */
+  .legendButton {
     margin-inline-start: auto;
+    anchor-name: --legend-button;
   }
 }

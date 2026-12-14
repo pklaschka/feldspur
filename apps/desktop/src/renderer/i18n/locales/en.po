@@ -242,6 +242,11 @@ msgstr "{entryCount, plural, one {# entry} other {# entries}}"
 msgid "{entryLabel}, Tagebucheintrag, notiert um {notedAtPlainTimeString}"
 msgstr "{entryLabel}, diary entry, noted at {notedAtPlainTimeString}"
 
+#. Next to “Anpassungen zurücksetzen” in the episodes' menu: how many adjustments were made by hand; {episodeEdits}: the number
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
+msgid "{episodeEdits} von Hand"
+msgstr "{episodeEdits} by hand"
+
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDate, plural, one {# source far from the date} other {# sources far from the date}}"
@@ -628,6 +633,11 @@ msgstr "Play"
 msgid "Abspielen oder anhalten"
 msgstr "Play or pause"
 
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Abspielmarke"
+msgstr "Playhead"
+
 #. Screen reader: appended to a message that offers a button, such as “Rückgängig”
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Aktion verfügbar"
@@ -833,6 +843,11 @@ msgstr "Discard changes"
 msgid "Änderungsprotokoll"
 msgstr "Change log"
 
+#. Name of the grip at the start of an episode on the time axis; {index}: the episode's number
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeTrackItem.tsx
+msgid "Anfang von Episode {index}"
+msgstr "Start of episode {index}"
+
 #. Heading of the form with the dataset details of a project
 #. Part of “Projekt und Datensatz”
 #. Session details: heading of the part with the dataset details
@@ -876,6 +891,11 @@ msgstr "Reason"
 msgid "Anmerkung"
 msgstr "Remark"
 
+#. Entry in the menu of the row “Episoden” on the time axis
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
+msgid "Anpassungen zurücksetzen"
+msgstr "Reset adjustments"
+
 #. Title of a menu in the application menu (menu bar)
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Ansicht"
@@ -899,6 +919,11 @@ msgstr "The page has dated entries."
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Auf Zenodo ansehen"
 msgstr "View on Zenodo"
+
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Aufnahme"
+msgstr "Recording"
 
 #. Continuing a recording: name of the group of choices
 #: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
@@ -1297,6 +1322,11 @@ msgstr "The field session disappears from the project, with its sources, time ev
 msgid "Der Rahmen ist zu klein."
 msgstr "The frame is too small."
 
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sich der Eintrag bezieht."
+msgstr "The line is the time noted. The gradient before it shows what the entry refers to."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Titel darf nicht leer sein."
 msgstr "The title must not be empty."
@@ -1536,6 +1566,21 @@ msgstr "There is already a Feldspur project there."
 msgid "Du kannst ihn löschen."
 msgstr "You can delete it."
 
+#. One letter in a circle in front of the row “Episoden” on the time axis: E for Episode
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeTrack.tsx
+msgid "E"
+msgstr "E"
+
+#. Written on an episode's bar on the time axis; E is short for Episode; {index}: its number; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeTrackItem.tsx
+msgid "E{index} · {startPlainTimeString} – {endPlainTimeString}"
+msgstr "E{index} · {startPlainTimeString} – {endPlainTimeString}"
+
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Ein Abschnitt, in dem etwas läuft. Die Enden lassen sich ziehen. Die Zwischenzeiten kann das Montagevideo überspringen."
+msgstr "A stretch in which something is going on. Its ends can be dragged. The montage video can skip the gaps between episodes."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Ein Anker verbindet zwei verschiedene Aufnahmen."
 msgstr "An anchor connects two different recordings."
@@ -1563,6 +1608,11 @@ msgstr "A device cannot be merged with itself."
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Ein Gerät ordnest du im Raum „Material“ zu, über die drei Punkte am Gerät."
 msgstr "You assign a device in the room “Material”, via the three dots on the device."
+
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Ein Klick in die Zeitachse setzt sie."
+msgstr "A click on the timeline sets it."
 
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Ein Klick in eine Spur öffnet die Zeitachse des Einsatzes an dieser Uhrzeit."
@@ -1723,6 +1773,11 @@ msgstr "Copy details"
 msgid "Ende"
 msgstr "End"
 
+#. Name of the grip at the end of an episode on the time axis; {index}: the episode's number
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeTrackItem.tsx
+msgid "Ende von Episode {index}"
+msgstr "End of episode {index}"
+
 #. Label of the Enter key, as printed on the keyboard
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Enter"
@@ -1743,10 +1798,35 @@ msgstr "Del"
 msgid "Entfernen"
 msgstr "Remove"
 
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Episode"
+msgstr "Episode"
+
 #. Search: short name of an episode; {index}: its number
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Episode {index}"
 msgstr "Episode {index}"
+
+#. Read out for an episode on the time axis; {index}: its number; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeTrackItem.tsx
+msgid "Episode {index}, {startPlainTimeString} bis {endPlainTimeString}"
+msgstr "Episode {index}, {startPlainTimeString} to {endPlainTimeString}"
+
+#. Name of the row above the tracks of the time axis that shows the episodes
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeTrack.tsx
+msgid "Episoden"
+msgstr "Episodes"
+
+#. In the row “Episoden” of the time axis while the sound tracks are not analysed yet
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeTrack.tsx
+msgid "Episoden entstehen, sobald die Tonspuren ausgewertet sind."
+msgstr "Episodes appear once the audio tracks have been analyzed."
+
+#. Switch above the time axis: on, the session forms episodes (the stretches in which something was recorded) and shows them as a row above the tracks
+#: apps/desktop/src/renderer/rooms/timeline/TimelineToolbar.tsx
+msgid "Episoden zeigen"
+msgstr "Show episodes"
 
 #. Below the choice “Automatisch”: what was found for this device
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
@@ -1991,6 +2071,11 @@ msgstr "Enter and edit researchers"
 msgid "Fortsetzen"
 msgstr "Continue"
 
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Foto"
+msgstr "Photo"
+
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
@@ -2050,6 +2135,11 @@ msgstr "For the archive, the output copies the originals and the project file in
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 msgid "geführt von {person}"
 msgstr "carried by {person}"
+
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Gefüllt: Lage sicher. Hohl und gestrichelt: Die Lage ist noch zu prüfen."
+msgstr "Filled: placement is certain. Hollow and dashed: the placement still needs checking."
 
 #. Dataset details: label of what the dataset is part of
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -2170,6 +2260,11 @@ msgstr "Size matches"
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "Größe weicht ab."
 msgstr "Size differs."
+
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Grün ist Ton, Blau ist Video. Die Länge ist die Dauer."
+msgstr "Green is audio, blue is video. The length is the duration."
 
 #. Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser
 #. Link on the start page: opens the handbook at “Erste Schritte” in the system's browser
@@ -2486,6 +2581,16 @@ msgstr "Length"
 msgid "Lässt sich ein Projekt nicht öffnen?"
 msgstr "A project will not open?"
 
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Laute Stelle"
+msgstr "Loud spot"
+
+#. Name of a mark in the row “Episoden” at a loud spot between two episodes; a click makes a short episode there; {loudPlainTimeString}: time, hh:mm:ss
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeTrack.tsx
+msgid "Laute Stelle um {loudPlainTimeString}: Mini-Episode anlegen"
+msgstr "Loud spot at {loudPlainTimeString}: create mini episode"
+
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Leertaste"
@@ -2558,6 +2663,11 @@ msgstr "More on {label}"
 msgid "Mehr zu {name}"
 msgstr "More on {name}"
 
+#. Name of the button with three dots in the header of the row “Episoden” on the time axis
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
+msgid "Mehr zu den Episoden"
+msgstr "More on the episodes"
+
 #. Button with a cross on a short message
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Meldung schließen"
@@ -2572,6 +2682,11 @@ msgstr "Messages"
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "Metadaten der Datei"
 msgstr "File metadata"
+
+#. Entry in the menu of the row “Episoden” on the time axis
+#: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
+msgid "Mini-Episode an der Abspielmarke"
+msgstr "Mini episode at the playhead"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -3120,6 +3235,8 @@ msgstr "Keywords"
 
 #. Button that closes a dialog which only reports something
 #. Button with a cross in the corner of a dialog
+#. Name of the button that closes the legend of the time axis
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 #: apps/desktop/src/renderer/ui/Dialog.tsx
 msgid "Schließen"
@@ -3328,6 +3445,11 @@ msgstr "Diary"
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Tagebuch reicht zurück"
 msgstr "Diary reaches back"
+
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Tagebucheintrag"
+msgstr "Diary entry"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
@@ -3802,6 +3924,15 @@ msgstr "e.g. DOI"
 msgid "z. B. Wochenmarkt Südstadt"
 msgstr "e.g. Southside weekly market"
 
+#. Button above the time axis that opens the small sheet explaining the shapes on the axis
+#. Command in the room “Zeitachse” and entry in the help menu: opens the small sheet that explains what the shapes on the time axis mean
+#. Heading of the small sheet that explains the shapes on the time axis
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TimelineToolbar.tsx
+msgid "Zeichenerklärung"
+msgstr "Legend"
+
 #. Button in a message: leads to the spot that changed
 #: apps/desktop/src/renderer/shell/History.tsx
 msgid "Zeigen"
@@ -3987,3 +4118,8 @@ msgstr "Merge"
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "Zustand"
 msgstr "State"
+
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Zwischen zwei Episoden war es kurz laut. Ein Klick legt dort eine Mini-Episode an."
+msgstr "It was loud for a moment between two episodes. A click creates a mini episode there."

@@ -155,6 +155,7 @@ export function getAppMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlyS
       entries: [
         toCommandEntry(HELP_COMMANDS.handbook),
         toCommandEntry(HELP_COMMANDS.keys),
+        toCommandEntry(TIMELINE_COMMANDS.showLegend),
         LINE,
         toCommandEntry(HELP_COMMANDS.cite),
         ...(isMac ? [] : [LINE, toRoleEntry("about")]),

@@ -93,10 +93,10 @@ function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange
         timelineId={timelineId}
       />
       <div className={styles.column}>
-        <TimelineToolbar viewport={viewport} axisRange={axisRange} />
+        <TimelineToolbar viewport={viewport} axisRange={axisRange} session={view.session} />
         <Timeline
           id={timelineId}
-          sessionId={view.session.id}
+          view={view}
           tracks={tracks}
           axisRange={axisRange}
           viewport={viewport}

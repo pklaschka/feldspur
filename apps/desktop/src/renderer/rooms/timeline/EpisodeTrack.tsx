@@ -1,0 +1,129 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { toPlainTimeString } from "@feldspur/core/time";
+import type { SessionView } from "../../../shared/api.ts";
+import { formatErrorLine } from "../../errors/index.ts";
+import { showToast, toCSSVars } from "../../ui/index.ts";
+import { getAxisFraction, formatPercent, type AxisRange } from "./axis.ts";
+import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
+import { EpisodeTrackItem } from "./EpisodeTrackItem.tsx";
+import { EpisodeMenu, type EpisodeMenuProps } from "./EpisodeMenu.tsx";
+import { useEpisodeChangeMutation } from "./useEpisodeChangeMutation.ts";
+import styles from "./EpisodeTrack.module.css";
+
+/** Properties of `EpisodeTrack`. */
+export interface EpisodeTrackProps {
+  view: SessionView;
+  axisRange: AxisRange;
+  viewport: TimelineViewport;
+}
+
+/** Where a stretch of time lies on the track lane, cut to the axis: `--start` and `--length` for the stylesheet. */
+function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
+  const startAxisFraction = getAxisFraction(axisRange, Math.max(startPlainDateTimeMs, axisRange.startPlainDateTimeMs));
+  const endAxisFraction = getAxisFraction(axisRange, Math.min(endPlainDateTimeMs, axisRange.endPlainDateTimeMs));
+  return toCSSVars({
+    start: formatPercent(startAxisFraction),
+    length: formatPercent(endAxisFraction - startAxisFraction),
+  });
+}
+
+/**
+ * The episode track above the tracks, for a session that forms episodes: in front the header “Episoden” with its
+ * menu, then the track lane with the gaps between episodes (sunken), the episodes themselves (`EpisodeTrackItem`, their ends can
+ * be dragged) and a mark at every loud spot inside a gap; a click on a mark makes a short episode around it. Before
+ * the sound tracks are analysed there are no episodes yet, and the track lane says so.
+ */
+export function EpisodeTrack({ view, axisRange, viewport }: EpisodeTrackProps) {
+  const { i18n } = useLingui();
+  const sessionId = view.session.id;
+  const episodeChangeMutation = useEpisodeChangeMutation(sessionId);
+  const changeEpisodes = (call: Parameters<typeof episodeChangeMutation.mutateAsync>[0]) =>
+    episodeChangeMutation.mutateAsync(call).catch((error: unknown) => {
+      showToast({ text: formatErrorLine(error, i18n) });
+    });
+  const loudPlainDateTimeMsList = view.gaps.flatMap((gap) => gap.loudAtPlainDateTimeMs);
+  return (
+    <div className={styles.episodeTrack}>
+      <EpisodeTrackHeader view={view} onChange={changeEpisodes} />
+      <div className={styles.trackLane}>
+        {view.episodes === null && (
+          <p className={styles.pending}>
+            <Trans comment="In the row “Episoden” of the time axis while the sound tracks are not analysed yet">
+              Episoden entstehen, sobald die Tonspuren ausgewertet sind.
+            </Trans>
+          </p>
+        )}
+        {view.gaps.map((gap) => (
+          <span
+            key={gap.startPlainDateTimeMs}
+            className={styles.gap}
+            style={getPlacementOnTrackLane(axisRange, gap.startPlainDateTimeMs, gap.endPlainDateTimeMs)}
+          />
+        ))}
+        {view.episodes?.map((episode) => (
+          <EpisodeTrackItem
+            key={episode.index}
+            episode={episode}
+            axisRange={axisRange}
+            viewport={viewport}
+            onMoveEdge={(edge, fromPlainDateTimeMs, toPlainDateTimeMs) =>
+              changeEpisodes((platform) =>
+                platform.moveEpisodeEdge(sessionId, edge, fromPlainDateTimeMs, toPlainDateTimeMs),
+              )
+            }
+          />
+        ))}
+        {loudPlainDateTimeMsList.map((loudPlainDateTimeMs) => (
+          <LoudSpotMark
+            key={loudPlainDateTimeMs}
+            axisFraction={getAxisFraction(axisRange, loudPlainDateTimeMs)}
+            plainDateTimeMs={loudPlainDateTimeMs}
+            onAddEpisode={() =>
+              void changeEpisodes((platform) => platform.addEpisodeAround(sessionId, loudPlainDateTimeMs))
+            }
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A mark at a loud spot between two episodes. A click makes a short episode around it; the click does not reach the
+ * axis, so it does not move the playhead.
+ */
+function LoudSpotMark(props: { axisFraction: number; plainDateTimeMs: number; onAddEpisode: () => void }) {
+  const { t } = useLingui();
+  const loudPlainTimeString = toPlainTimeString(props.plainDateTimeMs);
+  return (
+    <button
+      type="button"
+      className={styles.loudSpotMark}
+      style={toCSSVars({ start: formatPercent(props.axisFraction) })}
+      aria-label={t({
+        comment:
+          "Name of a mark in the row “Episoden” at a loud spot between two episodes; a click makes a short episode there; {loudPlainTimeString}: time, hh:mm:ss",
+        message: `Laute Stelle um ${loudPlainTimeString}: Mini-Episode anlegen`,
+      })}
+      onClick={(event) => {
+        event.stopPropagation();
+        props.onAddEpisode();
+      }}
+    />
+  );
+}
+
+/** The header of the episode track: the letter E in a circle, the row's name and the menu “⋯”. */
+function EpisodeTrackHeader(props: EpisodeMenuProps) {
+  return (
+    <div className={styles.header} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
+      <span className={styles.letter} aria-hidden="true">
+        <Trans comment="One letter in a circle in front of the row “Episoden” on the time axis: E for Episode">E</Trans>
+      </span>
+      <h3 className={styles.name}>
+        <Trans comment="Name of the row above the tracks of the time axis that shows the episodes">Episoden</Trans>
+      </h3>
+      <EpisodeMenu {...props} />
+    </div>
+  );
+}
