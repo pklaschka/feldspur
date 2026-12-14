@@ -11,8 +11,8 @@ import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
 import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
+import { StereoPairCheckHeader } from "./StereoPairCheck.tsx";
 import { timeline } from "./store.ts";
-import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { useAnalysis } from "./useAnalysis.ts";
 import { useAnchorCheck } from "./useAnchorCheck.ts";
 import { useAnchorFlowDevice } from "./useAnchorFlowDevice.ts";
@@ -131,13 +131,13 @@ function TaskWithHeader(props: {
   const proposalCheck = useProposalCheck(view, (deviceId) => onDevicesSynced([deviceId]));
   const anchorCheck = useAnchorCheck(view);
   const { listenedProposal } = proposalCheck;
-  const { checkedAnchor } = anchorCheck;
+  const { listenedAnchor } = anchorCheck;
   // The device of the pane that was open last, whichever of the two it was: its row takes the focus as the table comes
   // back, if the focus went with the pane. Kept apart from the store: still known once what the pane was about is gone.
-  const listenedDeviceId = listenedProposal?.proposal.deviceId ?? checkedAnchor?.anchorRefinement.device.id ?? null;
+  const listenedDeviceId = listenedProposal?.proposal.deviceId ?? listenedAnchor?.device.id ?? null;
   const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
   if (listenedDeviceId !== null && listenedDeviceId !== lastListenedDeviceId) setLastListenedDeviceId(listenedDeviceId);
-  const showClocks = listenedProposal ? () => proposalCheck.close(false) : checkedAnchor ? anchorCheck.close : null;
+  const showClocks = listenedProposal ? () => proposalCheck.close(false) : listenedAnchor ? anchorCheck.close : null;
   return (
     <>
       <TaskPanelHeader
@@ -155,12 +155,8 @@ function TaskWithHeader(props: {
             {...listenedProposal}
             onClose={(outcome) => proposalCheck.close(outcome === "accepted")}
           />
-        ) : checkedAnchor ? (
-          <AnchorCheckFlow
-            key={checkedAnchor.anchorRefinement.anchorId}
-            checkedAnchor={checkedAnchor}
-            onClose={anchorCheck.close}
-          />
+        ) : listenedAnchor ? (
+          <AnchorCheckFlow key={listenedAnchor.anchorId} listenedAnchor={listenedAnchor} onClose={anchorCheck.close} />
         ) : (
           <DeviceClockTask
             view={view}
@@ -220,7 +216,7 @@ function TaskPanelHeader(props: {
   tools: ReactNode;
   /**
    * While a suggestion or a set anchor is listened to: goes back to the table of clocks. Then no tab is chosen, the
-   * tools give way to the title “Zur Kontrolle anhören” (`ProposalCheckFlowHeader`), and “Uhren” leads back. `null`
+   * tools give way to the title “Zur Kontrolle anhören” (`StereoPairCheckHeader`), and “Uhren” leads back. `null`
    * while the task itself is shown.
    */
   onShowClocks: (() => void) | null;
@@ -242,7 +238,7 @@ function TaskPanelHeader(props: {
           /* lingui-reset */
         ]}
       />
-      {onShowClocks ? <ProposalCheckFlowHeader /> : props.tools}
+      {onShowClocks ? <StereoPairCheckHeader /> : props.tools}
       <LinkButton
         className={styles.helpLink}
         aria-haspopup="dialog"
@@ -274,24 +270,6 @@ function TaskPanelHeader(props: {
         onClick={() => timeline.send({ type: "toggleTaskPanel" })}
       />
     </div>
-  );
-}
-
-/** The title of the flows in which a suggestion or a set anchor is listened to (`ProposalCheckFlow`, `AnchorCheckFlow`). */
-function ProposalCheckFlowHeader() {
-  return (
-    <TaskPanelFlowHeader
-      title={
-        <Trans comment="Title in the head of the task panel while the two recordings of a suggestion or of a set anchor sound together">
-          Zur Kontrolle anhören
-        </Trans>
-      }
-      hint={
-        <Trans comment="Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis">
-          2 Aufnahmen an der roten Linie
-        </Trans>
-      }
-    />
   );
 }
 

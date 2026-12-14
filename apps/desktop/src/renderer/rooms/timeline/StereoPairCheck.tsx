@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Button } from "../../ui/index.ts";
 import type { StereoPair, StereoPairSide } from "./stereoPair.ts";
+import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import type { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import styles from "./StereoPairCheck.module.css";
 
@@ -20,7 +21,7 @@ export interface StereoPairCheckProps {
   /** What one hears and how to tell whether it fits, below the heading. */
   hint: ReactNode;
   /** A sentence that follows “… lässt sich nicht abspielen.”: what cannot be done without both recordings. */
-  unplayableConsequence: ReactNode;
+  unplayableConsequenceSentence: ReactNode;
   /** The buttons of the flow, below the two lines that say which recording sounds in which ear. */
   children: ReactNode;
 }
@@ -34,7 +35,7 @@ export interface StereoPairCheckProps {
  * of the task panel.
  */
 export function StereoPairCheck(props: StereoPairCheckProps) {
-  const { pair, pairPlayer, unplayableConsequence } = props;
+  const { pair, pairPlayer, unplayableConsequenceSentence } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -56,7 +57,7 @@ export function StereoPairCheck(props: StereoPairCheckProps) {
         <p role="status" className={styles.problem}>
           {pairPlayer.unplayableRecording && (
             <>
-              <UnplayableSentence recording={pairPlayer.unplayableRecording} /> {unplayableConsequence}
+              <UnplayableSentence recording={pairPlayer.unplayableRecording} /> {unplayableConsequenceSentence}
             </>
           )}
         </p>
@@ -148,5 +149,26 @@ function EarLine({ recording, ear }: { recording: StereoPairSide; ear: "left" | 
         )}
       </span>
     </li>
+  );
+}
+
+/**
+ * The title in the head of the task panel while this pane is shown, for both flows (`ProposalCheckFlow`,
+ * `AnchorCheckFlow`). Drawn by `TaskPanel`, which owns the head.
+ */
+export function StereoPairCheckHeader() {
+  return (
+    <TaskPanelFlowHeader
+      title={
+        <Trans comment="Title in the head of the task panel while the two recordings of a suggestion or of a set anchor sound together">
+          Zur Kontrolle anhören
+        </Trans>
+      }
+      hint={
+        <Trans comment="Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis">
+          2 Aufnahmen an der roten Linie
+        </Trans>
+      }
+    />
   );
 }

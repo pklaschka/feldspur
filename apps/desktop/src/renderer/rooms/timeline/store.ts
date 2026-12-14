@@ -4,6 +4,7 @@
  * Cleared when the session switches (`resetRoomStores`).
  */
 import { createRoomStore } from "../../platform/index.ts";
+import type { StoredAnchorPoint } from "./anchorPoints.ts";
 import type { RememberedViewport } from "./timelineViewport.ts";
 
 /**
@@ -18,12 +19,6 @@ type TaskPanelFlow =
   | { kind: "anchor"; deviceId: string }
   | { kind: "anchorRefinement"; anchorId: string }
   | { kind: "anchorCheck"; anchorId: string };
-
-/** A point in a file, as the room's store names it: the file by its id. */
-interface StoredAnchorPoint {
-  sourceId: string;
-  atMediaMs: number;
-}
 
 /**
  * The anchor that is being set in `AnchorFlow`, as far as the time axis shows it: the first point, in a file of the

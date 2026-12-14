@@ -50,7 +50,7 @@ export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalChe
           Du hörst beide Tonspuren so, wie der Vorschlag sie legt. Passt er, klingen sie wie eine.
         </Trans>
       }
-      unplayableConsequence={
+      unplayableConsequenceSentence={
         <Trans comment="In the pane “Zur Kontrolle anhören” of a suggestion, after the sentence “… lässt sich nicht abspielen.”">
           Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören.
         </Trans>

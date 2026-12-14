@@ -690,7 +690,7 @@ msgid "1 s"
 msgstr "1 s"
 
 #. Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "2 Aufnahmen an der roten Linie"
 msgstr "2 Aufnahmen an der roten Linie"
 
@@ -5266,7 +5266,7 @@ msgid "Zur Ausgabe"
 msgstr "Zur Ausgabe"
 
 #. Title in the head of the task panel while the two recordings of a suggestion or of a set anchor sound together
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "Zur Kontrolle anhören"
 msgstr "Zur Kontrolle anhören"
 

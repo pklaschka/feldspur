@@ -5,6 +5,7 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { StoredAnchorPoint } from "./anchorPoints.ts";
 
 /** One of the two recordings that sound together. */
 export interface StereoPairSide {
@@ -37,18 +38,15 @@ const LEAD_IN_DURATION_MS = toMilliseconds({ seconds: 5 });
 /** Where each recording sounds: all the way to one side, so the ear tells them apart. */
 const PAN_BY_SIDE = { left: -1, right: 1 } as const satisfies Record<keyof StereoPair, number>;
 
-/** One moment, named by a point in each of two files: what a suggestion and a set anchor have in common. */
-export interface SharedMoment {
+/**
+ * The two points a stereo pair is made from: one moment, named by a point in each of two files, as a suggestion and
+ * a set anchor both have it.
+ */
+export interface StereoPairPoints {
   /** The point in the file that sounds in the left ear. */
-  left: PointInFile;
+  left: StoredAnchorPoint;
   /** The point in the file that sounds in the right ear. */
-  right: PointInFile;
-}
-
-/** A point in a file of the session, in ms from the file's start. */
-interface PointInFile {
-  sourceId: string;
-  atMediaMs: number;
+  right: StoredAnchorPoint;
 }
 
 /**
@@ -56,8 +54,7 @@ interface PointInFile {
  *
  * @returns `null` when one of the two files is not in the session any more.
  */
-export function getStereoPair(sharedMoment: SharedMoment, view: Pick<SessionView, "rows">): StereoPair | null {
-  const { left, right } = sharedMoment;
+export function getStereoPair({ left, right }: StereoPairPoints, view: Pick<SessionView, "rows">): StereoPair | null {
   const leftRow = view.rows.find((row) => row.id === left.sourceId);
   const rightRow = view.rows.find((row) => row.id === right.sourceId);
   if (!leftRow || !rightRow) return null;

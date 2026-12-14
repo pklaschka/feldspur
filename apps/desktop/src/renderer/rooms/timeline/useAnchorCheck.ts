@@ -1,13 +1,14 @@
 import { useEffect } from "react";
-import type { SessionView } from "../../../shared/api.ts";
-import { findAnchorRefinement, type AnchorRefinement } from "./anchorRefinement.ts";
+import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import { findAnchorRefinement } from "./anchorRefinement.ts";
 import { getStereoPair, type StereoPair } from "./stereoPair.ts";
 import { timeline } from "./store.ts";
 
-/** A set anchor that is listened to: what is known of it, and its two recordings as they sound. */
-export interface CheckedAnchor {
-  /** The anchor's two points and the device whose clock it sets, as fine alignment knows them too. */
-  anchorRefinement: AnchorRefinement;
+/** A set anchor that is listened to: which one, whose clock it sets, and its two recordings as they sound. */
+export interface ListenedAnchor {
+  anchorId: string;
+  /** The device whose clock the anchor sets. */
+  device: DeviceRow;
   /** The recording the clock is measured against in the left ear, the recording of the device in the right. */
   pair: StereoPair;
 }
@@ -18,22 +19,22 @@ export interface CheckedAnchor {
  * are no recordings is not listened to: the store forgets it and the task panel shows its task. Leaving the room
  * forgets it as well (`TaskPanel`).
  *
- * @returns `checkedAnchor`: the anchor and its pair, or `null`; `close`: leaves the pane.
+ * @returns `listenedAnchor`: the anchor and its pair, or `null`; `close`: leaves the pane.
  */
 export function useAnchorCheck(view: SessionView) {
   const flow = timeline.useValue((state) => state.taskPanelFlow);
-  const checkedAnchorId = flow?.kind === "anchorCheck" ? flow.anchorId : null;
-  const checkedAnchor = checkedAnchorId === null ? null : findCheckedAnchor(view, checkedAnchorId);
-  const isGone = checkedAnchorId !== null && checkedAnchor === null;
+  const listenedAnchorId = flow?.kind === "anchorCheck" ? flow.anchorId : null;
+  const listenedAnchor = listenedAnchorId === null ? null : findListenedAnchor(view, listenedAnchorId);
+  const isGone = listenedAnchorId !== null && listenedAnchor === null;
   useEffect(() => {
     if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);
 
-  return { checkedAnchor, close: () => timeline.send({ type: "endFlow" }) };
+  return { listenedAnchor, close: () => timeline.send({ type: "endFlow" }) };
 }
 
 /** A set anchor by its id with its pair; `null` unless it ties two recordings that are both in the session. */
-function findCheckedAnchor(view: SessionView, anchorId: string): CheckedAnchor | null {
+function findListenedAnchor(view: SessionView, anchorId: string): ListenedAnchor | null {
   const anchor = view.anchors.find((candidate) => candidate.id === anchorId);
   const anchorRefinement = anchor ? findAnchorRefinement(anchor, view, null) : null;
   if (!anchorRefinement) return null;
@@ -45,5 +46,5 @@ function findCheckedAnchor(view: SessionView, anchorId: string): CheckedAnchor |
     },
     view,
   );
-  return pair && { anchorRefinement, pair };
+  return pair && { anchorId: anchorRefinement.anchorId, device: anchorRefinement.device, pair };
 }
