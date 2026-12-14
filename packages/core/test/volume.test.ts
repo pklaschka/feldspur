@@ -1,14 +1,14 @@
 /**
- * Loudness matching (`packages/core/src/level.ts`): measure the speech level from the envelope and determine the gain
+ * Loudness matching (`packages/core/src/volume.ts`): measure the speech level from the envelope and determine the gain
  * per source from it.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { COMPRESSOR, getEffectiveGainDb, LEVEL_TARGET_DB, isLevelActive, getSpeechLevelDb } from "../src/level.ts";
+import { COMPRESSOR, getAppliedGainDb, VOLUME_TARGET_DB, isVolumeApplied, getSpeechLevelDb } from "../src/volume.ts";
 
-const createSetting = (patch: Partial<Parameters<typeof getEffectiveGainDb>[0]> = {}) => ({
-  levelMode: "auto" as const,
-  levelGainDb: 0,
-  levelCompress: true,
+const createSetting = (patch: Partial<Parameters<typeof getAppliedGainDb>[0]> = {}) => ({
+  mode: "auto" as const,
+  manualGainDb: 0,
+  compress: true,
   ...patch,
 });
 
@@ -34,25 +34,25 @@ describe("Speech level", () => {
 
 describe("gain", () => {
   it.each`
-    speechLevelDb | gainDb                  | scenario
-    ${-38}        | ${LEVEL_TARGET_DB + 38} | ${"to the target level"}
-    ${-8}         | ${-12}                  | ${"loud conversation quieter"}
-    ${-80}        | ${30}                   | ${"at most 30 dB louder"}
-    ${null}       | ${0}                    | ${"not at all in silence"}
+    speechLevelDb | gainDb                   | scenario
+    ${-38}        | ${VOLUME_TARGET_DB + 38} | ${"to the target level"}
+    ${-8}         | ${-12}                   | ${"loud conversation quieter"}
+    ${-80}        | ${30}                    | ${"at most 30 dB louder"}
+    ${null}       | ${0}                     | ${"not at all in silence"}
   `("adjusts automatically: $scenario", ({ speechLevelDb, gainDb }) => {
-    expect(getEffectiveGainDb(createSetting(), speechLevelDb)).toBe(gainDb);
+    expect(getAppliedGainDb(createSetting(), speechLevelDb)).toBe(gainDb);
   });
 
   it("by hand the set value applies up to 40 dB, switched off nothing", () => {
-    expect(getEffectiveGainDb(createSetting({ levelMode: "manual", levelGainDb: 7.5 }), -60)).toBe(7.5);
-    expect(getEffectiveGainDb(createSetting({ levelMode: "manual", levelGainDb: 99 }), null)).toBe(40);
-    expect(getEffectiveGainDb(createSetting({ levelMode: "off" }), -60)).toBe(0);
+    expect(getAppliedGainDb(createSetting({ mode: "manual", manualGainDb: 7.5 }), -60)).toBe(7.5);
+    expect(getAppliedGainDb(createSetting({ mode: "manual", manualGainDb: 99 }), null)).toBe(40);
+    expect(getAppliedGainDb(createSetting({ mode: "off" }), -60)).toBe(0);
   });
 
-  it("the level takes effect as soon as it is on and amplifies or compresses", () => {
-    expect(isLevelActive(createSetting({ levelMode: "off" }), 0)).toBe(false);
-    expect(isLevelActive(createSetting({ levelCompress: false }), 0)).toBe(false);
-    expect(isLevelActive(createSetting(), 0)).toBe(true);
+  it("the setting takes effect as soon as it is on and amplifies or compresses", () => {
+    expect(isVolumeApplied(createSetting({ mode: "off" }), 0)).toBe(false);
+    expect(isVolumeApplied(createSetting({ compress: false }), 0)).toBe(false);
+    expect(isVolumeApplied(createSetting(), 0)).toBe(true);
   });
 
   it("makeup gain as in Web Audio: (1 / gain at 0 dBFS)^0.6", () => {

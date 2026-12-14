@@ -118,11 +118,11 @@ describe("project switch while a call is computing", () => {
       durationMs: 1000,
       metadata: {},
     });
-    const pending = call(IPC.measureLevel, source.id);
+    const pending = call(IPC.measureVolumeLevel, source.id);
     // When: meanwhile another project is opened
     openStore(join(dir, `Zweites-${callCount}.feldspur`), true);
     // Then: the switch counts, not what goes wrong in the old project afterwards
     await expect(pending).rejects.toThrow(SWITCHED);
-    expect(log).toHaveBeenCalledWith(`[fehler] ${IPC.measureLevel} main/state ${SWITCHED}`);
+    expect(log).toHaveBeenCalledWith(`[fehler] ${IPC.measureVolumeLevel} main/state ${SWITCHED}`);
   });
 });

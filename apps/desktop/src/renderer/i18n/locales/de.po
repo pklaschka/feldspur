@@ -1739,7 +1739,7 @@ msgstr "Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sic
 msgid "Der Titel darf nicht leer sein."
 msgstr "Der Titel darf nicht leer sein."
 
-#. Under the loudness setting “unverändert”
+#. Under the volume setting “unverändert”
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Der Ton klingt genau wie in der Datei."
 msgstr "Der Ton klingt genau wie in der Datei."
@@ -1929,12 +1929,12 @@ msgstr "Die Seite gehört zu einem anderen Einsatz."
 msgid "Die Seiten gehören zu verschiedenen Einsätzen."
 msgstr "Die Seiten gehören zu verschiedenen Einsätzen."
 
-#. Under the loudness setting “automatisch” while the recording's speech level is not measured yet
+#. Under the volume setting “automatisch” while the recording's speech level is not measured yet
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Die Sprache ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
 msgstr "Die Sprache ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
 
-#. Under the loudness setting “automatisch”; {gain}: a gain like “+4,5 dB”
+#. Under the volume setting “automatisch”; {gain}: a gain like “+4,5 dB”
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Die Sprache wird auf den Pegel der anderen Aufnahmen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
 msgstr "Die Sprache wird auf den Pegel der anderen Aufnahmen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
@@ -2918,7 +2918,7 @@ msgstr "Gib dem neuen Einsatz einen Namen."
 msgid "Gib dem neuen Gerät einen Namen."
 msgstr "Gib dem neuen Gerät einen Namen."
 
-#. Under the loudness setting “von Hand”
+#. Under the volume setting “von Hand”
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Gilt beim Anhören und im Montagevideo."
 msgstr "Gilt beim Anhören und im Montagevideo."
@@ -3145,7 +3145,7 @@ msgstr "In diesem Raum"
 msgid "In diesen Einsatz wird gerade eingesammelt."
 msgstr "In diesen Einsatz wird gerade eingesammelt."
 
-#. Under the loudness setting “automatisch” for a recording that is silent
+#. Under the volume setting “automatisch” for a recording that is silent
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "In dieser Aufnahme ist kein hörbarer Ton, deshalb bleibt sie unverändert."
 msgstr "In dieser Aufnahme ist kein hörbarer Ton, deshalb bleibt sie unverändert."
@@ -3358,7 +3358,7 @@ msgstr "Laute Stelle um {loudPlainTimeString}: Mini-Episode anlegen"
 msgid "Lautstärke angleichen"
 msgstr "Lautstärke angleichen"
 
-#. Line in the sidebar of a recording that unfolds its loudness setting
+#. Line in the sidebar of a recording that unfolds its volume setting
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
 msgid "Lautstärke im Montagevideo"
 msgstr "Lautstärke im Montagevideo"

@@ -10,7 +10,7 @@ import { FileActions } from "./FileActions.tsx";
 import { canEnterTimeByHand } from "./fileInspector.ts";
 import { FilePlacement } from "./FilePlacement.tsx";
 import { SpokenTimeEntry } from "./SpokenTimeEntry.tsx";
-import { LEVEL_MODE_TEXT, VolumeControl } from "./VolumeControl.tsx";
+import { VOLUME_MODE_TEXT, VolumeControl } from "./VolumeControl.tsx";
 import styles from "./FileInspector.module.css";
 
 /** How the original of a file stands, in the words of the line “Datei und Prüfsumme”. */
@@ -94,16 +94,16 @@ function FileDisclosures({ row, sessionId }: { row: SourceRow; sessionId: string
   const { i18n } = useLingui();
   return (
     <div className={styles.disclosures}>
-      {row.level && (
+      {row.volume && (
         <Disclosure
           label={
-            <Trans comment="Line in the sidebar of a recording that unfolds its loudness setting">
+            <Trans comment="Line in the sidebar of a recording that unfolds its volume setting">
               Lautstärke im Montagevideo
             </Trans>
           }
-          summary={i18n._(LEVEL_MODE_TEXT[row.level.mode])}
+          summary={i18n._(VOLUME_MODE_TEXT[row.volume.setting.mode])}
         >
-          <VolumeControl sourceId={row.id} sessionId={sessionId} level={row.level} />
+          <VolumeControl sourceId={row.id} sessionId={sessionId} volume={row.volume} />
         </Disclosure>
       )}
       <Disclosure

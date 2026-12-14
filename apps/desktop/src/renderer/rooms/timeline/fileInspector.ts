@@ -2,7 +2,8 @@
  * What the sidebar of a file (`FileInspector`) says about it, as values: which file its place hangs on, and
  * what each piece of its time evidence states. Pure functions over the file's row; the components write the words.
  */
-import type { EvidenceRow, LoudnessRow, SourceRow, TimeInput } from "../../../shared/api.ts";
+import type { VolumeSetting } from "@feldspur/core/volume";
+import type { EvidenceRow, SourceRow, TimeInput } from "../../../shared/api.ts";
 import { toIntlLocale } from "../../i18n/index.ts";
 import { isRecording, toMediaPosition, type ObservedTimePrecision } from "./anchorPoints.ts";
 
@@ -63,10 +64,7 @@ export function formatGainDb(gainDb: number, locale: string): string {
   return `${digits.format(gainDb)} dB`;
 }
 
-/** The loudness setting of a file as `setLevel` takes it, with one of its three parts changed. */
-export function getLevelInputWith(
-  level: Pick<LoudnessRow, "mode" | "manualGainDb" | "compress">,
-  change: Partial<Pick<LoudnessRow, "mode" | "manualGainDb" | "compress">>,
-) {
-  return { mode: level.mode, manualGainDb: level.manualGainDb, compress: level.compress, ...change };
+/** The volume setting of a file with some of its three parts changed, as `setVolumeSetting` takes it. */
+export function getVolumeSettingWith(setting: VolumeSetting, change: Partial<VolumeSetting>): VolumeSetting {
+  return { ...setting, ...change };
 }

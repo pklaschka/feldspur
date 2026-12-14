@@ -22,8 +22,8 @@ import {
   type ProjectStore,
   type Source,
 } from "@feldspur/core";
-import { formatLevelText, measureSessionLevels } from "./analyze.ts";
-import { unpackEnvelope, type AudioLevel } from "./audio.ts";
+import { formatAppliedVolumeText, measureSessionLevels } from "./analyze.ts";
+import { unpackEnvelope, type AppliedVolume } from "./audio.ts";
 import { createSessionTranscriptDocx } from "./docx.ts";
 import { createMontageFcpxml } from "./fcpxml.ts";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
@@ -241,13 +241,13 @@ export function getBaseName(transcript: SessionTranscript): string {
 
 /**
  * Companion log: evidence per source (semicolon, UTF-8 with BOM for Excel). One row per source of the session, also for
- * those without a position on the timeline. Without `levels` the loudness column says “unverändert” (unchanged)
+ * those without a position on the timeline. Without `appliedVolumes` the volume column says “unverändert” (unchanged)
  * everywhere.
  */
 export function formatProtocolCsv(
   store: ProjectStore,
   transcript: SessionTranscript,
-  levels: Map<Id, AudioLevel | null> = new Map(),
+  appliedVolumes: Map<Id, AppliedVolume | null> = new Map(),
 ): string {
   const { input, resolvedTimeline } = transcript;
   const devices = new Map(input.devices.map((d) => [d.id, d]));
@@ -333,7 +333,7 @@ export function formatProtocolCsv(
       at === null ? "" : formatDuration(at),
       getSourceLabel(source.partOf),
       getSourceLabel(source.continuesSourceId),
-      source.kind === "audio" || source.kind === "video" ? formatLevelText(levels.get(source.id)) : "",
+      source.kind === "audio" || source.kind === "video" ? formatAppliedVolumeText(appliedVolumes.get(source.id)) : "",
       ...(withContext ? [getRole(source), getContextInfo(source).names, getContextInfo(source).made] : []),
     ];
   });
@@ -564,7 +564,7 @@ export async function exportSession(
     // applies.
     // The app already measures before the stills (`apps/desktop/src/main/export.ts`); only what was not readable then
     // remains here. The step is then reported a second time; the UI holds the progress.
-    const levels = await measureSessionLevels(store, sessionId, {
+    const appliedVolumes = await measureSessionLevels(store, sessionId, {
       measureMissing: options.video !== false,
       signal,
       onProgress: (done, total) => options.onProgress?.("Lautstärke messen", done, total),
@@ -579,7 +579,7 @@ export async function exportSession(
         audioMix: options.audioMix,
         deviceTracks: options.deviceTracks,
         format: options.format,
-        levels,
+        appliedVolumes,
         signal,
         onProgress: (done, total) => options.onProgress?.("Montagevideo", done, total),
         onPosition: options.onMontagePosition,
@@ -630,7 +630,7 @@ export async function exportSession(
     markFileWritten(`${base}_Variablen.xlsx`);
     await writeOut(
       getOutPath(outDir, `${base}_Begleitprotokoll.csv`),
-      formatProtocolCsv(store, transcript, levels),
+      formatProtocolCsv(store, transcript, appliedVolumes),
       "companion log",
     );
     markFileWritten(`${base}_Begleitprotokoll.csv`);

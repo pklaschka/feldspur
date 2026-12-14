@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { getSpeechLevelDb } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { findBestLag, refineAlignment } from "../src/align.ts";
-import { computeEnvelope, getLevelFilter } from "../src/audio.ts";
+import { computeEnvelope, getAppliedVolumeFFmpegFilter } from "../src/audio.ts";
 import { hasFFmpeg } from "./fixtures.ts";
 
 const runFFmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args]);
@@ -57,11 +57,11 @@ describeWithFFmpeg("Loudness matching with FFmpeg", () => {
     // When: amplified without compressor, then it lies at −20 dB
     const out = join(dir, "angeglichen.wav");
     const gainDb = -20 - before;
-    runFFmpeg("-i", quiet, "-af", getLevelFilter({ gainDb, compress: false }), out);
+    runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, compress: false }), out);
     expect(getSpeechLevelDb((await computeEnvelope(out)).db)!).toBeCloseTo(-20, 0);
     // When: amplified with compressor, then it lies there to within 2 dB
     const compressed = join(dir, "kompressor.wav");
-    runFFmpeg("-i", quiet, "-af", getLevelFilter({ gainDb, compress: true }), compressed);
+    runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, compress: true }), compressed);
     const after = getSpeechLevelDb((await computeEnvelope(compressed)).db)!;
     expect(Math.abs(after - -20)).toBeLessThan(2);
   });
@@ -72,7 +72,7 @@ describeWithFFmpeg("Loudness matching with FFmpeg", () => {
     createSpeech(loud, { volumeDb: 0 });
     // When: it is amplified by 20 dB
     const out = join(dir, "begrenzt.wav");
-    runFFmpeg("-i", loud, "-af", getLevelFilter({ gainDb: 20, compress: false }), out);
+    runFFmpeg("-i", loud, "-af", getAppliedVolumeFFmpegFilter({ gainDb: 20, compress: false }), out);
     const envelope = await computeEnvelope(out);
     // Then: the peaks stay below −0.5 dB
     expect(Math.max(...envelope.db)).toBeLessThanOrEqual(-0.5);

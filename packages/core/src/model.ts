@@ -204,13 +204,13 @@ export const Source = z.object({
    */
   continuesSourceId: Id.nullable().default(null),
   /**
-   * Loudness when listening and in the montage (see level.ts): automatically to the same
-   * speech level, by hand (levelGainDb) or unchanged. The original stays as it is.
+   * Loudness when listening and in the montage (see volume.ts): automatically to the same
+   * speech level, by hand (volumeManualGainDb) or unchanged. The original stays as it is.
    */
-  levelMode: z.enum(["auto", "manual", "off"]).default("auto"),
-  levelGainDb: z.number().default(0),
+  volumeMode: z.enum(["auto", "manual", "off"]).default("auto"),
+  volumeManualGainDb: z.number().default(0),
   /** Raise quiet passages (compressor). */
-  levelCompress: z.boolean().default(true),
+  volumeCompress: z.boolean().default(true),
   /**
    * Diary scans: page number in the notebook for the (first) image; null = not counted.
    * For PDFs every PDF page counts on. See pages.ts.
@@ -432,7 +432,7 @@ export const AudioAnalysis = z.object({
   idle: z.array(MediaRange),
   /** Short loud passages within the silence (voices, claps), with dB above the noise floor. */
   loudInIdle: z.array(z.object({ atMediaMs: z.number().int(), aboveFloorDb: z.number() })),
-  /** Speech level in dBFS (level.ts speechLevelDb); null = nothing audible or not computed yet. */
+  /** Speech level in dBFS (volume.ts getSpeechLevelDb); null = nothing audible or not computed yet. */
   speechLevelDb: z.number().nullable().default(null),
   /** Version of the analysis method; on a change it is analysed again. */
   version: z.number().int(),

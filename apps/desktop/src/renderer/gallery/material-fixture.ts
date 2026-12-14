@@ -59,7 +59,7 @@ function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "lab
     conflict: NO_CONFLICT,
     basisReason: "",
     decision: null,
-    level: null,
+    volume: null,
     ...given,
   };
 }

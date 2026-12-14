@@ -22,12 +22,12 @@ import {
   getSpeechLevelDb,
 } from "@feldspur/core";
 import {
-  getAudioLevel,
+  getAppliedVolume,
   computeEnvelope,
   detectIdle,
   packEnvelope,
   unpackEnvelope,
-  type AudioLevel,
+  type AppliedVolume,
   type Envelope,
   type IdleOptions,
 } from "./audio.ts";
@@ -209,11 +209,11 @@ export async function measureSessionLevels(
   store: ProjectStore,
   sessionId: Id,
   options: { measureMissing?: boolean; onProgress?: (done: number, total: number) => void; signal?: AbortSignal } = {},
-): Promise<Map<Id, AudioLevel | null>> {
+): Promise<Map<Id, AppliedVolume | null>> {
   const sources = store.listSources(sessionId).filter((s) => s.kind === "audio" || s.kind === "video");
   const measured = getSpeechLevels(store, sessionId);
   if (options.measureMissing) {
-    const missing = sources.filter((s) => s.levelMode === "auto" && !measured.has(s.id));
+    const missing = sources.filter((s) => s.volumeMode === "auto" && !measured.has(s.id));
     for (const [i, source] of missing.entries()) {
       options.signal?.throwIfAborted();
       options.onProgress?.(i, missing.length);
@@ -226,12 +226,13 @@ export async function measureSessionLevels(
     }
     if (missing.length) options.onProgress?.(missing.length, missing.length);
   }
-  return new Map(sources.map((s) => [s.id, getAudioLevel(s, measured.get(s.id) ?? null)]));
+  return new Map(sources.map((s) => [s.id, getAppliedVolume(s, measured.get(s.id) ?? null)]));
 }
 
 /** “+12,0 dB, Kompressor” for companion log and UI. */
-export function formatLevelText(level: AudioLevel | null | undefined): string {
-  if (!level) return "unverändert";
-  const db = `${level.gainDb >= 0 ? "+" : "−"}${Math.abs(level.gainDb).toFixed(1).replace(".", ",")} dB`;
-  return level.compress ? `${db}, Kompressor` : db;
+export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | undefined): string {
+  if (!appliedVolume) return "unverändert";
+  const { gainDb } = appliedVolume;
+  const db = `${gainDb >= 0 ? "+" : "−"}${Math.abs(gainDb).toFixed(1).replace(".", ",")} dB`;
+  return appliedVolume.compress ? `${db}, Kompressor` : db;
 }

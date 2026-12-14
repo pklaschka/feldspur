@@ -16,5 +16,5 @@ export { History, type ChangeEntry, type ChangeStep, type HistoryState, type Tou
 export * from "./episodes.ts";
 export * from "./montage.ts";
 export * from "./waveform.ts";
-export * from "./level.ts";
+export * from "./volume.ts";
 export * from "./pages.ts";

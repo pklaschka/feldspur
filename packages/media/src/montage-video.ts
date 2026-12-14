@@ -48,7 +48,7 @@ import {
   type MontageFormat,
 } from "./layout.ts";
 import { encodeAacParts, createLimiter } from "./aac-parts.ts";
-import { getLevelFilter, type AudioLevel } from "./audio.ts";
+import { getAppliedVolumeFFmpegFilter, type AppliedVolume } from "./audio.ts";
 import { log, logSince } from "./log.ts";
 import { probeMedia } from "./probe.ts";
 import { PROBE_TIMEOUT_MS, runTool, STALL_MS, ToolError } from "./process.ts";
@@ -529,8 +529,8 @@ export interface MontageVideoOptions {
   parallel?: number;
   /** Resolution and frame rate (issue #250); default 1280 × 720 at 25 frames/s. */
   format?: MontageFormat;
-  /** Loudness matching per source (audioLevelOf); if a source is missing, its audio stays unchanged. */
-  levels?: Map<string, AudioLevel | null>;
+  /** What is done to the sound per source (`getAppliedVolume`); if a source is missing, its audio stays unchanged. */
+  appliedVolumes?: Map<string, AppliedVolume | null>;
   /**
    * Cancel: running ffmpeg processes are terminated, renderMontage throws an AbortError.
    * Already finished segments stay in the cache (cacheDir) and are taken over next time.
@@ -717,7 +717,7 @@ export async function renderMontage(
                 sounds[i]!.map(async (audio) => [
                   await getFileId(audio.source.originalPath),
                   audio.fromMediaMs,
-                  options.levels?.get(audio.source.id) ?? null,
+                  options.appliedVolumes?.get(audio.source.id) ?? null,
                 ]),
               ),
             ]),
@@ -760,9 +760,9 @@ export async function renderMontage(
             "-i",
             audio.source.originalPath,
           );
-          const level = getLevelFilter(options.levels?.get(audio.source.id) ?? null);
+          const volumeFilter = getAppliedVolumeFFmpegFilter(options.appliedVolumes?.get(audio.source.id) ?? null);
           filters.push(
-            `[${k}:a]aresample=${RATE},aformat=sample_fmts=fltp:channel_layouts=stereo${level ? `,${level}` : ""}[a${k}]`,
+            `[${k}:a]aresample=${RATE},aformat=sample_fmts=fltp:channel_layouts=stereo${volumeFilter ? `,${volumeFilter}` : ""}[a${k}]`,
           );
         }
         const mix =

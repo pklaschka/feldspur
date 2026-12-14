@@ -306,7 +306,7 @@ zurück auf den Link. „Eintragen“ ruht mit `aria-disabled`, solange die Uhrz
 läuft.
 
 `VolumeControl`: wie die Lautstärke der Aufnahme angeglichen wird (automatisch, von Hand, unverändert), bei „von Hand“
-der Regler für die Verstärkung, und ob leise Stellen angehoben werden (`platform.setLevel`, `getLevelInputWith`
+der Regler für die Verstärkung, und ob leise Stellen angehoben werden (`platform.setVolumeSetting`, `getVolumeSettingWith`
 ändert einen der drei Teile). Der Regler hält einen Entwurf und speichert ihn erst, wenn der Zeiger loslässt, eine
 Taste losgelassen wird oder der Fokus ihn verlässt. Solange eine Änderung unterwegs ist, geht keine weitere los, weil
 sie vom alten Stand ausginge und die erste zurücknähme. Eine andere ausgewählte Datei bekommt eine neue Seitenleiste

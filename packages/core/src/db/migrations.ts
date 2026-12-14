@@ -345,4 +345,55 @@ export const MIGRATIONS: readonly string[] = [
     FROM json_each(audio_analysis.loud_in_idle)
   ) WHERE json_valid(loud_in_idle) AND json_type(loud_in_idle) = 'array';
   `,
+  // 20: the volume setting of a source is called “volume”, not “level”, in the columns as in the code (naming
+  // proposal `volume-data-types`); the gain says that it is the one set by hand. Only names change, never values. The
+  // change log gets the same names, as in stage 19.
+  `
+  ALTER TABLE sources RENAME COLUMN level_mode TO volume_mode;
+  ALTER TABLE sources RENAME COLUMN level_gain_db TO volume_manual_gain_db;
+  ALTER TABLE sources RENAME COLUMN level_compress TO volume_compress;
+
+  -- An UPDATE … FROM applies only one matching rename per row, so each of the three columns gets its own pass.
+  CREATE TEMP TABLE renamed_columns (old_name TEXT NOT NULL, new_name TEXT NOT NULL);
+  INSERT INTO temp.renamed_columns VALUES ('level_mode', 'volume_mode');
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.' || renamed.old_name), '$.' || renamed.new_name,
+      json_extract(before, '$.' || renamed.old_name))
+    FROM temp.renamed_columns AS renamed
+    WHERE change_log.table_name = 'sources' AND json_valid(before)
+      AND json_type(before, '$.' || renamed.old_name) IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.' || renamed.old_name), '$.' || renamed.new_name,
+      json_extract(after, '$.' || renamed.old_name))
+    FROM temp.renamed_columns AS renamed
+    WHERE change_log.table_name = 'sources' AND json_valid(after)
+      AND json_type(after, '$.' || renamed.old_name) IS NOT NULL;
+  UPDATE temp.renamed_columns SET old_name = 'level_gain_db', new_name = 'volume_manual_gain_db';
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.' || renamed.old_name), '$.' || renamed.new_name,
+      json_extract(before, '$.' || renamed.old_name))
+    FROM temp.renamed_columns AS renamed
+    WHERE change_log.table_name = 'sources' AND json_valid(before)
+      AND json_type(before, '$.' || renamed.old_name) IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.' || renamed.old_name), '$.' || renamed.new_name,
+      json_extract(after, '$.' || renamed.old_name))
+    FROM temp.renamed_columns AS renamed
+    WHERE change_log.table_name = 'sources' AND json_valid(after)
+      AND json_type(after, '$.' || renamed.old_name) IS NOT NULL;
+  UPDATE temp.renamed_columns SET old_name = 'level_compress', new_name = 'volume_compress';
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.' || renamed.old_name), '$.' || renamed.new_name,
+      json_extract(before, '$.' || renamed.old_name))
+    FROM temp.renamed_columns AS renamed
+    WHERE change_log.table_name = 'sources' AND json_valid(before)
+      AND json_type(before, '$.' || renamed.old_name) IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.' || renamed.old_name), '$.' || renamed.new_name,
+      json_extract(after, '$.' || renamed.old_name))
+    FROM temp.renamed_columns AS renamed
+    WHERE change_log.table_name = 'sources' AND json_valid(after)
+      AND json_type(after, '$.' || renamed.old_name) IS NOT NULL;
+  DROP TABLE temp.renamed_columns;
+  `,
 ];

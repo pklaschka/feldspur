@@ -14,7 +14,7 @@ import type {
   ConflictSeverity,
   ConflictSummary,
   EvidenceComparison,
-  LevelMode,
+  VolumeSetting,
   OffsetBasis,
   PlacementBasis,
   PlacementStatus,
@@ -106,8 +106,8 @@ export interface SourceRow {
   basisReason: string;
   /** Decision (“geprüft”, checked, evidence) if the position rests on it. */
   decision: DecisionRow | null;
-  /** Loudness normalisation (audio/video only). */
-  level: LoudnessRow | null;
+  /** Volume: setting, measurement and applied gain (audio/video only). */
+  volume: VolumeView | null;
 }
 
 /** A deliberate decision or confirmation of the position, as shown in the sidebar. */
@@ -138,24 +138,16 @@ export interface ConflictGroupRow {
   cause: ConflictCause | null;
 }
 
-/** Loudness normalisation of an audio or video source: setting and measurement. */
-export interface LoudnessRow {
-  mode: LevelMode;
-  /** Einstellung „von Hand“. */
-  manualGainDb: number;
-  compress: boolean;
-  /** Measured speech level in dBFS; null = silent; undefined = not measured yet. */
-  measuredDb: number | null;
-  measured: boolean;
+/** The volume of an audio or video source as the UI shows it: the setting, the measurement and what follows. */
+export interface VolumeView {
+  /** What the person set; sent back as a whole when it changes (`setVolumeSetting`). */
+  setting: VolumeSetting;
+  /** Measured speech level in dBFS; `null` for a silent source and while nothing is measured. */
+  speechLevelDb: number | null;
+  /** Whether the audio analysis has measured the source at all. */
+  isSpeechLevelMeasured: boolean;
   /** Gain currently applied (when listening and in the montage video). */
-  gainDb: number;
-}
-
-/** Loudness normalisation setting as the UI sends it (`setLevel`). */
-export interface LevelInput {
-  mode: LevelMode;
-  manualGainDb: number;
-  compress: boolean;
+  appliedGainDb: number;
 }
 
 /** Decision on conflicting time evidence (`decidePlacement`). */

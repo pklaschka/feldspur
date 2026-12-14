@@ -1,5 +1,5 @@
 /**
- * Loudness matching: field recordings differ a lot in loudness (lavalier mic right at the mouth,
+ * Volume of a recording: field recordings differ a lot in loudness (lavalier mic right at the mouth,
  * camera three metres away). Every audio and video source gets a gain so that speech is
  * about equally loud in all of them, and on request a compressor that brings quiet passages closer to loud ones.
  *
@@ -8,18 +8,19 @@
  *
  * Who uses it: the audio analysis measures the speech level (`packages/media/src/analyze.ts`), the UI listens with it
  * (`apps/desktop/src/renderer/level.ts`), the montage builds the FFmpeg filters from it
- * (`packages/media/src/audio.ts`). The setting per source is in `Source.levelMode`, `levelGainDb` and `levelCompress`
- * (`packages/core/src/model.ts`).
+ * (`packages/media/src/audio.ts`). The setting per source is saved in `Source.volumeMode`, `volumeManualGainDb` and
+ * `volumeCompress` (`packages/core/src/model.ts`); `getVolumeSetting` reads it from there.
  */
+import type { Source } from "./model.ts";
 
 /** Speech level that “automatisch” (automatic) matches to (dBFS, mean over the loud passages). */
-export const LEVEL_TARGET_DB = -20;
+export const VOLUME_TARGET_DB = -20;
 /** Limits of the automatic gain: do not pull very quiet recordings up into the noise. */
-export const LEVEL_MAX_BOOST_DB = 30;
+export const VOLUME_MAX_BOOST_DB = 30;
 /** Counterpart: lower very loud recordings by at most this much. */
-export const LEVEL_MAX_CUT_DB = -20;
+export const VOLUME_MAX_CUT_DB = -20;
 /** Limits for “von Hand” (by hand). */
-export const LEVEL_MANUAL_RANGE_DB = [-30, 40] as const;
+export const VOLUME_MANUAL_RANGE_DB = [-30, 40] as const;
 
 /**
  * Compressor “leise Stellen anheben” (raise quiet passages). Values chosen the same for Web Audio
@@ -43,14 +44,22 @@ export const COMPRESSOR = {
 export const LIMIT_DB = -1;
 
 /** “auto” = match to the common speech level, “manual” = by hand, “off” = audio unchanged. */
-export type LevelMode = "auto" | "manual" | "off";
+export type VolumeMode = "auto" | "manual" | "off";
 
-/** Loudness setting of a source; the same three fields as on `Source`. */
-export interface LevelSetting {
-  levelMode: LevelMode;
-  /** Only for “manual”. */
-  levelGainDb: number;
-  levelCompress: boolean;
+/** How loud a source plays: the setting the person makes per recording. */
+export interface VolumeSetting {
+  mode: VolumeMode;
+  /** The gain by hand, in dB. Only counts for “manual”, but is kept in the other modes. */
+  manualGainDb: number;
+  /** Whether the compressor raises quiet passages. */
+  compress: boolean;
+}
+
+/** The volume setting of a source, from its three saved fields. */
+export function getVolumeSetting(
+  source: Pick<Source, "volumeMode" | "volumeManualGainDb" | "volumeCompress">,
+): VolumeSetting {
+  return { mode: source.volumeMode, manualGainDb: source.volumeManualGainDb, compress: source.volumeCompress };
 }
 
 /**
@@ -85,22 +94,26 @@ export function getSpeechLevelDb(db: ArrayLike<number>): number | null {
   return Math.round(10 * Math.log10(sum2 / quietCount) * 10) / 10;
 }
 
-/** Gain in dB that applies to a source. measuredDb = speech level, null = not measured yet. */
-export function getEffectiveGainDb(level: LevelSetting, measuredDb: number | null): number {
-  if (level.levelMode === "off") return 0;
-  if (level.levelMode === "manual") {
-    const [minDb, maxDb] = LEVEL_MANUAL_RANGE_DB;
-    return Math.min(maxDb, Math.max(minDb, level.levelGainDb));
+/**
+ * Gain in dB that applies to a source.
+ *
+ * @param speechLevelDb The measured speech level of the source; `null` = not measured yet or silent.
+ */
+export function getAppliedGainDb(volumeSetting: VolumeSetting, speechLevelDb: number | null): number {
+  if (volumeSetting.mode === "off") return 0;
+  if (volumeSetting.mode === "manual") {
+    const [minDb, maxDb] = VOLUME_MANUAL_RANGE_DB;
+    return Math.min(maxDb, Math.max(minDb, volumeSetting.manualGainDb));
   }
   // Automatic, but not measured yet: change nothing until the analysis has run.
-  if (measuredDb === null) return 0;
-  const gainDb = LEVEL_TARGET_DB - measuredDb;
-  return Math.round(Math.min(LEVEL_MAX_BOOST_DB, Math.max(LEVEL_MAX_CUT_DB, gainDb)) * 10) / 10;
+  if (speechLevelDb === null) return 0;
+  const gainDb = VOLUME_TARGET_DB - speechLevelDb;
+  return Math.round(Math.min(VOLUME_MAX_BOOST_DB, Math.max(VOLUME_MAX_CUT_DB, gainDb)) * 10) / 10;
 }
 
 /** Whether processing happens at all (otherwise pass the audio through unchanged). */
-export function isLevelActive(level: LevelSetting, gainDb: number): boolean {
-  return level.levelMode !== "off" && (gainDb !== 0 || level.levelCompress);
+export function isVolumeApplied(volumeSetting: VolumeSetting, appliedGainDb: number): boolean {
+  return volumeSetting.mode !== "off" && (appliedGainDb !== 0 || volumeSetting.compress);
 }
 
 /** dB → factor for the amplitude (+6 dB ≈ double). */

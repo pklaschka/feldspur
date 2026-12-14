@@ -12,7 +12,7 @@ import {
   canEnterTimeByHand,
   findBasisFile,
   formatGainDb,
-  getLevelInputWith,
+  getVolumeSettingWith,
   getEvidenceInListOrder,
   getEvidenceTimes,
   toFileTimeInput,
@@ -93,12 +93,16 @@ describe("what the sidebar hands on", () => {
     expect(canEnterTimeByHand({ kind: "photo", partOf: "t1" })).toBe(false);
   });
 
-  it("changes one part of the loudness setting and writes a gain with its sign", () => {
+  it("changes one part of the volume setting and writes a gain with its sign", () => {
     // Given: the automatic setting
-    const level = { mode: "auto", manualGainDb: 0, compress: false } as const;
+    const setting = { mode: "auto", manualGainDb: 0, compress: false } as const;
 
     // Then: a change keeps the other parts; gains carry their sign
-    expect(getLevelInputWith(level, { compress: true })).toEqual({ mode: "auto", manualGainDb: 0, compress: true });
+    expect(getVolumeSettingWith(setting, { compress: true })).toEqual({
+      mode: "auto",
+      manualGainDb: 0,
+      compress: true,
+    });
     expect(formatGainDb(4.5, "de")).toBe("+4,5 dB");
     expect(formatGainDb(0, "de")).toBe("0 dB");
   });
@@ -276,9 +280,9 @@ describe("the sidebar of the selected file", () => {
   });
 
   it("sets the loudness by hand and says what the automatic setting does", async () => {
-    // Given: the video is leveled automatically
-    const setLevel = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
-    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, setLevel });
+    // Given: the volume of the video is set to automatic
+    const setVolumeSetting = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, setVolumeSetting });
     const line = [...getInspector()!.querySelectorAll("summary")].find((summary) =>
       summary.textContent.includes("Lautstärke im Montagevideo"),
     )!;
@@ -289,7 +293,11 @@ describe("the sidebar of the selected file", () => {
     await click([...getInspector()!.querySelectorAll("label")].find((label) => label.textContent === "von Hand"));
 
     // Then: the room asks to store that, with the other parts as they were
-    expect(setLevel).toHaveBeenCalledExactlyOnceWith("v2", { mode: "manual", manualGainDb: 0, compress: false });
+    expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", {
+      mode: "manual",
+      manualGainDb: 0,
+      compress: false,
+    });
   });
 
   it("puts the focus into the time field when the form opens, and back on the link when it closes", async () => {
@@ -339,28 +347,34 @@ describe("the sidebar of the selected file", () => {
   });
 
   it("saves the gain by hand when the key that changed it is released", async () => {
-    // Given: the video is leveled by hand at 0 dB
+    // Given: the volume of the video is set by hand, at 0 dB
     const manualView = {
       ...VIEW_WITH_EVIDENCE,
       rows: VIEW_WITH_EVIDENCE.rows.map((row) =>
-        row.id === "v2" ? { ...row, level: { ...row.level!, mode: "manual" as const, manualGainDb: 0 } } : row,
+        row.id === "v2"
+          ? { ...row, volume: { ...row.volume!, setting: { ...row.volume!.setting, mode: "manual" as const } } }
+          : row,
       ),
     };
-    const setLevel = vi.fn().mockResolvedValue(manualView);
-    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => manualView, setLevel });
+    const setVolumeSetting = vi.fn().mockResolvedValue(manualView);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => manualView, setVolumeSetting });
     const slider = getInspector()!.querySelector<HTMLInputElement>('input[type="range"]')!;
 
     // When: an arrow key moves the slider to +0.5 dB
     await type(slider, "0.5");
 
     // Then: nothing is saved while the key is held
-    expect(setLevel).not.toHaveBeenCalled();
+    expect(setVolumeSetting).not.toHaveBeenCalled();
 
     // When: the key is released
     await fire(slider, new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
 
     // Then: the room asks to store the new gain, with the other parts as they were
-    expect(setLevel).toHaveBeenCalledExactlyOnceWith("v2", { mode: "manual", manualGainDb: 0.5, compress: false });
+    expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", {
+      mode: "manual",
+      manualGainDb: 0.5,
+      compress: false,
+    });
   });
 
   it("leaves the focus on the axis when an item there opens the sidebar", async () => {

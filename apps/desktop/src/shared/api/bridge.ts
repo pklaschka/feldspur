@@ -6,7 +6,7 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { ChangeStep, DatasetInfo, Peaks, StampMeaning } from "@feldspur/core";
+import type { ChangeStep, DatasetInfo, Peaks, StampMeaning, VolumeSetting } from "@feldspur/core";
 import type { CalendarDay, ExportStatus, FolderCheck, MontageFormat } from "@feldspur/media";
 import type {
   AlignResult,
@@ -15,7 +15,6 @@ import type {
   FolderCheckProgress,
   AnalysisRun,
   Collecting,
-  LevelInput,
   OriginalsCheck,
   FileCheckRun,
   OriginalsSearch,
@@ -285,10 +284,10 @@ export interface MaterialApi {
     positionInBMediaMs: number;
     searchMs: number;
   }): Promise<AlignResult | null>;
-  /** Set the loudness normalisation of a source. */
-  setLevel(sourceId: string, input: LevelInput): Promise<SessionView>;
+  /** Set the volume setting of a source. */
+  setVolumeSetting(sourceId: string, volumeSetting: VolumeSetting): Promise<SessionView>;
   /** Measure the speech level of a source (decodes the whole file). */
-  measureLevel(sourceId: string): Promise<SessionView>;
+  measureVolumeLevel(sourceId: string): Promise<SessionView>;
   /**
    * Check all originals of a session: present, size and SHA-256 as when collected. video = with montage video (then
    * missing audio and video files also block the export).
