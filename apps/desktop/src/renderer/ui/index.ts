@@ -7,6 +7,7 @@ export { Button, CommandButton, CommandIconButton, IconButton } from "./Button.t
 export { Checkbox, RadioGroup } from "./Checkbox.tsx";
 export { normalizePlainTimeString } from "./plainTimeString.ts";
 export { PlainTimeInput } from "./PlainTimeInput.tsx";
+export { DeviceClockStatus } from "./DeviceClockStatus.tsx";
 export { Dialog } from "./Dialog.tsx";
 export { toCSSVars } from "./cssVars.ts";
 export { cx } from "./cx.ts";

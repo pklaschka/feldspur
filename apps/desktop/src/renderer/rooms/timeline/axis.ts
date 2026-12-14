@@ -74,33 +74,33 @@ export function getAxisRange(view: Pick<SessionView, "rows" | "diary">): AxisRan
 }
 
 /** How long the axis is. */
-const getAxisDurationMs = (range: AxisRange) => range.endPlainDateTimeMs - range.startPlainDateTimeMs;
+const getAxisDurationMs = (axisRange: AxisRange) => axisRange.endPlainDateTimeMs - axisRange.startPlainDateTimeMs;
 
 /**
  * Where a moment lies on the axis, as a fraction of its length: 0 at its start, 1 at its end. Moments outside give
  * fractions outside 0 … 1.
  */
-export const getAxisFraction = (range: AxisRange, plainDateTimeMs: number) =>
-  (plainDateTimeMs - range.startPlainDateTimeMs) / getAxisDurationMs(range);
+export const getAxisFraction = (axisRange: AxisRange, plainDateTimeMs: number) =>
+  (plainDateTimeMs - axisRange.startPlainDateTimeMs) / getAxisDurationMs(axisRange);
 
 /** The moment at a fraction of the axis; the reverse of `getAxisFraction`. */
-export const getPlainDateTimeMsAtAxisFraction = (range: AxisRange, axisFraction: number) =>
-  range.startPlainDateTimeMs + axisFraction * getAxisDurationMs(range);
+export const getPlainDateTimeMsAtAxisFraction = (axisRange: AxisRange, axisFraction: number) =>
+  axisRange.startPlainDateTimeMs + axisFraction * getAxisDurationMs(axisRange);
 
 /** A fraction of the axis written for the stylesheet: “12.5%”. */
 export const formatPercent = (axisFraction: number) => `${Number((axisFraction * 100).toFixed(4))}%`;
 
 /** How wide the whole axis is at a zoom. */
-export const getAxisWidthPx = (range: AxisRange, pxPerMinute: number) =>
-  (getAxisDurationMs(range) / MINUTE_MS) * pxPerMinute;
+export const getAxisWidthPx = (axisRange: AxisRange, pxPerMinute: number) =>
+  (getAxisDurationMs(axisRange) / MINUTE_MS) * pxPerMinute;
 
 /**
  * The zoom at which the whole axis just fits into the visible width; one cannot zoom out further.
  *
  * @param visibleWidthPx Width of the part of the tracks one sees, without their heads.
  */
-export const getFitPxPerMinute = (range: AxisRange, visibleWidthPx: number) =>
-  Math.max(MIN_PX_PER_MINUTE, visibleWidthPx / (getAxisDurationMs(range) / MINUTE_MS));
+export const getFitPxPerMinute = (axisRange: AxisRange, visibleWidthPx: number) =>
+  Math.max(MIN_PX_PER_MINUTE, visibleWidthPx / (getAxisDurationMs(axisRange) / MINUTE_MS));
 
 /** A zoom kept between “everything fits” and the closest one. */
 export const clampPxPerMinute = (pxPerMinute: number, fitPxPerMinute: number) =>
@@ -151,17 +151,17 @@ export function getTickStepDurationMs(pxPerMinute: number): number {
   return minutes * MINUTE_MS;
 }
 
-/** The day strip names at most this many times, however long the session is. */
+/** The minimap names at most this many times, however long the session is. */
 const OVERVIEW_TICK_COUNT = 8;
-/** The distances between two times on the day strip, in minutes. */
+/** The distances between two times on the minimap, in minutes. */
 const OVERVIEW_TICK_STEPS_MINUTES = [15, 30, 60, 120, 240, 480, 1440] as const;
 
 /**
- * The distance between two times on the day strip, which always shows the whole axis: the smallest round step that
+ * The distance between two times on the minimap, which always shows the whole axis: the smallest round step that
  * names no more than a handful of times.
  */
-export function getOverviewTickStepDurationMs(range: AxisRange): number {
-  const durationMinutes = getAxisDurationMs(range) / MINUTE_MS;
+export function getOverviewTickStepDurationMs(axisRange: AxisRange): number {
+  const durationMinutes = getAxisDurationMs(axisRange) / MINUTE_MS;
   const minutes =
     OVERVIEW_TICK_STEPS_MINUTES.find((step) => durationMinutes / step <= OVERVIEW_TICK_COUNT) ??
     OVERVIEW_TICK_STEPS_MINUTES.at(-1)!;
@@ -169,12 +169,12 @@ export function getOverviewTickStepDurationMs(range: AxisRange): number {
 }
 
 /** The times the ruler names, as `PlainDateTimeMs`: every multiple of the step inside the axis. */
-export function getTickPlainDateTimeMsList(range: AxisRange, tickStepDurationMs: number): number[] {
+export function getTickPlainDateTimeMsList(axisRange: AxisRange, tickStepDurationMs: number): number[] {
   const tickPlainDateTimeMsList: number[] = [];
-  const firstTickPlainDateTimeMs = Math.ceil(range.startPlainDateTimeMs / tickStepDurationMs) * tickStepDurationMs;
+  const firstTickPlainDateTimeMs = Math.ceil(axisRange.startPlainDateTimeMs / tickStepDurationMs) * tickStepDurationMs;
   for (
     let tickPlainDateTimeMs = firstTickPlainDateTimeMs;
-    tickPlainDateTimeMs < range.endPlainDateTimeMs;
+    tickPlainDateTimeMs < axisRange.endPlainDateTimeMs;
     tickPlainDateTimeMs += tickStepDurationMs
   ) {
     tickPlainDateTimeMsList.push(tickPlainDateTimeMs);
@@ -182,5 +182,5 @@ export function getTickPlainDateTimeMsList(range: AxisRange, tickStepDurationMs:
   return tickPlainDateTimeMsList;
 }
 
-/** Hours and minutes of a moment, as the ruler and the day strip write it: “10:00”. */
+/** Hours and minutes of a moment, as the ruler and the minimap write it: “10:00”. */
 export const toHourMinutePlainTimeString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs).slice(0, 5);

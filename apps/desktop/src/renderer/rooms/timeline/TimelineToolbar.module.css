@@ -1,0 +1,15 @@
+/*
+ * The bar above the time axis (`TimelineToolbar.tsx`): one line of controls, the zoom at its right end.
+ */
+@layer app {
+  .timelineToolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--head-line);
+  }
+
+  .zoomSlider {
+    margin-inline-start: auto;
+  }
+}

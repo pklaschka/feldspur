@@ -39,6 +39,7 @@ export function createSessionView(sessionId: string, more: Partial<SessionView> 
     devices: [],
     anchors: [],
     proposals: [],
+    diary: [],
     ...more,
   } as unknown as SessionView;
 }

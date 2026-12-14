@@ -7,8 +7,7 @@ import { useState } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationShort } from "../../i18n/index.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { Checkbox, Icon, LinkButton, Sheet, showToast, Table } from "../../ui/index.ts";
-import { DeviceClockBadge } from "./DeviceClockBadge.tsx";
+import { Checkbox, DeviceClockStatus, Icon, LinkButton, Sheet, showToast, Table } from "../../ui/index.ts";
 import { getDeviceTally, type DeviceGroup } from "./devices.ts";
 import { DeviceMenu } from "./DeviceMenu.tsx";
 import { DeviceName } from "./DeviceName.tsx";
@@ -126,7 +125,7 @@ function Facts(props: { device: DeviceGroup["device"]; own: readonly SourceRow[]
   const person = device?.personShort || device?.personName;
   return (
     <span className={styles.facts}>
-      {device && <DeviceClockBadge state={getDeviceClockState(device, props.view)} />}
+      {device && <DeviceClockStatus deviceClockState={getDeviceClockState(device, props.view)} />}
       <Tally rows={props.own} />
       {person && (
         <span>

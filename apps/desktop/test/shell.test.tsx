@@ -107,7 +107,6 @@ describe("UI shell", () => {
 
   it.each`
     room               | title
-    ${"timeline"}      | ${"Zeitachse"}
     ${"transcription"} | ${"Transkription"}
     ${"preview"}       | ${"Vorschau"}
     ${"output"}        | ${"Ausgabe"}

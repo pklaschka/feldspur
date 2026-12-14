@@ -1,0 +1,83 @@
+import { useLingui } from "@lingui/react/macro";
+import { toPlainTimeString } from "@feldspur/core/time";
+import { memo } from "react";
+import { toCSSVars } from "../../ui/index.ts";
+import { formatPercent } from "./axis.ts";
+import type { TimelineItem } from "./tracks.ts";
+import styles from "./TimelineItemButton.module.css";
+
+/** Marks an item's element with its id, so the arrow keys can find the element to focus. */
+export const ITEM_ID_ATTRIBUTE = "data-item-id";
+
+/** Properties of `TimelineItemButton`. */
+export interface TimelineItemButtonProps {
+  item: TimelineItem;
+  /** The address points at this item: it is the selected one. */
+  isSelected: boolean;
+  /** Tab reaches this item; the arrow keys lead from it to the others. */
+  isTabStop: boolean;
+  onSelect: (item: TimelineItem) => void;
+}
+
+/**
+ * Something on a track of the time axis, as a button at its fraction of the axis: a recording as a bar in the colour
+ * of its kind with its short label, a photo as a diamond, a diary entry as a stretch that fades in towards the
+ * moment it was noted. What still needs a look is drawn dashed (hollow for a photo). A click selects it. In `memo`,
+ * so that selecting one item does not draw the hundreds of others anew.
+ */
+export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
+  const { t } = useLingui();
+  const { item } = props;
+  const { source } = item;
+  const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs ?? 0);
+  const endPlainTimeString = toPlainTimeString(source.endPlainDateTimeMs ?? source.startPlainDateTimeMs ?? 0);
+  const label = source.label;
+  const fileName = source.fileName;
+  let accessibleName: string;
+  let visibleLabel: string | null = label;
+  if (item.kind === "recording") {
+    accessibleName = t({
+      comment:
+        "Read out for a recording on the time axis; {label}: short label like V-01; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss",
+      message: `${label}, ${fileName}, ${startPlainTimeString} bis ${endPlainTimeString}`,
+    });
+  } else if (item.kind === "moment") {
+    visibleLabel = null;
+    accessibleName = t({
+      comment:
+        "Read out for a photo on the time axis; {label}: short label like F-01; {startPlainTimeString}: time, hh:mm:ss",
+      message: `${label}, ${fileName}, ${startPlainTimeString}`,
+    });
+  } else {
+    // An entry lies on the axis only with a noted-at time, so it is there.
+    const notedAtPlainTimeString = item.diaryEntry.notedAt ?? "";
+    const entryLabel = `${label} · ${item.diaryEntry.number}`;
+    visibleLabel = entryLabel;
+    // The name starts with what is written on the item, so that speech control finds it by what one reads.
+    accessibleName = t({
+      comment:
+        "Read out for a diary entry on the time axis; {entryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm",
+      message: `${entryLabel}, Tagebucheintrag, notiert um ${notedAtPlainTimeString}`,
+    });
+  }
+  return (
+    <button
+      type="button"
+      className={styles.timelineItemButton}
+      data-shape={item.kind}
+      data-kind={source.kind}
+      data-check={source.status === "check" || undefined}
+      aria-label={accessibleName}
+      aria-current={props.isSelected || undefined}
+      tabIndex={props.isTabStop ? 0 : -1}
+      style={toCSSVars({
+        start: formatPercent(item.startAxisFraction),
+        length: item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
+      })}
+      onClick={() => props.onSelect(item)}
+      {...{ [ITEM_ID_ATTRIBUTE]: item.id }}
+    >
+      {visibleLabel && <span className={styles.label}>{visibleLabel}</span>}
+    </button>
+  );
+});

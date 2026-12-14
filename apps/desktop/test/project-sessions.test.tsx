@@ -28,7 +28,13 @@ const S1 = createProjectSession("s1", "Zoo, erster Tag", "2026-09-14", "Zoo");
 const S2 = createProjectSession("s2", "Zoo, zweiter Tag", "2026-09-21");
 const PROJECT = createProjectWith(S1, S2);
 const createView = (of: ReturnType<typeof createProjectSession>, extra: Record<string, string> = {}) =>
-  ({ session: { ...of, extra }, rows: [], diaryLookbackMin: 30, projectDataset: {} }) as unknown as SessionView;
+  ({
+    session: { ...of, extra },
+    rows: [],
+    diary: [],
+    diaryLookbackMin: 30,
+    projectDataset: {},
+  }) as unknown as SessionView;
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);

@@ -106,7 +106,7 @@ describe("field calendar", () => {
   });
 
   it("opens the session's timeline at the first mark when the track is chosen with the keyboard", async () => {
-    const { history } = await openPage({ getSession: async () => ({ rows: [] }) as never });
+    const { history } = await openPage({ getSession: async () => ({ rows: [], diary: [] }) as never });
     await click(getRows()[0]!.querySelector("button"));
     expect(history.location.pathname).toBe("/session/session-1/timeline");
     expect(history.location.search).toBe(`?plainDateTimeMs=${getDayStart("2026-09-14") + 10 * HOUR}`);

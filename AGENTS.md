@@ -342,6 +342,13 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   allein. Ein Zeitraum von–bis heißt `…Range` (`AxisRange`, `getContentRange()`), nicht `span`. Jede Familie solcher
   Maße steht als Tabelle im README des Moduls, das sie einführt (Zeitskalen: `packages/core/README.md`, Maße der
   Achse: `rooms/timeline/README.md`); wer ein neues Maß einführt, trägt es dort ein. (#385)
+- **Namen der Teile vor dem Bauen abstimmen.** Bekommt ein Raum oder eine größere Komponente neue Teile, steht
+  ihre Taxonomie fest, bevor Code entsteht: ein Entwurf (Claude Doc) mit einer Zeile je Teil, heutigem Namen, zwei
+  bis drei Varianten, Empfehlung und einer Spalte „Wahl“, dazu eine Skizze. Gebaut wird erst nach Zuris Wahl; das gilt
+  auch beim Nachbessern. Was zusammengehört, teilt ein Wort (`Timeline`, `TimelineTrack`, `TimelineItem`), der Name
+  sagt, was ein Teil ist, nicht wie er aussieht (`Minimap` statt `DayStrip`). Die gewählten Namen stehen als Tabelle
+  im README des Moduls. Zwei fast gleiche Komponenten in zwei Räumen werden eine in `ui` (`DeviceClockStatus`).
+  (#386)
 - **Parameter so eng wie die Werte, die eine Funktion versteht.** Nimmt eine Funktion nur bestimmte Werte (Tasten,
   Arten), ist der Parameter ein Typ aus der Werteliste (`ItemMoveKey`), und der Aufrufer prüft vorher mit einem Type
   Guard (`isItemMoveKey(event.key)`), statt dass die Funktion beliebige Strings annimmt und `null` für Fremdes
