@@ -17,7 +17,7 @@ import { DeviceClock } from "./DeviceClock.tsx";
 import { DeviceDate, findDayShownByClock } from "./DeviceDate.tsx";
 import { DeviceMerge } from "./DeviceMerge.tsx";
 import { DevicePerson } from "./DevicePerson.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** The keys of the menu's dialogs, one per dialog; at most one dialog is open. */
 const DEVICE_DIALOG_KEYS = {
@@ -32,7 +32,7 @@ const DEVICE_DIALOG_KEYS = {
 } as const satisfies Record<string, string>;
 
 /** Re-reading the time evidence of a device from its original files, with a message on what came of it. */
-function useReread(device: DeviceRow, sessionId: string) {
+function useRereadMutation(device: DeviceRow, sessionId: string) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
   const client = useQueryClient();
@@ -81,8 +81,8 @@ export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRena
   const { id, label, checkedCount } = device;
   const sessionId = view.session.id;
   const [shownDialog, setShownDialog] = useState<keyof typeof DEVICE_DIALOG_KEYS | null>(null);
-  const sessionChangeMutation = useSessionChange(sessionId);
-  const rereadMutation = useReread(device, sessionId);
+  const sessionChangeMutation = useSessionChangeMutation(sessionId);
+  const rereadMutation = useRereadMutation(device, sessionId);
   const changeDirectly = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
   // A diary or notes have no clock of their own: nothing to set a zone for, no time evidence in the files.
