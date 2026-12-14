@@ -8,7 +8,7 @@ import { msg, plural } from "@lingui/core/macro";
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatOffsetDigits } from "../../i18n/index.ts";
-import { getDeviceClockState, setNextStepMessage, type StepMessage } from "../../platform/index.ts";
+import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
 
 /**
  * “1 Video”, “5 Fotos”: a count of moved files of one kind, in the order the message lists them. The words are those
@@ -41,13 +41,13 @@ const DAY_DURATION_MS = toMilliseconds({ days: 1 });
  * @param view The session after it.
  * @returns `null` when the device is gone or its clock is not synced after all: then the step's name says enough.
  */
-export function getSyncedClockStepMessage(
+export function getSyncedClockUndoMessageText(
   stepName: string,
   deviceId: string,
   previousView: Pick<SessionView, "rows">,
   view: SessionView,
   i18n: I18n,
-): StepMessage | null {
+): UndoMessageText | null {
   const device = view.devices.find((candidate) => candidate.id === deviceId);
   if (!device) return null;
   const { kind, aheadOfReferenceMs } = getDeviceClockState(device, view);
@@ -61,35 +61,35 @@ export function getSyncedClockStepMessage(
 
 /**
  * Leaves the sentences about a clock that was just synced for the message with “Rückgängig” that follows the step
- * (`setNextStepMessage`). Called as the change succeeds, with the view it answered. Parameters as in
- * `getSyncedClockStepMessage`.
+ * (`setPendingUndoMessageText`). Called as the change succeeds, with the view it answered. Parameters as in
+ * `getSyncedClockUndoMessageText`.
  */
-export function announceSyncedClock(
+export function setSyncedClockUndoMessageText(
   stepName: string,
   deviceId: string,
   previousView: Pick<SessionView, "rows">,
   view: SessionView,
   i18n: I18n,
 ): void {
-  const stepMessage = getSyncedClockStepMessage(stepName, deviceId, previousView, view, i18n);
-  if (stepMessage) setNextStepMessage(stepMessage);
+  const undoMessageText = getSyncedClockUndoMessageText(stepName, deviceId, previousView, view, i18n);
+  if (undoMessageText) setPendingUndoMessageText(undoMessageText);
 }
 
 /** “Handy Testperson A geht 0:12 vor.” */
 function formatClockSentence(deviceLabel: string, aheadOfReferenceMs: number, i18n: I18n): string {
-  const offset = formatOffsetDigits(aheadOfReferenceMs, i18n.locale);
-  /* lingui-set comment="First sentence of the message after a clock was synced; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front" */
+  const clockOffsetDigits = formatOffsetDigits(aheadOfReferenceMs, i18n.locale);
+  /* lingui-set comment="First sentence of the message after a clock was synced; {deviceLabel}: name of the device; {clockOffsetDigits}: how far its clock is off, m:ss, with whole days in front" */
   if (aheadOfReferenceMs === 0) return i18n._(msg`${deviceLabel} geht richtig.`);
   return aheadOfReferenceMs < 0
-    ? i18n._(msg`${deviceLabel} geht ${offset} nach.`)
-    : i18n._(msg`${deviceLabel} geht ${offset} vor.`);
+    ? i18n._(msg`${deviceLabel} geht ${clockOffsetDigits} nach.`)
+    : i18n._(msg`${deviceLabel} geht ${clockOffsetDigits} vor.`);
   /* lingui-reset */
 }
 
 /** The files of a device that lie elsewhere after a change, and how far they moved (later is positive). */
 interface MovedFiles {
   files: readonly SourceRow[];
-  shiftDurationMs: number;
+  placementChangeDurationMs: number;
 }
 
 /**
@@ -98,49 +98,50 @@ interface MovedFiles {
  */
 function findMovedFiles(deviceId: string, previousRows: readonly SourceRow[], rows: readonly SourceRow[]): MovedFiles {
   const previousStartBySourceId = new Map(previousRows.map((row) => [row.id, row.startPlainDateTimeMs]));
-  const getShiftDurationMs = (row: SourceRow) => {
+  const getPlacementChangeDurationMs = (row: SourceRow) => {
     const previousStartPlainDateTimeMs = previousStartBySourceId.get(row.id) ?? null;
     if (previousStartPlainDateTimeMs === null || row.startPlainDateTimeMs === null) return 0;
     return row.startPlainDateTimeMs - previousStartPlainDateTimeMs;
   };
-  const files = rows.filter((row) => row.deviceId === deviceId && getShiftDurationMs(row) !== 0);
-  return { files, shiftDurationMs: files[0] ? getShiftDurationMs(files[0]) : 0 };
+  const files = rows.filter((row) => row.deviceId === deviceId && getPlacementChangeDurationMs(row) !== 0);
+  return { files, placementChangeDurationMs: files[0] ? getPlacementChangeDurationMs(files[0]) : 0 };
 }
 
 /**
  * “1 Video und 5 Fotos liegen jetzt 0:12 Min. früher.”; empty when no file moved by a second or more. From one hour on
  * the unit is hours (“1:00:12 Std.”), as a camera set to another time zone is off by whole hours.
  */
-function formatMovedFilesSentence({ files, shiftDurationMs }: MovedFiles, i18n: I18n): string {
-  const roundedShiftDurationMs = Math.round(Math.abs(shiftDurationMs) / SECOND_DURATION_MS) * SECOND_DURATION_MS;
-  if (files.length === 0 || roundedShiftDurationMs === 0) return "";
+function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFiles, i18n: I18n): string {
+  const roundedPlacementChangeDurationMs =
+    Math.round(Math.abs(placementChangeDurationMs) / SECOND_DURATION_MS) * SECOND_DURATION_MS;
+  if (files.length === 0 || roundedPlacementChangeDurationMs === 0) return "";
   const countedKinds = Object.keys(KIND_COUNT_TEXT) as SourceRow["kind"][];
   const kindCounts = countedKinds
     .map((kind) => ({ kind, count: files.filter((row) => row.kind === kind).length }))
     .filter(({ count }) => count > 0)
     .map(({ kind, count }) => i18n._(KIND_COUNT_TEXT[kind](count)));
   const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
-  const shift = formatOffsetDigits(shiftDurationMs, i18n.locale);
+  const placementChangeDigits = formatOffsetDigits(placementChangeDurationMs, i18n.locale);
   const fileCount = files.length;
-  const isEarlier = shiftDurationMs < 0;
-  /* lingui-set comment="Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {shift}: m:ss, with whole days in front; the plural follows the number of files" */
-  if (roundedShiftDurationMs % DAY_DURATION_MS < HOUR_DURATION_MS) {
+  const isEarlier = placementChangeDurationMs < 0;
+  /* lingui-set comment="Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: m:ss, with whole days in front; the plural follows the number of files" */
+  if (roundedPlacementChangeDurationMs % DAY_DURATION_MS < HOUR_DURATION_MS) {
     return isEarlier
       ? i18n._(
-          msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${shift} Min. früher.`, other: `${fileList} liegen jetzt ${shift} Min. früher.` })}`,
+          msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${placementChangeDigits} Min. früher.`, other: `${fileList} liegen jetzt ${placementChangeDigits} Min. früher.` })}`,
         )
       : i18n._(
-          msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${shift} Min. später.`, other: `${fileList} liegen jetzt ${shift} Min. später.` })}`,
+          msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${placementChangeDigits} Min. später.`, other: `${fileList} liegen jetzt ${placementChangeDigits} Min. später.` })}`,
         );
   }
   /* lingui-reset */
-  /* lingui-set comment="Second sentence of the message after a clock was synced, for a shift of an hour or more; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {shift}: h:mm:ss, with whole days in front; the plural follows the number of files" */
+  /* lingui-set comment="Second sentence of the message after a clock was synced, for a shift of an hour or more; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: h:mm:ss, with whole days in front; the plural follows the number of files" */
   return isEarlier
     ? i18n._(
-        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${shift} Std. früher.`, other: `${fileList} liegen jetzt ${shift} Std. früher.` })}`,
+        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${placementChangeDigits} Std. früher.`, other: `${fileList} liegen jetzt ${placementChangeDigits} Std. früher.` })}`,
       )
     : i18n._(
-        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${shift} Std. später.`, other: `${fileList} liegen jetzt ${shift} Std. später.` })}`,
+        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${placementChangeDigits} Std. später.`, other: `${fileList} liegen jetzt ${placementChangeDigits} Std. später.` })}`,
       );
   /* lingui-reset */
 }

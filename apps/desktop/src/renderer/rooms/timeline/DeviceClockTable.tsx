@@ -9,7 +9,7 @@ import { DeviceClockOffsetRow } from "./DeviceClockOffsetRow.tsx";
 import { DeviceClockRow, type RowFocusRequest } from "./DeviceClockRow.tsx";
 import { hasFruitlessAnalysis } from "./proposals.ts";
 import { useSessionChange } from "./useSessionChange.ts";
-import { announceSyncedClock } from "./syncedClockMessage.ts";
+import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
 import styles from "./DeviceClockTable.module.css";
 
 /** Properties of `DeviceClockTable`. */
@@ -50,7 +50,7 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate((platform) => platform.confirmAnchor(proposal.anchorId), {
       onSuccess: (acceptedView) => {
-        announceSyncedClock(NOTIFYING_STEP.proposalConfirmed, deviceId, view, acceptedView, i18n);
+        setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, deviceId, view, acceptedView, i18n);
         onProposalsAccepted([deviceId]);
         setRowFocusRequest({ deviceId });
       },

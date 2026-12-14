@@ -7,7 +7,7 @@
  */
 
 /** The sentences a room leaves for the message after its step. */
-export interface StepMessage {
+export interface UndoMessageText {
   /** The name of the step the sentences belong to, as the main process labels it (a value of `NOTIFYING_STEP`). */
   stepName: string;
   /** The first sentence, set bold: what the step did. */
@@ -16,11 +16,11 @@ export interface StepMessage {
   text: string;
 }
 
-let nextStepMessage: StepMessage | null = null;
+let pendingUndoMessageText: UndoMessageText | null = null;
 
 /** Leaves the sentences for the message after the step that was just made; a later call replaces an earlier one. */
-export function setNextStepMessage(stepMessage: StepMessage): void {
-  nextStepMessage = stepMessage;
+export function setPendingUndoMessageText(undoMessageText: UndoMessageText): void {
+  pendingUndoMessageText = undoMessageText;
 }
 
 /**
@@ -31,8 +31,8 @@ export function setNextStepMessage(stepMessage: StepMessage): void {
  * @param stepName The name of the step that showed up in the history, without its addition after a colon.
  * @returns The room's sentences for this step, or `null` when it left none.
  */
-export function takeNextStepMessage(stepName: string): StepMessage | null {
-  const stepMessage = nextStepMessage;
-  nextStepMessage = null;
-  return stepMessage?.stepName === stepName ? stepMessage : null;
+export function takePendingUndoMessageText(stepName: string): UndoMessageText | null {
+  const undoMessageText = pendingUndoMessageText;
+  pendingUndoMessageText = null;
+  return undoMessageText?.stepName === stepName ? undoMessageText : null;
 }

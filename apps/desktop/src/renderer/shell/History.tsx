@@ -16,9 +16,9 @@ import {
   setProject,
   setSessionView,
   invalidateOtherSessionViews,
-  takeNextStepMessage,
+  takePendingUndoMessageText,
   usePlatform,
-  type StepMessage,
+  type UndoMessageText,
 } from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
@@ -30,7 +30,7 @@ import { getStepName, showsUndoMessage, placeOfTarget } from "./history.ts";
  * shows the messages that belong to them:
  *
  * - after a step that replaces asking beforehand (such as “Quelle entfernt”): the step's name with “Rückgängig”, or,
- *   where the room that made the step left sentences about it (`takeNextStepMessage`), those sentences;
+ *   where the room that made the step left sentences about it (`takePendingUndoMessageText`), those sentences;
  * - after undo or redo: what was undone or redone, with the way back and, if the spot is in the open session, “Zeigen”;
  * - when a step cannot be taken back right now: the reason.
  *
@@ -85,9 +85,9 @@ export function History() {
   // A new step that replaces asking beforehand says so, with the way back. Undo and redo raise no counter, so their
   // own message is not followed by this one.
   const seen = useRef<number | null>(null);
-  const announceStep = useEffectEvent((label: string, stepMessage: StepMessage | null) => {
+  const announceStep = useEffectEvent((label: string, undoMessageText: UndoMessageText | null) => {
     showToast({
-      ...(stepMessage ? { lead: stepMessage.lead, text: stepMessage.text } : { text: label }),
+      ...(undoMessageText ? { lead: undoMessageText.lead, text: undoMessageText.text } : { text: label }),
       action: { label: undoLabel, run: () => stepMutation.mutate(false) },
     });
   });
@@ -98,8 +98,8 @@ export function History() {
     if (before === null || history.serial <= before) return;
     // The room that made the step may have left sentences that say more than the step's name. They are taken with
     // every new step, also one without a message (“Uhrzeit eingetragen”), so they cannot turn up after a later step.
-    const stepMessage = takeNextStepMessage(getStepName(history.undo ?? ""));
-    if (history.undo && showsUndoMessage(history.undo)) announceStep(history.undo, stepMessage);
+    const undoMessageText = takePendingUndoMessageText(getStepName(history.undo ?? ""));
+    if (history.undo && showsUndoMessage(history.undo)) announceStep(history.undo, undoMessageText);
   }, [history]);
   return null;
 }

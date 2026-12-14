@@ -8,8 +8,12 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { NOTIFYING_STEP } from "../src/shared/steps.ts";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { resetRoomStores, setNextStepMessage, takeNextStepMessage } from "../src/renderer/platform/index.ts";
-import { getSyncedClockStepMessage } from "../src/renderer/rooms/timeline/syncedClockMessage.ts";
+import {
+  resetRoomStores,
+  setPendingUndoMessageText,
+  takePendingUndoMessageText,
+} from "../src/renderer/platform/index.ts";
+import { getSyncedClockUndoMessageText } from "../src/renderer/rooms/timeline/syncedClockMessage.ts";
 import { click, closeApps, getToasts, openApp } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -30,7 +34,7 @@ const VIEW_WITH_SYNCED_PHONE: SessionView = {
   proposals: [],
 };
 const getMessage = (previousView: SessionView, view: SessionView) =>
-  getSyncedClockStepMessage(NOTIFYING_STEP.proposalConfirmed, "phone", previousView, view, i18n);
+  getSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, "phone", previousView, view, i18n);
 
 describe("the sentences after a clock was synced", () => {
   it("say how far the clock is off and which files moved how far", () => {
@@ -61,15 +65,18 @@ describe("the sentences after a clock was synced", () => {
   });
 
   it.each`
-    shiftDurationMs           | expectedText
+    placementChangeDurationMs | expectedText
     ${-3_612_000}             | ${"1 Video liegt jetzt 1:00:12 Std. früher."}
     ${86_400_000 + 12_000}    | ${"1 Video liegt jetzt 1 Tag 0:12 Min. später."}
     ${86_400_000 + 7_200_000} | ${"1 Video liegt jetzt 1 Tag 2:00:00 Std. später."}
     ${-400}                   | ${""}
-  `("a shift of $shiftDurationMs ms reads “$expectedText”", ({ shiftDurationMs, expectedText }) => {
+  `("a shift of $placementChangeDurationMs ms reads “$expectedText”", ({ placementChangeDurationMs, expectedText }) => {
     // Given: the phone holds one video
     const rows = [{ ...PHONE_FILES[0]!, id: "p-video", kind: "video" as const }];
-    const moved = rows.map((row) => ({ ...row, startPlainDateTimeMs: row.startPlainDateTimeMs! + shiftDurationMs }));
+    const moved = rows.map((row) => ({
+      ...row,
+      startPlainDateTimeMs: row.startPlainDateTimeMs! + placementChangeDurationMs,
+    }));
 
     // When
     const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
@@ -107,17 +114,17 @@ describe("the sentences after a clock was synced", () => {
 describe("what a room leaves for the message after its step", () => {
   it("is taken once, and only for its own step", () => {
     // Given
-    const stepMessage = { stepName: NOTIFYING_STEP.anchorSet, lead: "A", text: "B" };
+    const undoMessageText = { stepName: NOTIFYING_STEP.anchorSet, lead: "A", text: "B" };
 
     // When, Then: another step takes nothing and clears what was left
-    setNextStepMessage(stepMessage);
-    expect(takeNextStepMessage(NOTIFYING_STEP.sourceRemoved)).toBeNull();
-    expect(takeNextStepMessage(NOTIFYING_STEP.anchorSet)).toBeNull();
+    setPendingUndoMessageText(undoMessageText);
+    expect(takePendingUndoMessageText(NOTIFYING_STEP.sourceRemoved)).toBeNull();
+    expect(takePendingUndoMessageText(NOTIFYING_STEP.anchorSet)).toBeNull();
 
     // When, Then: its own step takes it, once
-    setNextStepMessage(stepMessage);
-    expect(takeNextStepMessage(NOTIFYING_STEP.anchorSet)).toEqual(stepMessage);
-    expect(takeNextStepMessage(NOTIFYING_STEP.anchorSet)).toBeNull();
+    setPendingUndoMessageText(undoMessageText);
+    expect(takePendingUndoMessageText(NOTIFYING_STEP.anchorSet)).toEqual(undoMessageText);
+    expect(takePendingUndoMessageText(NOTIFYING_STEP.anchorSet)).toBeNull();
   });
 });
 
@@ -125,7 +132,7 @@ describe("the message after accepting a suggestion", () => {
   afterEach(() => {
     closeApps();
     resetRoomStores();
-    takeNextStepMessage("");
+    takePendingUndoMessageText("");
     vi.restoreAllMocks();
   });
 
@@ -184,6 +191,6 @@ describe("the message after accepting a suggestion", () => {
 
     // Then: no message, and nothing is left that a later step could show
     expect(getToasts()).toHaveLength(0);
-    expect(takeNextStepMessage(NOTIFYING_STEP.proposalConfirmed)).toBeNull();
+    expect(takePendingUndoMessageText(NOTIFYING_STEP.proposalConfirmed)).toBeNull();
   });
 });

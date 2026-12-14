@@ -7,7 +7,7 @@ import { Button, showToast } from "../../ui/index.ts";
 import type { StereoPair } from "./stereoPair.ts";
 import { ListenAgainButton, StereoPairCheck } from "./StereoPairCheck.tsx";
 import { timeline } from "./store.ts";
-import { announceSyncedClock } from "./syncedClockMessage.ts";
+import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 
@@ -39,7 +39,7 @@ export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalChe
       {
         onSuccess: (settledView) => {
           if (outcome === "accepted" && proposal.deviceId) {
-            announceSyncedClock(NOTIFYING_STEP.proposalConfirmed, proposal.deviceId, view, settledView, i18n);
+            setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, proposal.deviceId, view, settledView, i18n);
           }
           onClose(outcome);
         },
