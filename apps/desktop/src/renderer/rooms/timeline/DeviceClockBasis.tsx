@@ -11,9 +11,9 @@ import styles from "./DeviceClockBasis.module.css";
  * or that the offset was typed or comes from a time said aloud; a clock without a sync says so, with the suggested
  * offset where the audio tracks gave one.
  */
-export function DeviceClockBasis(props: { device: DeviceRow; view: SessionView; state: DeviceClockState }) {
-  const { device, view, state } = props;
-  if (state.kind === "reference") {
+export function DeviceClockBasis(props: { device: DeviceRow; view: SessionView; deviceClockState: DeviceClockState }) {
+  const { device, view, deviceClockState } = props;
+  if (deviceClockState.kind === "reference") {
     return (
       <span className={styles.deviceClockBasis}>
         <Badge tone="good">
@@ -25,14 +25,14 @@ export function DeviceClockBasis(props: { device: DeviceRow; view: SessionView; 
       </span>
     );
   }
-  if (state.kind === "proposed") {
+  if (deviceClockState.kind === "proposed") {
     return (
       <span className={styles.deviceClockBasis}>
-        <DeviceClockStatus state={state} />
+        <DeviceClockStatus deviceClockState={deviceClockState} />
       </span>
     );
   }
-  if (state.kind !== "synced") return <UnsyncedBasis device={device} view={view} />;
+  if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} view={view} />;
   const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
   const anchors = view.anchors.filter(
     (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),

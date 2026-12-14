@@ -10,7 +10,7 @@ import styles from "./PlaybackTimeField.module.css";
  * The time of day under the playhead, next to “Abspielen”. It counts along while the axis plays; typing a time
  * (digits are enough, “1036” is 10:36) and Enter puts the playhead there. Empty while the playhead stands nowhere.
  */
-export function PlaybackTimeField({ range }: { range: AxisRange }) {
+export function PlaybackTimeField({ axisRange }: { axisRange: AxisRange }) {
   const { t } = useLingui();
   // Read by the second, so the field is drawn anew once per second and not with every frame.
   const positionPlainTimeString = usePlayback((state) =>
@@ -24,7 +24,7 @@ export function PlaybackTimeField({ range }: { range: AxisRange }) {
     // Leaving the field without typing reports the time it shows, cut to the whole second; seeking there would set
     // a playing playhead back.
     if (!wasTyped) return;
-    const positionPlainDateTimeMs = findPlainDateTimeMsAtPlainTime(range, plainTimeString);
+    const positionPlainDateTimeMs = findPlainDateTimeMsAtPlainTime(axisRange, plainTimeString);
     if (positionPlainDateTimeMs !== null) playback.seek(positionPlainDateTimeMs);
   };
   return (

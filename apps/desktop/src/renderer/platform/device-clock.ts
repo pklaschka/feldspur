@@ -13,7 +13,7 @@ import type { DeviceClockState, DeviceRow, SessionView } from "../../shared/api.
  * @param view The session; it knows which devices need a sync, the anchors and the open suggestions.
  */
 export function getDeviceClockState(device: DeviceRow, view: SessionView): DeviceClockState {
-  const noOffset = { offsetMs: null, anchors: 0 };
+  const noOffset = { aheadOfReferenceMs: null, anchors: 0 };
   if (device.isReference) return { kind: "reference", ...noOffset };
   if (!view.devices.some((d) => d.id === device.id)) return { kind: "none", ...noOffset };
   // A clock that stood on a wrong day is off by those days too. The correction is what is added to what the clock
@@ -22,11 +22,11 @@ export function getDeviceClockState(device: DeviceRow, view: SessionView): Devic
   if (device.offsetMs !== null) {
     const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
     const anchors = view.anchors.filter((a) => ownSourceIds.has(a.a.sourceId) || ownSourceIds.has(a.b.sourceId)).length;
-    return { kind: "synced", offsetMs: device.offsetMs - dateShiftDurationMs, anchors };
+    return { kind: "synced", aheadOfReferenceMs: device.offsetMs - dateShiftDurationMs, anchors };
   }
   const proposal = view.proposals.find((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
   if (proposal?.impliedOffsetMs != null) {
-    return { kind: "proposed", offsetMs: proposal.impliedOffsetMs - dateShiftDurationMs, anchors: 0 };
+    return { kind: "proposed", aheadOfReferenceMs: proposal.impliedOffsetMs - dateShiftDurationMs, anchors: 0 };
   }
   return { kind: "unsynced", ...noOffset };
 }

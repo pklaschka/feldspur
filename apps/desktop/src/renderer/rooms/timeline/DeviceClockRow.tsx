@@ -34,7 +34,7 @@ export interface DeviceClockRowProps {
  * With `takesFocus` the row takes the focus as it appears, on its menu button.
  */
 export function DeviceClockRow({ device, view, onChange, onEditOffset, takesFocus }: DeviceClockRowProps) {
-  const state = getDeviceClockState(device, view);
+  const deviceClockState = getDeviceClockState(device, view);
   const row = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
     // As the row comes back (it is new then, or turns into the one): the fields left the DOM with the focus in them,
@@ -45,15 +45,15 @@ export function DeviceClockRow({ device, view, onChange, onEditOffset, takesFocu
     <tr ref={row} className={styles.deviceClockRow}>
       <DeviceClockName device={device} />
       <td>
-        <DeviceClockOffset state={state} />
+        <DeviceClockOffset deviceClockState={deviceClockState} />
       </td>
       <td>
-        <DeviceClockBasis device={device} view={view} state={state} />
+        <DeviceClockBasis device={device} view={view} deviceClockState={deviceClockState} />
       </td>
       <td>
-        {state.kind !== "reference" && (
+        {deviceClockState.kind !== "reference" && (
           <span className={styles.actions}>
-            {state.kind === "unsynced" && (
+            {deviceClockState.kind === "unsynced" && (
               <Button
                 size="sm"
                 tooltip={
@@ -77,14 +77,14 @@ export function DeviceClockRow({ device, view, onChange, onEditOffset, takesFocu
 }
 
 /** The cell “Abweichung”: how far a synced clock is off and which way; a dash for every other clock. */
-function DeviceClockOffset({ state }: { state: DeviceClockState }): ReactNode {
+function DeviceClockOffset({ deviceClockState }: { deviceClockState: DeviceClockState }): ReactNode {
   const { i18n } = useLingui();
-  const offsetMs = state.offsetMs ?? 0;
-  if (state.kind !== "synced") return <span className={styles.none}>–</span>;
-  const offset = <b className={styles.offset}>{formatOffsetDigits(offsetMs, i18n.locale)}</b>;
-  if (offsetMs === 0)
+  const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;
+  if (deviceClockState.kind !== "synced") return <span className={styles.none}>–</span>;
+  const offset = <b className={styles.offset}>{formatOffsetDigits(aheadOfReferenceMs, i18n.locale)}</b>;
+  if (aheadOfReferenceMs === 0)
     return <Trans comment="A device's clock shows the same time as the reference clock">geht richtig</Trans>;
-  return offsetMs < 0 ? (
+  return aheadOfReferenceMs < 0 ? (
     <Trans comment="A device's clock runs behind the reference clock by {offset} (m:ss, with whole days in front)">
       geht {offset} nach
     </Trans>
