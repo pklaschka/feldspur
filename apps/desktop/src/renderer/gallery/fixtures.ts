@@ -112,11 +112,14 @@ const ENVELOPE_RATE = 4;
  */
 export const ENVELOPES = Object.fromEntries(
   SOURCES.filter((row) => (row.kind === "audio" || row.kind === "video") && row.durationMs).map((row, rowIndex) => {
-    const data = Uint8Array.from({ length: Math.round((row.durationMs! / 1000) * ENVELOPE_RATE) }, (_, index) => {
-      const murmur = 70 + 50 * Math.sin(index / 37 + rowIndex) + 30 * Math.sin(index / 5.3);
-      const isLoudSpot = (index + rowIndex * 131) % 410 < 6;
-      return Math.max(8, Math.min(250, Math.round(isLoudSpot ? 230 : murmur)));
-    });
-    return [row.id, { rate: ENVELOPE_RATE, data }];
+    const loudnessValues = Uint8Array.from(
+      { length: Math.round((row.durationMs! / 1000) * ENVELOPE_RATE) },
+      (_, index) => {
+        const murmur = 70 + 50 * Math.sin(index / 37 + rowIndex) + 30 * Math.sin(index / 5.3);
+        const isLoudSpot = (index + rowIndex * 131) % 410 < 6;
+        return Math.max(8, Math.min(250, Math.round(isLoudSpot ? 230 : murmur)));
+      },
+    );
+    return [row.id, { rate: ENVELOPE_RATE, loudnessValues }];
   }),
 );

@@ -29,7 +29,7 @@ export interface OpenTarget {
 /** What a double click does with an item; the card at the item says so. */
 export function getOpenAction(item: TimelineItem): OpenAction {
   if (item.kind === "diaryEntry") return "openDiaryEntry";
-  const isSoundOrVideo = item.row.kind === "audio" || item.row.kind === "video";
+  const isSoundOrVideo = item.source.kind === "audio" || item.source.kind === "video";
   return item.kind === "recording" && isSoundOrVideo ? "transcribeRecording" : "showInMaterial";
 }
 
@@ -42,10 +42,10 @@ export function getOpenAction(item: TimelineItem): OpenAction {
 export function getOpenTarget(item: TimelineItem, positionPlainDateTimeMs: number | null): OpenTarget {
   const action = getOpenAction(item);
   const room = ROOM_BY_OPEN_ACTION[action];
-  if (item.kind === "diaryEntry") return { room, search: { entry: item.entry.id } };
+  if (item.kind === "diaryEntry") return { room, search: { entry: item.diaryEntry.id } };
   if (action === "showInMaterial") return { room, search: { source: item.id } };
-  const startPlainDateTimeMs = item.row.startPlainDateTimeMs ?? 0;
-  const endPlainDateTimeMs = item.row.endPlainDateTimeMs ?? startPlainDateTimeMs;
+  const startPlainDateTimeMs = item.source.startPlainDateTimeMs ?? 0;
+  const endPlainDateTimeMs = item.source.endPlainDateTimeMs ?? startPlainDateTimeMs;
   const isUnderPlayhead =
     positionPlainDateTimeMs !== null &&
     positionPlainDateTimeMs >= startPlainDateTimeMs &&

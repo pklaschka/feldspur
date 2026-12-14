@@ -98,14 +98,14 @@ describe("devices of the list", () => {
 
 describe("a device's head", () => {
   it.each`
-    label                   | kind           | offsetMs   | anchors
-    ${"Rekorder"}           | ${"reference"} | ${null}    | ${0}
-    ${"Kamera Stativ"}      | ${"synced"}    | ${167_000} | ${1}
-    ${"Handy Testperson A"} | ${"proposed"}  | ${12_000}  | ${0}
-    ${"Fotos Gehege"}       | ${"unsynced"}  | ${null}    | ${0}
-    ${"Tagebuch"}           | ${"none"}      | ${null}    | ${0}
-  `("says how the clock of $label stands: $kind", ({ label, kind, offsetMs, anchors }) => {
-    expect(getDeviceClockState(getDevice(label), view)).toEqual({ kind, offsetMs, anchors });
+    label                   | kind           | aheadOfReferenceMs | anchors
+    ${"Rekorder"}           | ${"reference"} | ${null}            | ${0}
+    ${"Kamera Stativ"}      | ${"synced"}    | ${167_000}         | ${1}
+    ${"Handy Testperson A"} | ${"proposed"}  | ${12_000}          | ${0}
+    ${"Fotos Gehege"}       | ${"unsynced"}  | ${null}            | ${0}
+    ${"Tagebuch"}           | ${"none"}      | ${null}            | ${0}
+  `("says how the clock of $label stands: $kind", ({ label, kind, aheadOfReferenceMs, anchors }) => {
+    expect(getDeviceClockState(getDevice(label), view)).toEqual({ kind, aheadOfReferenceMs, anchors });
   });
 
   it("counts the device's files per kind and sums the length of its recordings", () => {

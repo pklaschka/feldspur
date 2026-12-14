@@ -32,21 +32,21 @@ import styles from "./Room.module.css";
 export function TimelineRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
   const { data: view } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
-  const range = getAxisRange(view);
-  if (!range) return <EmptyTimelineMessage sessionId={sessionId} hasFiles={view.rows.length > 0} />;
+  const axisRange = getAxisRange(view);
+  if (!axisRange) return <EmptyTimelineMessage sessionId={sessionId} hasFiles={view.rows.length > 0} />;
   // A new session starts with its own zoom and scroll position.
-  return <TimeAxis key={sessionId} view={view} range={range} />;
+  return <TimeAxis key={sessionId} view={view} axisRange={axisRange} />;
 }
 
 /** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */
 const NO_ENVELOPES = {};
 
 /** The time axis of a session with something on it: minimap, bar and tracks, sharing one zoom and scroll position. */
-function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
-  const [viewport] = useState(() => new TimelineViewport(range, timeline.get().rememberedViewport ?? undefined));
-  const { startPlainDateTimeMs, endPlainDateTimeMs } = range;
+function TimeAxis({ view, axisRange }: { view: SessionView; axisRange: AxisRange }) {
+  const [viewport] = useState(() => new TimelineViewport(axisRange, timeline.get().rememberedViewport ?? undefined));
+  const { startPlainDateTimeMs, endPlainDateTimeMs } = axisRange;
   useEffect(
-    () => viewport.setRange({ startPlainDateTimeMs, endPlainDateTimeMs }),
+    () => viewport.setAxisRange({ startPlainDateTimeMs, endPlainDateTimeMs }),
     [viewport, startPlainDateTimeMs, endPlainDateTimeMs],
   );
   // Leaving the room keeps where the axis stood; coming back opens it there.
@@ -71,9 +71,9 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
   const { data: envelopes = NO_ENVELOPES } = useQuery(
     getEnvelopesQuery(platform, view.session.id, view.analyzedCount ?? 0),
   );
-  const tracks = getTracks(view, range);
+  const tracks = getTracks(view, axisRange);
   const timelineId = useId();
-  const contentRange = getContentRange(view) ?? range;
+  const contentRange = getContentRange(view) ?? axisRange;
   usePlayer(getPlayableRecordings(view), contentRange);
   useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
     if (playback.get().playing) playback.pause();
@@ -85,14 +85,20 @@ function TimeAxis({ view, range }: { view: SessionView; range: AxisRange }) {
       onKeyDownCapture={(event) => playOnSpace(event, () => void runCommand(TIMELINE_COMMANDS.togglePlayback))}
       onKeyUpCapture={keepSpaceFromPressing}
     >
-      <Minimap tracks={tracks} range={range} contentRange={contentRange} viewport={viewport} timelineId={timelineId} />
+      <Minimap
+        tracks={tracks}
+        axisRange={axisRange}
+        contentRange={contentRange}
+        viewport={viewport}
+        timelineId={timelineId}
+      />
       <div className={styles.column}>
-        <TimelineToolbar viewport={viewport} range={range} />
+        <TimelineToolbar viewport={viewport} axisRange={axisRange} />
         <Timeline
           id={timelineId}
           sessionId={view.session.id}
           tracks={tracks}
-          range={range}
+          axisRange={axisRange}
           viewport={viewport}
           envelopes={envelopes}
         />

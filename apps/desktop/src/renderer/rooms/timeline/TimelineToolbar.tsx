@@ -14,7 +14,7 @@ const ZOOM_STEPS = 100;
  * The bar above the time axis: at its start “Abspielen” and the time under the playhead, at its end the zoom. The
  * switch for the episodes and the legend take their places between them with the next steps of stage 4.
  */
-export function TimelineToolbar({ viewport, range }: { viewport: TimelineViewport; range: AxisRange }) {
+export function TimelineToolbar({ viewport, axisRange }: { viewport: TimelineViewport; axisRange: AxisRange }) {
   const { t } = useLingui();
   const zoomSlider = useRef<HTMLInputElement>(null);
   // The wheel changes the zoom many times per second: the slider is written to, not drawn anew.
@@ -29,7 +29,7 @@ export function TimelineToolbar({ viewport, range }: { viewport: TimelineViewpor
   return (
     <div className={styles.timelineToolbar}>
       <PlaybackButton />
-      <PlaybackTimeField range={range} />
+      <PlaybackTimeField axisRange={axisRange} />
       <Slider
         className={styles.zoomSlider}
         icon="zoom"

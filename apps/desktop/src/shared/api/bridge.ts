@@ -393,7 +393,7 @@ export interface TimelineApi {
   /** Discard all manual adjustments to the episodes. */
   resetEpisodes(sessionId: string): Promise<SessionView>;
   /** Envelopes of the analysed audio tracks, four values per second (0–250, logarithmic). */
-  envelopes(sessionId: string): Promise<Record<string, { rate: number; data: Uint8Array }>>;
+  envelopes(sessionId: string): Promise<Record<string, { rate: number; loudnessValues: Uint8Array }>>;
 }
 
 /** Rooms “Vorschau” (preview) and “Ausgabe” (output): watch the montage, export session and project. */
