@@ -12,7 +12,7 @@ import { applyImport, getEvidenceFromFilename, getEvidenceFromMediaTags, type Im
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../src/main/device-clock.ts";
 import { getDeviceClockState } from "../src/renderer/platform/device-clock.ts";
-import { splitTotalOffsetMs } from "../src/renderer/rooms/timeline/deviceClockOffset.ts";
+import { splitAheadOfReferenceMs } from "../src/renderer/rooms/timeline/deviceClockOffset.ts";
 import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
@@ -112,7 +112,7 @@ describe("setDeviceOffsetByHand", () => {
     // Given: a camera whose clock ran a day and twelve seconds ahead, as typed into the table of clocks
     const { session, device } = seed();
     const before = getStarts(session.id);
-    const { offsetMs, dateShiftDays } = splitTotalOffsetMs(offsetAheadMs);
+    const { offsetMs, dateShiftDays } = splitAheadOfReferenceMs(offsetAheadMs);
 
     // When
     setDeviceOffsetByHand(store, device.id, offsetMs, dateShiftDays);
@@ -123,7 +123,7 @@ describe("setDeviceOffsetByHand", () => {
     const deviceRow = view.allDevices[0]!;
     expect(deviceRow).toMatchObject({ offsetMs: 12_000, offsetBasis: "manual", dateShiftDays: -1 });
     // And: the UI reads the whole offset back from both
-    expect(getDeviceClockState(deviceRow, view).offsetMs).toBe(offsetAheadMs);
+    expect(getDeviceClockState(deviceRow, view).aheadOfReferenceMs).toBe(offsetAheadMs);
   });
 
   it("changes nothing when the days are more than a century", () => {

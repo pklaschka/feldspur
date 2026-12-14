@@ -10,7 +10,7 @@ import styles from "./DeviceClockActions.module.css";
 /** Properties of `DeviceClockActions`. */
 export interface DeviceClockActionsProps {
   device: DeviceRow;
-  state: DeviceClockState;
+  deviceClockState: DeviceClockState;
   /** The suggestion that counts for the device; `null`: none waits. */
   proposal: ProposalRow | null;
   /** Makes a change to the device's clock; the caller reports what fails. */
@@ -27,14 +27,14 @@ export interface DeviceClockActionsProps {
  * sync and without a suggestion, and the menu “⋯”. The reference clock has no actions.
  */
 export function DeviceClockActions(props: DeviceClockActionsProps) {
-  const { device, state, proposal, onChange, onAcceptProposal, onEditOffset } = props;
-  if (state.kind === "reference") return null;
+  const { device, deviceClockState, proposal, onChange, onAcceptProposal, onEditOffset } = props;
+  if (deviceClockState.kind === "reference") return null;
   return (
     <span className={styles.deviceClockActions}>
-      {state.kind === "proposed" && proposal && (
+      {deviceClockState.kind === "proposed" && proposal && (
         <ProposalButtons proposal={proposal} onAccept={() => onAcceptProposal(proposal)} />
       )}
-      {state.kind === "unsynced" && (
+      {deviceClockState.kind === "unsynced" && (
         <Button
           size="sm"
           tooltip={
@@ -51,7 +51,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
       )}
       <DeviceClockMenu
         device={device}
-        proposal={state.kind === "proposed" ? proposal : null}
+        proposal={deviceClockState.kind === "proposed" ? proposal : null}
         onChange={onChange}
         onEditOffset={onEditOffset}
       />
