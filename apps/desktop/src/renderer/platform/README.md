@@ -35,6 +35,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   der Ansicht des Einsatzes gelesen; „Material“ und „Zeitachse“ sagen es beide, die Worte stehen dort.
   `findDeviceProposal()`: der Vorschlag, der für ein Gerät zählt (der sicherste, bei Gleichstand der erste, wie der
   Hauptprozess beim Übernehmen mehrerer wählt); steht hier, weil `getDeviceClockState()` seine Abweichung zeigt.
+- `setNextStepMessage()`, `takeNextStepMessage()`: was ein Raum zu dem Schritt sagt, den er eben gemacht hat
+  („Handy Testperson A geht 0:12 vor. …“). Der Raum legt seine Sätze ab, der Rahmen holt sie für die Meldung mit
+  „Rückgängig“ ab (`shell/History.tsx`); ohne Sätze zeigt die Meldung den Namen des Schritts.
 - `createRoomStore()`, `resetRoomStores()`: Store eines Raums aus Anfangszustand und reiner Ablauf-Funktion.
 
 **Regeln:**

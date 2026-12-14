@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
+import { NOTIFYING_STEP } from "../../../shared/steps.ts";
 import type { DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { findDeviceProposal, type Platform } from "../../platform/index.ts";
@@ -8,6 +9,7 @@ import { DeviceClockOffsetRow } from "./DeviceClockOffsetRow.tsx";
 import { DeviceClockRow, type RowFocusRequest } from "./DeviceClockRow.tsx";
 import { hasFruitlessAnalysis } from "./proposals.ts";
 import { useSessionChange } from "./useSessionChange.ts";
+import { announceSyncedClock } from "./syncedClockMessage.ts";
 import styles from "./DeviceClockTable.module.css";
 
 /** Properties of `DeviceClockTable`. */
@@ -47,7 +49,8 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
     // A second click while the first one runs would accept a suggestion that is about to be settled, and fail.
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate((platform) => platform.confirmAnchor(proposal.anchorId), {
-      onSuccess: () => {
+      onSuccess: (acceptedView) => {
+        announceSyncedClock(NOTIFYING_STEP.proposalConfirmed, deviceId, view, acceptedView, i18n);
         onProposalsAccepted([deviceId]);
         setRowFocusRequest({ deviceId });
       },

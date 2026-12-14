@@ -16,18 +16,20 @@ import {
   setProject,
   setSessionView,
   invalidateOtherSessionViews,
+  takeNextStepMessage,
   usePlatform,
 } from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
-import { showsUndoMessage, placeOfTarget } from "./history.ts";
+import { getStepName, showsUndoMessage, placeOfTarget } from "./history.ts";
 
 /**
  * Makes undo and redo work for the open project. It draws nothing itself: it attaches the two commands
  * (`EDIT_COMMANDS.undo` and `.redo`, which the buttons in the header and the keys run) to the project's history, and
  * shows the messages that belong to them:
  *
- * - after a step that replaces asking beforehand (such as “Quelle entfernt”): the step's name with “Rückgängig”;
+ * - after a step that replaces asking beforehand (such as “Quelle entfernt”): the step's name with “Rückgängig”, or,
+ *   where the room that made the step left sentences about it (`takeNextStepMessage`), those sentences;
  * - after undo or redo: what was undone or redone, with the way back and, if the spot is in the open session, “Zeigen”;
  * - when a step cannot be taken back right now: the reason.
  *
@@ -83,7 +85,12 @@ export function History() {
   // own message is not followed by this one.
   const seen = useRef<number | null>(null);
   const announceStep = useEffectEvent((label: string) => {
-    showToast({ text: label, action: { label: undoLabel, run: () => stepMutation.mutate(false) } });
+    // The room that made the step may have left sentences that say more than the step's name.
+    const stepMessage = takeNextStepMessage(getStepName(label));
+    showToast({
+      ...(stepMessage ? { lead: stepMessage.lead, text: stepMessage.text } : { text: label }),
+      action: { label: undoLabel, run: () => stepMutation.mutate(false) },
+    });
   });
   useEffect(() => {
     if (!history) return;

@@ -67,7 +67,8 @@ export function ToastRegion() {
       if (announced.current.has(toast.id)) continue;
       announced.current.add(toast.id);
       // Only the sentence, not the names of the buttons.
-      announce(toast.action || toast.secondary ? `${toast.text} ${actionHint}` : toast.text);
+      const sentences = [toast.lead, toast.text].filter(Boolean).join(" ");
+      announce(toast.action || toast.secondary ? `${sentences} ${actionHint}` : sentences);
     }
   }, [toasts, actionHint]);
 
@@ -118,6 +119,8 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
       onBlur={() => setHeld(false)}
     >
       <span id={textId} className={styles.text}>
+        {toast.lead && <b className={styles.lead}>{toast.lead}</b>}
+        {toast.lead && toast.text ? " " : null}
         {toast.text}
       </span>
       {toast.action && (

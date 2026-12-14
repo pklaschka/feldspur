@@ -20,7 +20,12 @@ const NOTIFY: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
  * @param label Label of the step; often with an addition after a colon (“Lage bestätigt: F-003”), which does not count.
  */
 export function showsUndoMessage(label: string): boolean {
-  return NOTIFY.has(label.split(":")[0]!);
+  return NOTIFY.has(getStepName(label));
+}
+
+/** The name of a step: its label without the addition after a colon (“Vorschlag übernommen: Handy” → “Vorschlag übernommen”). */
+export function getStepName(label: string): string {
+  return label.split(":")[0]!;
 }
 
 /** Where a step changed something: a room of the open session and the spot in it. */
