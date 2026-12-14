@@ -167,9 +167,13 @@ function TaskPanelTools(props: {
   onProposalsAccepted: (deviceIds: readonly string[]) => void;
 }) {
   const toolsRef = useRef<HTMLSpanElement>(null);
-  // “Alle eindeutigen übernehmen” goes away once it has done its work; the focus on it moves on to the search's button
-  // (or “Abbrechen” while a search runs), the last one among the tools.
-  const focusSearch = () => [...(toolsRef.current?.querySelectorAll("button") ?? [])].at(-1)?.focus();
+  // “Alle eindeutigen übernehmen” goes away once it has done its work. The focus on it moves on to the search's button
+  // (or “Abbrechen” while a search runs): the last button among the tools.
+  const focusSearch = () => {
+    const toolButtons = toolsRef.current?.querySelectorAll("button");
+    const searchButton = toolButtons?.item(toolButtons.length - 1);
+    searchButton?.focus();
+  };
   return (
     <span ref={toolsRef} className={styles.tools}>
       <ClearProposalsButton
