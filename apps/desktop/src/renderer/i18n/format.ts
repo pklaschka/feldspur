@@ -123,13 +123,14 @@ export function formatDurationDigits(durationMs: number): string {
 }
 
 /**
- * Formats how far a clock is off: like `formatDurationDigits`, but whole days are named (“1 Tag 0:12” in German,
- * “1 day 0:12” in English), because a clock that is a day off stood on a wrong date.
+ * Formats a duration like `formatDurationDigits`, but with whole days named in front (“1 Tag 0:12” in German,
+ * “1 day 0:12” in English). For how far a clock is off, since a clock that is a day off was set to a wrong date, and
+ * for how far files move when such an offset changes.
  *
- * @param durationMs The offset in milliseconds; written without its sign, as in `formatDurationDigits`.
+ * @param durationMs The duration in milliseconds; written without its sign, as in `formatDurationDigits`.
  * @param locale The UI language (`i18n.locale`).
  */
-export function formatOffsetDigits(durationMs: number, locale: string): string {
+export function formatDurationDigitsWithDays(durationMs: number, locale: string): string {
   const parts = toDurationParts(durationMs, "day");
   const clockDigits = formatClockDigits(parts);
   if (parts.days === 0) return clockDigits;
