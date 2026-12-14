@@ -33,7 +33,7 @@ export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
   const { t } = useLingui();
   const getMediaAddress = useMediaAddress();
   const pair = getRefinementStereoPair(props.anchorRefinement, props.refinementOffsetMs);
-  const pairPlayer = useStereoPairPlayer(pair, { isStartedAtOnce: false, listenDurationMs: LISTEN_DURATION_MS });
+  const pairPlayer = useStereoPairPlayer(pair, { autoStart: false, listenDurationMs: LISTEN_DURATION_MS });
   const leftLabel = pair.left.label;
   const rightLabel = pair.right.label;
   const visibleDurationLabel = t({

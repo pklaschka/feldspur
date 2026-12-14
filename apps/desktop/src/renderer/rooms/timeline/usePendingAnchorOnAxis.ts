@@ -17,16 +17,16 @@ export function usePendingAnchorOnAxis(
 ): void {
   const sourceId = deviceClockPoint.row.id;
   const { atMediaMs } = deviceClockPoint;
-  const trueTimeSourceId = trueTimePoint?.row.id ?? null;
+  const trueTimeOriginId = trueTimePoint?.row.id ?? null;
   const trueTimeAtMediaMs = trueTimePoint?.atMediaMs ?? 0;
   useEffect(() => {
     timeline.send({
       type: "showPendingAnchor",
       pendingAnchor: {
         deviceClockPoint: { sourceId, atMediaMs },
-        trueTimePoint: trueTimeSourceId === null ? null : { sourceId: trueTimeSourceId, atMediaMs: trueTimeAtMediaMs },
+        trueTimePoint: trueTimeOriginId === null ? null : { sourceId: trueTimeOriginId, atMediaMs: trueTimeAtMediaMs },
         anchorOffsetMs,
       },
     });
-  }, [sourceId, atMediaMs, trueTimeSourceId, trueTimeAtMediaMs, anchorOffsetMs]);
+  }, [sourceId, atMediaMs, trueTimeOriginId, trueTimeAtMediaMs, anchorOffsetMs]);
 }

@@ -32,8 +32,8 @@ const getTrackOfDevice = (view: SessionView, deviceId: string | null) =>
 describe("the ends of set anchors on the tracks", () => {
   it("puts one end on the track of each of the anchor's two files, at the anchor's moment", () => {
     // When
-    const upperEnd = getTrackOfDevice(VIEW, RECORDING.deviceId).anchorEnds[0]!;
-    const lowerEnd = getTrackOfDevice(VIEW, "tripod").anchorEnds[0]!;
+    const upperEnd = getTrackOfDevice(VIEW, RECORDING.deviceId).anchorEndPlacements[0]!;
+    const lowerEnd = getTrackOfDevice(VIEW, "tripod").anchorEndPlacements[0]!;
 
     // Then
     const momentAxisFraction = getAxisFraction(RANGE, RECORDING.startPlainDateTimeMs! + ANCHOR.a.atMediaMs);
@@ -42,7 +42,7 @@ describe("the ends of set anchors on the tracks", () => {
     expect(upperEnd.id).not.toBe(lowerEnd.id);
   });
 
-  it("lets the lower end say how many tracks up the other one lies", () => {
+  it("lets each end say on which track the other one lies", () => {
     // Given: the phone's track is the third, the recorder's the first
     const phoneFile = VIEW.rows.find((row) => row.deviceId === "phone" && row.startPlainDateTimeMs !== null)!;
     const view = {
@@ -52,12 +52,13 @@ describe("the ends of set anchors on the tracks", () => {
 
     // When
     const tracks = getTracks(view, RANGE);
-    const upperEnd = tracks[0]!.anchorEnds[0]!;
-    const lowerEnd = tracks.find((track) => track.device?.id === "phone")!.anchorEnds[0]!;
+    const upperEnd = tracks[0]!.anchorEndPlacements[0]!;
+    const lowerEnd = tracks.find((track) => track.device?.id === "phone")!.anchorEndPlacements[0]!;
 
     // Then
-    expect(upperEnd.trackCountUpToOtherEnd).toBe(0);
-    expect(lowerEnd.trackCountUpToOtherEnd).toBe(tracks.findIndex((track) => track.device?.id === "phone"));
+    const phoneTrackIndex = tracks.findIndex((track) => track.device?.id === "phone");
+    expect(upperEnd).toMatchObject({ trackIndex: 0, otherEndTrackIndex: phoneTrackIndex });
+    expect(lowerEnd).toMatchObject({ trackIndex: phoneTrackIndex, otherEndTrackIndex: 0 });
   });
 
   it("leaves out an end whose file has no position, and the line with it", () => {
@@ -70,11 +71,11 @@ describe("the ends of set anchors on the tracks", () => {
     };
 
     // When
-    const ends = getTracks(view, RANGE).flatMap((track) => track.anchorEnds);
+    const ends = getTracks(view, RANGE).flatMap((track) => track.anchorEndPlacements);
 
     // Then
     expect(ends).toHaveLength(1);
-    expect(ends[0]!.trackCountUpToOtherEnd).toBe(0);
+    expect(ends[0]!.otherEndTrackIndex).toBeNull();
   });
 
   it("draws no line between two ends on the same track", () => {
@@ -82,16 +83,16 @@ describe("the ends of set anchors on the tracks", () => {
     const view = { ...VIEW, anchors: [createAnchor({ a: { sourceId: "v2", atMediaMs: 0 } })] };
 
     // When
-    const ends = getTrackOfDevice(view, "tripod").anchorEnds;
+    const ends = getTrackOfDevice(view, "tripod").anchorEndPlacements;
 
     // Then
-    expect(ends.map((end) => end.trackCountUpToOtherEnd)).toEqual([0, 0]);
-    expect(getTracks(view, RANGE).flatMap((track) => track.anchorEnds)).toHaveLength(2);
+    expect(ends.every((end) => end.otherEndTrackIndex === end.trackIndex)).toBe(true);
+    expect(getTracks(view, RANGE).flatMap((track) => track.anchorEndPlacements)).toHaveLength(2);
   });
 
   it("gives each end the labels of both files and the moment as its own file places it", () => {
     // When
-    const lowerEnd = getTrackOfDevice(VIEW, "tripod").anchorEnds[0]!;
+    const lowerEnd = getTrackOfDevice(VIEW, "tripod").anchorEndPlacements[0]!;
 
     // Then
     expect(lowerEnd.fileLabels).toEqual(["A-01", "V-01"]);
@@ -105,7 +106,7 @@ describe("the ends of set anchors on the tracks", () => {
     const view = { ...VIEW, anchors: [ANCHOR, SECOND_TRIPOD_ANCHOR] };
 
     // When
-    const ends = getTrackOfDevice(view, "tripod").anchorEnds;
+    const ends = getTrackOfDevice(view, "tripod").anchorEndPlacements;
 
     // Then
     expect(ends.map((end) => end.anchor.id)).toEqual([ANCHOR.id, SECOND_TRIPOD_ANCHOR.id]);
@@ -261,8 +262,8 @@ describe("the card of a set anchor", () => {
       anchors: [],
       devices: VIEW.devices.map((device) => (device.id === "tripod" ? { ...device, offsetMs: null } : device)),
     };
-    const rejectAnchor = vi.fn(async () => withoutAnchor);
-    const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW, rejectAnchor });
+    const removeAnchor = vi.fn(async () => withoutAnchor);
+    const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW, removeAnchor });
     await click(getAnchorMarks()[0]);
 
     // When
@@ -275,7 +276,7 @@ describe("the card of a set anchor", () => {
     else await press({ key: "Delete" });
 
     // Then
-    expect(rejectAnchor).toHaveBeenCalledExactlyOnceWith(ANCHOR.id);
+    expect(removeAnchor).toHaveBeenCalledExactlyOnceWith(ANCHOR.id);
     expect(findAnchorCard()).toBeUndefined();
     expect(getAnchorMarks()).toHaveLength(0);
     expect(history.location.search).not.toContain("anchor=");
@@ -284,14 +285,14 @@ describe("the card of a set anchor", () => {
 
   it("does not delete anything with the key while no card is open", async () => {
     // Given
-    const rejectAnchor = vi.fn(async () => VIEW);
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, rejectAnchor });
+    const removeAnchor = vi.fn(async () => VIEW);
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, removeAnchor });
 
     // When
     await press({ key: "Delete" });
 
     // Then
-    expect(rejectAnchor).not.toHaveBeenCalled();
+    expect(removeAnchor).not.toHaveBeenCalled();
   });
 
   it("says how an anchor was found without a time while neither of its files has a position", async () => {
@@ -340,13 +341,13 @@ describe("the card of a set anchor", () => {
   it("deletes the anchor once when the key is pressed again while the first deletion runs", async () => {
     // Given
     let finishDeletion = () => {};
-    const rejectAnchor = vi.fn(
+    const removeAnchor = vi.fn(
       () =>
         new Promise<SessionView>((resolve) => {
           finishDeletion = () => resolve({ ...VIEW, anchors: [] });
         }),
     );
-    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => VIEW, rejectAnchor });
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => VIEW, removeAnchor });
 
     // When
     await press({ key: "Delete" });
@@ -354,16 +355,16 @@ describe("the card of a set anchor", () => {
     await settleAfter(() => finishDeletion());
 
     // Then
-    expect(rejectAnchor).toHaveBeenCalledOnce();
+    expect(removeAnchor).toHaveBeenCalledOnce();
     expect(findAnchorCard()).toBeUndefined();
   });
 
   it("keeps the card open and says what went wrong when the anchor cannot be deleted", async () => {
     // Given
-    const rejectAnchor = vi.fn(async () => Promise.reject(new Error("kaputt")));
+    const removeAnchor = vi.fn(async () => Promise.reject(new Error("kaputt")));
     const { history } = await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, {
       getSession: async () => VIEW,
-      rejectAnchor,
+      removeAnchor,
     });
 
     // When

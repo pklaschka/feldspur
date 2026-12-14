@@ -138,15 +138,15 @@ describe("suggestions in the table of clocks", () => {
 
   it("discards a suggestion from the row's menu", async () => {
     // Given
-    const rejectAnchor = vi.fn(async () => ({ ...VIEW, proposals: [] }));
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, rejectAnchor });
+    const removeAnchor = vi.fn(async () => ({ ...VIEW, proposals: [] }));
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, removeAnchor });
 
     // When
     await click(getMenuItem(getDeviceClockRow("Handy Testperson A"), "Vorschlag verwerfen"));
 
     // Then: the clock waits without a suggestion again
     const row = getDeviceClockRow("Handy Testperson A");
-    expect(rejectAnchor).toHaveBeenCalledExactlyOnceWith(CLEAR_PROPOSAL.anchorId);
+    expect(removeAnchor).toHaveBeenCalledExactlyOnceWith(CLEAR_PROPOSAL.anchorId);
     expect(row.textContent).toContain("nicht abgeglichen");
     expect(row.getAttribute("aria-current")).toBeNull();
     expect(getMenuItem(row, "Vorschlag verwerfen")).toBeUndefined();

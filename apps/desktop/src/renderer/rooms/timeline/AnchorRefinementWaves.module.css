@@ -23,12 +23,12 @@
 
   /* Where the lower wave lay before: a dashed line down the lower strip, in the colour of its wave. */
   .previousAlignmentMark {
-    --at: 50%;
+    --mark-strip-fraction: 50%;
     --mark-width: 1.5px;
 
     position: absolute;
     inset-block: var(--space-5) var(--space-1);
-    inset-inline-start: var(--at);
+    inset-inline-start: var(--mark-strip-fraction);
     border-inline-start: var(--mark-width) dashed currentcolor;
     opacity: 0.7;
     pointer-events: none;
