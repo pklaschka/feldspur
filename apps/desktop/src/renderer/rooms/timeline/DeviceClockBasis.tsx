@@ -10,7 +10,7 @@ import styles from "./DeviceClockBasis.module.css";
 export interface DeviceClockBasisProps {
   device: DeviceRow;
   view: SessionView;
-  state: DeviceClockState;
+  deviceClockState: DeviceClockState;
   /** The suggestion that counts for the device; `null`: none waits. */
   proposal: ProposalRow | null;
   /** The device's suggestion was accepted a moment ago; the cell says so after the anchor. */
@@ -24,8 +24,8 @@ export interface DeviceClockBasisProps {
  * offset where the audio tracks gave one.
  */
 export function DeviceClockBasis(props: DeviceClockBasisProps) {
-  const { device, view, state, proposal, isJustSynced } = props;
-  if (state.kind === "reference") {
+  const { device, view, deviceClockState, proposal, isJustSynced } = props;
+  if (deviceClockState.kind === "reference") {
     return (
       <span className={styles.deviceClockBasis}>
         <Badge tone="good">
@@ -37,8 +37,9 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
       </span>
     );
   }
-  if (state.kind === "proposed") return <ProposedBasis state={state} proposal={proposal} />;
-  if (state.kind !== "synced") return <UnsyncedBasis device={device} view={view} />;
+  if (deviceClockState.kind === "proposed")
+    return <ProposedBasis deviceClockState={deviceClockState} proposal={proposal} />;
+  if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} view={view} />;
   const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
   const anchors = view.anchors.filter(
     (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
@@ -86,10 +87,16 @@ function JustSyncedNote({ isSetByHand }: { isSetByHand: boolean }) {
  * The cell of a clock a suggestion waits for: the suggested offset, and how well the audio tracks matched. A weak
  * match asks to listen first.
  */
-function ProposedBasis({ state, proposal }: { state: DeviceClockState; proposal: ProposalRow | null }) {
+function ProposedBasis({
+  deviceClockState,
+  proposal,
+}: {
+  deviceClockState: DeviceClockState;
+  proposal: ProposalRow | null;
+}) {
   return (
     <span className={styles.deviceClockBasis}>
-      <DeviceClockStatus state={state} />
+      <DeviceClockStatus deviceClockState={deviceClockState} />
       {proposal && (
         <span className={styles.sentence}>
           {isClearProposal(proposal) ? (
