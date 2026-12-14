@@ -29,11 +29,11 @@ export interface TimelineItemButtonProps {
 export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
   const { t } = useLingui();
   const { item } = props;
-  const { row } = item;
-  const startPlainTimeString = toPlainTimeString(row.startPlainDateTimeMs ?? 0);
-  const endPlainTimeString = toPlainTimeString(row.endPlainDateTimeMs ?? row.startPlainDateTimeMs ?? 0);
-  const label = row.label;
-  const fileName = row.fileName;
+  const { source } = item;
+  const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs ?? 0);
+  const endPlainTimeString = toPlainTimeString(source.endPlainDateTimeMs ?? source.startPlainDateTimeMs ?? 0);
+  const label = source.label;
+  const fileName = source.fileName;
   let accessibleName: string;
   let visibleLabel: string | null = label;
   if (item.kind === "recording") {
@@ -51,8 +51,8 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
     });
   } else {
     // An entry lies on the axis only with a noted-at time, so it is there.
-    const notedAtPlainTimeString = item.entry.notedAt ?? "";
-    const entryLabel = `${label} · ${item.entry.number}`;
+    const notedAtPlainTimeString = item.diaryEntry.notedAt ?? "";
+    const entryLabel = `${label} · ${item.diaryEntry.number}`;
     visibleLabel = entryLabel;
     // The name starts with what is written on the item, so that speech control finds it by what one reads.
     accessibleName = t({
@@ -66,8 +66,8 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
       type="button"
       className={styles.timelineItemButton}
       data-shape={item.kind}
-      data-kind={row.kind}
-      data-check={row.status === "check" || undefined}
+      data-kind={source.kind}
+      data-check={source.status === "check" || undefined}
       aria-label={accessibleName}
       aria-current={props.isSelected || undefined}
       tabIndex={props.isTabStop ? 0 : -1}

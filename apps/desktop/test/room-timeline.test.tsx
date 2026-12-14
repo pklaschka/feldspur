@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (range, zoom, ruler),
+ * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (axisRange, zoom, ruler),
  * what lies on which track, where the arrow keys lead, and the room as the user meets it.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
@@ -50,8 +50,8 @@ import { click, closeApps, fire, leave, openApp, settleAfter, type } from "./she
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const MINUTE_MS = 60_000;
-const range = getAxisRange(view)!;
-const tracks = getTracks(view, range);
+const axisRange = getAxisRange(view)!;
+const tracks = getTracks(view, axisRange);
 /** The kinds of items on a track, each named once. */
 const getItemKinds = (timelineItems: readonly TimelineItem[]) => [...new Set(timelineItems.map((item) => item.kind))];
 const getTrackOfDevice = (label: string) => tracks.find((track) => track.device?.label === label)!;
@@ -62,10 +62,10 @@ describe("range of the axis", () => {
     const contentRange = getContentRange(view)!;
 
     // Then
-    expect(range.startPlainDateTimeMs).toBeLessThan(contentRange.startPlainDateTimeMs);
-    expect(range.endPlainDateTimeMs).toBeGreaterThan(contentRange.endPlainDateTimeMs);
-    expect(range.startPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
-    expect(range.endPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
+    expect(axisRange.startPlainDateTimeMs).toBeLessThan(contentRange.startPlainDateTimeMs);
+    expect(axisRange.endPlainDateTimeMs).toBeGreaterThan(contentRange.endPlainDateTimeMs);
+    expect(axisRange.startPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
+    expect(axisRange.endPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
   });
 
   it("is missing while nothing has a position", () => {
@@ -81,12 +81,12 @@ describe("range of the axis", () => {
     const momentPlainDateTimeMs = getSessionPlainDateTimeMs(11, 0);
 
     // When
-    const axisFraction = getAxisFraction(range, momentPlainDateTimeMs);
+    const axisFraction = getAxisFraction(axisRange, momentPlainDateTimeMs);
 
     // Then
     expect(axisFraction).toBeGreaterThan(0);
     expect(axisFraction).toBeLessThan(1);
-    expect(getPlainDateTimeMsAtAxisFraction(range, axisFraction)).toBeCloseTo(momentPlainDateTimeMs, 3);
+    expect(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction)).toBeCloseTo(momentPlainDateTimeMs, 3);
     expect(formatPercent(0.123456789)).toBe("12.3457%");
     expect(toHourMinutePlainTimeString(momentPlainDateTimeMs)).toBe("11:00");
   });
@@ -165,7 +165,7 @@ describe("tracks of the axis", () => {
   it("puts the reference clock first and gives every device its track", () => {
     // Then
     expect(tracks[0]!.device?.isReference).toBe(true);
-    expect(tracks[0]!.clockState?.kind).toBe("reference");
+    expect(tracks[0]!.deviceClockState?.kind).toBe("reference");
     expect(tracks.map((track) => track.device?.label).toSorted()).toEqual(
       view.allDevices.map((device) => device.label).toSorted(),
     );
@@ -190,7 +190,7 @@ describe("tracks of the axis", () => {
   it("leaves files without a time off the axis but keeps them with the track of their device", () => {
     // Given
     const untimedRow = view.rows.find((row) => row.startPlainDateTimeMs === null && row.kind !== "diary")!;
-    const track = tracks.find((candidate) => candidate.rows.includes(untimedRow))!;
+    const track = tracks.find((candidate) => candidate.sources.includes(untimedRow))!;
 
     // Then
     expect(track.timelineItems.some((item) => item.id === untimedRow.id)).toBe(false);
@@ -237,8 +237,8 @@ describe("time typed at the playhead", () => {
     };
 
     // Then
-    expect(findPlainDateTimeMsAtPlainTime(range, "11:00")).toBe(getSessionPlainDateTimeMs(11, 0));
-    expect(findPlainDateTimeMsAtPlainTime(range, "11:00:30")).toBe(getSessionPlainDateTimeMs(11, 0, 30));
+    expect(findPlainDateTimeMsAtPlainTime(axisRange, "11:00")).toBe(getSessionPlainDateTimeMs(11, 0));
+    expect(findPlainDateTimeMsAtPlainTime(axisRange, "11:00:30")).toBe(getSessionPlainDateTimeMs(11, 0, 30));
     expect(findPlainDateTimeMsAtPlainTime(overnightRange, "01:00")).toBe(
       getSessionPlainDateTimeMs(22, 0) + 3 * 60 * MINUTE_MS,
     );
@@ -246,8 +246,8 @@ describe("time typed at the playhead", () => {
 
   it("finds nothing for a time the axis never reaches, or for text that is no time", () => {
     // Then
-    expect(findPlainDateTimeMsAtPlainTime(range, "03:00")).toBeNull();
-    expect(findPlainDateTimeMsAtPlainTime(range, "soon")).toBeNull();
+    expect(findPlainDateTimeMsAtPlainTime(axisRange, "03:00")).toBeNull();
+    expect(findPlainDateTimeMsAtPlainTime(axisRange, "soon")).toBeNull();
   });
 });
 
