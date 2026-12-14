@@ -209,16 +209,16 @@ function AnchorKindSentence({ anchor }: { anchor: AnchorRow }) {
 function AnchoredClockSentence({ device, view }: { device: DeviceRow | null; view: SessionView }) {
   const { i18n } = useLingui();
   if (!device) return null;
-  const { kind, offsetMs } = getDeviceClockState(device, view);
-  if (kind !== "synced" || offsetMs === null) return null;
+  const { kind, aheadOfReferenceMs } = getDeviceClockState(device, view);
+  if (kind !== "synced" || aheadOfReferenceMs === null) return null;
   const deviceLabel = device.label;
-  const offset = formatOffsetDigits(offsetMs, i18n.locale);
+  const offset = formatOffsetDigits(aheadOfReferenceMs, i18n.locale);
   return (
     <p className={styles.consequence}>
       {/* lingui-set comment="On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front" */}
-      {offsetMs === 0 ? (
+      {aheadOfReferenceMs === 0 ? (
         <Trans>Daraus folgt: {deviceLabel} geht richtig.</Trans>
-      ) : offsetMs < 0 ? (
+      ) : aheadOfReferenceMs < 0 ? (
         <Trans>
           Daraus folgt: {deviceLabel} geht {offset} nach.
         </Trans>

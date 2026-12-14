@@ -185,16 +185,6 @@ msgstr "{count, plural, one {# more piece of time evidence} other {# more pieces
 msgid "{count, plural, one {Bei # Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 msgstr "{count, plural, one {Something is still missing for # file.} other {Something is still missing for # files.}}"
 
-#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
-msgid "{count, plural, one {Die Datei rückt dann {move} früher.} other {Die # Dateien rücken dann {move} früher.}}"
-msgstr "{count, plural, one {The file then moves {move} earlier.} other {The # files then move {move} earlier.}}"
-
-#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
-msgid "{count, plural, one {Die Datei rückt dann {move} später.} other {Die # Dateien rücken dann {move} später.}}"
-msgstr "{count, plural, one {The file then moves {move} later.} other {The # files then move {move} later.}}"
-
 #. Aggregate error after collecting; below it, one sentence of its own per file or folder
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{count, plural, one {Eine} other {#}} von {total} Dateien {count, plural, one {ließ} other {ließen}} sich nicht einsammeln."
@@ -577,6 +567,16 @@ msgstr "{sessionCount, plural, one {Searched the transcription, notes, diary, so
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "{shownName} entfernen"
 msgstr "Remove {shownName}"
+
+#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
+msgid "{sourceCount, plural, one {Die Datei rückt dann {move} früher.} other {Die # Dateien rücken dann {move} früher.}}"
+msgstr "{sourceCount, plural, one {The file then moves {move} earlier.} other {The # files then move {move} earlier.}}"
+
+#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
+msgid "{sourceCount, plural, one {Die Datei rückt dann {move} später.} other {Die # Dateien rücken dann {move} später.}}"
+msgstr "{sourceCount, plural, one {The file then moves {move} later.} other {The # files then move {move} later.}}"
 
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{sources, plural, one {# Quelle} other {# Quellen}}"

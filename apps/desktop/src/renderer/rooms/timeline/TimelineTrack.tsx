@@ -39,7 +39,7 @@ export interface TimelineTrackProps {
  */
 export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackProps) {
   const { track } = props;
-  const { device, clockState } = track;
+  const { device, deviceClockState } = track;
   const kind = device?.kind ?? "other";
   const entryCount = track.timelineItems.filter((item) => item.kind === "diaryEntry").length;
   return (
@@ -61,7 +61,7 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
                 other="# Einträge"
               />
             ) : (
-              clockState && <DeviceClockStatus state={clockState} showAnchorIcon />
+              deviceClockState && <DeviceClockStatus deviceClockState={deviceClockState} showAnchorIcon />
             )}
           </div>
         </div>
