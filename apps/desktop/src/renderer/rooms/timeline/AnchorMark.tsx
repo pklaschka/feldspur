@@ -4,13 +4,13 @@ import { memo } from "react";
 import { Icon, toCSSVars } from "../../ui/index.ts";
 import { AnchorLink } from "./AnchorLink.tsx";
 import { formatPercent } from "./axis.ts";
-import type { AnchorEndPlacement } from "./tracks.ts";
+import type { AnchorPointPlacement } from "./tracks.ts";
 import styles from "./AnchorMark.module.css";
 
 /** Properties of `AnchorMark`. */
 export interface AnchorMarkProps {
-  anchorEndPlacement: AnchorEndPlacement;
-  /** The card of this end's anchor is open. */
+  anchorPointPlacement: AnchorPointPlacement;
+  /** The card of this point's anchor is open. */
   isOpen: boolean;
   /** Id of the card (`AnchorCard`), which the mark opens as its button. */
   anchorCardId: string;
@@ -19,23 +19,23 @@ export interface AnchorMarkProps {
 }
 
 /**
- * One end of a set anchor on a track of the time axis: a round mark with the anchor sign at the moment the anchor
- * ties. The lower of the two ends brings the dashed line up to the other (`AnchorLink`). A button: it opens the
+ * One point of a set anchor on a track of the time axis: a round mark with the anchor sign at the moment the anchor
+ * ties. The lower of the two points brings the dashed line up to the other (`AnchorLink`). A button: it opens the
  * card that says what the anchor ties and lets one delete it (`AnchorCard`).
  */
 export const AnchorMark = memo(function AnchorMark({
-  anchorEndPlacement,
+  anchorPointPlacement,
   isOpen,
   anchorCardId,
   onOpen,
 }: AnchorMarkProps) {
   const { t } = useLingui();
-  const { anchor, axisFraction, trackIndex, otherEndTrackIndex } = anchorEndPlacement;
-  // The lower end draws the line; two ends on the same track have none.
-  const linkTrackCount = otherEndTrackIndex === null ? 0 : Math.max(0, trackIndex - otherEndTrackIndex);
+  const { anchor, axisFraction, trackIndex, otherPointTrackIndex } = anchorPointPlacement;
+  // The lower point draws the line; two points on the same track have none.
+  const linkTrackCount = otherPointTrackIndex === null ? 0 : Math.max(0, trackIndex - otherPointTrackIndex);
   // Written here, not the view's `description`: that is a German sentence from the main process.
-  const [firstLabel, secondLabel] = anchorEndPlacement.fileLabels;
-  const plainTimeString = toPlainTimeString(anchorEndPlacement.momentPlainDateTimeMs);
+  const [firstLabel, secondLabel] = anchorPointPlacement.fileLabels;
+  const plainTimeString = toPlainTimeString(anchorPointPlacement.momentPlainDateTimeMs);
   return (
     <>
       {linkTrackCount > 0 && <AnchorLink axisFraction={axisFraction} trackCount={linkTrackCount} />}

@@ -6,13 +6,13 @@ import styles from "./AnchorLink.module.css";
 export interface AnchorLinkProps {
   /** Where on the axis the anchor's moment lies. */
   axisFraction: number;
-  /** How many tracks the line crosses on its way up to the other end. */
+  /** How many tracks the line crosses on its way up to the other point. */
   trackCount: number;
 }
 
 /**
- * The dashed line between the two ends of an anchor on the time axis: drawn in the track lane of the lower end, from
- * its middle up to the middle of the other end's track, under the two marks. Only a picture; the marks say what it means.
+ * The dashed line between the two points of an anchor on the time axis: drawn in the track lane of the lower point, from
+ * its middle up to the middle of the other point's track, under the two marks. Only a picture; the marks say what it means.
  */
 export function AnchorLink({ axisFraction, trackCount }: AnchorLinkProps) {
   return (

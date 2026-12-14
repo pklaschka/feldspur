@@ -70,8 +70,8 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Bild oder Video mit Reglerzeile, Reglerzeile, Streifen der Dateien | `FramePicker`, `MediaScrubber`, `FileStrip`                                                       |
 | „Wie genau triffst du den Moment?“                                 | `AnchorPrecision`, `ANCHOR_PRECISION_MS`                                                          |
 | Abweichung, die aus den zwei Stellen folgt                         | `anchorOffsetMs`, `getAnchorOffsetMs()`                                                           |
-| Ein Ende eines gesetzten Ankers auf einer Spur                     | Komponente `AnchorMark`, Daten `AnchorEndPlacement` (`Track.anchorEndPlacements`)                 |
-| Gestrichelte Linie zwischen den zwei Enden                         | `AnchorLink`, sie führt zu `otherEndTrackIndex`                                                   |
+| Ein Punkt eines gesetzten Ankers auf einer Spur                    | Komponente `AnchorMark`, Daten `AnchorPointPlacement` (`Track.anchorPointPlacements`)             |
+| Gestrichelte Linie zwischen den zwei Punkten                       | `AnchorLink`, sie führt zu `otherPointTrackIndex`                                                 |
 | Karte eines Ankers, und welcher gerade offen ist                   | `AnchorCard`; in der Adresse `?anchor=`, `useOpenAnchorId()`                                      |
 | Gerät, dessen Uhr ein Anker stellt                                 | `findAnchoredDevice()`                                                                            |
 
@@ -227,10 +227,10 @@ Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`OBSERVED
 
 ## Anker auf der Achse
 
-Jeder gesetzte Anker (`SessionView.anchors`) hat zwei Enden, je einen Punkt in einer Datei. `getTracks` legt jedes Ende
-als `AnchorEndPlacement` auf die Spur des Geräts, dem die Datei gehört, an den Moment des Ankers. Stimmen die Uhren, liegen
-beide Enden an derselben Stelle der Achse; das untere Ende zeichnet die gestrichelte Linie zum oberen (`AnchorLink`),
-so lang wie die Spuren dazwischen hoch sind; zwei Enden auf derselben Spur bekommen keine Linie. Ein Ende, dessen
+Jeder gesetzte Anker (`SessionView.anchors`) hat zwei Punkte, je einen in einer Datei. `getTracks` legt jeden Punkt
+als `AnchorPointPlacement` auf die Spur des Geräts, dem die Datei gehört, an den Moment des Ankers. Stimmen die Uhren, liegen
+beide Punkte an derselben Stelle der Achse; der untere Punkt zeichnet die gestrichelte Linie zum oberen (`AnchorLink`),
+so lang wie die Spuren dazwischen hoch sind; zwei Punkte auf derselben Spur bekommen keine Linie. Ein Punkt, dessen
 Datei keine Lage hat, bekommt keine Marke; hat keine der beiden Dateien eine, nennt die Karte den Moment ohne Uhrzeit.
 Den Namen der Marke („Anker: A-01 = V-01 bei 10:08:10“) schreibt die Oberfläche aus Kürzeln und Uhrzeit, nicht aus dem
 deutschen `AnchorRow.description`.
