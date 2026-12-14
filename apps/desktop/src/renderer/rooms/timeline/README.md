@@ -129,6 +129,12 @@ Unter den Spuren liegt der Arbeitsbereich mit den Aufgaben des Raums als Reiter.
 „Zu entscheiden“ folgen mit Stufe 5 und sind bis dahin nicht wählbar. Die Zahl am Reiter zählt die Uhren ohne
 Abgleich. Ob der Bereich eingeklappt ist, merkt sich `store.ts`.
 
+**Für Stufe 5 (Zuri, Review #391):** Sobald „Tagebuch“ und „Zu entscheiden“ gebaut werden, wird die Aufgabe Teil der
+Adresse, wie die Teile von „Projekt und Datensatz“: Die Reiter werden `Link`s, der Inhalt des Bereichs ein `<Outlet />`,
+die Adresse heißt `/session/$sessionId/timeline/clocks` (`diary`, `decisions`). Dafür bekommt die Zeitachse in
+`shell/router.tsx` eine eigene Route neben dem allgemeinen `$room`, mit den Aufgaben als Kindern; ohne Aufgabe leitet
+sie auf `clocks` um. Die Konstante `TASKS` in `TaskPanel.tsx` fällt dann weg.
+
 Die Uhrentabelle zeigt je Gerät mit Uhr, wie weit sie abweicht und woraus das folgt (`getDeviceClockState` aus
 `platform`, dieselbe Aussage wie im Kopf der Spur und im Material). Die Abweichung von Hand wird in der Zeile selbst
 getippt (`DeviceClockOffsetRow`): Feld, „geht vor“ oder „geht nach“, Enter hält fest, Esc bricht ab. Ganze Tage („1 T 0:12“)
