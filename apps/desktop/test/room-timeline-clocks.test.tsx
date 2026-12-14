@@ -101,7 +101,7 @@ describe("offset typed by hand", () => {
 describe("what the room remembers about the task panel", () => {
   it("folds the task panel and unfolds it again", () => {
     // Given
-    const state: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false };
+    const state: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false, taskPanelFlow: null };
 
     // When
     step(state, { type: "toggleTaskPanel" });

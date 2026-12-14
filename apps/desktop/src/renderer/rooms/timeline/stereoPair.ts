@@ -1,0 +1,185 @@
+/**
+ * Listening to a suggestion (“Zur Kontrolle anhören”): which two recordings sound, from which point of each file, and
+ * in which ear. The suggestion names one moment in both files; both start the same span before it, so they sound as
+ * the suggestion lays them. If it fits, they sound like one.
+ */
+import { toMilliseconds } from "@feldspur/core/time";
+import type { ProposalRow, SessionView, SourceRow } from "../../../shared/api.ts";
+
+/** One of the two recordings that sound together. */
+export interface StereoPairSide {
+  sourceId: string;
+  /** Short name of the file, such as “A-01”. */
+  label: string;
+  deviceLabel: string;
+  /** Whether the file has a picture to show while it sounds. */
+  isVideo: boolean;
+  /** Where in the file listening starts, in ms from its start. */
+  startMediaMs: number;
+  /** Start of the file on the time axis; `null` while it has no position. */
+  startPlainDateTimeMs: number | null;
+}
+
+/** The two recordings of a suggestion: the one the clock is measured against, and the one whose clock would be synced. */
+export interface StereoPair {
+  /** Sounds in the left ear. */
+  left: StereoPairSide;
+  /** Sounds in the right ear. */
+  right: StereoPairSide;
+}
+
+/** Listening starts this long before the moment the suggestion names, as far as both files reach back. */
+const LEAD_IN_DURATION_MS = toMilliseconds({ seconds: 5 });
+
+/** Where each recording sounds: all the way to one side, so the ear tells them apart. */
+const PAN_BY_SIDE = { left: -1, right: 1 } as const satisfies Record<keyof StereoPair, number>;
+
+/**
+ * The two recordings to listen to for a suggestion, each from the same span before the moment the suggestion names.
+ *
+ * @returns `null` when one of the two files is not in the session any more.
+ */
+export function getStereoPair(proposal: ProposalRow, view: Pick<SessionView, "rows">): StereoPair | null {
+  const leftRow = view.rows.find((row) => row.id === proposal.a.sourceId);
+  const rightRow = view.rows.find((row) => row.id === proposal.b.sourceId);
+  if (!leftRow || !rightRow) return null;
+  const leadInDurationMs = Math.min(LEAD_IN_DURATION_MS, proposal.a.atMediaMs, proposal.b.atMediaMs);
+  return {
+    left: toStereoPairSide(leftRow, proposal.a.atMediaMs - leadInDurationMs),
+    right: toStereoPairSide(rightRow, proposal.b.atMediaMs - leadInDurationMs),
+  };
+}
+
+function toStereoPairSide(row: SourceRow, startMediaMs: number): StereoPairSide {
+  return {
+    sourceId: row.id,
+    label: row.label,
+    deviceLabel: row.deviceLabel,
+    isVideo: row.kind === "video",
+    startMediaMs,
+    startPlainDateTimeMs: row.startPlainDateTimeMs,
+  };
+}
+
+/** How far apart two players may run before the one is put back in step with the other, by ear: an echo begins. */
+const MAX_DRIFT_DURATION_MS = toMilliseconds({ milliseconds: 40 });
+
+/**
+ * The audio routing of a pair of players. `createMediaElementSource` takes a player only once in its life, also after
+ * its `AudioContext` was closed, so the routing stays with the elements and is used again when an effect runs a second
+ * time with the same elements (React's StrictMode does that as a component appears).
+ */
+interface EarRouting {
+  audioContext: AudioContext;
+  /** The closing that `release` scheduled, called off when the same players are connected again right away. */
+  closeTimer: ReturnType<typeof setTimeout> | null;
+}
+
+/** The routing of each player that went through `connectToEars`: both players of a pair share one routing. */
+const earRoutings = new WeakMap<HTMLMediaElement, EarRouting>();
+
+/**
+ * Routes each of the two players to its ear: the left player sounds only in the left ear, the right player only in the
+ * right. The first call for two players builds their audio routing. A later call with the same two players, before a
+ * release took effect, finds that routing and keeps it, since a player cannot be routed a second time.
+ *
+ * @returns Lets go of the audio routing again: closes its `AudioContext` once the players are not connected again in
+ *   the same task.
+ */
+export function connectToEars(leftPlayer: HTMLMediaElement, rightPlayer: HTMLMediaElement): () => void {
+  const knownRouting = earRoutings.get(leftPlayer);
+  const isKnownRoutingUsable =
+    knownRouting !== undefined &&
+    earRoutings.get(rightPlayer) === knownRouting &&
+    knownRouting.audioContext.state !== "closed";
+  const routing: EarRouting = isKnownRoutingUsable
+    ? knownRouting
+    : { audioContext: new AudioContext(), closeTimer: null };
+  if (!isKnownRoutingUsable) {
+    for (const [player, pan] of [
+      [leftPlayer, PAN_BY_SIDE.left],
+      [rightPlayer, PAN_BY_SIDE.right],
+    ] as const) {
+      const ear = new StereoPannerNode(routing.audioContext, { pan });
+      routing.audioContext.createMediaElementSource(player).connect(ear).connect(routing.audioContext.destination);
+      earRoutings.set(player, routing);
+    }
+  }
+  if (routing.closeTimer !== null) clearTimeout(routing.closeTimer);
+  routing.closeTimer = null;
+  return () => {
+    routing.closeTimer = setTimeout(() => void routing.audioContext.close(), 0);
+  };
+}
+
+/**
+ * Lets both players sound from the given points of their files at the same moment: both stop, each goes to its point and
+ * waits until it can play on, then both start together, so they do not sound apart by what one of them took to load.
+ * A file that cannot play keeps both silent (its player reports the error).
+ *
+ * @param leftMediaMs, rightMediaMs Where in each file to start, in ms from its start.
+ * @param signal Calls off a start that still waits for the files.
+ */
+export async function startPlayers(
+  leftPlayer: HTMLMediaElement,
+  rightPlayer: HTMLMediaElement,
+  { leftMediaMs, rightMediaMs }: { leftMediaMs: number; rightMediaMs: number },
+  signal: AbortSignal,
+): Promise<void> {
+  for (const player of [leftPlayer, rightPlayer]) player.pause();
+  leftPlayer.currentTime = leftMediaMs / 1000;
+  rightPlayer.currentTime = rightMediaMs / 1000;
+  await Promise.all([whenPlayable(leftPlayer, signal), whenPlayable(rightPlayer, signal)]);
+  if (signal.aborted) return;
+  // The routing may have been made without a click right before it; a suspended context would stay silent.
+  void earRoutings.get(leftPlayer)?.audioContext.resume();
+  for (const player of [leftPlayer, rightPlayer]) void player.play().catch(() => {});
+}
+
+/** Resolves once the player has reached its new position and holds enough to play on, or the start is called off. */
+function whenPlayable(player: HTMLMediaElement, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!signal.aborted && (player.seeking || player.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)) return;
+      for (const type of ["canplay", "seeked"] as const) player.removeEventListener(type, check);
+      signal.removeEventListener("abort", check);
+      resolve();
+    };
+    for (const type of ["canplay", "seeked"] as const) player.addEventListener(type, check);
+    signal.addEventListener("abort", check);
+    check();
+  });
+}
+
+/**
+ * Whether the two sounding players drifted apart, further than the ear lets pass (one stalled for its file, say).
+ * Both run on the same `AudioContext`, so a drift comes from such a stall, not from running at different speeds.
+ *
+ * @returns The points to start both from again, in step with the left player; `null` while they are in step.
+ */
+export function findPointsInStep(leftPlayer: HTMLMediaElement, rightPlayer: HTMLMediaElement, pair: StereoPair) {
+  if (leftPlayer.seeking || rightPlayer.seeking) return null;
+  const points = getPointsInStep(leftPlayer, pair);
+  if (!points) return null;
+  if (Math.abs(rightPlayer.currentTime * 1000 - points.rightMediaMs) <= MAX_DRIFT_DURATION_MS) return null;
+  return points;
+}
+
+/**
+ * Where both players stand when the other recording is in step with the left player.
+ *
+ * @returns `null` while the left player stands before its starting point (the pair has not sounded yet).
+ */
+export function getPointsInStep(leftPlayer: HTMLMediaElement, pair: StereoPair) {
+  const leftMediaMs = leftPlayer.currentTime * 1000;
+  if (leftMediaMs < pair.left.startMediaMs) return null;
+  return {
+    leftMediaMs,
+    rightMediaMs: leftMediaMs + pair.right.startMediaMs - pair.left.startMediaMs,
+  };
+}
+
+/** Puts a player at a point of its file, in ms from its start. */
+export function setPlayerTime(player: HTMLMediaElement, mediaMs: number): void {
+  player.currentTime = mediaMs / 1000;
+}

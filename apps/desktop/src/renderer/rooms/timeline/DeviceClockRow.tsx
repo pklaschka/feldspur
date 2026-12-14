@@ -14,6 +14,11 @@ const MENU_BUTTON_SELECTOR = 'button[aria-haspopup="menu"]';
 /** Asks the row of a device to take the focus; a new object for each request. */
 export interface RowFocusRequest {
   deviceId: string;
+  /**
+   * Only rescues the focus: the row takes it only if it fell to the page (what held it left the DOM), not from a
+   * control that still has it, such as the tab “Uhren”.
+   */
+  onlyIfFocusLost?: boolean;
 }
 
 /** Properties of `DeviceClockRow`. */
@@ -51,7 +56,10 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
   useEffect(() => {
     // As the row comes back (it is new then, or turns into the one) or its “Übernehmen” goes: what held the focus left
     // the DOM with it, and the focus would otherwise fall to the page.
-    if (focusRequest) row.current?.querySelector<HTMLElement>(MENU_BUTTON_SELECTOR)?.focus();
+    if (!focusRequest) return;
+    const isFocusLost = document.activeElement === null || document.activeElement === document.body;
+    if (focusRequest.onlyIfFocusLost && !isFocusLost) return;
+    row.current?.querySelector<HTMLElement>(MENU_BUTTON_SELECTOR)?.focus();
   }, [focusRequest]);
   return (
     <tr ref={row} className={styles.deviceClockRow} aria-current={isCurrent || undefined}>

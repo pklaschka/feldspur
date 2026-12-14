@@ -6,9 +6,11 @@ import { IconButton, LinkButton, Segmented } from "../../ui/index.ts";
 import { AnalysisSearch, type AnalysisSearchProps } from "./AnalysisSearch.tsx";
 import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
-import { DeviceClockTable } from "./DeviceClockTable.tsx";
+import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
+import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
 import { timeline } from "./store.ts";
 import { useAnalysis } from "./useAnalysis.ts";
+import { useProposalCheck } from "./useProposalCheck.ts";
 import styles from "./TaskPanel.module.css";
 
 /**
@@ -30,7 +32,8 @@ const TASKS = {
  * entscheiden”), “Vorschläge aus den Tonspuren suchen” (`AnalysisSearch`), “Wie funktioniert das?” and a button that
  * folds the sheet to its head. Below the head a sentence says what the task is about, then what went wrong in the
  * last search, if anything, then the task itself: for “Uhren” the table of clocks. The count on “Uhren” is the
- * number of clocks that still wait for a sync.
+ * number of clocks that still wait for a sync. While a suggestion is listened to (“Anhören” in its row), the pane
+ * `ProposalCheckFlow` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back.
  */
 export function TaskPanel({ view }: { view: SessionView }) {
   const { t } = useLingui();
@@ -47,6 +50,9 @@ export function TaskPanel({ view }: { view: SessionView }) {
   // The devices whose suggestions were accepted here a moment ago: their rows say “eben übernommen”. Forgotten as the
   // room is left.
   const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
+  // The suggestion that is listened to takes the place of the task.
+  const proposalCheck = useProposalCheck(view, (deviceId) => setJustSyncedDeviceIds([deviceId]));
+  const { listenedProposal } = proposalCheck;
   return (
     <section
       className={styles.taskPanel}
@@ -55,10 +61,11 @@ export function TaskPanel({ view }: { view: SessionView }) {
         message: "Arbeitsbereich",
       })}
     >
-      <TaskPanelHead
+      <TaskPanelHeader
         openClockCount={openClockCount}
         isCollapsed={isCollapsed}
         bodyId={bodyId}
+        onShowClocks={listenedProposal ? () => proposalCheck.close(false) : null}
         tools={
           <TaskPanelTools
             view={view}
@@ -68,27 +75,56 @@ export function TaskPanel({ view }: { view: SessionView }) {
         }
       />
       <div id={bodyId} hidden={isCollapsed}>
-        <p className={styles.lead}>
-          <Trans comment="Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.">
-            <b>Zuerst die Uhren.</b> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur
-            den Anker vor.
-          </Trans>
-        </p>
-        {analysis.error != null && (
-          <div className={styles.searchError}>
-            <ErrorNote error={analysis.error} />
-            <LinkButton onClick={analysis.dismissError}>
-              <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
-            </LinkButton>
-          </div>
+        {listenedProposal ? (
+          <ProposalCheckFlow
+            key={listenedProposal.proposal.anchorId}
+            view={view}
+            {...listenedProposal}
+            onClose={(outcome) => proposalCheck.close(outcome === "accepted")}
+          />
+        ) : (
+          <DeviceClockTask
+            view={view}
+            analysis={analysis}
+            justSyncedDeviceIds={justSyncedDeviceIds}
+            onProposalsAccepted={setJustSyncedDeviceIds}
+            initialFocusDeviceId={proposalCheck.lastListenedDeviceId}
+          />
         )}
-        <DeviceClockTable
-          view={view}
-          justSyncedDeviceIds={justSyncedDeviceIds}
-          onProposalsAccepted={setJustSyncedDeviceIds}
-        />
       </div>
     </section>
+  );
+}
+
+/**
+ * The task “Uhren” in the body of the task panel: a sentence that says what it is about, what went wrong in the last
+ * search for suggestions, if anything, and the table of clocks.
+ */
+function DeviceClockTask(props: DeviceClockTableProps & { analysis: ReturnType<typeof useAnalysis> }) {
+  const { view, analysis, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
+  return (
+    <>
+      <p className={styles.lead}>
+        <Trans comment="Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.">
+          <b>Zuerst die Uhren.</b> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur
+          den Anker vor.
+        </Trans>
+      </p>
+      {analysis.error != null && (
+        <div className={styles.searchError}>
+          <ErrorNote error={analysis.error} />
+          <LinkButton onClick={analysis.dismissError}>
+            <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
+          </LinkButton>
+        </div>
+      )}
+      <DeviceClockTable
+        view={view}
+        justSyncedDeviceIds={justSyncedDeviceIds}
+        onProposalsAccepted={onProposalsAccepted}
+        initialFocusDeviceId={initialFocusDeviceId}
+      />
+    </>
   );
 }
 
@@ -97,22 +133,28 @@ export function TaskPanel({ view }: { view: SessionView }) {
  * the search for suggestions, “Wie funktioniert das?” with its explanation, and the button that folds the area to
  * this line.
  */
-function TaskPanelHead(props: {
+function TaskPanelHeader(props: {
   openClockCount: number;
   isCollapsed: boolean;
   bodyId: string;
   /** “Alle eindeutigen übernehmen” and the search (`TaskPanelTools`). */
   tools: ReactNode;
+  /**
+   * While a suggestion is listened to: goes back to the table of clocks. Then no tab is chosen, the tools give way
+   * to the title “Zur Kontrolle anhören” (`ProposalCheckFlowHeader`), and “Uhren” leads back. `null` while the task itself
+   * is shown.
+   */
+  onShowClocks: (() => void) | null;
 }) {
   const { t } = useLingui();
   const helpId = useId();
-  const { openClockCount, isCollapsed, bodyId } = props;
+  const { openClockCount, isCollapsed, bodyId, onShowClocks } = props;
   return (
     <header className={styles.head}>
       <Segmented
         label={t({ comment: "Name of the tabs in the task panel of the room “Zeitachse”", message: "Aufgabe" })}
-        value="clocks"
-        onChange={() => {}}
+        value={onShowClocks ? null : "clocks"}
+        onChange={() => onShowClocks?.()}
         options={[
           /* lingui-set comment="Tab in the task panel of the room “Zeitachse”: one of its tasks" */
           { value: "clocks", label: t`Uhren`, count: openClockCount, disabled: !TASKS.clocks },
@@ -121,7 +163,7 @@ function TaskPanelHead(props: {
           /* lingui-reset */
         ]}
       />
-      {props.tools}
+      {onShowClocks ? <ProposalCheckFlowHeader /> : props.tools}
       <LinkButton
         className={styles.helpLink}
         aria-haspopup="dialog"
@@ -153,6 +195,37 @@ function TaskPanelHead(props: {
         onClick={() => timeline.send({ type: "toggleTaskPanel" })}
       />
     </header>
+  );
+}
+
+/**
+ * The title of a flow in the head of the task panel, in the place of the tools, with a quiet word beside it: the
+ * heading of the flow's pane below (`h2`, under which the pane's own headings stand).
+ */
+function TaskPanelFlowHeader({ title, hint }: { title: ReactNode; hint: ReactNode }) {
+  return (
+    <span className={styles.flowHeader}>
+      <h2 className={styles.titleText}>{title}</h2>
+      <span className={styles.titleHint}>{hint}</span>
+    </span>
+  );
+}
+
+/** The title of the flow in which a suggestion is listened to (`ProposalCheckFlow`). */
+function ProposalCheckFlowHeader() {
+  return (
+    <TaskPanelFlowHeader
+      title={
+        <Trans comment="Title in the head of the task panel while the two recordings of a suggestion sound together">
+          Zur Kontrolle anhören
+        </Trans>
+      }
+      hint={
+        <Trans comment="Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis">
+          2 Aufnahmen an der roten Linie
+        </Trans>
+      }
+    />
   );
 }
 

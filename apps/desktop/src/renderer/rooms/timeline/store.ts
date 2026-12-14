@@ -1,9 +1,16 @@
 /**
  * State of the room “Zeitachse” that is not part of the project: where the time axis stood (zoom, scroll position)
- * when the room was last left, and whether the task panel is folded. Cleared when the session switches (`resetRoomStores`).
+ * when the room was last left, whether the task panel is folded, and which flow stands in the place of its task.
+ * Cleared when the session switches (`resetRoomStores`).
  */
 import { createRoomStore } from "../../platform/index.ts";
 import type { RememberedViewport } from "./timelineViewport.ts";
+
+/**
+ * What takes the place of the task in the task panel for a while, until it is settled or left.
+ * `proposalCheck`: a suggestion is listened to (“Zur Kontrolle anhören”), named by its anchor.
+ */
+type TaskPanelFlow = { kind: "proposalCheck"; anchorId: string };
 
 /** What the room remembers while a session is open. */
 export interface TimelineState {
@@ -11,6 +18,11 @@ export interface TimelineState {
   rememberedViewport: RememberedViewport | null;
   /** The task panel below the tracks is folded to its head, to leave the tracks more room. */
   isTaskPanelCollapsed: boolean;
+  /**
+   * The flow that stands in the place of the task; `null`: the task itself is shown. Forgotten as the room is left
+   * or what the flow is about is gone (`useProposalCheck`).
+   */
+  taskPanelFlow: TaskPanelFlow | null;
 }
 
 /** What can happen in the room. */
@@ -18,9 +30,13 @@ export type TimelineEvent =
   /** The room is left: keeps where the time axis stood, so it opens there again. */
   | { type: "rememberViewport"; rememberedViewport: RememberedViewport }
   /** The task panel is folded to its head, or unfolded again. */
-  | { type: "toggleTaskPanel" };
+  | { type: "toggleTaskPanel" }
+  /** A flow starts (“Anhören” on a suggestion): it takes the place of the task; unfolds the panel. */
+  | { type: "startFlow"; flow: TaskPanelFlow }
+  /** The flow is settled, left, what it is about is gone, or the room is left: the task panel shows its task again. */
+  | { type: "endFlow" };
 
-const START: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false };
+const START: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false, taskPanelFlow: null };
 
 /** The next state of the room after an event. */
 export function step(state: TimelineState, event: TimelineEvent): void {
@@ -30,6 +46,13 @@ export function step(state: TimelineState, event: TimelineEvent): void {
       break;
     case "toggleTaskPanel":
       state.isTaskPanelCollapsed = !state.isTaskPanelCollapsed;
+      break;
+    case "startFlow":
+      state.taskPanelFlow = event.flow;
+      state.isTaskPanelCollapsed = false;
+      break;
+    case "endFlow":
+      state.taskPanelFlow = null;
   }
 }
 

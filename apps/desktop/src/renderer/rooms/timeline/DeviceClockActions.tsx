@@ -4,6 +4,7 @@ import type { Platform } from "../../platform/index.ts";
 import { Button } from "../../ui/index.ts";
 import { DeviceClockMenu } from "./DeviceClockMenu.tsx";
 import { isClearProposal } from "./proposals.ts";
+import { timeline } from "./store.ts";
 import styles from "./DeviceClockActions.module.css";
 
 /** Properties of `DeviceClockActions`. */
@@ -21,8 +22,8 @@ export interface DeviceClockActionsProps {
 }
 
 /**
- * What can be done about a device's clock, at the end of its row in the table of clocks: “Übernehmen” where a
- * suggestion waits (the row's main button when the audio tracks matched clearly), “Uhr stimmt” for a clock without a
+ * What can be done about a device's clock, at the end of its row in the table of clocks: “Übernehmen” and “Anhören”
+ * where a suggestion waits (`ProposalButtons`), “Uhr stimmt” for a clock without a
  * sync and without a suggestion, and the menu “⋯”. The reference clock has no actions.
  */
 export function DeviceClockActions(props: DeviceClockActionsProps) {
@@ -31,18 +32,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
   return (
     <span className={styles.deviceClockActions}>
       {deviceClockState.kind === "proposed" && proposal && (
-        <Button
-          size="sm"
-          variant={isClearProposal(proposal) ? "primary" : "default"}
-          onClick={() => onAcceptProposal(proposal)}
-        >
-          <Trans
-            context="suggestion"
-            comment="Button in the table of clocks: accepts the suggested offset of this device's clock as an anchor"
-          >
-            Übernehmen
-          </Trans>
-        </Button>
+        <ProposalButtons proposal={proposal} onAccept={() => onAcceptProposal(proposal)} />
       )}
       {deviceClockState.kind === "unsynced" && (
         <Button
@@ -67,4 +57,42 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
       />
     </span>
   );
+}
+
+/**
+ * The two buttons of a row whose suggestion waits: “Übernehmen” and “Anhören”. The row's main button comes first:
+ * “Übernehmen” when the audio tracks matched clearly, “Anhören” when the match is weak and asks for the ear.
+ */
+function ProposalButtons({ proposal, onAccept }: { proposal: ProposalRow; onAccept: () => void }) {
+  const isClear = isClearProposal(proposal);
+  const { refLabel } = proposal;
+  const acceptButton = (
+    <Button key="accept" size="sm" variant={isClear ? "primary" : "default"} onClick={onAccept}>
+      <Trans
+        context="suggestion"
+        comment="Button in the table of clocks: accepts the suggested offset of this device's clock as an anchor"
+      >
+        Übernehmen
+      </Trans>
+    </Button>
+  );
+  const listenButton = (
+    <Button
+      key="listen"
+      size="sm"
+      icon="headphones"
+      variant={isClear ? "default" : "primary"}
+      tooltip={
+        <Trans comment="Tooltip of “Anhören” in the table of clocks; {refLabel}: short name of the recording the clock is measured against, such as A-01">
+          Mit {refLabel} zusammen anhören
+        </Trans>
+      }
+      onClick={() => timeline.send({ type: "startFlow", flow: { kind: "proposalCheck", anchorId: proposal.anchorId } })}
+    >
+      <Trans comment="Button in the table of clocks: lets the suggestion's two recordings sound together, to check it by ear">
+        Anhören
+      </Trans>
+    </Button>
+  );
+  return isClear ? [acceptButton, listenButton] : [listenButton, acceptButton];
 }

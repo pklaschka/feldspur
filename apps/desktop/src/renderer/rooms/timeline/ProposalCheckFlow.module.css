@@ -1,0 +1,92 @@
+/*
+ * “Zur Kontrolle anhören” in the task panel (`ProposalCheckFlow.tsx`): the picture of the recording on the left, beside it
+ * what the suggestion says, which recording sounds in which ear, and the buttons.
+ */
+@layer app {
+  .proposalCheckFlow {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /* The picture of the video with its name in the lower corner. */
+  .picture {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    border-radius: var(--radius-control);
+    background-color: var(--ink);
+
+    & .video {
+      display: block;
+      block-size: calc(48 * var(--grid));
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+    }
+
+    & .caption {
+      position: absolute;
+      inset-block-end: var(--space-2);
+      inset-inline-start: var(--space-2);
+      border-radius: var(--radius-control);
+      padding: var(--hairline) var(--space-2);
+      background-color: var(--panel);
+      color: var(--ink);
+      font-size: var(--text-label);
+    }
+  }
+
+  .text {
+    display: grid;
+    gap: var(--space-2);
+    max-inline-size: calc(80 * var(--grid));
+  }
+
+  .heading {
+    font-family: var(--font-reading);
+    font-size: var(--text-body);
+    font-weight: var(--weight-strong);
+  }
+
+  .hint {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .ears {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A recording and its ear, at the two ends of a line. */
+  .ear {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block: var(--space-1);
+  }
+
+  .side {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* Which file cannot be played; empty while both can, but always there, so screen readers announce it. */
+  .problem {
+    color: var(--bad);
+    font-size: var(--text-small);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+}

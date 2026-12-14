@@ -492,6 +492,11 @@ msgstr "{proposalCount, plural, =0 {Audio tracks compared: no suggestion.} one {
 msgid "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 msgstr "{readCount} of {totalCount} files had been read. On the next attempt Feldspur will not read them again."
 
+#. In the pane “Zur Kontrolle anhören” when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+msgid "{recordingLabel} lässt sich nicht abspielen. Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
+msgstr "{recordingLabel} cannot be played. Without both recordings, the suggestion cannot be listened to."
+
 #. Message after collecting: files whose original was missing and has now been found again
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
 msgid "{relinked, plural, one {# fehlendes Original ist wieder da.} other {# fehlende Originale sind wieder da.}}"
@@ -623,6 +628,11 @@ msgstr "<0>New device:</0> drop here if the files come from a device that is not
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
 msgid "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur den Anker vor."
 msgstr "<0>The clocks first.</0> Every device needs an anchor or “Clock is right”. Where there is sound, Feldspur suggests the anchor."
+
+#. Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+msgid "2 Aufnahmen an der roten Linie"
+msgstr "2 recordings at the red line"
 
 #. Button that gives up typing a clock's offset
 #. Button that leaves a dialog without doing anything
@@ -953,6 +963,11 @@ msgstr "Spoken times of day only exist in audio and video."
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
 msgid "Anhalten"
 msgstr "Pause"
+
+#. Button in the table of clocks: lets the suggestion's two recordings sound together, to check it by ear
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
+msgid "Anhören"
+msgstr "Listen"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
@@ -1680,6 +1695,11 @@ msgstr "No recording is running there."
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Dort liegt schon ein Feldspur-Projekt."
 msgstr "There is already a Feldspur project there."
+
+#. In the pane “Zur Kontrolle anhören”: what one hears and how to tell whether the suggestion fits
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+msgid "Du hörst beide Tonspuren so, wie der Vorschlag sie legt. Passt er, klingen sie wie eine."
+msgstr "You hear both audio tracks as the suggestion places them. If it fits, they sound like one."
 
 #. “ihn”: the text without a scan from the preceding sentence
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -2521,6 +2541,11 @@ msgstr "Read more in the handbook"
 msgid "Im JSON wurden keine Segmente gefunden."
 msgstr "No segments were found in the JSON."
 
+#. In the pane “Zur Kontrolle anhören” next to a recording: where it sounds
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+msgid "im linken Ohr"
+msgstr "in the left ear"
+
 #. Link from the page “Originaldateien” to the first file not found in the room “Material”
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "Im Material zeigen"
@@ -2542,6 +2567,11 @@ msgstr "Nothing in the project is lost: times, transcripts, notes and diary text
 #: apps/desktop/src/renderer/project/SessionDataset.tsx
 msgid "Im Projekt ist noch nichts eingetragen."
 msgstr "Nothing is entered for the project yet."
+
+#. In the pane “Zur Kontrolle anhören” next to a recording: where it sounds
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+msgid "im rechten Ohr"
+msgstr "in the right ear"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
@@ -2913,6 +2943,11 @@ msgstr "minutes"
 msgid "Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1 T 0:12)."
 msgstr "Minutes:seconds, also 1:02:03, without a colon (103) or with days (1 d 0:12)."
 
+#. Tooltip of “Anhören” in the table of clocks; {refLabel}: short name of the recording the clock is measured against, such as A-01
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
+msgid "Mit {refLabel} zusammen anhören"
+msgstr "Listen together with {refLabel}"
+
 #. Heading of the dialog that puts a device's files under another device
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
 msgid "Mit anderem Gerät zusammenlegen"
@@ -3081,6 +3116,11 @@ msgstr "Nobody"
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
 msgstr "Removes the field session from the project. The original files stay where they are."
+
+#. Button in the pane “Zur Kontrolle anhören”: lets the two recordings sound again from the start
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+msgid "Noch einmal anhören"
+msgstr "Listen again"
 
 #. Heading on the overview of a project without sessions
 #: apps/desktop/src/renderer/project/FirstSession.tsx
@@ -3795,8 +3835,10 @@ msgstr "Everywhere"
 msgid "Übernehmen"
 msgstr "Apply"
 
+#. Button in the pane “Zur Kontrolle anhören”: accepts the suggestion
 #. Button in the table of clocks: accepts the suggested offset of this device's clock as an anchor
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgctxt "suggestion"
 msgid "Übernehmen"
 msgstr "Accept"
@@ -3968,6 +4010,11 @@ msgstr "Version {version} is not on Zenodo yet."
 msgid "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
 msgstr "Try again. If it happens again, a note with the details below helps us."
 
+#. Button in the pane “Zur Kontrolle anhören”: discards the suggestion
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+msgid "Verwerfen"
+msgstr "Discard"
+
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
@@ -4027,6 +4074,16 @@ msgstr "Preview"
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "Vorschlag verwerfen"
 msgstr "Discard suggestion"
+
+#. Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+msgid "Vorschlag: {deviceLabel} geht {offset} nach."
+msgstr "Suggestion: {deviceLabel} runs {offset} behind."
+
+#. Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+msgid "Vorschlag: {deviceLabel} geht {offset} vor."
+msgstr "Suggestion: {deviceLabel} runs {offset} ahead."
 
 #. Badge: the audio analysis suggests the device's clock runs behind by {offset} (m:ss)
 #: apps/desktop/src/renderer/ui/DeviceClockStatus.tsx
@@ -4423,6 +4480,11 @@ msgstr "Assign"
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "Zur Ausgabe"
 msgstr "Go to Output"
+
+#. Title in the head of the task panel while the two recordings of a suggestion sound together
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+msgid "Zur Kontrolle anhören"
+msgstr "Listen to check"
 
 #. Link on the “not found” message inside an open project
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx

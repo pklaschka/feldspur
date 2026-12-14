@@ -26,6 +26,7 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `DeviceClockTable.tsx`, `DeviceClockRow.tsx`, `DeviceClockName.tsx`, `DeviceClockBasis.tsx`, `DeviceClockMenu.tsx`, `DeviceClockOffsetRow.tsx`, `deviceClockOffset.ts` | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                                               |
 | `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                                                 | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                                                  |
 | `proposals.ts`, `DeviceClockActions.tsx`, `ClearProposalsButton.tsx`                                                                                                   | Vorschläge in der Uhrentabelle: „Übernehmen“, „Vorschlag verwerfen“ (Menü), „Alle eindeutigen übernehmen“                                  |
+| `stereoPair.ts`, `useStereoPairPlayer.ts`, `useProposalCheck.ts`, `ProposalCheckFlow.tsx`                                                                              | „Zur Kontrolle anhören“: die zwei Aufnahmen eines Vorschlags, links und rechts; Bereich im Arbeitsbereich                                  |
 | `EmptyTimelineMessage.tsx`                                                                                                                                             | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                                                |
 | `store.ts`                                                                                                                                                             | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                                                 |
 
@@ -173,6 +174,20 @@ Verlauf. Die Meldung mit „Rückgängig“ kommt vom Rahmen (`NOTIFYING_STEP.pr
 Zeile, um die es gerade geht, ist abgesetzt (`aria-current`): die erste eben abgeglichene Uhr, sonst der erste
 wartende Vorschlag. Verschwindet ein Knopf mit dem Fokus, geht er weiter: von „Übernehmen“ zum Menü der Zeile, von
 „Alle eindeutigen übernehmen“ zur Suche daneben.
+
+„Anhören“ in der Zeile öffnet im Arbeitsbereich „Zur Kontrolle anhören“ (`ProposalCheckFlow`) an der Stelle der Tabelle;
+welcher Vorschlag das ist, hält der Store des Raums (`taskPanelFlow`). Er vergisst ihn beim Verlassen des Raums
+und wenn der Vorschlag verschwindet (Rückgängig): beim Zurückkommen steht die Tabelle da, und nichts klingt von selbst.
+Beide Aufnahmen beginnen gleich weit vor dem Moment, den der Vorschlag nennt (`getStereoPair`), die Referenz im
+linken Ohr, die andere im rechten (`connectToEars`, Web Audio; die Player brauchen dafür `crossOrigin`). Ein Player
+lässt sich nur einmal an Web Audio hängen; die Verbindung bleibt deshalb am Element und wird wiederverwendet, wenn
+ein Effekt mit denselben Playern erneut läuft (StrictMode). Beide starten gemeinsam, erst wenn beide an ihrer Stelle
+spielbereit sind (`startPlayers`); laufen sie danach mehr als 40 ms auseinander, starten beide neu im Gleichschritt
+(`findPointsInStep`). Endet eine Datei, halten beide an; lässt sich eine nicht abspielen (fehlendes Original), klingt
+keine, und der Bereich sagt, welche. Die Abspielmarke der Achse springt auf den Anfang der Referenz und folgt ihr. Solange
+der Bereich offen ist, spielt die gemeinsame Wiedergabe das Paar und nicht die Achse (`usePlayer` ruht): „Anhalten“ und
+„Abspielen“ über der Achse und die Leertaste halten das Paar an und setzen es fort, „Noch einmal anhören“ beginnt von
+vorn. Eingeklappt klingt nichts. „Uhren“ im Kopf führt zurück zur Tabelle.
 
 ## Maße auf der Achse und ihre Namen
 

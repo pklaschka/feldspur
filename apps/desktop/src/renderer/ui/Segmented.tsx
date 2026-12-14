@@ -1,7 +1,8 @@
 /**
- * Segmented choice (DESIGN.md, “Auswahl”): a connected row of buttons, of which exactly one is chosen, such as the
+ * Segmented choice (DESIGN.md, “Auswahl”): a connected row of buttons, of which one is chosen, such as the
  * resolution of the montage video or the tasks of the timeline. For screen readers and the keyboard it is a group of
- * radio buttons: one tab stop, arrow keys change the choice.
+ * radio buttons: one tab stop, arrow keys change the choice. While something else stands in the place of all choices
+ * (`value` `null`), none is chosen; Tab then reaches the first choice that can be chosen, and Space chooses it.
  */
 import { useId } from "react";
 import { cx } from "./cx.ts";
@@ -28,7 +29,8 @@ interface SegmentedOption<T extends string> {
 export interface SegmentedProps<T extends string> {
   /** Name of the group for screen readers: what is being chosen. */
   label: string;
-  value: T;
+  /** The chosen option; `null` while none is chosen (something else takes the place of all of them). */
+  value: T | null;
   onChange: (value: T) => void;
   options: readonly SegmentedOption<T>[];
   size?: keyof typeof SIZES;
@@ -37,7 +39,7 @@ export interface SegmentedProps<T extends string> {
   className?: string;
 }
 
-/** A connected row of choices of which exactly one is chosen. */
+/** A connected row of choices of which one is chosen, or none while something else stands in their place. */
 export function Segmented<T extends string>(props: SegmentedProps<T>) {
   const name = useId();
   return (

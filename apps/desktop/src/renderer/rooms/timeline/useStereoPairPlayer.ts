@@ -1,0 +1,124 @@
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { playback, usePlayback } from "../../platform/index.ts";
+import {
+  connectToEars,
+  findPointsInStep,
+  getPointsInStep,
+  setPlayerTime,
+  startPlayers,
+  type StereoPair,
+  type StereoPairSide,
+} from "./stereoPair.ts";
+import { timeline } from "./store.ts";
+
+/**
+ * Plays the two recordings of a suggestion together, the reference in the left ear and the other in the right, each
+ * from its starting point, and keeps them in step. While the pane is open, the pair is what the shared playback
+ * plays: “Abspielen”/“Anhalten” above the axis and the space bar stop the pair and let it go on, and the time axis
+ * itself stays silent (`usePlayer` is muted). The pair starts as the players appear, with the playhead at where the
+ * left recording starts; while it sounds, the playhead follows it, so the red line shows where one listens.
+ * Folding the task panel stops it, so nothing sounds out of sight; so does the end of either file.
+ *
+ * The media elements are drawn by the caller (the video shows its picture) and take `leftPlayerProps` and
+ * `rightPlayerProps`; they must allow `crossOrigin`, or the sound cannot be routed to one ear.
+ *
+ * @returns `leftPlayerProps`, `rightPlayerProps`: for the two players; `unplayableRecording`: the recording
+ *   whose file cannot be played (missing original, say), `null` while both can; `restart`: lets the two sound again
+ *   from their starting points.
+ */
+// long-function: one pair of players and its life; split into hooks, each part would need the players, the pending
+// start and the effect events handed over, and effect events must not be handed on.
+export function useStereoPairPlayer(pair: StereoPair) {
+  const [leftPlayer, setLeftPlayer] = useState<HTMLMediaElement | null>(null);
+  const [rightPlayer, setRightPlayer] = useState<HTMLMediaElement | null>(null);
+  const [unplayableRecording, setUnplayableRecording] = useState<StereoPairSide | null>(null);
+  // Calls off a start that still waits for the files to load.
+  const pendingStart = useRef<AbortController | null>(null);
+  const isPlaying = usePlayback((state) => state.playing);
+  const isTaskPanelCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
+  const startPoints = { leftMediaMs: pair.left.startMediaMs, rightMediaMs: pair.right.startMediaMs };
+
+  const startAt = (points: Parameters<typeof startPlayers>[2]) => {
+    if (!leftPlayer || !rightPlayer) return;
+    pendingStart.current?.abort();
+    const controller = new AbortController();
+    pendingStart.current = controller;
+    void startPlayers(leftPlayer, rightPlayer, points, controller.signal);
+  };
+  const stop = () => {
+    pendingStart.current?.abort();
+    leftPlayer?.pause();
+    rightPlayer?.pause();
+  };
+  const restart = () => {
+    stop();
+    if (leftPlayer) setPlayerTime(leftPlayer, startPoints.leftMediaMs);
+    if (playback.get().playing) startAt(startPoints);
+    else playback.play();
+  };
+  // Goes on where the pair stopped; from the start when it has not sounded yet or the left recording is over.
+  const resume = useEffectEvent(() => {
+    const points = leftPlayer && rightPlayer && !leftPlayer.ended ? getPointsInStep(leftPlayer, pair) : null;
+    startAt(points ?? startPoints);
+  });
+  const stopAsAsked = useEffectEvent(stop);
+  const showStartOnAxis = useEffectEvent(() => {
+    const { startPlainDateTimeMs: fileStartPlainDateTimeMs, startMediaMs } = pair.left;
+    if (fileStartPlainDateTimeMs !== null) playback.seek(fileStartPlainDateTimeMs + startMediaMs);
+  });
+  const restartInStep = useEffectEvent(() => {
+    const points = leftPlayer && rightPlayer && findPointsInStep(leftPlayer, rightPlayer, pair);
+    if (points) startAt(points);
+  });
+
+  // Each recording to its ear, once per pair of players; then the shared playback plays the pair.
+  useEffect(() => {
+    if (!leftPlayer || !rightPlayer) return;
+    const disconnect = connectToEars(leftPlayer, rightPlayer);
+    showStartOnAxis();
+    playback.play();
+    return () => {
+      playback.pause();
+      stopAsAsked();
+      disconnect();
+    };
+  }, [leftPlayer, rightPlayer]);
+
+  // The pair does what the shared playback says.
+  useEffect(() => {
+    if (!leftPlayer || !rightPlayer) return;
+    if (isPlaying) resume();
+    else stopAsAsked();
+  }, [isPlaying, leftPlayer, rightPlayer]);
+
+  // Nothing sounds in a folded task panel.
+  useEffect(() => {
+    if (isTaskPanelCollapsed) playback.pause();
+  }, [isTaskPanelCollapsed]);
+
+  // While the two sound, the red line follows the left recording, and the two are kept in step.
+  const { startPlainDateTimeMs } = pair.left;
+  useEffect(() => {
+    if (!isPlaying || !leftPlayer) return;
+    let frame = 0;
+    const follow = () => {
+      if (startPlainDateTimeMs !== null) playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * 1000);
+      restartInStep();
+      frame = requestAnimationFrame(follow);
+    };
+    frame = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(frame);
+  }, [isPlaying, leftPlayer, startPlainDateTimeMs]);
+
+  const noteUnplayable = (recording: StereoPairSide) => {
+    setUnplayableRecording(recording);
+    playback.pause();
+  };
+  const pausePlayback = () => playback.pause();
+  return {
+    leftPlayerProps: { ref: setLeftPlayer, onEnded: pausePlayback, onError: () => noteUnplayable(pair.left) },
+    rightPlayerProps: { ref: setRightPlayer, onEnded: pausePlayback, onError: () => noteUnplayable(pair.right) },
+    unplayableRecording,
+    restart,
+  };
+}
