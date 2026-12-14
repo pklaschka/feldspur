@@ -807,7 +807,7 @@ describe("room “Zeitachse”", () => {
   it("explains the shapes of the axis in a legend, which the help menu opens too", async () => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => view });
-    const legend = document.querySelector<HTMLElement>('main [role="dialog"]')!;
+    const legend = document.querySelector<HTMLElement>("main dialog")!;
     const showPopover = vi.spyOn(legend, "showPopover");
 
     // When

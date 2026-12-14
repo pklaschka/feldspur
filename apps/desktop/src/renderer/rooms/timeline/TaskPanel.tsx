@@ -62,7 +62,7 @@ function TaskPanelHead(props: { openClockCount: number; isCollapsed: boolean; bo
   const helpId = useId();
   const { openClockCount, isCollapsed, bodyId } = props;
   return (
-    <div className={styles.head}>
+    <header className={styles.head}>
       <Segmented
         label={t({ comment: "Name of the tabs in the task panel of the room “Zeitachse”", message: "Aufgabe" })}
         value="clocks"
@@ -105,6 +105,6 @@ function TaskPanelHead(props: { openClockCount: number; isCollapsed: boolean; bo
         }
         onClick={() => timeline.send({ type: "toggleTaskPanel" })}
       />
-    </div>
+    </header>
   );
 }
