@@ -1,12 +1,12 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { toMilliseconds } from "@feldspur/core/time";
-import { formatOffsetDigits } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { Button, Field, Segmented, TextInput } from "../../ui/index.ts";
 import { ANCHOR_PRECISION_MS, type AnchorPrecision } from "./anchorPoints.ts";
 import styles from "./AnchorFlowResult.module.css";
 
 /**
- * The smallest offset the sentence names: it speaks in whole seconds (`formatOffsetDigits` rounds), so less than this
+ * The smallest offset the sentence names: it speaks in whole seconds (`formatDurationDigitsWithDays` rounds), so less than this
  * reads as a clock that runs right, not as “geht 0:00 nach”.
  */
 const SMALLEST_SHOWN_ANCHOR_OFFSET_MS = toMilliseconds({ milliseconds: 500 });
@@ -99,7 +99,7 @@ export function AnchorFlowResult(props: AnchorFlowResultProps) {
 function AnchorOffsetSentences(props: { deviceLabel: string; fileCount: number; anchorOffsetMs: number }) {
   const { i18n } = useLingui();
   const { deviceLabel, fileCount, anchorOffsetMs } = props;
-  const anchorOffsetDigits = formatOffsetDigits(anchorOffsetMs, i18n.locale);
+  const anchorOffsetDigits = formatDurationDigitsWithDays(anchorOffsetMs, i18n.locale);
   if (Math.abs(anchorOffsetMs) < SMALLEST_SHOWN_ANCHOR_OFFSET_MS) {
     return (
       <p className={styles.sentence}>

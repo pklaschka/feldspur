@@ -21,6 +21,13 @@
     flex: 1 1 60%;
   }
 
+  /* The anchors of a synced clock, one mark each. */
+  .anchors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
   /* An anchor: a dark mark with the two points it ties together. */
   .anchor {
     display: inline-flex;

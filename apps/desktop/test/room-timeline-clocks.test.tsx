@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { formatOffsetDigits, setLocale } from "../src/renderer/i18n/index.ts";
+import { formatDurationDigitsWithDays, setLocale } from "../src/renderer/i18n/index.ts";
 import { getDeviceClockState, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   parseTypedOffsetDurationMs,
@@ -57,7 +57,7 @@ describe("offset typed by hand", () => {
 
   it("reads back what it writes, days and all", () => {
     for (const locale of ["de", "en"]) {
-      expect(parseTypedOffsetDurationMs(formatOffsetDigits(1000 * DAY_MS + 12_000, locale))).toBe(
+      expect(parseTypedOffsetDurationMs(formatDurationDigitsWithDays(1000 * DAY_MS + 12_000, locale))).toBe(
         1000 * DAY_MS + 12_000,
       );
     }
@@ -70,9 +70,9 @@ describe("offset typed by hand", () => {
   });
 
   it("is written with its days named, in the language of the UI", () => {
-    expect(formatOffsetDigits(DAY_MS + 12_000, "de")).toBe("1 Tag 0:12");
-    expect(formatOffsetDigits(-(2 * DAY_MS + 12_000), "en")).toBe("2 days 0:12");
-    expect(formatOffsetDigits(167_000, "de")).toBe("2:47");
+    expect(formatDurationDigitsWithDays(DAY_MS + 12_000, "de")).toBe("1 Tag 0:12");
+    expect(formatDurationDigitsWithDays(-(2 * DAY_MS + 12_000), "en")).toBe("2 days 0:12");
+    expect(formatDurationDigitsWithDays(167_000, "de")).toBe("2:47");
   });
 
   it("counts the corrected days into how far a synced clock is off", () => {

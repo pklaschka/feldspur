@@ -16,7 +16,7 @@ import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { ReferencePointPane } from "./ReferencePointPane.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./AnchorFlow.module.css";
 
 /** Properties of `AnchorFlow`. */
@@ -43,7 +43,7 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
   const [chosenReferencePoint, setChosenReferencePoint] = useState<AnchorPoint | null>(null);
   const [anchorPrecision, setAnchorPrecision] = useState<AnchorPrecision>("second");
   const [note, setNote] = useState("");
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const deviceClockPoint = chosenDeviceClockPoint ?? (firstFile ? { row: firstFile, atMediaMs: 0 } : null);
   // Until a point is picked in the second pane, it follows the first: the recording that ran at that time.
   const referencePoint =
