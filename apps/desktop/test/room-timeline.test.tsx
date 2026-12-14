@@ -40,8 +40,8 @@ import { click, closeApps, fire, openApp, settleAfter } from "./shell-app.tsx";
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const MINUTE_MS = 60_000;
-const range = getAxisRange(view)!;
-const tracks = getTracks(view, range);
+const axisRange = getAxisRange(view)!;
+const tracks = getTracks(view, axisRange);
 /** The kinds of items on a track, each named once. */
 const getItemKinds = (timelineItems: readonly TimelineItem[]) => [...new Set(timelineItems.map((item) => item.kind))];
 const getTrackOfDevice = (label: string) => tracks.find((track) => track.device?.label === label)!;
@@ -52,10 +52,10 @@ describe("range of the axis", () => {
     const contentRange = getContentRange(view)!;
 
     // Then
-    expect(range.startPlainDateTimeMs).toBeLessThan(contentRange.startPlainDateTimeMs);
-    expect(range.endPlainDateTimeMs).toBeGreaterThan(contentRange.endPlainDateTimeMs);
-    expect(range.startPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
-    expect(range.endPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
+    expect(axisRange.startPlainDateTimeMs).toBeLessThan(contentRange.startPlainDateTimeMs);
+    expect(axisRange.endPlainDateTimeMs).toBeGreaterThan(contentRange.endPlainDateTimeMs);
+    expect(axisRange.startPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
+    expect(axisRange.endPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
   });
 
   it("is missing while nothing has a position", () => {
@@ -71,12 +71,12 @@ describe("range of the axis", () => {
     const momentPlainDateTimeMs = getSessionPlainDateTimeMs(11, 0);
 
     // When
-    const axisFraction = getAxisFraction(range, momentPlainDateTimeMs);
+    const axisFraction = getAxisFraction(axisRange, momentPlainDateTimeMs);
 
     // Then
     expect(axisFraction).toBeGreaterThan(0);
     expect(axisFraction).toBeLessThan(1);
-    expect(getPlainDateTimeMsAtAxisFraction(range, axisFraction)).toBeCloseTo(momentPlainDateTimeMs, 3);
+    expect(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction)).toBeCloseTo(momentPlainDateTimeMs, 3);
     expect(formatPercent(0.123456789)).toBe("12.3457%");
     expect(toHourMinutePlainTimeString(momentPlainDateTimeMs)).toBe("11:00");
   });
@@ -180,7 +180,7 @@ describe("tracks of the axis", () => {
   it("leaves files without a time off the axis but keeps them with the track of their device", () => {
     // Given
     const untimedRow = view.rows.find((row) => row.startPlainDateTimeMs === null && row.kind !== "diary")!;
-    const track = tracks.find((candidate) => candidate.rows.includes(untimedRow))!;
+    const track = tracks.find((candidate) => candidate.sources.includes(untimedRow))!;
 
     // Then
     expect(track.timelineItems.some((item) => item.id === untimedRow.id)).toBe(false);
