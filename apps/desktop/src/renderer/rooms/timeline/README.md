@@ -20,7 +20,7 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `envelope.ts`, `EnvelopeCanvas.tsx`                                                                                                                                    | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                                                      |
 | `TimelineItemHoverCard.tsx`                                                                                                                                            | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                                                     |
 | `open.ts`                                                                                                                                                              | wohin ein Doppelklick führt                                                                                                                |
-| `episodes.ts`, `EpisodeTrack.tsx`, `EpisodeTrackItem.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useSessionChange.ts`, `useEpisodesSwitch.ts`                          | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“                          |
+| `episodes.ts`, `EpisodeTrack.tsx`, `EpisodeTrackItem.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useSessionChangeMutation.ts`, `useEpisodesSwitch.ts`                  | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“                          |
 | `Legend.tsx`                                                                                                                                                           | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                                                   |
 | `TaskPanel.tsx`, `DeviceClockHelp.tsx`                                                                                                                                 | Arbeitsbereich unter den Spuren: Aufgaben als Reiter, „Wie funktioniert das?“, einklappen                                                  |
 | `DeviceClockTable.tsx`, `DeviceClockRow.tsx`, `DeviceClockName.tsx`, `DeviceClockBasis.tsx`, `DeviceClockMenu.tsx`, `DeviceClockOffsetRow.tsx`, `deviceClockOffset.ts` | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                                               |
@@ -105,7 +105,7 @@ des rollenden Elements, damit ein Klick auf sie nicht spult.
 „Episoden zeigen“ schaltet die Episoden des Einsatzes ein (`session.episodes`, derselbe Schalter wie bisher „Episoden
 bilden“); die Zeile „Episoden“ liegt dann zwischen Lineal und Spuren. Der Hauptprozess rechnet die Episoden aus den
 Tonspuren und den Anpassungen von Hand; der Raum zeigt sie und meldet Änderungen (`moveEpisodeEdge`,
-`addEpisodeAround`, `resetEpisodes`), jede ein Schritt im Verlauf. Die Mutation dafür (`useSessionChange`) gleicht der
+`addEpisodeAround`, `resetEpisodes`), jede ein Schritt im Verlauf. Die Mutation dafür (`useSessionChangeMutation`) gleicht der
 in „Material“ (`useSessionChange`); sie steht hier eigens, weil Räume keinen Code teilen und `platform` keine
 Mutationen hält.
 

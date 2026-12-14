@@ -14,7 +14,7 @@ import { setSessionView, usePlatform, type Platform } from "../../platform/index
  * @param sessionId The session whose view the replies replace.
  * @returns A mutation whose `mutate` takes the call to make, such as `(platform) => platform.resetEpisodes(id)`.
  */
-export function useSessionChange(sessionId: string) {
+export function useSessionChangeMutation(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
   return useMutation({

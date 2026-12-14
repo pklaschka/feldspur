@@ -6,7 +6,7 @@ import type { Platform } from "../../platform/index.ts";
 import { showToast, Table } from "../../ui/index.ts";
 import { DeviceClockOffsetRow } from "./DeviceClockOffsetRow.tsx";
 import { DeviceClockRow } from "./DeviceClockRow.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./DeviceClockTable.module.css";
 
 /**
@@ -20,7 +20,7 @@ export function DeviceClockTable({ view }: { view: SessionView }) {
   const [editedDeviceId, setEditedDeviceId] = useState<string | null>(null);
   // The device whose fields closed last: its row gets the focus back that was in the fields.
   const [lastEditedDeviceId, setLastEditedDeviceId] = useState<string | null>(null);
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const changeClock = (call: (platform: Platform) => Promise<SessionView>) =>
     sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
   // The reference clock first, as in the tracks above; the others keep their order.
