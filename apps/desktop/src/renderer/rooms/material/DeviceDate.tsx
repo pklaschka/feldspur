@@ -10,7 +10,7 @@ import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { Button, Dialog, Field, LinkButton, TextInput } from "../../ui/index.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./DeviceDate.module.css";
 
 /**
@@ -87,7 +87,7 @@ function CorrectDayForm(props: {
   const { i18n, t } = useLingui();
   const { device, clockDay } = props;
   const { session } = props.view;
-  const sessionChangeMutation = useSessionChange(session.id);
+  const sessionChangeMutation = useSessionChangeMutation(session.id);
   // A clock that was corrected before starts on the day it was moved to, an untouched one on the session's day.
   const initialDay = device.dateShiftDays
     ? Temporal.PlainDate.from(clockDay).add({ days: device.dateShiftDays }).toString()
