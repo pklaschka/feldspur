@@ -1,16 +1,18 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (range, zoom, ruler),
+ * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (axisRange, zoom, ruler),
  * what lies on which track, where the arrow keys lead, and the room as the user meets it.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
+import { runCommand } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   clampPxPerMinute,
+  findFirstOccurrenceInAxisRange,
   getAxisRange,
   getAxisWidthPx,
   getContentRange,
@@ -28,6 +30,14 @@ import {
   formatPercent,
   toSliderFraction,
 } from "../src/renderer/rooms/timeline/axis.ts";
+import {
+  findRecordingsAt,
+  getPlayableRecordings,
+  stopSounds,
+  syncSounds,
+  type Sound,
+} from "../src/renderer/rooms/timeline/sounds.ts";
+import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/commands.ts";
 import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import {
   findItemIdForKey,
@@ -35,7 +45,7 @@ import {
   isItemMoveKey,
   type TimelineItem,
 } from "../src/renderer/rooms/timeline/tracks.ts";
-import { click, closeApps, fire, openApp, settleAfter } from "./shell-app.tsx";
+import { click, closeApps, fire, leave, openApp, settleAfter, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -218,6 +228,144 @@ describe("arrow keys on the axis", () => {
   });
 });
 
+describe("time typed at the playhead", () => {
+  it("finds the moment on the axis, on the second day where an axis runs past midnight", () => {
+    // Given
+    const overnightRange = {
+      startPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0),
+      endPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0) + 4 * 60 * MINUTE_MS,
+    };
+
+    // Then
+    expect(findFirstOccurrenceInAxisRange(axisRange, "11:00")).toBe(getSessionPlainDateTimeMs(11, 0));
+    expect(findFirstOccurrenceInAxisRange(axisRange, "11:00:30")).toBe(getSessionPlainDateTimeMs(11, 0, 30));
+    expect(findFirstOccurrenceInAxisRange(overnightRange, "01:00")).toBe(
+      getSessionPlainDateTimeMs(22, 0) + 3 * 60 * MINUTE_MS,
+    );
+  });
+
+  it("finds nothing for a time the axis never reaches, or for text that is no time", () => {
+    // Then
+    expect(findFirstOccurrenceInAxisRange(axisRange, "03:00")).toBeNull();
+    expect(findFirstOccurrenceInAxisRange(axisRange, "soon")).toBeNull();
+  });
+});
+
+describe("sounds under the playhead", () => {
+  /** A stand-in for a media element that notes what was asked of it. */
+  const createFakeSound = () => {
+    const sound = {
+      currentTime: 0,
+      paused: true,
+      hasFile: true,
+      playCount: 0,
+      play: async () => {
+        sound.playCount += 1;
+        sound.paused = false;
+      },
+      pause: () => {
+        sound.paused = true;
+      },
+      removeAttribute: () => {
+        sound.hasFile = false;
+      },
+      load: () => {},
+    };
+    return sound;
+  };
+  /** A stand-in for a media element whose file cannot play. */
+  const createBrokenSound = () => {
+    const sound = createFakeSound();
+    sound.play = async () => {
+      sound.playCount += 1;
+      throw new DOMException("No file", "NotSupportedError");
+    };
+    return sound;
+  };
+  const recordings = getPlayableRecordings(view);
+  const recorder = recordings.find((recording) => recording.sourceId === "a1")!;
+
+  it("takes audio and video with a length, and nothing else", () => {
+    // Then
+    const kinds = new Set(recordings.map((recording) => view.rows.find((row) => row.id === recording.sourceId)!.kind));
+    expect([...kinds].toSorted()).toEqual(["audio", "video"]);
+    expect(findRecordingsAt(recordings, recorder.startPlainDateTimeMs - 1)).not.toContain(recorder);
+    expect(findRecordingsAt(recordings, recorder.startPlainDateTimeMs)).toContain(recorder);
+    expect(findRecordingsAt(recordings, recorder.endPlainDateTimeMs)).not.toContain(recorder);
+  });
+
+  it("starts every recording under the playhead at the matching point of its file", () => {
+    // Given
+    const sounds = new Map<string, Sound>();
+    const positionPlainDateTimeMs = recorder.startPlainDateTimeMs + 90_000;
+
+    // When
+    syncSounds(sounds, recordings, positionPlainDateTimeMs, createFakeSound);
+
+    // Then
+    expect([...sounds.keys()].toSorted()).toEqual(
+      findRecordingsAt(recordings, positionPlainDateTimeMs)
+        .map((recording) => recording.sourceId)
+        .toSorted(),
+    );
+    expect(sounds.get("a1")).toMatchObject({ currentTime: 90, paused: false });
+  });
+
+  it("leaves a sound alone that keeps step, sets one anew that drifted, and stops what the playhead left", () => {
+    // Given
+    const sounds = new Map<string, Sound>();
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 10_000, createFakeSound);
+    const sound = sounds.get("a1")!;
+
+    // When the sound is 0.1 s behind
+    sound.currentTime = 10;
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 10_100, createFakeSound);
+    // Then
+    expect(sound.currentTime).toBe(10);
+
+    // When it is 2 s behind
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 12_000, createFakeSound);
+    // Then
+    expect(sound.currentTime).toBe(12);
+
+    // When the playhead leaves the recording
+    syncSounds(sounds, [recorder], recorder.endPlainDateTimeMs + 1, createFakeSound);
+    // Then it is stopped and lets go of its file
+    expect(sound).toMatchObject({ paused: true, hasFile: false });
+    expect(sounds.size).toBe(0);
+  });
+
+  it("tries a file that cannot play once, not again at every frame", async () => {
+    // Given
+    const sounds = new Map<string, Sound>();
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs, createBrokenSound);
+    const sound = sounds.get("a1") as ReturnType<typeof createBrokenSound>;
+    await Promise.resolve();
+
+    // When the next frames come
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 20, createBrokenSound);
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs + 2_000, createBrokenSound);
+
+    // Then
+    expect(sound.playCount).toBe(1);
+    expect(sound.paused).toBe(true);
+  });
+
+  it("stops everything at once", () => {
+    // Given
+    const sounds = new Map<string, Sound>();
+    syncSounds(sounds, [recorder], recorder.startPlainDateTimeMs, createFakeSound);
+    const sound = sounds.get("a1")!;
+
+    // When
+    stopSounds(sounds);
+
+    // Then
+    expect(sound).toMatchObject({ paused: true, hasFile: false });
+    expect(sounds.size).toBe(0);
+  });
+});
+
 describe("what the room remembers", () => {
   it("keeps where the axis stood when the room is left", () => {
     // Given
@@ -277,6 +425,87 @@ describe("room “Zeitachse”", () => {
     // Then
     expect(document.activeElement).not.toBe(getTimelineItemButton("v1"));
     expect(document.activeElement?.closest("li")).toBe(getTimelineItemButton("v1").closest("li"));
+  });
+
+  it("puts the playhead where the time typed above the axis says, and shows it there", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    const field = document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!;
+
+    // When
+    await type(field, "110000");
+    await leave(field);
+
+    // Then
+    expect(playback.get().positionPlainDateTimeMs).toBe(getSessionPlainDateTimeMs(11, 0));
+    expect(field.value).toBe("11:00:00");
+    expect(document.querySelectorAll("main [data-playhead]:not([hidden])")).toHaveLength(2);
+  });
+
+  it("starts and stops playing with the button, which then names what it does", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    const getPlaybackButton = () => document.querySelector<HTMLElement>('main button[aria-keyshortcuts="Space"]')!;
+
+    // When
+    await click(getPlaybackButton());
+
+    // Then
+    expect(playback.get().playing).toBe(true);
+    expect(getPlaybackButton().textContent).toContain("Anhalten");
+
+    // When
+    await click(getPlaybackButton());
+
+    // Then
+    expect(playback.get().playing).toBe(false);
+    expect(getPlaybackButton().textContent).toContain("Abspielen");
+  });
+
+  it("leaves the playhead where it stands when the time field is left without typing", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    const field = document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!;
+    const positionPlainDateTimeMs = getSessionPlainDateTimeMs(11, 0, 30) + 500;
+    await settleAfter(() => playback.seek(positionPlainDateTimeMs));
+
+    // When
+    await settleAfter(() => field.focus());
+    await leave(field);
+
+    // Then
+    expect(playback.get().positionPlainDateTimeMs).toBe(positionPlainDateTimeMs);
+    expect(field.value).toBe("11:00:30");
+  });
+
+  it("plays from the menu also while the time field has the focus", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await settleAfter(() => document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!.focus());
+
+    // When
+    await settleAfter(() => void runCommand(TIMELINE_COMMANDS.togglePlayback));
+
+    // Then
+    expect(playback.get().playing).toBe(true);
+  });
+
+  it("plays with the space bar on an item of the tracks instead of pressing it", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await settleAfter(() => getTimelineItemButton("v2").focus());
+
+    // When
+    await fire(
+      getTimelineItemButton("v2"),
+      new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }),
+    );
+
+    // Then
+    expect(playback.get().playing).toBe(true);
+    const keyUp = new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true });
+    await fire(getTimelineItemButton("v2"), keyUp);
+    expect(keyUp.defaultPrevented).toBe(true);
   });
 
   it("says so when nothing has a position yet, and leads to “Material”", async () => {

@@ -1,0 +1,15 @@
+/*
+ * The time under the playhead (`PlaybackTimeField.tsx`): a narrow field with tabular digits, so it does not jitter
+ * while it counts.
+ */
+@layer app {
+  .playbackTimeField {
+    /* Room for “hh:mm:ss” and the field's own padding. */
+    --time-width: 12ch;
+
+    inline-size: var(--time-width);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+}

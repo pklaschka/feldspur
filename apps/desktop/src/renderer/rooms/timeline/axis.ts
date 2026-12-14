@@ -3,7 +3,7 @@
  * where a zoom leaves the visible stretch. Pure functions without React or DOM. Moments are `PlainDateTimeMs` (date and
  * time at the session's place), lengths on screen are CSS pixels, and the zoom is counted in pixels per minute.
  */
-import { toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
+import { addDays, toMilliseconds, toPlainDateTime, toPlainDateTimeMs, toPlainTimeString } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api.ts";
 
 const MINUTE_MS = toMilliseconds({ minutes: 1 });
@@ -184,3 +184,28 @@ export function getTickPlainDateTimeMsList(axisRange: AxisRange, tickStepDuratio
 
 /** Hours and minutes of a moment, as the ruler and the minimap write it: “10:00”. */
 export const toHourMinutePlainTimeString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
+
+/**
+ * Where a time of day (typed at the playhead, without a date) first occurs on the axis: the time on the axis's first
+ * day, or on a later day when the axis only reaches it there, as on an axis that runs past midnight.
+ *
+ * @param plainTimeString “hh:mm” or “hh:mm:ss”.
+ * @returns The moment as `plainDateTimeMs`; `null` when the text is no time or the axis never reaches it.
+ */
+export function findFirstOccurrenceInAxisRange(axisRange: AxisRange, plainTimeString: string): number | null {
+  let plainTime: Temporal.PlainTime;
+  try {
+    plainTime = Temporal.PlainTime.from(plainTimeString);
+  } catch {
+    return null; // “soon”, “25:00”
+  }
+  const firstPlainDate = toPlainDateTime(axisRange.startPlainDateTimeMs).toPlainDate();
+  for (
+    let plainDateTimeMs = toPlainDateTimeMs(firstPlainDate.toPlainDateTime(plainTime));
+    plainDateTimeMs <= axisRange.endPlainDateTimeMs;
+    plainDateTimeMs = addDays(plainDateTimeMs, 1)
+  ) {
+    if (plainDateTimeMs >= axisRange.startPlainDateTimeMs) return plainDateTimeMs;
+  }
+  return null;
+}

@@ -14,6 +14,10 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 
 /** The slider above the axis that sets the zoom. */
 const ZOOM_SLIDER_SELECTOR = 'main input[type="range"]';
+/** The field with the time under the playhead. */
+const PLAYBACK_TIME_FIELD_SELECTOR = 'main input[inputmode="numeric"]';
+/** “Abspielen” above the axis. */
+const PLAYBACK_BUTTON_SELECTOR = 'main button[aria-keyshortcuts="Space"]';
 
 const VIEW_WITHOUT_POSITIONS: SessionView = {
   ...VIEW,
@@ -62,6 +66,34 @@ export const TIMELINE_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Time axis zoomed in: the frame on the minimap marks the visible part",
     render: showAfterSteps([{ type: "22", into: ZOOM_SLIDER_SELECTOR }], showApp(ROOM)),
+  },
+  {
+    id: "timeline-playhead",
+    group: "rooms/timeline",
+    title: "Time axis with the playhead at a typed time",
+    render: showAfterSteps(
+      [
+        { type: "22", into: ZOOM_SLIDER_SELECTOR },
+        { type: "103604", into: PLAYBACK_TIME_FIELD_SELECTOR },
+        { leave: PLAYBACK_TIME_FIELD_SELECTOR },
+      ],
+      showApp(ROOM),
+    ),
+  },
+  {
+    id: "timeline-playing",
+    design: "zeitachse-wiedergabe",
+    group: "rooms/timeline",
+    title: "Time axis while the recordings under the playhead play",
+    render: showAfterSteps(
+      [
+        { type: "22", into: ZOOM_SLIDER_SELECTOR },
+        { type: "102804", into: PLAYBACK_TIME_FIELD_SELECTOR },
+        { leave: PLAYBACK_TIME_FIELD_SELECTOR },
+        { click: PLAYBACK_BUTTON_SELECTOR },
+      ],
+      showApp(ROOM),
+    ),
   },
   {
     id: "timeline-selected",

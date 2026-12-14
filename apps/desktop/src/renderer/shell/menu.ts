@@ -9,6 +9,7 @@ import type { AppMenu, MenuEntry, MenuRole, TextEdit } from "../../shared/api.ts
 import { toAccelerator, getKeysOn, type Command, type KeyPlatform } from "../commands/index.ts";
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { MATERIAL_COMMANDS } from "../rooms/material/index.ts";
+import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, HELP_COMMANDS, NAV_COMMANDS, ROOM_COMMANDS } from "./commands.ts";
 
 /** Names of what the system does itself; it has no texts in our languages for them. */
@@ -136,6 +137,8 @@ export function getAppMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlyS
       entries: [
         toCommandEntry(NAV_COMMANDS.overview),
         ...Object.values(ROOM_COMMANDS).map(toCommandEntry),
+        LINE,
+        toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
         LINE,
         toCommandEntry(NAV_COMMANDS.messages),
         LINE,

@@ -1,8 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useRef, useSyncExternalStore, type MouseEvent } from "react";
+import { playback } from "../../platform/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
 import {
+  getPlainDateTimeMsAtAxisFraction,
   getAxisFraction,
   getTickPlainDateTimeMsList,
   toHourMinutePlainTimeString,
@@ -10,9 +12,10 @@ import {
   type AxisRange,
 } from "./axis.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
-import { ITEM_ID_ATTRIBUTE } from "./TimelineItemButton.tsx";
+import { Playhead } from "./Playhead.tsx";
 import { TimelineTrack } from "./TimelineTrack.tsx";
-import { findItemIdForKey, isItemMoveKey, type TimelineItem, type Track } from "./tracks.ts";
+import type { TimelineItem, Track } from "./tracks.ts";
+import { useItemFocus } from "./useItemFocus.ts";
 import styles from "./Timeline.module.css";
 
 /** Properties of `Timeline`. */
@@ -33,7 +36,8 @@ function getSelectedItemId(search: { source?: string; entry?: string }): string 
 /**
  * The time axis itself: a ruler with the times and, below it, one track per device (`TimelineTrack`), on one sheet. The
  * headers of the tracks stay in place at the left under “Gerät und Uhr”, the track lanes scroll sideways; the wheel zooms
- * around the pointer, Shift and the wheel scroll. A click selects an item, which the address then carries; Tab
+ * around the pointer, Shift and the wheel scroll. A click puts the playhead where it lands and, on an item, selects
+ * it, which the address then carries; Tab
  * reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
  * the first and last of the track.
  */
@@ -50,20 +54,12 @@ export function Timeline(props: TimelineProps) {
     const search = item.kind === "diaryEntry" ? { entry: item.diaryEntry.id } : { source: item.id };
     void navigate({ to: ".", search, replace: true });
   };
-  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
-  const isOnTracks = (itemId: string | null) =>
-    tracks.some((track) => track.timelineItems.some((item) => item.id === itemId));
-  const firstItemId = tracks.find((track) => track.timelineItems.length > 0)?.timelineItems[0]?.id ?? null;
-  const tabStopItemId = [focusedItemId, selectedItemId].find(isOnTracks) ?? firstItemId;
-
-  const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
-    const fromItemId = (event.target as HTMLElement).getAttribute(ITEM_ID_ATTRIBUTE);
-    const targetItemId = fromItemId && isItemMoveKey(event.key) && findItemIdForKey(tracks, fromItemId, event.key);
-    if (!targetItemId) return;
-    event.preventDefault();
-    const selector = `[${ITEM_ID_ATTRIBUTE}="${CSS.escape(targetItemId)}"]`;
-    event.currentTarget.querySelector<HTMLElement>(selector)?.focus();
+  // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
+  const seekToPointer = (event: MouseEvent<HTMLDivElement>) => {
+    const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
+    if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction));
   };
+  const itemFocus = useItemFocus(tracks, selectedItemId);
   return (
     <section
       className={styles.timeline}
@@ -72,13 +68,9 @@ export function Timeline(props: TimelineProps) {
         message: "Zeitachse",
       })}
     >
-      <div ref={scroller} id={props.id} className={styles.scroller}>
+      <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
         <Ruler axisRange={axisRange} viewport={viewport} />
-        <ul
-          className={styles.tracks}
-          onKeyDown={onKeyDown}
-          onFocus={(event) => setFocusedItemId((event.target as HTMLElement).getAttribute(ITEM_ID_ATTRIBUTE))}
-        >
+        <ul className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const isOnTrack = (itemId: string | null) => track.timelineItems.some((item) => item.id === itemId);
             return (
@@ -86,12 +78,15 @@ export function Timeline(props: TimelineProps) {
                 key={track.device?.id ?? "withoutDevice"}
                 track={track}
                 selectedItemId={isOnTrack(selectedItemId) ? selectedItemId : null}
-                tabStopItemId={isOnTrack(tabStopItemId) ? tabStopItemId : null}
+                tabStopItemId={isOnTrack(itemFocus.tabStopItemId) ? itemFocus.tabStopItemId : null}
                 onSelect={selectItem}
               />
             );
           })}
         </ul>
+        <div className={styles.playheadLayer}>
+          <Playhead axisRange={axisRange} />
+        </div>
       </div>
     </section>
   );

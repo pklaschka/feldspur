@@ -4,6 +4,7 @@ import { memo } from "react";
 import { toCSSVars } from "../../ui/index.ts";
 import { formatPercent } from "./axis.ts";
 import type { TimelineItem } from "./tracks.ts";
+import { SPACE_PLAYS_ATTRIBUTE } from "./spaceKey.ts";
 import styles from "./TimelineItemButton.module.css";
 
 /** Marks an item's element with its id, so the arrow keys can find the element to focus. */
@@ -75,7 +76,7 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
         length: item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
       })}
       onClick={() => props.onSelect(item)}
-      {...{ [ITEM_ID_ATTRIBUTE]: item.id }}
+      {...{ [ITEM_ID_ATTRIBUTE]: item.id, [SPACE_PLAYS_ATTRIBUTE]: true }}
     >
       {visibleLabel && <span className={styles.label}>{visibleLabel}</span>}
     </button>

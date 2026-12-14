@@ -613,6 +613,16 @@ msgstr "Cancel"
 msgid "Abgelesen"
 msgstr "Read off"
 
+#. Button above the time axis: plays all recordings under the playhead together
+#: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
+msgid "Abspielen"
+msgstr "Play"
+
+#. Command in the room “Zeitachse”: starts playing all recordings under the playhead, or stops when they play
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Abspielen oder anhalten"
+msgstr "Play or pause"
+
 #. Screen reader: appended to a message that offers a button, such as “Rückgängig”
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Aktion verfügbar"
@@ -835,6 +845,11 @@ msgstr "Time announced"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr "Spoken times of day only exist in audio and video."
+
+#. Button above the time axis while recordings play: stops them
+#: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
+msgid "Anhalten"
+msgstr "Pause"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
@@ -3373,6 +3388,11 @@ msgstr "Clock not synced"
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 msgid "Uhrzeit"
 msgstr "Time of day"
+
+#. Name of the field above the time axis that shows the time of day under the playhead and takes one
+#: apps/desktop/src/renderer/rooms/timeline/PlaybackTimeField.tsx
+msgid "Uhrzeit an der Abspielmarke"
+msgstr "Time at the playhead"
 
 #. Link in the row of a file without a time of day: opens the dialog to enter one by hand
 #: apps/desktop/src/renderer/rooms/material/UntimedLinks.tsx

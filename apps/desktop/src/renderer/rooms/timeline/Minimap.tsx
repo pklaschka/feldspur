@@ -11,6 +11,7 @@ import {
   type AxisRange,
 } from "./axis.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
+import { Playhead } from "./Playhead.tsx";
 import type { Track } from "./tracks.ts";
 import styles from "./Minimap.module.css";
 
@@ -72,6 +73,7 @@ export function Minimap(props: MinimapProps) {
       </p>
       <MinimapLine axisRange={axisRange} viewport={viewport} timelineId={props.timelineId}>
         <MinimapMarks tracks={props.tracks} axisRange={axisRange} />
+        <Playhead axisRange={axisRange} />
       </MinimapLine>
     </div>
   );

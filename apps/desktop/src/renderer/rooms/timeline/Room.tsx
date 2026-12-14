@@ -7,22 +7,27 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
-import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
-import { getAxisRange, getContentRange, type AxisRange } from "./axis.ts";
+import { runCommand, useCommand } from "../../commands/index.ts";
+import { getSessionViewQuery, onPosition, playback, usePlatform } from "../../platform/index.ts";
+import { getAxisRange, getContentRange, getAxisFraction, type AxisRange } from "./axis.ts";
 import { TimelineViewport } from "./timelineViewport.ts";
+import { TIMELINE_COMMANDS } from "./commands.ts";
 import { Minimap } from "./Minimap.tsx";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
+import { getPlayableRecordings } from "./sounds.ts";
+import { keepSpaceFromPressing, playOnSpace } from "./spaceKey.ts";
 import { timeline } from "./store.ts";
 import { TimelineToolbar } from "./TimelineToolbar.tsx";
 import { Timeline } from "./Timeline.tsx";
 import { getTracks } from "./tracks.ts";
+import { usePlayer } from "./usePlayer.ts";
 import styles from "./Room.module.css";
 
 /**
  * The room “Zeitachse” of a session: at the top the minimap with the whole day and a frame around the part one sees,
- * below it a bar with the zoom, and then the time axis itself, with a ruler of times and one track per device
- * (`Timeline`). A session in which nothing has a position yet says so and leads back to “Material”. Reads the session's
- * view itself; the route has loaded it.
+ * below it a bar with “Abspielen”, the time under the playhead and the zoom, and then the time axis itself, with a
+ * ruler of times and one track per device (`Timeline`). A session in which nothing has a position yet says so and
+ * leads back to “Material”. Reads the session's view itself; the route has loaded it.
  */
 export function TimelineRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
@@ -46,19 +51,40 @@ function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange
     () => () => timeline.send({ type: "rememberViewport", rememberedViewport: viewport.getRememberedViewport() }),
     [viewport],
   );
+  // The visible part follows the playhead: a typed time or the playing must not leave it out of sight.
+  useEffect(
+    () =>
+      onPosition((positionPlainDateTimeMs) => {
+        if (positionPlainDateTimeMs === null) return;
+        viewport.revealAxisFraction(
+          getAxisFraction({ startPlainDateTimeMs, endPlainDateTimeMs }, positionPlainDateTimeMs),
+        );
+      }),
+    [viewport, startPlainDateTimeMs, endPlainDateTimeMs],
+  );
   const tracks = getTracks(view, axisRange);
   const timelineId = useId();
+  const contentRange = getContentRange(view) ?? axisRange;
+  usePlayer(getPlayableRecordings(view), contentRange);
+  useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
+    if (playback.get().playing) playback.pause();
+    else playback.play();
+  });
   return (
-    <div className={styles.room}>
+    <div
+      className={styles.room}
+      onKeyDownCapture={(event) => playOnSpace(event, () => void runCommand(TIMELINE_COMMANDS.togglePlayback))}
+      onKeyUpCapture={keepSpaceFromPressing}
+    >
       <Minimap
         tracks={tracks}
         axisRange={axisRange}
-        contentRange={getContentRange(view) ?? axisRange}
+        contentRange={contentRange}
         viewport={viewport}
         timelineId={timelineId}
       />
       <div className={styles.column}>
-        <TimelineToolbar viewport={viewport} />
+        <TimelineToolbar viewport={viewport} axisRange={axisRange} />
         <Timeline id={timelineId} tracks={tracks} axisRange={axisRange} viewport={viewport} />
       </div>
     </div>

@@ -45,6 +45,9 @@ interface TimelineViewportSnapshot {
   viewportLengthAxisFraction: number;
 }
 
+/** Where a revealed axis fraction comes to stand: this far into the visible part, from its left edge. */
+const REVEAL_AT_VISIBLE_AXIS_FRACTION = 0.25;
+
 /** A zoom this close to “everything fits” counts as fitting. */
 const FIT_TOLERANCE = 1.001;
 
@@ -140,6 +143,34 @@ export class TimelineViewport {
   scrollToAxisFraction(startAxisFraction: number): void {
     if (!this.scroller) return;
     this.scroller.scrollLeft = getScrollLeftPx(startAxisFraction, 0, this.getAxisWidthPx());
+  }
+
+  /**
+   * Brings a fraction of the axis into the visible part if it is outside: it then stands a quarter in from the left
+   * edge, so there is room to see what comes. Does nothing while the fraction is visible.
+   */
+  revealAxisFraction(axisFraction: number): void {
+    const { viewportStartAxisFraction, viewportLengthAxisFraction } = this.snapshot;
+    const isVisible =
+      axisFraction >= viewportStartAxisFraction &&
+      axisFraction <= viewportStartAxisFraction + viewportLengthAxisFraction;
+    if (!this.scroller || isVisible) return;
+    this.scroller.scrollLeft = getScrollLeftPx(
+      axisFraction,
+      this.getVisibleWidthPx() * REVEAL_AT_VISIBLE_AXIS_FRACTION,
+      this.getAxisWidthPx(),
+    );
+  }
+
+  /**
+   * The fraction of the axis under a point of the window (`clientX`), as a click on the tracks gives it.
+   *
+   * @returns `null` before the tracks are bound, and for a point over the headers in front of the track lanes.
+   */
+  getAxisFractionAtClientX(clientX: number): number | null {
+    if (!this.scroller) return null;
+    const atPx = clientX - this.scroller.getBoundingClientRect().left - this.getHeaderWidthPx();
+    return atPx < 0 ? null : Math.min(1, Math.max(0, this.getAxisFractionAt(atPx)));
   }
 
   /** Hears every change of zoom or scroll position; returns the function for unsubscribing. Bound, for `useSyncExternalStore`. */

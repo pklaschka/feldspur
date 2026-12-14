@@ -4,8 +4,7 @@
 Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
 `zeitachse…`).
 
-**Nach außen** (`index.ts`): die Raum-Komponente `TimelineRoom`. Befehle und offene Punkte kommen mit den nächsten
-Schritten der Stufe 4 dazu.
+**Nach außen** (`index.ts`): die Raum-Komponente `TimelineRoom` und die Befehle `TIMELINE_COMMANDS`.
 
 ## Aufbau
 
@@ -65,6 +64,19 @@ beim Verlassen des Raums, bis der Einsatz wechselt.
 **Tastatur:** Tab erreicht ein Ding auf den Spuren; ← → gehen die Spur entlang, ↑ ↓ wechseln zur nächsten Spur (zum
 zeitlich nächsten Ding), Pos1 und Ende springen an Anfang und Ende der Spur. Der Rahmen der Minimap nimmt ← →,
 Pos1 und Ende und rollt die Spuren.
+
+## Abspielen
+
+Die Abspielmarke führt, nicht eine Datei: `usePlayer` lässt sie mit der Uhr laufen und meldet sie dem gemeinsamen
+Abspielstand (`platform/playback.ts`). `syncSounds` startet für jede Aufnahme unter der Marke einen Ton an der
+passenden Stelle der Datei, setzt ihn neu, wenn er mehr als eine Viertelsekunde abweicht, und hält an, was die Marke
+verlassen hat; ein angehaltener Ton gibt seine Datei frei. Eine Datei, die nicht spielt, bleibt still, bis die Marke
+die Aufnahme verlässt. So klingen mehrere Geräte so zusammen, wie die Achse sie legt. Ein Klick auf die Achse oder
+eine getippte Uhrzeit setzt die Marke; läuft die Wiedergabe, geht sie von dort weiter. Eine neue Ansicht des Einsatzes
+während der Wiedergabe liest `usePlayer` beim nächsten Bild, ohne die Töne neu zu starten.
+
+**Leertaste** (`spaceKey.ts`): Welches fokussierte Bedienelement die Leertaste behält, entscheidet die Bindung ans
+Fenster. Auf den Dingen der Spuren und auf „Abspielen“ spielt sie trotzdem ab; Enter drückt sie.
 
 ## Maße auf der Achse und ihre Namen
 

@@ -1,0 +1,23 @@
+/*
+ * The playhead (`Playhead.tsx`): a line in the accent colour at its fraction of the axis, `--at`. What it lies on
+ * must be positioned.
+ */
+@layer app {
+  .playhead {
+    --at: 0%;
+    --playhead-width: 2px;
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--at);
+    z-index: 1;
+    inline-size: var(--playhead-width);
+    background-color: var(--accent);
+    pointer-events: none;
+    translate: -50% 0;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}
