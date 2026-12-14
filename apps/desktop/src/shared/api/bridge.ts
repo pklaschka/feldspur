@@ -13,6 +13,7 @@ import type {
   AnchorInput,
   DecideInput,
   FolderCheckProgress,
+  AnalysisRun,
   Collecting,
   LevelInput,
   OriginalsCheck,
@@ -232,17 +233,26 @@ export interface MaterialApi {
    * typed as “1 T 0:12”.
    */
   setDeviceOffset(deviceId: string, offsetMs: number | null, dateShiftDays?: number): Promise<SessionView>;
-  /** Analyse audio tracks (envelope, idle gaps) and suggest anchors. `cancelled`: cancelled, without suggestions. */
   /**
-   * Analyse audio tracks and suggest anchors. `failed`: aggregate error (`main/ipc/sync.sourcesNotAnalyzed`) with one
-   * individual error per source not analysed; null if all went through. Turn it into a `FeldspurError` with `restoreFromWire`
-   * before showing it.
+   * Analyse audio tracks (envelope, idle gaps) and suggest anchors; how far it has come is said via `onAnalysisRun`.
+   * `failed`: aggregate error (`main/ipc/sync.sourcesNotAnalyzed`) with one individual error per source not analysed;
+   * null if all went through. Turn it into a `FeldspurError` with `restoreFromWire` before showing it. `cancelled`:
+   * cancelled; what was analysed until then stays stored, suggestions are not made.
    */
   analyze(
     sessionId: string,
   ): Promise<{ view: SessionView; analyzed: number; failed: WireError | null; cancelled?: boolean }>;
   /** Cancel the running audio analysis; audio tracks already analysed stay stored. */
   cancelAnalyze(sessionId: string): Promise<void>;
+  /** The audio analysis that runs right now; `null` while none runs. */
+  getAnalysisRun(): Promise<AnalysisRun | null>;
+  /**
+   * Hears the running audio analysis in full every time it changes: started, progress, “Abbrechen” asked for, and
+   * `null` once it is over.
+   *
+   * @returns Stops listening.
+   */
+  onAnalysisRun(callback: (announcedRun: AnalysisRun | null) => void): () => void;
   /** Accept a suggestion as an anchor; further suggestions for the same device are thereby settled. */
   confirmAnchor(anchorId: string): Promise<SessionView>;
   /** Accept several suggestions in one step, the most confident per device; deleted ones are skipped. */
@@ -279,8 +289,6 @@ export interface MaterialApi {
   setLevel(sourceId: string, input: LevelInput): Promise<SessionView>;
   /** Measure the speech level of a source (decodes the whole file). */
   measureLevel(sourceId: string): Promise<SessionView>;
-  /** Progress of the audio analysis (`analyze`). */
-  onProgress(callback: (progress: { done: number; total: number; fileName: string }) => void): () => void;
   /**
    * Check all originals of a session: present, size and SHA-256 as when collected. video = with montage video (then
    * missing audio and video files also block the export).

@@ -1,0 +1,35 @@
+/*
+ * “Vorschläge aus den Tonspuren suchen” in the head of the task panel (`AnalysisSearch.tsx`): the button, or the
+ * running analysis in its place, after the line that says how far it is (empty while none runs).
+ */
+@layer app {
+  /* Pushes itself and what follows (help, folding) to the right end of the head. */
+  .analysisSearch {
+    --progress-bar-width: calc(var(--space-6) * 4);
+
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    margin-inline-start: auto;
+    font-size: var(--text-small);
+  }
+
+  .progressText {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .fileName {
+    color: var(--muted);
+  }
+
+  .progressBar {
+    flex: none;
+    inline-size: var(--progress-bar-width);
+  }
+}

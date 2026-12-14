@@ -2,7 +2,8 @@
  * States of the gallery for the room “Zeitachse” (stage 4 of the implementation plan, #251): the time axis zoomed
  * in as the design shows it, with a file the address points at, a session in which nothing has a position, and a
  * long day with as many files as the large test project holds, a session that forms episodes, the legend, and the
- * task panel with the table of clocks.
+ * task panel with the table of clocks, and the search for suggestions in the audio tracks (running, and without a
+ * match for a device).
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, SourceRow } from "../../shared/api.ts";
@@ -24,6 +25,13 @@ const VIEW_WITHOUT_POSITIONS: SessionView = {
   ...VIEW,
   rows: VIEW.rows.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
   diary: [],
+};
+
+/** The audio tracks were compared and the phone's matched no other recording. */
+const VIEW_WITHOUT_PROPOSAL: SessionView = {
+  ...VIEW,
+  rows: VIEW.rows.map((row) => ({ ...row, hasAudioAnalysis: row.kind === "audio" || row.kind === "video" })),
+  proposals: [],
 };
 
 /** “Zeichenerklärung” above the axis. */
@@ -153,6 +161,27 @@ export const TIMELINE_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Work area with “Wie funktioniert das?” open",
     render: showAfterSteps([{ click: CLOCK_HELP_LINK_SELECTOR }], showApp(ROOM)),
+  },
+  {
+    id: "timeline-search-running",
+    group: "rooms/timeline",
+    title: "Work area while the audio tracks are compared",
+    render: showApp(ROOM, {
+      getAnalysisRun: async () => ({
+        sessionId: SESSION_ID,
+        done: 2,
+        total: 5,
+        fileName: "PXL_20260914_102412.mp4",
+        cancelling: false,
+      }),
+    }),
+  },
+  {
+    id: "timeline-no-proposal",
+    design: "zeitachse-kein-treffer",
+    group: "rooms/timeline",
+    title: "Table of clocks after a search that found no match for a device",
+    render: showApp(ROOM, { getSession: async () => VIEW_WITHOUT_PROPOSAL }),
   },
   {
     id: "timeline-playhead",

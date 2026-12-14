@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { AnchorRow, DeviceClockState, DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { AnchorRow, DeviceClockState, DeviceRow, SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
 import styles from "./DeviceClockBasis.module.css";
@@ -9,7 +9,7 @@ import styles from "./DeviceClockBasis.module.css";
  * The cell “Abgleich” of a device in the table of clocks: what its clock's offset follows from. The reference clock
  * says that the others are measured against it; a synced clock names its anchors (each a mark with the moment it ties)
  * or that the offset was typed or comes from a time said aloud; a clock without a sync says so, with the suggested
- * offset where the sound tracks gave one.
+ * offset where the audio tracks gave one.
  */
 export function DeviceClockBasis(props: { device: DeviceRow; view: SessionView; deviceClockState: DeviceClockState }) {
   const { device, view, deviceClockState } = props;
@@ -32,22 +32,7 @@ export function DeviceClockBasis(props: { device: DeviceRow; view: SessionView; 
       </span>
     );
   }
-  if (deviceClockState.kind !== "synced") {
-    return (
-      <span className={styles.deviceClockBasis}>
-        <Badge tone="warn">
-          <Trans comment="Badge in the table of clocks on a device whose clock is not synced yet">
-            nicht abgeglichen
-          </Trans>
-        </Badge>
-        {device.kind === "photo" && (
-          <Trans comment="In the table of clocks next to “nicht abgeglichen” for a device that records no sound">
-            Kein Ton, also kein Vorschlag
-          </Trans>
-        )}
-      </span>
-    );
-  }
+  if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} view={view} />;
   const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
   const anchors = view.anchors.filter(
     (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
@@ -68,6 +53,58 @@ export function DeviceClockBasis(props: { device: DeviceRow; view: SessionView; 
           aus einer angesagten Uhrzeit
         </Trans>
       )}
+    </span>
+  );
+}
+
+/**
+ * The cell of a clock without a sync and without a suggestion: “nicht abgeglichen”, or “kein Vorschlag” once all its
+ * audio tracks were compared and matched nothing.
+ */
+function UnsyncedBasis({ device, view }: { device: DeviceRow; view: SessionView }) {
+  if (hasFruitlessAnalysis(device, view)) return <NoProposal />;
+  return (
+    <span className={styles.deviceClockBasis}>
+      <Badge tone="warn">
+        <Trans comment="Badge in the table of clocks on a device whose clock is not synced yet">
+          nicht abgeglichen
+        </Trans>
+      </Badge>
+      {device.kind === "photo" && (
+        <Trans comment="In the table of clocks next to “nicht abgeglichen” for a device that records no sound">
+          Kein Ton, also kein Vorschlag
+        </Trans>
+      )}
+    </span>
+  );
+}
+
+/** Kinds of files that carry an audio track the audio analysis compares. */
+const AUDIO_TRACK_KINDS: ReadonlySet<SourceRow["kind"]> = new Set(["audio", "video"]);
+
+/**
+ * Was every audio track of the device compared without a suggestion coming out of it? Only then the row may say “kein
+ * Vorschlag”: before the search, or while some of its recordings wait for it, nothing is known yet.
+ */
+function hasFruitlessAnalysis(device: DeviceRow, view: SessionView): boolean {
+  const audioTrackRows = view.rows.filter((row) => row.deviceId === device.id && AUDIO_TRACK_KINDS.has(row.kind));
+  return audioTrackRows.length > 0 && audioTrackRows.every((row) => row.hasAudioAnalysis);
+}
+
+/** The cell of a clock whose audio tracks were compared and matched no other recording. */
+function NoProposal() {
+  return (
+    <span className={styles.deviceClockBasis}>
+      <Badge>
+        <Trans comment="Badge in the table of clocks: the audio tracks were compared, none matched for this device">
+          kein Vorschlag
+        </Trans>
+      </Badge>
+      <span className={styles.sentence}>
+        <Trans comment="In the table of clocks next to “kein Vorschlag”. The first sentence is set stronger.">
+          <b>Kein gemeinsamer Ton mit einer anderen Aufnahme.</b> Die Aufnahmen liegen vorerst nach der Uhr des Geräts.
+        </Trans>
+      </span>
     </span>
   );
 }

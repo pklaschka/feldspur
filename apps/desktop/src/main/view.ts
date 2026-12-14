@@ -216,6 +216,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       file: file.state,
       uncertaintyMs: placement?.uncertaintyMs ?? null,
       evidence: sourceEvidence,
+      hasAudioAnalysis: analysis !== undefined,
       hasDeviceClock: (evidenceBySource.get(source.id) ?? []).some((e) => e.enabled && e.clock === "device"),
       idle:
         placement && analysis

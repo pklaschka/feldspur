@@ -78,6 +78,8 @@ export interface SourceRow {
   evidence: EvidenceRow[];
   /** Does the source have evidence from the device clock? Only then can the device's clock be synced with it. */
   hasDeviceClock: boolean;
+  /** Was the source's audio track analysed (“Vorschläge aus den Tonspuren suchen”)? Always false without sound. */
+  hasAudioAnalysis: boolean;
   /** Idle gaps in real time (audio/video only, after analysis). */
   idle: { startPlainDateTimeMs: number; endPlainDateTimeMs: number }[];
   /** Loud spots within idle gaps, real time. */
@@ -471,6 +473,22 @@ export type { FolderCheck } from "@feldspur/media";
 export interface FolderCheckProgress {
   done: number;
   total: number;
+}
+
+/**
+ * An audio analysis that runs (“Vorschläge aus den Tonspuren suchen”). The main process holds it and says it in full
+ * whenever it changes (`onAnalysisRun`, `getAnalysisRun`); at most one runs at a time.
+ */
+export interface AnalysisRun {
+  /** The session whose audio tracks are analysed. */
+  sessionId: string;
+  /** How many audio tracks are done, of how many. `total` is 0 until the first report. */
+  done: number;
+  total: number;
+  /** The file in hand; empty until the first report. */
+  fileName: string;
+  /** “Abbrechen” was asked for; it is over once the file in hand is left. */
+  cancelling: boolean;
 }
 
 /**

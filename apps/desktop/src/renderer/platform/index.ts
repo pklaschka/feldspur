@@ -1,4 +1,5 @@
 /** Door of the `platform` module: the UI's seam to the outside. Structure and rules in `README.md` next to it. */
+export { getAnalysisErrorQuery, getAnalysisRunQuery, setAnalysisError } from "./analysis.ts";
 export { getBridge } from "./bridge.ts";
 export { getCollectedQuery, getCollectingQuery, keepOtherDay, setCollected, type Collected } from "./collecting.ts";
 export {
