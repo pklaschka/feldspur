@@ -67,22 +67,22 @@ export function TimelineItemHoverCard({ id, tracks, container }: TimelineItemHov
 /** What the card says about one item. */
 function ItemSummary({ item }: { item: TimelineItem }) {
   const { i18n } = useLingui();
-  const { row } = item;
+  const { source } = item;
   // A diary entry lies on the axis only with the stretch it looks back on (`getTracks`), so `window` is there.
   const startPlainDateTimeMs =
-    item.kind === "diaryEntry" ? item.entry.window!.fromPlainDateTimeMs : (row.startPlainDateTimeMs ?? 0);
+    item.kind === "diaryEntry" ? item.diaryEntry.window!.fromPlainDateTimeMs : (source.startPlainDateTimeMs ?? 0);
   const endPlainDateTimeMs =
     item.kind === "diaryEntry"
-      ? item.entry.window!.toPlainDateTimeMs
-      : (row.endPlainDateTimeMs ?? startPlainDateTimeMs);
+      ? item.diaryEntry.window!.toPlainDateTimeMs
+      : (source.endPlainDateTimeMs ?? startPlainDateTimeMs);
   const startPlainTimeString = toPlainTimeString(startPlainDateTimeMs);
   const endPlainTimeString = toPlainTimeString(endPlainDateTimeMs);
   const duration = formatDurationDigits(endPlainDateTimeMs - startPlainDateTimeMs);
   return (
     <span className={styles.timelineItemHoverCard}>
       <strong>
-        {item.kind === "diaryEntry" ? `${row.label} · ${item.entry.number}` : row.label}
-        {item.kind !== "diaryEntry" && <span className={styles.fileName}> {row.fileName}</span>}
+        {item.kind === "diaryEntry" ? `${source.label} · ${item.diaryEntry.number}` : source.label}
+        {item.kind !== "diaryEntry" && <span className={styles.fileName}> {source.fileName}</span>}
       </strong>
       <span>
         {item.kind === "moment" ? (
@@ -93,8 +93,8 @@ function ItemSummary({ item }: { item: TimelineItem }) {
           </Trans>
         )}
       </span>
-      {item.kind === "diaryEntry" && item.entry.shortText && <span>{item.entry.shortText}</span>}
-      {row.status === "check" && (
+      {item.kind === "diaryEntry" && item.diaryEntry.shortText && <span>{item.diaryEntry.shortText}</span>}
+      {source.status === "check" && (
         <span>
           <Trans comment="On the card of an item of the time axis whose position is uncertain or contradicted">
             Lage ist zu prüfen

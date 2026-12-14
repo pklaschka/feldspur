@@ -66,7 +66,7 @@ interface KeptAxisFraction {
 
 /** Zoom and scroll position of one time axis. */
 export class TimelineViewport {
-  private range: AxisRange;
+  private axisRange: AxisRange;
   private readonly listeners = new Set<() => void>();
   private scroller: HTMLElement | null = null;
   /** `null`: not zoomed, the axis fills the visible width and keeps doing so when the window changes. */
@@ -76,11 +76,11 @@ export class TimelineViewport {
   private snapshot: TimelineViewportSnapshot;
 
   /**
-   * @param range The stretch of time the axis spans; `setRange` changes it.
+   * @param axisRange The stretch of time the axis spans; `setAxisRange` changes it.
    * @param rememberedViewport Where the axis stood when the room was last open; without it the whole axis fits.
    */
-  constructor(range: AxisRange, rememberedViewport?: RememberedViewport) {
-    this.range = range;
+  constructor(axisRange: AxisRange, rememberedViewport?: RememberedViewport) {
+    this.axisRange = axisRange;
     this.chosenPxPerMinute = rememberedViewport?.pxPerMinute ?? null;
     this.pendingStartPlainDateTimeMs = rememberedViewport?.startPlainDateTimeMs ?? null;
     this.snapshot = { ...WHOLE_AXIS, tickStepDurationMs: getTickStepDurationMs(this.chosenPxPerMinute ?? 0) };
@@ -100,7 +100,7 @@ export class TimelineViewport {
       this.chosenPxPerMinute,
       startPlainDateTimeMs === null
         ? undefined
-        : { axisFraction: getAxisFraction(this.range, startPlainDateTimeMs), atPx: 0 },
+        : { axisFraction: getAxisFraction(this.axisRange, startPlainDateTimeMs), atPx: 0 },
     );
     const resizeObserver = new ResizeObserver(() => this.applyZoom(this.chosenPxPerMinute));
     resizeObserver.observe(element);
@@ -118,13 +118,16 @@ export class TimelineViewport {
    * The axis spans another stretch of time (a file moved, a clock was synced); the moment at the left edge of the
    * visible part stays where it is.
    */
-  setRange(range: AxisRange): void {
+  setAxisRange(axisRange: AxisRange): void {
     const leftEdgePlainDateTimeMs = getPlainDateTimeMsAtAxisFraction(
-      this.range,
+      this.axisRange,
       this.snapshot.viewportStartAxisFraction,
     );
-    this.range = range;
-    this.applyZoom(this.chosenPxPerMinute, { axisFraction: getAxisFraction(range, leftEdgePlainDateTimeMs), atPx: 0 });
+    this.axisRange = axisRange;
+    this.applyZoom(this.chosenPxPerMinute, {
+      axisFraction: getAxisFraction(axisRange, leftEdgePlainDateTimeMs),
+      atPx: 0,
+    });
   }
 
   /** Zooms to a position of the slider (0 … 1), keeping the middle of the visible part in place. */
@@ -183,7 +186,7 @@ export class TimelineViewport {
   getRememberedViewport(): RememberedViewport {
     return {
       pxPerMinute: this.chosenPxPerMinute,
-      startPlainDateTimeMs: getPlainDateTimeMsAtAxisFraction(this.range, this.snapshot.viewportStartAxisFraction),
+      startPlainDateTimeMs: getPlainDateTimeMsAtAxisFraction(this.axisRange, this.snapshot.viewportStartAxisFraction),
     };
   }
 
@@ -196,7 +199,7 @@ export class TimelineViewport {
   }
 
   private getFitPxPerMinute(): number {
-    return getFitPxPerMinute(this.range, this.getVisibleWidthPx());
+    return getFitPxPerMinute(this.axisRange, this.getVisibleWidthPx());
   }
 
   private getPxPerMinute(): number {
@@ -204,7 +207,7 @@ export class TimelineViewport {
   }
 
   private getAxisWidthPx(): number {
-    return getAxisWidthPx(this.range, this.getPxPerMinute());
+    return getAxisWidthPx(this.axisRange, this.getPxPerMinute());
   }
 
   /** The fraction of the axis that stands `atPx` from the left edge of the visible part right now. */

@@ -60,10 +60,10 @@ export function parseTypedOffsetDurationMs(text: string): number | null {
  * Divides an offset into what is stored where: its whole days become the correction of the clock's date (what is
  * added to everything the clock shows, so the opposite sign), the rest stays the offset.
  *
- * @param totalOffsetMs The whole offset, positive for a clock that runs ahead.
+ * @param aheadOfReferenceMs The whole offset, positive for a clock that runs ahead.
  */
-export function splitTotalOffsetMs(totalOffsetMs: number): { offsetMs: number; dateShiftDays: number } {
-  const aheadDays = Math.trunc(totalOffsetMs / DAY_DURATION_MS);
+export function splitAheadOfReferenceMs(aheadOfReferenceMs: number): { offsetMs: number; dateShiftDays: number } {
+  const aheadDays = Math.trunc(aheadOfReferenceMs / DAY_DURATION_MS);
   // `|| 0`: no negative zero for a clock that runs behind by less than a day.
-  return { offsetMs: totalOffsetMs - aheadDays * DAY_DURATION_MS, dateShiftDays: -aheadDays || 0 };
+  return { offsetMs: aheadOfReferenceMs - aheadDays * DAY_DURATION_MS, dateShiftDays: -aheadDays || 0 };
 }
