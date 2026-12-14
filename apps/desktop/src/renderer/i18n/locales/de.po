@@ -547,10 +547,10 @@ msgstr "{proposalCount, plural, =0 {Tonspuren verglichen: kein Vorschlag.} one {
 msgid "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 msgstr "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 
-#. In the pane “Zur Kontrolle anhören” when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
-msgid "{recordingLabel} lässt sich nicht abspielen. Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
-msgstr "{recordingLabel} lässt sich nicht abspielen. Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
+#. In the pane “Zur Kontrolle anhören” when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
+#: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
+msgid "{recordingLabel} lässt sich nicht abspielen."
+msgstr "{recordingLabel} lässt sich nicht abspielen."
 
 #. Message after collecting: files whose original was missing and has now been found again
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
@@ -1049,6 +1049,8 @@ msgid "Anhalten"
 msgstr "Anhalten"
 
 #. Button in the table of clocks: lets the suggestion's two recordings sound together, to check it by ear
+#. Button on the card of an anchor between two recordings: lets the two sound together in the task panel, as the anchor lays them
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
 msgid "Anhören"
 msgstr "Anhören"
@@ -1108,6 +1110,11 @@ msgstr "Anker: {firstLabel} = {secondLabel}"
 #: apps/desktop/src/renderer/rooms/timeline/AnchorMark.tsx
 msgid "Anker: {firstLabel} = {secondLabel} bei {plainTimeString}"
 msgstr "Anker: {firstLabel} = {secondLabel} bei {plainTimeString}"
+
+#. Heading of the pane “Zur Kontrolle anhören” for a set anchor; {leftLabel}, {rightLabel}: short labels of the two recordings it ties, like A-01 and V-02
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCheckFlow.tsx
+msgid "Anker: {leftLabel} = {rightLabel}"
+msgstr "Anker: {leftLabel} = {rightLabel}"
 
 #. Backups: column with the reason of the backup
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -2036,6 +2043,11 @@ msgstr "Dort liegt schon ein Feldspur-Projekt."
 msgid "Du hast die Lage geprüft."
 msgstr "Du hast die Lage geprüft."
 
+#. In the pane “Zur Kontrolle anhören” for a set anchor: what one hears and how to tell whether the anchor sits
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCheckFlow.tsx
+msgid "Du hörst beide Tonspuren so, wie der Anker sie legt. Sitzt er, klingen sie wie eine."
+msgstr "Du hörst beide Tonspuren so, wie der Anker sie legt. Sitzt er, klingen sie wie eine."
+
 #. In the pane “Zur Kontrolle anhören”: what one hears and how to tell whether the suggestion fits
 #: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Du hörst beide Tonspuren so, wie der Vorschlag sie legt. Passt er, klingen sie wie eine."
@@ -2430,9 +2442,11 @@ msgstr "Fehler"
 msgid "fehlt"
 msgstr "fehlt"
 
+#. Button in the pane “Zur Kontrolle anhören” for a set anchor: opens the anchor's fine alignment instead
 #. Button in the pane “Zur Kontrolle anhören”: opens the fine alignment of the suggestion instead
 #. Button on the card of an anchor between two recordings: opens its fine alignment in the task panel
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCheckFlow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Fein abgleichen"
 msgstr "Fein abgleichen"
@@ -2590,8 +2604,10 @@ msgstr "Fenster"
 msgid "Fenster schließen"
 msgstr "Fenster schließen"
 
+#. Button in the pane “Zur Kontrolle anhören” for a set anchor: leads back to the table of clocks
 #. Button that closes a dialog whose changes are already saved
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCheckFlow.tsx
 msgid "Fertig"
 msgstr "Fertig"
 
@@ -2983,7 +2999,7 @@ msgid "Im JSON wurden keine Segmente gefunden."
 msgstr "Im JSON wurden keine Segmente gefunden."
 
 #. In the pane “Zur Kontrolle anhören” next to a recording: where it sounds
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "im linken Ohr"
 msgstr "im linken Ohr"
 
@@ -3012,7 +3028,7 @@ msgid "Im Projekt ist noch nichts eingetragen."
 msgstr "Im Projekt ist noch nichts eingetragen."
 
 #. In the pane “Zur Kontrolle anhören” next to a recording: where it sounds
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "im rechten Ohr"
 msgstr "im rechten Ohr"
 
@@ -3455,6 +3471,11 @@ msgstr "Minuten"
 msgid "Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1 T 0:12)."
 msgstr "Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1 T 0:12)."
 
+#. Entry in a device's menu in the table of clocks: lets the device's recording sound together with the recording its anchor ties it to; {referenceRecordingLabel}: short label of that recording, like A-01
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
+msgid "Mit {referenceRecordingLabel} anhören"
+msgstr "Mit {referenceRecordingLabel} anhören"
+
 #. Tooltip of “Anhören” in the table of clocks; {refLabel}: short name of the recording the clock is measured against, such as A-01
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
 msgid "Mit {refLabel} zusammen anhören"
@@ -3645,7 +3666,7 @@ msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie si
 msgstr "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
 
 #. Button in the pane “Zur Kontrolle anhören”: lets the two recordings sound again from the start
-#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "Noch einmal anhören"
 msgstr "Noch einmal anhören"
 
@@ -3791,6 +3812,16 @@ msgstr "Ohne Anker gilt die Uhr wieder als nicht abgeglichen. Löschen lässt si
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 msgid "Ohne Anker gilt die Zahl als deine Angabe."
 msgstr "Ohne Anker gilt die Zahl als deine Angabe."
+
+#. In the pane “Zur Kontrolle anhören” of a set anchor, after the sentence “… lässt sich nicht abspielen.”
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCheckFlow.tsx
+msgid "Ohne beide Aufnahmen lässt sich der Anker nicht anhören."
+msgstr "Ohne beide Aufnahmen lässt sich der Anker nicht anhören."
+
+#. In the pane “Zur Kontrolle anhören” of a suggestion, after the sentence “… lässt sich nicht abspielen.”
+#: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
+msgid "Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
+msgstr "Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
 
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."
@@ -5234,7 +5265,7 @@ msgstr "Zuordnen"
 msgid "Zur Ausgabe"
 msgstr "Zur Ausgabe"
 
-#. Title in the head of the task panel while the two recordings of a suggestion sound together
+#. Title in the head of the task panel while the two recordings of a suggestion or of a set anchor sound together
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
 msgid "Zur Kontrolle anhören"
 msgstr "Zur Kontrolle anhören"

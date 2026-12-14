@@ -19,7 +19,8 @@ export function useProposalCheck(view: SessionView, onAccepted: (deviceId: strin
   const flow = timeline.useValue((state) => state.taskPanelFlow);
   const listenedProposalId = flow?.kind === "proposalCheck" ? flow.anchorId : null;
   const proposal = view.proposals.find((candidate) => candidate.anchorId === listenedProposalId) ?? null;
-  const pair = proposal && getStereoPair(proposal, view);
+  // The reference is the suggestion's first file: it sounds in the left ear.
+  const pair = proposal && getStereoPair({ left: proposal.a, right: proposal.b }, view);
   const listenedProposal = proposal && pair ? { proposal, pair } : null;
   // Kept apart from the store: the device is still known after the suggestion is gone from the view.
   const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);

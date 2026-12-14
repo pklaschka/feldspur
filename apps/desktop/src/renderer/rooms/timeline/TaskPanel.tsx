@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { IconButton, LinkButton, Segmented } from "../../ui/index.ts";
-import { AnalysisSearch, type AnalysisSearchProps } from "./AnalysisSearch.tsx";
+import { AnalysisSearch } from "./AnalysisSearch.tsx";
+import { AnchorCheckFlow } from "./AnchorCheckFlow.tsx";
 import { AnchorFlow } from "./AnchorFlow.tsx";
 import { AnchorRefinementFlow } from "./AnchorRefinementFlow.tsx";
 import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
@@ -13,6 +14,7 @@ import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
 import { timeline } from "./store.ts";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { useAnalysis } from "./useAnalysis.ts";
+import { useAnchorCheck } from "./useAnchorCheck.ts";
 import { useAnchorFlowDevice } from "./useAnchorFlowDevice.ts";
 import { useAnchorRefinement } from "./useAnchorRefinement.ts";
 import { useProposalCheck } from "./useProposalCheck.ts";
@@ -40,7 +42,8 @@ const setJustSyncedDevices = (deviceIds: readonly string[]) =>
  * folds the sheet to its head. Below the head a sentence says what the task is about, then what went wrong in the
  * last search, if anything, then the task itself: for “Uhren” the table of clocks. The count on “Uhren” is the
  * number of clocks that still wait for a sync. While a suggestion is listened to (“Anhören” in its row), the pane
- * `ProposalCheckFlow` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back. While
+ * `ProposalCheckFlow` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back. A
+ * set anchor is listened to in the same place (`AnchorCheckFlow`, from the anchor's card or its device's menu). While
  * an anchor is set (“Anker setzen” in a row), `AnchorFlow` takes the place of head and task, and so does
  * `AnchorRefinementFlow` while an anchor is finely aligned (“Fein abgleichen”).
  */
@@ -104,8 +107,8 @@ export function TaskPanel({ view }: { view: SessionView }) {
 }
 
 /**
- * The head of the task panel with the task below it, or, while a suggestion is listened to, with the pane
- * `ProposalCheckFlow` in the task's place.
+ * The head of the task panel with the task below it, or, while a suggestion or a set anchor is listened to, with
+ * the pane `ProposalCheckFlow` or `AnchorCheckFlow` in the task's place.
  */
 function TaskWithHeader(props: {
   view: SessionView;
@@ -122,26 +125,21 @@ function TaskWithHeader(props: {
   const bodyId = useId();
   const isCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
   const analysis = useAnalysis(view.session.id);
-  const analysisSearchProps = {
-    sessionId: view.session.id,
-    currentRun: analysis.currentRun,
-    onStart: analysis.start,
-    onCancel: analysis.cancel,
-  };
   const openClockCount = view.devices.filter((device) => !device.isReference && device.offsetMs === null).length;
-  // The suggestion that is listened to takes the place of the task.
+  // The suggestion or the set anchor that is listened to takes the place of the task.
   const proposalCheck = useProposalCheck(view, (deviceId) => onDevicesSynced([deviceId]));
+  const anchorCheck = useAnchorCheck(view);
   const { listenedProposal } = proposalCheck;
+  const { checkedAnchor } = anchorCheck;
+  const showClocks = listenedProposal ? () => proposalCheck.close(false) : checkedAnchor ? anchorCheck.close : null;
   return (
     <>
       <TaskPanelHeader
         openClockCount={openClockCount}
         isCollapsed={isCollapsed}
         bodyId={bodyId}
-        onShowClocks={listenedProposal ? () => proposalCheck.close(false) : null}
-        tools={
-          <TaskPanelTools view={view} analysisSearchProps={analysisSearchProps} onProposalsAccepted={onDevicesSynced} />
-        }
+        onShowClocks={showClocks}
+        tools={<TaskPanelTools view={view} analysis={analysis} onProposalsAccepted={onDevicesSynced} />}
       />
       <div id={bodyId} hidden={isCollapsed}>
         {listenedProposal ? (
@@ -151,13 +149,21 @@ function TaskWithHeader(props: {
             {...listenedProposal}
             onClose={(outcome) => proposalCheck.close(outcome === "accepted")}
           />
+        ) : checkedAnchor ? (
+          <AnchorCheckFlow
+            key={checkedAnchor.anchorRefinement.anchorId}
+            checkedAnchor={checkedAnchor}
+            onClose={anchorCheck.close}
+          />
         ) : (
           <DeviceClockTask
             view={view}
             analysis={analysis}
             justSyncedDeviceIds={justSyncedDeviceIds}
             onProposalsAccepted={onDevicesSynced}
-            initialFocusDeviceId={proposalCheck.lastListenedDeviceId ?? lastAnchorFlowDeviceId}
+            initialFocusDeviceId={
+              anchorCheck.lastCheckedDeviceId ?? proposalCheck.lastListenedDeviceId ?? lastAnchorFlowDeviceId
+            }
           />
         )}
       </div>
@@ -209,7 +215,7 @@ function TaskPanelHeader(props: {
   /** “Alle eindeutigen übernehmen” and the search (`TaskPanelTools`). */
   tools: ReactNode;
   /**
-   * While a suggestion is listened to: goes back to the table of clocks. Then no tab is chosen, the tools give way
+   * While a suggestion or a set anchor is listened to: goes back to the table of clocks. Then no tab is chosen, the tools give way
    * to the title “Zur Kontrolle anhören” (`ProposalCheckFlowHeader`), and “Uhren” leads back. `null` while the task itself
    * is shown.
    */
@@ -267,12 +273,12 @@ function TaskPanelHeader(props: {
   );
 }
 
-/** The title of the flow in which a suggestion is listened to (`ProposalCheckFlow`). */
+/** The title of the flows in which a suggestion or a set anchor is listened to (`ProposalCheckFlow`, `AnchorCheckFlow`). */
 function ProposalCheckFlowHeader() {
   return (
     <TaskPanelFlowHeader
       title={
-        <Trans comment="Title in the head of the task panel while the two recordings of a suggestion sound together">
+        <Trans comment="Title in the head of the task panel while the two recordings of a suggestion or of a set anchor sound together">
           Zur Kontrolle anhören
         </Trans>
       }
@@ -291,22 +297,25 @@ function ProposalCheckFlowHeader() {
  */
 function TaskPanelTools(props: {
   view: SessionView;
-  analysisSearchProps: AnalysisSearchProps;
+  /** The search for suggestions: its current run and how to start and cancel it. */
+  analysis: ReturnType<typeof useAnalysis>;
   /** Notes which devices' suggestions “Alle eindeutigen übernehmen” just accepted. */
   onProposalsAccepted: (deviceIds: readonly string[]) => void;
 }) {
+  const { view, analysis } = props;
   const toolsRef = useRef<HTMLSpanElement>(null);
   // “Alle eindeutigen übernehmen” goes away once it has done its work; the focus on it moves on to the search's button
   // (or “Abbrechen” while a search runs), the last one among the tools.
   const focusSearch = () => [...(toolsRef.current?.querySelectorAll("button") ?? [])].at(-1)?.focus();
   return (
     <span ref={toolsRef} className={styles.tools}>
-      <ClearProposalsButton
-        view={props.view}
-        onProposalsAccepted={props.onProposalsAccepted}
-        onFocusLeaving={focusSearch}
+      <ClearProposalsButton view={view} onProposalsAccepted={props.onProposalsAccepted} onFocusLeaving={focusSearch} />
+      <AnalysisSearch
+        sessionId={view.session.id}
+        currentRun={analysis.currentRun}
+        onStart={analysis.start}
+        onCancel={analysis.cancel}
       />
-      <AnalysisSearch {...props.analysisSearchProps} />
     </span>
   );
 }

@@ -26,7 +26,7 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `DeviceClockTable.tsx`, `DeviceClockRow.tsx`, `DeviceClockName.tsx`, `DeviceClockBasis.tsx`, `DeviceClockMenu.tsx`, `DeviceClockOffsetRow.tsx`, `deviceClockOffset.ts`                                                     | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                                               |
 | `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                                                                                                     | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                                                  |
 | `proposals.ts`, `DeviceClockActions.tsx`, `ClearProposalsButton.tsx`                                                                                                                                                       | Vorschläge in der Uhrentabelle: „Übernehmen“, „Vorschlag verwerfen“ (Menü), „Alle eindeutigen übernehmen“                                  |
-| `stereoPair.ts`, `useStereoPairPlayer.ts`, `useProposalCheck.ts`, `ProposalCheckFlow.tsx`                                                                                                                                  | „Zur Kontrolle anhören“: die zwei Aufnahmen eines Vorschlags, links und rechts; Bereich im Arbeitsbereich                                  |
+| `stereoPair.ts`, `useStereoPairPlayer.ts`, `StereoPairCheck.tsx`, `useProposalCheck.ts`, `ProposalCheckFlow.tsx`, `useAnchorCheck.ts`, `AnchorCheckFlow.tsx`                                                               | „Zur Kontrolle anhören“: die zwei Aufnahmen eines Vorschlags oder eines gesetzten Ankers, links und rechts; Bereich im Arbeitsbereich      |
 | `anchorPoints.ts`, `AnchorFlow.tsx`, `AnchorPointPane.tsx`, `DeviceClockPointPane.tsx`, `TrueTimePointPane.tsx`, `FramePicker.tsx`, `MediaScrubber.tsx`, `FileStrip.tsx`, `AnchorFlowResult.tsx`, `useAnchorFlowDevice.ts` | „Anker setzen“: zwei Stellen nebeneinander, was daraus folgt, Genauigkeit und Notiz                                                        |
 | `TaskPanelFlowHeader.tsx`                                                                                                                                                                                                  | Kopf eines Ablaufs im Arbeitsbereich: Titel und ein Satz, wahlweise mit Weg zurück zu „Uhren“                                              |
 | `anchors.ts`, `AnchorMark.tsx`, `AnchorLink.tsx`, `AnchorCard.tsx`, `useOpenAnchor.ts`                                                                                                                                     | Gesetzte Anker auf der Achse: Marke an jedem Ende, gestrichelte Linie dazwischen, Karte zum Ansehen und Löschen.                           |
@@ -42,46 +42,46 @@ https://claude.ai/artifact/RTVksNbC1Roao5s3SpgNfS). Neue Teile
 bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu gehört, teilt ein Wort
 (`Timeline…`, `Track…`, `DeviceClock…`); „Uhr“ heißt im Code immer `deviceClock`.
 
-| Teil auf dem Bildschirm                                            | Name im Code                                                                                                         |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| Übersicht oben: der ganze Einsatz in einer Zeile                   | `Minimap`, ihre Zeile `MinimapLine`                                                                                  |
-| Rahmen in der Minimap: der sichtbare Ausschnitt                    | `viewport…` (`viewportStartAxisFraction`)                                                                            |
-| Zoom und Rollstand der Zeitachse                                   | `class TimelineViewport`, `useTimelineViewport()`, beim Verlassen gemerkt `RememberedViewport`                       |
-| Leiste über den Spuren: Abspielen, Uhrzeit, Episoden, Zoom         | `TimelineToolbar`                                                                                                    |
-| Rollender Bereich mit Lineal und allen Spuren                      | `Timeline`                                                                                                           |
-| Lineal mit Uhrzeiten                                               | `Ruler`, `tick…`                                                                                                     |
-| Eine Spur: ein Gerät mit allem, was darauf liegt                   | Komponente `TimelineTrack`, Daten `Track`                                                                            |
-| Kopf einer Spur links: Gerät und Uhr                               | `TrackHeader`, `TRACK_HEADER_ATTRIBUTE`                                                                              |
-| Bahn rechts vom Kopf, auf der die Dinge liegen                     | `trackLane`                                                                                                          |
-| Ein Ding auf einer Spur: Aufnahme, Foto, Tagebucheintrag           | `TimelineItem`, `TimelineItemButton`; Arten `recording`, `moment`, `diaryEntry`                                      |
-| Karte beim Überfahren eines Dings                                  | `TimelineItemHoverCard`                                                                                              |
-| Uhrstand unter dem Gerätenamen (auch im Material)                  | `DeviceClockStatus` (in `ui`, Typ `DeviceClockState` in `shared/api`)                                                |
-| Zeile „Episoden“ über den Spuren                                   | `EpisodeTrack`, eine Episode darin `EpisodeTrackItem`                                                                |
-| Laute Stelle in einer Lücke                                        | `LoudSpotMark`                                                                                                       |
-| Arbeitsbereich unter den Spuren mit Reitern                        | `TaskPanel` (in der Oberfläche „Arbeitsbereich“)                                                                     |
-| Uhrentabelle im Arbeitsbereich                                     | `DeviceClockTable`, `DeviceClockRow`, `DeviceClockName`, `DeviceClockBasis`, `DeviceClockMenu`, …                    |
-| Was für eine Weile an die Stelle der Aufgabe tritt                 | `TaskPanelFlow` im Store (`startFlow`, `endFlow`); Arten `proposalCheck`, `anchor`, `anchorRefinement`               |
-| Eine Aufgabe, also ein Reiter                                      | `Task`, `TASKS`, `DeviceClockTask`                                                                                   |
-| Kopfzeile des Arbeitsbereichs, Kopfzeile eines Ablaufs             | `TaskPanelHeader`, `TaskPanelFlowHeader`                                                                             |
-| „Zur Kontrolle anhören“                                            | `ProposalCheckFlow`, `useProposalCheck()`                                                                            |
-| Zwei Aufnahmen, eine je Ohr                                        | `StereoPair`, `StereoPairSide`, Seiten `left` und `right`, `useStereoPairPlayer()`                                   |
-| Gemeinsame Wiedergabe schweigt, solange ein Ablauf selbst spielt   | `usePlayer(…, isMuted)`                                                                                              |
-| „Anker setzen“                                                     | `AnchorFlow`, rechte Spalte `AnchorFlowResult`                                                                       |
-| Eine Stelle: Datei und Punkt darin                                 | `AnchorPoint`; `deviceClockPoint` (Datei des Geräts), `trueTimePoint` (bekannte Uhrzeit)                             |
-| Die zwei Spalten                                                   | `DeviceClockPointPane`, `TrueTimePointPane`                                                                          |
-| Bild oder Video mit Reglerzeile, Reglerzeile, Streifen der Dateien | `FramePicker`, `MediaScrubber`, `FileStrip`                                                                          |
-| „Wie genau triffst du den Moment?“                                 | `AnchorPrecision`, `ANCHOR_PRECISION_MS`                                                                             |
-| Abweichung, die aus den zwei Stellen folgt                         | `anchorOffsetMs`, `getAnchorOffsetMs()`                                                                              |
-| Ein Ende eines gesetzten Ankers auf einer Spur                     | Komponente `AnchorMark`, Daten `AnchorEndPlacement` (`Track.anchorEndPlacements`)                                    |
-| Gestrichelte Linie zwischen den zwei Enden                         | `AnchorLink`, sie führt zu `otherEndTrackIndex`                                                                      |
-| Karte eines Ankers, und welcher gerade offen ist                   | `AnchorCard`; in der Adresse `?anchor=`, `useOpenAnchorId()`                                                         |
-| Gerät, dessen Uhr ein Anker stellt                                 | `findAnchoredDevice()`                                                                                               |
-| „Feinabgleich“                                                     | `AnchorRefinementFlow` (Ablauf `anchorRefinement`), Daten `AnchorRefinement`, rechte Spalte `AnchorRefinementResult` |
-| Die zwei Wellen: steht still, wird gezogen                         | `trueTimePoint` und `deviceClockPoint`; je ein `WaveformStrip` in `AnchorRefinementWaves`                            |
-| Wie weit die untere Welle verschoben ist                           | `refinementOffsetMs`                                                                                                 |
-| „Ausschnitt“                                                       | `VisibleDuration`, `VISIBLE_DURATIONS_MS`, `visibleDurationMs`                                                       |
-| „Automatisch ausrichten“ und sein Ergebnis                         | `alignAutomatically()`, `AutomaticAlignmentResult`                                                                   |
-| Strich, wo die Welle vorher lag                                    | `PreviousAlignmentMark`                                                                                              |
+| Teil auf dem Bildschirm                                            | Name im Code                                                                                                                                     |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Übersicht oben: der ganze Einsatz in einer Zeile                   | `Minimap`, ihre Zeile `MinimapLine`                                                                                                              |
+| Rahmen in der Minimap: der sichtbare Ausschnitt                    | `viewport…` (`viewportStartAxisFraction`)                                                                                                        |
+| Zoom und Rollstand der Zeitachse                                   | `class TimelineViewport`, `useTimelineViewport()`, beim Verlassen gemerkt `RememberedViewport`                                                   |
+| Leiste über den Spuren: Abspielen, Uhrzeit, Episoden, Zoom         | `TimelineToolbar`                                                                                                                                |
+| Rollender Bereich mit Lineal und allen Spuren                      | `Timeline`                                                                                                                                       |
+| Lineal mit Uhrzeiten                                               | `Ruler`, `tick…`                                                                                                                                 |
+| Eine Spur: ein Gerät mit allem, was darauf liegt                   | Komponente `TimelineTrack`, Daten `Track`                                                                                                        |
+| Kopf einer Spur links: Gerät und Uhr                               | `TrackHeader`, `TRACK_HEADER_ATTRIBUTE`                                                                                                          |
+| Bahn rechts vom Kopf, auf der die Dinge liegen                     | `trackLane`                                                                                                                                      |
+| Ein Ding auf einer Spur: Aufnahme, Foto, Tagebucheintrag           | `TimelineItem`, `TimelineItemButton`; Arten `recording`, `moment`, `diaryEntry`                                                                  |
+| Karte beim Überfahren eines Dings                                  | `TimelineItemHoverCard`                                                                                                                          |
+| Uhrstand unter dem Gerätenamen (auch im Material)                  | `DeviceClockStatus` (in `ui`, Typ `DeviceClockState` in `shared/api`)                                                                            |
+| Zeile „Episoden“ über den Spuren                                   | `EpisodeTrack`, eine Episode darin `EpisodeTrackItem`                                                                                            |
+| Laute Stelle in einer Lücke                                        | `LoudSpotMark`                                                                                                                                   |
+| Arbeitsbereich unter den Spuren mit Reitern                        | `TaskPanel` (in der Oberfläche „Arbeitsbereich“)                                                                                                 |
+| Uhrentabelle im Arbeitsbereich                                     | `DeviceClockTable`, `DeviceClockRow`, `DeviceClockName`, `DeviceClockBasis`, `DeviceClockMenu`, …                                                |
+| Was für eine Weile an die Stelle der Aufgabe tritt                 | `TaskPanelFlow` im Store (`startFlow`, `endFlow`); Arten `proposalCheck`, `anchor`, `anchorRefinement`                                           |
+| Eine Aufgabe, also ein Reiter                                      | `Task`, `TASKS`, `DeviceClockTask`                                                                                                               |
+| Kopfzeile des Arbeitsbereichs, Kopfzeile eines Ablaufs             | `TaskPanelHeader`, `TaskPanelFlowHeader`                                                                                                         |
+| „Zur Kontrolle anhören“                                            | `StereoPairCheck`; Vorschlag: `ProposalCheckFlow`, `useProposalCheck()`; gesetzter Anker: `AnchorCheckFlow`, `useAnchorCheck()`, `CheckedAnchor` |
+| Zwei Aufnahmen, eine je Ohr                                        | `StereoPair`, `StereoPairSide`, Seiten `left` und `right`, `useStereoPairPlayer()`; der Moment in beiden Dateien: `SharedMoment`                 |
+| Gemeinsame Wiedergabe schweigt, solange ein Ablauf selbst spielt   | `usePlayer(…, isMuted)`                                                                                                                          |
+| „Anker setzen“                                                     | `AnchorFlow`, rechte Spalte `AnchorFlowResult`                                                                                                   |
+| Eine Stelle: Datei und Punkt darin                                 | `AnchorPoint`; `deviceClockPoint` (Datei des Geräts), `trueTimePoint` (bekannte Uhrzeit)                                                         |
+| Die zwei Spalten                                                   | `DeviceClockPointPane`, `TrueTimePointPane`                                                                                                      |
+| Bild oder Video mit Reglerzeile, Reglerzeile, Streifen der Dateien | `FramePicker`, `MediaScrubber`, `FileStrip`                                                                                                      |
+| „Wie genau triffst du den Moment?“                                 | `AnchorPrecision`, `ANCHOR_PRECISION_MS`                                                                                                         |
+| Abweichung, die aus den zwei Stellen folgt                         | `anchorOffsetMs`, `getAnchorOffsetMs()`                                                                                                          |
+| Ein Ende eines gesetzten Ankers auf einer Spur                     | Komponente `AnchorMark`, Daten `AnchorEndPlacement` (`Track.anchorEndPlacements`)                                                                |
+| Gestrichelte Linie zwischen den zwei Enden                         | `AnchorLink`, sie führt zu `otherEndTrackIndex`                                                                                                  |
+| Karte eines Ankers, und welcher gerade offen ist                   | `AnchorCard`; in der Adresse `?anchor=`, `useOpenAnchorId()`                                                                                     |
+| Gerät, dessen Uhr ein Anker stellt                                 | `findAnchoredDevice()`                                                                                                                           |
+| „Feinabgleich“                                                     | `AnchorRefinementFlow` (Ablauf `anchorRefinement`), Daten `AnchorRefinement`, rechte Spalte `AnchorRefinementResult`                             |
+| Die zwei Wellen: steht still, wird gezogen                         | `trueTimePoint` und `deviceClockPoint`; je ein `WaveformStrip` in `AnchorRefinementWaves`                                                        |
+| Wie weit die untere Welle verschoben ist                           | `refinementOffsetMs`                                                                                                                             |
+| „Ausschnitt“                                                       | `VisibleDuration`, `VISIBLE_DURATIONS_MS`, `visibleDurationMs`                                                                                   |
+| „Automatisch ausrichten“ und sein Ergebnis                         | `alignAutomatically()`, `AutomaticAlignmentResult`                                                                                               |
+| Strich, wo die Welle vorher lag                                    | `PreviousAlignmentMark`                                                                                                                          |
 
 ## Die Achse ist HTML
 
@@ -210,6 +210,14 @@ keine, und der Bereich sagt, welche. Die Abspielmarke der Achse springt auf den 
 der Bereich offen ist, spielt die gemeinsame Wiedergabe das Paar und nicht die Achse (`usePlayer` ruht): „Anhalten“ und
 „Abspielen“ über der Achse und die Leertaste halten das Paar an und setzen es fort, „Noch einmal anhören“ beginnt von
 vorn. Eingeklappt klingt nichts. „Uhren“ im Kopf führt zurück zur Tabelle.
+
+Auch ein gesetzter Anker lässt sich so anhören (`AnchorCheckFlow`, Ablauf `anchorCheck`): „Mit A-01 anhören“ im Menü
+der Uhr und „Anhören“ auf der Karte des Ankers, beides nur, wenn der Anker zwei Aufnahmen verbindet
+(`findAnchorRefinement`). Im linken Ohr klingt die Aufnahme, an der die Uhr gemessen wird, im rechten die des
+abgeglichenen Geräts, gleich an welchem Ende des Ankers sie steht (`useAnchorCheck`). Entschieden wird dort nichts:
+„Fertig“ führt zur Tabelle zurück, „Fein abgleichen“ zum Feinabgleich desselben Ankers; gelöscht wird ein Anker auf
+seiner Karte. Was beide Abläufe zeigen (Player, Bild, Ohren, Hinweis auf eine nicht abspielbare Datei, „Noch einmal
+anhören“), ist ein gemeinsamer Baustein (`StereoPairCheck`); die Abläufe geben ihm Überschrift, Hinweis und Knöpfe.
 
 ## Anker setzen
 

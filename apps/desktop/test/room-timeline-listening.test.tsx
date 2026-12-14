@@ -15,11 +15,14 @@ import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const PROPOSAL = VIEW.proposals[0]!;
+/** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
+const ANCHOR = VIEW.anchors[0]!;
+const toSharedMoment = (proposal: Pick<typeof PROPOSAL, "a" | "b">) => ({ left: proposal.a, right: proposal.b });
 
 describe("the two recordings of a suggestion", () => {
   it("start the same span before the moment the suggestion names", () => {
     // When: the moment lies at 22:20 of the reference and 0:20 of the phone's video
-    const pair = getStereoPair(PROPOSAL, VIEW)!;
+    const pair = getStereoPair(toSharedMoment(PROPOSAL), VIEW)!;
 
     // Then: five seconds before it in both
     expect(pair.left).toMatchObject({ sourceId: "a1", label: "A-01", startMediaMs: 1_335_000 });
@@ -31,7 +34,7 @@ describe("the two recordings of a suggestion", () => {
     const proposal = { ...PROPOSAL, b: { ...PROPOSAL.b, atMediaMs: 2_000 } };
 
     // When
-    const pair = getStereoPair(proposal, VIEW)!;
+    const pair = getStereoPair(toSharedMoment(proposal), VIEW)!;
 
     // Then
     expect(pair.right.startMediaMs).toBe(0);
@@ -39,7 +42,7 @@ describe("the two recordings of a suggestion", () => {
   });
 
   it("are none when a file has left the session", () => {
-    expect(getStereoPair(PROPOSAL, { rows: VIEW.rows.filter((row) => row.id !== "v3") })).toBeNull();
+    expect(getStereoPair(toSharedMoment(PROPOSAL), { rows: VIEW.rows.filter((row) => row.id !== "v3") })).toBeNull();
   });
 });
 
@@ -333,5 +336,141 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     // Then: it waits in its row; nothing sounds by itself
     expect(getClockRow("Handy Testperson A")!.textContent).toContain("Vorschlag: 0:12 vor");
     expect(getRoom().textContent).not.toContain("Zur Kontrolle anhören");
+  });
+});
+
+describe("listening to a set anchor", () => {
+  let players: ReturnType<typeof standInForPlayersAndWebAudio>;
+  beforeEach(() => {
+    players = standInForPlayersAndWebAudio();
+  });
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const getRoom = () => document.querySelector("main")!;
+  const getTaskPanel = () => getRoom().querySelector('section[aria-label="Arbeitsbereich"]')!;
+  const getButton = (text: string) =>
+    [...getTaskPanel().querySelectorAll("button")].find((button) => button.textContent === text);
+  const getMenuItem = (text: string) =>
+    [...getRoom().querySelectorAll('[role="menuitem"]')].find((item) => item.textContent.includes(text));
+  const openAnchorCheck = async (view: SessionView = VIEW) => {
+    const app = await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await click(getMenuItem("Mit A-01 anhören"));
+    return app;
+  };
+
+  it("takes the place of the table from the menu of the clock and says which anchor sounds in which ear", async () => {
+    // When
+    await openAnchorCheck();
+
+    // Then
+    const text = getTaskPanel().textContent;
+    expect(getTaskPanel().querySelector("tbody")).toBeNull();
+    expect(text).toContain("Zur Kontrolle anhören");
+    expect(text).toContain("Du hörst beide Tonspuren so, wie der Anker sie legt.");
+    expect(text).toContain("A-01 · Rekorderim linken Ohr");
+    expect(text).toContain("V-01 · Kamera Stativim rechten Ohr");
+    expect(document.activeElement?.textContent).toBe("Anker: A-01 = V-01");
+  });
+
+  it("lets both recordings sound from the anchor's moment, as far back as both reach", async () => {
+    // When: the anchor lies at the very start of the camera's video
+    await openAnchorCheck();
+
+    // Then: no lead-in, the recorder from 6:10
+    expect(players.play).toHaveBeenCalledTimes(2);
+    expect(getTaskPanel().querySelector("audio")!.currentTime).toBe(ANCHOR.a.atMediaMs / 1000);
+    expect(getTaskPanel().querySelector("video")!.currentTime).toBe(0);
+  });
+
+  it("puts the recording of the synced device in the right ear, whichever end of the anchor it is", async () => {
+    // Given: the anchor names the camera's video first
+    const view = { ...VIEW, anchors: [{ ...ANCHOR, a: ANCHOR.b, b: ANCHOR.a }] };
+
+    // When
+    await openAnchorCheck(view);
+
+    // Then
+    expect(getTaskPanel().textContent).toContain("V-01 · Kamera Stativim rechten Ohr");
+  });
+
+  it("goes back to the table with “Fertig”, the anchor unchanged and the device's row taking the focus", async () => {
+    // Given
+    await openAnchorCheck();
+    players.play.mockClear();
+
+    // When
+    await click(getButton("Fertig"));
+
+    // Then
+    expect(getTaskPanel().querySelector("tbody")).not.toBeNull();
+    expect(timeline.get().taskPanelFlow).toBeNull();
+    expect(document.activeElement?.closest("tr")?.textContent).toContain("Kamera Stativ");
+    expect(players.play).not.toHaveBeenCalled();
+  });
+
+  it("goes on to the fine alignment of the same anchor", async () => {
+    // Given
+    await openAnchorCheck();
+
+    // When
+    await click(getButton("Fein abgleichen"));
+
+    // Then
+    expect(timeline.get().taskPanelFlow).toEqual({ kind: "anchorRefinement", anchorId: ANCHOR.id });
+  });
+
+  it("opens from the card of the anchor, which closes", async () => {
+    // Given
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => VIEW });
+    const card = [...getRoom().querySelectorAll('[role="dialog"]')].find((dialog) =>
+      dialog.textContent.includes("Anker: A-01"),
+    )!;
+
+    // When
+    await click([...card.querySelectorAll("button")].find((button) => button.textContent === "Anhören"));
+
+    // Then
+    expect(timeline.get().taskPanelFlow).toEqual({ kind: "anchorCheck", anchorId: ANCHOR.id });
+    expect(document.activeElement?.textContent).toBe("Anker: A-01 = V-01");
+  });
+
+  it("is not offered for an anchor that does not tie two recordings", async () => {
+    // Given: the photo camera's clock is set by an anchor between a recording and a photo
+    const photo = VIEW.rows.find((row) => row.deviceId === "camera")!;
+    const view = { ...VIEW, anchors: [{ ...ANCHOR, b: { sourceId: photo.id, atMediaMs: 0 } }] };
+
+    // When
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => view });
+
+    // Then
+    expect(getMenuItem("Anker ansehen oder löschen…")).toBeDefined();
+    expect(getMenuItem("anhören")).toBeUndefined();
+    const card = [...getRoom().querySelectorAll('[role="dialog"]')].find((dialog) =>
+      dialog.textContent.includes("Anker: A-01"),
+    )!;
+    expect([...card.querySelectorAll("button")].some((button) => button.textContent === "Anhören")).toBe(false);
+  });
+
+  it("goes back to the table when the anchor is undone meanwhile", async () => {
+    // Given
+    const app = await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW,
+      historyState: async () => ({ undo: "Anker", redo: null, serial: 1 }),
+      undo: async () => ({ label: "Anker", project: PROJECT, view: { ...VIEW, anchors: [] }, target: null }),
+    });
+    await click(getMenuItem("Mit A-01 anhören"));
+
+    // When
+    await press({ key: "z", ctrlKey: true });
+
+    // Then
+    expect(app.host.textContent).not.toContain("Zur Kontrolle anhören");
+    expect(timeline.get().taskPanelFlow).toBeNull();
+    expect(getTaskPanel().querySelector("tbody")).not.toBeNull();
   });
 });
