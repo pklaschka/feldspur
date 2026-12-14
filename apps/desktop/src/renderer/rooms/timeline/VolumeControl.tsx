@@ -11,9 +11,9 @@ import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
 import { useSessionChange } from "./useSessionChange.ts";
 import styles from "./VolumeControl.module.css";
 
-/** The ways a recording's loudness is set, in the words of the sidebar. */
+/** The ways a recording's volume is set (`VolumeMode`), in the words of the sidebar. */
 export const VOLUME_MODE_TEXT = {
-  // lingui-set comment="Sidebar of a recording, “Lautstärke im Montagevideo”: how its loudness is set"
+  // lingui-set comment="Sidebar of a recording, “Lautstärke im Montagevideo”: how its volume is set"
   auto: msg`automatisch`,
   manual: msg`von Hand`,
   off: msg`unverändert`,
@@ -54,7 +54,7 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
         size="sm"
         fill
         label={t({
-          comment: "Name of the choice of how a recording's loudness is set (automatic, by hand, unchanged)",
+          comment: "Name of the choice of how a recording's volume is set (automatic, by hand, unchanged)",
           message: "Lautstärke angleichen",
         })}
         value={setting.mode}

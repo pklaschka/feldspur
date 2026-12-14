@@ -76,7 +76,7 @@ function getContentHash(store: ProjectStore, sessionId: Id, transcript: SessionT
       devices: transcript.input.devices,
       persons: store.listPersons(),
       levels,
-      // Companion log computed here without measured loudness; the levels go in via `levels`.
+      // Companion log computed here without the applied volume; the measured speech levels go in via `levels`.
       protocol: formatProtocolCsv(store, transcript),
       variables: getDocumentVariables(transcript, getBaseName(transcript)),
       ...(Object.keys(dataset).length ? { dataset } : {}),

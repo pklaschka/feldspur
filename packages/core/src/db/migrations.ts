@@ -353,47 +353,31 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE sources RENAME COLUMN level_gain_db TO volume_manual_gain_db;
   ALTER TABLE sources RENAME COLUMN level_compress TO volume_compress;
 
-  -- An UPDATE … FROM applies only one matching rename per row, so each of the three columns gets its own pass.
-  CREATE TEMP TABLE renamed_columns (old_name TEXT NOT NULL, new_name TEXT NOT NULL);
-  INSERT INTO temp.renamed_columns VALUES ('level_mode', 'volume_mode');
+  -- The change log: one statement per column and side, since an entry can hold all three keys. Only rows of
+  -- sources; another table may have a key with the same name.
   UPDATE change_log
-    SET before = json_set(json_remove(before, '$.' || renamed.old_name), '$.' || renamed.new_name,
-      json_extract(before, '$.' || renamed.old_name))
-    FROM temp.renamed_columns AS renamed
-    WHERE change_log.table_name = 'sources' AND json_valid(before)
-      AND json_type(before, '$.' || renamed.old_name) IS NOT NULL;
+    SET before = json_set(json_remove(before, '$.level_mode'), '$.volume_mode',
+      json_extract(before, '$.level_mode'))
+    WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.level_mode') IS NOT NULL;
   UPDATE change_log
-    SET after = json_set(json_remove(after, '$.' || renamed.old_name), '$.' || renamed.new_name,
-      json_extract(after, '$.' || renamed.old_name))
-    FROM temp.renamed_columns AS renamed
-    WHERE change_log.table_name = 'sources' AND json_valid(after)
-      AND json_type(after, '$.' || renamed.old_name) IS NOT NULL;
-  UPDATE temp.renamed_columns SET old_name = 'level_gain_db', new_name = 'volume_manual_gain_db';
+    SET before = json_set(json_remove(before, '$.level_gain_db'), '$.volume_manual_gain_db',
+      json_extract(before, '$.level_gain_db'))
+    WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.level_gain_db') IS NOT NULL;
   UPDATE change_log
-    SET before = json_set(json_remove(before, '$.' || renamed.old_name), '$.' || renamed.new_name,
-      json_extract(before, '$.' || renamed.old_name))
-    FROM temp.renamed_columns AS renamed
-    WHERE change_log.table_name = 'sources' AND json_valid(before)
-      AND json_type(before, '$.' || renamed.old_name) IS NOT NULL;
+    SET before = json_set(json_remove(before, '$.level_compress'), '$.volume_compress',
+      json_extract(before, '$.level_compress'))
+    WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.level_compress') IS NOT NULL;
   UPDATE change_log
-    SET after = json_set(json_remove(after, '$.' || renamed.old_name), '$.' || renamed.new_name,
-      json_extract(after, '$.' || renamed.old_name))
-    FROM temp.renamed_columns AS renamed
-    WHERE change_log.table_name = 'sources' AND json_valid(after)
-      AND json_type(after, '$.' || renamed.old_name) IS NOT NULL;
-  UPDATE temp.renamed_columns SET old_name = 'level_compress', new_name = 'volume_compress';
+    SET after = json_set(json_remove(after, '$.level_mode'), '$.volume_mode',
+      json_extract(after, '$.level_mode'))
+    WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.level_mode') IS NOT NULL;
   UPDATE change_log
-    SET before = json_set(json_remove(before, '$.' || renamed.old_name), '$.' || renamed.new_name,
-      json_extract(before, '$.' || renamed.old_name))
-    FROM temp.renamed_columns AS renamed
-    WHERE change_log.table_name = 'sources' AND json_valid(before)
-      AND json_type(before, '$.' || renamed.old_name) IS NOT NULL;
+    SET after = json_set(json_remove(after, '$.level_gain_db'), '$.volume_manual_gain_db',
+      json_extract(after, '$.level_gain_db'))
+    WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.level_gain_db') IS NOT NULL;
   UPDATE change_log
-    SET after = json_set(json_remove(after, '$.' || renamed.old_name), '$.' || renamed.new_name,
-      json_extract(after, '$.' || renamed.old_name))
-    FROM temp.renamed_columns AS renamed
-    WHERE change_log.table_name = 'sources' AND json_valid(after)
-      AND json_type(after, '$.' || renamed.old_name) IS NOT NULL;
-  DROP TABLE temp.renamed_columns;
+    SET after = json_set(json_remove(after, '$.level_compress'), '$.volume_compress',
+      json_extract(after, '$.level_compress'))
+    WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.level_compress') IS NOT NULL;
   `,
 ];

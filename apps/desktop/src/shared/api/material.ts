@@ -1,5 +1,5 @@
 /**
- * Room “Material”: sources and devices, time evidence, anchors and sync, levels, collecting and checking the originals.
+ * Room “Material”: sources and devices, time evidence, anchors and sync, volume, collecting and checking the originals.
  * The `…Row` types are rows of the view, the `…Input` types what the UI sends back.
  *
  * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (fields ending in `…PlainDateTimeMs`) are the

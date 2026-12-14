@@ -1,6 +1,6 @@
 /**
  * Changes to a session as triggered by the “Abgleichen” (sync) and “Durchsehen” (review) steps
- * (`apps/desktop/src/main/edits.ts`): confirm positions, times by hand, fine alignment, loudness, resolve conflicts,
+ * (`apps/desktop/src/main/edits.ts`): confirm positions, times by hand, fine alignment, volume, resolve conflicts,
  * accept suggestions. Checked against the main process without UI; the expectation is mostly the session's new view
  * (`SessionView`).
  */

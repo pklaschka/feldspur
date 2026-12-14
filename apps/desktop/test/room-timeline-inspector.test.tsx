@@ -246,7 +246,7 @@ describe("the sidebar of the selected file", () => {
     // When: the address selects it
     await openApp(`${ROOM}?source=${photo.id}`, PROJECT, { getSession: async () => VIEW });
 
-    // Then: there is no “Mitschreiben”, and no line for the loudness
+    // Then: there is no “Mitschreiben”, and no line for the volume
     expect(getButton("Mitschreiben")).toBeUndefined();
     expect(getInspector()!.textContent).not.toContain("Lautstärke im Montagevideo");
   });
@@ -279,7 +279,7 @@ describe("the sidebar of the selected file", () => {
     expect(getInspector()!.querySelector("form")).toBeNull();
   });
 
-  it("sets the loudness by hand and says what the automatic setting does", async () => {
+  it("sets the volume by hand and says what the automatic setting does", async () => {
     // Given: the volume of the video is set to automatic
     const setVolumeSetting = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
     await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, setVolumeSetting });

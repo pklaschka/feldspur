@@ -7,10 +7,10 @@
  * and in the project file. FFmpeg decodes as a stream, the raw data is never
  * loaded completely.
  *
- * Context: computing core for the “Abgleichen” (sync) step and for the loudness in the montage video. Except for
+ * Context: computing core for the “Abgleichen” (sync) step and for the volume in the montage video. Except for
  * `computeEnvelope` (starts ffmpeg) everything is pure. Called by `packages/media/src/analyze.ts` (envelope and idle
  * gaps per source, stored in the project file), `packages/media/src/sync.ts` (offset and claps for anchor suggestions)
- * and `packages/media/src/montage-video.ts` (filter chain of the loudness matching). The core computes the episodes
+ * and `packages/media/src/montage-video.ts` (filter chain of the volume). The core computes the episodes
  * from the idle gaps (`packages/core/src/episodes.ts`).
  */
 import {
@@ -440,7 +440,7 @@ export function detectTransients(
   return out;
 }
 
-// ── Loudness matching ────────────────────────────────────────────────────
+// ── Volume ──────────────────────────────────────────────────────────────
 
 /** What happens to a source's audio (rules in `packages/core/src/volume.ts`). */
 export interface AppliedVolume {

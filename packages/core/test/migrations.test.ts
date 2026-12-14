@@ -258,17 +258,27 @@ describe("migrations of the project file", () => {
           '2026-09-14T12:00:00.000Z', 'manual', 7.5, 0);
     `);
     const insertLog = db.prepare(
-      "INSERT INTO change_log (at, step, label, table_name, op, row_key, before, after) VALUES (?, 1, 'Test', ?, 'update', ?, ?, ?)",
+      "INSERT INTO change_log (at, step, label, table_name, op, row_key, before, after) VALUES (?, 1, 'Test', ?, ?, ?, ?, ?)",
     );
     insertLog.run(
       "2026-09-14T12:00:00.000Z",
       "sources",
+      "update",
       "q1",
       '{"level_mode":"auto","level_gain_db":0,"level_compress":1}',
       '{"level_mode":"manual","level_gain_db":7.5,"level_compress":0}',
     );
     // A key named like an old one in another table stays as it is.
-    insertLog.run("2026-09-14T12:00:01.000Z", "devices", "d1", '{"level_mode":"x"}', '{"level_mode":"y"}');
+    insertLog.run("2026-09-14T12:00:01.000Z", "devices", "update", "d1", '{"level_mode":"x"}', '{"level_mode":"y"}');
+    // A whole row, as an import logs it: nothing before, the other fields stay beside the renamed ones.
+    insertLog.run(
+      "2026-09-14T12:00:02.000Z",
+      "sources",
+      "insert",
+      "q2",
+      null,
+      '{"label":"A-02","level_mode":"off","level_gain_db":-3,"level_compress":1}',
+    );
     db.close();
 
     // When: Feldspur opens it
@@ -292,6 +302,11 @@ describe("migrations of the project file", () => {
           after: { volume_mode: "manual", volume_manual_gain_db: 7.5, volume_compress: 0 },
         },
         { table: "devices", before: { level_mode: "x" }, after: { level_mode: "y" } },
+        {
+          table: "sources",
+          before: null,
+          after: { label: "A-02", volume_mode: "off", volume_manual_gain_db: -3, volume_compress: 1 },
+        },
       ]);
       // And: new changes are logged under the new names
       store.history.record("Lautstärke geändert", () => store.updateSource("q1", { volumeMode: "off" }));

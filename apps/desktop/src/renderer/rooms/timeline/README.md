@@ -82,6 +82,8 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | „Ausschnitt“                                                       | `VisibleDuration`, `VISIBLE_DURATIONS_MS`, `visibleDurationMs`                                                                                   |
 | „Automatisch ausrichten“ und sein Ergebnis                         | `alignAutomatically()`, `AutomaticAlignmentResult`                                                                                               |
 | Strich, wo die Welle vorher lag                                    | `PreviousAlignmentMark`                                                                                                                          |
+| „Lautstärke im Montagevideo“ in der Seitenleiste einer Aufnahme    | `VolumeControl` (Texte der Arten `VOLUME_MODE_TEXT`), Satz darunter `VolumeEffectSentence`; ändern `useVolumeChange()`, `getVolumeSettingWith()` |
+| Was eingestellt ist, und was daraus folgt                          | `VolumeSetting` (`mode`, `manualGainDb`, `compress`); `VolumeView` (`setting`, `speechLevelDb`, `isSpeechLevelMeasured`, `appliedGainDb`)        |
 
 ## Die Achse ist HTML
 

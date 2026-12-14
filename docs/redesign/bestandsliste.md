@@ -44,7 +44,7 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 | [ ] | Uhrzeiten, Abweichungen und Größen überall gleich geschrieben („+0:04“, „−2:47“, „+3 Tage 2:00:00“)                   | `format.ts`, `core/time.ts`         | `i18n` (Zahlen, Datum, Dauer), Stufe 0                           |
 | [ ] | Laufendes Einsammeln und laufende Ausgabe überstehen den Wechsel von Schritt und Einsatz                              | `importState.ts`, `exportState.tsx` | `platform`: Vorgänge liegen im Zwischenspeicher von Query        |
 | [ ] | Fortschritt der Ausgabe steht auch am Reiter, wenn man woanders ist                                                   | `app/SessionPane.tsx`               | `shell`, Stufe 2                                                 |
-| [ ] | Lautstärke beim Abhören angeglichen wie im Montagevideo                                                               | `volume.ts`                         | bleibt, zieht nach `platform` oder `ui` (Stufe 4)                |
+| [ ] | Lautstärke beim Abhören angeglichen wie im Montagevideo                                                               | `level.ts`                          | bleibt, zieht nach `platform` oder `ui` (Stufe 4)                |
 | [ ] | Ein gemeinsamer Abspielstand: Zeitachse zeigt den Abspielkopf, Suche und Belege können spulen                         | `playback.tsx`                      | Store `playback`, Stufe 0                                        |
 
 ## Start, Übersicht, Projekt und Datensatz (`project`, Stufe 2)

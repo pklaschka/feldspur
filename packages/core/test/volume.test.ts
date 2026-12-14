@@ -1,5 +1,5 @@
 /**
- * Loudness matching (`packages/core/src/volume.ts`): measure the speech level from the envelope and determine the gain
+ * Volume (`packages/core/src/volume.ts`): measure the speech level from the envelope and determine the gain
  * per source from it.
  */
 import { describe, expect, it } from "vite-plus/test";

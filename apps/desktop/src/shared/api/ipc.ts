@@ -21,7 +21,8 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * - `project.ts` (project, overview, history, dialogs): `project:`, `backup:`, `citation:`, `clipboard:`, `history:`
  * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename`,
  *   `device:merge`, `device:remove` and `device:set-person`
- * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `level:`
+ * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `volume-setting:`,
+ *   `volume-level:`
  * - `review.ts` (reviewing, transcribing, diary, context): `episodes:`, `transcript:`, `waveform:`, `note:`, `diary:`,
  *   `context:`
  * - `export.ts` (exporting, originals of a session): `export:`, `originals:`, `shell:`

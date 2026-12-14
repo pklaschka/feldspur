@@ -3,12 +3,13 @@
  * camera three metres away). Every audio and video source gets a gain so that speech is
  * about equally loud in all of them, and on request a compressor that brings quiet passages closer to loud ones.
  *
- * Applies when listening in the app (Web Audio) and in the montage video (FFmpeg) with the same values.
- * The original files stay unchanged. Without Node, so the UI can use it directly.
+ * Meant to apply with the same values when listening in the app (Web Audio) and in the montage video (FFmpeg). The
+ * original files stay unchanged. Without Node, so the UI can use it directly.
  *
- * Who uses it: the audio analysis measures the speech level (`packages/media/src/analyze.ts`), the UI listens with it
- * (`apps/desktop/src/renderer/level.ts`), the montage builds the FFmpeg filters from it
- * (`packages/media/src/audio.ts`). The setting per source is saved in `Source.volumeMode`, `volumeManualGainDb` and
+ * Who uses it: the audio analysis measures the speech level (`packages/media/src/analyze.ts`), the montage builds the
+ * FFmpeg filters from it (`packages/media/src/audio.ts`), and the sidebar of a recording sets it
+ * (`apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx`). Listening with it is not rebuilt in the new UI yet
+ * (`docs/redesign/bestandsliste.md`, “Lautstärke beim Abhören angeglichen”). The setting per source is saved in `Source.volumeMode`, `volumeManualGainDb` and
  * `volumeCompress` (`packages/core/src/model.ts`); `getVolumeSetting` reads it from there.
  */
 import type { Source } from "./model.ts";

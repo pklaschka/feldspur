@@ -189,7 +189,7 @@ export function getSpeechLevels(
   return out;
 }
 
-/** Only measure a source's level (without anchor suggestions), e.g. before exporting. */
+/** Only measure a source's speech level (without anchor suggestions), e.g. before exporting. */
 export async function measureSource(
   store: ProjectStore,
   sourceId: Id,
@@ -201,9 +201,9 @@ export async function measureSource(
 }
 
 /**
- * Loudness matching of all audio and video sources of a session, as it applies in the montage
- * video. With measureMissing, sources on “automatic” that have no level yet are
- * measured first (decodes the whole file).
+ * The applied volume of all audio and video sources of a session, as it applies in the montage video (`null` = sound
+ * unchanged). With measureMissing, sources on “automatic” that have no speech level yet are measured first (decodes the
+ * whole file).
  */
 export async function measureSessionLevels(
   store: ProjectStore,

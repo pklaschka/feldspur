@@ -1339,7 +1339,7 @@ msgid "Auswahl aufheben"
 msgstr "Clear selection"
 
 #. Backups: reason of a backup Feldspur wrote by itself
-#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its loudness is set
+#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its volume is set
 #: apps/desktop/src/renderer/project/Backups.tsx
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "automatisch"
@@ -3353,7 +3353,7 @@ msgstr "Loud spot"
 msgid "Laute Stelle um {loudPlainTimeString}: Mini-Episode anlegen"
 msgstr "Loud spot at {loudPlainTimeString}: create mini episode"
 
-#. Name of the choice of how a recording's loudness is set (automatic, by hand, unchanged)
+#. Name of the choice of how a recording's volume is set (automatic, by hand, unchanged)
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Lautstärke angleichen"
 msgstr "Level the volume"
@@ -4706,7 +4706,7 @@ msgid "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt d
 msgstr "No session and no room lives at this address. Nothing is missing from your project."
 
 #. Column “Original” of the files' table: how the original file stands
-#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its loudness is set
+#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its volume is set
 #. Table of folders: every file is the one that was collected
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
@@ -4814,7 +4814,7 @@ msgstr "Checked by you"
 
 #. Backups: reason of a backup the user asked for
 #. In the table of clocks: the offset of this clock was typed by hand
-#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its loudness is set
+#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its volume is set
 #: apps/desktop/src/renderer/project/Backups.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
