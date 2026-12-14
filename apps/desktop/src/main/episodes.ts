@@ -103,18 +103,18 @@ export function addEpisodeAround(store: ProjectStore, sessionId: Id, plainDateTi
 export function getTimelineEnvelopes(
   store: ProjectStore,
   sessionId: Id,
-): Record<string, { rate: number; data: Uint8Array }> {
-  const out: Record<string, { rate: number; data: Uint8Array }> = {};
+): Record<string, { rate: number; loudnessValues: Uint8Array }> {
+  const out: Record<string, { rate: number; loudnessValues: Uint8Array }> = {};
   for (const analysis of store.listAudioAnalyses(sessionId)) {
     const step = Math.max(1, Math.round(analysis.envelopeRate / 4));
     const bytes = analysis.envelope;
-    const data = new Uint8Array(Math.ceil(bytes.length / step));
-    for (let i = 0; i < data.length; i++) {
+    const loudnessValues = new Uint8Array(Math.ceil(bytes.length / step));
+    for (let i = 0; i < loudnessValues.length; i++) {
       let peak = 0;
       for (let j = i * step; j < Math.min(bytes.length, (i + 1) * step); j++) if (bytes[j]! > peak) peak = bytes[j]!;
-      data[i] = peak;
+      loudnessValues[i] = peak;
     }
-    out[analysis.sourceId] = { rate: analysis.envelopeRate / step, data };
+    out[analysis.sourceId] = { rate: analysis.envelopeRate / step, loudnessValues };
   }
   return out;
 }

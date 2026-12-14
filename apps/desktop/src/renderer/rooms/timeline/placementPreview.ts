@@ -57,19 +57,23 @@ function followsDeviceClock(row: SourceRow): boolean {
   return !chosenEvidence || !TRUE_TIME_EVIDENCE_KINDS.has(chosenEvidence.kind);
 }
 
-function toGhost(item: TimelineItem, startPlainDateTimeMs: PlainDateTimeMs, range: AxisRange): TrackItemGhost {
+function toGhost(item: TimelineItem, startPlainDateTimeMs: PlainDateTimeMs, axisRange: AxisRange): TrackItemGhost {
   return {
     itemId: item.id,
-    startAxisFraction: getAxisFraction(range, startPlainDateTimeMs),
+    startAxisFraction: getAxisFraction(axisRange, startPlainDateTimeMs),
     lengthAxisFraction: item.kind === "moment" ? null : item.lengthAxisFraction,
   };
 }
 
 /** Where a point of the pending anchor lies on the axis, if its file lies on this track; else `null`. */
-function findPointAxisFraction(track: Track, range: AxisRange, point: PendingAnchor["trueTimePoint"]): number | null {
-  const row = track.rows.find((candidate) => candidate.id === point?.sourceId);
+function findPointAxisFraction(
+  track: Track,
+  axisRange: AxisRange,
+  point: PendingAnchor["trueTimePoint"],
+): number | null {
+  const row = track.sources.find((candidate) => candidate.id === point?.sourceId);
   if (!point || row?.startPlainDateTimeMs == null) return null;
-  return getAxisFraction(range, row.startPlainDateTimeMs + point.atMediaMs);
+  return getAxisFraction(axisRange, row.startPlainDateTimeMs + point.atMediaMs);
 }
 
 /**
@@ -81,30 +85,30 @@ function findPointAxisFraction(track: Track, range: AxisRange, point: PendingAnc
  */
 export function getPendingAnchorPlacementPreview(
   track: Track,
-  range: AxisRange,
+  axisRange: AxisRange,
   pendingAnchor: PendingAnchor | null,
 ): TrackPlacementPreview | null {
   if (!pendingAnchor) return null;
-  const firstPointAxisFraction = findPointAxisFraction(track, range, pendingAnchor.deviceClockPoint);
+  const firstPointAxisFraction = findPointAxisFraction(track, axisRange, pendingAnchor.deviceClockPoint);
   if (firstPointAxisFraction === null) {
-    const secondPointAxisFraction = findPointAxisFraction(track, range, pendingAnchor.trueTimePoint);
+    const secondPointAxisFraction = findPointAxisFraction(track, axisRange, pendingAnchor.trueTimePoint);
     if (secondPointAxisFraction === null) return null;
     const pendingAnchorPoint = { axisFraction: secondPointAxisFraction, pointNumber: 2 } as const;
     return { ghostPlacement: "after", ghosts: [], pendingAnchorPoint, placementChange: null };
   }
   const { anchorOffsetMs } = pendingAnchor;
   // A file lies at what its device's clock showed plus the clock's correction; the anchor replaces the correction.
-  const getShiftDurationMs = (item: TimelineItem) => -(anchorOffsetMs ?? 0) - item.row.correctionMs;
+  const getShiftDurationMs = (item: TimelineItem) => -(anchorOffsetMs ?? 0) - item.source.correctionMs;
   // Files placed by a true time stay; a move too small to be written as “0:01” is none.
   const movedItems =
     anchorOffsetMs === null
       ? []
       : getFileItems(track).filter(
           (item) =>
-            followsDeviceClock(item.row) && Math.abs(getShiftDurationMs(item)) >= SMALLEST_SHOWN_ANCHOR_OFFSET_MS,
+            followsDeviceClock(item.source) && Math.abs(getShiftDurationMs(item)) >= SMALLEST_SHOWN_ANCHOR_OFFSET_MS,
         );
   const ghosts = movedItems.map((item) =>
-    toGhost(item, item.row.startPlainDateTimeMs! + getShiftDurationMs(item), range),
+    toGhost(item, item.source.startPlainDateTimeMs! + getShiftDurationMs(item), axisRange),
   );
   const firstMovedItem = movedItems[0];
   return {
@@ -126,21 +130,21 @@ export function getPendingAnchorPlacementPreview(
  */
 export function getJustSyncedPlacementPreview(
   track: Track,
-  range: AxisRange,
+  axisRange: AxisRange,
   justSyncedDeviceIds: readonly string[],
   previousStartBySourceId: ReadonlyMap<string, PlainDateTimeMs>,
 ): TrackPlacementPreview | null {
   const { device } = track;
   if (!device || device.offsetMs === null || !justSyncedDeviceIds.includes(device.id)) return null;
   const ghosts = getFileItems(track).flatMap((item) => {
-    const previousStartPlainDateTimeMs = previousStartBySourceId.get(item.row.id);
+    const previousStartPlainDateTimeMs = previousStartBySourceId.get(item.source.id);
     const hasMoved =
-      previousStartPlainDateTimeMs !== undefined && previousStartPlainDateTimeMs !== item.row.startPlainDateTimeMs;
-    return hasMoved ? [toGhost(item, previousStartPlainDateTimeMs, range)] : [];
+      previousStartPlainDateTimeMs !== undefined && previousStartPlainDateTimeMs !== item.source.startPlainDateTimeMs;
+    return hasMoved ? [toGhost(item, previousStartPlainDateTimeMs, axisRange)] : [];
   });
   if (ghosts.length === 0) return null;
   return { ghostPlacement: "before", ghosts, pendingAnchorPoint: null, placementChange: null };
 }
 
 /** Whether Feldspur only assumes where a file lies: drawn dashed (hollow for a photo) until its clock is synced. */
-export const isPlacementUncertain = (item: TimelineItem): boolean => item.row.status === "check";
+export const isPlacementUncertain = (item: TimelineItem): boolean => item.source.status === "check";

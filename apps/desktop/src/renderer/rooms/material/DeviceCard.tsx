@@ -125,7 +125,7 @@ function Facts(props: { device: DeviceGroup["device"]; own: readonly SourceRow[]
   const person = device?.personShort || device?.personName;
   return (
     <span className={styles.facts}>
-      {device && <DeviceClockStatus state={getDeviceClockState(device, props.view)} />}
+      {device && <DeviceClockStatus deviceClockState={getDeviceClockState(device, props.view)} />}
       <Tally rows={props.own} />
       {person && (
         <span>
