@@ -12,7 +12,7 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   clampPxPerMinute,
-  findPlainDateTimeMsAtPlainTime,
+  findFirstOccurrenceInAxisRange,
   getAxisRange,
   getAxisWidthPx,
   getContentRange,
@@ -237,17 +237,17 @@ describe("time typed at the playhead", () => {
     };
 
     // Then
-    expect(findPlainDateTimeMsAtPlainTime(axisRange, "11:00")).toBe(getSessionPlainDateTimeMs(11, 0));
-    expect(findPlainDateTimeMsAtPlainTime(axisRange, "11:00:30")).toBe(getSessionPlainDateTimeMs(11, 0, 30));
-    expect(findPlainDateTimeMsAtPlainTime(overnightRange, "01:00")).toBe(
+    expect(findFirstOccurrenceInAxisRange(axisRange, "11:00")).toBe(getSessionPlainDateTimeMs(11, 0));
+    expect(findFirstOccurrenceInAxisRange(axisRange, "11:00:30")).toBe(getSessionPlainDateTimeMs(11, 0, 30));
+    expect(findFirstOccurrenceInAxisRange(overnightRange, "01:00")).toBe(
       getSessionPlainDateTimeMs(22, 0) + 3 * 60 * MINUTE_MS,
     );
   });
 
   it("finds nothing for a time the axis never reaches, or for text that is no time", () => {
     // Then
-    expect(findPlainDateTimeMsAtPlainTime(axisRange, "03:00")).toBeNull();
-    expect(findPlainDateTimeMsAtPlainTime(axisRange, "soon")).toBeNull();
+    expect(findFirstOccurrenceInAxisRange(axisRange, "03:00")).toBeNull();
+    expect(findFirstOccurrenceInAxisRange(axisRange, "soon")).toBeNull();
   });
 });
 
