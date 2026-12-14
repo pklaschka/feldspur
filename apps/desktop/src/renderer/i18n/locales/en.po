@@ -2754,12 +2754,12 @@ msgstr "Take device out of the field session"
 #. Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs behind; {offset}: like 2:47
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
 msgid "Gerät sagt {observedPlainTimeString}, es geht {offset} nach"
-msgstr ""
+msgstr "Device says {observedPlainTimeString}, it runs {offset} behind"
 
 #. Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs ahead; {offset}: like 2:47
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
 msgid "Gerät sagt {observedPlainTimeString}, es geht {offset} vor"
-msgstr ""
+msgstr "Device says {observedPlainTimeString}, it runs {offset} ahead"
 
 #. Heading of the column with the devices in front of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/Timeline.tsx
@@ -3484,7 +3484,7 @@ msgstr "Name or address of the licence."
 #. Below a piece of time evidence: the time it names, hh:mm:ss
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
 msgid "nennt {observedPlainTimeString}"
-msgstr ""
+msgstr "names {observedPlainTimeString}"
 
 #. Button: takes the changed file as it is now as the original; can be undone
 #. Entry in a file's menu in the room “Material”
