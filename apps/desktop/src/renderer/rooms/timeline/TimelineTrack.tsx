@@ -3,6 +3,7 @@ import { memo } from "react";
 import { KIND_ICON } from "../../platform/index.ts";
 import { DeviceClockStatus, Icon } from "../../ui/index.ts";
 import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
+import type { Envelope } from "./envelope.ts";
 import { TimelineItemButton } from "./TimelineItemButton.tsx";
 import type { TimelineItem, Track } from "./tracks.ts";
 import styles from "./TimelineTrack.module.css";
@@ -16,6 +17,11 @@ export interface TimelineTrackProps {
   tabStopItemId: string | null;
   /** Selects an item; keep it stable, or every row is drawn anew. */
   onSelect: (item: TimelineItem) => void;
+  /** Opens an item (double click); keep it stable as well. */
+  onOpen: (item: TimelineItem) => void;
+  /** The envelopes of the session's analysed sound tracks, by the id of their source. */
+  envelopes: Readonly<Record<string, Envelope>>;
+  hoverCardId: string;
 }
 
 /**
@@ -61,6 +67,9 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
             isSelected={item.id === props.selectedItemId}
             isTabStop={item.id === props.tabStopItemId}
             onSelect={props.onSelect}
+            onOpen={props.onOpen}
+            envelope={item.kind === "recording" ? props.envelopes[item.id] : undefined}
+            hoverCardId={props.hoverCardId}
           />
         ))}
       </div>

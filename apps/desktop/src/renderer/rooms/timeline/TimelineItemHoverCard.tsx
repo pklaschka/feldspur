@@ -1,0 +1,107 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { toPlainTimeString } from "@feldspur/core/time";
+import { useEffect, useState, type RefObject } from "react";
+import { formatDurationDigits } from "../../i18n/index.ts";
+import { Tooltip } from "../../ui/index.ts";
+import { ITEM_ID_ATTRIBUTE } from "./TimelineItemButton.tsx";
+import { getOpenAction, type OpenAction } from "./open.ts";
+import type { TimelineItem, Track } from "./tracks.ts";
+import styles from "./TimelineItemHoverCard.module.css";
+
+/** What the card says a double click does, by what it does (`open.ts`). */
+const OPEN_HINT = {
+  transcribeRecording: msg({
+    comment: "On the card of a sound or video recording on the time axis: what a double click does",
+    message: "Doppelklick: mitschreiben",
+  }),
+  openDiaryEntry: msg({
+    comment: "On the card of a diary entry on the time axis: what a double click does",
+    message: "Doppelklick: im Tagebuch öffnen",
+  }),
+  showInMaterial: msg({
+    comment:
+      "On the card of a photo or another file on the time axis: what a double click does; “Material” is the name of a room",
+    message: "Doppelklick: im Material zeigen",
+  }),
+} as const satisfies Record<OpenAction, MessageDescriptor>;
+
+/** Properties of `TimelineItemHoverCard`. */
+export interface TimelineItemHoverCardProps {
+  /** Id of the card; every item names it as its tooltip. */
+  id: string;
+  tracks: readonly Track[];
+  /** The element that holds all tracks; the card listens there for the item under the pointer or in focus. */
+  container: RefObject<HTMLElement | null>;
+}
+
+/**
+ * The card that appears at an item of the tracks under the pointer or in focus: its label and file, from when to
+ * when it lies (for a diary entry: the stretch it looks back on), how long it is, whether its position still needs
+ * a look, and what a double click does. One card serves all items, so that hundreds of them do not each carry one;
+ * it keeps to itself which item it shows, and the tracks are not drawn anew.
+ */
+export function TimelineItemHoverCard({ id, tracks, container }: TimelineItemHoverCardProps) {
+  const [itemId, setItemId] = useState<string | null>(null);
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const showItemOf = (event: Event) => {
+      const itemElement = (event.target as HTMLElement).closest(`[${ITEM_ID_ATTRIBUTE}]`);
+      if (itemElement) setItemId(itemElement.getAttribute(ITEM_ID_ATTRIBUTE));
+    };
+    const listening = new AbortController();
+    element.addEventListener("pointerover", showItemOf, { signal: listening.signal });
+    element.addEventListener("focusin", showItemOf, { signal: listening.signal });
+    return () => listening.abort();
+  }, [container]);
+  const item = tracks.flatMap((track) => track.timelineItems).find((candidate) => candidate.id === itemId);
+  return (
+    <Tooltip id={id} describes>
+      {item && <ItemSummary item={item} />}
+    </Tooltip>
+  );
+}
+
+/** What the card says about one item. */
+function ItemSummary({ item }: { item: TimelineItem }) {
+  const { i18n } = useLingui();
+  const { source } = item;
+  // A diary entry lies on the axis only with the stretch it looks back on (`getTracks`), so `window` is there.
+  const startPlainDateTimeMs =
+    item.kind === "diaryEntry" ? item.diaryEntry.window!.fromPlainDateTimeMs : (source.startPlainDateTimeMs ?? 0);
+  const endPlainDateTimeMs =
+    item.kind === "diaryEntry"
+      ? item.diaryEntry.window!.toPlainDateTimeMs
+      : (source.endPlainDateTimeMs ?? startPlainDateTimeMs);
+  const startPlainTimeString = toPlainTimeString(startPlainDateTimeMs);
+  const endPlainTimeString = toPlainTimeString(endPlainDateTimeMs);
+  const duration = formatDurationDigits(endPlainDateTimeMs - startPlainDateTimeMs);
+  return (
+    <span className={styles.timelineItemHoverCard}>
+      <strong>
+        {item.kind === "diaryEntry" ? `${source.label} · ${item.diaryEntry.number}` : source.label}
+        {item.kind !== "diaryEntry" && <span className={styles.fileName}> {source.fileName}</span>}
+      </strong>
+      <span>
+        {item.kind === "moment" ? (
+          startPlainTimeString
+        ) : (
+          <Trans comment="On the card of an item of the time axis; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss; {duration}: its length as m:ss or h:mm:ss">
+            {startPlainTimeString} – {endPlainTimeString} · {duration}
+          </Trans>
+        )}
+      </span>
+      {item.kind === "diaryEntry" && item.diaryEntry.shortText && <span>{item.diaryEntry.shortText}</span>}
+      {source.status === "check" && (
+        <span>
+          <Trans comment="On the card of an item of the time axis whose position is uncertain or contradicted">
+            Lage ist zu prüfen
+          </Trans>
+        </span>
+      )}
+      <span className={styles.hint}>{i18n._(OPEN_HINT[getOpenAction(item)])}</span>
+    </span>
+  );
+}

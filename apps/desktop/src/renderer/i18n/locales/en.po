@@ -502,6 +502,11 @@ msgstr "Remove {shownName}"
 msgid "{sources, plural, one {# Quelle} other {# Quellen}}"
 msgstr "{sources, plural, one {# source} other {# sources}}"
 
+#. On the card of an item of the time axis; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss; {duration}: its length as m:ss or h:mm:ss
+#: apps/desktop/src/renderer/rooms/timeline/TimelineItemHoverCard.tsx
+msgid "{startPlainTimeString} – {endPlainTimeString} · {duration}"
+msgstr "{startPlainTimeString} – {endPlainTimeString} · {duration}"
+
 #. Button on a tag; {tag} is its text
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "{tag} entfernen"
@@ -1503,6 +1508,21 @@ msgstr "Look up this version's DOI"
 msgid "DOI von Version {version} eingesetzt."
 msgstr "DOI of version {version} inserted."
 
+#. On the card of a photo or another file on the time axis: what a double click does; “Material” is the name of a room
+#: apps/desktop/src/renderer/rooms/timeline/TimelineItemHoverCard.tsx
+msgid "Doppelklick: im Material zeigen"
+msgstr "Double click: show in Material"
+
+#. On the card of a diary entry on the time axis: what a double click does
+#: apps/desktop/src/renderer/rooms/timeline/TimelineItemHoverCard.tsx
+msgid "Doppelklick: im Tagebuch öffnen"
+msgstr "Double click: open in the diary"
+
+#. On the card of a sound or video recording on the time axis: what a double click does
+#: apps/desktop/src/renderer/rooms/timeline/TimelineItemHoverCard.tsx
+msgid "Doppelklick: mitschreiben"
+msgstr "Double click: transcribe"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Dort läuft keine Aufnahme."
 msgstr "No recording is running there."
@@ -2450,6 +2470,11 @@ msgstr "Loading …"
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 msgid "Lage"
 msgstr "Placement"
+
+#. On the card of an item of the time axis whose position is uncertain or contradicted
+#: apps/desktop/src/renderer/rooms/timeline/TimelineItemHoverCard.tsx
+msgid "Lage ist zu prüfen"
+msgstr "Placement needs checking"
 
 #. Column heading in the table of a device's files
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx

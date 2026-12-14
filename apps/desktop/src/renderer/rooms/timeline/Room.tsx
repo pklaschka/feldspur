@@ -4,11 +4,11 @@
  * clocks and the sidebar of a file. What the old UI did well here in the small is listed in
  * `docs/redesign/bestandsliste.md`.
  */
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { runCommand, useCommand } from "../../commands/index.ts";
-import { getSessionViewQuery, onPosition, playback, usePlatform } from "../../platform/index.ts";
+import { getEnvelopesQuery, getSessionViewQuery, onPosition, playback, usePlatform } from "../../platform/index.ts";
 import { getAxisRange, getContentRange, getAxisFraction, type AxisRange } from "./axis.ts";
 import { TimelineViewport } from "./timelineViewport.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
@@ -38,6 +38,9 @@ export function TimelineRoom({ sessionId }: { sessionId: string }) {
   return <TimelineRoomContent key={sessionId} view={view} axisRange={axisRange} />;
 }
 
+/** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */
+const NO_ENVELOPES = {};
+
 /** The time axis of a session with something on it: minimap, bar and tracks, sharing one zoom and scroll position. */
 function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange: AxisRange }) {
   const [viewport] = useState(() => new TimelineViewport(axisRange, timeline.get().rememberedViewport ?? undefined));
@@ -62,6 +65,12 @@ function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange
       }),
     [viewport, startPlainDateTimeMs, endPlainDateTimeMs],
   );
+  const platform = usePlatform();
+  // Not through Suspense: the curves are a picture on top, the axis does not wait for them. Should they fail to come,
+  // the bars stay without them; nothing the room needs is lost.
+  const { data: envelopes = NO_ENVELOPES } = useQuery(
+    getEnvelopesQuery(platform, view.session.id, view.analyzedCount ?? 0),
+  );
   const tracks = getTracks(view, axisRange);
   const timelineId = useId();
   const contentRange = getContentRange(view) ?? axisRange;
@@ -85,7 +94,14 @@ function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange
       />
       <div className={styles.column}>
         <TimelineToolbar viewport={viewport} axisRange={axisRange} />
-        <Timeline id={timelineId} tracks={tracks} axisRange={axisRange} viewport={viewport} />
+        <Timeline
+          id={timelineId}
+          sessionId={view.session.id}
+          tracks={tracks}
+          axisRange={axisRange}
+          viewport={viewport}
+          envelopes={envelopes}
+        />
       </div>
     </div>
   );
