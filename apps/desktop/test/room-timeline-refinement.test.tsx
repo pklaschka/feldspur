@@ -1,25 +1,15 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse”, fine alignment of an anchor (`apps/desktop/src/renderer/rooms/timeline`): which wave stands
- * still, what the waves show, what a move comes to, and the flow in the task panel.
+ * Room “Zeitachse”, fine alignment of an anchor (`apps/desktop/src/renderer/rooms/timeline`): the flow in the task
+ * panel. The reckoning behind it is tested in `anchor-refinement.test.ts`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";
 import type { AlignResult, AnchorRow, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { formatDurationDigits } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
-import {
-  findAnchorRefinement,
-  getDrawnMediaRange,
-  getRefinedAnchorOffsetMs,
-  getRefinementStereoPair,
-  getColumnLoudnessFractions,
-  isRefinedPointInFile,
-  toRefinedAnchorInput,
-} from "../src/renderer/rooms/timeline/anchorRefinement.ts";
+import { findAnchorRefinement } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
 import { timeline } from "../src/renderer/rooms/timeline/store.ts";
-import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 import { click, closeApps, fire, getToasts, openApp, press, settleAfter } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
@@ -37,134 +27,6 @@ const createPeaks = (fromMediaMs: number, levels: number[], bucketMs: number): P
   max: Float32Array.from(levels),
   min: Float32Array.from(levels, (level) => -level),
   rms: Float32Array.from(levels),
-});
-
-describe("an anchor as fine alignment sees it", () => {
-  it("lets the recording of the anchored device move and the other stand still, whichever end it is", () => {
-    // When
-    const refinement = findAnchorRefinement(ANCHOR, VIEW, null)!;
-    const turnedRound = findAnchorRefinement(createAnchor({ a: ANCHOR.b, b: ANCHOR.a }), VIEW, null)!;
-
-    // Then
-    expect(refinement.device.id).toBe("tripod");
-    expect(refinement.deviceClockPoint.row.id).toBe(ANCHOR.b.sourceId);
-    expect(refinement.trueTimePoint).toEqual({
-      row: VIEW.rows.find((row) => row.id === ANCHOR.a.sourceId),
-      atMediaMs: ANCHOR.a.atMediaMs,
-    });
-    expect(refinement.deviceClockEndName).toBe("b");
-    expect(turnedRound.deviceClockEndName).toBe("a");
-    expect(turnedRound.deviceClockPoint.row.id).toBe(ANCHOR.b.sourceId);
-  });
-
-  it("finds nothing to align when a file is gone or is no recording", () => {
-    // Given
-    const photo = VIEW.rows.find((row) => row.kind === "photo")!;
-
-    // Then
-    expect(findAnchorRefinement(createAnchor({ b: { sourceId: "gone", atMediaMs: 0 } }), VIEW, null)).toBeNull();
-    expect(findAnchorRefinement(createAnchor({ b: { sourceId: photo.id, atMediaMs: 0 } }), VIEW, null)).toBeNull();
-  });
-
-  it.each`
-    previousAnchorOffsetMs | refinementOffsetMs | refinedAnchorOffsetMs
-    ${167_000}             | ${300}             | ${167_300}
-    ${167_000}             | ${-300}            | ${166_700}
-    ${-63_000}             | ${300}             | ${-62_700}
-  `(
-    "puts a clock that was $previousAnchorOffsetMs ms off at $refinedAnchorOffsetMs ms after a move of $refinementOffsetMs ms",
-    ({ previousAnchorOffsetMs, refinementOffsetMs, refinedAnchorOffsetMs }) => {
-      expect(getRefinedAnchorOffsetMs(previousAnchorOffsetMs, refinementOffsetMs)).toBe(refinedAnchorOffsetMs);
-    },
-  );
-
-  it("hands on the same two files in the same order, the device's point moved, exact to 20 ms", () => {
-    // When
-    const anchorInput = toRefinedAnchorInput(INNER_REFINEMENT, 347);
-    const turnedRound = findAnchorRefinement(createAnchor({ a: INNER_ANCHOR.b, b: INNER_ANCHOR.a }), VIEW, null)!;
-
-    // Then
-    expect(anchorInput).toEqual({
-      aSourceId: ANCHOR.a.sourceId,
-      aAt: "370.000",
-      bSourceId: ANCHOR.b.sourceId,
-      bAt: "60.347",
-      precision: "exact",
-      uncertaintyMs: 20,
-      note: "",
-    });
-    expect(toRefinedAnchorInput(turnedRound, -347)).toMatchObject({
-      aSourceId: ANCHOR.b.sourceId,
-      aAt: "59.653",
-      bSourceId: ANCHOR.a.sourceId,
-      bAt: "370.000",
-    });
-  });
-
-  it("calls a point before the start or after the end of the device's recording outside the file", () => {
-    // Given
-    const fileDurationMs = INNER_REFINEMENT.deviceClockPoint.row.durationMs!;
-
-    // Then
-    expect(isRefinedPointInFile(INNER_REFINEMENT, -60_000)).toBe(true);
-    expect(isRefinedPointInFile(INNER_REFINEMENT, -60_001)).toBe(false);
-    expect(isRefinedPointInFile(INNER_REFINEMENT, fileDurationMs - 60_000 + 1)).toBe(false);
-  });
-
-  it("lets both recordings sound from the same span before the moment, the moved one from its moved point", () => {
-    // When
-    const pair = getRefinementStereoPair(INNER_REFINEMENT, 300);
-    const atFileStart = getRefinementStereoPair(findAnchorRefinement(ANCHOR, VIEW, null)!, 300);
-
-    // Then
-    expect(pair.left).toMatchObject({ sourceId: ANCHOR.a.sourceId, startMediaMs: 368_500 });
-    expect(pair.right).toMatchObject({ sourceId: ANCHOR.b.sourceId, startMediaMs: 58_800 });
-    // Only 300 ms of the device's file lie before the moment.
-    expect(atFileStart.left.startMediaMs).toBe(369_700);
-    expect(atFileStart.right.startMediaMs).toBe(0);
-  });
-});
-
-describe("the picture of a wave", () => {
-  it("draws three views around a centre that jumps in steps of one view", () => {
-    expect(getDrawnMediaRange(60_000, 5_000)).toEqual({ startMediaMs: 52_500, drawnDurationMs: 15_000 });
-    // Moved by less than half a view: the same picture.
-    expect(getDrawnMediaRange(62_400, 5_000)).toEqual({ startMediaMs: 52_500, drawnDurationMs: 15_000 });
-    expect(getDrawnMediaRange(62_600, 5_000)).toEqual({ startMediaMs: 57_500, drawnDurationMs: 15_000 });
-    // Near the start of a file the picture reaches before it.
-    expect(getDrawnMediaRange(300, 1_000).startMediaMs).toBe(-1_500);
-  });
-
-  it("puts each peak in its column, the loudest at full height, and leaves empty what the peaks do not cover", () => {
-    // Given: peaks from 1 s on, the drawn part from 0 s on
-    const peaks = createPeaks(1_000, [0.25, 0.5], 1_000);
-
-    // When
-    const columns = getColumnLoudnessFractions(peaks, { startMediaMs: 0, drawnDurationMs: 4_000 }, 4, "linear");
-
-    // Then
-    expect([...columns]).toEqual([0, 0.5, 1, 0]);
-  });
-
-  it("stays empty while the peaks load, and for silence", () => {
-    const drawnWindow = { startMediaMs: 0, drawnDurationMs: 4_000 };
-    expect([...getColumnLoudnessFractions(null, drawnWindow, 2, "log")]).toEqual([0, 0]);
-    expect([...getColumnLoudnessFractions(createPeaks(0, [0, 0], 2_000), drawnWindow, 2, "log")]).toEqual([0, 0]);
-  });
-
-  it.each`
-    durationMs  | locale  | digits
-    ${167_300}  | ${"de"} | ${"2:47,3"}
-    ${167_300}  | ${"en"} | ${"2:47.3"}
-    ${-167_040} | ${"de"} | ${"2:47,0"}
-    ${59_960}   | ${"de"} | ${"1:00,0"}
-  `("writes $durationMs ms to the tenth of a second in $locale: $digits", ({ durationMs, locale, digits }) => {
-    expect(formatDurationDigits(durationMs, { fractionDigits: 1, locale: locale })).toBe(digits);
-  });
-
-  it("announces the step “Anker geändert” with a message that can undo it", () => {
-    expect(showsUndoMessage("Anker geändert: A-01 = V-01")).toBe(true);
-  });
 });
 
 describe("fine alignment in the task panel", () => {
