@@ -48,7 +48,7 @@ export function findDeviceClockFiles(view: Pick<SessionView, "rows">, deviceId: 
  * The recordings in which the same moment can be found with a known time: those of other devices whose clock is the
  * reference or already synced, in the order of the axis.
  */
-export function findTrueTimeRecordings(view: Pick<SessionView, "rows" | "devices">, deviceId: string): SourceRow[] {
+export function findReferenceRecordings(view: Pick<SessionView, "rows" | "devices">, deviceId: string): SourceRow[] {
   const syncedDeviceIds = new Set(
     view.devices
       .filter((device) => device.id !== deviceId && (device.isReference || device.offsetMs !== null))
@@ -68,16 +68,16 @@ export function getDeviceClockPlainDateTimeMs(deviceClockPoint: AnchorPoint): nu
 }
 
 /** The time of a point in a recording whose clock is known. */
-export function getTrueTimePlainDateTimeMs(trueTimePoint: AnchorPoint): number {
-  return (trueTimePoint.row.startPlainDateTimeMs ?? 0) + trueTimePoint.atMediaMs;
+export function getReferencePlainDateTimeMs(referencePoint: AnchorPoint): number {
+  return (referencePoint.row.startPlainDateTimeMs ?? 0) + referencePoint.atMediaMs;
 }
 
 /**
  * How far the device's clock is off if the two points show the same moment: what the clock showed minus the time
  * it was. Positive: the clock runs ahead.
  */
-export function getAnchorOffsetMs(deviceClockPoint: AnchorPoint, trueTimePoint: AnchorPoint): number {
-  return getDeviceClockPlainDateTimeMs(deviceClockPoint) - getTrueTimePlainDateTimeMs(trueTimePoint);
+export function getAnchorOffsetMs(deviceClockPoint: AnchorPoint, referencePoint: AnchorPoint): number {
+  return getDeviceClockPlainDateTimeMs(deviceClockPoint) - getReferencePlainDateTimeMs(referencePoint);
 }
 
 /**
@@ -86,7 +86,7 @@ export function getAnchorOffsetMs(deviceClockPoint: AnchorPoint, trueTimePoint: 
  *
  * @returns `null` when there is no recording with a known time.
  */
-export function findLikelyTrueTimePoint(
+export function findLikelyReferencePoint(
   deviceClockPoint: AnchorPoint,
   recordings: readonly SourceRow[],
 ): AnchorPoint | null {
@@ -119,13 +119,13 @@ export function toMediaPosition(atMediaMs: number): string {
  */
 export function toAnchorInput(
   deviceClockPoint: AnchorPoint,
-  trueTimePoint: AnchorPoint,
+  referencePoint: AnchorPoint,
   anchorPrecision: AnchorPrecision,
   note: string,
 ): AnchorInput {
   return {
-    aSourceId: trueTimePoint.row.id,
-    aAt: toMediaPosition(trueTimePoint.atMediaMs),
+    aSourceId: referencePoint.row.id,
+    aAt: toMediaPosition(referencePoint.atMediaMs),
     bSourceId: deviceClockPoint.row.id,
     bAt: toMediaPosition(deviceClockPoint.atMediaMs),
     precision: "exact",

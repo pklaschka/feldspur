@@ -1109,7 +1109,7 @@ msgstr "Aufgabe"
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #. Name of the list in “Anker setzen” that chooses the recording with the known time
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Aufnahme"
 msgstr "Aufnahme"
 
@@ -1524,7 +1524,7 @@ msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen
 msgstr "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
 
 #. In “Anker setzen” above the time of the point in the recording with the known clock
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Der Moment war um"
 msgstr "Der Moment war um"
 
@@ -1542,7 +1542,7 @@ msgid "Der Titel darf nicht leer sein."
 msgstr "Der Titel darf nicht leer sein."
 
 #. Heading of the second pane of “Anker setzen”
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Derselbe Moment mit bekannter Uhrzeit"
 msgstr "Derselbe Moment mit bekannter Uhrzeit"
 
@@ -2761,7 +2761,7 @@ msgid "In diesen Einsatz wird gerade eingesammelt."
 msgstr "In diesen Einsatz wird gerade eingesammelt."
 
 #. Choice in “Anker setzen”: where the time of the moment is known from
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "In einer Aufnahme"
 msgstr "In einer Aufnahme"
 
@@ -3248,7 +3248,7 @@ msgid "Noch einmal anhören"
 msgstr "Noch einmal anhören"
 
 #. In “Anker setzen” when no recording has a synced clock yet
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Noch hat keine Aufnahme eine abgeglichene Uhr. Gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
 msgstr "Noch hat keine Aufnahme eine abgeglichene Uhr. Gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
 
@@ -3312,7 +3312,7 @@ msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 msgstr "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 
 #. Tooltip of the list of recordings in “Anker setzen”
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Nur Aufnahmen, deren Uhr schon abgeglichen ist"
 msgstr "Nur Aufnahmen, deren Uhr schon abgeglichen ist"
 
@@ -4053,7 +4053,7 @@ msgid "Uhrzeit für {fileLabel} eintragen"
 msgstr "Uhrzeit für {fileLabel} eintragen"
 
 #. Choice in “Anker setzen”: where the time of the moment is known from
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Uhrzeit ist zu sehen oder zu hören"
 msgstr "Uhrzeit ist zu sehen oder zu hören"
 
@@ -4455,7 +4455,7 @@ msgid "Wo die Namen auftauchen"
 msgstr "Wo die Namen auftauchen"
 
 #. Name of the choice in “Anker setzen” of where the time of the moment is known from
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Woher die Uhrzeit bekannt ist"
 msgstr "Woher die Uhrzeit bekannt ist"
 
@@ -4584,7 +4584,7 @@ msgid "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
 msgstr "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
 
 #. Hint in the second pane of “Anker setzen”
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Zieh den Regler oder spiel ab, bis das Bild passt."
 msgstr "Zieh den Regler oder spiel ab, bis das Bild passt."
 

@@ -3,16 +3,16 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceRow } from "../../../shared/api.ts";
 import { Segmented, Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
-import { getTrueTimePlainDateTimeMs, type AnchorPoint } from "./anchorPoints.ts";
+import { getReferencePlainDateTimeMs, type AnchorPoint } from "./anchorPoints.ts";
 import { FramePicker } from "./FramePicker.tsx";
 
-/** Properties of `TrueTimePointPane`. */
-export interface TrueTimePointPaneProps {
+/** Properties of `ReferencePointPane`. */
+export interface ReferencePointPaneProps {
   /** The recordings whose clock is known, in the order of the axis. */
   recordings: readonly SourceRow[];
   /** `null` while there is no recording with a known time. */
-  trueTimePoint: AnchorPoint | null;
-  onChange: (trueTimePoint: AnchorPoint) => void;
+  referencePoint: AnchorPoint | null;
+  onChange: (referencePoint: AnchorPoint) => void;
 }
 
 /**
@@ -20,13 +20,13 @@ export interface TrueTimePointPaneProps {
  * recording; beside the picture stands the time of the point. The other way to know the time (“Uhrzeit ist zu sehen
  * oder zu hören”) is shown and follows with its own step.
  */
-export function TrueTimePointPane({ recordings, trueTimePoint, onChange }: TrueTimePointPaneProps) {
+export function ReferencePointPane({ recordings, referencePoint, onChange }: ReferencePointPaneProps) {
   const { t } = useLingui();
   const sourceQuestion = t({
     comment: "Name of the choice in “Anker setzen” of where the time of the moment is known from",
     message: "Woher die Uhrzeit bekannt ist",
   });
-  const { row } = trueTimePoint ?? {};
+  const { row } = referencePoint ?? {};
   return (
     <AnchorPointPane
       number={2}
@@ -51,23 +51,23 @@ export function TrueTimePointPane({ recordings, trueTimePoint, onChange }: TrueT
         </>
       }
       file={
-        trueTimePoint &&
+        referencePoint &&
         row && (
           <FramePicker
             key={row.id}
             row={row}
-            atMediaMs={trueTimePoint.atMediaMs}
+            atMediaMs={referencePoint.atMediaMs}
             onChange={(atMediaMs) => onChange({ row, atMediaMs })}
           />
         )
       }
       timeAtPoint={
-        trueTimePoint ? (
+        referencePoint ? (
           <>
             <Trans comment="In “Anker setzen” above the time of the point in the recording with the known clock">
               Der Moment war um
             </Trans>
-            <AnchorPointTime plainTimeString={toPlainTimeString(getTrueTimePlainDateTimeMs(trueTimePoint))} />
+            <AnchorPointTime plainTimeString={toPlainTimeString(getReferencePlainDateTimeMs(referencePoint))} />
             <Trans comment="Hint in the second pane of “Anker setzen”">
               Zieh den Regler oder spiel ab, bis das Bild passt.
             </Trans>
@@ -87,7 +87,7 @@ export function TrueTimePointPane({ recordings, trueTimePoint, onChange }: TrueT
 function RecordingSelect(props: {
   recordings: readonly SourceRow[];
   selectedRecordingId: string;
-  onChange: (trueTimePoint: AnchorPoint) => void;
+  onChange: (referencePoint: AnchorPoint) => void;
 }) {
   const { t } = useLingui();
   const { recordings, selectedRecordingId, onChange } = props;

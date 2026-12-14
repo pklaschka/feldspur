@@ -1109,7 +1109,7 @@ msgstr "Task"
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #. Name of the list in “Anker setzen” that chooses the recording with the known time
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Aufnahme"
 msgstr "Recording"
 
@@ -1524,7 +1524,7 @@ msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen
 msgstr "The field session disappears from the project, with its sources, time evidence, anchors, diary entries, transcription and notes. The original files and earlier outputs stay where they are. You can undo this until you collect or analyse new material."
 
 #. In “Anker setzen” above the time of the point in the recording with the known clock
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Der Moment war um"
 msgstr "The moment was at"
 
@@ -1542,7 +1542,7 @@ msgid "Der Titel darf nicht leer sein."
 msgstr "The title must not be empty."
 
 #. Heading of the second pane of “Anker setzen”
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Derselbe Moment mit bekannter Uhrzeit"
 msgstr "The same moment with a known time"
 
@@ -2761,7 +2761,7 @@ msgid "In diesen Einsatz wird gerade eingesammelt."
 msgstr "Files are being collected into this field session right now."
 
 #. Choice in “Anker setzen”: where the time of the moment is known from
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "In einer Aufnahme"
 msgstr "In a recording"
 
@@ -3248,7 +3248,7 @@ msgid "Noch einmal anhören"
 msgstr "Listen again"
 
 #. In “Anker setzen” when no recording has a synced clock yet
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Noch hat keine Aufnahme eine abgeglichene Uhr. Gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
 msgstr "No recording has a synced clock yet. Sync a device with sound first, or use one as the reference clock."
 
@@ -3312,7 +3312,7 @@ msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 msgstr "Only audio and video recordings can continue each other."
 
 #. Tooltip of the list of recordings in “Anker setzen”
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Nur Aufnahmen, deren Uhr schon abgeglichen ist"
 msgstr "Only recordings whose clock is already synced"
 
@@ -4053,7 +4053,7 @@ msgid "Uhrzeit für {fileLabel} eintragen"
 msgstr "Enter time of day for {fileLabel}"
 
 #. Choice in “Anker setzen”: where the time of the moment is known from
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Uhrzeit ist zu sehen oder zu hören"
 msgstr "Time can be seen or heard"
 
@@ -4455,7 +4455,7 @@ msgid "Wo die Namen auftauchen"
 msgstr "Where the names show up"
 
 #. Name of the choice in “Anker setzen” of where the time of the moment is known from
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Woher die Uhrzeit bekannt ist"
 msgstr "Where the time is known from"
 
@@ -4584,7 +4584,7 @@ msgid "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
 msgstr "Drag everything here that this field session produced."
 
 #. Hint in the second pane of “Anker setzen”
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Zieh den Regler oder spiel ab, bis das Bild passt."
 msgstr "Drag the slider or play until the picture matches."
 

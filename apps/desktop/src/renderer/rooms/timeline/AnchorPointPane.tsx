@@ -15,7 +15,7 @@ export interface AnchorPointPaneProps {
 }
 
 /**
- * The frame of the two panes of “Anker setzen” (`DeviceClockPointPane`, `TrueTimePointPane`): a numbered heading,
+ * The frame of the two panes of “Anker setzen” (`DeviceClockPointPane`, `ReferencePointPane`): a numbered heading,
  * below it the file on the left and what it says about the time at the point on the right. Without a file, the time at the point stands alone.
  */
 export function AnchorPointPane({ number, heading, controls, file, timeAtPoint }: AnchorPointPaneProps) {
