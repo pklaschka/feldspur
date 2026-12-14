@@ -36,12 +36,12 @@ export function AnchorCard({ id, view, onDeleted }: AnchorCardProps) {
   const hasAnchor = anchor !== null;
   const sessionChangeMutation = useSessionChange(view.session.id);
   useCommand(
-    TIMELINE_COMMANDS.deleteAnchor,
+    TIMELINE_COMMANDS.removeAnchor,
     () => {
       // A second press while the first runs would delete an anchor that is about to be gone, and fail. The button
       // stays as it is meanwhile: disabled, it would drop the focus.
       if (!anchor || sessionChangeMutation.isPending) return;
-      sessionChangeMutation.mutate((platform) => platform.rejectAnchor(anchor.id), {
+      sessionChangeMutation.mutate((platform) => platform.removeAnchor(anchor.id), {
         onSuccess: onDeleted,
         // The card stays open, and with it the focus.
         onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
@@ -114,7 +114,7 @@ function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId
  * `CommandButton`, whose tooltip would say the key a second time.
  */
 function DeleteAnchorButton() {
-  const command = useCommandInfo(TIMELINE_COMMANDS.deleteAnchor);
+  const command = useCommandInfo(TIMELINE_COMMANDS.removeAnchor);
   return (
     <Button
       size="sm"

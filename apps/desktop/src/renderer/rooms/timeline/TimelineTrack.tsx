@@ -79,11 +79,11 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
             hoverCardId={props.hoverCardId}
           />
         ))}
-        {track.anchorEnds.map((anchorEnd) => (
+        {track.anchorEndPlacements.map((anchorEndPlacement) => (
           <AnchorMark
-            key={anchorEnd.id}
-            anchorEnd={anchorEnd}
-            isOpen={anchorEnd.anchor.id === props.openAnchorId}
+            key={anchorEndPlacement.id}
+            anchorEndPlacement={anchorEndPlacement}
+            isOpen={anchorEndPlacement.anchor.id === props.openAnchorId}
             anchorCardId={props.anchorCardId}
             onOpen={props.onOpenAnchor}
           />

@@ -65,7 +65,7 @@ export function DeviceClockMenu({ device, proposal, anchor, onChange, onEditOffs
         {hasOffset ? t`Abweichung von Hand ändern` : t`Abweichung von Hand eintragen`}
       </MenuItem>
       {proposal && (
-        <MenuItem onSelect={() => onChange((platform) => platform.rejectAnchor(proposal.anchorId))}>
+        <MenuItem onSelect={() => onChange((platform) => platform.removeAnchor(proposal.anchorId))}>
           {t`Vorschlag verwerfen`}
         </MenuItem>
       )}

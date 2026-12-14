@@ -113,7 +113,7 @@ const api: FeldspurApi = {
   },
   confirmAnchor: (id) => call(IPC.confirmAnchor, id),
   confirmAnchors: (sessionId, ids) => call(IPC.confirmAnchors, sessionId, ids),
-  rejectAnchor: (id) => call(IPC.rejectAnchor, id),
+  removeAnchor: (id) => call(IPC.removeAnchor, id),
   addTime: (input) => call(IPC.addTime, input),
   confirmPlacement: (id, startPlainDateTimeMs) => call(IPC.confirmPlacement, id, startPlainDateTimeMs),
   decidePlacement: (input) => call(IPC.decidePlacement, input),

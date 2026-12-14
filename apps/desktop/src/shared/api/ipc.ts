@@ -101,7 +101,7 @@ export const IPC = {
   analysisRun: "audio:analyze-state",
   confirmAnchor: "anchor:confirm",
   confirmAnchors: "anchor:confirm-many",
-  rejectAnchor: "anchor:reject",
+  removeAnchor: "anchor:remove",
   addTime: "evidence:add",
   confirmPlacement: "evidence:confirm",
   decidePlacement: "evidence:decide",

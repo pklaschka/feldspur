@@ -258,7 +258,7 @@ export interface MaterialApi {
   /** Accept several suggestions in one step, the most confident per device; deleted ones are skipped. */
   confirmAnchors(sessionId: string, anchorIds: string[]): Promise<SessionView>;
   /** Discard a suggestion or delete an anchor. */
-  rejectAnchor(anchorId: string): Promise<SessionView>;
+  removeAnchor(anchorId: string): Promise<SessionView>;
   /** Enter a time of day by hand or an announced time of day as time evidence. */
   addTime(input: TimeInput): Promise<SessionView>;
   /** Confirm an uncertain position as it was seen (`startPlainDateTimeMs` = the position seen). */

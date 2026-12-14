@@ -23,7 +23,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     }),
     keys: [],
   },
-  deleteAnchor: {
+  removeAnchor: {
     label: msg({
       comment:
         "Command in the room “Zeitachse” and button on the card of an anchor: removes the anchor the card shows; can be undone",

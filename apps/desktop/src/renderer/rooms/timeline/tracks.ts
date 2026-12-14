@@ -35,7 +35,7 @@ export type TimelineItem =
  * One end of a set anchor as it lies on a track: the moment the anchor ties, in the track of the device whose file
  * the end points into. Both ends of an anchor lie at the same place of the axis once the clocks are set by it.
  */
-export interface TrackAnchorEnd {
+export interface AnchorEndPlacement {
   /** Unique among all ends on the axis. */
   id: string;
   anchor: AnchorRow;
@@ -45,11 +45,13 @@ export interface TrackAnchorEnd {
   momentPlainDateTimeMs: PlainDateTimeMs;
   /** Where on the axis the end lies (`getAxisFraction`). */
   axisFraction: number;
+  /** The track this end lies on, counted from the top of the axis. */
+  trackIndex: number;
   /**
-   * How many tracks further up the anchor's other end lies, which is how far the line between the two reaches; 0 for
-   * the upper end, and when the other end lies on no track.
+   * The track the anchor's other end lies on, which is where the line between the two leads; `null` when the other
+   * end lies on no track.
    */
-  trackCountUpToOtherEnd: number;
+  otherEndTrackIndex: number | null;
 }
 
 /** A track of the time axis: a device with what lies on it. */
@@ -63,7 +65,7 @@ export interface Track {
   /** What has a position, in the order of time. */
   timelineItems: TimelineItem[];
   /** The ends of the session's set anchors that point into files of this track. */
-  anchorEnds: TrackAnchorEnd[];
+  anchorEndPlacements: AnchorEndPlacement[];
 }
 
 /** Where a device's track stands by the kind of the device, from the top; the reference clock always comes first. */
@@ -129,19 +131,19 @@ export function getTracks(view: SessionView, range: AxisRange): Track[] {
       clockState: device && getDeviceClockState(device, view),
       rows,
       timelineItems: timelineItems.toSorted((a, b) => a.startAxisFraction - b.startAxisFraction),
-      anchorEnds: [],
+      anchorEndPlacements: [],
     };
   };
   const trackWithoutDevice = getTrack(null);
   const tracks = [...devices.map(getTrack), ...(trackWithoutDevice.rows.length ? [trackWithoutDevice] : [])];
-  return getTracksWithAnchorEnds(tracks, view, range);
+  return getTracksWithAnchorEndPlacements(tracks, view, range);
 }
 
 /**
  * The tracks with the ends of the set anchors on them. An end whose file has no position, or is on no track, gets no
  * mark; the other end then stands alone. Two ends on the same track get no line between them.
  */
-function getTracksWithAnchorEnds(
+function getTracksWithAnchorEndPlacements(
   tracks: readonly Track[],
   view: Pick<SessionView, "rows" | "anchors">,
   range: AxisRange,
@@ -158,17 +160,19 @@ function getTracksWithAnchorEnds(
     }
     return null;
   };
-  const anchorEndsByTrack: TrackAnchorEnd[][] = tracks.map(() => []);
+  const anchorEndPlacementsByTrack: AnchorEndPlacement[][] = tracks.map(() => []);
   for (const anchor of view.anchors) {
     const fileLabels = [findFileLabel(anchor.a.sourceId), findFileLabel(anchor.b.sourceId)] as const;
     const ends = [findAnchorEndOnTracks(anchor, "a"), findAnchorEndOnTracks(anchor, "b")].flatMap((end) => end ?? []);
-    const upperTrackIndex = Math.min(...ends.map((end) => end.trackIndex));
-    for (const { trackIndex, ...end } of ends) {
-      const trackCountUpToOtherEnd = trackIndex - upperTrackIndex;
-      anchorEndsByTrack[trackIndex]!.push({ ...end, anchor, fileLabels, trackCountUpToOtherEnd });
+    for (const end of ends) {
+      const otherEndTrackIndex = ends.find((otherEnd) => otherEnd !== end)?.trackIndex ?? null;
+      anchorEndPlacementsByTrack[end.trackIndex]!.push({ ...end, anchor, fileLabels, otherEndTrackIndex });
     }
   }
-  return tracks.map((track, trackIndex) => ({ ...track, anchorEnds: anchorEndsByTrack[trackIndex]! }));
+  return tracks.map((track, trackIndex) => ({
+    ...track,
+    anchorEndPlacements: anchorEndPlacementsByTrack[trackIndex]!,
+  }));
 }
 
 /** The arrow keys and where they lead from an item: along its track, or to the nearest item of the next track. */
