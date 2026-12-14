@@ -24,7 +24,7 @@ export type VisibleDuration = keyof typeof VISIBLE_DURATIONS_MS;
  * A wave is drawn over three times what is visible, one part to each side of it, so that moving the wave shifts a
  * finished picture instead of drawing a new one.
  */
-export const DRAWN_PER_VISIBLE = 3;
+export const DRAWN_DURATION_PER_VISIBLE_DURATION = 3;
 
 /** How exactly a finely aligned anchor hits the moment: the “two hundredths of a second” the result names. */
 const REFINED_UNCERTAINTY_MS = toMilliseconds({ milliseconds: 20 });
@@ -50,20 +50,20 @@ export interface AnchorRefinement {
   /** The device whose clock the anchor sets. */
   device: DeviceRow;
   /** How far the device's clock is off as the anchor stands, before any move; `null` if that is not known. */
-  previousOffsetMs: number | null;
+  previousAnchorOffsetMs: number | null;
   note: string;
 }
 
 /**
  * What fine alignment needs to know of an anchor or a suggestion.
  *
- * @param previousOffsetMs How far the device's clock is off as the anchor stands.
+ * @param previousAnchorOffsetMs How far the device's clock is off as the anchor stands.
  * @returns `null` when one of the two files is gone, is no recording, or the device the anchor sets is not known.
  */
 export function findAnchorRefinement(
   anchor: Pick<AnchorRow, "id" | "a" | "b" | "note">,
   view: Pick<SessionView, "rows" | "allDevices">,
-  previousOffsetMs: number | null,
+  previousAnchorOffsetMs: number | null,
 ): AnchorRefinement | null {
   const device = findAnchoredDevice(anchor, view);
   const firstRow = view.rows.find((row) => row.id === anchor.a.sourceId);
@@ -78,7 +78,7 @@ export function findAnchorRefinement(
     deviceClockPoint: deviceClockEndName === "a" ? firstPoint : secondPoint,
     deviceClockEndName,
     device,
-    previousOffsetMs,
+    previousAnchorOffsetMs,
     note: anchor.note,
   };
 }
@@ -87,20 +87,20 @@ export function findAnchorRefinement(
  * How far the device's clock is off once its wave is moved: a later point of its recording at the same true moment
  * means its clock is that much further ahead.
  */
-export function getRefinedOffsetMs(previousOffsetMs: number, refinementOffsetMs: number): number {
-  return previousOffsetMs + refinementOffsetMs;
+export function getRefinedAnchorOffsetMs(previousAnchorOffsetMs: number, refinementOffsetMs: number): number {
+  return previousAnchorOffsetMs + refinementOffsetMs;
 }
 
 /**
- * The part of a file a wave is drawn over: `DRAWN_PER_VISIBLE` times what is visible, around a centre that jumps in
+ * The part of a file a wave is drawn over: `DRAWN_DURATION_PER_VISIBLE_DURATION` times what is visible, around a centre that jumps in
  * steps of what is visible. So the picture is fetched anew only when the wave was moved a whole view further.
  *
  * @param pointMediaMs The point of the file under the middle line.
  * @returns Start and length of the drawn part, in ms from the start of the file; the start may lie before the file.
  */
-export function getDrawnWindow(pointMediaMs: number, visibleDurationMs: number) {
+export function getDrawnMediaRange(pointMediaMs: number, visibleDurationMs: number) {
   const centerMediaMs = Math.round(pointMediaMs / visibleDurationMs) * visibleDurationMs;
-  const drawnDurationMs = DRAWN_PER_VISIBLE * visibleDurationMs;
+  const drawnDurationMs = DRAWN_DURATION_PER_VISIBLE_DURATION * visibleDurationMs;
   return { startMediaMs: centerMediaMs - drawnDurationMs / 2, drawnDurationMs };
 }
 
@@ -109,11 +109,11 @@ export function getDrawnWindow(pointMediaMs: number, visibleDurationMs: number) 
  * different levels compare equally well.
  *
  * @param peaks The peaks of the file around the drawn part; `null` while they load.
- * @param startMediaMs, drawnDurationMs The drawn part (`getDrawnWindow`); columns outside the peaks stay empty.
+ * @param startMediaMs, drawnDurationMs The drawn part (`getDrawnMediaRange`); columns outside the peaks stay empty.
  */
-export function getWaveColumns(
+export function getColumnLoudnessFractions(
   peaks: Peaks | null,
-  { startMediaMs, drawnDurationMs }: ReturnType<typeof getDrawnWindow>,
+  { startMediaMs, drawnDurationMs }: ReturnType<typeof getDrawnMediaRange>,
   columnCount: number,
   scale: WaveformScale,
 ): Float32Array {

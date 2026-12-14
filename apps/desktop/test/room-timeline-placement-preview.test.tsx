@@ -10,8 +10,8 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getAxisRange } from "../src/renderer/rooms/timeline/axis.ts";
 import {
-  getJustSyncedPreview,
-  getPendingAnchorPreview,
+  getJustSyncedPlacementPreview,
+  getPendingAnchorPlacementPreview,
   isPlacementUncertain,
 } from "../src/renderer/rooms/timeline/placementPreview.ts";
 import { getTracks } from "../src/renderer/rooms/timeline/tracks.ts";
@@ -54,16 +54,16 @@ describe("what a track shows of the anchor that is being set", () => {
 
   it("marks the first point on the track of its device and nothing on the others", () => {
     // When
-    const placementPreview = getPendingAnchorPreview(PHOTO_TRACK, RANGE, pendingAnchor);
+    const placementPreview = getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, pendingAnchor);
 
     // Then
     expect(placementPreview).toMatchObject({
       pendingAnchorPoint: { axisFraction: FIRST_PHOTO.startAxisFraction, pointNumber: 1 },
       ghosts: [],
-      placementShift: null,
+      placementChange: null,
     });
-    expect(getPendingAnchorPreview(PHONE_TRACK, RANGE, pendingAnchor)).toBeNull();
-    expect(getPendingAnchorPreview(PHOTO_TRACK, RANGE, null)).toBeNull();
+    expect(getPendingAnchorPlacementPreview(PHONE_TRACK, RANGE, pendingAnchor)).toBeNull();
+    expect(getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, null)).toBeNull();
   });
 
   it("marks the second point on the track of the recording it was shown in", () => {
@@ -73,13 +73,15 @@ describe("what a track shows of the anchor that is being set", () => {
     const withSecondPoint = { ...pendingAnchor, trueTimePoint: { sourceId: video.row.id, atMediaMs: 5_000 } };
 
     // When
-    const placementPreview = getPendingAnchorPreview(tripodTrack, RANGE, withSecondPoint)!;
+    const placementPreview = getPendingAnchorPlacementPreview(tripodTrack, RANGE, withSecondPoint)!;
 
     // Then
     expect(placementPreview.pendingAnchorPoint?.pointNumber).toBe(2);
     expect(placementPreview.pendingAnchorPoint!.axisFraction).toBeGreaterThan(video.startAxisFraction);
     expect(placementPreview.ghosts).toEqual([]);
-    expect(getPendingAnchorPreview(PHOTO_TRACK, RANGE, withSecondPoint)!.pendingAnchorPoint?.pointNumber).toBe(1);
+    expect(getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, withSecondPoint)!.pendingAnchorPoint?.pointNumber).toBe(
+      1,
+    );
   });
 
   it("shows each file where it would lie once the offset follows: later for a clock that runs behind", () => {
@@ -87,16 +89,16 @@ describe("what a track shows of the anchor that is being set", () => {
     const withOffset = { ...pendingAnchor, anchorOffsetMs: -63_000 };
 
     // When
-    const placementPreview = getPendingAnchorPreview(PHOTO_TRACK, RANGE, withOffset)!;
+    const placementPreview = getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, withOffset)!;
 
     // Then
-    expect(placementPreview.ghostSide).toBe("after");
+    expect(placementPreview.ghostPlacement).toBe("after");
     expect(placementPreview.ghosts).toHaveLength(PHOTO_TRACK.timelineItems.length);
     expect(placementPreview.ghosts[0]!.startAxisFraction).toBeGreaterThan(FIRST_PHOTO.startAxisFraction);
     expect(placementPreview.ghosts[0]!.lengthAxisFraction).toBeNull();
-    expect(placementPreview.placementShift).toEqual({
+    expect(placementPreview.placementChange).toEqual({
       axisFraction: placementPreview.ghosts[0]!.startAxisFraction,
-      shiftDurationMs: 63_000,
+      placementChangeDurationMs: 63_000,
     });
   });
 
@@ -121,7 +123,10 @@ describe("what a track shows of the anchor that is being set", () => {
     const photoTrack = getTracks(viewWithHandTime, RANGE).find((track) => track.device?.id === "camera")!;
 
     // When
-    const placementPreview = getPendingAnchorPreview(photoTrack, RANGE, { ...pendingAnchor, anchorOffsetMs: -63_000 })!;
+    const placementPreview = getPendingAnchorPlacementPreview(photoTrack, RANGE, {
+      ...pendingAnchor,
+      anchorOffsetMs: -63_000,
+    })!;
 
     // Then
     expect(placementPreview.ghosts.map((ghost) => ghost.itemId)).toEqual(
@@ -131,25 +136,31 @@ describe("what a track shows of the anchor that is being set", () => {
 
   it("shows no ghost for a move of less than half a second, which would read “rückt 0:00 Min.”", () => {
     // When
-    const placementPreview = getPendingAnchorPreview(PHOTO_TRACK, RANGE, { ...pendingAnchor, anchorOffsetMs: -300 })!;
+    const placementPreview = getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, {
+      ...pendingAnchor,
+      anchorOffsetMs: -300,
+    })!;
 
     // Then
     expect(placementPreview.ghosts).toEqual([]);
-    expect(placementPreview.placementShift).toBeNull();
+    expect(placementPreview.placementChange).toBeNull();
   });
 
   it("shows no ghost when the files would stay where they lie", () => {
     // When
-    const placementPreview = getPendingAnchorPreview(PHOTO_TRACK, RANGE, { ...pendingAnchor, anchorOffsetMs: 0 })!;
+    const placementPreview = getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, {
+      ...pendingAnchor,
+      anchorOffsetMs: 0,
+    })!;
 
     // Then
     expect(placementPreview.ghosts).toEqual([]);
-    expect(placementPreview.placementShift).toBeNull();
+    expect(placementPreview.placementChange).toBeNull();
   });
 });
 
 describe("what a track shows right after its clock was synced", () => {
-  const previousStartByRowId = new Map(
+  const previousStartBySourceId = new Map(
     VIEW.rows.flatMap((row) => (row.startPlainDateTimeMs === null ? [] : [[row.id, row.startPlainDateTimeMs]])),
   );
   const tracksAfterAccepting = getTracks(AFTER_ACCEPTING, RANGE);
@@ -157,10 +168,15 @@ describe("what a track shows right after its clock was synced", () => {
 
   it("shows the files that moved where they lay before", () => {
     // When
-    const placementPreview = getJustSyncedPreview(phoneTrackAfterAccepting, RANGE, ["phone"], previousStartByRowId)!;
+    const placementPreview = getJustSyncedPlacementPreview(
+      phoneTrackAfterAccepting,
+      RANGE,
+      ["phone"],
+      previousStartBySourceId,
+    )!;
 
     // Then
-    expect(placementPreview.ghostSide).toBe("before");
+    expect(placementPreview.ghostPlacement).toBe("before");
     expect(placementPreview.ghosts.map((ghost) => ghost.startAxisFraction)).toEqual(
       PHONE_TRACK.timelineItems.map((item) => item.startAxisFraction),
     );
@@ -168,14 +184,16 @@ describe("what a track shows right after its clock was synced", () => {
   });
 
   it("shows nothing for other devices, for a clock that is no longer synced, and when nothing moved", () => {
-    expect(getJustSyncedPreview(phoneTrackAfterAccepting, RANGE, [], previousStartByRowId)).toBeNull();
-    expect(getJustSyncedPreview(PHONE_TRACK, RANGE, ["phone"], previousStartByRowId)).toBeNull();
-    const startAfterAcceptingByRowId = new Map(
+    expect(getJustSyncedPlacementPreview(phoneTrackAfterAccepting, RANGE, [], previousStartBySourceId)).toBeNull();
+    expect(getJustSyncedPlacementPreview(PHONE_TRACK, RANGE, ["phone"], previousStartBySourceId)).toBeNull();
+    const startAfterAcceptingBySourceId = new Map(
       AFTER_ACCEPTING.rows.flatMap((row) =>
         row.startPlainDateTimeMs === null ? [] : [[row.id, row.startPlainDateTimeMs]],
       ),
     );
-    expect(getJustSyncedPreview(phoneTrackAfterAccepting, RANGE, ["phone"], startAfterAcceptingByRowId)).toBeNull();
+    expect(
+      getJustSyncedPlacementPreview(phoneTrackAfterAccepting, RANGE, ["phone"], startAfterAcceptingBySourceId),
+    ).toBeNull();
   });
 });
 

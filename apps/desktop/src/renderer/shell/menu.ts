@@ -128,7 +128,7 @@ export function getAppMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlyS
         toRoleEntry("paste"),
         toRoleEntry("selectAll"),
         toCommandEntry(MATERIAL_COMMANDS.chooseNone),
-        toCommandEntry(TIMELINE_COMMANDS.deleteAnchor),
+        toCommandEntry(TIMELINE_COMMANDS.removeAnchor),
         LINE,
         toCommandEntry(NAV_COMMANDS.search),
       ],

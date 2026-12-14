@@ -23,7 +23,7 @@ import { TimelineTrack } from "./TimelineTrack.tsx";
 import type { TimelineItem, Track } from "./tracks.ts";
 import { useItemFocus } from "./useItemFocus.ts";
 import { useOpenAnchorId } from "./useOpenAnchor.ts";
-import { usePlacementPreview } from "./usePlacementPreview.ts";
+import { useGetPlacementPreview } from "./useGetPlacementPreview.ts";
 import styles from "./Timeline.module.css";
 
 /** Properties of `Timeline`. */
@@ -82,7 +82,7 @@ export function Timeline(props: TimelineProps) {
   const { selectedItemId, selectItem, openItem } = useSelectedItem(props.view.session.id);
   const { openAnchorId, openAnchor } = useOpenAnchorId();
   const anchorCardId = useId();
-  const getPlacementPreview = usePlacementPreview(props.view, range);
+  const getPlacementPreview = useGetPlacementPreview(props.view, range);
   const trackElements = useRef<HTMLUListElement>(null);
   const hoverCardId = useId();
   // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
@@ -107,7 +107,7 @@ export function Timeline(props: TimelineProps) {
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const isOnTrack = (itemId: string | null) => track.timelineItems.some((item) => item.id === itemId);
-            const hasOpenAnchor = track.anchorEnds.some((anchorEnd) => anchorEnd.anchor.id === openAnchorId);
+            const hasOpenAnchor = track.anchorEndPlacements.some(({ anchor }) => anchor.id === openAnchorId);
             return (
               <TimelineTrack
                 key={track.device?.id ?? "withoutDevice"}

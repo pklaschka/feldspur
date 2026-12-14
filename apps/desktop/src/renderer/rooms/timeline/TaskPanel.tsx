@@ -31,7 +31,8 @@ const TASKS = {
   decisions: false,
 } as const satisfies Record<string, boolean>;
 
-const markDevicesSynced = (deviceIds: readonly string[]) => timeline.send({ type: "markDevicesSynced", deviceIds });
+const setJustSyncedDevices = (deviceIds: readonly string[]) =>
+  timeline.send({ type: "setJustSyncedDevices", deviceIds });
 
 /**
  * The task panel below the tracks: a sheet whose head offers the room's tasks as tabs (“Uhren”, “Tagebuch”, “Zu
@@ -53,7 +54,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
   useEffect(
     () => () => {
       timeline.send({ type: "endFlow" });
-      markDevicesSynced([]);
+      setJustSyncedDevices([]);
     },
     [],
   );
@@ -75,7 +76,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
           view={view}
           anchorRefinement={anchorRefinement}
           onClose={(isRefined) => {
-            if (isRefined) markDevicesSynced([anchorRefinement.device.id]);
+            if (isRefined) setJustSyncedDevices([anchorRefinement.device.id]);
             setLastAnchorFlowDeviceId(anchorRefinement.device.id);
             timeline.send({ type: "endFlow" });
           }}
@@ -86,7 +87,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
           view={view}
           device={anchorFlowDevice}
           onClose={(isAnchorSet) => {
-            if (isAnchorSet) markDevicesSynced([anchorFlowDevice.id]);
+            if (isAnchorSet) setJustSyncedDevices([anchorFlowDevice.id]);
             timeline.send({ type: "endFlow" });
           }}
         />
@@ -94,7 +95,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
         <TaskWithHeader
           view={view}
           justSyncedDeviceIds={justSyncedDeviceIds}
-          onDevicesSynced={markDevicesSynced}
+          onDevicesSynced={setJustSyncedDevices}
           lastAnchorFlowDeviceId={lastAnchorFlowDeviceId}
         />
       )}

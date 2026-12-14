@@ -4,12 +4,12 @@ import { memo } from "react";
 import { Icon, toCSSVars } from "../../ui/index.ts";
 import { AnchorLink } from "./AnchorLink.tsx";
 import { formatPercent } from "./axis.ts";
-import type { TrackAnchorEnd } from "./tracks.ts";
+import type { AnchorEndPlacement } from "./tracks.ts";
 import styles from "./AnchorMark.module.css";
 
 /** Properties of `AnchorMark`. */
 export interface AnchorMarkProps {
-  anchorEnd: TrackAnchorEnd;
+  anchorEndPlacement: AnchorEndPlacement;
   /** The card of this end's anchor is open. */
   isOpen: boolean;
   /** Id of the card (`AnchorCard`), which the mark opens as its button. */
@@ -23,15 +23,22 @@ export interface AnchorMarkProps {
  * ties. The lower of the two ends brings the dashed line up to the other (`AnchorLink`). A button: it opens the
  * card that says what the anchor ties and lets one delete it (`AnchorCard`).
  */
-export const AnchorMark = memo(function AnchorMark({ anchorEnd, isOpen, anchorCardId, onOpen }: AnchorMarkProps) {
+export const AnchorMark = memo(function AnchorMark({
+  anchorEndPlacement,
+  isOpen,
+  anchorCardId,
+  onOpen,
+}: AnchorMarkProps) {
   const { t } = useLingui();
-  const { anchor, axisFraction, trackCountUpToOtherEnd } = anchorEnd;
+  const { anchor, axisFraction, trackIndex, otherEndTrackIndex } = anchorEndPlacement;
+  // The lower end draws the line; two ends on the same track have none.
+  const linkTrackCount = otherEndTrackIndex === null ? 0 : Math.max(0, trackIndex - otherEndTrackIndex);
   // Written here, not the view's `description`: that is a German sentence from the main process.
-  const [firstLabel, secondLabel] = anchorEnd.fileLabels;
-  const plainTimeString = toPlainTimeString(anchorEnd.momentPlainDateTimeMs);
+  const [firstLabel, secondLabel] = anchorEndPlacement.fileLabels;
+  const plainTimeString = toPlainTimeString(anchorEndPlacement.momentPlainDateTimeMs);
   return (
     <>
-      {trackCountUpToOtherEnd > 0 && <AnchorLink axisFraction={axisFraction} trackCount={trackCountUpToOtherEnd} />}
+      {linkTrackCount > 0 && <AnchorLink axisFraction={axisFraction} trackCount={linkTrackCount} />}
       <button
         type="button"
         className={styles.anchorMark}

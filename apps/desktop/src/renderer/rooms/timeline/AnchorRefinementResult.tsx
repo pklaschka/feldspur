@@ -1,26 +1,26 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { AlignResult } from "../../../shared/api.ts";
-import { formatDurationTenthsDigits } from "../../i18n/index.ts";
+import { formatDurationDigits } from "../../i18n/index.ts";
 import { Button } from "../../ui/index.ts";
 import { CLEAR_DISTINCTNESS } from "./anchorRefinement.ts";
 import styles from "./AnchorRefinementResult.module.css";
 
 /** What “Automatisch ausrichten” last came back with: a match, `"none"` for no match, `null` before it was asked. */
-export type AutomaticAlignment = AlignResult | "none" | null;
+export type AutomaticAlignmentResult = AlignResult | "none" | null;
 
 /** Properties of `AnchorRefinementResult`. */
 export interface AnchorRefinementResultProps {
   /** How far the lower wave is moved from where the anchor had it. */
   refinementOffsetMs: number;
   /** What “Automatisch ausrichten” found for the place the wave lies at now; `null` after a move by hand. */
-  automaticAlignment: AutomaticAlignment;
+  automaticAlignment: AutomaticAlignmentResult;
   /** The moved wave shows no point of its recording under the middle line. */
   isOutsideFile: boolean;
   /** The time of day of the anchor's moment, hh:mm:ss. */
   anchorPlainTimeString: string;
   /** How far the device's clock is off as the anchor stands, and after the move; `null` if that is not known. */
-  previousOffsetMs: number | null;
-  refinedOffsetMs: number | null;
+  previousAnchorOffsetMs: number | null;
+  refinedAnchorOffsetMs: number | null;
   isPending: boolean;
   onAccept: () => void;
   onCancel: () => void;
@@ -39,7 +39,10 @@ export function AnchorRefinementResult(props: AnchorRefinementResultProps) {
       <div role="status" className={styles.outcome}>
         <OutcomeSentences {...props} />
       </div>
-      <RefinedOffsetLine previousOffsetMs={props.previousOffsetMs} refinedOffsetMs={props.refinedOffsetMs} />
+      <RefinedOffsetLine
+        previousAnchorOffsetMs={props.previousAnchorOffsetMs}
+        refinedAnchorOffsetMs={props.refinedAnchorOffsetMs}
+      />
       <div className={styles.actions}>
         <Button
           variant="primary"
@@ -124,19 +127,19 @@ function OutcomeSentences(props: AnchorRefinementResultProps) {
 }
 
 /** “Abweichung”: how far the device's clock is off after the move, to the tenth of a second, and what it was. */
-function RefinedOffsetLine(props: { previousOffsetMs: number | null; refinedOffsetMs: number | null }) {
+function RefinedOffsetLine(props: { previousAnchorOffsetMs: number | null; refinedAnchorOffsetMs: number | null }) {
   const { i18n } = useLingui();
-  const { previousOffsetMs, refinedOffsetMs } = props;
-  if (previousOffsetMs === null || refinedOffsetMs === null) return null;
-  const refinedDigits = formatDurationTenthsDigits(refinedOffsetMs, i18n.locale);
-  const previousDigits = formatDurationTenthsDigits(previousOffsetMs, i18n.locale);
+  const { previousAnchorOffsetMs, refinedAnchorOffsetMs } = props;
+  if (previousAnchorOffsetMs === null || refinedAnchorOffsetMs === null) return null;
+  const refinedDigits = formatDurationDigits(refinedAnchorOffsetMs, { fractionDigits: 1, locale: i18n.locale });
+  const previousDigits = formatDurationDigits(previousAnchorOffsetMs, { fractionDigits: 1, locale: i18n.locale });
   return (
     <dl className={styles.offset}>
       <dt className={styles.offsetLabel}>
         <Trans comment="Label in the result of fine alignment: how far the device's clock is off">Abweichung</Trans>
       </dt>
       <dd className={styles.offsetValue}>
-        {refinedOffsetMs < 0 ? (
+        {refinedAnchorOffsetMs < 0 ? (
           <Trans comment="In the result of fine alignment: the device's clock runs behind; {refinedDigits}: m:ss and a tenth">
             geht {refinedDigits} nach
           </Trans>

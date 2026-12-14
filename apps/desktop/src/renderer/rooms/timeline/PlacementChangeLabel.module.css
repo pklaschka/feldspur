@@ -1,9 +1,9 @@
 /*
- * How far a device's files would move (`PlacementShiftLabel.tsx`): a small pill in the accent colour just after the
+ * How far a device's files would move (`PlacementChangeLabel.tsx`): a small pill in the accent colour just after the
  * place `--at`, in the middle of the track's height.
  */
 @layer app {
-  .placementShiftLabel {
+  .placementChangeLabel {
     --at: 0%;
     --pill-height: calc(5 * var(--grid));
 

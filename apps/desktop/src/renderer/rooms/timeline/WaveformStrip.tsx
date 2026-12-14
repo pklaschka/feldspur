@@ -4,7 +4,11 @@ import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { getWaveformPeaksQuery, usePlatform } from "../../platform/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
 import { formatPercent } from "./axis.ts";
-import { DRAWN_PER_VISIBLE, getDrawnWindow, getWaveColumns } from "./anchorRefinement.ts";
+import {
+  DRAWN_DURATION_PER_VISIBLE_DURATION,
+  getDrawnMediaRange,
+  getColumnLoudnessFractions,
+} from "./anchorRefinement.ts";
 import styles from "./WaveformStrip.module.css";
 
 /** A wave's picture is this many pixels wide, a third of it visible; the style sheet stretches it to the strip. */
@@ -42,7 +46,7 @@ export function WaveformStrip(props: WaveformStripProps) {
   const { sourceId, pointMediaMs, visibleDurationMs, scale } = props;
   const platform = usePlatform();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { startMediaMs, drawnDurationMs } = getDrawnWindow(pointMediaMs, visibleDurationMs);
+  const { startMediaMs, drawnDurationMs } = getDrawnMediaRange(pointMediaMs, visibleDurationMs);
   const peaksQuery = useQuery({
     ...getWaveformPeaksQuery(platform, sourceId, {
       fromMediaMs: Math.max(0, startMediaMs),
@@ -54,9 +58,9 @@ export function WaveformStrip(props: WaveformStripProps) {
     placeholderData: keepPreviousData,
   });
   const peaks = peaksQuery.data ?? null;
-  // Built from the two numbers, not handed on from `getDrawnWindow`, whose result is new with every move: so the React
+  // Built from the two numbers, not handed on from `getDrawnMediaRange`, whose result is new with every move: so the React
   // Compiler keeps the columns, and the picture is drawn anew only when the drawn part, the peaks or the scale change.
-  const columns = getWaveColumns(peaks, { startMediaMs, drawnDurationMs }, COLUMN_COUNT, scale);
+  const columns = getColumnLoudnessFractions(peaks, { startMediaMs, drawnDurationMs }, COLUMN_COUNT, scale);
   useEffect(() => {
     const element = canvas.current;
     const context = element?.getContext("2d");
@@ -76,13 +80,16 @@ export function WaveformStrip(props: WaveformStripProps) {
     return () => listening.abort();
   }, [columns]);
   // How far the point lies from the middle of the picture, as a fraction of the picture's width.
-  const shiftFraction = (pointMediaMs - (startMediaMs + drawnDurationMs / 2)) / drawnDurationMs;
+  const pictureShiftFraction = (pointMediaMs - (startMediaMs + drawnDurationMs / 2)) / drawnDurationMs;
   return (
     <div className={styles.waveformStrip} data-kind={props.kind} {...props.stripProps}>
       <canvas
         ref={canvas}
         className={styles.wave}
-        style={toCSSVars({ shift: formatPercent(-shiftFraction), drawnPerVisible: DRAWN_PER_VISIBLE })}
+        style={toCSSVars({
+          pictureShift: formatPercent(-pictureShiftFraction),
+          drawnDurationPerVisibleDuration: DRAWN_DURATION_PER_VISIBLE_DURATION,
+        })}
         width={COLUMN_COUNT}
         height={HEIGHT_PX}
         aria-hidden="true"

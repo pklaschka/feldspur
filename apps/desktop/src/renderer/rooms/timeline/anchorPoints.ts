@@ -150,21 +150,21 @@ export function toAnchorInput(
 }
 
 /** Where the time of the moment is known from. */
-const TRUE_TIME_SOURCES = {
+const TRUE_TIME_ORIGINS = {
   /** The same moment is shown in a recording of another device whose clock is synced. */
   recording: true,
   /** The time can be read or heard at the point in the device's own file: a clock in the picture, a time said aloud. */
-  visibleTime: true,
+  observedTime: true,
 } as const satisfies Record<string, true>;
 
-/** Where the time of the moment is known from: the keys of `TRUE_TIME_SOURCES`. */
-export type TrueTimeSource = keyof typeof TRUE_TIME_SOURCES;
+/** Where the time of the moment is known from: the keys of `TRUE_TIME_ORIGINS`. */
+export type TrueTimeOrigin = keyof typeof TRUE_TIME_ORIGINS;
 
 /**
  * How exactly a time that is read or heard can be typed: ± in ms per level the flow offers, the most exact first.
  * The levels are those of every time typed by hand (`PRECISION_MS`), without the roughest.
  */
-export const VISIBLE_TIME_PRECISION_MS = {
+export const OBSERVED_TIME_PRECISION_MS = {
   /** A clock that shows seconds, or a time said to the second. */
   exact: PRECISION_MS.exact,
   /** A clock that shows minutes. */
@@ -173,8 +173,8 @@ export const VISIBLE_TIME_PRECISION_MS = {
   near: PRECISION_MS.near,
 } as const satisfies Partial<Record<Precision, number>>;
 
-/** How exactly a time that is read or heard was typed: the keys of `VISIBLE_TIME_PRECISION_MS`. */
-export type VisibleTimePrecision = keyof typeof VISIBLE_TIME_PRECISION_MS;
+/** How exactly a time that is read or heard was typed: the keys of `OBSERVED_TIME_PRECISION_MS`. */
+export type ObservedTimePrecision = keyof typeof OBSERVED_TIME_PRECISION_MS;
 
 /**
  * A typed time of day as the main process reads it (`parsePlainTimeString`): hours, then minutes and seconds with two
@@ -190,7 +190,7 @@ const COMPLETE_PLAIN_TIME_STRING_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
  * @param plainTimeString “10:15” or “10:15:30”, as `PlainTimeInput` reports a complete time.
  * @returns `null` for a text that is no complete time of day (half typed, or past 23:59:59).
  */
-function findPlainDateTimeMsNear(plainTimeString: string, nearPlainDateTimeMs: number): number | null {
+function findNearestPlainDateTimeMs(plainTimeString: string, nearPlainDateTimeMs: number): number | null {
   const match = COMPLETE_PLAIN_TIME_STRING_PATTERN.exec(plainTimeString.trim());
   if (!match) return null;
   const [hour, minute, second] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
@@ -208,16 +208,16 @@ function findPlainDateTimeMsNear(plainTimeString: string, nearPlainDateTimeMs: n
  * How far the device's clock is off if the typed time was to be read or heard at the point: what the clock showed
  * minus the time it was. Positive: the clock runs ahead.
  *
- * @param visibleTimeString The time as typed into `PlainTimeInput`.
+ * @param observedPlainTimeString The time as typed into `PlainTimeInput`.
  * @returns `null` while the text is no complete time of day (empty, half typed, or past 23:59:59).
  */
-export function getAnchorOffsetMsFromVisibleTime(
+export function getAnchorOffsetMsFromObservedTime(
   deviceClockPoint: AnchorPoint,
-  visibleTimeString: string,
+  observedPlainTimeString: string,
 ): number | null {
   const deviceClockPlainDateTimeMs = getDeviceClockPlainDateTimeMs(deviceClockPoint);
-  const visibleTimePlainDateTimeMs = findPlainDateTimeMsNear(visibleTimeString, deviceClockPlainDateTimeMs);
-  return visibleTimePlainDateTimeMs === null ? null : deviceClockPlainDateTimeMs - visibleTimePlainDateTimeMs;
+  const observedPlainDateTimeMs = findNearestPlainDateTimeMs(observedPlainTimeString, deviceClockPlainDateTimeMs);
+  return observedPlainDateTimeMs === null ? null : deviceClockPlainDateTimeMs - observedPlainDateTimeMs;
 }
 
 /**
@@ -225,17 +225,17 @@ export function getAnchorOffsetMsFromVisibleTime(
  * shown at that point (`spoken`); a photo has no point in time of its own, so its time is entered as read off a
  * clock, and the device's clock is set by it.
  */
-export function toVisibleTimeInput(
+export function toObservedTimeInput(
   deviceClockPoint: AnchorPoint,
-  visibleTimeString: string,
-  visibleTimePrecision: VisibleTimePrecision,
+  observedPlainTimeString: string,
+  observedTimePrecision: ObservedTimePrecision,
   note: string,
 ): TimeInput {
   const { row, atMediaMs } = deviceClockPoint;
   const typedTime = {
     sourceId: row.id,
-    plainTimeString: visibleTimeString.trim(),
-    precision: visibleTimePrecision,
+    plainTimeString: observedPlainTimeString.trim(),
+    precision: observedTimePrecision,
     note,
   };
   return isRecording(row)
