@@ -92,8 +92,8 @@ function MinimapLine(props: Pick<MinimapProps, "axisRange" | "viewport" | "timel
       const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
       const element = frame.current;
       if (!element) return;
-      element.style.setProperty("--window-start", formatPercent(viewportStartAxisFraction));
-      element.style.setProperty("--window-length", formatPercent(Math.min(1, viewportLengthAxisFraction)));
+      element.style.setProperty("--viewport-start", formatPercent(viewportStartAxisFraction));
+      element.style.setProperty("--viewport-length", formatPercent(Math.min(1, viewportLengthAxisFraction)));
       const hiddenAxisFraction = 1 - viewportLengthAxisFraction;
       const scrollbarValueNow =
         hiddenAxisFraction <= 0 ? 0 : Math.round((viewportStartAxisFraction / hiddenAxisFraction) * 100);

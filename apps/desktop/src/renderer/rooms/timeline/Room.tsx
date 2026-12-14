@@ -30,11 +30,11 @@ export function TimelineRoom({ sessionId }: { sessionId: string }) {
   const axisRange = getAxisRange(view);
   if (!axisRange) return <EmptyTimelineMessage sessionId={sessionId} hasFiles={view.rows.length > 0} />;
   // A new session starts with its own zoom and scroll position.
-  return <TimeAxis key={sessionId} view={view} axisRange={axisRange} />;
+  return <TimelineRoomContent key={sessionId} view={view} axisRange={axisRange} />;
 }
 
 /** The time axis of a session with something on it: minimap, bar and tracks, sharing one zoom and scroll position. */
-function TimeAxis({ view, axisRange }: { view: SessionView; axisRange: AxisRange }) {
+function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange: AxisRange }) {
   const [viewport] = useState(() => new TimelineViewport(axisRange, timeline.get().rememberedViewport ?? undefined));
   const { startPlainDateTimeMs, endPlainDateTimeMs } = axisRange;
   useEffect(
