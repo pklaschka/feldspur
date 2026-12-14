@@ -193,12 +193,14 @@ function OffsetHint(props: { device: DeviceRow; typedAheadOfReferenceMs: number 
   // Whole seconds, as the sentence writes them: a fraction alone moves nothing one could read.
   const moveSeconds = Math.round(moveDurationMs / 1000);
   const move = formatOffsetDigits(moveDurationMs, i18n.locale);
+  // A plain name, so that the plural's placeholder reads {sourceCount} for translators and not {0}.
+  const { sourceCount } = device;
   return (
     <>
       {moveSeconds < 0 && (
         <Plural
           comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss"
-          value={device.sourceCount}
+          value={sourceCount}
           one={`Die Datei rückt dann ${move} früher.`}
           other={`Die # Dateien rücken dann ${move} früher.`}
         />
@@ -206,7 +208,7 @@ function OffsetHint(props: { device: DeviceRow; typedAheadOfReferenceMs: number 
       {moveSeconds > 0 && (
         <Plural
           comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss"
-          value={device.sourceCount}
+          value={sourceCount}
           one={`Die Datei rückt dann ${move} später.`}
           other={`Die # Dateien rücken dann ${move} später.`}
         />
