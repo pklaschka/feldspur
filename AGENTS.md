@@ -326,7 +326,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Umgekehrt beginnt ein Wert nicht mit einem Verb, auch wenn das Wort auch ein Nomen ist: `exportRecord` liest sich
   wie „exportiere den Eintrag“, darum `lastExport`; ebenso `expectedCheckDigit` statt `checkDigit`. `add…` heißt „ändert das Übergebene“; eine Funktion, die eine neue Liste liefert, heißt `get…With…`
   (`getChosenWithPageImages()`). Eine Mutation (React Query) endet immer auf `Mutation`, auch als Rückgabewert eines
-  Hooks und als Prop (`createMutation`, `sessionChangeMutation`, `lookupMutation`). (#373)
+  Hooks und als Prop (`createMutation`, `sessionChangeMutation`, `lookupMutation`). (#373) Ebenso der Hook, der sie
+  liefert: `useSessionChangeMutation()`, `useEpisodeChangeMutation()`. (#390)
   Ein Partizip allein ist ein Zustand, kein Ding: `resolved` sagt nicht, was aufgelöst wurde (`timeline`),
   `reopened` nicht, was wieder geöffnet wurde (`reopenedBackup`). In Tests sagen Hilfen, was sie genau liefern:
   `getOpenDialog()`, `getRadioButtons()`, `getFileRow()`, `getChoiceLabels()` statt `getDialog`/`getRadios`/`getLine`/

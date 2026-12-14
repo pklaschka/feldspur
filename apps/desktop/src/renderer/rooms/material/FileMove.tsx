@@ -6,7 +6,7 @@ import { useId, useState, type FormEvent } from "react";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { Button, Dialog, Field, RadioGroup, TextInput } from "../../ui/index.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./FileMove.module.css";
 
 /** The choice “a new device”; no device has this id. */
@@ -86,7 +86,7 @@ function DeviceChoiceForm(props: {
   onDone: () => void;
 }) {
   const { t } = useLingui();
-  const sessionChangeMutation = useSessionChange(props.view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(props.view.session.id);
   const [chosenDeviceId, setChosenDeviceId] = useState<string | null>(props.startOnNewDevice ? NEW_DEVICE : null);
   const [newDeviceName, setNewDeviceName] = useState("");
   // Messages about missing choices appear only once “Verschieben” was pressed.
