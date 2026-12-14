@@ -1,6 +1,6 @@
 /**
  * State of the room “Zeitachse” that is not part of the project: where the time axis stood (zoom, scroll position)
- * when the room was last left. Cleared when the session switches (`resetRoomStores`).
+ * when the room was last left, and whether the task panel is folded. Cleared when the session switches (`resetRoomStores`).
  */
 import { createRoomStore } from "../../platform/index.ts";
 import type { RememberedViewport } from "./timelineViewport.ts";
@@ -9,20 +9,27 @@ import type { RememberedViewport } from "./timelineViewport.ts";
 export interface TimelineState {
   /** Zoom and scroll position of the time axis when the room was last left; `null` before that. */
   rememberedViewport: RememberedViewport | null;
+  /** The task panel below the tracks is folded to its head, to leave the tracks more room. */
+  isTaskPanelCollapsed: boolean;
 }
 
 /** What can happen in the room. */
 export type TimelineEvent =
   /** The room is left: keeps where the time axis stood, so it opens there again. */
-  { type: "rememberViewport"; rememberedViewport: RememberedViewport };
+  | { type: "rememberViewport"; rememberedViewport: RememberedViewport }
+  /** The task panel is folded to its head, or unfolded again. */
+  | { type: "toggleTaskPanel" };
 
-const START: TimelineState = { rememberedViewport: null };
+const START: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false };
 
 /** The next state of the room after an event. */
 export function step(state: TimelineState, event: TimelineEvent): void {
   switch (event.type) {
     case "rememberViewport":
       state.rememberedViewport = event.rememberedViewport;
+      break;
+    case "toggleTaskPanel":
+      state.isTaskPanelCollapsed = !state.isTaskPanelCollapsed;
   }
 }
 

@@ -1,0 +1,99 @@
+import { Trans } from "@lingui/react/macro";
+import { toPlainTimeString } from "@feldspur/core/time";
+import type { AnchorRow, DeviceClockState, DeviceRow, SessionView } from "../../../shared/api.ts";
+import { formatDurationDigits } from "../../i18n/index.ts";
+import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
+import styles from "./DeviceClockBasis.module.css";
+
+/**
+ * The cell “Abgleich” of a device in the table of clocks: what its clock's offset follows from. The reference clock
+ * says that the others are measured against it; a synced clock names its anchors (each a mark with the moment it ties)
+ * or that the offset was typed or comes from a time said aloud; a clock without a sync says so, with the suggested
+ * offset where the sound tracks gave one.
+ */
+export function DeviceClockBasis(props: { device: DeviceRow; view: SessionView; deviceClockState: DeviceClockState }) {
+  const { device, view, deviceClockState } = props;
+  if (deviceClockState.kind === "reference") {
+    return (
+      <span className={styles.deviceClockBasis}>
+        <Badge tone="good">
+          <Trans comment="Badge on the device all other clocks are measured against">Referenzuhr</Trans>
+        </Badge>
+        <Trans comment="Next to the badge “Referenzuhr” in the table of clocks">
+          Alle anderen Uhren werden an ihr gemessen.
+        </Trans>
+      </span>
+    );
+  }
+  if (deviceClockState.kind === "proposed") {
+    return (
+      <span className={styles.deviceClockBasis}>
+        <DeviceClockStatus deviceClockState={deviceClockState} />
+      </span>
+    );
+  }
+  if (deviceClockState.kind !== "synced") {
+    return (
+      <span className={styles.deviceClockBasis}>
+        <Badge tone="warn">
+          <Trans comment="Badge in the table of clocks on a device whose clock is not synced yet">
+            nicht abgeglichen
+          </Trans>
+        </Badge>
+        {device.kind === "photo" && (
+          <Trans comment="In the table of clocks next to “nicht abgeglichen” for a device that records no sound">
+            Kein Ton, also kein Vorschlag
+          </Trans>
+        )}
+      </span>
+    );
+  }
+  const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
+  const anchors = view.anchors.filter(
+    (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
+  );
+  return (
+    <span className={styles.deviceClockBasis}>
+      {anchors.map((anchor) => (
+        <span key={anchor.id} className={styles.anchor}>
+          <Icon name="anchor" />
+          <AnchorSentence anchor={anchor} view={view} />
+        </span>
+      ))}
+      {device.offsetBasis === "manual" && (
+        <Trans comment="In the table of clocks: the offset of this clock was typed by hand">von Hand</Trans>
+      )}
+      {device.offsetBasis === "spoken" && (
+        <Trans comment="In the table of clocks: the offset follows from a time of day said aloud in a recording">
+          aus einer angesagten Uhrzeit
+        </Trans>
+      )}
+    </span>
+  );
+}
+
+/**
+ * What an anchor ties together, in the words of the UI (the view's `description` is German from the main process):
+ * “A-01 = V-02 bei 10:36:10” with the time of day of the moment, or, while the first file has no place on the axis,
+ * each file with its point (“A-01 bei 6:10 = V-02 bei 0:00”).
+ */
+function AnchorSentence({ anchor, view }: { anchor: AnchorRow; view: SessionView }) {
+  const rowA = view.rows.find((row) => row.id === anchor.a.sourceId);
+  const labelA = rowA?.label ?? "?";
+  const labelB = view.rows.find((row) => row.id === anchor.b.sourceId)?.label ?? "?";
+  if (rowA?.startPlainDateTimeMs != null) {
+    const plainTimeString = toPlainTimeString(rowA.startPlainDateTimeMs + anchor.a.atMediaMs);
+    return (
+      <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({labelA}, {labelB}: short names like A-01), at a time of day">
+        {labelA} = {labelB} bei {plainTimeString}
+      </Trans>
+    );
+  }
+  const pointA = formatDurationDigits(anchor.a.atMediaMs);
+  const pointB = formatDurationDigits(anchor.b.atMediaMs);
+  return (
+    <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({labelA}, {labelB}: short names like A-01), each at a point from the file's start (m:ss)">
+      {labelA} bei {pointA} = {labelB} bei {pointB}
+    </Trans>
+  );
+}

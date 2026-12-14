@@ -1,7 +1,8 @@
 /**
  * States of the gallery for the room “Zeitachse” (stage 4 of the implementation plan, #251): the time axis zoomed
  * in as the design shows it, with a file the address points at, a session in which nothing has a position, and a
- * long day with as many files as the large test project holds, a session that forms episodes, and the legend.
+ * long day with as many files as the large test project holds, a session that forms episodes, the legend, and the
+ * task panel with the table of clocks.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, SourceRow } from "../../shared/api.ts";
@@ -27,6 +28,12 @@ const VIEW_WITHOUT_POSITIONS: SessionView = {
 
 /** “Zeichenerklärung” above the axis. */
 const LEGEND_BUTTON_SELECTOR = 'main button[aria-haspopup="dialog"]';
+
+/** “Wie funktioniert das?” in the head of the task panel. */
+const CLOCK_HELP_LINK_SELECTOR = 'main section:last-of-type button[aria-haspopup="dialog"]';
+/** The rows of the table of clocks whose states are shown: the camera on the tripod (synced), the photos (not). */
+const TRIPOD_ROW_SELECTOR = "main tbody tr:nth-child(2)";
+const CAMERA_ROW_SELECTOR = "main tbody tr:nth-child(4)";
 
 /** Start and end of the session's three episodes, as hours and minutes of the day. */
 const EPISODE_TIMES = [
@@ -116,6 +123,36 @@ export const TIMELINE_STATES: GalleryState[] = [
       [{ click: LEGEND_BUTTON_SELECTOR }],
       showApp(ROOM, { getSession: async () => VIEW_WITH_EPISODES }),
     ),
+  },
+  {
+    id: "timeline-clock-menu",
+    design: "zeitachse-uhr-menue",
+    group: "rooms/timeline",
+    title: "Table of clocks with the menu of a synced device open",
+    render: showAfterSteps([{ click: `${TRIPOD_ROW_SELECTOR} button[aria-haspopup="menu"]` }], showApp(ROOM)),
+  },
+  {
+    id: "timeline-clock-offset",
+    design: "zeitachse-abweichung",
+    group: "rooms/timeline",
+    title: "Table of clocks while the offset of a device is typed by hand",
+    render: showAfterSteps(
+      [
+        { click: `${CAMERA_ROW_SELECTOR} button[aria-haspopup="menu"]` },
+        { click: `${CAMERA_ROW_SELECTOR} [role="menuitem"]` },
+        { type: "103", into: `${CAMERA_ROW_SELECTOR} input` },
+        // “geht nach”, as in the design.
+        { click: `${CAMERA_ROW_SELECTOR} [role="radiogroup"] label:last-child input` },
+      ],
+      showApp(ROOM),
+    ),
+  },
+  {
+    id: "timeline-clock-help",
+    design: "zeitachse-hilfe",
+    group: "rooms/timeline",
+    title: "Work area with “Wie funktioniert das?” open",
+    render: showAfterSteps([{ click: CLOCK_HELP_LINK_SELECTOR }], showApp(ROOM)),
   },
   {
     id: "timeline-playhead",

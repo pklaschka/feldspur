@@ -1,0 +1,49 @@
+/*
+ * “Wie funktioniert das?” (`DeviceClockHelp.tsx`): a `<dialog popover="auto">` in the top layer, hung at its link in the head of
+ * the task panel (`TaskPanel.module.css` names the anchor).
+ */
+@layer app {
+  .deviceClockHelp {
+    /* Width of the sheet, and the room it leaves to the window's edge. */
+    --help-width: 29rem;
+    --window-gap: 1rem;
+
+    position-anchor: --clock-help-link;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block;
+    inset: auto;
+    inline-size: min(var(--help-width), calc(100vw - var(--window-gap)));
+    margin: var(--space-1) 0;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-floating);
+    font-size: var(--text-small);
+    line-height: var(--leading-body);
+
+    & p + p {
+      margin-block-start: var(--space-2);
+    }
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-block-end: var(--space-1);
+  }
+
+  /* Below the paragraphs, set off by a line as in the design. */
+  .links {
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block-start: var(--space-2);
+  }
+
+  .heading {
+    font-size: var(--text-body);
+    font-weight: var(--weight-strong);
+  }
+}

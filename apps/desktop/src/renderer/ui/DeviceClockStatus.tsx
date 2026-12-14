@@ -1,5 +1,5 @@
-import { Plural, Trans } from "@lingui/react/macro";
-import { formatDurationDigits } from "../i18n/index.ts";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { formatDurationDigitsWithDays } from "../i18n/index.ts";
 import type { DeviceClockState } from "../../shared/api.ts";
 import { Badge } from "./Badge.tsx";
 import { Icon } from "./Icon.tsx";
@@ -20,9 +20,10 @@ export interface DeviceClockStatusProps {
  * rooms, so the words and their translations exist once.
  */
 export function DeviceClockStatus({ deviceClockState, showAnchorIcon = false }: DeviceClockStatusProps) {
+  const { i18n } = useLingui();
   const { kind, anchors } = deviceClockState;
   const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;
-  const offset = formatDurationDigits(Math.abs(aheadOfReferenceMs));
+  const offset = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
   if (kind === "none") return null;
   if (kind === "reference") {
     return (

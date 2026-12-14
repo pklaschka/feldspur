@@ -89,7 +89,7 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 | --- | -------------------------------------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | [ ] | Die Uhr rückt beim Übernehmen sichtbar an ihren Platz, die Zeile bleibt kurz salbeigrün (#193)           | `Sync.tsx`, `styles.css`           | `rooms/timeline`; Bewegung als Variable in `ui`                                                             |
 | [ ] | „Zusammen anhören“ nach dem Übernehmen (#193)                                                            | `Sync.tsx`                         | `rooms/timeline`                                                                                            |
-| [ ] | Esc bricht eine angefangene Eingabe der Abweichung ab                                                    | `Sync.tsx`                         | `rooms/timeline`                                                                                            |
+| [x] | Esc bricht eine angefangene Eingabe der Abweichung ab                                                    | `Sync.tsx`                         | `rooms/timeline`                                                                                            |
 | [ ] | Feinabgleich: zweite Wellenform ziehen, „Einrasten“, „Anhören“ (eine links, eine rechts), Leertaste, ← → | `FineAlign.tsx`                    | `rooms/timeline`, Anker-Ablauf                                                                              |
 | [ ] | Wellenform logarithmisch (leise Sprache sichtbar) oder linear                                            | `Waveform.tsx`                     | `ui` oder `rooms/timeline`; Zeichnen wird übernommen                                                        |
 | [x] | Zeitachse auf Canvas: Lineal, Episoden, Spur je Gerät, Hüllkurven der Tonspuren                          | `timeline.ts`, `Review.tsx`        | `rooms/timeline`, als HTML (nur Wellenformen und Hüllkurven auf Canvas); Rechnung in `axis.ts`, `tracks.ts` |
@@ -102,6 +102,10 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 | [ ] | Zeitbelege je Quelle ab- und einschalten                                                                 | `inspector/Evidence.tsx`           | `rooms/timeline` (Seitenleiste, Stufe 4)                                                                    |
 
 ## Zeitachse: Tagebuch und Entscheiden (`rooms/timeline`, Stufe 5)
+
+Dazu (Zuri, Review #391): Die Reiter des Arbeitsbereichs werden Unterpfade mit `<Outlet />`
+(`/session/$sessionId/timeline/clocks`, `diary`, `decisions`); Plan in `apps/desktop/src/renderer/rooms/timeline/README.md`,
+Abschnitt „Arbeitsbereich und Uhren“.
 
 | ✓   | Feinheit                                                                                             | Heute                                   | Neu                                                              |
 | --- | ---------------------------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------- |

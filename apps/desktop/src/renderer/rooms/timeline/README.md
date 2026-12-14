@@ -8,22 +8,24 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 
 ## Aufbau
 
-| Datei                                                                                                                                                         | Was sie tut                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `Room.tsx`                                                                                                                                                    | liest die Ansicht des Einsatzes, legt die Steuerung der Achse an, setzt Minimap, Leiste und Spuren zusammen       |
-| `axis.ts`                                                                                                                                                     | reine Rechnung: Zeitraum der Achse, Anteile, Zoom, Schritte des Lineals                                           |
-| `tracks.ts`                                                                                                                                                   | reine Rechnung: welche Datei auf welcher Spur liegt, wohin die Pfeiltasten führen                                 |
-| `timelineViewport.ts`                                                                                                                                         | `TimelineViewport`: Zoom und Rollen außerhalb von React                                                           |
-| `Minimap.tsx`                                                                                                                                                 | der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                                        |
-| `TimelineToolbar.tsx`                                                                                                                                         | Leiste über der Achse: Abspielen, Uhrzeit, „Episoden zeigen“, Zeichenerklärung, Zoom                              |
-| `Timeline.tsx`, `TimelineTrack.tsx`, `TimelineItemButton.tsx`                                                                                                 | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                            |
-| `envelope.ts`, `EnvelopeCanvas.tsx`                                                                                                                           | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                             |
-| `TimelineItemHoverCard.tsx`                                                                                                                                   | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                            |
-| `open.ts`                                                                                                                                                     | wohin ein Doppelklick führt                                                                                       |
-| `episodes.ts`, `EpisodeTrack.tsx`, `EpisodeTrackItem.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useEpisodeChangeMutation.ts`, `useEpisodesSwitchMutation.ts` | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“ |
-| `Legend.tsx`                                                                                                                                                  | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                          |
-| `EmptyTimelineMessage.tsx`                                                                                                                                    | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                       |
-| `store.ts`                                                                                                                                                    | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                        |
+| Datei                                                                                                                                                                  | Was sie tut                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Room.tsx`                                                                                                                                                             | liest die Ansicht des Einsatzes, legt die Steuerung der Achse an, setzt Minimap, Leiste und Spuren zusammen                                |
+| `axis.ts`                                                                                                                                                              | reine Rechnung: Zeitraum der Achse, Anteile, Zoom, Schritte des Lineals                                                                    |
+| `tracks.ts`                                                                                                                                                            | reine Rechnung: welche Datei auf welcher Spur liegt, wohin die Pfeiltasten führen                                                          |
+| `timelineViewport.ts`, `useTimelineViewport.ts`                                                                                                                        | `TimelineViewport`: Zoom und Rollen außerhalb von React; der Hook legt sie je Einsatz an, merkt sie sich und hält die Abspielmarke im Bild |
+| `Minimap.tsx`                                                                                                                                                          | der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                                                                 |
+| `TimelineToolbar.tsx`                                                                                                                                                  | Leiste über der Achse: Abspielen, Uhrzeit, „Episoden zeigen“, Zeichenerklärung, Zoom                                                       |
+| `Timeline.tsx`, `TimelineTrack.tsx`, `TimelineItemButton.tsx`                                                                                                          | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                                                     |
+| `envelope.ts`, `EnvelopeCanvas.tsx`                                                                                                                                    | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                                                      |
+| `TimelineItemHoverCard.tsx`                                                                                                                                            | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                                                     |
+| `open.ts`                                                                                                                                                              | wohin ein Doppelklick führt                                                                                                                |
+| `episodes.ts`, `EpisodeTrack.tsx`, `EpisodeTrackItem.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useSessionChangeMutation.ts`, `useEpisodesSwitchMutation.ts`          | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“                          |
+| `Legend.tsx`                                                                                                                                                           | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                                                   |
+| `TaskPanel.tsx`, `DeviceClockHelp.tsx`                                                                                                                                 | Arbeitsbereich unter den Spuren: Aufgaben als Reiter, „Wie funktioniert das?“, einklappen                                                  |
+| `DeviceClockTable.tsx`, `DeviceClockRow.tsx`, `DeviceClockName.tsx`, `DeviceClockBasis.tsx`, `DeviceClockMenu.tsx`, `DeviceClockOffsetRow.tsx`, `deviceClockOffset.ts` | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                                               |
+| `EmptyTimelineMessage.tsx`                                                                                                                                             | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                                                |
+| `store.ts`                                                                                                                                                             | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                                                 |
 
 ## Teile des Raums und ihre Namen
 
@@ -103,8 +105,8 @@ des rollenden Elements, damit ein Klick auf sie nicht spult.
 „Episoden zeigen“ schaltet die Episoden des Einsatzes ein (`session.episodes`, derselbe Schalter wie bisher „Episoden
 bilden“); die Zeile „Episoden“ liegt dann zwischen Lineal und Spuren. Der Hauptprozess rechnet die Episoden aus den
 Tonspuren und den Anpassungen von Hand; der Raum zeigt sie und meldet Änderungen (`moveEpisodeEdge`,
-`addEpisodeAround`, `resetEpisodes`), jede ein Schritt im Verlauf. Die Mutation dafür (`useEpisodeChangeMutation`) gleicht der
-in „Material“ (`useSessionChange`); sie steht hier eigens, weil Räume keinen Code teilen und `platform` keine
+`addEpisodeAround`, `resetEpisodes`), jede ein Schritt im Verlauf. Die Mutation dafür (`useSessionChangeMutation`) gleicht der
+in „Material“ (`useSessionChangeMutation`); sie steht hier eigens, weil Räume keinen Code teilen und `platform` keine
 Mutationen hält.
 
 Ein Griff an jedem Ende eines Balkens ist ein Regler über die Uhrzeit: Ziehen verschiebt die Grenze, ← → um zehn
@@ -120,6 +122,30 @@ Die **Zeichenerklärung** ist ein `popover="auto"` unter ihrem Knopf (CSS-Anker 
 `TimelineToolbar.module.css`, damit sie auch am Knopf hängt, wenn das Hilfe-Menü sie öffnet). Beim Öffnen geht der Fokus auf
 das Blatt selbst, beim Schließen gibt der Browser ihn zurück. Der Befehl
 `TIMELINE_COMMANDS.showLegend` öffnet sie auch aus dem Hilfe-Menü; dort steht er nur, solange der Raum offen ist.
+
+## Arbeitsbereich und Uhren
+
+Unter den Spuren liegt der Arbeitsbereich mit den Aufgaben des Raums als Reiter. Gebaut ist „Uhren“; „Tagebuch“ und
+„Zu entscheiden“ folgen mit Stufe 5 und sind bis dahin nicht wählbar. Die Zahl am Reiter zählt die Uhren ohne
+Abgleich. Ob der Bereich eingeklappt ist, merkt sich `store.ts`.
+
+**Für Stufe 5 (Zuri, Review #391):** Sobald „Tagebuch“ und „Zu entscheiden“ gebaut werden, wird die Aufgabe Teil der
+Adresse, wie die Teile von „Projekt und Datensatz“: Die Reiter werden `Link`s, der Inhalt des Bereichs ein `<Outlet />`,
+die Adresse heißt `/session/$sessionId/timeline/clocks` (`diary`, `decisions`). Dafür bekommt die Zeitachse in
+`shell/router.tsx` eine eigene Route neben dem allgemeinen `$room`, mit den Aufgaben als Kindern; ohne Aufgabe leitet
+sie auf `clocks` um. Die Konstante `TASKS` in `TaskPanel.tsx` fällt dann weg.
+
+Die Uhrentabelle zeigt je Gerät mit Uhr, wie weit sie abweicht und woraus das folgt (`getDeviceClockState` aus
+`platform`, dieselbe Aussage wie im Kopf der Spur und im Material). Die Abweichung von Hand wird in der Zeile selbst
+getippt (`DeviceClockOffsetRow`): Feld, „geht vor“ oder „geht nach“, Enter hält fest, Esc bricht ab. Ganze Tage („1 T 0:12“)
+sind die Datumskorrektur der Geräteuhr (`DeviceRow.dateShiftDays`, mit umgekehrtem Vorzeichen), der Rest die
+Abweichung; `setDeviceOffset` setzt beides in einem Schritt (`setDeviceOffsetByHand` im Hauptprozess, ein Schritt im
+Verlauf). Angezeigt wird überall die ganze Abweichung („geht 1 Tag 0:12 vor“, `formatDurationDigitsWithDays`), auch bei einem
+Vorschlag; das Feld öffnet mit ihr und liest sie wieder (Tage als „T“, „Tag(e)“, „d“, „day(s)“). Ein geleertes Feld
+nimmt Abweichung und Datumskorrektur zurück. Nach „Festhalten“ oder „Abbrechen“ geht der Fokus auf das Menü „⋯“ der
+Zeile. Wo Anker oder eine angesagte Uhrzeit die Abweichung geben, gehen sie einer getippten vor (#213); dort ist
+„Abweichung von Hand ändern“ nicht wählbar. Ein Anker steht als „A-01 = V-02 bei 10:36:10“ (Uhrzeit des Moments); den
+deutschen Satz `AnchorRow.description` aus dem Hauptprozess zeigt die Tabelle nicht.
 
 ## Maße auf der Achse und ihre Namen
 

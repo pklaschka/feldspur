@@ -474,7 +474,7 @@ describe("boundary of an episode", () => {
 describe("what the room remembers", () => {
   it("keeps where the axis stood when the room is left", () => {
     // Given
-    const state: TimelineState = { rememberedViewport: null };
+    const state: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false };
     const rememberedViewport = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
 
     // When
@@ -807,7 +807,7 @@ describe("room “Zeitachse”", () => {
   it("explains the shapes of the axis in a legend, which the help menu opens too", async () => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => view });
-    const legend = document.querySelector<HTMLElement>('main [role="dialog"]')!;
+    const legend = document.querySelector<HTMLElement>("main dialog")!;
     const showPopover = vi.spyOn(legend, "showPopover");
 
     // When

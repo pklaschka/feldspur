@@ -7,10 +7,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
-import { addDays, toPlainDateTimeMs } from "@feldspur/core/time";
+import { addDays, toMilliseconds, toPlainDateTimeMs } from "@feldspur/core/time";
 import { applyImport, getEvidenceFromFilename, getEvidenceFromMediaTags, type ImportCandidate } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { setDeviceDateShift, setDeviceStampMeaning } from "../src/main/device-clock.ts";
+import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../src/main/device-clock.ts";
+import { getDeviceClockState } from "../src/renderer/platform/device-clock.ts";
+import { splitAheadOfReferenceMs } from "../src/renderer/rooms/timeline/deviceClockOffset.ts";
 import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
@@ -100,6 +102,41 @@ describe("setDeviceDateShift", () => {
     const { device } = seed();
     expect(() => setDeviceDateShift(store, device.id, 1.5)).toThrow(/daysNotWhole/);
     expect(() => setDeviceDateShift(store, device.id, 40_000)).toThrow(/daysNotWhole/);
+  });
+});
+
+describe("setDeviceOffsetByHand", () => {
+  const offsetAheadMs = toMilliseconds({ hours: 24, seconds: 12 });
+
+  it("takes whole days of an offset typed by hand as the correction of the date, and shows them again", () => {
+    // Given: a camera whose clock ran a day and twelve seconds ahead, as typed into the table of clocks
+    const { session, device } = seed();
+    const before = getStarts(session.id);
+    const { offsetMs, dateShiftDays } = splitAheadOfReferenceMs(offsetAheadMs);
+
+    // When
+    setDeviceOffsetByHand(store, device.id, offsetMs, dateShiftDays);
+
+    // Then: the files move a day and twelve seconds earlier, with the day stored as the date's correction
+    expect(getStarts(session.id)).toEqual(before.map((ms) => ms - offsetAheadMs));
+    const view = getSessionView(store, session.id);
+    const deviceRow = view.allDevices[0]!;
+    expect(deviceRow).toMatchObject({ offsetMs: 12_000, offsetBasis: "manual", dateShiftDays: -1 });
+    // And: the UI reads the whole offset back from both
+    expect(getDeviceClockState(deviceRow, view).aheadOfReferenceMs).toBe(offsetAheadMs);
+  });
+
+  it("changes nothing when the days are more than a century", () => {
+    const { session, device } = seed();
+    expect(() => setDeviceOffsetByHand(store, device.id, 0, 40_000)).toThrow(/daysNotWhole/);
+    expect(getSessionView(store, session.id).allDevices[0]).toMatchObject({ offsetBasis: "unknown", dateShiftDays: 0 });
+  });
+
+  it("leaves the correction of the date alone without days", () => {
+    const { session, device } = seed();
+    setDeviceDateShift(store, device.id, 2);
+    setDeviceOffsetByHand(store, device.id, null);
+    expect(getSessionView(store, session.id).allDevices[0]).toMatchObject({ dateShiftDays: 2 });
   });
 });
 
