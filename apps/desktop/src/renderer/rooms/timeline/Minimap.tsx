@@ -37,7 +37,7 @@ function getPointerAxisFraction(event: globalThis.PointerEvent, minimapLine: HTM
 /** Properties of `Minimap`. */
 export interface MinimapProps {
   tracks: readonly Track[];
-  range: AxisRange;
+  axisRange: AxisRange;
   /** From when to when the session's content reaches, for the times in front of the strip. */
   contentRange: AxisRange;
   viewport: TimelineViewport;
@@ -53,7 +53,7 @@ export interface MinimapProps {
  */
 export function Minimap(props: MinimapProps) {
   const { t } = useLingui();
-  const { range, viewport } = props;
+  const { axisRange, viewport } = props;
   const startPlainTimeString = toHourMinutePlainTimeString(props.contentRange.startPlainDateTimeMs);
   const endPlainTimeString = toHourMinutePlainTimeString(props.contentRange.endPlainDateTimeMs);
   return (
@@ -71,9 +71,9 @@ export function Minimap(props: MinimapProps) {
           {startPlainTimeString} – {endPlainTimeString}
         </span>
       </p>
-      <MinimapLine range={range} viewport={viewport} timelineId={props.timelineId}>
-        <MinimapMarks tracks={props.tracks} range={range} />
-        <Playhead range={range} />
+      <MinimapLine axisRange={axisRange} viewport={viewport} timelineId={props.timelineId}>
+        <MinimapMarks tracks={props.tracks} axisRange={axisRange} />
+        <Playhead axisRange={axisRange} />
       </MinimapLine>
     </div>
   );
@@ -85,9 +85,9 @@ export function Minimap(props: MinimapProps) {
  * drawing anew: the controller says so, the element is written to.
  */
 // long-function: pointer and keys both move the one frame and share its reading of the controller
-function MinimapLine(props: Pick<MinimapProps, "range" | "viewport" | "timelineId"> & { children: ReactNode }) {
+function MinimapLine(props: Pick<MinimapProps, "axisRange" | "viewport" | "timelineId"> & { children: ReactNode }) {
   const { t } = useLingui();
-  const { range, viewport } = props;
+  const { axisRange, viewport } = props;
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const writeFrame = () => {
@@ -101,10 +101,13 @@ function MinimapLine(props: Pick<MinimapProps, "range" | "viewport" | "timelineI
         hiddenAxisFraction <= 0 ? 0 : Math.round((viewportStartAxisFraction / hiddenAxisFraction) * 100);
       element.setAttribute("aria-valuenow", String(scrollbarValueNow));
       const visibleStartPlainTimeString = toHourMinutePlainTimeString(
-        getPlainDateTimeMsAtAxisFraction(range, viewportStartAxisFraction),
+        getPlainDateTimeMsAtAxisFraction(axisRange, viewportStartAxisFraction),
       );
       const visibleEndPlainTimeString = toHourMinutePlainTimeString(
-        getPlainDateTimeMsAtAxisFraction(range, Math.min(1, viewportStartAxisFraction + viewportLengthAxisFraction)),
+        getPlainDateTimeMsAtAxisFraction(
+          axisRange,
+          Math.min(1, viewportStartAxisFraction + viewportLengthAxisFraction),
+        ),
       );
       const scrollbarValueText = t({
         comment:
@@ -115,7 +118,7 @@ function MinimapLine(props: Pick<MinimapProps, "range" | "viewport" | "timelineI
     };
     writeFrame();
     return viewport.subscribe(writeFrame);
-  }, [viewport, range, t]);
+  }, [viewport, axisRange, t]);
 
   const onMinimapLinePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -173,14 +176,20 @@ function MinimapLine(props: Pick<MinimapProps, "range" | "viewport" | "timelineI
  * What the minimap draws of the session: the hours and one mark per file. Kept apart and in `memo`, so that
  * nothing of it is drawn anew while the frame moves.
  */
-const MinimapMarks = memo(function MinimapMarks({ tracks, range }: { tracks: readonly Track[]; range: AxisRange }) {
+const MinimapMarks = memo(function MinimapMarks({
+  tracks,
+  axisRange,
+}: {
+  tracks: readonly Track[];
+  axisRange: AxisRange;
+}) {
   return (
     <div className={styles.marks} aria-hidden="true">
-      {getTickPlainDateTimeMsList(range, getOverviewTickStepDurationMs(range)).map((tickPlainDateTimeMs) => (
+      {getTickPlainDateTimeMsList(axisRange, getOverviewTickStepDurationMs(axisRange)).map((tickPlainDateTimeMs) => (
         <span
           key={tickPlainDateTimeMs}
           className={styles.tick}
-          style={toCSSVars({ at: formatPercent(getAxisFraction(range, tickPlainDateTimeMs)) })}
+          style={toCSSVars({ at: formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
         >
           {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
         </span>
@@ -191,7 +200,7 @@ const MinimapMarks = memo(function MinimapMarks({ tracks, range }: { tracks: rea
             <span
               key={item.id}
               className={item.kind === "recording" ? styles.recordingMark : styles.momentMark}
-              data-kind={item.row.kind}
+              data-kind={item.source.kind}
               style={toCSSVars({
                 at: formatPercent(item.startAxisFraction),
                 length: item.kind === "recording" ? formatPercent(item.lengthAxisFraction) : undefined,

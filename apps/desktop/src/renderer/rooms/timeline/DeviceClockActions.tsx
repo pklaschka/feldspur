@@ -12,7 +12,7 @@ import styles from "./DeviceClockActions.module.css";
 export interface DeviceClockActionsProps {
   device: DeviceRow;
   view: SessionView;
-  state: DeviceClockState;
+  deviceClockState: DeviceClockState;
   /** The suggestion that counts for the device; `null`: none waits. */
   proposal: ProposalRow | null;
   /** Makes a change to the device's clock; the caller reports what fails. */
@@ -30,16 +30,16 @@ export interface DeviceClockActionsProps {
  * main button and stands alone. The reference clock has no actions.
  */
 export function DeviceClockActions(props: DeviceClockActionsProps) {
-  const { device, view, state, proposal, onChange, onAcceptProposal, onEditOffset } = props;
+  const { device, view, deviceClockState, proposal, onChange, onAcceptProposal, onEditOffset } = props;
   // After a search that found nothing for the device, the anchor is the way on: its button is the row's main one.
-  const isAnchorNext = state.kind === "unsynced" && hasFruitlessAnalysis(device, view);
-  if (state.kind === "reference") return null;
+  const isAnchorNext = deviceClockState.kind === "unsynced" && hasFruitlessAnalysis(device, view);
+  if (deviceClockState.kind === "reference") return null;
   return (
     <span className={styles.deviceClockActions}>
-      {state.kind === "proposed" && proposal && (
+      {deviceClockState.kind === "proposed" && proposal && (
         <ProposalButtons proposal={proposal} onAccept={() => onAcceptProposal(proposal)} />
       )}
-      {state.kind === "unsynced" && (
+      {deviceClockState.kind === "unsynced" && (
         <Button
           size="sm"
           icon="anchor"
@@ -51,7 +51,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
           </Trans>
         </Button>
       )}
-      {state.kind === "unsynced" && !isAnchorNext && (
+      {deviceClockState.kind === "unsynced" && !isAnchorNext && (
         <Button
           size="sm"
           tooltip={
@@ -68,7 +68,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
       )}
       <DeviceClockMenu
         device={device}
-        proposal={state.kind === "proposed" ? proposal : null}
+        proposal={deviceClockState.kind === "proposed" ? proposal : null}
         anchor={findDeviceAnchor(view, device.id)}
         onChange={onChange}
         onEditOffset={onEditOffset}

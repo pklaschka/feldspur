@@ -12,7 +12,7 @@ import {
 /** What `useEdgeMove` needs to know about the episode and the axis it lies on. */
 export interface EdgeMoveInput {
   episode: EpisodeRow;
-  range: AxisRange;
+  axisRange: AxisRange;
   viewport: TimelineViewport;
   /**
    * Called when a boundary was let go at a new place, with where it lay and where it lies now.
@@ -46,7 +46,7 @@ interface MovingEdge {
  *   grip of an edge.
  */
 // long-function: one gesture from press to release; its handlers share the boundary on its way
-export function useEdgeMove({ episode, range, viewport, onMoveEdge }: EdgeMoveInput) {
+export function useEdgeMove({ episode, axisRange, viewport, onMoveEdge }: EdgeMoveInput) {
   const [movingEdge, setMovingEdge] = useState<MovingEdge | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const shownEpisode: EpisodeRow = {
@@ -56,12 +56,12 @@ export function useEdgeMove({ episode, range, viewport, onMoveEdge }: EdgeMoveIn
   };
   const getAskedPlainDateTimeMs = (clientX: number) => {
     const axisFraction = viewport.getAxisFractionAtClientX(clientX);
-    return axisFraction === null ? null : getPlainDateTimeMsAtAxisFraction(range, axisFraction);
+    return axisFraction === null ? null : getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction);
   };
   const moveEdge = (edge: EpisodeEdge, askedPlainDateTimeMs: number) => {
     // From where the view has the boundary: the main process adds or removes the stretch in between.
     const fromPlainDateTimeMs = getEdgePlainDateTimeMs(episode, edge);
-    const toPlainDateTimeMs = clampEdgePlainDateTimeMs(episode, edge, askedPlainDateTimeMs, range);
+    const toPlainDateTimeMs = clampEdgePlainDateTimeMs(episode, edge, askedPlainDateTimeMs, axisRange);
     if (toPlainDateTimeMs === fromPlainDateTimeMs) return setMovingEdge(null);
     const sentEdge = { edge, plainDateTimeMs: toPlainDateTimeMs };
     setMovingEdge(sentEdge);
@@ -85,7 +85,10 @@ export function useEdgeMove({ episode, range, viewport, onMoveEdge }: EdgeMoveIn
     onPointerMove: (event) => {
       const askedPlainDateTimeMs = isDragging ? getAskedPlainDateTimeMs(event.clientX) : null;
       if (askedPlainDateTimeMs === null) return;
-      setMovingEdge({ edge, plainDateTimeMs: clampEdgePlainDateTimeMs(episode, edge, askedPlainDateTimeMs, range) });
+      setMovingEdge({
+        edge,
+        plainDateTimeMs: clampEdgePlainDateTimeMs(episode, edge, askedPlainDateTimeMs, axisRange),
+      });
     },
     // Where the pointer is let go, not where the last move was drawn: that render may not have happened yet.
     onPointerUp: (event) => {

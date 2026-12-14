@@ -9,7 +9,10 @@ import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatOffsetDigits, setLocale } from "../src/renderer/i18n/index.ts";
 import { getDeviceClockState, resetRoomStores } from "../src/renderer/platform/index.ts";
-import { parseTypedOffsetDurationMs, splitTotalOffsetMs } from "../src/renderer/rooms/timeline/deviceClockOffset.ts";
+import {
+  parseTypedOffsetDurationMs,
+  splitAheadOfReferenceMs,
+} from "../src/renderer/rooms/timeline/deviceClockOffset.ts";
 import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import { click, closeApps, fire, openApp, type } from "./shell-app.tsx";
 
@@ -61,9 +64,9 @@ describe("offset typed by hand", () => {
   });
 
   it("stores whole days as the correction of the clock's date, with the opposite sign, and the rest as the offset", () => {
-    expect(splitTotalOffsetMs(DAY_MS + 12_000)).toEqual({ offsetMs: 12_000, dateShiftDays: -1 });
-    expect(splitTotalOffsetMs(-(2 * DAY_MS + 5_000))).toEqual({ offsetMs: -5_000, dateShiftDays: 2 });
-    expect(splitTotalOffsetMs(-63_000)).toEqual({ offsetMs: -63_000, dateShiftDays: 0 });
+    expect(splitAheadOfReferenceMs(DAY_MS + 12_000)).toEqual({ offsetMs: 12_000, dateShiftDays: -1 });
+    expect(splitAheadOfReferenceMs(-(2 * DAY_MS + 5_000))).toEqual({ offsetMs: -5_000, dateShiftDays: 2 });
+    expect(splitAheadOfReferenceMs(-63_000)).toEqual({ offsetMs: -63_000, dateShiftDays: 0 });
   });
 
   it("is written with its days named, in the language of the UI", () => {
@@ -77,10 +80,10 @@ describe("offset typed by hand", () => {
     const tripod = { ...view.devices.find((device) => device.id === "tripod")!, offsetMs: 12_000, dateShiftDays: -1 };
 
     // When
-    const state = getDeviceClockState(tripod, view);
+    const deviceClockState = getDeviceClockState(tripod, view);
 
     // Then
-    expect(state.offsetMs).toBe(DAY_MS + 12_000);
+    expect(deviceClockState.aheadOfReferenceMs).toBe(DAY_MS + 12_000);
   });
 
   it("counts the corrected days into a suggested offset too", () => {
@@ -88,10 +91,10 @@ describe("offset typed by hand", () => {
     const phone = { ...view.devices.find((device) => device.id === "phone")!, dateShiftDays: -1 };
 
     // When
-    const state = getDeviceClockState(phone, view);
+    const deviceClockState = getDeviceClockState(phone, view);
 
     // Then
-    expect(state).toMatchObject({ kind: "proposed", offsetMs: DAY_MS + 12_000 });
+    expect(deviceClockState).toMatchObject({ kind: "proposed", aheadOfReferenceMs: DAY_MS + 12_000 });
   });
 });
 

@@ -20,7 +20,7 @@ const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
  */
 export const EnvelopeCanvas = memo(function EnvelopeCanvas({ envelope }: { envelope: Envelope }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const columns = getEnvelopeColumns(envelope.data, MAX_COLUMNS);
+  const columns = getEnvelopeColumns(envelope.loudnessValues, MAX_COLUMNS);
   useEffect(() => {
     const element = canvas.current;
     const context = element?.getContext("2d");
