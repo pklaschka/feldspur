@@ -28,7 +28,7 @@ function findRefinementById(view: SessionView, anchorId: string): AnchorRefineme
   if (anchor) {
     const refinement = findAnchorRefinement(anchor, view, null);
     // A set anchor has already moved the clock: the device says how far it is off.
-    return refinement && { ...refinement, previousOffsetMs: refinement.device.offsetMs };
+    return refinement && { ...refinement, previousAnchorOffsetMs: refinement.device.offsetMs };
   }
   const proposal = view.proposals.find((candidate) => candidate.anchorId === anchorId);
   return proposal ? findAnchorRefinement({ ...proposal, id: proposal.anchorId }, view, proposal.impliedOffsetMs) : null;

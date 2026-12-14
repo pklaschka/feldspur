@@ -9,7 +9,7 @@ import { WaveformStrip } from "./WaveformStrip.tsx";
 import styles from "./AnchorRefinementWaves.module.css";
 
 /** An arrow key moves the wave by this fraction of what is visible; with Shift ten times as far. */
-const KEY_STEP_PER_VISIBLE = 1 / 500;
+const KEY_STEP_VISIBLE_DURATION_FRACTION = 1 / 500;
 
 /** Properties of `AnchorRefinementWaves`. */
 export interface AnchorRefinementWavesProps {
@@ -40,7 +40,7 @@ export function AnchorRefinementWaves(props: AnchorRefinementWavesProps) {
     maximumFractionDigits: 2,
     signDisplay: "exceptZero",
   }).format(rightwardMoveDurationMs / 1000);
-  const waveDrag = useWaveDrag(refinementOffsetMs, visibleDurationMs, onMove);
+  const waveDrag = useWaveDragHandlers(refinementOffsetMs, visibleDurationMs, onMove);
   return (
     <div className={styles.anchorRefinementWaves}>
       <WaveformStrip
@@ -117,7 +117,7 @@ function PreviousAlignmentMark(props: { refinementOffsetMs: number; visibleDurat
   return (
     <i
       className={styles.previousAlignmentMark}
-      style={toCSSVars({ at: formatPercent(stripFraction) })}
+      style={toCSSVars({ markStripFraction: formatPercent(stripFraction) })}
       title={t({
         comment: "Tooltip of the small mark on the lower wave of fine alignment that shows where the wave lay before",
         message: "Lage vor dem Feinabgleich",
@@ -132,7 +132,7 @@ function PreviousAlignmentMark(props: { refinementOffsetMs: number; visibleDurat
  *
  * @returns The handlers for the strip's element.
  */
-function useWaveDrag(
+function useWaveDragHandlers(
   refinementOffsetMs: number,
   visibleDurationMs: number,
   onMove: (refinementOffsetMs: number) => void,
@@ -157,7 +157,8 @@ function useWaveDrag(
     onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
-      const stepDurationMs = Math.max(1, visibleDurationMs * KEY_STEP_PER_VISIBLE) * (event.shiftKey ? 10 : 1);
+      const stepDurationMs =
+        Math.max(1, visibleDurationMs * KEY_STEP_VISIBLE_DURATION_FRACTION) * (event.shiftKey ? 10 : 1);
       onMove(refinementOffsetMs + (event.key === "ArrowLeft" ? stepDurationMs : -stepDurationMs));
     },
   };

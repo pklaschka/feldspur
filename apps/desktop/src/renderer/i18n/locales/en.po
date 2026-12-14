@@ -1152,7 +1152,7 @@ msgstr "Collapse work area"
 #. Choice where a time read or heard is typed (“Anker setzen”, sidebar of a file): how exactly it is known; {tolerance}: a length such as “1 Min.”
 #. Entering a time by hand: how precise the time is; {tolerance}: a length such as “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-#: apps/desktop/src/renderer/rooms/timeline/useVisibleTimePrecisionOptions.ts
+#: apps/desktop/src/renderer/rooms/timeline/useObservedTimePrecisionOptions.ts
 msgid "auf {tolerance}"
 msgstr "within {tolerance}"
 
@@ -2781,13 +2781,13 @@ msgstr "Take device out of the field session"
 
 #. Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs behind; {offset}: like 2:47
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "Gerät sagt {statedPlainTimeString}, es geht {offset} nach"
-msgstr "Device says {statedPlainTimeString}, it runs {offset} behind"
+msgid "Gerät sagt {observedPlainTimeString}, es geht {offset} nach"
+msgstr "Device says {observedPlainTimeString}, it runs {offset} behind"
 
 #. Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs ahead; {offset}: like 2:47
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "Gerät sagt {statedPlainTimeString}, es geht {offset} vor"
-msgstr "Device says {statedPlainTimeString}, it runs {offset} ahead"
+msgid "Gerät sagt {observedPlainTimeString}, es geht {offset} vor"
+msgstr "Device says {observedPlainTimeString}, it runs {offset} ahead"
 
 #. Heading of the column with the devices in front of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/Timeline.tsx
@@ -3550,8 +3550,8 @@ msgstr "Name or address of the licence."
 
 #. Below a piece of time evidence: the time it names, hh:mm:ss
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "nennt {statedPlainTimeString}"
-msgstr "names {statedPlainTimeString}"
+msgid "nennt {observedPlainTimeString}"
+msgstr "names {observedPlainTimeString}"
 
 #. Button: takes the changed file as it is now as the original; can be undone
 #. Entry in a file's menu in the room “Material”
@@ -4087,12 +4087,12 @@ msgid "Rückgängig gemacht: {label}"
 msgstr "Undone: {label}"
 
 #. On a track of the time axis while an anchor is set: the device's files would move earlier by {duration}, minutes and seconds like “1:03”
-#: apps/desktop/src/renderer/rooms/timeline/PlacementShiftLabel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
 msgid "rückt {duration} Min. früher"
 msgstr "moves {duration} min earlier"
 
 #. On a track of the time axis while an anchor is set: the device's files would move later by {duration}, minutes and seconds like “1:03”
-#: apps/desktop/src/renderer/rooms/timeline/PlacementShiftLabel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
 msgid "rückt {duration} Min. später"
 msgstr "moves {duration} min later"
 

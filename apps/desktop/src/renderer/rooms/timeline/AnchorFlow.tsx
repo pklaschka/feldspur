@@ -9,13 +9,13 @@ import {
   findLikelyTrueTimePoint,
   findTrueTimeRecordings,
   getAnchorOffsetMs,
-  getAnchorOffsetMsFromVisibleTime,
+  getAnchorOffsetMsFromObservedTime,
   toAnchorInput,
-  toVisibleTimeInput,
+  toObservedTimeInput,
   type AnchorPoint,
   type AnchorPrecision,
-  type TrueTimeSource,
-  type VisibleTimePrecision,
+  type TrueTimeOrigin,
+  type ObservedTimePrecision,
 } from "./anchorPoints.ts";
 import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
@@ -23,7 +23,7 @@ import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { TrueTimePointPane } from "./TrueTimePointPane.tsx";
 import { useSessionChange } from "./useSessionChange.ts";
 import { usePendingAnchorOnAxis } from "./usePendingAnchorOnAxis.ts";
-import { useVisibleTimePrecisionOptions } from "./useVisibleTimePrecisionOptions.ts";
+import { useObservedTimePrecisionOptions } from "./useObservedTimePrecisionOptions.ts";
 import styles from "./AnchorFlow.module.css";
 
 /** Properties of `AnchorFlow`. */
@@ -66,7 +66,7 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
   return (
     <>
       <AnchorFlowHeader deviceLabel={device.label} onBack={() => onClose(false)} />
-      <AnchorFlowPanes
+      <AnchorFlowBody
         view={view}
         device={device}
         files={files}
@@ -95,7 +95,7 @@ type AnchorChange = (platform: Platform) => Promise<SessionView>;
  * The two panes and the result of “Anker setzen”. It holds what the second pane knows (the point in a recording, or
  * the time that is read or heard) and derives from it how far the clock is off and how the anchor is set.
  */
-function AnchorFlowPanes(props: {
+function AnchorFlowBody(props: {
   view: SessionView;
   device: DeviceRow;
   files: readonly SessionView["rows"][number][];
@@ -110,27 +110,27 @@ function AnchorFlowPanes(props: {
   const { view, device, files, deviceClockPoint, note } = props;
   const recordings = findTrueTimeRecordings(view, device.id);
   // The recording comes first, also while none has a known time: its pane then says how to get one.
-  const [trueTimeSource, setTrueTimeSource] = useState<TrueTimeSource>("recording");
+  const [trueTimeOrigin, setTrueTimeOrigin] = useState<TrueTimeOrigin>("recording");
   const [chosenTrueTimePoint, setChosenTrueTimePoint] = useState<AnchorPoint | null>(null);
   // Until a point is picked in the second pane, it follows the first: the recording that ran at that time.
   const trueTimePoint = chosenTrueTimePoint ?? findLikelyTrueTimePoint(deviceClockPoint, recordings);
-  const [visibleTimeString, setVisibleTimeString] = useState("");
+  const [observedPlainTimeString, setObservedPlainTimeString] = useState("");
   const [anchorPrecision, setAnchorPrecision] = useState<AnchorPrecision>("second");
-  const [visibleTimePrecision, setVisibleTimePrecision] = useState<VisibleTimePrecision>("exact");
+  const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
   const anchorPrecisionOptions = useAnchorPrecisionOptions();
-  const visibleTimePrecisionOptions = useVisibleTimePrecisionOptions();
-  const isFromRecording = trueTimeSource === "recording";
+  const observedTimePrecisionOptions = useObservedTimePrecisionOptions();
+  const isFromRecording = trueTimeOrigin === "recording";
   // Nothing follows before the moment was shown in the second pane: where the recording starts is only a guess.
   const anchorOffsetMs = isFromRecording
     ? chosenTrueTimePoint && getAnchorOffsetMs(deviceClockPoint, chosenTrueTimePoint)
-    : getAnchorOffsetMsFromVisibleTime(deviceClockPoint, visibleTimeString);
+    : getAnchorOffsetMsFromObservedTime(deviceClockPoint, observedPlainTimeString);
   usePendingAnchorOnAxis(deviceClockPoint, isFromRecording ? chosenTrueTimePoint : null, anchorOffsetMs);
   const setAnchor = () => {
     if (isFromRecording && chosenTrueTimePoint) {
       const anchorInput = toAnchorInput(deviceClockPoint, chosenTrueTimePoint, anchorPrecision, note);
       props.onSetAnchor((platform) => platform.addAnchor(anchorInput));
     } else if (!isFromRecording) {
-      const timeInput = toVisibleTimeInput(deviceClockPoint, visibleTimeString, visibleTimePrecision, note);
+      const timeInput = toObservedTimeInput(deviceClockPoint, observedPlainTimeString, observedTimePrecision, note);
       props.onSetAnchor((platform) => platform.addTime(timeInput));
     }
   };
@@ -156,13 +156,13 @@ function AnchorFlowPanes(props: {
         =
       </span>
       <TrueTimePointPane
-        trueTimeSource={trueTimeSource}
-        onTrueTimeSourceChange={setTrueTimeSource}
+        trueTimeOrigin={trueTimeOrigin}
+        onTrueTimeOriginChange={setTrueTimeOrigin}
         recordings={recordings}
         trueTimePoint={trueTimePoint}
         onChange={setChosenTrueTimePoint}
-        visibleTimeString={visibleTimeString}
-        onVisibleTimeStringChange={setVisibleTimeString}
+        observedPlainTimeString={observedPlainTimeString}
+        onObservedPlainTimeStringChange={setObservedPlainTimeString}
       />
       {/* Both ways stand in the same place without a key, so React keeps the one result and its live region. */}
       {isFromRecording ? (
@@ -175,9 +175,9 @@ function AnchorFlowPanes(props: {
       ) : (
         <AnchorFlowResult
           {...sharedAnchorFlowResultProps}
-          precision={visibleTimePrecision}
-          precisionOptions={visibleTimePrecisionOptions}
-          onPrecisionChange={setVisibleTimePrecision}
+          precision={observedTimePrecision}
+          precisionOptions={observedTimePrecisionOptions}
+          onPrecisionChange={setObservedTimePrecision}
         />
       )}
     </div>

@@ -5,11 +5,11 @@ import { formatErrorLine } from "../../errors/index.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
 import { Button, Field, Icon, LinkButton, PlainTimeInput, Segmented, showToast } from "../../ui/index.ts";
-import { isCompletePlainTimeString, isRecording, type VisibleTimePrecision } from "./anchorPoints.ts";
+import { isCompletePlainTimeString, isRecording, type ObservedTimePrecision } from "./anchorPoints.ts";
 import { toFileTimeInput } from "./fileInspector.ts";
 import { getPlayheadAtMediaMs } from "./open.ts";
 import { useSessionChange } from "./useSessionChange.ts";
-import { useVisibleTimePrecisionOptions } from "./useVisibleTimePrecisionOptions.ts";
+import { useObservedTimePrecisionOptions } from "./useObservedTimePrecisionOptions.ts";
 import styles from "./SpokenTimeEntry.module.css";
 
 /** How finely the form follows the playhead while it plays: the sentence names whole seconds only. */
@@ -74,15 +74,15 @@ interface SpokenTimeFormProps {
 function SpokenTimeForm({ row, sessionChangeMutation, onClose }: SpokenTimeFormProps) {
   const { t, i18n } = useLingui();
   const [plainTimeString, setPlainTimeString] = useState("");
-  const [visibleTimePrecision, setVisibleTimePrecision] = useState<VisibleTimePrecision>("exact");
-  const visibleTimePrecisionOptions = useVisibleTimePrecisionOptions();
+  const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
+  const observedTimePrecisionOptions = useObservedTimePrecisionOptions();
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => form.current?.querySelector("input")?.focus(), []);
   const isReady = isCompletePlainTimeString(plainTimeString) && !sessionChangeMutation.isPending;
   const addTime = () => {
     if (!isReady) return;
     const atMediaMs = getPlayheadAtMediaMs(row, playback.get().positionPlainDateTimeMs);
-    const timeInput = toFileTimeInput(row, atMediaMs, plainTimeString, visibleTimePrecision);
+    const timeInput = toFileTimeInput(row, atMediaMs, plainTimeString, observedTimePrecision);
     sessionChangeMutation.mutate((platform) => platform.addTime(timeInput), {
       onSuccess: onClose,
       onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
@@ -115,9 +115,9 @@ function SpokenTimeForm({ row, sessionChangeMutation, onClose }: SpokenTimeFormP
         <Segmented
           size="sm"
           label={precisionQuestion}
-          value={visibleTimePrecision}
-          onChange={setVisibleTimePrecision}
-          options={visibleTimePrecisionOptions}
+          value={observedTimePrecision}
+          onChange={setObservedTimePrecision}
+          options={observedTimePrecisionOptions}
         />
       </Field>
       <div className={styles.actions}>

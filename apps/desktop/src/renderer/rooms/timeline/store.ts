@@ -69,7 +69,7 @@ export type TimelineEvent =
   /** The anchor flow says what of the anchor in the making the axis is to show. */
   | { type: "showPendingAnchor"; pendingAnchor: PendingAnchor }
   /** Clocks were synced just now; an empty list forgets the last ones. */
-  | { type: "markDevicesSynced"; deviceIds: readonly string[] };
+  | { type: "setJustSyncedDevices"; deviceIds: readonly string[] };
 
 const START: TimelineState = {
   rememberedViewport: null,
@@ -100,7 +100,7 @@ export function step(state: TimelineState, event: TimelineEvent): void {
     case "showPendingAnchor":
       state.pendingAnchor = event.pendingAnchor;
       break;
-    case "markDevicesSynced":
+    case "setJustSyncedDevices":
       state.justSyncedDeviceIds = [...event.deviceIds];
   }
 }

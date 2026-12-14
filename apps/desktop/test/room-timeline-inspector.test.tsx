@@ -14,7 +14,7 @@ import {
   formatGainDb,
   getLevelInputWith,
   getEvidenceInListOrder,
-  getEvidenceStatement,
+  getEvidenceTimes,
   toFileTimeInput,
 } from "../src/renderer/rooms/timeline/fileInspector.ts";
 import { getPlayheadAtMediaMs, getTranscribeTarget } from "../src/renderer/rooms/timeline/open.ts";
@@ -28,13 +28,13 @@ describe("what the sidebar says about a file", () => {
   it("states the time a device showed and how far its clock runs ahead", () => {
     // Given: the tripod camera runs 2:47 ahead
     // When: its metadata are put in words
-    const statement = getEvidenceStatement(METADATA)!;
+    const evidenceTimes = getEvidenceTimes(METADATA)!;
 
     // Then: the device showed 2:47 more than it was; an announced time is true already
-    expect(statement.deviceClockOffsetMs).toBe(167_000);
-    expect(statement.statedPlainDateTimeMs).toBe(VIDEO.startPlainDateTimeMs! + 167_000);
-    expect(getEvidenceStatement(SPOKEN)!.deviceClockOffsetMs).toBe(0);
-    expect(getEvidenceStatement({ ...METADATA, compare: null })).toBeNull();
+    expect(evidenceTimes.deviceClockOffsetMs).toBe(167_000);
+    expect(evidenceTimes.observedPlainDateTimeMs).toBe(VIDEO.startPlainDateTimeMs! + 167_000);
+    expect(getEvidenceTimes(SPOKEN)!.deviceClockOffsetMs).toBe(0);
+    expect(getEvidenceTimes({ ...METADATA, compare: null })).toBeNull();
   });
 
   it("lists the evidence the place rests on first and leaves the others where they are, switched off or not", () => {

@@ -12,10 +12,10 @@ import {
   findLikelyTrueTimePoint,
   findTrueTimeRecordings,
   getAnchorOffsetMs,
-  getAnchorOffsetMsFromVisibleTime,
+  getAnchorOffsetMsFromObservedTime,
   toAnchorInput,
   toMediaPosition,
-  toVisibleTimeInput,
+  toObservedTimeInput,
 } from "../src/renderer/rooms/timeline/anchorPoints.ts";
 import { click, closeApps, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
 
@@ -125,11 +125,11 @@ describe("points of an anchor set by hand", () => {
     const deviceClockPoint = { row: PHOTO, atMediaMs: 0 };
 
     // Then: a clock in the picture that shows 10:20:47 means the camera runs 1:03 behind
-    expect(getAnchorOffsetMsFromVisibleTime(deviceClockPoint, "10:20:47")).toBe(-63_000);
-    expect(getAnchorOffsetMsFromVisibleTime(deviceClockPoint, "10:19")).toBe(44_000);
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, "10:20:47")).toBe(-63_000);
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, "10:19")).toBe(44_000);
     // And: a time just before midnight is the evening before, not thirteen hours later
     expect(
-      getAnchorOffsetMsFromVisibleTime(
+      getAnchorOffsetMsFromObservedTime(
         {
           row: {
             ...PHOTO,
@@ -144,20 +144,20 @@ describe("points of an anchor set by hand", () => {
   });
 
   it.each`
-    visibleTimeString | why
-    ${""}             | ${"nothing typed yet"}
-    ${"10"}           | ${"only the hours"}
-    ${"10:"}          | ${"the minutes still to come"}
-    ${"10:2"}         | ${"half the minutes"}
-    ${"10:20:4"}      | ${"half the seconds"}
-    ${"25:00"}        | ${"no hour of a day"}
-    ${"10:60"}        | ${"no minute of an hour"}
-  `("says nothing about the clock for “$visibleTimeString” ($why)", ({ visibleTimeString }) => {
-    expect(getAnchorOffsetMsFromVisibleTime({ row: PHOTO, atMediaMs: 0 }, visibleTimeString)).toBeNull();
+    observedPlainTimeString | why
+    ${""}                   | ${"nothing typed yet"}
+    ${"10"}                 | ${"only the hours"}
+    ${"10:"}                | ${"the minutes still to come"}
+    ${"10:2"}               | ${"half the minutes"}
+    ${"10:20:4"}            | ${"half the seconds"}
+    ${"25:00"}              | ${"no hour of a day"}
+    ${"10:60"}              | ${"no minute of an hour"}
+  `("says nothing about the clock for “$observedPlainTimeString” ($why)", ({ observedPlainTimeString }) => {
+    expect(getAnchorOffsetMsFromObservedTime({ row: PHOTO, atMediaMs: 0 }, observedPlainTimeString)).toBeNull();
   });
 
   it("hands a time read in a photo to the main process as read off a clock that sets the device's clock", () => {
-    expect(toVisibleTimeInput({ row: PHOTO, atMediaMs: 0 }, "10:20:47", "exact", "Turmuhr")).toEqual({
+    expect(toObservedTimeInput({ row: PHOTO, atMediaMs: 0 }, "10:20:47", "exact", "Turmuhr")).toEqual({
       sourceId: "f9",
       kind: "manual",
       origin: "read",
@@ -170,7 +170,7 @@ describe("points of an anchor set by hand", () => {
   });
 
   it("hands a time heard in a recording to the main process as said at that point", () => {
-    expect(toVisibleTimeInput({ row: TRIPOD_VIDEO, atMediaMs: 12_500 }, "10:08", "approx", "")).toEqual({
+    expect(toObservedTimeInput({ row: TRIPOD_VIDEO, atMediaMs: 12_500 }, "10:08", "approx", "")).toEqual({
       sourceId: "v1",
       kind: "spoken",
       plainTimeString: "10:08",
@@ -195,7 +195,7 @@ describe("“Anker setzen” in the task panel", () => {
     [...within.querySelectorAll("button")].find((button) => button.textContent === text);
   const getSourceChoice = (text: string) =>
     [...getTaskPanel().querySelectorAll("label")].find((label) => label.textContent === text)!.querySelector("input");
-  const getVisibleTimeField = () => getTaskPanel().querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
+  const getObservedTimeField = () => getTaskPanel().querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
   const openAnchorFlow = async (calls: Parameters<typeof openApp>[2] = {}) => {
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...calls });
     await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
@@ -395,17 +395,17 @@ describe("“Anker setzen” in the task panel", () => {
     expect([...taskPanel.querySelectorAll('[role="radiogroup"] label')].map((label) => label.textContent)).toEqual(
       expect.arrayContaining(["auf 1 Sek.", "auf 1 Min.", "auf 5 Min."]),
     );
-    expect(getVisibleTimeField().labels![0]!.textContent).toBe("Uhrzeit an dieser Stelle");
+    expect(getObservedTimeField().labels![0]!.textContent).toBe("Uhrzeit an dieser Stelle");
 
     // When: the seconds are still being typed
-    await type(getVisibleTimeField(), "10:20:4");
+    await type(getObservedTimeField(), "10:20:4");
 
     // Then: half a time says nothing yet
     expect(status.textContent).not.toContain("geht");
     expect(getButton(taskPanel, "Anker setzen")!.getAttribute("aria-disabled")).toBe("true");
 
     // When
-    await type(getVisibleTimeField(), "10:20:47");
+    await type(getObservedTimeField(), "10:20:47");
 
     // Then: in the same live region
     expect(taskPanel.querySelector('[role="status"]')).toBe(status);
@@ -434,7 +434,7 @@ describe("“Anker setzen” in the task panel", () => {
     await type(getTaskPanel().querySelector("select")!, "v1");
     const status = getTaskPanel().querySelector('[role="status"]')!;
     await click(getSourceChoice("Uhrzeit ist zu sehen oder zu hören"));
-    await type(getVisibleTimeField(), "10:20:47");
+    await type(getObservedTimeField(), "10:20:47");
 
     // When
     await click(getSourceChoice("In einer Aufnahme"));
@@ -471,7 +471,7 @@ describe("“Anker setzen” in the task panel", () => {
 
     // When: someone says the time at the start of the video
     await click(getSourceChoice("Uhrzeit ist zu sehen oder zu hören"));
-    await type(getVisibleTimeField(), "10:24:00");
+    await type(getObservedTimeField(), "10:24:00");
 
     // Then
     expect(getTaskPanel().querySelector('[role="status"]')!.textContent).toBe(

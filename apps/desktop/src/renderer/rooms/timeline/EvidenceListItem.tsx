@@ -6,7 +6,7 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import type { EvidenceRow } from "../../../shared/api.ts";
 import { formatDurationShort, formatOffsetDigits } from "../../i18n/index.ts";
 import { Switch } from "../../ui/index.ts";
-import { getEvidenceStatement } from "./fileInspector.ts";
+import { getEvidenceTimes } from "./fileInspector.ts";
 import styles from "./EvidenceListItem.module.css";
 
 /** The kinds of time evidence by their names in the list, one for each kind `packages/core` knows. */
@@ -57,7 +57,7 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
         >
           <b>{kindName}</b>
         </Switch>
-        <EvidenceStatement evidence={evidence} />
+        <EvidenceSentence evidence={evidence} />
       </div>
       <p className={styles.standing}>
         {evidence.chosen ? (
@@ -76,25 +76,25 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
 }
 
 /** What the evidence states: the time it names and, for a device clock that is corrected, by how much. */
-function EvidenceStatement({ evidence }: { evidence: EvidenceRow }) {
+function EvidenceSentence({ evidence }: { evidence: EvidenceRow }) {
   const { i18n } = useLingui();
-  const statement = getEvidenceStatement(evidence);
-  if (!statement) return null;
-  const statedPlainTimeString = toPlainTimeString(statement.statedPlainDateTimeMs);
-  const offset = formatOffsetDigits(Math.abs(statement.deviceClockOffsetMs), i18n.locale);
+  const evidenceTimes = getEvidenceTimes(evidence);
+  if (!evidenceTimes) return null;
+  const observedPlainTimeString = toPlainTimeString(evidenceTimes.observedPlainDateTimeMs);
+  const offset = formatOffsetDigits(Math.abs(evidenceTimes.deviceClockOffsetMs), i18n.locale);
   return (
-    <p className={styles.statement}>
-      {statement.deviceClockOffsetMs === 0 ? (
+    <p className={styles.evidenceSentence}>
+      {evidenceTimes.deviceClockOffsetMs === 0 ? (
         <Trans comment="Below a piece of time evidence: the time it names, hh:mm:ss">
-          nennt {statedPlainTimeString}
+          nennt {observedPlainTimeString}
         </Trans>
-      ) : statement.deviceClockOffsetMs > 0 ? (
+      ) : evidenceTimes.deviceClockOffsetMs > 0 ? (
         <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs ahead; {offset}: like 2:47">
-          Gerät sagt {statedPlainTimeString}, es geht {offset} vor
+          Gerät sagt {observedPlainTimeString}, es geht {offset} vor
         </Trans>
       ) : (
         <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs behind; {offset}: like 2:47">
-          Gerät sagt {statedPlainTimeString}, es geht {offset} nach
+          Gerät sagt {observedPlainTimeString}, es geht {offset} nach
         </Trans>
       )}
     </p>

@@ -4,7 +4,7 @@
  */
 import type { EvidenceRow, LoudnessRow, SourceRow, TimeInput } from "../../../shared/api.ts";
 import { toIntlLocale } from "../../i18n/index.ts";
-import { isRecording, toMediaPosition, type VisibleTimePrecision } from "./anchorPoints.ts";
+import { isRecording, toMediaPosition, type ObservedTimePrecision } from "./anchorPoints.ts";
 
 /** The file another one hangs on, by what its place rests on: the recording it continues, or the page it shows. */
 export function findBasisFile(row: SourceRow, rows: readonly SourceRow[]): SourceRow | null {
@@ -17,11 +17,11 @@ export function findBasisFile(row: SourceRow, rows: readonly SourceRow[]): Sourc
  * clock, how far that clock is corrected. `null` when the view gives no comparison for it (a follow-up recording,
  * part of a page).
  */
-export function getEvidenceStatement(evidence: EvidenceRow) {
+export function getEvidenceTimes(evidence: EvidenceRow) {
   const { compare } = evidence;
   if (!compare) return null;
   return {
-    statedPlainDateTimeMs: compare.evidencePlainDateTimeMs,
+    observedPlainDateTimeMs: compare.evidencePlainDateTimeMs,
     /** How far the device's clock runs ahead (positive) of the true time; 0 for a time that is true already. */
     deviceClockOffsetMs: 0 - compare.correctionMs,
   };
@@ -45,7 +45,7 @@ export function toFileTimeInput(
   row: SourceRow,
   atMediaMs: number,
   plainTimeString: string,
-  precision: VisibleTimePrecision,
+  precision: ObservedTimePrecision,
 ): TimeInput {
   const typedTime = { sourceId: row.id, plainTimeString: plainTimeString.trim(), precision, note: "" };
   return isRecording(row)

@@ -6,7 +6,6 @@ export {
   formatDateTime,
   formatDay,
   formatDurationDigits,
-  formatDurationTenthsDigits,
   formatOffsetDigits,
   formatDurationShort,
   toIntlLocale,

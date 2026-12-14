@@ -14,7 +14,7 @@ import { timeline } from "./store.ts";
 /** How `useStereoPairPlayer` lets a pair sound. */
 export interface StereoPairPlayerOptions {
   /** The pair sounds as its players appear (the default); otherwise only once the shared playback plays. */
-  isStartedAtOnce?: boolean;
+  autoStart?: boolean;
   /** The pair stops by itself this long after its starting points; `null` (the default): it plays on. */
   listenDurationMs?: number | null;
 }
@@ -40,7 +40,7 @@ export interface StereoPairPlayerOptions {
 // start and the effect events handed over, and effect events must not be handed on.
 export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerOptions = {}) {
   // Read one by one: the React Compiler skips a function that destructures with defaults.
-  const isStartedAtOnce = options.isStartedAtOnce ?? true;
+  const autoStart = options.autoStart ?? true;
   const listenDurationMs = options.listenDurationMs ?? null;
   const [leftPlayer, setLeftPlayer] = useState<HTMLMediaElement | null>(null);
   const [rightPlayer, setRightPlayer] = useState<HTMLMediaElement | null>(null);
@@ -94,7 +94,7 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
   // Read as the players appear, not followed. A pair that waits to be asked stops what the time axis played, or it
   // would sound at once.
   const startIfAskedAtOnce = useEffectEvent(() => {
-    if (isStartedAtOnce) playback.play();
+    if (autoStart) playback.play();
     else playback.pause();
   });
   const restartInStep = useEffectEvent(() => {

@@ -8,7 +8,7 @@ import type { Envelope } from "./envelope.ts";
 import { TimelineItemButton } from "./TimelineItemButton.tsx";
 import type { TimelineItem, Track } from "./tracks.ts";
 import { PendingAnchorMark } from "./PendingAnchorMark.tsx";
-import { PlacementShiftLabel } from "./PlacementShiftLabel.tsx";
+import { PlacementChangeLabel } from "./PlacementChangeLabel.tsx";
 import type { TrackPlacementPreview } from "./placementPreview.ts";
 import { TimelineItemGhost } from "./TimelineItemGhost.tsx";
 import styles from "./TimelineTrack.module.css";
@@ -90,11 +90,11 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
           />
         ))}
         {props.placementPreview && <PlacementPreview placementPreview={props.placementPreview} />}
-        {track.anchorEnds.map((anchorEnd) => (
+        {track.anchorEndPlacements.map((anchorEndPlacement) => (
           <AnchorMark
-            key={anchorEnd.id}
-            anchorEnd={anchorEnd}
-            isOpen={anchorEnd.anchor.id === props.openAnchorId}
+            key={anchorEndPlacement.id}
+            anchorEndPlacement={anchorEndPlacement}
+            isOpen={anchorEndPlacement.anchor.id === props.openAnchorId}
             anchorCardId={props.anchorCardId}
             onOpen={props.onOpenAnchor}
           />
@@ -106,14 +106,14 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
 
 /** The outlines, the mark of the first point and the label of a track's `TrackPlacementPreview`. */
 function PlacementPreview({ placementPreview }: { placementPreview: TrackPlacementPreview }) {
-  const { ghosts, ghostSide, pendingAnchorPoint, placementShift } = placementPreview;
+  const { ghosts, ghostPlacement, pendingAnchorPoint, placementChange } = placementPreview;
   return (
     <>
       {ghosts.map((ghost) => (
-        <TimelineItemGhost key={ghost.itemId} ghost={ghost} side={ghostSide} />
+        <TimelineItemGhost key={ghost.itemId} ghost={ghost} side={ghostPlacement} />
       ))}
       {pendingAnchorPoint && <PendingAnchorMark {...pendingAnchorPoint} />}
-      {placementShift && <PlacementShiftLabel {...placementShift} />}
+      {placementChange && <PlacementChangeLabel {...placementChange} />}
     </>
   );
 }

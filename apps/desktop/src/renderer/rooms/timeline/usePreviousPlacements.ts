@@ -2,7 +2,7 @@ import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { useState } from "react";
 import type { SourceRow } from "../../../shared/api.ts";
 
-const getStartByRowId = (rows: readonly SourceRow[]) =>
+const getStartBySourceId = (rows: readonly SourceRow[]) =>
   new Map(rows.flatMap((row) => (row.startPlainDateTimeMs === null ? [] : [[row.id, row.startPlainDateTimeMs]])));
 
 /**
@@ -11,10 +11,10 @@ const getStartByRowId = (rows: readonly SourceRow[]) =>
  * the next change.
  */
 export function usePreviousPlacements(rows: readonly SourceRow[]): ReadonlyMap<string, PlainDateTimeMs> {
-  const [history, setHistory] = useState(() => ({ rows, previousStartByRowId: getStartByRowId(rows) }));
+  const [history, setHistory] = useState(() => ({ rows, previousStartBySourceId: getStartBySourceId(rows) }));
   if (history.rows !== rows) {
     // During rendering, as React asks for state that follows a prop: the files the last render saw become "before".
-    setHistory({ rows, previousStartByRowId: getStartByRowId(history.rows) });
+    setHistory({ rows, previousStartBySourceId: getStartBySourceId(history.rows) });
   }
-  return history.previousStartByRowId;
+  return history.previousStartBySourceId;
 }
