@@ -66,7 +66,7 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Zwei Aufnahmen, eine je Ohr                                        | `StereoPair`, `StereoPairSide`, Seiten `left` und `right`, `useStereoPairPlayer()`                                   |
 | Gemeinsame Wiedergabe schweigt, solange ein Ablauf selbst spielt   | `usePlayer(…, isMuted)`                                                                                              |
 | „Anker setzen“                                                     | `AnchorFlow`, rechte Spalte `AnchorFlowResult`                                                                       |
-| Eine Stelle: Datei und Punkt darin                                 | `AnchorPoint`; `deviceClockPoint` (Datei des Geräts), `trueTimePoint` (bekannte Uhrzeit)                             |
+| Eine Stelle: Datei und Punkt darin                                 | `AnchorPoint`; `deviceClockPoint` (Datei des Geräts), `referencePoint` (bekannte Uhrzeit)                            |
 | Die zwei Spalten                                                   | `DeviceClockPointPane`, `TrueTimePointPane`                                                                          |
 | Bild oder Video mit Reglerzeile, Reglerzeile, Streifen der Dateien | `FramePicker`, `MediaScrubber`, `FileStrip`                                                                          |
 | „Wie genau triffst du den Moment?“                                 | `AnchorPrecision`, `ANCHOR_PRECISION_MS`                                                                             |
@@ -76,7 +76,7 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Karte eines Ankers, und welcher gerade offen ist                   | `AnchorCard`; in der Adresse `?anchor=`, `useOpenAnchorId()`                                                         |
 | Gerät, dessen Uhr ein Anker stellt                                 | `findAnchoredDevice()`                                                                                               |
 | „Feinabgleich“                                                     | `AnchorRefinementFlow` (Ablauf `anchorRefinement`), Daten `AnchorRefinement`, rechte Spalte `AnchorRefinementResult` |
-| Die zwei Wellen: steht still, wird gezogen                         | `trueTimePoint` und `deviceClockPoint`; je ein `WaveformStrip` in `AnchorRefinementWaves`                            |
+| Die zwei Wellen: steht still, wird gezogen                         | `referencePoint` und `deviceClockPoint`; je ein `WaveformStrip` in `AnchorRefinementWaves`                           |
 | Wie weit die untere Welle verschoben ist                           | `refinementOffsetMs`                                                                                                 |
 | „Ausschnitt“                                                       | `VisibleDuration`, `VISIBLE_DURATIONS_MS`, `visibleDurationMs`                                                       |
 | „Automatisch ausrichten“ und sein Ergebnis                         | `alignAutomatically()`, `AutomaticAlignmentResult`                                                                   |
@@ -214,7 +214,7 @@ vorn. Eingeklappt klingt nichts. „Uhren“ im Kopf führt zurück zur Tabelle.
 
 „Anker setzen“ in einer Zeile der Uhrentabelle startet den Ablauf `anchor`: `AnchorFlow` tritt an die Stelle von Kopf
 und Aufgabe. Links wählt man eine Stelle in einer Datei des Geräts (`deviceClockPoint`: Foto oder Punkt in einer
-Aufnahme), daneben denselben Moment in einer Aufnahme, deren Uhr schon abgeglichen ist (`trueTimePoint`). Bis man
+Aufnahme), daneben denselben Moment in einer Aufnahme, deren Uhr schon abgeglichen ist (`referencePoint`). Bis man
 dort selbst wählt, folgt die zweite Stelle der ersten: die Aufnahme, die zu dieser Uhrzeit lief. Aus beiden folgt
 `anchorOffsetMs` (Uhr des Geräts minus wahre Zeit, positiv = geht vor); die rechte Spalte sagt es als Satz und
 nimmt Genauigkeit und Notiz. Gesetzt wird mit `platform.addAnchor` (a = Aufnahme mit bekannter Uhrzeit, b = Datei
@@ -258,7 +258,7 @@ weiterer Anker dieselbe Uhr, sagt der Hinweis unter „Anker löschen“, dass s
 ## Feinabgleich
 
 „Fein abgleichen“ (Menü der Uhr, Karte eines Ankers, „Zur Kontrolle anhören“) startet den Ablauf `anchorRefinement`
-für einen gesetzten Anker oder einen Vorschlag. `findAnchorRefinement` sagt, welches Ende stillsteht (`trueTimePoint`,
+für einen gesetzten Anker oder einen Vorschlag. `findAnchorRefinement` sagt, welches Ende stillsteht (`referencePoint`,
 die Aufnahme mit bekannter Zeit) und welches gezogen wird (`deviceClockPoint`, die Aufnahme des Geräts, dessen Uhr der
 Anker stellt). Nur zwischen zwei Aufnahmen; sonst gibt es den Eintrag nicht.
 
@@ -271,7 +271,7 @@ in ihrer Aufnahme (`clampRefinementOffsetMs`); ein Fund von „Automatisch ausri
 ankommt, gilt nicht mehr.
 
 Eine Welle (`WaveformStrip`) wird einmal über das Dreifache des Ausschnitts gezeichnet und per CSS verschoben; erst
-wenn sie um einen ganzen Ausschnitt gewandert ist, holt `getWaveformPeaksQuery` den nächsten Teil (`getDrawnMediaRange`).
+wenn sie um einen ganzen Ausschnitt gewandert ist, holt `getWaveformPeaksQuery` den nächsten Teil (`getPictureMediaRange`).
 Jede Welle ist auf ihre lauteste Spalte gestreckt, damit leise und laute Geräte gleich gut vergleichbar sind.
 
 „Automatisch ausrichten“ fragt den Hauptprozess (`platform.alignRefine`) um die jetzige Lage herum, höchstens den

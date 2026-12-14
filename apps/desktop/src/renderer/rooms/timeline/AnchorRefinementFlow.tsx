@@ -48,7 +48,7 @@ export interface AnchorRefinementFlowProps {
  */
 export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: AnchorRefinementFlowProps) {
   const { i18n } = useLingui();
-  const { trueTimePoint, previousAnchorOffsetMs } = anchorRefinement;
+  const { referencePoint, previousAnchorOffsetMs } = anchorRefinement;
   const [visibleDuration, setVisibleDuration] = useState<VisibleDuration>("oneSecond");
   const [scale, setScale] = useState<WaveformScale>("log");
   const visibleDurationMs = VISIBLE_DURATIONS_MS[visibleDuration];
@@ -63,7 +63,7 @@ export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: Anchor
       onError: reportError,
     });
   };
-  const anchorPlainDateTimeMs = (trueTimePoint.row.startPlainDateTimeMs ?? 0) + trueTimePoint.atMediaMs;
+  const anchorPlainDateTimeMs = (referencePoint.row.startPlainDateTimeMs ?? 0) + referencePoint.atMediaMs;
   return (
     <>
       <AnchorRefinementFlowHeader anchorRefinement={anchorRefinement} onBack={() => onClose(false)} />
@@ -110,13 +110,13 @@ export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: Anchor
 /** The head of the task panel during fine alignment: the way back, whose clock is aligned to which, what to do. */
 function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement; onBack: () => void }) {
   const deviceLabel = props.anchorRefinement.device.label;
-  const trueTimeDeviceLabel = props.anchorRefinement.trueTimePoint.row.deviceLabel;
+  const referenceDeviceLabel = props.anchorRefinement.referencePoint.row.deviceLabel;
   return (
     <TaskPanelFlowHeader
       onBack={props.onBack}
       title={
-        <Trans comment="Title of the task panel during fine alignment; {deviceLabel}: device whose clock is aligned; {trueTimeDeviceLabel}: device it is aligned to">
-          Feinabgleich: {deviceLabel} an {trueTimeDeviceLabel}
+        <Trans comment="Title of the task panel during fine alignment; {deviceLabel}: device whose clock is aligned; {referenceDeviceLabel}: device it is aligned to">
+          Feinabgleich: {deviceLabel} an {referenceDeviceLabel}
         </Trans>
       }
       hint={
@@ -144,7 +144,7 @@ function useRefinementOffset(
   onError: (error: unknown) => void,
 ) {
   const platform = usePlatform();
-  const { trueTimePoint, deviceClockPoint } = anchorRefinement;
+  const { referencePoint, deviceClockPoint } = anchorRefinement;
   const [refinementOffsetMs, setRefinementOffsetMs] = useState(0);
   const [automaticAlignment, setAutomaticAlignment] = useState<AutomaticAlignmentResult>(null);
   const refinedDeviceClockMediaMs = getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs);
@@ -167,8 +167,8 @@ function useRefinementOffset(
   const alignAutomatically = () => {
     if (alignMutation.isPending) return;
     alignMutation.mutate({
-      aSourceId: trueTimePoint.row.id,
-      positionInAMediaMs: trueTimePoint.atMediaMs,
+      aSourceId: referencePoint.row.id,
+      positionInAMediaMs: referencePoint.atMediaMs,
       bSourceId: deviceClockPoint.row.id,
       positionInBMediaMs: refinedDeviceClockMediaMs,
       searchMs: Math.max(SMALLEST_SEARCH_DURATION_MS, visibleDurationMs / 2),

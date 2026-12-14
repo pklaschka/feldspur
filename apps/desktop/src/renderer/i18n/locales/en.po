@@ -2333,10 +2333,10 @@ msgstr "Fine-align"
 msgid "Fein abgleichen…"
 msgstr "Fine-align…"
 
-#. Title of the task panel during fine alignment; {deviceLabel}: device whose clock is aligned; {trueTimeDeviceLabel}: device it is aligned to
+#. Title of the task panel during fine alignment; {deviceLabel}: device whose clock is aligned; {referenceDeviceLabel}: device it is aligned to
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementFlow.tsx
-msgid "Feinabgleich: {deviceLabel} an {trueTimeDeviceLabel}"
-msgstr "Fine alignment: {deviceLabel} to {trueTimeDeviceLabel}"
+msgid "Feinabgleich: {deviceLabel} an {referenceDeviceLabel}"
+msgstr "Fine alignment: {deviceLabel} to {referenceDeviceLabel}"
 
 #. Extra fields: name of the input for a field's name
 #. Extra fields: stands for a field without a name yet

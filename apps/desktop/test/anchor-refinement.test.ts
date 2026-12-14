@@ -10,10 +10,10 @@ import { VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationDigits } from "../src/renderer/i18n/index.ts";
 import {
   findAnchorRefinement,
-  getDrawnMediaRange,
+  getPictureMediaRange,
   getRefinedAnchorOffsetMs,
   getRefinementStereoPair,
-  getColumnLoudnessFractions,
+  getWaveShape,
   isRefinedPointInFile,
   toRefinedAnchorInput,
 } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
@@ -43,7 +43,7 @@ describe("an anchor as fine alignment sees it", () => {
     // Then
     expect(refinement.device.id).toBe("tripod");
     expect(refinement.deviceClockPoint.row.id).toBe(ANCHOR.b.sourceId);
-    expect(refinement.trueTimePoint).toEqual({
+    expect(refinement.referencePoint).toEqual({
       row: VIEW.rows.find((row) => row.id === ANCHOR.a.sourceId),
       atMediaMs: ANCHOR.a.atMediaMs,
     });
@@ -122,29 +122,29 @@ describe("an anchor as fine alignment sees it", () => {
 
 describe("the picture of a wave", () => {
   it("draws three views around a centre that jumps in steps of one view", () => {
-    expect(getDrawnMediaRange(60_000, 5_000)).toEqual({ startMediaMs: 52_500, drawnDurationMs: 15_000 });
+    expect(getPictureMediaRange(60_000, 5_000)).toEqual({ startMediaMs: 52_500, pictureDurationMs: 15_000 });
     // Moved by less than half a view: the same picture.
-    expect(getDrawnMediaRange(62_400, 5_000)).toEqual({ startMediaMs: 52_500, drawnDurationMs: 15_000 });
-    expect(getDrawnMediaRange(62_600, 5_000)).toEqual({ startMediaMs: 57_500, drawnDurationMs: 15_000 });
+    expect(getPictureMediaRange(62_400, 5_000)).toEqual({ startMediaMs: 52_500, pictureDurationMs: 15_000 });
+    expect(getPictureMediaRange(62_600, 5_000)).toEqual({ startMediaMs: 57_500, pictureDurationMs: 15_000 });
     // Near the start of a file the picture reaches before it.
-    expect(getDrawnMediaRange(300, 1_000).startMediaMs).toBe(-1_500);
+    expect(getPictureMediaRange(300, 1_000).startMediaMs).toBe(-1_500);
   });
 
   it("puts each peak in its column, the loudest at full height, and leaves empty what the peaks do not cover", () => {
-    // Given: peaks from 1 s on, the drawn part from 0 s on
+    // Given: peaks from 1 s on, the picture from 0 s on
     const peaks = createPeaks(1_000, [0.25, 0.5], 1_000);
 
     // When
-    const columns = getColumnLoudnessFractions(peaks, { startMediaMs: 0, drawnDurationMs: 4_000 }, 4, "linear");
+    const columns = getWaveShape(peaks, { startMediaMs: 0, pictureDurationMs: 4_000 }, 4, "linear");
 
     // Then
     expect([...columns]).toEqual([0, 0.5, 1, 0]);
   });
 
   it("stays empty while the peaks load, and for silence", () => {
-    const drawnWindow = { startMediaMs: 0, drawnDurationMs: 4_000 };
-    expect([...getColumnLoudnessFractions(null, drawnWindow, 2, "log")]).toEqual([0, 0]);
-    expect([...getColumnLoudnessFractions(createPeaks(0, [0, 0], 2_000), drawnWindow, 2, "log")]).toEqual([0, 0]);
+    const pictureMediaRange = { startMediaMs: 0, pictureDurationMs: 4_000 };
+    expect([...getWaveShape(null, pictureMediaRange, 2, "log")]).toEqual([0, 0]);
+    expect([...getWaveShape(createPeaks(0, [0, 0], 2_000), pictureMediaRange, 2, "log")]).toEqual([0, 0]);
   });
 
   it.each`

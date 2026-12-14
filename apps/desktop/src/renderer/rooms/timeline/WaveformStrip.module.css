@@ -1,6 +1,6 @@
 /*
  * One wave of fine alignment (`WaveformStrip.tsx`): a strip with the wave's picture behind its caption. The picture
- * is wider than the strip (`--drawn-duration-per-visible-duration` times) and hangs centred; `--picture-shift` moves it as the point moves.
+ * is wider than the strip (`--wave-picture-overscan-factor` times) and hangs centred; `--picture-shift` moves it as the point moves.
  */
 @layer app {
   .waveformStrip {
@@ -29,12 +29,12 @@
 
   .wave {
     --picture-shift: 0%;
-    --drawn-duration-per-visible-duration: 3;
+    --wave-picture-overscan-factor: 3;
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: calc((1 - var(--drawn-duration-per-visible-duration)) * 50%);
-    inline-size: calc(var(--drawn-duration-per-visible-duration) * 100%);
+    inset-inline-start: calc((1 - var(--wave-picture-overscan-factor)) * 50%);
+    inline-size: calc(var(--wave-picture-overscan-factor) * 100%);
     block-size: 100%;
     opacity: 0.7;
     translate: var(--picture-shift) 0;

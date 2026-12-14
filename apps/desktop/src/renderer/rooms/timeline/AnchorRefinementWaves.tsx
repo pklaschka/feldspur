@@ -29,7 +29,7 @@ export interface AnchorRefinementWavesProps {
 export function AnchorRefinementWaves(props: AnchorRefinementWavesProps) {
   const { t, i18n } = useLingui();
   const { anchorRefinement, refinementOffsetMs, visibleDurationMs, scale, onMove } = props;
-  const { trueTimePoint, deviceClockPoint } = anchorRefinement;
+  const { referencePoint, deviceClockPoint } = anchorRefinement;
   const deviceClockLabel = deviceClockPoint.row.label;
   // The slider's value is how far the wave moved to the right, so → raises it, as on any slider; the wave's move to
   // the right is a move of the point under the line to the left (`refinementOffsetMs` falls).
@@ -44,12 +44,12 @@ export function AnchorRefinementWaves(props: AnchorRefinementWavesProps) {
   return (
     <div className={styles.anchorRefinementWaves}>
       <WaveformStrip
-        sourceId={trueTimePoint.row.id}
-        kind={trueTimePoint.row.kind === "video" ? "video" : "audio"}
-        pointMediaMs={trueTimePoint.atMediaMs}
+        sourceId={referencePoint.row.id}
+        kind={referencePoint.row.kind === "video" ? "video" : "audio"}
+        pointMediaMs={referencePoint.atMediaMs}
         visibleDurationMs={visibleDurationMs}
         scale={scale}
-        caption={<WaveCaption point={trueTimePoint} isMoved={false} />}
+        caption={<WaveCaption point={referencePoint} isMoved={false} />}
       />
       <WaveformStrip
         sourceId={deviceClockPoint.row.id}

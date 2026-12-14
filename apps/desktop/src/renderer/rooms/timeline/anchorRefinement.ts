@@ -24,7 +24,7 @@ export type VisibleDuration = keyof typeof VISIBLE_DURATIONS_MS;
  * A wave is drawn over three times what is visible, one part to each side of it, so that moving the wave shifts a
  * finished picture instead of drawing a new one.
  */
-export const DRAWN_DURATION_PER_VISIBLE_DURATION = 3;
+export const WAVE_PICTURE_OVERSCAN_FACTOR = 3;
 
 /** How exactly a finely aligned anchor hits the moment: the “two hundredths of a second” the result names. */
 const REFINED_UNCERTAINTY_MS = toMilliseconds({ milliseconds: 20 });
@@ -42,7 +42,7 @@ export const LISTEN_DURATION_MS = 2 * LISTEN_MARGIN_DURATION_MS;
 export interface AnchorRefinement {
   anchorId: string;
   /** The point in the recording whose time is known: its wave stands still. */
-  trueTimePoint: AnchorPoint;
+  referencePoint: AnchorPoint;
   /** The point in the recording of the device whose clock the anchor sets: its wave is moved. */
   deviceClockPoint: AnchorPoint;
   /** Which of the anchor's two ends the device's point is; the refined anchor keeps the order of the ends. */
@@ -74,7 +74,7 @@ export function findAnchorRefinement(
   const deviceClockEndName = firstRow.deviceId === device.id ? "a" : "b";
   return {
     anchorId: anchor.id,
-    trueTimePoint: deviceClockEndName === "a" ? secondPoint : firstPoint,
+    referencePoint: deviceClockEndName === "a" ? secondPoint : firstPoint,
     deviceClockPoint: deviceClockEndName === "a" ? firstPoint : secondPoint,
     deviceClockEndName,
     device,
@@ -92,45 +92,48 @@ export function getRefinedAnchorOffsetMs(previousAnchorOffsetMs: number, refinem
 }
 
 /**
- * The part of a file a wave is drawn over: `DRAWN_DURATION_PER_VISIBLE_DURATION` times what is visible, around a centre that jumps in
+ * The part of a file the picture of a wave covers: `WAVE_PICTURE_OVERSCAN_FACTOR` times what is visible, around a centre that jumps in
  * steps of what is visible. So the picture is fetched anew only when the wave was moved a whole view further.
  *
  * @param pointMediaMs The point of the file under the middle line.
- * @returns Start and length of the drawn part, in ms from the start of the file; the start may lie before the file.
+ * @returns Start and length of that part, in ms from the start of the file; the start may lie before the file.
  */
-export function getDrawnMediaRange(pointMediaMs: number, visibleDurationMs: number) {
+export function getPictureMediaRange(pointMediaMs: number, visibleDurationMs: number) {
   const centerMediaMs = Math.round(pointMediaMs / visibleDurationMs) * visibleDurationMs;
-  const drawnDurationMs = DRAWN_DURATION_PER_VISIBLE_DURATION * visibleDurationMs;
-  return { startMediaMs: centerMediaMs - drawnDurationMs / 2, drawnDurationMs };
+  const pictureDurationMs = WAVE_PICTURE_OVERSCAN_FACTOR * visibleDurationMs;
+  return { startMediaMs: centerMediaMs - pictureDurationMs / 2, pictureDurationMs };
 }
 
 /**
- * How high a wave stands in each column of its picture, 0 … 1, the loudest column at 1: devices that record at
- * different levels compare equally well.
+ * The shape of a wave as its picture shows it: how high the wave stands in each pixel column, 0 … 1, the loudest
+ * column at 1, so devices that record at different levels compare equally well.
  *
- * @param peaks The peaks of the file around the drawn part; `null` while they load.
- * @param startMediaMs, drawnDurationMs The drawn part (`getDrawnMediaRange`); columns outside the peaks stay empty.
+ * @param peaks The peaks of the file around the picture; `null` while they load.
+ * @param pictureMediaRange The part of the file the picture covers (`getPictureMediaRange`); pixel columns outside
+ *   the peaks stay empty.
+ * @param pixelWidth How many pixel columns the picture is wide.
  */
-export function getColumnLoudnessFractions(
+export function getWaveShape(
   peaks: Peaks | null,
-  { startMediaMs, drawnDurationMs }: ReturnType<typeof getDrawnMediaRange>,
-  columnCount: number,
+  pictureMediaRange: ReturnType<typeof getPictureMediaRange>,
+  pixelWidth: number,
   scale: WaveformScale,
 ): Float32Array {
-  const columns = new Float32Array(columnCount);
-  if (!peaks || peaks.bucketMs <= 0) return columns;
-  const columnDurationMs = drawnDurationMs / columnCount;
+  const { startMediaMs, pictureDurationMs } = pictureMediaRange;
+  const waveShape = new Float32Array(pixelWidth);
+  if (!peaks || peaks.bucketMs <= 0) return waveShape;
+  const columnDurationMs = pictureDurationMs / pixelWidth;
   for (let bucket = 0; bucket < peaks.max.length; bucket++) {
     const bucketStartMediaMs = peaks.fromMediaMs + bucket * peaks.bucketMs;
     const firstColumn = Math.floor((bucketStartMediaMs - startMediaMs) / columnDurationMs);
     const lastColumn = Math.ceil((bucketStartMediaMs + peaks.bucketMs - startMediaMs) / columnDurationMs) - 1;
     const level = getPeakLevel(Math.max(-peaks.min[bucket]!, peaks.max[bucket]!), scale);
-    for (let column = Math.max(0, firstColumn); column <= Math.min(columnCount - 1, lastColumn); column++) {
-      if (level > columns[column]!) columns[column] = level;
+    for (let column = Math.max(0, firstColumn); column <= Math.min(pixelWidth - 1, lastColumn); column++) {
+      if (level > waveShape[column]!) waveShape[column] = level;
     }
   }
-  const highestLevel = columns.reduce((highest, level) => Math.max(highest, level), 0);
-  return highestLevel > 0 ? columns.map((level) => level / highestLevel) : columns;
+  const highestLevel = waveShape.reduce((highest, level) => Math.max(highest, level), 0);
+  return highestLevel > 0 ? waveShape.map((level) => level / highestLevel) : waveShape;
 }
 
 /** The point of the device's recording under the middle line once its wave is moved. */
@@ -177,13 +180,13 @@ const toMediaSeconds = (mediaMs: number) => (mediaMs / 1000).toFixed(3);
  * the device's point moved, exact to two hundredths of a second.
  */
 export function toRefinedAnchorInput(refinement: AnchorRefinement, refinementOffsetMs: number): AnchorInput {
-  const { trueTimePoint, deviceClockPoint, deviceClockEndName } = refinement;
+  const { referencePoint, deviceClockPoint, deviceClockEndName } = refinement;
   const refinedPoint = {
     row: deviceClockPoint.row,
     atMediaMs: getRefinedDeviceClockMediaMs(refinement, refinementOffsetMs),
   };
   const [firstPoint, secondPoint] =
-    deviceClockEndName === "a" ? [refinedPoint, trueTimePoint] : [trueTimePoint, refinedPoint];
+    deviceClockEndName === "a" ? [refinedPoint, referencePoint] : [referencePoint, refinedPoint];
   return {
     aSourceId: firstPoint.row.id,
     aAt: toMediaSeconds(firstPoint.atMediaMs),
@@ -200,9 +203,9 @@ export function toRefinedAnchorInput(refinement: AnchorRefinement, refinementOff
  * the right, both from a moment before the anchor's.
  */
 export function getRefinementStereoPair(refinement: AnchorRefinement, refinementOffsetMs: number): StereoPair {
-  const { trueTimePoint, deviceClockPoint } = refinement;
+  const { referencePoint, deviceClockPoint } = refinement;
   const refinedMediaMs = getRefinedDeviceClockMediaMs(refinement, refinementOffsetMs);
-  const leadInDurationMs = Math.max(0, Math.min(LISTEN_MARGIN_DURATION_MS, trueTimePoint.atMediaMs, refinedMediaMs));
+  const leadInDurationMs = Math.max(0, Math.min(LISTEN_MARGIN_DURATION_MS, referencePoint.atMediaMs, refinedMediaMs));
   const toSide = ({ row }: AnchorPoint, startMediaMs: number) => ({
     sourceId: row.id,
     label: row.label,
@@ -212,7 +215,7 @@ export function getRefinementStereoPair(refinement: AnchorRefinement, refinement
     startPlainDateTimeMs: row.startPlainDateTimeMs,
   });
   return {
-    left: toSide(trueTimePoint, trueTimePoint.atMediaMs - leadInDurationMs),
+    left: toSide(referencePoint, referencePoint.atMediaMs - leadInDurationMs),
     right: toSide(deviceClockPoint, refinedMediaMs - leadInDurationMs),
   };
 }

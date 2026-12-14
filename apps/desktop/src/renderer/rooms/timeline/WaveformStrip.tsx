@@ -4,11 +4,7 @@ import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { getWaveformPeaksQuery, usePlatform } from "../../platform/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
 import { formatPercent } from "./axis.ts";
-import {
-  DRAWN_DURATION_PER_VISIBLE_DURATION,
-  getDrawnMediaRange,
-  getColumnLoudnessFractions,
-} from "./anchorRefinement.ts";
+import { WAVE_PICTURE_OVERSCAN_FACTOR, getPictureMediaRange, getWaveShape } from "./anchorRefinement.ts";
 import styles from "./WaveformStrip.module.css";
 
 /** A wave's picture is this many pixels wide, a third of it visible; the style sheet stretches it to the strip. */
@@ -46,11 +42,11 @@ export function WaveformStrip(props: WaveformStripProps) {
   const { sourceId, pointMediaMs, visibleDurationMs, scale } = props;
   const platform = usePlatform();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { startMediaMs, drawnDurationMs } = getDrawnMediaRange(pointMediaMs, visibleDurationMs);
+  const { startMediaMs, pictureDurationMs } = getPictureMediaRange(pointMediaMs, visibleDurationMs);
   const peaksQuery = useQuery({
     ...getWaveformPeaksQuery(platform, sourceId, {
       fromMediaMs: Math.max(0, startMediaMs),
-      toMediaMs: startMediaMs + drawnDurationMs,
+      toMediaMs: startMediaMs + pictureDurationMs,
       bucketCount: COLUMN_COUNT,
     }),
     // While the next part loads, the last one stays in place (its peaks say where they lie), so the wave does not
@@ -58,9 +54,9 @@ export function WaveformStrip(props: WaveformStripProps) {
     placeholderData: keepPreviousData,
   });
   const peaks = peaksQuery.data ?? null;
-  // Built from the two numbers, not handed on from `getDrawnMediaRange`, whose result is new with every move: so the React
-  // Compiler keeps the columns, and the picture is drawn anew only when the drawn part, the peaks or the scale change.
-  const columns = getColumnLoudnessFractions(peaks, { startMediaMs, drawnDurationMs }, COLUMN_COUNT, scale);
+  // Built from the two numbers, not handed on from `getPictureMediaRange`, whose result is new with every move: so the React
+  // Compiler keeps the shape, and the picture is drawn anew only when its part of the file, the peaks or the scale change.
+  const waveShape = getWaveShape(peaks, { startMediaMs, pictureDurationMs }, COLUMN_COUNT, scale);
   useEffect(() => {
     const element = canvas.current;
     const context = element?.getContext("2d");
@@ -69,7 +65,7 @@ export function WaveformStrip(props: WaveformStripProps) {
       context.clearRect(0, 0, COLUMN_COUNT, HEIGHT_PX);
       // The colour of the kind, as the strip's text has it: a canvas cannot read a CSS variable by itself.
       context.fillStyle = getComputedStyle(element).color;
-      columns.forEach((level, column) => {
+      waveShape.forEach((level, column) => {
         const columnHeightPx = Math.max(1, Math.round(level * HEIGHT_PX));
         context.fillRect(column, (HEIGHT_PX - columnHeightPx) / 2, 1, columnHeightPx);
       });
@@ -78,9 +74,9 @@ export function WaveformStrip(props: WaveformStripProps) {
     const listening = new AbortController();
     matchMedia(DARK_SCHEME_QUERY).addEventListener("change", paint, { signal: listening.signal });
     return () => listening.abort();
-  }, [columns]);
+  }, [waveShape]);
   // How far the point lies from the middle of the picture, as a fraction of the picture's width.
-  const pictureShiftFraction = (pointMediaMs - (startMediaMs + drawnDurationMs / 2)) / drawnDurationMs;
+  const pictureShiftFraction = (pointMediaMs - (startMediaMs + pictureDurationMs / 2)) / pictureDurationMs;
   return (
     <div className={styles.waveformStrip} data-kind={props.kind} {...props.stripProps}>
       <canvas
@@ -88,7 +84,7 @@ export function WaveformStrip(props: WaveformStripProps) {
         className={styles.wave}
         style={toCSSVars({
           pictureShift: formatPercent(-pictureShiftFraction),
-          drawnDurationPerVisibleDuration: DRAWN_DURATION_PER_VISIBLE_DURATION,
+          wavePictureOverscanFactor: WAVE_PICTURE_OVERSCAN_FACTOR,
         })}
         width={COLUMN_COUNT}
         height={HEIGHT_PX}
