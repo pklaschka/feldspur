@@ -1,0 +1,154 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import { formatBytes, formatDurationDigits } from "../../i18n/index.ts";
+import { useMediaAddress } from "../../platform/index.ts";
+import { Caption, Disclosure, Icon, IconButton } from "../../ui/index.ts";
+import { EvidenceList } from "./EvidenceList.tsx";
+import { FilePlacement } from "./FilePlacement.tsx";
+import styles from "./FileInspector.module.css";
+
+/** How the original of a file stands, in the words of the line “Datei und Prüfsumme”. */
+const ORIGINAL_STATE_TEXT = {
+  // lingui-set comment="Sidebar of a file on the time axis, line “Datei und Prüfsumme”: how the original file stands"
+  ok: msg`Original unverändert`,
+  unchecked: msg`Original noch nicht geprüft`,
+  changed: msg`Original verändert`,
+  missing: msg`Original fehlt`,
+  unreadable: msg`Original nicht lesbar`,
+  // lingui-reset
+} as const satisfies Record<SourceRow["file"], MessageDescriptor>;
+
+/** Properties of `FileInspector`. */
+export interface FileInspectorProps {
+  /** The file the sidebar is about: the one selected on the time axis. */
+  source: SourceRow;
+  view: SessionView;
+  /** Closes the sidebar, which unselects the file. */
+  onClose: () => void;
+}
+
+/**
+ * The sidebar of the file that is selected on the time axis: its short label and name, its device and length, its
+ * picture, then “Lage” (`FilePlacement`: where it lies and why), “Zeitbelege” (`EvidenceList`: what names a time
+ * for it, each with its switch) and, folded, the original file with its checksum. A region of its own beside the
+ * time axis; closing it unselects the file. Opening it leaves the focus where it is (on the axis, where the arrow
+ * keys lead from item to item); `onClose` decides where the focus goes after closing.
+ */
+export function FileInspector({ source, view, onClose }: FileInspectorProps) {
+  const { t, i18n } = useLingui();
+  const deviceLabel = source.deviceLabel || null;
+  return (
+    <aside
+      className={styles.fileInspector}
+      aria-label={t({
+        comment: "Name of the sidebar that shows the file selected on the time axis",
+        message: "Ausgewählte Datei",
+      })}
+    >
+      <div className={styles.head}>
+        <strong className={styles.label} data-kind={source.kind}>
+          {source.label}
+        </strong>
+        <h2 className={styles.fileName} title={source.fileName}>
+          {source.fileName}
+        </h2>
+        <IconButton
+          icon="close"
+          variant="ghost"
+          size="sm"
+          label={t({ comment: "Name of the button that closes the sidebar of a file", message: "Schließen" })}
+          onClick={onClose}
+        />
+      </div>
+      <FileSummary deviceLabel={deviceLabel} durationMs={source.durationMs} />
+      <FilePreview source={source} />
+      <Caption as="h3" className={styles.sectionHeading}>
+        <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>
+      </Caption>
+      <FilePlacement source={source} sources={view.rows} />
+      <Caption as="h3" className={styles.sectionHeading}>
+        <Trans comment="Heading in the sidebar of a file: everything that names a time for the file">Zeitbelege</Trans>
+      </Caption>
+      <EvidenceList source={source} sessionId={view.session.id} />
+      <div className={styles.disclosures}>
+        <Disclosure
+          label={
+            <Trans comment="Line in the sidebar of a file that unfolds its path, size and checksum">
+              Datei und Prüfsumme
+            </Trans>
+          }
+          summary={i18n._(ORIGINAL_STATE_TEXT[source.file])}
+        >
+          <OriginalFile source={source} />
+        </Disclosure>
+      </div>
+    </aside>
+  );
+}
+
+/** “Kamera Stativ · 19:04 Min.” under the file's name: its device and, for a recording, its length. */
+function FileSummary({ deviceLabel, durationMs }: { deviceLabel: string | null; durationMs: number | null }) {
+  const duration = durationMs === null ? null : formatDurationDigits(durationMs);
+  if (deviceLabel === null && duration === null) return null;
+  return (
+    <p className={styles.summary}>
+      {deviceLabel !== null && duration !== null ? (
+        <Trans comment="Under a file's name in its sidebar: its device and its length; {duration}: minutes and seconds like 19:04">
+          {deviceLabel} · {duration} Min.
+        </Trans>
+      ) : duration !== null ? (
+        <Trans comment="Under a file's name in its sidebar: its length; {duration}: minutes and seconds like 19:04">
+          {duration} Min.
+        </Trans>
+      ) : (
+        deviceLabel
+      )}
+    </p>
+  );
+}
+
+/**
+ * The file's picture: a photo or scan itself, the first picture of a video, a sign for sound and everything else.
+ * Hidden from screen readers: the heading names the file, and the picture says nothing they could read. A video
+ * without `autoplay` and `controls` stays a still picture; the time axis plays the recordings.
+ */
+function FilePreview({ source }: { source: SourceRow }) {
+  const getMediaAddress = useMediaAddress();
+  const mediaAddress = getMediaAddress(source.id);
+  return (
+    <div className={styles.picture} aria-hidden="true">
+      {source.previewable && !source.isPdf ? (
+        <img src={mediaAddress} alt="" />
+      ) : source.kind === "video" ? (
+        <video src={mediaAddress} preload="metadata" muted playsInline />
+      ) : (
+        <Icon name={source.kind === "audio" ? "mic" : "file"} />
+      )}
+    </div>
+  );
+}
+
+/** Where the original lies, how large it is and its checksum, as collected. */
+function OriginalFile({ source }: { source: SourceRow }) {
+  const { i18n } = useLingui();
+  return (
+    <dl className={styles.originalFile}>
+      {/* lingui-set comment="Sidebar of a file, unfolded “Datei und Prüfsumme”: name of a line" */}
+      <dt>
+        <Trans>Pfad</Trans>
+      </dt>
+      <dd>{source.originalPath}</dd>
+      <dt>
+        <Trans>Größe</Trans>
+      </dt>
+      <dd>{formatBytes(source.sizeBytes, i18n.locale)}</dd>
+      <dt>
+        <Trans>SHA-256</Trans>
+      </dt>
+      <dd>{source.sha256}</dd>
+      {/* lingui-reset */}
+    </dl>
+  );
+}

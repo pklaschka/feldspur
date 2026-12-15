@@ -22,6 +22,8 @@ import { TaskPanel } from "./TaskPanel.tsx";
 import { useTimelineViewport } from "./useTimelineViewport.ts";
 import { timeline } from "./store.ts";
 import { usePlayer } from "./usePlayer.ts";
+import { FileInspector } from "./FileInspector.tsx";
+import { useInspectedFile } from "./useInspectedFile.ts";
 import styles from "./Room.module.css";
 
 /**
@@ -54,6 +56,7 @@ function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange
   );
   const tracks = getTracks(view, axisRange);
   const timelineId = useId();
+  const { inspectedFile, closeInspector } = useInspectedFile(view);
   const contentRange = getContentRange(view) ?? axisRange;
   // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis; while an
   // anchor is set, the recordings in its panes are the ones to hear.
@@ -76,17 +79,22 @@ function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange
         viewport={viewport}
         timelineId={timelineId}
       />
-      <div className={styles.column}>
-        <TimelineToolbar viewport={viewport} axisRange={axisRange} session={view.session} />
-        <Timeline
-          id={timelineId}
-          view={view}
-          tracks={tracks}
-          axisRange={axisRange}
-          viewport={viewport}
-          envelopes={envelopes}
-        />
-        <TaskPanel view={view} />
+      <div className={styles.body}>
+        <div className={styles.column}>
+          <TimelineToolbar viewport={viewport} axisRange={axisRange} session={view.session} />
+          <Timeline
+            id={timelineId}
+            view={view}
+            tracks={tracks}
+            axisRange={axisRange}
+            viewport={viewport}
+            envelopes={envelopes}
+          />
+          <TaskPanel view={view} />
+        </div>
+        {inspectedFile && (
+          <FileInspector key={inspectedFile.id} source={inspectedFile} view={view} onClose={closeInspector} />
+        )}
       </div>
     </div>
   );

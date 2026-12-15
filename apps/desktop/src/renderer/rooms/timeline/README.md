@@ -273,6 +273,17 @@ derselbe Umriss, wo die Dateien vorher lagen; `usePreviousPlacements` merkt sich
 Änderung des Einsatzes, mit der nächsten Änderung sind die Umrisse wieder weg. Beides rechnet `placementPreview.ts`
 je Spur aus (`TrackPlacementPreview`), `useGetPlacementPreview` reicht es an die eine betroffene Spur.
 
+## Seitenleiste einer Datei
+
+Die Datei, die die Adresse als ausgewählt nennt (`?source=`, `useInspectedFile`), bekommt rechts neben der Zeitachse
+ihre Seitenleiste (`FileInspector`): Kurzname und Dateiname, Gerät und Länge, ihr Bild, dann „Lage“ (`FilePlacement`:
+von wann bis wann, wie sicher, und in einem Satz, warum sie dort liegt), „Zeitbelege“ (`EvidenceList` mit je einem
+`EvidenceListItem`: die Marke ist gefüllt, wo die Lage auf dem Beleg ruht; der Schalter nimmt den Beleg in die
+Rechnung oder heraus, `platform.setEvidenceEnabled`, rückgängig zu machen) und eingeklappt „Datei und Prüfsumme“
+(`ui/Disclosure`). Die Sätze schreibt der Raum aus den Werten der Ansicht (`fileInspector.ts`), nicht aus `detail`
+des Hauptprozesses. Schließen nimmt `source` aus der Adresse. Ein ausgewählter Tagebucheintrag öffnet keine
+Seitenleiste.
+
 ## Feinabgleich
 
 „Fein abgleichen“ (Menü der Uhr, Karte eines Ankers, „Zur Kontrolle anhören“) startet den Ablauf `anchorRefinement`

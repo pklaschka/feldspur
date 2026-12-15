@@ -1,0 +1,32 @@
+/*
+ * One piece of time evidence in the sidebar of a file (`EvidenceListItem.tsx`): switch and text, standing.
+ */
+@layer app {
+  .evidenceListItem {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block: var(--space-2);
+    font-size: var(--text-small);
+  }
+
+  .text {
+    display: grid;
+    flex: 1;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .evidenceSentence {
+    color: var(--muted);
+  }
+
+  .standing {
+    flex: none;
+    color: var(--muted);
+    font-size: var(--text-label);
+    text-align: end;
+    white-space: nowrap;
+  }
+}

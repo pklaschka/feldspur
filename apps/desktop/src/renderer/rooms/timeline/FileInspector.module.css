@@ -1,0 +1,101 @@
+/*
+ * The sidebar of the file selected on the time axis (`FileInspector.tsx`): a column at the right edge of the room.
+ */
+@layer app {
+  .fileInspector {
+    --inspector-width: calc(90 * var(--grid));
+
+    flex: none;
+    inline-size: var(--inspector-width);
+    overflow-y: auto;
+    border-inline-start: var(--hairline) solid var(--line);
+    padding: var(--space-4) var(--space-5);
+    background-color: var(--panel);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .label {
+    flex: none;
+    color: var(--kind-other);
+    font-size: var(--text-small);
+
+    &[data-kind="video"] {
+      color: var(--kind-video);
+    }
+
+    &[data-kind="audio"] {
+      color: var(--kind-audio);
+    }
+
+    &[data-kind="photo"] {
+      color: var(--kind-photo);
+    }
+
+    &[data-kind="diary"] {
+      color: var(--kind-diary);
+    }
+  }
+
+  .fileName {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .summary {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .picture {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    margin-block-start: var(--space-3);
+    overflow: hidden;
+    border-radius: var(--radius-row);
+    background-color: var(--panel-2);
+    color: var(--muted);
+
+    & img,
+    & video {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+    }
+  }
+
+  /* A `Caption` that opens a section. */
+  .sectionHeading {
+    margin-block: var(--space-4) var(--space-2);
+  }
+
+  .disclosures {
+    margin-block-start: var(--space-4);
+  }
+
+  .originalFile {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--muted);
+    font-size: var(--text-label);
+
+    & dt {
+      font-weight: var(--weight-strong);
+    }
+
+    & dd {
+      overflow-wrap: anywhere;
+    }
+  }
+}

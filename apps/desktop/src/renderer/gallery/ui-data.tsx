@@ -1,9 +1,10 @@
 /**
  * States of the building blocks for lists and layout from `ui` (stage 1 of the implementation plan, #251): table,
- * scrolling list, the handle that resizes a side panel, and the motion “settles”. Sample data is made up.
+ * scrolling list, the handle that resizes a side panel, the motion “settles”, and the line that unfolds details.
+ * Sample data is made up.
  */
-import { useState } from "react";
-import { Badge, Button, Progress, Resizer, ScrollList, Sheet, Table, useSettle } from "../ui/index.ts";
+import { useEffect, useRef, useState } from "react";
+import { Badge, Button, Disclosure, Progress, Resizer, ScrollList, Sheet, Table, useSettle } from "../ui/index.ts";
 import { Column, Pane, Place, Row, Split, Stage } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
@@ -149,10 +150,39 @@ function ProgressBars() {
   );
 }
 
-/** The states of table, scrolling list, progress bar, resizer and “settles”, in the order of the overview. */
+function Disclosures() {
+  const unfolded = useRef<HTMLDivElement>(null);
+  // The second one shows what unfolds, as after a press on its line.
+  useEffect(() => {
+    unfolded.current!.querySelector("details")!.open = true;
+  }, []);
+  return (
+    <Stage title="Aufklappen">
+      <Column>
+        <Disclosure label="Lautstärke im Montagevideo" summary="automatisch">
+          Gleicht laute und leise Aufnahmen einander an.
+        </Disclosure>
+        <div ref={unfolded}>
+          <Disclosure label="Datei und Prüfsumme" summary="Original unverändert">
+            C0002.MP4 · 1,2 GB
+          </Disclosure>
+        </div>
+        <Disclosure label="Ohne Zusammenfassung">Nur der Inhalt.</Disclosure>
+      </Column>
+    </Stage>
+  );
+}
+
+/** The states of table, scrolling list, progress bar, resizer, “settles” and disclosure, in the order of the overview. */
 export const UI_DATA: readonly GalleryState[] = [
   { id: "ui-table", group: "ui", title: "Table: chosen row, dense with fixed height", render: () => <Tables /> },
   { id: "ui-scroll-list", group: "ui", title: "Scrolling list with fading edge", render: () => <Lists /> },
   { id: "ui-progress", group: "ui", title: "Progress bar: empty, part, full, running", render: () => <ProgressBars /> },
   { id: "ui-resizer", group: "ui", title: "Resizer and “settles”", render: () => <Panels /> },
+  {
+    id: "ui-disclosure",
+    group: "ui",
+    title: "Disclosure: folded with and without summary, unfolded",
+    render: () => <Disclosures />,
+  },
 ];
