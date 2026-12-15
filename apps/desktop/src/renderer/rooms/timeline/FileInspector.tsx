@@ -6,7 +6,11 @@ import { formatBytes, formatDurationDigits } from "../../i18n/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Caption, Disclosure, Icon, IconButton } from "../../ui/index.ts";
 import { EvidenceList } from "./EvidenceList.tsx";
+import { FileActions } from "./FileActions.tsx";
+import { acceptsTimeEvidence } from "./fileInspector.ts";
 import { FilePlacement } from "./FilePlacement.tsx";
+import { SpokenTimeEntry } from "./SpokenTimeEntry.tsx";
+import { VOLUME_MODE_TEXT, VolumeControl } from "./VolumeControl.tsx";
 import styles from "./FileInspector.module.css";
 
 /** How the original of a file stands, in the words of the line “Datei und Prüfsumme”. */
@@ -27,17 +31,23 @@ export interface FileInspectorProps {
   view: SessionView;
   /** Closes the sidebar, which unselects the file. */
   onClose: () => void;
+  /**
+   * Closes the sidebar after its file was taken out of the session (“⋯”, “Aus dem Einsatz nehmen”): the file's item
+   * on the axis goes too, so the focus needs another place.
+   */
+  onRemoved: (removedFileId: string) => void;
 }
 
 /**
  * The sidebar of the file that is selected on the time axis: its short label and name, its device and length, its
- * picture, then “Lage” (`FilePlacement`: where it lies and why), “Zeitbelege” (`EvidenceList`: what names a time
- * for it, each with its switch) and, folded, the original file with its checksum. A region of its own beside the
+ * picture and actions (`FileActions`), then “Lage” (`FilePlacement`: where it lies and why), “Zeitbelege” (`EvidenceList`: what names a time
+ * for it, each with its switch, and `SpokenTimeEntry` for a time said or shown) and, folded, the loudness in the
+ * montage video (`VolumeControl`) and the original file with its checksum. A region of its own beside the
  * time axis; closing it unselects the file. Opening it leaves the focus where it is (on the axis, where the arrow
- * keys lead from item to item); `onClose` decides where the focus goes after closing.
+ * keys lead from item to item); `onClose` and `onRemoved` decide where the focus goes after closing.
  */
-export function FileInspector({ source, view, onClose }: FileInspectorProps) {
-  const { t, i18n } = useLingui();
+export function FileInspector({ source, view, onClose, onRemoved }: FileInspectorProps) {
+  const { t } = useLingui();
   const deviceLabel = source.deviceLabel || null;
   return (
     <aside
@@ -64,6 +74,7 @@ export function FileInspector({ source, view, onClose }: FileInspectorProps) {
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={source.durationMs} />
       <FilePreview source={source} />
+      <FileActions source={source} sessionId={view.session.id} onRemoved={() => onRemoved(source.id)} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>
       </Caption>
@@ -72,19 +83,40 @@ export function FileInspector({ source, view, onClose }: FileInspectorProps) {
         <Trans comment="Heading in the sidebar of a file: everything that names a time for the file">Zeitbelege</Trans>
       </Caption>
       <EvidenceList source={source} sessionId={view.session.id} />
-      <div className={styles.disclosures}>
+      {acceptsTimeEvidence(source) && <SpokenTimeEntry key={source.id} source={source} sessionId={view.session.id} />}
+      <FileDisclosures source={source} sessionId={view.session.id} />
+    </aside>
+  );
+}
+
+/** The folded lines at the foot of the sidebar: the loudness of a recording, and the original file. */
+function FileDisclosures({ source, sessionId }: { source: SourceRow; sessionId: string }) {
+  const { i18n } = useLingui();
+  return (
+    <div className={styles.disclosures}>
+      {source.level && (
         <Disclosure
           label={
-            <Trans comment="Line in the sidebar of a file that unfolds its path, size and checksum">
-              Datei und Prüfsumme
+            <Trans comment="Line in the sidebar of a recording that unfolds its loudness setting">
+              Lautstärke im Montagevideo
             </Trans>
           }
-          summary={i18n._(ORIGINAL_STATE_TEXT[source.file])}
+          summary={i18n._(VOLUME_MODE_TEXT[source.level.mode])}
         >
-          <OriginalFile source={source} />
+          <VolumeControl sourceId={source.id} sessionId={sessionId} level={source.level} />
         </Disclosure>
-      </div>
-    </aside>
+      )}
+      <Disclosure
+        label={
+          <Trans comment="Line in the sidebar of a file that unfolds its path, size and checksum">
+            Datei und Prüfsumme
+          </Trans>
+        }
+        summary={i18n._(ORIGINAL_STATE_TEXT[source.file])}
+      >
+        <OriginalFile source={source} />
+      </Disclosure>
+    </div>
   );
 }
 

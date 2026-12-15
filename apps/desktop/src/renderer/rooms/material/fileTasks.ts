@@ -58,8 +58,8 @@ export function getContextChoice(row: SourceRow, view: SessionView): keyof typeo
   return dated ? "dated" : "offer";
 }
 
-/** Whether a time of day can be entered for a file by hand: not for diary pages, whose time is their margin note. */
-export const canEnterTimeByHand = (row: SourceRow) => row.kind !== "diary" && !row.partOf;
+/** Whether a file takes a time of day typed by hand as evidence: not a diary page, whose time is its margin note. */
+export const acceptsTimeEvidence = (source: SourceRow) => source.kind !== "diary" && !source.partOf;
 
 /** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */
 const BY_NAME = new Intl.Collator(undefined, { numeric: true });

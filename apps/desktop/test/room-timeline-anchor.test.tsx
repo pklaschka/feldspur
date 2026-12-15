@@ -15,7 +15,7 @@ import {
   getAnchorOffsetMsFromObservedTime,
   toAnchorInput,
   toMediaPosition,
-  toObservedTimeInput,
+  createObservedTimeEvidenceInput,
 } from "../src/renderer/rooms/timeline/anchorPoints.ts";
 import { click, closeApps, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
 
@@ -162,7 +162,7 @@ describe("points of an anchor set by hand", () => {
   });
 
   it("hands a time read in a photo to the main process as read off a clock that sets the device's clock", () => {
-    expect(toObservedTimeInput({ source: PHOTO, atMediaMs: 0 }, "10:20:47", "exact", "Turmuhr")).toEqual({
+    expect(createObservedTimeEvidenceInput({ source: PHOTO, atMediaMs: 0 }, "10:20:47", "exact", "Turmuhr")).toEqual({
       sourceId: "f9",
       kind: "manual",
       origin: "read",
@@ -175,14 +175,16 @@ describe("points of an anchor set by hand", () => {
   });
 
   it("hands a time heard in a recording to the main process as said at that point", () => {
-    expect(toObservedTimeInput({ source: TRIPOD_VIDEO, atMediaMs: 12_500 }, "10:08", "approx", "")).toEqual({
-      sourceId: "v1",
-      kind: "spoken",
-      plainTimeString: "10:08",
-      atMedia: "12.500",
-      precision: "approx",
-      note: "",
-    });
+    expect(createObservedTimeEvidenceInput({ source: TRIPOD_VIDEO, atMediaMs: 12_500 }, "10:08", "approx", "")).toEqual(
+      {
+        sourceId: "v1",
+        kind: "spoken",
+        plainTimeString: "10:08",
+        atMedia: "12.500",
+        precision: "approx",
+        note: "",
+      },
+    );
   });
 });
 
@@ -386,8 +388,8 @@ describe("“Anker setzen” in the task panel", () => {
         device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "manual" } : device,
       ),
     };
-    const addTime = vi.fn(async () => afterTime);
-    await openAnchorFlow({ addTime });
+    const addTimeEvidence = vi.fn(async () => afterTime);
+    await openAnchorFlow({ addTimeEvidence });
     const status = getTaskPanel().querySelector('[role="status"]')!;
 
     // When: the time comes from a clock in the picture
@@ -420,7 +422,7 @@ describe("“Anker setzen” in the task panel", () => {
     await click(getButton(taskPanel, "Anker setzen"));
 
     // Then
-    expect(addTime).toHaveBeenCalledExactlyOnceWith({
+    expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith({
       sourceId: "f9",
       kind: "manual",
       origin: "read",
@@ -470,8 +472,8 @@ describe("“Anker setzen” in the task panel", () => {
         device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "spoken" } : device,
       ),
     };
-    const addTime = vi.fn(async () => afterSpokenTime);
-    await openApp(ROOM, PROJECT, { getSession: async () => view, addTime });
+    const addTimeEvidence = vi.fn(async () => afterSpokenTime);
+    await openApp(ROOM, PROJECT, { getSession: async () => view, addTimeEvidence });
     await click(getButton(getClockRow("Handy Testperson A"), "Anker setzen"));
 
     // When: someone says the time at the start of the video
@@ -487,7 +489,7 @@ describe("“Anker setzen” in the task panel", () => {
     await click(getButton(getTaskPanel(), "Anker setzen"));
 
     // Then
-    expect(addTime).toHaveBeenCalledExactlyOnceWith({
+    expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith({
       sourceId: "v3",
       kind: "spoken",
       plainTimeString: "10:24:00",

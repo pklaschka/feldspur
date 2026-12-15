@@ -706,6 +706,7 @@ msgstr "5 s"
 
 #. Button in fine alignment that leaves without changing the anchor
 #. Button in “Anker setzen” that leaves without setting an anchor
+#. Button that closes the form for a time of day without adding anything
 #. Button that gives up typing a clock's offset
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
@@ -737,6 +738,7 @@ msgstr "5 s"
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Abbrechen"
 msgstr "Abbrechen"
@@ -1147,10 +1149,10 @@ msgstr "Arbeitsbereich ausklappen"
 msgid "Arbeitsbereich einklappen"
 msgstr "Arbeitsbereich einklappen"
 
-#. Choice in “Anker setzen”: how exactly the typed time is known; {tolerance}: a length such as “1 Min.”
+#. Choice where a time read or heard is typed (“Anker setzen”, sidebar of a file): how exactly it is known; {tolerance}: a length such as “1 Min.”
 #. Entering a time by hand: how precise the time is; {tolerance}: a length such as “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/useObservedTimePrecisionOptions.ts
 msgid "auf {tolerance}"
 msgstr "auf {tolerance}"
 
@@ -1212,8 +1214,10 @@ msgstr "Aus {fileName} ließ sich kein Standbild lesen."
 
 #. Button in the bar of chosen files: removes them from the session; the originals stay
 #. Entry in a file's menu in the room “Material”
+#. Entry in the menu “⋯” in the sidebar of a file on the time axis
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+#: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
 msgid "Aus dem Einsatz nehmen"
 msgstr "Aus dem Einsatz nehmen"
 
@@ -1282,7 +1286,9 @@ msgid "Auswahl aufheben"
 msgstr "Auswahl aufheben"
 
 #. Backups: reason of a backup Feldspur wrote by itself
+#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its loudness is set
 #: apps/desktop/src/renderer/project/Backups.tsx
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "automatisch"
 msgstr "automatisch"
 
@@ -1680,6 +1686,11 @@ msgstr "Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sic
 msgid "Der Titel darf nicht leer sein."
 msgstr "Der Titel darf nicht leer sein."
 
+#. Under the loudness setting “unverändert”
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Der Ton klingt genau wie in der Datei."
+msgstr "Der Ton klingt genau wie in der Datei."
+
 #. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
 msgid "Derselbe Moment in beiden Dateien, am Klatschen erkannt."
@@ -1865,6 +1876,16 @@ msgstr "Die Seite gehört zu einem anderen Einsatz."
 msgid "Die Seiten gehören zu verschiedenen Einsätzen."
 msgstr "Die Seiten gehören zu verschiedenen Einsätzen."
 
+#. Under the loudness setting “automatisch” while the recording's speech level is not measured yet
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Die Sprache ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
+msgstr "Die Sprache ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
+
+#. Under the loudness setting “automatisch”; {gain}: a gain like “+4,5 dB”
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Die Sprache wird auf den Pegel der anderen Aufnahmen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
+msgstr "Die Sprache wird auf den Pegel der anderen Aufnahmen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
+
 #. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Die Stelle liegt außerhalb der Aufnahme."
@@ -1898,6 +1919,11 @@ msgstr "Die Tonspuren dieses Einsatzes werden schon analysiert."
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
 msgid "Die Uhr dieses Geräts ging richtig. Seine Dateien gelten dann als sicher."
 msgstr "Die Uhr dieses Geräts ging richtig. Seine Dateien gelten dann als sicher."
+
+#. In the form for a time said in a recording, while the playhead does not lie on the recording
+#: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
+msgid "Die Uhrzeit gilt für den Anfang der Aufnahme. Spiel bis zu der Stelle, an der die Uhrzeit fällt, dann gilt sie dort."
+msgstr "Die Uhrzeit gilt für den Anfang der Aufnahme. Spiel bis zu der Stelle, an der die Uhrzeit fällt, dann gilt sie dort."
 
 #. Sidebar of a file on the time axis, below its time: why the file lies there
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
@@ -2252,8 +2278,10 @@ msgstr "Einsätze mit Häkchen gehen in Kennwerte und Grafik ein."
 msgid "Einsatztranskript und Montagevideo erstellen"
 msgstr "Einsatztranskript und Montagevideo erstellen"
 
+#. Button that adds the typed time of day as evidence for the file
 #. Button that saves the time of day entered by hand
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 msgid "Eintragen"
 msgstr "Eintragen"
 
@@ -2833,6 +2861,11 @@ msgstr "Gib dem neuen Gerät einen Namen."
 msgid "gilt ± {tolerance}"
 msgstr "gilt ± {tolerance}"
 
+#. Under the loudness setting “von Hand”
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Gilt beim Anhören und im Montagevideo."
+msgstr "Gilt beim Anhören und im Montagevideo."
+
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 msgstr "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
@@ -2954,8 +2987,10 @@ msgstr "Im JSON wurden keine Segmente gefunden."
 msgid "im linken Ohr"
 msgstr "im linken Ohr"
 
+#. Entry in the menu “⋯” in the sidebar of a file on the time axis
 #. Link from the page “Originaldateien” to the first file not found in the room “Material”
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
+#: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
 msgid "Im Material zeigen"
 msgstr "Im Material zeigen"
 
@@ -3047,6 +3082,11 @@ msgstr "In diesem Raum"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In diesen Einsatz wird gerade eingesammelt."
 msgstr "In diesen Einsatz wird gerade eingesammelt."
+
+#. Under the loudness setting “automatisch” for a recording that is silent
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "In dieser Aufnahme ist kein hörbarer Ton, deshalb bleibt sie unverändert."
+msgstr "In dieser Aufnahme ist kein hörbarer Ton, deshalb bleibt sie unverändert."
 
 #. Choice in “Anker setzen”: where the time of the moment is known from
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
@@ -3251,6 +3291,16 @@ msgstr "Laute Stelle"
 msgid "Laute Stelle um {loudPlainTimeString}: Mini-Episode anlegen"
 msgstr "Laute Stelle um {loudPlainTimeString}: Mini-Episode anlegen"
 
+#. Name of the choice of how a recording's loudness is set (automatic, by hand, unchanged)
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Lautstärke angleichen"
+msgstr "Lautstärke angleichen"
+
+#. Line in the sidebar of a recording that unfolds its loudness setting
+#: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
+msgid "Lautstärke im Montagevideo"
+msgstr "Lautstärke im Montagevideo"
+
 #. Hint at the emptied offset field of a clock
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 msgid "Leer: Die Abweichung von Hand entfällt."
@@ -3269,6 +3319,11 @@ msgstr "Leertaste"
 #: apps/desktop/src/renderer/project/Start.tsx
 msgid "Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeinsame Zeitachse."
 msgstr "Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeinsame Zeitachse."
+
+#. Switch in “Lautstärke im Montagevideo”: a compressor raises the quiet passages of the recording
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Leise Stellen anheben"
+msgstr "Leise Stellen anheben"
 
 #. Entering a time by hand: keeps the file without a time of day beside the chronology
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
@@ -3312,6 +3367,11 @@ msgstr "Loslassen, um die Dateien einzusammeln"
 msgid "Manche Handys und Kameras schreiben die Zeit erst, wenn sie die Datei abschließen."
 msgstr "Manche Handys und Kameras schreiben die Zeit erst, wenn sie die Datei abschließen."
 
+#. In the form for a time said in a recording; {position}: minutes and seconds from its start like 4:12
+#: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
+msgid "Markiert ist die Stelle unter dem Abspielkopf, {position} Min. nach Beginn der Aufnahme."
+msgstr "Markiert ist die Stelle unter dem Abspielkopf, {position} Min. nach Beginn der Aufnahme."
+
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Material"
@@ -3333,8 +3393,10 @@ msgstr "Mehr zu „{title}“"
 
 #. Name of the button with three dots at the end of a file's row; {label}: the file's short label
 #. Name of the button with three dots in a device's head; {label}: the device's name
+#. Name of the button with three dots in the sidebar of a file; {label}: the file's short label
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
+#: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
 msgid "Mehr zu {label}"
 msgstr "Mehr zu {label}"
 
@@ -3411,6 +3473,11 @@ msgstr "Mit anderem Gerät zusammenlegen…"
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
 msgstr "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
+
+#. Button in the sidebar of a recording on the time axis: opens it in the room “Transkription”
+#: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
+msgid "Mitschreiben"
+msgstr "Mitschreiben"
 
 #. Dataset details: label of the contributors
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -4462,7 +4529,9 @@ msgid "Uhren der Geräte"
 msgstr "Uhren der Geräte"
 
 #. Entering a time by hand: label of the field for the time of day
+#. Label of the field for a time of day read off a photo or scan
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 msgid "Uhrzeit"
 msgstr "Uhrzeit"
 
@@ -4471,15 +4540,24 @@ msgstr "Uhrzeit"
 msgid "Uhrzeit an der Abspielmarke"
 msgstr "Uhrzeit an der Abspielmarke"
 
+#. Label of the field for a time of day that is said or shown at a point of a recording
 #. Label of the field in “Anker setzen” for a time of day that is read or heard at the point
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 msgid "Uhrzeit an dieser Stelle"
 msgstr "Uhrzeit an dieser Stelle"
 
 #. Link in the row of a file without a time of day: opens the dialog to enter one by hand
+#. Link under “Zeitbelege” in the sidebar of a photo or scan: opens a form for a time of day
 #: apps/desktop/src/renderer/rooms/material/UntimedLinks.tsx
+#: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 msgid "Uhrzeit eintragen"
 msgstr "Uhrzeit eintragen"
+
+#. Link under “Zeitbelege” in the sidebar of a recording: opens a form for a time of day said or shown at a point of the recording
+#: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
+msgid "Uhrzeit eintragen oder Stelle mit Uhrzeit markieren"
+msgstr "Uhrzeit eintragen oder Stelle mit Uhrzeit markieren"
 
 #. Entry in a file's menu in the room “Material”
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
@@ -4551,9 +4629,11 @@ msgid "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt d
 msgstr "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt deshalb nichts."
 
 #. Column “Original” of the files' table: how the original file stands
+#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its loudness is set
 #. Table of folders: every file is the one that was collected
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "unverändert"
 msgstr "unverändert"
 
@@ -4607,6 +4687,11 @@ msgstr "Version"
 msgid "Version {version} steht noch nicht auf Zenodo."
 msgstr "Version {version} steht noch nicht auf Zenodo."
 
+#. Name of the slider that sets a recording's gain by hand
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Verstärkung"
+msgstr "Verstärkung"
+
 #: apps/desktop/src/renderer/errors/texts.ts
 msgid "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
 msgstr "Versuch es noch einmal. Passiert es wieder, hilft uns ein Hinweis mit den Einzelheiten unten."
@@ -4652,8 +4737,10 @@ msgstr "Von dir geprüft"
 
 #. Backups: reason of a backup the user asked for
 #. In the table of clocks: the offset of this clock was typed by hand
+#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its loudness is set
 #: apps/desktop/src/renderer/project/Backups.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "von Hand"
 msgstr "von Hand"
 
@@ -4876,7 +4963,9 @@ msgid "Wie genau triffst du den Moment?"
 msgstr "Wie genau triffst du den Moment?"
 
 #. Entering a time by hand: question above three choices
+#. Label of the choice of how exactly a typed time of day is known
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 msgid "Wie genau?"
 msgstr "Wie genau?"
 

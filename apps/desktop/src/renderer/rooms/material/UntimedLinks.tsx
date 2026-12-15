@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { LinkButton, showToast } from "../../ui/index.ts";
-import { getContextChoice, canEnterTimeByHand } from "./fileTasks.ts";
+import { getContextChoice, acceptsTimeEvidence } from "./fileTasks.ts";
 import { material } from "./store.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
@@ -19,7 +19,7 @@ export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
   const { i18n } = useLingui();
   const { row, view } = props;
   const sessionChangeMutation = useSessionChangeMutation(view.session.id);
-  const offerTimeEntry = canEnterTimeByHand(row);
+  const offerTimeEntry = acceptsTimeEvidence(row);
   const offerContext = getContextChoice(row, view) === "offer";
   return (
     <>

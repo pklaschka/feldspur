@@ -2,7 +2,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { formatDurationShort } from "../../i18n/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import {
@@ -12,8 +11,7 @@ import {
   getAnchorOffsetMs,
   getAnchorOffsetMsFromObservedTime,
   toAnchorInput,
-  toObservedTimeInput,
-  OBSERVED_TIME_PRECISION_MS,
+  createObservedTimeEvidenceInput,
   type AnchorPoint,
   type AnchorPrecision,
   type ReferenceTimeOrigin,
@@ -25,6 +23,7 @@ import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { ReferencePointPane } from "./ReferencePointPane.tsx";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import { usePendingAnchorOnAxis } from "./usePendingAnchorOnAxis.ts";
+import { useObservedTimePrecisionOptions } from "./useObservedTimePrecisionOptions.ts";
 import styles from "./AnchorFlow.module.css";
 
 /** Properties of `AnchorFlow`. */
@@ -126,8 +125,13 @@ function AnchorFlowBody(props: {
       const anchorInput = toAnchorInput(deviceClockPoint, chosenReferencePoint, anchorPrecision, note);
       props.onSetAnchor((platform) => platform.addAnchor(anchorInput));
     } else if (!isFromRecording) {
-      const timeInput = toObservedTimeInput(deviceClockPoint, observedPlainTimeString, observedTimePrecision, note);
-      props.onSetAnchor((platform) => platform.addTime(timeInput));
+      const timeEvidenceInput = createObservedTimeEvidenceInput(
+        deviceClockPoint,
+        observedPlainTimeString,
+        observedTimePrecision,
+        note,
+      );
+      props.onSetAnchor((platform) => platform.addTimeEvidence(timeEvidenceInput));
     }
   };
   const sharedAnchorFlowResultProps = {
@@ -192,35 +196,6 @@ function useAnchorPrecisionOptions(): { value: AnchorPrecision; label: string }[
   ];
 }
 
-/** The choices of how exactly a time that is read or heard was typed, with their words. */
-function useObservedTimePrecisionOptions(): { value: ObservedTimePrecision; label: string }[] {
-  const { t, i18n } = useLingui();
-  const formatLabel = (observedTimePrecision: ObservedTimePrecision) => {
-    const tolerance = formatDurationShort(OBSERVED_TIME_PRECISION_MS[observedTimePrecision], i18n.locale);
-    return t({
-      comment: "Choice in “Anker setzen”: how exactly the typed time is known; {tolerance}: a length such as “1 Min.”",
-      message: `auf ${tolerance}`,
-    });
-  };
-  return [
-    { value: "exact", label: formatLabel("exact") },
-    { value: "approx", label: formatLabel("approx") },
-    { value: "near", label: formatLabel("near") },
-  ];
-}
-
-/** What “Anker setzen” says for a device without a file on the axis: it cannot get an anchor. */
-function NoFilesMessage() {
-  return (
-    <p className={styles.noFiles}>
-      <Trans comment="In “Anker setzen” for a device none of whose files lies on the time axis by the device's clock">
-        Von diesem Gerät liegt noch keine Datei nach seiner Uhr auf der Zeitachse. Ohne eine solche Datei lässt sich
-        kein Anker setzen.
-      </Trans>
-    </p>
-  );
-}
-
 /** The head of the flow: “Uhren” leads back, then the title with the device, and a sentence on what to do. */
 function AnchorFlowHeader({ deviceLabel, onBack }: { deviceLabel: string; onBack: () => void }) {
   return (
@@ -237,5 +212,17 @@ function AnchorFlowHeader({ deviceLabel, onBack }: { deviceLabel: string; onBack
         </Trans>
       }
     />
+  );
+}
+
+/** What “Anker setzen” says for a device without a file on the axis: it cannot get an anchor. */
+function NoFilesMessage() {
+  return (
+    <p className={styles.noFiles}>
+      <Trans comment="In “Anker setzen” for a device none of whose files lies on the time axis by the device's clock">
+        Von diesem Gerät liegt noch keine Datei nach seiner Uhr auf der Zeitachse. Ohne eine solche Datei lässt sich
+        kein Anker setzen.
+      </Trans>
+    </p>
   );
 }

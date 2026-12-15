@@ -21,7 +21,7 @@ import type {
   OriginalsSearch,
   PickKind,
   ProjectOriginals,
-  TimeInput,
+  TimeEvidenceInput,
 } from "./material.ts";
 import type {
   ExportProgress,
@@ -260,7 +260,7 @@ export interface MaterialApi {
   /** Discard a suggestion or delete an anchor. */
   removeAnchor(anchorId: string): Promise<SessionView>;
   /** Enter a time of day by hand or an announced time of day as time evidence. */
-  addTime(input: TimeInput): Promise<SessionView>;
+  addTimeEvidence(input: TimeEvidenceInput): Promise<SessionView>;
   /** Confirm an uncertain position as it was seen (`startPlainDateTimeMs` = the position seen). */
   confirmPlacement(sourceId: string, startPlainDateTimeMs: number): Promise<SessionView>;
   /** Decide which time applies when time evidence conflicts (evidenceId null = confirm the position as is). */

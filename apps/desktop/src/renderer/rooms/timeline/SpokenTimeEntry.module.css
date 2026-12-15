@@ -1,0 +1,31 @@
+/*
+ * The link and form for a time of day under “Zeitbelege” (`SpokenTimeEntry.tsx`).
+ */
+@layer app {
+  .opener {
+    --link-target-height: calc(6 * var(--grid));
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--link-target-height);
+    margin-block-start: var(--space-2);
+    font-size: var(--text-small);
+  }
+
+  .spokenTimeEntry {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+
+  .evidencePoint {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+}

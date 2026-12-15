@@ -56,7 +56,7 @@ function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange
   );
   const tracks = getTracks(view, axisRange);
   const timelineId = useId();
-  const { inspectedFile, closeInspector } = useInspectedFile(view);
+  const { inspectedFile, closeInspector, closeInspectorOfRemovedFile } = useInspectedFile(view);
   const contentRange = getContentRange(view) ?? axisRange;
   // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis; while an
   // anchor is set, the recordings in its panes are the ones to hear.
@@ -93,7 +93,13 @@ function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange
           <TaskPanel view={view} />
         </div>
         {inspectedFile && (
-          <FileInspector key={inspectedFile.id} source={inspectedFile} view={view} onClose={closeInspector} />
+          <FileInspector
+            key={inspectedFile.id}
+            source={inspectedFile}
+            view={view}
+            onClose={closeInspector}
+            onRemoved={closeInspectorOfRemovedFile}
+          />
         )}
       </div>
     </div>

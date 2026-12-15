@@ -131,7 +131,7 @@ function EntryForm(props: {
       origin: timeOrigin,
       note: "",
     } as const;
-    sessionChangeMutation.mutate((platform) => platform.addTime(manualTime), { onSuccess: props.onDone });
+    sessionChangeMutation.mutate((platform) => platform.addTimeEvidence(manualTime), { onSuccess: props.onDone });
   };
   return (
     <form id={props.id} noValidate className={styles.timeEntry} onSubmit={submit}>

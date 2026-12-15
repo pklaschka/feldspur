@@ -1,0 +1,160 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useRef, useState } from "react";
+import type { SourceRow } from "../../../shared/api.ts";
+import { formatErrorLine } from "../../errors/index.ts";
+import { formatDurationDigits } from "../../i18n/index.ts";
+import { playback, usePlayback } from "../../platform/index.ts";
+import { Button, Field, Icon, LinkButton, PlainTimeInput, Segmented, showToast } from "../../ui/index.ts";
+import { isCompletePlainTimeString, isRecording, type ObservedTimePrecision } from "./anchorPoints.ts";
+import { createTimeEvidenceInput } from "./fileInspector.ts";
+import { findMediaMsAtPlayhead } from "./open.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useObservedTimePrecisionOptions } from "./useObservedTimePrecisionOptions.ts";
+import styles from "./SpokenTimeEntry.module.css";
+
+/** How often the sentence on the point follows the playhead while it plays: it names whole seconds only. */
+const SENTENCE_UPDATE_INTERVAL_MS = 1000;
+
+/**
+ * Under “Zeitbelege”: the link “Uhrzeit eintragen oder Stelle mit Uhrzeit markieren” and, once followed, a short
+ * form for a time of day that someone says or that can be seen. In a recording the time belongs to the point under
+ * the playhead, so one plays up to the announcement and types what was said; a photo gets the time read off it.
+ * The time becomes evidence of this file only and appears in the list above; the device's clock is set with an
+ * anchor. The time is typed without a colon (“101530”). Opening puts the focus into the time field; closing (after
+ * “Eintragen” or with “Abbrechen”) puts it back on the link.
+ */
+export function SpokenTimeEntry({ source, sessionId }: { source: SourceRow; sessionId: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  // Here rather than in the form: a change still on its way when the form closes must still be able to report an error.
+  const sessionChangeMutation = useSessionChangeMutation(sessionId);
+  const opener = useRef<HTMLButtonElement>(null);
+  // Set when the form closes: its field or button held the focus, which then falls to the start of the page.
+  const wasClosed = useRef(false);
+  useEffect(() => {
+    if (isOpen || !wasClosed.current) return;
+    wasClosed.current = false;
+    // Only when the focus went down with the form, not when it has moved elsewhere meanwhile.
+    if (document.activeElement === document.body || !document.activeElement) opener.current?.focus();
+  }, [isOpen]);
+  const closeForm = () => {
+    wasClosed.current = true;
+    setIsOpen(false);
+  };
+  if (!isOpen) {
+    return (
+      <LinkButton ref={opener} className={styles.opener} onClick={() => setIsOpen(true)}>
+        <Icon name="plus" />
+        {isRecording(source) ? (
+          <Trans comment="Link under “Zeitbelege” in the sidebar of a recording: opens a form for a time of day said or shown at a point of the recording">
+            Uhrzeit eintragen oder Stelle mit Uhrzeit markieren
+          </Trans>
+        ) : (
+          <Trans comment="Link under “Zeitbelege” in the sidebar of a photo or scan: opens a form for a time of day">
+            Uhrzeit eintragen
+          </Trans>
+        )}
+      </LinkButton>
+    );
+  }
+  return <SpokenTimeEntryForm source={source} sessionChangeMutation={sessionChangeMutation} onClose={closeForm} />;
+}
+
+/** Properties of `SpokenTimeEntryForm`. */
+interface SpokenTimeEntryFormProps {
+  source: SourceRow;
+  /** The change that adds the time, held by `SpokenTimeEntry`. */
+  sessionChangeMutation: ReturnType<typeof useSessionChangeMutation>;
+  onClose: () => void;
+}
+
+/**
+ * The form itself: the time, how exactly it is known, and for a recording the point it belongs to. The point is read
+ * from the playhead at the moment the time is entered.
+ */
+function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenTimeEntryFormProps) {
+  const { t, i18n } = useLingui();
+  const [plainTimeString, setPlainTimeString] = useState("");
+  const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
+  const observedTimePrecisionOptions = useObservedTimePrecisionOptions();
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => form.current?.querySelector("input")?.focus(), []);
+  const isReady = isCompletePlainTimeString(plainTimeString) && !sessionChangeMutation.isPending;
+  const addTimeEvidence = () => {
+    if (!isReady) return;
+    // Without the playhead on the recording, the time belongs to its start, as the sentence says.
+    const atMediaMs = findMediaMsAtPlayhead(source, playback.get().positionPlainDateTimeMs) ?? 0;
+    const timeEvidenceInput = createTimeEvidenceInput(source, atMediaMs, plainTimeString, observedTimePrecision);
+    sessionChangeMutation.mutate((platform) => platform.addTimeEvidence(timeEvidenceInput), {
+      onSuccess: onClose,
+      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+    });
+  };
+  const timeLabel = isRecording(source)
+    ? t({
+        comment: "Label of the field for a time of day that is said or shown at a point of a recording",
+        message: "Uhrzeit an dieser Stelle",
+      })
+    : t({ comment: "Label of the field for a time of day read off a photo or scan", message: "Uhrzeit" });
+  const precisionQuestion = t({
+    comment: "Label of the choice of how exactly a typed time of day is known",
+    message: "Wie genau?",
+  });
+  return (
+    <form
+      ref={form}
+      className={styles.spokenTimeEntry}
+      onSubmit={(event) => {
+        event.preventDefault();
+        addTimeEvidence();
+      }}
+    >
+      {isRecording(source) && <EvidencePointSentence source={source} />}
+      <Field label={timeLabel}>
+        <PlainTimeInput seconds value={plainTimeString} onChange={setPlainTimeString} />
+      </Field>
+      <Field label={precisionQuestion}>
+        <Segmented
+          size="sm"
+          label={precisionQuestion}
+          value={observedTimePrecision}
+          onChange={setObservedTimePrecision}
+          options={observedTimePrecisionOptions}
+        />
+      </Field>
+      <div className={styles.actions}>
+        <Button type="submit" variant="primary" size="sm" aria-disabled={!isReady || undefined}>
+          <Trans comment="Button that adds the typed time of day as evidence for the file">Eintragen</Trans>
+        </Button>
+        <Button size="sm" onClick={onClose}>
+          <Trans comment="Button that closes the form for a time of day without adding anything">Abbrechen</Trans>
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Says which point of the recording the typed time will belong to: the one under the playhead, or its start. Follows
+ * the playhead in whole seconds, so while it plays the sentence draws anew once a second, not with every frame.
+ */
+function EvidencePointSentence({ source }: { source: SourceRow }) {
+  const atMediaMs = usePlayback((state) => {
+    const mediaMs = findMediaMsAtPlayhead(source, state.positionPlainDateTimeMs);
+    return mediaMs === null ? null : Math.round(mediaMs / SENTENCE_UPDATE_INTERVAL_MS) * SENTENCE_UPDATE_INTERVAL_MS;
+  });
+  const position = formatDurationDigits(atMediaMs ?? 0);
+  return (
+    <p className={styles.evidencePoint}>
+      {atMediaMs === null ? (
+        <Trans comment="In the form for a time said in a recording, while the playhead does not lie on the recording">
+          Die Uhrzeit gilt für den Anfang der Aufnahme. Spiel bis zu der Stelle, an der die Uhrzeit fällt, dann gilt sie
+          dort.
+        </Trans>
+      ) : (
+        <Trans comment="In the form for a time said in a recording; {position}: minutes and seconds from its start like 4:12">
+          Markiert ist die Stelle unter dem Abspielkopf, {position} Min. nach Beginn der Aufnahme.
+        </Trans>
+      )}
+    </p>
+  );
+}

@@ -283,7 +283,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Fachwort oder allgemeiner Begriff: der Name entscheidet es.** Wo ein Wort in Feldspur eine eigene Bedeutung hat,
   darf ein Name nicht offenlassen, welche gemeint ist. „Uhr“ (`clock`) ist die Uhr eines Geräts (`deviceClock`);
   eine Uhrzeit heißt wie in Temporal „plain time“, das
-  Eintragen von Hand `TimeEntry`/`canEnterTimeByHand`. „time of day“ steht in Namen nicht mehr (#376). Der Name sagt,
+  Eintragen von Hand `TimeEntry`/`acceptsTimeEvidence`. „time of day“ steht in Namen nicht mehr (#376). Der Name sagt,
   in welcher Form die Uhrzeit vorliegt: `plainTime` ist ein `Temporal.PlainTime`, `plainTimeString` der Text „10:40“;
   Funktionen auf dem Text heißen `…PlainTimeString` (`normalizePlainTimeString`, `parsePlainTimeString` → `PlainTime`),
   wer aus einer anderen Form Text macht, nennt Ziel und Quelle (`toPlainTimeString(plainDateTimeMs)`, nicht
@@ -293,7 +293,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   es klingt nach der Zeitzone des Rechners. Solche Zahlen tragen immer `Ms` im Namen (`getPlainDateTimeMsAt()`, nicht
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
-  (`canEnterTimeByHand` statt `takesClock`). (#347)
+  (`acceptsTimeEvidence` statt `takesClock`). (#347)
 - **Millisekunden sagen, worauf sie sich beziehen.** Übersicht aller Skalen mit Diagramm: `packages/core/README.md`. `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine
   Position gemeint ist. Zeitpunkt in Einsatzzeit: `…PlainDateTimeMs` (`startPlainDateTimeMs`, nicht
   `startTimeOfDayMs`); Abstand von Mitternacht eines Tages: `…FromDayStartMs`; Position in einer Datei: `…MediaMs` (`atMediaMs`,
