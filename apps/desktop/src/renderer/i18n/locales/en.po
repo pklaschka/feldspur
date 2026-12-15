@@ -2705,6 +2705,11 @@ msgstr "Saved as {file}"
 msgid "Gespeichert: {path}"
 msgstr "Saved: {path}"
 
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Gestrichelt liegt etwas dort, wo Feldspur es vermutet. Fest wird es, wenn die Uhr des Geräts abgeglichen ist."
+msgstr "Dashed means Feldspur assumes it lies there. It becomes solid once the device's clock is synced."
+
 #. Search, below “nothing found”: what was searched
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses Einsatzes."
@@ -3860,6 +3865,16 @@ msgstr "Undo"
 msgid "Rückgängig gemacht: {label}"
 msgstr "Undone: {label}"
 
+#. On a track of the time axis while an anchor is set: the device's files would move earlier by {duration}, minutes and seconds like “1:03”
+#: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
+msgid "rückt {duration} Min. früher"
+msgstr "moves {duration} min earlier"
+
+#. On a track of the time axis while an anchor is set: the device's files would move later by {duration}, minutes and seconds like “1:03”
+#: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
+msgid "rückt {duration} Min. später"
+msgstr "moves {duration} min later"
+
 #. Tooltip of “Automatisch ausrichten” in fine alignment
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Schiebt die untere Welle auf den nächsten passenden Ausschlag"
@@ -4059,6 +4074,16 @@ msgstr "If the clock of {label} stood on a wrong day, for instance after a batte
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Stand vom"
 msgstr "As of"
+
+#. Name of the mark on the time axis that shows the first point of the anchor that is being set
+#: apps/desktop/src/renderer/rooms/timeline/PendingAnchorMark.tsx
+msgid "Stelle 1"
+msgstr "Point 1"
+
+#. Name of the mark on the time axis that shows the second point of the anchor that is being set
+#: apps/desktop/src/renderer/rooms/timeline/PendingAnchorMark.tsx
+msgid "Stelle 2"
+msgstr "Point 2"
 
 #. {given}: what was typed
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -4479,6 +4504,11 @@ msgstr "before new version"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Vorschau"
 msgstr "Preview"
+
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Vorschlag"
+msgstr "Suggestion"
 
 #. Entry in a device's menu in the table of clocks in the room “Zeitachse”
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx

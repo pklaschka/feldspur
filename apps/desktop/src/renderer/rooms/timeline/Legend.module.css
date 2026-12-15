@@ -13,7 +13,7 @@
     --sample-height: calc(3.5 * var(--grid));
     --diamond-size: calc(2.5 * var(--grid));
     /* Lines of the samples, as on the axis. */
-    --check-line-width: 1.5px;
+    --uncertain-line-width: 1.5px;
     --noted-line-width: 2.5px;
     --playhead-width: 2px;
     --anchor-sample-size: calc(5 * var(--grid));
@@ -98,6 +98,11 @@
       --kind: var(--kind-video);
       --kind-soft: var(--kind-video-soft);
     }
+
+    &[data-uncertain] {
+      border-width: var(--uncertain-line-width);
+      border-style: dashed;
+    }
   }
 
   .diamondSample {
@@ -106,8 +111,8 @@
     background-color: var(--kind-photo);
     rotate: 45deg;
 
-    &[data-check] {
-      border: var(--check-line-width) dashed var(--kind-photo);
+    &[data-uncertain] {
+      border: var(--uncertain-line-width) dashed var(--kind-photo);
       background-color: var(--panel);
     }
   }

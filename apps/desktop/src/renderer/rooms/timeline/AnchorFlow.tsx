@@ -24,6 +24,7 @@ import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { ReferencePointPane } from "./ReferencePointPane.tsx";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { usePendingAnchorOnAxis } from "./usePendingAnchorOnAxis.ts";
 import styles from "./AnchorFlow.module.css";
 
 /** Properties of `AnchorFlow`. */
@@ -119,6 +120,7 @@ function AnchorFlowBody(props: {
   const anchorOffsetMs = isFromRecording
     ? chosenReferencePoint && getAnchorOffsetMs(deviceClockPoint, chosenReferencePoint)
     : getAnchorOffsetMsFromObservedTime(deviceClockPoint, observedPlainTimeString);
+  usePendingAnchorOnAxis(deviceClockPoint, isFromRecording ? chosenReferencePoint : null, anchorOffsetMs);
   const setAnchor = () => {
     if (isFromRecording && chosenReferencePoint) {
       const anchorInput = toAnchorInput(deviceClockPoint, chosenReferencePoint, anchorPrecision, note);

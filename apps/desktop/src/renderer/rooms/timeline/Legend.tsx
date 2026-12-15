@@ -63,11 +63,14 @@ function LegendEntries() {
         }
         name={t`Aufnahme`}
       >{t`Grün ist Ton, Blau ist Video. Die Länge ist die Dauer.`}</LegendEntry>
+      <LegendEntry sample={<i className={styles.barSample} data-kind="video" data-uncertain />} name={t`Vorschlag`}>
+        {t`Gestrichelt liegt etwas dort, wo Feldspur es vermutet. Fest wird es, wenn die Uhr des Geräts abgeglichen ist.`}
+      </LegendEntry>
       <LegendEntry
         sample={
           <>
             <i className={styles.diamondSample} />
-            <i className={styles.diamondSample} data-check />
+            <i className={styles.diamondSample} data-uncertain />
           </>
         }
         name={t`Foto`}

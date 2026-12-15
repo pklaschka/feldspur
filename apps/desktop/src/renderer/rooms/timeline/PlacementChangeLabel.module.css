@@ -1,0 +1,27 @@
+/*
+ * How far a device's files would move (`PlacementChangeLabel.tsx`): a small pill in the accent colour just after the
+ * place `--at`, in the middle of the track's height.
+ */
+@layer app {
+  .placementChangeLabel {
+    --at: 0%;
+    --pill-height: calc(5 * var(--grid));
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--at);
+    z-index: 1;
+    block-size: var(--pill-height);
+    margin-block: auto;
+    margin-inline-start: var(--space-3);
+    border-radius: var(--radius-round);
+    padding-inline: var(--space-2);
+    background-color: var(--accent-soft);
+    color: var(--accent);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    line-height: var(--pill-height);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+}

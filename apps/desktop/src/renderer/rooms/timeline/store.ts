@@ -17,6 +17,24 @@ type TaskPanelFlow =
   | { kind: "anchor"; deviceId: string }
   | { kind: "anchorRefinement"; anchorId: string };
 
+/** A point in a file, as the room's store names it: the file by its id. */
+interface StoredAnchorPoint {
+  sourceId: string;
+  atMediaMs: number;
+}
+
+/**
+ * The anchor that is being set in `AnchorFlow`, as far as the time axis shows it: the first point, in a file of the
+ * device; the second point, once it was shown in a recording (`null` before that, and when a time is typed
+ * instead); and how far the device's clock would be off (`anchorOffsetMs`, `null` until the second point or the time
+ * is given).
+ */
+export interface PendingAnchor {
+  deviceClockPoint: StoredAnchorPoint;
+  referencePoint: StoredAnchorPoint | null;
+  anchorOffsetMs: number | null;
+}
+
 /** What the room remembers while a session is open. */
 export interface TimelineState {
   /** Zoom and scroll position of the time axis when the room was last left; `null` before that. */
@@ -28,6 +46,13 @@ export interface TimelineState {
    * or what the flow is about is gone (`useProposalCheck`, `useAnchorFlowDevice`, `useAnchorRefinement`).
    */
   taskPanelFlow: TaskPanelFlow | null;
+  /** What the flow `anchor` shows on the axis meanwhile; `null` outside of it. */
+  pendingAnchor: PendingAnchor | null;
+  /**
+   * The devices whose clocks were synced here a moment ago (suggestion accepted, anchor set or refined): their rows
+   * say so and the axis shows where their files lay before. Forgotten as the room is left.
+   */
+  justSyncedDeviceIds: readonly string[];
 }
 
 /** What can happen in the room. */
@@ -40,9 +65,19 @@ export type TimelineEvent =
    * flow that was open; unfolds the panel. */
   | { type: "startFlow"; flow: TaskPanelFlow }
   /** The flow is settled, left, what it is about is gone, or the room is left: the task panel shows its task again. */
-  | { type: "endFlow" };
+  | { type: "endFlow" }
+  /** The anchor flow says what of the anchor in the making the axis is to show. */
+  | { type: "showPendingAnchor"; pendingAnchor: PendingAnchor }
+  /** Clocks were synced just now; an empty list forgets the last ones. */
+  | { type: "setJustSyncedDevices"; deviceIds: readonly string[] };
 
-const START: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false, taskPanelFlow: null };
+const START: TimelineState = {
+  rememberedViewport: null,
+  isTaskPanelCollapsed: false,
+  taskPanelFlow: null,
+  pendingAnchor: null,
+  justSyncedDeviceIds: [],
+};
 
 /** The next state of the room after an event. */
 export function step(state: TimelineState, event: TimelineEvent): void {
@@ -55,10 +90,18 @@ export function step(state: TimelineState, event: TimelineEvent): void {
       break;
     case "startFlow":
       state.taskPanelFlow = event.flow;
+      state.pendingAnchor = null;
       state.isTaskPanelCollapsed = false;
       break;
     case "endFlow":
       state.taskPanelFlow = null;
+      state.pendingAnchor = null;
+      break;
+    case "showPendingAnchor":
+      state.pendingAnchor = event.pendingAnchor;
+      break;
+    case "setJustSyncedDevices":
+      state.justSyncedDeviceIds = [...event.deviceIds];
   }
 }
 

@@ -1,0 +1,268 @@
+// @vitest-environment happy-dom
+/**
+ * Room “Zeitachse”, what the axis shows of a change to a device's clock
+ * (`apps/desktop/src/renderer/rooms/timeline/placementPreview.ts`): the first point of the anchor that is being set,
+ * where the device's files would move, and where they lay before a clock was synced.
+ */
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import type { SessionView } from "../src/shared/api.ts";
+import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { getAxisRange } from "../src/renderer/rooms/timeline/axis.ts";
+import {
+  getJustSyncedPlacementPreview,
+  getPendingAnchorPlacementPreview,
+  isPlacementUncertain,
+} from "../src/renderer/rooms/timeline/placementPreview.ts";
+import { getTracks } from "../src/renderer/rooms/timeline/tracks.ts";
+import { click, closeApps, openApp, type } from "./shell-app.tsx";
+
+const ROOM = `/session/${SESSION_ID}/timeline`;
+const RANGE = getAxisRange(VIEW)!;
+const TRACKS = getTracks(VIEW, RANGE);
+const getTrack = (deviceId: string) => TRACKS.find((track) => track.device?.id === deviceId)!;
+const PHOTO_TRACK = getTrack("camera");
+const PHONE_TRACK = getTrack("phone");
+const FIRST_PHOTO = PHOTO_TRACK.timelineItems[0]!;
+/** The session after the phone's suggestion was accepted: its clock runs 0:12 ahead, its files lie 12 s earlier. */
+const withSyncedPhone = <Device extends { id: string }>(device: Device) =>
+  device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
+const AFTER_ACCEPTING: SessionView = {
+  ...VIEW,
+  devices: VIEW.devices.map(withSyncedPhone),
+  allDevices: VIEW.allDevices.map(withSyncedPhone),
+  rows: VIEW.rows.map((row) =>
+    row.deviceId === "phone" && row.startPlainDateTimeMs !== null
+      ? {
+          ...row,
+          startPlainDateTimeMs: row.startPlainDateTimeMs - 12_000,
+          endPlainDateTimeMs: row.endPlainDateTimeMs! - 12_000,
+          correctionMs: -12_000,
+          status: "ok",
+        }
+      : row,
+  ),
+  proposals: [],
+};
+
+describe("what a track shows of the anchor that is being set", () => {
+  const pendingAnchor = {
+    deviceClockPoint: { sourceId: FIRST_PHOTO.source.id, atMediaMs: 0 },
+    referencePoint: null,
+    anchorOffsetMs: null,
+  };
+
+  it("marks the first point on the track of its device and nothing on the others", () => {
+    // When
+    const placementPreview = getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, pendingAnchor);
+
+    // Then
+    expect(placementPreview).toMatchObject({
+      pendingAnchorPoint: { axisFraction: FIRST_PHOTO.startAxisFraction, pointNumber: 1 },
+      ghosts: [],
+      placementChange: null,
+    });
+    expect(getPendingAnchorPlacementPreview(PHONE_TRACK, RANGE, pendingAnchor)).toBeNull();
+    expect(getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, null)).toBeNull();
+  });
+
+  it("marks the second point on the track of the recording it was shown in", () => {
+    // Given: the same moment was shown 5 s into the tripod's first video
+    const tripodTrack = getTrack("tripod");
+    const video = tripodTrack.timelineItems[0]!;
+    const withSecondPoint = { ...pendingAnchor, referencePoint: { sourceId: video.source.id, atMediaMs: 5_000 } };
+
+    // When
+    const placementPreview = getPendingAnchorPlacementPreview(tripodTrack, RANGE, withSecondPoint)!;
+
+    // Then
+    expect(placementPreview.pendingAnchorPoint?.pointNumber).toBe(2);
+    expect(placementPreview.pendingAnchorPoint!.axisFraction).toBeGreaterThan(video.startAxisFraction);
+    expect(placementPreview.ghosts).toEqual([]);
+    expect(getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, withSecondPoint)!.pendingAnchorPoint?.pointNumber).toBe(
+      1,
+    );
+  });
+
+  it("shows each file where it would lie once the offset follows: later for a clock that runs behind", () => {
+    // Given: the clock runs 1:03 behind
+    const withOffset = { ...pendingAnchor, anchorOffsetMs: -63_000 };
+
+    // When
+    const placementPreview = getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, withOffset)!;
+
+    // Then
+    expect(placementPreview.ghostPlacement).toBe("after");
+    expect(placementPreview.ghosts).toHaveLength(PHOTO_TRACK.timelineItems.length);
+    expect(placementPreview.ghosts[0]!.startAxisFraction).toBeGreaterThan(FIRST_PHOTO.startAxisFraction);
+    expect(placementPreview.ghosts[0]!.lengthAxisFraction).toBeNull();
+    expect(placementPreview.placementChange).toEqual({
+      axisFraction: placementPreview.ghosts[0]!.startAxisFraction,
+      placementChangeDurationMs: 63_000,
+    });
+  });
+
+  it("leaves a file where it lies when its time was typed by hand", () => {
+    // Given: the first photo lies at a time typed by hand, which the anchor for the clock does not change
+    const handTimedEvidence = {
+      id: "ev-hand",
+      kind: "manual",
+      detail: "Von Hand",
+      raw: "10:20",
+      chosen: true,
+      enabled: true,
+      own: true,
+      derived: false,
+      uncertaintyMs: 1000,
+      compare: null,
+    };
+    const viewWithHandTime: SessionView = {
+      ...VIEW,
+      rows: VIEW.rows.map((row) =>
+        row.id === FIRST_PHOTO.source.id ? { ...row, evidence: [handTimedEvidence] } : row,
+      ),
+    };
+    const photoTrack = getTracks(viewWithHandTime, RANGE).find((track) => track.device?.id === "camera")!;
+
+    // When
+    const placementPreview = getPendingAnchorPlacementPreview(photoTrack, RANGE, {
+      ...pendingAnchor,
+      anchorOffsetMs: -63_000,
+    })!;
+
+    // Then
+    expect(placementPreview.ghosts.map((ghost) => ghost.itemId)).toEqual(
+      PHOTO_TRACK.timelineItems.slice(1).map((item) => item.id),
+    );
+  });
+
+  it("shows no ghost for a move of less than half a second, which would read “rückt 0:00 Min.”", () => {
+    // When
+    const placementPreview = getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, {
+      ...pendingAnchor,
+      anchorOffsetMs: -300,
+    })!;
+
+    // Then
+    expect(placementPreview.ghosts).toEqual([]);
+    expect(placementPreview.placementChange).toBeNull();
+  });
+
+  it("shows no ghost when the files would stay where they lie", () => {
+    // When
+    const placementPreview = getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, {
+      ...pendingAnchor,
+      anchorOffsetMs: 0,
+    })!;
+
+    // Then
+    expect(placementPreview.ghosts).toEqual([]);
+    expect(placementPreview.placementChange).toBeNull();
+  });
+});
+
+describe("what a track shows right after its clock was synced", () => {
+  const previousStartBySourceId = new Map(
+    VIEW.rows.flatMap((row) => (row.startPlainDateTimeMs === null ? [] : [[row.id, row.startPlainDateTimeMs]])),
+  );
+  const tracksAfterAccepting = getTracks(AFTER_ACCEPTING, RANGE);
+  const phoneTrackAfterAccepting = tracksAfterAccepting.find((track) => track.device?.id === "phone")!;
+
+  it("shows the files that moved where they lay before", () => {
+    // When
+    const placementPreview = getJustSyncedPlacementPreview(
+      phoneTrackAfterAccepting,
+      RANGE,
+      ["phone"],
+      previousStartBySourceId,
+    )!;
+
+    // Then
+    expect(placementPreview.ghostPlacement).toBe("before");
+    expect(placementPreview.ghosts.map((ghost) => ghost.startAxisFraction)).toEqual(
+      PHONE_TRACK.timelineItems.map((item) => item.startAxisFraction),
+    );
+    expect(placementPreview.pendingAnchorPoint).toBeNull();
+  });
+
+  it("shows nothing for other devices, for a clock that is no longer synced, and when nothing moved", () => {
+    expect(getJustSyncedPlacementPreview(phoneTrackAfterAccepting, RANGE, [], previousStartBySourceId)).toBeNull();
+    expect(getJustSyncedPlacementPreview(PHONE_TRACK, RANGE, ["phone"], previousStartBySourceId)).toBeNull();
+    const startAfterAcceptingBySourceId = new Map(
+      AFTER_ACCEPTING.rows.flatMap((row) =>
+        row.startPlainDateTimeMs === null ? [] : [[row.id, row.startPlainDateTimeMs]],
+      ),
+    );
+    expect(
+      getJustSyncedPlacementPreview(phoneTrackAfterAccepting, RANGE, ["phone"], startAfterAcceptingBySourceId),
+    ).toBeNull();
+  });
+});
+
+describe("the placement of a file", () => {
+  it("is uncertain while the file still needs a look", () => {
+    expect(isPlacementUncertain({ ...FIRST_PHOTO, source: { ...FIRST_PHOTO.source, status: "check" } })).toBe(true);
+    expect(isPlacementUncertain({ ...FIRST_PHOTO, source: { ...FIRST_PHOTO.source, status: "ok" } })).toBe(false);
+  });
+});
+
+describe("the time axis while a clock changes", () => {
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+  });
+
+  const getRoom = () => document.querySelector("main")!;
+  const getTaskPanel = () => getRoom().querySelector('section[aria-label="Arbeitsbereich"]')!;
+  const getClockRow = (deviceLabel: string) =>
+    [...getRoom().querySelectorAll("tbody tr")].find((row) => row.textContent.includes(deviceLabel))!;
+  const getButton = (within: Element, text: string) =>
+    [...within.querySelectorAll("button")].find((button) => button.textContent === text);
+  const getTrackElement = (deviceLabel: string) =>
+    [...getRoom().querySelectorAll("li")].find((track) => track.querySelector("h3")?.textContent === deviceLabel)!;
+  const getGhosts = (deviceLabel: string) => getTrackElement(deviceLabel).querySelectorAll("i[data-side]");
+
+  it("marks the first point while an anchor is set, says how far the files would move, and forgets both after", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
+
+    // When
+    await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
+
+    // Then: the first point is marked, nothing moves yet
+    const track = getTrackElement("Fotos Gehege");
+    expect(track.querySelector('[role="img"][aria-label="Stelle 1"]')).not.toBeNull();
+    expect(getGhosts("Fotos Gehege")).toHaveLength(0);
+
+    // When: the same moment is the start of the tripod's video, so the clock runs 11:34 ahead
+    await type(getTaskPanel().querySelector("select")!, "v1");
+
+    // Then
+    expect(getGhosts("Fotos Gehege").length).toBeGreaterThan(0);
+    expect(getGhosts("Fotos Gehege")[0]!.getAttribute("data-side")).toBe("after");
+    expect(getTrackElement("Kamera Stativ").querySelector('[role="img"][aria-label="Stelle 2"]')).not.toBeNull();
+    expect(track.hasAttribute("data-current")).toBe(true);
+    expect(track.textContent).toContain("rückt 11:34 Min. früher");
+
+    // When
+    await click(getButton(getTaskPanel(), "Abbrechen"));
+
+    // Then
+    expect(getTrackElement("Fotos Gehege").querySelector('[aria-label="Stelle 1"]')).toBeNull();
+    expect(getGhosts("Fotos Gehege")).toHaveLength(0);
+  });
+
+  it("shows where the files lay before as a suggestion is accepted", async () => {
+    // Given
+    const confirmAnchor = vi.fn(async () => AFTER_ACCEPTING);
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, confirmAnchor });
+    expect(getGhosts("Handy Testperson A")).toHaveLength(0);
+
+    // When
+    await click(getButton(getClockRow("Handy Testperson A"), "Übernehmen"));
+
+    // Then
+    expect(getGhosts("Handy Testperson A").length).toBeGreaterThan(0);
+    expect(getGhosts("Handy Testperson A")[0]!.getAttribute("data-side")).toBe("before");
+  });
+});

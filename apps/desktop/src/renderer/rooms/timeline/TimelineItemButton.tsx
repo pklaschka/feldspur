@@ -5,6 +5,7 @@ import { getTooltipProps, toCSSVars } from "../../ui/index.ts";
 import { formatPercent } from "./axis.ts";
 import type { Envelope } from "./envelope.ts";
 import { EnvelopeCanvas } from "./EnvelopeCanvas.tsx";
+import { isPlacementUncertain } from "./placementPreview.ts";
 import type { TimelineItem } from "./tracks.ts";
 import { SPACE_PLAYS_ATTRIBUTE } from "./spaceKey.ts";
 import styles from "./TimelineItemButton.module.css";
@@ -31,7 +32,7 @@ export interface TimelineItemButtonProps {
 /**
  * Something on a track of the time axis, as a button at its fraction of the axis: a recording as a bar in the colour
  * of its kind with its short label, a photo as a diamond, a diary entry as a stretch that fades in towards the
- * moment it was noted. What still needs a look is drawn dashed (hollow for a photo). A recording whose sound is
+ * moment it was noted. What Feldspur only assumes the place of is drawn dashed (hollow for a photo). A recording whose sound is
  * analysed shows its envelope behind the label. A click selects it, a double click opens it where one goes on
  * working with it. In `memo`,
  * so that selecting one item does not draw the hundreds of others anew.
@@ -77,7 +78,7 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
       className={styles.timelineItemButton}
       data-shape={item.kind}
       data-kind={source.kind}
-      data-check={source.status === "check" || undefined}
+      data-uncertain={isPlacementUncertain(item) || undefined}
       aria-label={accessibleName}
       aria-current={props.isSelected || undefined}
       tabIndex={props.isTabStop ? 0 : -1}

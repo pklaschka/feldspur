@@ -1,14 +1,8 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { toMilliseconds } from "@feldspur/core/time";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { Button, Field, Segmented, TextInput } from "../../ui/index.ts";
+import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "./anchorPoints.ts";
 import styles from "./AnchorFlowResult.module.css";
-
-/**
- * The smallest offset the sentence names: it speaks in whole seconds (`formatDurationDigitsWithDays` rounds), so less than this
- * reads as a clock that runs right, not as “geht 0:00 nach”.
- */
-const SMALLEST_SHOWN_ANCHOR_OFFSET_MS = toMilliseconds({ milliseconds: 500 });
 
 /** Properties of `AnchorFlowResult`. */
 export interface AnchorFlowResultProps<Precision extends string> {

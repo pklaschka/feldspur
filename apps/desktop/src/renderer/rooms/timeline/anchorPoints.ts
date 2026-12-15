@@ -30,6 +30,13 @@ const ANCHOR_PRECISION_MS = {
   halfMinute: toMilliseconds({ seconds: 30 }),
 } as const satisfies Record<string, number>;
 
+/**
+ * The smallest offset or move that “Anker setzen” names: it speaks in whole seconds (`formatDurationDigitsWithDays` and
+ * `formatDurationDigits` round), so less than this reads as a clock that runs right and files that stay, not as
+ * “geht 0:00 nach” or “rückt 0:00 Min. später”.
+ */
+export const SMALLEST_SHOWN_ANCHOR_OFFSET_MS = toMilliseconds({ milliseconds: 500 });
+
 /** How exactly an anchor set by hand hits the moment: the keys of `ANCHOR_PRECISION_MS`. */
 export type AnchorPrecision = keyof typeof ANCHOR_PRECISION_MS;
 

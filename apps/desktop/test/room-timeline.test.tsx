@@ -474,7 +474,13 @@ describe("boundary of an episode", () => {
 describe("what the room remembers", () => {
   it("keeps where the axis stood when the room is left", () => {
     // Given
-    const state: TimelineState = { rememberedViewport: null, isTaskPanelCollapsed: false, taskPanelFlow: null };
+    const state: TimelineState = {
+      rememberedViewport: null,
+      isTaskPanelCollapsed: false,
+      taskPanelFlow: null,
+      pendingAnchor: null,
+      justSyncedDeviceIds: [],
+    };
     const rememberedViewport = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
 
     // When
@@ -817,6 +823,7 @@ describe("room “Zeitachse”", () => {
     expect(showPopover).toHaveBeenCalled();
     expect([...legend.querySelectorAll("dt")].map((name) => name.textContent)).toEqual([
       "Aufnahme",
+      "Vorschlag",
       "Foto",
       "Tagebucheintrag",
       "Episode",
