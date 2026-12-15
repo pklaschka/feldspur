@@ -30,14 +30,16 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
   const { device, view, deviceClockState, proposal, isJustSynced } = props;
   if (deviceClockState.kind === "reference") {
     return (
-      <span className={styles.deviceClockBasis}>
+      <div className={styles.deviceClockBasis}>
         <Badge tone="good">
           <Trans comment="Badge on the device all other clocks are measured against">Referenzuhr</Trans>
         </Badge>
-        <Trans comment="Next to the badge “Referenzuhr” in the table of clocks">
-          Alle anderen Uhren werden an ihr gemessen.
-        </Trans>
-      </span>
+        <p>
+          <Trans comment="Next to the badge “Referenzuhr” in the table of clocks">
+            Alle anderen Uhren werden an ihr gemessen.
+          </Trans>
+        </p>
+      </div>
     );
   }
   if (deviceClockState.kind === "proposed")
@@ -48,25 +50,33 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
     (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
   );
   return (
-    <span className={styles.deviceClockBasis}>
-      {anchors.map((anchor) => (
-        <span key={anchor.id} className={styles.anchor}>
-          <Icon name="anchor" />
-          <AnchorSentence anchor={anchor} view={view} />
-        </span>
-      ))}
+    <div className={styles.deviceClockBasis}>
+      {anchors.length > 0 && (
+        <ul className={styles.anchors}>
+          {anchors.map((anchor) => (
+            <li key={anchor.id} className={styles.anchor}>
+              <Icon name="anchor" />
+              <AnchorSentence anchor={anchor} view={view} />
+            </li>
+          ))}
+        </ul>
+      )}
       {isJustSynced && (anchors.length > 0 || device.offsetBasis === "spoken") && (
         <JustSyncedNote isSetByHand={anchors.some(isSetByHand) || device.offsetBasis === "spoken"} />
       )}
       {device.offsetBasis === "manual" && (
-        <Trans comment="In the table of clocks: the offset of this clock was typed by hand">von Hand</Trans>
+        <p>
+          <Trans comment="In the table of clocks: the offset of this clock was typed by hand">von Hand</Trans>
+        </p>
       )}
       {device.offsetBasis === "spoken" && (
-        <Trans comment="In the table of clocks: the offset follows from a time of day said aloud in a recording">
-          aus einer angesagten Uhrzeit
-        </Trans>
+        <p>
+          <Trans comment="In the table of clocks: the offset follows from a time of day said aloud in a recording">
+            aus einer angesagten Uhrzeit
+          </Trans>
+        </p>
       )}
-    </span>
+    </div>
   );
 }
 
@@ -77,14 +87,18 @@ function isSetByHand(anchor: AnchorRow): boolean {
 
 /** After the anchor of a clock that was synced here a moment ago: how. */
 function JustSyncedNote({ isSetByHand }: { isSetByHand: boolean }) {
-  return isSetByHand ? (
-    <Trans comment="In the table of clocks after the anchor of a clock whose anchor was set by hand a moment ago">
-      eben gesetzt
-    </Trans>
-  ) : (
-    <Trans comment="In the table of clocks after the anchor of a clock whose suggestion was accepted a moment ago">
-      eben übernommen
-    </Trans>
+  return (
+    <p>
+      {isSetByHand ? (
+        <Trans comment="In the table of clocks after the anchor of a clock whose anchor was set by hand a moment ago">
+          eben gesetzt
+        </Trans>
+      ) : (
+        <Trans comment="In the table of clocks after the anchor of a clock whose suggestion was accepted a moment ago">
+          eben übernommen
+        </Trans>
+      )}
+    </p>
   );
 }
 
@@ -100,10 +114,10 @@ function ProposedBasis({
   proposal: ProposalRow | null;
 }) {
   return (
-    <span className={styles.deviceClockBasis}>
+    <div className={styles.deviceClockBasis}>
       <DeviceClockStatus deviceClockState={deviceClockState} />
       {proposal && (
-        <span className={styles.sentence}>
+        <p className={styles.sentence}>
           {isClearProposal(proposal) ? (
             <Trans comment="In the table of clocks next to a suggested offset: the audio tracks matched clearly">
               Tonspur passt deutlich
@@ -113,9 +127,9 @@ function ProposedBasis({
               Tonspur passt nur schwach. Hör erst hinein.
             </Trans>
           )}
-        </span>
+        </p>
       )}
-    </span>
+    </div>
   );
 }
 
@@ -126,36 +140,38 @@ function ProposedBasis({
 function UnsyncedBasis({ device, view }: { device: DeviceRow; view: SessionView }) {
   if (hasFruitlessAnalysis(device, view)) return <NoProposal />;
   return (
-    <span className={styles.deviceClockBasis}>
+    <div className={styles.deviceClockBasis}>
       <Badge tone="warn">
         <Trans comment="Badge in the table of clocks on a device whose clock is not synced yet">
           nicht abgeglichen
         </Trans>
       </Badge>
       {device.kind === "photo" && (
-        <Trans comment="In the table of clocks next to “nicht abgeglichen” for a device that records no sound">
-          Kein Ton, also kein Vorschlag
-        </Trans>
+        <p>
+          <Trans comment="In the table of clocks next to “nicht abgeglichen” for a device that records no sound">
+            Kein Ton, also kein Vorschlag
+          </Trans>
+        </p>
       )}
-    </span>
+    </div>
   );
 }
 
 /** The cell of a clock whose audio tracks were compared and matched no other recording. */
 function NoProposal() {
   return (
-    <span className={styles.deviceClockBasis}>
+    <div className={styles.deviceClockBasis}>
       <Badge>
         <Trans comment="Badge in the table of clocks: the audio tracks were compared, none matched for this device">
           kein Vorschlag
         </Trans>
       </Badge>
-      <span className={styles.sentence}>
+      <p className={styles.sentence}>
         <Trans comment="In the table of clocks next to “kein Vorschlag”. The first sentence is set stronger.">
           <b>Kein gemeinsamer Ton mit einer anderen Aufnahme.</b> Die Aufnahmen liegen vorerst nach der Uhr des Geräts.
         </Trans>
-      </span>
-    </span>
+      </p>
+    </div>
   );
 }
 

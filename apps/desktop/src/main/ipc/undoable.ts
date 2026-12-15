@@ -27,7 +27,7 @@ export function handleUndoableChange<A extends unknown[], R>(
 
 /**
  * Register an IPC call that changes one session, as one undo step: `change` returns the id of the changed session, and
- * the UI gets that session's new view as the reply (what `useSessionChange` in the renderer expects). The most common
+ * the UI gets that session's new view as the reply (what `useSessionChangeMutation` in the renderer expects). The most common
  * form of `handleUndoableChange`.
  */
 export function handleSessionChange<A extends unknown[]>(

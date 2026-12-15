@@ -5,13 +5,13 @@ import { formatErrorLine } from "../../errors/index.ts";
 import { playback } from "../../platform/index.ts";
 import { Button, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
-import { getTranscribeTarget } from "./open.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { getTranscriptionOpenTarget } from "./open.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./FileActions.module.css";
 
 /** Properties of `FileActions`. */
 export interface FileActionsProps {
-  row: SourceRow;
+  source: SourceRow;
   sessionId: string;
   /** Called once the file is out of the session: the sidebar closes and the focus needs a new place. */
   onRemoved: () => void;
@@ -23,32 +23,32 @@ export interface FileActionsProps {
  * in “Material” or takes it out of the session. Taking out does not ask first; it can be undone. Should it fail,
  * the sidebar stays and a message says why.
  */
-export function FileActions({ row, sessionId, onRemoved }: FileActionsProps) {
+export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) {
   const { t, i18n } = useLingui();
   const navigate = useNavigate();
-  const sessionChangeMutation = useSessionChange(sessionId);
-  const { label } = row;
+  const sessionChangeMutation = useSessionChangeMutation(sessionId);
+  const { label } = source;
   const transcribe = () => {
-    const { room, search } = getTranscribeTarget(row, playback.get().positionPlainDateTimeMs);
+    const { room, search } = getTranscriptionOpenTarget(source, playback.get().positionPlainDateTimeMs);
     void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room }, search });
   };
   const showInMaterial = () =>
     void navigate({
       to: "/session/$sessionId/$room",
       params: { sessionId, room: "material" },
-      search: { source: row.id },
+      search: { source: source.id },
     });
   const removeFromSession = () => {
     // A second choice while the first runs would take out a file that is about to be gone, and fail.
     if (sessionChangeMutation.isPending) return;
-    sessionChangeMutation.mutate((platform) => platform.removeSource(row.id), {
+    sessionChangeMutation.mutate((platform) => platform.removeSource(source.id), {
       onSuccess: onRemoved,
       onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
     });
   };
   return (
     <div className={styles.fileActions}>
-      {isRecording(row) && (
+      {isRecording(source) && (
         <Button variant="primary" size="sm" icon="pen" onClick={transcribe}>
           <Trans comment="Button in the sidebar of a recording on the time axis: opens it in the room “Transkription”">
             Mitschreiben

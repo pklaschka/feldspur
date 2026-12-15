@@ -65,7 +65,7 @@ export function withPlayableRecordings(render: () => ReactNode): () => ReactNode
 
 /**
  * Waveform peaks in place of a real sound track: quiet, uneven noise with one loud moment at a point of the file, the
- * same for every file, so two waves have something to lay over each other.
+ * same for every file, so two waveforms have something to lay over each other.
  *
  * @param loudMomentMediaMs Where the loud moment lies, in ms from the start of the file.
  */

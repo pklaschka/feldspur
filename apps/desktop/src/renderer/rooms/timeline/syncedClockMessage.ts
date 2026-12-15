@@ -7,7 +7,7 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, SourceRow } from "../../../shared/api.ts";
-import { formatOffsetDigits } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
 
 /**
@@ -26,9 +26,9 @@ const KIND_COUNT_TEXT = {
   /* lingui-reset */
 } as const satisfies Record<SourceRow["kind"], (count: number) => MessageDescriptor>;
 
-/** `formatOffsetDigits` writes whole seconds: a shift below half a second shows as “0:00” and is not worth a sentence. */
+/** `formatDurationDigitsWithDays` writes whole seconds: a shift below half a second shows as “0:00” and is not worth a sentence. */
 const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
-/** From one hour on (besides whole days), `formatOffsetDigits` writes “1:00:12”: hours, no longer minutes. */
+/** From one hour on (besides whole days), `formatDurationDigitsWithDays` writes “1:00:12”: hours, no longer minutes. */
 const HOUR_DURATION_MS = toMilliseconds({ hours: 1 });
 /** Whole days stand in front of the digits (“1 Tag 0:12”); the unit follows what comes after them. */
 const DAY_DURATION_MS = toMilliseconds({ days: 1 });
@@ -77,7 +77,7 @@ export function setSyncedClockUndoMessageText(
 
 /** “Handy Testperson A geht 0:12 vor.” */
 function formatClockSentence(deviceLabel: string, aheadOfReferenceMs: number, i18n: I18n): string {
-  const clockOffsetDigits = formatOffsetDigits(aheadOfReferenceMs, i18n.locale);
+  const clockOffsetDigits = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
   /* lingui-set comment="First sentence of the message after a clock was synced; {deviceLabel}: name of the device; {clockOffsetDigits}: how far its clock is off, m:ss, with whole days in front" */
   if (aheadOfReferenceMs === 0) return i18n._(msg`${deviceLabel} geht richtig.`);
   return aheadOfReferenceMs < 0
@@ -121,7 +121,7 @@ function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFil
     .filter(({ count }) => count > 0)
     .map(({ kind, count }) => i18n._(KIND_COUNT_TEXT[kind](count)));
   const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
-  const placementChangeDigits = formatOffsetDigits(placementChangeDurationMs, i18n.locale);
+  const placementChangeDigits = formatDurationDigitsWithDays(placementChangeDurationMs, i18n.locale);
   const fileCount = files.length;
   const isEarlier = placementChangeDurationMs < 0;
   /* lingui-set comment="Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: m:ss, with whole days in front; the plural follows the number of files" */

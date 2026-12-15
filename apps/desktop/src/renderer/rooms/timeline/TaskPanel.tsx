@@ -11,8 +11,8 @@ import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
 import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
+import { StereoPairCheckHeader } from "./StereoPairCheck.tsx";
 import { timeline } from "./store.ts";
-import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { useAnalysis } from "./useAnalysis.ts";
 import { useAnchorCheck } from "./useAnchorCheck.ts";
 import { useAnchorFlowDevice } from "./useAnchorFlowDevice.ts";
@@ -22,7 +22,8 @@ import styles from "./TaskPanel.module.css";
 
 /**
  * The tasks of the room, in the order they are worked through. Only the clocks are built so far; the diary and what
- * is left to decide follow with stage 5 and are shown but cannot be chosen yet.
+ * is left to decide follow with stage 5 and are shown but cannot be chosen yet. Stage 5 removes this constant and
+ * turns the tabs into child routes with an `<Outlet />` (see “Arbeitsbereich und Uhren” in this room's README).
  */
 const TASKS = {
   /** Sync the clocks of the devices. */
@@ -131,13 +132,13 @@ function TaskWithHeader(props: {
   const proposalCheck = useProposalCheck(view, (deviceId) => onDevicesSynced([deviceId]));
   const anchorCheck = useAnchorCheck(view);
   const { listenedProposal } = proposalCheck;
-  const { checkedAnchor } = anchorCheck;
+  const { listenedAnchor } = anchorCheck;
   // The device of the pane that was open last, whichever of the two it was: its row takes the focus as the table comes
   // back, if the focus went with the pane. Kept apart from the store: still known once what the pane was about is gone.
-  const listenedDeviceId = listenedProposal?.proposal.deviceId ?? checkedAnchor?.anchorRefinement.device.id ?? null;
+  const listenedDeviceId = listenedProposal?.proposal.deviceId ?? listenedAnchor?.device.id ?? null;
   const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
   if (listenedDeviceId !== null && listenedDeviceId !== lastListenedDeviceId) setLastListenedDeviceId(listenedDeviceId);
-  const showClocks = listenedProposal ? () => proposalCheck.close(false) : checkedAnchor ? anchorCheck.close : null;
+  const showClocks = listenedProposal ? () => proposalCheck.close(false) : listenedAnchor ? anchorCheck.close : null;
   return (
     <>
       <TaskPanelHeader
@@ -155,12 +156,8 @@ function TaskWithHeader(props: {
             {...listenedProposal}
             onClose={(outcome) => proposalCheck.close(outcome === "accepted")}
           />
-        ) : checkedAnchor ? (
-          <AnchorCheckFlow
-            key={checkedAnchor.anchorRefinement.anchorId}
-            checkedAnchor={checkedAnchor}
-            onClose={anchorCheck.close}
-          />
+        ) : listenedAnchor ? (
+          <AnchorCheckFlow key={listenedAnchor.anchorId} listenedAnchor={listenedAnchor} onClose={anchorCheck.close} />
         ) : (
           <DeviceClockTask
             view={view}
@@ -220,7 +217,7 @@ function TaskPanelHeader(props: {
   tools: ReactNode;
   /**
    * While a suggestion or a set anchor is listened to: goes back to the table of clocks. Then no tab is chosen, the
-   * tools give way to the title “Zur Kontrolle anhören” (`ProposalCheckFlowHeader`), and “Uhren” leads back. `null`
+   * tools give way to the title “Zur Kontrolle anhören” (`StereoPairCheckHeader`), and “Uhren” leads back. `null`
    * while the task itself is shown.
    */
   onShowClocks: (() => void) | null;
@@ -229,7 +226,7 @@ function TaskPanelHeader(props: {
   const helpId = useId();
   const { openClockCount, isCollapsed, bodyId, onShowClocks } = props;
   return (
-    <div className={styles.head}>
+    <header className={styles.head}>
       <Segmented
         label={t({ comment: "Name of the tabs in the task panel of the room “Zeitachse”", message: "Aufgabe" })}
         value={onShowClocks ? null : "clocks"}
@@ -242,7 +239,7 @@ function TaskPanelHeader(props: {
           /* lingui-reset */
         ]}
       />
-      {onShowClocks ? <ProposalCheckFlowHeader /> : props.tools}
+      {onShowClocks ? <StereoPairCheckHeader /> : props.tools}
       <LinkButton
         className={styles.helpLink}
         aria-haspopup="dialog"
@@ -273,25 +270,7 @@ function TaskPanelHeader(props: {
         }
         onClick={() => timeline.send({ type: "toggleTaskPanel" })}
       />
-    </div>
-  );
-}
-
-/** The title of the flows in which a suggestion or a set anchor is listened to (`ProposalCheckFlow`, `AnchorCheckFlow`). */
-function ProposalCheckFlowHeader() {
-  return (
-    <TaskPanelFlowHeader
-      title={
-        <Trans comment="Title in the head of the task panel while the two recordings of a suggestion or of a set anchor sound together">
-          Zur Kontrolle anhören
-        </Trans>
-      }
-      hint={
-        <Trans comment="Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis">
-          2 Aufnahmen an der roten Linie
-        </Trans>
-      }
-    />
+    </header>
   );
 }
 
@@ -308,9 +287,13 @@ function TaskPanelTools(props: {
 }) {
   const { view, analysis } = props;
   const toolsRef = useRef<HTMLSpanElement>(null);
-  // “Alle eindeutigen übernehmen” goes away once it has done its work; the focus on it moves on to the search's button
-  // (or “Abbrechen” while a search runs), the last one among the tools.
-  const focusSearch = () => [...(toolsRef.current?.querySelectorAll("button") ?? [])].at(-1)?.focus();
+  // “Alle eindeutigen übernehmen” goes away once it has done its work. The focus on it moves on to the search's button
+  // (or “Abbrechen” while a search runs): the last button among the tools.
+  const focusSearch = () => {
+    const toolButtons = toolsRef.current?.querySelectorAll("button");
+    const searchButton = toolButtons?.item(toolButtons.length - 1);
+    searchButton?.focus();
+  };
   return (
     <span ref={toolsRef} className={styles.tools}>
       <ClearProposalsButton view={view} onProposalsAccepted={props.onProposalsAccepted} onFocusLeaving={focusSearch} />

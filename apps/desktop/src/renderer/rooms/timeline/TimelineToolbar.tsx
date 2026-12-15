@@ -8,7 +8,7 @@ import type { TimelineViewport } from "./timelineViewport.ts";
 import { Legend } from "./Legend.tsx";
 import { PlaybackButton } from "./PlaybackButton.tsx";
 import { PlaybackTimeField } from "./PlaybackTimeField.tsx";
-import { useEpisodesSwitch } from "./useEpisodesSwitch.ts";
+import { useEpisodesSwitchMutation } from "./useEpisodesSwitchMutation.ts";
 import styles from "./TimelineToolbar.module.css";
 
 /** The slider counts the zoom in this many steps from “everything fits” to closest. */
@@ -29,7 +29,7 @@ export interface TimelineToolbarProps {
 export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolbarProps) {
   const { i18n, t } = useLingui();
   const legendId = useId();
-  const episodesSwitchMutation = useEpisodesSwitch(session.id);
+  const episodesSwitchMutation = useEpisodesSwitchMutation(session.id);
   const zoomSlider = useRef<HTMLInputElement>(null);
   // The wheel changes the zoom many times per second: the slider is written to, not drawn anew.
   useEffect(() => {

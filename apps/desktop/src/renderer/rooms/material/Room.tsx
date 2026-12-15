@@ -37,7 +37,7 @@ import { FileCheckNote } from "./FileCheckNote.tsx";
 import { RunningFileCheck } from "./RunningFileCheck.tsx";
 import { SelectionBar } from "./SelectionBar.tsx";
 import { material } from "./store.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./Room.module.css";
 
 /**
@@ -144,7 +144,7 @@ function Devices({ view }: { view: SessionView }) {
     material.send(extendRange ? { type: "chooseRangeTo", id, order: shownOrder } : { type: "toggleChosen", id });
   const chosenFiles = getChosenRows(view, [...chosenIds]);
   const chosenFileIds = chosenFiles.map((row) => row.id);
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const moveChosenTo = (deviceId: string) =>
     sessionChangeMutation.mutate((platform) => platform.moveSources(chosenFileIds, deviceId), {
       onSuccess: () => material.send({ type: "chooseNone" }),

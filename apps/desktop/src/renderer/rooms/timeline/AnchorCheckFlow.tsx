@@ -2,13 +2,13 @@ import { Trans } from "@lingui/react/macro";
 import { Button } from "../../ui/index.ts";
 import { ListenAgainButton, StereoPairCheck } from "./StereoPairCheck.tsx";
 import { timeline } from "./store.ts";
-import type { CheckedAnchor } from "./useAnchorCheck.ts";
+import type { ListenedAnchor } from "./useAnchorCheck.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 
 /** Properties of `AnchorCheckFlow`. */
 export interface AnchorCheckFlowProps {
   /** The set anchor that is listened to, with its two recordings (`useAnchorCheck`). */
-  checkedAnchor: CheckedAnchor;
+  listenedAnchor: ListenedAnchor;
   /** Called by “Fertig”: the table of clocks comes back. */
   onClose: () => void;
 }
@@ -19,8 +19,8 @@ export interface AnchorCheckFlowProps {
  * back to the table of clocks, “Fein abgleichen” goes on to the anchor's fine alignment, and the anchor is deleted
  * on its card on the time axis. Give it `key` by the anchor: new players for each.
  */
-export function AnchorCheckFlow({ checkedAnchor, onClose }: AnchorCheckFlowProps) {
-  const { anchorRefinement, pair } = checkedAnchor;
+export function AnchorCheckFlow({ listenedAnchor, onClose }: AnchorCheckFlowProps) {
+  const { anchorId, pair } = listenedAnchor;
   const pairPlayer = useStereoPairPlayer(pair);
   const leftLabel = pair.left.label;
   const rightLabel = pair.right.label;
@@ -38,7 +38,7 @@ export function AnchorCheckFlow({ checkedAnchor, onClose }: AnchorCheckFlowProps
           Du hörst beide Tonspuren so, wie der Anker sie legt. Sitzt er, klingen sie wie eine.
         </Trans>
       }
-      unplayableConsequence={
+      unplayableConsequenceSentence={
         <Trans comment="In the pane “Zur Kontrolle anhören” of a set anchor, after the sentence “… lässt sich nicht abspielen.”">
           Ohne beide Aufnahmen lässt sich der Anker nicht anhören.
         </Trans>
@@ -53,9 +53,7 @@ export function AnchorCheckFlow({ checkedAnchor, onClose }: AnchorCheckFlowProps
       <Button
         size="sm"
         variant="ghost"
-        onClick={() =>
-          timeline.send({ type: "startFlow", flow: { kind: "anchorRefinement", anchorId: anchorRefinement.anchorId } })
-        }
+        onClick={() => timeline.send({ type: "startFlow", flow: { kind: "anchorRefinement", anchorId } })}
       >
         <Trans comment="Button in the pane “Zur Kontrolle anhören” for a set anchor: opens the anchor's fine alignment instead">
           Fein abgleichen

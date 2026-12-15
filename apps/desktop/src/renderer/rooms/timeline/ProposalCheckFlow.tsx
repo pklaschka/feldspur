@@ -2,14 +2,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { NOTIFYING_STEP } from "../../../shared/steps.ts";
 import type { ProposalRow, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { formatOffsetDigits } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { Button, showToast } from "../../ui/index.ts";
 import type { StereoPair } from "./stereoPair.ts";
 import { ListenAgainButton, StereoPairCheck } from "./StereoPairCheck.tsx";
 import { timeline } from "./store.ts";
 import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** Properties of `ProposalCheckFlow`. */
 export interface ProposalCheckProps {
@@ -30,7 +30,7 @@ export interface ProposalCheckProps {
 export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalCheckProps) {
   const { i18n } = useLingui();
   const pairPlayer = useStereoPairPlayer(pair);
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const settle = (outcome: "accepted" | "discarded") => {
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate(
@@ -57,7 +57,7 @@ export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalChe
           Du hörst beide Tonspuren so, wie der Vorschlag sie legt. Passt er, klingen sie wie eine.
         </Trans>
       }
-      unplayableConsequence={
+      unplayableConsequenceSentence={
         <Trans comment="In the pane “Zur Kontrolle anhören” of a suggestion, after the sentence “… lässt sich nicht abspielen.”">
           Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören.
         </Trans>
@@ -97,7 +97,7 @@ function ProposalSentence({ proposal }: { proposal: ProposalRow }) {
   const { i18n } = useLingui();
   const { deviceLabel } = proposal;
   const offsetMs = proposal.impliedOffsetMs ?? 0;
-  const offset = formatOffsetDigits(offsetMs, i18n.locale);
+  const offset = formatDurationDigitsWithDays(offsetMs, i18n.locale);
   return offsetMs < 0 ? (
     <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss">
       Vorschlag: {deviceLabel} geht {offset} nach.
