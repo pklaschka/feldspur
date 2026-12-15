@@ -10,11 +10,11 @@ export type AutomaticAlignmentResult = AlignResult | "none" | null;
 
 /** Properties of `AnchorRefinementResult`. */
 export interface AnchorRefinementResultProps {
-  /** How far the lower wave is moved from where the anchor had it. */
+  /** How far the lower waveform is moved from where the anchor had it. */
   refinementOffsetMs: number;
-  /** What “Automatisch ausrichten” found for the place the wave lies at now; `null` after a move by hand. */
+  /** What “Automatisch ausrichten” found for the place the waveform lies at now; `null` after a move by hand. */
   automaticAlignment: AutomaticAlignmentResult;
-  /** The moved wave shows no point of its recording under the middle line. */
+  /** The moved waveform shows no point of its recording under the middle line. */
   isOutsideFile: boolean;
   /** The time of day of the anchor's moment, hh:mm:ss. */
   anchorPlainTimeString: string;
@@ -29,13 +29,15 @@ export interface AnchorRefinementResultProps {
 /**
  * The last column of fine alignment: what the move comes to (in a live region that is always there), how far the
  * device's clock is off with it and was before, and the buttons “Übernehmen” and “Abbrechen”. “Übernehmen” rests
- * until the wave was moved to a point inside its recording.
+ * until the waveform was moved to a point inside its recording.
  */
 export function AnchorRefinementResult(props: AnchorRefinementResultProps) {
   const { refinementOffsetMs, isOutsideFile, isPending } = props;
   const canAccept = refinementOffsetMs !== 0 && !isOutsideFile && !isPending;
   return (
-    <div className={styles.anchorRefinementResult}>
+    <section className={styles.anchorRefinementResult}>
+      {/* A live region with the role, not `<output>`: the outcome is one or two paragraphs, and `<output>` holds only a
+          line of text. */}
       <div role="status" className={styles.outcome}>
         <OutcomeSentences {...props} />
       </div>
@@ -43,7 +45,7 @@ export function AnchorRefinementResult(props: AnchorRefinementResultProps) {
         previousAnchorOffsetMs={props.previousAnchorOffsetMs}
         refinedAnchorOffsetMs={props.refinedAnchorOffsetMs}
       />
-      <div className={styles.actions}>
+      <footer className={styles.actions}>
         <Button
           variant="primary"
           aria-disabled={!canAccept || undefined}
@@ -51,15 +53,18 @@ export function AnchorRefinementResult(props: AnchorRefinementResultProps) {
             if (canAccept) props.onAccept();
           }}
         >
-          <Trans context="fine alignment" comment="Button in fine alignment: stores the anchor as the waves lie now">
+          <Trans
+            context="fine alignment"
+            comment="Button in fine alignment: stores the anchor as the waveforms lie now"
+          >
             Übernehmen
           </Trans>
         </Button>
         <Button onClick={props.onCancel}>
           <Trans comment="Button in fine alignment that leaves without changing the anchor">Abbrechen</Trans>
         </Button>
-      </div>
-    </div>
+      </footer>
+    </section>
   );
 }
 
@@ -69,7 +74,7 @@ const formatMoveSeconds = (durationMs: number, locale: string) =>
     Math.abs(durationMs) / 1000,
   );
 
-/** What the move comes to: the headline by how the waves got where they lie, and what that means for the anchor. */
+/** What the move comes to: the headline by how the waveforms got where they lie, and what that means for the anchor. */
 function OutcomeSentences(props: AnchorRefinementResultProps) {
   const { i18n } = useLingui();
   const { refinementOffsetMs, automaticAlignment, anchorPlainTimeString } = props;
@@ -77,7 +82,7 @@ function OutcomeSentences(props: AnchorRefinementResultProps) {
   if (props.isOutsideFile) {
     return (
       <p className={styles.sentence}>
-        <Trans comment="Result of fine alignment, said as the lower wave is moved">
+        <Trans comment="Result of fine alignment, said as the lower waveform is moved">
           Die Stelle liegt außerhalb der Aufnahme.
         </Trans>
       </p>
@@ -86,7 +91,7 @@ function OutcomeSentences(props: AnchorRefinementResultProps) {
   if (automaticAlignment === "none") {
     return (
       <p className={styles.sentence}>
-        <Trans comment="Result of fine alignment, said as the lower wave is moved">
+        <Trans comment="Result of fine alignment, said as the lower waveform is moved">
           Kein passender Ausschlag in der Nähe.
         </Trans>
       </p>
@@ -95,7 +100,7 @@ function OutcomeSentences(props: AnchorRefinementResultProps) {
   if (refinementOffsetMs === 0 && automaticAlignment === null) {
     return (
       <p className={styles.consequence}>
-        <Trans comment="Result of fine alignment, said as the lower wave is moved">
+        <Trans comment="Result of fine alignment, said as the lower waveform is moved">
           Noch nichts verschoben. Zieh die untere Welle oder lass sie automatisch ausrichten.
         </Trans>
       </p>
@@ -109,9 +114,9 @@ function OutcomeSentences(props: AnchorRefinementResultProps) {
             Um {moveSeconds} s verschoben.
           </Trans>
         ) : automaticAlignment.distinctness >= CLEAR_DISTINCTNESS ? (
-          <Trans comment="Result of fine alignment, said as the lower wave is moved">Die Wellen decken sich.</Trans>
+          <Trans comment="Result of fine alignment, said as the lower waveform is moved">Die Wellen decken sich.</Trans>
         ) : (
-          <Trans comment="Result of fine alignment, said as the lower wave is moved">
+          <Trans comment="Result of fine alignment, said as the lower waveform is moved">
             Nicht eindeutig. Hör zur Kontrolle hinein.
           </Trans>
         )}

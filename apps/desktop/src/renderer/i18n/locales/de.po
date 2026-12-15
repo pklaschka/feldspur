@@ -200,13 +200,13 @@ msgstr "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plur
 msgid "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 msgstr "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 
-#. On the upper wave of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaves.tsx
+#. On the upper waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "{deviceLabel} · bleibt stehen"
 msgstr "{deviceLabel} · bleibt stehen"
 
-#. On the lower wave of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaves.tsx
+#. On the lower waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "{deviceLabel} · ziehen"
 msgstr "{deviceLabel} · ziehen"
 
@@ -516,8 +516,8 @@ msgstr "{missingCount, plural, one {Feldspur findet # Originaldatei nicht.} othe
 msgid "{missingCount, plural, one {Sie gehört zum Einsatz {sessionsText}.} =2 {Beide gehören zum Einsatz {sessionsText}.} other {Sie gehören alle zum Einsatz {sessionsText}.}}"
 msgstr "{missingCount, plural, one {Sie gehört zum Einsatz {sessionsText}.} =2 {Beide gehören zum Einsatz {sessionsText}.} other {Sie gehören alle zum Einsatz {sessionsText}.}}"
 
-#. Value of the slider that moves the lower wave of fine alignment; {moveSeconds}: seconds the wave is moved, with two decimals, + to the right, − to the left
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaves.tsx
+#. Value of the slider that moves the lower waveform of fine alignment; {moveSeconds}: seconds the waveform is moved, with two decimals, + to the right, − to the left
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "{moveSeconds} s"
 msgstr "{moveSeconds} s"
 
@@ -674,7 +674,7 @@ msgstr "<0>Neues Gerät:</0> hier loslassen, wenn die Dateien von einem Gerät s
 msgid "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur den Anker vor."
 msgstr "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur den Anker vor."
 
-#. Choice of “Ausschnitt” in fine alignment: how many seconds the waves show
+#. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "1 s"
 msgstr "1 s"
@@ -684,12 +684,12 @@ msgstr "1 s"
 msgid "2 Aufnahmen an der roten Linie"
 msgstr "2 Aufnahmen an der roten Linie"
 
-#. Choice of “Ausschnitt” in fine alignment: how many seconds the waves show
+#. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "30 s"
 msgstr "30 s"
 
-#. Choice of “Ausschnitt” in fine alignment: how many seconds the waves show
+#. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "5 s"
 msgstr "5 s"
@@ -1242,7 +1242,7 @@ msgstr "Ausgabe veraltet"
 msgid "Ausschneiden"
 msgstr "Ausschneiden"
 
-#. Label of the choice in fine alignment of how much time the waves show
+#. Label of the choice in fine alignment of how much time the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Ausschnitt"
 msgstr "Ausschnitt"
@@ -1267,7 +1267,7 @@ msgstr "automatisch"
 msgid "Automatisch"
 msgstr "Automatisch"
 
-#. Button in fine alignment: lets Feldspur move the lower wave onto the nearest match
+#. Button in fine alignment: lets Feldspur move the lower waveform onto the nearest match
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Automatisch ausrichten"
 msgstr "Automatisch ausrichten"
@@ -1824,7 +1824,7 @@ msgstr "Die Seite gehört zu einem anderen Einsatz."
 msgid "Die Seiten gehören zu verschiedenen Einsätzen."
 msgstr "Die Seiten gehören zu verschiedenen Einsätzen."
 
-#. Result of fine alignment, said as the lower wave is moved
+#. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Die Stelle liegt außerhalb der Aufnahme."
 msgstr "Die Stelle liegt außerhalb der Aufnahme."
@@ -1858,7 +1858,7 @@ msgstr "Die Tonspuren dieses Einsatzes werden schon analysiert."
 msgid "Die Uhr dieses Geräts ging richtig. Seine Dateien gelten dann als sicher."
 msgstr "Die Uhr dieses Geräts ging richtig. Seine Dateien gelten dann als sicher."
 
-#. Result of fine alignment, said as the lower wave is moved
+#. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Die Wellen decken sich."
 msgstr "Die Wellen decken sich."
@@ -2988,7 +2988,7 @@ msgstr "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann ste
 msgid "kein Gerät zugeordnet"
 msgstr "kein Gerät zugeordnet"
 
-#. Result of fine alignment, said as the lower wave is moved
+#. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Kein passender Ausschlag in der Nähe."
 msgstr "Kein passender Ausschlag in der Nähe."
@@ -3106,8 +3106,8 @@ msgstr "Lage"
 msgid "Lage ist zu prüfen"
 msgstr "Lage ist zu prüfen"
 
-#. Tooltip of the small mark on the lower wave of fine alignment that shows where the wave lay before
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaves.tsx
+#. Tooltip and name of the small mark on the lower waveform of fine alignment that shows where the waveform lay before
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "Lage vor dem Feinabgleich"
 msgstr "Lage vor dem Feinabgleich"
 
@@ -3160,7 +3160,7 @@ msgstr "Lieber als Kontext führen"
 msgid "Lief die Uhr von {label} in einer anderen Zeitzone als der Einsatz, stell sie hier ein. Feldspur rechnet ihre Uhrzeiten dann um."
 msgstr "Lief die Uhr von {label} in einer anderen Zeitzone als der Einsatz, stell sie hier ein. Feldspur rechnet ihre Uhrzeiten dann um."
 
-#. Beside “Anhören” in fine alignment: how to tell by ear that the waves lie right
+#. Beside “Anhören” in fine alignment: how to tell by ear that the waveforms lie right
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Liegen sie richtig, verschmelzen beide zu einem Klang."
 msgstr "Liegen sie richtig, verschmelzen beide zu einem Klang."
@@ -3395,7 +3395,7 @@ msgstr "Neues Projekt…"
 msgid "nicht abgeglichen"
 msgstr "nicht abgeglichen"
 
-#. Result of fine alignment, said as the lower wave is moved
+#. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Nicht eindeutig. Hör zur Kontrolle hinein."
 msgstr "Nicht eindeutig. Hör zur Kontrolle hinein."
@@ -3503,7 +3503,7 @@ msgstr "noch nicht ausgegeben"
 msgid "Noch nichts auf der Zeitachse"
 msgstr "Noch nichts auf der Zeitachse"
 
-#. Result of fine alignment, said as the lower wave is moved
+#. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Noch nichts verschoben. Zieh die untere Welle oder lass sie automatisch ausrichten."
 msgstr "Noch nichts verschoben. Zieh die untere Welle oder lass sie automatisch ausrichten."
@@ -3984,7 +3984,7 @@ msgstr "Sind Ortszeit, so lesen, wie sie dastehen"
 msgid "Sind UTC, in Ortszeit umrechnen"
 msgstr "Sind UTC, in Ortszeit umrechnen"
 
-#. Label of the choice in fine alignment of how the height of the waves is scaled
+#. Label of the choice in fine alignment of how the height of the waveforms is scaled
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Skala"
 msgstr "Skala"
@@ -4217,7 +4217,7 @@ msgstr "Überall"
 msgid "Übernehmen"
 msgstr "Übernehmen"
 
-#. Button in fine alignment: stores the anchor as the waves lie now
+#. Button in fine alignment: stores the anchor as the waveforms lie now
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgctxt "fine alignment"
 msgid "Übernehmen"
@@ -4616,8 +4616,8 @@ msgstr "weiteres Bild zu {other}"
 msgid "Welche Formate gehen?"
 msgstr "Welche Formate gehen?"
 
-#. Name of the lower wave of fine alignment, a slider; {deviceClockLabel}: short label of the recording
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaves.tsx
+#. Name of the lower waveform of fine alignment, a slider; {deviceClockLabel}: short label of the recording
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "Welle von {deviceClockLabel} verschieben"
 msgstr "Welle von {deviceClockLabel} verschieben"
 
