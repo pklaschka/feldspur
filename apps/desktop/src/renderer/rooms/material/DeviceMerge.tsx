@@ -4,7 +4,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /**
  * The dialog “Mit anderem Gerät zusammenlegen”: a choice among the other devices of the session. “Zusammenlegen”
@@ -13,7 +13,7 @@ import { useSessionChange } from "./useSessionChange.ts";
  */
 export function DeviceMerge(props: { device: DeviceRow; view: SessionView; open: boolean; onClose: () => void }) {
   const { t } = useLingui();
-  const sessionChangeMutation = useSessionChange(props.view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(props.view.session.id);
   const { id: from, label } = props.device;
   // The hook outlives the dialog; an error from last time must not greet the next opening.
   const close = () => {

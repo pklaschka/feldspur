@@ -3,19 +3,19 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceRow } from "../../../shared/api.ts";
 import { Field, PlainTimeInput, Segmented, Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
-import { getTrueTimePlainDateTimeMs, type AnchorPoint, type ReferenceTimeOrigin } from "./anchorPoints.ts";
+import { getReferencePlainDateTimeMs, type AnchorPoint, type ReferenceTimeOrigin } from "./anchorPoints.ts";
 import { FramePicker } from "./FramePicker.tsx";
 
-/** Properties of `TrueTimePointPane`. */
-export interface TrueTimePointPaneProps {
+/** Properties of `ReferencePointPane`. */
+export interface ReferencePointPaneProps {
   /** Where the time of the moment is known from. */
   referenceTimeOrigin: ReferenceTimeOrigin;
   onReferenceTimeOriginChange: (referenceTimeOrigin: ReferenceTimeOrigin) => void;
   /** The recordings whose clock is known, in the order of the axis. */
   recordings: readonly SourceRow[];
   /** `null` while there is no recording with a known time. */
-  trueTimePoint: AnchorPoint | null;
-  onChange: (trueTimePoint: AnchorPoint) => void;
+  referencePoint: AnchorPoint | null;
+  onChange: (referencePoint: AnchorPoint) => void;
   /** The time that is read or heard at the first point, as typed. */
   observedPlainTimeString: string;
   onObservedPlainTimeStringChange: (observedPlainTimeString: string) => void;
@@ -26,13 +26,13 @@ export interface TrueTimePointPaneProps {
  * known (a list chooses the recording; beside the picture stands the time of the point), or the time that is read
  * or heard at the first point, typed into a field (“Uhrzeit ist zu sehen oder zu hören”).
  */
-export function TrueTimePointPane(props: TrueTimePointPaneProps) {
-  const { referenceTimeOrigin, recordings, trueTimePoint, onChange } = props;
-  const { row } = trueTimePoint ?? {};
+export function ReferencePointPane(props: ReferencePointPaneProps) {
+  const { referenceTimeOrigin, recordings, referencePoint, onChange } = props;
+  const { source } = referencePoint ?? {};
   const isFromRecording = referenceTimeOrigin === "recording";
   return (
     <AnchorPointPane
-      number={2}
+      stepNumber={2}
       heading={
         <Trans comment="Heading of the second pane of “Anker setzen”">Derselbe Moment mit bekannter Uhrzeit</Trans>
       }
@@ -42,20 +42,20 @@ export function TrueTimePointPane(props: TrueTimePointPaneProps) {
             referenceTimeOrigin={referenceTimeOrigin}
             onChange={props.onReferenceTimeOriginChange}
           />
-          {isFromRecording && row && (
-            <RecordingSelect recordings={recordings} selectedRecordingId={row.id} onChange={onChange} />
+          {isFromRecording && source && (
+            <RecordingSelect recordings={recordings} selectedRecordingId={source.id} onChange={onChange} />
           )}
         </>
       }
       file={
         isFromRecording ? (
-          trueTimePoint &&
-          row && (
+          referencePoint &&
+          source && (
             <FramePicker
-              key={row.id}
-              row={row}
-              atMediaMs={trueTimePoint.atMediaMs}
-              onChange={(atMediaMs) => onChange({ row, atMediaMs })}
+              key={source.id}
+              source={source}
+              atMediaMs={referencePoint.atMediaMs}
+              onChange={(atMediaMs) => onChange({ source, atMediaMs })}
             />
           )
         ) : (
@@ -67,7 +67,7 @@ export function TrueTimePointPane(props: TrueTimePointPaneProps) {
       }
       timeAtPoint={
         isFromRecording ? (
-          <RecordingTimeAtPoint trueTimePoint={trueTimePoint} />
+          <RecordingTimeAtPoint referencePoint={referencePoint} />
         ) : (
           <Trans comment="Hint in the second pane of “Anker setzen” beside the field for a time that is read or heard">
             Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie
@@ -125,13 +125,13 @@ function ObservedTimeField(props: {
 }
 
 /** What the recording says about the time at its point, or that no recording knows the time yet. */
-function RecordingTimeAtPoint({ trueTimePoint }: { trueTimePoint: AnchorPoint | null }) {
-  return trueTimePoint ? (
+function RecordingTimeAtPoint({ referencePoint }: { referencePoint: AnchorPoint | null }) {
+  return referencePoint ? (
     <>
       <Trans comment="In “Anker setzen” above the time of the point in the recording with the known clock">
         Der Moment war um
       </Trans>
-      <AnchorPointTime plainTimeString={toPlainTimeString(getTrueTimePlainDateTimeMs(trueTimePoint))} />
+      <AnchorPointTime plainTimeString={toPlainTimeString(getReferencePlainDateTimeMs(referencePoint))} />
       <Trans comment="Hint in the second pane of “Anker setzen”">
         Zieh den Regler oder spiel ab, bis das Bild passt.
       </Trans>
@@ -148,7 +148,7 @@ function RecordingTimeAtPoint({ trueTimePoint }: { trueTimePoint: AnchorPoint | 
 function RecordingSelect(props: {
   recordings: readonly SourceRow[];
   selectedRecordingId: string;
-  onChange: (trueTimePoint: AnchorPoint) => void;
+  onChange: (referencePoint: AnchorPoint) => void;
 }) {
   const { t } = useLingui();
   const { recordings, selectedRecordingId, onChange } = props;
@@ -164,13 +164,13 @@ function RecordingSelect(props: {
       })}
       value={selectedRecordingId}
       onChange={(event) => {
-        const row = recordings.find((candidate) => candidate.id === event.target.value);
-        if (row) onChange({ row, atMediaMs: 0 });
+        const recording = recordings.find((candidate) => candidate.id === event.target.value);
+        if (recording) onChange({ source: recording, atMediaMs: 0 });
       }}
     >
-      {recordings.map((row) => (
-        <option key={row.id} value={row.id}>
-          {row.label} · {row.deviceLabel}
+      {recordings.map((recording) => (
+        <option key={recording.id} value={recording.id}>
+          {recording.label} · {recording.deviceLabel}
         </option>
       ))}
     </Select>

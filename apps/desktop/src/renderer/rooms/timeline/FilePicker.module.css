@@ -1,6 +1,6 @@
-/* A strip of files to choose one from (`FileStrip.tsx`): small pictures or short names side by side. */
+/* A row of buttons that picks one file (`FilePicker.tsx`): small pictures or short names side by side. */
 @layer app {
-  .fileStrip {
+  .filePicker {
     display: flex;
     gap: var(--space-1);
     overflow-x: auto;
