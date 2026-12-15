@@ -55,9 +55,10 @@ function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange
   const tracks = getTracks(view, axisRange);
   const timelineId = useId();
   const contentRange = getContentRange(view) ?? axisRange;
-  // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis.
-  const isListeningToProposal = timeline.useValue((state) => state.taskPanelFlow?.kind === "proposalCheck");
-  usePlayer(getPlayableRecordings(view), contentRange, isListeningToProposal);
+  // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis; while an
+  // anchor is set, the recordings in its panes are the ones to hear.
+  const hasOwnPlayers = timeline.useValue((state) => state.taskPanelFlow !== null);
+  usePlayer(getPlayableRecordings(view), contentRange, hasOwnPlayers);
   useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
     if (playback.get().playing) playback.pause();
     else playback.play();

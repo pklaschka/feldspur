@@ -1,0 +1,45 @@
+/*
+ * A file in which a point is picked (`FramePicker.tsx`): its picture in a dark frame with its name in the lower
+ * corner; a recording has its controls below.
+ */
+@layer app {
+  .withScrubber {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .framePicker {
+    position: relative;
+    overflow: hidden;
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    margin: 0;
+    border-radius: var(--radius-control);
+    background-color: var(--ink);
+  }
+
+  .picture {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+
+  .noPicture {
+    display: grid;
+    place-items: center;
+    block-size: 100%;
+    color: var(--panel);
+  }
+
+  .caption {
+    position: absolute;
+    inset-block-end: var(--space-2);
+    inset-inline-start: var(--space-2);
+    border-radius: var(--radius-control);
+    padding: var(--hairline) var(--space-2);
+    background-color: var(--panel);
+    color: var(--ink);
+    font-size: var(--text-label);
+  }
+}

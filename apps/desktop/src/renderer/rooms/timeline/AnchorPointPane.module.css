@@ -1,0 +1,67 @@
+/*
+ * One of the two panes of “Anker setzen” (`AnchorPointPane.tsx`): a numbered heading,
+ * below it the file on the left and what it says on the right.
+ */
+@layer app {
+  .anchorPointPane {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .heading {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-family: var(--font-ui);
+    font-size: var(--text-body);
+    font-weight: var(--weight-strong);
+  }
+
+  .stepNumber {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The choice of where the moment's time comes from, and of the recording. */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* In a narrow pane what the file says moves below the file. */
+  .body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .file {
+    display: grid;
+    flex: 1 1 calc(48 * var(--grid));
+    min-inline-size: 0;
+    max-inline-size: calc(64 * var(--grid));
+    gap: var(--space-1);
+  }
+
+  /* What the file says: a quiet line, the time large, a quiet hint. */
+  .timeAtPoint {
+    display: grid;
+    flex: 1 1 calc(28 * var(--grid));
+    gap: var(--space-1);
+    max-inline-size: calc(40 * var(--grid));
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .time {
+    color: var(--ink);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+  }
+}

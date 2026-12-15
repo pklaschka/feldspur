@@ -1,15 +1,18 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { IconButton, LinkButton, Segmented } from "../../ui/index.ts";
 import { AnalysisSearch, type AnalysisSearchProps } from "./AnalysisSearch.tsx";
+import { AnchorFlow } from "./AnchorFlow.tsx";
 import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
 import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
 import { timeline } from "./store.ts";
+import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { useAnalysis } from "./useAnalysis.ts";
+import { useAnchorFlowDevice } from "./useAnchorFlowDevice.ts";
 import { useProposalCheck } from "./useProposalCheck.ts";
 import styles from "./TaskPanel.module.css";
 
@@ -33,10 +36,67 @@ const TASKS = {
  * folds the sheet to its head. Below the head a sentence says what the task is about, then what went wrong in the
  * last search, if anything, then the task itself: for “Uhren” the table of clocks. The count on “Uhren” is the
  * number of clocks that still wait for a sync. While a suggestion is listened to (“Anhören” in its row), the pane
- * `ProposalCheckFlow` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back.
+ * `ProposalCheckFlow` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back. While
+ * an anchor is set (“Anker setzen” in a row), `AnchorFlow` takes the place of head and task.
  */
 export function TaskPanel({ view }: { view: SessionView }) {
   const { t } = useLingui();
+  // The devices whose clocks were synced here a moment ago (suggestion accepted, anchor set): their rows say so.
+  // Forgotten as the room is left.
+  const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
+  const anchorFlowDevice = useAnchorFlowDevice(view);
+  // Leaving the room ends a flow: coming back shows the task, nothing sounds.
+  useEffect(() => () => timeline.send({ type: "endFlow" }), []);
+  // Still known after the flow closed: the device's row takes the focus as the table comes back.
+  const [lastAnchorFlowDeviceId, setLastAnchorFlowDeviceId] = useState<string | null>(null);
+  if (anchorFlowDevice && anchorFlowDevice.id !== lastAnchorFlowDeviceId)
+    setLastAnchorFlowDeviceId(anchorFlowDevice.id);
+  return (
+    <section
+      className={styles.taskPanel}
+      aria-label={t({
+        comment: "Name of the region below the time axis in which the room's tasks are worked through",
+        message: "Arbeitsbereich",
+      })}
+    >
+      {anchorFlowDevice ? (
+        <AnchorFlow
+          key={anchorFlowDevice.id}
+          view={view}
+          device={anchorFlowDevice}
+          onClose={(isAnchorSet) => {
+            if (isAnchorSet) setJustSyncedDeviceIds([anchorFlowDevice.id]);
+            timeline.send({ type: "endFlow" });
+          }}
+        />
+      ) : (
+        <TaskWithHeader
+          view={view}
+          justSyncedDeviceIds={justSyncedDeviceIds}
+          onDevicesSynced={setJustSyncedDeviceIds}
+          lastAnchorFlowDeviceId={lastAnchorFlowDeviceId}
+        />
+      )}
+    </section>
+  );
+}
+
+/**
+ * The head of the task panel with the task below it, or, while a suggestion is listened to, with the pane
+ * `ProposalCheckFlow` in the task's place.
+ */
+function TaskWithHeader(props: {
+  view: SessionView;
+  justSyncedDeviceIds: readonly string[];
+  /** Notes which devices' clocks were just synced by accepting their suggestions. */
+  onDevicesSynced: (deviceIds: readonly string[]) => void;
+  /**
+   * The device “Anker setzen” was last open for here, whether the anchor was set or not; its row takes the focus if the
+   * focus went with that flow.
+   */
+  lastAnchorFlowDeviceId: string | null;
+}) {
+  const { view, justSyncedDeviceIds, onDevicesSynced, lastAnchorFlowDeviceId } = props;
   const bodyId = useId();
   const isCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
   const analysis = useAnalysis(view.session.id);
@@ -47,31 +107,18 @@ export function TaskPanel({ view }: { view: SessionView }) {
     onCancel: analysis.cancel,
   };
   const openClockCount = view.devices.filter((device) => !device.isReference && device.offsetMs === null).length;
-  // The devices whose suggestions were accepted here a moment ago: their rows say “eben übernommen”. Forgotten as the
-  // room is left.
-  const [justSyncedDeviceIds, setJustSyncedDeviceIds] = useState<readonly string[]>([]);
   // The suggestion that is listened to takes the place of the task.
-  const proposalCheck = useProposalCheck(view, (deviceId) => setJustSyncedDeviceIds([deviceId]));
+  const proposalCheck = useProposalCheck(view, (deviceId) => onDevicesSynced([deviceId]));
   const { listenedProposal } = proposalCheck;
   return (
-    <section
-      className={styles.taskPanel}
-      aria-label={t({
-        comment: "Name of the region below the time axis in which the room's tasks are worked through",
-        message: "Arbeitsbereich",
-      })}
-    >
+    <>
       <TaskPanelHeader
         openClockCount={openClockCount}
         isCollapsed={isCollapsed}
         bodyId={bodyId}
         onShowClocks={listenedProposal ? () => proposalCheck.close(false) : null}
         tools={
-          <TaskPanelTools
-            view={view}
-            analysisSearchProps={analysisSearchProps}
-            onProposalsAccepted={setJustSyncedDeviceIds}
-          />
+          <TaskPanelTools view={view} analysisSearchProps={analysisSearchProps} onProposalsAccepted={onDevicesSynced} />
         }
       />
       <div id={bodyId} hidden={isCollapsed}>
@@ -87,12 +134,12 @@ export function TaskPanel({ view }: { view: SessionView }) {
             view={view}
             analysis={analysis}
             justSyncedDeviceIds={justSyncedDeviceIds}
-            onProposalsAccepted={setJustSyncedDeviceIds}
-            initialFocusDeviceId={proposalCheck.lastListenedDeviceId}
+            onProposalsAccepted={onDevicesSynced}
+            initialFocusDeviceId={proposalCheck.lastListenedDeviceId ?? lastAnchorFlowDeviceId}
           />
         )}
       </div>
-    </section>
+    </>
   );
 }
 
@@ -195,19 +242,6 @@ function TaskPanelHeader(props: {
         onClick={() => timeline.send({ type: "toggleTaskPanel" })}
       />
     </header>
-  );
-}
-
-/**
- * The title of a flow in the head of the task panel, in the place of the tools, with a quiet word beside it: the
- * heading of the flow's pane below (`h2`, under which the pane's own headings stand).
- */
-function TaskPanelFlowHeader({ title, hint }: { title: ReactNode; hint: ReactNode }) {
-  return (
-    <span className={styles.flowHeader}>
-      <h2 className={styles.titleText}>{title}</h2>
-      <span className={styles.titleHint}>{hint}</span>
-    </span>
   );
 }
 

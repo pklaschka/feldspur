@@ -8,9 +8,10 @@ import type { RememberedViewport } from "./timelineViewport.ts";
 
 /**
  * What takes the place of the task in the task panel for a while, until it is settled or left.
- * `proposalCheck`: a suggestion is listened to (“Zur Kontrolle anhören”), named by its anchor.
+ * `proposalCheck`: a suggestion is listened to (“Zur Kontrolle anhören”), named by its anchor. `anchor`: an anchor
+ * is set by hand for a device (“Anker setzen”).
  */
-type TaskPanelFlow = { kind: "proposalCheck"; anchorId: string };
+type TaskPanelFlow = { kind: "proposalCheck"; anchorId: string } | { kind: "anchor"; deviceId: string };
 
 /** What the room remembers while a session is open. */
 export interface TimelineState {
@@ -20,7 +21,7 @@ export interface TimelineState {
   isTaskPanelCollapsed: boolean;
   /**
    * The flow that stands in the place of the task; `null`: the task itself is shown. Forgotten as the room is left
-   * or what the flow is about is gone (`useProposalCheck`).
+   * or what the flow is about is gone (`useProposalCheck`, `useAnchorFlowDevice`).
    */
   taskPanelFlow: TaskPanelFlow | null;
 }
@@ -31,7 +32,8 @@ export type TimelineEvent =
   | { type: "rememberViewport"; rememberedViewport: RememberedViewport }
   /** The task panel is folded to its head, or unfolded again. */
   | { type: "toggleTaskPanel" }
-  /** A flow starts (“Anhören” on a suggestion): it takes the place of the task; unfolds the panel. */
+  /** A flow starts (“Anhören” on a suggestion, “Anker setzen” on a device): it takes the place of the task and of a
+   * flow that was open; unfolds the panel. */
   | { type: "startFlow"; flow: TaskPanelFlow }
   /** The flow is settled, left, what it is about is gone, or the room is left: the task panel shows its task again. */
   | { type: "endFlow" };

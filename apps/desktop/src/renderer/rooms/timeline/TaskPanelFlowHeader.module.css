@@ -1,0 +1,44 @@
+/*
+ * The header of a flow in the task panel (`TaskPanelFlowHeader.tsx`): title and a quiet word, inside the head of the
+ * task panel or, with the way back and the help, as the whole head.
+ */
+@layer app {
+  .taskPanelFlowHeader {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-inline-size: 0;
+
+    &[data-whole-head] {
+      gap: var(--space-3);
+      padding: var(--space-2) var(--space-3);
+    }
+  }
+
+  .title {
+    flex: none;
+    font-family: var(--font-ui);
+    font-size: var(--text-body);
+    font-weight: var(--weight-strong);
+
+    [data-whole-head] > & {
+      font-family: var(--font-reading);
+      font-size: var(--text-title);
+    }
+  }
+
+  .hint {
+    flex: 1;
+    min-inline-size: 0;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* The explanation hangs below its link (`DeviceClockHelp.module.css`). */
+  .helpLink {
+    flex: none;
+    font-size: var(--text-small);
+    anchor-name: --clock-help-link;
+  }
+}

@@ -1,0 +1,40 @@
+/* A row of buttons that picks one file (`FilePicker.tsx`): small pictures or short names side by side. */
+@layer app {
+  .filePicker {
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    max-inline-size: calc(64 * var(--grid));
+    padding-block: var(--space-1);
+  }
+
+  .file {
+    flex: none;
+    overflow: hidden;
+    min-inline-size: var(--target);
+    block-size: var(--target);
+    border: var(--hairline) solid var(--control-border);
+    border-radius: var(--radius-control);
+    padding: 0 var(--space-1);
+    background-color: var(--panel);
+    color: var(--ink);
+    font-size: var(--text-label);
+    cursor: pointer;
+
+    &:has(.thumbnail) {
+      padding: 0;
+    }
+
+    &[aria-pressed="true"] {
+      outline: var(--focus-width) solid var(--accent);
+      outline-offset: calc(-1 * var(--focus-width));
+    }
+  }
+
+  .thumbnail {
+    display: block;
+    block-size: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+}

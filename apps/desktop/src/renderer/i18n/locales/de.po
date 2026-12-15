@@ -81,6 +81,11 @@ msgstr "{anchors, plural, one {# Anker} other {# Anker}}"
 msgid "{app} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du die Uhren ab und ordnest das Tagebuch ein, in der Transkription schreibst du mit, in der Vorschau siehst du alles zusammen. Die Ausgabe ist ein Ordner für MAXQDA und fürs Archiv."
 msgstr "{app} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du die Uhren ab und ordnest das Tagebuch ein, in der Transkription schreibst du mit, in der Vorschau siehst du alles zusammen. Die Ausgabe ist ein Ordner für MAXQDA und fürs Archiv."
 
+#. Read out for the slider over a recording; {atMediaDigits}: the point in it, {durationDigits}: its length, both m:ss
+#: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
+msgid "{atMediaDigits} von {durationDigits}"
+msgstr "{atMediaDigits} von {durationDigits}"
+
 #. Page “Originaldateien”: originals that are no longer the files that were collected
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "{changedCount, plural, one {# Originaldatei hat sich seit dem Einsammeln verändert.} other {# Originaldateien haben sich seit dem Einsammeln verändert.}}"
@@ -195,6 +200,21 @@ msgstr "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plur
 msgid "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 msgstr "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 
+#. Result in “Anker setzen”; {deviceLabel}: name of a device; {anchorOffsetDigits}: m:ss
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "{deviceLabel} geht {anchorOffsetDigits} nach."
+msgstr "{deviceLabel} geht {anchorOffsetDigits} nach."
+
+#. Result in “Anker setzen”; {deviceLabel}: name of a device; {anchorOffsetDigits}: m:ss
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "{deviceLabel} geht {anchorOffsetDigits} vor."
+msgstr "{deviceLabel} geht {anchorOffsetDigits} vor."
+
+#. Result in “Anker setzen” when the two points show the same time, to the second; {deviceLabel}: name of a device
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "{deviceLabel} geht richtig."
+msgstr "{deviceLabel} geht richtig."
+
 #. Entering a time by hand, below the file name; {deviceName}: name of the device
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
 msgid "{deviceName} · keine lesbare Uhrzeit in der Datei"
@@ -265,6 +285,16 @@ msgstr "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Datei
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
 msgid "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
 msgstr "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
+
+#. Below the result in “Anker setzen”: the device's files move earlier; {anchorOffsetDigits}: m:ss
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. früher.} other {# Dateien rücken {anchorOffsetDigits} Min. früher.}}"
+msgstr "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. früher.} other {# Dateien rücken {anchorOffsetDigits} Min. früher.}}"
+
+#. Below the result in “Anker setzen”: the device's files move later; {anchorOffsetDigits}: m:ss
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. später.} other {# Dateien rücken {anchorOffsetDigits} Min. später.}}"
+msgstr "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. später.} other {# Dateien rücken {anchorOffsetDigits} Min. später.}}"
 
 #. Moving files into another session: sentence below the heading; #: how many files
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
@@ -634,6 +664,7 @@ msgstr "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr st
 msgid "2 Aufnahmen an der roten Linie"
 msgstr "2 Aufnahmen an der roten Linie"
 
+#. Button in “Anker setzen” that leaves without setting an anchor
 #. Button that gives up typing a clock's offset
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
@@ -662,6 +693,7 @@ msgstr "2 Aufnahmen an der roten Linie"
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Abbrechen"
@@ -678,6 +710,8 @@ msgid "Abgleich"
 msgstr "Abgleich"
 
 #. Button above the time axis: plays all recordings under the playhead together
+#. Name of the button that plays a recording in which a point is searched
+#: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
 msgid "Abspielen"
 msgstr "Abspielen"
@@ -960,6 +994,8 @@ msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 
 #. Button above the time axis while recordings play: stops them
+#. Name of the button that stops a recording in which a point is searched
+#: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
 msgid "Anhalten"
 msgstr "Anhalten"
@@ -974,10 +1010,22 @@ msgstr "Anhören"
 msgid "Anker"
 msgstr "Anker"
 
+#. Title of the task panel while an anchor is set; {deviceLabel}: name of the device
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
+msgid "Anker für {deviceLabel}"
+msgstr "Anker für {deviceLabel}"
+
 #. Next to the disabled entry “Abweichung von Hand ändern”: why it is not offered
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "Anker gehen vor"
 msgstr "Anker gehen vor"
+
+#. Button in the table of clocks: opens the flow that sets an anchor for this device by hand
+#. Button that sets the anchor from the two points shown
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
+msgid "Anker setzen"
+msgstr "Anker setzen"
 
 #. Moving files into another session: what is lost, below the choices
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
@@ -1029,6 +1077,21 @@ msgstr "Arbeitsbereich einklappen"
 msgid "auf {tolerance}"
 msgstr "auf {tolerance}"
 
+#. Choice in “Anker setzen”: how exactly the two points show the same moment
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "auf 1 s"
+msgstr "auf 1 s"
+
+#. Choice in “Anker setzen”: how exactly the two points show the same moment
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "auf 30 s"
+msgstr "auf 30 s"
+
+#. Choice in “Anker setzen”: how exactly the two points show the same moment
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "auf 5 s"
+msgstr "auf 5 s"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Auf der Seite stehen datierte Einträge."
 msgstr "Auf der Seite stehen datierte Einträge."
@@ -1044,7 +1107,9 @@ msgid "Aufgabe"
 msgstr "Aufgabe"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
+#. Name of the list in “Anker setzen” that chooses the recording with the known time
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Aufnahme"
 msgstr "Aufnahme"
 
@@ -1292,6 +1357,11 @@ msgstr "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
 msgid "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {tolerance}“. So steht es auch im Begleitprotokoll."
 msgstr "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {tolerance}“. So steht es auch im Begleitprotokoll."
 
+#. In “Anker setzen” above the time the device's clock showed when a photo was taken
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
+msgid "Das Foto sagt"
+msgstr "Das Foto sagt"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Gerät gehört zu einem anderen Einsatz."
 msgstr "Das Gerät gehört zu einem anderen Einsatz."
@@ -1386,6 +1456,11 @@ msgstr "Dateien filtern"
 msgid "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
 msgstr "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
 
+#. Name of the row of a device's files to choose from in “Anker setzen”; {deviceLabel}: name of the device
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
+msgid "Dateien von {deviceLabel}"
+msgstr "Dateien von {deviceLabel}"
+
 #. Name of a device's table of files for screen readers; {name}: the device
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 msgid "Dateien von {name}"
@@ -1448,6 +1523,11 @@ msgstr "Der Einsatz reicht von {startPlainTimeString} bis {endPlainTimeString}"
 msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
 msgstr "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
 
+#. In “Anker setzen” above the time of the point in the recording with the known clock
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Der Moment war um"
+msgstr "Der Moment war um"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Rahmen ist zu klein."
 msgstr "Der Rahmen ist zu klein."
@@ -1461,6 +1541,11 @@ msgstr "Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sic
 msgid "Der Titel darf nicht leer sein."
 msgstr "Der Titel darf nicht leer sein."
 
+#. Heading of the second pane of “Anker setzen”
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Derselbe Moment mit bekannter Uhrzeit"
+msgstr "Derselbe Moment mit bekannter Uhrzeit"
+
 #. {name}: file name
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Die {name} in diesem Ordner enthält keine Prüfsummen."
@@ -1469,6 +1554,11 @@ msgstr "Die {name} in diesem Ordner enthält keine Prüfsummen."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Analyse wurde abgebrochen."
 msgstr "Die Analyse wurde abgebrochen."
+
+#. In “Anker setzen” above the time the device's clock showed at the point of a recording
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
+msgid "Die Aufnahme sagt"
+msgstr "Die Aufnahme sagt"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Aufnahmen gehören zu verschiedenen Einsätzen."
@@ -1716,6 +1806,11 @@ msgstr "E"
 msgid "E{index} · {startPlainTimeString} – {endPlainTimeString}"
 msgstr "E{index} · {startPlainTimeString} – {endPlainTimeString}"
 
+#. In the table of clocks after the anchor of a clock whose anchor was set by hand a moment ago
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
+msgid "eben gesetzt"
+msgstr "eben gesetzt"
+
 #. In the table of clocks after the anchor of a clock whose suggestion was accepted a moment ago
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
 msgid "eben übernommen"
@@ -1733,6 +1828,16 @@ msgstr "Ein Anker verbindet zwei verschiedene Aufnahmen."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Ein Bild kann nicht Teil von sich selbst sein."
 msgstr "Ein Bild kann nicht Teil von sich selbst sein."
+
+#. Name of a button below a recording that moves it one small step
+#: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
+msgid "Ein Bild vor"
+msgstr "Ein Bild vor"
+
+#. Name of a button below a recording that moves it one small step
+#: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
+msgid "Ein Bild zurück"
+msgstr "Ein Bild zurück"
 
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Ein Einsatz braucht einen Namen."
@@ -1766,6 +1871,16 @@ msgstr "Ein Klick in eine Spur öffnet die Zeitachse des Einsatzes an dieser Uhr
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "Ein Projekt ist eine Datei, die alle Einsätze einer Forschung zusammenhält. Ein Einsatz ist ein Aufenthalt im Feld mit allem, was dabei entstanden ist. Deine Aufnahmen bleiben, wo sie liegen."
 msgstr "Ein Projekt ist eine Datei, die alle Einsätze einer Forschung zusammenhält. Ein Einsatz ist ein Aufenthalt im Feld mit allem, was dabei entstanden ist. Deine Aufnahmen bleiben, wo sie liegen."
+
+#. Name of a button below a recording that moves it one small step
+#: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
+msgid "Ein Stück vor"
+msgstr "Ein Stück vor"
+
+#. Name of a button below a recording that moves it one small step
+#: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
+msgid "Ein Stück zurück"
+msgstr "Ein Stück zurück"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Ein Text ohne Scan hat keine Seite und bleibt Kontext."
@@ -1802,6 +1917,11 @@ msgstr "Eine Sicherung öffnet sich immer als Kopie. Dein Projekt wird dabei nie
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID."
 msgstr "Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID."
+
+#. Heading of the first pane of “Anker setzen”; {deviceLabel}: name of the device whose clock is synced
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
+msgid "Eine Stelle in {deviceLabel}"
+msgstr "Eine Stelle in {deviceLabel}"
 
 #. Search, at the foot of the dialog: how to search by time of day
 #: apps/desktop/src/renderer/shell/Search.tsx
@@ -3122,6 +3242,11 @@ msgstr "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie s
 msgid "Noch einmal anhören"
 msgstr "Noch einmal anhören"
 
+#. In “Anker setzen” when no recording has a synced clock yet
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Noch hat keine Aufnahme eine abgeglichene Uhr. Gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
+msgstr "Noch hat keine Aufnahme eine abgeglichene Uhr. Gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
+
 #. Heading on the overview of a project without sessions
 #: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "Noch kein Einsatz"
@@ -3172,9 +3297,19 @@ msgstr "Noch nichts auf der Zeitachse"
 msgid "Noch niemand eingetragen. Feldspur kommt auch ohne Namen aus; mit ihnen steht an jedem Gerät, wer es geführt hat."
 msgstr "Noch niemand eingetragen. Feldspur kommt auch ohne Namen aus; mit ihnen steht an jedem Gerät, wer es geführt hat."
 
+#. Label of the field for a note on an anchor set by hand
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "Notiz"
+msgstr "Notiz"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 msgstr "Nur Audio- und Videoaufnahmen können einander fortsetzen."
+
+#. Tooltip of the list of recordings in “Anker setzen”
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Nur Aufnahmen, deren Uhr schon abgeglichen ist"
+msgstr "Nur Aufnahmen, deren Uhr schon abgeglichen ist"
 
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 msgid "Nur der Name ist nötig. Alles hier kannst du später ändern."
@@ -3698,10 +3833,20 @@ msgstr "Stand vom"
 msgid "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."
 msgstr "Stelle bitte als m:ss oder h:mm:ss, nicht „{given}“."
 
+#. Name of the slider over a recording in which a point is searched; {recordingLabel}: short name like V-01
+#: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
+msgid "Stelle in {recordingLabel}"
+msgstr "Stelle in {recordingLabel}"
+
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Strg"
 msgstr "Strg"
+
+#. Hint in the first pane of “Anker setzen” when the chosen file is a recording
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
+msgid "Such eine Stelle, deren Moment du in einer anderen Aufnahme wiederfindest."
+msgstr "Such eine Stelle, deren Moment du in einer anderen Aufnahme wiederfindest."
 
 #. Toast after “Abbrechen” while the audio tracks were compared
 #: apps/desktop/src/renderer/rooms/timeline/useAnalysis.ts
@@ -3865,8 +4010,10 @@ msgstr "Uhr nicht abgeglichen"
 msgid "Uhr stimmt"
 msgstr "Uhr stimmt"
 
+#. Button in the head of a flow in the task panel that leads back to the table of clocks
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelFlowHeader.tsx
 msgid "Uhren"
 msgstr "Uhren"
 
@@ -4037,6 +4184,11 @@ msgstr "Vollbild"
 msgid "Von diesem Gerät hat keine andere Datei eine Uhrzeit."
 msgstr "Von diesem Gerät hat keine andere Datei eine Uhrzeit."
 
+#. In “Anker setzen” for a device none of whose files lies on the time axis by the device's clock
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
+msgid "Von diesem Gerät liegt noch keine Datei nach seiner Uhr auf der Zeitachse. Ohne eine solche Datei lässt sich kein Anker setzen."
+msgstr "Von diesem Gerät liegt noch keine Datei nach seiner Uhr auf der Zeitachse. Ohne eine solche Datei lässt sich kein Anker setzen."
+
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "Von dir geprüft"
@@ -4128,6 +4280,11 @@ msgstr "Wähl die Aufnahme, an die diese anschließt."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Wähl die Datei ab oder nimm sie hier aus dem Einsatz, dann geht der Rest."
 msgstr "Wähl die Datei ab oder nimm sie hier aus dem Einsatz, dann geht der Rest."
+
+#. Hint in the first pane of “Anker setzen” when the chosen file is a photo
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
+msgid "Wähl ein Foto, dessen Moment du in einer Aufnahme wiederfindest."
+msgstr "Wähl ein Foto, dessen Moment du in einer Aufnahme wiederfindest."
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Wähle einen anderen Ordner oder gib ohne Originale aus."
@@ -4239,9 +4396,16 @@ msgid "Wie der Einsatz ({sessionZone})"
 msgstr "Wie der Einsatz ({sessionZone})"
 
 #. Link in the head of the task panel that opens a short explanation of the task at hand
+#. Link in the head of the task panel that opens a short explanation of the task at hand
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelFlowHeader.tsx
 msgid "Wie funktioniert das?"
 msgstr "Wie funktioniert das?"
+
+#. Label of the choice in “Anker setzen” of how exactly the two points show the same moment
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "Wie genau triffst du den Moment?"
+msgstr "Wie genau triffst du den Moment?"
 
 #. Entering a time by hand: question above three choices
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
@@ -4313,6 +4477,16 @@ msgstr "z. B. Wochenmarkt Südstadt"
 #: apps/desktop/src/renderer/rooms/timeline/TimelineToolbar.tsx
 msgid "Zeichenerklärung"
 msgstr "Zeichenerklärung"
+
+#. Next to the title “Anker für …”: what to do
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
+msgid "Zeig denselben Moment in zwei Quellen. Daraus berechnet Feldspur, wie weit die Uhr abweicht."
+msgstr "Zeig denselben Moment in zwei Quellen. Daraus berechnet Feldspur, wie weit die Uhr abweicht."
+
+#. In the last column of “Anker setzen” before the moment was shown in the second pane (step 2)
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+msgid "Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die Uhr abweicht."
+msgstr "Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die Uhr abweicht."
 
 #. Button in a message: leads to the spot that changed
 #: apps/desktop/src/renderer/shell/History.tsx
@@ -4393,6 +4567,11 @@ msgstr "Zenodo ist nicht erreichbar."
 #: apps/desktop/src/renderer/rooms/material/Empty.tsx
 msgid "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
 msgstr "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
+
+#. Hint in the second pane of “Anker setzen”
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Zieh den Regler oder spiel ab, bis das Bild passt."
+msgstr "Zieh den Regler oder spiel ab, bis das Bild passt."
 
 #. Moving files into another session: name of the group of choices
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx

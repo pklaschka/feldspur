@@ -7,7 +7,8 @@ import { timeline } from "./store.ts";
  * The suggestion that is listened to in the task panel (“Zur Kontrolle anhören”), as the room's store names it, with
  * its two recordings. A suggestion that is gone (accepted, discarded, undone elsewhere) or whose files left the
  * session is not listened to: the store forgets it, so it does not come back by itself (with “Wiederholen”, say), and
- * the task panel shows its task. Leaving the room forgets it as well: coming back shows the table, nothing sounds.
+ * the task panel shows its task. Leaving the room forgets it as well (`TaskPanel`): coming back shows the table,
+ * nothing sounds.
  *
  * @param onAccepted Called with the device whose suggestion was accepted from the pane.
  * @returns `listenedProposal`: the suggestion and its pair, or `null`; `close`: leaves the pane, saying whether the
@@ -28,7 +29,6 @@ export function useProposalCheck(view: SessionView, onAccepted: (deviceId: strin
   useEffect(() => {
     if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);
-  useEffect(() => () => timeline.send({ type: "endFlow" }), []);
 
   return {
     listenedProposal,

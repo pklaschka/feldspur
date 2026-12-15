@@ -22,6 +22,8 @@ export interface SliderProps {
    */
   value?: number;
   onChange: (value: number) => void;
+  /** The value in words for screen readers, where the number alone says little (“1:12 von 4:10”). */
+  valueText?: string;
   /** Icon in front of the track that says what the slider sets. */
   icon?: IconName;
   /** The `<input>` itself, for writing its value without drawing anew. */
@@ -43,6 +45,7 @@ export function Slider({ ref, ...props }: SliderProps) {
         max={props.max}
         step={props.step}
         value={props.value}
+        aria-valuetext={props.valueText}
         onChange={(event) => props.onChange(event.target.valueAsNumber)}
       />
     </label>

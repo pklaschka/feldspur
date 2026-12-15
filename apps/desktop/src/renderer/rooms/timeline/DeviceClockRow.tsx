@@ -79,6 +79,7 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
       <td>
         <DeviceClockActions
           device={device}
+          sessionView={view}
           deviceClockState={deviceClockState}
           proposal={proposal}
           onChange={onChange}

@@ -1,0 +1,36 @@
+/*
+ * The last column of “Anker setzen” (`AnchorFlowResult.tsx`): the result in the reading face, then the fields and
+ * the buttons.
+ */
+@layer app {
+  .anchorFlowResult {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    inline-size: calc(64 * var(--grid));
+    border-inline-start: var(--hairline) solid var(--line);
+    padding-inline-start: var(--space-4);
+  }
+
+  /* Empty while the second point is missing, but always there, so screen readers announce the result. */
+  .outcome {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .sentence {
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+  }
+
+  .consequence {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+}

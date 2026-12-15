@@ -1,0 +1,27 @@
+/*
+ * “Anker setzen” in the task panel (`AnchorFlow.tsx`): a head with the way back and the title, below it the two
+ * panes with “=” between them and the result at the end.
+ */
+@layer app {
+  .anchorFlow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-4);
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /* “is the same moment as”, level with the pictures. */
+  .equals {
+    align-self: center;
+    color: var(--muted);
+    font-size: var(--text-title);
+  }
+
+  .noFiles {
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-3) var(--space-4);
+    color: var(--muted);
+  }
+}

@@ -6,19 +6,20 @@ import { findDeviceProposal, type Platform } from "../../platform/index.ts";
 import { showToast, Table } from "../../ui/index.ts";
 import { DeviceClockOffsetRow } from "./DeviceClockOffsetRow.tsx";
 import { DeviceClockRow, type RowFocusRequest } from "./DeviceClockRow.tsx";
+import { hasFruitlessAnalysis } from "./proposals.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./DeviceClockTable.module.css";
 
 /** Properties of `DeviceClockTable`. */
 export interface DeviceClockTableProps {
   view: SessionView;
-  /** The devices whose suggestions were accepted here a moment ago, in this room; their rows say “eben übernommen”. */
+  /** The devices whose suggestions were accepted here a moment ago, in this room; their rows say “eben übernommen” or “eben gesetzt”. */
   justSyncedDeviceIds: readonly string[];
   /** Notes which devices' suggestions were just accepted (by the button “Übernehmen” of a row). */
   onProposalsAccepted: (deviceIds: readonly string[]) => void;
   /**
    * The device whose row takes the focus as the table appears, if the focus fell to the page (the pane “Zur Kontrolle
-   * anhören” of its suggestion went with the focus in it); `null`: none.
+   * anhören” of its suggestion or its flow “Anker setzen” went with the focus in it); `null`: none.
    */
   initialFocusDeviceId?: string | null;
 }
@@ -119,7 +120,8 @@ function DeviceClockTableHead() {
 
 /**
  * The device whose row is set off: the first whose suggestion was accepted a moment ago, as long as its clock is
- * still synced (not after undo), else the first whose suggestion waits for a decision.
+ * still synced (not after undo), else the first whose suggestion waits for a decision, else the first for which the
+ * search found nothing and an anchor is the way on.
  *
  * @returns `null` when no row is to be looked at in particular.
  */
@@ -133,5 +135,9 @@ function findCurrentDeviceId(
   if (justSyncedDevice) return justSyncedDevice.id;
   const isWaiting = (device: DeviceRow) =>
     !device.isReference && device.offsetMs === null && findDeviceProposal(device, view) !== null;
-  return devices.find(isWaiting)?.id ?? null;
+  const waitingDevice = devices.find(isWaiting);
+  if (waitingDevice) return waitingDevice.id;
+  const isLeftWithoutProposal = (device: DeviceRow) =>
+    !device.isReference && device.offsetMs === null && hasFruitlessAnalysis(device, view);
+  return devices.find(isLeftWithoutProposal)?.id ?? null;
 }

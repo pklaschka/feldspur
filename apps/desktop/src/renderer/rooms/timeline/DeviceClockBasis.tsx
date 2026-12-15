@@ -1,16 +1,9 @@
 import { Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type {
-  AnchorRow,
-  DeviceClockState,
-  DeviceRow,
-  ProposalRow,
-  SessionView,
-  SourceRow,
-} from "../../../shared/api.ts";
+import type { AnchorRow, DeviceClockState, DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
-import { isClearProposal } from "./proposals.ts";
+import { hasFruitlessAnalysis, isClearProposal } from "./proposals.ts";
 import styles from "./DeviceClockBasis.module.css";
 
 /** Properties of `DeviceClockBasis`. */
@@ -65,13 +58,7 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
           ))}
         </ul>
       )}
-      {isJustSynced && anchors.length > 0 && (
-        <p>
-          <Trans comment="In the table of clocks after the anchor of a clock whose suggestion was accepted a moment ago">
-            eben übernommen
-          </Trans>
-        </p>
-      )}
+      {isJustSynced && anchors.length > 0 && <JustSyncedNote isSetByHand={anchors.some(isSetByHand)} />}
       {device.offsetBasis === "manual" && (
         <p>
           <Trans comment="In the table of clocks: the offset of this clock was typed by hand">von Hand</Trans>
@@ -85,6 +72,28 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Whether an anchor was set by hand (“Anker setzen”) rather than accepted from a suggestion. */
+function isSetByHand(anchor: AnchorRow): boolean {
+  return anchor.kind === "manual";
+}
+
+/** After the anchor of a clock that was synced here a moment ago: how. */
+function JustSyncedNote({ isSetByHand }: { isSetByHand: boolean }) {
+  return (
+    <p>
+      {isSetByHand ? (
+        <Trans comment="In the table of clocks after the anchor of a clock whose anchor was set by hand a moment ago">
+          eben gesetzt
+        </Trans>
+      ) : (
+        <Trans comment="In the table of clocks after the anchor of a clock whose suggestion was accepted a moment ago">
+          eben übernommen
+        </Trans>
+      )}
+    </p>
   );
 }
 
@@ -141,18 +150,6 @@ function UnsyncedBasis({ device, view }: { device: DeviceRow; view: SessionView 
       )}
     </div>
   );
-}
-
-/** Kinds of files that carry an audio track the audio analysis compares. */
-const AUDIO_TRACK_KINDS: ReadonlySet<SourceRow["kind"]> = new Set(["audio", "video"]);
-
-/**
- * Was every audio track of the device compared without a suggestion coming out of it? Only then the row may say “kein
- * Vorschlag”: before the search, or while some of its recordings wait for it, nothing is known yet.
- */
-function hasFruitlessAnalysis(device: DeviceRow, view: SessionView): boolean {
-  const audioTrackRows = view.rows.filter((row) => row.deviceId === device.id && AUDIO_TRACK_KINDS.has(row.kind));
-  return audioTrackRows.length > 0 && audioTrackRows.every((row) => row.hasAudioAnalysis);
 }
 
 /** The cell of a clock whose audio tracks were compared and matched no other recording. */

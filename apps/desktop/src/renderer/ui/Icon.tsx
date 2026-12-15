@@ -60,6 +60,7 @@ const PATHS = {
   play: <path d="M7 5v14l12-7z" />,
   pause: <path d="M9 6v12M15 6v12" />,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+  back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   more: (
     <>
