@@ -21,7 +21,7 @@ import { AnchorRefinementControls } from "./AnchorRefinementControls.tsx";
 import { AnchorRefinementResult, type AutomaticAlignmentResult } from "./AnchorRefinementResult.tsx";
 import { AnchorRefinementWaves } from "./AnchorRefinementWaves.tsx";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./AnchorRefinementFlow.module.css";
 
 /** “Automatisch ausrichten” looks at least this far to both sides of where the wave lies. */
@@ -55,7 +55,7 @@ export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: Anchor
   const reportError = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
   const refinement = useRefinementOffset(anchorRefinement, visibleDurationMs, reportError);
   const { refinementOffsetMs, automaticAlignment, moveWave, alignMutation, alignAutomatically } = refinement;
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const acceptRefinement = () => {
     const anchorInput = toRefinedAnchorInput(anchorRefinement, refinementOffsetMs);
     sessionChangeMutation.mutate((platform) => platform.replaceAnchor(anchorRefinement.anchorId, anchorInput), {
@@ -63,7 +63,7 @@ export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: Anchor
       onError: reportError,
     });
   };
-  const anchorPlainDateTimeMs = (referencePoint.row.startPlainDateTimeMs ?? 0) + referencePoint.atMediaMs;
+  const anchorPlainDateTimeMs = (referencePoint.source.startPlainDateTimeMs ?? 0) + referencePoint.atMediaMs;
   return (
     <>
       <AnchorRefinementFlowHeader anchorRefinement={anchorRefinement} onBack={() => onClose(false)} />
@@ -110,7 +110,7 @@ export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: Anchor
 /** The head of the task panel during fine alignment: the way back, whose clock is aligned to which, what to do. */
 function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement; onBack: () => void }) {
   const deviceLabel = props.anchorRefinement.device.label;
-  const referenceDeviceLabel = props.anchorRefinement.referencePoint.row.deviceLabel;
+  const referenceDeviceLabel = props.anchorRefinement.referencePoint.source.deviceLabel;
   return (
     <TaskPanelFlowHeader
       onBack={props.onBack}
@@ -167,9 +167,9 @@ function useRefinementOffset(
   const alignAutomatically = () => {
     if (alignMutation.isPending) return;
     alignMutation.mutate({
-      aSourceId: referencePoint.row.id,
+      aSourceId: referencePoint.source.id,
       positionInAMediaMs: referencePoint.atMediaMs,
-      bSourceId: deviceClockPoint.row.id,
+      bSourceId: deviceClockPoint.source.id,
       positionInBMediaMs: refinedDeviceClockMediaMs,
       searchMs: Math.max(SMALLEST_SEARCH_DURATION_MS, visibleDurationMs / 2),
     });

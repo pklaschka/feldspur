@@ -14,7 +14,7 @@ import { setSessionView, usePlatform, type Platform } from "../../platform/index
  * @returns A mutation whose `mutate` takes the call to make, such as `(platform) => platform.renameDevice(id, name)`;
  *   `error` and `isPending` belong to the last call.
  */
-export function useSessionChange(sessionId: string) {
+export function useSessionChangeMutation(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
   return useMutation({

@@ -66,12 +66,12 @@ export function findAnchorRefinement(
   previousAnchorOffsetMs: number | null,
 ): AnchorRefinement | null {
   const device = findAnchoredDevice(anchor, view);
-  const firstRow = view.rows.find((row) => row.id === anchor.a.sourceId);
-  const secondRow = view.rows.find((row) => row.id === anchor.b.sourceId);
-  if (!device || !firstRow || !secondRow || !isRecording(firstRow) || !isRecording(secondRow)) return null;
-  const firstPoint = { row: firstRow, atMediaMs: anchor.a.atMediaMs };
-  const secondPoint = { row: secondRow, atMediaMs: anchor.b.atMediaMs };
-  const deviceClockEndName = firstRow.deviceId === device.id ? "a" : "b";
+  const firstSource = view.rows.find((source) => source.id === anchor.a.sourceId);
+  const secondSource = view.rows.find((source) => source.id === anchor.b.sourceId);
+  if (!device || !firstSource || !secondSource || !isRecording(firstSource) || !isRecording(secondSource)) return null;
+  const firstPoint = { source: firstSource, atMediaMs: anchor.a.atMediaMs };
+  const secondPoint = { source: secondSource, atMediaMs: anchor.b.atMediaMs };
+  const deviceClockEndName = firstSource.deviceId === device.id ? "a" : "b";
   return {
     anchorId: anchor.id,
     referencePoint: deviceClockEndName === "a" ? secondPoint : firstPoint,
@@ -147,7 +147,7 @@ export function getRefinedDeviceClockMediaMs(refinement: AnchorRefinement, refin
  */
 export function isRefinedPointInFile(refinement: AnchorRefinement, refinementOffsetMs: number): boolean {
   const refinedMediaMs = getRefinedDeviceClockMediaMs(refinement, refinementOffsetMs);
-  const fileDurationMs = refinement.deviceClockPoint.row.durationMs;
+  const fileDurationMs = refinement.deviceClockPoint.source.durationMs;
   return refinedMediaMs >= 0 && (fileDurationMs === null || refinedMediaMs <= fileDurationMs);
 }
 
@@ -158,10 +158,10 @@ export function isRefinedPointInFile(refinement: AnchorRefinement, refinementOff
  *   the length of the file is not known.
  */
 export function getRefinementOffsetLimits(refinement: AnchorRefinement) {
-  const { atMediaMs, row } = refinement.deviceClockPoint;
+  const { atMediaMs, source } = refinement.deviceClockPoint;
   return {
     minRefinementOffsetMs: -atMediaMs,
-    maxRefinementOffsetMs: row.durationMs === null ? null : row.durationMs - atMediaMs,
+    maxRefinementOffsetMs: source.durationMs === null ? null : source.durationMs - atMediaMs,
   };
 }
 
@@ -182,15 +182,15 @@ const toMediaSeconds = (mediaMs: number) => (mediaMs / 1000).toFixed(3);
 export function toRefinedAnchorInput(refinement: AnchorRefinement, refinementOffsetMs: number): AnchorInput {
   const { referencePoint, deviceClockPoint, deviceClockEndName } = refinement;
   const refinedPoint = {
-    row: deviceClockPoint.row,
+    source: deviceClockPoint.source,
     atMediaMs: getRefinedDeviceClockMediaMs(refinement, refinementOffsetMs),
   };
   const [firstPoint, secondPoint] =
     deviceClockEndName === "a" ? [refinedPoint, referencePoint] : [referencePoint, refinedPoint];
   return {
-    aSourceId: firstPoint.row.id,
+    aSourceId: firstPoint.source.id,
     aAt: toMediaSeconds(firstPoint.atMediaMs),
-    bSourceId: secondPoint.row.id,
+    bSourceId: secondPoint.source.id,
     bAt: toMediaSeconds(secondPoint.atMediaMs),
     precision: "exact",
     uncertaintyMs: REFINED_UNCERTAINTY_MS,
@@ -206,13 +206,13 @@ export function getRefinementStereoPair(refinement: AnchorRefinement, refinement
   const { referencePoint, deviceClockPoint } = refinement;
   const refinedMediaMs = getRefinedDeviceClockMediaMs(refinement, refinementOffsetMs);
   const leadInDurationMs = Math.max(0, Math.min(LISTEN_MARGIN_DURATION_MS, referencePoint.atMediaMs, refinedMediaMs));
-  const toSide = ({ row }: AnchorPoint, startMediaMs: number) => ({
-    sourceId: row.id,
-    label: row.label,
-    deviceLabel: row.deviceLabel,
-    isVideo: row.kind === "video",
+  const toSide = ({ source }: AnchorPoint, startMediaMs: number) => ({
+    sourceId: source.id,
+    label: source.label,
+    deviceLabel: source.deviceLabel,
+    isVideo: source.kind === "video",
     startMediaMs,
-    startPlainDateTimeMs: row.startPlainDateTimeMs,
+    startPlainDateTimeMs: source.startPlainDateTimeMs,
   });
   return {
     left: toSide(referencePoint, referencePoint.atMediaMs - leadInDurationMs),

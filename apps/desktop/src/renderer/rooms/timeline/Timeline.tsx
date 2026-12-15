@@ -105,8 +105,8 @@ export function Timeline(props: TimelineProps) {
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const isOnTrack = (itemId: string | null) => track.timelineItems.some((item) => item.id === itemId);
-            const hasOpenAnchor = track.anchorEndPlacements.some(
-              (anchorEndPlacement) => anchorEndPlacement.anchor.id === openAnchorId,
+            const hasOpenAnchor = track.anchorPointPlacements.some(
+              (anchorPointPlacement) => anchorPointPlacement.anchor.id === openAnchorId,
             );
             return (
               <TimelineTrack

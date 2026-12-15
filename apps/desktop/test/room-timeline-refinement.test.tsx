@@ -106,7 +106,7 @@ describe("fine alignment in the task panel", () => {
     await openRefinement();
 
     // Then
-    const fileDurationMs = INNER_REFINEMENT.deviceClockPoint.row.durationMs!;
+    const fileDurationMs = INNER_REFINEMENT.deviceClockPoint.source.durationMs!;
     expect(getSlider().getAttribute("aria-valuemin")).toBe(String(60_000 - fileDurationMs));
     expect(getSlider().getAttribute("aria-valuemax")).toBe("60000");
     expect(getSlider().getAttribute("aria-valuenow")).toBe("0");

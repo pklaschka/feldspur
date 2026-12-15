@@ -30,7 +30,7 @@ export function AnchorRefinementWaves(props: AnchorRefinementWavesProps) {
   const { t, i18n } = useLingui();
   const { anchorRefinement, refinementOffsetMs, visibleDurationMs, scale, onMove } = props;
   const { referencePoint, deviceClockPoint } = anchorRefinement;
-  const deviceClockLabel = deviceClockPoint.row.label;
+  const deviceClockLabel = deviceClockPoint.source.label;
   // The slider's value is how far the wave moved to the right, so → raises it, as on any slider; the wave's move to
   // the right is a move of the point under the line to the left (`refinementOffsetMs` falls).
   const rightwardMoveDurationMs = -refinementOffsetMs;
@@ -44,16 +44,16 @@ export function AnchorRefinementWaves(props: AnchorRefinementWavesProps) {
   return (
     <div className={styles.anchorRefinementWaves}>
       <WaveformStrip
-        sourceId={referencePoint.row.id}
-        kind={referencePoint.row.kind === "video" ? "video" : "audio"}
+        sourceId={referencePoint.source.id}
+        kind={referencePoint.source.kind === "video" ? "video" : "audio"}
         pointMediaMs={referencePoint.atMediaMs}
         visibleDurationMs={visibleDurationMs}
         scale={scale}
         caption={<WaveCaption point={referencePoint} isMoved={false} />}
       />
       <WaveformStrip
-        sourceId={deviceClockPoint.row.id}
-        kind={deviceClockPoint.row.kind === "video" ? "video" : "audio"}
+        sourceId={deviceClockPoint.source.id}
+        kind={deviceClockPoint.source.kind === "video" ? "video" : "audio"}
         pointMediaMs={getRefinedDeviceClockMediaMs(anchorRefinement, refinementOffsetMs)}
         visibleDurationMs={visibleDurationMs}
         scale={scale}
@@ -90,10 +90,10 @@ export function AnchorRefinementWaves(props: AnchorRefinementWavesProps) {
 
 /** What stands in the corner of a wave: its recording, the device, and whether the wave stands still or is dragged. */
 function WaveCaption({ point, isMoved }: { point: AnchorPoint; isMoved: boolean }) {
-  const deviceLabel = point.row.deviceLabel;
+  const deviceLabel = point.source.deviceLabel;
   return (
     <>
-      <b>{point.row.label}</b>
+      <b>{point.source.label}</b>
       {isMoved ? (
         <Trans comment="On the lower wave of fine alignment, after the short label of the recording; {deviceLabel}: name of its device">
           {deviceLabel} · ziehen

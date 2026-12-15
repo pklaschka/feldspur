@@ -42,14 +42,14 @@ describe("an anchor as fine alignment sees it", () => {
 
     // Then
     expect(refinement.device.id).toBe("tripod");
-    expect(refinement.deviceClockPoint.row.id).toBe(ANCHOR.b.sourceId);
+    expect(refinement.deviceClockPoint.source.id).toBe(ANCHOR.b.sourceId);
     expect(refinement.referencePoint).toEqual({
-      row: VIEW.rows.find((row) => row.id === ANCHOR.a.sourceId),
+      source: VIEW.rows.find((row) => row.id === ANCHOR.a.sourceId),
       atMediaMs: ANCHOR.a.atMediaMs,
     });
     expect(refinement.deviceClockEndName).toBe("b");
     expect(turnedRound.deviceClockEndName).toBe("a");
-    expect(turnedRound.deviceClockPoint.row.id).toBe(ANCHOR.b.sourceId);
+    expect(turnedRound.deviceClockPoint.source.id).toBe(ANCHOR.b.sourceId);
   });
 
   it("finds nothing to align when a file is gone or is no recording", () => {
@@ -98,7 +98,7 @@ describe("an anchor as fine alignment sees it", () => {
 
   it("calls a point before the start or after the end of the device's recording outside the file", () => {
     // Given
-    const fileDurationMs = INNER_REFINEMENT.deviceClockPoint.row.durationMs!;
+    const fileDurationMs = INNER_REFINEMENT.deviceClockPoint.source.durationMs!;
 
     // Then
     expect(isRefinedPointInFile(INNER_REFINEMENT, -60_000)).toBe(true);

@@ -103,6 +103,10 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 
 ## Zeitachse: Tagebuch und Entscheiden (`rooms/timeline`, Stufe 5)
 
+Dazu (Zuri, Review #391): Die Reiter des Arbeitsbereichs werden Unterpfade mit `<Outlet />`
+(`/session/$sessionId/timeline/clocks`, `diary`, `decisions`); Plan in `apps/desktop/src/renderer/rooms/timeline/README.md`,
+Abschnitt „Arbeitsbereich und Uhren“.
+
 | ✓   | Feinheit                                                                                             | Heute                                   | Neu                                                              |
 | --- | ---------------------------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------- |
 | [ ] | Rahmen aufziehen, verschieben, an Kanten und Ecken ändern; bleibt auf der Seite, nie zu klein        | `diary/PageCanvas.tsx`, `regionEdit.ts` | `rooms/timeline`; `regionEdit.ts` wird übernommen                |
