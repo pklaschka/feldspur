@@ -21,7 +21,7 @@ export interface DeviceClockPointPaneProps {
  */
 export function DeviceClockPointPane({ deviceLabel, files, deviceClockPoint, onChange }: DeviceClockPointPaneProps) {
   const { t } = useLingui();
-  const { row } = deviceClockPoint;
+  const { source } = deviceClockPoint;
   return (
     <AnchorPointPane
       number={1}
@@ -33,10 +33,10 @@ export function DeviceClockPointPane({ deviceLabel, files, deviceClockPoint, onC
       file={
         <>
           <FramePicker
-            key={row.id}
-            row={row}
+            key={source.id}
+            source={source}
             atMediaMs={deviceClockPoint.atMediaMs}
-            onChange={(atMediaMs) => onChange({ row, atMediaMs })}
+            onChange={(atMediaMs) => onChange({ source, atMediaMs })}
           />
           <FileStrip
             label={t({
@@ -44,13 +44,13 @@ export function DeviceClockPointPane({ deviceLabel, files, deviceClockPoint, onC
               message: `Dateien von ${deviceLabel}`,
             })}
             files={files}
-            selectedFileId={row.id}
-            onSelect={(file) => onChange({ row: file, atMediaMs: 0 })}
+            selectedFileId={source.id}
+            onSelect={(file) => onChange({ source: file, atMediaMs: 0 })}
           />
         </>
       }
       timeAtPoint={
-        isRecording(row) ? (
+        isRecording(source) ? (
           <>
             <Trans comment="In “Anker setzen” above the time the device's clock showed at the point of a recording">
               Die Aufnahme sagt

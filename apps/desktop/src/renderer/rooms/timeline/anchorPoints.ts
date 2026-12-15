@@ -8,7 +8,7 @@ import type { AnchorInput, SessionView, SourceRow } from "../../../shared/api.ts
 
 /** A point in a file: the file and how far into it, from its start. A photo has only the point 0. */
 export interface AnchorPoint {
-  row: SourceRow;
+  source: SourceRow;
   atMediaMs: number;
 }
 
@@ -29,8 +29,8 @@ export type AnchorPrecision = keyof typeof ANCHOR_PRECISION_MS;
 const RECORDING_KINDS: ReadonlySet<SourceRow["kind"]> = new Set(["audio", "video"]);
 
 /** Whether a file runs in time (a recording) rather than showing one moment (a photo). */
-export function isRecording(row: SourceRow): boolean {
-  return RECORDING_KINDS.has(row.kind);
+export function isRecording(source: SourceRow): boolean {
+  return RECORDING_KINDS.has(source.kind);
 }
 
 /**
@@ -39,8 +39,8 @@ export function isRecording(row: SourceRow): boolean {
  */
 export function findDeviceClockFiles(view: Pick<SessionView, "rows">, deviceId: string): SourceRow[] {
   return view.rows
-    .filter((row) => row.deviceId === deviceId && row.hasDeviceClock && row.partOf === null)
-    .filter((row) => row.startPlainDateTimeMs !== null)
+    .filter((source) => source.deviceId === deviceId && source.hasDeviceClock && source.partOf === null)
+    .filter((source) => source.startPlainDateTimeMs !== null)
     .sort((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0));
 }
 
@@ -55,21 +55,23 @@ export function findReferenceRecordings(view: Pick<SessionView, "rows" | "device
       .map((device) => device.id),
   );
   return view.rows
-    .filter((row) => isRecording(row) && row.deviceId !== null && syncedDeviceIds.has(row.deviceId))
-    .filter((row) => row.startPlainDateTimeMs !== null)
+    .filter((source) => isRecording(source) && source.deviceId !== null && syncedDeviceIds.has(source.deviceId))
+    .filter((source) => source.startPlainDateTimeMs !== null)
     .sort((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0));
 }
 
 /** What the device's clock showed at a point in one of its files: where the file lies, without the clock's correction. */
 export function getDeviceClockPlainDateTimeMs(deviceClockPoint: AnchorPoint): number {
   return (
-    (deviceClockPoint.row.startPlainDateTimeMs ?? 0) - deviceClockPoint.row.correctionMs + deviceClockPoint.atMediaMs
+    (deviceClockPoint.source.startPlainDateTimeMs ?? 0) -
+    deviceClockPoint.source.correctionMs +
+    deviceClockPoint.atMediaMs
   );
 }
 
 /** The time of a point in a recording whose clock is known. */
 export function getReferencePlainDateTimeMs(referencePoint: AnchorPoint): number {
-  return (referencePoint.row.startPlainDateTimeMs ?? 0) + referencePoint.atMediaMs;
+  return (referencePoint.source.startPlainDateTimeMs ?? 0) + referencePoint.atMediaMs;
 }
 
 /**
@@ -92,17 +94,17 @@ export function findLikelyReferencePoint(
 ): AnchorPoint | null {
   const deviceClockPlainDateTimeMs = getDeviceClockPlainDateTimeMs(deviceClockPoint);
   const runningRecording = recordings.find(
-    (row) =>
-      (row.startPlainDateTimeMs ?? 0) <= deviceClockPlainDateTimeMs &&
-      deviceClockPlainDateTimeMs <= (row.endPlainDateTimeMs ?? 0),
+    (source) =>
+      (source.startPlainDateTimeMs ?? 0) <= deviceClockPlainDateTimeMs &&
+      deviceClockPlainDateTimeMs <= (source.endPlainDateTimeMs ?? 0),
   );
   if (runningRecording)
     return {
-      row: runningRecording,
+      source: runningRecording,
       atMediaMs: deviceClockPlainDateTimeMs - (runningRecording.startPlainDateTimeMs ?? 0),
     };
   const firstRecording = recordings[0];
-  return firstRecording ? { row: firstRecording, atMediaMs: 0 } : null;
+  return firstRecording ? { source: firstRecording, atMediaMs: 0 } : null;
 }
 
 /**
@@ -124,9 +126,9 @@ export function toAnchorInput(
   note: string,
 ): AnchorInput {
   return {
-    aSourceId: referencePoint.row.id,
+    aSourceId: referencePoint.source.id,
     aAt: toMediaPosition(referencePoint.atMediaMs),
-    bSourceId: deviceClockPoint.row.id,
+    bSourceId: deviceClockPoint.source.id,
     bAt: toMediaPosition(deviceClockPoint.atMediaMs),
     precision: "exact",
     uncertaintyMs: ANCHOR_PRECISION_MS[anchorPrecision],

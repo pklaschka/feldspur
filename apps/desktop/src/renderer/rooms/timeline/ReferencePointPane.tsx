@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceRow } from "../../../shared/api.ts";
-import { Segmented, Select } from "../../ui/index.ts";
+import { Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
 import { getReferencePlainDateTimeMs, type AnchorPoint } from "./anchorPoints.ts";
 import { FramePicker } from "./FramePicker.tsx";
@@ -17,16 +17,10 @@ export interface ReferencePointPaneProps {
 
 /**
  * The second pane of “Anker setzen”: the same moment in a recording whose clock is known. A list chooses the
- * recording; beside the picture stands the time of the point. The other way to know the time (“Uhrzeit ist zu sehen
- * oder zu hören”) is shown and follows with its own step.
+ * recording; beside the picture stands the time of the point.
  */
 export function ReferencePointPane({ recordings, referencePoint, onChange }: ReferencePointPaneProps) {
-  const { t } = useLingui();
-  const sourceQuestion = t({
-    comment: "Name of the choice in “Anker setzen” of where the time of the moment is known from",
-    message: "Woher die Uhrzeit bekannt ist",
-  });
-  const { row } = referencePoint ?? {};
+  const { source } = referencePoint ?? {};
   return (
     <AnchorPointPane
       number={2}
@@ -34,30 +28,16 @@ export function ReferencePointPane({ recordings, referencePoint, onChange }: Ref
         <Trans comment="Heading of the second pane of “Anker setzen”">Derselbe Moment mit bekannter Uhrzeit</Trans>
       }
       controls={
-        <>
-          <Segmented
-            size="sm"
-            label={sourceQuestion}
-            value="recording"
-            onChange={() => undefined}
-            options={[
-              /* lingui-set comment="Choice in “Anker setzen”: where the time of the moment is known from" */
-              { value: "recording", label: t`In einer Aufnahme` },
-              { value: "clock", label: t`Uhrzeit ist zu sehen oder zu hören`, disabled: true },
-              /* lingui-reset */
-            ]}
-          />
-          {row && <RecordingSelect recordings={recordings} selectedRecordingId={row.id} onChange={onChange} />}
-        </>
+        source && <RecordingSelect recordings={recordings} selectedRecordingId={source.id} onChange={onChange} />
       }
       file={
         referencePoint &&
-        row && (
+        source && (
           <FramePicker
-            key={row.id}
-            row={row}
+            key={source.id}
+            source={source}
             atMediaMs={referencePoint.atMediaMs}
-            onChange={(atMediaMs) => onChange({ row, atMediaMs })}
+            onChange={(atMediaMs) => onChange({ source, atMediaMs })}
           />
         )
       }
@@ -103,13 +83,13 @@ function RecordingSelect(props: {
       })}
       value={selectedRecordingId}
       onChange={(event) => {
-        const row = recordings.find((candidate) => candidate.id === event.target.value);
-        if (row) onChange({ row, atMediaMs: 0 });
+        const recording = recordings.find((candidate) => candidate.id === event.target.value);
+        if (recording) onChange({ source: recording, atMediaMs: 0 });
       }}
     >
-      {recordings.map((row) => (
-        <option key={row.id} value={row.id}>
-          {row.label} · {row.deviceLabel}
+      {recordings.map((recording) => (
+        <option key={recording.id} value={recording.id}>
+          {recording.label} · {recording.deviceLabel}
         </option>
       ))}
     </Select>

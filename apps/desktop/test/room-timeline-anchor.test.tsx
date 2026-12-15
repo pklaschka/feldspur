@@ -46,7 +46,7 @@ const AFTER_ANCHOR: SessionView = {
 
 describe("points of an anchor set by hand", () => {
   it("offers the device's files that lie on the axis, in the order of the axis", () => {
-    expect(findDeviceClockFiles(VIEW, "camera").map((row) => row.label)).toEqual([
+    expect(findDeviceClockFiles(VIEW, "camera").map((source) => source.label)).toEqual([
       "F-009",
       "F-010",
       "F-011",
@@ -60,7 +60,7 @@ describe("points of an anchor set by hand", () => {
 
   it("offers only recordings of other devices whose clock is known", () => {
     // The phone's clock is not synced; the tripod's is, the recorder is the reference.
-    expect(findReferenceRecordings(VIEW, "camera").map((row) => row.label)).toEqual([
+    expect(findReferenceRecordings(VIEW, "camera").map((source) => source.label)).toEqual([
       "A-01",
       "V-01",
       "V-02",
@@ -68,16 +68,16 @@ describe("points of an anchor set by hand", () => {
       "V-05",
       "A-02",
     ]);
-    expect(findReferenceRecordings(VIEW, "tripod").map((row) => row.label)).toEqual(["A-01", "A-02"]);
+    expect(findReferenceRecordings(VIEW, "tripod").map((source) => source.label)).toEqual(["A-01", "A-02"]);
   });
 
   it("starts the search in the recording that ran when the device's clock says the photo was taken", () => {
     // When
-    const referencePoint = findLikelyReferencePoint({ row: PHOTO, atMediaMs: 0 }, [TRIPOD_VIDEO, RECORDER_AUDIO]);
+    const referencePoint = findLikelyReferencePoint({ source: PHOTO, atMediaMs: 0 }, [TRIPOD_VIDEO, RECORDER_AUDIO]);
 
     // Then: 10:19:44 on the camera is 11:34 into the video that started at 10:08:10
-    expect(referencePoint).toEqual({ row: TRIPOD_VIDEO, atMediaMs: 694_000 });
-    expect(findLikelyReferencePoint({ row: PHOTO, atMediaMs: 0 }, [])).toBeNull();
+    expect(referencePoint).toEqual({ source: TRIPOD_VIDEO, atMediaMs: 694_000 });
+    expect(findLikelyReferencePoint({ source: PHOTO, atMediaMs: 0 }, [])).toBeNull();
   });
 
   it.each`
@@ -86,15 +86,15 @@ describe("points of an anchor set by hand", () => {
     ${0}       | ${694_000}
     ${757_000} | ${-63_000}
   `("reads an offset of $anchorOffsetMs ms from the moment $atMediaMs ms into the video", (example) => {
-    const referencePoint = { row: TRIPOD_VIDEO, atMediaMs: example.atMediaMs };
-    expect(getAnchorOffsetMs({ row: PHOTO, atMediaMs: 0 }, referencePoint)).toBe(example.anchorOffsetMs);
+    const referencePoint = { source: TRIPOD_VIDEO, atMediaMs: example.atMediaMs };
+    expect(getAnchorOffsetMs({ source: PHOTO, atMediaMs: 0 }, referencePoint)).toBe(example.anchorOffsetMs);
   });
 
   it("takes the correction of a clock that is already synced out of what the clock showed", () => {
     // Given: the tripod's video lies 2:47 earlier than its clock said
-    const deviceClockPoint = { row: TRIPOD_VIDEO, atMediaMs: 0 };
+    const deviceClockPoint = { source: TRIPOD_VIDEO, atMediaMs: 0 };
     const referencePoint = {
-      row: RECORDER_AUDIO,
+      source: RECORDER_AUDIO,
       atMediaMs: TRIPOD_VIDEO.startPlainDateTimeMs! - RECORDER_AUDIO.startPlainDateTimeMs!,
     };
 
@@ -106,7 +106,12 @@ describe("points of an anchor set by hand", () => {
     expect(toMediaPosition(320_000)).toBe("320.000");
     expect(toMediaPosition(40)).toBe("0.040");
     expect(
-      toAnchorInput({ row: PHOTO, atMediaMs: 0 }, { row: TRIPOD_VIDEO, atMediaMs: 757_040 }, "fiveSeconds", " Kiste "),
+      toAnchorInput(
+        { source: PHOTO, atMediaMs: 0 },
+        { source: TRIPOD_VIDEO, atMediaMs: 757_040 },
+        "fiveSeconds",
+        " Kiste ",
+      ),
     ).toEqual({
       aSourceId: "v1",
       aAt: "757.040",

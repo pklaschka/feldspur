@@ -44,7 +44,7 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
   const [anchorPrecision, setAnchorPrecision] = useState<AnchorPrecision>("second");
   const [note, setNote] = useState("");
   const sessionChangeMutation = useSessionChangeMutation(view.session.id);
-  const deviceClockPoint = chosenDeviceClockPoint ?? (firstFile ? { row: firstFile, atMediaMs: 0 } : null);
+  const deviceClockPoint = chosenDeviceClockPoint ?? (firstFile ? { source: firstFile, atMediaMs: 0 } : null);
   // Until a point is picked in the second pane, it follows the first: the recording that ran at that time.
   const referencePoint =
     chosenReferencePoint ?? (deviceClockPoint ? findLikelyReferencePoint(deviceClockPoint, recordings) : null);
