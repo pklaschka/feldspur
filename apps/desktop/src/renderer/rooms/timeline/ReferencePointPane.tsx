@@ -23,7 +23,7 @@ export function ReferencePointPane({ recordings, referencePoint, onChange }: Ref
   const { source } = referencePoint ?? {};
   return (
     <AnchorPointPane
-      number={2}
+      stepNumber={2}
       heading={
         <Trans comment="Heading of the second pane of “Anker setzen”">Derselbe Moment mit bekannter Uhrzeit</Trans>
       }

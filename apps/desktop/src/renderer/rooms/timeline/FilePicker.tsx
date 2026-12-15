@@ -1,10 +1,10 @@
 import type { SourceRow } from "../../../shared/api.ts";
 import { useMediaAddress } from "../../platform/index.ts";
-import styles from "./FileStrip.module.css";
+import styles from "./FilePicker.module.css";
 
-/** Properties of `FileStrip`. */
-export interface FileStripProps {
-  /** Name of the strip for screen readers: whose files these are. */
+/** Properties of `FilePicker`. */
+export interface FilePickerProps {
+  /** Name of the row for screen readers: whose files these are. */
   label: string;
   files: readonly SourceRow[];
   selectedFileId: string;
@@ -12,13 +12,13 @@ export interface FileStripProps {
 }
 
 /**
- * A strip of files to choose one from, in the order of the time axis: a photo shows itself small, every other file
- * its short name. The chosen one is set off (`aria-pressed`). A strip longer than its place rolls sideways.
+ * A row of buttons that picks one file, in the order of the time axis: a photo shows itself small, every other file
+ * its short name. The chosen one is set off (`aria-pressed`). A row longer than its place rolls sideways.
  */
-export function FileStrip({ label, files, selectedFileId, onSelect }: FileStripProps) {
+export function FilePicker({ label, files, selectedFileId, onSelect }: FilePickerProps) {
   const getMediaAddress = useMediaAddress();
   return (
-    <div role="group" aria-label={label} className={styles.fileStrip}>
+    <div role="group" aria-label={label} className={styles.filePicker}>
       {files.map((file) => (
         <button
           key={file.id}

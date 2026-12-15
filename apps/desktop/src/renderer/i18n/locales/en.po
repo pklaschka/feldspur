@@ -1456,7 +1456,7 @@ msgstr "Filter files"
 msgid "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
 msgstr "You collect files in a field session, in the room “Material”."
 
-#. Name of the strip of a device's files in “Anker setzen”; {deviceLabel}: name of the device
+#. Name of the row of a device's files to choose from in “Anker setzen”; {deviceLabel}: name of the device
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
 msgid "Dateien von {deviceLabel}"
 msgstr "Files from {deviceLabel}"
