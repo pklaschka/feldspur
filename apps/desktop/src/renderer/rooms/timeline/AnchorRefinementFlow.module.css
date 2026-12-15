@@ -1,5 +1,5 @@
 /*
- * Fine alignment in the task panel (`AnchorRefinementFlow.tsx`): the two waves with their controls, and the result at
+ * Fine alignment in the task panel (`AnchorRefinementFlow.tsx`): the two waveforms with their controls, and the result at
  * the end, like the columns of “Anker setzen”.
  */
 @layer app {
@@ -12,7 +12,7 @@
     padding: var(--space-3) var(--space-4);
   }
 
-  .waves {
+  .waveforms {
     display: grid;
     gap: var(--space-2);
     min-inline-size: 0;

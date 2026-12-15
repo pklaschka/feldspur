@@ -27,7 +27,7 @@ export interface TimelineTrackProps {
   /** The envelopes of the session's analysed sound tracks, by the id of their source. */
   envelopes: Readonly<Record<string, Envelope>>;
   hoverCardId: string;
-  /** Id of the anchor whose card is open, if one of its ends lies on this track. */
+  /** Id of the anchor whose card is open, if one of its points lies on this track. */
   openAnchorId: string | null;
   /** Id of the card of an anchor (`AnchorCard`), which the marks open. */
   anchorCardId: string;
@@ -90,11 +90,11 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
           />
         ))}
         {props.placementPreview && <PlacementPreview placementPreview={props.placementPreview} />}
-        {track.anchorEndPlacements.map((anchorEndPlacement) => (
+        {track.anchorPointPlacements.map((anchorPointPlacement) => (
           <AnchorMark
-            key={anchorEndPlacement.id}
-            anchorEndPlacement={anchorEndPlacement}
-            isOpen={anchorEndPlacement.anchor.id === props.openAnchorId}
+            key={anchorPointPlacement.id}
+            anchorPointPlacement={anchorPointPlacement}
+            isOpen={anchorPointPlacement.anchor.id === props.openAnchorId}
             anchorCardId={props.anchorCardId}
             onOpen={props.onOpenAnchor}
           />

@@ -21,7 +21,7 @@ import { findMediaMsAtPlayhead, getTranscriptionOpenTarget } from "../src/render
 import { click, closeApps, fire, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const VIDEO = VIEW_WITH_EVIDENCE.rows.find((row) => row.id === "v2")!;
+const VIDEO = VIEW_WITH_EVIDENCE.rows.find((source) => source.id === "v2")!;
 const [METADATA, SPOKEN] = VIDEO.evidence as [SourceRow["evidence"][number], SourceRow["evidence"][number]];
 
 describe("what the sidebar says about a file", () => {
@@ -217,7 +217,7 @@ describe("the sidebar of the selected file", () => {
 
   it("takes the file out of the session from “⋯”, after which the sidebar is gone", async () => {
     // Given: taking out answers with the session without the video
-    const without = { ...VIEW_WITH_EVIDENCE, rows: VIEW_WITH_EVIDENCE.rows.filter((row) => row.id !== "v2") };
+    const without = { ...VIEW_WITH_EVIDENCE, rows: VIEW_WITH_EVIDENCE.rows.filter((source) => source.id !== "v2") };
     const removeSource = vi.fn().mockResolvedValue(without);
     const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, removeSource });
 
@@ -237,7 +237,7 @@ describe("the sidebar of the selected file", () => {
 
   it("offers no “Mitschreiben” for a photo", async () => {
     // Given: a photo of the session
-    const photo = VIEW.rows.find((row) => row.kind === "photo")!;
+    const photo = VIEW.rows.find((source) => source.kind === "photo")!;
 
     // When: the address selects it
     await openApp(`${ROOM}?source=${photo.id}`, PROJECT, { getSession: async () => VIEW });
@@ -342,8 +342,10 @@ describe("the sidebar of the selected file", () => {
     // Given: the video is leveled by hand at 0 dB
     const manualView = {
       ...VIEW_WITH_EVIDENCE,
-      rows: VIEW_WITH_EVIDENCE.rows.map((row) =>
-        row.id === "v2" ? { ...row, level: { ...row.level!, mode: "manual" as const, manualGainDb: 0 } } : row,
+      rows: VIEW_WITH_EVIDENCE.rows.map((source) =>
+        source.id === "v2"
+          ? { ...source, level: { ...source.level!, mode: "manual" as const, manualGainDb: 0 } }
+          : source,
       ),
     };
     const setLevel = vi.fn().mockResolvedValue(manualView);

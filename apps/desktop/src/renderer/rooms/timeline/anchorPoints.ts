@@ -16,7 +16,7 @@ import {
 
 /** A point in a file: the file and how far into it, from its start. A photo has only the point 0. */
 export interface AnchorPoint {
-  row: SourceRow;
+  source: SourceRow;
   atMediaMs: number;
 }
 
@@ -31,7 +31,7 @@ const ANCHOR_PRECISION_MS = {
 } as const satisfies Record<string, number>;
 
 /**
- * The smallest offset or move that “Anker setzen” names: it speaks in whole seconds (`formatOffsetDigits` and
+ * The smallest offset or move that “Anker setzen” names: it speaks in whole seconds (`formatDurationDigitsWithDays` and
  * `formatDurationDigits` round), so less than this reads as a clock that runs right and files that stay, not as
  * “geht 0:00 nach” or “rückt 0:00 Min. später”.
  */
@@ -44,8 +44,8 @@ export type AnchorPrecision = keyof typeof ANCHOR_PRECISION_MS;
 const RECORDING_KINDS: ReadonlySet<SourceRow["kind"]> = new Set(["audio", "video"]);
 
 /** Whether a file runs in time (a recording) rather than showing one moment (a photo). */
-export function isRecording(row: SourceRow): boolean {
-  return RECORDING_KINDS.has(row.kind);
+export function isRecording(source: SourceRow): boolean {
+  return RECORDING_KINDS.has(source.kind);
 }
 
 /**
@@ -54,8 +54,8 @@ export function isRecording(row: SourceRow): boolean {
  */
 export function findDeviceClockFiles(view: Pick<SessionView, "rows">, deviceId: string): SourceRow[] {
   return view.rows
-    .filter((row) => row.deviceId === deviceId && row.hasDeviceClock && row.partOf === null)
-    .filter((row) => row.startPlainDateTimeMs !== null)
+    .filter((source) => source.deviceId === deviceId && source.hasDeviceClock && source.partOf === null)
+    .filter((source) => source.startPlainDateTimeMs !== null)
     .sort((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0));
 }
 
@@ -63,36 +63,38 @@ export function findDeviceClockFiles(view: Pick<SessionView, "rows">, deviceId: 
  * The recordings in which the same moment can be found with a known time: those of other devices whose clock is the
  * reference or already synced, in the order of the axis.
  */
-export function findTrueTimeRecordings(view: Pick<SessionView, "rows" | "devices">, deviceId: string): SourceRow[] {
+export function findReferenceRecordings(view: Pick<SessionView, "rows" | "devices">, deviceId: string): SourceRow[] {
   const syncedDeviceIds = new Set(
     view.devices
       .filter((device) => device.id !== deviceId && (device.isReference || device.offsetMs !== null))
       .map((device) => device.id),
   );
   return view.rows
-    .filter((row) => isRecording(row) && row.deviceId !== null && syncedDeviceIds.has(row.deviceId))
-    .filter((row) => row.startPlainDateTimeMs !== null)
+    .filter((source) => isRecording(source) && source.deviceId !== null && syncedDeviceIds.has(source.deviceId))
+    .filter((source) => source.startPlainDateTimeMs !== null)
     .sort((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0));
 }
 
 /** What the device's clock showed at a point in one of its files: where the file lies, without the clock's correction. */
 export function getDeviceClockPlainDateTimeMs(deviceClockPoint: AnchorPoint): number {
   return (
-    (deviceClockPoint.row.startPlainDateTimeMs ?? 0) - deviceClockPoint.row.correctionMs + deviceClockPoint.atMediaMs
+    (deviceClockPoint.source.startPlainDateTimeMs ?? 0) -
+    deviceClockPoint.source.correctionMs +
+    deviceClockPoint.atMediaMs
   );
 }
 
 /** The time of a point in a recording whose clock is known. */
-export function getTrueTimePlainDateTimeMs(trueTimePoint: AnchorPoint): number {
-  return (trueTimePoint.row.startPlainDateTimeMs ?? 0) + trueTimePoint.atMediaMs;
+export function getReferencePlainDateTimeMs(referencePoint: AnchorPoint): number {
+  return (referencePoint.source.startPlainDateTimeMs ?? 0) + referencePoint.atMediaMs;
 }
 
 /**
  * How far the device's clock is off if the two points show the same moment: what the clock showed minus the time
  * it was. Positive: the clock runs ahead.
  */
-export function getAnchorOffsetMs(deviceClockPoint: AnchorPoint, trueTimePoint: AnchorPoint): number {
-  return getDeviceClockPlainDateTimeMs(deviceClockPoint) - getTrueTimePlainDateTimeMs(trueTimePoint);
+export function getAnchorOffsetMs(deviceClockPoint: AnchorPoint, referencePoint: AnchorPoint): number {
+  return getDeviceClockPlainDateTimeMs(deviceClockPoint) - getReferencePlainDateTimeMs(referencePoint);
 }
 
 /**
@@ -101,23 +103,23 @@ export function getAnchorOffsetMs(deviceClockPoint: AnchorPoint, trueTimePoint: 
  *
  * @returns `null` when there is no recording with a known time.
  */
-export function findLikelyTrueTimePoint(
+export function findLikelyReferencePoint(
   deviceClockPoint: AnchorPoint,
   recordings: readonly SourceRow[],
 ): AnchorPoint | null {
   const deviceClockPlainDateTimeMs = getDeviceClockPlainDateTimeMs(deviceClockPoint);
   const runningRecording = recordings.find(
-    (row) =>
-      (row.startPlainDateTimeMs ?? 0) <= deviceClockPlainDateTimeMs &&
-      deviceClockPlainDateTimeMs <= (row.endPlainDateTimeMs ?? 0),
+    (source) =>
+      (source.startPlainDateTimeMs ?? 0) <= deviceClockPlainDateTimeMs &&
+      deviceClockPlainDateTimeMs <= (source.endPlainDateTimeMs ?? 0),
   );
   if (runningRecording)
     return {
-      row: runningRecording,
+      source: runningRecording,
       atMediaMs: deviceClockPlainDateTimeMs - (runningRecording.startPlainDateTimeMs ?? 0),
     };
   const firstRecording = recordings[0];
-  return firstRecording ? { row: firstRecording, atMediaMs: 0 } : null;
+  return firstRecording ? { source: firstRecording, atMediaMs: 0 } : null;
 }
 
 /**
@@ -134,14 +136,14 @@ export function toMediaPosition(atMediaMs: number): string {
  */
 export function toAnchorInput(
   deviceClockPoint: AnchorPoint,
-  trueTimePoint: AnchorPoint,
+  referencePoint: AnchorPoint,
   anchorPrecision: AnchorPrecision,
   note: string,
 ): AnchorInput {
   return {
-    aSourceId: trueTimePoint.row.id,
-    aAt: toMediaPosition(trueTimePoint.atMediaMs),
-    bSourceId: deviceClockPoint.row.id,
+    aSourceId: referencePoint.source.id,
+    aAt: toMediaPosition(referencePoint.atMediaMs),
+    bSourceId: deviceClockPoint.source.id,
     bAt: toMediaPosition(deviceClockPoint.atMediaMs),
     precision: "exact",
     uncertaintyMs: ANCHOR_PRECISION_MS[anchorPrecision],
@@ -158,7 +160,7 @@ const TRUE_TIME_ORIGINS = {
 } as const satisfies Record<string, true>;
 
 /** Where the time of the moment is known from: the keys of `TRUE_TIME_ORIGINS`. */
-export type TrueTimeOrigin = keyof typeof TRUE_TIME_ORIGINS;
+export type ReferenceTimeOrigin = keyof typeof TRUE_TIME_ORIGINS;
 
 /**
  * How exactly a time that is read or heard can be typed: ± in ms per level the flow offers, the most exact first.
@@ -235,14 +237,14 @@ export function createObservedTimeEvidenceInput(
   observedTimePrecision: ObservedTimePrecision,
   note: string,
 ): TimeEvidenceInput {
-  const { row, atMediaMs } = deviceClockPoint;
+  const { source, atMediaMs } = deviceClockPoint;
   const typedTime = {
-    sourceId: row.id,
+    sourceId: source.id,
     plainTimeString: observedPlainTimeString.trim(),
     precision: observedTimePrecision,
     note,
   };
-  return isRecording(row)
+  return isRecording(source)
     ? { ...typedTime, kind: "spoken", atMedia: toMediaPosition(atMediaMs) }
     : { ...typedTime, kind: "manual", atMedia: "", origin: "read", syncDevice: true };
 }

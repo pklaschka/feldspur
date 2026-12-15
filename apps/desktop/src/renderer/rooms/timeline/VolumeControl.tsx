@@ -8,7 +8,7 @@ import type { LoudnessRow } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { Segmented, showToast, Slider, Switch } from "../../ui/index.ts";
 import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./VolumeControl.module.css";
 
 /** The ways a recording's loudness is set, in the words of the sidebar. */
@@ -105,7 +105,7 @@ export function VolumeControl({ sourceId, sessionId, level }: VolumeControlProps
  */
 function useVolumeChange(sourceId: string, sessionId: string, level: LoudnessRow) {
   const { i18n } = useLingui();
-  const sessionChangeMutation = useSessionChange(sessionId);
+  const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const [draftGainDb, setDraftGainDb] = useState<number | null>(null);
   const manualGainDb = draftGainDb ?? level.manualGainDb;
   const changeVolumeSetting = (change: Parameters<typeof getVolumeSettingWith>[1]) => {

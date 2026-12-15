@@ -110,15 +110,15 @@
     translate: -50% 0;
   }
 
-  /* The frame around the part the tracks show; the controller writes `--window-start` and `--window-length`. */
+  /* The frame around the part the tracks show; the controller writes `--viewport-start` and `--viewport-length`. */
   .frame {
-    --window-start: 0%;
-    --window-length: 100%;
+    --viewport-start: 0%;
+    --viewport-length: 100%;
 
     position: absolute;
     inset-block: calc(-1 * var(--hairline));
-    inset-inline-start: var(--window-start);
-    inline-size: var(--window-length);
+    inset-inline-start: var(--viewport-start);
+    inline-size: var(--viewport-length);
     border: var(--frame-line-width) solid var(--ink-2);
     border-radius: var(--radius-row);
     background-color: color-mix(in oklch, var(--ink) 5%, transparent);

@@ -1,15 +1,16 @@
 /**
  * What the sidebar of a file (`FileInspector`) says about it, as values: which file its place hangs on, and
- * what each piece of its time evidence states. Pure functions over the file's row; the components write the words.
+ * what each piece of its time evidence states. Pure functions over the file's `SourceRow`; the components write the words.
  */
 import type { EvidenceRow, LoudnessRow, SourceRow, TimeEvidenceInput } from "../../../shared/api.ts";
 import { toIntlLocale } from "../../i18n/index.ts";
 import { isRecording, toMediaPosition, type ObservedTimePrecision } from "./anchorPoints.ts";
 
 /** The file another one hangs on, by what its place rests on: the recording it continues, or the page it shows. */
-export function findBasisFile(row: SourceRow, rows: readonly SourceRow[]): SourceRow | null {
-  const otherId = row.basisKind === "follows" ? row.continuesSourceId : row.basisKind === "part" ? row.partOf : null;
-  return rows.find((candidate) => candidate.id === otherId) ?? null;
+export function findBasisFile(source: SourceRow, sources: readonly SourceRow[]): SourceRow | null {
+  const otherId =
+    source.basisKind === "follows" ? source.continuesSourceId : source.basisKind === "part" ? source.partOf : null;
+  return sources.find((candidate) => candidate.id === otherId) ?? null;
 }
 
 /**

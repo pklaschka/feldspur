@@ -205,13 +205,13 @@ msgstr "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekomm
 msgid "{deviceLabel} · {duration} Min."
 msgstr "{deviceLabel} · {duration} Min."
 
-#. On the upper wave of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaves.tsx
+#. On the upper waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "{deviceLabel} · bleibt stehen"
 msgstr "{deviceLabel} · bleibt stehen"
 
-#. On the lower wave of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaves.tsx
+#. On the lower waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "{deviceLabel} · ziehen"
 msgstr "{deviceLabel} · ziehen"
 
@@ -526,8 +526,8 @@ msgstr "{missingCount, plural, one {Feldspur findet # Originaldatei nicht.} othe
 msgid "{missingCount, plural, one {Sie gehört zum Einsatz {sessionsText}.} =2 {Beide gehören zum Einsatz {sessionsText}.} other {Sie gehören alle zum Einsatz {sessionsText}.}}"
 msgstr "{missingCount, plural, one {Sie gehört zum Einsatz {sessionsText}.} =2 {Beide gehören zum Einsatz {sessionsText}.} other {Sie gehören alle zum Einsatz {sessionsText}.}}"
 
-#. Value of the slider that moves the lower wave of fine alignment; {moveSeconds}: seconds the wave is moved, with two decimals, + to the right, − to the left
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaves.tsx
+#. Value of the slider that moves the lower waveform of fine alignment; {moveSeconds}: seconds the waveform is moved, with two decimals, + to the right, − to the left
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "{moveSeconds} s"
 msgstr "{moveSeconds} s"
 
@@ -684,7 +684,7 @@ msgstr "<0>Neues Gerät:</0> hier loslassen, wenn die Dateien von einem Gerät s
 msgid "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur den Anker vor."
 msgstr "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur den Anker vor."
 
-#. Choice of “Ausschnitt” in fine alignment: how many seconds the waves show
+#. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "1 s"
 msgstr "1 s"
@@ -694,12 +694,12 @@ msgstr "1 s"
 msgid "2 Aufnahmen an der roten Linie"
 msgstr "2 Aufnahmen an der roten Linie"
 
-#. Choice of “Ausschnitt” in fine alignment: how many seconds the waves show
+#. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "30 s"
 msgstr "30 s"
 
-#. Choice of “Ausschnitt” in fine alignment: how many seconds the waves show
+#. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "5 s"
 msgstr "5 s"
@@ -1188,7 +1188,7 @@ msgstr "Aufgabe"
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #. Name of the list in “Anker setzen” that chooses the recording with the known time
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Aufnahme"
 msgstr "Aufnahme"
 
@@ -1270,7 +1270,7 @@ msgstr "Ausgewählte Datei"
 msgid "Ausschneiden"
 msgstr "Ausschneiden"
 
-#. Label of the choice in fine alignment of how much time the waves show
+#. Label of the choice in fine alignment of how much time the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Ausschnitt"
 msgstr "Ausschnitt"
@@ -1297,7 +1297,7 @@ msgstr "automatisch"
 msgid "Automatisch"
 msgstr "Automatisch"
 
-#. Button in fine alignment: lets Feldspur move the lower wave onto the nearest match
+#. Button in fine alignment: lets Feldspur move the lower waveform onto the nearest match
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Automatisch ausrichten"
 msgstr "Automatisch ausrichten"
@@ -1589,7 +1589,7 @@ msgstr "Dateien filtern"
 msgid "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
 msgstr "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
 
-#. Name of the strip of a device's files in “Anker setzen”; {deviceLabel}: name of the device
+#. Name of the row of a device's files to choose from in “Anker setzen”; {deviceLabel}: name of the device
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
 msgid "Dateien von {deviceLabel}"
 msgstr "Dateien von {deviceLabel}"
@@ -1669,7 +1669,7 @@ msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen
 msgstr "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
 
 #. In “Anker setzen” above the time of the point in the recording with the known clock
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Der Moment war um"
 msgstr "Der Moment war um"
 
@@ -1712,7 +1712,7 @@ msgid "Derselbe Moment in zwei Quellen. Die Linie verbindet beide."
 msgstr "Derselbe Moment in zwei Quellen. Die Linie verbindet beide."
 
 #. Heading of the second pane of “Anker setzen”
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Derselbe Moment mit bekannter Uhrzeit"
 msgstr "Derselbe Moment mit bekannter Uhrzeit"
 
@@ -1886,7 +1886,7 @@ msgstr "Die Sprache ist noch nicht gemessen, deshalb bleibt der Ton vorerst unve
 msgid "Die Sprache wird auf den Pegel der anderen Aufnahmen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
 msgstr "Die Sprache wird auf den Pegel der anderen Aufnahmen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
 
-#. Result of fine alignment, said as the lower wave is moved
+#. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Die Stelle liegt außerhalb der Aufnahme."
 msgstr "Die Stelle liegt außerhalb der Aufnahme."
@@ -1950,7 +1950,7 @@ msgstr "Die Uhrzeit steht in den Metadaten der Datei."
 msgid "Die Uhrzeit wurde in der Aufnahme angesagt oder gezeigt."
 msgstr "Die Uhrzeit wurde in der Aufnahme angesagt oder gezeigt."
 
-#. Result of fine alignment, said as the lower wave is moved
+#. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Die Wellen decken sich."
 msgstr "Die Wellen decken sich."
@@ -2442,10 +2442,10 @@ msgstr "Fein abgleichen"
 msgid "Fein abgleichen…"
 msgstr "Fein abgleichen…"
 
-#. Title of the task panel during fine alignment; {deviceLabel}: device whose clock is aligned; {trueTimeDeviceLabel}: device it is aligned to
+#. Title of the task panel during fine alignment; {deviceLabel}: device whose clock is aligned; {referenceDeviceLabel}: device it is aligned to
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementFlow.tsx
-msgid "Feinabgleich: {deviceLabel} an {trueTimeDeviceLabel}"
-msgstr "Feinabgleich: {deviceLabel} an {trueTimeDeviceLabel}"
+msgid "Feinabgleich: {deviceLabel} an {referenceDeviceLabel}"
+msgstr "Feinabgleich: {deviceLabel} an {referenceDeviceLabel}"
 
 #. Extra fields: name of the input for a field's name
 #. Extra fields: stands for a field without a name yet
@@ -2856,6 +2856,11 @@ msgstr "Gib dem neuen Einsatz einen Namen."
 msgid "Gib dem neuen Gerät einen Namen."
 msgstr "Gib dem neuen Gerät einen Namen."
 
+#. Badge at the end of a line of time evidence: the file's place rests on this one; {tolerance}: how exact, like “1 Sek.”
+#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
+msgid "gilt ± {tolerance}"
+msgstr "gilt ± {tolerance}"
+
 #. Under the loudness setting “von Hand”
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Gilt beim Anhören und im Montagevideo."
@@ -2864,11 +2869,6 @@ msgstr "Gilt beim Anhören und im Montagevideo."
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 msgstr "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
-
-#. At the end of a line of time evidence: the file's place rests on this one; {tolerance}: how exact, like “1 Sek.”
-#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "gilt<0/>± {tolerance}"
-msgstr "gilt<0/>± {tolerance}"
 
 #. Backups: column with the size of the file
 #. Sidebar of a file, unfolded “Datei und Prüfsumme”: name of a line
@@ -3089,7 +3089,7 @@ msgid "In dieser Aufnahme ist kein hörbarer Ton, deshalb bleibt sie unveränder
 msgstr "In dieser Aufnahme ist kein hörbarer Ton, deshalb bleibt sie unverändert."
 
 #. Choice in “Anker setzen”: where the time of the moment is known from
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "In einer Aufnahme"
 msgstr "In einer Aufnahme"
 
@@ -3136,7 +3136,7 @@ msgstr "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann ste
 msgid "kein Gerät zugeordnet"
 msgstr "kein Gerät zugeordnet"
 
-#. Result of fine alignment, said as the lower wave is moved
+#. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Kein passender Ausschlag in der Nähe."
 msgstr "Kein passender Ausschlag in der Nähe."
@@ -3266,8 +3266,8 @@ msgstr "Lage unsicher"
 msgid "Lage unsicher · ± {tolerance}"
 msgstr "Lage unsicher · ± {tolerance}"
 
-#. Tooltip of the small mark on the lower wave of fine alignment that shows where the wave lay before
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaves.tsx
+#. Tooltip and name of the small mark on the lower waveform of fine alignment that shows where the waveform lay before
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "Lage vor dem Feinabgleich"
 msgstr "Lage vor dem Feinabgleich"
 
@@ -3335,7 +3335,7 @@ msgstr "Lieber als Kontext führen"
 msgid "Lief die Uhr von {label} in einer anderen Zeitzone als der Einsatz, stell sie hier ein. Feldspur rechnet ihre Uhrzeiten dann um."
 msgstr "Lief die Uhr von {label} in einer anderen Zeitzone als der Einsatz, stell sie hier ein. Feldspur rechnet ihre Uhrzeiten dann um."
 
-#. Beside “Anhören” in fine alignment: how to tell by ear that the waves lie right
+#. Beside “Anhören” in fine alignment: how to tell by ear that the waveforms lie right
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Liegen sie richtig, verschmelzen beide zu einem Klang."
 msgstr "Liegen sie richtig, verschmelzen beide zu einem Klang."
@@ -3592,7 +3592,7 @@ msgstr "Neues Projekt…"
 msgid "nicht abgeglichen"
 msgstr "nicht abgeglichen"
 
-#. Result of fine alignment, said as the lower wave is moved
+#. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Nicht eindeutig. Hör zur Kontrolle hinein."
 msgstr "Nicht eindeutig. Hör zur Kontrolle hinein."
@@ -3650,7 +3650,7 @@ msgid "Noch einmal anhören"
 msgstr "Noch einmal anhören"
 
 #. In “Anker setzen” when no recording has a synced clock yet
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
 msgstr "Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
 
@@ -3700,7 +3700,7 @@ msgstr "noch nicht ausgegeben"
 msgid "Noch nichts auf der Zeitachse"
 msgstr "Noch nichts auf der Zeitachse"
 
-#. Result of fine alignment, said as the lower wave is moved
+#. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Noch nichts verschoben. Zieh die untere Welle oder lass sie automatisch ausrichten."
 msgstr "Noch nichts verschoben. Zieh die untere Welle oder lass sie automatisch ausrichten."
@@ -3724,7 +3724,7 @@ msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 msgstr "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 
 #. Tooltip of the list of recordings in “Anker setzen”
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Nur Aufnahmen, deren Uhr schon abgeglichen ist"
 msgstr "Nur Aufnahmen, deren Uhr schon abgeglichen ist"
 
@@ -4237,7 +4237,7 @@ msgstr "Sind Ortszeit, so lesen, wie sie dastehen"
 msgid "Sind UTC, in Ortszeit umrechnen"
 msgstr "Sind UTC, in Ortszeit umrechnen"
 
-#. Label of the choice in fine alignment of how the height of the waves is scaled
+#. Label of the choice in fine alignment of how the height of the waveforms is scaled
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Skala"
 msgstr "Skala"
@@ -4442,7 +4442,7 @@ msgid "Trag die Uhrzeit ein, zum Beispiel 11:05."
 msgstr "Trag die Uhrzeit ein, zum Beispiel 11:05."
 
 #. Hint in the second pane of “Anker setzen” beside the field for a time that is read or heard
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie kennst."
 msgstr "Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie kennst."
 
@@ -4480,7 +4480,7 @@ msgstr "Überall"
 msgid "Übernehmen"
 msgstr "Übernehmen"
 
-#. Button in fine alignment: stores the anchor as the waves lie now
+#. Button in fine alignment: stores the anchor as the waveforms lie now
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgctxt "fine alignment"
 msgid "Übernehmen"
@@ -4542,8 +4542,8 @@ msgstr "Uhrzeit an der Abspielmarke"
 
 #. Label of the field for a time of day that is said or shown at a point of a recording
 #. Label of the field in “Anker setzen” for a time of day that is read or heard at the point
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
 msgid "Uhrzeit an dieser Stelle"
 msgstr "Uhrzeit an dieser Stelle"
 
@@ -4570,7 +4570,7 @@ msgid "Uhrzeit für {fileLabel} eintragen"
 msgstr "Uhrzeit für {fileLabel} eintragen"
 
 #. Choice in “Anker setzen”: where the time of the moment is known from
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Uhrzeit ist zu sehen oder zu hören"
 msgstr "Uhrzeit ist zu sehen oder zu hören"
 
@@ -4908,8 +4908,8 @@ msgstr "weiteres Bild zu {other}"
 msgid "Welche Formate gehen?"
 msgstr "Welche Formate gehen?"
 
-#. Name of the lower wave of fine alignment, a slider; {deviceClockLabel}: short label of the recording
-#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaves.tsx
+#. Name of the lower waveform of fine alignment, a slider; {deviceClockLabel}: short label of the recording
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "Welle von {deviceClockLabel} verschieben"
 msgstr "Welle von {deviceClockLabel} verschieben"
 
@@ -5002,7 +5002,7 @@ msgid "Wo die Namen auftauchen"
 msgstr "Wo die Namen auftauchen"
 
 #. Name of the choice in “Anker setzen” of where the time of the moment is known from
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Woher die Uhrzeit bekannt ist"
 msgstr "Woher die Uhrzeit bekannt ist"
 
@@ -5138,7 +5138,7 @@ msgid "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
 msgstr "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
 
 #. Hint in the second pane of “Anker setzen”
-#: apps/desktop/src/renderer/rooms/timeline/TrueTimePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Zieh den Regler oder spiel ab, bis das Bild passt."
 msgstr "Zieh den Regler oder spiel ab, bis das Bild passt."
 

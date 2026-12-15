@@ -16,7 +16,7 @@ import { getDeviceClockState, KIND_ICON } from "../../platform/index.ts";
 import { KIND_COUNT } from "./kinds.ts";
 import { material } from "./store.ts";
 import { useDropTarget } from "./useDropTarget.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./DeviceCard.module.css";
 
 /** What a list of files needs to know about the chosen ones. */
@@ -61,7 +61,7 @@ export function DeviceCard(props: DeviceCardProps) {
   const name =
     device?.label ?? t({ comment: "Heading of the group of files that belong to no device", message: "Ohne Gerät" });
   const [renaming, setRenaming] = useState(false);
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const rename = (next: string | null) => {
     setRenaming(false);
     if (!device || !next) return;

@@ -6,22 +6,22 @@ import type { Platform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import {
   findDeviceClockFiles,
-  findLikelyTrueTimePoint,
-  findTrueTimeRecordings,
+  findLikelyReferencePoint,
+  findReferenceRecordings,
   getAnchorOffsetMs,
   getAnchorOffsetMsFromObservedTime,
   toAnchorInput,
   createObservedTimeEvidenceInput,
   type AnchorPoint,
   type AnchorPrecision,
-  type TrueTimeOrigin,
+  type ReferenceTimeOrigin,
   type ObservedTimePrecision,
 } from "./anchorPoints.ts";
 import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
-import { TrueTimePointPane } from "./TrueTimePointPane.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
+import { ReferencePointPane } from "./ReferencePointPane.tsx";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import { usePendingAnchorOnAxis } from "./usePendingAnchorOnAxis.ts";
 import { useObservedTimePrecisionOptions } from "./useObservedTimePrecisionOptions.ts";
 import styles from "./AnchorFlow.module.css";
@@ -47,19 +47,14 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
   const files = findDeviceClockFiles(view, device.id);
   const firstFile = files[0];
   const [chosenDeviceClockPoint, setChosenDeviceClockPoint] = useState<AnchorPoint | null>(null);
-  const deviceClockPoint = chosenDeviceClockPoint ?? (firstFile ? { row: firstFile, atMediaMs: 0 } : null);
+  const deviceClockPoint = chosenDeviceClockPoint ?? (firstFile ? { source: firstFile, atMediaMs: 0 } : null);
   const [note, setNote] = useState("");
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   if (!deviceClockPoint) {
     return (
       <>
         <AnchorFlowHeader deviceLabel={device.label} onBack={() => onClose(false)} />
-        <p className={styles.noFiles}>
-          <Trans comment="In “Anker setzen” for a device none of whose files lies on the time axis by the device's clock">
-            Von diesem Gerät liegt noch keine Datei nach seiner Uhr auf der Zeitachse. Ohne eine solche Datei lässt sich
-            kein Anker setzen.
-          </Trans>
-        </p>
+        <NoFilesMessage />
       </>
     );
   }
@@ -108,26 +103,26 @@ function AnchorFlowBody(props: {
   onCancel: () => void;
 }) {
   const { view, device, files, deviceClockPoint, note } = props;
-  const recordings = findTrueTimeRecordings(view, device.id);
+  const recordings = findReferenceRecordings(view, device.id);
   // The recording comes first, also while none has a known time: its pane then says how to get one.
-  const [trueTimeOrigin, setTrueTimeOrigin] = useState<TrueTimeOrigin>("recording");
-  const [chosenTrueTimePoint, setChosenTrueTimePoint] = useState<AnchorPoint | null>(null);
+  const [referenceTimeOrigin, setReferenceTimeOrigin] = useState<ReferenceTimeOrigin>("recording");
+  const [chosenReferencePoint, setChosenReferencePoint] = useState<AnchorPoint | null>(null);
   // Until a point is picked in the second pane, it follows the first: the recording that ran at that time.
-  const trueTimePoint = chosenTrueTimePoint ?? findLikelyTrueTimePoint(deviceClockPoint, recordings);
+  const referencePoint = chosenReferencePoint ?? findLikelyReferencePoint(deviceClockPoint, recordings);
   const [observedPlainTimeString, setObservedPlainTimeString] = useState("");
   const [anchorPrecision, setAnchorPrecision] = useState<AnchorPrecision>("second");
   const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
   const anchorPrecisionOptions = useAnchorPrecisionOptions();
   const observedTimePrecisionOptions = useObservedTimePrecisionOptions();
-  const isFromRecording = trueTimeOrigin === "recording";
+  const isFromRecording = referenceTimeOrigin === "recording";
   // Nothing follows before the moment was shown in the second pane: where the recording starts is only a guess.
   const anchorOffsetMs = isFromRecording
-    ? chosenTrueTimePoint && getAnchorOffsetMs(deviceClockPoint, chosenTrueTimePoint)
+    ? chosenReferencePoint && getAnchorOffsetMs(deviceClockPoint, chosenReferencePoint)
     : getAnchorOffsetMsFromObservedTime(deviceClockPoint, observedPlainTimeString);
-  usePendingAnchorOnAxis(deviceClockPoint, isFromRecording ? chosenTrueTimePoint : null, anchorOffsetMs);
+  usePendingAnchorOnAxis(deviceClockPoint, isFromRecording ? chosenReferencePoint : null, anchorOffsetMs);
   const setAnchor = () => {
-    if (isFromRecording && chosenTrueTimePoint) {
-      const anchorInput = toAnchorInput(deviceClockPoint, chosenTrueTimePoint, anchorPrecision, note);
+    if (isFromRecording && chosenReferencePoint) {
+      const anchorInput = toAnchorInput(deviceClockPoint, chosenReferencePoint, anchorPrecision, note);
       props.onSetAnchor((platform) => platform.addAnchor(anchorInput));
     } else if (!isFromRecording) {
       const timeEvidenceInput = createObservedTimeEvidenceInput(
@@ -160,12 +155,12 @@ function AnchorFlowBody(props: {
       <span className={styles.equals} aria-hidden>
         =
       </span>
-      <TrueTimePointPane
-        trueTimeOrigin={trueTimeOrigin}
-        onTrueTimeOriginChange={setTrueTimeOrigin}
+      <ReferencePointPane
+        referenceTimeOrigin={referenceTimeOrigin}
+        onReferenceTimeOriginChange={setReferenceTimeOrigin}
         recordings={recordings}
-        trueTimePoint={trueTimePoint}
-        onChange={setChosenTrueTimePoint}
+        referencePoint={referencePoint}
+        onChange={setChosenReferencePoint}
         observedPlainTimeString={observedPlainTimeString}
         onObservedPlainTimeStringChange={setObservedPlainTimeString}
       />
@@ -217,5 +212,17 @@ function AnchorFlowHeader({ deviceLabel, onBack }: { deviceLabel: string; onBack
         </Trans>
       }
     />
+  );
+}
+
+/** What “Anker setzen” says for a device without a file on the axis: it cannot get an anchor. */
+function NoFilesMessage() {
+  return (
+    <p className={styles.noFiles}>
+      <Trans comment="In “Anker setzen” for a device none of whose files lies on the time axis by the device's clock">
+        Von diesem Gerät liegt noch keine Datei nach seiner Uhr auf der Zeitachse. Ohne eine solche Datei lässt sich
+        kein Anker setzen.
+      </Trans>
+    </p>
   );
 }

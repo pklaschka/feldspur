@@ -3,7 +3,7 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceRow } from "../../../shared/api.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
 import { getDeviceClockPlainDateTimeMs, isRecording, type AnchorPoint } from "./anchorPoints.ts";
-import { FileStrip } from "./FileStrip.tsx";
+import { FilePicker } from "./FilePicker.tsx";
 import { FramePicker } from "./FramePicker.tsx";
 
 /** Properties of `DeviceClockPointPane`. */
@@ -16,15 +16,15 @@ export interface DeviceClockPointPaneProps {
 }
 
 /**
- * The first pane of “Anker setzen”: a point in a file of the device whose clock is to be synced. The strip below the
+ * The first pane of “Anker setzen”: a point in a file of the device whose clock is to be synced. The `FilePicker` below the
  * picture chooses the file; beside it stands what the device's clock showed at the point.
  */
 export function DeviceClockPointPane({ deviceLabel, files, deviceClockPoint, onChange }: DeviceClockPointPaneProps) {
   const { t } = useLingui();
-  const { row } = deviceClockPoint;
+  const { source } = deviceClockPoint;
   return (
     <AnchorPointPane
-      number={1}
+      stepNumber={1}
       heading={
         <Trans comment="Heading of the first pane of “Anker setzen”; {deviceLabel}: name of the device whose clock is synced">
           Eine Stelle in {deviceLabel}
@@ -33,24 +33,25 @@ export function DeviceClockPointPane({ deviceLabel, files, deviceClockPoint, onC
       file={
         <>
           <FramePicker
-            key={row.id}
-            row={row}
+            key={source.id}
+            source={source}
             atMediaMs={deviceClockPoint.atMediaMs}
-            onChange={(atMediaMs) => onChange({ row, atMediaMs })}
+            onChange={(atMediaMs) => onChange({ source, atMediaMs })}
           />
-          <FileStrip
+          <FilePicker
             label={t({
-              comment: "Name of the strip of a device's files in “Anker setzen”; {deviceLabel}: name of the device",
+              comment:
+                "Name of the row of a device's files to choose from in “Anker setzen”; {deviceLabel}: name of the device",
               message: `Dateien von ${deviceLabel}`,
             })}
             files={files}
-            selectedFileId={row.id}
-            onSelect={(file) => onChange({ row: file, atMediaMs: 0 })}
+            selectedFileId={source.id}
+            onSelect={(file) => onChange({ source: file, atMediaMs: 0 })}
           />
         </>
       }
       timeAtPoint={
-        isRecording(row) ? (
+        isRecording(source) ? (
           <>
             <Trans comment="In “Anker setzen” above the time the device's clock showed at the point of a recording">
               Die Aufnahme sagt

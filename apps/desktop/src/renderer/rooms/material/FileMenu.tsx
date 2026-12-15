@@ -11,7 +11,7 @@ import { FILTERS } from "./filter.ts";
 import { getContextChoice, isImage, isRecording, getPages, getPredecessors, acceptsTimeEvidence } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /**
  * The button “⋯” at the end of a file's row with its menu: enter a time of day by hand, put the file under another device, join an image to a
@@ -27,7 +27,7 @@ export function FileMenu(props: { row: SourceRow; view: SessionView; other: stri
   const { i18n, t } = useLingui();
   const { row, view, other } = props;
   const { id, label } = row;
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const { relink, acceptNewVersion } = useRelink(view.session.id);
   const runChange = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });

@@ -52,8 +52,8 @@ const TRUE_TIME_EVIDENCE_KINDS: ReadonlySet<string> = new Set(["manual", "spoken
  * rests on a true time. A confirmed place (`checked`) counts as following, as it mostly confirms a time the device
  * read; the view does not say which clock its basis had.
  */
-function followsDeviceClock(row: SourceRow): boolean {
-  const chosenEvidence = row.evidence.find((evidence) => evidence.chosen);
+function followsDeviceClock(source: SourceRow): boolean {
+  const chosenEvidence = source.evidence.find((evidence) => evidence.chosen);
   return !chosenEvidence || !TRUE_TIME_EVIDENCE_KINDS.has(chosenEvidence.kind);
 }
 
@@ -69,11 +69,11 @@ function toGhost(item: TimelineItem, startPlainDateTimeMs: PlainDateTimeMs, axis
 function findPointAxisFraction(
   track: Track,
   axisRange: AxisRange,
-  point: PendingAnchor["trueTimePoint"],
+  point: PendingAnchor["referencePoint"],
 ): number | null {
-  const row = track.sources.find((candidate) => candidate.id === point?.sourceId);
-  if (!point || row?.startPlainDateTimeMs == null) return null;
-  return getAxisFraction(axisRange, row.startPlainDateTimeMs + point.atMediaMs);
+  const source = track.sources.find((candidate) => candidate.id === point?.sourceId);
+  if (!point || source?.startPlainDateTimeMs == null) return null;
+  return getAxisFraction(axisRange, source.startPlainDateTimeMs + point.atMediaMs);
 }
 
 /**
@@ -91,7 +91,7 @@ export function getPendingAnchorPlacementPreview(
   if (!pendingAnchor) return null;
   const firstPointAxisFraction = findPointAxisFraction(track, axisRange, pendingAnchor.deviceClockPoint);
   if (firstPointAxisFraction === null) {
-    const secondPointAxisFraction = findPointAxisFraction(track, axisRange, pendingAnchor.trueTimePoint);
+    const secondPointAxisFraction = findPointAxisFraction(track, axisRange, pendingAnchor.referencePoint);
     if (secondPointAxisFraction === null) return null;
     const pendingAnchorPoint = { axisFraction: secondPointAxisFraction, pointNumber: 2 } as const;
     return { ghostPlacement: "after", ghosts: [], pendingAnchorPoint, placementChange: null };
