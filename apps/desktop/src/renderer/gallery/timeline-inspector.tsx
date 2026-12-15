@@ -56,8 +56,8 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
           uncertaintyMs: 1000,
           volume: {
             setting: { mode: "auto", manualGainDb: 0, compress: false },
-            speechLevelDb: -27.5,
-            isSpeechLevelMeasured: true,
+            volumeLevelDb: -27.5,
+            isVolumeLevelMeasured: true,
             appliedGainDb: 4.5,
           },
           evidence: [

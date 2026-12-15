@@ -309,7 +309,7 @@ export function registerSyncIpc(): void {
       });
     },
   );
-  // Volume. The measured speech level is an intermediate result and not an undo step.
+  // Volume. The measured volume level is an intermediate result and not an undo step.
   handleSessionChange(
     IPC.setVolumeSetting,
     "Lautstärke geändert",

@@ -286,7 +286,7 @@ export interface MaterialApi {
   }): Promise<AlignResult | null>;
   /** Set the volume setting of a source. */
   setVolumeSetting(sourceId: string, volumeSetting: VolumeSetting): Promise<SessionView>;
-  /** Measure the speech level of a source (decodes the whole file). */
+  /** Measure the volume level of a source (decodes the whole file). */
   measureVolumeLevel(sourceId: string): Promise<SessionView>;
   /**
    * Check all originals of a session: present, size and SHA-256 as when collected. video = with montage video (then

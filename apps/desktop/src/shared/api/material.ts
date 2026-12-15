@@ -142,10 +142,10 @@ export interface ConflictGroupRow {
 export interface VolumeView {
   /** What the person set; sent back as a whole when it changes (`setVolumeSetting`). */
   setting: VolumeSetting;
-  /** Measured speech level in dBFS; `null` for a silent source and while nothing is measured. */
-  speechLevelDb: number | null;
+  /** Measured volume level in dBFS; `null` for a silent source and while nothing is measured. */
+  volumeLevelDb: number | null;
   /** Whether the audio analysis has measured the source at all. */
-  isSpeechLevelMeasured: boolean;
+  isVolumeLevelMeasured: boolean;
   /** Gain currently applied (when listening and in the montage video). */
   appliedGainDb: number;
 }

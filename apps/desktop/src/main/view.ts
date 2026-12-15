@@ -24,7 +24,7 @@ import {
   getAppliedGainDb,
   getVolumeSetting,
 } from "@feldspur/core";
-import { getLabelledContextItems, getProjectDataset, getSessionEpisodes, getSpeechLevels } from "@feldspur/media";
+import { getLabelledContextItems, getProjectDataset, getSessionEpisodes, getVolumeLevels } from "@feldspur/media";
 import { readQuickStates } from "./originals.ts";
 import { getPersonShort } from "./short.ts";
 import { getProjectFormat } from "./montage-format.ts";
@@ -44,15 +44,15 @@ import type {
   TranscriptRow,
 } from "../shared/api.ts";
 
-/** The volume of an audio or video source: its setting, the measured speech level and the resulting gain. */
-function getVolumeView(source: Source, speechLevels: Map<Id, number | null>): VolumeView {
+/** The volume of an audio or video source: its setting, the measured volume level and the resulting gain. */
+function getVolumeView(source: Source, volumeLevels: Map<Id, number | null>): VolumeView {
   const setting = getVolumeSetting(source);
-  const speechLevelDb = speechLevels.get(source.id) ?? null;
+  const volumeLevelDb = volumeLevels.get(source.id) ?? null;
   return {
     setting,
-    speechLevelDb,
-    isSpeechLevelMeasured: speechLevels.has(source.id),
-    appliedGainDb: getAppliedGainDb(setting, speechLevelDb),
+    volumeLevelDb,
+    isVolumeLevelMeasured: volumeLevels.has(source.id),
+    appliedGainDb: getAppliedGainDb(setting, volumeLevelDb),
   };
 }
 
@@ -150,7 +150,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
 
   const analyses = store.listAudioAnalyses(sessionId);
   const analysisBySource = new Map(analyses.map((a) => [a.sourceId, a]));
-  const speechLevels = getSpeechLevels(store, sessionId, analyses);
+  const volumeLevels = getVolumeLevels(store, sessionId, analyses);
   const evidenceBySource = new Map<Id, typeof input.evidence>();
   for (const evidenceItem of [...input.evidence, ...resolvedTimeline.derivedEvidence]) {
     evidenceBySource.set(evidenceItem.sourceId, [...(evidenceBySource.get(evidenceItem.sourceId) ?? []), evidenceItem]);
@@ -273,7 +273,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
             detail: checkedEv.detail,
           }
         : null,
-      volume: source.kind === "audio" || source.kind === "video" ? getVolumeView(source, speechLevels) : null,
+      volume: source.kind === "audio" || source.kind === "video" ? getVolumeView(source, volumeLevels) : null,
     };
   });
   rows.sort(

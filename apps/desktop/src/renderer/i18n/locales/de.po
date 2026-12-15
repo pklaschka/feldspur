@@ -1726,6 +1726,11 @@ msgstr "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelege
 msgid "Der Moment war um"
 msgstr "Der Moment war um"
 
+#. Under the volume setting “automatisch” while the recording's volume level is not measured yet
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Der Pegel ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
+msgstr "Der Pegel ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Rahmen ist zu klein."
 msgstr "Der Rahmen ist zu klein."
@@ -1807,6 +1812,11 @@ msgstr "Die Aufnahme sagt"
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
 msgid "Die Aufnahme schließt an {other} an und übernimmt deren Uhrzeit."
 msgstr "Die Aufnahme schließt an {other} an und übernimmt deren Uhrzeit."
+
+#. Under the volume setting “automatisch”; {gain}: a gain like “+4,5 dB”
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Die Aufnahme wird auf den Pegel der anderen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
+msgstr "Die Aufnahme wird auf den Pegel der anderen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Aufnahmen gehören zu verschiedenen Einsätzen."
@@ -1928,16 +1938,6 @@ msgstr "Die Seite gehört zu einem anderen Einsatz."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Seiten gehören zu verschiedenen Einsätzen."
 msgstr "Die Seiten gehören zu verschiedenen Einsätzen."
-
-#. Under the volume setting “automatisch” while the recording's speech level is not measured yet
-#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
-msgid "Die Sprache ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
-msgstr "Die Sprache ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
-
-#. Under the volume setting “automatisch”; {gain}: a gain like “+4,5 dB”
-#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
-msgid "Die Sprache wird auf den Pegel der anderen Aufnahmen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
-msgstr "Die Sprache wird auf den Pegel der anderen Aufnahmen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
 
 #. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx

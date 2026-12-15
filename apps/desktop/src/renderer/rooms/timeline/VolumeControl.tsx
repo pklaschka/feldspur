@@ -32,7 +32,7 @@ export interface VolumeControlProps {
 }
 
 /**
- * “Lautstärke im Montagevideo”, unfolded: whether the recording is brought to the same speech level as the others
+ * “Lautstärke im Montagevideo”, unfolded: whether the recording is brought to the same volume level as the others
  * (automatic), raised or lowered by hand, or left as it is in the file; and whether quiet passages are raised. It
  * holds while listening and in the montage video. The slider keeps a draft and saves it when the pointer lets go,
  * when an arrow key is released, or when the focus leaves it, not at every value in between. While a change is on
@@ -139,14 +139,14 @@ function VolumeEffectSentence({ volume }: { volume: VolumeView }) {
   if (volume.setting.mode === "manual") {
     return <Trans comment="Under the volume setting “von Hand”">Gilt beim Anhören und im Montagevideo.</Trans>;
   }
-  if (!volume.isSpeechLevelMeasured) {
+  if (!volume.isVolumeLevelMeasured) {
     return (
-      <Trans comment="Under the volume setting “automatisch” while the recording's speech level is not measured yet">
-        Die Sprache ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert.
+      <Trans comment="Under the volume setting “automatisch” while the recording's volume level is not measured yet">
+        Der Pegel ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert.
       </Trans>
     );
   }
-  if (volume.speechLevelDb === null) {
+  if (volume.volumeLevelDb === null) {
     return (
       <Trans comment="Under the volume setting “automatisch” for a recording that is silent">
         In dieser Aufnahme ist kein hörbarer Ton, deshalb bleibt sie unverändert.
@@ -155,7 +155,7 @@ function VolumeEffectSentence({ volume }: { volume: VolumeView }) {
   }
   return (
     <Trans comment="Under the volume setting “automatisch”; {gain}: a gain like “+4,5 dB”">
-      Die Sprache wird auf den Pegel der anderen Aufnahmen gebracht: {gain}. Gilt beim Anhören und im Montagevideo.
+      Die Aufnahme wird auf den Pegel der anderen gebracht: {gain}. Gilt beim Anhören und im Montagevideo.
     </Trans>
   );
 }

@@ -297,7 +297,7 @@ export const audioAnalysis = sqliteTable("audio_analysis", {
   loudInIdle: json<{ atMediaMs: number; aboveFloorDb: number }[]>("loud_in_idle")
     .notNull()
     .default(sql`'[]'`),
-  speechLevelDb: real("speech_level_db"),
+  volumeLevelDb: real("volume_level_db"),
   version: integer("version").notNull(),
   analyzedAt: text("analyzed_at").notNull(),
 });

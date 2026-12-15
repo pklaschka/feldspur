@@ -449,15 +449,15 @@ export interface AppliedVolume {
 }
 
 /**
- * Gain and compressor of a source for the montage, null = unchanged. `speechLevelDb` is the measured speech level from
+ * Gain and compressor of a source for the montage, null = unchanged. `volumeLevelDb` is the measured volume level from
  * the audio analysis (null = not measured); it is only needed in “automatic” mode.
  */
 export function getAppliedVolume(
   source: Pick<Source, "volumeMode" | "volumeManualGainDb" | "volumeCompress">,
-  speechLevelDb: number | null,
+  volumeLevelDb: number | null,
 ): AppliedVolume | null {
   const volumeSetting = getVolumeSetting(source);
-  const gainDb = getAppliedGainDb(volumeSetting, speechLevelDb);
+  const gainDb = getAppliedGainDb(volumeSetting, volumeLevelDb);
   return isVolumeApplied(volumeSetting, gainDb) ? { gainDb, compress: volumeSetting.compress } : null;
 }
 

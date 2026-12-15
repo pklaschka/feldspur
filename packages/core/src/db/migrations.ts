@@ -352,6 +352,8 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE sources RENAME COLUMN level_mode TO volume_mode;
   ALTER TABLE sources RENAME COLUMN level_gain_db TO volume_manual_gain_db;
   ALTER TABLE sources RENAME COLUMN level_compress TO volume_compress;
+  -- The measured level is not specific to speech; a cache table, so no entries in the change log.
+  ALTER TABLE audio_analysis RENAME COLUMN speech_level_db TO volume_level_db;
 
   -- The change log: one statement per column and side, since an entry can hold all three keys. Only rows of
   -- sources; another table may have a key with the same name.

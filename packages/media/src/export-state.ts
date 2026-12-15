@@ -58,7 +58,7 @@ export function getFileStampText(path: string): string {
  * tables. If a new table of the project file determines what is exported, it must go in here (checklist in AGENTS.md).
  */
 function getContentHash(store: ProjectStore, sessionId: Id, transcript: SessionTranscript): string {
-  const levels = store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, a.speechLevelDb, a.version]);
+  const levels = store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, a.volumeLevelDb, a.version]);
   // Dataset details (issue #206) only if some are entered: that way the fingerprint otherwise stays as before.
   const dataset = getSessionDataset(store, sessionId);
   return getSha256(
@@ -76,7 +76,7 @@ function getContentHash(store: ProjectStore, sessionId: Id, transcript: SessionT
       devices: transcript.input.devices,
       persons: store.listPersons(),
       levels,
-      // Companion log computed here without the applied volume; the measured speech levels go in via `levels`.
+      // Companion log computed here without the applied volume; the measured volume levels go in via `levels`.
       protocol: formatProtocolCsv(store, transcript),
       variables: getDocumentVariables(transcript, getBaseName(transcript)),
       ...(Object.keys(dataset).length ? { dataset } : {}),

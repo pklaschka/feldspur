@@ -104,8 +104,8 @@ describe("project switch during a file dialog", () => {
 });
 
 describe("project switch while a call is computing", () => {
-  it("measuring the speech level names the switch instead of an error from the closed project", async () => {
-    // Given: an audio recording whose speech level is being measured (the file is made up, measuring fails)
+  it("measuring the volume level names the switch instead of an error from the closed project", async () => {
+    // Given: an audio recording whose volume level is being measured (the file is made up, measuring fails)
     const currentStore = requireStore();
     const source = currentStore.addSource({
       sessionId: currentStore.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id,

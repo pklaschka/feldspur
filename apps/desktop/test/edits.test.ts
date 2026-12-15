@@ -481,7 +481,7 @@ describe("volume", () => {
     expect(getRow(session.id, audio.id).volume).toMatchObject({
       setting: { mode: "auto", compress: true },
       appliedGainDb: 0,
-      isSpeechLevelMeasured: false,
+      isVolumeLevelMeasured: false,
     });
     expect(getRow(session.id, photo.id).volume).toBeNull();
     // When: 55 dB is set by hand, at most 40 apply
@@ -496,7 +496,7 @@ describe("volume", () => {
     );
   });
 
-  it("automatic: by the measured speech level, old analyses are recomputed", () => {
+  it("automatic: by the measured volume level, old analyses are recomputed", () => {
     const { session, audio } = seed();
     // Given: an analysis from an older version, without level, envelope −38 dBFS (1 byte per value)
     const byte = Math.round(((-38 + 100) / 100) * 250);
@@ -510,12 +510,12 @@ describe("volume", () => {
       version: 1,
       analyzedAt: new Date().toISOString(),
     });
-    // Then: the speech level counts as measured, and the gain brings it to −20 dB
+    // Then: the volume level counts as measured, and the gain brings it to −20 dB
     const volume = getRow(session.id, audio.id).volume!;
-    expect(volume.isSpeechLevelMeasured).toBe(true);
-    expect(volume.speechLevelDb).toBeCloseTo(-38, 0);
+    expect(volume.isVolumeLevelMeasured).toBe(true);
+    expect(volume.volumeLevelDb).toBeCloseTo(-38, 0);
     expect(volume.appliedGainDb).toBeCloseTo(18, 0);
-    expect(store.listAudioAnalyses(session.id)[0]!.speechLevelDb).toBeCloseTo(-38, 0);
+    expect(store.listAudioAnalyses(session.id)[0]!.volumeLevelDb).toBeCloseTo(-38, 0);
   });
 });
 

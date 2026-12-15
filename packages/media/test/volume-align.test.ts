@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getSpeechLevelDb } from "@feldspur/core";
+import { getVolumeLevelDb } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { findBestLag, refineAlignment } from "../src/align.ts";
 import { computeEnvelope, getAppliedVolumeFFmpegFilter } from "../src/audio.ts";
@@ -52,17 +52,17 @@ describeWithFFmpeg("Volume with FFmpeg", () => {
     // Given: a recording 24 dB quieter than normal
     const quiet = join(dir, "leise.wav");
     createSpeech(quiet, { volumeDb: -24 });
-    const before = getSpeechLevelDb((await computeEnvelope(quiet)).db)!;
+    const before = getVolumeLevelDb((await computeEnvelope(quiet)).db)!;
     expect(before).toBeLessThan(-30);
     // When: amplified without compressor, then it lies at −20 dB
     const out = join(dir, "angeglichen.wav");
     const gainDb = -20 - before;
     runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, compress: false }), out);
-    expect(getSpeechLevelDb((await computeEnvelope(out)).db)!).toBeCloseTo(-20, 0);
+    expect(getVolumeLevelDb((await computeEnvelope(out)).db)!).toBeCloseTo(-20, 0);
     // When: amplified with compressor, then it lies there to within 2 dB
     const compressed = join(dir, "kompressor.wav");
     runFFmpeg("-i", quiet, "-af", getAppliedVolumeFFmpegFilter({ gainDb, compress: true }), compressed);
-    const after = getSpeechLevelDb((await computeEnvelope(compressed)).db)!;
+    const after = getVolumeLevelDb((await computeEnvelope(compressed)).db)!;
     expect(Math.abs(after - -20)).toBeLessThan(2);
   });
 
