@@ -38,4 +38,5 @@ export {
   invalidateOtherSessionViews,
 } from "./queries.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
+export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";
 export { readStored, writeStored } from "./stored.ts";

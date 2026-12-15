@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
+import { NOTIFYING_STEP } from "../../../shared/steps.ts";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import type { Platform } from "../../platform/index.ts";
@@ -24,6 +25,7 @@ import { ReferencePointPane } from "./ReferencePointPane.tsx";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import { usePendingAnchorOnAxis } from "./usePendingAnchorOnAxis.ts";
 import { useObservedTimePrecisionOptions } from "./useObservedTimePrecisionOptions.ts";
+import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
 import styles from "./AnchorFlow.module.css";
 
 /** Properties of `AnchorFlow`. */
@@ -72,7 +74,10 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
         isPending={sessionChangeMutation.isPending}
         onSetAnchor={(change) =>
           sessionChangeMutation.mutate(change, {
-            onSuccess: () => onClose(true),
+            onSuccess: (anchoredView) => {
+              setSyncedClockUndoMessageText(NOTIFYING_STEP.anchorSet, device.id, view, anchoredView, i18n);
+              onClose(true);
+            },
             onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
           })
         }

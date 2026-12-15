@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { NOTIFYING_STEP } from "../../../shared/steps.ts";
 import type { ProposalRow, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
@@ -6,6 +7,7 @@ import { Button, showToast } from "../../ui/index.ts";
 import type { StereoPair } from "./stereoPair.ts";
 import { ListenAgainButton, StereoPairCheck } from "./StereoPairCheck.tsx";
 import { timeline } from "./store.ts";
+import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
@@ -35,7 +37,12 @@ export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalChe
       (platform) =>
         outcome === "accepted" ? platform.confirmAnchor(proposal.anchorId) : platform.removeAnchor(proposal.anchorId),
       {
-        onSuccess: () => onClose(outcome),
+        onSuccess: (settledView) => {
+          if (outcome === "accepted" && proposal.deviceId) {
+            setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, proposal.deviceId, view, settledView, i18n);
+          }
+          onClose(outcome);
+        },
         onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
       },
     );

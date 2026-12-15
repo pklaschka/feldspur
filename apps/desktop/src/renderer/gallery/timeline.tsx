@@ -47,6 +47,24 @@ const VIEW_WITH_WEAK_PROPOSAL: SessionView = {
 const withSyncedPhone = (device: DeviceRow): DeviceRow =>
   device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
 
+/**
+ * The calls of a session in which the phone's suggestion gets accepted: once it is, the history names the step, so
+ * the message with “Rückgängig” appears as in the app.
+ */
+function getAcceptingCalls() {
+  let isAccepted = false;
+  return {
+    confirmAnchor: async () => {
+      isAccepted = true;
+      return VIEW_WITH_ACCEPTED_PROPOSAL;
+    },
+    historyState: async () =>
+      isAccepted
+        ? { undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: 1 }
+        : { undo: null, redo: null, serial: 0 },
+  };
+}
+
 /** The session after the phone's suggestion was accepted: its clock is synced by a second anchor. */
 const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
   ...VIEW,
@@ -64,6 +82,16 @@ const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
       b: proposal.b,
     })),
   ],
+  // Its clock goes twelve seconds ahead, so its files lie twelve seconds earlier than before.
+  rows: VIEW.rows.map((row) =>
+    row.deviceId === "phone" && row.startPlainDateTimeMs !== null && row.endPlainDateTimeMs !== null
+      ? {
+          ...row,
+          startPlainDateTimeMs: row.startPlainDateTimeMs - 12_000,
+          endPlainDateTimeMs: row.endPlainDateTimeMs - 12_000,
+        }
+      : row,
+  ),
   proposals: [],
 };
 /** The row of the phone in the table of clocks, for which a suggestion waits. */
@@ -232,7 +260,7 @@ export const TIMELINE_STATES: GalleryState[] = [
     title: "Table of clocks right after a suggestion was accepted",
     render: showAfterSteps(
       [{ click: `${PHONE_ROW_SELECTOR} td:last-child button:first-of-type` }],
-      showApp(ROOM, { confirmAnchor: async () => VIEW_WITH_ACCEPTED_PROPOSAL }),
+      showApp(ROOM, getAcceptingCalls()),
     ),
   },
   {

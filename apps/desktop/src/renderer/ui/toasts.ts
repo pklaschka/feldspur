@@ -6,7 +6,9 @@
 
 /** A message after an action. */
 export interface ToastInput {
-  /** One sentence that says what happened. */
+  /** A first sentence that is set bold: what happened. The message reads `lead`, then `text`. */
+  lead?: string;
+  /** One sentence that says what happened, or what followed from it when `lead` says what happened. */
   text: string;
   /** One way to take it back or look at it. It must also exist elsewhere (“Rückgängig” has its key and menu entry). */
   action?: { label: string; run: () => void };

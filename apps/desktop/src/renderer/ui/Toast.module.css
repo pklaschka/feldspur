@@ -71,6 +71,11 @@
     min-inline-size: 0;
   }
 
+  /* The first sentence of a message that has two: what happened, before what followed from it. */
+  .lead {
+    font-weight: var(--weight-strong);
+  }
+
   /* “Rückgängig” and the like: a word that is a button. */
   .action {
     padding-inline: var(--space-2);

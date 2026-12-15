@@ -1,0 +1,196 @@
+// @vitest-environment happy-dom
+/**
+ * Room “Zeitachse”, the message after a clock was synced (`apps/desktop/src/renderer/rooms/timeline`): which
+ * sentences the room leaves for the frame's message with “Rückgängig”, and that the frame shows them.
+ */
+import { i18n } from "@lingui/core";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { NOTIFYING_STEP } from "../src/shared/steps.ts";
+import type { SessionView } from "../src/shared/api.ts";
+import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import {
+  resetRoomStores,
+  setPendingUndoMessageText,
+  takePendingUndoMessageText,
+} from "../src/renderer/platform/index.ts";
+import { getSyncedClockUndoMessageText } from "../src/renderer/rooms/timeline/syncedClockMessage.ts";
+import { click, closeApps, getToasts, openApp } from "./shell-app.tsx";
+
+const ROOM = `/session/${SESSION_ID}/timeline`;
+const PROPOSAL = VIEW.proposals[0]!;
+const PHONE_FILES = VIEW.rows.filter((row) => row.deviceId === "phone" && row.startPlainDateTimeMs !== null);
+/** The session once the phone's suggestion is accepted: its clock goes 0:12 ahead, so its files lie 0:12 earlier. */
+const VIEW_WITH_SYNCED_PHONE: SessionView = {
+  ...VIEW,
+  devices: VIEW.devices.map((device) =>
+    device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device,
+  ),
+  rows: VIEW.rows.map((row) =>
+    row.deviceId === "phone" && row.startPlainDateTimeMs !== null
+      ? { ...row, startPlainDateTimeMs: row.startPlainDateTimeMs - 12_000 }
+      : row,
+  ),
+  anchors: [...VIEW.anchors, { ...VIEW.anchors[0]!, id: PROPOSAL.anchorId, a: PROPOSAL.a, b: PROPOSAL.b }],
+  proposals: [],
+};
+const getMessage = (previousView: SessionView, view: SessionView) =>
+  getSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, "phone", previousView, view, i18n);
+
+describe("the sentences after a clock was synced", () => {
+  it("say how far the clock is off and which files moved how far", () => {
+    // When
+    const message = getMessage(VIEW, VIEW_WITH_SYNCED_PHONE)!;
+
+    // Then
+    expect(message.lead).toBe("Handy Testperson A geht 0:12 vor.");
+    expect(message.text).toMatch(/ lieg(t|en) jetzt 0:12 Min\. früher\.$/);
+    expect(message.text).toContain(PHONE_FILES.length === 1 ? " liegt " : " liegen ");
+  });
+
+  it("count the moved files by kind", () => {
+    // Given: the phone holds one video and two photos
+    const [first] = PHONE_FILES;
+    const rows = [
+      { ...first!, id: "p-video", kind: "video" as const },
+      { ...first!, id: "p-photo-1", kind: "photo" as const },
+      { ...first!, id: "p-photo-2", kind: "photo" as const },
+    ];
+    const moved = rows.map((row) => ({ ...row, startPlainDateTimeMs: row.startPlainDateTimeMs! + 63_000 }));
+
+    // When
+    const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
+
+    // Then
+    expect(message.text).toBe("1 Video und 2 Fotos liegen jetzt 1:03 Min. später.");
+  });
+
+  it.each`
+    placementChangeDurationMs | expectedText
+    ${-3_612_000}             | ${"1 Video liegt jetzt 1:00:12 Std. früher."}
+    ${86_400_000 + 12_000}    | ${"1 Video liegt jetzt 1 Tag 0:12 Min. später."}
+    ${86_400_000 + 7_200_000} | ${"1 Video liegt jetzt 1 Tag 2:00:00 Std. später."}
+    ${-400}                   | ${""}
+  `("a shift of $placementChangeDurationMs ms reads “$expectedText”", ({ placementChangeDurationMs, expectedText }) => {
+    // Given: the phone holds one video
+    const rows = [{ ...PHONE_FILES[0]!, id: "p-video", kind: "video" as const }];
+    const moved = rows.map((row) => ({
+      ...row,
+      startPlainDateTimeMs: row.startPlainDateTimeMs! + placementChangeDurationMs,
+    }));
+
+    // When
+    const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
+
+    // Then
+    expect(message.text).toBe(expectedText);
+  });
+
+  it("name diary scans and files of no known kind", () => {
+    // Given: the phone holds one diary scan and two files of no known kind
+    const [first] = PHONE_FILES;
+    const rows = [
+      { ...first!, id: "p-diary", kind: "diary" as const },
+      { ...first!, id: "p-other-1", kind: "other" as const },
+      { ...first!, id: "p-other-2", kind: "other" as const },
+    ];
+    const moved = rows.map((row) => ({ ...row, startPlainDateTimeMs: row.startPlainDateTimeMs! - 12_000 }));
+
+    // When
+    const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
+
+    // Then
+    expect(message.text).toBe("1 Tagebuchscan und 2 Dateien liegen jetzt 0:12 Min. früher.");
+  });
+
+  it("say only how the clock goes when no file moved", () => {
+    expect(getMessage(VIEW_WITH_SYNCED_PHONE, VIEW_WITH_SYNCED_PHONE)!.text).toBe("");
+  });
+
+  it("are none while the clock is not synced after all", () => {
+    expect(getMessage(VIEW, VIEW)).toBeNull();
+  });
+});
+
+describe("what a room leaves for the message after its step", () => {
+  it("is taken once, and only for its own step", () => {
+    // Given
+    const undoMessageText = { stepName: NOTIFYING_STEP.anchorSet, lead: "A", text: "B" };
+
+    // When, Then: another step takes nothing and clears what was left
+    setPendingUndoMessageText(undoMessageText);
+    expect(takePendingUndoMessageText(NOTIFYING_STEP.sourceRemoved)).toBeNull();
+    expect(takePendingUndoMessageText(NOTIFYING_STEP.anchorSet)).toBeNull();
+
+    // When, Then: its own step takes it, once
+    setPendingUndoMessageText(undoMessageText);
+    expect(takePendingUndoMessageText(NOTIFYING_STEP.anchorSet)).toEqual(undoMessageText);
+    expect(takePendingUndoMessageText(NOTIFYING_STEP.anchorSet)).toBeNull();
+  });
+});
+
+describe("the message after accepting a suggestion", () => {
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+    takePendingUndoMessageText("");
+    vi.restoreAllMocks();
+  });
+
+  const getPhoneRow = () =>
+    [...document.querySelectorAll("main tbody tr")].find((row) => row.textContent.includes("Handy Testperson A"))!;
+  const openWithHistory = async (
+    confirmAnchor: () => Promise<SessionView>,
+    stepLabel = `${NOTIFYING_STEP.proposalConfirmed}: Handy Testperson A`,
+  ) => {
+    let isAccepted = false;
+    return openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW,
+      confirmAnchor: async () => {
+        const view = await confirmAnchor();
+        isAccepted = true;
+        return view;
+      },
+      historyState: async () =>
+        isAccepted ? { undo: stepLabel, redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
+    });
+  };
+
+  it("says how the clock goes and what moved, with “Rückgängig”", async () => {
+    // Given
+    await openWithHistory(async () => VIEW_WITH_SYNCED_PHONE);
+
+    // When
+    await click([...getPhoneRow().querySelectorAll("button")].find((button) => button.textContent === "Übernehmen"));
+
+    // Then
+    const [toast] = getToasts();
+    expect(getToasts()).toHaveLength(1);
+    expect(toast).toContain("Handy Testperson A geht 0:12 vor.");
+    expect(toast).toContain("jetzt 0:12 Min. früher.");
+    expect(toast).toContain("Rückgängig");
+    expect(document.querySelector("[data-toast] strong")!.textContent).toBe("Handy Testperson A geht 0:12 vor.");
+  });
+
+  it("falls back to the name of the step when the view does not show the clock as synced", async () => {
+    // Given: the answer still shows the suggestion as waiting
+    await openWithHistory(async () => VIEW);
+
+    // When
+    await click([...getPhoneRow().querySelectorAll("button")].find((button) => button.textContent === "Übernehmen"));
+
+    // Then
+    expect(getToasts()[0]).toContain("Vorschlag übernommen: Handy Testperson A");
+  });
+
+  it("drops the sentences when the step that shows up raises no message", async () => {
+    // Given: the history names a step without a message
+    await openWithHistory(async () => VIEW_WITH_SYNCED_PHONE, "Uhrzeit eingetragen");
+
+    // When
+    await click([...getPhoneRow().querySelectorAll("button")].find((button) => button.textContent === "Übernehmen"));
+
+    // Then: no message, and nothing is left that a later step could show
+    expect(getToasts()).toHaveLength(0);
+    expect(takePendingUndoMessageText(NOTIFYING_STEP.proposalConfirmed)).toBeNull();
+  });
+});

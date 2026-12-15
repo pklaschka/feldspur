@@ -16,18 +16,21 @@ import {
   setProject,
   setSessionView,
   invalidateOtherSessionViews,
+  takePendingUndoMessageText,
   usePlatform,
+  type UndoMessageText,
 } from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
-import { showsUndoMessage, placeOfTarget } from "./history.ts";
+import { getStepName, showsUndoMessage, placeOfTarget } from "./history.ts";
 
 /**
  * Makes undo and redo work for the open project. It draws nothing itself: it attaches the two commands
  * (`EDIT_COMMANDS.undo` and `.redo`, which the buttons in the header and the keys run) to the project's history, and
  * shows the messages that belong to them:
  *
- * - after a step that replaces asking beforehand (such as “Quelle entfernt”): the step's name with “Rückgängig”;
+ * - after a step that replaces asking beforehand (such as “Quelle entfernt”): the step's name with “Rückgängig”, or,
+ *   where the room that made the step left sentences about it (`takePendingUndoMessageText`), those sentences;
  * - after undo or redo: what was undone or redone, with the way back and, if the spot is in the open session, “Zeigen”;
  * - when a step cannot be taken back right now: the reason.
  *
@@ -82,16 +85,21 @@ export function History() {
   // A new step that replaces asking beforehand says so, with the way back. Undo and redo raise no counter, so their
   // own message is not followed by this one.
   const seen = useRef<number | null>(null);
-  const announceStep = useEffectEvent((label: string) => {
-    showToast({ text: label, action: { label: undoLabel, run: () => stepMutation.mutate(false) } });
+  const announceStep = useEffectEvent((label: string, undoMessageText: UndoMessageText | null) => {
+    showToast({
+      ...(undoMessageText ? { lead: undoMessageText.lead, text: undoMessageText.text } : { text: label }),
+      action: { label: undoLabel, run: () => stepMutation.mutate(false) },
+    });
   });
   useEffect(() => {
     if (!history) return;
     const before = seen.current;
     seen.current = history.serial;
-    if (before !== null && history.serial > before && history.undo && showsUndoMessage(history.undo)) {
-      announceStep(history.undo);
-    }
+    if (before === null || history.serial <= before) return;
+    // The room that made the step may have left sentences that say more than the step's name. They are taken with
+    // every new step, also one without a message (“Uhrzeit eingetragen”), so they cannot turn up after a later step.
+    const undoMessageText = takePendingUndoMessageText(getStepName(history.undo ?? ""));
+    if (history.undo && showsUndoMessage(history.undo)) announceStep(history.undo, undoMessageText);
   }, [history]);
   return null;
 }
