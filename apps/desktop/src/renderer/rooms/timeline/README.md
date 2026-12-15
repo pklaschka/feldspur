@@ -29,6 +29,7 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `stereoPair.ts`, `useStereoPairPlayer.ts`, `useProposalCheck.ts`, `ProposalCheckFlow.tsx`                                                                                                                                    | „Zur Kontrolle anhören“: die zwei Aufnahmen eines Vorschlags, links und rechts; Bereich im Arbeitsbereich                                  |
 | `anchorPoints.ts`, `AnchorFlow.tsx`, `AnchorPointPane.tsx`, `DeviceClockPointPane.tsx`, `ReferencePointPane.tsx`, `FramePicker.tsx`, `MediaScrubber.tsx`, `FilePicker.tsx`, `AnchorFlowResult.tsx`, `useAnchorFlowDevice.ts` | „Anker setzen“: zwei Stellen nebeneinander, was daraus folgt, Genauigkeit und Notiz                                                        |
 | `TaskPanelFlowHeader.tsx`                                                                                                                                                                                                    | Kopf eines Ablaufs im Arbeitsbereich: Titel und ein Satz, wahlweise mit Weg zurück zu „Uhren“                                              |
+| `anchors.ts`, `AnchorMark.tsx`, `AnchorLink.tsx`, `AnchorCard.tsx`, `useOpenAnchor.ts`                                                                                                                                       | Gesetzte Anker auf der Achse: Marke an jedem Ende, gestrichelte Linie dazwischen, Karte zum Ansehen und Löschen.                           |
 | `EmptyTimelineMessage.tsx`                                                                                                                                                                                                   | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                                                |
 | `store.ts`                                                                                                                                                                                                                   | was der Raum sich merkt: Zoom und Rollstand beim Verlassen                                                                                 |
 
@@ -69,6 +70,10 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Bild oder Video mit Reglerzeile, Reglerzeile, Knopfreihe zur Wahl der Datei | `FramePicker`, `MediaScrubber`, `FilePicker`                                                      |
 | „Wie genau triffst du den Moment?“                                          | `AnchorPrecision`, `ANCHOR_PRECISION_MS`                                                          |
 | Abweichung, die aus den zwei Stellen folgt                                  | `anchorOffsetMs`, `getAnchorOffsetMs()`                                                           |
+| Ein Punkt eines gesetzten Ankers auf einer Spur                             | Komponente `AnchorMark`, Daten `AnchorPointPlacement` (`Track.anchorPointPlacements`)             |
+| Gestrichelte Linie zwischen den zwei Punkten                                | `AnchorLink`, sie führt zu `otherPointTrackIndex`                                                 |
+| Karte eines Ankers, und welcher gerade offen ist                            | `AnchorCard`; in der Adresse `?anchor=`, `useOpenAnchorId()`                                      |
+| Gerät, dessen Uhr ein Anker stellt                                          | `findAnchoredDevice()`                                                                            |
 
 ## Die Achse ist HTML
 
@@ -225,6 +230,29 @@ Tag, der sie der Geräteuhr am nächsten bringt (`findNearestPlainDateTimeMs`); 
 Hauptprozess sie liest („10:20“, „10:20:47“), ergibt eine Abweichung, eine halb getippte („10:2“) noch nicht. Die
 Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`OBSERVED_TIME_PRECISION_MS`: 1 s, 1 Min.,
 5 Min.).
+
+## Anker auf der Achse
+
+Jeder gesetzte Anker (`SessionView.anchors`) hat zwei Punkte, je einen in einer Datei. `getTracks` legt jeden Punkt
+als `AnchorPointPlacement` auf die Spur des Geräts, dem die Datei gehört, an den Moment des Ankers. Stimmen die Uhren, liegen
+beide Punkte an derselben Stelle der Achse; der untere Punkt zeichnet die gestrichelte Linie zum oberen (`AnchorLink`),
+so lang wie die Spuren dazwischen hoch sind; zwei Punkte auf derselben Spur bekommen keine Linie. Ein Punkt, dessen
+Datei keine Lage hat, bekommt keine Marke; hat keine der beiden Dateien eine, nennt die Karte den Moment ohne Uhrzeit.
+Den Namen der Marke („Anker: A-01 = V-01 bei 10:08:10“) schreibt die Oberfläche aus Kürzeln und Uhrzeit, nicht aus dem
+deutschen `AnchorRow.description`.
+
+Eine Marke ist ein Knopf (`AnchorMark`). Er schreibt den Anker in die Adresse (`?anchor=`), und `AnchorCard` zeigt den
+Anker, den die Adresse nennt: welche zwei Dateien er verbindet, wann der Moment ist, wie der Anker gefunden wurde und
+was daraus für die Uhr folgt. Weil die Adresse führt, öffnet „Anker ansehen oder löschen…“ im Menü der Uhr dieselbe
+Karte, bei mehreren Ankern eines Geräts die des ersten (`findDeviceAnchor`); die übrigen erreicht man an ihren Marken. Die Karte hängt als `popover` an der unteren Marke; liegt die Marke außerhalb des
+sichtbaren Teils, rollt die Achse sie zuerst ins Bild.
+
+„Anker löschen“ ist der Befehl `removeAnchor` (Entf), der nur gilt, solange eine Karte offen ist. Er ruft
+`platform.removeAnchor`, denselben Aufruf wie „Vorschlag verwerfen“; der Schritt „Anker entfernt“ meldet sich mit
+„Rückgängig“. Danach nimmt die Achse den Fokus zurück (das Ding, das Tab erreicht), weil die Marken verschwunden sind.
+Ein zweiter Druck, solange das Löschen läuft, tut nichts; scheitert es, bleibt die Karte offen, und eine Meldung sagt,
+warum. Was aus dem Anker für die Uhr folgt, ist die ganze Abweichung mit Tagen wie in der Uhrentabelle; setzt ein
+weiterer Anker dieselbe Uhr, sagt der Hinweis unter „Anker löschen“, dass sie abgeglichen bleibt.
 
 ## Maße auf der Achse und ihre Namen
 

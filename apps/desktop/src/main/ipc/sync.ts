@@ -222,7 +222,7 @@ export function registerSyncIpc(): void {
     },
   );
 
-  handleSessionChange(IPC.rejectAnchor, NOTIFYING_STEP.anchorRemoved, (store, anchorId: string) => {
+  handleSessionChange(IPC.removeAnchor, NOTIFYING_STEP.anchorRemoved, (store, anchorId: string) => {
     const anchor = store.getAnchor(anchorId);
     store.deleteAnchor(anchorId);
     return anchor.sessionId;

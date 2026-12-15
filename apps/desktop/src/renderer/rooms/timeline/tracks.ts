@@ -3,7 +3,15 @@
  * at their fraction of the axis. Pure functions over the session's view; positions come computed from the main process
  * and are only turned into fractions here.
  */
-import type { DeviceClockState, DeviceRow, DiaryEntryRow, SessionView, SourceRow } from "../../../shared/api.ts";
+import type {
+  AnchorRow,
+  DeviceClockState,
+  DeviceRow,
+  DiaryEntryRow,
+  SessionView,
+  SourceRow,
+} from "../../../shared/api.ts";
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { getDeviceClockState } from "../../platform/index.ts";
 import { getAxisFraction, type AxisRange } from "./axis.ts";
 
@@ -23,6 +31,34 @@ export type TimelineItem =
       lengthAxisFraction: number;
     };
 
+/**
+ * One point of a set anchor as it lies on a track: the moment the anchor ties, in the track of the device whose file
+ * the point lies in. Both points of an anchor lie at the same place of the axis once the clocks are set by it.
+ */
+export interface AnchorPointPlacement {
+  /** Unique among all points on the axis. */
+  id: string;
+  anchor: AnchorRow;
+  /** Short labels of the anchor's two files (“A-01”, “V-02”), in the anchor's order; “?” for a file that is gone. */
+  fileLabels: readonly [string, string];
+  /** The moment as this point's file places it on the axis: its start plus where the point lies in it. */
+  momentPlainDateTimeMs: PlainDateTimeMs;
+  /** Where on the axis the point lies (`getAxisFraction`). */
+  axisFraction: number;
+  /** The track this point lies on, counted from the top of the axis. */
+  trackIndex: number;
+  /**
+   * The track the anchor's other point lies on, which is where the line between the two leads; `null` when the other
+   * point lies on no track.
+   */
+  otherPointTrackIndex: number | null;
+  /**
+   * Where on the axis the anchor's other point lies (`getAxisFraction`); `null` with `otherPointTrackIndex`. It differs
+   * from `axisFraction` when the anchor disagrees with the clocks, as in an overdetermined clock.
+   */
+  otherPointAxisFraction: number | null;
+}
+
 /** A track of the time axis: a device with what lies on it. */
 export interface Track {
   /** `null` gathers the files that belong to no device. */
@@ -33,6 +69,8 @@ export interface Track {
   sources: SourceRow[];
   /** What has a position, in the order of time. */
   timelineItems: TimelineItem[];
+  /** The points of the session's set anchors that point into files of this track. */
+  anchorPointPlacements: AnchorPointPlacement[];
 }
 
 /** Where a device's track stands by the kind of the device, from the top; the reference clock always comes first. */
@@ -102,10 +140,56 @@ export function getTracks(view: SessionView, axisRange: AxisRange): Track[] {
       deviceClockState: device && getDeviceClockState(device, view),
       sources,
       timelineItems: timelineItems.toSorted((a, b) => a.startAxisFraction - b.startAxisFraction),
+      anchorPointPlacements: [],
     };
   };
   const trackWithoutDevice = getTrack(null);
-  return [...devices.map(getTrack), ...(trackWithoutDevice.sources.length ? [trackWithoutDevice] : [])];
+  const tracks = [...devices.map(getTrack), ...(trackWithoutDevice.sources.length ? [trackWithoutDevice] : [])];
+  return getTracksWithAnchorPointPlacements(tracks, view, axisRange);
+}
+
+/**
+ * The tracks with the points of the set anchors on them. A point whose file has no position, or is on no track, gets no
+ * mark; the other point then stands alone. Two points on the same track get no line between them.
+ */
+function getTracksWithAnchorPointPlacements(
+  tracks: readonly Track[],
+  view: Pick<SessionView, "rows" | "anchors">,
+  axisRange: AxisRange,
+): Track[] {
+  const findFileLabel = (sourceId: string) => view.rows.find((row) => row.id === sourceId)?.label ?? "?";
+  const findAnchorPointOnTracks = (anchor: AnchorRow, pointName: "a" | "b") => {
+    const point = anchor[pointName];
+    for (const [trackIndex, track] of tracks.entries()) {
+      const row = track.sources.find((candidate) => candidate.id === point.sourceId);
+      if (row?.startPlainDateTimeMs == null) continue;
+      const momentPlainDateTimeMs = row.startPlainDateTimeMs + point.atMediaMs;
+      const axisFraction = getAxisFraction(axisRange, momentPlainDateTimeMs);
+      return { id: `${anchor.id}-${pointName}`, momentPlainDateTimeMs, axisFraction, trackIndex };
+    }
+    return null;
+  };
+  const anchorPointPlacementsByTrack: AnchorPointPlacement[][] = tracks.map(() => []);
+  for (const anchor of view.anchors) {
+    const fileLabels = [findFileLabel(anchor.a.sourceId), findFileLabel(anchor.b.sourceId)] as const;
+    const points = [findAnchorPointOnTracks(anchor, "a"), findAnchorPointOnTracks(anchor, "b")].flatMap(
+      (point) => point ?? [],
+    );
+    for (const point of points) {
+      const otherPoint = points.find((candidate) => candidate !== point);
+      anchorPointPlacementsByTrack[point.trackIndex]!.push({
+        ...point,
+        anchor,
+        fileLabels,
+        otherPointTrackIndex: otherPoint?.trackIndex ?? null,
+        otherPointAxisFraction: otherPoint?.axisFraction ?? null,
+      });
+    }
+  }
+  return tracks.map((track, trackIndex) => ({
+    ...track,
+    anchorPointPlacements: anchorPointPlacementsByTrack[trackIndex]!,
+  }));
 }
 
 /** The arrow keys and where they lead from an item: along its track, or to the nearest item of the next track. */

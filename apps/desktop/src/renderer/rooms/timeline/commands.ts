@@ -5,7 +5,7 @@
 import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../../commands/index.ts";
 
-/** Playing what lies under the playhead, and the legend of the axis. */
+/** Playing what lies under the playhead, the legend of the axis, and deleting the anchor whose card is open. */
 export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   togglePlayback: {
     label: msg({
@@ -22,5 +22,13 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
       message: "Zeichenerklärung",
     }),
     keys: [],
+  },
+  removeAnchor: {
+    label: msg({
+      comment:
+        "Command in the room “Zeitachse” and button on the card of an anchor: removes the anchor the card shows; can be undone",
+      message: "Anker löschen",
+    }),
+    keys: ["Delete"],
   },
 });

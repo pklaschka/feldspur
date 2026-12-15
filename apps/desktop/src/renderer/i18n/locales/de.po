@@ -1006,9 +1006,16 @@ msgid "Anhören"
 msgstr "Anhören"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
+#. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Anker"
 msgstr "Anker"
+
+#. Entry in a device's menu in the table of clocks in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
+msgid "Anker ansehen oder löschen…"
+msgstr "Anker ansehen oder löschen…"
 
 #. Title of the task panel while an anchor is set; {deviceLabel}: name of the device
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
@@ -1019,6 +1026,11 @@ msgstr "Anker für {deviceLabel}"
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "Anker gehen vor"
 msgstr "Anker gehen vor"
+
+#. Command in the room “Zeitachse” and button on the card of an anchor: removes the anchor the card shows; can be undone
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Anker löschen"
+msgstr "Anker löschen"
 
 #. Button in the table of clocks: opens the flow that sets an anchor for this device by hand
 #. Button that sets the anchor from the two points shown
@@ -1031,6 +1043,16 @@ msgstr "Anker setzen"
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "Anker und Fortsetzungen zu Dateien, die hier bleiben, entfallen. Die Uhr des Geräts gleichst du im anderen Einsatz neu ab."
 msgstr "Anker und Fortsetzungen zu Dateien, die hier bleiben, entfallen. Die Uhr des Geräts gleichst du im anderen Einsatz neu ab."
+
+#. Title of the card of an anchor; {firstLabel}, {secondLabel}: short labels of the two files it ties, like A-01 and V-02
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Anker: {firstLabel} = {secondLabel}"
+msgstr "Anker: {firstLabel} = {secondLabel}"
+
+#. Read out for an anchor's mark on the time axis; {firstLabel}, {secondLabel}: short labels of the two files it ties, like A-01 and V-02; {plainTimeString}: time of day of the moment, hh:mm:ss
+#: apps/desktop/src/renderer/rooms/timeline/AnchorMark.tsx
+msgid "Anker: {firstLabel} = {secondLabel} bei {plainTimeString}"
+msgstr "Anker: {firstLabel} = {secondLabel} bei {plainTimeString}"
 
 #. Backups: column with the reason of the backup
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -1337,6 +1359,21 @@ msgstr "Danach führen fünf Räume durch den Einsatz"
 msgid "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
 msgstr "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
 
+#. On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Daraus folgt: {deviceLabel} geht {offset} nach."
+msgstr "Daraus folgt: {deviceLabel} geht {offset} nach."
+
+#. On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Daraus folgt: {deviceLabel} geht {offset} vor."
+msgstr "Daraus folgt: {deviceLabel} geht {offset} vor."
+
+#. On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Daraus folgt: {deviceLabel} geht richtig."
+msgstr "Daraus folgt: {deviceLabel} geht richtig."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Datum liegt zu weit vom Datum der Geräteuhr entfernt."
 msgstr "Das Datum liegt zu weit vom Datum der Geräteuhr entfernt."
@@ -1543,10 +1580,45 @@ msgstr "Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sic
 msgid "Der Titel darf nicht leer sein."
 msgstr "Der Titel darf nicht leer sein."
 
+#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Derselbe Moment in beiden Dateien, am Klatschen erkannt."
+msgstr "Derselbe Moment in beiden Dateien, am Klatschen erkannt."
+
+#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Derselbe Moment in beiden Dateien, über die Tonspur gefunden."
+msgstr "Derselbe Moment in beiden Dateien, über die Tonspur gefunden."
+
+#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Derselbe Moment in beiden Dateien, von Hand gezeigt."
+msgstr "Derselbe Moment in beiden Dateien, von Hand gezeigt."
+
+#. Legend of the time axis: name of a shape, or the sentence that explains it
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Derselbe Moment in zwei Quellen. Die Linie verbindet beide."
+msgstr "Derselbe Moment in zwei Quellen. Die Linie verbindet beide."
+
 #. Heading of the second pane of “Anker setzen”
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Derselbe Moment mit bekannter Uhrzeit"
 msgstr "Derselbe Moment mit bekannter Uhrzeit"
+
+#. On the card of an anchor: when its moment is and how the anchor was found; {plainTimeString}: time of day, hh:mm:ss, set bold
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Derselbe Moment um <0>{plainTimeString}</0>, am Klatschen erkannt."
+msgstr "Derselbe Moment um <0>{plainTimeString}</0>, am Klatschen erkannt."
+
+#. On the card of an anchor: when its moment is and how the anchor was found; {plainTimeString}: time of day, hh:mm:ss, set bold
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Derselbe Moment um <0>{plainTimeString}</0>, über die Tonspur gefunden."
+msgstr "Derselbe Moment um <0>{plainTimeString}</0>, über die Tonspur gefunden."
+
+#. On the card of an anchor: when its moment is and how the anchor was found; {plainTimeString}: time of day, hh:mm:ss, set bold
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Derselbe Moment um <0>{plainTimeString}</0>, von Hand gezeigt."
+msgstr "Derselbe Moment um <0>{plainTimeString}</0>, von Hand gezeigt."
 
 #. {name}: file name
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -1556,6 +1628,11 @@ msgstr "Die {name} in diesem Ordner enthält keine Prüfsummen."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Analyse wurde abgebrochen."
 msgstr "Die Analyse wurde abgebrochen."
+
+#. Below “Anker löschen” on the card of an anchor whose device has further anchors: what deleting does
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Die anderen Anker halten die Uhr abgeglichen. Löschen lässt sich rückgängig machen."
+msgstr "Die anderen Anker halten die Uhr abgeglichen. Löschen lässt sich rückgängig machen."
 
 #. In “Anker setzen” above the time the device's clock showed at the point of a recording
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
@@ -3372,6 +3449,11 @@ msgstr "Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein
 msgid "Öffnen"
 msgstr "Öffnen"
 
+#. Below “Anker löschen” on the card of an anchor: what deleting does
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "Ohne Anker gilt die Uhr wieder als nicht abgeglichen. Löschen lässt sich rückgängig machen."
+msgstr "Ohne Anker gilt die Uhr wieder als nicht abgeglichen. Löschen lässt sich rückgängig machen."
+
 #. Hint at the offset field of a clock, after what the entry does
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 msgid "Ohne Anker gilt die Zahl als deine Angabe."
@@ -3654,8 +3736,10 @@ msgstr "Schlagworte"
 
 #. Button that closes a dialog which only reports something
 #. Button with a cross in the corner of a dialog
+#. Name of the button that closes the card of an anchor
 #. Name of the button that closes the explanation of syncing clocks
 #. Name of the button that closes the legend of the time axis
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockHelp.tsx
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx

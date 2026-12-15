@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useRef, type ReactNode } from "react";
 import { useCommand } from "../../commands/index.ts";
-import { IconButton } from "../../ui/index.ts";
+import { Icon, IconButton } from "../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import styles from "./Legend.module.css";
 
@@ -81,6 +81,14 @@ function LegendEntries() {
       <LegendEntry sample={<i className={styles.loudSample} />} name={t`Laute Stelle`}>
         {t`Zwischen zwei Episoden war es kurz laut. Ein Klick legt dort eine Mini-Episode an.`}
       </LegendEntry>
+      <LegendEntry
+        sample={
+          <i className={styles.anchorSample}>
+            <Icon name="anchor" />
+          </i>
+        }
+        name={t`Anker`}
+      >{t`Derselbe Moment in zwei Quellen. Die Linie verbindet beide.`}</LegendEntry>
       <LegendEntry sample={<i className={styles.playheadSample} />} name={t`Abspielmarke`}>
         {t`Ein Klick in die Zeitachse setzt sie.`}
       </LegendEntry>

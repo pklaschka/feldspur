@@ -1,0 +1,37 @@
+/*
+ * One end of a set anchor on a track (`AnchorMark.tsx`): a round mark whose middle sits on the moment (`--at`), in
+ * the middle of the track's height, over what lies there.
+ */
+@layer app {
+  .anchorMark {
+    --at: 0%;
+    --anchor-mark-size: calc(6 * var(--grid));
+    --ring-width: 2px;
+
+    display: grid;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--at);
+    z-index: 1;
+    place-items: center;
+    inline-size: var(--anchor-mark-size);
+    block-size: var(--anchor-mark-size);
+    margin-block: auto;
+    border: 0;
+    border-radius: var(--radius-round);
+    padding: 0;
+    background-color: var(--ink);
+    color: var(--panel);
+    /* A ring in the ground's colour keeps the mark apart from the bar below it. */
+    box-shadow: 0 0 0 var(--ring-width) var(--panel);
+    cursor: pointer;
+    translate: -50% 0;
+
+    /* The card hangs at the mark whose anchor it shows; of the two ends the lower one, which comes last. */
+    &[aria-expanded="true"] {
+      anchor-name: --open-anchor-mark;
+      background-color: var(--accent);
+      color: var(--accent-ink);
+    }
+  }
+}

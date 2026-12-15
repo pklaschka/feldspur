@@ -2,6 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import type { DeviceClockState, DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
 import type { Platform } from "../../platform/index.ts";
 import { Button } from "../../ui/index.ts";
+import { findDeviceAnchor } from "./anchors.ts";
 import { DeviceClockMenu } from "./DeviceClockMenu.tsx";
 import { hasFruitlessAnalysis, isClearProposal } from "./proposals.ts";
 import { timeline } from "./store.ts";
@@ -68,6 +69,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
       <DeviceClockMenu
         device={device}
         proposal={deviceClockState.kind === "proposed" ? proposal : null}
+        anchor={findDeviceAnchor(sessionView, device.id)}
         onChange={onChange}
         onEditOffset={onEditOffset}
       />

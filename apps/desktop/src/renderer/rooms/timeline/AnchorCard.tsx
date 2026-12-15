@@ -1,0 +1,218 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { toPlainTimeString } from "@feldspur/core/time";
+import { useRef } from "react";
+import type { AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
+import { useCommand, useCommandInfo } from "../../commands/index.ts";
+import { formatErrorLine } from "../../errors/index.ts";
+import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
+import { getDeviceClockState } from "../../platform/index.ts";
+import { Button, Icon, IconButton, Kbd, showToast } from "../../ui/index.ts";
+import { findAnchoredDevice, findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
+import { TIMELINE_COMMANDS } from "./commands.ts";
+import { useOpenAnchor } from "./useOpenAnchor.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import styles from "./AnchorCard.module.css";
+
+/** Properties of `AnchorCard`. */
+export interface AnchorCardProps {
+  /** Id of the card; the marks on the axis open it as its buttons. */
+  id: string;
+  view: SessionView;
+  /** Called after the anchor was deleted, whose marks held the focus before the card took it. */
+  onDeleted: () => void;
+}
+
+/**
+ * The card of a set anchor (“Anker: A-01 = V-02”): a small sheet that floats at the anchor's mark on the time axis
+ * and says which two files it ties at which moment, how it was found and what follows for the device's clock; “Anker
+ * löschen” (Entf) removes it, which the message that follows can undo. Shows the anchor the address names
+ * (`?anchor=`), so the menu of a device's clock can lead here as well; Esc, its close button and a click elsewhere
+ * close it and take the anchor out of the address. An anchor that is gone (deleted, undone elsewhere) closes it too.
+ */
+export function AnchorCard({ id, view, onDeleted }: AnchorCardProps) {
+  const card = useRef<HTMLDivElement>(null);
+  const { i18n } = useLingui();
+  const { anchor, closeAnchor } = useOpenAnchor(view, card);
+  const hasAnchor = anchor !== null;
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  useCommand(
+    TIMELINE_COMMANDS.removeAnchor,
+    () => {
+      // A second press while the first runs would delete an anchor that is about to be gone, and fail. The button
+      // stays as it is meanwhile: disabled, it would drop the focus.
+      if (!anchor || sessionChangeMutation.isPending) return;
+      sessionChangeMutation.mutate((platform) => platform.removeAnchor(anchor.id), {
+        onSuccess: onDeleted,
+        // The card stays open, and with it the focus.
+        onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      });
+    },
+    hasAnchor,
+  );
+  const headingId = `${id}-heading`;
+  return (
+    <div
+      id={id}
+      ref={card}
+      popover="auto"
+      role="dialog"
+      tabIndex={-1}
+      aria-labelledby={headingId}
+      className={styles.anchorCard}
+      onToggle={(event) => {
+        if (event.newState === "open") card.current?.focus();
+        else if (hasAnchor) closeAnchor();
+      }}
+    >
+      {anchor && <AnchorCardBody anchor={anchor} view={view} headingId={headingId} onClose={closeAnchor} />}
+    </div>
+  );
+}
+
+/** What the card says about its anchor, with the button that closes the card and the one that deletes the anchor. */
+function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId: string; onClose: () => void }) {
+  const { t } = useLingui();
+  const { anchor, view, headingId, onClose } = props;
+  return (
+    <>
+      <div className={styles.head}>
+        <h2 id={headingId} className={styles.heading}>
+          <Icon name="anchor" />
+          <AnchorTitle anchor={anchor} view={view} />
+        </h2>
+        <IconButton
+          icon="close"
+          variant="ghost"
+          size="sm"
+          label={t({ comment: "Name of the button that closes the card of an anchor", message: "Schließen" })}
+          onClick={onClose}
+        />
+      </div>
+      <AnchorMomentSentence anchor={anchor} view={view} />
+      {anchor.note && <p className={styles.note}>{anchor.note}</p>}
+      <AnchoredClockSentence device={findAnchoredDevice(anchor, view)} view={view} />
+      <div className={styles.actions}>
+        <DeleteAnchorButton />
+      </div>
+      <p className={styles.hint}>
+        {hasOtherAnchorForSameDevice(anchor, view) ? (
+          <Trans comment="Below “Anker löschen” on the card of an anchor whose device has further anchors: what deleting does">
+            Die anderen Anker halten die Uhr abgeglichen. Löschen lässt sich rückgängig machen.
+          </Trans>
+        ) : (
+          <Trans comment="Below “Anker löschen” on the card of an anchor: what deleting does">
+            Ohne Anker gilt die Uhr wieder als nicht abgeglichen. Löschen lässt sich rückgängig machen.
+          </Trans>
+        )}
+      </p>
+    </>
+  );
+}
+
+/**
+ * “Anker löschen” with its key written on it, as the design shows it. A plain button over the command rather than a
+ * `CommandButton`, whose tooltip would say the key a second time.
+ */
+function DeleteAnchorButton() {
+  const command = useCommandInfo(TIMELINE_COMMANDS.removeAnchor);
+  return (
+    <Button
+      size="sm"
+      className={styles.deleteButton}
+      onClick={command.run}
+      disabled={!command.active}
+      aria-keyshortcuts={command.ariaKeys}
+    >
+      {command.label}
+      {command.keys && <Kbd>{command.keys}</Kbd>}
+    </Button>
+  );
+}
+
+/** The card's title: the short labels of the two files the anchor ties (“Anker: A-01 = V-02”). */
+function AnchorTitle({ anchor, view }: { anchor: AnchorRow; view: SessionView }) {
+  const findLabel = (sourceId: string) => view.rows.find((row) => row.id === sourceId)?.label ?? "?";
+  const firstLabel = findLabel(anchor.a.sourceId);
+  const secondLabel = findLabel(anchor.b.sourceId);
+  return (
+    <Trans comment="Title of the card of an anchor; {firstLabel}, {secondLabel}: short labels of the two files it ties, like A-01 and V-02">
+      Anker: {firstLabel} = {secondLabel}
+    </Trans>
+  );
+}
+
+/**
+ * The sentence that says when the anchor's moment is and how the anchor was found, by its kind; without the time
+ * while neither file has a position on the axis.
+ */
+function AnchorMomentSentence({ anchor, view }: { anchor: AnchorRow; view: SessionView }) {
+  const anchorPlainDateTimeMs = findAnchorPlainDateTimeMs(anchor, view);
+  if (anchorPlainDateTimeMs === null) return <AnchorKindSentence anchor={anchor} />;
+  const plainTimeString = toPlainTimeString(anchorPlainDateTimeMs);
+  return (
+    <p>
+      {/* lingui-set comment="On the card of an anchor: when its moment is and how the anchor was found; {plainTimeString}: time of day, hh:mm:ss, set bold" */}
+      {anchor.kind === "audio-correlation" ? (
+        <Trans>
+          Derselbe Moment um <b>{plainTimeString}</b>, über die Tonspur gefunden.
+        </Trans>
+      ) : anchor.kind === "clap" ? (
+        <Trans>
+          Derselbe Moment um <b>{plainTimeString}</b>, am Klatschen erkannt.
+        </Trans>
+      ) : (
+        <Trans>
+          Derselbe Moment um <b>{plainTimeString}</b>, von Hand gezeigt.
+        </Trans>
+      )}
+      {/* lingui-reset */}
+    </p>
+  );
+}
+
+/** How the anchor was found, by its kind, for an anchor whose moment has no time on the axis yet. */
+function AnchorKindSentence({ anchor }: { anchor: AnchorRow }) {
+  return (
+    <p>
+      {/* lingui-set comment="On the card of an anchor whose files have no position on the time axis yet: how the anchor was found" */}
+      {anchor.kind === "audio-correlation" ? (
+        <Trans>Derselbe Moment in beiden Dateien, über die Tonspur gefunden.</Trans>
+      ) : anchor.kind === "clap" ? (
+        <Trans>Derselbe Moment in beiden Dateien, am Klatschen erkannt.</Trans>
+      ) : (
+        <Trans>Derselbe Moment in beiden Dateien, von Hand gezeigt.</Trans>
+      )}
+      {/* lingui-reset */}
+    </p>
+  );
+}
+
+/**
+ * What follows from the anchor for the clock of the device it sets, with whole days in front as in the table of
+ * clocks; nothing when that device is not known or its clock is not synced.
+ */
+function AnchoredClockSentence({ device, view }: { device: DeviceRow | null; view: SessionView }) {
+  const { i18n } = useLingui();
+  if (!device) return null;
+  const { kind, aheadOfReferenceMs } = getDeviceClockState(device, view);
+  if (kind !== "synced" || aheadOfReferenceMs === null) return null;
+  const deviceLabel = device.label;
+  const offset = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
+  return (
+    <p className={styles.consequence}>
+      {/* lingui-set comment="On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front" */}
+      {aheadOfReferenceMs === 0 ? (
+        <Trans>Daraus folgt: {deviceLabel} geht richtig.</Trans>
+      ) : aheadOfReferenceMs < 0 ? (
+        <Trans>
+          Daraus folgt: {deviceLabel} geht {offset} nach.
+        </Trans>
+      ) : (
+        <Trans>
+          Daraus folgt: {deviceLabel} geht {offset} vor.
+        </Trans>
+      )}
+      {/* lingui-reset */}
+    </p>
+  );
+}

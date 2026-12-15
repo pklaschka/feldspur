@@ -12,6 +12,7 @@ import {
   formatPercent,
   type AxisRange,
 } from "./axis.ts";
+import { AnchorCard } from "./AnchorCard.tsx";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
 import type { Envelope } from "./envelope.ts";
 import { EpisodeTrack } from "./EpisodeTrack.tsx";
@@ -21,6 +22,7 @@ import { Playhead } from "./Playhead.tsx";
 import { TimelineTrack } from "./TimelineTrack.tsx";
 import type { TimelineItem, Track } from "./tracks.ts";
 import { useItemFocus } from "./useItemFocus.ts";
+import { useOpenAnchorId } from "./useOpenAnchor.ts";
 import styles from "./Timeline.module.css";
 
 /** Properties of `Timeline`. */
@@ -43,12 +45,31 @@ function getSelectedItemId(search: { source?: string; entry?: string }): string 
 }
 
 /**
+ * The selected item, which the address carries, with the functions that select an item and open one where one goes
+ * on working with it. Both functions depend on the session and the router only, which keeps them stable: the compiler
+ * keeps them, and the `memo` of the tracks holds.
+ */
+function useSelectedItem(sessionId: string) {
+  const navigate = useNavigate();
+  const selectedItemId = getSelectedItemId(useSearch({ strict: false }));
+  const selectItem = (item: TimelineItem) => {
+    const search = item.kind === "diaryEntry" ? { entry: item.diaryEntry.id } : { source: item.id };
+    void navigate({ to: ".", search, replace: true });
+  };
+  const openItem = (item: TimelineItem) => {
+    const { room, search } = getOpenTarget(item, playback.get().positionPlainDateTimeMs);
+    void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room }, search });
+  };
+  return { selectedItemId, selectItem, openItem };
+}
+
+/**
  * The time axis itself: a ruler with the times and, below it, the episode track of a session that forms episodes
  * (`EpisodeTrack`) and one track per device (`TimelineTrack`), on one sheet. The
  * headers of the tracks stay in place at the left under “Gerät und Uhr”, the track lanes scroll sideways; the wheel zooms
  * around the pointer, Shift and the wheel scroll. A click puts the playhead where it lands and, on an item, selects
  * it, which the address then carries; a double click opens it where one goes on working with it, and a card at the
- * item under the pointer says more about it. Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
+ * item under the pointer says more about it. The marks of the set anchors open the anchor's card (`AnchorCard`). Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
  * the first and last of the track.
  */
 export function Timeline(props: TimelineProps) {
@@ -57,18 +78,9 @@ export function Timeline(props: TimelineProps) {
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => viewport.attach(scroller.current!), [viewport]);
 
-  const navigate = useNavigate();
-  const selectedItemId = getSelectedItemId(useSearch({ strict: false }));
-  // Depends on `navigate` only, which the router keeps stable: the compiler keeps the function, and `memo` holds.
-  const selectItem = (item: TimelineItem) => {
-    const search = item.kind === "diaryEntry" ? { entry: item.diaryEntry.id } : { source: item.id };
-    void navigate({ to: ".", search, replace: true });
-  };
-  // Depends on the session and `navigate` only, so it stays stable as well.
-  const openItem = (item: TimelineItem) => {
-    const { room, search } = getOpenTarget(item, playback.get().positionPlainDateTimeMs);
-    void navigate({ to: "/session/$sessionId/$room", params: { sessionId: props.view.session.id, room }, search });
-  };
+  const { selectedItemId, selectItem, openItem } = useSelectedItem(props.view.session.id);
+  const { openAnchorId, openAnchor } = useOpenAnchorId();
+  const anchorCardId = useId();
   const trackElements = useRef<HTMLUListElement>(null);
   const hoverCardId = useId();
   // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
@@ -93,6 +105,9 @@ export function Timeline(props: TimelineProps) {
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const isOnTrack = (itemId: string | null) => track.timelineItems.some((item) => item.id === itemId);
+            const hasOpenAnchor = track.anchorPointPlacements.some(
+              (anchorPointPlacement) => anchorPointPlacement.anchor.id === openAnchorId,
+            );
             return (
               <TimelineTrack
                 key={track.device?.id ?? "withoutDevice"}
@@ -103,6 +118,9 @@ export function Timeline(props: TimelineProps) {
                 onOpen={openItem}
                 envelopes={props.envelopes}
                 hoverCardId={hoverCardId}
+                openAnchorId={hasOpenAnchor ? openAnchorId : null}
+                anchorCardId={anchorCardId}
+                onOpenAnchor={openAnchor}
               />
             );
           })}
@@ -113,6 +131,7 @@ export function Timeline(props: TimelineProps) {
       </div>
       {/* Outside the scrolling element: a click on the card, which stays open under the pointer, must not seek. */}
       <TimelineItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
+      <AnchorCard id={anchorCardId} view={props.view} onDeleted={itemFocus.focusTabStop} />
     </section>
   );
 }
