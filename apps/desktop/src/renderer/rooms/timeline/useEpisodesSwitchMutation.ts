@@ -7,7 +7,7 @@ import { setProject, setSessionView, usePlatform } from "../../platform/index.ts
  *
  * @returns A mutation whose `mutate` takes whether the session forms episodes.
  */
-export function useEpisodesSwitch(sessionId: string) {
+export function useEpisodesSwitchMutation(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
   return useMutation({

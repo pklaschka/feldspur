@@ -28,7 +28,7 @@ type TaskPanelFlow =
  */
 export interface PendingAnchor {
   deviceClockPoint: StoredAnchorPoint;
-  trueTimePoint: StoredAnchorPoint | null;
+  referencePoint: StoredAnchorPoint | null;
   anchorOffsetMs: number | null;
 }
 

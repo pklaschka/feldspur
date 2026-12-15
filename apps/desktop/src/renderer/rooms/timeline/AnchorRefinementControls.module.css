@@ -1,5 +1,5 @@
 /*
- * The row of controls below the waves of fine alignment (`AnchorRefinementControls.tsx`).
+ * The row of controls below the waveforms of fine alignment (`AnchorRefinementControls.tsx`).
  */
 @layer app {
   .anchorRefinementControls {
@@ -9,13 +9,21 @@
     gap: var(--space-2);
   }
 
-  .label,
-  .hint {
-    color: var(--muted);
-    font-size: var(--text-small);
+  /* A choice with its name in front, in the row instead of above it as in a form. */
+  .choice {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+
+    & > legend {
+      color: var(--muted);
+      font-size: var(--text-small);
+    }
   }
 
   .hint {
     margin-inline-start: auto;
+    color: var(--muted);
+    font-size: var(--text-small);
   }
 }

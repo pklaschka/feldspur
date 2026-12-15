@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { WaveformScale } from "@feldspur/core/waveform";
 import { useMediaAddress } from "../../platform/index.ts";
-import { Button, Segmented } from "../../ui/index.ts";
+import { Button, FieldGroup, Segmented } from "../../ui/index.ts";
 import {
   getRefinementStereoPair,
   LISTEN_DURATION_MS,
@@ -24,9 +24,10 @@ export interface AnchorRefinementControlsProps {
 }
 
 /**
- * The row below the waves: how much they show (“Ausschnitt”), how their height is scaled, “Automatisch ausrichten”,
+ * The row below the waveforms: how much they show (“Ausschnitt”), how their height is scaled, “Automatisch ausrichten”,
  * and “Anhören”, which plays a short stretch around the moment with the recording that stands still in the left ear
- * and the moved one in the right. The two players only sound; they live here with their button.
+ * and the moved one in the right. Each choice is a group named by its legend (`FieldGroup`). The two players only
+ * sound; they live here with their button.
  */
 // long-function: one row of controls, read left to right as it stands on the screen
 export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
@@ -37,49 +38,51 @@ export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
   const leftLabel = pair.left.label;
   const rightLabel = pair.right.label;
   const visibleDurationLabel = t({
-    comment: "Label of the choice in fine alignment of how much time the waves show",
+    comment: "Label of the choice in fine alignment of how much time the waveforms show",
     message: "Ausschnitt",
   });
   const scaleLabel = t({
-    comment: "Label of the choice in fine alignment of how the height of the waves is scaled",
+    comment: "Label of the choice in fine alignment of how the height of the waveforms is scaled",
     message: "Skala",
   });
   return (
     <div className={styles.anchorRefinementControls}>
-      <span className={styles.label}>{visibleDurationLabel}</span>
-      <Segmented
-        size="sm"
-        label={visibleDurationLabel}
-        value={props.visibleDuration}
-        onChange={props.onVisibleDurationChange}
-        options={[
-          // lingui-set comment="Choice of “Ausschnitt” in fine alignment: how many seconds the waves show"
-          { value: "oneSecond", label: t`1 s` },
-          { value: "fiveSeconds", label: t`5 s` },
-          { value: "thirtySeconds", label: t`30 s` },
-          // lingui-reset
-        ]}
-      />
-      <span className={styles.label}>{scaleLabel}</span>
-      <Segmented
-        size="sm"
-        label={scaleLabel}
-        value={props.scale}
-        onChange={props.onScaleChange}
-        options={[
-          {
-            value: "log",
-            label: t({
-              comment: "Choice of “Skala” in fine alignment: decibels, quiet parts stay visible",
-              message: "dB",
-            }),
-          },
-          {
-            value: "linear",
-            label: t({ comment: "Choice of “Skala” in fine alignment: heights as measured", message: "linear" }),
-          },
-        ]}
-      />
+      <FieldGroup label={visibleDurationLabel} className={styles.choice}>
+        <Segmented
+          size="sm"
+          label={visibleDurationLabel}
+          value={props.visibleDuration}
+          onChange={props.onVisibleDurationChange}
+          options={[
+            // lingui-set comment="Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show"
+            { value: "oneSecond", label: t`1 s` },
+            { value: "fiveSeconds", label: t`5 s` },
+            { value: "thirtySeconds", label: t`30 s` },
+            // lingui-reset
+          ]}
+        />
+      </FieldGroup>
+      <FieldGroup label={scaleLabel} className={styles.choice}>
+        <Segmented
+          size="sm"
+          label={scaleLabel}
+          value={props.scale}
+          onChange={props.onScaleChange}
+          options={[
+            {
+              value: "log",
+              label: t({
+                comment: "Choice of “Skala” in fine alignment: decibels, quiet parts stay visible",
+                message: "dB",
+              }),
+            },
+            {
+              value: "linear",
+              label: t({ comment: "Choice of “Skala” in fine alignment: heights as measured", message: "linear" }),
+            },
+          ]}
+        />
+      </FieldGroup>
       <Button
         size="sm"
         aria-disabled={props.isAligning || undefined}
@@ -89,7 +92,7 @@ export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
         })}
         onClick={props.onAlignAutomatically}
       >
-        <Trans comment="Button in fine alignment: lets Feldspur move the lower wave onto the nearest match">
+        <Trans comment="Button in fine alignment: lets Feldspur move the lower waveform onto the nearest match">
           Automatisch ausrichten
         </Trans>
       </Button>
@@ -98,11 +101,11 @@ export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
           Anhören: {leftLabel} linkes Ohr, {rightLabel} rechtes
         </Trans>
       </Button>
-      <span className={styles.hint}>
-        <Trans comment="Beside “Anhören” in fine alignment: how to tell by ear that the waves lie right">
+      <p className={styles.hint}>
+        <Trans comment="Beside “Anhören” in fine alignment: how to tell by ear that the waveforms lie right">
           Liegen sie richtig, verschmelzen beide zu einem Klang.
         </Trans>
-      </span>
+      </p>
       <audio
         {...pairPlayer.leftPlayerProps}
         src={getMediaAddress(pair.left.sourceId)}

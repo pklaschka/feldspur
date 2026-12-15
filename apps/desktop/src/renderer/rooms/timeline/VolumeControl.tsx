@@ -7,12 +7,12 @@ import type { LevelMode } from "@feldspur/core/level";
 import type { LoudnessRow } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { Segmented, showToast, Slider, Switch } from "../../ui/index.ts";
-import { formatGainDb, getLevelInputWith } from "./fileInspector.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./VolumeControl.module.css";
 
 /** The ways a recording's loudness is set, in the words of the sidebar. */
-export const LEVEL_MODE_TEXT = {
+export const VOLUME_MODE_TEXT = {
   // lingui-set comment="Sidebar of a recording, “Lautstärke im Montagevideo”: how its loudness is set"
   auto: msg`automatisch`,
   manual: msg`von Hand`,
@@ -41,7 +41,11 @@ export interface VolumeControlProps {
  */
 export function VolumeControl({ sourceId, sessionId, level }: VolumeControlProps) {
   const { t, i18n } = useLingui();
-  const { manualGainDb, changeLevel, setDraftGainDb, saveDraftGain } = useLevelChange(sourceId, sessionId, level);
+  const { manualGainDb, changeVolumeSetting, setDraftGainDb, saveDraftGain } = useVolumeChange(
+    sourceId,
+    sessionId,
+    level,
+  );
   const [minGainDb, maxGainDb] = LEVEL_MANUAL_RANGE_DB;
   return (
     <div className={styles.volumeControl}>
@@ -53,11 +57,11 @@ export function VolumeControl({ sourceId, sessionId, level }: VolumeControlProps
           message: "Lautstärke angleichen",
         })}
         value={level.mode}
-        onChange={(mode) => changeLevel({ mode })}
+        onChange={(mode) => changeVolumeSetting({ mode })}
         options={[
-          { value: "auto", label: i18n._(LEVEL_MODE_TEXT.auto) },
-          { value: "manual", label: i18n._(LEVEL_MODE_TEXT.manual) },
-          { value: "off", label: i18n._(LEVEL_MODE_TEXT.off) },
+          { value: "auto", label: i18n._(VOLUME_MODE_TEXT.auto) },
+          { value: "manual", label: i18n._(VOLUME_MODE_TEXT.manual) },
+          { value: "off", label: i18n._(VOLUME_MODE_TEXT.off) },
         ]}
       />
       {level.mode === "manual" && (
@@ -78,14 +82,14 @@ export function VolumeControl({ sourceId, sessionId, level }: VolumeControlProps
         </div>
       )}
       {level.mode !== "off" && (
-        <Switch checked={level.compress} onChange={(compress) => changeLevel({ compress })}>
+        <Switch checked={level.compress} onChange={(compress) => changeVolumeSetting({ compress })}>
           <Trans comment="Switch in “Lautstärke im Montagevideo”: a compressor raises the quiet passages of the recording">
             Leise Stellen anheben
           </Trans>
         </Switch>
       )}
       <p className={styles.explanation}>
-        <AppliedGainSentence level={level} />
+        <VolumeEffectSentence level={level} />
       </p>
     </div>
   );
@@ -95,21 +99,21 @@ export function VolumeControl({ sourceId, sessionId, level }: VolumeControlProps
  * Changes a recording's loudness setting one part at a time, and holds the slider's draft of the gain by hand until it
  * is saved. A change is not sent while another one is on its way (see `VolumeControl`).
  *
- * @returns `manualGainDb`, the gain the slider shows (the draft, else the saved one); `changeLevel`;
+ * @returns `manualGainDb`, the gain the slider shows (the draft, else the saved one); `changeVolumeSetting`;
  *   `setDraftGainDb` for every value in between; and `saveDraftGain`, which sends the draft unless it is the saved
  *   value.
  */
-function useLevelChange(sourceId: string, sessionId: string, level: LoudnessRow) {
+function useVolumeChange(sourceId: string, sessionId: string, level: LoudnessRow) {
   const { i18n } = useLingui();
-  const sessionChangeMutation = useSessionChange(sessionId);
+  const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const [draftGainDb, setDraftGainDb] = useState<number | null>(null);
   const manualGainDb = draftGainDb ?? level.manualGainDb;
-  const changeLevel = (change: Parameters<typeof getLevelInputWith>[1]) => {
+  const changeVolumeSetting = (change: Parameters<typeof getVolumeSettingWith>[1]) => {
     if (sessionChangeMutation.isPending) return;
-    const levelInput = getLevelInputWith(level, change);
-    sessionChangeMutation.mutate((platform) => platform.setLevel(sourceId, levelInput), {
+    const volumeSetting = getVolumeSettingWith(level, change);
+    sessionChangeMutation.mutate((platform) => platform.setLevel(sourceId, volumeSetting), {
       // A draft moved on meanwhile stays, to be saved at its own release.
-      onSuccess: () => setDraftGainDb((draft) => (draft === levelInput.manualGainDb ? null : draft)),
+      onSuccess: () => setDraftGainDb((draft) => (draft === volumeSetting.manualGainDb ? null : draft)),
       onError: (error) => {
         setDraftGainDb(null);
         showToast({ text: formatErrorLine(error, i18n) });
@@ -119,13 +123,13 @@ function useLevelChange(sourceId: string, sessionId: string, level: LoudnessRow)
   const saveDraftGain = () => {
     if (draftGainDb === null) return;
     if (draftGainDb === level.manualGainDb) setDraftGainDb(null);
-    else changeLevel({ manualGainDb: draftGainDb });
+    else changeVolumeSetting({ manualGainDb: draftGainDb });
   };
-  return { manualGainDb, changeLevel, setDraftGainDb, saveDraftGain };
+  return { manualGainDb, changeVolumeSetting, setDraftGainDb, saveDraftGain };
 }
 
 /** One sentence on what the setting does to this recording right now. */
-function AppliedGainSentence({ level }: { level: LoudnessRow }) {
+function VolumeEffectSentence({ level }: { level: LoudnessRow }) {
   const { i18n } = useLingui();
   const gain = formatGainDb(level.gainDb, i18n.locale);
   if (level.mode === "off") {

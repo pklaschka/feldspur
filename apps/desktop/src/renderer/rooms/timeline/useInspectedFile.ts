@@ -36,7 +36,7 @@ function findFocusTargetWithoutFile(fileId: string): HTMLElement | null {
 export function useInspectedFile(view: SessionView) {
   const navigate = useNavigate();
   const search: { source?: string } = useSearch({ strict: false });
-  const inspectedFile: SourceRow | null = view.rows.find((row) => row.id === search.source) ?? null;
+  const inspectedFile: SourceRow | null = view.rows.find((source) => source.id === search.source) ?? null;
   const unselectFile = () =>
     void navigate({ to: ".", search: (previous) => ({ ...previous, source: undefined }), replace: true });
   const closeInspector = () => {

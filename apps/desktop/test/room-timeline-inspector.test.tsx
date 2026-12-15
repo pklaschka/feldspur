@@ -9,19 +9,19 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
-  canEnterTimeByHand,
+  acceptsTimeEvidence,
   findBasisFile,
   formatGainDb,
-  getLevelInputWith,
+  getVolumeSettingWith,
   getEvidenceInListOrder,
   getEvidenceTimes,
-  toFileTimeInput,
+  createTimeEvidenceInput,
 } from "../src/renderer/rooms/timeline/fileInspector.ts";
-import { getPlayheadAtMediaMs, getTranscribeTarget } from "../src/renderer/rooms/timeline/open.ts";
+import { findMediaMsAtPlayhead, getTranscriptionOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { click, closeApps, fire, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const VIDEO = VIEW_WITH_EVIDENCE.rows.find((row) => row.id === "v2")!;
+const VIDEO = VIEW_WITH_EVIDENCE.rows.find((source) => source.id === "v2")!;
 const [METADATA, SPOKEN] = VIDEO.evidence as [SourceRow["evidence"][number], SourceRow["evidence"][number]];
 
 describe("what the sidebar says about a file", () => {
@@ -64,10 +64,10 @@ describe("what the sidebar hands on", () => {
     const start = VIDEO.startPlainDateTimeMs!;
 
     // Then: the point is 12 s in; outside the recording it is the start
-    expect(getPlayheadAtMediaMs(VIDEO, start + 12_000)).toBe(12_000);
-    expect(getPlayheadAtMediaMs(VIDEO, start - 1)).toBe(0);
-    expect(getPlayheadAtMediaMs(VIDEO, null)).toBe(0);
-    expect(getTranscribeTarget(VIDEO, start + 12_000)).toEqual({
+    expect(findMediaMsAtPlayhead(VIDEO, start + 12_000)).toBe(12_000);
+    expect(findMediaMsAtPlayhead(VIDEO, start - 1)).toBeNull();
+    expect(findMediaMsAtPlayhead(VIDEO, null)).toBeNull();
+    expect(getTranscriptionOpenTarget(VIDEO, start + 12_000)).toEqual({
       room: "transcription",
       search: { source: "v2", at: 12_000 },
     });
@@ -78,8 +78,8 @@ describe("what the sidebar hands on", () => {
     const photo: SourceRow = { ...VIDEO, id: "p1", kind: "photo", durationMs: null };
 
     // When: a time is entered for each
-    const spoken = toFileTimeInput(VIDEO, 12_000, " 10:35:20 ", "exact");
-    const read = toFileTimeInput(photo, 0, "10:35", "approx");
+    const spoken = createTimeEvidenceInput(VIDEO, 12_000, " 10:35:20 ", "exact");
+    const read = createTimeEvidenceInput(photo, 0, "10:35", "approx");
 
     // Then: the recording gets an announced time at the point; the photo a time by hand that moves no device clock
     expect(spoken).toMatchObject({ sourceId: "v2", kind: "spoken", plainTimeString: "10:35:20", precision: "exact" });
@@ -88,9 +88,9 @@ describe("what the sidebar hands on", () => {
   });
 
   it("takes no time for a diary page or a further image of a page", () => {
-    expect(canEnterTimeByHand(VIDEO)).toBe(true);
-    expect(canEnterTimeByHand({ kind: "diary", partOf: null })).toBe(false);
-    expect(canEnterTimeByHand({ kind: "photo", partOf: "t1" })).toBe(false);
+    expect(acceptsTimeEvidence(VIDEO)).toBe(true);
+    expect(acceptsTimeEvidence({ kind: "diary", partOf: null })).toBe(false);
+    expect(acceptsTimeEvidence({ kind: "photo", partOf: "t1" })).toBe(false);
   });
 
   it("changes one part of the loudness setting and writes a gain with its sign", () => {
@@ -98,7 +98,7 @@ describe("what the sidebar hands on", () => {
     const level = { mode: "auto", manualGainDb: 0, compress: false } as const;
 
     // Then: a change keeps the other parts; gains carry their sign
-    expect(getLevelInputWith(level, { compress: true })).toEqual({ mode: "auto", manualGainDb: 0, compress: true });
+    expect(getVolumeSettingWith(level, { compress: true })).toEqual({ mode: "auto", manualGainDb: 0, compress: true });
     expect(formatGainDb(4.5, "de")).toBe("+4,5 dB");
     expect(formatGainDb(0, "de")).toBe("0 dB");
   });
@@ -217,7 +217,7 @@ describe("the sidebar of the selected file", () => {
 
   it("takes the file out of the session from “⋯”, after which the sidebar is gone", async () => {
     // Given: taking out answers with the session without the video
-    const without = { ...VIEW_WITH_EVIDENCE, rows: VIEW_WITH_EVIDENCE.rows.filter((row) => row.id !== "v2") };
+    const without = { ...VIEW_WITH_EVIDENCE, rows: VIEW_WITH_EVIDENCE.rows.filter((source) => source.id !== "v2") };
     const removeSource = vi.fn().mockResolvedValue(without);
     const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, removeSource });
 
@@ -237,7 +237,7 @@ describe("the sidebar of the selected file", () => {
 
   it("offers no “Mitschreiben” for a photo", async () => {
     // Given: a photo of the session
-    const photo = VIEW.rows.find((row) => row.kind === "photo")!;
+    const photo = VIEW.rows.find((source) => source.kind === "photo")!;
 
     // When: the address selects it
     await openApp(`${ROOM}?source=${photo.id}`, PROJECT, { getSession: async () => VIEW });
@@ -249,8 +249,8 @@ describe("the sidebar of the selected file", () => {
 
   it("enters a time said at the point under the playhead, typed without a colon", async () => {
     // Given: the form is open, the playhead 12 s into the video
-    const addTime = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
-    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, addTime });
+    const addTimeEvidence = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, addTimeEvidence });
     await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));
     await click(getButton("Uhrzeit eintragen oder Stelle mit Uhrzeit markieren"));
     expect(getInspector()!.textContent).toContain("0:12 Min. nach Beginn der Aufnahme");
@@ -262,14 +262,14 @@ describe("the sidebar of the selected file", () => {
     await click(getButton("Eintragen"));
 
     // Then: nothing is asked for
-    expect(addTime).not.toHaveBeenCalled();
+    expect(addTimeEvidence).not.toHaveBeenCalled();
 
     // When: the whole time is typed without a colon and entered
     await type(input, "103520");
     await click(getButton("Eintragen"));
 
     // Then: the room asks to add the announced time at that point, and the form is closed again
-    expect(addTime).toHaveBeenCalledExactlyOnceWith(
+    expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ sourceId: "v2", kind: "spoken", plainTimeString: "10:35:20", precision: "exact" }),
     );
     expect(getInspector()!.querySelector("form")).toBeNull();
@@ -294,8 +294,8 @@ describe("the sidebar of the selected file", () => {
 
   it("puts the focus into the time field when the form opens, and back on the link when it closes", async () => {
     // Given: the sidebar of the second video
-    const addTime = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
-    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, addTime });
+    const addTimeEvidence = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, addTimeEvidence });
     const getOpener = () => getButton("Uhrzeit eintragen oder Stelle mit Uhrzeit markieren");
 
     // When: the link is followed
@@ -313,14 +313,14 @@ describe("the sidebar of the selected file", () => {
     await click(getOpener());
     await type(getInspector()!.querySelector<HTMLInputElement>('form input[inputmode="numeric"]')!, "103520");
     await click(getButton("Eintragen"));
-    expect(addTime).toHaveBeenCalledOnce();
+    expect(addTimeEvidence).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(getOpener());
   });
 
   it("enters the time at the point under the playhead when “Eintragen” is pressed", async () => {
     // Given: the form is open while the playhead is 12 s into the video
-    const addTime = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
-    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, addTime });
+    const addTimeEvidence = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, addTimeEvidence });
     await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));
     await click(getButton("Uhrzeit eintragen oder Stelle mit Uhrzeit markieren"));
 
@@ -335,15 +335,17 @@ describe("the sidebar of the selected file", () => {
     await click(getButton("Eintragen"));
 
     // Then: the time belongs to the exact point under the playhead at that moment
-    expect(addTime).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ atMedia: "30.400" }));
+    expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ atMedia: "30.400" }));
   });
 
   it("saves the gain by hand when the key that changed it is released", async () => {
     // Given: the video is leveled by hand at 0 dB
     const manualView = {
       ...VIEW_WITH_EVIDENCE,
-      rows: VIEW_WITH_EVIDENCE.rows.map((row) =>
-        row.id === "v2" ? { ...row, level: { ...row.level!, mode: "manual" as const, manualGainDb: 0 } } : row,
+      rows: VIEW_WITH_EVIDENCE.rows.map((source) =>
+        source.id === "v2"
+          ? { ...source, level: { ...source.level!, mode: "manual" as const, manualGainDb: 0 } }
+          : source,
       ),
     };
     const setLevel = vi.fn().mockResolvedValue(manualView);

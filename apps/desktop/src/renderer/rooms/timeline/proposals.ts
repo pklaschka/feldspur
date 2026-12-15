@@ -39,6 +39,8 @@ const AUDIO_TRACK_KINDS: ReadonlySet<SourceRow["kind"]> = new Set(["audio", "vid
  * Vorschlag”: before the search, or while some of its recordings wait for it, nothing is known yet.
  */
 export function hasFruitlessAnalysis(device: DeviceRow, view: SessionView): boolean {
-  const audioTrackRows = view.rows.filter((row) => row.deviceId === device.id && AUDIO_TRACK_KINDS.has(row.kind));
-  return audioTrackRows.length > 0 && audioTrackRows.every((row) => row.hasAudioAnalysis);
+  const audioTrackSources = view.rows.filter(
+    (source) => source.deviceId === device.id && AUDIO_TRACK_KINDS.has(source.kind),
+  );
+  return audioTrackSources.length > 0 && audioTrackSources.every((source) => source.hasAudioAnalysis);
 }

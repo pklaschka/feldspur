@@ -7,26 +7,27 @@ import { timeline } from "./store.ts";
  * the offset follows, where the device's files would move (`useGetPlacementPreview`). The axis is no child of the
  * flow, so the room's store carries it; ending the flow clears it.
  *
- * @param trueTimePoint The second point once it was shown in a recording; `null` before that and for a typed time.
+ * @param referencePoint The second point once it was shown in a recording; `null` before that and for a typed time.
  * @param anchorOffsetMs How far the device's clock would be off; `null` until the second point or the time is given.
  */
 export function usePendingAnchorOnAxis(
   deviceClockPoint: AnchorPoint,
-  trueTimePoint: AnchorPoint | null,
+  referencePoint: AnchorPoint | null,
   anchorOffsetMs: number | null,
 ): void {
-  const sourceId = deviceClockPoint.row.id;
+  const sourceId = deviceClockPoint.source.id;
   const { atMediaMs } = deviceClockPoint;
-  const trueTimeOriginId = trueTimePoint?.row.id ?? null;
-  const trueTimeAtMediaMs = trueTimePoint?.atMediaMs ?? 0;
+  const referenceSourceId = referencePoint?.source.id ?? null;
+  const referenceAtMediaMs = referencePoint?.atMediaMs ?? 0;
   useEffect(() => {
     timeline.send({
       type: "showPendingAnchor",
       pendingAnchor: {
         deviceClockPoint: { sourceId, atMediaMs },
-        trueTimePoint: trueTimeOriginId === null ? null : { sourceId: trueTimeOriginId, atMediaMs: trueTimeAtMediaMs },
+        referencePoint:
+          referenceSourceId === null ? null : { sourceId: referenceSourceId, atMediaMs: referenceAtMediaMs },
         anchorOffsetMs,
       },
     });
-  }, [sourceId, atMediaMs, trueTimeOriginId, trueTimeAtMediaMs, anchorOffsetMs]);
+  }, [sourceId, atMediaMs, referenceSourceId, referenceAtMediaMs, anchorOffsetMs]);
 }

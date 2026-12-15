@@ -38,11 +38,11 @@ function findListenedAnchor(view: SessionView, anchorId: string): ListenedAnchor
   const anchor = view.anchors.find((candidate) => candidate.id === anchorId);
   const anchorRefinement = anchor ? findAnchorRefinement(anchor, view, null) : null;
   if (!anchorRefinement) return null;
-  const { trueTimePoint, deviceClockPoint } = anchorRefinement;
+  const { referencePoint, deviceClockPoint } = anchorRefinement;
   const pair = getStereoPair(
     {
-      left: { sourceId: trueTimePoint.row.id, atMediaMs: trueTimePoint.atMediaMs },
-      right: { sourceId: deviceClockPoint.row.id, atMediaMs: deviceClockPoint.atMediaMs },
+      left: { sourceId: referencePoint.source.id, atMediaMs: referencePoint.atMediaMs },
+      right: { sourceId: deviceClockPoint.source.id, atMediaMs: deviceClockPoint.atMediaMs },
     },
     view,
   );

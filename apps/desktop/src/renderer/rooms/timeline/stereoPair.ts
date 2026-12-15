@@ -90,42 +90,41 @@ interface EarRouting {
   closeTimer: ReturnType<typeof setTimeout> | null;
 }
 
-/** The routing of each player that went through `connectToEars`, both players of a pair under the same one. */
+/** The routing of each player that went through `connectToEars`: both players of a pair share one routing. */
 const earRoutings = new WeakMap<HTMLMediaElement, EarRouting>();
 
 /**
- * Routes each of the two players to its ear. Connecting the same two players again, before the release took effect,
- * keeps their routing.
+ * Routes each of the two players to its ear: the left player sounds only in the left ear, the right player only in the
+ * right. The first call for two players builds their audio routing. A later call with the same two players, before a
+ * release took effect, finds that routing and keeps it, since a player cannot be routed a second time.
  *
  * @returns Lets go of the audio routing again: closes its `AudioContext` once the players are not connected again in
  *   the same task.
  */
 export function connectToEars(leftPlayer: HTMLMediaElement, rightPlayer: HTMLMediaElement): () => void {
   const knownRouting = earRoutings.get(leftPlayer);
-  const routing =
-    knownRouting && earRoutings.get(rightPlayer) === knownRouting && knownRouting.audioContext.state !== "closed"
-      ? knownRouting
-      : createEarRouting(leftPlayer, rightPlayer);
+  const isKnownRoutingUsable =
+    knownRouting !== undefined &&
+    earRoutings.get(rightPlayer) === knownRouting &&
+    knownRouting.audioContext.state !== "closed";
+  const routing: EarRouting = isKnownRoutingUsable
+    ? knownRouting
+    : { audioContext: new AudioContext(), closeTimer: null };
+  if (!isKnownRoutingUsable) {
+    for (const [player, pan] of [
+      [leftPlayer, PAN_BY_SIDE.left],
+      [rightPlayer, PAN_BY_SIDE.right],
+    ] as const) {
+      const ear = new StereoPannerNode(routing.audioContext, { pan });
+      routing.audioContext.createMediaElementSource(player).connect(ear).connect(routing.audioContext.destination);
+      earRoutings.set(player, routing);
+    }
+  }
   if (routing.closeTimer !== null) clearTimeout(routing.closeTimer);
   routing.closeTimer = null;
   return () => {
     routing.closeTimer = setTimeout(() => void routing.audioContext.close(), 0);
   };
-}
-
-function createEarRouting(leftPlayer: HTMLMediaElement, rightPlayer: HTMLMediaElement): EarRouting {
-  const audioContext = new AudioContext();
-  for (const [player, pan] of [
-    [leftPlayer, PAN_BY_SIDE.left],
-    [rightPlayer, PAN_BY_SIDE.right],
-  ] as const) {
-    const ear = new StereoPannerNode(audioContext, { pan });
-    audioContext.createMediaElementSource(player).connect(ear).connect(audioContext.destination);
-  }
-  const routing = { audioContext, closeTimer: null };
-  earRoutings.set(leftPlayer, routing);
-  earRoutings.set(rightPlayer, routing);
-  return routing;
 }
 
 /**
