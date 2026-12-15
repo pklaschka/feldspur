@@ -1,6 +1,6 @@
 /**
  * IPC calls for syncing: analysing audio tracks, device clocks, anchors (`SyncAnchor`), time evidence (`TimeEvidence`),
- * position and loudness.
+ * position and volume.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): “Abgleichen” (sync) step (`Sync.tsx`), fine alignment
  * (`FineAlign.tsx`) and the sidebar for a source (`Inspector.tsx`, `inspector/`), which also resolves conflicts in
@@ -8,7 +8,7 @@
  * from which `packages/core/src/resolve.ts` recomputes it.
  */
 import { existsSync } from "node:fs";
-import type { ProjectStore, StampMeaning } from "@feldspur/core";
+import type { ProjectStore, StampMeaning, VolumeSetting } from "@feldspur/core";
 import {
   analyzeSession,
   applyReread,
@@ -21,7 +21,7 @@ import {
 import { handle } from "./handle.ts";
 import { getCurrentAnalysisRun, reportAnalysisRun } from "../analysis-run.ts";
 import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../device-clock.ts";
-import { IPC, type AnchorInput, type LevelInput, type TimeEvidenceInput } from "../../shared/api.ts";
+import { IPC, type AnchorInput, type TimeEvidenceInput } from "../../shared/api.ts";
 import {
   addManualAnchor,
   addTimeEvidence,
@@ -36,7 +36,7 @@ import {
   type DecideInput,
   removeEvidence,
   replaceAnchor,
-  setLevel,
+  setVolumeSetting,
   toggleEvidence,
 } from "../edits.ts";
 import { getSessionView } from "../view.ts";
@@ -309,11 +309,13 @@ export function registerSyncIpc(): void {
       });
     },
   );
-  // Loudness normalisation. The measured level is an intermediate result and not an undo step.
-  handleSessionChange(IPC.setLevel, "Lautstärke geändert", (s, sourceId: string, input: LevelInput) =>
-    setLevel(s, sourceId, input),
+  // Volume. The measured volume level is an intermediate result and not an undo step.
+  handleSessionChange(
+    IPC.setVolumeSetting,
+    "Lautstärke geändert",
+    (s, sourceId: string, volumeSetting: VolumeSetting) => setVolumeSetting(s, sourceId, volumeSetting),
   );
-  handle(IPC.measureLevel, async (_event, sourceId: string) => {
+  handle(IPC.measureVolumeLevel, async (_event, sourceId: string) => {
     const store = requireStore();
     await runWhileOpen(store, measureSource(store, sourceId));
     return getSessionView(store, store.getSource(sourceId).sessionId);

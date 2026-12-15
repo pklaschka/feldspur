@@ -345,4 +345,41 @@ export const MIGRATIONS: readonly string[] = [
     FROM json_each(audio_analysis.loud_in_idle)
   ) WHERE json_valid(loud_in_idle) AND json_type(loud_in_idle) = 'array';
   `,
+  // 20: the volume setting of a source is called “volume”, not “level”, in the columns as in the code (naming
+  // proposal `volume-data-types`); the gain says that it is the one set by hand. Only names change, never values. The
+  // change log gets the same names, as in stage 19.
+  `
+  ALTER TABLE sources RENAME COLUMN level_mode TO volume_mode;
+  ALTER TABLE sources RENAME COLUMN level_gain_db TO volume_manual_gain_db;
+  ALTER TABLE sources RENAME COLUMN level_compress TO volume_compress;
+  -- The measured level is not specific to speech; a cache table, so no entries in the change log.
+  ALTER TABLE audio_analysis RENAME COLUMN speech_level_db TO volume_level_db;
+
+  -- The change log: one statement per column and side, since an entry can hold all three keys. Only rows of
+  -- sources; another table may have a key with the same name.
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.level_mode'), '$.volume_mode',
+      json_extract(before, '$.level_mode'))
+    WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.level_mode') IS NOT NULL;
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.level_gain_db'), '$.volume_manual_gain_db',
+      json_extract(before, '$.level_gain_db'))
+    WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.level_gain_db') IS NOT NULL;
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.level_compress'), '$.volume_compress',
+      json_extract(before, '$.level_compress'))
+    WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.level_compress') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.level_mode'), '$.volume_mode',
+      json_extract(after, '$.level_mode'))
+    WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.level_mode') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.level_gain_db'), '$.volume_manual_gain_db',
+      json_extract(after, '$.level_gain_db'))
+    WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.level_gain_db') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.level_compress'), '$.volume_compress',
+      json_extract(after, '$.level_compress'))
+    WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.level_compress') IS NOT NULL;
+  `,
 ];

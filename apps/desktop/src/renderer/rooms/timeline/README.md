@@ -82,6 +82,8 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | „Ausschnitt“                                                                | `VisibleDuration`, `VISIBLE_DURATIONS_MS`, `visibleDurationMs`                                                                                    |
 | „Automatisch ausrichten“ und sein Ergebnis                                  | `alignAutomatically()`, `AutomaticAlignmentResult`                                                                                                |
 | Strich, wo die Welle vorher lag                                             | `PreviousAlignmentMark`                                                                                                                           |
+| „Lautstärke im Montagevideo“ in der Seitenleiste einer Aufnahme             | `VolumeControl` (Texte der Arten `VOLUME_MODE_TEXT`), Satz darunter `VolumeEffectSentence`; ändern `useVolumeChange()`, `getVolumeSettingWith()`  |
+| Was eingestellt ist, und was daraus folgt                                   | `VolumeSetting` (`mode`, `manualGainDb`, `compress`); `VolumeView` (`setting`, `volumeLevelDb`, `isVolumeLevelMeasured`, `appliedGainDb`)         |
 
 ## Die Achse ist HTML
 
@@ -312,7 +314,7 @@ zurück auf den Link. „Eintragen“ ruht mit `aria-disabled`, solange die Uhrz
 läuft.
 
 `VolumeControl`: wie die Lautstärke der Aufnahme angeglichen wird (automatisch, von Hand, unverändert), bei „von Hand“
-der Regler für die Verstärkung, und ob leise Stellen angehoben werden (`platform.setLevel`, `getVolumeSettingWith`
+der Regler für die Verstärkung, und ob leise Stellen angehoben werden (`platform.setVolumeSetting`, `getVolumeSettingWith`
 ändert einen der drei Teile). Der Regler hält einen Entwurf und speichert ihn erst, wenn der Zeiger loslässt, eine
 Taste losgelassen wird oder der Fokus ihn verlässt. Solange eine Änderung unterwegs ist, geht keine weitere los, weil
 sie vom alten Stand ausginge und die erste zurücknähme. Eine andere ausgewählte Datei bekommt eine neue Seitenleiste

@@ -434,7 +434,7 @@ export function cancelExport(sessionId: string): void {
 
 /**
  * One export from start to end, into the folder `parent` (already chosen, see `ipc/export.ts`): check originals,
- * measure missing speech levels, record the state, have the files written, record the export. The result tells the UI
+ * measure missing volume levels, record the state, have the files written, record the export. The result tells the UI
  * whether files were written, the export was cancelled or it was stopped because of the check (`ExportRunResult`).
  */
 export async function runExport(
@@ -492,7 +492,7 @@ export async function runExport(
     if (originalsCheck.blocking.length || (originalsCheck.warnings.length && !options.acceptOriginals)) {
       return { originals: originalsCheck, parent };
     }
-    // Measure missing speech levels first: they are part of the export's state (loudness in the video, companion log).
+    // Measure missing volume levels first: they are part of the export's state (loudness in the video, companion log).
     // Measured only during the export, a fresh export would immediately show as “Veraltet” (stale).
     try {
       await measureSessionLevels(store, sessionId, {

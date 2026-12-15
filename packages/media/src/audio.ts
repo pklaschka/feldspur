@@ -7,13 +7,21 @@
  * and in the project file. FFmpeg decodes as a stream, the raw data is never
  * loaded completely.
  *
- * Context: computing core for the “Abgleichen” (sync) step and for the loudness in the montage video. Except for
+ * Context: computing core for the “Abgleichen” (sync) step and for the volume in the montage video. Except for
  * `computeEnvelope` (starts ffmpeg) everything is pure. Called by `packages/media/src/analyze.ts` (envelope and idle
  * gaps per source, stored in the project file), `packages/media/src/sync.ts` (offset and claps for anchor suggestions)
- * and `packages/media/src/montage-video.ts` (filter chain of the loudness matching). The core computes the episodes
+ * and `packages/media/src/montage-video.ts` (filter chain of the volume). The core computes the episodes
  * from the idle gaps (`packages/core/src/episodes.ts`).
  */
-import { COMPRESSOR, toGain, getEffectiveGainDb, isLevelActive, LIMIT_DB, type Source } from "@feldspur/core";
+import {
+  COMPRESSOR,
+  toGain,
+  getAppliedGainDb,
+  getVolumeSetting,
+  isVolumeApplied,
+  LIMIT_DB,
+  type Source,
+} from "@feldspur/core";
 import { runTool, STALL_MS } from "./process.ts";
 import { createBugError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
@@ -432,34 +440,35 @@ export function detectTransients(
   return out;
 }
 
-// ── Loudness matching ────────────────────────────────────────────────────
+// ── Volume ──────────────────────────────────────────────────────────────
 
-/** What happens to a source's audio (rules in `packages/core/src/level.ts`). */
-export interface AudioLevel {
+/** What happens to a source's audio (rules in `packages/core/src/volume.ts`). */
+export interface AppliedVolume {
   gainDb: number;
   compress: boolean;
 }
 
 /**
- * Gain and compressor of a source for the montage, null = unchanged. `measuredDb` is the measured speech level from the
- * audio analysis (null = not measured); it is only needed in “automatic” mode.
+ * Gain and compressor of a source for the montage, null = unchanged. `volumeLevelDb` is the measured volume level from
+ * the audio analysis (null = not measured); it is only needed in “automatic” mode.
  */
-export function getAudioLevel(
-  source: Pick<Source, "levelMode" | "levelGainDb" | "levelCompress">,
-  measuredDb: number | null,
-): AudioLevel | null {
-  const gainDb = getEffectiveGainDb(source, measuredDb);
-  return isLevelActive(source, gainDb) ? { gainDb, compress: source.levelCompress } : null;
+export function getAppliedVolume(
+  source: Pick<Source, "volumeMode" | "volumeManualGainDb" | "volumeCompress">,
+  volumeLevelDb: number | null,
+): AppliedVolume | null {
+  const volumeSetting = getVolumeSetting(source);
+  const gainDb = getAppliedGainDb(volumeSetting, volumeLevelDb);
+  return isVolumeApplied(volumeSetting, gainDb) ? { gainDb, compress: volumeSetting.compress } : null;
 }
 
 /**
  * The matching FFmpeg filter chain, with the same values as when listening in the app (Web Audio):
  * gain, compressor with makeup gain, limiter. Empty if there is nothing to do.
  */
-export function getLevelFilter(level: AudioLevel | null): string {
-  if (!level) return "";
-  const parts = [`volume=${level.gainDb.toFixed(1)}dB`];
-  if (level.compress) {
+export function getAppliedVolumeFFmpegFilter(appliedVolume: AppliedVolume | null): string {
+  if (!appliedVolume) return "";
+  const parts = [`volume=${appliedVolume.gainDb.toFixed(1)}dB`];
+  if (appliedVolume.compress) {
     const compressor = COMPRESSOR;
     parts.push(
       `acompressor=threshold=${toGain(compressor.thresholdDb).toFixed(5)}:ratio=${compressor.ratio}:knee=${toGain(compressor.kneeDb).toFixed(3)}` +

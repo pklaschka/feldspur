@@ -41,7 +41,7 @@ export interface FileInspectorProps {
 /**
  * The sidebar of the file that is selected on the time axis: its short label and name, its device and length, its
  * picture and actions (`FileActions`), then “Lage” (`FilePlacement`: where it lies and why), “Zeitbelege” (`EvidenceList`: what names a time
- * for it, each with its switch, and `SpokenTimeEntry` for a time said or shown) and, folded, the loudness in the
+ * for it, each with its switch, and `SpokenTimeEntry` for a time said or shown) and, folded, the volume in the
  * montage video (`VolumeControl`) and the original file with its checksum. A region of its own beside the
  * time axis; closing it unselects the file. Opening it leaves the focus where it is (on the axis, where the arrow
  * keys lead from item to item); `onClose` and `onRemoved` decide where the focus goes after closing.
@@ -89,21 +89,21 @@ export function FileInspector({ source, view, onClose, onRemoved }: FileInspecto
   );
 }
 
-/** The folded lines at the foot of the sidebar: the loudness of a recording, and the original file. */
+/** The folded lines at the foot of the sidebar: the volume of a recording, and the original file. */
 function FileDisclosures({ source, sessionId }: { source: SourceRow; sessionId: string }) {
   const { i18n } = useLingui();
   return (
     <div className={styles.disclosures}>
-      {source.level && (
+      {source.volume && (
         <Disclosure
           label={
-            <Trans comment="Line in the sidebar of a recording that unfolds its loudness setting">
+            <Trans comment="Line in the sidebar of a recording that unfolds its volume setting">
               Lautstärke im Montagevideo
             </Trans>
           }
-          summary={i18n._(VOLUME_MODE_TEXT[source.level.mode])}
+          summary={i18n._(VOLUME_MODE_TEXT[source.volume.setting.mode])}
         >
-          <VolumeControl sourceId={source.id} sessionId={sessionId} level={source.level} />
+          <VolumeControl sourceId={source.id} sessionId={sessionId} volume={source.volume} />
         </Disclosure>
       )}
       <Disclosure

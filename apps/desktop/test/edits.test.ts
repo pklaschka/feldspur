@@ -1,6 +1,6 @@
 /**
  * Changes to a session as triggered by the “Abgleichen” (sync) and “Durchsehen” (review) steps
- * (`apps/desktop/src/main/edits.ts`): confirm positions, times by hand, fine alignment, loudness, resolve conflicts,
+ * (`apps/desktop/src/main/edits.ts`): confirm positions, times by hand, fine alignment, volume, resolve conflicts,
  * accept suggestions. Checked against the main process without UI; the expectation is mostly the session's new view
  * (`SessionView`).
  */
@@ -24,7 +24,7 @@ import {
   pickBestPerDevice,
   removeEvidence,
   replaceAnchor,
-  setLevel,
+  setVolumeSetting,
   toggleEvidence,
 } from "../src/main/edits.ts";
 import { createEntry, patchEntry } from "../src/main/diary.ts";
@@ -474,32 +474,29 @@ describe("Fine alignment", () => {
   });
 });
 
-describe("loudness", () => {
+describe("volume", () => {
   it("stores the setting and shows the applicable gain", () => {
     const { session, audio, photo } = seed();
-    // Given: the audio is set to automatic, a photo has no loudness
-    expect(getRow(session.id, audio.id).level).toMatchObject({
-      mode: "auto",
-      gainDb: 0,
-      measured: false,
-      compress: true,
+    // Given: the audio is set to automatic, a photo has no volume
+    expect(getRow(session.id, audio.id).volume).toMatchObject({
+      setting: { mode: "auto", compress: true },
+      appliedGainDb: 0,
+      isVolumeLevelMeasured: false,
     });
-    expect(getRow(session.id, photo.id).level).toBeNull();
+    expect(getRow(session.id, photo.id).volume).toBeNull();
     // When: 55 dB is set by hand, at most 40 apply
-    setLevel(store, audio.id, { mode: "manual", manualGainDb: 55, compress: false });
-    expect(getRow(session.id, audio.id).level).toMatchObject({
-      mode: "manual",
-      manualGainDb: 40,
-      gainDb: 40,
-      compress: false,
+    setVolumeSetting(store, audio.id, { mode: "manual", manualGainDb: 55, compress: false });
+    expect(getRow(session.id, audio.id).volume).toMatchObject({
+      setting: { mode: "manual", manualGainDb: 40, compress: false },
+      appliedGainDb: 40,
     });
-    // When: a photo is to get a loudness, the app rejects it
-    expect(() => setLevel(store, photo.id, { mode: "auto", manualGainDb: 0, compress: true })).toThrow(
+    // When: a photo is to get a volume setting, the app rejects it
+    expect(() => setVolumeSetting(store, photo.id, { mode: "auto", manualGainDb: 0, compress: true })).toThrow(
       "main/edits.noSound",
     );
   });
 
-  it("automatic: by the measured speech level, old analyses are recomputed", () => {
+  it("automatic: by the measured volume level, old analyses are recomputed", () => {
     const { session, audio } = seed();
     // Given: an analysis from an older version, without level, envelope −38 dBFS (1 byte per value)
     const byte = Math.round(((-38 + 100) / 100) * 250);
@@ -513,12 +510,12 @@ describe("loudness", () => {
       version: 1,
       analyzedAt: new Date().toISOString(),
     });
-    // Then: the level counts as measured, and the gain brings it to −20 dB
-    const level = getRow(session.id, audio.id).level!;
-    expect(level.measured).toBe(true);
-    expect(level.measuredDb).toBeCloseTo(-38, 0);
-    expect(level.gainDb).toBeCloseTo(18, 0);
-    expect(store.listAudioAnalyses(session.id)[0]!.speechLevelDb).toBeCloseTo(-38, 0);
+    // Then: the volume level counts as measured, and the gain brings it to −20 dB
+    const volume = getRow(session.id, audio.id).volume!;
+    expect(volume.isVolumeLevelMeasured).toBe(true);
+    expect(volume.volumeLevelDb).toBeCloseTo(-38, 0);
+    expect(volume.appliedGainDb).toBeCloseTo(18, 0);
+    expect(store.listAudioAnalyses(session.id)[0]!.volumeLevelDb).toBeCloseTo(-38, 0);
   });
 });
 

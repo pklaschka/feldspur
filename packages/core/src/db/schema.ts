@@ -111,11 +111,11 @@ export const sources = sqliteTable(
     continuesSourceId: text("continues_source_id").references((): AnySQLiteColumn => sources.id, {
       onDelete: "set null",
     }),
-    levelMode: text("level_mode", { enum: ["auto", "manual", "off"] })
+    volumeMode: text("volume_mode", { enum: ["auto", "manual", "off"] })
       .notNull()
       .default("auto"),
-    levelGainDb: real("level_gain_db").notNull().default(0),
-    levelCompress: bool("level_compress").notNull().default(true),
+    volumeManualGainDb: real("volume_manual_gain_db").notNull().default(0),
+    volumeCompress: bool("volume_compress").notNull().default(true),
     firstPage: integer("first_page"),
     pageSpread: bool("page_spread").notNull().default(false),
     role: text("role", { enum: ["timeline", "context"] })
@@ -297,7 +297,7 @@ export const audioAnalysis = sqliteTable("audio_analysis", {
   loudInIdle: json<{ atMediaMs: number; aboveFloorDb: number }[]>("loud_in_idle")
     .notNull()
     .default(sql`'[]'`),
-  speechLevelDb: real("speech_level_db"),
+  volumeLevelDb: real("volume_level_db"),
   version: integer("version").notNull(),
   analyzedAt: text("analyzed_at").notNull(),
 });

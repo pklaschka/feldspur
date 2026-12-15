@@ -164,7 +164,7 @@ export type { ExportStatus } from "@feldspur/media";
 export const EXPORT_CHECK_STEP = "Originale prüfen";
 
 /**
- * Second step of an export with montage video, only if speech levels are missing (done/total in sources). The `media`
+ * Second step of an export with montage video, only if volume levels are missing (done/total in sources). The `media`
  * package reports the same name again before the video if a level is still missing then
  * (`packages/media/src/export.ts`).
  */

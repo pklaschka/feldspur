@@ -104,8 +104,8 @@ describe("project switch during a file dialog", () => {
 });
 
 describe("project switch while a call is computing", () => {
-  it("measuring loudness names the switch instead of an error from the closed project", async () => {
-    // Given: an audio recording whose level is being measured (the file is made up, measuring fails)
+  it("measuring the volume level names the switch instead of an error from the closed project", async () => {
+    // Given: an audio recording whose volume level is being measured (the file is made up, measuring fails)
     const currentStore = requireStore();
     const source = currentStore.addSource({
       sessionId: currentStore.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id,
@@ -118,11 +118,11 @@ describe("project switch while a call is computing", () => {
       durationMs: 1000,
       metadata: {},
     });
-    const pending = call(IPC.measureLevel, source.id);
+    const pending = call(IPC.measureVolumeLevel, source.id);
     // When: meanwhile another project is opened
     openStore(join(dir, `Zweites-${callCount}.feldspur`), true);
     // Then: the switch counts, not what goes wrong in the old project afterwards
     await expect(pending).rejects.toThrow(SWITCHED);
-    expect(log).toHaveBeenCalledWith(`[fehler] ${IPC.measureLevel} main/state ${SWITCHED}`);
+    expect(log).toHaveBeenCalledWith(`[fehler] ${IPC.measureVolumeLevel} main/state ${SWITCHED}`);
   });
 });

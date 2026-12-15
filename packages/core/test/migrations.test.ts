@@ -242,6 +242,80 @@ describe("migrations of the project file", () => {
     }
   });
 
+  it("carry the volume setting over when its columns are named “volume” (stage 20)", () => {
+    // Given: a project file at stage 19 with a recording set by hand, and its change in the log under the old names
+    const db = new Database(file);
+    for (let stage = 0; stage < 19; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 19");
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Rekorder');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          duration_ms, imported_at, level_mode, level_gain_db, level_compress)
+        VALUES ('q1', 's1', 'd1', 'A-01', 'audio', '/raw/1.WAV', '1.WAV', 1, '${"1".repeat(64)}', 600000,
+          '2026-09-14T12:00:00.000Z', 'manual', 7.5, 0);
+    `);
+    const insertLog = db.prepare(
+      "INSERT INTO change_log (at, step, label, table_name, op, row_key, before, after) VALUES (?, 1, 'Test', ?, ?, ?, ?, ?)",
+    );
+    insertLog.run(
+      "2026-09-14T12:00:00.000Z",
+      "sources",
+      "update",
+      "q1",
+      '{"level_mode":"auto","level_gain_db":0,"level_compress":1}',
+      '{"level_mode":"manual","level_gain_db":7.5,"level_compress":0}',
+    );
+    // A key named like an old one in another table stays as it is.
+    insertLog.run("2026-09-14T12:00:01.000Z", "devices", "update", "d1", '{"level_mode":"x"}', '{"level_mode":"y"}');
+    // A whole row, as an import logs it: nothing before, the other fields stay beside the renamed ones.
+    insertLog.run(
+      "2026-09-14T12:00:02.000Z",
+      "sources",
+      "insert",
+      "q2",
+      null,
+      '{"label":"A-02","level_mode":"off","level_gain_db":-3,"level_compress":1}',
+    );
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: the setting arrives under its new names
+      expect(store.getSource("q1")).toMatchObject({
+        volumeMode: "manual",
+        volumeManualGainDb: 7.5,
+        volumeCompress: false,
+      });
+      // And: the change log uses the same names, with the same values
+      const changes = store.history
+        .changeLog()
+        .flatMap((step) => step.changes)
+        .filter((change) => change.table !== "project_meta");
+      expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
+        {
+          table: "sources",
+          before: { volume_mode: "auto", volume_manual_gain_db: 0, volume_compress: 1 },
+          after: { volume_mode: "manual", volume_manual_gain_db: 7.5, volume_compress: 0 },
+        },
+        { table: "devices", before: { level_mode: "x" }, after: { level_mode: "y" } },
+        {
+          table: "sources",
+          before: null,
+          after: { label: "A-02", volume_mode: "off", volume_manual_gain_db: -3, volume_compress: 1 },
+        },
+      ]);
+      // And: new changes are logged under the new names
+      store.history.record("Lautstärke geändert", () => store.updateSource("q1", { volumeMode: "off" }));
+      expect(store.history.changeLog()[0]!.changes[0]!.after).toMatchObject({ volume_mode: "off" });
+    } finally {
+      store.close();
+    }
+  });
+
   it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, i) => i + 1))(
     "lift an empty file from state %i to today's without errors",
     (version) => {

@@ -11,12 +11,13 @@ import {
   getEffectivePlainDateTimeMs,
   toPlainTimeString,
   formatDuration,
-  LEVEL_MANUAL_RANGE_DB,
+  VOLUME_MANUAL_RANGE_DB,
   createPlainDateTimeMs,
   resolveTimeline,
   type Decision,
   type Id,
   type ProjectStore,
+  type VolumeSetting,
 } from "@feldspur/core";
 import { parseDigitsDurationMs } from "../shared/duration-digits.ts";
 import { formatKindHolds, getKindName, formatKindVerb } from "../shared/conflict-text.ts";
@@ -24,7 +25,6 @@ import {
   PRECISION_MS,
   type AnchorInput,
   type DecideInput,
-  type LevelInput,
   type PageNumberingInput,
   type TimeEvidenceInput,
   type TimeOrigin,
@@ -481,15 +481,15 @@ export function confirmAnchors(store: ProjectStore, sessionId: Id, anchorIds: Id
   return picked.length;
 }
 
-/** Set the loudness normalisation of an audio or video source. */
-export function setLevel(store: ProjectStore, sourceId: Id, input: LevelInput): Id {
+/** Set the volume setting of an audio or video source. */
+export function setVolumeSetting(store: ProjectStore, sourceId: Id, volumeSetting: VolumeSetting): Id {
   const source = store.getSource(sourceId);
   if (source.kind !== "audio" && source.kind !== "video") throw E.noSound({ label: source.label });
-  const [lo, hi] = LEVEL_MANUAL_RANGE_DB;
+  const [lo, hi] = VOLUME_MANUAL_RANGE_DB;
   store.updateSource(sourceId, {
-    levelMode: input.mode,
-    levelGainDb: Math.round(Math.min(hi, Math.max(lo, input.manualGainDb)) * 10) / 10,
-    levelCompress: input.compress,
+    volumeMode: volumeSetting.mode,
+    volumeManualGainDb: Math.round(Math.min(hi, Math.max(lo, volumeSetting.manualGainDb)) * 10) / 10,
+    volumeCompress: volumeSetting.compress,
   });
   return source.sessionId;
 }

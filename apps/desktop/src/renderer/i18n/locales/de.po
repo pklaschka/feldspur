@@ -1339,7 +1339,7 @@ msgid "Auswahl aufheben"
 msgstr "Auswahl aufheben"
 
 #. Backups: reason of a backup Feldspur wrote by itself
-#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its loudness is set
+#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its volume is set
 #: apps/desktop/src/renderer/project/Backups.tsx
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "automatisch"
@@ -1726,6 +1726,11 @@ msgstr "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelege
 msgid "Der Moment war um"
 msgstr "Der Moment war um"
 
+#. Under the volume setting “automatisch” while the recording's volume level is not measured yet
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Der Pegel ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
+msgstr "Der Pegel ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Rahmen ist zu klein."
 msgstr "Der Rahmen ist zu klein."
@@ -1739,7 +1744,7 @@ msgstr "Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sic
 msgid "Der Titel darf nicht leer sein."
 msgstr "Der Titel darf nicht leer sein."
 
-#. Under the loudness setting “unverändert”
+#. Under the volume setting “unverändert”
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Der Ton klingt genau wie in der Datei."
 msgstr "Der Ton klingt genau wie in der Datei."
@@ -1807,6 +1812,11 @@ msgstr "Die Aufnahme sagt"
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
 msgid "Die Aufnahme schließt an {other} an und übernimmt deren Uhrzeit."
 msgstr "Die Aufnahme schließt an {other} an und übernimmt deren Uhrzeit."
+
+#. Under the volume setting “automatisch”; {gain}: a gain like “+4,5 dB”
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Die Aufnahme wird auf den Pegel der anderen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
+msgstr "Die Aufnahme wird auf den Pegel der anderen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Aufnahmen gehören zu verschiedenen Einsätzen."
@@ -1928,16 +1938,6 @@ msgstr "Die Seite gehört zu einem anderen Einsatz."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Seiten gehören zu verschiedenen Einsätzen."
 msgstr "Die Seiten gehören zu verschiedenen Einsätzen."
-
-#. Under the loudness setting “automatisch” while the recording's speech level is not measured yet
-#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
-msgid "Die Sprache ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
-msgstr "Die Sprache ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
-
-#. Under the loudness setting “automatisch”; {gain}: a gain like “+4,5 dB”
-#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
-msgid "Die Sprache wird auf den Pegel der anderen Aufnahmen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
-msgstr "Die Sprache wird auf den Pegel der anderen Aufnahmen gebracht: {gain}. Gilt beim Anhören und im Montagevideo."
 
 #. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
@@ -2923,7 +2923,7 @@ msgstr "Gib dem neuen Gerät einen Namen."
 msgid "gilt ± {tolerance}"
 msgstr "gilt ± {tolerance}"
 
-#. Under the loudness setting “von Hand”
+#. Under the volume setting “von Hand”
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Gilt beim Anhören und im Montagevideo."
 msgstr "Gilt beim Anhören und im Montagevideo."
@@ -3145,7 +3145,7 @@ msgstr "In diesem Raum"
 msgid "In diesen Einsatz wird gerade eingesammelt."
 msgstr "In diesen Einsatz wird gerade eingesammelt."
 
-#. Under the loudness setting “automatisch” for a recording that is silent
+#. Under the volume setting “automatisch” for a recording that is silent
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "In dieser Aufnahme ist kein hörbarer Ton, deshalb bleibt sie unverändert."
 msgstr "In dieser Aufnahme ist kein hörbarer Ton, deshalb bleibt sie unverändert."
@@ -3353,12 +3353,12 @@ msgstr "Laute Stelle"
 msgid "Laute Stelle um {loudPlainTimeString}: Mini-Episode anlegen"
 msgstr "Laute Stelle um {loudPlainTimeString}: Mini-Episode anlegen"
 
-#. Name of the choice of how a recording's loudness is set (automatic, by hand, unchanged)
+#. Name of the choice of how a recording's volume is set (automatic, by hand, unchanged)
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Lautstärke angleichen"
 msgstr "Lautstärke angleichen"
 
-#. Line in the sidebar of a recording that unfolds its loudness setting
+#. Line in the sidebar of a recording that unfolds its volume setting
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
 msgid "Lautstärke im Montagevideo"
 msgstr "Lautstärke im Montagevideo"
@@ -4706,7 +4706,7 @@ msgid "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt d
 msgstr "Unter dieser Adresse liegt kein Einsatz und kein Raum. Im Projekt fehlt deshalb nichts."
 
 #. Column “Original” of the files' table: how the original file stands
-#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its loudness is set
+#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its volume is set
 #. Table of folders: every file is the one that was collected
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
@@ -4814,7 +4814,7 @@ msgstr "Von dir geprüft"
 
 #. Backups: reason of a backup the user asked for
 #. In the table of clocks: the offset of this clock was typed by hand
-#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its loudness is set
+#. Sidebar of a recording, “Lautstärke im Montagevideo”: how its volume is set
 #: apps/desktop/src/renderer/project/Backups.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx

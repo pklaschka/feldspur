@@ -6,7 +6,7 @@
  * Context: “Abgleichen” (sync) step. The main process starts `analyzeSession` via IPC `analyze`
  * (`apps/desktop/src/main/ipc/sync.ts`). The computing lives in `packages/media/src/audio.ts` (envelope, idle gaps) and
  * `packages/media/src/sync.ts` (anchor suggestions); here it is connected to the project file (`ProjectStore`). The
- * other functions read the stored results back: episodes and speech level for the view
+ * other functions read the stored results back: episodes and volume level for the view
  * (`apps/desktop/src/main/view.ts`), the session transcript and the export.
  */
 import {
@@ -19,15 +19,15 @@ import {
   type ProjectStore,
   type ResolveInput,
   type ResolveResult,
-  getSpeechLevelDb,
+  getVolumeLevelDb,
 } from "@feldspur/core";
 import {
-  getAudioLevel,
+  getAppliedVolume,
   computeEnvelope,
   detectIdle,
   packEnvelope,
   unpackEnvelope,
-  type AudioLevel,
+  type AppliedVolume,
   type Envelope,
   type IdleOptions,
 } from "./audio.ts";
@@ -52,7 +52,7 @@ export interface AnalyzeOptions extends IdleOptions {
   signal?: AbortSignal;
 }
 
-/** Store a source's envelope, idle gaps and speech level in the project file (analysis and loudness measurement). */
+/** Store a source's envelope, idle gaps and volume level in the project file (analysis and loudness measurement). */
 function saveAnalysis(store: ProjectStore, sourceId: Id, envelope: Envelope, idle: ReturnType<typeof detectIdle>) {
   const analysis = {
     sourceId,
@@ -61,7 +61,7 @@ function saveAnalysis(store: ProjectStore, sourceId: Id, envelope: Envelope, idl
     noiseFloorDb: idle.noiseFloorDb,
     idle: idle.idle,
     loudInIdle: idle.loudInIdle,
-    speechLevelDb: getSpeechLevelDb(envelope.db),
+    volumeLevelDb: getVolumeLevelDb(envelope.db),
     version: ANALYSIS_VERSION,
     analyzedAt: getNowIso(),
   };
@@ -104,9 +104,9 @@ export async function analyzeSession(
     if (cached && cached.version === ANALYSIS_VERSION) {
       const envelope = unpackEnvelope(cached.envelope, cached.envelopeRate);
       envelopes.set(source.id, envelope);
-      // Older analyses without speech level: fill in from the stored envelope (as in `getSpeechLevels`).
-      if (cached.speechLevelDb === null)
-        store.saveAudioAnalysis({ ...cached, speechLevelDb: getSpeechLevelDb(envelope.db) });
+      // Older analyses without volume level: fill in from the stored envelope (as in `getVolumeLevels`).
+      if (cached.volumeLevelDb === null)
+        store.saveAudioAnalysis({ ...cached, volumeLevelDb: getVolumeLevelDb(envelope.db) });
       continue;
     }
     const skipped = options.skip?.get(source.id);
@@ -169,27 +169,27 @@ export function getSessionEpisodes(
 }
 
 /**
- * Speech level per source (for loudness matching). Older analyses without level are recomputed from
+ * Volume level per source (for loudness matching). Older analyses without level are recomputed from
  * the stored envelope and stored. Sources that were not analysed are missing.
  */
-export function getSpeechLevels(
+export function getVolumeLevels(
   store: ProjectStore,
   sessionId: Id,
   analyses: AudioAnalysis[] = store.listAudioAnalyses(sessionId),
 ): Map<Id, number | null> {
   const out = new Map<Id, number | null>();
   for (const analysis of analyses) {
-    let level = analysis.speechLevelDb;
+    let level = analysis.volumeLevelDb;
     if (level === null) {
-      level = getSpeechLevelDb(unpackEnvelope(analysis.envelope, analysis.envelopeRate).db);
-      if (level !== null) store.saveAudioAnalysis({ ...analysis, speechLevelDb: level });
+      level = getVolumeLevelDb(unpackEnvelope(analysis.envelope, analysis.envelopeRate).db);
+      if (level !== null) store.saveAudioAnalysis({ ...analysis, volumeLevelDb: level });
     }
     out.set(analysis.sourceId, level);
   }
   return out;
 }
 
-/** Only measure a source's level (without anchor suggestions), e.g. before exporting. */
+/** Only measure a source's volume level (without anchor suggestions), e.g. before exporting. */
 export async function measureSource(
   store: ProjectStore,
   sourceId: Id,
@@ -197,23 +197,23 @@ export async function measureSource(
 ): Promise<number | null> {
   const source = store.getSource(sourceId);
   const envelope = await computeEnvelope(source.originalPath, options);
-  return saveAnalysis(store, source.id, envelope, detectIdle(envelope)).speechLevelDb;
+  return saveAnalysis(store, source.id, envelope, detectIdle(envelope)).volumeLevelDb;
 }
 
 /**
- * Loudness matching of all audio and video sources of a session, as it applies in the montage
- * video. With measureMissing, sources on “automatic” that have no level yet are
- * measured first (decodes the whole file).
+ * The applied volume of all audio and video sources of a session, as it applies in the montage video (`null` = sound
+ * unchanged). With measureMissing, sources on “automatic” that have no volume level yet are measured first (decodes the
+ * whole file).
  */
 export async function measureSessionLevels(
   store: ProjectStore,
   sessionId: Id,
   options: { measureMissing?: boolean; onProgress?: (done: number, total: number) => void; signal?: AbortSignal } = {},
-): Promise<Map<Id, AudioLevel | null>> {
+): Promise<Map<Id, AppliedVolume | null>> {
   const sources = store.listSources(sessionId).filter((s) => s.kind === "audio" || s.kind === "video");
-  const measured = getSpeechLevels(store, sessionId);
+  const measured = getVolumeLevels(store, sessionId);
   if (options.measureMissing) {
-    const missing = sources.filter((s) => s.levelMode === "auto" && !measured.has(s.id));
+    const missing = sources.filter((s) => s.volumeMode === "auto" && !measured.has(s.id));
     for (const [i, source] of missing.entries()) {
       options.signal?.throwIfAborted();
       options.onProgress?.(i, missing.length);
@@ -226,12 +226,13 @@ export async function measureSessionLevels(
     }
     if (missing.length) options.onProgress?.(missing.length, missing.length);
   }
-  return new Map(sources.map((s) => [s.id, getAudioLevel(s, measured.get(s.id) ?? null)]));
+  return new Map(sources.map((s) => [s.id, getAppliedVolume(s, measured.get(s.id) ?? null)]));
 }
 
 /** “+12,0 dB, Kompressor” for companion log and UI. */
-export function formatLevelText(level: AudioLevel | null | undefined): string {
-  if (!level) return "unverändert";
-  const db = `${level.gainDb >= 0 ? "+" : "−"}${Math.abs(level.gainDb).toFixed(1).replace(".", ",")} dB`;
-  return level.compress ? `${db}, Kompressor` : db;
+export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | undefined): string {
+  if (!appliedVolume) return "unverändert";
+  const { gainDb } = appliedVolume;
+  const db = `${gainDb >= 0 ? "+" : "−"}${Math.abs(gainDb).toFixed(1).replace(".", ",")} dB`;
+  return appliedVolume.compress ? `${db}, Kompressor` : db;
 }

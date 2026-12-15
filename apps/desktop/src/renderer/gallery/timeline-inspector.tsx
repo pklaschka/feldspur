@@ -54,7 +54,12 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
           ...source,
           basisKind: "metadata",
           uncertaintyMs: 1000,
-          level: { mode: "auto", manualGainDb: 0, compress: false, measuredDb: -27.5, measured: true, gainDb: 4.5 },
+          volume: {
+            setting: { mode: "auto", manualGainDb: 0, compress: false },
+            volumeLevelDb: -27.5,
+            isVolumeLevelMeasured: true,
+            appliedGainDb: 4.5,
+          },
           evidence: [
             createEvidence(source, { id: "ev-v2-metadata", kind: "metadata", chosen: true, enabled: true }),
             createEvidence(source, { id: "ev-v2-spoken", kind: "spoken", chosen: false, enabled: false }),

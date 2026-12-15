@@ -11,7 +11,7 @@
     "./error-codes": "./src/error-codes.ts",
     "./model": "./src/model.ts",
     "./waveform": "./src/waveform.ts",
-    "./level": "./src/level.ts",
+    "./volume": "./src/volume.ts",
     "./pages": "./src/pages.ts",
     "./resolve": "./src/resolve.ts",
     "./montage": "./src/montage.ts"
