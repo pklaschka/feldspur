@@ -2828,14 +2828,14 @@ msgstr "Give the new field session a name."
 msgid "Gib dem neuen Gerät einen Namen."
 msgstr "Give the new device a name."
 
+#. Badge at the end of a line of time evidence: the file's place rests on this one; {tolerance}: how exact, like “1 Sek.”
+#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
+msgid "gilt ± {tolerance}"
+msgstr "applies ± {tolerance}"
+
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 msgstr "Applies to all times of this field session: timestamps in UTC are shown in this local time."
-
-#. At the end of a line of time evidence: the file's place rests on this one; {tolerance}: how exact, like “1 Sek.”
-#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "gilt<0/>± {tolerance}"
-msgstr "applies<0/>± {tolerance}"
 
 #. Backups: column with the size of the file
 #. Sidebar of a file, unfolded “Datei und Prüfsumme”: name of a line
