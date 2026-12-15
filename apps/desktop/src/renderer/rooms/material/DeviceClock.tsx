@@ -11,7 +11,7 @@ import { ErrorNote } from "../../errors/index.ts";
 import { getTimeZones, formatZoneName } from "../../i18n/index.ts";
 import { Button, Dialog, Field, RadioGroup, Select } from "../../ui/index.ts";
 import type { Platform } from "../../platform/index.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./DeviceClock.module.css";
 
 /** The choice “as the session”; no time zone has this name. */
@@ -69,7 +69,7 @@ export function DeviceClock(props: {
 function Settings(props: { id: string; device: DeviceRow; session: SessionView["session"]; onDone: () => void }) {
   const { t } = useLingui();
   const { device, session } = props;
-  const sessionChangeMutation = useSessionChange(session.id);
+  const sessionChangeMutation = useSessionChangeMutation(session.id);
   const [timeZone, setTimeZone] = useState(device.timeZone ?? AS_SESSION);
   const [stampsAreUtc, setStampsAreUtc] = useState(device.timestampsAreUtc);
   const [stampMeaning, setStampMeaning] = useState(device.stampMeaning);

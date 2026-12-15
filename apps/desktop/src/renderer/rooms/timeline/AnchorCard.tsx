@@ -4,13 +4,13 @@ import { useRef } from "react";
 import type { AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
 import { useCommand, useCommandInfo } from "../../commands/index.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { formatOffsetDigits } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { getDeviceClockState } from "../../platform/index.ts";
 import { Button, Icon, IconButton, Kbd, showToast } from "../../ui/index.ts";
 import { findAnchoredDevice, findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { useOpenAnchor } from "./useOpenAnchor.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./AnchorCard.module.css";
 
 /** Properties of `AnchorCard`. */
@@ -34,7 +34,7 @@ export function AnchorCard({ id, view, onDeleted }: AnchorCardProps) {
   const { i18n } = useLingui();
   const { anchor, closeAnchor } = useOpenAnchor(view, card);
   const hasAnchor = anchor !== null;
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   useCommand(
     TIMELINE_COMMANDS.removeAnchor,
     () => {
@@ -197,7 +197,7 @@ function AnchoredClockSentence({ device, view }: { device: DeviceRow | null; vie
   const { kind, aheadOfReferenceMs } = getDeviceClockState(device, view);
   if (kind !== "synced" || aheadOfReferenceMs === null) return null;
   const deviceLabel = device.label;
-  const offset = formatOffsetDigits(aheadOfReferenceMs, i18n.locale);
+  const offset = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
   return (
     <p className={styles.consequence}>
       {/* lingui-set comment="On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front" */}

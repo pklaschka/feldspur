@@ -13,15 +13,14 @@ import styles from "./Legend.module.css";
  */
 export function Legend({ id }: { id: string }) {
   const { t } = useLingui();
-  const legend = useRef<HTMLDivElement>(null);
+  const legend = useRef<HTMLDialogElement>(null);
   useCommand(TIMELINE_COMMANDS.showLegend, () => legend.current?.showPopover());
   const headingId = `${id}-heading`;
   return (
-    <div
+    <dialog
       id={id}
       ref={legend}
       popover="auto"
-      role="dialog"
       aria-labelledby={headingId}
       className={styles.legend}
       tabIndex={-1}
@@ -32,7 +31,7 @@ export function Legend({ id }: { id: string }) {
         if (event.newState === "open") legend.current?.focus();
       }}
     >
-      <div className={styles.head}>
+      <header className={styles.head}>
         <h2 id={headingId} className={styles.heading}>
           <Trans comment="Heading of the small sheet that explains the shapes on the time axis">Zeichenerklärung</Trans>
         </h2>
@@ -43,9 +42,9 @@ export function Legend({ id }: { id: string }) {
           label={t({ comment: "Name of the button that closes the legend of the time axis", message: "Schließen" })}
           onClick={() => legend.current?.hidePopover()}
         />
-      </div>
+      </header>
       <LegendEntries />
-    </div>
+    </dialog>
   );
 }
 

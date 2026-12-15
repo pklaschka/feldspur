@@ -11,7 +11,7 @@ import styles from "./DeviceClockActions.module.css";
 /** Properties of `DeviceClockActions`. */
 export interface DeviceClockActionsProps {
   device: DeviceRow;
-  view: SessionView;
+  sessionView: SessionView;
   deviceClockState: DeviceClockState;
   /** The suggestion that counts for the device; `null`: none waits. */
   proposal: ProposalRow | null;
@@ -30,9 +30,9 @@ export interface DeviceClockActionsProps {
  * main button and stands alone. The reference clock has no actions.
  */
 export function DeviceClockActions(props: DeviceClockActionsProps) {
-  const { device, view, deviceClockState, proposal, onChange, onAcceptProposal, onEditOffset } = props;
+  const { device, sessionView, deviceClockState, proposal, onChange, onAcceptProposal, onEditOffset } = props;
   // After a search that found nothing for the device, the anchor is the way on: its button is the row's main one.
-  const isAnchorNext = deviceClockState.kind === "unsynced" && hasFruitlessAnalysis(device, view);
+  const isAnchorNext = deviceClockState.kind === "unsynced" && hasFruitlessAnalysis(device, sessionView);
   if (deviceClockState.kind === "reference") return null;
   return (
     <span className={styles.deviceClockActions}>
@@ -69,7 +69,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
       <DeviceClockMenu
         device={device}
         proposal={deviceClockState.kind === "proposed" ? proposal : null}
-        anchor={findDeviceAnchor(view, device.id)}
+        anchor={findDeviceAnchor(sessionView, device.id)}
         onChange={onChange}
         onEditOffset={onEditOffset}
       />

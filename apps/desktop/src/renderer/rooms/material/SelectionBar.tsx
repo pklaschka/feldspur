@@ -13,7 +13,7 @@ import { getKindToSwitchAllTo } from "./fileTasks.ts";
 import { NewDeviceZone } from "./NewDeviceZone.tsx";
 import styles from "./SelectionBar.module.css";
 import { material } from "./store.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** How many short labels the picture under the pointer names; more would make it wider than a device. */
 const SHOWN_LABELS = 3;
@@ -76,7 +76,7 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
 function ChosenFilesActions(props: { rows: readonly SourceRow[]; view: SessionView }) {
   const { i18n } = useLingui();
   const { rows, view } = props;
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const chosenIds = rows.map((row) => row.id);
   const changeAndLetGo = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(call, {
