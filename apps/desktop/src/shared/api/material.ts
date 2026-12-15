@@ -244,8 +244,8 @@ export const TIME_ORIGIN = {
 /** Origin of a manual entry: the keys of `TIME_ORIGIN`. */
 export type TimeOrigin = keyof typeof TIME_ORIGIN;
 
-/** Time of day entered by hand (“manual”) or announced time of day (“spoken”) as new time evidence (`addTime`). */
-export interface TimeInput {
+/** Time of day entered by hand (“manual”) or announced time of day (“spoken”) as new time evidence (`addTimeEvidence`). */
+export interface TimeEvidenceInput {
   sourceId: string;
   kind: "manual" | "spoken";
   /** "10:15" or "10:15:30" */

@@ -1,5 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { formatOffsetDigits } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { Button, Field, Segmented, TextInput } from "../../ui/index.ts";
 import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "./anchorPoints.ts";
 import styles from "./AnchorFlowResult.module.css";
@@ -86,7 +86,7 @@ export function AnchorFlowResult<Precision extends string>(props: AnchorFlowResu
 function AnchorOffsetSentences(props: { deviceLabel: string; fileCount: number; anchorOffsetMs: number }) {
   const { i18n } = useLingui();
   const { deviceLabel, fileCount, anchorOffsetMs } = props;
-  const anchorOffsetDigits = formatOffsetDigits(anchorOffsetMs, i18n.locale);
+  const anchorOffsetDigits = formatDurationDigitsWithDays(anchorOffsetMs, i18n.locale);
   if (Math.abs(anchorOffsetMs) < SMALLEST_SHOWN_ANCHOR_OFFSET_MS) {
     return (
       <p className={styles.sentence}>

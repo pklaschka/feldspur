@@ -17,12 +17,12 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 const PROPOSAL = VIEW.proposals[0]!;
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
 const ANCHOR = VIEW.anchors[0]!;
-const toSharedMoment = (proposal: Pick<typeof PROPOSAL, "a" | "b">) => ({ left: proposal.a, right: proposal.b });
+const toStereoPairPoints = (proposal: Pick<typeof PROPOSAL, "a" | "b">) => ({ left: proposal.a, right: proposal.b });
 
 describe("the two recordings of a suggestion", () => {
   it("start the same span before the moment the suggestion names", () => {
     // When: the moment lies at 22:20 of the reference and 0:20 of the phone's video
-    const pair = getStereoPair(toSharedMoment(PROPOSAL), VIEW)!;
+    const pair = getStereoPair(toStereoPairPoints(PROPOSAL), VIEW)!;
 
     // Then: five seconds before it in both
     expect(pair.left).toMatchObject({ sourceId: "a1", label: "A-01", startMediaMs: 1_335_000 });
@@ -34,7 +34,7 @@ describe("the two recordings of a suggestion", () => {
     const proposal = { ...PROPOSAL, b: { ...PROPOSAL.b, atMediaMs: 2_000 } };
 
     // When
-    const pair = getStereoPair(toSharedMoment(proposal), VIEW)!;
+    const pair = getStereoPair(toStereoPairPoints(proposal), VIEW)!;
 
     // Then
     expect(pair.right.startMediaMs).toBe(0);
@@ -42,7 +42,9 @@ describe("the two recordings of a suggestion", () => {
   });
 
   it("are none when a file has left the session", () => {
-    expect(getStereoPair(toSharedMoment(PROPOSAL), { rows: VIEW.rows.filter((row) => row.id !== "v3") })).toBeNull();
+    expect(
+      getStereoPair(toStereoPairPoints(PROPOSAL), { rows: VIEW.rows.filter((row) => row.id !== "v3") }),
+    ).toBeNull();
   });
 });
 

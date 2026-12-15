@@ -8,7 +8,7 @@ import type { VolumeView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { Segmented, showToast, Slider, Switch } from "../../ui/index.ts";
 import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./VolumeControl.module.css";
 
 /** The ways a recording's volume is set (`VolumeMode`), in the words of the sidebar. */
@@ -106,7 +106,7 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
  */
 function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSetting) {
   const { i18n } = useLingui();
-  const sessionChangeMutation = useSessionChange(sessionId);
+  const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const [draftGainDb, setDraftGainDb] = useState<number | null>(null);
   const manualGainDb = draftGainDb ?? setting.manualGainDb;
   const changeVolumeSetting = (change: Partial<VolumeSetting>) => {

@@ -19,7 +19,7 @@
     font-weight: var(--weight-strong);
   }
 
-  .number {
+  .stepNumber {
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }

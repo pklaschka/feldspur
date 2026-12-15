@@ -19,7 +19,7 @@
     margin-block-start: var(--space-3);
   }
 
-  .markedPoint {
+  .evidencePoint {
     color: var(--muted);
     font-size: var(--text-small);
   }

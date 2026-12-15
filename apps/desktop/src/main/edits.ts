@@ -26,7 +26,7 @@ import {
   type AnchorInput,
   type DecideInput,
   type PageNumberingInput,
-  type TimeInput,
+  type TimeEvidenceInput,
   type TimeOrigin,
 } from "../shared/api.ts";
 import { addDays, getNowIso, toPlainDateString, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
@@ -192,14 +192,14 @@ function syncDeviceClock(
 }
 
 /** The words the evidence carries into the accompanying log: how the time was given, where from, and the note. */
-function logDetailOfTime(input: TimeInput, whereInMedia: string): string {
+function logDetailOfTime(input: TimeEvidenceInput, whereInMedia: string): string {
   const originWords = input.kind === "manual" && input.origin ? `, ${TIME_ORIGIN_IN_LOG[input.origin]}` : "";
   const howGiven = input.kind === "spoken" ? `Angesagt${whereInMedia}` : `Von Hand${whereInMedia}${originWords}`;
   return howGiven + (input.note ? `: ${input.note}` : "");
 }
 
 /** Create a time of day entered by hand or an announced time of day as time evidence. Returns the session id. */
-export function addTimeEvidence(store: ProjectStore, input: TimeInput): Id {
+export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): Id {
   const source = store.getSource(input.sourceId);
   if (source.kind === "diary") throw E.diaryTimeFromNote();
   const session = store.getSession(source.sessionId);

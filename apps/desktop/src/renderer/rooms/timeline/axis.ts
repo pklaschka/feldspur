@@ -186,13 +186,13 @@ export function getTickPlainDateTimeMsList(axisRange: AxisRange, tickStepDuratio
 export const toHourMinutePlainTimeString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
 
 /**
- * The first moment on the axis with a time of day (as typed at the playhead). An axis that runs past midnight has the time on its
- * second day where the first does not reach it.
+ * Where a time of day (typed at the playhead, without a date) first occurs on the axis: the time on the axis's first
+ * day, or on a later day when the axis only reaches it there, as on an axis that runs past midnight.
  *
  * @param plainTimeString “hh:mm” or “hh:mm:ss”.
- * @returns `null` when the text is no time or the axis never reaches it.
+ * @returns The moment as `plainDateTimeMs`; `null` when the text is no time or the axis never reaches it.
  */
-export function findPlainDateTimeMsAtPlainTime(axisRange: AxisRange, plainTimeString: string): number | null {
+export function findFirstOccurrenceInAxisRange(axisRange: AxisRange, plainTimeString: string): number | null {
   let plainTime: Temporal.PlainTime;
   try {
     plainTime = Temporal.PlainTime.from(plainTimeString);

@@ -21,7 +21,7 @@ import {
 import { handle } from "./handle.ts";
 import { getCurrentAnalysisRun, reportAnalysisRun } from "../analysis-run.ts";
 import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../device-clock.ts";
-import { IPC, type AnchorInput, type TimeInput } from "../../shared/api.ts";
+import { IPC, type AnchorInput, type TimeEvidenceInput } from "../../shared/api.ts";
 import {
   addManualAnchor,
   addTimeEvidence,
@@ -258,7 +258,9 @@ export function registerSyncIpc(): void {
     },
     (s, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(s, input),
   );
-  handleSessionChange(IPC.addTime, "Uhrzeit eingetragen", (s, input: TimeInput) => addTimeEvidence(s, input));
+  handleSessionChange(IPC.addTimeEvidence, "Uhrzeit eingetragen", (s, input: TimeEvidenceInput) =>
+    addTimeEvidence(s, input),
+  );
 
   handleSessionChange(
     IPC.setEvidenceEnabled,

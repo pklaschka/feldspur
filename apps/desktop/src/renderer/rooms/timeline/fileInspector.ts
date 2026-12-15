@@ -1,16 +1,17 @@
 /**
  * What the sidebar of a file (`FileInspector`) says about it, as values: which file its place hangs on, and
- * what each piece of its time evidence states. Pure functions over the file's row; the components write the words.
+ * what each piece of its time evidence states. Pure functions over the file's `SourceRow`; the components write the words.
  */
 import type { VolumeSetting } from "@feldspur/core/volume";
-import type { EvidenceRow, SourceRow, TimeInput } from "../../../shared/api.ts";
+import type { EvidenceRow, SourceRow, TimeEvidenceInput } from "../../../shared/api.ts";
 import { toIntlLocale } from "../../i18n/index.ts";
 import { isRecording, toMediaPosition, type ObservedTimePrecision } from "./anchorPoints.ts";
 
 /** The file another one hangs on, by what its place rests on: the recording it continues, or the page it shows. */
-export function findBasisFile(row: SourceRow, rows: readonly SourceRow[]): SourceRow | null {
-  const otherId = row.basisKind === "follows" ? row.continuesSourceId : row.basisKind === "part" ? row.partOf : null;
-  return rows.find((candidate) => candidate.id === otherId) ?? null;
+export function findBasisFile(source: SourceRow, sources: readonly SourceRow[]): SourceRow | null {
+  const otherId =
+    source.basisKind === "follows" ? source.continuesSourceId : source.basisKind === "part" ? source.partOf : null;
+  return sources.find((candidate) => candidate.id === otherId) ?? null;
 }
 
 /**
@@ -42,21 +43,21 @@ export function getEvidenceInListOrder(evidence: readonly EvidenceRow[]): Eviden
  * at a point (`spoken`); any other file gets the time as read by the person (`manual`). Only this file moves: the
  * device's clock is set with an anchor.
  */
-export function toFileTimeInput(
-  row: SourceRow,
+export function createTimeEvidenceInput(
+  source: SourceRow,
   atMediaMs: number,
-  plainTimeString: string,
+  observedPlainTimeString: string,
   precision: ObservedTimePrecision,
-): TimeInput {
-  const typedTime = { sourceId: row.id, plainTimeString: plainTimeString.trim(), precision, note: "" };
-  return isRecording(row)
+): TimeEvidenceInput {
+  const typedTime = { sourceId: source.id, plainTimeString: observedPlainTimeString.trim(), precision, note: "" };
+  return isRecording(source)
     ? { ...typedTime, kind: "spoken", atMedia: toMediaPosition(atMediaMs) }
     : { ...typedTime, kind: "manual", atMedia: "", origin: "read", syncDevice: false };
 }
 
-/** Whether a time of day can be entered for a file: not for a diary page, whose time is its margin note. */
-export const canEnterTimeByHand = (row: Pick<SourceRow, "kind" | "partOf">): boolean =>
-  row.kind !== "diary" && !row.partOf;
+/** Whether a file takes a time of day as evidence: not a diary page, whose time is its margin note. */
+export const acceptsTimeEvidence = (source: Pick<SourceRow, "kind" | "partOf">): boolean =>
+  source.kind !== "diary" && !source.partOf;
 
 /** A gain in words: “+4,5 dB”, “−3 dB”, “0 dB”. */
 export function formatGainDb(gainDb: number, locale: string): string {

@@ -13,6 +13,8 @@ import {
   findDeviceAnchor,
   hasOtherAnchorForSameDevice,
 } from "../src/renderer/rooms/timeline/anchors.ts";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AnchorLink } from "../src/renderer/rooms/timeline/AnchorLink.tsx";
 import { getAxisFraction, getAxisRange } from "../src/renderer/rooms/timeline/axis.ts";
 import { getTracks } from "../src/renderer/rooms/timeline/tracks.ts";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
@@ -29,20 +31,20 @@ const SECOND_TRIPOD_ANCHOR = createAnchor({ id: "anchor-2", b: { sourceId: "v2",
 const getTrackOfDevice = (view: SessionView, deviceId: string | null) =>
   getTracks(view, RANGE).find((track) => (track.device?.id ?? null) === deviceId)!;
 
-describe("the ends of set anchors on the tracks", () => {
-  it("puts one end on the track of each of the anchor's two files, at the anchor's moment", () => {
+describe("the points of set anchors on the tracks", () => {
+  it("puts one point on the track of each of the anchor's two files, at the anchor's moment", () => {
     // When
-    const upperEnd = getTrackOfDevice(VIEW, RECORDING.deviceId).anchorEndPlacements[0]!;
-    const lowerEnd = getTrackOfDevice(VIEW, "tripod").anchorEndPlacements[0]!;
+    const upperPoint = getTrackOfDevice(VIEW, RECORDING.deviceId).anchorPointPlacements[0]!;
+    const lowerPoint = getTrackOfDevice(VIEW, "tripod").anchorPointPlacements[0]!;
 
     // Then
     const momentAxisFraction = getAxisFraction(RANGE, RECORDING.startPlainDateTimeMs! + ANCHOR.a.atMediaMs);
-    expect(upperEnd.axisFraction).toBeCloseTo(momentAxisFraction);
-    expect(lowerEnd.axisFraction).toBeCloseTo(momentAxisFraction);
-    expect(upperEnd.id).not.toBe(lowerEnd.id);
+    expect(upperPoint.axisFraction).toBeCloseTo(momentAxisFraction);
+    expect(lowerPoint.axisFraction).toBeCloseTo(momentAxisFraction);
+    expect(upperPoint.id).not.toBe(lowerPoint.id);
   });
 
-  it("lets each end say on which track the other one lies", () => {
+  it("lets each point say on which track the other one lies", () => {
     // Given: the phone's track is the third, the recorder's the first
     const phoneFile = VIEW.rows.find((row) => row.deviceId === "phone" && row.startPlainDateTimeMs !== null)!;
     const view = {
@@ -52,16 +54,41 @@ describe("the ends of set anchors on the tracks", () => {
 
     // When
     const tracks = getTracks(view, RANGE);
-    const upperEnd = tracks[0]!.anchorEndPlacements[0]!;
-    const lowerEnd = tracks.find((track) => track.device?.id === "phone")!.anchorEndPlacements[0]!;
+    const upperPoint = tracks[0]!.anchorPointPlacements[0]!;
+    const lowerPoint = tracks.find((track) => track.device?.id === "phone")!.anchorPointPlacements[0]!;
 
     // Then
     const phoneTrackIndex = tracks.findIndex((track) => track.device?.id === "phone");
-    expect(upperEnd).toMatchObject({ trackIndex: 0, otherEndTrackIndex: phoneTrackIndex });
-    expect(lowerEnd).toMatchObject({ trackIndex: phoneTrackIndex, otherEndTrackIndex: 0 });
+    expect(upperPoint).toMatchObject({ trackIndex: 0, otherPointTrackIndex: phoneTrackIndex });
+    expect(lowerPoint).toMatchObject({ trackIndex: phoneTrackIndex, otherPointTrackIndex: 0 });
   });
 
-  it("leaves out an end whose file has no position, and the line with it", () => {
+  it("lets each point say where on the axis the other one lies, apart when the anchor disagrees with the clocks", () => {
+    // Given: the camera's point lies a minute later than the recorder's, as with an overdetermined clock
+    const view = { ...VIEW, anchors: [createAnchor({ b: { sourceId: ANCHOR.b.sourceId, atMediaMs: 60_000 } })] };
+
+    // When
+    const upperPoint = getTrackOfDevice(view, RECORDING.deviceId).anchorPointPlacements[0]!;
+    const lowerPoint = getTrackOfDevice(view, "tripod").anchorPointPlacements[0]!;
+
+    // Then
+    expect(lowerPoint.axisFraction).toBeGreaterThan(upperPoint.axisFraction);
+    expect(upperPoint.otherPointAxisFraction).toBe(lowerPoint.axisFraction);
+    expect(lowerPoint.otherPointAxisFraction).toBe(upperPoint.axisFraction);
+  });
+
+  it("draws the line from the lower point up to the other one, slanted when they lie apart", () => {
+    // When
+    const markup = renderToStaticMarkup(<AnchorLink axisFraction={0.5} otherPointAxisFraction={0.25} trackCount={2} />);
+
+    // Then: it spans from the left point to the right one, two tracks up, and starts at the lower point on the right
+    expect(markup).toContain("--start:25%");
+    expect(markup).toContain("--length:25%");
+    expect(markup).toContain("--track-count:2");
+    expect(markup).toContain('x1="1" y1="1" x2="0" y2="0"');
+  });
+
+  it("leaves out a point whose file has no position, and the line with it", () => {
     // Given
     const view = {
       ...VIEW,
@@ -71,32 +98,32 @@ describe("the ends of set anchors on the tracks", () => {
     };
 
     // When
-    const ends = getTracks(view, RANGE).flatMap((track) => track.anchorEndPlacements);
+    const points = getTracks(view, RANGE).flatMap((track) => track.anchorPointPlacements);
 
     // Then
-    expect(ends).toHaveLength(1);
-    expect(ends[0]!.otherEndTrackIndex).toBeNull();
+    expect(points).toHaveLength(1);
+    expect(points[0]!.otherPointTrackIndex).toBeNull();
   });
 
-  it("draws no line between two ends on the same track", () => {
+  it("draws no line between two points on the same track", () => {
     // Given: both files of the anchor belong to the camera on the tripod
     const view = { ...VIEW, anchors: [createAnchor({ a: { sourceId: "v2", atMediaMs: 0 } })] };
 
     // When
-    const ends = getTrackOfDevice(view, "tripod").anchorEndPlacements;
+    const points = getTrackOfDevice(view, "tripod").anchorPointPlacements;
 
     // Then
-    expect(ends.every((end) => end.otherEndTrackIndex === end.trackIndex)).toBe(true);
-    expect(getTracks(view, RANGE).flatMap((track) => track.anchorEndPlacements)).toHaveLength(2);
+    expect(points.every((point) => point.otherPointTrackIndex === point.trackIndex)).toBe(true);
+    expect(getTracks(view, RANGE).flatMap((track) => track.anchorPointPlacements)).toHaveLength(2);
   });
 
-  it("gives each end the labels of both files and the moment as its own file places it", () => {
+  it("gives each point the labels of both files and the moment as its own file places it", () => {
     // When
-    const lowerEnd = getTrackOfDevice(VIEW, "tripod").anchorEndPlacements[0]!;
+    const lowerPoint = getTrackOfDevice(VIEW, "tripod").anchorPointPlacements[0]!;
 
     // Then
-    expect(lowerEnd.fileLabels).toEqual(["A-01", "V-01"]);
-    expect(lowerEnd.momentPlainDateTimeMs).toBe(
+    expect(lowerPoint.fileLabels).toEqual(["A-01", "V-01"]);
+    expect(lowerPoint.momentPlainDateTimeMs).toBe(
       VIEW.rows.find((row) => row.id === ANCHOR.b.sourceId)!.startPlainDateTimeMs! + ANCHOR.b.atMediaMs,
     );
   });
@@ -106,17 +133,17 @@ describe("the ends of set anchors on the tracks", () => {
     const view = { ...VIEW, anchors: [ANCHOR, SECOND_TRIPOD_ANCHOR] };
 
     // When
-    const ends = getTrackOfDevice(view, "tripod").anchorEndPlacements;
+    const points = getTrackOfDevice(view, "tripod").anchorPointPlacements;
 
     // Then
-    expect(ends.map((end) => end.anchor.id)).toEqual([ANCHOR.id, SECOND_TRIPOD_ANCHOR.id]);
+    expect(points.map((point) => point.anchor.id)).toEqual([ANCHOR.id, SECOND_TRIPOD_ANCHOR.id]);
   });
 });
 
 describe("what a set anchor says", () => {
   it("names the device that is not the reference clock as the one it sets", () => {
     expect(findAnchoredDevice(ANCHOR, VIEW)?.id).toBe("tripod");
-    // The same anchor with its ends the other way round.
+    // The same anchor with its points the other way round.
     expect(findAnchoredDevice(createAnchor({ a: ANCHOR.b, b: ANCHOR.a }), VIEW)?.id).toBe("tripod");
   });
 
@@ -177,7 +204,7 @@ describe("the card of a set anchor", () => {
   const getDeviceClockRow = (deviceLabel: string) =>
     [...getRoom().querySelectorAll("tbody tr")].find((row) => row.textContent.includes(deviceLabel))!;
 
-  it("marks both ends of an anchor on the axis, each a button named by what the anchor ties", async () => {
+  it("marks both points of an anchor on the axis, each a button named by what the anchor ties", async () => {
     // When
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
 

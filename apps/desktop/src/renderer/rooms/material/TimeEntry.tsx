@@ -29,7 +29,7 @@ import {
 import { getContextChoice } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** Where the person knows the time from, in words, and how precise such a time usually is. */
 const TIME_ORIGINS = {
@@ -55,7 +55,7 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
   const { t } = useLingui();
   const formId = useId();
   const { row, view } = props;
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const fileLabel = row?.label ?? "";
   const close = () => {
     sessionChangeMutation.reset();
@@ -107,7 +107,7 @@ function EntryForm(props: {
   id: string;
   row: SourceRow;
   view: SessionView;
-  sessionChangeMutation: ReturnType<typeof useSessionChange>;
+  sessionChangeMutation: ReturnType<typeof useSessionChangeMutation>;
   onDone: () => void;
 }) {
   const { row, view, sessionChangeMutation } = props;
@@ -131,7 +131,7 @@ function EntryForm(props: {
       origin: timeOrigin,
       note: "",
     } as const;
-    sessionChangeMutation.mutate((platform) => platform.addTime(manualTime), { onSuccess: props.onDone });
+    sessionChangeMutation.mutate((platform) => platform.addTimeEvidence(manualTime), { onSuccess: props.onDone });
   };
   return (
     <form id={props.id} noValidate className={styles.timeEntry} onSubmit={submit}>

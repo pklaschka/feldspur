@@ -4,11 +4,11 @@
  * where it opens from, what it shows about the file, and what it sends.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { SessionView, TimeInput } from "../src/shared/api.ts";
+import type { SessionView, TimeEvidenceInput } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { canEnterTimeByHand, getTimedNeighbours } from "../src/renderer/rooms/material/fileTasks.ts";
+import { acceptsTimeEvidence, getTimedNeighbours } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
@@ -46,17 +46,17 @@ describe("what a time by hand can lean on", () => {
   });
 
   it("takes no time by hand for diary pages and further images of a page", () => {
-    expect(canEnterTimeByHand(getRow("f14"))).toBe(true);
-    expect(canEnterTimeByHand(getRow("v1"))).toBe(true);
-    expect(canEnterTimeByHand(getRow("t1"))).toBe(false);
+    expect(acceptsTimeEvidence(getRow("f14"))).toBe(true);
+    expect(acceptsTimeEvidence(getRow("v1"))).toBe(true);
+    expect(acceptsTimeEvidence(getRow("t1"))).toBe(false);
   });
 });
 
 describe("the dialog for a time by hand", () => {
   it("opens from the row of a file without a time and sends the time with origin and precision", async () => {
     // Given: F-014 has no time of day
-    const addTime = vi.fn(async (_input: TimeInput) => view);
-    await openRoom({ addTime });
+    const addTimeEvidence = vi.fn(async (_input: TimeEvidenceInput) => view);
+    await openRoom({ addTimeEvidence });
     await click(getRowLink("f14", 0));
     expect(getOpenDialog()!.textContent).toContain("Uhrzeit für F-014 eintragen");
     expect(getOpenDialog()!.textContent).toContain("Davor liegt F-013");
@@ -69,7 +69,7 @@ describe("the dialog for a time by hand", () => {
     await settle();
 
     // Then: one call with what the dialog said, and the dialog is gone
-    expect(addTime).toHaveBeenCalledWith({
+    expect(addTimeEvidence).toHaveBeenCalledWith({
       sourceId: "f14",
       kind: "manual",
       plainTimeString: "11:05",
@@ -82,8 +82,8 @@ describe("the dialog for a time by hand", () => {
   });
 
   it("follows the origin with the usual precision until one is chosen", async () => {
-    const addTime = vi.fn(async (_input: TimeInput) => view);
-    await openRoom({ addTime });
+    const addTimeEvidence = vi.fn(async (_input: TimeEvidenceInput) => view);
+    await openRoom({ addTimeEvidence });
     await click(getRowLink("f14", 0));
 
     // When: the time was read off a clock
@@ -97,15 +97,19 @@ describe("the dialog for a time by hand", () => {
     await type(getField(), "0930");
     await submit();
     await settle();
-    expect(addTime.mock.calls[0]![0]).toMatchObject({ plainTimeString: "09:30", precision: "rough", origin: "diary" });
+    expect(addTimeEvidence.mock.calls[0]![0]).toMatchObject({
+      plainTimeString: "09:30",
+      precision: "rough",
+      origin: "diary",
+    });
   });
 
   it("asks for the time instead of sending nothing", async () => {
-    const addTime = vi.fn(async (_input: TimeInput) => view);
-    await openRoom({ addTime });
+    const addTimeEvidence = vi.fn(async (_input: TimeEvidenceInput) => view);
+    await openRoom({ addTimeEvidence });
     await click(getRowLink("f14", 0));
     await submit();
-    expect(addTime).not.toHaveBeenCalled();
+    expect(addTimeEvidence).not.toHaveBeenCalled();
     expect(getField().getAttribute("aria-invalid")).toBe("true");
     expect(getOpenDialog()!.textContent).toContain("Trag die Uhrzeit ein");
   });

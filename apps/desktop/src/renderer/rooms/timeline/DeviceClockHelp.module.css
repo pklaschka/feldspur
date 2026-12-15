@@ -1,5 +1,5 @@
 /*
- * “Wie funktioniert das?” (`DeviceClockHelp.tsx`): a `popover="auto"` in the top layer, hung at its link in the head of
+ * “Wie funktioniert das?” (`DeviceClockHelp.tsx`): a `<dialog popover="auto">` in the top layer, hung at its link in the head of
  * the task panel (`TaskPanel.module.css` names the anchor).
  */
 @layer app {
