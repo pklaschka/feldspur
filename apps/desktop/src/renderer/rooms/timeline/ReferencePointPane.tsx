@@ -1,26 +1,35 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceRow } from "../../../shared/api.ts";
-import { Select } from "../../ui/index.ts";
+import { Field, PlainTimeInput, Segmented, Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
-import { getReferencePlainDateTimeMs, type AnchorPoint } from "./anchorPoints.ts";
+import { getReferencePlainDateTimeMs, type AnchorPoint, type ReferenceTimeOrigin } from "./anchorPoints.ts";
 import { FramePicker } from "./FramePicker.tsx";
 
 /** Properties of `ReferencePointPane`. */
 export interface ReferencePointPaneProps {
+  /** Where the time of the moment is known from. */
+  referenceTimeOrigin: ReferenceTimeOrigin;
+  onReferenceTimeOriginChange: (referenceTimeOrigin: ReferenceTimeOrigin) => void;
   /** The recordings whose clock is known, in the order of the axis. */
   recordings: readonly SourceRow[];
   /** `null` while there is no recording with a known time. */
   referencePoint: AnchorPoint | null;
   onChange: (referencePoint: AnchorPoint) => void;
+  /** The time that is read or heard at the first point, as typed. */
+  observedPlainTimeString: string;
+  onObservedPlainTimeStringChange: (observedPlainTimeString: string) => void;
 }
 
 /**
- * The second pane of “Anker setzen”: the same moment in a recording whose clock is known. A list chooses the
- * recording; beside the picture stands the time of the point.
+ * The second pane of “Anker setzen”: the time of the moment. Either the same moment in a recording whose clock is
+ * known (a list chooses the recording; beside the picture stands the time of the point), or the time that is read
+ * or heard at the first point, typed into a field (“Uhrzeit ist zu sehen oder zu hören”).
  */
-export function ReferencePointPane({ recordings, referencePoint, onChange }: ReferencePointPaneProps) {
+export function ReferencePointPane(props: ReferencePointPaneProps) {
+  const { referenceTimeOrigin, recordings, referencePoint, onChange } = props;
   const { source } = referencePoint ?? {};
+  const isFromRecording = referenceTimeOrigin === "recording";
   return (
     <AnchorPointPane
       stepNumber={2}
@@ -28,38 +37,110 @@ export function ReferencePointPane({ recordings, referencePoint, onChange }: Ref
         <Trans comment="Heading of the second pane of “Anker setzen”">Derselbe Moment mit bekannter Uhrzeit</Trans>
       }
       controls={
-        source && <RecordingSelect recordings={recordings} selectedRecordingId={source.id} onChange={onChange} />
+        <>
+          <ReferenceTimeOriginChoice
+            referenceTimeOrigin={referenceTimeOrigin}
+            onChange={props.onReferenceTimeOriginChange}
+          />
+          {isFromRecording && source && (
+            <RecordingSelect recordings={recordings} selectedRecordingId={source.id} onChange={onChange} />
+          )}
+        </>
       }
       file={
-        referencePoint &&
-        source && (
-          <FramePicker
-            key={source.id}
-            source={source}
-            atMediaMs={referencePoint.atMediaMs}
-            onChange={(atMediaMs) => onChange({ source, atMediaMs })}
+        isFromRecording ? (
+          referencePoint &&
+          source && (
+            <FramePicker
+              key={source.id}
+              source={source}
+              atMediaMs={referencePoint.atMediaMs}
+              onChange={(atMediaMs) => onChange({ source, atMediaMs })}
+            />
+          )
+        ) : (
+          <ObservedTimeField
+            observedPlainTimeString={props.observedPlainTimeString}
+            onChange={props.onObservedPlainTimeStringChange}
           />
         )
       }
       timeAtPoint={
-        referencePoint ? (
-          <>
-            <Trans comment="In “Anker setzen” above the time of the point in the recording with the known clock">
-              Der Moment war um
-            </Trans>
-            <AnchorPointTime plainTimeString={toPlainTimeString(getReferencePlainDateTimeMs(referencePoint))} />
-            <Trans comment="Hint in the second pane of “Anker setzen”">
-              Zieh den Regler oder spiel ab, bis das Bild passt.
-            </Trans>
-          </>
+        isFromRecording ? (
+          <RecordingTimeAtPoint referencePoint={referencePoint} />
         ) : (
-          <Trans comment="In “Anker setzen” when no recording has a synced clock yet">
-            Noch hat keine Aufnahme eine abgeglichene Uhr. Gleich zuerst ein Gerät mit Ton ab oder nimm eines als
-            Referenzuhr.
+          <Trans comment="Hint in the second pane of “Anker setzen” beside the field for a time that is read or heard">
+            Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie
+            kennst.
           </Trans>
         )
       }
     />
+  );
+}
+
+/** The choice of where the time of the moment is known from. */
+function ReferenceTimeOriginChoice(props: {
+  referenceTimeOrigin: ReferenceTimeOrigin;
+  onChange: (referenceTimeOrigin: ReferenceTimeOrigin) => void;
+}) {
+  const { t } = useLingui();
+  return (
+    <Segmented
+      size="sm"
+      label={t({
+        comment: "Name of the choice in “Anker setzen” of where the time of the moment is known from",
+        message: "Woher die Uhrzeit bekannt ist",
+      })}
+      value={props.referenceTimeOrigin}
+      onChange={props.onChange}
+      options={
+        [
+          /* lingui-set comment="Choice in “Anker setzen”: where the time of the moment is known from" */
+          { value: "recording", label: t`In einer Aufnahme` },
+          { value: "observedTime", label: t`Uhrzeit ist zu sehen oder zu hören` },
+          /* lingui-reset */
+        ] satisfies { value: ReferenceTimeOrigin; label: string }[]
+      }
+    />
+  );
+}
+
+/** The field for the time that is read or heard at the first point, with seconds. */
+function ObservedTimeField(props: {
+  observedPlainTimeString: string;
+  onChange: (observedPlainTimeString: string) => void;
+}) {
+  const { t } = useLingui();
+  return (
+    <Field
+      label={t({
+        comment: "Label of the field in “Anker setzen” for a time of day that is read or heard at the point",
+        message: "Uhrzeit an dieser Stelle",
+      })}
+    >
+      <PlainTimeInput seconds value={props.observedPlainTimeString} onChange={props.onChange} />
+    </Field>
+  );
+}
+
+/** What the recording says about the time at its point, or that no recording knows the time yet. */
+function RecordingTimeAtPoint({ referencePoint }: { referencePoint: AnchorPoint | null }) {
+  return referencePoint ? (
+    <>
+      <Trans comment="In “Anker setzen” above the time of the point in the recording with the known clock">
+        Der Moment war um
+      </Trans>
+      <AnchorPointTime plainTimeString={toPlainTimeString(getReferencePlainDateTimeMs(referencePoint))} />
+      <Trans comment="Hint in the second pane of “Anker setzen”">
+        Zieh den Regler oder spiel ab, bis das Bild passt.
+      </Trans>
+    </>
+  ) : (
+    <Trans comment="In “Anker setzen” when no recording has a synced clock yet">
+      Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät
+      mit Ton ab oder nimm eines als Referenzuhr.
+    </Trans>
   );
 }
 

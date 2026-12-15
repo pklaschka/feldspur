@@ -13,7 +13,10 @@ export interface DeviceClockBasisProps {
   deviceClockState: DeviceClockState;
   /** The suggestion that counts for the device; `null`: none waits. */
   proposal: ProposalRow | null;
-  /** The device's suggestion was accepted a moment ago; the cell says so after the anchor. */
+  /**
+   * The device's clock was synced here a moment ago: a suggestion accepted, an anchor set, or a time said aloud in one
+   * of its recordings. The cell says so after the anchors.
+   */
   isJustSynced?: boolean;
 }
 
@@ -58,7 +61,9 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
           ))}
         </ul>
       )}
-      {isJustSynced && anchors.length > 0 && <JustSyncedNote isSetByHand={anchors.some(isSetByHand)} />}
+      {isJustSynced && (anchors.length > 0 || device.offsetBasis === "spoken") && (
+        <JustSyncedNote isSetByHand={anchors.some(isSetByHand) || device.offsetBasis === "spoken"} />
+      )}
       {device.offsetBasis === "manual" && (
         <p>
           <Trans comment="In the table of clocks: the offset of this clock was typed by hand">von Hand</Trans>

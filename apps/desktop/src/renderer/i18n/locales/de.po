@@ -1072,23 +1072,25 @@ msgstr "Arbeitsbereich ausklappen"
 msgid "Arbeitsbereich einklappen"
 msgstr "Arbeitsbereich einklappen"
 
+#. Choice in “Anker setzen”: how exactly the typed time is known; {tolerance}: a length such as “1 Min.”
 #. Entering a time by hand: how precise the time is; {tolerance}: a length such as “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
 msgid "auf {tolerance}"
 msgstr "auf {tolerance}"
 
 #. Choice in “Anker setzen”: how exactly the two points show the same moment
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
 msgid "auf 1 s"
 msgstr "auf 1 s"
 
 #. Choice in “Anker setzen”: how exactly the two points show the same moment
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
 msgid "auf 30 s"
 msgstr "auf 30 s"
 
 #. Choice in “Anker setzen”: how exactly the two points show the same moment
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
 msgid "auf 5 s"
 msgstr "auf 5 s"
 
@@ -2760,6 +2762,11 @@ msgstr "In diesem Raum"
 msgid "In diesen Einsatz wird gerade eingesammelt."
 msgstr "In diesen Einsatz wird gerade eingesammelt."
 
+#. Choice in “Anker setzen”: where the time of the moment is known from
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "In einer Aufnahme"
+msgstr "In einer Aufnahme"
+
 #. Button in the note about files of another day: opens the dialog that moves them
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
 msgid "In neuen Einsatz legen…"
@@ -3244,8 +3251,8 @@ msgstr "Noch einmal anhören"
 
 #. In “Anker setzen” when no recording has a synced clock yet
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
-msgid "Noch hat keine Aufnahme eine abgeglichene Uhr. Gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
-msgstr "Noch hat keine Aufnahme eine abgeglichene Uhr. Gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
+msgid "Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
+msgstr "Noch hat keine Aufnahme eine abgeglichene Uhr. Nimm „Uhrzeit ist zu sehen oder zu hören“, gleich zuerst ein Gerät mit Ton ab oder nimm eines als Referenzuhr."
 
 #. Heading on the overview of a project without sessions
 #: apps/desktop/src/renderer/project/FirstSession.tsx
@@ -3946,6 +3953,11 @@ msgstr "Trag den Tag ein, an dem du im Feld warst."
 msgid "Trag die Uhrzeit ein, zum Beispiel 11:05."
 msgstr "Trag die Uhrzeit ein, zum Beispiel 11:05."
 
+#. Hint in the second pane of “Anker setzen” beside the field for a time that is read or heard
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie kennst."
+msgstr "Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie kennst."
+
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 msgid "Trag ein, wie die Person heißt."
 msgstr "Trag ein, wie die Person heißt."
@@ -4032,6 +4044,11 @@ msgstr "Uhrzeit"
 msgid "Uhrzeit an der Abspielmarke"
 msgstr "Uhrzeit an der Abspielmarke"
 
+#. Label of the field in “Anker setzen” for a time of day that is read or heard at the point
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Uhrzeit an dieser Stelle"
+msgstr "Uhrzeit an dieser Stelle"
+
 #. Link in the row of a file without a time of day: opens the dialog to enter one by hand
 #: apps/desktop/src/renderer/rooms/material/UntimedLinks.tsx
 msgid "Uhrzeit eintragen"
@@ -4046,6 +4063,11 @@ msgstr "Uhrzeit eintragen…"
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 msgid "Uhrzeit für {fileLabel} eintragen"
 msgstr "Uhrzeit für {fileLabel} eintragen"
+
+#. Choice in “Anker setzen”: where the time of the moment is known from
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Uhrzeit ist zu sehen oder zu hören"
+msgstr "Uhrzeit ist zu sehen oder zu hören"
 
 #. Search found nothing; {query} is the time of day that was typed, such as 10:15
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
@@ -4443,6 +4465,11 @@ msgstr "Wiederholt: {label}"
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Wo die Namen auftauchen"
 msgstr "Wo die Namen auftauchen"
+
+#. Name of the choice in “Anker setzen” of where the time of the moment is known from
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Woher die Uhrzeit bekannt ist"
+msgstr "Woher die Uhrzeit bekannt ist"
 
 #. Entering a time by hand: question above three choices
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx

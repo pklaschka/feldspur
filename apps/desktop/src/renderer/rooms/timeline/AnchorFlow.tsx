@@ -2,15 +2,22 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { DeviceRow, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
+import { formatDurationShort } from "../../i18n/index.ts";
+import type { Platform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import {
   findDeviceClockFiles,
   findLikelyReferencePoint,
   findReferenceRecordings,
   getAnchorOffsetMs,
+  getAnchorOffsetMsFromObservedTime,
   toAnchorInput,
+  toObservedTimeInput,
+  OBSERVED_TIME_PRECISION_MS,
   type AnchorPoint,
   type AnchorPrecision,
+  type ReferenceTimeOrigin,
+  type ObservedTimePrecision,
 } from "./anchorPoints.ts";
 import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
@@ -30,70 +37,174 @@ export interface AnchorFlowProps {
 
 /**
  * “Anker setzen” in the task panel, in the place of the task: two panes side by side show the same moment, first in
- * a file of the device, then in a recording whose clock is known; the last column says what follows and sets the
- * anchor. The head leads back to “Uhren” and says in a sentence what to do. The title takes the focus as the flow
- * appears. A device without a file on the axis cannot get an anchor; the flow says so.
+ * a file of the device, then in a recording whose clock is known, or as a time that is read or heard at the first
+ * point (“Uhrzeit ist zu sehen oder zu hören”); the last column says what follows and sets the anchor. The head
+ * leads back to “Uhren” and says in a sentence what to do. The title takes the focus as the flow appears. A device
+ * without a file on the axis cannot get an anchor; the flow says so.
  */
 export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
   const { i18n } = useLingui();
   const files = findDeviceClockFiles(view, device.id);
-  const recordings = findReferenceRecordings(view, device.id);
   const firstFile = files[0];
   const [chosenDeviceClockPoint, setChosenDeviceClockPoint] = useState<AnchorPoint | null>(null);
-  const [chosenReferencePoint, setChosenReferencePoint] = useState<AnchorPoint | null>(null);
-  const [anchorPrecision, setAnchorPrecision] = useState<AnchorPrecision>("second");
+  const deviceClockPoint = chosenDeviceClockPoint ?? (firstFile ? { source: firstFile, atMediaMs: 0 } : null);
   const [note, setNote] = useState("");
   const sessionChangeMutation = useSessionChangeMutation(view.session.id);
-  const deviceClockPoint = chosenDeviceClockPoint ?? (firstFile ? { source: firstFile, atMediaMs: 0 } : null);
-  // Until a point is picked in the second pane, it follows the first: the recording that ran at that time.
-  const referencePoint =
-    chosenReferencePoint ?? (deviceClockPoint ? findLikelyReferencePoint(deviceClockPoint, recordings) : null);
-  const setAnchor = () => {
-    if (!deviceClockPoint || !chosenReferencePoint) return;
-    const input = toAnchorInput(deviceClockPoint, chosenReferencePoint, anchorPrecision, note);
-    sessionChangeMutation.mutate((platform) => platform.addAnchor(input), {
-      onSuccess: () => onClose(true),
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
-    });
-  };
+  if (!deviceClockPoint) {
+    return (
+      <>
+        <AnchorFlowHeader deviceLabel={device.label} onBack={() => onClose(false)} />
+        <NoFilesMessage />
+      </>
+    );
+  }
   return (
     <>
       <AnchorFlowHeader deviceLabel={device.label} onBack={() => onClose(false)} />
-      {deviceClockPoint ? (
-        <div className={styles.anchorFlow}>
-          <DeviceClockPointPane
-            deviceLabel={device.label}
-            files={files}
-            deviceClockPoint={deviceClockPoint}
-            onChange={setChosenDeviceClockPoint}
-          />
-          <span className={styles.equals} aria-hidden>
-            =
-          </span>
-          <ReferencePointPane
-            recordings={recordings}
-            referencePoint={referencePoint}
-            onChange={setChosenReferencePoint}
-          />
-          <AnchorFlowResult
-            deviceLabel={device.label}
-            fileCount={files.length}
-            // Nothing follows before the moment was shown in the second pane: where it starts is only a guess.
-            anchorOffsetMs={chosenReferencePoint ? getAnchorOffsetMs(deviceClockPoint, chosenReferencePoint) : null}
-            anchorPrecision={anchorPrecision}
-            onAnchorPrecisionChange={setAnchorPrecision}
-            note={note}
-            onNoteChange={setNote}
-            isPending={sessionChangeMutation.isPending}
-            onSetAnchor={setAnchor}
-            onCancel={() => onClose(false)}
-          />
-        </div>
-      ) : (
-        <NoFilesMessage />
-      )}
+      <AnchorFlowBody
+        view={view}
+        device={device}
+        files={files}
+        deviceClockPoint={deviceClockPoint}
+        onDeviceClockPointChange={setChosenDeviceClockPoint}
+        note={note}
+        onNoteChange={setNote}
+        isPending={sessionChangeMutation.isPending}
+        onSetAnchor={(change) =>
+          sessionChangeMutation.mutate(change, {
+            onSuccess: () => onClose(true),
+            onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+          })
+        }
+        onCancel={() => onClose(false)}
+      />
     </>
   );
+}
+
+/** A change that sets the anchor: the call to the main process that the two panes describe. */
+type AnchorChange = (platform: Platform) => Promise<SessionView>;
+
+// long-function: the two ways to know the time share the panes and the result; apart they would repeat each other.
+/**
+ * The two panes and the result of “Anker setzen”. It holds what the second pane knows (the point in a recording, or
+ * the time that is read or heard) and derives from it how far the clock is off and how the anchor is set.
+ */
+function AnchorFlowBody(props: {
+  view: SessionView;
+  device: DeviceRow;
+  files: readonly SessionView["rows"][number][];
+  deviceClockPoint: AnchorPoint;
+  onDeviceClockPointChange: (deviceClockPoint: AnchorPoint) => void;
+  note: string;
+  onNoteChange: (note: string) => void;
+  isPending: boolean;
+  onSetAnchor: (change: AnchorChange) => void;
+  onCancel: () => void;
+}) {
+  const { view, device, files, deviceClockPoint, note } = props;
+  const recordings = findReferenceRecordings(view, device.id);
+  // The recording comes first, also while none has a known time: its pane then says how to get one.
+  const [referenceTimeOrigin, setReferenceTimeOrigin] = useState<ReferenceTimeOrigin>("recording");
+  const [chosenReferencePoint, setChosenReferencePoint] = useState<AnchorPoint | null>(null);
+  // Until a point is picked in the second pane, it follows the first: the recording that ran at that time.
+  const referencePoint = chosenReferencePoint ?? findLikelyReferencePoint(deviceClockPoint, recordings);
+  const [observedPlainTimeString, setObservedPlainTimeString] = useState("");
+  const [anchorPrecision, setAnchorPrecision] = useState<AnchorPrecision>("second");
+  const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
+  const anchorPrecisionOptions = useAnchorPrecisionOptions();
+  const observedTimePrecisionOptions = useObservedTimePrecisionOptions();
+  const isFromRecording = referenceTimeOrigin === "recording";
+  // Nothing follows before the moment was shown in the second pane: where the recording starts is only a guess.
+  const anchorOffsetMs = isFromRecording
+    ? chosenReferencePoint && getAnchorOffsetMs(deviceClockPoint, chosenReferencePoint)
+    : getAnchorOffsetMsFromObservedTime(deviceClockPoint, observedPlainTimeString);
+  const setAnchor = () => {
+    if (isFromRecording && chosenReferencePoint) {
+      const anchorInput = toAnchorInput(deviceClockPoint, chosenReferencePoint, anchorPrecision, note);
+      props.onSetAnchor((platform) => platform.addAnchor(anchorInput));
+    } else if (!isFromRecording) {
+      const timeInput = toObservedTimeInput(deviceClockPoint, observedPlainTimeString, observedTimePrecision, note);
+      props.onSetAnchor((platform) => platform.addTime(timeInput));
+    }
+  };
+  const sharedAnchorFlowResultProps = {
+    deviceLabel: device.label,
+    fileCount: files.length,
+    anchorOffsetMs,
+    note,
+    onNoteChange: props.onNoteChange,
+    isPending: props.isPending,
+    onSetAnchor: setAnchor,
+    onCancel: props.onCancel,
+  };
+  return (
+    <div className={styles.anchorFlow}>
+      <DeviceClockPointPane
+        deviceLabel={device.label}
+        files={files}
+        deviceClockPoint={deviceClockPoint}
+        onChange={props.onDeviceClockPointChange}
+      />
+      <span className={styles.equals} aria-hidden>
+        =
+      </span>
+      <ReferencePointPane
+        referenceTimeOrigin={referenceTimeOrigin}
+        onReferenceTimeOriginChange={setReferenceTimeOrigin}
+        recordings={recordings}
+        referencePoint={referencePoint}
+        onChange={setChosenReferencePoint}
+        observedPlainTimeString={observedPlainTimeString}
+        onObservedPlainTimeStringChange={setObservedPlainTimeString}
+      />
+      {/* Both ways stand in the same place without a key, so React keeps the one result and its live region. */}
+      {isFromRecording ? (
+        <AnchorFlowResult
+          {...sharedAnchorFlowResultProps}
+          precision={anchorPrecision}
+          precisionOptions={anchorPrecisionOptions}
+          onPrecisionChange={setAnchorPrecision}
+        />
+      ) : (
+        <AnchorFlowResult
+          {...sharedAnchorFlowResultProps}
+          precision={observedTimePrecision}
+          precisionOptions={observedTimePrecisionOptions}
+          onPrecisionChange={setObservedTimePrecision}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The choices of how exactly two points show the same moment, with their words. */
+function useAnchorPrecisionOptions(): { value: AnchorPrecision; label: string }[] {
+  const { t } = useLingui();
+  return [
+    /* lingui-set comment="Choice in “Anker setzen”: how exactly the two points show the same moment" */
+    { value: "second", label: t`auf 1 s` },
+    { value: "fiveSeconds", label: t`auf 5 s` },
+    { value: "halfMinute", label: t`auf 30 s` },
+    /* lingui-reset */
+  ];
+}
+
+/** The choices of how exactly a time that is read or heard was typed, with their words. */
+function useObservedTimePrecisionOptions(): { value: ObservedTimePrecision; label: string }[] {
+  const { t, i18n } = useLingui();
+  const formatLabel = (observedTimePrecision: ObservedTimePrecision) => {
+    const tolerance = formatDurationShort(OBSERVED_TIME_PRECISION_MS[observedTimePrecision], i18n.locale);
+    return t({
+      comment: "Choice in “Anker setzen”: how exactly the typed time is known; {tolerance}: a length such as “1 Min.”",
+      message: `auf ${tolerance}`,
+    });
+  };
+  return [
+    { value: "exact", label: formatLabel("exact") },
+    { value: "approx", label: formatLabel("approx") },
+    { value: "near", label: formatLabel("near") },
+  ];
 }
 
 /** What “Anker setzen” says for a device without a file on the axis: it cannot get an anchor. */
