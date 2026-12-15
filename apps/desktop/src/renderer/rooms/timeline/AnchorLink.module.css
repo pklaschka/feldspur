@@ -10,12 +10,13 @@
     --length: 0%;
     --track-count: 1;
     --link-width: 1.5px;
+    --upright-box-width: 1px;
 
     position: absolute;
     inset-block-end: 50%;
     inset-inline-start: var(--start);
     /* An SVG without width draws nothing; one pixel keeps the upright line. */
-    inline-size: max(var(--length), 1px);
+    inline-size: max(var(--length), var(--upright-box-width));
     block-size: calc(var(--track-count) * (100% + var(--hairline)));
     overflow: visible;
     pointer-events: none;
