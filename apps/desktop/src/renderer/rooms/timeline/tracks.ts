@@ -52,6 +52,11 @@ export interface AnchorPointPlacement {
    * point lies on no track.
    */
   otherPointTrackIndex: number | null;
+  /**
+   * Where on the axis the anchor's other point lies (`getAxisFraction`); `null` with `otherPointTrackIndex`. It differs
+   * from `axisFraction` when the anchor disagrees with the clocks, as in an overdetermined clock.
+   */
+  otherPointAxisFraction: number | null;
 }
 
 /** A track of the time axis: a device with what lies on it. */
@@ -171,8 +176,14 @@ function getTracksWithAnchorPointPlacements(
       (point) => point ?? [],
     );
     for (const point of points) {
-      const otherPointTrackIndex = points.find((otherPoint) => otherPoint !== point)?.trackIndex ?? null;
-      anchorPointPlacementsByTrack[point.trackIndex]!.push({ ...point, anchor, fileLabels, otherPointTrackIndex });
+      const otherPoint = points.find((candidate) => candidate !== point);
+      anchorPointPlacementsByTrack[point.trackIndex]!.push({
+        ...point,
+        anchor,
+        fileLabels,
+        otherPointTrackIndex: otherPoint?.trackIndex ?? null,
+        otherPointAxisFraction: otherPoint?.axisFraction ?? null,
+      });
     }
   }
   return tracks.map((track, trackIndex) => ({

@@ -13,6 +13,8 @@ import {
   findDeviceAnchor,
   hasOtherAnchorForSameDevice,
 } from "../src/renderer/rooms/timeline/anchors.ts";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AnchorLink } from "../src/renderer/rooms/timeline/AnchorLink.tsx";
 import { getAxisFraction, getAxisRange } from "../src/renderer/rooms/timeline/axis.ts";
 import { getTracks } from "../src/renderer/rooms/timeline/tracks.ts";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
@@ -59,6 +61,31 @@ describe("the points of set anchors on the tracks", () => {
     const phoneTrackIndex = tracks.findIndex((track) => track.device?.id === "phone");
     expect(upperPoint).toMatchObject({ trackIndex: 0, otherPointTrackIndex: phoneTrackIndex });
     expect(lowerPoint).toMatchObject({ trackIndex: phoneTrackIndex, otherPointTrackIndex: 0 });
+  });
+
+  it("lets each point say where on the axis the other one lies, apart when the anchor disagrees with the clocks", () => {
+    // Given: the camera's point lies a minute later than the recorder's, as with an overdetermined clock
+    const view = { ...VIEW, anchors: [createAnchor({ b: { sourceId: ANCHOR.b.sourceId, atMediaMs: 60_000 } })] };
+
+    // When
+    const upperPoint = getTrackOfDevice(view, RECORDING.deviceId).anchorPointPlacements[0]!;
+    const lowerPoint = getTrackOfDevice(view, "tripod").anchorPointPlacements[0]!;
+
+    // Then
+    expect(lowerPoint.axisFraction).toBeGreaterThan(upperPoint.axisFraction);
+    expect(upperPoint.otherPointAxisFraction).toBe(lowerPoint.axisFraction);
+    expect(lowerPoint.otherPointAxisFraction).toBe(upperPoint.axisFraction);
+  });
+
+  it("draws the line from the lower point up to the other one, slanted when they lie apart", () => {
+    // When
+    const markup = renderToStaticMarkup(<AnchorLink axisFraction={0.5} otherPointAxisFraction={0.25} trackCount={2} />);
+
+    // Then: it spans from the left point to the right one, two tracks up, and starts at the lower point on the right
+    expect(markup).toContain("--start:25%");
+    expect(markup).toContain("--length:25%");
+    expect(markup).toContain("--track-count:2");
+    expect(markup).toContain('x1="1" y1="1" x2="0" y2="0"');
   });
 
   it("leaves out a point whose file has no position, and the line with it", () => {

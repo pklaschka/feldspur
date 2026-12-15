@@ -1,20 +1,30 @@
 /*
- * The line between the two ends of an anchor (`AnchorLink.tsx`): in the track lane of the lower end at the anchor's
- * moment (`--at`), from the lane's middle upwards, as long as the tracks it crosses are high (`--track-count`; a
- * lane is as high as its track, and each track adds the line above it).
+ * The line between the two points of an anchor (`AnchorLink.tsx`): in the track lane of the lower point, from the
+ * lane's middle upwards, as long as the tracks it crosses are high (`--track-count`; a lane is as high as its track,
+ * and each track adds the line above it). Sideways it spans from one point's moment to the other's (`--start`,
+ * `--length`); with both at the same moment it is upright. The drawing stretches with the box, the stroke does not.
  */
 @layer app {
   .anchorLink {
-    --at: 0%;
+    --start: 0%;
+    --length: 0%;
     --track-count: 1;
     --link-width: 1.5px;
 
     position: absolute;
     inset-block-end: 50%;
-    inset-inline-start: var(--at);
+    inset-inline-start: var(--start);
+    /* An SVG without width draws nothing; one pixel keeps the upright line. */
+    inline-size: max(var(--length), 1px);
     block-size: calc(var(--track-count) * (100% + var(--hairline)));
-    border-inline-start: var(--link-width) dashed var(--ink-2);
+    overflow: visible;
     pointer-events: none;
-    translate: -50% 0;
+
+    & line {
+      stroke: var(--ink-2);
+      stroke-width: var(--link-width);
+      stroke-dasharray: 4 3;
+      vector-effect: non-scaling-stroke;
+    }
   }
 }

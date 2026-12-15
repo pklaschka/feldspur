@@ -30,7 +30,7 @@ export const AnchorMark = memo(function AnchorMark({
   onOpen,
 }: AnchorMarkProps) {
   const { t } = useLingui();
-  const { anchor, axisFraction, trackIndex, otherPointTrackIndex } = anchorPointPlacement;
+  const { anchor, axisFraction, trackIndex, otherPointTrackIndex, otherPointAxisFraction } = anchorPointPlacement;
   // The lower point draws the line; two points on the same track have none.
   const linkTrackCount = otherPointTrackIndex === null ? 0 : Math.max(0, trackIndex - otherPointTrackIndex);
   // Written here, not the view's `description`: that is a German sentence from the main process.
@@ -38,7 +38,13 @@ export const AnchorMark = memo(function AnchorMark({
   const plainTimeString = toPlainTimeString(anchorPointPlacement.momentPlainDateTimeMs);
   return (
     <>
-      {linkTrackCount > 0 && <AnchorLink axisFraction={axisFraction} trackCount={linkTrackCount} />}
+      {linkTrackCount > 0 && otherPointAxisFraction !== null && (
+        <AnchorLink
+          axisFraction={axisFraction}
+          otherPointAxisFraction={otherPointAxisFraction}
+          trackCount={linkTrackCount}
+        />
+      )}
       <button
         type="button"
         className={styles.anchorMark}
