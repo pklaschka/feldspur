@@ -40,7 +40,7 @@ export function StereoPairCheck(props: StereoPairCheckProps) {
   useEffect(() => heading.current?.focus(), []);
   return (
     <div className={styles.stereoPairCheck}>
-      <Players
+      <StereoPairCheckPlayers
         pair={pair}
         leftPlayerProps={pairPlayer.leftPlayerProps}
         rightPlayerProps={pairPlayer.rightPlayerProps}
@@ -85,10 +85,10 @@ export function ListenAgainButton({ pairPlayer }: { pairPlayer: StereoPairPlayer
 }
 
 /**
- * The players of the two recordings. The reference only sounds; the other recording shows its picture when it is a
+ * The two players of the pane, one per recording of the pair. The reference only sounds; the other recording shows its picture when it is a
  * video, with its name in a corner. Both allow `crossOrigin`, so each can be routed to one ear.
  */
-function Players(props: {
+function StereoPairCheckPlayers(props: {
   pair: StereoPair;
   leftPlayerProps: StereoPairPlayer["leftPlayerProps"];
   rightPlayerProps: StereoPairPlayer["rightPlayerProps"];
@@ -130,7 +130,10 @@ function UnplayableSentence({ recording }: { recording: StereoPairSide }) {
   );
 }
 
-/** One of the two recordings with the ear it sounds in. */
+/**
+ * A line of the list below the hint, one per recording of the pair: its label and device on the left, on the right
+ * the ear it sounds in (“im linken Ohr”, “im rechten Ohr”).
+ */
 function EarLine({ recording, ear }: { recording: StereoPairSide; ear: "left" | "right" }) {
   return (
     <li className={styles.ear}>
