@@ -17,7 +17,7 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
 const ANCHOR = VIEW.anchors[0]!;
 const createAnchor = (more: Partial<AnchorRow>): AnchorRow => ({ ...ANCHOR, ...more });
-/** The anchor at a point well inside both files, so the device's wave can move both ways. */
+/** The anchor at a point well inside both files, so the device's waveform can move both ways. */
 const INNER_ANCHOR = createAnchor({ b: { sourceId: ANCHOR.b.sourceId, atMediaMs: 60_000 } });
 const INNER_REFINEMENT = findAnchorRefinement(INNER_ANCHOR, VIEW, 167_000)!;
 const createPeaks = (fromMediaMs: number, levels: number[], bucketMs: number): Peaks => ({
@@ -77,15 +77,15 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider().getAttribute("aria-label")).toBe("Welle von V-01 verschieben");
   });
 
-  it("moves the lower wave with the arrow keys, ten times as far with Shift, and says what the move comes to", async () => {
+  it("moves the lower waveform with the arrow keys, ten times as far with Shift, and says what the move comes to", async () => {
     // Given: 5 s are visible, a key step is 10 ms
     await openRefinement();
 
-    // When: the wave goes left, a later point comes under the line
+    // When: the waveform goes left, a later point comes under the line
     await pressOnSlider("ArrowLeft");
     await pressOnSlider("ArrowLeft", true);
 
-    // Then: the slider counts the wave's move to the right
+    // Then: the slider counts the waveform's move to the right
     expect(getSlider().getAttribute("aria-valuenow")).toBe("-110");
     expect(getSlider().getAttribute("aria-valuetext")).toBe("-0,11 s");
     expect(getOutcome()).toContain("Um 0,11 s verschoben.");
@@ -101,12 +101,12 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider().getAttribute("aria-valuenow")).toBe("-10");
   });
 
-  it("names how far the wave can go: as far as the device's recording reaches under the line", async () => {
+  it("names how far the waveform can go: as far as the device's recording reaches under the line", async () => {
     // When
     await openRefinement();
 
     // Then
-    const fileDurationMs = INNER_REFINEMENT.deviceClockPoint.row.durationMs!;
+    const fileDurationMs = INNER_REFINEMENT.deviceClockPoint.source.durationMs!;
     expect(getSlider().getAttribute("aria-valuemin")).toBe(String(60_000 - fileDurationMs));
     expect(getSlider().getAttribute("aria-valuemax")).toBe("60000");
     expect(getSlider().getAttribute("aria-valuenow")).toBe("0");
@@ -130,7 +130,7 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider()).toBeNull();
   });
 
-  it("does not store anything while the wave lies where it lay", async () => {
+  it("does not store anything while the waveform lies where it lay", async () => {
     // Given
     const replaceAnchor = vi.fn(async () => VIEW_WITH_INNER_ANCHOR);
     await openRefinement({ replaceAnchor });
@@ -143,7 +143,7 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider()).not.toBeNull();
   });
 
-  it("lets Feldspur move the wave onto the nearest match and says that the waves coincide", async () => {
+  it("lets Feldspur move the waveform onto the nearest match and says that the waveforms coincide", async () => {
     // Given
     const alignRefine = vi.fn(async () => ({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }));
     await openRefinement({ alignRefine });
@@ -151,7 +151,7 @@ describe("fine alignment in the task panel", () => {
     // When
     await click(getButton("Automatisch ausrichten"));
 
-    // Then: asked around where the wave lies, half the view to each side
+    // Then: asked around where the waveform lies, half the view to each side
     expect(alignRefine).toHaveBeenCalledExactlyOnceWith({
       aSourceId: ANCHOR.a.sourceId,
       positionInAMediaMs: 370_000,
@@ -179,7 +179,7 @@ describe("fine alignment in the task panel", () => {
     expect(getOutcome()).toContain(sentence);
   });
 
-  it("forgets what the search found as the wave is moved by hand again", async () => {
+  it("forgets what the search found as the waveform is moved by hand again", async () => {
     // Given
     await openRefinement({ alignRefine: async () => ({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }) });
     await click(getButton("Automatisch ausrichten"));
@@ -191,12 +191,12 @@ describe("fine alignment in the task panel", () => {
     expect(getOutcome()).toContain("Um 0,31 s verschoben.");
   });
 
-  it("keeps the wave inside its recording", async () => {
+  it("keeps the waveform inside its recording", async () => {
     // Given: the anchor at the very start of the device's file
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, waveformPeaks });
     await click(getMenuItem("Fein abgleichen…"));
 
-    // When: the wave is pushed to the right, where the file has no earlier point
+    // When: the waveform is pushed to the right, where the file has no earlier point
     await pressOnSlider("ArrowRight");
 
     // Then
@@ -205,14 +205,14 @@ describe("fine alignment in the task panel", () => {
     expect(getButton("Übernehmen")!.getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("drops a match that comes back after the wave was moved by hand", async () => {
+  it("drops a match that comes back after the waveform was moved by hand", async () => {
     // Given: the search is still looking
     let finishSearch: (found: AlignResult | null) => void = () => {};
     const search = new Promise<AlignResult | null>((resolve) => (finishSearch = resolve));
     await openRefinement({ alignRefine: () => search });
     await click(getButton("Automatisch ausrichten"));
 
-    // When: the wave is moved by hand, then the search comes back
+    // When: the waveform is moved by hand, then the search comes back
     await pressOnSlider("ArrowLeft");
     await settleAfter(() => finishSearch({ positionInBMediaMs: 60_300, score: 0.9, distinctness: 2 }));
 
@@ -233,7 +233,7 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider().getAttribute("aria-valuenow")).toBe("0");
   });
 
-  it("moves the wave by dragging, only with the main button", async () => {
+  it("moves the waveform by dragging, only with the main button", async () => {
     // Given: a strip 500 px wide that shows 5 s, 10 ms per pixel
     await openRefinement();
     vi.spyOn(getSlider(), "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ width: 500 }));
@@ -257,7 +257,7 @@ describe("fine alignment in the task panel", () => {
     expect(getTaskPanel().textContent).toContain("geht 2:46,7 vor");
   });
 
-  it("does not draw the waves anew while the lower one moves within its drawn part", async () => {
+  it("does not draw the waveforms anew while the lower one moves within its drawn part", async () => {
     // Given
     const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
     await openRefinement();

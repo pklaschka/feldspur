@@ -48,7 +48,7 @@ const AFTER_ACCEPTING: SessionView = {
 describe("what a track shows of the anchor that is being set", () => {
   const pendingAnchor = {
     deviceClockPoint: { sourceId: FIRST_PHOTO.source.id, atMediaMs: 0 },
-    trueTimePoint: null,
+    referencePoint: null,
     anchorOffsetMs: null,
   };
 
@@ -70,7 +70,7 @@ describe("what a track shows of the anchor that is being set", () => {
     // Given: the same moment was shown 5 s into the tripod's first video
     const tripodTrack = getTrack("tripod");
     const video = tripodTrack.timelineItems[0]!;
-    const withSecondPoint = { ...pendingAnchor, trueTimePoint: { sourceId: video.source.id, atMediaMs: 5_000 } };
+    const withSecondPoint = { ...pendingAnchor, referencePoint: { sourceId: video.source.id, atMediaMs: 5_000 } };
 
     // When
     const placementPreview = getPendingAnchorPlacementPreview(tripodTrack, RANGE, withSecondPoint)!;

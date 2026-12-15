@@ -40,11 +40,11 @@ const PLACEMENT_REASON_TEXT = {
  * “Lage” in the sidebar of a file: from when to when it lies on the time axis (a photo: when), how sure that is
  * with its tolerance, and in one sentence why it lies there. A file without a time says so.
  *
- * @param props.rows The session's files, to name the one this file hangs on.
+ * @param props.sources The session's files, to name the one this file hangs on.
  */
-export function FilePlacement({ row, rows }: { row: SourceRow; rows: readonly SourceRow[] }) {
+export function FilePlacement({ source, sources }: { source: SourceRow; sources: readonly SourceRow[] }) {
   const { i18n } = useLingui();
-  if (row.startPlainDateTimeMs === null) {
+  if (source.startPlainDateTimeMs === null) {
     return (
       <p className={styles.reason}>
         <Trans comment="Sidebar of a file on the time axis, under “Lage”: the file has no time yet">
@@ -53,18 +53,20 @@ export function FilePlacement({ row, rows }: { row: SourceRow; rows: readonly So
       </p>
     );
   }
-  const startPlainTimeString = toPlainTimeString(row.startPlainDateTimeMs);
-  const hasLength = row.endPlainDateTimeMs !== null && row.endPlainDateTimeMs > row.startPlainDateTimeMs;
-  const endPlainTimeString = hasLength ? toPlainTimeString(row.endPlainDateTimeMs!) : null;
-  const tolerance = row.uncertaintyMs === null ? null : formatDurationShort(row.uncertaintyMs, i18n.locale);
-  const basisFileLabel = findBasisFile(row, rows)?.label ?? "";
+  const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs);
+  const hasLength = source.endPlainDateTimeMs !== null && source.endPlainDateTimeMs > source.startPlainDateTimeMs;
+  const endPlainTimeString = hasLength ? toPlainTimeString(source.endPlainDateTimeMs!) : null;
+  const tolerance = source.uncertaintyMs === null ? null : formatDurationShort(source.uncertaintyMs, i18n.locale);
+  const basisFileLabel = findBasisFile(source, sources)?.label ?? "";
   return (
     <div className={styles.filePlacement}>
       <p className={styles.times}>
         <b>{endPlainTimeString ? `${startPlainTimeString} – ${endPlainTimeString}` : startPlainTimeString}</b>
-        <CertaintyBadge isCertain={row.status !== "check"} tolerance={tolerance} />
+        <CertaintyBadge isCertain={source.status !== "check"} tolerance={tolerance} />
       </p>
-      {row.basisKind && <p className={styles.reason}>{i18n._(PLACEMENT_REASON_TEXT[row.basisKind](basisFileLabel))}</p>}
+      {source.basisKind && (
+        <p className={styles.reason}>{i18n._(PLACEMENT_REASON_TEXT[source.basisKind](basisFileLabel))}</p>
+      )}
     </div>
   );
 }

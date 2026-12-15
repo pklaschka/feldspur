@@ -10,7 +10,7 @@ import styles from "./FramePicker.module.css";
 /** Properties of `FramePicker`. */
 export interface FramePickerProps {
   /** The file in which the point is searched. */
-  row: SourceRow;
+  source: SourceRow;
   /** The point in the file, from its start; a photo stays at 0. */
   atMediaMs: number;
   /** Called as the point moves: by the slider, the step buttons, or while the recording plays. */
@@ -22,16 +22,20 @@ export interface FramePickerProps {
  * (sound alone shows a sign for it) above a `MediaScrubber`, and the point is where it stands. The file's short name
  * and file name stand in a corner. Give it `key` by the file: a new player for each.
  */
-export function FramePicker({ row, atMediaMs, onChange }: FramePickerProps) {
+export function FramePicker({ source, atMediaMs, onChange }: FramePickerProps) {
   const getMediaAddress = useMediaAddress();
   const [player, setPlayer] = useState<HTMLMediaElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const mediaAddress = getMediaAddress(row.id);
-  if (!isRecording(row)) {
+  const mediaAddress = getMediaAddress(source.id);
+  if (!isRecording(source)) {
     return (
       <figure className={styles.framePicker}>
-        {row.previewable ? <img className={styles.picture} src={mediaAddress} alt="" /> : <NoPicture icon="camera" />}
-        <Caption row={row} />
+        {source.previewable ? (
+          <img className={styles.picture} src={mediaAddress} alt="" />
+        ) : (
+          <NoPicture icon="camera" />
+        )}
+        <Caption source={source} />
       </figure>
     );
   }
@@ -56,7 +60,7 @@ export function FramePicker({ row, atMediaMs, onChange }: FramePickerProps) {
   return (
     <div className={styles.withScrubber}>
       <figure className={styles.framePicker}>
-        {row.kind === "video" ? (
+        {source.kind === "video" ? (
           <video {...playerProps} className={styles.picture} playsInline />
         ) : (
           <>
@@ -64,12 +68,12 @@ export function FramePicker({ row, atMediaMs, onChange }: FramePickerProps) {
             <NoPicture icon="mic" />
           </>
         )}
-        <Caption row={row} />
+        <Caption source={source} />
       </figure>
       <MediaScrubber
-        recordingLabel={row.label}
-        isVideo={row.kind === "video"}
-        durationMs={row.durationMs ?? 0}
+        recordingLabel={source.label}
+        isVideo={source.kind === "video"}
+        durationMs={source.durationMs ?? 0}
         atMediaMs={atMediaMs}
         isPlaying={isPlaying}
         onSeek={seek}
@@ -89,10 +93,10 @@ function NoPicture({ icon }: { icon: "camera" | "mic" }) {
 }
 
 /** The short name and the file name in the lower corner of the picture. */
-function Caption({ row }: { row: SourceRow }) {
+function Caption({ source }: { source: SourceRow }) {
   return (
     <figcaption className={styles.caption}>
-      {row.label} · {isRecording(row) ? row.deviceLabel : row.fileName}
+      {source.label} · {isRecording(source) ? source.deviceLabel : source.fileName}
     </figcaption>
   );
 }

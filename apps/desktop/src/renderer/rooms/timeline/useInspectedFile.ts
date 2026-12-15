@@ -17,7 +17,7 @@ const TAB_STOP_ITEM_SELECTOR = `[${ITEM_ID_ATTRIBUTE}][tabindex="0"]`;
 export function useInspectedFile(view: SessionView): { inspectedFile: SourceRow | null; closeInspector: () => void } {
   const navigate = useNavigate();
   const search: { source?: string } = useSearch({ strict: false });
-  const inspectedFile = view.rows.find((row) => row.id === search.source) ?? null;
+  const inspectedFile = view.rows.find((source) => source.id === search.source) ?? null;
   const closeInspector = () => {
     const itemOnAxis =
       (inspectedFile && document.querySelector<HTMLElement>(getItemSelector(inspectedFile.id))) ??

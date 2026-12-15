@@ -4,7 +4,7 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { EvidenceRow } from "../../../shared/api.ts";
-import { formatDurationShort, formatOffsetDigits } from "../../i18n/index.ts";
+import { formatDurationShort, formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { Switch } from "../../ui/index.ts";
 import { getEvidenceTimes } from "./fileInspector.ts";
 import styles from "./EvidenceListItem.module.css";
@@ -81,7 +81,7 @@ function EvidenceSentence({ evidence }: { evidence: EvidenceRow }) {
   const evidenceTimes = getEvidenceTimes(evidence);
   if (!evidenceTimes) return null;
   const observedPlainTimeString = toPlainTimeString(evidenceTimes.observedPlainDateTimeMs);
-  const offset = formatOffsetDigits(Math.abs(evidenceTimes.deviceClockOffsetMs), i18n.locale);
+  const offset = formatDurationDigitsWithDays(Math.abs(evidenceTimes.deviceClockOffsetMs), i18n.locale);
   return (
     <p className={styles.evidenceSentence}>
       {evidenceTimes.deviceClockOffsetMs === 0 ? (

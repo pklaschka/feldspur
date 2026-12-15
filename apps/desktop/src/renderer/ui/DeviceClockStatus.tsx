@@ -1,5 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { formatOffsetDigits } from "../i18n/index.ts";
+import { formatDurationDigitsWithDays } from "../i18n/index.ts";
 import type { DeviceClockState } from "../../shared/api.ts";
 import { Badge } from "./Badge.tsx";
 import { Icon } from "./Icon.tsx";
@@ -23,7 +23,7 @@ export function DeviceClockStatus({ deviceClockState, showAnchorIcon = false }: 
   const { i18n } = useLingui();
   const { kind, anchors } = deviceClockState;
   const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;
-  const offset = formatOffsetDigits(aheadOfReferenceMs, i18n.locale);
+  const offset = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
   if (kind === "none") return null;
   if (kind === "reference") {
     return (

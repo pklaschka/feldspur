@@ -16,14 +16,13 @@ const SYNC_SECTION = "sec-abgleichen";
 export function DeviceClockHelp({ id }: { id: string }) {
   const { t } = useLingui();
   const platform = usePlatform();
-  const help = useRef<HTMLDivElement>(null);
+  const help = useRef<HTMLDialogElement>(null);
   const headingId = `${id}-heading`;
   return (
-    <div
+    <dialog
       id={id}
       ref={help}
       popover="auto"
-      role="dialog"
       tabIndex={-1}
       aria-labelledby={headingId}
       className={styles.deviceClockHelp}
@@ -31,7 +30,7 @@ export function DeviceClockHelp({ id }: { id: string }) {
         if (event.newState === "open") help.current?.focus();
       }}
     >
-      <div className={styles.head}>
+      <header className={styles.head}>
         <h2 id={headingId} className={styles.heading}>
           <Trans comment="Heading of the short explanation of how clocks are synced">So gleichst du die Uhren ab</Trans>
         </h2>
@@ -45,7 +44,7 @@ export function DeviceClockHelp({ id }: { id: string }) {
           })}
           onClick={() => help.current?.hidePopover()}
         />
-      </div>
+      </header>
       <p>
         <Trans comment="Explanation of syncing clocks, first paragraph. “Referenzuhr” and “Anker” are set bold.">
           Jedes Gerät hat seine eigene Uhr, und keine geht genau. Eine gilt als <b>Referenzuhr</b>, meist der
@@ -59,13 +58,13 @@ export function DeviceClockHelp({ id }: { id: string }) {
           selbst. Fertig ist die Aufgabe, wenn bei jedem Gerät eine Abweichung steht oder „Uhr stimmt“.
         </Trans>
       </p>
-      <p className={styles.links}>
+      <footer className={styles.links}>
         <LinkButton onClick={() => void platform.openCitationLink(getHandbookSectionUrl(SYNC_SECTION))}>
           <Trans comment="Link below the explanation of syncing clocks: opens the handbook's section in the browser">
             Im Handbuch weiterlesen
           </Trans>
         </LinkButton>
-      </p>
-    </div>
+      </footer>
+    </dialog>
   );
 }

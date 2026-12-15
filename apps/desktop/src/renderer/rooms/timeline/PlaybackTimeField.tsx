@@ -3,7 +3,7 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { useState } from "react";
 import { playback, usePlayback } from "../../platform/index.ts";
 import { PlainTimeInput } from "../../ui/index.ts";
-import { findPlainDateTimeMsAtPlainTime, type AxisRange } from "./axis.ts";
+import { findFirstOccurrenceInAxisRange, type AxisRange } from "./axis.ts";
 import styles from "./PlaybackTimeField.module.css";
 
 /**
@@ -24,7 +24,7 @@ export function PlaybackTimeField({ axisRange }: { axisRange: AxisRange }) {
     // Leaving the field without typing reports the time it shows, cut to the whole second; seeking there would set
     // a playing playhead back.
     if (!wasTyped) return;
-    const positionPlainDateTimeMs = findPlainDateTimeMsAtPlainTime(axisRange, plainTimeString);
+    const positionPlainDateTimeMs = findFirstOccurrenceInAxisRange(axisRange, plainTimeString);
     if (positionPlainDateTimeMs !== null) playback.seek(positionPlainDateTimeMs);
   };
   return (

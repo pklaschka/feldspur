@@ -11,8 +11,11 @@ import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
 /** A piece of evidence of the tripod camera's second video as the view lists it. */
-function createEvidence(row: SourceRow, given: Pick<EvidenceRow, "id" | "kind" | "chosen" | "enabled">): EvidenceRow {
-  const startPlainDateTimeMs = row.startPlainDateTimeMs!;
+function createEvidence(
+  source: SourceRow,
+  given: Pick<EvidenceRow, "id" | "kind" | "chosen" | "enabled">,
+): EvidenceRow {
+  const startPlainDateTimeMs = source.startPlainDateTimeMs!;
   const uncertaintyMs = given.kind === "metadata" ? 1000 : 60_000;
   return {
     ...given,
@@ -28,9 +31,9 @@ function createEvidence(row: SourceRow, given: Pick<EvidenceRow, "id" | "kind" |
       uncertaintyMs,
       // The camera's clock runs ahead, so it showed a later time than it was; an announced time is true already.
       evidencePlainDateTimeMs:
-        given.kind === "metadata" ? startPlainDateTimeMs - row.correctionMs : startPlainDateTimeMs,
+        given.kind === "metadata" ? startPlainDateTimeMs - source.correctionMs : startPlainDateTimeMs,
       convertedFromUtc: false,
-      correctionMs: given.kind === "metadata" ? row.correctionMs : 0,
+      correctionMs: given.kind === "metadata" ? source.correctionMs : 0,
       differenceMs: 0,
       allowedMs: uncertaintyMs,
       verdict: "ok" as never,
@@ -42,18 +45,18 @@ function createEvidence(row: SourceRow, given: Pick<EvidenceRow, "id" | "kind" |
 /** The session with a video whose place rests on its metadata, with an announced time switched off beside it. */
 export const VIEW_WITH_EVIDENCE: SessionView = {
   ...VIEW,
-  rows: VIEW.rows.map((row) =>
-    row.id === "v2"
+  rows: VIEW.rows.map((source) =>
+    source.id === "v2"
       ? {
-          ...row,
+          ...source,
           basisKind: "metadata",
           uncertaintyMs: 1000,
           evidence: [
-            createEvidence(row, { id: "ev-v2-metadata", kind: "metadata", chosen: true, enabled: true }),
-            createEvidence(row, { id: "ev-v2-spoken", kind: "spoken", chosen: false, enabled: false }),
+            createEvidence(source, { id: "ev-v2-metadata", kind: "metadata", chosen: true, enabled: true }),
+            createEvidence(source, { id: "ev-v2-spoken", kind: "spoken", chosen: false, enabled: false }),
           ],
         }
-      : row,
+      : source,
   ),
 };
 

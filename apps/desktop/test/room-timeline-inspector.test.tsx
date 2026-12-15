@@ -16,7 +16,7 @@ import {
 import { click, closeApps, getToasts, openApp, settleAfter } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const VIDEO = VIEW_WITH_EVIDENCE.rows.find((row) => row.id === "v2")!;
+const VIDEO = VIEW_WITH_EVIDENCE.rows.find((source) => source.id === "v2")!;
 const [METADATA, SPOKEN] = VIDEO.evidence as [SourceRow["evidence"][number], SourceRow["evidence"][number]];
 
 describe("what the sidebar says about a file", () => {

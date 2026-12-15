@@ -23,7 +23,7 @@ const ORIGINAL_STATE_TEXT = {
 /** Properties of `FileInspector`. */
 export interface FileInspectorProps {
   /** The file the sidebar is about: the one selected on the time axis. */
-  row: SourceRow;
+  source: SourceRow;
   view: SessionView;
   /** Closes the sidebar, which unselects the file. */
   onClose: () => void;
@@ -36,9 +36,9 @@ export interface FileInspectorProps {
  * time axis; closing it unselects the file. Opening it leaves the focus where it is (on the axis, where the arrow
  * keys lead from item to item); `onClose` decides where the focus goes after closing.
  */
-export function FileInspector({ row, view, onClose }: FileInspectorProps) {
+export function FileInspector({ source, view, onClose }: FileInspectorProps) {
   const { t, i18n } = useLingui();
-  const deviceLabel = row.deviceLabel || null;
+  const deviceLabel = source.deviceLabel || null;
   return (
     <aside
       className={styles.fileInspector}
@@ -48,11 +48,11 @@ export function FileInspector({ row, view, onClose }: FileInspectorProps) {
       })}
     >
       <div className={styles.head}>
-        <b className={styles.label} data-kind={row.kind}>
-          {row.label}
+        <b className={styles.label} data-kind={source.kind}>
+          {source.label}
         </b>
-        <h2 className={styles.fileName} title={row.fileName}>
-          {row.fileName}
+        <h2 className={styles.fileName} title={source.fileName}>
+          {source.fileName}
         </h2>
         <IconButton
           icon="close"
@@ -62,16 +62,16 @@ export function FileInspector({ row, view, onClose }: FileInspectorProps) {
           onClick={onClose}
         />
       </div>
-      <FileSummary deviceLabel={deviceLabel} durationMs={row.durationMs} />
-      <FilePreview row={row} />
+      <FileSummary deviceLabel={deviceLabel} durationMs={source.durationMs} />
+      <FilePreview source={source} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>
       </Caption>
-      <FilePlacement row={row} rows={view.rows} />
+      <FilePlacement source={source} sources={view.rows} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: everything that names a time for the file">Zeitbelege</Trans>
       </Caption>
-      <EvidenceList row={row} sessionId={view.session.id} />
+      <EvidenceList source={source} sessionId={view.session.id} />
       <div className={styles.disclosures}>
         <Disclosure
           label={
@@ -79,9 +79,9 @@ export function FileInspector({ row, view, onClose }: FileInspectorProps) {
               Datei und Prüfsumme
             </Trans>
           }
-          summary={i18n._(ORIGINAL_STATE_TEXT[row.file])}
+          summary={i18n._(ORIGINAL_STATE_TEXT[source.file])}
         >
-          <OriginalFile row={row} />
+          <OriginalFile source={source} />
         </Disclosure>
       </div>
     </aside>
@@ -114,24 +114,24 @@ function FileSummary({ deviceLabel, durationMs }: { deviceLabel: string | null; 
  * Hidden from screen readers: the heading names the file, and the picture says nothing they could read. A video
  * without `autoplay` and `controls` stays a still picture; the time axis plays the recordings.
  */
-function FilePreview({ row }: { row: SourceRow }) {
+function FilePreview({ source }: { source: SourceRow }) {
   const getMediaAddress = useMediaAddress();
-  const mediaAddress = getMediaAddress(row.id);
+  const mediaAddress = getMediaAddress(source.id);
   return (
     <div className={styles.picture} aria-hidden="true">
-      {row.previewable && !row.isPdf ? (
+      {source.previewable && !source.isPdf ? (
         <img src={mediaAddress} alt="" />
-      ) : row.kind === "video" ? (
+      ) : source.kind === "video" ? (
         <video src={mediaAddress} preload="metadata" muted playsInline />
       ) : (
-        <Icon name={row.kind === "audio" ? "mic" : "file"} />
+        <Icon name={source.kind === "audio" ? "mic" : "file"} />
       )}
     </div>
   );
 }
 
 /** Where the original lies, how large it is and its checksum, as collected. */
-function OriginalFile({ row }: { row: SourceRow }) {
+function OriginalFile({ source }: { source: SourceRow }) {
   const { i18n } = useLingui();
   return (
     <dl className={styles.originalFile}>
@@ -139,15 +139,15 @@ function OriginalFile({ row }: { row: SourceRow }) {
       <dt>
         <Trans>Pfad</Trans>
       </dt>
-      <dd>{row.originalPath}</dd>
+      <dd>{source.originalPath}</dd>
       <dt>
         <Trans>Größe</Trans>
       </dt>
-      <dd>{formatBytes(row.sizeBytes, i18n.locale)}</dd>
+      <dd>{formatBytes(source.sizeBytes, i18n.locale)}</dd>
       <dt>
         <Trans>SHA-256</Trans>
       </dt>
-      <dd>{row.sha256}</dd>
+      <dd>{source.sha256}</dd>
       {/* lingui-reset */}
     </dl>
   );

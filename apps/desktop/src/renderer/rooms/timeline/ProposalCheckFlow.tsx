@@ -2,13 +2,13 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import type { ProposalRow, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { formatOffsetDigits } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Button, showToast } from "../../ui/index.ts";
 import type { StereoPair, StereoPairSide } from "./stereoPair.ts";
 import { timeline } from "./store.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./ProposalCheckFlow.module.css";
 
 /** Properties of `ProposalCheckFlow`. */
@@ -33,7 +33,7 @@ export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalChe
   const { i18n } = useLingui();
   const heading = useRef<HTMLHeadingElement>(null);
   const pairPlayer = useStereoPairPlayer(pair);
-  const sessionChangeMutation = useSessionChange(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   useEffect(() => heading.current?.focus(), []);
   const settle = (outcome: "accepted" | "discarded") => {
     if (sessionChangeMutation.isPending) return;
@@ -168,7 +168,7 @@ function ProposalSentence({ proposal }: { proposal: ProposalRow }) {
   const { i18n } = useLingui();
   const { deviceLabel } = proposal;
   const offsetMs = proposal.impliedOffsetMs ?? 0;
-  const offset = formatOffsetDigits(offsetMs, i18n.locale);
+  const offset = formatDurationDigitsWithDays(offsetMs, i18n.locale);
   return offsetMs < 0 ? (
     <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss">
       Vorschlag: {deviceLabel} geht {offset} nach.
