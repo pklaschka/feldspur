@@ -94,6 +94,14 @@ export function formatBytes(bytes: number, locale: string): string {
 /** Two digits: 4 → “04”. */
 const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 
+/** How `formatDurationDigits` writes fractions of a second. */
+export interface DurationFractionOptions {
+  /** How many digits follow the seconds: 1 writes tenths (“2:47,3”). */
+  fractionDigits: number;
+  /** The UI language (`i18n.locale`); it decides the decimal sign. */
+  locale: string;
+}
+
 /**
  * Splits a duration into whole units up to `largestUnit`, rounded to whole seconds; without its sign.
  *
@@ -108,18 +116,28 @@ const formatClockDigits = ({ hours, minutes, seconds }: Temporal.Duration) =>
   hours > 0 ? `${hours}:${padTwoDigits(minutes)}:${padTwoDigits(seconds)}` : `${minutes}:${padTwoDigits(seconds)}`;
 
 /**
- * Formats a duration as a clock shows it: “13:02” below an hour, “2:29:00” from one hour on. It reads the same in
- * every language. Hours keep counting past 24; they do not turn into days (unlike `formatDuration` in
- * `@feldspur/core/time`, which writes German day names for the work log).
+ * Formats a duration as a clock shows it: “13:02” below an hour, “2:29:00” from one hour on. Without fractions it
+ * reads the same in every language; with them the decimal sign follows the language (“2:47,3” in German, “2:47.3”
+ * in English), as fine alignment shows how far a clock is off. Hours keep counting past 24; they do not turn into
+ * days (unlike `formatDuration` in `@feldspur/core/time`, which writes German day names for the work log).
  *
  * `Intl.DurationFormat` with `style: "digital"` cannot do this: it writes “00:12” below an hour, and with days
  * it gives no usable text (“1 Tag:12:00”). So Temporal splits the duration and the digits are put together here.
  *
  * @param durationMs The duration in milliseconds. A negative duration is written without its minus sign; whoever shows it
  *   says in words whether it is ahead or behind.
+ * @param fraction Leave out for whole seconds.
  */
-export function formatDurationDigits(durationMs: number): string {
-  return formatClockDigits(toDurationParts(durationMs, "hour"));
+export function formatDurationDigits(durationMs: number, fraction?: DurationFractionOptions): string {
+  const fractionDigits = fraction?.fractionDigits ?? 0;
+  if (!fraction || fractionDigits === 0) return formatClockDigits(toDurationParts(durationMs, "hour"));
+  const unitsPerSecond = 10 ** fractionDigits;
+  const totalUnits = Math.round((Math.abs(durationMs) / 1000) * unitsPerSecond);
+  const wholeSecondsMs = Math.floor(totalUnits / unitsPerSecond) * 1000;
+  const decimalSign =
+    new Intl.NumberFormat(fraction.locale).formatToParts(0.5).find((part) => part.type === "decimal")?.value ?? ".";
+  const fractionText = String(totalUnits % unitsPerSecond).padStart(fractionDigits, "0");
+  return `${formatClockDigits(toDurationParts(wholeSecondsMs, "hour"))}${decimalSign}${fractionText}`;
 }
 
 /**

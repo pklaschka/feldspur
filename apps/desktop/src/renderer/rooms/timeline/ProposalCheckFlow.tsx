@@ -6,6 +6,7 @@ import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Button, showToast } from "../../ui/index.ts";
 import type { StereoPair, StereoPairSide } from "./stereoPair.ts";
+import { timeline } from "./store.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./ProposalCheckFlow.module.css";
@@ -24,7 +25,7 @@ export interface ProposalCheckProps {
  * “Zur Kontrolle anhören” in the task panel: the two recordings of a suggestion sound together as the suggestion lays
  * them, the reference in the left ear and the other in the right. Beside the picture of the recording (a video shows
  * it) stand what the suggestion says, which recording is in which ear, and what to do with it: “Übernehmen”,
- * “Verwerfen”, or listen once more. A file that cannot be played is named (in a live region that is always there).
+ * “Verwerfen”, listen once more, or go on to its fine alignment. A file that cannot be played is named (in a live region that is always there).
  * The heading takes the focus as the pane appears; it sits below the title “Zur Kontrolle anhören” (`h2`) in the
  * head of the task panel. Give it `key` by the suggestion: new players for each.
  */
@@ -78,9 +79,25 @@ export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalChe
             <Trans comment="Button in the pane “Zur Kontrolle anhören”: discards the suggestion">Verwerfen</Trans>
           </Button>
           <ListenAgainButton pairPlayer={pairPlayer} />
+          <RefineButton anchorId={proposal.anchorId} />
         </div>
       </div>
     </div>
+  );
+}
+
+/** “Fein abgleichen”: leaves listening and opens the fine alignment of the same suggestion. */
+function RefineButton({ anchorId }: { anchorId: string }) {
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={() => timeline.send({ type: "startFlow", flow: { kind: "anchorRefinement", anchorId } })}
+    >
+      <Trans comment="Button in the pane “Zur Kontrolle anhören”: opens the fine alignment of the suggestion instead">
+        Fein abgleichen
+      </Trans>
+    </Button>
   );
 }
 

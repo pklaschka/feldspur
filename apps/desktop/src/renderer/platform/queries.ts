@@ -187,6 +187,24 @@ export function getEnvelopesQuery(platform: Platform, sessionId: string, analyze
   });
 }
 
+/**
+ * The waveform peaks of a part of a recording, for drawing its waveform. Never stale: a file's sound does not change.
+ *
+ * @param fromMediaMs, toMediaMs The part, in ms from the start of the file.
+ * @param bucketCount Into how many peaks the part is divided.
+ */
+export function getWaveformPeaksQuery(
+  platform: Platform,
+  sourceId: string,
+  { fromMediaMs, toMediaMs, bucketCount }: { fromMediaMs: number; toMediaMs: number; bucketCount: number },
+) {
+  return queryOptions({
+    queryKey: ["waveformPeaks", sourceId, fromMediaMs, toMediaMs, bucketCount],
+    queryFn: () => platform.waveformPeaks(sourceId, fromMediaMs, toMediaMs, bucketCount),
+    staleTime: Infinity,
+  });
+}
+
 /** The whole of one session as the UI shows it: sources, transcript, diary, notes, episodes. */
 export function getSessionViewQuery(platform: Platform, sessionId: string) {
   return queryOptions({ queryKey: getSessionViewKey(sessionId), queryFn: () => platform.getSession(sessionId) });

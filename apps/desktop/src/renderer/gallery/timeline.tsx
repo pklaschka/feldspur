@@ -11,7 +11,8 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 import type { GalleryState } from "./states.tsx";
-import { withPicturesAndPlayableRecordings, withPlayableRecordings } from "./timeline-media.tsx";
+import { withPlayableRecordings } from "./timeline-media.tsx";
+import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
@@ -69,9 +70,6 @@ const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
 
 /** “Zeichenerklärung” above the axis. */
 const LEGEND_BUTTON_SELECTOR = 'main button[aria-haspopup="dialog"]';
-
-/** The lower mark of the anchor that ties the camera on the tripod to the recorder. */
-const ANCHOR_MARK_SELECTOR = 'main li:nth-child(2) button[aria-haspopup="dialog"][aria-expanded]';
 
 /** “Wie funktioniert das?” in the head of the task panel. */
 const CLOCK_HELP_LINK_SELECTOR = 'main section:last-of-type button[aria-haspopup="dialog"]';
@@ -169,13 +167,6 @@ export const TIMELINE_STATES: GalleryState[] = [
     ),
   },
   {
-    id: "timeline-anchor-card",
-    design: "anker-detail",
-    group: "rooms/timeline",
-    title: "Time axis with the card of a set anchor open at its mark",
-    render: showAfterSteps([{ click: ANCHOR_MARK_SELECTOR }], showApp(ROOM)),
-  },
-  {
     id: "timeline-clock-menu",
     design: "zeitachse-uhr-menue",
     group: "rooms/timeline",
@@ -258,31 +249,7 @@ export const TIMELINE_STATES: GalleryState[] = [
     title: "Listening to a suggestion whose phone video cannot be played (missing original)",
     render: showAfterSteps([{ click: `${PHONE_ROW_SELECTOR} td:last-child button:nth-of-type(2)` }], showApp(ROOM)),
   },
-  {
-    id: "timeline-anchor",
-    design: "zeitachse-anker",
-    group: "rooms/timeline",
-    title: "Work area with the flow that sets an anchor for the photos by hand",
-    render: withPicturesAndPlayableRecordings(
-      showAfterSteps([{ click: `${CAMERA_ROW_SELECTOR} td:last-child button:first-of-type` }], showApp(ROOM)),
-    ),
-  },
-  {
-    id: "timeline-anchor-visible-time",
-    group: "rooms/timeline",
-    title: "Anchor flow with a time that is read in the photo instead of a second recording",
-    render: withPicturesAndPlayableRecordings(
-      showAfterSteps(
-        [
-          { click: `${CAMERA_ROW_SELECTOR} td:last-child button:first-of-type` },
-          // “Uhrzeit ist zu sehen oder zu hören”
-          { click: 'main h3 + div [role="radiogroup"] label:last-child input' },
-          { type: "10:20:47", into: 'main h3 + div + div input[inputmode="numeric"]' },
-        ],
-        showApp(ROOM),
-      ),
-    ),
-  },
+  ...TIMELINE_ANCHOR_STATES,
   {
     id: "timeline-playhead",
     group: "rooms/timeline",

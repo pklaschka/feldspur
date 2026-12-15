@@ -1,0 +1,36 @@
+/*
+ * The two waveforms of fine alignment over each other (`AnchorRefinementWaveforms.tsx`), the line of the moment through
+ * their middle and the mark of where the lower waveform lay before.
+ */
+@layer app {
+  .anchorRefinementWaveforms {
+    display: grid;
+    position: relative;
+    gap: var(--space-1);
+  }
+
+  /* The moment both waveforms are tied at: a line through the middle of both strips. */
+  .momentLine {
+    --moment-line-width: 1.5px;
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(50% - var(--moment-line-width) / 2);
+    inline-size: var(--moment-line-width);
+    background-color: var(--accent);
+    pointer-events: none;
+  }
+
+  /* Where the lower waveform lay before: a dashed line down the lower strip, in the colour of its waveform. */
+  .previousAlignmentMark {
+    --mark-strip-fraction: 50%;
+    --mark-width: 1.5px;
+
+    position: absolute;
+    inset-block: var(--space-5) var(--space-1);
+    inset-inline-start: var(--mark-strip-fraction);
+    border-inline-start: var(--mark-width) dashed currentcolor;
+    opacity: 0.7;
+    pointer-events: none;
+  }
+}

@@ -7,6 +7,8 @@ import { formatErrorLine } from "../../errors/index.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { getDeviceClockState } from "../../platform/index.ts";
 import { Button, Icon, IconButton, Kbd, showToast } from "../../ui/index.ts";
+import { findAnchorRefinement } from "./anchorRefinement.ts";
+import { timeline } from "./store.ts";
 import { findAnchoredDevice, findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { useOpenAnchor } from "./useOpenAnchor.ts";
@@ -92,6 +94,19 @@ function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId
       {anchor.note && <p className={styles.note}>{anchor.note}</p>}
       <AnchoredClockSentence device={findAnchoredDevice(anchor, view)} view={view} />
       <div className={styles.actions}>
+        {findAnchorRefinement(anchor, view, null) && (
+          <Button
+            size="sm"
+            onClick={() => {
+              onClose();
+              timeline.send({ type: "startFlow", flow: { kind: "anchorRefinement", anchorId: anchor.id } });
+            }}
+          >
+            <Trans comment="Button on the card of an anchor between two recordings: opens its fine alignment in the task panel">
+              Fein abgleichen
+            </Trans>
+          </Button>
+        )}
         <DeleteAnchorButton />
       </div>
       <p className={styles.hint}>

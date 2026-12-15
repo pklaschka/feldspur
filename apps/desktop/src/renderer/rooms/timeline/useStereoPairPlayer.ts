@@ -11,6 +11,14 @@ import {
 } from "./stereoPair.ts";
 import { timeline } from "./store.ts";
 
+/** How `useStereoPairPlayer` lets a pair sound. */
+export interface StereoPairPlayerOptions {
+  /** The pair sounds as its players appear (the default); otherwise only once the shared playback plays. */
+  autoStart?: boolean;
+  /** The pair stops by itself this long after its starting points; `null` (the default): it plays on. */
+  listenDurationMs?: number | null;
+}
+
 /**
  * Plays the two recordings of a suggestion together, the reference in the left ear and the other in the right, each
  * from its starting point, and keeps them in step. While the pane is open, the pair is what the shared playback
@@ -22,13 +30,18 @@ import { timeline } from "./store.ts";
  * The media elements are drawn by the caller (the video shows its picture) and take `leftPlayerProps` and
  * `rightPlayerProps`; they must allow `crossOrigin`, or the sound cannot be routed to one ear.
  *
+ * @param options Whether the pair sounds at once, and for how long (fine alignment listens to a short stretch on
+ *   request).
  * @returns `leftPlayerProps`, `rightPlayerProps`: for the two players; `unplayableRecording`: the recording
  *   whose file cannot be played (missing original, say), `null` while both can; `restart`: lets the two sound again
  *   from their starting points.
  */
 // long-function: one pair of players and its life; split into hooks, each part would need the players, the pending
 // start and the effect events handed over, and effect events must not be handed on.
-export function useStereoPairPlayer(pair: StereoPair) {
+export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerOptions = {}) {
+  // Read one by one: the React Compiler skips a function that destructures with defaults.
+  const autoStart = options.autoStart ?? true;
+  const listenDurationMs = options.listenDurationMs ?? null;
   const [leftPlayer, setLeftPlayer] = useState<HTMLMediaElement | null>(null);
   const [rightPlayer, setRightPlayer] = useState<HTMLMediaElement | null>(null);
   const [unplayableRecording, setUnplayableRecording] = useState<StereoPairSide | null>(null);
@@ -56,15 +69,38 @@ export function useStereoPairPlayer(pair: StereoPair) {
     if (playback.get().playing) startAt(startPoints);
     else playback.play();
   };
-  // Goes on where the pair stopped; from the start when it has not sounded yet or the left recording is over.
+  /**
+   * Whether a short listen is over: with `listenDurationMs` set, the left recording has played that long past its
+   * starting point. Always false when the pair plays on (`listenDurationMs` is `null`). The loop that follows the
+   * players asks it every frame and pauses the shared playback when it turns true.
+   */
+  const hasListenedEnough = useEffectEvent(
+    () =>
+      listenDurationMs !== null &&
+      leftPlayer !== null &&
+      leftPlayer.currentTime * 1000 >= pair.left.startMediaMs + listenDurationMs,
+  );
+
+  // Goes on where the pair stopped; from the start when it has not sounded yet or the left recording is over. A
+  // short listen always starts over: its pair may have been moved since.
   const resume = useEffectEvent(() => {
-    const points = leftPlayer && rightPlayer && !leftPlayer.ended ? getPointsInStep(leftPlayer, pair) : null;
+    // The shared playback may have stopped since this render: a pair that does not start at once must not sound
+    // because the time axis played as its players appeared.
+    if (!playback.get().playing) return;
+    const canGoOn = leftPlayer && rightPlayer && !leftPlayer.ended && listenDurationMs === null;
+    const points = canGoOn ? getPointsInStep(leftPlayer, pair) : null;
     startAt(points ?? startPoints);
   });
   const stopAsAsked = useEffectEvent(stop);
   const showStartOnAxis = useEffectEvent(() => {
     const { startPlainDateTimeMs: fileStartPlainDateTimeMs, startMediaMs } = pair.left;
     if (fileStartPlainDateTimeMs !== null) playback.seek(fileStartPlainDateTimeMs + startMediaMs);
+  });
+  // Read as the players appear, not followed. A pair that waits to be asked stops what the time axis played, or it
+  // would sound at once.
+  const startIfAskedAtOnce = useEffectEvent(() => {
+    if (autoStart) playback.play();
+    else playback.pause();
   });
   const restartInStep = useEffectEvent(() => {
     const points = leftPlayer && rightPlayer && findPointsInStep(leftPlayer, rightPlayer, pair);
@@ -76,7 +112,7 @@ export function useStereoPairPlayer(pair: StereoPair) {
     if (!leftPlayer || !rightPlayer) return;
     const disconnect = connectToEars(leftPlayer, rightPlayer);
     showStartOnAxis();
-    playback.play();
+    startIfAskedAtOnce();
     return () => {
       playback.pause();
       stopAsAsked();
@@ -104,6 +140,7 @@ export function useStereoPairPlayer(pair: StereoPair) {
     const follow = () => {
       if (startPlainDateTimeMs !== null) playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * 1000);
       restartInStep();
+      if (hasListenedEnough()) playback.pause();
       frame = requestAnimationFrame(follow);
     };
     frame = requestAnimationFrame(follow);

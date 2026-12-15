@@ -85,6 +85,7 @@ const PATHS = {
   pen: <path d="m4 20 1-4L16 5l3 3L8 19z" />,
   list: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
   chevron: <path d="m8 10 4 4 4-4" />,
+  grip: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
   anchor: (
     <>
       <circle cx="12" cy="5" r="2" />
