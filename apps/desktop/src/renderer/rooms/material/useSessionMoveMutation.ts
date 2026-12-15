@@ -18,7 +18,7 @@ interface SessionMoveRequest {
  * @returns A mutation whose `mutate` takes the files and the target; it resolves with the reply, which names the
  *   session the files are in now.
  */
-export function useSessionMove(sessionId: string) {
+export function useSessionMoveMutation(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
   return useMutation({

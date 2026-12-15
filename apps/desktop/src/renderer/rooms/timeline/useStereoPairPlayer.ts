@@ -69,6 +69,11 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     if (playback.get().playing) startAt(startPoints);
     else playback.play();
   };
+  /**
+   * Whether a short listen is over: with `listenDurationMs` set, the left recording has played that long past its
+   * starting point. Always false when the pair plays on (`listenDurationMs` is `null`). The loop that follows the
+   * players asks it every frame and pauses the shared playback when it turns true.
+   */
   const hasListenedEnough = useEffectEvent(
     () =>
       listenDurationMs !== null &&

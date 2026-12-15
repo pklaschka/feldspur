@@ -7,7 +7,7 @@ import { getAxisFraction, formatPercent, type AxisRange } from "./axis.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
 import { EpisodeTrackItem } from "./EpisodeTrackItem.tsx";
 import { EpisodeMenu, type EpisodeMenuProps } from "./EpisodeMenu.tsx";
-import { useSessionChange } from "./useSessionChange.ts";
+import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./EpisodeTrack.module.css";
 
 /** Properties of `EpisodeTrack`. */
@@ -36,7 +36,7 @@ function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: num
 export function EpisodeTrack({ view, axisRange, viewport }: EpisodeTrackProps) {
   const { i18n } = useLingui();
   const sessionId = view.session.id;
-  const sessionChangeMutation = useSessionChange(sessionId);
+  const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const changeEpisodes = (call: Parameters<typeof sessionChangeMutation.mutateAsync>[0]) =>
     sessionChangeMutation.mutateAsync(call).catch((error: unknown) => {
       showToast({ text: formatErrorLine(error, i18n) });

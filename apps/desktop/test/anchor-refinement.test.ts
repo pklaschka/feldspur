@@ -1,6 +1,6 @@
 /**
  * Room “Zeitachse”, the reckoning of fine alignment (`apps/desktop/src/renderer/rooms/timeline/anchorRefinement.ts`):
- * which wave stands still, what the waves show, and what a move comes to. The flow in the task panel is tested in
+ * which waveform stands still, what the waveforms show, and what a move comes to. The flow in the task panel is tested in
  * `room-timeline-refinement.test.tsx`.
  */
 import { describe, expect, it } from "vite-plus/test";
@@ -10,10 +10,10 @@ import { VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationDigits } from "../src/renderer/i18n/index.ts";
 import {
   findAnchorRefinement,
-  getDrawnMediaRange,
+  getPictureMediaRange,
   getRefinedAnchorOffsetMs,
   getRefinementStereoPair,
-  getColumnLoudnessFractions,
+  getWaveformShape,
   isRefinedPointInFile,
   toRefinedAnchorInput,
 } from "../src/renderer/rooms/timeline/anchorRefinement.ts";
@@ -22,7 +22,7 @@ import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
 const ANCHOR = VIEW.anchors[0]!;
 const createAnchor = (more: Partial<AnchorRow>): AnchorRow => ({ ...ANCHOR, ...more });
-/** The anchor at a point well inside both files, so the device's wave can move both ways. */
+/** The anchor at a point well inside both files, so the device's waveform can move both ways. */
 const INNER_ANCHOR = createAnchor({ b: { sourceId: ANCHOR.b.sourceId, atMediaMs: 60_000 } });
 const INNER_REFINEMENT = findAnchorRefinement(INNER_ANCHOR, VIEW, 167_000)!;
 const createPeaks = (fromMediaMs: number, levels: number[], bucketMs: number): Peaks => ({
@@ -42,14 +42,14 @@ describe("an anchor as fine alignment sees it", () => {
 
     // Then
     expect(refinement.device.id).toBe("tripod");
-    expect(refinement.deviceClockPoint.row.id).toBe(ANCHOR.b.sourceId);
-    expect(refinement.trueTimePoint).toEqual({
-      row: VIEW.rows.find((row) => row.id === ANCHOR.a.sourceId),
+    expect(refinement.deviceClockPoint.source.id).toBe(ANCHOR.b.sourceId);
+    expect(refinement.referencePoint).toEqual({
+      source: VIEW.rows.find((row) => row.id === ANCHOR.a.sourceId),
       atMediaMs: ANCHOR.a.atMediaMs,
     });
     expect(refinement.deviceClockEndName).toBe("b");
     expect(turnedRound.deviceClockEndName).toBe("a");
-    expect(turnedRound.deviceClockPoint.row.id).toBe(ANCHOR.b.sourceId);
+    expect(turnedRound.deviceClockPoint.source.id).toBe(ANCHOR.b.sourceId);
   });
 
   it("finds nothing to align when a file is gone or is no recording", () => {
@@ -98,7 +98,7 @@ describe("an anchor as fine alignment sees it", () => {
 
   it("calls a point before the start or after the end of the device's recording outside the file", () => {
     // Given
-    const fileDurationMs = INNER_REFINEMENT.deviceClockPoint.row.durationMs!;
+    const fileDurationMs = INNER_REFINEMENT.deviceClockPoint.source.durationMs!;
 
     // Then
     expect(isRefinedPointInFile(INNER_REFINEMENT, -60_000)).toBe(true);
@@ -120,31 +120,31 @@ describe("an anchor as fine alignment sees it", () => {
   });
 });
 
-describe("the picture of a wave", () => {
-  it("draws three views around a centre that jumps in steps of one view", () => {
-    expect(getDrawnMediaRange(60_000, 5_000)).toEqual({ startMediaMs: 52_500, drawnDurationMs: 15_000 });
+describe("the picture of a waveform", () => {
+  it("draws five views around a centre that jumps in steps of one view", () => {
+    expect(getPictureMediaRange(60_000, 5_000)).toEqual({ startMediaMs: 47_500, pictureDurationMs: 25_000 });
     // Moved by less than half a view: the same picture.
-    expect(getDrawnMediaRange(62_400, 5_000)).toEqual({ startMediaMs: 52_500, drawnDurationMs: 15_000 });
-    expect(getDrawnMediaRange(62_600, 5_000)).toEqual({ startMediaMs: 57_500, drawnDurationMs: 15_000 });
+    expect(getPictureMediaRange(62_400, 5_000)).toEqual({ startMediaMs: 47_500, pictureDurationMs: 25_000 });
+    expect(getPictureMediaRange(62_600, 5_000)).toEqual({ startMediaMs: 52_500, pictureDurationMs: 25_000 });
     // Near the start of a file the picture reaches before it.
-    expect(getDrawnMediaRange(300, 1_000).startMediaMs).toBe(-1_500);
+    expect(getPictureMediaRange(300, 1_000).startMediaMs).toBe(-2_500);
   });
 
   it("puts each peak in its column, the loudest at full height, and leaves empty what the peaks do not cover", () => {
-    // Given: peaks from 1 s on, the drawn part from 0 s on
+    // Given: peaks from 1 s on, the picture from 0 s on
     const peaks = createPeaks(1_000, [0.25, 0.5], 1_000);
 
     // When
-    const columns = getColumnLoudnessFractions(peaks, { startMediaMs: 0, drawnDurationMs: 4_000 }, 4, "linear");
+    const columns = getWaveformShape(peaks, { startMediaMs: 0, pictureDurationMs: 4_000 }, 4, "linear");
 
     // Then
     expect([...columns]).toEqual([0, 0.5, 1, 0]);
   });
 
   it("stays empty while the peaks load, and for silence", () => {
-    const drawnWindow = { startMediaMs: 0, drawnDurationMs: 4_000 };
-    expect([...getColumnLoudnessFractions(null, drawnWindow, 2, "log")]).toEqual([0, 0]);
-    expect([...getColumnLoudnessFractions(createPeaks(0, [0, 0], 2_000), drawnWindow, 2, "log")]).toEqual([0, 0]);
+    const pictureMediaRange = { startMediaMs: 0, pictureDurationMs: 4_000 };
+    expect([...getWaveformShape(null, pictureMediaRange, 2, "log")]).toEqual([0, 0]);
+    expect([...getWaveformShape(createPeaks(0, [0, 0], 2_000), pictureMediaRange, 2, "log")]).toEqual([0, 0]);
   });
 
   it.each`

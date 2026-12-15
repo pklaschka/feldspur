@@ -1,5 +1,5 @@
 /**
- * The envelope of a sound track as the main process gives it (`envelopes`), and its reduction to the columns of a
+ * The envelope of a sound track as the main process gives it (`envelopes`), and its reduction to the shape of a
  * small drawing.
  */
 
@@ -15,15 +15,15 @@ export interface Envelope {
 const MAX_LOUDNESS = 250;
 
 /**
- * Reduces an envelope to at most `maxColumns` columns: each column is the loudest value of its stretch, as a fraction
- * of the highest possible loudness (0 … 1). The loudest and not the mean, so that a short loud spot in a long quiet
- * recording stays visible.
+ * Reduces an envelope to the shape of a drawing at most `maxPixelWidth` pixels wide: one number per vertical pixel
+ * line, the loudest value of its stretch as a fraction of the highest possible loudness (0 … 1). The loudest and not
+ * the mean, so that a short loud spot in a long quiet recording stays visible.
  */
-export function getEnvelopeColumns(loudnessValues: Uint8Array, maxColumns: number): number[] {
-  const columnCount = Math.min(loudnessValues.length, maxColumns);
-  return Array.from({ length: columnCount }, (_, column) => {
-    const startIndex = Math.floor((column * loudnessValues.length) / columnCount);
-    const endIndex = Math.max(startIndex + 1, Math.floor(((column + 1) * loudnessValues.length) / columnCount));
+export function getEnvelopeShape(loudnessValues: Uint8Array, maxPixelWidth: number): number[] {
+  const pixelWidth = Math.min(loudnessValues.length, maxPixelWidth);
+  return Array.from({ length: pixelWidth }, (_, x) => {
+    const startIndex = Math.floor((x * loudnessValues.length) / pixelWidth);
+    const endIndex = Math.max(startIndex + 1, Math.floor(((x + 1) * loudnessValues.length) / pixelWidth));
     let loudest = 0;
     for (let index = startIndex; index < endIndex; index++) loudest = Math.max(loudest, loudnessValues[index]!);
     return loudest / MAX_LOUDNESS;

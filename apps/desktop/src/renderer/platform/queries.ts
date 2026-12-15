@@ -188,7 +188,7 @@ export function getEnvelopesQuery(platform: Platform, sessionId: string, analyze
 }
 
 /**
- * The waveform peaks of a part of a recording, for drawing its wave. Never stale: a file's sound does not change.
+ * The waveform peaks of a part of a recording, for drawing its waveform. Never stale: a file's sound does not change.
  *
  * @param fromMediaMs, toMediaMs The part, in ms from the start of the file.
  * @param bucketCount Into how many peaks the part is divided.

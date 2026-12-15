@@ -1,9 +1,9 @@
 import { memo, useEffect, useRef } from "react";
-import { getEnvelopeColumns, type Envelope } from "./envelope.ts";
+import { getEnvelopeShape, type Envelope } from "./envelope.ts";
 import styles from "./EnvelopeCanvas.module.css";
 
 /** The canvas is drawn at most this many pixels wide; the browser stretches it to the length of the recording. */
-const MAX_COLUMNS = 320;
+const MAX_WIDTH_PX = 320;
 /**
  * Height of the drawing in pixels. The style sheet shows it about 18 CSS pixels high (bar minus label); twice that and
  * a little more keeps the curve sharp on a screen with two device pixels to the CSS pixel, too.
@@ -20,7 +20,7 @@ const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
  */
 export const EnvelopeCanvas = memo(function EnvelopeCanvas({ envelope }: { envelope: Envelope }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const columns = getEnvelopeColumns(envelope.loudnessValues, MAX_COLUMNS);
+  const envelopeShape = getEnvelopeShape(envelope.loudnessValues, MAX_WIDTH_PX);
   useEffect(() => {
     const element = canvas.current;
     const context = element?.getContext("2d");
@@ -29,9 +29,9 @@ export const EnvelopeCanvas = memo(function EnvelopeCanvas({ envelope }: { envel
       context.clearRect(0, 0, element.width, element.height);
       // The colour of the kind, as the bar's text has it: a canvas cannot read a CSS variable by itself.
       context.fillStyle = getComputedStyle(element).color;
-      columns.forEach((loudnessFraction, column) => {
-        const columnHeightPx = Math.max(1, Math.round(loudnessFraction * HEIGHT_PX));
-        context.fillRect(column, HEIGHT_PX - columnHeightPx, 1, columnHeightPx);
+      envelopeShape.forEach((loudnessFraction, x) => {
+        const barHeightPx = Math.max(1, Math.round(loudnessFraction * HEIGHT_PX));
+        context.fillRect(x, HEIGHT_PX - barHeightPx, 1, barHeightPx);
       });
     };
     paint();
@@ -39,13 +39,13 @@ export const EnvelopeCanvas = memo(function EnvelopeCanvas({ envelope }: { envel
     const listening = new AbortController();
     matchMedia(DARK_SCHEME_QUERY).addEventListener("change", paint, { signal: listening.signal });
     return () => listening.abort();
-  }, [columns]);
-  if (columns.length === 0) return null;
+  }, [envelopeShape]);
+  if (envelopeShape.length === 0) return null;
   return (
     <canvas
       ref={canvas}
       className={styles.envelopeCanvas}
-      width={columns.length}
+      width={envelopeShape.length}
       height={HEIGHT_PX}
       aria-hidden="true"
     />

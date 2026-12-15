@@ -103,10 +103,26 @@ export interface DurationFractionOptions {
 }
 
 /**
+ * Splits a duration into whole units up to `largestUnit`, rounded to whole seconds; without its sign.
+ *
+ * @param durationMs The duration in milliseconds.
+ * @param largestUnit The largest unit that counts on: hours keep counting past 24 with `"hour"`.
+ */
+const toDurationParts = (durationMs: number, largestUnit: "day" | "hour") =>
+  Temporal.Duration.from({ milliseconds: Math.abs(durationMs) }).round({ largestUnit, smallestUnit: "second" });
+
+/** Hours, minutes and seconds as a clock shows them: “13:02”, or “2:29:00” from one hour on. */
+const formatClockDigits = ({ hours, minutes, seconds }: Temporal.Duration) =>
+  hours > 0 ? `${hours}:${padTwoDigits(minutes)}:${padTwoDigits(seconds)}` : `${minutes}:${padTwoDigits(seconds)}`;
+
+/**
  * Formats a duration as a clock shows it: “13:02” below an hour, “2:29:00” from one hour on. Without fractions it
  * reads the same in every language; with them the decimal sign follows the language (“2:47,3” in German, “2:47.3”
  * in English), as fine alignment shows how far a clock is off. Hours keep counting past 24; they do not turn into
  * days (unlike `formatDuration` in `@feldspur/core/time`, which writes German day names for the work log).
+ *
+ * `Intl.DurationFormat` with `style: "digital"` cannot do this: it writes “00:12” below an hour, and with days
+ * it gives no usable text (“1 Tag:12:00”). So Temporal splits the duration and the digits are put together here.
  *
  * @param durationMs The duration in milliseconds. A negative duration is written without its minus sign; whoever shows it
  *   says in words whether it is ahead or behind.
@@ -114,43 +130,36 @@ export interface DurationFractionOptions {
  */
 export function formatDurationDigits(durationMs: number, fraction?: DurationFractionOptions): string {
   const fractionDigits = fraction?.fractionDigits ?? 0;
+  if (!fraction || fractionDigits === 0) return formatClockDigits(toDurationParts(durationMs, "hour"));
   const unitsPerSecond = 10 ** fractionDigits;
   const totalUnits = Math.round((Math.abs(durationMs) / 1000) * unitsPerSecond);
-  const totalSeconds = Math.floor(totalUnits / unitsPerSecond);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor(totalSeconds / 60) % 60;
-  const seconds = totalSeconds % 60;
-  const wholeSecondsDigits =
-    hours > 0 ? `${hours}:${padTwoDigits(minutes)}:${padTwoDigits(seconds)}` : `${minutes}:${padTwoDigits(seconds)}`;
-  if (!fraction || fractionDigits === 0) return wholeSecondsDigits;
+  const wholeSecondsMs = Math.floor(totalUnits / unitsPerSecond) * 1000;
   const decimalSign =
     new Intl.NumberFormat(fraction.locale).formatToParts(0.5).find((part) => part.type === "decimal")?.value ?? ".";
-  return `${wholeSecondsDigits}${decimalSign}${String(totalUnits % unitsPerSecond).padStart(fractionDigits, "0")}`;
+  const fractionText = String(totalUnits % unitsPerSecond).padStart(fractionDigits, "0");
+  return `${formatClockDigits(toDurationParts(wholeSecondsMs, "hour"))}${decimalSign}${fractionText}`;
 }
 
-/** One day in seconds, for offsets that span whole days. */
-const DAY_SECONDS = 24 * 60 * 60;
-
 /**
- * Formats how far a clock is off: like `formatDurationDigits`, but whole days are named (“1 Tag 0:12” in German,
- * “1 day 0:12” in English), because a clock that is a day off stood on a wrong date.
+ * Formats a duration like `formatDurationDigits`, but with whole days named in front (“1 Tag 0:12” in German,
+ * “1 day 0:12” in English). For how far a clock is off, since a clock that is a day off was set to a wrong date, and
+ * for how far files move when such an offset changes.
  *
- * @param durationMs The offset in milliseconds; written without its sign, as in `formatDurationDigits`.
+ * @param durationMs The duration in milliseconds; written without its sign, as in `formatDurationDigits`.
  * @param locale The UI language (`i18n.locale`).
  */
-export function formatOffsetDigits(durationMs: number, locale: string): string {
-  const totalSeconds = Math.round(Math.abs(durationMs) / 1000);
-  const days = Math.floor(totalSeconds / DAY_SECONDS);
-  const restDigits = formatDurationDigits((totalSeconds % DAY_SECONDS) * 1000);
-  if (days === 0) return restDigits;
+export function formatDurationDigitsWithDays(durationMs: number, locale: string): string {
+  const parts = toDurationParts(durationMs, "day");
+  const clockDigits = formatClockDigits(parts);
+  if (parts.days === 0) return clockDigits;
   // Without grouping: the field “Abweichung” reads the text back, and “1.000 Tage” would be no number to it.
   const dayCount = new Intl.NumberFormat(locale, {
     style: "unit",
     unit: "day",
     unitDisplay: "long",
     useGrouping: false,
-  }).format(days);
-  return `${dayCount} ${restDigits}`;
+  }).format(parts.days);
+  return `${dayCount} ${clockDigits}`;
 }
 
 /**
