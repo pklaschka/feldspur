@@ -48,9 +48,9 @@ export function FileInspector({ source, view, onClose }: FileInspectorProps) {
       })}
     >
       <div className={styles.head}>
-        <b className={styles.label} data-kind={source.kind}>
+        <strong className={styles.label} data-kind={source.kind}>
           {source.label}
-        </b>
+        </strong>
         <h2 className={styles.fileName} title={source.fileName}>
           {source.fileName}
         </h2>
