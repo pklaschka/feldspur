@@ -1,6 +1,6 @@
 /**
  * States of the gallery for the room “Zeitachse” that are about anchors: the card of a set anchor on the axis, the
- * flow that sets one by hand, and fine alignment. Listed by `timeline.tsx` among the room's states.
+ * flow that sets one by hand, listening to a set anchor, and fine alignment. Listed by `timeline.tsx` among the room's states.
  */
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
@@ -46,6 +46,20 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
     ),
   },
   {
+    id: "timeline-anchor-listening",
+    group: "rooms/timeline",
+    title: "Work area while the set anchor of the tripod camera is listened to, opened from the menu of its clock",
+    render: withPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${TRIPOD_ROW_SELECTOR} button[aria-haspopup="menu"]` },
+          { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(1)` },
+        ],
+        showApp(ROOM),
+      ),
+    ),
+  },
+  {
     id: "timeline-fine-alignment",
     design: "zeitachse-fein",
     group: "rooms/timeline",
@@ -54,7 +68,7 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
       showAfterSteps(
         [
           { click: `${TRIPOD_ROW_SELECTOR} button[aria-haspopup="menu"]` },
-          { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(1)` },
+          { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(2)` },
           // “Automatisch ausrichten”, the first button of the row that holds the two players.
           { click: "main div:has(> audio) > button:first-of-type" },
         ],

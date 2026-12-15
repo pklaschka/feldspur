@@ -12,8 +12,11 @@ export interface DeviceClockMenuProps {
   proposal: ProposalRow | null;
   /** The set anchor that gives the device's clock its offset, whose card the menu leads to; `null`: none. */
   anchor: AnchorRow | null;
-  /** Whether the anchor ties two recordings, so it can be finely aligned (`findAnchorRefinement`). */
-  canRefineAnchor: boolean;
+  /**
+   * The short label of the recording the anchor measures the device's clock against, such as “A-01”. `null` unless
+   * the anchor ties two recordings (`findAnchorRefinement`): only then can it be listened to and finely aligned.
+   */
+  referenceRecordingLabel: string | null;
   /** Makes a change to the device's clock; the caller reports what fails. */
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
   /** Turns the device's row into the fields for typing the offset. */
@@ -25,11 +28,10 @@ export interface DeviceClockMenuProps {
  * the suggestion that waits for the device, and make this device the reference clock, which works out all others
  * anew. Where anchors or a time said aloud give the offset, they come before a typed one, so typing is not offered.
  * A device with an anchor leads to the anchor's card on the time axis (`AnchorCard`), where it can be looked at and
- * deleted, and, where the anchor ties two recordings, to its fine alignment in the task panel. Listening to a set
- * anchor joins with the next step of stage 4.
+ * deleted, and, where the anchor ties two recordings, to listening to it and to its fine alignment in the task panel.
  */
 export function DeviceClockMenu(props: DeviceClockMenuProps) {
-  const { device, proposal, anchor, canRefineAnchor, onChange, onEditOffset } = props;
+  const { device, proposal, anchor, referenceRecordingLabel, onChange, onEditOffset } = props;
   const { t } = useLingui();
   const { label } = device;
   const hasOffset = device.offsetMs !== null;
@@ -47,7 +49,7 @@ export function DeviceClockMenu(props: DeviceClockMenuProps) {
       })}
     >
       {/* lingui-set comment="Entry in a device's menu in the table of clocks in the room “Zeitachse”" */}
-      {anchor && <AnchorMenuItems anchor={anchor} canRefineAnchor={canRefineAnchor} />}
+      {anchor && <AnchorMenuItems anchor={anchor} referenceRecordingLabel={referenceRecordingLabel} />}
       <MenuItem
         disabled={isOffsetGiven}
         detail={
@@ -81,19 +83,29 @@ export function DeviceClockMenu(props: DeviceClockMenuProps) {
 }
 
 /**
- * The entries for the anchor that gives the device's clock its offset: its card on the time axis, and its fine
- * alignment where the anchor ties two recordings.
+ * The entries for the anchor that gives the device's clock its offset: its card on the time axis, and, where the
+ * anchor ties two recordings, listening to the two together and its fine alignment.
  */
-function AnchorMenuItems({ anchor, canRefineAnchor }: { anchor: AnchorRow; canRefineAnchor: boolean }) {
+function AnchorMenuItems(props: { anchor: AnchorRow; referenceRecordingLabel: string | null }) {
+  const { anchor, referenceRecordingLabel } = props;
   const { t } = useLingui();
   const navigate = useNavigate();
+  const startFlow = (kind: "anchorCheck" | "anchorRefinement") =>
+    timeline.send({ type: "startFlow", flow: { kind, anchorId: anchor.id } });
   return (
     <>
       {/* lingui-set comment="Entry in a device's menu in the table of clocks in the room “Zeitachse”" */}
-      {canRefineAnchor && (
-        <MenuItem
-          onSelect={() => timeline.send({ type: "startFlow", flow: { kind: "anchorRefinement", anchorId: anchor.id } })}
-        >{t`Fein abgleichen…`}</MenuItem>
+      {referenceRecordingLabel !== null && (
+        <>
+          <MenuItem onSelect={() => startFlow("anchorCheck")}>
+            {t({
+              comment:
+                "Entry in a device's menu in the table of clocks: lets the device's recording sound together with the recording its anchor ties it to; {referenceRecordingLabel}: short label of that recording, like A-01",
+              message: `Mit ${referenceRecordingLabel} anhören`,
+            })}
+          </MenuItem>
+          <MenuItem onSelect={() => startFlow("anchorRefinement")}>{t`Fein abgleichen…`}</MenuItem>
+        </>
       )}
       <MenuItem
         onSelect={() =>

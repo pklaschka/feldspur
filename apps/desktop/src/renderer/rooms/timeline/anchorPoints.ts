@@ -20,6 +20,15 @@ export interface AnchorPoint {
   atMediaMs: number;
 }
 
+/**
+ * A point in a file where only the file's id is at hand: as the room's store keeps the points of an anchor that is
+ * being set, and as listening takes the two points of a suggestion or a set anchor (`getStereoPair`).
+ */
+export interface StoredAnchorPoint {
+  sourceId: string;
+  atMediaMs: number;
+}
+
 /** How exactly the two points show the same moment: ± in ms per choice, the most exact first. */
 const ANCHOR_PRECISION_MS = {
   /** On the second: a clap, a door, a word. */

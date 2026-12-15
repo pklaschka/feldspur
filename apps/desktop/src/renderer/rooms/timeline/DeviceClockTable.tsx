@@ -19,7 +19,8 @@ export interface DeviceClockTableProps {
   onProposalsAccepted: (deviceIds: readonly string[]) => void;
   /**
    * The device whose row takes the focus as the table appears, if the focus fell to the page (the pane “Zur Kontrolle
-   * anhören” of its suggestion or its flow “Anker setzen” went with the focus in it); `null`: none.
+   * anhören” of its suggestion or its anchor, or its flow “Anker setzen” or “Feinabgleich”, went with the focus in it);
+   * `null`: none.
    */
   initialFocusDeviceId?: string | null;
 }

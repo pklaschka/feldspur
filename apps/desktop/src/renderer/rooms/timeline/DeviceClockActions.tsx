@@ -72,7 +72,9 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
         device={device}
         proposal={deviceClockState.kind === "proposed" ? proposal : null}
         anchor={anchor}
-        canRefineAnchor={anchor !== null && findAnchorRefinement(anchor, sessionView, null) !== null}
+        referenceRecordingLabel={
+          (anchor && findAnchorRefinement(anchor, sessionView, null)?.referencePoint.source.label) ?? null
+        }
         onChange={onChange}
         onEditOffset={onEditOffset}
       />

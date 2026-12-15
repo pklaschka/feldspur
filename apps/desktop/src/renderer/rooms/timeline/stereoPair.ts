@@ -1,10 +1,11 @@
 /**
- * Listening to a suggestion (“Zur Kontrolle anhören”): which two recordings sound, from which point of each file, and
- * in which ear. The suggestion names one moment in both files; both start the same span before it, so they sound as
- * the suggestion lays them. If it fits, they sound like one.
+ * Listening to a suggestion or a set anchor (“Zur Kontrolle anhören”): which two recordings sound, from which point
+ * of each file, and in which ear. A suggestion or an anchor names one moment in both files; both start the same span
+ * before it, so they sound as it lays them. If it fits, they sound like one.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { ProposalRow, SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { StoredAnchorPoint } from "./anchorPoints.ts";
 
 /** One of the two recordings that sound together. */
 export interface StereoPairSide {
@@ -20,7 +21,10 @@ export interface StereoPairSide {
   startPlainDateTimeMs: number | null;
 }
 
-/** The two recordings of a suggestion: the one the clock is measured against, and the one whose clock would be synced. */
+/**
+ * The two recordings of a suggestion or an anchor: the one the clock is measured against, and the one whose clock is
+ * (or would be) synced.
+ */
 export interface StereoPair {
   /** Sounds in the left ear. */
   left: StereoPairSide;
@@ -28,25 +32,36 @@ export interface StereoPair {
   right: StereoPairSide;
 }
 
-/** Listening starts this long before the moment the suggestion names, as far as both files reach back. */
+/** Listening starts this long before the moment that is named in both files, as far as both files reach back. */
 const LEAD_IN_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 /** Where each recording sounds: all the way to one side, so the ear tells them apart. */
 const PAN_BY_SIDE = { left: -1, right: 1 } as const satisfies Record<keyof StereoPair, number>;
 
 /**
- * The two recordings to listen to for a suggestion, each from the same span before the moment the suggestion names.
+ * The two points a stereo pair is made from: one moment, named by a point in each of two files, as a suggestion and
+ * a set anchor both have it.
+ */
+export interface StereoPairPoints {
+  /** The point in the file that sounds in the left ear. */
+  left: StoredAnchorPoint;
+  /** The point in the file that sounds in the right ear. */
+  right: StoredAnchorPoint;
+}
+
+/**
+ * The two recordings to listen to for a moment that is named in both, each from the same span before that moment.
  *
  * @returns `null` when one of the two files is not in the session any more.
  */
-export function getStereoPair(proposal: ProposalRow, view: Pick<SessionView, "rows">): StereoPair | null {
-  const leftRow = view.rows.find((row) => row.id === proposal.a.sourceId);
-  const rightRow = view.rows.find((row) => row.id === proposal.b.sourceId);
+export function getStereoPair({ left, right }: StereoPairPoints, view: Pick<SessionView, "rows">): StereoPair | null {
+  const leftRow = view.rows.find((row) => row.id === left.sourceId);
+  const rightRow = view.rows.find((row) => row.id === right.sourceId);
   if (!leftRow || !rightRow) return null;
-  const leadInDurationMs = Math.min(LEAD_IN_DURATION_MS, proposal.a.atMediaMs, proposal.b.atMediaMs);
+  const leadInDurationMs = Math.min(LEAD_IN_DURATION_MS, left.atMediaMs, right.atMediaMs);
   return {
-    left: toStereoPairSide(leftRow, proposal.a.atMediaMs - leadInDurationMs),
-    right: toStereoPairSide(rightRow, proposal.b.atMediaMs - leadInDurationMs),
+    left: toStereoPairSide(leftRow, left.atMediaMs - leadInDurationMs),
+    right: toStereoPairSide(rightRow, right.atMediaMs - leadInDurationMs),
   };
 }
 

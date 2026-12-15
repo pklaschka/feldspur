@@ -94,19 +94,7 @@ function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId
       {anchor.note && <p className={styles.note}>{anchor.note}</p>}
       <AnchoredClockSentence device={findAnchoredDevice(anchor, view)} view={view} />
       <div className={styles.actions}>
-        {findAnchorRefinement(anchor, view, null) && (
-          <Button
-            size="sm"
-            onClick={() => {
-              onClose();
-              timeline.send({ type: "startFlow", flow: { kind: "anchorRefinement", anchorId: anchor.id } });
-            }}
-          >
-            <Trans comment="Button on the card of an anchor between two recordings: opens its fine alignment in the task panel">
-              Fein abgleichen
-            </Trans>
-          </Button>
-        )}
+        {findAnchorRefinement(anchor, view, null) && <AnchorFlowButtons anchorId={anchor.id} onClose={onClose} />}
         <DeleteAnchorButton />
       </div>
       <p className={styles.hint}>
@@ -120,6 +108,31 @@ function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId
           </Trans>
         )}
       </p>
+    </>
+  );
+}
+
+/**
+ * “Anhören” and “Fein abgleichen” on the card of an anchor between two recordings: each closes the card and opens
+ * its flow in the task panel (`AnchorCheckFlow`, `AnchorRefinementFlow`).
+ */
+function AnchorFlowButtons({ anchorId, onClose }: { anchorId: string; onClose: () => void }) {
+  const startFlow = (kind: "anchorCheck" | "anchorRefinement") => {
+    onClose();
+    timeline.send({ type: "startFlow", flow: { kind, anchorId } });
+  };
+  return (
+    <>
+      <Button size="sm" icon="headphones" onClick={() => startFlow("anchorCheck")}>
+        <Trans comment="Button on the card of an anchor between two recordings: lets the two sound together in the task panel, as the anchor lays them">
+          Anhören
+        </Trans>
+      </Button>
+      <Button size="sm" onClick={() => startFlow("anchorRefinement")}>
+        <Trans comment="Button on the card of an anchor between two recordings: opens its fine alignment in the task panel">
+          Fein abgleichen
+        </Trans>
+      </Button>
     </>
   );
 }
