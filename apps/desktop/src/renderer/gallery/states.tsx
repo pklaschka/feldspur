@@ -19,6 +19,7 @@ import { UI_CHOICES } from "./ui-choices.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
 import { UI_DATA } from "./ui-data.tsx";
 import { UI_OVERLAYS } from "./ui-overlays.tsx";
+import { UNSAVED_CHANGES_STATES } from "./unsaved-changes.tsx";
 
 /** A building block on its own sits in `main`, so the page has a main area as in the app. */
 export interface GalleryState {
@@ -230,6 +231,7 @@ export const STATES: readonly GalleryState[] = [
       lookupCitationDoi: async () => ({ state: "offline" }),
     }),
   },
+  ...UNSAVED_CHANGES_STATES,
   ...SESSION_STATES,
   ...RESEARCHER_STATES,
   ...PROJECT_ORIGINALS_STATES,

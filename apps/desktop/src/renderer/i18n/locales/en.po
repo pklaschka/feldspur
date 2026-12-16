@@ -586,6 +586,11 @@ msgstr "{researcherShortLabel} · {researcherName}"
 msgid "{reusedCount, plural, one {# schon beim letzten Versuch gelesen} other {# schon beim letzten Versuch gelesen}}"
 msgstr "{reusedCount, plural, one {# already read on the last attempt} other {# already read on the last attempt}}"
 
+#. Green band: which changes are saved now; {stepLabel}: name of the only change as the history names it, in German
+#: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
+msgid "{savedCount, plural, =1 {Die Änderung „{stepLabel}“ steht jetzt in der Projektdatei.} other {# Änderungen stehen jetzt in der Projektdatei.}}"
+msgstr "{savedCount, plural, =1 {The change “{stepLabel}” is in the project file now.} other {# changes are in the project file now.}}"
+
 #. Change log: a position in a file, in seconds from its start
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "{seconds} s"
@@ -727,6 +732,11 @@ msgstr "{typedTag} added"
 #: apps/desktop/src/renderer/i18n/uncertainty.ts
 msgid "{uncertaintySeconds} s"
 msgstr "{uncertaintySeconds} s"
+
+#. Bold start of the band when changes could not be written into the project file; {stepLabel}: name of the only change as the history names it, in German
+#: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
+msgid "{unsavedCount, plural, =1 {Die Änderung „{stepLabel}“ wurde nicht gespeichert.} other {# Änderungen wurden nicht gespeichert.}}"
+msgstr "{unsavedCount, plural, =1 {The change “{stepLabel}” was not saved.} other {# changes were not saved.}}"
 
 #. Field calendar, badge of a session: how many device clocks are not synced yet
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
@@ -882,6 +892,8 @@ msgid "Abweichung von Hand eintragen"
 msgstr "Enter offset by hand"
 
 #. Screen reader: appended to a message that offers a button, such as “Rückgängig”
+#. Screen reader: appended to a message that offers a button, such as “Rückgängig”
+#: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Aktion verfügbar"
 msgstr "Action available"
@@ -1315,6 +1327,11 @@ msgstr "Kind"
 msgid "auf {uncertainty}"
 msgstr "within {uncertainty}"
 
+#. Why a change was not saved and what to do; follows “Die Änderung … wurde nicht gespeichert.”
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Auf dem Laufwerk mit der Projektdatei ist kein Platz mehr. Mach dort Platz frei und versuch es dann erneut."
+msgstr "The drive with the project file is full. Free up space there, then try again."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Auf der Seite stehen datierte Einträge."
 msgstr "The page has dated entries."
@@ -1696,6 +1713,11 @@ msgstr "The piece of context belongs to another field session."
 msgid "Das Kürzel steht im Raum „Material“ an jedem Gerät, das die Person geführt hat."
 msgstr "The short label appears in the room “Material” on every device the person carried."
 
+#. Why a change was not saved and what to do; follows “Die Änderung … wurde nicht gespeichert.”
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Das Laufwerk mit der Projektdatei ist nicht erreichbar. Sobald es wieder da ist, versuch es erneut."
+msgstr "The drive with the project file cannot be reached. Once it is back, try again."
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
 msgstr "The original has changed or the drive has an error. Please check the originals and output again."
@@ -1954,6 +1976,11 @@ msgstr "The {manifestFileName} in this folder contains no checksums."
 msgid "Die anderen Anker halten die Uhr abgeglichen. Löschen lässt sich rückgängig machen."
 msgstr "The other anchors keep the clock synced. Deleting can be undone."
 
+#. {stepLabel}: name of the change as the history names it, in German (“Gerät umbenannt”), as in “Rückgängig gemacht: …”
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Die Änderung „{stepLabel}“ wurde nicht gespeichert."
+msgstr "The change “{stepLabel}” was not saved."
+
 #. In “Anker setzen” above the time the device's clock showed at the point of a recording
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
 msgid "Die Aufnahme sagt"
@@ -2090,6 +2117,11 @@ msgstr "The project file is damaged."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Projektdatei ist gerade von einem anderen Programm gesperrt."
 msgstr "The project file is locked by another program right now."
+
+#. Why a change was not saved and what to do; follows “Die Änderung … wurde nicht gespeichert.”
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Die Projektdatei ist schreibgeschützt. Heb den Schreibschutz auf und versuch es dann erneut."
+msgstr "The project file is write-protected. Remove the write protection, then try again."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -2325,6 +2357,11 @@ msgstr "just accepted"
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Ein Abschnitt, in dem etwas läuft. Die Enden lassen sich ziehen. Die Zwischenzeiten kann das Montagevideo überspringen."
 msgstr "A stretch in which something is going on. Its ends can be dragged. The montage video can skip the gaps between episodes."
+
+#. Why a change was not saved and what to do; follows “Die Änderung … wurde nicht gespeichert.”
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Ein anderes Programm sperrt die Projektdatei gerade. Versuch es gleich noch einmal."
+msgstr "Another program has locked the project file right now. Try again in a moment."
 
 #. Sidebar of a file on the time axis, below its time: why the file lies there
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
@@ -2669,8 +2706,10 @@ msgstr "done"
 msgid "Erneut nachschlagen"
 msgstr "Look up again"
 
+#. Button in the band: writes the changes that were not saved into the project file again
 #. Link behind a skipped file: collects this file again
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
+#: apps/desktop/src/renderer/shell/UnsavedChangesBand.tsx
 msgid "Erneut versuchen"
 msgstr "Try again"
 
@@ -3316,6 +3355,11 @@ msgstr "Nothing is taken back here. That is what undo and the backups are for."
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Hilfe"
 msgstr "Help"
+
+#. Button with a cross that closes the green band
+#: apps/desktop/src/renderer/shell/UnsavedChangesBand.tsx
+msgid "Hinweis schließen"
+msgstr "Close notice"
 
 #. Button that adds the researcher from the form
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
@@ -4897,6 +4941,11 @@ msgstr "As it stood when deciding: {seenEvidence}"
 msgid "Stand beim Entscheiden: {seenEvidence}; Begründung: {reason}"
 msgstr "As it stood when deciding: {seenEvidence}; reason: {reason}"
 
+#. Name of the band that says whether changes were saved
+#: apps/desktop/src/renderer/shell/UnsavedChangesBand.tsx
+msgid "Stand des Speicherns"
+msgstr "Saving status"
+
 #. Wrong date of a device's clock: sentence below the heading; {deviceLabel}: the device's name
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 msgid "Stand die Uhr von {deviceLabel} auf einem falschen Tag, etwa nach einem Batteriewechsel, trag hier den richtigen ein. Die Uhrzeiten bleiben, wie sie sind."
@@ -5670,6 +5719,11 @@ msgstr "As in the project: {projectDatasetText}"
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 msgid "Wieder das Datum der Geräteuhr nehmen"
 msgstr "Take the date of the device's clock again"
+
+#. Bold start of the green band after changes were saved again
+#: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
+msgid "Wieder gespeichert."
+msgstr "Saved again."
 
 #. Title of the system's save dialog that chooses where the copy of a backup goes
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
