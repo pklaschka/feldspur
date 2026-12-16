@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ITEM_ID_ATTRIBUTE } from "./TimelineItemButton.tsx";
 import { getItemSelector } from "./useItemFocus.ts";
 
@@ -36,7 +36,7 @@ function findFocusTargetWithoutFile(fileId: string): HTMLElement | null {
 export function useInspectedFile(view: SessionView) {
   const navigate = useNavigate();
   const search: { source?: string } = useSearch({ strict: false });
-  const inspectedFile: SourceRow | null = view.rows.find((source) => source.id === search.source) ?? null;
+  const inspectedFile: SourceView | null = view.rows.find((source) => source.id === search.source) ?? null;
   const unselectFile = () =>
     void navigate({ to: ".", search: (previous) => ({ ...previous, source: undefined }), replace: true });
   const closeInspector = () => {

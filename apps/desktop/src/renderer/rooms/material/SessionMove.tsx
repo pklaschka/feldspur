@@ -5,7 +5,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { getProjectQuery, usePlatform } from "../../platform/index.ts";
@@ -27,7 +27,7 @@ const NEW_SESSION = "";
  * @param props.startOnNewSession Start on “Neuer Einsatz”, with the field for its name.
  */
 export function SessionMove(props: {
-  rows: readonly SourceRow[];
+  rows: readonly SourceView[];
   startOnNewSession?: boolean;
   view: SessionView;
   onClose: () => void;
@@ -101,7 +101,7 @@ function useSessionOptions(sessionId: string) {
 /** The dialog's form, made anew each time it opens, so nothing is chosen at first. */
 function SessionChoiceForm(props: {
   id: string;
-  rows: readonly SourceRow[];
+  rows: readonly SourceView[];
   startOnNewSession?: boolean;
   view: SessionView;
   onDone: () => void;

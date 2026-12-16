@@ -6,13 +6,13 @@
  */
 import type { SourceKind } from "@feldspur/core/model";
 import { toPlainDateString } from "@feldspur/core/time";
-import type { OtherDay, ScanTally, SourceRow } from "../shared/api.ts";
+import type { OtherDay, ScanTally, SourceView } from "../shared/api.ts";
 
 /** Kinds with their own device; diary and notes belong to collective devices and do not count as a device. */
 const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
 
 /** Summary of the sources `ids` (only the newly added ones) from the rows of the view. */
-export function tallyRows(rows: readonly SourceRow[], ids: ReadonlySet<string>): ScanTally {
+export function tallyRows(rows: readonly SourceView[], ids: ReadonlySet<string>): ScanTally {
   const kinds: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
   let fromPlainDateTimeMs: number | null = null;
@@ -38,7 +38,7 @@ export function tallyRows(rows: readonly SourceRow[], ids: ReadonlySet<string>):
  *
  * @param sessionDate The session's calendar day, “2026-09-14”.
  */
-export function findOtherDays(rows: readonly SourceRow[], ids: ReadonlySet<string>, sessionDate: string): OtherDay[] {
+export function findOtherDays(rows: readonly SourceView[], ids: ReadonlySet<string>, sessionDate: string): OtherDay[] {
   const days = new Map<string, string[]>();
   for (const row of rows) {
     if (!ids.has(row.id) || row.startPlainDateTimeMs === null) continue;

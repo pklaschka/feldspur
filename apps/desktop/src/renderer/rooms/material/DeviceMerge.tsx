@@ -2,7 +2,7 @@
  * The dialog “Mit anderem Gerät zusammenlegen”: puts all files of a device under another device of the session.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
@@ -11,7 +11,7 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
  * moves all files of `device` to the chosen one, whose clock then applies to them, and `device` is gone; the step is
  * undone with the message that follows it. The caller holds `open`.
  */
-export function DeviceMerge(props: { device: DeviceRow; view: SessionView; open: boolean; onClose: () => void }) {
+export function DeviceMerge(props: { device: DeviceView; view: SessionView; open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   const sessionChangeMutation = useSessionChangeMutation(props.view.session.id);
   const { id: from, label } = props.device;

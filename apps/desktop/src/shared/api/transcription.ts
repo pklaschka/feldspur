@@ -36,7 +36,7 @@ export interface PageNumberingInput {
 }
 
 /** A transcript line; `plainDateTimeMs`: where it lies on the timeline (date and time of day), once the source is placed. */
-export interface TranscriptRow {
+export interface TranscriptView {
   id: string;
   sourceId: string;
   /** Point in the recording */
@@ -47,7 +47,7 @@ export interface TranscriptRow {
 }
 
 /** Work note on a file; `fromMediaMs`/`toMediaMs` = point in the recording, null = whole file. */
-export interface SourceNoteRow {
+export interface SourceNoteView {
   id: string;
   sourceId: string;
   fromMediaMs: number | null;
@@ -72,7 +72,7 @@ export interface TranscriptPatch {
 }
 
 /** A diary entry: one or more frames on scanned pages, with noted-at time and typed-up text. */
-export interface DiaryEntryRow {
+export interface DiaryEntryView {
   id: string;
   /** Running number in the session, by page and position on the page. */
   number: number;
@@ -100,7 +100,7 @@ export interface DiaryEntryRow {
 }
 
 /** A context item: deliberately without a time of day, stands in the session transcript before the first time mark. */
-export interface ContextRow {
+export interface ContextView {
   /** “entry:<id>” or “source:<id>”. */
   key: string;
   /** 1 … n in the order of the session transcript. */

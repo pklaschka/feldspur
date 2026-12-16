@@ -4,7 +4,7 @@
  * where the file lies and why, its time evidence with a switch per line, and the original file.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { SourceRow } from "../src/shared/api.ts";
+import type { SourceView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -22,7 +22,7 @@ import { click, closeApps, fire, getToasts, openApp, settleAfter, type } from ".
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const VIDEO = VIEW_WITH_EVIDENCE.rows.find((source) => source.id === "v2")!;
-const [METADATA, SPOKEN] = VIDEO.evidence as [SourceRow["evidence"][number], SourceRow["evidence"][number]];
+const [METADATA, SPOKEN] = VIDEO.evidence as [SourceView["evidence"][number], SourceView["evidence"][number]];
 
 describe("what the sidebar says about a file", () => {
   it("states the time a device showed and how far its clock runs ahead", () => {
@@ -50,7 +50,7 @@ describe("what the sidebar says about a file", () => {
 
   it("finds the recording a follow-up recording hangs on", () => {
     // Given: a recording that continues the first video
-    const followUp: SourceRow = { ...VIDEO, basisKind: "follows", continuesSourceId: "v1" };
+    const followUp: SourceView = { ...VIDEO, basisKind: "follows", continuesSourceId: "v1" };
 
     // Then: it hangs on that video; a recording with its own time hangs on none
     expect(findBasisFile(followUp, VIEW.rows)?.id).toBe("v1");
@@ -75,7 +75,7 @@ describe("what the sidebar hands on", () => {
 
   it("enters a time said in a recording at its point, and a time read off a photo for the photo alone", () => {
     // Given: a recording and a photo
-    const photo: SourceRow = { ...VIDEO, id: "p1", kind: "photo", durationMs: null };
+    const photo: SourceView = { ...VIDEO, id: "p1", kind: "photo", durationMs: null };
 
     // When: a time is entered for each
     const spoken = createTimeEvidenceInput(VIDEO, 12_000, " 10:35:20 ", "exact");

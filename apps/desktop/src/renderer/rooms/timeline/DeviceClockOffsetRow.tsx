@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { toMilliseconds } from "@feldspur/core/time";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { Button, Kbd, Segmented, TextInput } from "../../ui/index.ts";
@@ -16,7 +16,7 @@ import styles from "./DeviceClockOffsetRow.module.css";
 
 /** Properties of `DeviceClockOffsetRow`. */
 export interface DeviceClockOffsetRowProps {
-  device: DeviceRow;
+  device: DeviceView;
   /** Makes the change to the device's clock; the caller reports what fails. */
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
   /** Turns the row back into a plain one, after “Festhalten” as after “Abbrechen”. */
@@ -27,7 +27,7 @@ export interface DeviceClockOffsetRowProps {
  * The whole offset of a device as the field shows it: its offset and the days by which its clock's date was
  * corrected; `null` while neither is set.
  */
-function getAheadOfReferenceMs(device: DeviceRow): number | null {
+function getAheadOfReferenceMs(device: DeviceView): number | null {
   if (device.offsetMs === null && device.dateShiftDays === 0) return null;
   return (device.offsetMs ?? 0) - toMilliseconds({ hours: 24 * device.dateShiftDays });
 }
@@ -103,7 +103,7 @@ export function DeviceClockOffsetRow({ device, onChange, onClose }: DeviceClockO
 
 /** Properties of `OffsetFields`. */
 interface OffsetFieldsProps {
-  device: DeviceRow;
+  device: DeviceView;
   text: string;
   direction: OffsetDirection;
   isInvalid: boolean;
@@ -168,7 +168,11 @@ function OffsetFields(props: OffsetFieldsProps) {
  * The sentence next to the offset field: how to write an offset while there is none to read, what an emptied field
  * does, or how far the device's files would move.
  */
-function OffsetHint(props: { device: DeviceRow; typedAheadOfReferenceMs: number | null; isEmpty: boolean }): ReactNode {
+function OffsetHint(props: {
+  device: DeviceView;
+  typedAheadOfReferenceMs: number | null;
+  isEmpty: boolean;
+}): ReactNode {
   const { i18n } = useLingui();
   const { device, typedAheadOfReferenceMs } = props;
   const aheadOfReferenceMs = getAheadOfReferenceMs(device);

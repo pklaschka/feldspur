@@ -4,9 +4,9 @@
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 
-type Kind = SourceRow["kind"];
+type Kind = SourceView["kind"];
 
 /**
  * A count of files of one kind in words, such as “5 Fotos”; shown with `i18n._(…)`.

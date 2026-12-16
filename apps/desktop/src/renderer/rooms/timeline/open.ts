@@ -4,7 +4,7 @@
  * there), a diary entry opens there as well, and every other file (a photo, a GPS track, a note) is shown in
  * “Material”.
  */
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import type { TimelineItem } from "./tracks.ts";
 
 /** What a double click does with an item, each with the room it leads to. */
@@ -53,7 +53,7 @@ export function getOpenTarget(item: TimelineItem, positionPlainDateTimeMs: numbe
  * the playhead lies on it, otherwise at its start.
  */
 export function getTranscriptionOpenTarget(
-  source: Pick<SourceRow, "id" | "startPlainDateTimeMs" | "endPlainDateTimeMs">,
+  source: Pick<SourceView, "id" | "startPlainDateTimeMs" | "endPlainDateTimeMs">,
   playheadPlainDateTimeMs: number | null,
 ): OpenTarget {
   const atMediaMs = findMediaMsAtPlayhead(source, playheadPlainDateTimeMs) ?? 0;
@@ -65,7 +65,7 @@ export function getTranscriptionOpenTarget(
  * file (before it, after it, or no playhead yet).
  */
 export function findMediaMsAtPlayhead(
-  source: Pick<SourceRow, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
+  source: Pick<SourceView, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
   playheadPlainDateTimeMs: number | null,
 ): number | null {
   const startPlainDateTimeMs = source.startPlainDateTimeMs ?? 0;

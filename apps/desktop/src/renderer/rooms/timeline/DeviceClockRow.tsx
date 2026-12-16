@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
-import type { DeviceClockState, DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { findDeviceProposal, getDeviceClockState, type Platform } from "../../platform/index.ts";
 import { DeviceClockActions } from "./DeviceClockActions.tsx";
@@ -23,12 +23,12 @@ export interface RowFocusRequest {
 
 /** Properties of `DeviceClockRow`. */
 export interface DeviceClockRowProps {
-  device: DeviceRow;
+  device: DeviceView;
   view: SessionView;
   /** Makes a change to the device's clock; the caller reports what fails. */
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
   /** Accepts the suggestion as the device's anchor. */
-  onAcceptProposal: (proposal: ProposalRow) => void;
+  onAcceptProposal: (proposal: ProposalView) => void;
   /** Turns the row into the fields for typing the offset. */
   onEditOffset: () => void;
   /**

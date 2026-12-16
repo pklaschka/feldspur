@@ -3,7 +3,7 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { Button, Dialog, Field, RadioGroup, TextInput } from "../../ui/index.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
@@ -21,7 +21,7 @@ const NEW_DEVICE = "";
  * @param props.startOnNewDevice Start on “Neues Gerät”, with the field for its name.
  */
 export function FileMove(props: {
-  rows: readonly SourceRow[];
+  rows: readonly SourceView[];
   startOnNewDevice?: boolean;
   view: SessionView;
   onClose: () => void;
@@ -80,7 +80,7 @@ export function FileMove(props: {
  */
 function DeviceChoiceForm(props: {
   id: string;
-  rows: readonly SourceRow[];
+  rows: readonly SourceView[];
   startOnNewDevice?: boolean;
   view: SessionView;
   onDone: () => void;

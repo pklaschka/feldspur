@@ -8,7 +8,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import { flushSync } from "react-dom";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge, Checkbox, Icon, LinkButton } from "../../ui/index.ts";
 import { BASIS_TEXT } from "./basisText.ts";
@@ -21,7 +21,7 @@ import { material } from "./store.ts";
 import { UntimedLinks } from "./UntimedLinks.tsx";
 
 /** Time evidence read from the device's own clock: only there does a corrected clock change the position. */
-const FROM_DEVICE_CLOCK: ReadonlySet<SourceRow["basisKind"]> = new Set(["metadata", "filename"]);
+const FROM_DEVICE_CLOCK: ReadonlySet<SourceView["basisKind"]> = new Set(["metadata", "filename"]);
 
 /**
  * How an original stands, in words, and whether that is worth a badge. The quick check knows no more than this; the
@@ -40,11 +40,11 @@ const FILE_STATE = {
   /** At its place, but Feldspur may not read it. */
   unreadable: { text: msg`nicht lesbar`, tone: "bad" },
   // lingui-reset
-} as const satisfies Record<SourceRow["file"], { text: MessageDescriptor; tone: "warn" | "bad" | undefined }>;
+} as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: "warn" | "bad" | undefined }>;
 
 /** Properties of `FileRow`. */
 export interface FileRowProps {
-  row: SourceRow;
+  row: SourceView;
   /** A further image of the page in the row above. */
   nested: boolean;
   /** The address points at this file (a hit of the search, “Zeigen” after undo). */
@@ -137,7 +137,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
  * The column “Zeitbeleg”: what the file's position rests on, whether the device's clock was corrected for it, how
  * many further pieces of evidence it has (`OtherEvidence`), and a badge when its evidence is in conflict. A file without a time of day offers what to do about it instead.
  */
-function Basis(props: { row: SourceRow; other: string; view: SessionView }) {
+function Basis(props: { row: SourceView; other: string; view: SessionView }) {
   const { i18n } = useLingui();
   const { row } = props;
   return (
@@ -164,7 +164,7 @@ function Basis(props: { row: SourceRow; other: string; view: SessionView }) {
 }
 
 /** The column “Original”: how the original file stands, as a badge when that needs a look. */
-function OriginalState(props: { row: SourceRow; sessionId: string }) {
+function OriginalState(props: { row: SourceView; sessionId: string }) {
   const { i18n } = useLingui();
   const { file } = props.row;
   const originalState = FILE_STATE[file];
@@ -188,7 +188,7 @@ function OriginalState(props: { row: SourceRow; sessionId: string }) {
 }
 
 /** Where the file lies on the timeline: a time of day, a span, or why it has none. */
-function Placement(props: { row: SourceRow }) {
+function Placement(props: { row: SourceView }) {
   const { status, startPlainDateTimeMs, endPlainDateTimeMs } = props.row;
   if (status === "context") {
     return (
@@ -218,7 +218,12 @@ function Placement(props: { row: SourceRow }) {
  * The state of an original that is not at its place, and beside it the way to choose the file. Only such rows draw it,
  * so only they carry the call.
  */
-function RelinkableState(props: { row: SourceRow; sessionId: string; text: string; tone: "warn" | "bad" | undefined }) {
+function RelinkableState(props: {
+  row: SourceView;
+  sessionId: string;
+  text: string;
+  tone: "warn" | "bad" | undefined;
+}) {
   const { t } = useLingui();
   const { relink, isPending } = useRelink(props.sessionId);
   const fileLabel = props.row.label;

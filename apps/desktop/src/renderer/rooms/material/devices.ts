@@ -2,13 +2,13 @@
  * How the room “Material” lays out a session: the files grouped by device, further images of a page below their page,
  * long rows of photos folded, and what a device's head says about its clock. Pure functions over the session's view.
  */
-import type { DeviceRow, SessionView, SourceRow } from "../../../shared/api.ts";
+import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts";
 import { FILTERS, type FilterId } from "./filter.ts";
 import { KINDS } from "./kinds.ts";
 
 /** A file as the list shows it. */
 interface ListedFile {
-  row: SourceRow;
+  row: SourceView;
   /** A further image of the page listed above it. */
   nested: boolean;
 }
@@ -16,7 +16,7 @@ interface ListedFile {
 /** A device with the files the list shows for it. */
 export interface DeviceGroup {
   /** `null` gathers the files that belong to no device. */
-  device: DeviceRow | null;
+  device: DeviceView | null;
   /** All files of the device that pass the filter, in the order of the timeline. */
   files: ListedFile[];
   /** The files shown right now: all of them, or what remains after folding. */
@@ -34,16 +34,16 @@ const PHOTO_FOLD = 5;
  * Whether a file wants a look in this room: no time of day, time evidence in conflict, or its original is not at its
  * place. Such a file is never folded away.
  */
-function needsLook(row: SourceRow): boolean {
+function needsLook(row: SourceView): boolean {
   const conflict = row.conflict.state === "open" || row.conflict.state === "stale";
   return FILTERS.untimed(row) || FILTERS.originalMissing(row) || FILTERS.originalChanged(row) || conflict;
 }
 
 /** The files in their order, each further image of a page directly below its page. */
-function addParts(rows: readonly SourceRow[]): ListedFile[] {
+function addParts(rows: readonly SourceView[]): ListedFile[] {
   const ids = new Set(rows.map((row) => row.id));
   // Parts by their page, gathered once: a camera with hundreds of images would otherwise be searched per page.
-  const partsOf = new Map<string, SourceRow[]>();
+  const partsOf = new Map<string, SourceView[]>();
   for (const row of rows) {
     if (row.partOf && ids.has(row.partOf)) partsOf.set(row.partOf, [...(partsOf.get(row.partOf) ?? []), row]);
   }
@@ -78,7 +78,7 @@ function fold(files: readonly ListedFile[]): ListedFile[] {
  */
 export function getDeviceGroups(view: SessionView, filter: FilterId, unfolded: readonly string[]): DeviceGroup[] {
   const matching = view.rows.filter(FILTERS[filter]);
-  const group = (device: DeviceRow | null): DeviceGroup => {
+  const group = (device: DeviceView | null): DeviceGroup => {
     const files = addParts(matching.filter((row) => row.deviceId === (device?.id ?? null)));
     const folded = filter === "all" ? fold(files) : files;
     const isOpen = device !== null && unfolded.includes(device.id);
@@ -98,7 +98,7 @@ export function getDeviceGroups(view: SessionView, filter: FilterId, unfolded: r
 /** What a device holds, for the line in its head. */
 export interface DeviceTally {
   /** Files per kind, only kinds that occur, in the order of `KINDS`. */
-  kinds: { kind: SourceRow["kind"]; count: number }[];
+  kinds: { kind: SourceView["kind"]; count: number }[];
   /** Summed length of the recordings in ms; 0 when there are none or no length is known. */
   durationMs: number;
 }
@@ -108,7 +108,7 @@ export interface DeviceTally {
  *
  * @param rows All files of the device, unfiltered: the head describes the device, not the filter.
  */
-export function getDeviceTally(rows: readonly SourceRow[]): DeviceTally {
+export function getDeviceTally(rows: readonly SourceView[]): DeviceTally {
   const kinds = KINDS.map((kind) => ({ kind, count: rows.filter((row) => row.kind === kind).length }));
   return {
     kinds: kinds.filter((entry) => entry.count > 0),

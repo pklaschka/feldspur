@@ -3,7 +3,7 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { getCurrentPlatform, useCommand, useCommandInfo } from "../../commands/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import { formatErrorLine } from "../../errors/index.ts";
@@ -29,7 +29,7 @@ const SHOWN_LABELS = 3;
  *
  * @param props.rows The chosen files.
  */
-export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionView }) {
+export function SelectionBar(props: { rows: readonly SourceView[]; view: SessionView }) {
   const { t } = useLingui();
   const { rows } = props;
   const chosenIds = rows.map((row) => row.id);
@@ -73,7 +73,7 @@ export function SelectionBar(props: { rows: readonly SourceRow[]; view: SessionV
  * The buttons of the bar, each acting on all chosen files as one undo step; after a step that worked the files are let
  * go.
  */
-function ChosenFilesActions(props: { rows: readonly SourceRow[]; view: SessionView }) {
+function ChosenFilesActions(props: { rows: readonly SourceView[]; view: SessionView }) {
   const { i18n } = useLingui();
   const { rows, view } = props;
   const sessionChangeMutation = useSessionChangeMutation(view.session.id);
@@ -242,7 +242,7 @@ function Hint() {
  * What hangs on the pointer while the chosen files are dragged: how many, and the first short labels. Drawn outside
  * the window; the browser takes the picture of a drag from an element that is laid out.
  */
-function DragPicture(props: { rows: readonly SourceRow[] }) {
+function DragPicture(props: { rows: readonly SourceView[] }) {
   const labels = props.rows.slice(0, SHOWN_LABELS).map((row) => row.label);
   const count = props.rows.length;
   return (

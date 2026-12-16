@@ -1,17 +1,17 @@
 import { useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
-import type { AnchorRow, DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
+import type { AnchorView, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import type { Platform } from "../../platform/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { timeline } from "./store.ts";
 
 /** Properties of `DeviceClockMenu`. */
 export interface DeviceClockMenuProps {
-  device: DeviceRow;
+  device: DeviceView;
   /** The suggestion that waits for the device and can be discarded here; `null`: none. */
-  proposal: ProposalRow | null;
+  proposal: ProposalView | null;
   /** The set anchor that gives the device's clock its offset, whose card the menu leads to; `null`: none. */
-  anchor: AnchorRow | null;
+  anchor: AnchorView | null;
   /**
    * The short label of the recording the anchor measures the device's clock against, such as “A-01”. `null` unless
    * the anchor ties two recordings (`findAnchorRefinement`): only then can it be listened to and finely aligned.
@@ -86,7 +86,7 @@ export function DeviceClockMenu(props: DeviceClockMenuProps) {
  * The entries for the anchor that gives the device's clock its offset: its card on the time axis, and, where the
  * anchor ties two recordings, listening to the two together and its fine alignment.
  */
-function AnchorMenuItems(props: { anchor: AnchorRow; referenceRecordingLabel: string | null }) {
+function AnchorMenuItems(props: { anchor: AnchorView; referenceRecordingLabel: string | null }) {
   const { anchor, referenceRecordingLabel } = props;
   const { t } = useLingui();
   const navigate = useNavigate();

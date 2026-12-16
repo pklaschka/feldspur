@@ -10,13 +10,13 @@ import {
   type AnchorInput,
   type Precision,
   type SessionView,
-  type SourceRow,
+  type SourceView,
   type TimeEvidenceInput,
 } from "../../../shared/api.ts";
 
 /** A point in a file: the file and how far into it, from its start. A photo has only the point 0. */
 export interface AnchorPoint {
-  source: SourceRow;
+  source: SourceView;
   atMediaMs: number;
 }
 
@@ -50,10 +50,10 @@ export const SMALLEST_SHOWN_ANCHOR_OFFSET_MS = toMilliseconds({ milliseconds: 50
 export type AnchorPrecision = keyof typeof ANCHOR_PRECISION_MS;
 
 /** Kinds of files that run in time, so a point in them can be searched. */
-const RECORDING_KINDS: ReadonlySet<SourceRow["kind"]> = new Set(["audio", "video"]);
+const RECORDING_KINDS: ReadonlySet<SourceView["kind"]> = new Set(["audio", "video"]);
 
 /** Whether a file runs in time (a recording) rather than showing one moment (a photo). */
-export function isRecording(source: SourceRow): boolean {
+export function isRecording(source: SourceView): boolean {
   return RECORDING_KINDS.has(source.kind);
 }
 
@@ -61,7 +61,7 @@ export function isRecording(source: SourceRow): boolean {
  * The files of a device in which the first point can be shown: those that lie on the axis by the device's clock, in the
  * order of the axis. Further images of a page do not count.
  */
-export function findDeviceClockFiles(view: Pick<SessionView, "rows">, deviceId: string): SourceRow[] {
+export function findDeviceClockFiles(view: Pick<SessionView, "rows">, deviceId: string): SourceView[] {
   return view.rows
     .filter((source) => source.deviceId === deviceId && source.hasDeviceClock && source.partOf === null)
     .filter((source) => source.startPlainDateTimeMs !== null)
@@ -72,7 +72,7 @@ export function findDeviceClockFiles(view: Pick<SessionView, "rows">, deviceId: 
  * The recordings in which the same moment can be found with a known time: those of other devices whose clock is the
  * reference or already synced, in the order of the axis.
  */
-export function findReferenceRecordings(view: Pick<SessionView, "rows" | "devices">, deviceId: string): SourceRow[] {
+export function findReferenceRecordings(view: Pick<SessionView, "rows" | "devices">, deviceId: string): SourceView[] {
   const syncedDeviceIds = new Set(
     view.devices
       .filter((device) => device.id !== deviceId && (device.isReference || device.offsetMs !== null))
@@ -114,7 +114,7 @@ export function getAnchorOffsetMs(deviceClockPoint: AnchorPoint, referencePoint:
  */
 export function findLikelyReferencePoint(
   deviceClockPoint: AnchorPoint,
-  recordings: readonly SourceRow[],
+  recordings: readonly SourceView[],
 ): AnchorPoint | null {
   const deviceClockPlainDateTimeMs = getDeviceClockPlainDateTimeMs(deviceClockPoint);
   const runningRecording = recordings.find(

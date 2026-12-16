@@ -4,12 +4,12 @@
  * and are only turned into fractions here.
  */
 import type {
-  AnchorRow,
+  AnchorView,
   DeviceClockState,
-  DeviceRow,
-  DiaryEntryRow,
+  DeviceView,
+  DiaryEntryView,
   SessionView,
-  SourceRow,
+  SourceView,
 } from "../../../shared/api.ts";
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { getDeviceClockState } from "../../platform/index.ts";
@@ -18,15 +18,15 @@ import { getAxisFraction, type AxisRange } from "./axis.ts";
 /** Something on a track. `startAxisFraction` and `lengthAxisFraction` are fractions of the axis (`getAxisFraction`). */
 export type TimelineItem =
   /** A file with a length: an audio or video recording, drawn as a bar. */
-  | { kind: "recording"; id: string; source: SourceRow; startAxisFraction: number; lengthAxisFraction: number }
+  | { kind: "recording"; id: string; source: SourceView; startAxisFraction: number; lengthAxisFraction: number }
   /** A file at one moment: a photo or anything else without a length, drawn as a diamond. */
-  | { kind: "moment"; id: string; source: SourceRow; startAxisFraction: number }
+  | { kind: "moment"; id: string; source: SourceView; startAxisFraction: number }
   /** A diary entry over the time it refers to; `source` is the page it starts on. */
   | {
       kind: "diaryEntry";
       id: string;
-      source: SourceRow;
-      diaryEntry: DiaryEntryRow;
+      source: SourceView;
+      diaryEntry: DiaryEntryView;
       startAxisFraction: number;
       lengthAxisFraction: number;
     };
@@ -38,7 +38,7 @@ export type TimelineItem =
 export interface AnchorPointPlacement {
   /** Unique among all points on the axis. */
   id: string;
-  anchor: AnchorRow;
+  anchor: AnchorView;
   /** Short labels of the anchor's two files (“A-01”, “V-02”), in the anchor's order; “?” for a file that is gone. */
   fileLabels: readonly [string, string];
   /** The moment as this point's file places it on the axis: its start plus where the point lies in it. */
@@ -62,11 +62,11 @@ export interface AnchorPointPlacement {
 /** A track of the time axis: a device with what lies on it. */
 export interface Track {
   /** `null` gathers the files that belong to no device. */
-  device: DeviceRow | null;
+  device: DeviceView | null;
   /** How the device's clock stands, for the head of the track; `null` for the files without a device. */
   deviceClockState: DeviceClockState | null;
   /** All files of the device, with or without a position. */
-  sources: SourceRow[];
+  sources: SourceView[];
   /** What has a position, in the order of time. */
   timelineItems: TimelineItem[];
   /** The points of the session's set anchors that point into files of this track. */
@@ -82,10 +82,10 @@ const TRACK_RANK_BY_KIND = {
   note: 4,
   gps: 5,
   other: 6,
-} as const satisfies Record<DeviceRow["kind"], number>;
+} as const satisfies Record<DeviceView["kind"], number>;
 
 /** A file as an item of its track; `null` for files without a position and for diary pages (their entries stand in). */
-function toTimelineItem(source: SourceRow, axisRange: AxisRange): TimelineItem | null {
+function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem | null {
   if (source.startPlainDateTimeMs === null || source.kind === "diary") return null;
   const startAxisFraction = getAxisFraction(axisRange, source.startPlainDateTimeMs);
   const hasLength = source.endPlainDateTimeMs !== null && source.endPlainDateTimeMs > source.startPlainDateTimeMs;
@@ -101,8 +101,8 @@ function toTimelineItem(source: SourceRow, axisRange: AxisRange): TimelineItem |
 
 /** The diary entries that start on one of these pages and have a time, as items. */
 function getDiaryItems(
-  pages: readonly SourceRow[],
-  diary: readonly DiaryEntryRow[],
+  pages: readonly SourceView[],
+  diary: readonly DiaryEntryView[],
   axisRange: AxisRange,
 ): TimelineItem[] {
   const pageById = new Map(pages.map((page) => [page.id, page]));
@@ -131,7 +131,7 @@ export function getTracks(view: SessionView, axisRange: AxisRange): Track[] {
   const devices = view.allDevices.toSorted(
     (a, b) => Number(b.isReference) - Number(a.isReference) || TRACK_RANK_BY_KIND[a.kind] - TRACK_RANK_BY_KIND[b.kind],
   );
-  const getTrack = (device: DeviceRow | null): Track => {
+  const getTrack = (device: DeviceView | null): Track => {
     const sources = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
     const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
     const timelineItems = [...fileItems, ...getDiaryItems(sources, view.diary, axisRange)];
@@ -158,7 +158,7 @@ function getTracksWithAnchorPointPlacements(
   axisRange: AxisRange,
 ): Track[] {
   const findFileLabel = (sourceId: string) => view.rows.find((row) => row.id === sourceId)?.label ?? "?";
-  const findAnchorPointOnTracks = (anchor: AnchorRow, pointName: "a" | "b") => {
+  const findAnchorPointOnTracks = (anchor: AnchorView, pointName: "a" | "b") => {
     const point = anchor[pointName];
     for (const [trackIndex, track] of tracks.entries()) {
       const row = track.sources.find((candidate) => candidate.id === point.sourceId);

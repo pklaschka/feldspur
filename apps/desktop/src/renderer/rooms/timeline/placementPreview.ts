@@ -4,7 +4,7 @@
  * Pure functions over a track.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "./anchorPoints.ts";
 import { getAxisFraction, type AxisRange } from "./axis.ts";
 import type { PendingAnchor } from "./store.ts";
@@ -52,7 +52,7 @@ const TRUE_TIME_EVIDENCE_KINDS: ReadonlySet<string> = new Set(["manual", "spoken
  * rests on a true time. A confirmed place (`checked`) counts as following, as it mostly confirms a time the device
  * read; the view does not say which clock its basis had.
  */
-function followsDeviceClock(source: SourceRow): boolean {
+function followsDeviceClock(source: SourceView): boolean {
   const chosenEvidence = source.evidence.find((evidence) => evidence.chosen);
   return !chosenEvidence || !TRUE_TIME_EVIDENCE_KINDS.has(chosenEvidence.kind);
 }

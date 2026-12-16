@@ -2,7 +2,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import { formatDurationShort } from "../../i18n/index.ts";
 import { Badge } from "../../ui/index.ts";
 import { findBasisFile } from "./fileInspector.ts";
@@ -34,7 +34,7 @@ const PLACEMENT_REASON_TEXT = {
         "Sidebar of a file on the time axis: why the file lies there; {other}: short label of the image of the same page",
       message: `Das Bild zeigt dieselbe Seite wie ${other} und liegt mit ihm.`,
     }),
-} as const satisfies Record<NonNullable<SourceRow["basisKind"]>, (other: string) => MessageDescriptor>;
+} as const satisfies Record<NonNullable<SourceView["basisKind"]>, (other: string) => MessageDescriptor>;
 
 /**
  * “Lage” in the sidebar of a file: from when to when it lies on the time axis (a photo: when), how sure that is
@@ -42,7 +42,7 @@ const PLACEMENT_REASON_TEXT = {
  *
  * @param props.sources The session's files, to name the one this file hangs on.
  */
-export function FilePlacement({ source, sources }: { source: SourceRow; sources: readonly SourceRow[] }) {
+export function FilePlacement({ source, sources }: { source: SourceView; sources: readonly SourceView[] }) {
   const { i18n } = useLingui();
   if (source.startPlainDateTimeMs === null) {
     return (

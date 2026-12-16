@@ -3,7 +3,7 @@ import type { EvidenceKind } from "@feldspur/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { EvidenceRow } from "../../../shared/api.ts";
+import type { EvidenceView } from "../../../shared/api.ts";
 import { formatDurationShort, formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { Badge, Switch } from "../../ui/index.ts";
 import { getEvidenceTimes } from "./fileInspector.ts";
@@ -27,7 +27,7 @@ const isNamedEvidenceKind = (kind: string): kind is keyof typeof EVIDENCE_KIND_T
 
 /** Properties of `EvidenceListItem`. */
 export interface EvidenceListItemProps {
-  evidence: EvidenceRow;
+  evidence: EvidenceView;
   /** Switches the evidence on or off for the file's place. */
   onEnabledChange: (evidenceId: string, isEnabled: boolean) => void;
 }
@@ -76,7 +76,7 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
 }
 
 /** What the evidence states: the time it names and, for a device clock that is corrected, by how much. */
-function EvidenceSentence({ evidence }: { evidence: EvidenceRow }) {
+function EvidenceSentence({ evidence }: { evidence: EvidenceView }) {
   const { i18n } = useLingui();
   const evidenceTimes = getEvidenceTimes(evidence);
   if (!evidenceTimes) return null;

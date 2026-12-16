@@ -6,7 +6,7 @@
  * match for a device), and the flow that sets an anchor by hand.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { DeviceRow, SessionView, SourceRow } from "../../shared/api.ts";
+import type { DeviceView, SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
@@ -44,7 +44,7 @@ const VIEW_WITH_WEAK_PROPOSAL: SessionView = {
 };
 
 /** The phone with its clock twelve seconds ahead, as its suggestion says; every other device as it is. */
-const withSyncedPhone = (device: DeviceRow): DeviceRow =>
+const withSyncedPhone = (device: DeviceView): DeviceView =>
   device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
 
 /**
@@ -147,7 +147,7 @@ const MANY_FILES_BY_KIND = {
 const MANY_FILES_DURATION_MS = toMilliseconds({ hours: 8 });
 
 /** The files of one kind for the long day, one after the other from 08:00 on. */
-function createManyFileRows(kind: keyof typeof MANY_FILES_BY_KIND): SourceRow[] {
+function createManyFileRows(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] {
   const templateRow = VIEW.rows.find((row) => row.kind === kind)!;
   const { count, deviceId } = MANY_FILES_BY_KIND[kind];
   const stepDurationMs = MANY_FILES_DURATION_MS / count;

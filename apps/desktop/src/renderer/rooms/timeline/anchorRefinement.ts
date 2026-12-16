@@ -5,7 +5,7 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { getPeakLevel, type Peaks, type WaveformScale } from "@feldspur/core/waveform";
-import type { AnchorInput, AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 import { findAnchoredDevice } from "./anchors.ts";
 import { isRecording, type AnchorPoint } from "./anchorPoints.ts";
 import type { StereoPair } from "./stereoPair.ts";
@@ -48,7 +48,7 @@ export interface AnchorRefinement {
   /** Which of the anchor's two ends the device's point is; the refined anchor keeps the order of the ends. */
   deviceClockEndName: "a" | "b";
   /** The device whose clock the anchor sets. */
-  device: DeviceRow;
+  device: DeviceView;
   /** How far the device's clock is off as the anchor stands, before any move; `null` if that is not known. */
   previousAnchorOffsetMs: number | null;
   note: string;
@@ -61,7 +61,7 @@ export interface AnchorRefinement {
  * @returns `null` when one of the two files is gone, is no recording, or the device the anchor sets is not known.
  */
 export function findAnchorRefinement(
-  anchor: Pick<AnchorRow, "id" | "a" | "b" | "note">,
+  anchor: Pick<AnchorView, "id" | "a" | "b" | "note">,
   view: Pick<SessionView, "rows" | "allDevices">,
   previousAnchorOffsetMs: number | null,
 ): AnchorRefinement | null {

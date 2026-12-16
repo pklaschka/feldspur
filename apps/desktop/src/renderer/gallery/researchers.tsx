@@ -2,7 +2,7 @@
  * States of the gallery for the part “Forschende” of “Projekt und Datensatz”: the list, a project without
  * researchers, the row's menu, and the dialog while adding and after the main process rejected an ORCID iD.
  */
-import type { ResearcherRow } from "../../shared/api.ts";
+import type { ResearcherView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import type { GalleryState } from "./states.tsx";
@@ -10,7 +10,7 @@ import type { GalleryState } from "./states.tsx";
 const PART = "/project/researchers";
 
 /** Three researchers: one the dataset names, one with devices in several sessions, one without a device. */
-export const RESEARCHERS: ResearcherRow[] = [
+export const RESEARCHERS: ResearcherView[] = [
   {
     id: "p1",
     name: "Testperson A",

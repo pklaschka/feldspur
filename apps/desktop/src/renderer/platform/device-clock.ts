@@ -5,14 +5,14 @@
  * they are shown. The type `DeviceClockState` lives in `shared/api/material.ts`, so that `ui` can show it.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { DeviceClockState, DeviceRow, ProposalRow, SessionView } from "../../shared/api.ts";
+import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../shared/api.ts";
 
 /**
  * How a device's clock stands.
  *
  * @param view The session; it knows which devices need a sync, the anchors and the open suggestions.
  */
-export function getDeviceClockState(device: DeviceRow, view: SessionView): DeviceClockState {
+export function getDeviceClockState(device: DeviceView, view: SessionView): DeviceClockState {
   const noOffset = { aheadOfReferenceMs: null, anchors: 0 };
   if (device.isReference) return { kind: "reference", ...noOffset };
   if (!view.devices.some((d) => d.id === device.id)) return { kind: "none", ...noOffset };
@@ -37,9 +37,9 @@ export function getDeviceClockState(device: DeviceRow, view: SessionView): Devic
  *
  * @returns `null` when no such suggestion waits for the device.
  */
-export function findDeviceProposal(device: DeviceRow, view: Pick<SessionView, "proposals">): ProposalRow | null {
+export function findDeviceProposal(device: DeviceView, view: Pick<SessionView, "proposals">): ProposalView | null {
   const proposals = view.proposals.filter((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
-  return proposals.reduce<ProposalRow | null>(
+  return proposals.reduce<ProposalView | null>(
     (best, proposal) => (best && (best.confidence ?? 0) >= (proposal.confidence ?? 0) ? best : proposal),
     null,
   );

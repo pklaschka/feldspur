@@ -10,7 +10,7 @@
  */
 
 /** An episode on the timeline (times of day in ms) with the short labels of the recordings running in it. */
-export interface EpisodeRow {
+export interface EpisodeView {
   index: number;
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
@@ -18,7 +18,7 @@ export interface EpisodeRow {
 }
 
 /** Time between two episodes, with whatever else exists in that time. */
-export interface GapRow {
+export interface GapView {
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
   /** Photos, diary in the gap. */

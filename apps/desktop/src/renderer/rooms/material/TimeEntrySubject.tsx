@@ -5,7 +5,7 @@
 import { Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useState } from "react";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { getTimedNeighbours } from "./fileTasks.ts";
 import styles from "./TimeEntrySubject.module.css";
@@ -15,7 +15,7 @@ import styles from "./TimeEntrySubject.module.css";
  * has so far, and the times of the files the same device made right before and after it. Those two frame when the
  * file was made, since a camera numbers its files in order. Part of the dialog “Uhrzeit eintragen”.
  */
-export function TimeEntrySubject(props: { row: SourceRow; view: SessionView }) {
+export function TimeEntrySubject(props: { row: SourceView; view: SessionView }) {
   const { row, view } = props;
   // An original that is not at its place shows no picture; the dialog works without it.
   const [pictureFailed, setPictureFailed] = useState(false);
@@ -56,7 +56,7 @@ function CurrentTime(props: { deviceName: string; currentTime: string }) {
 }
 
 /** One sentence on the timed files of the same device right before and after this one by name. */
-function NeighbourTimes(props: { row: SourceRow; view: SessionView }) {
+function NeighbourTimes(props: { row: SourceView; view: SessionView }) {
   const { before, after } = getTimedNeighbours(props.row, props.view);
   const [beforeLabel, afterLabel] = [before?.label ?? "", after?.label ?? ""];
   const [beforeTime, afterTime] = [before, after].map((other) =>

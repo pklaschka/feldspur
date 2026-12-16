@@ -34,7 +34,7 @@ type RowStatus = PlacementStatus | "context";
  * A source (`Source`) in the view: the file with its computed position on the timeline, all time evidence
  * (`TimeEvidence`) and everything the list, timeline and sidebar show about it.
  */
-export interface SourceRow {
+export interface SourceView {
   id: string;
   /** Short label, e.g. “V-01”. */
   label: string;
@@ -75,7 +75,7 @@ export interface SourceRow {
   /** ± uncertainty of the position in ms. */
   uncertaintyMs: number | null;
   /** All time evidence, the chosen one first. */
-  evidence: EvidenceRow[];
+  evidence: EvidenceView[];
   /** Does the source have evidence from the device clock? Only then can the device's clock be synced with it. */
   hasDeviceClock: boolean;
   /** Was the source's audio track analysed (“Vorschläge aus den Tonspuren suchen”)? Always false without sound. */
@@ -105,13 +105,13 @@ export interface SourceRow {
   /** Why the evidence used applies (“genaueste Angabe …”, most precise value); empty without time evidence. */
   basisReason: string;
   /** Decision (“geprüft”, checked, evidence) if the position rests on it. */
-  decision: DecisionRow | null;
+  decision: DecisionView | null;
   /** Volume: setting, measurement and applied gain (audio/video only). */
   volume: VolumeView | null;
 }
 
 /** A deliberate decision or confirmation of the position, as shown in the sidebar. */
-interface DecisionRow {
+interface DecisionView {
   /** Id of the “geprüft” (checked) evidence (for withdrawing). */
   evidenceId: string;
   /** null for older confirmations without a stored state. */
@@ -124,7 +124,7 @@ interface DecisionRow {
 }
 
 /** Similar conflicts of several files of one device (e.g. a whole camera set wrong). */
-export interface ConflictGroupRow {
+export interface ConflictGroupView {
   key: string;
   deviceId: string;
   deviceLabel: string;
@@ -161,7 +161,7 @@ export interface DecideInput {
 }
 
 /** A time evidence (`TimeEvidence`) of a source in the view. */
-export interface EvidenceRow {
+export interface EvidenceView {
   id: string;
   /** Kind: “metadata”, “filename”, “spoken”, “anchor”, “manual” or “checked” (= „geprüft“). */
   kind: string;
@@ -185,7 +185,7 @@ export interface EvidenceRow {
 }
 
 /** Confirmed or manually set anchor. */
-export interface AnchorRow {
+export interface AnchorView {
   id: string;
   kind: "clap" | "audio-correlation" | "manual";
   /** "A-01 bei 1:20 = V-01 bei 0:20" */
@@ -301,7 +301,7 @@ export interface DeviceClockState {
   /**
    * How far the device's clock runs ahead of the reference clock, in ms (negative = behind): the known offset
    * (“synced”) or the suggested one (“proposed”). Both include the whole days by which the clock's date was corrected
-   * (`DeviceRow.dateShiftDays`), so this is how far what the clock showed lies from the reference clock.
+   * (`DeviceView.dateShiftDays`), so this is how far what the clock showed lies from the reference clock.
    */
   aheadOfReferenceMs: number | null;
   /** How many anchors tie the device's recordings to others (“synced” only). */
@@ -309,7 +309,7 @@ export interface DeviceClockState {
 }
 
 /** A device in the view: everything with a clock of its own, including the state of its sync. */
-export interface DeviceRow {
+export interface DeviceView {
   id: string;
   label: string;
   /** Predominant source kind, for icon and colour. */
@@ -349,7 +349,7 @@ export interface DeviceRow {
  * Anchor suggestion from the audio analysis (clap, same sound), not accepted yet. `a` is the point in the reference
  * recording (`refLabel`), `b` the one in the recording whose device would be synced.
  */
-export interface ProposalRow {
+export interface ProposalView {
   anchorId: string;
   sourceLabel: string;
   fileName: string;

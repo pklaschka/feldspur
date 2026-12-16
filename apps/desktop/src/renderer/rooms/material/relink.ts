@@ -4,14 +4,14 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { invalidateProjectOriginals, setSessionView, usePlatform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
 
 /** Whether Feldspur needs another file for this source: its original is missing, unreadable or changed. */
-export const needsRelink = (row: SourceRow) => FILTERS.originalMissing(row) || FILTERS.originalChanged(row);
+export const needsRelink = (row: SourceView) => FILTERS.originalMissing(row) || FILTERS.originalChanged(row);
 
 /**
  * The two ways out for one source whose original is not at its place: choosing the file in the system's file dialog
@@ -36,7 +36,7 @@ export function useRelink(sessionId: string) {
   };
   const showFailure = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
   const relinkMutation = useMutation({
-    mutationFn: (row: SourceRow) => platform.relinkOriginal(row.id),
+    mutationFn: (row: SourceView) => platform.relinkOriginal(row.id),
     onSuccess: (view, { label: fileLabel }) =>
       showChange(
         view,
@@ -48,7 +48,7 @@ export function useRelink(sessionId: string) {
     onError: showFailure,
   });
   const acceptMutation = useMutation({
-    mutationFn: (row: SourceRow) => platform.acceptOriginalVersion(row.id),
+    mutationFn: (row: SourceView) => platform.acceptOriginalVersion(row.id),
     onSuccess: (view, { label: fileLabel }) =>
       showChange(
         view,
@@ -61,8 +61,8 @@ export function useRelink(sessionId: string) {
     onError: showFailure,
   });
   return {
-    relink: (row: SourceRow) => relinkMutation.mutate(row),
-    acceptNewVersion: (row: SourceRow) => acceptMutation.mutate(row),
+    relink: (row: SourceView) => relinkMutation.mutate(row),
+    acceptNewVersion: (row: SourceView) => acceptMutation.mutate(row),
     isPending: relinkMutation.isPending || acceptMutation.isPending,
   };
 }

@@ -7,7 +7,7 @@
  * so only what really changed re-renders.
  */
 import { infiniteQueryOptions, MutationCache, QueryClient, queryOptions } from "@tanstack/react-query";
-import type { ProjectInfo, ProjectOriginals, ResearcherRow, SessionView } from "../../shared/api.ts";
+import type { ProjectInfo, ProjectOriginals, ResearcherView, SessionView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
 const HISTORY_KEY = ["history"] as const;
@@ -74,7 +74,7 @@ export function getResearchersQuery(platform: Platform) {
  * Inserts the researchers returned by a changing call. The sessions' views name who carried a device and the overview
  * names the dataset's creators, so both are asked for again.
  */
-export function setResearchers(client: QueryClient, researchers: ResearcherRow[]): void {
+export function setResearchers(client: QueryClient, researchers: ResearcherView[]): void {
   client.setQueryData(RESEARCHERS_KEY, researchers);
   // Only the views: notes such as how collecting ended lie under the same key and only live in the cache.
   invalidateOtherSessionViews(client, null);

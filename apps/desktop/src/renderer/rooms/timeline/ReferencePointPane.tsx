@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import { Field, PlainTimeInput, Segmented, Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
 import { getReferencePlainDateTimeMs, type AnchorPoint, type ReferenceTimeOrigin } from "./anchorPoints.ts";
@@ -12,7 +12,7 @@ export interface ReferencePointPaneProps {
   referenceTimeOrigin: ReferenceTimeOrigin;
   onReferenceTimeOriginChange: (referenceTimeOrigin: ReferenceTimeOrigin) => void;
   /** The recordings whose clock is known, in the order of the axis. */
-  recordings: readonly SourceRow[];
+  recordings: readonly SourceView[];
   /** `null` while there is no recording with a known time. */
   referencePoint: AnchorPoint | null;
   onChange: (referencePoint: AnchorPoint) => void;
@@ -146,7 +146,7 @@ function RecordingTimeAtPoint({ referencePoint }: { referencePoint: AnchorPoint 
 
 /** The list that chooses the recording in which the moment is searched; only recordings whose clock is synced. */
 function RecordingSelect(props: {
-  recordings: readonly SourceRow[];
+  recordings: readonly SourceView[];
   selectedRecordingId: string;
   onChange: (referencePoint: AnchorPoint) => void;
 }) {

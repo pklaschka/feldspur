@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { findAnchorRefinement } from "./anchorRefinement.ts";
 import { getStereoPair, type StereoPair } from "./stereoPair.ts";
 import { timeline } from "./store.ts";
@@ -8,7 +8,7 @@ import { timeline } from "./store.ts";
 export interface ListenedAnchor {
   anchorId: string;
   /** The device whose clock the anchor sets. */
-  device: DeviceRow;
+  device: DeviceView;
   /** The recording the clock is measured against in the left ear, the recording of the device in the right. */
   pair: StereoPair;
 }

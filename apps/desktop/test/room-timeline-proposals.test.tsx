@@ -5,7 +5,7 @@
  * ones at once.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { ProposalRow, SessionView } from "../src/shared/api.ts";
+import type { ProposalView, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { findDeviceProposal, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { findClearProposals, isClearProposal } from "../src/renderer/rooms/timeline/proposals.ts";
@@ -16,10 +16,10 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 const PHONE = VIEW.devices.find((device) => device.id === "phone")!;
 const CAMERA = VIEW.devices.find((device) => device.id === "camera")!;
 const CLEAR_PROPOSAL = VIEW.proposals[0]!;
-const createProposal = (more: Partial<ProposalRow>): ProposalRow => ({ ...CLEAR_PROPOSAL, ...more });
+const createProposal = (more: Partial<ProposalView>): ProposalView => ({ ...CLEAR_PROPOSAL, ...more });
 
 /** The session after the suggestions for the named devices were accepted. */
-const createViewAfterAccepting = (proposals: ProposalRow[]): SessionView => ({
+const createViewAfterAccepting = (proposals: ProposalView[]): SessionView => ({
   ...VIEW,
   devices: VIEW.devices.map((device) =>
     proposals.some((proposal) => proposal.deviceId === device.id)

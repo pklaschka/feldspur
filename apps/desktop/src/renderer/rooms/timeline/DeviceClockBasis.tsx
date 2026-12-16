@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { AnchorRow, DeviceClockState, DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
+import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
 import { hasFruitlessAnalysis, isClearProposal } from "./proposals.ts";
@@ -8,11 +8,11 @@ import styles from "./DeviceClockBasis.module.css";
 
 /** Properties of `DeviceClockBasis`. */
 export interface DeviceClockBasisProps {
-  device: DeviceRow;
+  device: DeviceView;
   view: SessionView;
   deviceClockState: DeviceClockState;
   /** The suggestion that counts for the device; `null`: none waits. */
-  proposal: ProposalRow | null;
+  proposal: ProposalView | null;
   /**
    * The device's clock was synced here a moment ago: a suggestion accepted, an anchor set, or a time said aloud in one
    * of its recordings. The cell says so after the anchors.
@@ -81,7 +81,7 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
 }
 
 /** Whether an anchor was set by hand (“Anker setzen”) rather than accepted from a suggestion. */
-function isSetByHand(anchor: AnchorRow): boolean {
+function isSetByHand(anchor: AnchorView): boolean {
   return anchor.kind === "manual";
 }
 
@@ -111,7 +111,7 @@ function ProposedBasis({
   proposal,
 }: {
   deviceClockState: DeviceClockState;
-  proposal: ProposalRow | null;
+  proposal: ProposalView | null;
 }) {
   return (
     <div className={styles.deviceClockBasis}>
@@ -137,7 +137,7 @@ function ProposedBasis({
  * The cell of a clock without a sync and without a suggestion: “nicht abgeglichen”, or “kein Vorschlag” once all its
  * audio tracks were compared and matched nothing.
  */
-function UnsyncedBasis({ device, view }: { device: DeviceRow; view: SessionView }) {
+function UnsyncedBasis({ device, view }: { device: DeviceView; view: SessionView }) {
   if (hasFruitlessAnalysis(device, view)) return <NoProposal />;
   return (
     <div className={styles.deviceClockBasis}>
@@ -180,7 +180,7 @@ function NoProposal() {
  * “A-01 = V-02 bei 10:36:10” with the time of day of the moment, or, while the first file has no place on the axis,
  * each file with its point (“A-01 bei 6:10 = V-02 bei 0:00”).
  */
-function AnchorSentence({ anchor, view }: { anchor: AnchorRow; view: SessionView }) {
+function AnchorSentence({ anchor, view }: { anchor: AnchorView; view: SessionView }) {
   const rowA = view.rows.find((row) => row.id === anchor.a.sourceId);
   const labelA = rowA?.label ?? "?";
   const labelB = view.rows.find((row) => row.id === anchor.b.sourceId)?.label ?? "?";

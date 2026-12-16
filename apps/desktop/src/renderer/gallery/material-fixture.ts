@@ -4,14 +4,14 @@
  * not synced, and the diary. Two originals are missing, one photo has no time of day.
  */
 import { toPlainDateTimeMs } from "@feldspur/core/time";
-import type { AnchorRow, DeviceRow, EvidenceRow, ProposalRow, SourceRow } from "../../shared/api.ts";
+import type { AnchorView, DeviceView, EvidenceView, ProposalView, SourceView } from "../../shared/api.ts";
 
 const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
 
 /** A time of day on the day of the gallery's session, as the main process counts it (local milliseconds). */
 export const getSessionPlainDateTimeMs = (hour: number, minute: number, second = 0) =>
   toPlainDateTimeMs(SESSION_DAY.toPlainDateTime({ hour, minute, second }));
-const NO_CONFLICT: SourceRow["conflict"] = {
+const NO_CONFLICT: SourceView["conflict"] = {
   state: "none",
   severity: null,
   worstDifferenceMs: 0,
@@ -20,7 +20,9 @@ const NO_CONFLICT: SourceRow["conflict"] = {
 };
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
-function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "label" | "kind" | "fileName">): SourceRow {
+function createSourceRow(
+  given: Partial<SourceView> & Pick<SourceView, "id" | "label" | "kind" | "fileName">,
+): SourceView {
   const timed = given.startPlainDateTimeMs !== undefined && given.startPlainDateTimeMs !== null;
   return {
     partOf: null,
@@ -65,7 +67,7 @@ function createSourceRow(given: Partial<SourceRow> & Pick<SourceRow, "id" | "lab
 }
 
 /** A piece of time evidence the position does not rest on, as the view lists it beside the one used. */
-const createUnusedEvidence = (id: string, kind: string, uncertaintyMs: number): EvidenceRow => ({
+const createUnusedEvidence = (id: string, kind: string, uncertaintyMs: number): EvidenceView => ({
   id,
   kind,
   detail: "",
@@ -79,7 +81,7 @@ const createUnusedEvidence = (id: string, kind: string, uncertaintyMs: number): 
 });
 
 const createRecording = (
-  given: Pick<SourceRow, "id" | "label" | "kind" | "fileName"> & Partial<SourceRow>,
+  given: Pick<SourceView, "id" | "label" | "kind" | "fileName"> & Partial<SourceView>,
   from: number,
   to: number,
 ) => createSourceRow({ startPlainDateTimeMs: from, endPlainDateTimeMs: to, durationMs: to - from, ...given });
@@ -102,7 +104,7 @@ const createPhoto = (number: number, at: number | null, device: typeof PHONE | t
   });
 
 /** The files of the sample session, in the order of the timeline, files without a time of day last. */
-export const SOURCES: SourceRow[] = [
+export const SOURCES: SourceView[] = [
   createRecording(
     { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", ...RECORDER },
     getSessionPlainDateTimeMs(10, 2),
@@ -215,8 +217,8 @@ export const SOURCES: SourceRow[] = [
 ];
 
 const createDeviceRow = (
-  given: Partial<DeviceRow> & Pick<DeviceRow, "id" | "label" | "kind" | "personShort">,
-): DeviceRow => ({
+  given: Partial<DeviceView> & Pick<DeviceView, "id" | "label" | "kind" | "personShort">,
+): DeviceView => ({
   // The researchers of the gallery (`RESEARCHERS`): “TA” is Testperson A with the id `p1`, “TB” is B with `p2`.
   personId: given.personShort === "TA" ? "p1" : "p2",
   personName: `Testperson ${given.personShort.slice(1)}`,
@@ -235,7 +237,7 @@ const createDeviceRow = (
 });
 
 /** The devices of the sample session, the diary included. */
-export const DEVICES: DeviceRow[] = [
+export const DEVICES: DeviceView[] = [
   createDeviceRow({
     id: "recorder",
     label: "Rekorder",
@@ -269,7 +271,7 @@ export const DEVICES: DeviceRow[] = [
 ];
 
 /** The one anchor set so far: a clap heard by the recorder and seen by the camera on the tripod. */
-export const ANCHORS: AnchorRow[] = [
+export const ANCHORS: AnchorView[] = [
   {
     id: "anchor-1",
     kind: "clap",
@@ -282,7 +284,7 @@ export const ANCHORS: AnchorRow[] = [
 ];
 
 /** The audio analysis suggests that the phone runs twelve seconds ahead. */
-export const PROPOSALS: ProposalRow[] = [
+export const PROPOSALS: ProposalView[] = [
   {
     anchorId: "proposal-1",
     sourceLabel: "V-03",

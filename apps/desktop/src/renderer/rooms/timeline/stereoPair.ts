@@ -4,7 +4,7 @@
  * before it, so they sound as it lays them. If it fits, they sound like one.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import type { StoredAnchorPoint } from "./anchorPoints.ts";
 
 /** One of the two recordings that sound together. */
@@ -65,7 +65,7 @@ export function getStereoPair({ left, right }: StereoPairPoints, view: Pick<Sess
   };
 }
 
-function toStereoPairSide(row: SourceRow, startMediaMs: number): StereoPairSide {
+function toStereoPairSide(row: SourceView, startMediaMs: number): StereoPairSide {
   return {
     sourceId: row.id,
     label: row.label,

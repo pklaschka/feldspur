@@ -3,7 +3,7 @@
  * correction of the clock's date) and the rest (the offset proper).
  *
  * Times: `…DurationMs` and `…OffsetMs` are lengths in milliseconds. An offset is positive for a clock that runs
- * ahead (`DeviceRow.offsetMs`).
+ * ahead (`DeviceView.offsetMs`).
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { parseDigitsDurationMs } from "../../../shared/duration-digits.ts";

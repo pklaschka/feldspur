@@ -2,11 +2,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { tallyRows } from "../src/main/import-tally.ts";
-import type { SourceRow } from "../src/shared/api.ts";
+import type { SourceView } from "../src/shared/api.ts";
 
 const getPlainDateTimeMsAt = (plainTimeString: string) =>
   toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(plainTimeString));
-const createRow = (p: Partial<SourceRow>) =>
+const createRow = (p: Partial<SourceView>) =>
   ({
     id: "x",
     kind: "video",
@@ -15,7 +15,7 @@ const createRow = (p: Partial<SourceRow>) =>
     endPlainDateTimeMs: null,
     durationMs: null,
     ...p,
-  }) as SourceRow;
+  }) as SourceView;
 
 describe("message after collecting", () => {
   // Given: two new recordings, a new diary and an already existing recording from a third device

@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
@@ -23,7 +23,7 @@ const SENTENCE_UPDATE_INTERVAL_MS = 1000;
  * anchor. The time is typed without a colon (“101530”). Opening puts the focus into the time field; closing (after
  * “Eintragen” or with “Abbrechen”) puts it back on the link.
  */
-export function SpokenTimeEntry({ source, sessionId }: { source: SourceRow; sessionId: string }) {
+export function SpokenTimeEntry({ source, sessionId }: { source: SourceView; sessionId: string }) {
   const [isOpen, setIsOpen] = useState(false);
   // Here rather than in the form: a change still on its way when the form closes must still be able to report an error.
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
@@ -61,7 +61,7 @@ export function SpokenTimeEntry({ source, sessionId }: { source: SourceRow; sess
 
 /** Properties of `SpokenTimeEntryForm`. */
 interface SpokenTimeEntryFormProps {
-  source: SourceRow;
+  source: SourceView;
   /** The change that adds the time, held by `SpokenTimeEntry`. */
   sessionChangeMutation: ReturnType<typeof useSessionChangeMutation>;
   onClose: () => void;
@@ -137,7 +137,7 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
  * Says which point of the recording the typed time will belong to: the one under the playhead, or its start. Follows
  * the playhead in whole seconds, so while it plays the sentence draws anew once a second, not with every frame.
  */
-function EvidencePointSentence({ source }: { source: SourceRow }) {
+function EvidencePointSentence({ source }: { source: SourceView }) {
   const atMediaMs = usePlayback((state) => {
     const mediaMs = findMediaMsAtPlayhead(source, state.positionPlainDateTimeMs);
     return mediaMs === null ? null : Math.round(mediaMs / SENTENCE_UPDATE_INTERVAL_MS) * SENTENCE_UPDATE_INTERVAL_MS;

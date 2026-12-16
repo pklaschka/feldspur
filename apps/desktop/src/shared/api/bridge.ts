@@ -45,7 +45,7 @@ import type {
   ProjectOverview,
   RecentProject,
   ResearcherInput,
-  ResearcherRow,
+  ResearcherView,
   SessionPatch,
 } from "./project.ts";
 import type { HistoryResult, ImportResult, SessionMoved, SessionView } from "./session.ts";
@@ -71,13 +71,13 @@ export interface ProjectApi {
   forgetRecent(path: string): Promise<RecentProject[]>;
   /** Backups of the open project; null without a project. */
   /** The researchers of the project with the devices they carried, in the order they were added. */
-  researchers(): Promise<ResearcherRow[]>;
+  researchers(): Promise<ResearcherView[]>;
   /** Adds a researcher; an undo step. Reply: all researchers. */
-  addResearcher(input: ResearcherInput): Promise<ResearcherRow[]>;
+  addResearcher(input: ResearcherInput): Promise<ResearcherView[]>;
   /** Changes what is entered for a researcher; an undo step. Reply: all researchers. */
-  updateResearcher(id: string, input: ResearcherInput): Promise<ResearcherRow[]>;
+  updateResearcher(id: string, input: ResearcherInput): Promise<ResearcherView[]>;
   /** Removes a researcher; their devices stay and belong to nobody. An undo step. Reply: all researchers. */
-  removeResearcher(id: string): Promise<ResearcherRow[]>;
+  removeResearcher(id: string): Promise<ResearcherView[]>;
   backups(): Promise<BackupOverview | null>;
   /** “Sicherung erstellen…” (create backup): save dialog, returns the path (null on cancel). */
   createBackup(): Promise<string | null>;
@@ -228,7 +228,7 @@ export interface MaterialApi {
   setFollows(sourceId: string, prevId: string | null): Promise<SessionView>;
   /**
    * Set a device's offset from the reference clock by hand; null = offset unknown. With `dateShiftDays`, the
-   * correction of the clock's date (`DeviceRow.dateShiftDays`) is set in the same step: the whole days of an offset
+   * correction of the clock's date (`DeviceView.dateShiftDays`) is set in the same step: the whole days of an offset
    * typed as “1 T 0:12”.
    */
   setDeviceOffset(deviceId: string, offsetMs: number | null, dateShiftDays?: number): Promise<SessionView>;

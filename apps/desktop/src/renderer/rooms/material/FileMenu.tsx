@@ -4,7 +4,7 @@
  */
 import { contextKey } from "@feldspur/core/resolve";
 import { useLingui } from "@lingui/react/macro";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
@@ -23,7 +23,7 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
  * @param props.other Short label of the file this one continues or belongs to; empty when it hangs on none.
  */
 // long-function: one menu whose entries read best in the order they are shown
-export function FileMenu(props: { row: SourceRow; view: SessionView; other: string }) {
+export function FileMenu(props: { row: SourceView; view: SessionView; other: string }) {
   const { i18n, t } = useLingui();
   const { row, view, other } = props;
   const { id, label } = row;

@@ -6,7 +6,7 @@
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { toMilliseconds } from "@feldspur/core/time";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
 
@@ -24,7 +24,7 @@ const KIND_COUNT_TEXT = {
   gps: (count) => msg`${plural(count, { one: "# GPS-Spur", other: "# GPS-Spuren" })}`,
   other: (count) => msg`${plural(count, { one: "# Datei", other: "# Dateien" })}`,
   /* lingui-reset */
-} as const satisfies Record<SourceRow["kind"], (count: number) => MessageDescriptor>;
+} as const satisfies Record<SourceView["kind"], (count: number) => MessageDescriptor>;
 
 /** `formatDurationDigitsWithDays` writes whole seconds: a shift below half a second shows as “0:00” and is not worth a sentence. */
 const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
@@ -88,7 +88,7 @@ function formatClockSentence(deviceLabel: string, aheadOfReferenceMs: number, i1
 
 /** The files of a device that lie elsewhere after a change, and how far they moved (later is positive). */
 interface MovedFiles {
-  files: readonly SourceRow[];
+  files: readonly SourceView[];
   placementChangeDurationMs: number;
 }
 
@@ -96,9 +96,13 @@ interface MovedFiles {
  * The files of the device whose place on the axis changed. They all move by the same span, the change of the
  * device's clock; the span is read from the first of them.
  */
-function findMovedFiles(deviceId: string, previousRows: readonly SourceRow[], rows: readonly SourceRow[]): MovedFiles {
+function findMovedFiles(
+  deviceId: string,
+  previousRows: readonly SourceView[],
+  rows: readonly SourceView[],
+): MovedFiles {
   const previousStartBySourceId = new Map(previousRows.map((row) => [row.id, row.startPlainDateTimeMs]));
-  const getPlacementChangeDurationMs = (row: SourceRow) => {
+  const getPlacementChangeDurationMs = (row: SourceView) => {
     const previousStartPlainDateTimeMs = previousStartBySourceId.get(row.id) ?? null;
     if (previousStartPlainDateTimeMs === null || row.startPlainDateTimeMs === null) return 0;
     return row.startPlainDateTimeMs - previousStartPlainDateTimeMs;
@@ -115,7 +119,7 @@ function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFil
   const roundedPlacementChangeDurationMs =
     Math.round(Math.abs(placementChangeDurationMs) / SECOND_DURATION_MS) * SECOND_DURATION_MS;
   if (files.length === 0 || roundedPlacementChangeDurationMs === 0) return "";
-  const countedKinds = Object.keys(KIND_COUNT_TEXT) as SourceRow["kind"][];
+  const countedKinds = Object.keys(KIND_COUNT_TEXT) as SourceView["kind"][];
   const kindCounts = countedKinds
     .map((kind) => ({ kind, count: files.filter((row) => row.kind === kind).length }))
     .filter(({ count }) => count > 0)

@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { NOTIFYING_STEP } from "../../../shared/steps.ts";
-import type { DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { findDeviceProposal, type Platform } from "../../platform/index.ts";
 import { showToast, Table } from "../../ui/index.ts";
@@ -45,7 +45,7 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
   const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   const changeClock = (call: (platform: Platform) => Promise<SessionView>) =>
     sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
-  const acceptProposal = (deviceId: string, proposal: ProposalRow) => {
+  const acceptProposal = (deviceId: string, proposal: ProposalView) => {
     // A second click while the first one runs would accept a suggestion that is about to be settled, and fail.
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate((platform) => platform.confirmAnchor(proposal.anchorId), {
@@ -130,18 +130,18 @@ function DeviceClockTableHead() {
  * @returns `null` when no row is to be looked at in particular.
  */
 function findCurrentDeviceId(
-  devices: readonly DeviceRow[],
+  devices: readonly DeviceView[],
   view: SessionView,
   justSyncedDeviceIds: readonly string[],
 ): string | null {
-  const isStillSynced = (device: DeviceRow) => justSyncedDeviceIds.includes(device.id) && device.offsetMs !== null;
+  const isStillSynced = (device: DeviceView) => justSyncedDeviceIds.includes(device.id) && device.offsetMs !== null;
   const justSyncedDevice = devices.find(isStillSynced);
   if (justSyncedDevice) return justSyncedDevice.id;
-  const isWaiting = (device: DeviceRow) =>
+  const isWaiting = (device: DeviceView) =>
     !device.isReference && device.offsetMs === null && findDeviceProposal(device, view) !== null;
   const waitingDevice = devices.find(isWaiting);
   if (waitingDevice) return waitingDevice.id;
-  const isLeftWithoutProposal = (device: DeviceRow) =>
+  const isLeftWithoutProposal = (device: DeviceView) =>
     !device.isReference && device.offsetMs === null && hasFruitlessAnalysis(device, view);
   return devices.find(isLeftWithoutProposal)?.id ?? null;
 }

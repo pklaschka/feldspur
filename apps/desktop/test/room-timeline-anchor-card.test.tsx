@@ -4,7 +4,7 @@
  * lie, what the card of an anchor says, and deleting an anchor from it.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { AnchorRow, DeviceRow, SessionView } from "../src/shared/api.ts";
+import type { AnchorView, DeviceView, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
@@ -25,7 +25,7 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 const ANCHOR = VIEW.anchors[0]!;
 const RECORDING = VIEW.rows.find((row) => row.id === ANCHOR.a.sourceId)!;
 const RANGE = getAxisRange(VIEW)!;
-const createAnchor = (more: Partial<AnchorRow>): AnchorRow => ({ ...ANCHOR, ...more });
+const createAnchor = (more: Partial<AnchorView>): AnchorView => ({ ...ANCHOR, ...more });
 /** A second anchor for the camera on the tripod: the recorder's A-01 at the start of V-02. */
 const SECOND_TRIPOD_ANCHOR = createAnchor({ id: "anchor-2", b: { sourceId: "v2", atMediaMs: 0 } });
 const getTrackOfDevice = (view: SessionView, deviceId: string | null) =>
@@ -343,7 +343,7 @@ describe("the card of a set anchor", () => {
 
   it("counts the whole days of a clock on a wrong day into what follows, as the table of clocks does", async () => {
     // Given: the tripod camera's date was corrected by a day back
-    const withDateShift = (device: DeviceRow) => (device.id === "tripod" ? { ...device, dateShiftDays: -1 } : device);
+    const withDateShift = (device: DeviceView) => (device.id === "tripod" ? { ...device, dateShiftDays: -1 } : device);
     const view = { ...VIEW, allDevices: VIEW.allDevices.map(withDateShift), devices: VIEW.devices.map(withDateShift) };
 
     // When

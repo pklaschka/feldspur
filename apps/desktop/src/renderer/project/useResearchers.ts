@@ -3,7 +3,7 @@
  * straight into the cache (`setResearchers`); every call is one step of the project's history, so it can be undone.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ResearcherInput, ResearcherRow } from "../../shared/api.ts";
+import type { ResearcherInput, ResearcherView } from "../../shared/api.ts";
 import { getResearchersQuery, setResearchers, usePlatform } from "../platform/index.ts";
 
 /**
@@ -17,7 +17,7 @@ export function useResearchers() {
   const platform = usePlatform();
   const client = useQueryClient();
   const { data: researchers, error } = useQuery(getResearchersQuery(platform));
-  const insert = (rows: ResearcherRow[]) => setResearchers(client, rows);
+  const insert = (rows: ResearcherView[]) => setResearchers(client, rows);
   const saveMutation = useMutation({
     mutationFn: (change: { id?: string; input: ResearcherInput }) =>
       change.id ? platform.updateResearcher(change.id, change.input) : platform.addResearcher(change.input),

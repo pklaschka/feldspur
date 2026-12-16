@@ -8,7 +8,7 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { formatUtcOffset } from "../../i18n/index.ts";
 import { setSessionView, usePlatform } from "../../platform/index.ts";
@@ -32,7 +32,7 @@ const DEVICE_DIALOG_KEYS = {
 } as const satisfies Record<string, string>;
 
 /** Re-reading the time evidence of a device from its original files, with a message on what came of it. */
-function useRereadMutation(device: DeviceRow, sessionId: string) {
+function useRereadMutation(device: DeviceView, sessionId: string) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
   const client = useQueryClient();
@@ -75,7 +75,7 @@ function useRereadMutation(device: DeviceRow, sessionId: string) {
  * @param props.onRename Called for “Umbenennen”; the caller turns the device's name into a field.
  */
 // long-function: one menu whose entries read best in the order they are shown
-export function DeviceMenu(props: { device: DeviceRow; view: SessionView; onRename: () => void }) {
+export function DeviceMenu(props: { device: DeviceView; view: SessionView; onRename: () => void }) {
   const { i18n, t } = useLingui();
   const { device, view } = props;
   const { id, label, checkedCount } = device;

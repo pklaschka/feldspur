@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { playback } from "../../platform/index.ts";
 import { Button, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
@@ -11,7 +11,7 @@ import styles from "./FileActions.module.css";
 
 /** Properties of `FileActions`. */
 export interface FileActionsProps {
-  source: SourceRow;
+  source: SourceView;
   sessionId: string;
   /** Called once the file is out of the session: the sidebar closes and the focus needs a new place. */
   onRemoved: () => void;

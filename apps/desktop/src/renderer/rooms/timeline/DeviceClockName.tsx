@@ -1,4 +1,4 @@
-import type { DeviceRow } from "../../../shared/api.ts";
+import type { DeviceView } from "../../../shared/api.ts";
 import { KIND_ICON } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
 import styles from "./DeviceClockName.module.css";
@@ -7,7 +7,7 @@ import styles from "./DeviceClockName.module.css";
  * The first cell of a device's row in the table of clocks: the icon of its kind on a round ground, as in the head of
  * its track, and its name. The heading of the row.
  */
-export function DeviceClockName({ device }: { device: DeviceRow }) {
+export function DeviceClockName({ device }: { device: DeviceView }) {
   return (
     <th scope="row">
       <span className={styles.deviceClockName}>

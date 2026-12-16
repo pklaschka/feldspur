@@ -6,7 +6,7 @@ import { addDays, countDaysBetween, toPlainDateString } from "@feldspur/core/tim
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { Button, Dialog, Field, LinkButton, TextInput } from "../../ui/index.ts";
@@ -19,7 +19,7 @@ import styles from "./DeviceDate.module.css";
  *
  * @returns The calendar day (“2020-01-01”), or `null` if none of the device's files has a time.
  */
-export function findDayShownByClock(device: DeviceRow, view: SessionView): string | null {
+export function findDayShownByClock(device: DeviceView, view: SessionView): string | null {
   const starts = view.rows.flatMap((row) =>
     row.deviceId === device.id && row.startPlainDateTimeMs !== null ? [row.startPlainDateTimeMs] : [],
   );
@@ -33,7 +33,7 @@ export function findDayShownByClock(device: DeviceRow, view: SessionView): strin
  * closes; the times of day stay, and so does the clock's offset. The day the clock showed takes the correction back.
  * The caller holds `open` and offers the dialog only for a device with a file that has a time.
  */
-export function DeviceDate(props: { device: DeviceRow; view: SessionView; open: boolean; onClose: () => void }) {
+export function DeviceDate(props: { device: DeviceView; view: SessionView; open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   const formId = useId();
   const { label } = props.device;
@@ -80,7 +80,7 @@ export function DeviceDate(props: { device: DeviceRow; view: SessionView; open: 
 function CorrectDayForm(props: {
   id: string;
   clockDay: string;
-  device: DeviceRow;
+  device: DeviceView;
   view: SessionView;
   onDone: () => void;
 }) {

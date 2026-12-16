@@ -13,10 +13,10 @@
 import type { WireError } from "@feldspur/core/errors";
 import type { DatasetInfo, FieldSession } from "@feldspur/core";
 import type { ImportWarning, MontageFormat, ScanTally } from "@feldspur/media";
-import type { AnchorRow, ConflictGroupRow, DeviceRow, ProposalRow, SourceRow } from "./material.ts";
+import type { AnchorView, ConflictGroupView, DeviceView, ProposalView, SourceView } from "./material.ts";
 import type { ProjectInfo } from "./project.ts";
-import type { EpisodeRow, GapRow } from "./timeline.ts";
-import type { ContextRow, DiaryEntryRow, SourceNoteRow, TranscriptRow } from "./transcription.ts";
+import type { EpisodeView, GapView } from "./timeline.ts";
+import type { ContextView, DiaryEntryView, SourceNoteView, TranscriptView } from "./transcription.ts";
 
 /**
  * The whole session as the UI shows it. Almost every call that changes something replies with a fresh `SessionView`
@@ -25,29 +25,29 @@ import type { ContextRow, DiaryEntryRow, SourceNoteRow, TranscriptRow } from "./
 export interface SessionView {
   session: FieldSession;
   /** All sources, sorted by position on the timeline (without time last). */
-  rows: SourceRow[];
+  rows: SourceView[];
   /** All devices, including those without a clock of their own (diary). */
-  allDevices: DeviceRow[];
+  allDevices: DeviceView[];
   /** Devices with a clock that need to be synced. */
-  devices: DeviceRow[];
+  devices: DeviceView[];
   /** Anchor suggestions still open (“Abgleichen” step, sync). */
-  proposals: ProposalRow[];
+  proposals: ProposalView[];
   /** Similar conflicts of several files of one device. */
-  conflictGroups: ConflictGroupRow[];
+  conflictGroups: ConflictGroupView[];
   /** Accepted and manually set anchors. */
-  anchors: AnchorRow[];
-  diary: DiaryEntryRow[];
+  anchors: AnchorView[];
+  diary: DiaryEntryView[];
   /** Context items in the order of the session transcript (issue #108). */
-  context: ContextRow[];
+  context: ContextView[];
   /** Transcript of all audio and video sources, sorted by point per source. */
-  transcript: TranscriptRow[];
+  transcript: TranscriptView[];
   /** Work notes on the session's files. */
-  notes: SourceNoteRow[];
+  notes: SourceNoteView[];
   /** Default lookback of the session in minutes. */
   diaryLookbackMin: number;
   /** null = episodes off (session.episodes) or audio tracks not analysed yet */
-  episodes: EpisodeRow[] | null;
-  gaps: GapRow[];
+  episodes: EpisodeView[] | null;
+  gaps: GapView[];
   /** Number of manual adjustments (boundaries moved, mini episodes). */
   episodeEdits: number;
   /** This many of the `avCount` audio and video sources are already analysed. */

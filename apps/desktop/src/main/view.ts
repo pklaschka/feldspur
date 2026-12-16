@@ -29,19 +29,19 @@ import { readQuickStates } from "./originals.ts";
 import { getPersonShort } from "./short.ts";
 import { getProjectFormat } from "./montage-format.ts";
 import type {
-  AnchorRow,
-  ConflictGroupRow,
-  ContextRow,
-  DeviceRow,
-  DiaryEntryRow,
-  EpisodeRow,
-  GapRow,
+  AnchorView,
+  ConflictGroupView,
+  ContextView,
+  DeviceView,
+  DiaryEntryView,
+  EpisodeView,
+  GapView,
   VolumeView,
-  ProposalRow,
+  ProposalView,
   SessionView,
-  SourceNoteRow,
-  SourceRow,
-  TranscriptRow,
+  SourceNoteView,
+  SourceView,
+  TranscriptView,
 } from "../shared/api.ts";
 
 /** The volume of an audio or video source: its setting, the measured volume level and the resulting gain. */
@@ -64,7 +64,7 @@ function groupConflicts(
   sources: Source[],
   placements: Map<Id, Placement>,
   devices: Map<Id, { label: string }>,
-): ConflictGroupRow[] {
+): ConflictGroupView[] {
   type Case = { sourceId: Id; deviceId: Id; used: string; other: EvidenceComparison };
   const cases: Case[] = [];
   for (const source of sources) {
@@ -171,7 +171,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     source.partOf ? (sourceById.get(source.partOf)?.role ?? source.role) : source.role;
   // One row per source. `p` is missing as long as the source has no position (without time); then the time fields are
   // null.
-  const rows: SourceRow[] = input.sources.map((source) => {
+  const rows: SourceView[] = input.sources.map((source) => {
     const placement = resolvedTimeline.placements.get(source.id);
     const file = files.get(source.id)!;
     const page = getPageOf(source.id);
@@ -281,7 +281,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       (a.startPlainDateTimeMs ?? Infinity) - (b.startPlainDateTimeMs ?? Infinity) || a.label.localeCompare(b.label),
   );
 
-  const toRow = (device: (typeof input.devices)[number]): DeviceRow => {
+  const toRow = (device: (typeof input.devices)[number]): DeviceView => {
     const deviceClock = resolvedTimeline.deviceClocks.get(device.id);
     const mine = input.sources.filter((s) => s.deviceId === device.id);
     const own = new Set(mine.map((s) => s.id));
@@ -318,7 +318,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
   const deviceRows = allDevices.filter((d) => d.kind !== "diary" && d.kind !== "note" && !holdsOnlyContext(d.id));
 
   // Suggestions from the audio analysis.
-  const proposals: ProposalRow[] = input.anchors
+  const proposals: ProposalView[] = input.anchors
     .filter((a) => a.proposed)
     .map((anchor) => {
       const ref = sourceById.get(anchor.a.sourceId);
@@ -354,8 +354,8 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
 
   // Episodes only on request, once analysed.
   const avCount = input.sources.filter((s) => s.kind === "audio" || s.kind === "video").length;
-  let episodes: EpisodeRow[] | null = null;
-  let gaps: GapRow[] = [];
+  let episodes: EpisodeView[] | null = null;
+  let gaps: GapView[] = [];
   if (input.session.episodes && analyses.length) {
     const sessionEpisodes = getSessionEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
     const getLabel = (id: Id) => sourceById.get(id)?.label ?? "?";
@@ -387,7 +387,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
 
   // Confirmed and manually set anchors (the suggestions are above in `proposals`).
   const conflictBy = new Map(resolvedTimeline.anchorConflicts.map((c) => [c.anchorId, c.differenceMs]));
-  const anchors: AnchorRow[] = input.anchors
+  const anchors: AnchorView[] = input.anchors
     .filter((a) => !a.proposed)
     .map((anchor) => {
       const labelA = sourceById.get(anchor.a.sourceId)?.label ?? "?";
@@ -403,7 +403,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       };
     });
 
-  const diary: DiaryEntryRow[] = input.diaryEntries
+  const diary: DiaryEntryView[] = input.diaryEntries
     .map((diaryEntry) => {
       // Numbering by page (main source, then further images, PDF page) and position on the page; on double pages first
       // the left, then the right page.
@@ -455,7 +455,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     });
 
   const numberOf = new Map(diary.map((d) => [d.id, d.number]));
-  const context: ContextRow[] = getLabelledContextItems(input, resolvedTimeline, persons).map((labelledItem) => {
+  const context: ContextView[] = getLabelledContextItems(input, resolvedTimeline, persons).map((labelledItem) => {
     const first = labelledItem.entry?.regions[0];
     const thumbSrc = labelledItem.source ?? (first ? sourceById.get(first.sourceId) : undefined);
     const wouldBasis = labelledItem.source
@@ -505,7 +505,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     };
   });
 
-  const transcript: TranscriptRow[] = store.listTranscript(sessionId).map((line) => {
+  const transcript: TranscriptView[] = store.listTranscript(sessionId).map((line) => {
     const placement = resolvedTimeline.placements.get(line.sourceId);
     return {
       id: line.id,
@@ -517,7 +517,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     };
   });
 
-  const notes: SourceNoteRow[] = store.listSourceNotes(sessionId).map((note) => ({
+  const notes: SourceNoteView[] = store.listSourceNotes(sessionId).map((note) => ({
     id: note.id,
     sourceId: note.sourceId,
     fromMediaMs: note.fromMediaMs,

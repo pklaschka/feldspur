@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
-import type { EpisodeRow } from "../../../shared/api.ts";
+import type { EpisodeView } from "../../../shared/api.ts";
 import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "./axis.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
 import {
@@ -11,7 +11,7 @@ import {
 
 /** What `useEdgeMove` needs to know about the episode and the axis it lies on. */
 export interface EdgeMoveInput {
-  episode: EpisodeRow;
+  episode: EpisodeView;
   axisRange: AxisRange;
   viewport: TimelineViewport;
   /**
@@ -49,7 +49,7 @@ interface MovingEdge {
 export function useEdgeMove({ episode, axisRange, viewport, onMoveEdge }: EdgeMoveInput) {
   const [movingEdge, setMovingEdge] = useState<MovingEdge | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const shownEpisode: EpisodeRow = {
+  const shownEpisode: EpisodeView = {
     ...episode,
     ...(movingEdge?.edge === "start" && { startPlainDateTimeMs: movingEdge.plainDateTimeMs }),
     ...(movingEdge?.edge === "end" && { endPlainDateTimeMs: movingEdge.plainDateTimeMs }),

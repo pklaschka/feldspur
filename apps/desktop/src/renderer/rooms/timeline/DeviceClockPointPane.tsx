@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
 import { getDeviceClockPlainDateTimeMs, isRecording, type AnchorPoint } from "./anchorPoints.ts";
 import { FilePicker } from "./FilePicker.tsx";
@@ -10,7 +10,7 @@ import { FramePicker } from "./FramePicker.tsx";
 export interface DeviceClockPointPaneProps {
   deviceLabel: string;
   /** The device's files that lie on the axis by its clock. */
-  files: readonly SourceRow[];
+  files: readonly SourceView[];
   deviceClockPoint: AnchorPoint;
   onChange: (deviceClockPoint: AnchorPoint) => void;
 }

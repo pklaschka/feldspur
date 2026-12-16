@@ -3,7 +3,7 @@
  * the audio tracks matched clearly enough to accept it without listening first; and whether a device's audio tracks
  * were compared without any suggestion coming out of it.
  */
-import type { DeviceRow, ProposalRow, SessionView, SourceRow } from "../../../shared/api.ts";
+import type { DeviceView, ProposalView, SessionView, SourceView } from "../../../shared/api.ts";
 import { findDeviceProposal } from "../../platform/index.ts";
 
 /**
@@ -15,7 +15,7 @@ import { findDeviceProposal } from "../../platform/index.ts";
 const HIGHEST_WEAK_CONFIDENCE = 0.5;
 
 /** Did the audio tracks match clearly? A weak match is to be listened to before it is accepted. */
-export function isClearProposal(proposal: Pick<ProposalRow, "confidence">): boolean {
+export function isClearProposal(proposal: Pick<ProposalView, "confidence">): boolean {
   return (proposal.confidence ?? 0) > HIGHEST_WEAK_CONFIDENCE;
 }
 
@@ -23,7 +23,7 @@ export function isClearProposal(proposal: Pick<ProposalRow, "confidence">): bool
  * The suggestions that “Alle eindeutigen übernehmen” accepts: for every device whose clock still waits
  * for a sync the one that counts, where the audio tracks matched clearly.
  */
-export function findClearProposals(view: Pick<SessionView, "devices" | "proposals">): ProposalRow[] {
+export function findClearProposals(view: Pick<SessionView, "devices" | "proposals">): ProposalView[] {
   return view.devices.flatMap((device) => {
     if (device.isReference || device.offsetMs !== null) return [];
     const proposal = findDeviceProposal(device, view);
@@ -32,13 +32,13 @@ export function findClearProposals(view: Pick<SessionView, "devices" | "proposal
 }
 
 /** Kinds of files that carry an audio track the audio analysis compares. */
-const AUDIO_TRACK_KINDS: ReadonlySet<SourceRow["kind"]> = new Set(["audio", "video"]);
+const AUDIO_TRACK_KINDS: ReadonlySet<SourceView["kind"]> = new Set(["audio", "video"]);
 
 /**
  * Was every audio track of the device compared without a suggestion coming out of it? Only then the row may say “kein
  * Vorschlag”: before the search, or while some of its recordings wait for it, nothing is known yet.
  */
-export function hasFruitlessAnalysis(device: DeviceRow, view: SessionView): boolean {
+export function hasFruitlessAnalysis(device: DeviceView, view: SessionView): boolean {
   const audioTrackSources = view.rows.filter(
     (source) => source.deviceId === device.id && AUDIO_TRACK_KINDS.has(source.kind),
   );

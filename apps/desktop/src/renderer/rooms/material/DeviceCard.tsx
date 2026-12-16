@@ -4,7 +4,7 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationShort } from "../../i18n/index.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { Checkbox, DeviceClockStatus, Icon, LinkButton, Sheet, showToast, Table } from "../../ui/index.ts";
@@ -120,7 +120,7 @@ function DropNote({ count }: { count: number }) {
 }
 
 /** Below a device's name: how its clock stands, what it holds, and who carried it. */
-function Facts(props: { device: DeviceGroup["device"]; own: readonly SourceRow[]; view: SessionView }) {
+function Facts(props: { device: DeviceGroup["device"]; own: readonly SourceView[]; view: SessionView }) {
   const { device } = props;
   const person = device?.personShort || device?.personName;
   return (
@@ -254,7 +254,7 @@ function Files(props: FilesProps) {
 }
 
 /** What a device holds: its files per kind and the summed length of its recordings. */
-function Tally(props: { rows: readonly SourceRow[] }) {
+function Tally(props: { rows: readonly SourceView[] }) {
   const { i18n } = useLingui();
   const { kinds, durationMs } = getDeviceTally(props.rows);
   return (

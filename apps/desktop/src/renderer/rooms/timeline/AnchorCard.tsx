@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useRef } from "react";
-import type { AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 import { useCommand, useCommandInfo } from "../../commands/index.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
@@ -72,7 +72,7 @@ export function AnchorCard({ id, view, onDeleted }: AnchorCardProps) {
 }
 
 /** What the card says about its anchor, with the button that closes the card and the one that deletes the anchor. */
-function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId: string; onClose: () => void }) {
+function AnchorCardBody(props: { anchor: AnchorView; view: SessionView; headingId: string; onClose: () => void }) {
   const { t } = useLingui();
   const { anchor, view, headingId, onClose } = props;
   return (
@@ -158,7 +158,7 @@ function DeleteAnchorButton() {
 }
 
 /** The card's title: the short labels of the two files the anchor ties (“Anker: A-01 = V-02”). */
-function AnchorTitle({ anchor, view }: { anchor: AnchorRow; view: SessionView }) {
+function AnchorTitle({ anchor, view }: { anchor: AnchorView; view: SessionView }) {
   const findLabel = (sourceId: string) => view.rows.find((row) => row.id === sourceId)?.label ?? "?";
   const firstLabel = findLabel(anchor.a.sourceId);
   const secondLabel = findLabel(anchor.b.sourceId);
@@ -173,7 +173,7 @@ function AnchorTitle({ anchor, view }: { anchor: AnchorRow; view: SessionView })
  * The sentence that says when the anchor's moment is and how the anchor was found, by its kind; without the time
  * while neither file has a position on the axis.
  */
-function AnchorMomentSentence({ anchor, view }: { anchor: AnchorRow; view: SessionView }) {
+function AnchorMomentSentence({ anchor, view }: { anchor: AnchorView; view: SessionView }) {
   const anchorPlainDateTimeMs = findAnchorPlainDateTimeMs(anchor, view);
   if (anchorPlainDateTimeMs === null) return <AnchorKindSentence anchor={anchor} />;
   const plainTimeString = toPlainTimeString(anchorPlainDateTimeMs);
@@ -199,7 +199,7 @@ function AnchorMomentSentence({ anchor, view }: { anchor: AnchorRow; view: Sessi
 }
 
 /** How the anchor was found, by its kind, for an anchor whose moment has no time on the axis yet. */
-function AnchorKindSentence({ anchor }: { anchor: AnchorRow }) {
+function AnchorKindSentence({ anchor }: { anchor: AnchorView }) {
   return (
     <p>
       {/* lingui-set comment="On the card of an anchor whose files have no position on the time axis yet: how the anchor was found" */}
@@ -219,7 +219,7 @@ function AnchorKindSentence({ anchor }: { anchor: AnchorRow }) {
  * What follows from the anchor for the clock of the device it sets, with whole days in front as in the table of
  * clocks; nothing when that device is not known or its clock is not synced.
  */
-function AnchoredClockSentence({ device, view }: { device: DeviceRow | null; view: SessionView }) {
+function AnchoredClockSentence({ device, view }: { device: DeviceView | null; view: SessionView }) {
   const { i18n } = useLingui();
   if (!device) return null;
   const { kind, aheadOfReferenceMs } = getDeviceClockState(device, view);

@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { NOTIFYING_STEP } from "../../../shared/steps.ts";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
@@ -32,7 +32,7 @@ import styles from "./AnchorFlow.module.css";
 export interface AnchorFlowProps {
   view: SessionView;
   /** The device whose clock the anchor syncs. */
-  device: DeviceRow;
+  device: DeviceView;
   /** Called as the flow ends: the anchor is set (`true`) or the flow was left without one. */
   onClose: (isAnchorSet: boolean) => void;
 }
@@ -97,7 +97,7 @@ type AnchorChange = (platform: Platform) => Promise<SessionView>;
  */
 function AnchorFlowBody(props: {
   view: SessionView;
-  device: DeviceRow;
+  device: DeviceView;
   files: readonly SessionView["rows"][number][];
   deviceClockPoint: AnchorPoint;
   onDeviceClockPointChange: (deviceClockPoint: AnchorPoint) => void;

@@ -4,7 +4,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
-import type { ResearcherInput, ResearcherRow } from "../../shared/api.ts";
+import type { ResearcherInput, ResearcherView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { Button, Dialog, Field, TextInput } from "../ui/index.ts";
 import { useResearchers } from "./useResearchers.ts";
@@ -19,7 +19,7 @@ const BLANK: ResearcherInput = { name: "", short: "", orcid: "", note: "" };
  *
  * @param props.researcher The person to change; without it a new one is added.
  */
-export function ResearcherDialog(props: { open: boolean; researcher?: ResearcherRow; onClose: () => void }) {
+export function ResearcherDialog(props: { open: boolean; researcher?: ResearcherView; onClose: () => void }) {
   const { t } = useLingui();
   const formId = useId();
   return (
@@ -54,7 +54,7 @@ export function ResearcherDialog(props: { open: boolean; researcher?: Researcher
 }
 
 /** The dialog's form, made anew each time the dialog opens, so it starts from the person as they are now. */
-function ResearcherForm(props: { id: string; researcher?: ResearcherRow; onDone: () => void }) {
+function ResearcherForm(props: { id: string; researcher?: ResearcherView; onDone: () => void }) {
   const { t } = useLingui();
   const { saveMutation } = useResearchers();
   const [draft, setDraft] = useState<ResearcherInput>(() => {

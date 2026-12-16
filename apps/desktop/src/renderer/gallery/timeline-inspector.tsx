@@ -2,7 +2,7 @@
  * States of the gallery for the sidebar of a file in the room “Zeitachse” (`FileInspector`). Listed by `timeline.tsx`
  * among the room's states.
  */
-import type { EvidenceRow, SessionView, SourceRow } from "../../shared/api.ts";
+import type { EvidenceView, SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
@@ -15,9 +15,9 @@ const INSPECTOR = 'aside[aria-label="Ausgewählte Datei"]';
 
 /** A piece of evidence of the tripod camera's second video as the view lists it. */
 function createEvidence(
-  source: SourceRow,
-  given: Pick<EvidenceRow, "id" | "kind" | "chosen" | "enabled">,
-): EvidenceRow {
+  source: SourceView,
+  given: Pick<EvidenceView, "id" | "kind" | "chosen" | "enabled">,
+): EvidenceView {
   const startPlainDateTimeMs = source.startPlainDateTimeMs!;
   const uncertaintyMs = given.kind === "metadata" ? 1000 : 60_000;
   return {

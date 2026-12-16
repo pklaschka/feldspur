@@ -3,7 +3,7 @@
  */
 import { contextKey } from "@feldspur/core/resolve";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { LinkButton, showToast } from "../../ui/index.ts";
 import { getContextChoice, acceptsTimeEvidence } from "./fileTasks.ts";
@@ -15,7 +15,7 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
  * eintragen” opens the dialog for a time by hand, “Als Kontext führen” keeps the file beside the chronology at once.
  * Each appears only where the file allows it; a recording cannot become context. Renders nothing when neither does.
  */
-export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
+export function UntimedLinks(props: { row: SourceView; view: SessionView }) {
   const { i18n } = useLingui();
   const { row, view } = props;
   const sessionChangeMutation = useSessionChangeMutation(view.session.id);

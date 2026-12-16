@@ -6,7 +6,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
 import type { StampMeaning } from "@feldspur/core/model";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { getTimeZones, formatZoneName } from "../../i18n/index.ts";
 import { Button, Dialog, Field, RadioGroup, Select } from "../../ui/index.ts";
@@ -27,7 +27,7 @@ const AS_SESSION = "";
  * @param props.session The session of the device: its zone is the default, its day decides the offsets shown.
  */
 export function DeviceClock(props: {
-  device: DeviceRow;
+  device: DeviceView;
   session: SessionView["session"];
   open: boolean;
   onClose: () => void;
@@ -66,7 +66,7 @@ export function DeviceClock(props: {
 }
 
 /** The dialog's form, made anew each time it opens, so it starts from the device as it is now. */
-function Settings(props: { id: string; device: DeviceRow; session: SessionView["session"]; onDone: () => void }) {
+function Settings(props: { id: string; device: DeviceView; session: SessionView["session"]; onDone: () => void }) {
   const { t } = useLingui();
   const { device, session } = props;
   const sessionChangeMutation = useSessionChangeMutation(session.id);

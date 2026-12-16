@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
@@ -10,7 +10,7 @@ import styles from "./FramePicker.module.css";
 /** Properties of `FramePicker`. */
 export interface FramePickerProps {
   /** The file in which the point is searched. */
-  source: SourceRow;
+  source: SourceView;
   /** The point in the file, from its start; a photo stays at 0. */
   atMediaMs: number;
   /** Called as the point moves: by the slider, the step buttons, or while the recording plays. */
@@ -93,7 +93,7 @@ function NoPicture({ icon }: { icon: "camera" | "mic" }) {
 }
 
 /** The short name and the file name in the lower corner of the picture. */
-function Caption({ source }: { source: SourceRow }) {
+function Caption({ source }: { source: SourceView }) {
   return (
     <figcaption className={styles.caption}>
       {source.label} · {isRecording(source) ? source.deviceLabel : source.fileName}

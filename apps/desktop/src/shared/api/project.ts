@@ -208,7 +208,7 @@ export interface AppMenu {
 }
 
 /** A researcher of the project as the part “Forschende” lists them. */
-export interface ResearcherRow {
+export interface ResearcherView {
   id: string;
   name: string;
   /** Short label such as “TB”; the initials of the name unless one was entered. */
@@ -227,4 +227,4 @@ export interface ResearcherRow {
 }
 
 /** What is entered for a researcher; only the name is required. */
-export type ResearcherInput = Pick<ResearcherRow, "name" | "short" | "orcid" | "note">;
+export type ResearcherInput = Pick<ResearcherView, "name" | "short" | "orcid" | "note">;

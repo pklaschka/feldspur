@@ -7,7 +7,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import type { ResearcherRow } from "../../shared/api.ts";
+import type { ResearcherView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { KIND_ICON } from "../platform/index.ts";
 import { Badge, Button, MenuButton, MenuItem, Sheet, Table } from "../ui/index.ts";
@@ -17,7 +17,7 @@ import { WithAside } from "./WithAside.tsx";
 import styles from "./Researchers.module.css";
 
 /** What the dialog is open for: a new person, or the one to change; `null` while it is closed. */
-type Editing = { researcher?: ResearcherRow } | null;
+type Editing = { researcher?: ResearcherView } | null;
 
 /**
  * The part “Forschende” of “Projekt und Datensatz”: the researchers of the open project as a table (short label, name
@@ -71,8 +71,8 @@ export function Researchers() {
 
 /** The researchers as a table, or a sentence when there are none yet. */
 function ResearcherList(props: {
-  researchers: ResearcherRow[];
-  onEdit: (researcher: ResearcherRow) => void;
+  researchers: ResearcherView[];
+  onEdit: (researcher: ResearcherView) => void;
   onRemove: (id: string) => void;
 }) {
   const { t } = useLingui();
@@ -135,7 +135,7 @@ function ListHead() {
 }
 
 /** One researcher as a row of the table; the name is the row's header. */
-function ResearcherLine(props: { researcher: ResearcherRow; onEdit: () => void; onRemove: () => void }) {
+function ResearcherLine(props: { researcher: ResearcherView; onEdit: () => void; onRemove: () => void }) {
   const { researcher } = props;
   return (
     <tr>
@@ -162,7 +162,7 @@ function ResearcherLine(props: { researcher: ResearcherRow; onEdit: () => void; 
 }
 
 /** The line below a name: that the dataset names the person as a creator, and the remark entered for them. */
-function Remark(props: { researcher: ResearcherRow }) {
+function Remark(props: { researcher: ResearcherView }) {
   const { creator, note } = props.researcher;
   if (!creator && !note) return null;
   return (
@@ -177,7 +177,7 @@ function Remark(props: { researcher: ResearcherRow }) {
 }
 
 /** The devices a researcher carried as badges, or a few words when there are none. */
-function Devices(props: { devices: ResearcherRow["devices"] }) {
+function Devices(props: { devices: ResearcherView["devices"] }) {
   const { t } = useLingui();
   if (props.devices.length === 0) {
     return (
@@ -209,7 +209,7 @@ function Devices(props: { devices: ResearcherRow["devices"] }) {
 }
 
 /** The menu at the end of a row (“Mehr zu …”): changes the person or removes them. */
-function RowMenu(props: { researcher: ResearcherRow; onEdit: () => void; onRemove: () => void }) {
+function RowMenu(props: { researcher: ResearcherView; onEdit: () => void; onRemove: () => void }) {
   const { t } = useLingui();
   const { name } = props.researcher;
   return (

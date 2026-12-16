@@ -3,7 +3,7 @@
  */
 import { Plural, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import { getTooltipProps, Tooltip } from "../../ui/index.ts";
 import { BASIS_TEXT, getOtherBasisKinds } from "./basisText.ts";
 import styles from "./OtherEvidence.module.css";
@@ -16,7 +16,7 @@ import styles from "./OtherEvidence.module.css";
  * @param props.other Short label of the file this one continues, for the words “setzt … fort”; empty when it continues
  *   none.
  */
-export function OtherEvidence(props: { row: SourceRow; other: string }) {
+export function OtherEvidence(props: { row: SourceView; other: string }) {
   const { i18n } = useLingui();
   const tooltipId = useId();
   const otherKinds = getOtherBasisKinds(props.row);

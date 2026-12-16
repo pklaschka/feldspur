@@ -4,7 +4,7 @@
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 
 /**
  * What a file's position rests on, in words. `other` is the short label of the file it hangs on (“follows”, “part”);
@@ -30,7 +30,7 @@ export const BASIS_TEXT = {
       comment: "Column “Zeitbeleg”: this image shows the same page as another one; {other}: its short label",
       message: `weiteres Bild zu ${other}`,
     }),
-} as const satisfies Record<NonNullable<SourceRow["basisKind"]>, (other: string) => MessageDescriptor>;
+} as const satisfies Record<NonNullable<SourceView["basisKind"]>, (other: string) => MessageDescriptor>;
 
 /** A kind of evidence the room has words for; the view types the kind of a piece of evidence only as text. */
 export type BasisKind = keyof typeof BASIS_TEXT;
@@ -43,7 +43,7 @@ const isBasisKind = (kind: string): kind is BasisKind => Object.hasOwn(BASIS_TEX
  * recording (where that is not what it rests on), then its switched-on pieces of evidence in the view's order. A
  * confirmation (“geprüft”) is no evidence of its own here: it only says which one counts.
  */
-export function getOtherBasisKinds(row: SourceRow): BasisKind[] {
+export function getOtherBasisKinds(row: SourceView): BasisKind[] {
   const evidenceKinds = row.evidence
     .filter((evidence) => evidence.enabled && !evidence.chosen && evidence.kind !== "checked")
     .map((evidence) => evidence.kind)

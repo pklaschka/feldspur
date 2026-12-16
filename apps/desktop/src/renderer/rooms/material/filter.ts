@@ -2,7 +2,7 @@
  * The filters above the list of files: all files, one kind of file, or what still needs something (no time of day,
  * original not at its place). Pure functions; the room keeps the chosen filter in its store.
  */
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 
 /**
  * The filters in the order they stand in. Each one decides for a file whether it belongs. This list is the source of
@@ -27,7 +27,7 @@ export const FILTERS = {
   originalMissing: (row) => row.file === "missing" || row.file === "unreadable",
   /** Files whose original is there but no longer the file that was collected. */
   originalChanged: (row) => row.file === "changed",
-} as const satisfies Record<string, (row: SourceRow) => boolean>;
+} as const satisfies Record<string, (row: SourceView) => boolean>;
 
 /** A filter of the list of files: a key of `FILTERS`. */
 export type FilterId = keyof typeof FILTERS;
@@ -40,7 +40,7 @@ const FILTER_IDS = Object.keys(FILTERS) as FilterId[];
  *
  * @param rows All files of the session.
  */
-export function filterCounts(rows: readonly SourceRow[]): Record<FilterId, number> {
+export function filterCounts(rows: readonly SourceView[]): Record<FilterId, number> {
   const countFor = (id: FilterId) => rows.filter(FILTERS[id]).length;
   return Object.fromEntries(FILTER_IDS.map((id) => [id, countFor(id)])) as Record<FilterId, number>;
 }

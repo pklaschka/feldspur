@@ -11,7 +11,7 @@ import {
   PRECISION_MS,
   type Precision,
   type SessionView,
-  type SourceRow,
+  type SourceView,
   type TimeOrigin,
 } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
@@ -51,7 +51,7 @@ const PRECISIONS = ["approx", "near", "rough"] as const satisfies readonly Preci
  *
  * @param props.row The file to give a time; `undefined` keeps the dialog closed.
  */
-export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView; onClose: () => void }) {
+export function TimeEntry(props: { row: SourceView | undefined; view: SessionView; onClose: () => void }) {
   const { t } = useLingui();
   const formId = useId();
   const { row, view } = props;
@@ -105,7 +105,7 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
 /** The dialog's form, made anew each time it opens. */
 function EntryForm(props: {
   id: string;
-  row: SourceRow;
+  row: SourceView;
   view: SessionView;
   sessionChangeMutation: ReturnType<typeof useSessionChangeMutation>;
   onDone: () => void;
@@ -228,7 +228,7 @@ function OriginAndPrecisionChoices(props: {
 }
 
 /** What entering the time leads to, in one sentence: where the file will lie and how the log will name it. */
-function EntryOutcome(props: { row: SourceRow; plainTimeString: string; precision: Precision }) {
+function EntryOutcome(props: { row: SourceView; plainTimeString: string; precision: Precision }) {
   const { i18n } = useLingui();
   const { plainTimeString } = props;
   const tolerance = formatDurationShort(PRECISION_MS[props.precision], i18n.locale);

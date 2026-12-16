@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, type RefObject } from "react";
-import type { AnchorRow, SessionView } from "../../../shared/api.ts";
+import type { AnchorView, SessionView } from "../../../shared/api.ts";
 
 /**
  * Which set anchor's card is open, as the address says (`?anchor=`), like the selected file. In the address, so that
@@ -33,7 +33,7 @@ export function useOpenAnchorId() {
  */
 export function useOpenAnchor(view: Pick<SessionView, "anchors">, card: RefObject<HTMLElement | null>) {
   const { openAnchorId, closeAnchor } = useOpenAnchorId();
-  const anchor: AnchorRow | null = view.anchors.find((candidate) => candidate.id === openAnchorId) ?? null;
+  const anchor: AnchorView | null = view.anchors.find((candidate) => candidate.id === openAnchorId) ?? null;
   const hasAnchor = anchor !== null;
   useEffect(() => {
     const element = card.current;

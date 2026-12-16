@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";
-import type { AnchorRow } from "../src/shared/api.ts";
+import type { AnchorView } from "../src/shared/api.ts";
 import { VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationDigits } from "../src/renderer/i18n/index.ts";
 import {
@@ -21,7 +21,7 @@ import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
 const ANCHOR = VIEW.anchors[0]!;
-const createAnchor = (more: Partial<AnchorRow>): AnchorRow => ({ ...ANCHOR, ...more });
+const createAnchor = (more: Partial<AnchorView>): AnchorView => ({ ...ANCHOR, ...more });
 /** The anchor at a point well inside both files, so the device's waveform can move both ways. */
 const INNER_ANCHOR = createAnchor({ b: { sourceId: ANCHOR.b.sourceId, atMediaMs: 60_000 } });
 const INNER_REFINEMENT = findAnchorRefinement(INNER_ANCHOR, VIEW, 167_000)!;

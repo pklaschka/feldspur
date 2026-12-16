@@ -6,7 +6,7 @@
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
-import type { OriginalsSearch, SourceRow } from "../../../shared/api.ts";
+import type { OriginalsSearch, SourceView } from "../../../shared/api.ts";
 import { ErrorNote, getMismatchText } from "../../errors/index.ts";
 import type { FileCheckOutcome } from "../../platform/index.ts";
 import { CommandButton, Icon, LinkButton, Note } from "../../ui/index.ts";
@@ -26,7 +26,7 @@ import styles from "./FileCheckNote.module.css";
  * @param props.busy A check or search runs; the note then offers no second one.
  */
 export function FileCheckNote(props: {
-  rows: readonly SourceRow[];
+  rows: readonly SourceView[];
   outcome: FileCheckOutcome | null;
   onDismiss: () => void;
   busy: boolean;

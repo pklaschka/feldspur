@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
-import type { DeviceRow } from "../../../shared/api.ts";
+import type { DeviceView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { getResearchersQuery, usePlatform } from "../../platform/index.ts";
 import { Button, Dialog, RadioGroup } from "../../ui/index.ts";
@@ -21,7 +21,7 @@ const NOBODY = "";
  * heading. “Zuordnen” saves as one undo step and closes. In a project without researchers it says where they are
  * entered instead. The caller holds `open`.
  */
-export function DevicePerson(props: { device: DeviceRow; sessionId: string; open: boolean; onClose: () => void }) {
+export function DevicePerson(props: { device: DeviceView; sessionId: string; open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   const formId = useId();
   const { label } = props.device;
@@ -52,7 +52,7 @@ export function DevicePerson(props: { device: DeviceRow; sessionId: string; open
 }
 
 /** The dialog's form, made anew each time it opens, so it starts from who carries the device now. */
-function Choice(props: { id: string; device: DeviceRow; sessionId: string; onDone: () => void }) {
+function Choice(props: { id: string; device: DeviceView; sessionId: string; onDone: () => void }) {
   const { t } = useLingui();
   const { data: researchers, error } = useQuery(getResearchersQuery(usePlatform()));
   const sessionChangeMutation = useSessionChangeMutation(props.sessionId);

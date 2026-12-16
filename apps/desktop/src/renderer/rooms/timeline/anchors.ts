@@ -3,14 +3,14 @@
  * set. Pure functions over the session's view.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import type { AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 
 /**
  * The moment an anchor ties, as the axis counts it: its point in the first of its files that has a position.
  *
  * @returns `null` when neither file has a position.
  */
-export function findAnchorPlainDateTimeMs(anchor: AnchorRow, view: Pick<SessionView, "rows">): PlainDateTimeMs | null {
+export function findAnchorPlainDateTimeMs(anchor: AnchorView, view: Pick<SessionView, "rows">): PlainDateTimeMs | null {
   for (const end of [anchor.a, anchor.b]) {
     const row = view.rows.find((candidate) => candidate.id === end.sourceId);
     if (row?.startPlainDateTimeMs != null) return row.startPlainDateTimeMs + end.atMediaMs;
@@ -25,9 +25,9 @@ export function findAnchorPlainDateTimeMs(anchor: AnchorRow, view: Pick<SessionV
  * @returns `null` when that file belongs to no device of the session.
  */
 export function findAnchoredDevice(
-  anchor: Pick<AnchorRow, "a" | "b">,
+  anchor: Pick<AnchorView, "a" | "b">,
   view: Pick<SessionView, "rows" | "allDevices">,
-): DeviceRow | null {
+): DeviceView | null {
   const findDeviceOfSource = (sourceId: string) => {
     const deviceId = view.rows.find((row) => row.id === sourceId)?.deviceId;
     return view.allDevices.find((device) => device.id === deviceId) ?? null;
@@ -45,13 +45,13 @@ export function findAnchoredDevice(
 export function findDeviceAnchor(
   view: Pick<SessionView, "rows" | "allDevices" | "anchors">,
   deviceId: string,
-): AnchorRow | null {
+): AnchorView | null {
   return view.anchors.find((anchor) => findAnchoredDevice(anchor, view)?.id === deviceId) ?? null;
 }
 
 /** Whether another set anchor sets the clock of the same device, which then stays synced without this one. */
 export function hasOtherAnchorForSameDevice(
-  anchor: AnchorRow,
+  anchor: AnchorView,
   view: Pick<SessionView, "rows" | "allDevices" | "anchors">,
 ): boolean {
   const deviceId = findAnchoredDevice(anchor, view)?.id;

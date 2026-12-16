@@ -1,14 +1,14 @@
 /**
  * What the sidebar of a file (`FileInspector`) says about it, as values: which file its place hangs on, and
- * what each piece of its time evidence states. Pure functions over the file's `SourceRow`; the components write the words.
+ * what each piece of its time evidence states. Pure functions over the file's `SourceView`; the components write the words.
  */
 import type { VolumeSetting } from "@feldspur/core/volume";
-import type { EvidenceRow, SourceRow, TimeEvidenceInput } from "../../../shared/api.ts";
+import type { EvidenceView, SourceView, TimeEvidenceInput } from "../../../shared/api.ts";
 import { toIntlLocale } from "../../i18n/index.ts";
 import { isRecording, toMediaPosition, type ObservedTimePrecision } from "./anchorPoints.ts";
 
 /** The file another one hangs on, by what its place rests on: the recording it continues, or the page it shows. */
-export function findBasisFile(source: SourceRow, sources: readonly SourceRow[]): SourceRow | null {
+export function findBasisFile(source: SourceView, sources: readonly SourceView[]): SourceView | null {
   const otherId =
     source.basisKind === "follows" ? source.continuesSourceId : source.basisKind === "part" ? source.partOf : null;
   return sources.find((candidate) => candidate.id === otherId) ?? null;
@@ -19,7 +19,7 @@ export function findBasisFile(source: SourceRow, sources: readonly SourceRow[]):
  * clock, how far that clock is corrected. `null` when the view gives no comparison for it (a follow-up recording,
  * part of a page).
  */
-export function getEvidenceTimes(evidence: EvidenceRow) {
+export function getEvidenceTimes(evidence: EvidenceView) {
   const { compare } = evidence;
   if (!compare) return null;
   return {
@@ -34,7 +34,7 @@ export function getEvidenceTimes(evidence: EvidenceRow) {
  * Switched-off evidence keeps its line: a line that moved when its switch was pressed would take the keyboard's focus
  * along out of sight (and React moving the focused element loses it).
  */
-export function getEvidenceInListOrder(evidence: readonly EvidenceRow[]): EvidenceRow[] {
+export function getEvidenceInListOrder(evidence: readonly EvidenceView[]): EvidenceView[] {
   return evidence.toSorted((a, b) => Number(b.chosen) - Number(a.chosen));
 }
 
@@ -44,7 +44,7 @@ export function getEvidenceInListOrder(evidence: readonly EvidenceRow[]): Eviden
  * device's clock is set with an anchor.
  */
 export function createTimeEvidenceInput(
-  source: SourceRow,
+  source: SourceView,
   atMediaMs: number,
   observedPlainTimeString: string,
   precision: ObservedTimePrecision,
@@ -56,7 +56,7 @@ export function createTimeEvidenceInput(
 }
 
 /** Whether a file takes a time of day as evidence: not a diary page, whose time is its margin note. */
-export const acceptsTimeEvidence = (source: Pick<SourceRow, "kind" | "partOf">): boolean =>
+export const acceptsTimeEvidence = (source: Pick<SourceView, "kind" | "partOf">): boolean =>
   source.kind !== "diary" && !source.partOf;
 
 /** A gain in words: “+4,5 dB”, “−3 dB”, “0 dB”. */

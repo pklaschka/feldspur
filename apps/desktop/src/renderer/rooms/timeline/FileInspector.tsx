@@ -1,7 +1,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatBytes, formatDurationDigits } from "../../i18n/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Caption, Disclosure, Icon, IconButton } from "../../ui/index.ts";
@@ -22,12 +22,12 @@ const ORIGINAL_STATE_TEXT = {
   missing: msg`Original fehlt`,
   unreadable: msg`Original nicht lesbar`,
   // lingui-reset
-} as const satisfies Record<SourceRow["file"], MessageDescriptor>;
+} as const satisfies Record<SourceView["file"], MessageDescriptor>;
 
 /** Properties of `FileInspector`. */
 export interface FileInspectorProps {
   /** The file the sidebar is about: the one selected on the time axis. */
-  source: SourceRow;
+  source: SourceView;
   view: SessionView;
   /** Closes the sidebar, which unselects the file. */
   onClose: () => void;
@@ -90,7 +90,7 @@ export function FileInspector({ source, view, onClose, onRemoved }: FileInspecto
 }
 
 /** The folded lines at the foot of the sidebar: the volume of a recording, and the original file. */
-function FileDisclosures({ source, sessionId }: { source: SourceRow; sessionId: string }) {
+function FileDisclosures({ source, sessionId }: { source: SourceView; sessionId: string }) {
   const { i18n } = useLingui();
   return (
     <div className={styles.disclosures}>
@@ -146,7 +146,7 @@ function FileSummary({ deviceLabel, durationMs }: { deviceLabel: string | null; 
  * Hidden from screen readers: the heading names the file, and the picture says nothing they could read. A video
  * without `autoplay` and `controls` stays a still picture; the time axis plays the recordings.
  */
-function FilePreview({ source }: { source: SourceRow }) {
+function FilePreview({ source }: { source: SourceView }) {
   const getMediaAddress = useMediaAddress();
   const mediaAddress = getMediaAddress(source.id);
   return (
@@ -163,7 +163,7 @@ function FilePreview({ source }: { source: SourceRow }) {
 }
 
 /** Where the original lies, how large it is and its checksum, as collected. */
-function OriginalFile({ source }: { source: SourceRow }) {
+function OriginalFile({ source }: { source: SourceView }) {
   const { i18n } = useLingui();
   return (
     <dl className={styles.originalFile}>

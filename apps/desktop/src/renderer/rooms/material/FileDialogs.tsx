@@ -5,7 +5,7 @@
  * menu. A list of several hundred files would otherwise carry three dialogs per row.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
 import { FileMove } from "./FileMove.tsx";
 import { getPages, getPredecessors } from "./fileTasks.ts";
@@ -15,7 +15,7 @@ import { TimeEntry } from "./TimeEntry.tsx";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** A file as a choice names it: short label and file name. */
-const toOption = (row: SourceRow) => ({ value: row.id, label: row.label, description: row.fileName });
+const toOption = (row: SourceView) => ({ value: row.id, label: row.label, description: row.fileName });
 
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen

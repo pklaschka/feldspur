@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import type { DeviceClockState, DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import type { Platform } from "../../platform/index.ts";
 import { Button } from "../../ui/index.ts";
 import { findAnchorRefinement } from "./anchorRefinement.ts";
@@ -11,15 +11,15 @@ import styles from "./DeviceClockActions.module.css";
 
 /** Properties of `DeviceClockActions`. */
 export interface DeviceClockActionsProps {
-  device: DeviceRow;
+  device: DeviceView;
   sessionView: SessionView;
   deviceClockState: DeviceClockState;
   /** The suggestion that counts for the device; `null`: none waits. */
-  proposal: ProposalRow | null;
+  proposal: ProposalView | null;
   /** Makes a change to the device's clock; the caller reports what fails. */
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
   /** Accepts the suggestion as the device's anchor. */
-  onAcceptProposal: (proposal: ProposalRow) => void;
+  onAcceptProposal: (proposal: ProposalView) => void;
   /** Turns the row into the fields for typing the offset. */
   onEditOffset: () => void;
 }
@@ -86,7 +86,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
  * The two buttons of a row whose suggestion waits: “Übernehmen” and “Anhören”. The row's main button comes first:
  * “Übernehmen” when the audio tracks matched clearly, “Anhören” when the match is weak and asks for the ear.
  */
-function ProposalButtons({ proposal, onAccept }: { proposal: ProposalRow; onAccept: () => void }) {
+function ProposalButtons({ proposal, onAccept }: { proposal: ProposalView; onAccept: () => void }) {
   const isClear = isClearProposal(proposal);
   const { refLabel } = proposal;
   const acceptButton = (

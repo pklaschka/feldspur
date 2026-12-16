@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { NOTIFYING_STEP } from "../../../shared/steps.ts";
-import type { ProposalRow, SessionView } from "../../../shared/api.ts";
+import type { ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { Button, showToast } from "../../ui/index.ts";
@@ -14,7 +14,7 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 /** Properties of `ProposalCheckFlow`. */
 export interface ProposalCheckProps {
   view: SessionView;
-  proposal: ProposalRow;
+  proposal: ProposalView;
   /** The two recordings that sound together. */
   pair: StereoPair;
   /** Called after the suggestion was accepted or discarded: the table of clocks comes back. */
@@ -93,7 +93,7 @@ function RefineButton({ anchorId }: { anchorId: string }) {
 }
 
 /** What the suggestion says: whose clock is off, by how much and which way. */
-function ProposalSentence({ proposal }: { proposal: ProposalRow }) {
+function ProposalSentence({ proposal }: { proposal: ProposalView }) {
   const { i18n } = useLingui();
   const { deviceLabel } = proposal;
   const offsetMs = proposal.impliedOffsetMs ?? 0;
