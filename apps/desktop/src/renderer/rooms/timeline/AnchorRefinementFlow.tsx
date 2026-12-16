@@ -1,12 +1,11 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
 import type { WaveformScale } from "@feldspur/core/waveform";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { usePlatform, type Platform } from "../../platform/index.ts";
-import { showToast } from "../../ui/index.ts";
 import {
   clampRefinementOffsetMs,
   getRefinedDeviceClockMediaMs,
@@ -47,20 +46,19 @@ export interface AnchorRefinementFlowProps {
  * that follows can undo. Give it `key` by the anchor: every anchor starts unmoved.
  */
 export function AnchorRefinementFlow({ sessionView, anchorRefinement, onClose }: AnchorRefinementFlowProps) {
-  const { i18n } = useLingui();
   const { referencePoint, previousAnchorOffsetMs } = anchorRefinement;
   const [visibleDuration, setVisibleDuration] = useState<VisibleDuration>("oneSecond");
   const [scale, setScale] = useState<WaveformScale>("log");
   const visibleDurationMs = VISIBLE_DURATIONS_MS[visibleDuration];
-  const reportError = (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
-  const refinement = useRefinementOffset(anchorRefinement, visibleDurationMs, reportError);
+  const showErrorToast = useErrorToast();
+  const refinement = useRefinementOffset(anchorRefinement, visibleDurationMs, showErrorToast);
   const { refinementOffsetMs, automaticAlignment, moveWaveform, alignMutation, alignAutomatically } = refinement;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const acceptRefinement = () => {
     const anchorInput = toRefinedAnchorInput(anchorRefinement, refinementOffsetMs);
     sessionChangeMutation.mutate((platform) => platform.replaceAnchor(anchorRefinement.anchorId, anchorInput), {
       onSuccess: () => onClose(true),
-      onError: reportError,
+      onError: showErrorToast,
     });
   };
   const anchorPlainDateTimeMs = (referencePoint.source.startPlainDateTimeMs ?? 0) + referencePoint.atMediaMs;
@@ -131,8 +129,8 @@ function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement;
 /**
  * How far the lower waveform is moved, by hand or by “Automatisch ausrichten”, which asks the main process for the
  * nearest match around where the waveform lies, at least a quarter of a second and at most half the view to each side.
- * A move by hand keeps the waveform inside its recording; a match that comes back after the waveform was moved by hand in
- * the meantime is dropped, as it was looked for elsewhere.
+ * A move by hand keeps the waveform inside its recording; a match that comes back after the waveform was moved by hand
+ * in the meantime is dropped, as it was looked for elsewhere.
  *
  * @returns `refinementOffsetMs`: the move, in whole ms; `automaticAlignment`: what was last found, forgotten with the
  *   next move by hand; `moveWaveform`: a move by hand; `alignMutation`, `alignAutomatically`: “Automatisch ausrichten”,

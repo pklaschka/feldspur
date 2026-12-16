@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { findDeviceProposal, getDeviceClockState, type Platform } from "../../platform/index.ts";
@@ -33,8 +33,9 @@ export interface DeviceClockRowProps {
   /** Turns the row into the fields for typing the offset. */
   onEditOffset: () => void;
   /**
-   * The row stands in for something that just left with the focus in it (the fields of `DeviceClockOffsetRow`, the button
-   * “Übernehmen”): the focus goes to the row's menu. A new object for each time, so the same row can take it again.
+   * The row stands in for something that just left with the focus in it (the fields of `DeviceClockOffsetRow`, the
+   * button “Übernehmen”): the focus goes to the row's menu. A new object for each time, so the same row can take it
+   * again.
    */
   focusRequest?: RowFocusRequest | null;
   /** The row to look at now: the next suggestion to decide, or the clock that was just synced. It is set off. */
@@ -45,8 +46,8 @@ export interface DeviceClockRowProps {
 
 /**
  * One device in the table of clocks: its name, how far its clock is off (“geht 2:47 vor”), what that follows from
- * (`DeviceClockBasis`), and at the end what can be done (`DeviceClockActions`). The reference clock has neither an offset nor
- * actions; another device's menu makes that one the reference. The current row is set off (`aria-current`).
+ * (`DeviceClockBasis`), and at the end what can be done (`DeviceClockActions`). The reference clock has neither an
+ * offset nor actions; another device's menu makes that one the reference. The current row is set off (`aria-current`).
  * With a `focusRequest` the row takes the focus on its menu button, as it appears or as the request comes.
  */
 export function DeviceClockRow(props: DeviceClockRowProps) {
@@ -55,7 +56,8 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
   const deviceClockState = getDeviceClockState(device, sessionView);
   const proposal = findDeviceProposal(device, sessionView);
   // A clock synced a moment ago lets its row lie sage green for a moment, also as the row comes back from a flow.
-  const row = useSettle<HTMLTableRowElement>(isJustSynced ? device.offsetMs : null, true);
+  const row = useRef<HTMLTableRowElement>(null);
+  useSettle(row, isJustSynced ? device.offsetMs : null, true);
   useEffect(() => {
     // As the row comes back (it is new then, or turns into the one) or its “Übernehmen” goes: what held the focus left
     // the DOM with it, and the focus would otherwise fall to the page.
@@ -63,8 +65,6 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
     const isFocusLost = document.activeElement === null || document.activeElement === document.body;
     if (focusRequest.onlyIfFocusLost && !isFocusLost) return;
     row.current?.querySelector<HTMLElement>(MENU_BUTTON_SELECTOR)?.focus();
-    // `row` is the ref `useSettle` hands out; the rule knows only refs made by `useRef` here.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest]);
   return (
     <tr ref={row} className={styles.deviceClockRow} aria-current={isCurrent || undefined}>

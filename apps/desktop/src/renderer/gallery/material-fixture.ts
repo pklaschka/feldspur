@@ -37,7 +37,8 @@ export function createSourceView(
     endPlainDateTimeMs: given.startPlainDateTimeMs ?? null,
     correctionMs,
     placementClock: timed ? "device" : null,
-    // A timed file lies by its device's clock unless `given` says otherwise: the clock showed its place minus the correction.
+    // A timed file lies by its device's clock unless `given` says otherwise: the clock showed its place minus the
+    // correction.
     deviceClockStartPlainDateTimeMs: timed ? given.startPlainDateTimeMs! - correctionMs : null,
     durationMs: null,
     sizeBytes: 48_000_000,

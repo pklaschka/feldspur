@@ -5,11 +5,23 @@
  */
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 
-const IMAGE: ReadonlySet<SourceView["kind"]> = new Set(["photo", "diary"]);
+/**
+ * The kinds of images, each with the kind several chosen images can be switched to together (`getKindToSwitchAllTo`).
+ */
+const IMAGE_KIND_SWITCHES = {
+  /** A photo becomes a scanned diary page. */
+  photo: "diary",
+  /** A scanned diary page becomes a photo. */
+  diary: "photo",
+} as const satisfies Record<string, SourceView["kind"]>;
+
+/** A kind of image: a photo or a scanned diary page. */
+type ImageKind = keyof typeof IMAGE_KIND_SWITCHES;
+
 const RECORDING: ReadonlySet<SourceView["kind"]> = new Set(["audio", "video"]);
 
 /** Whether a file is an image: a photo or a scanned diary page. Only images join to pages. */
-export const isImage = (source: SourceView) => IMAGE.has(source.kind);
+export const isImage = (source: SourceView) => Object.hasOwn(IMAGE_KIND_SWITCHES, source.kind);
 
 /** Whether a file is a recording: sound or video. Only recordings continue one another. */
 export const isRecording = (source: SourceView) => RECORDING.has(source.kind);
@@ -93,9 +105,10 @@ export function getChosenSources(sessionView: SessionView, chosen: readonly stri
  * The kind several chosen files can be switched to together: “diary” when all are photos, “photo” when all are diary
  * pages, null when they are mixed or not images. Further images of a page follow their page and do not count.
  */
-export function getKindToSwitchAllTo(sources: readonly SourceView[]): "diary" | "photo" | null {
+export function getKindToSwitchAllTo(sources: readonly SourceView[]): ImageKind | null {
   const pages = sources.filter((source) => !source.partOf);
-  if (pages.length === 0 || !pages.every(isImage)) return null;
-  if (pages.every((source) => source.kind === "photo")) return "diary";
-  return pages.every((source) => source.kind === "diary") ? "photo" : null;
+  const firstKind = pages[0]?.kind;
+  if (!firstKind || !Object.hasOwn(IMAGE_KIND_SWITCHES, firstKind)) return null;
+  if (!pages.every((source) => source.kind === firstKind)) return null;
+  return IMAGE_KIND_SWITCHES[firstKind as ImageKind];
 }

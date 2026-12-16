@@ -33,7 +33,8 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
   return (
     <header className={styles.sessionHead}>
       <div className={styles.line}>
-        {/* Date, name, place and “Einsatzdaten …” stand on one baseline of text, whatever their sizes (Zuri, 15 Dec). */}
+        {/* Date, name, place and “Einsatzdaten …” stand on one baseline of text, whatever their sizes
+            (Zuri, 15 Dec). */}
         <div className={styles.identity}>
           {!naming && <p className={styles.date}>{formatDate(session.date, i18n.locale)}</p>}
           <SessionName session={session} />

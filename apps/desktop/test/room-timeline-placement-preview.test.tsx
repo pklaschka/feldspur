@@ -226,7 +226,7 @@ describe("the time axis while a clock changes", () => {
     [...within.querySelectorAll("button")].find((button) => button.textContent === text);
   const getTrackElement = (deviceLabel: string) =>
     [...getRoom().querySelectorAll("li")].find((track) => track.querySelector("h3")?.textContent === deviceLabel)!;
-  const getGhosts = (deviceLabel: string) => getTrackElement(deviceLabel).querySelectorAll("i[data-side]");
+  const getGhosts = (deviceLabel: string) => getTrackElement(deviceLabel).querySelectorAll("i[data-ghost-placement]");
 
   it("marks the first point while an anchor is set, says how far the files would move, and forgets both after", async () => {
     // Given
@@ -245,7 +245,7 @@ describe("the time axis while a clock changes", () => {
 
     // Then
     expect(getGhosts("Fotos Gehege").length).toBeGreaterThan(0);
-    expect(getGhosts("Fotos Gehege")[0]!.getAttribute("data-side")).toBe("after");
+    expect(getGhosts("Fotos Gehege")[0]!.getAttribute("data-ghost-placement")).toBe("after");
     expect(getTrackElement("Kamera Stativ").querySelector('[role="img"][aria-label="Stelle 2"]')).not.toBeNull();
     expect(track.hasAttribute("data-current")).toBe(true);
     expect(track.textContent).toContain("rückt 11:34 Min. früher");
@@ -270,7 +270,7 @@ describe("the time axis while a clock changes", () => {
     // Then: an outline where each file lay, and each moved file starts its move from there
     const ghosts = [...getGhosts("Handy Testperson A")] as HTMLElement[];
     expect(ghosts.length).toBeGreaterThan(0);
-    expect(ghosts[0]!.getAttribute("data-side")).toBe("before");
+    expect(ghosts[0]!.getAttribute("data-ghost-placement")).toBe("before");
     const movingItems = [
       ...getTrackElement("Handy Testperson A").querySelectorAll<HTMLElement>("[data-moving-into-place]"),
     ];

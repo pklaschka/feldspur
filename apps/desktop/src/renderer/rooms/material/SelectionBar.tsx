@@ -5,8 +5,8 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { getCurrentPlatform, useCommandInfo, useEscapeCommand } from "../../commands/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { Button, Kbd, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { Button, Kbd, MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { DRAG_PICTURE_ID } from "./drag.ts";
 import { getKindToSwitchAllTo } from "./fileTasks.ts";
 import { NewDeviceZone } from "./NewDeviceZone.tsx";
@@ -73,14 +73,14 @@ export function SelectionBar(props: { sources: readonly SourceView[]; sessionVie
  * go.
  */
 function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView: SessionView }) {
-  const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const { sources, sessionView } = props;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const chosenIds = sources.map((source) => source.id);
   const changeAndLetGo = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(call, {
       onSuccess: () => material.send({ type: "chooseNone" }),
-      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   const sharedDeviceId = sources.every((source) => source.deviceId === sources[0]?.deviceId)
     ? sources[0]?.deviceId

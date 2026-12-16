@@ -229,9 +229,7 @@ describe("the card of a set anchor", () => {
   const getRoom = () => document.querySelector("main")!;
   const getAnchorMarks = () => [...getRoom().querySelectorAll<HTMLElement>('button[aria-label^="Anker: "]')];
   const findAnchorCard = () =>
-    [...getRoom().querySelectorAll<HTMLElement>('[role="dialog"]')].find((dialog) =>
-      dialog.textContent.includes("Anker: A-01"),
-    );
+    [...getRoom().querySelectorAll<HTMLElement>("dialog")].find((dialog) => dialog.textContent.includes("Anker: A-01"));
   const getMenuItem = (text: string) =>
     [...getRoom().querySelectorAll('[role="menuitem"]')].find((item) => item.textContent.includes(text));
   const getDeviceClockRow = (deviceLabel: string) =>

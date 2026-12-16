@@ -32,9 +32,25 @@ export function getHandbookUrl(room: string | undefined): string {
   return getHandbookSectionUrl(known ? SECTION[room as RoomId] : START);
 }
 
+/**
+ * The groups on the “Alle Tasten” sheet in their order, each with the scope its commands are registered under.
+ *
+ * @param room Id of the open room; `undefined` outside a session.
+ * @returns The scope, or `null` when the group has no commands here.
+ */
+const KEY_SECTION_SCOPES = {
+  /** The commands of the open room; outside a session there are none. */
+  room: (room) => (room ? `rooms/${room}` : null),
+  /** The commands that apply everywhere. */
+  app: () => "app",
+} as const satisfies Record<string, (room: string | undefined) => string | null>;
+
+/** Which group on the “Alle Tasten” sheet a section is. */
+type KeySectionId = keyof typeof KEY_SECTION_SCOPES;
+
 /** A group on the “Alle Tasten” sheet: the commands of the open room, or those that apply everywhere. */
 export interface KeySection {
-  id: "room" | "app";
+  id: KeySectionId;
   commands: readonly Command[];
 }
 
@@ -47,9 +63,9 @@ export interface KeySection {
  */
 export function getKeySections(commands: readonly Command[], room: string | undefined): KeySection[] {
   const withKey = commands.filter((command) => command.keys.length > 0);
-  const sections: KeySection[] = [
-    { id: "room", commands: room ? withKey.filter((command) => command.scope === `rooms/${room}`) : [] },
-    { id: "app", commands: withKey.filter((command) => command.scope === "app") },
-  ];
+  const sections = (Object.keys(KEY_SECTION_SCOPES) as KeySectionId[]).map((id): KeySection => {
+    const scope = KEY_SECTION_SCOPES[id](room);
+    return { id, commands: scope === null ? [] : withKey.filter((command) => command.scope === scope) };
+  });
   return sections.filter((section) => section.commands.length > 0);
 }

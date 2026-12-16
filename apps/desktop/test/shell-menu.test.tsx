@@ -165,6 +165,17 @@ describe("choosing an entry", () => {
     expect(editText).toHaveBeenCalledWith("undo");
     field.remove();
   });
+  it("a menu the main process does not take is reported as a message, not lost", async () => {
+    // Given: a main process that refuses the menu
+    // When: the app sends it
+    await openApp("/overview", PROJECT, {
+      setMenu: async () => {
+        throw new TypeError("menu refused");
+      },
+    });
+    // Then: a message about the failure appears
+    expect(document.querySelectorAll('[data-toast][data-tone="bad"]').length).toBeGreaterThan(0);
+  });
 });
 
 describe("texts of the system's own windows", () => {

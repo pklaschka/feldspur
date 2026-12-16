@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { showToast, toCSSVars } from "../../ui/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { toCSSVars } from "../../ui/index.ts";
 import { getAxisFraction, formatPercent, type AxisRange } from "./axis.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
 import { EpisodeTrackItem } from "./EpisodeTrackItem.tsx";
@@ -29,17 +29,17 @@ function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: num
 
 /**
  * The episode track above the tracks, for a session that forms episodes: in front the header “Episoden” with its
- * menu, then the track lane with the gaps between episodes (sunken), the episodes themselves (`EpisodeTrackItem`, their ends can
- * be dragged) and a mark at every loud spot inside a gap; a click on a mark makes a short episode around it. Before
- * the sound tracks are analysed there are no episodes yet, and the track lane says so.
+ * menu, then the track lane with the gaps between episodes (sunken), the episodes themselves (`EpisodeTrackItem`, their
+ * ends can be dragged) and a mark at every loud spot inside a gap; a click on a mark makes a short episode around it.
+ * Before the sound tracks are analysed there are no episodes yet, and the track lane says so.
  */
 export function EpisodeTrack({ sessionView, axisRange, viewport }: EpisodeTrackProps) {
-  const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const sessionId = sessionView.session.id;
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const changeEpisodes = (call: Parameters<typeof sessionChangeMutation.mutateAsync>[0]) =>
     sessionChangeMutation.mutateAsync(call).catch((error: unknown) => {
-      showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
+      showErrorToast(error);
     });
   const loudPlainDateTimeMsList = sessionView.gaps.flatMap((gap) => gap.loudAtPlainDateTimeMs);
   return (

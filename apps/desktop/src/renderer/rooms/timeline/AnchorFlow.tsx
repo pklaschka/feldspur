@@ -1,10 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../../shared/steps.ts";
-import type { DeviceView, SessionView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import type { Platform } from "../../platform/index.ts";
-import { showToast } from "../../ui/index.ts";
 import {
   findDeviceClockFiles,
   findLikelyReferencePoint,
@@ -49,6 +48,7 @@ export interface AnchorFlowProps {
  */
 export function AnchorFlow({ sessionView, device, onClose }: AnchorFlowProps) {
   const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const files = findDeviceClockFiles(sessionView, device.id);
   const firstFile = files[0];
   const [chosenDeviceClockPoint, setChosenDeviceClockPoint] = useState<AnchorPoint | null>(null);
@@ -81,7 +81,7 @@ export function AnchorFlow({ sessionView, device, onClose }: AnchorFlowProps) {
               setSyncedClockUndoMessageText(stepName, device.id, anchoredView, i18n);
               onClose(true);
             },
-            onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+            onError: showErrorToast,
           })
         }
         onCancel={() => onClose(false)}
@@ -107,7 +107,7 @@ interface AnchorChange {
 function AnchorFlowBody(props: {
   sessionView: SessionView;
   device: DeviceView;
-  files: readonly SessionView["sources"][number][];
+  files: readonly SourceView[];
   deviceClockPoint: AnchorPoint;
   onDeviceClockPointChange: (deviceClockPoint: AnchorPoint) => void;
   note: string;

@@ -41,9 +41,10 @@ export interface TimelineTrackProps {
 
 /**
  * One track of the time axis: in front the header with the device (icon of its kind, name, how its clock stands),
- * then the track lane with everything of the device that has a position, and over it the marks of the anchors that tie its files (`AnchorMark`). The header stays in place while the track lane scrolls.
- * A diary says how many entries it holds instead of a clock; files without a device share a track “Ohne Gerät”. In
- * `memo`: selecting an item draws only the tracks of the old and the new one anew.
+ * then the track lane with everything of the device that has a position, and over it the marks of the anchors that tie
+ * its files (`AnchorMark`). The header stays in place while the track lane scrolls. A diary says how many entries it
+ * holds instead of a clock; files without a device share a track “Ohne Gerät”. In `memo`: selecting an item draws only
+ * the tracks of the old and the new one anew.
  */
 export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackProps) {
   const { track } = props;
@@ -126,7 +127,7 @@ function PlacementPreview({ placementPreview }: { placementPreview: TrackPlaceme
   return (
     <>
       {ghosts.map((ghost) => (
-        <TimelineItemGhost key={ghost.itemId} ghost={ghost} side={ghostPlacement} />
+        <TimelineItemGhost key={ghost.itemId} ghost={ghost} ghostPlacement={ghostPlacement} />
       ))}
       {pendingAnchorPoint && <PendingAnchorMark {...pendingAnchorPoint} />}
       {placementChange && <PlacementChangeLabel {...placementChange} />}

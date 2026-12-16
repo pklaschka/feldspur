@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef } from "react";
 import type { SessionView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { Button, showToast, Slider, Switch } from "../../ui/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { Button, Slider, Switch } from "../../ui/index.ts";
 import type { AxisRange } from "./axis.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
 import { Legend } from "./Legend.tsx";
@@ -27,7 +27,8 @@ export interface TimelineToolbarProps {
  * zeigen”, which turns the session's episodes on and off; at its end the legend (“Zeichenerklärung”) and the zoom.
  */
 export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolbarProps) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const legendId = useId();
   const episodesSwitchMutation = useEpisodesSwitchMutation(session.id);
   return (
@@ -38,7 +39,7 @@ export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolba
         checked={session.episodes}
         onChange={(hasEpisodes) =>
           episodesSwitchMutation.mutate(hasEpisodes, {
-            onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+            onError: showErrorToast,
           })
         }
       >

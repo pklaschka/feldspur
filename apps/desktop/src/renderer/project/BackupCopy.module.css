@@ -1,6 +1,6 @@
 /*
- * The sheet that opens a backup as a copy (`BackupCopy.tsx`): a floating sheet below the row's button, ending at its
- * right edge; in the top layer of the browser, so it needs no z-index.
+ * The sheet that opens a backup as a copy (`BackupCopy.tsx`): a `<dialog popover="auto">` floating below the row's
+ * button, ending at its right edge; in the top layer of the browser, so it needs no z-index.
  */
 @layer app {
   .backupCopy {
@@ -17,6 +17,7 @@
     border-radius: var(--radius-surface);
     padding: var(--space-4);
     background-color: var(--panel);
+    color: var(--ink);
     box-shadow: var(--shadow-floating);
     /* It stands in the table's last cell, which aligns to the end; the sheet reads from the start. */
     text-align: start;

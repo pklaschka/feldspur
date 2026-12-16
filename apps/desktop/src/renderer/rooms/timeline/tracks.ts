@@ -13,6 +13,7 @@ import type {
 } from "../../../shared/api.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 import { getDeviceClockState } from "../../platform/index.ts";
+import type { AnchorEndName } from "./anchors.ts";
 import { getAxisFraction, type AxisRange } from "./axis.ts";
 
 /** Something on a track. `startAxisFraction` and `lengthAxisFraction` are fractions of the axis (`getAxisFraction`). */
@@ -178,14 +179,14 @@ function getTracksWithAnchorPointPlacements(
 ): Track[] {
   const findFileLabel = (sourceId: string) =>
     sessionView.sources.find((source) => source.id === sourceId)?.label ?? "?";
-  const findAnchorPointOnTracks = (anchor: AnchorView, pointName: "a" | "b") => {
-    const point = anchor[pointName];
+  const findAnchorPointOnTracks = (anchor: AnchorView, endName: AnchorEndName) => {
+    const point = anchor[endName];
     for (const [trackIndex, track] of tracks.entries()) {
       const source = track.sources.find((candidate) => candidate.id === point.sourceId);
       if (source?.startPlainDateTimeMs == null) continue;
       const momentPlainDateTimeMs = source.startPlainDateTimeMs + point.atMediaMs;
       const axisFraction = getAxisFraction(axisRange, momentPlainDateTimeMs);
-      return { id: `${anchor.id}-${pointName}`, momentPlainDateTimeMs, axisFraction, trackIndex };
+      return { id: `${anchor.id}-${endName}`, momentPlainDateTimeMs, axisFraction, trackIndex };
     }
     return null;
   };
@@ -213,21 +214,58 @@ function getTracksWithAnchorPointPlacements(
   }));
 }
 
-/** The arrow keys and where they lead from an item: along its track, or to the nearest item of the next track. */
-const ARROW_KEY_MOVES = {
-  ArrowRight: { trackStep: 0, itemStep: 1 },
-  ArrowLeft: { trackStep: 0, itemStep: -1 },
-  ArrowDown: { trackStep: 1, itemStep: 0 },
-  ArrowUp: { trackStep: -1, itemStep: 0 },
-} as const satisfies Record<string, { trackStep: number; itemStep: number }>;
+/** Where an item stands on the axis: its track, and its place among the items of that track. */
+interface ItemPlace {
+  tracks: readonly Track[];
+  trackIndex: number;
+  timelineItems: readonly TimelineItem[];
+  itemIndex: number;
+}
+
+/** The item a number of steps along the same track; `null` past either end. */
+const findItemAlongTrack = ({ timelineItems, itemIndex }: ItemPlace, itemStep: 1 | -1) =>
+  timelineItems[itemIndex + itemStep]?.id ?? null;
+
+/**
+ * The item nearest in time on the next track in a direction that holds anything; `null` when no track there does.
+ */
+function findItemOnNextTrack({ tracks, trackIndex, timelineItems, itemIndex }: ItemPlace, trackStep: 1 | -1) {
+  const fromAxisFraction = timelineItems[itemIndex]!.startAxisFraction;
+  for (let index = trackIndex + trackStep; index >= 0 && index < tracks.length; index += trackStep) {
+    const nearest = tracks[index]!.timelineItems.toSorted(
+      (a, b) => Math.abs(a.startAxisFraction - fromAxisFraction) - Math.abs(b.startAxisFraction - fromAxisFraction),
+    )[0];
+    if (nearest) return nearest.id;
+  }
+  return null;
+}
+
+/**
+ * The keys that lead from one item on the axis to another, as `KeyboardEvent.key` names them, each with the item it
+ * leads to (its id, or `null` when there is nowhere to go).
+ */
+const ITEM_MOVES = {
+  /** The next item along the track. */
+  ArrowRight: (itemPlace) => findItemAlongTrack(itemPlace, 1),
+  /** The previous item along the track. */
+  ArrowLeft: (itemPlace) => findItemAlongTrack(itemPlace, -1),
+  /** The item nearest in time on the next track below that holds anything. */
+  ArrowDown: (itemPlace) => findItemOnNextTrack(itemPlace, 1),
+  /** The item nearest in time on the next track above that holds anything. */
+  ArrowUp: (itemPlace) => findItemOnNextTrack(itemPlace, -1),
+  /** The first item of the track. */
+  Home: ({ timelineItems }) => timelineItems[0]!.id,
+  /** The last item of the track. */
+  End: ({ timelineItems }) => timelineItems.at(-1)!.id,
+} as const satisfies Record<string, (itemPlace: ItemPlace) => string | null>;
 
 /** A key that leads from one item on the axis to another (`findItemIdForKey`). */
-export type ItemMoveKey = keyof typeof ARROW_KEY_MOVES | "Home" | "End";
+export type ItemMoveKey = keyof typeof ITEM_MOVES;
 
 /** Whether a key, as `KeyboardEvent.key` names it, leads from one item to another. */
 export const isItemMoveKey = (key: string): key is ItemMoveKey =>
   // `Object.hasOwn`, not `in`: “toString” and the like are no moves.
-  key === "Home" || key === "End" || Object.hasOwn(ARROW_KEY_MOVES, key);
+  Object.hasOwn(ITEM_MOVES, key);
 
 /**
  * The item a key leads to from the focused one. ← and → walk along the track, ↑ and ↓ change to the next track that
@@ -240,16 +278,5 @@ export function findItemIdForKey(tracks: readonly Track[], fromItemId: string, k
   const timelineItems = tracks[trackIndex]?.timelineItems;
   if (!timelineItems) return null;
   const itemIndex = timelineItems.findIndex((item) => item.id === fromItemId);
-  if (key === "Home") return timelineItems[0]!.id;
-  if (key === "End") return timelineItems.at(-1)!.id;
-  const move = ARROW_KEY_MOVES[key];
-  if (move.itemStep !== 0) return timelineItems[itemIndex + move.itemStep]?.id ?? null;
-  const fromAxisFraction = timelineItems[itemIndex]!.startAxisFraction;
-  for (let index = trackIndex + move.trackStep; index >= 0 && index < tracks.length; index += move.trackStep) {
-    const nearest = tracks[index]!.timelineItems.toSorted(
-      (a, b) => Math.abs(a.startAxisFraction - fromAxisFraction) - Math.abs(b.startAxisFraction - fromAxisFraction),
-    )[0];
-    if (nearest) return nearest.id;
-  }
-  return null;
+  return ITEM_MOVES[key]({ tracks, trackIndex, timelineItems, itemIndex });
 }

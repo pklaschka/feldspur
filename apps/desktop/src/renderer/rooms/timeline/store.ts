@@ -14,7 +14,7 @@ import type { RememberedViewport } from "./timelineViewport.ts";
  * (“Feinabgleich”), named by its anchor. `anchorCheck`: a set anchor is listened to (“Anhören” on its card and in its
  * device's menu), named by its id.
  */
-type TaskPanelFlow =
+export type TaskPanelFlow =
   | { kind: "proposalCheck"; anchorId: string }
   | { kind: "anchor"; deviceId: string }
   | { kind: "anchorRefinement"; anchorId: string }
@@ -40,7 +40,8 @@ export interface TimelineState {
   isTaskPanelCollapsed: boolean;
   /**
    * The flow that stands in the place of the task; `null`: the task itself is shown. Forgotten as the room is left
-   * or what the flow is about is gone (`useProposalCheck`, `useAnchorFlowDevice`, `useAnchorRefinement`, `useAnchorCheck`).
+   * or what the flow is about is gone (`useProposalCheck`, `useAnchorFlowDevice`, `useAnchorRefinement`,
+   * `useAnchorCheck`).
    */
   taskPanelFlow: TaskPanelFlow | null;
   /** What the flow `anchor` shows on the axis meanwhile; `null` outside of it. */

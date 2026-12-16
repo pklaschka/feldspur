@@ -34,13 +34,14 @@ function useOpenBackupCopyMutation() {
 /**
  * A backup row's button “Als Kopie öffnen” and the sheet it opens below the row: what opening a copy means, where the
  * copy goes (“Speicherort ändern…” asks the system's save dialog), “Abbrechen” and “Kopie öffnen”. The sheet is a
- * `popover="auto"` anchored at the button: Esc or a click elsewhere closes it, and focus returns to the button.
+ * `<dialog popover="auto">` anchored at the button: opening moves the focus onto the sheet, Esc or a click elsewhere
+ * closes it, and focus returns to the button.
  */
 export function BackupCopy(props: { backup: ListedBackup }) {
   const { i18n, t } = useLingui();
   const sheetId = useId();
-  const sheet = useRef<HTMLDivElement>(null);
-  const when = formatDateTime(props.backup.createdAt, i18n.locale);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const backupDateTime = formatDateTime(props.backup.createdAt, i18n.locale);
   // As an object: React's types do not know the invoker attributes yet (as in `ui/Menu.tsx`).
   const showSheet = { commandfor: sheetId, command: "show-popover" };
   return (
@@ -50,31 +51,32 @@ export function BackupCopy(props: { backup: ListedBackup }) {
         {...showSheet}
         aria-label={t({
           comment:
-            "Backups: name of the button of one row; {when}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated",
-          message: `Sicherung vom ${when} als Kopie öffnen`,
+            "Backups: name of the button of one row; {backupDateTime}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated",
+          message: `Sicherung vom ${backupDateTime} als Kopie öffnen`,
         })}
       >
         <Trans comment="Backups: button of one row; a sheet asks where the copy goes">Als Kopie öffnen</Trans>
       </Button>
-      <div
+      <dialog
         id={sheetId}
         ref={sheet}
         popover="auto"
-        role="dialog"
+        tabIndex={-1}
         aria-labelledby={`${sheetId}-heading`}
         className={styles.backupCopy}
-        // The sheet starts at its main button; a popover takes no focus by itself.
-        onToggle={(event) =>
-          event.newState === "open" && sheet.current?.querySelector<HTMLElement>("[data-primary]")?.focus()
-        }
+        // Into the sheet on opening, as with the other sheets (`Legend`, `DeviceClockHelp`): a screen reader names it,
+        // reads what opening a copy means, and Tab goes on inside. A popover takes no focus by itself.
+        onToggle={(event) => {
+          if (event.newState === "open") sheet.current?.focus();
+        }}
       >
         <BackupCopyForm
           backup={props.backup}
           headingId={`${sheetId}-heading`}
-          when={when}
+          backupDateTime={backupDateTime}
           onCancel={() => sheet.current?.hidePopover()}
         />
-      </div>
+      </dialog>
     </>
   );
 }
@@ -83,7 +85,12 @@ export function BackupCopy(props: { backup: ListedBackup }) {
  * The content of the sheet: what opening means, the place of the copy and the buttons. It starts at the suggested
  * place; a place chosen with “Speicherort ändern…” stays while the page is open, also when the sheet closes.
  */
-function BackupCopyForm(props: { backup: ListedBackup; headingId: string; when: string; onCancel: () => void }) {
+function BackupCopyForm(props: {
+  backup: ListedBackup;
+  headingId: string;
+  backupDateTime: string;
+  onCancel: () => void;
+}) {
   const platform = usePlatform();
   const openCopyMutation = useOpenBackupCopyMutation();
   const [copyPath, setCopyPath] = useState(props.backup.copyPath);
@@ -92,13 +99,13 @@ function BackupCopyForm(props: { backup: ListedBackup; headingId: string; when: 
     // A cancelled dialog returns null; then the place stays.
     onSuccess: (chosenPath) => chosenPath && setCopyPath(chosenPath),
   });
-  const when = props.when;
-  const failed = openCopyMutation.error ?? chooseMutation.error;
+  const backupDateTime = props.backupDateTime;
+  const shownError = openCopyMutation.error ?? chooseMutation.error;
   return (
     <>
       <h2 id={props.headingId} className={styles.heading}>
-        <Trans comment="Backups: heading of the sheet that opens a backup as a copy; {when}: date and time of the backup">
-          Sicherung vom {when} öffnen
+        <Trans comment="Backups: heading of the sheet that opens a backup as a copy; {backupDateTime}: date and time of the backup">
+          Sicherung vom {backupDateTime} öffnen
         </Trans>
       </h2>
       <p className={styles.what}>
@@ -113,7 +120,7 @@ function BackupCopyForm(props: { backup: ListedBackup; headingId: string; when: 
       >
         <TextInput readOnly value={copyPath} />
       </Field>
-      {failed && <ErrorNote error={failed} />}
+      {shownError && <ErrorNote error={shownError} />}
       <div className={styles.actions}>
         <Button size="sm" disabled={chooseMutation.isPending} onClick={() => chooseMutation.mutate()}>
           <Trans comment="Backups: button that asks with the system's save dialog where the copy goes">
@@ -126,7 +133,6 @@ function BackupCopyForm(props: { backup: ListedBackup; headingId: string; when: 
         <Button
           size="sm"
           variant="primary"
-          data-primary
           disabled={openCopyMutation.isPending}
           onClick={() => openCopyMutation.mutate({ backupPath: props.backup.path, copyPath })}
         >

@@ -81,10 +81,11 @@ function getSeekToPointer(viewport: TimelineViewport, axisRange: AxisRange) {
 /**
  * The time axis itself: a ruler with the times and, below it, the episode track of a session that forms episodes
  * (`EpisodeTrack`) and one track per device (`TimelineTrack`), on one sheet. The
- * headers of the tracks stay in place at the left under “Gerät und Uhr”, the track lanes scroll sideways; the wheel zooms
- * around the pointer, Shift and the wheel scroll. A click puts the playhead where it lands and, on an item, selects
- * it, which the address then carries; a double click opens it where one goes on working with it, and a card at the
- * item under the pointer says more about it. The marks of the set anchors open the anchor's card (`AnchorCard`). Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
+ * headers of the tracks stay in place at the left under “Gerät und Uhr”, the track lanes scroll sideways; the wheel
+ * zooms around the pointer, Shift and the wheel scroll. A click puts the playhead where it lands and, on an item,
+ * selects it, which the address then carries; a double click opens it where one goes on working with it, and a card at
+ * the item under the pointer says more about it. The marks of the set anchors open the anchor's card (`AnchorCard`).
+ * Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
  * the first and last of the track.
  */
 export function Timeline(props: TimelineProps) {

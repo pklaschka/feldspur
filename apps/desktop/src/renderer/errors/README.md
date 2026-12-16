@@ -12,6 +12,9 @@ Modul unter der Kennung nach, in der Sprache der Oberfläche.
 - `ErrorNote`: die Meldung an der Stelle, an der der Fehler auftrat. Nimmt, was ein `catch`, eine Abfrage
   (`mutation.error`) oder der Router liefert.
 - `getShownError(error, i18n)`: Titel und Hinweis als Text, für eine eigene Stelle (am Feld, in einer Zeile).
+- `useErrorToast()`: die Funktion, die einen Fehler als kurze Meldung (`showToast` aus `ui`) zeigt, für `onError`
+  einer Mutation und `catch` in einem Handler, wo kein `ErrorNote` Platz hat. Titel und Hinweis stehen darin in
+  einer Zeile. `useErrorToast({ persistent: true })` für eine Meldung, die bleibt, bis man sie schließt.
 
 ## Der Weg eines Fehlers
 

@@ -63,16 +63,19 @@ export function createVolumeRouting(audioContext: AudioContext, appliedVolume: A
     attack: LIMITER.attackSeconds,
     release: LIMITER.releaseSeconds,
   });
-  let current: AppliedVolume | null | undefined;
-  const setAppliedVolume = (next: AppliedVolume | null) => {
-    const isSame = current !== undefined && current?.gainDb === next?.gainDb && current?.compress === next?.compress;
+  let currentAppliedVolume: AppliedVolume | null | undefined;
+  const setAppliedVolume = (nextAppliedVolume: AppliedVolume | null) => {
+    const isSame =
+      currentAppliedVolume !== undefined &&
+      currentAppliedVolume?.gainDb === nextAppliedVolume?.gainDb &&
+      currentAppliedVolume?.compress === nextAppliedVolume?.compress;
     if (isSame) return;
-    current = next;
+    currentAppliedVolume = nextAppliedVolume;
     for (const node of [input, compressor, limiter]) node.disconnect();
-    input.gain.value = next ? toGain(next.gainDb) : 1;
+    input.gain.value = nextAppliedVolume ? toGain(nextAppliedVolume.gainDb) : 1;
     // Unchanged means untouched: no limiter either, as the montage applies no filter then.
-    if (!next) input.connect(output);
-    else if (next.compress) input.connect(compressor).connect(limiter).connect(output);
+    if (!nextAppliedVolume) input.connect(output);
+    else if (nextAppliedVolume.compress) input.connect(compressor).connect(limiter).connect(output);
     else input.connect(limiter).connect(output);
   };
   setAppliedVolume(appliedVolume);
@@ -125,7 +128,9 @@ export function applyVolume(player: HTMLMediaElement, appliedVolume: AppliedVolu
   routingsByPlayer.set(player, playerRouting);
 }
 
-/** Leads a player's sound through its routing to the loudspeakers; connecting what is connected already changes nothing. */
+/**
+ * Leads a player's sound through its routing to the loudspeakers; connecting what is connected already changes nothing.
+ */
 function connectToLoudspeakers({ mediaSource, volumeRouting }: PlayerRouting): void {
   mediaSource.connect(volumeRouting.input);
   volumeRouting.output.connect(mediaSource.context.destination);

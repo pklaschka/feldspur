@@ -18,7 +18,7 @@ import { formatBytes, formatDateTime } from "../i18n/index.ts";
 import { getBackupsQuery, usePlatform } from "../platform/index.ts";
 import { Badge, Button, Icon, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
 import { BackupCopy } from "./BackupCopy.tsx";
-import { BackupLatestChangesSentence } from "./BackupLatestChanges.tsx";
+import { BackupLatestChangesSentence } from "./BackupLatestChangesSentence.tsx";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./Backups.module.css";
 
@@ -57,12 +57,12 @@ function useBackups() {
  */
 export function Backups() {
   const { overview, error, createMutation, showFolderMutation } = useBackups();
-  const failed = error ?? createMutation.error ?? showFolderMutation.error;
+  const shownError = error ?? createMutation.error ?? showFolderMutation.error;
   // A section of the page without a name of its own: the sheet inside is the named region.
   return (
     <section className={styles.backups}>
       {/* Above the sheet, not inside it: a message is a box of its own. */}
-      {failed && <ErrorNote error={failed} />}
+      {shownError && <ErrorNote error={shownError} />}
       {overview?.lastError && <ErrorNote error={restoreFromWire(overview.lastError)} />}
       <WithAside
         aside={overview && <HowItWorks overview={overview} />}
@@ -110,7 +110,7 @@ export function Backups() {
 function BackupList(props: { overview: BackupOverview }) {
   const { t } = useLingui();
   const [showsOlder, setShowsOlder] = useState(false);
-  const rows = useRef<HTMLTableSectionElement>(null);
+  const backupRows = useRef<HTMLTableSectionElement>(null);
   const { backups } = props.overview;
   if (backups.length === 0) {
     return (
@@ -124,7 +124,7 @@ function BackupList(props: { overview: BackupOverview }) {
   const showOlder = () => {
     // The button goes once the older rows are there; focus moves on to the first of them instead of to the page.
     flushSync(() => setShowsOlder(true));
-    rows.current?.children[NEWEST_BACKUPS_SHOWN]?.querySelector("button")?.focus();
+    backupRows.current?.children[NEWEST_BACKUPS_SHOWN]?.querySelector("button")?.focus();
   };
   return (
     <div className={styles.list}>
@@ -136,7 +136,7 @@ function BackupList(props: { overview: BackupOverview }) {
         })}
       >
         <BackupListHeader />
-        <tbody ref={rows}>
+        <tbody ref={backupRows}>
           {shownBackups.map((backup) => (
             <BackupRow key={backup.path} backup={backup} />
           ))}
@@ -229,8 +229,8 @@ function BackupRow(props: { backup: ListedBackup }) {
 function HowItWorks(props: { overview: BackupOverview }) {
   const { i18n } = useLingui();
   const { overview } = props;
-  const keep = overview.keepAutomatic;
-  const last = overview.lastAutomaticAt && formatDateTime(overview.lastAutomaticAt, i18n.locale);
+  const keptCount = overview.keepAutomatic;
+  const lastBackupDateTime = overview.lastAutomaticAt && formatDateTime(overview.lastAutomaticAt, i18n.locale);
   return (
     <Sheet quiet heading={<Trans comment="Heading of the note on how backups work">So sichert Feldspur</Trans>}>
       <div className={styles.how}>
@@ -241,13 +241,15 @@ function HowItWorks(props: { overview: BackupOverview }) {
           </Trans>
         </p>
         <p>
-          <Trans comment="Backups: {keep} is how many automatic backups are kept">
-            Die letzten {keep} automatischen Sicherungen bleiben, von Hand angelegte immer.
+          <Trans comment="Backups: {keptCount} is how many automatic backups are kept">
+            Die letzten {keptCount} automatischen Sicherungen bleiben, von Hand angelegte immer.
           </Trans>
         </p>
-        {last && (
+        {lastBackupDateTime && (
           <p className={styles.last}>
-            <Trans comment="Backups: {last}: date and time">Zuletzt automatisch gesichert: {last}</Trans>
+            <Trans comment="Backups: {lastBackupDateTime}: date and time of the last automatic backup">
+              Zuletzt automatisch gesichert: {lastBackupDateTime}
+            </Trans>
           </p>
         )}
         <p className={styles.folder}>

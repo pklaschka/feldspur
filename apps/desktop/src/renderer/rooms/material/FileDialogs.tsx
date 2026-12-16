@@ -1,8 +1,8 @@
 /**
  * The dialogs about one file of the room “Material”: another device, another session, a time of day by hand, a page
  * for an image, a recording to continue.
- * Drawn once by the room; which one is open and for which file is in the room's store (`shownFileDialog`), set by the file's
- * menu. A list of several hundred files would otherwise carry three dialogs per row.
+ * Drawn once by the room; which one is open and for which file is in the room's store (`shownFileDialog`), set by the
+ * file's menu. A list of several hundred files would otherwise carry three dialogs per row.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../shared/api.ts";

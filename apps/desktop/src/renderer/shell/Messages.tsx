@@ -1,16 +1,17 @@
 /**
  * The place for short messages (“Quelle entfernt”, with “Rückgängig”) and the key that leads there. A message appears
- * at the upper edge of the page and is announced, but it does not take focus; without the key, a keyboard or screen reader user
- * would have to tab through the whole page to reach its button (finding of the screen reader run of stage 1).
+ * at the upper edge of the page and is announced, but it does not take focus; without the key, a keyboard or screen
+ * reader user would have to tab through the whole page to reach its button (finding of the screen reader run of stage
+ * 1).
  */
 import { useLingui } from "@lingui/react/macro";
 import { restoreFromWire } from "@feldspur/core/errors";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useCommand } from "../commands/index.ts";
-import { formatErrorLine } from "../errors/index.ts";
+import { useErrorToast } from "../errors/index.ts";
 import { usePlatform } from "../platform/index.ts";
-import { announce, focusToasts, showToast, ToastRegion } from "../ui/index.ts";
+import { announce, focusToasts, ToastRegion } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 
 /**
@@ -19,14 +20,12 @@ import { NAV_COMMANDS } from "./commands.ts";
  * start too, for an error from before the window was there.
  */
 function useOpenErrorsFromOutside() {
-  const { i18n } = useLingui();
+  const showLastingErrorToast = useErrorToast({ persistent: true });
   const platform = usePlatform();
   // A failed question is not shown: the next failed opening asks again.
   const { mutate: showOpenError } = useMutation({
     mutationFn: () => platform.takeOpenErrorFromOutside(),
-    onSuccess: (openError) =>
-      openError &&
-      showToast({ tone: "bad", text: formatErrorLine(restoreFromWire(openError), i18n), persistent: true }),
+    onSuccess: (openError) => openError && showLastingErrorToast(restoreFromWire(openError)),
   });
   useEffect(() => {
     showOpenError();

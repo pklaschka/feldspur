@@ -122,7 +122,7 @@ describe("the sentences after a clock was synced", () => {
     const message = getMessage({ ...VIEW, sources }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
 
     // Then
-    expect(message.text).toBe("1 Tagebuchscan und 2 Dateien liegen jetzt 0:12 Min. früher.");
+    expect(message.text).toBe("1 Tagebuchscan und 2 weitere Dateien liegen jetzt 0:12 Min. früher.");
   });
 
   it("go by what the change answered, not by the view the room showed before", () => {

@@ -1,6 +1,6 @@
 /*
- * The table of clocks (`DeviceClockTable.tsx`) and what its rows share (`DeviceClockRow.tsx`, `DeviceClockOffsetRow.tsx` bring their
- * own): the columns keep their widths while a row turns into fields.
+ * The table of clocks (`DeviceClockTable.tsx`) and what its rows share (`DeviceClockRow.tsx`,
+ * `DeviceClockOffsetRow.tsx` bring their own): the columns keep their widths while a row turns into fields.
  */
 @layer app {
   .deviceClockTable {

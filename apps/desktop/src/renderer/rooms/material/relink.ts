@@ -5,7 +5,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { invalidateProjectOriginals, setSessionView, usePlatform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
@@ -20,13 +20,13 @@ export const needsRelink = (source: SourceView) => FILTERS.originalMissing(sourc
  * rows that need it use this, so the other rows carry no mutation.
  *
  * @param sessionId The session whose view the reply replaces.
- * @returns `relink` and `acceptNewVersion`, which take the source (`SourceView`); `isPending` while the dialog is open or the file is
- *   being read.
+ * @returns `relink` and `acceptNewVersion`, which take the source (`SourceView`); `isPending` while the dialog is open
+ *   or the file is being read.
  */
 export function useRelink(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   /** After a change: the session's new view, the page “Originaldateien” anew, and a message. */
   const showChange = (sessionView: SessionView | null, text: string) => {
     if (!sessionView) return; // the file dialog was cancelled
@@ -34,7 +34,7 @@ export function useRelink(sessionId: string) {
     invalidateProjectOriginals(client);
     showToast({ text });
   };
-  const showFailure = (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
+  const showErrorToast = useErrorToast();
   const relinkMutation = useMutation({
     mutationFn: (source: SourceView) => platform.relinkOriginal(source.id),
     onSuccess: (sessionView, { label: fileLabel }) =>
@@ -45,7 +45,7 @@ export function useRelink(sessionId: string) {
           message: `${fileLabel}: Original wieder verknüpft.`,
         }),
       ),
-    onError: showFailure,
+    onError: showErrorToast,
   });
   const acceptMutation = useMutation({
     mutationFn: (source: SourceView) => platform.acceptOriginalVersion(source.id),
@@ -58,7 +58,7 @@ export function useRelink(sessionId: string) {
           message: `${fileLabel}: Neue Fassung übernommen.`,
         }),
       ),
-    onError: showFailure,
+    onError: showErrorToast,
   });
   return {
     relink: (source: SourceView) => relinkMutation.mutate(source),

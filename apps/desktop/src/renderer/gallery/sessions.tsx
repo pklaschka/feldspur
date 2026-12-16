@@ -1,6 +1,7 @@
 /**
  * States of the gallery for sessions as a whole: the overview with and without sessions, a session just created and
- * named in its header, its details, renaming in the header, the session's menu in the bar and the question before deleting.
+ * named in its header, its details, renaming in the header, the session's menu in the bar and the question before
+ * deleting.
  */
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";

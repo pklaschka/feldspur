@@ -9,7 +9,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { DeviceView, SessionView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { formatUtcOffset } from "../../i18n/index.ts";
 import { setSessionView, usePlatform } from "../../platform/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
@@ -33,7 +33,8 @@ const DEVICE_DIALOG_KEYS = {
 
 /** Re-reading the time evidence of a device from its original files, with a message on what came of it. */
 function useRereadMutation(device: DeviceView, sessionId: string) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const platform = usePlatform();
   const client = useQueryClient();
   return useMutation({
@@ -62,7 +63,7 @@ function useRereadMutation(device: DeviceView, sessionId: string) {
         });
       }
     },
-    onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+    onError: showErrorToast,
   });
 }
 
@@ -78,7 +79,8 @@ function useRereadMutation(device: DeviceView, sessionId: string) {
  */
 // long-function: one menu whose entries read best in the order they are shown
 export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView; onRename: () => void }) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const { device, sessionView } = props;
   const { id, label, checkedCount } = device;
   const sessionId = sessionView.session.id;
@@ -87,7 +89,7 @@ export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView
   const rereadMutation = useRereadMutation(device, sessionId);
   const changeDirectly = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(call, {
-      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   // A diary or notes have no clock of their own: nothing to set a zone for, no time evidence in the files.
   const hasOwnClock = device.kind !== "diary" && device.kind !== "note";

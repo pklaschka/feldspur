@@ -1,7 +1,8 @@
 /**
  * Toast (= „Hinweis mit Rückgängig“): the place at the upper edge of the page where a message appears after an
- * action, with an icon that says what it tells and one way to take the action back. Built on the platform (Modern Web Guidance, “persistent-toast-notifications”): one
- * `popover="manual"` as a named region, always the same place; every message is announced through `announce`.
+ * action, with an icon that says what it tells and one way to take the action back. Built on the platform (Modern Web
+ * Guidance, “persistent-toast-notifications”): one `popover="manual"` as a named region, always the same place; every
+ * message is announced through `announce`.
  *
  * Only for what may be missed, because a message goes after a while. What a person needs in order to go on is a
  * `Note` in the page or a `Dialog`. While a dialog is open, messages wait: the page behind it is out of reach.

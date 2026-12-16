@@ -3,8 +3,9 @@
  * the audio tracks matched clearly enough to accept it without listening first; and whether a device's audio tracks
  * were compared without any suggestion coming out of it; and which device the table and the axis set off.
  */
-import type { DeviceView, ProposalView, SessionView, SourceView } from "../../../shared/api.ts";
+import type { DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { findDeviceProposal } from "../../platform/index.ts";
+import { isRecording } from "./anchorPoints.ts";
 
 /**
  * The highest confidence a weak match can get: the analysis puts a match it calls certain into 0.5 … 1 and every
@@ -31,16 +32,14 @@ export function findClearProposals(sessionView: Pick<SessionView, "devices" | "p
   });
 }
 
-/** Kinds of files that carry an audio track the audio analysis compares. */
-const AUDIO_TRACK_KINDS: ReadonlySet<SourceView["kind"]> = new Set(["audio", "video"]);
-
 /**
  * Was every audio track of the device compared without a suggestion coming out of it? Only then the row may say “kein
  * Vorschlag”: before the search, or while some of its recordings wait for it, nothing is known yet.
  */
 export function hasFruitlessAnalysis(device: DeviceView, sessionView: SessionView): boolean {
   const audioTrackSources = sessionView.sources.filter(
-    (source) => source.deviceId === device.id && AUDIO_TRACK_KINDS.has(source.kind),
+    // Recordings carry the audio tracks the audio analysis compares.
+    (source) => source.deviceId === device.id && isRecording(source),
   );
   return audioTrackSources.length > 0 && audioTrackSources.every((source) => source.hasAudioAnalysis);
 }

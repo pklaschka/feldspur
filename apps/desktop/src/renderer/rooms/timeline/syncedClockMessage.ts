@@ -4,30 +4,17 @@
  * says where the moved files lay before (`SessionView.placementsBeforeChange`), so the message says what happened
  * and not what was expected. Pure functions; the catalog is passed in.
  */
-import type { I18n, MessageDescriptor } from "@lingui/core";
+import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { formatDurationDigitsWithDays, formatDurationWithDaysAndUnit } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatDurationWithDaysAndUnit, KIND_COUNT, KINDS } from "../../i18n/index.ts";
 import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
 
 /**
- * “1 Video”, “5 Fotos”: a count of moved files of one kind, in the order the message lists them. The words are those
- * of the room “Material” (`rooms/material/kinds.ts`), except that files of no known kind are plain “Dateien”.
+ * `formatDurationWithDaysAndUnit` writes whole seconds: a shift below half a second shows as “0:00” and is not worth a
+ * sentence.
  */
-const KIND_COUNT_TEXT = {
-  /* lingui-set comment="Part of the message after a clock was synced: how many files of one kind moved" */
-  video: (count) => msg`${plural(count, { one: "# Video", other: "# Videos" })}`,
-  audio: (count) => msg`${plural(count, { one: "# Tonaufnahme", other: "# Tonaufnahmen" })}`,
-  photo: (count) => msg`${plural(count, { one: "# Foto", other: "# Fotos" })}`,
-  diary: (count) => msg`${plural(count, { one: "# Tagebuchscan", other: "# Tagebuchscans" })}`,
-  note: (count) => msg`${plural(count, { one: "# Notiz", other: "# Notizen" })}`,
-  gps: (count) => msg`${plural(count, { one: "# GPS-Spur", other: "# GPS-Spuren" })}`,
-  other: (count) => msg`${plural(count, { one: "# Datei", other: "# Dateien" })}`,
-  /* lingui-reset */
-} as const satisfies Record<SourceView["kind"], (count: number) => MessageDescriptor>;
-
-/** `formatDurationWithDaysAndUnit` writes whole seconds: a shift below half a second shows as “0:00” and is not worth a sentence. */
 const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /**
@@ -113,11 +100,9 @@ function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFil
   const roundedPlacementChangeDurationMs =
     Math.round(Math.abs(placementChangeDurationMs) / SECOND_DURATION_MS) * SECOND_DURATION_MS;
   if (files.length === 0 || roundedPlacementChangeDurationMs === 0) return "";
-  const countedKinds = Object.keys(KIND_COUNT_TEXT) as SourceView["kind"][];
-  const kindCounts = countedKinds
-    .map((kind) => ({ kind, count: files.filter((source) => source.kind === kind).length }))
+  const kindCounts = KINDS.map((kind) => ({ kind, count: files.filter((source) => source.kind === kind).length }))
     .filter(({ count }) => count > 0)
-    .map(({ kind, count }) => i18n._(KIND_COUNT_TEXT[kind](count)));
+    .map(({ kind, count }) => i18n._(KIND_COUNT[kind](count)));
   const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
   const placementChangeDuration = formatDurationWithDaysAndUnit(placementChangeDurationMs, i18n);
   const fileCount = files.length;

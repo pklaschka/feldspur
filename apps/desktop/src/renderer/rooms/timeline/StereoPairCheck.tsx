@@ -85,8 +85,8 @@ export function ListenAgainButton({ pairPlayer }: { pairPlayer: StereoPairPlayer
 }
 
 /**
- * The two players of the pane, one per recording of the pair. The reference only sounds; the other recording shows its picture when it is a
- * video, with its name in a corner. Both allow `crossOrigin`, so each can be routed to one ear.
+ * The two players of the pane, one per recording of the pair. The reference only sounds; the other recording shows its
+ * picture when it is a video, with its name in a corner. Both allow `crossOrigin`, so each can be routed to one ear.
  */
 function StereoPairCheckPlayers(props: {
   pair: StereoPair;

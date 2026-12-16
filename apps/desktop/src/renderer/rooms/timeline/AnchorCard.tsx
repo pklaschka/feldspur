@@ -3,12 +3,12 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { useRef } from "react";
 import type { AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 import { useCommand, useCommandInfo } from "../../commands/index.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { getDeviceClockState } from "../../platform/index.ts";
-import { Button, Icon, IconButton, Kbd, showToast } from "../../ui/index.ts";
+import { Button, Icon, IconButton, Kbd } from "../../ui/index.ts";
 import { findAnchorRefinement } from "./anchorRefinement.ts";
-import { timeline } from "./store.ts";
+import { timeline, type TaskPanelFlow } from "./store.ts";
 import { findAnchoredDevice, findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { useOpenAnchor } from "./useOpenAnchor.ts";
@@ -32,8 +32,8 @@ export interface AnchorCardProps {
  * close it and take the anchor out of the address. An anchor that is gone (deleted, undone elsewhere) closes it too.
  */
 export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
-  const card = useRef<HTMLDivElement>(null);
-  const { i18n } = useLingui();
+  const card = useRef<HTMLDialogElement>(null);
+  const showErrorToast = useErrorToast();
   const { anchor, closeAnchor } = useOpenAnchor(sessionView, card);
   const hasAnchor = anchor !== null;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
@@ -46,18 +46,17 @@ export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
       sessionChangeMutation.mutate((platform) => platform.removeAnchor(anchor.id), {
         onSuccess: onDeleted,
         // The card stays open, and with it the focus.
-        onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+        onError: showErrorToast,
       });
     },
     hasAnchor,
   );
   const headingId = `${id}-heading`;
   return (
-    <div
+    <dialog
       id={id}
       ref={card}
       popover="auto"
-      role="dialog"
       tabIndex={-1}
       aria-labelledby={headingId}
       className={styles.anchorCard}
@@ -69,7 +68,7 @@ export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
       {anchor && (
         <AnchorCardBody anchor={anchor} sessionView={sessionView} headingId={headingId} onClose={closeAnchor} />
       )}
-    </div>
+    </dialog>
   );
 }
 
@@ -126,18 +125,18 @@ function AnchorCardBody(props: {
  * its flow in the task panel (`AnchorCheckFlow`, `AnchorRefinementFlow`).
  */
 function AnchorFlowButtons({ anchorId, onClose }: { anchorId: string; onClose: () => void }) {
-  const startFlow = (kind: "anchorCheck" | "anchorRefinement") => {
+  const startFlow = (flow: TaskPanelFlow) => {
     onClose();
-    timeline.send({ type: "startFlow", flow: { kind, anchorId } });
+    timeline.send({ type: "startFlow", flow });
   };
   return (
     <>
-      <Button size="sm" icon="headphones" onClick={() => startFlow("anchorCheck")}>
+      <Button size="sm" icon="headphones" onClick={() => startFlow({ kind: "anchorCheck", anchorId })}>
         <Trans comment="Button on the card of an anchor between two recordings: lets the two sound together in the task panel, as the anchor lays them">
           Anhören
         </Trans>
       </Button>
-      <Button size="sm" onClick={() => startFlow("anchorRefinement")}>
+      <Button size="sm" onClick={() => startFlow({ kind: "anchorRefinement", anchorId })}>
         <Trans comment="Button on the card of an anchor between two recordings: opens its fine alignment in the task panel">
           Fein abgleichen
         </Trans>

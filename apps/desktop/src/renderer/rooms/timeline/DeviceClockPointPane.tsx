@@ -14,6 +14,26 @@ import { FilePicker } from "./FilePicker.tsx";
 import { FramePicker } from "./FramePicker.tsx";
 
 /**
+ * What the file of the first point can be, each with the words above the time the device's clock showed there. A
+ * diary scan counts as a photo: it, too, shows one moment.
+ */
+const DEVICE_CLOCK_TIME_LEADS = {
+  /** A recording: the point is a place in it. */
+  recording: msg({
+    comment: "In “Anker setzen” above the time the device's clock showed at the point of a recording",
+    message: "Die Aufnahme sagt",
+  }),
+  /** A photo: the point is the moment it was taken. */
+  photo: msg({
+    comment: "In “Anker setzen” above the time the device's clock showed when a photo was taken",
+    message: "Das Foto sagt",
+  }),
+} as const satisfies Record<string, MessageDescriptor>;
+
+/** What the file of the first point is: a recording or a photo. */
+type DeviceClockFileKind = keyof typeof DEVICE_CLOCK_TIME_LEADS;
+
+/**
  * The hint below the time in the first pane: what kind of point to look for, by where the time of the moment comes
  * from (the second pane) and whether the chosen file is a recording or a photo.
  */
@@ -40,7 +60,7 @@ const DEVICE_CLOCK_POINT_HINT = {
       message: "Wähl ein Foto, auf dem eine Uhrzeit zu sehen ist, etwa eine Uhr oder ein Bildschirm.",
     }),
   },
-} as const satisfies Record<ReferenceTimeOrigin, Record<"recording" | "photo", MessageDescriptor>>;
+} as const satisfies Record<ReferenceTimeOrigin, Record<DeviceClockFileKind, MessageDescriptor>>;
 
 /** Properties of `DeviceClockPointPane`. */
 export interface DeviceClockPointPaneProps {
@@ -58,15 +78,15 @@ export interface DeviceClockPointPaneProps {
 }
 
 /**
- * The first pane of “Anker setzen”: a point in a file of the device whose clock is to be synced. The `FilePicker` below the
- * picture chooses the file; beside it stands what the device's clock showed at the point, and a hint what point to
+ * The first pane of “Anker setzen”: a point in a file of the device whose clock is to be synced. The `FilePicker` below
+ * the picture chooses the file; beside it stands what the device's clock showed at the point, and a hint what point to
  * look for: one found again in a recording, or one at which a time can be seen or heard.
  */
 export function DeviceClockPointPane(props: DeviceClockPointPaneProps) {
   const { deviceLabel, files, deviceClockPoint, onChange, referenceTimeOrigin, playedFileId } = props;
   const { t, i18n } = useLingui();
   const { source } = deviceClockPoint;
-  const hint = i18n._(DEVICE_CLOCK_POINT_HINT[referenceTimeOrigin][isRecording(source) ? "recording" : "photo"]);
+  const fileKind: DeviceClockFileKind = isRecording(source) ? "recording" : "photo";
   return (
     <AnchorPointPane
       stepNumber={1}
@@ -98,23 +118,11 @@ export function DeviceClockPointPane(props: DeviceClockPointPaneProps) {
         </>
       }
       timeAtPoint={
-        isRecording(source) ? (
-          <>
-            <Trans comment="In “Anker setzen” above the time the device's clock showed at the point of a recording">
-              Die Aufnahme sagt
-            </Trans>
-            <AnchorPointTime plainTimeString={toPlainTimeString(getDeviceClockPlainDateTimeMs(deviceClockPoint))} />
-            {hint}
-          </>
-        ) : (
-          <>
-            <Trans comment="In “Anker setzen” above the time the device's clock showed when a photo was taken">
-              Das Foto sagt
-            </Trans>
-            <AnchorPointTime plainTimeString={toPlainTimeString(getDeviceClockPlainDateTimeMs(deviceClockPoint))} />
-            {hint}
-          </>
-        )
+        <>
+          {i18n._(DEVICE_CLOCK_TIME_LEADS[fileKind])}
+          <AnchorPointTime plainTimeString={toPlainTimeString(getDeviceClockPlainDateTimeMs(deviceClockPoint))} />
+          {i18n._(DEVICE_CLOCK_POINT_HINT[referenceTimeOrigin][fileKind])}
+        </>
       }
     />
   );

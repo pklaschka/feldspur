@@ -391,7 +391,7 @@ describe("fine alignment in the task panel", () => {
       getSession: async () => VIEW_WITH_INNER_ANCHOR,
       waveformPeaks,
     });
-    const card = [...getRoom().querySelectorAll('[role="dialog"]')].find((dialog) =>
+    const card = [...getRoom().querySelectorAll("dialog")].find((dialog) =>
       dialog.textContent.includes("Anker: A-01"),
     )!;
 

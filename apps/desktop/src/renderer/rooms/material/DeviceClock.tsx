@@ -161,7 +161,7 @@ function UtcChoice(props: { stampsAreUtc: boolean; onChange: (stampsAreUtc: bool
  */
 function StampMeaningChoice(props: {
   chosen: StampMeaning;
-  detected: "start" | "end";
+  detected: Exclude<StampMeaning, "auto">;
   onChange: (stampMeaning: StampMeaning) => void;
 }) {
   const { t } = useLingui();

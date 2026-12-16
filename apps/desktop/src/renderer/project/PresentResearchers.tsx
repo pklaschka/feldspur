@@ -66,19 +66,19 @@ export function PresentResearchers(props: { sessionId: string }) {
 /** One researcher who was present, as a chip: “TA · Testperson A”, and the cross that takes them off. */
 function PresentResearcher(props: { name: string; short: string; disabled: boolean; onRemove: () => void }) {
   const { t } = useLingui();
-  const { name, short } = props;
+  const { name: researcherName, short: researcherShortLabel } = props;
   return (
     <li className={styles.person}>
       <span>
-        <Trans comment="Session details: a researcher who was present; {short}: short label such as “TA”, {name}: name">
-          {short} · {name}
+        <Trans comment="Session details: a researcher who was present; {researcherShortLabel}: short label such as “TA”, {researcherName}: name">
+          {researcherShortLabel} · {researcherName}
         </Trans>
       </span>
       <button
         type="button"
         aria-label={t({
-          comment: "Session details: button at a researcher who was present; {name}: the researcher's name",
-          message: `${name} austragen`,
+          comment: "Session details: button at a researcher who was present; {researcherName}: the researcher's name",
+          message: `${researcherName} austragen`,
         })}
         disabled={props.disabled}
         onClick={props.onRemove}

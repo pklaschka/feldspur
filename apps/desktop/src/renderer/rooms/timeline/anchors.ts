@@ -5,6 +5,9 @@
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 
+/** The name of one of an anchor's two ends, as `AnchorView` holds them: `a` in the first file, `b` in the second. */
+export type AnchorEndName = keyof Pick<AnchorView, "a" | "b">;
+
 /**
  * The moment an anchor ties, as the axis counts it: its point in the first of its files that has a position.
  *

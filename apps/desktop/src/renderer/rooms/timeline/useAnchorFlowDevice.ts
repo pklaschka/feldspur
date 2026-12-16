@@ -11,8 +11,8 @@ import { timeline } from "./store.ts";
  * @returns The device, or `null` while no anchor is being set.
  */
 export function useAnchorFlowDevice(sessionView: SessionView) {
-  const flow = timeline.useValue((state) => state.taskPanelFlow);
-  const anchorFlowDeviceId = flow?.kind === "anchor" ? flow.deviceId : null;
+  const taskPanelFlow = timeline.useValue((state) => state.taskPanelFlow);
+  const anchorFlowDeviceId = taskPanelFlow?.kind === "anchor" ? taskPanelFlow.deviceId : null;
   const anchorFlowDevice =
     sessionView.devices.find((device) => device.id === anchorFlowDeviceId && !device.isReference) ?? null;
   const isGone = anchorFlowDeviceId !== null && anchorFlowDevice === null;

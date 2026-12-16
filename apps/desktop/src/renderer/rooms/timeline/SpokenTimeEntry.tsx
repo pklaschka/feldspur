@@ -1,10 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { SourceView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { formatDurationWithUnit } from "../../i18n/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
-import { Button, Field, FieldGroup, Icon, LinkButton, PlainTimeInput, Segmented, showToast } from "../../ui/index.ts";
+import { Button, Field, FieldGroup, Icon, LinkButton, PlainTimeInput, Segmented } from "../../ui/index.ts";
 import { isCompletePlainTimeString, isRecording, type ObservedTimePrecision } from "./anchorPoints.ts";
 import { createTimeEvidenceInput } from "./fileInspector.ts";
 import { findMediaMsAtPlayhead } from "./open.ts";
@@ -72,7 +72,8 @@ interface SpokenTimeEntryFormProps {
  * from the playhead at the moment the time is entered. Esc in the form gives the entry up, like “Abbrechen”.
  */
 function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenTimeEntryFormProps) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const [plainTimeString, setPlainTimeString] = useState("");
   const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
   const observedTimePrecisionOptions = useObservedTimePrecisionOptions();
@@ -86,15 +87,10 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
     const timeEvidenceInput = createTimeEvidenceInput(source, atMediaMs, plainTimeString, observedTimePrecision);
     sessionChangeMutation.mutate((platform) => platform.addTimeEvidence(timeEvidenceInput), {
       onSuccess: onClose,
-      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   };
-  const timeLabel = isRecording(source)
-    ? t({
-        comment: "Label of the field for a time of day that is said or shown at a point of a recording",
-        message: "Uhrzeit an dieser Stelle",
-      })
-    : t({ comment: "Label of the field for a time of day read off a photo or scan", message: "Uhrzeit" });
+  const timeLabel = useTimeFieldLabel(source);
   const cancelOnEscape = (event: KeyboardEvent<HTMLFormElement>) => {
     if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
     // The key belongs to the form: the key binding around it (closing the sidebar) does not hear it as well.
@@ -134,6 +130,17 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
   );
 }
 
+/** The label of the time field: a recording says at which point the time is, a photo or scan only that it is one. */
+function useTimeFieldLabel(source: SourceView): string {
+  const { t } = useLingui();
+  return isRecording(source)
+    ? t({
+        comment: "Label of the field for a time of day that is said or shown at a point of a recording",
+        message: "Uhrzeit an dieser Stelle",
+      })
+    : t({ comment: "Label of the field for a time of day read off a photo or scan", message: "Uhrzeit" });
+}
+
 /** “Eintragen”, which rests while the time is incomplete or the change is on its way, and “Abbrechen”. */
 function SpokenTimeEntryButtons({ isReady, onClose }: { isReady: boolean; onClose: () => void }) {
   return (
@@ -158,7 +165,7 @@ function EvidencePointSentence({ source }: { source: SourceView }) {
     return mediaMs === null ? null : Math.round(mediaMs / SENTENCE_UPDATE_INTERVAL_MS) * SENTENCE_UPDATE_INTERVAL_MS;
   });
   const { i18n } = useLingui();
-  const position = formatDurationWithUnit(atMediaMs ?? 0, i18n);
+  const positionInRecording = formatDurationWithUnit(atMediaMs ?? 0, i18n);
   return (
     <p className={styles.evidencePoint}>
       {atMediaMs === null ? (
@@ -167,8 +174,8 @@ function EvidencePointSentence({ source }: { source: SourceView }) {
           dort.
         </Trans>
       ) : (
-        <Trans comment="In the form for a time said in a recording; {position}: how far from its start, with its unit, like 4:12 Min.">
-          Markiert ist die Stelle unter dem Abspielkopf, {position} nach Beginn der Aufnahme.
+        <Trans comment="In the form for a time said in a recording; {positionInRecording}: how far from its start, with its unit, like 4:12 Min.">
+          Markiert ist die Stelle unter dem Abspielkopf, {positionInRecording} nach Beginn der Aufnahme.
         </Trans>
       )}
     </p>

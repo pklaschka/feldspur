@@ -19,8 +19,8 @@ import {
  * Checking and searching the originals of a session.
  *
  * @param sessionId The session whose originals are meant.
- * @returns `activeRun`: what runs on this session's originals right now (`null`: nothing); `isBusy`: some check or search
- *   is going on or was just asked for, here or elsewhere; `outcome`: how the last one here ended, until
+ * @returns `activeRun`: what runs on this session's originals right now (`null`: nothing); `isBusy`: some check or
+ *   search is going on or was just asked for, here or elsewhere; `outcome`: how the last one here ended, until
  *   `dismissOutcome`; `startCheck` and `startSearch` start one (a call while one runs does nothing).
  */
 export function useFileCheck(sessionId: string) {

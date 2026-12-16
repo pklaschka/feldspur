@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useCommand } from "../commands/index.ts";
-import { formatErrorLine } from "../errors/index.ts";
+import { useErrorToast } from "../errors/index.ts";
 import {
   getHistoryQuery,
   setProject,
@@ -42,7 +42,8 @@ import { getStepName, showsUndoMessage, placeOfTarget } from "./history.ts";
  * @returns Nothing visible (`null`).
  */
 export function History() {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const platform = usePlatform();
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -79,7 +80,7 @@ export function History() {
           : undefined,
       });
     },
-    onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+    onError: showErrorToast,
   });
   useCommand(EDIT_COMMANDS.undo, () => stepMutation.mutate(false), Boolean(history?.undo) && !stepMutation.isPending);
   useCommand(EDIT_COMMANDS.redo, () => stepMutation.mutate(true), Boolean(history?.redo) && !stepMutation.isPending);

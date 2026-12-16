@@ -453,7 +453,7 @@ describe("listening to a set anchor", () => {
   it("opens from the card of the anchor, which closes", async () => {
     // Given
     await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => VIEW });
-    const card = [...getRoom().querySelectorAll('[role="dialog"]')].find((dialog) =>
+    const card = [...getRoom().querySelectorAll("dialog")].find((dialog) =>
       dialog.textContent.includes("Anker: A-01"),
     )!;
 
@@ -476,7 +476,7 @@ describe("listening to a set anchor", () => {
     // Then
     expect(getMenuItem("Anker ansehen oder löschen…")).toBeDefined();
     expect(getMenuItem("anhören")).toBeUndefined();
-    const card = [...getRoom().querySelectorAll('[role="dialog"]')].find((dialog) =>
+    const card = [...getRoom().querySelectorAll("dialog")].find((dialog) =>
       dialog.textContent.includes("Anker: A-01"),
     )!;
     expect([...card.querySelectorAll("button")].some((button) => button.textContent === "Anhören")).toBe(false);

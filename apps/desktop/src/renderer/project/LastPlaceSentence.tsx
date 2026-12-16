@@ -42,18 +42,18 @@ export function LastPlaceSentence(props: { lastPlace: LastPlace; findRoomPlaceLa
           message: "zuletzt: Projekt und Datensatz",
         });
   }
-  const day = formatDay(lastPlace.sessionPlainDateString, i18n.locale);
+  const sessionDay = formatDay(lastPlace.sessionPlainDateString, i18n.locale);
   const { sessionTitle } = lastPlace;
   const roomLabel = props.findRoomPlaceLabel(lastPlace.room, lastPlace.sourceLabel);
   const roomName = roomLabel ? i18n._(roomLabel) : "";
   return roomName
     ? t({
         comment:
-          "Recent projects: work last stopped in a session; {day}: its day like 14.09.; {roomName}: the room, such as “Zeitachse” or “Transkription von V-02”",
-        message: `zuletzt: ${day} ${sessionTitle} · ${roomName}`,
+          "Recent projects: work last stopped in a session; {sessionDay}: its day like 14.09.; {roomName}: the room, such as “Zeitachse” or “Transkription von V-02”",
+        message: `zuletzt: ${sessionDay} ${sessionTitle} · ${roomName}`,
       })
     : t({
-        comment: "Recent projects: work last stopped in a session; {day}: its day like 14.09.",
-        message: `zuletzt: ${day} ${sessionTitle}`,
+        comment: "Recent projects: work last stopped in a session; {sessionDay}: its day like 14.09.",
+        message: `zuletzt: ${sessionDay} ${sessionTitle}`,
       });
 }

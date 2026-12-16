@@ -23,8 +23,9 @@ const DAY_DURATION_MS = toMilliseconds({ hours: 24 });
 
 /**
  * Days in front, named with a letter or word of German or English (“1 T”, “2 d”, “1 Tag”, “2 days”, as
- * `formatDurationDigitsWithDays` writes them), then “m:ss” or “h:mm:ss” with an optional fraction of a second, or digits only.
- * The rest may be left out after days (“1 T”). Only these words count as days, so “5 min” is no offset of five days.
+ * `formatDurationDigitsWithDays` writes them), then “m:ss” or “h:mm:ss” with an optional fraction of a second, or
+ * digits only. The rest may be left out after days (“1 T”). Only these words count as days, so “5 min” is no offset of
+ * five days.
  */
 const TYPED_OFFSET =
   /^(?:(\d+)\s*(?:t|tag|tage|tagen|d|day|days)\s*)?(?:(\d+)|(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?)?$/iu;

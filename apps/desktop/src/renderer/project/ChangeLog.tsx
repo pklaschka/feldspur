@@ -1,8 +1,8 @@
 /**
  * The part “Änderungsprotokoll” of “Projekt und Datensatz”: every saved change to the project as a table with its
  * time, the session it concerns, the action and the values before and after, newest first, narrowed to one session
- * and to a search if wished (`ChangeLogFilter.tsx`). For looking things up only; taking something back stays with undo. The
- * whole log can be saved as CSV.
+ * and to a search if wished (`ChangeLogFilter.tsx`). For looking things up only; taking something back stays with undo.
+ * The whole log can be saved as CSV.
  *
  * The steps are recorded by `packages/core/src/db/history.ts`. Their names for areas, fields and values come from
  * `apps/desktop/src/shared/changelog.ts`, the same ones the CSV and every export use; they stay German until the stage
@@ -29,6 +29,9 @@ import { ChangeLogFilter, getChangeLogSearch } from "./ChangeLogFilter.tsx";
 import { useProject } from "./useProject.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./ChangeLog.module.css";
+
+/** A value before or after a change is cut after this many characters; the CSV holds it whole. */
+const SHOWN_VALUE_LENGTH = 80;
 
 /** Saves the whole log as CSV, asked where with the system's dialog, and says where it went. */
 function useChangeLogSaveMutation() {
@@ -61,14 +64,14 @@ export function ChangeLog() {
   const { project } = useProject();
   const search = getChangeLogSearch(useSearch({ strict: false }));
   // While a new filter is asked for, the steps of the last one stay, instead of the list flashing empty.
-  const log = useInfiniteQuery({
+  const changeLogQuery = useInfiniteQuery({
     ...getChangeLogQuery(platform, { sessionId: search.session, query: search.query }),
     placeholderData: keepPreviousData,
   });
   const saveMutation = useChangeLogSaveMutation();
-  const steps = log.data?.pages.flat();
+  const steps = changeLogQuery.data?.pages.flat();
   const sessions = project?.sessions ?? [];
-  const failed = log.error ?? saveMutation.error;
+  const shownError = changeLogQuery.error ?? saveMutation.error;
   return (
     <WithAside
       aside={<WhatFor />}
@@ -92,12 +95,15 @@ export function ChangeLog() {
       >
         <div className={styles.changeLog}>
           <ChangeLogFilter search={search} sessions={sessions} />
-          {failed && <ErrorNote error={failed} />}
+          {shownError && <ErrorNote error={shownError} />}
           <EmptyStatus isEmpty={steps?.length === 0} isFiltered={Boolean(search.session || search.query)} />
           {steps && steps.length > 0 && <ChangeLogTable steps={steps} sessions={sessions} />}
-          {log.hasNextPage && (
+          {changeLogQuery.hasNextPage && (
             <p>
-              <LinkButton disabled={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()}>
+              <LinkButton
+                disabled={changeLogQuery.isFetchingNextPage}
+                onClick={() => void changeLogQuery.fetchNextPage()}
+              >
                 <Trans comment="Button below the change log that loads older steps">Frühere Einträge zeigen</Trans>
               </LinkButton>
             </p>
@@ -137,7 +143,7 @@ function ChangeLogTable(props: { steps: readonly ChangeLogStep[]; sessions: read
       </thead>
       <tbody>
         {props.steps.map((step) => (
-          <Step key={step.step} step={step} sessions={props.sessions} />
+          <StepRow key={step.step} step={step} sessions={props.sessions} />
         ))}
       </tbody>
     </Table>
@@ -196,7 +202,7 @@ function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly
 }
 
 /** One step as a row of the table; the last cell opens to show what the step changed. */
-function Step(props: { step: ChangeLogStep; sessions: readonly ProjectSession[] }) {
+function StepRow(props: { step: ChangeLogStep; sessions: readonly ProjectSession[] }) {
   const { i18n } = useLingui();
   const { step } = props;
   const count = step.changes.length;
@@ -221,7 +227,7 @@ function Step(props: { step: ChangeLogStep; sessions: readonly ProjectSession[] 
           <ul className={styles.changes}>
             {step.changes.map((change, index) => (
               // A step may change the same row twice; the position tells the entries apart.
-              <Change key={index} change={change} />
+              <ChangeItem key={index} change={change} />
             ))}
           </ul>
         </details>
@@ -231,7 +237,7 @@ function Step(props: { step: ChangeLogStep; sessions: readonly ProjectSession[] 
 }
 
 /** One changed row: its area and what happened to it, below it the fields with their values before and after. */
-function Change(props: { change: ChangeEntry }) {
+function ChangeItem(props: { change: ChangeEntry }) {
   const { change } = props;
   const fields = getFieldChanges(change);
   return (
@@ -244,15 +250,15 @@ function Change(props: { change: ChangeEntry }) {
         <dl className={styles.fields}>
           {fields.map((field) => {
             // A field that was empty before has nothing to cross out.
-            const wasBefore = change.op !== "insert" && (change.op === "delete" || (field.before ?? "") !== "");
-            const isAfter = change.op !== "delete";
+            const showsBefore = change.op !== "insert" && (change.op === "delete" || (field.before ?? "") !== "");
+            const showsAfter = change.op !== "delete";
             return (
               <div key={field.field}>
                 <dt>{FIELD_LABEL[field.field] ?? field.field}</dt>
                 <dd>
-                  {wasBefore && <del>{formatValue(field.before, 80, field.field)}</del>}
-                  {wasBefore && isAfter && " → "}
-                  {isAfter && <ins>{formatValue(field.after, 80, field.field)}</ins>}
+                  {showsBefore && <del>{formatValue(field.before, SHOWN_VALUE_LENGTH, field.field)}</del>}
+                  {showsBefore && showsAfter && " → "}
+                  {showsAfter && <ins>{formatValue(field.after, SHOWN_VALUE_LENGTH, field.field)}</ins>}
                 </dd>
               </div>
             );

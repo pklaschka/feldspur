@@ -17,7 +17,6 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `DeviceDate.tsx`                                         | Dialog „Datum der Geräteuhr war falsch“: alle Dateien des Geräts um ganze Tage        |
 | `useSessionChangeMutation.ts`                            | eine Mutation für alle Änderungen an einem Gerät; die Antwort ist die neue Sicht      |
 | `FileRow.tsx`                                            | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals                |
-| `kinds.ts`                                               | Zählwort je Art von Datei (das Symbol steht in `platform`)                            |
 | `collect.ts`, `collectText.ts`                           | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu               |
 | `DropZone.tsx`, `Empty.tsx`                              | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz                   |
 | `Collecting.tsx`, `Collected.tsx`                        | Fortschritt im Raum; was nach dem Einsammeln noch einen Blick braucht                 |

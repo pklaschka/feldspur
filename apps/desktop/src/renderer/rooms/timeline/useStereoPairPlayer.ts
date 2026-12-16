@@ -125,14 +125,18 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
 
   // Each recording with the volume that applies to it, also when its setting changes while the pair is shown. After
   // the effect above: the players are routed by then.
-  const leftVolume = pair.left.appliedVolume;
-  const rightVolume = pair.right.appliedVolume;
+  // By value: every new view of the session brings new objects with the same numbers.
+  const leftGainDb = pair.left.appliedVolume?.gainDb ?? null;
+  const leftCompress = pair.left.appliedVolume?.compress ?? false;
+  const rightGainDb = pair.right.appliedVolume?.gainDb ?? null;
+  const rightCompress = pair.right.appliedVolume?.compress ?? false;
   useEffect(() => {
     if (!leftPlayer || !rightPlayer) return;
-    setEarVolumes(leftPlayer, rightPlayer, { left: leftVolume, right: rightVolume });
-    // By value: every new view of the session brings new objects with the same numbers.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [leftPlayer, rightPlayer, leftVolume?.gainDb, leftVolume?.compress, rightVolume?.gainDb, rightVolume?.compress]);
+    setEarVolumes(leftPlayer, rightPlayer, {
+      left: leftGainDb === null ? null : { gainDb: leftGainDb, compress: leftCompress },
+      right: rightGainDb === null ? null : { gainDb: rightGainDb, compress: rightCompress },
+    });
+  }, [leftPlayer, rightPlayer, leftGainDb, leftCompress, rightGainDb, rightCompress]);
 
   // The pair does what the shared playback says.
   useEffect(() => {

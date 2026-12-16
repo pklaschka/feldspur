@@ -7,6 +7,7 @@
 import { useLingui } from "@lingui/react";
 import { useEffect } from "react";
 import { getCurrentPlatform, runCommand, useActiveIds } from "../commands/index.ts";
+import { useErrorToast } from "../errors/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { ALL_COMMANDS } from "./commands.ts";
 import { getAppMenus, getMenuAction } from "./menu.ts";
@@ -16,30 +17,32 @@ import { getNativeTexts } from "./nativeTexts.ts";
  * Keeps the application menu of the operating system (the menu bar) in step with the UI. It sends the menu to the
  * main process in the language of the UI, again whenever a command starts or stops applying, and runs the command
  * that was chosen in the menu. It also sends the texts of the system's own windows (file dialogs, the question before
- * closing during an export, the about panel), again when the language changes. Draws nothing: the menu belongs to the system. Mount it exactly once at the root, so
- * the menu is there on the start page too.
+ * closing during an export, the about panel), again when the language changes. Draws nothing: the menu belongs to the
+ * system. Mount it exactly once at the root, so the menu is there on the start page too.
  */
 export function NativeMenu() {
   const { i18n } = useLingui();
   const platform = usePlatform();
+  // Nobody waits for these calls; if one fails, the message says so instead of a menu that silently stays old.
+  const showErrorToast = useErrorToast();
   const active = useActiveIds(ALL_COMMANDS);
   const { locale } = i18n;
   // `locale` is named so the menu is sent again when the language changes; `i18n` itself stays the same object.
   useEffect(() => {
-    void platform.setMenu(getAppMenus(i18n, getCurrentPlatform(), new Set(active.split("|"))));
-  }, [platform, i18n, locale, active]);
+    platform.setMenu(getAppMenus(i18n, getCurrentPlatform(), new Set(active.split("|")))).catch(showErrorToast);
+  }, [platform, i18n, locale, active, showErrorToast]);
   useEffect(() => {
-    void platform.setNativeTexts(getNativeTexts(i18n));
-  }, [platform, i18n, locale]);
+    platform.setNativeTexts(getNativeTexts(i18n)).catch(showErrorToast);
+  }, [platform, i18n, locale, showErrorToast]);
   useEffect(
     () =>
       platform.onMenuCommand((id) => {
         const action = getMenuAction(id, document.activeElement);
         if (!action) return;
-        if ("edit" in action) void platform.editText(action.edit);
+        if ("edit" in action) platform.editText(action.edit).catch(showErrorToast);
         else runCommand(action.run);
       }),
-    [platform],
+    [platform, showErrorToast],
   );
   return null;
 }

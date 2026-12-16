@@ -4,6 +4,7 @@
  * the stage “Englisch”. In a session's details it shows project and session together and marks what holds for this
  * session only. After a save the lines lie sage green for a moment (`useSettle`).
  */
+import { useRef } from "react";
 import { Trans } from "@lingui/react/macro";
 import type { DatasetInfo } from "@feldspur/core/model";
 import { cleanDataset, DATASET_FIELDS, getDatasetLines } from "@feldspur/media/dataset";
@@ -21,7 +22,8 @@ import styles from "./DatasetPreview.module.css";
  * @param props.settled Changes with every save; each change lets the lines settle once.
  */
 export function DatasetPreview(props: { value: DatasetInfo; project?: DatasetInfo; settled?: unknown }) {
-  const list = useSettle<HTMLDListElement>(props.settled);
+  const list = useRef<HTMLDListElement>(null);
+  useSettle(list, props.settled);
   const ownDataset = cleanDataset(props.value);
   const base = cleanDataset(props.project);
   const lines = DATASET_FIELDS.flatMap(({ key }) => {

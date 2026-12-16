@@ -178,15 +178,15 @@ const REFERENCE_TIME_ORIGINS = {
 export type ReferenceTimeOrigin = keyof typeof REFERENCE_TIME_ORIGINS;
 
 /**
- * How the time is there at the point in the device's own file, as the main process records it. A photo can only show
- * it and a sound recording only say it; a video can do both, so there the flow asks.
+ * How the time is there at the point in the device's own file, each with how the main process records it. A photo can
+ * only show it and a sound recording only say it; a video can do both, so there the flow asks.
  */
 const OBSERVED_TIME_SENSES = {
   /** A clock in the picture: recorded as a time read off a clock that sets the device's clock (“abgelesen”). */
-  seen: true,
+  seen: { kind: "manual", origin: "read", syncDevice: true },
   /** A time said aloud: recorded as an announced time at the point (“Angesagt”). */
-  heard: true,
-} as const satisfies Record<string, true>;
+  heard: { kind: "spoken" },
+} as const satisfies Record<string, Pick<TimeEvidenceInput, "kind" | "origin" | "syncDevice">>;
 
 /** How the time is there at the point: the keys of `OBSERVED_TIME_SENSES`. */
 export type ObservedTimeSense = keyof typeof OBSERVED_TIME_SENSES;
@@ -261,8 +261,12 @@ export function getAnchorOffsetMsFromObservedTime(
   if (!observedPlainTime) return null;
   const { source, atMediaMs } = deviceClockPoint;
   const pointPlainDateTimeMs = source.startPlainDateTimeMs === null ? null : source.startPlainDateTimeMs + atMediaMs;
-  const near = getPlainDateTimeRangeNearPoint(pointPlainDateTimeMs, sessionView.sources);
-  const observedPlainDateTimeMs = getPlainDateTimeMsNear(sessionView.session.date, observedPlainTime, near);
+  const plainDateTimeRangeNearPoint = getPlainDateTimeRangeNearPoint(pointPlainDateTimeMs, sessionView.sources);
+  const observedPlainDateTimeMs = getPlainDateTimeMsNear(
+    sessionView.session.date,
+    observedPlainTime,
+    plainDateTimeRangeNearPoint,
+  );
   return getDeviceClockPlainDateTimeMs(deviceClockPoint) - observedPlainDateTimeMs;
 }
 
@@ -290,7 +294,5 @@ export function createObservedTimeEvidenceInput(
     atMedia: isRecording(source) ? toMediaPosition(atMediaMs) : "",
   };
   const observedTimeSense = findObservedTimeSenseOfFile(source) ?? chosenObservedTimeSense;
-  return observedTimeSense === "heard"
-    ? { ...typedTime, kind: "spoken" }
-    : { ...typedTime, kind: "manual", origin: "read", syncDevice: true };
+  return { ...typedTime, ...OBSERVED_TIME_SENSES[observedTimeSense] };
 }

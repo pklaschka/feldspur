@@ -111,7 +111,8 @@ function Lists() {
 function Panels() {
   const [width, setWidth] = useState(240);
   const [saved, setSaved] = useState(0);
-  const settled = useSettle<HTMLParagraphElement>(saved);
+  const settled = useRef<HTMLParagraphElement>(null);
+  useSettle(settled, saved);
   return (
     <Stage title="Griff zum Ziehen und „setzt sich“" wide>
       <Row label="Resizer: drag, ← → (Shift: larger steps), Home, End, double click sets back" column>
@@ -173,7 +174,9 @@ function Disclosures() {
   );
 }
 
-/** The states of table, scrolling list, progress bar, resizer, “settles” and disclosure, in the order of the overview. */
+/**
+ * The states of table, scrolling list, progress bar, resizer, “settles” and disclosure, in the order of the overview.
+ */
 export const UI_DATA: readonly GalleryState[] = [
   { id: "ui-table", group: "ui", title: "Table: chosen row, dense with fixed height", render: () => <Tables /> },
   { id: "ui-scroll-list", group: "ui", title: "Scrolling list with fading edge", render: () => <Lists /> },

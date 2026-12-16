@@ -10,7 +10,7 @@ import { memo } from "react";
 import { flushSync } from "react-dom";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
-import { Badge, Checkbox, Icon, LinkButton } from "../../ui/index.ts";
+import { Badge, Checkbox, Icon, LinkButton, type BadgeTone } from "../../ui/index.ts";
 import { BASIS_TEXT } from "./basisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
@@ -37,7 +37,7 @@ const FILE_STATE = {
   /** At its place, but Feldspur may not read it. */
   unreadable: { text: msg`nicht lesbar`, tone: "bad" },
   // lingui-reset
-} as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: "warn" | "bad" | undefined }>;
+} as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: BadgeTone | undefined }>;
 
 /** Properties of `FileRow`. */
 export interface FileRowProps {
@@ -63,10 +63,10 @@ export interface FileRowProps {
 export const getFileRowId = (sourceId: string) => `file-${sourceId}`;
 
 /**
- * One row of a device's table of files: a box to choose it, short label, file name, length, position on the timeline, what that position
- * rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day and one whose
- * time evidence is in conflict say so with a badge; the one without a time also offers what to do about it
- * (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
+ * One row of a device's table of files: a box to choose it, short label, file name, length, position on the timeline,
+ * what that position rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day
+ * and one whose time evidence is in conflict say so with a badge; the one without a time also offers what to do about
+ * it (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
   const { source } = props;
@@ -77,7 +77,8 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       className={styles.fileRow}
       aria-current={props.current ? "true" : undefined}
       data-chosen={props.isChosen || undefined}
-      // Every row can be dragged onto another device: a chosen one takes all chosen files with it, any other goes alone.
+      // Every row can be dragged onto another device: a chosen one takes all chosen files with it, any other goes
+      // alone.
       draggable
       onDragStart={(event) => {
         // The picture under the pointer counts the chosen files, so the row must be the only chosen one before it is
@@ -132,7 +133,8 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
 
 /**
  * The column “Zeitbeleg”: what the file's position rests on, whether the device's clock was corrected for it, how
- * many further pieces of evidence it has (`OtherEvidence`), and a badge when its evidence is in conflict. A file without a time of day offers what to do about it instead.
+ * many further pieces of evidence it has (`OtherEvidence`), and a badge when its evidence is in conflict. A file
+ * without a time of day offers what to do about it instead.
  */
 function Basis(props: { source: SourceView; other: string; sessionView: SessionView }) {
   const { i18n } = useLingui();
@@ -216,12 +218,7 @@ function Placement(props: { source: SourceView }) {
  * The state of an original that is not at its place, and beside it the way to choose the file. Only such rows draw it,
  * so only they carry the call.
  */
-function RelinkableState(props: {
-  source: SourceView;
-  sessionId: string;
-  text: string;
-  tone: "warn" | "bad" | undefined;
-}) {
+function RelinkableState(props: { source: SourceView; sessionId: string; text: string; tone: BadgeTone | undefined }) {
   const { t } = useLingui();
   const { relink, isPending } = useRelink(props.sessionId);
   const fileLabel = props.source.label;

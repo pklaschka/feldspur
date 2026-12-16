@@ -5,8 +5,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
 import type { VolumeMode, VolumeSetting } from "@feldspur/core/volume";
 import type { VolumeView } from "../../../shared/api.ts";
-import { ErrorNote, formatErrorLine } from "../../errors/index.ts";
-import { announce, Button, Segmented, showToast, Slider, Switch } from "../../ui/index.ts";
+import { ErrorNote, useErrorToast } from "../../errors/index.ts";
+import { announce, Button, Segmented, Slider, Switch } from "../../ui/index.ts";
 import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import { useVolumeLevelMeasureMutation } from "./useVolumeLevelMeasureMutation.ts";
@@ -20,6 +20,9 @@ export const VOLUME_MODE_TEXT = {
   off: msg`unverändert`,
   // lingui-reset
 } as const satisfies Record<VolumeMode, MessageDescriptor>;
+
+/** The ways a recording's volume is set, in the order the choice offers them. */
+const VOLUME_MODES = Object.keys(VOLUME_MODE_TEXT) as VolumeMode[];
 
 /** The smallest step of the gain by hand, in dB. */
 const MANUAL_GAIN_STEP_DB = 0.5;
@@ -36,9 +39,9 @@ export interface VolumeControlProps {
  * “Lautstärke im Montagevideo”, unfolded: whether the recording is brought to the same volume level as the others
  * (automatic), raised or lowered by hand, or left as it is in the file; and whether quiet passages are raised. It
  * holds while listening and in the montage video (`platform/volumeRouting.ts`). While “automatisch” has no measured
- * volume level to go by, “Pegel messen” offers to measure it. The slider keeps a draft and saves it when the pointer lets go,
- * when an arrow key is released, or when the focus leaves it, not at every value in between. While a change is on
- * its way, no further one is sent, since it would start from the setting as it was and undo the first: a choice
+ * volume level to go by, “Pegel messen” offers to measure it. The slider keeps a draft and saves it when the pointer
+ * lets go, when an arrow key is released, or when the focus leaves it, not at every value in between. While a change is
+ * on its way, no further one is sent, since it would start from the setting as it was and undo the first: a choice
  * or switch stays as it is, and a draft of the slider stays until its next release.
  */
 export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProps) {
@@ -61,11 +64,7 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
         })}
         value={setting.mode}
         onChange={(mode) => changeVolumeSetting({ mode })}
-        options={[
-          { value: "auto", label: i18n._(VOLUME_MODE_TEXT.auto) },
-          { value: "manual", label: i18n._(VOLUME_MODE_TEXT.manual) },
-          { value: "off", label: i18n._(VOLUME_MODE_TEXT.off) },
-        ]}
+        options={VOLUME_MODES.map((mode) => ({ value: mode, label: i18n._(VOLUME_MODE_TEXT[mode]) }))}
       />
       {setting.mode === "manual" && (
         <ManualGainSlider manualGainDb={manualGainDb} onDraft={setDraftGainDb} onRelease={saveDraftGain} />
@@ -169,7 +168,7 @@ function VolumeLevelMeasurement(props: { sourceId: string; sessionId: string; on
  *   value.
  */
 function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSetting) {
-  const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const [draftGainDb, setDraftGainDb] = useState<number | null>(null);
   const manualGainDb = draftGainDb ?? setting.manualGainDb;
@@ -178,10 +177,13 @@ function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSet
     const volumeSetting = getVolumeSettingWith(setting, change);
     sessionChangeMutation.mutate((platform) => platform.setVolumeSetting(sourceId, volumeSetting), {
       // A draft moved on meanwhile stays, to be saved at its own release.
-      onSuccess: () => setDraftGainDb((draft) => (draft === volumeSetting.manualGainDb ? null : draft)),
+      onSuccess: () =>
+        setDraftGainDb((currentDraftGainDb) =>
+          currentDraftGainDb === volumeSetting.manualGainDb ? null : currentDraftGainDb,
+        ),
       onError: (error) => {
         setDraftGainDb(null);
-        showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
+        showErrorToast(error);
       },
     });
   };

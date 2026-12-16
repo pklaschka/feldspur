@@ -1,7 +1,7 @@
 /**
- * The mask of the normalized field (`PlainTimeInput.tsx`) as pure functions: what stands in the field after a keystroke, where
- * the caret belongs, what a finished entry means and how the arrow keys step. The value is always text (“hh:mm” or
- * “hh:mm:ss”), never a number; what the time means on the timeline is decided by whoever uses the field.
+ * The mask of the normalized field (`PlainTimeInput.tsx`) as pure functions: what stands in the field after a
+ * keystroke, where the caret belongs, what a finished entry means and how the arrow keys step. The value is always text
+ * (“hh:mm” or “hh:mm:ss”), never a number; what the time means on the timeline is decided by whoever uses the field.
  */
 
 /** Options of the normalized mask. */

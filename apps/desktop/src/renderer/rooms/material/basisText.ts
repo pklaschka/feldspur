@@ -1,6 +1,6 @@
 /**
- * What a file's position rests on (“Zeitbeleg”), in words: one sentence per kind, for the column of the files' table and
- * the list of the further evidence beside it (`OtherEvidence`).
+ * What a file's position rests on (“Zeitbeleg”), in words: one sentence per kind, for the column of the files' table
+ * and the list of the further evidence beside it (`OtherEvidence`).
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";

@@ -5,7 +5,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Collecting, PickKind } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { getCollectingQuery, setCollected, setSessionView, usePlatform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import { formatCollectedText } from "./collectText.ts";
@@ -34,12 +34,14 @@ const COLLECT_KEY = ["rooms/material", "collect"] as const;
  *
  * @returns `running`: the collecting run (`null`: none); `start`: reads files and folders into a session, a
  *   call while one runs does nothing; `pick`: asks for files or folders in the system's dialog and starts with them (a
- *   failing dialog says so at the lower edge); `cancel`: asks the main process to stop, after which nothing is taken over.
+ *   failing dialog says so at the lower edge); `cancel`: asks the main process to stop, after which nothing is taken
+ *   over.
  */
 export function useCollect() {
   const platform = usePlatform();
   const client = useQueryClient();
   const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const { data: running = null } = useQuery(getCollectingQuery(platform));
   const collectMutation = useMutation({
     mutationKey: COLLECT_KEY,
@@ -64,10 +66,7 @@ export function useCollect() {
     running,
     start,
     pick: (sessionId: string, what: PickKind) =>
-      void platform.pickFiles(what).then(
-        (paths) => start(sessionId, paths),
-        (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
-      ),
+      void platform.pickFiles(what).then((paths) => start(sessionId, paths), showErrorToast),
     cancel: () => {
       if (running && !running.cancelling) void platform.cancelImport(running.sessionId);
     },

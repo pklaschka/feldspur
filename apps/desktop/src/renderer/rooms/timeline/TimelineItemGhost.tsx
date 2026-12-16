@@ -1,13 +1,13 @@
 import { toCSSVars } from "../../ui/index.ts";
 import { formatPercent } from "./axis.ts";
-import type { TrackItemGhost, TrackPlacementPreview } from "./placementPreview.ts";
+import type { GhostPlacement, TrackItemGhost } from "./placementPreview.ts";
 import styles from "./TimelineItemGhost.module.css";
 
 /** Properties of `TimelineItemGhost`. */
 export interface TimelineItemGhostProps {
   ghost: TrackItemGhost;
   /** Where the item lay before (muted), or where it would move (in the accent colour). */
-  side: TrackPlacementPreview["ghostPlacement"];
+  ghostPlacement: GhostPlacement;
 }
 
 /**
@@ -15,12 +15,12 @@ export interface TimelineItemGhostProps {
  * synced, or where it would move with the anchor that is being set. A bar for a recording, a diamond for a photo.
  * Only a picture: the item itself says where it lies, and the row of the device says what changed.
  */
-export function TimelineItemGhost({ ghost, side }: TimelineItemGhostProps) {
+export function TimelineItemGhost({ ghost, ghostPlacement }: TimelineItemGhostProps) {
   return (
     <i
       className={styles.timelineItemGhost}
       data-shape={ghost.lengthAxisFraction === null ? "moment" : "recording"}
-      data-side={side}
+      data-ghost-placement={ghostPlacement}
       aria-hidden="true"
       style={toCSSVars({
         start: formatPercent(ghost.startAxisFraction),

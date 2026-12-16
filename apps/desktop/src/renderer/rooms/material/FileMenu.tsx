@@ -5,8 +5,8 @@
 import { contextKey } from "@feldspur/core/resolve";
 import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
 import { getContextChoice, isImage, isRecording, getPages, getPredecessors, acceptsTimeEvidence } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
@@ -14,24 +14,25 @@ import { needsRelink, useRelink } from "./relink.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /**
- * The button “⋯” at the end of a file's row with its menu: enter a time of day by hand, put the file under another device, join an image to a
- * page or detach it, treat an image as diary page or photo, mark a recording as the continuation of another, keep
- * the file as context or bring it back, choose the file of an original that is not at its place, and take it out of
- * the session. Which entries appear depends on the kind of
+ * The button “⋯” at the end of a file's row with its menu: enter a time of day by hand, put the file under another
+ * device, join an image to a page or detach it, treat an image as diary page or photo, mark a recording as the
+ * continuation of another, keep the file as context or bring it back, choose the file of an original that is not at its
+ * place, and take it out of the session. Which entries appear depends on the kind of
  * file. Entries that act at once do not ask first; taking out is followed by a message with “Rückgängig”.
  *
  * @param props.other Short label of the file this one continues or belongs to; empty when it hangs on none.
  */
 // long-function: one menu whose entries read best in the order they are shown
 export function FileMenu(props: { source: SourceView; sessionView: SessionView; other: string }) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const { source, sessionView, other } = props;
   const { id, label } = source;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const { relink, acceptNewVersion } = useRelink(sessionView.session.id);
   const runChange = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(call, {
-      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   const openDialog = (kind: FileDialogRequest["kind"]) =>
     material.send({ type: "openFileDialog", dialog: { kind, sourceIds: [id] } });

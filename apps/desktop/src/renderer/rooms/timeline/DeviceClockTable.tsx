@@ -2,8 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { NOTIFYING_STEP } from "../../../shared/steps.ts";
 import type { ProposalView, SessionView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { showToast, Table } from "../../ui/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { Table } from "../../ui/index.ts";
 import { DeviceClockOffsetRow } from "./DeviceClockOffsetRow.tsx";
 import { DeviceClockRow, type RowFocusRequest } from "./DeviceClockRow.tsx";
 import { useCurrentDeviceId } from "./useCurrentDeviceId.ts";
@@ -14,7 +14,10 @@ import styles from "./DeviceClockTable.module.css";
 /** Properties of `DeviceClockTable`. */
 export interface DeviceClockTableProps {
   sessionView: SessionView;
-  /** The devices whose suggestions were accepted here a moment ago, in this room; their rows say “eben übernommen” or “eben gesetzt”. */
+  /**
+   * The devices whose suggestions were accepted here a moment ago, in this room; their rows say “eben übernommen” or
+   * “eben gesetzt”.
+   */
   justSyncedDeviceIds: readonly string[];
   /** Notes which devices' suggestions were just accepted (by the button “Übernehmen” of a row). */
   onProposalsAccepted: (deviceIds: readonly string[]) => void;
@@ -28,10 +31,10 @@ export interface DeviceClockTableProps {
 
 /**
  * The table of clocks in the task panel: one row per device that has a clock, the reference clock first. Each row
- * says how far the clock is off and what that follows from, and offers what can be done about it (`DeviceClockRow`). One
- * row at a time can turn into fields for typing the offset by hand (`DeviceClockOffsetRow`); as they close, the focus goes
- * back to the row's menu, as it does when “Übernehmen” goes after accepting. The row to look at now is set off, like
- * its device's track on the axis (`useCurrentDeviceId`).
+ * says how far the clock is off and what that follows from, and offers what can be done about it (`DeviceClockRow`).
+ * One row at a time can turn into fields for typing the offset by hand (`DeviceClockOffsetRow`); as they close, the
+ * focus goes back to the row's menu, as it does when “Übernehmen” goes after accepting. The row to look at now is set
+ * off, like its device's track on the axis (`useCurrentDeviceId`).
  */
 export function DeviceClockTable(props: DeviceClockTableProps) {
   const { sessionView, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
@@ -42,8 +45,8 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
     initialFocusDeviceId ? { deviceId: initialFocusDeviceId, onlyIfFocusLost: true } : null,
   );
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
-  const showError = (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
-  const changeClock = (call: SessionChange) => sessionChangeMutation.mutate(call, { onError: showError });
+  const showErrorToast = useErrorToast();
+  const changeClock = (call: SessionChange) => sessionChangeMutation.mutate(call, { onError: showErrorToast });
   const acceptProposal = (deviceId: string, proposal: ProposalView) => {
     // A second click while the first one runs would accept a suggestion that is about to be settled, and fail.
     if (sessionChangeMutation.isPending) return;
@@ -54,7 +57,7 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
         setRowFocusRequest({ deviceId });
       },
       // The button stays, and with it the focus.
-      onError: showError,
+      onError: showErrorToast,
     });
   };
   // The reference clock first, as in the tracks above; the others keep their order.

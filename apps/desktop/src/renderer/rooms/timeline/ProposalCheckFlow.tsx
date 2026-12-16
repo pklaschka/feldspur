@@ -1,10 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { NOTIFYING_STEP } from "../../../shared/steps.ts";
 import type { ProposalView, SessionView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import type { Platform } from "../../platform/index.ts";
-import { Button, showToast } from "../../ui/index.ts";
+import { Button } from "../../ui/index.ts";
 import type { StereoPair } from "./stereoPair.ts";
 import { ListenAgainButton, StereoPairCheck } from "./StereoPairCheck.tsx";
 import { timeline } from "./store.ts";
@@ -38,6 +38,7 @@ export interface ProposalCheckProps {
  */
 export function ProposalCheckFlow({ sessionView, proposal, pair, onClose }: ProposalCheckProps) {
   const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const pairPlayer = useStereoPairPlayer(pair);
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const decide = (decision: keyof typeof PROPOSAL_DECISIONS) => {
@@ -50,7 +51,7 @@ export function ProposalCheckFlow({ sessionView, proposal, pair, onClose }: Prop
         }
         onClose(isAccepted);
       },
-      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   };
   return (
