@@ -17,6 +17,7 @@ import {
 import { busy, defineErrors, type ErrorsOf, input, outside } from "@feldspur/core/errors";
 import { getNowIso } from "@feldspur/core/time";
 import { IPC, type BackupCopyRequest } from "../../shared/api.ts";
+import { log } from "@feldspur/media";
 import { getBackupCopyPath } from "../backup.ts";
 import { exportRunning } from "../export.ts";
 import {
@@ -25,7 +26,6 @@ import {
   getLastFailedPath,
   getParentWindow,
   openStore,
-  requireStillOpen,
   requireStore,
 } from "../state.ts";
 import { getNativeText } from "../native-texts.ts";
@@ -125,18 +125,13 @@ function openBackupCopy(request: BackupCopyRequest) {
 
 /** Registers the calls for backups. */
 export function registerBackupsIpc(): void {
-  handle(IPC.createBackup, async () => {
+  // “Jetzt sichern” asks nothing: a backup by hand lies in the backup folder like the automatic ones and is kept.
+  handle(IPC.createBackup, () => {
     const store = requireStore();
-    mkdirSync(getBackupDir(store.path), { recursive: true });
-    const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
-      title: getNativeText("createBackup"),
-      defaultPath: getNextBackupPath(store.path, "manual"),
-      filters: getProjectFilesFilter(),
-    });
-    if (dialogResult.canceled || !dialogResult.filePath) return null;
-    const dest = toProjectFilePath(dialogResult.filePath);
-    requireStillOpen(store).backupTo(dest);
-    return dest;
+    const backupPath = getNextBackupPath(store.path, "manual");
+    store.backupTo(backupPath);
+    log("backup", `backup by hand ${backupPath}`);
+    return backupPath;
   });
   handle(IPC.chooseBackupCopyPath, (_event, suggestedPath: string) => askForCopyPath(String(suggestedPath)));
   // Without a request, both the backup and the place of its copy are asked with the system's dialogs.

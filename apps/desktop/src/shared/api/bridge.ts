@@ -104,8 +104,11 @@ export interface ProjectApi {
    */
   setResearcherPresent(researcherId: string, sessionId: string, present: boolean): Promise<ResearcherView[]>;
   backups(): Promise<BackupOverview | null>;
-  /** “Sicherung erstellen…” (create backup): save dialog, returns the path (null on cancel). */
-  createBackup(): Promise<string | null>;
+  /**
+   * “Jetzt sichern” (back up now): writes a backup by hand into the backup folder, next to the automatic ones. Returns
+   * the path of the written file.
+   */
+  createBackup(): Promise<string>;
   /**
    * “Speicherort ändern…” (change location) for the copy of a backup: the system's save dialog, starting at the
    * suggested path. Returns the chosen path, null on cancel.

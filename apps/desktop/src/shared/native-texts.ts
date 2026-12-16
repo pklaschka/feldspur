@@ -17,8 +17,6 @@ export const NATIVE_TEXT_KEYS = {
   saveFieldCalendar: "dialog title",
   /** File filter for SVG pictures. */
   svgFiles: "filter",
-  /** Save dialog of “Sicherung erstellen…”. */
-  createBackup: "dialog title",
   /** Open dialog for a backup file that is not in the list. */
   openBackupCopy: "dialog title",
   /** Save dialog for the copy of a backup. */

@@ -65,7 +65,9 @@ allein führt zu den Angaben zum Datensatz.
   ist ein Schritt für Rückgängig. Die Werte rechnet `main/project-originals.ts`; der laufende Vorgang liegt im
   Zwischenspeicher (`platform/file-check.ts`) und überdauert das Verlassen der Seite.
 
-- **Sicherungen** (`Backups.tsx`): neueste oben, jede öffnet sich als eigenständige Kopie: „Als Kopie öffnen“ zeigt
+- **Sicherungen** (`Backups.tsx`, Entwurf `projekt-sicherungen`): neueste oben, die ersten sechs, darunter „4 ältere
+  Sicherungen zeigen“. Im Kopf „Ordner zeigen“ und „Jetzt sichern“; das schreibt ohne Rückfrage eine Sicherung von
+  Hand in den Sicherungsordner und meldet den Pfad. Jede Sicherung öffnet sich als eigenständige Kopie: „Als Kopie öffnen“ zeigt
   unter der Zeile ein Blatt (`BackupCopy.tsx`, Entwurf `projekt-sicherung-kopie`) mit dem vorgeschlagenen Ort der
   Kopie (`copyPath` aus dem Hauptprozess), „Speicherort ändern…“ fragt den Dialog des Systems. Die Liste wird bei jedem
   Öffnen neu gefragt, weil Feldspur von selbst sichert. Die Spalte „Letzte Änderungen in diesem Stand“

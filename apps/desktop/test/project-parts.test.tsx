@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
 import { BACKUPS, CHANGE_LOG } from "../src/renderer/gallery/project-fixture.ts";
 import { formatBytes, formatDateTime, setLocale } from "../src/renderer/i18n/index.ts";
-import { click, closeApps, openApp, type } from "./shell-app.tsx";
+import { click, closeApps, getToasts, openApp, type } from "./shell-app.tsx";
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
@@ -89,8 +89,10 @@ describe("backups", () => {
       "29.11.2026, 18:40von HandDateien eingesammelt und 37 weitere Änderungen4,1 MBAls Kopie öffnen",
       "29.11.2026, 09:12vor neuer Versionkeine Änderung seit der Sicherung davor3,9 MBAls Kopie öffnen",
       "28.11.2026, 17:55automatischälter als das Änderungsprotokoll880 kBAls Kopie öffnen",
+      "28.11.2026, 17:24automatischälter als das Änderungsprotokoll860 kBAls Kopie öffnen",
     ]);
     expect(getMain().querySelector("aside")?.textContent).toContain("Die letzten 10 automatischen Sicherungen bleiben");
+    expect(getMain().querySelector("aside")?.textContent).toContain("/Beispiel/Zoo-Sicherungen");
     expect(getMain().querySelector("aside")?.textContent).toContain("Zuletzt automatisch gesichert: 30.11.2026, 14:02");
     expect(getMain().querySelector("tbody td > button")?.getAttribute("aria-label")).toBe(
       "Sicherung vom 30.11.2026, 14:02 als Kopie öffnen",
@@ -147,15 +149,19 @@ describe("backups", () => {
     expect(getMain().querySelector("h2")?.textContent).toBe("Sicherungen");
   });
 
-  it("asks for a file when the backup is not in the list, and stays put when that is cancelled", async () => {
-    const openBackupCopy = vi.fn(async () => null);
-    await openPage({ openBackupCopy });
-    await click(getButton("Andere Datei als Kopie öffnen…"));
-    expect(openBackupCopy).toHaveBeenCalledWith(undefined);
-    expect(getMain().querySelector("h2")?.textContent).toBe("Sicherungen");
+  it("shows the older backups on request and moves the focus to the first of them", async () => {
+    // Given
+    await openPage();
+    // When
+    await click(getButton("4 ältere Sicherungen zeigen"));
+    // Then
+    expect(getRows()).toHaveLength(10);
+    expect(getButton("4 ältere Sicherungen zeigen")).toBeUndefined();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Sicherung vom 27.11.2026, 16:10 als Kopie öffnen");
   });
 
-  it("writes a backup on request, says where and lists it", async () => {
+  it("backs up now without asking, says where and lists the new backup", async () => {
+    // Given
     let list = BACKUPS;
     const created = { ...BACKUPS.backups[2]!, path: "/Beispiel/neu.feldspur", createdAt: "2026-12-01T09:00:00" };
     const createBackup = vi.fn(async () => {
@@ -163,11 +169,24 @@ describe("backups", () => {
       return created.path;
     });
     await openPage({ backups: async () => list, createBackup });
-    await click(getButton("Sicherung erstellen…"));
-    expect(getStatuses()).toEqual(["Gesichert: /Beispiel/neu.feldspur"]);
+    // When
+    await click(getButton("Jetzt sichern"));
+    // Then
+    expect(getToasts()).toEqual(["Gesichert: /Beispiel/neu.feldspur"]);
     expect(getRows()[0]).toBe(
       "01.12.2026, 09:00von HandDateien eingesammelt und 37 weitere Änderungen4,1 MBAls Kopie öffnen",
     );
+  });
+
+  it("shows the folder of the backups, and says why when that fails", async () => {
+    // Given
+    const showBackupFolder = vi.fn(() => Promise.reject(new Error("kein Dateimanager")));
+    await openPage({ showBackupFolder });
+    // When
+    await click(getButton("Ordner zeigen"));
+    // Then
+    expect(showBackupFolder).toHaveBeenCalled();
+    expect(getMain().textContent).toContain("Einzelheiten");
   });
 
   it("says so when there are none, and shows why the last automatic backup failed", async () => {
@@ -187,12 +206,6 @@ describe("backups", () => {
     expect(getMain().querySelector("table")).toBeNull();
     expect(getMain().textContent).toContain("Noch keine Sicherungen.");
     expect(getMain().textContent).toContain("Die automatische Sicherung ist fehlgeschlagen.");
-  });
-
-  it("shows why a file not in the list could not be opened", async () => {
-    await openPage({ openBackupCopy: () => Promise.reject(new Error("kaputt")) });
-    await click(getButton("Andere Datei als Kopie öffnen…"));
-    expect(getMain().textContent).toContain("Einzelheiten");
   });
 });
 

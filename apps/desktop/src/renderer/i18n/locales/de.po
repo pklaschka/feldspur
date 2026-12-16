@@ -582,6 +582,11 @@ msgstr "{moveSeconds} s"
 msgid "{name} austragen"
 msgstr "{name} austragen"
 
+#. Backups: button below the list that shows the older backups; # is how many there are
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "{olderCount, plural, one {# ältere Sicherung zeigen} other {# ältere Sicherungen zeigen}}"
+msgstr "{olderCount, plural, one {# ältere Sicherung zeigen} other {# ältere Sicherungen zeigen}}"
+
 #. {path}: the file that is already there; the user can choose another place for the copy
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{path} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen."
@@ -1053,11 +1058,6 @@ msgstr "An dieser Stelle läuft keine Aufnahme."
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Andere ausblenden"
 msgstr "Andere ausblenden"
-
-#. Button: a file dialog asks for a backup file that is not in the list
-#: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Andere Datei als Kopie öffnen…"
-msgstr "Andere Datei als Kopie öffnen…"
 
 #. People of a dataset: menu entry that adds an empty row to type in someone else
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
@@ -3009,10 +3009,10 @@ msgstr "Geräte in diesem Projekt"
 msgid "Geschätzt"
 msgstr "Geschätzt"
 
-#. Status after a backup was written; {created}: path of the file
+#. Message after a backup was written by hand; {backupPath}: path of the file
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Gesichert: {created}"
-msgstr "Gesichert: {created}"
+msgid "Gesichert: {backupPath}"
+msgstr "Gesichert: {backupPath}"
 
 #. Status after a form saved by itself; shown next to it and announced
 #: apps/desktop/src/renderer/project/SavedMark.tsx
@@ -3355,6 +3355,11 @@ msgstr "Jedes Gerät hat seine eigene Uhr, und keine geht genau. Eine gilt als <
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "Jetzt prüfen"
 msgstr "Jetzt prüfen"
+
+#. Button that writes a backup by hand right away, into the backup folder
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Jetzt sichern"
+msgstr "Jetzt sichern"
 
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
@@ -4137,6 +4142,11 @@ msgstr "ORCID iD"
 msgid "Ordner"
 msgstr "Ordner"
 
+#. Backups: said before the path of the folder with the backups, for screen readers
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Ordner der Sicherungen:"
+msgstr "Ordner der Sicherungen:"
+
 #. Title of the system's open dialog that collects whole folders into the session
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Ordner einsammeln"
@@ -4536,16 +4546,6 @@ msgstr "Sicherung als Kopie öffnen"
 #: apps/desktop/src/renderer/project/commands.ts
 msgid "Sicherung als Kopie öffnen…"
 msgstr "Sicherung als Kopie öffnen…"
-
-#. Title of the system's save dialog for a backup made by hand
-#: apps/desktop/src/renderer/shell/nativeTexts.ts
-msgid "Sicherung erstellen"
-msgstr "Sicherung erstellen"
-
-#. Button that writes a backup now; a file dialog asks where
-#: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Sicherung erstellen…"
-msgstr "Sicherung erstellen…"
 
 #. Backups: name of the button of one row; {when}: date and time of the backup
 #: apps/desktop/src/renderer/project/BackupCopy.tsx

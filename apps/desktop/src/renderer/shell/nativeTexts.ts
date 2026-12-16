@@ -26,10 +26,6 @@ const NATIVE_TEXTS = {
     message: "Feldkalender speichern",
   }),
   svgFiles: msg({ comment: "File filter in the system's file dialogs: SVG pictures", message: "SVG-Grafik" }),
-  createBackup: msg({
-    comment: "Title of the system's save dialog for a backup made by hand",
-    message: "Sicherung erstellen",
-  }),
   openBackupCopy: msg({
     comment: "Title of the system's open dialog for a backup file that opens as a copy",
     message: "Sicherung als Kopie öffnen",

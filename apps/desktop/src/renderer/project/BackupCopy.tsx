@@ -18,7 +18,7 @@ import styles from "./BackupCopy.module.css";
  *
  * @returns A mutation that resolves to the opened copy, or to null if a dialog was cancelled.
  */
-export function useOpenBackupCopyMutation() {
+function useOpenBackupCopyMutation() {
   const platform = usePlatform();
   const client = useQueryClient();
   return useMutation({
@@ -78,7 +78,10 @@ export function BackupCopy(props: { backup: ListedBackup }) {
   );
 }
 
-/** The content of the sheet; it starts again from the suggested place each time the backup list is drawn anew. */
+/**
+ * The content of the sheet: what opening means, the place of the copy and the buttons. It starts at the suggested
+ * place; a place chosen with “Speicherort ändern…” stays while the page is open, also when the sheet closes.
+ */
 function BackupCopyForm(props: { backup: ListedBackup; headingId: string; when: string; onCancel: () => void }) {
   const platform = usePlatform();
   const openCopyMutation = useOpenBackupCopyMutation();

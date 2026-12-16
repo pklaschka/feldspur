@@ -6,45 +6,58 @@
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { BackupInfo } from "@feldspur/core";
 import { restoreFromWire } from "@feldspur/core/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { BackupOverview, ListedBackup } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatBytes, formatDateTime } from "../i18n/index.ts";
 import { getBackupsQuery, usePlatform } from "../platform/index.ts";
-import { Badge, Button, Sheet, Table } from "../ui/index.ts";
-import { BackupCopy, useOpenBackupCopyMutation } from "./BackupCopy.tsx";
+import { Badge, Button, Icon, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
+import { BackupCopy } from "./BackupCopy.tsx";
 import { BackupLatestChangesSentence } from "./BackupLatestChanges.tsx";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./Backups.module.css";
 
-/** The list of backups and the calls that make one and open one as a copy. */
+/** How many of the newest backups the list shows before “N ältere Sicherungen zeigen”, as in the design. */
+const NEWEST_BACKUPS_SHOWN = 6;
+
+/** The list of backups and the calls that make one now and show their folder. */
 function useBackups() {
+  const { t } = useLingui();
   const platform = usePlatform();
   const client = useQueryClient();
   const query = getBackupsQuery(platform);
   const { data: overview, error } = useQuery(query);
-  // A cancelled file dialog returns null; then nothing changes.
   const createMutation = useMutation({
     mutationFn: () => platform.createBackup(),
-    onSuccess: () => client.invalidateQueries({ queryKey: query.queryKey }),
+    onSuccess: (backupPath) => {
+      showToast({
+        text: t({
+          comment: "Message after a backup was written by hand; {backupPath}: path of the file",
+          message: `Gesichert: ${backupPath}`,
+        }),
+      });
+      return client.invalidateQueries({ queryKey: query.queryKey, exact: true });
+    },
   });
-  const openCopyMutation = useOpenBackupCopyMutation();
-  return { overview, error, createMutation, openCopyMutation };
+  const showFolderMutation = useMutation({ mutationFn: () => platform.showBackupFolder() });
+  return { overview, error, createMutation, showFolderMutation };
 }
 
 /**
- * The part “Sicherungen” of “Projekt und Datensatz”: the list of backups of the open project, newest first (those
- * Feldspur wrote by itself and those made by hand), the two actions “Sicherung erstellen…” and “Andere Datei als
- * Kopie öffnen…”, and a note on when Feldspur backs up. A backup always opens as an independent copy; the project
- * itself is never overwritten. Takes no props: it reads the open project and its backups itself.
+ * The part “Sicherungen” of “Projekt und Datensatz” (design screen `projekt-sicherungen`): the list of backups of the
+ * open project, newest first (those Feldspur wrote by itself and those made by hand), the older ones folded away; in
+ * its head “Ordner zeigen” and “Jetzt sichern”, beside it a note on when Feldspur backs up. A backup always opens as an
+ * independent copy; the project itself is never overwritten. Takes no props: it reads the open project and its
+ * backups itself.
  */
 export function Backups() {
-  const { overview, error, createMutation, openCopyMutation } = useBackups();
-  const created = createMutation.data;
-  const failed = error ?? createMutation.error ?? openCopyMutation.error;
+  const { overview, error, createMutation, showFolderMutation } = useBackups();
+  const failed = error ?? createMutation.error ?? showFolderMutation.error;
   // A section of the page without a name of its own: the sheet inside is the named region.
   return (
     <section className={styles.backups}>
@@ -61,82 +74,116 @@ export function Backups() {
             <Trans>Feldspur sichert die Projektdatei von selbst. Die Originaldateien gehören nicht dazu.</Trans>
           }
           actions={
-            <Button variant="primary" disabled={createMutation.isPending} onClick={() => createMutation.mutate()}>
-              <Trans comment="Button that writes a backup now; a file dialog asks where">Sicherung erstellen…</Trans>
-            </Button>
-          }
-        >
-          <div className={styles.list}>
-            <p role="status" className={styles.written}>
-              {created && (
-                <Trans comment="Status after a backup was written; {created}: path of the file">
-                  Gesichert: {created}
-                </Trans>
-              )}
-            </p>
-            {overview && <BackupList overview={overview} />}
-            <div>
+            <>
               <Button
                 size="sm"
-                disabled={openCopyMutation.isPending}
-                onClick={() => openCopyMutation.mutate(undefined)}
+                icon="folder"
+                disabled={showFolderMutation.isPending}
+                onClick={() => showFolderMutation.mutate()}
               >
-                <Trans comment="Button: a file dialog asks for a backup file that is not in the list">
-                  Andere Datei als Kopie öffnen…
+                <Trans comment="Button that shows the folder with the backups in the file manager">Ordner zeigen</Trans>
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={createMutation.isPending}
+                onClick={() => createMutation.mutate()}
+              >
+                <Trans comment="Button that writes a backup by hand right away, into the backup folder">
+                  Jetzt sichern
                 </Trans>
               </Button>
-            </div>
-          </div>
+            </>
+          }
+        >
+          {overview && <BackupList overview={overview} />}
         </Sheet>
       </WithAside>
     </section>
   );
 }
 
-/** The backups as a table, or a sentence when there are none yet. */
+/**
+ * The backups as a table, the newest few at first and “N ältere Sicherungen zeigen” below them; or a sentence when
+ * there are none yet.
+ */
 function BackupList(props: { overview: BackupOverview }) {
   const { t } = useLingui();
-  if (props.overview.backups.length === 0) {
+  const [showsOlder, setShowsOlder] = useState(false);
+  const rows = useRef<HTMLTableSectionElement>(null);
+  const { backups } = props.overview;
+  if (backups.length === 0) {
     return (
       <p className={styles.none}>
         <Trans>Noch keine Sicherungen. Die erste entsteht beim nächsten Schließen oder nach 30 Minuten Arbeit.</Trans>
       </p>
     );
   }
+  const shownBackups = showsOlder ? backups : backups.slice(0, NEWEST_BACKUPS_SHOWN);
+  const olderCount = backups.length - shownBackups.length;
+  const showOlder = () => {
+    // The button goes once the older rows are there; focus moves on to the first of them instead of to the page.
+    flushSync(() => setShowsOlder(true));
+    rows.current?.children[NEWEST_BACKUPS_SHOWN]?.querySelector("button")?.focus();
+  };
   return (
-    <Table
-      captionHidden
-      caption={t({ comment: "Backups: name of the table for screen readers", message: "Sicherungen, neueste zuerst" })}
-    >
-      <thead>
-        <tr>
-          <th>
-            <Trans comment="Backups: column with the moment the backup was written">Stand vom</Trans>
-          </th>
-          <th>
-            <Trans comment="Backups: column with the reason of the backup">Anlass</Trans>
-          </th>
-          <th>
-            <Trans comment="Backups: column with the newest changes a backup holds, since the backup before it">
-              Letzte Änderungen in diesem Stand
-            </Trans>
-          </th>
-          <th data-align="end">
-            <Trans comment="Backups: column with the size of the file">Größe</Trans>
-          </th>
-          <th>
-            <span data-visually-hidden>
-              <Trans comment="Backups: column with the button per row, for screen readers">Öffnen</Trans>
-            </span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {props.overview.backups.map((backup) => (
-          <BackupRow key={backup.path} backup={backup} />
-        ))}
-      </tbody>
-    </Table>
+    <div className={styles.list}>
+      <Table
+        captionHidden
+        caption={t({
+          comment: "Backups: name of the table for screen readers",
+          message: "Sicherungen, neueste zuerst",
+        })}
+      >
+        <BackupListHeader />
+        <tbody ref={rows}>
+          {shownBackups.map((backup) => (
+            <BackupRow key={backup.path} backup={backup} />
+          ))}
+        </tbody>
+      </Table>
+      {olderCount > 0 && (
+        <p>
+          <LinkButton onClick={showOlder}>
+            <Plural
+              comment="Backups: button below the list that shows the older backups; # is how many there are"
+              value={olderCount}
+              one="# ältere Sicherung zeigen"
+              other="# ältere Sicherungen zeigen"
+            />
+          </LinkButton>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The head of the table of backups: when, why, the newest changes, how large, and the column of the buttons. */
+function BackupListHeader() {
+  return (
+    <thead>
+      <tr>
+        <th>
+          <Trans comment="Backups: column with the moment the backup was written">Stand vom</Trans>
+        </th>
+        <th>
+          <Trans comment="Backups: column with the reason of the backup">Anlass</Trans>
+        </th>
+        <th>
+          <Trans comment="Backups: column with the newest changes a backup holds, since the backup before it">
+            Letzte Änderungen in diesem Stand
+          </Trans>
+        </th>
+        <th data-align="end">
+          <Trans comment="Backups: column with the size of the file">Größe</Trans>
+        </th>
+        <th>
+          <span data-visually-hidden>
+            <Trans comment="Backups: column with the button per row, for screen readers">Öffnen</Trans>
+          </span>
+        </th>
+      </tr>
+    </thead>
   );
 }
 
@@ -168,7 +215,9 @@ function BackupRow(props: { backup: ListedBackup }) {
       <td className={styles.latestChanges}>
         <BackupLatestChangesSentence latestChanges={backup.latestChanges} />
       </td>
-      <td data-align="end">{formatBytes(backup.size, i18n.locale)}</td>
+      <td data-align="end" className={styles.size}>
+        {formatBytes(backup.size, i18n.locale)}
+      </td>
       <td data-align="end">
         <BackupCopy backup={backup} />
       </td>
@@ -176,9 +225,8 @@ function BackupRow(props: { backup: ListedBackup }) {
   );
 }
 
-/** The box beside the list: when Feldspur backs up, how many stay, and where they lie. */
+/** The box beside the list: when Feldspur backs up, how many stay, and in which folder they lie. */
 function HowItWorks(props: { overview: BackupOverview }) {
-  const platform = usePlatform();
   const { i18n } = useLingui();
   const { overview } = props;
   const keep = overview.keepAutomatic;
@@ -202,12 +250,16 @@ function HowItWorks(props: { overview: BackupOverview }) {
             <Trans comment="Backups: {last}: date and time">Zuletzt automatisch gesichert: {last}</Trans>
           </p>
         )}
-        <p className={styles.folder}>{overview.dir}</p>
-        <div>
-          <Button size="sm" icon="folder" onClick={() => void platform.showBackupFolder()}>
-            <Trans comment="Button that shows the folder with the backups in the file manager">Ordner zeigen</Trans>
-          </Button>
-        </div>
+        <p className={styles.folder}>
+          <Icon name="folder" />
+          {/* The visible line is the path alone; for screen readers it says what the path is. */}
+          <span data-visually-hidden>
+            <Trans comment="Backups: said before the path of the folder with the backups, for screen readers">
+              Ordner der Sicherungen:
+            </Trans>
+          </span>{" "}
+          {overview.dir}
+        </p>
       </div>
     </Sheet>
   );

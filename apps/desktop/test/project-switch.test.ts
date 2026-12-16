@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
+import { getBackups } from "@feldspur/core";
 import { restoreFromWire } from "@feldspur/core/errors";
 import { IPC, type IpcReply } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
@@ -75,7 +76,6 @@ const SWITCHED = "main/state.projectSwitched";
 describe("project switch during a file dialog", () => {
   it.each`
     call                 | channel                | args                        | picked
-    ${"create backup"}   | ${IPC.createBackup}    | ${[]}                       | ${"Sicherung.feldspur"}
     ${"save change log"} | ${IPC.exportChangeLog} | ${[]}                       | ${"Protokoll.csv"}
     ${"export"}          | ${IPC.exportSession}   | ${["s1", { video: false }]} | ${"Ausgabe"}
   `("$call ends with an understandable message and writes nothing", async ({ channel, args, picked }) => {
@@ -91,15 +91,15 @@ describe("project switch during a file dialog", () => {
     expect(existsSync(chosen)).toBe(false);
     expect(log).toHaveBeenCalledWith(`[fehler] ${channel} main/state ${SWITCHED}`);
   });
+});
 
-  it("without a switch the backup is created at the chosen location", async () => {
-    const chosen = join(dir, "backup-without-switch.feldspur");
-    // When: a location is chosen in the dialog and the project stays open
-    const pending = call(IPC.createBackup);
-    await answerDialog(chosen);
-    // Then: the backup lies there
-    expect(await pending).toBe(chosen);
-    expect(existsSync(chosen)).toBe(true);
+describe("backing up by hand", () => {
+  it("writes a backup into the backup folder without asking, kept as one made by hand", async () => {
+    // When
+    const backupPath = await call(IPC.createBackup);
+    // Then
+    expect(electron.dialog).toBeNull();
+    expect(getBackups(requireStore().path)).toEqual([expect.objectContaining({ path: backupPath, kind: "manual" })]);
   });
 });
 

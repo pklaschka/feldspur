@@ -118,7 +118,7 @@ export const CHANGE_LOG: ChangeLogStep[] = [
 
 /**
  * Backups of a project in use: automatic ones, one by hand, one from before an update without changes since the one
- * before it, and the oldest from before the first step in the change log.
+ * before it, and older ones from before the first step in the change log, more than the list shows at first.
  */
 export const BACKUPS: BackupOverview = {
   dir: DIR,
@@ -131,5 +131,12 @@ export const BACKUPS: BackupOverview = {
     createListedBackup("2026-11-29T18:40:00", "manual", 4_100_000, 38, CHANGE_LOG[2]!),
     createListedBackup("2026-11-29T09:12:00", "before-update", 3_900_000, 0, CHANGE_LOG[3]!),
     createListedBackup("2026-11-28T17:55:00", "automatic", 880_000, null, null),
+    ...[
+      "2026-11-28T17:24:00",
+      "2026-11-27T16:10:00",
+      "2026-11-26T11:45:00",
+      "2026-11-25T09:30:00",
+      "2026-11-24T15:05:00",
+    ].map((createdAt) => createListedBackup(createdAt, "automatic", 860_000, null, null)),
   ],
 };
