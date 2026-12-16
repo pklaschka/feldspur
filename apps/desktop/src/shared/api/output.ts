@@ -47,7 +47,7 @@ export type ExportRunResult = ExportOutcome | ExportCancelled | ExportNeedsDecis
 export interface ProjectExportSession {
   sessionId: string;
   title: string;
-  /** Kalendertag, "2026-09-14". */
+  /** Calendar day as a plain date string, "2026-09-14". */
   date: string;
   /**
    * “written” = newly exported, “unchanged” = already in the folder in its current state, “empty” = nothing to export
