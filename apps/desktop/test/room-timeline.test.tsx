@@ -627,6 +627,43 @@ describe("room “Zeitachse”", () => {
     );
   });
 
+  it("moves the visible part of a zoomed axis with the keys on the frame of the minimap, and says what it shows", async () => {
+    // Given: tracks 800 px wide behind headers 200 px wide, zoomed in all the way
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+    const scroller = document.querySelector<HTMLElement>('main section[aria-label="Zeitachse"] > div')!;
+    Object.defineProperty(scroller, "clientWidth", { configurable: true, value: 1000 });
+    Object.defineProperty(scroller.querySelector("[data-track-header]"), "offsetWidth", {
+      configurable: true,
+      value: 200,
+    });
+    await fire(scroller, new Event("scroll"));
+    await type(document.querySelector<HTMLInputElement>('main input[aria-label="Zeitachse vergrößern"]')!, "100");
+    const frame = document.querySelector<HTMLElement>('main [role="scrollbar"]')!;
+    const axisRange = getAxisRange(sessionView)!;
+
+    // When
+    await fire(frame, new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    await fire(scroller, new Event("scroll"));
+
+    // Then: the tracks show the end of the axis, and the frame says so
+    expect(scroller.scrollLeft).toBeGreaterThan(0);
+    expect(frame.getAttribute("aria-valuenow")).toBe("100");
+    expect(frame.getAttribute("aria-valuetext")).toMatch(
+      new RegExp(`bis ${toHourMinutePlainTimeString(axisRange.endPlainDateTimeMs)}$`),
+    );
+
+    // When
+    await fire(frame, new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    await fire(scroller, new Event("scroll"));
+
+    // Then: back at the start
+    expect(scroller.scrollLeft).toBe(0);
+    expect(frame.getAttribute("aria-valuenow")).toBe("0");
+    expect(frame.getAttribute("aria-valuetext")).toMatch(
+      new RegExp(`^Sichtbar von ${toHourMinutePlainTimeString(axisRange.startPlainDateTimeMs)} bis`),
+    );
+  });
+
   it("plays from the menu also while the time field has the focus", async () => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
