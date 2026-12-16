@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-const fakeSha256 = (n: number) => n.toString(16).padStart(64, "0");
+const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
 
 function seed(store: ProjectStore) {
   const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "Testmarkt", extra: { doi: "" } });
@@ -104,7 +104,7 @@ describe("Project file", () => {
     expect(again.getMeta("name")).toBe("Markt");
     expect(again.getMeta("format")).toBe("feldspur-project");
     const input = again.loadResolveInput(session.id);
-    expect(input.sources.map((s) => s.label)).toEqual(["A-01", "T-01", "V-01"]);
+    expect(input.sources.map((source) => source.label)).toEqual(["A-01", "T-01", "V-01"]);
     expect(input.session.extra).toEqual({ doi: "" });
     expect(input.diaryEntries[0]!.regions[0]).toEqual({ sourceId: page.id, page: 0, x: 0, y: 0, width: 1, height: 1 });
     const timeline = resolveTimeline(input);
@@ -157,15 +157,15 @@ describe("Project file", () => {
     // When: the camera's only video is removed, evidence, anchors and the empty camera disappear
     store.deleteSource(video.id);
     const input = store.loadResolveInput(session.id);
-    expect(input.sources.map((s) => s.label)).toEqual(["A-01", "T-01"]);
-    expect(input.evidence.every((e) => e.sourceId !== video.id)).toBe(true);
+    expect(input.sources.map((source) => source.label)).toEqual(["A-01", "T-01"]);
+    expect(input.evidence.every((evidence) => evidence.sourceId !== video.id)).toBe(true);
     expect(input.anchors).toEqual([]);
-    expect(store.listDevices(session.id).some((d) => d.id === cam.id)).toBe(false);
+    expect(store.listDevices(session.id).some((device) => device.id === cam.id)).toBe(false);
     // When: the diary page is removed, so is its entry
     store.deleteSource(page.id);
     expect(store.listDiaryEntries(session.id)).toEqual([]);
     // The reference device with its remaining source stays.
-    expect(store.listDevices(session.id).map((d) => d.label)).toEqual(["Diktiergerät"]);
+    expect(store.listDevices(session.id).map((device) => device.label)).toEqual(["Diktiergerät"]);
     expect(store.getSource(audio.id).label).toBe("A-01");
     store.close();
   });
@@ -174,25 +174,30 @@ describe("Project file", () => {
     const store = ProjectStore.open(":memory:");
     const { session, video, audio } = seed(store);
     // Given: two lines for the recorder (created in the wrong order) and one for the video
-    const b = store.addTranscriptLine({ sourceId: audio.id, atMediaMs: 70_000, speaker: "H", text: "Zwölf Jahre" });
+    const laterLine = store.addTranscriptLine({
+      sourceId: audio.id,
+      atMediaMs: 70_000,
+      speaker: "H",
+      text: "Zwölf Jahre",
+    });
     store.addTranscriptLine({ sourceId: audio.id, atMediaMs: 66_000, speaker: "B1", text: "Wie lange schon?" });
     store.addTranscriptLine({ sourceId: video.id, atMediaMs: 1_000, text: "Ruf im Hintergrund" });
     // Then: they come back sorted by time
     expect(
       store
         .listTranscript(session.id)
-        .filter((l) => l.sourceId === audio.id)
-        .map((l) => l.speaker),
+        .filter((line) => line.sourceId === audio.id)
+        .map((line) => line.speaker),
     ).toEqual(["B1", "H"]);
     // When: a line is changed, the new text is stored
-    store.updateTranscriptLine(b.id, { text: "Zwölf Jahre, seit mein Vater…" });
-    expect(store.getTranscriptLine(b.id).text).toBe("Zwölf Jahre, seit mein Vater…");
+    store.updateTranscriptLine(laterLine.id, { text: "Zwölf Jahre, seit mein Vater…" });
+    expect(store.getTranscriptLine(laterLine.id).text).toBe("Zwölf Jahre, seit mein Vater…");
     // When: the video is removed, so is its line
     store.deleteSource(video.id);
     expect(store.listTranscript(session.id)).toHaveLength(2);
     // When: a line is deleted, only the other one remains
-    store.deleteTranscriptLine(b.id);
-    expect(store.listTranscript(session.id).map((l) => l.text)).toEqual(["Wie lange schon?"]);
+    store.deleteTranscriptLine(laterLine.id);
+    expect(store.listTranscript(session.id).map((line) => line.text)).toEqual(["Wie lange schon?"]);
     store.close();
   });
 
@@ -229,8 +234,8 @@ describe("Project file", () => {
     store.setReferenceDevice(cam.id);
     // Then: the recorder no longer is
     const devs = store.listDevices(session.id);
-    expect(devs.find((d) => d.id === cam.id)!.isReference).toBe(true);
-    expect(devs.find((d) => d.id === zoom.id)!.isReference).toBe(false);
+    expect(devs.find((device) => device.id === cam.id)!.isReference).toBe(true);
+    expect(devs.find((device) => device.id === zoom.id)!.isReference).toBe(false);
     store.close();
   });
 

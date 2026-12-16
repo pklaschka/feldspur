@@ -87,12 +87,12 @@ describe("migrations of the project file", () => {
       const db2 = new Database(file, { readonly: true });
       expect(db2.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION);
       db2.close();
-      expect(store.listSessions().map((s) => s.title)).toEqual(["Wochenmarkt"]);
-      expect(store.listDevices("s1").map((d) => d.label)).toEqual(["Rekorder"]);
-      expect(store.listSources("s1").map((s) => s.fileName)).toEqual(["ZOOM0001.WAV", "ZOOM0002.WAV"]);
-      expect(store.listEvidence("s1").map((e) => e.detail)).toEqual(["Aufnahmebeginn"]);
-      expect(store.listAnchors("s1").map((a) => a.id)).toEqual(["k1"]);
-      expect(store.listDiaryEntries("s1").map((t) => t.shortText)).toEqual(["Ankunft am Stand"]);
+      expect(store.listSessions().map((session) => session.title)).toEqual(["Wochenmarkt"]);
+      expect(store.listDevices("s1").map((device) => device.label)).toEqual(["Rekorder"]);
+      expect(store.listSources("s1").map((source) => source.fileName)).toEqual(["ZOOM0001.WAV", "ZOOM0002.WAV"]);
+      expect(store.listEvidence("s1").map((evidence) => evidence.detail)).toEqual(["Aufnahmebeginn"]);
+      expect(store.listAnchors("s1").map((anchor) => anchor.id)).toEqual(["k1"]);
+      expect(store.listDiaryEntries("s1").map((diaryEntry) => diaryEntry.shortText)).toEqual(["Ankunft am Stand"]);
     } finally {
       store.close();
     }
@@ -316,7 +316,7 @@ describe("migrations of the project file", () => {
     }
   });
 
-  it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, i) => i + 1))(
+  it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, index) => index + 1))(
     "lift an empty file from state %i to today's without errors",
     (version) => {
       const db = new Database(file);

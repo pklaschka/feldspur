@@ -15,8 +15,8 @@ const resolvedTimeline = {
   diary: new Map(),
 } as unknown as ResolveResult;
 const idle = new Map([["a", [{ startMediaMs: 10 * MIN, endMediaMs: 50 * MIN }]]]);
-const getSpans = (r: ReturnType<typeof computeEpisodes>) =>
-  r.episodes.map((e) => [e.startPlainDateTimeMs / MIN, e.endPlainDateTimeMs / MIN]);
+const getSpans = (episodeResult: ReturnType<typeof computeEpisodes>) =>
+  episodeResult.episodes.map((episode) => [episode.startPlainDateTimeMs / MIN, episode.endPlainDateTimeMs / MIN]);
 
 describe("Episodes by hand", () => {
   it("without adjustment two episodes form around the silence", () => {
