@@ -23,6 +23,7 @@ export const TABLE_LABEL: Record<string, string> = {
   transcript_lines: "Mitschrift",
   source_notes: "Notiz",
   episode_edits: "Episoden-Anpassung",
+  session_persons: "Dabei waren",
 };
 
 /**

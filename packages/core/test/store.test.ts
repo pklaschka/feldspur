@@ -128,6 +128,29 @@ describe("Project file", () => {
     again.close();
   });
 
+  it("notes who was present at a session, and forgets it with the session or the person, undoably", () => {
+    // Given: two researchers, both present at the session
+    const store = ProjectStore.open(":memory:");
+    const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
+    const personA = store.addPerson({ name: "Testperson A" });
+    const personB = store.addPerson({ name: "Testperson B" });
+    store.setPersonPresent(session.id, personA.id, true);
+    store.setPersonPresent(session.id, personB.id, true);
+    // When: one is noted twice, then removed from the project
+    store.setPersonPresent(session.id, personA.id, true);
+    store.history.record("Person entfernt", () => store.deletePerson(personB.id));
+    // Then: the other stays present once
+    expect(store.getPresentSessionIdsByPerson()).toEqual(new Map([[personA.id, [session.id]]]));
+    // When: undone, the removed person is present again
+    store.history.undo();
+    expect(store.getPresentSessionIdsByPerson().get(personB.id)).toEqual([session.id]);
+    // When: taken back, then the session goes; nobody is present anywhere
+    store.setPersonPresent(session.id, personB.id, false);
+    store.deleteSession(session.id);
+    expect(store.getPresentSessionIdsByPerson().size).toBe(0);
+    store.close();
+  });
+
   it("removes a source with evidence, anchors, frames and empty device", () => {
     const store = ProjectStore.create(join(dir, "del.feldspur"), { name: "x" });
     const { session, cam, video, page, audio } = seed(store);

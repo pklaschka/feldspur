@@ -5,11 +5,15 @@
 import type { ResearcherView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
+import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 
 const PART = "/project/researchers";
 
-/** Three researchers: one the dataset names, one with devices in several sessions, one without a device. */
+/**
+ * Three researchers: one the dataset names, one with devices in several sessions, one without a device. The first two
+ * were present at the session of the fixtures (`SESSION_ID`).
+ */
 export const RESEARCHERS: ResearcherView[] = [
   {
     id: "p1",
@@ -18,6 +22,7 @@ export const RESEARCHERS: ResearcherView[] = [
     orcid: "0000-0002-1825-0097",
     note: "",
     creator: true,
+    presentSessionIds: [SESSION_ID],
     devices: [
       { label: "Handy Testperson A", kind: "video", sessions: ["Wochenmarkt Südstadt"] },
       { label: "Tagebuch", kind: "diary", sessions: ["Wochenmarkt Südstadt", "Sommerfest am Alten Hafen"] },
@@ -30,13 +35,23 @@ export const RESEARCHERS: ResearcherView[] = [
     orcid: "",
     note: "",
     creator: false,
+    presentSessionIds: [SESSION_ID],
     devices: [
       { label: "Audiorekorder ZOOM", kind: "audio", sessions: ["Wochenmarkt Südstadt"] },
       { label: "Kamera Stativ", kind: "video", sessions: ["Wochenmarkt Südstadt"] },
       { label: "Fotos Marktstand", kind: "photo", sessions: ["Wochenmarkt Südstadt"] },
     ],
   },
-  { id: "p3", name: "Testperson C", short: "TC", orcid: "", note: "nur am 10.09. dabei", creator: false, devices: [] },
+  {
+    id: "p3",
+    name: "Testperson C",
+    short: "TC",
+    orcid: "",
+    note: "nur am 10.09. dabei",
+    creator: false,
+    presentSessionIds: [],
+    devices: [],
+  },
 ];
 
 const listed = { researchers: async () => RESEARCHERS };

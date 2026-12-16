@@ -169,8 +169,11 @@ export const SESSION_STATES: readonly GalleryState[] = [
     id: "session-details",
     design: "einsatzdaten",
     group: "project",
-    title: "Session details (“Einsatzdaten”)",
-    render: showAfterSteps([{ click: SESSION_MENU }, { click: getMenuEntrySelector(1) }], showApp(ROOM)),
+    title: "Session details (“Einsatzdaten”), with the researchers who were present",
+    render: showAfterSteps(
+      [{ click: SESSION_MENU }, { click: getMenuEntrySelector(1) }],
+      showApp(ROOM, { researchers: async () => RESEARCHERS }),
+    ),
   },
   {
     id: "session-details-invalid",
@@ -182,7 +185,7 @@ export const SESSION_STATES: readonly GalleryState[] = [
         { click: getMenuEntrySelector(1) },
         { type: "", into: "dialog[open] input" },
         { type: "lange", into: 'dialog[open] input[inputmode="decimal"]' },
-        { click: 'dialog[open] :is(fieldset, [role="group"]) button:not([aria-label])' },
+        { click: "dialog[open] fieldset:has(input) button:not([aria-label])" },
         { leave: "dialog[open] input" },
       ],
       showApp(ROOM),

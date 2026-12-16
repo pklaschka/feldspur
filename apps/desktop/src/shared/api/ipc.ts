@@ -43,6 +43,7 @@ export const IPC = {
   addResearcher: "researchers:add",
   updateResearcher: "researchers:update",
   removeResearcher: "researchers:remove",
+  setResearcherPresent: "researchers:set-present",
   backups: "backup:list",
   createBackup: "backup:create",
   openBackupCopy: "backup:open-copy",

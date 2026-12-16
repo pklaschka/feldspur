@@ -28,6 +28,7 @@ sollen dasselbe Wort benutzen.
 | Episode                | episode             | `Episode`                |                                                                             |
 | Zwischenzeit           | gap                 | `GapView`                | Zeit zwischen zwei Episoden, in der nichts lief                             |
 | Laute Stelle           | loud spot           | `loudAtPlainDateTimeMs`  | kurzer Lärm in einer Zwischenzeit; ein Klick macht daraus eine Mini-Episode |
+| Dabei waren            | present             | `presentSessionIds`      | Forschende, die bei einem Einsatz waren (Tabelle `session_persons`)         |
 | Mini-Episode           | mini episode        | `addEpisodeAround`       | kurze Episode um eine Stelle herum                                          |
 | Zeichenerklärung       | legend              | `Legend`                 | erklärt die Formen auf der Zeitachse                                        |
 | Folgeaufnahme          | continuation        |                          |                                                                             |

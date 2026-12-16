@@ -22,7 +22,8 @@ Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 - **Neuer Einsatz** (`NewSession.tsx` mit dem Formular aus `NewSessionForm.tsx`, im leeren Projekt `FirstSession.tsx`): Name, Datum, Ort. Im leeren Projekt steht das Formular direkt in der Übersicht,
   daneben die Vorschau der Kopfzeile und die fünf Räume als Ausblick (#196). Danach öffnet sich der Einsatz im Material.
 - **Einsatzdaten** (`SessionDetails.tsx`, `ExtraFields.tsx`; Zeitzonen aus `i18n`): Ein Feld wird gespeichert, wenn man es
-  verlässt; der Fuß sagt „Gespeichert“. „Änderungen verwerfen“ stellt den Stand vom Öffnen wieder her. Was sich nicht
+  verlässt; der Fuß sagt „Gespeichert“. „Dabei waren“ (`PresentResearchers.tsx`) wählt aus den Forschenden des Projekts
+  und speichert jede Wahl sofort; wer dabei war, steht bei den Forschenden (`presentSessionIds`). „Änderungen verwerfen“ stellt den Stand vom Öffnen wieder her. Was sich nicht
   speichern lässt (kein Name), sagt das Feld. Jedes Speichern ist ein Schritt im Verlauf.
 - **Umbenennen** (`SessionName.tsx`): Der Name im Kopf wird zum Feld. Enter oder Verlassen speichert, Esc und ein leeres
   Feld behalten den alten Namen.

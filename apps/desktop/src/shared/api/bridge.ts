@@ -78,6 +78,11 @@ export interface ProjectApi {
   updateResearcher(id: string, input: ResearcherInput): Promise<ResearcherView[]>;
   /** Removes a researcher; their devices stay and belong to nobody. An undo step. Reply: all researchers. */
   removeResearcher(id: string): Promise<ResearcherView[]>;
+  /**
+   * Notes that a researcher was present at a session (= „Dabei waren“ in the session's details), or takes that back.
+   * An undo step. Reply: all researchers.
+   */
+  setResearcherPresent(researcherId: string, sessionId: string, present: boolean): Promise<ResearcherView[]>;
   backups(): Promise<BackupOverview | null>;
   /** “Sicherung erstellen…” (create backup): save dialog, returns the path (null on cancel). */
   createBackup(): Promise<string | null>;

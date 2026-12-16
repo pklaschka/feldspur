@@ -577,6 +577,11 @@ msgstr "{missingCount, plural, one {Sie gehört zum Einsatz {sessionsText}.} =2 
 msgid "{moveSeconds} s"
 msgstr "{moveSeconds} s"
 
+#. Session details: button at a researcher who was present; {name}: the researcher's name
+#: apps/desktop/src/renderer/project/PresentResearchers.tsx
+msgid "{name} austragen"
+msgstr "{name} austragen"
+
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -618,6 +623,11 @@ msgstr "{reused, plural, one {# schon beim letzten Versuch gelesen} other {# sch
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "{sessionCount, plural, one {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden des einen Einsatzes.} other {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden aller # Einsätze.}}"
 msgstr "{sessionCount, plural, one {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden des einen Einsatzes.} other {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden aller # Einsätze.}}"
+
+#. Session details: a researcher who was present; {short}: short label such as “TA”, {name}: name
+#: apps/desktop/src/renderer/project/PresentResearchers.tsx
+msgid "{short} · {name}"
+msgstr "{short} · {name}"
 
 #. Extra fields: button that removes one field; {shownName}: the field's name
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
@@ -895,6 +905,11 @@ msgstr "alle Einsätze"
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Alle Einsätze"
 msgstr "Alle Einsätze"
+
+#. Session details: menu entry when every researcher is already noted as present
+#: apps/desktop/src/renderer/project/PresentResearchers.tsx
+msgid "Alle Forschenden sind eingetragen"
+msgstr "Alle Forschenden sind eingetragen"
 
 #. People of a dataset: menu entry when every researcher is already in the list
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
@@ -1491,6 +1506,11 @@ msgstr "Bricht ab…"
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 msgid "da, noch nicht geprüft"
 msgstr "da, noch nicht geprüft"
+
+#. Session details: label of the researchers who were present at the session
+#: apps/desktop/src/renderer/project/PresentResearchers.tsx
+msgid "Dabei waren"
+msgstr "Dabei waren"
 
 #: apps/desktop/src/renderer/project/FirstSession.tsx
 msgid "Danach führen fünf Räume durch den Einsatz"
@@ -3757,7 +3777,9 @@ msgid "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskrip
 msgstr "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
 
 #. People of a dataset: menu entry when the project has no researchers yet
+#. Session details: menu entry when the project has no researchers yet
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
+#: apps/desktop/src/renderer/project/PresentResearchers.tsx
 msgid "Noch keine Forschenden im Projekt"
 msgstr "Noch keine Forschenden im Projekt"
 
@@ -4059,6 +4081,8 @@ msgstr "Person bearbeiten"
 
 #. Button that opens the dialog to add a researcher
 #. Heading of the dialog that adds a researcher
+#. Session details: button that opens the list of the project's researchers to note one as present
+#: apps/desktop/src/renderer/project/PresentResearchers.tsx
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Person hinzufügen"

@@ -1,0 +1,45 @@
+/*
+ * The field “Dabei waren” in a session's details (`PresentResearchers.tsx`): the researchers who were present as chips
+ * in one line that wraps, the button that adds one after them.
+ */
+@layer app {
+  .presentResearchers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .people {
+    display: contents;
+  }
+
+  /* One researcher: “TA · Testperson A” and the cross that takes them off, as the tags of a tag field. */
+  .person {
+    /* A chip is one line this high; its cross is a square of the same size. */
+    --chip-line: 24px;
+
+    display: inline-flex;
+    align-items: center;
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-round);
+    padding-inline-start: var(--space-2);
+    background-color: var(--panel-2);
+    font-size: var(--text-small);
+    line-height: var(--chip-line);
+
+    & > button {
+      display: grid;
+      place-items: center;
+      inline-size: var(--chip-line);
+      block-size: var(--chip-line);
+      border-radius: var(--radius-round);
+      color: var(--muted);
+
+      &:hover {
+        background-color: var(--sunken);
+        color: var(--ink);
+      }
+    }
+  }
+}

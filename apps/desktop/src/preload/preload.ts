@@ -43,6 +43,8 @@ const api: FeldspurApi = {
   addResearcher: (input) => call(IPC.addResearcher, input),
   updateResearcher: (id, input) => call(IPC.updateResearcher, id, input),
   removeResearcher: (id) => call(IPC.removeResearcher, id),
+  setResearcherPresent: (researcherId, sessionId, present) =>
+    call(IPC.setResearcherPresent, researcherId, sessionId, present),
   backups: () => call(IPC.backups),
   createBackup: () => call(IPC.createBackup),
   openBackupCopy: (path) => call(IPC.openBackupCopy, path),

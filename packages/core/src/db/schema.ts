@@ -7,7 +7,7 @@
  * the fields of the same name in `packages/core/src/model.ts`; here they are camelCase, in the file snake_case. Tables:
  * `sessions` = Einsätze, `sources` = Quellen, `devices` = Geräte, `time_evidence` = Zeitbelege, `sync_anchors` = Anker,
  * `diary_entries` = Tagebucheinträge, `transcript_lines` = Mitschrift, `source_notes` = working notes (Arbeitsnotizen),
- * `episode_edits` = episodes by hand.
+ * `episode_edits` = episodes by hand, `session_persons` = who was present at a session (= „Dabei waren“).
  */
 import { sql } from "drizzle-orm";
 import type { Decision, ExportFingerprint, ExportSettings } from "../model.ts";
@@ -19,6 +19,7 @@ import {
   text,
   uniqueIndex,
   index,
+  primaryKey,
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 
@@ -55,6 +56,20 @@ export const persons = sqliteTable("persons", {
   short: text("short").notNull().default(""),
   orcid: text("orcid").notNull().default(""),
 });
+
+/** Who was present at a session (= „Dabei waren“): researchers of the project, chosen per session. */
+export const sessionPersons = sqliteTable(
+  "session_persons",
+  {
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => sessions.id, { onDelete: "cascade" }),
+    personId: text("person_id")
+      .notNull()
+      .references(() => persons.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.sessionId, t.personId] }), index("session_persons_person").on(t.personId)],
+);
 
 export const devices = sqliteTable(
   "devices",

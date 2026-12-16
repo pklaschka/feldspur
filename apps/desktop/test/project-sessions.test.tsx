@@ -11,6 +11,7 @@ import { setLocale, getTimeZones, formatUtcOffset } from "../src/renderer/i18n/i
 import { findAddedSession } from "../src/renderer/project/useSessions.ts";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
+import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { click, closeApps, leave, openApp, press, settle, getToasts, type } from "./shell-app.tsx";
 
 const createProjectSession = (id: string, title: string, date: string, place = "") => ({
@@ -261,7 +262,7 @@ describe("session details", () => {
       "Europe/Berlin · UTC+2",
     );
     expect(getField("Tagebuch reicht zurück").value).toBe("30");
-    const extra = openDialog()!.querySelector("fieldset")!;
+    const extra = [...openDialog()!.querySelectorAll("fieldset")].find((group) => group.querySelector("input"))!;
     expect([...extra.querySelectorAll("input")].map((i) => [i.getAttribute("aria-label"), i.value])).toEqual([
       ["Feld", "DOI"],
       ["Wert für DOI", "10.1234/zoo"],
@@ -323,6 +324,47 @@ describe("session details", () => {
     expect(updateSession).toHaveBeenCalledTimes(1);
     expect(updateSession).toHaveBeenCalledWith("s1", { title: "Otter" });
     expect(openDialog()).toBeNull();
+  });
+
+  it("notes who was present from the researchers, and takes someone off again", async () => {
+    // Given: Testperson A and B were present, Testperson C was not
+    let researchers = RESEARCHERS.map((researcher) => ({
+      ...researcher,
+      presentSessionIds: researcher.presentSessionIds.length ? ["s1"] : [],
+    }));
+    // The stand-in keeps the presence it is given, as the project does.
+    const setResearcherPresent = vi.fn(async (researcherId: string, sessionId: string, present: boolean) => {
+      researchers = researchers.map((researcher) =>
+        researcher.id !== researcherId
+          ? researcher
+          : {
+              ...researcher,
+              presentSessionIds: present
+                ? [...researcher.presentSessionIds, sessionId]
+                : researcher.presentSessionIds.filter((id) => id !== sessionId),
+            },
+      );
+      return researchers;
+    });
+    await openPage({ researchers: async () => researchers, setResearcherPresent });
+    const getPresent = () => [...openDialog()!.querySelectorAll("fieldset li > span")].map((chip) => chip.textContent);
+    expect(getPresent()).toEqual(["TA · Testperson A", "TB · Testperson B"]);
+
+    // When: Testperson C is added from the menu
+    const menu = [...openDialog()!.querySelectorAll('[role="menuitem"]')];
+    expect(menu.map((item) => item.textContent)).toEqual(["Testperson CTC"]);
+    await click(menu[0]!);
+
+    // Then: the change is saved at once and C stands with the others
+    expect(setResearcherPresent).toHaveBeenLastCalledWith("p3", "s1", true);
+    expect(getPresent()).toEqual(["TA · Testperson A", "TB · Testperson B", "TC · Testperson C"]);
+
+    // When: Testperson B is taken off
+    await click(openDialog()!.querySelector('button[aria-label="Testperson B austragen"]'));
+
+    // Then
+    expect(setResearcherPresent).toHaveBeenLastCalledWith("p2", "s1", false);
+    expect(getPresent()).toEqual(["TA · Testperson A", "TC · Testperson C"]);
   });
 
   it("removes an extra field at once and adds an empty one without saving", async () => {
