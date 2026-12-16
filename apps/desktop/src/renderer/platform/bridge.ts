@@ -25,8 +25,8 @@ export function addErrorRevival(api: Platform): Platform {
               throw reviveError(error);
             })
           : result;
-      } catch (e) {
-        throw reviveError(e);
+      } catch (thrown) {
+        throw reviveError(thrown);
       }
     };
   const out: Record<string, unknown> = {};

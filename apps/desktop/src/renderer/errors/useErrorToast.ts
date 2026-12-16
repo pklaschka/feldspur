@@ -19,9 +19,11 @@ interface ErrorToastOptions {
  * @returns `showErrorToast(error)`; `error` is whatever a `catch` or a failed call delivers. It takes nothing else, so
  *   it can stand directly as `onError`.
  */
-export function useErrorToast(options: ErrorToastOptions = {}): (error: unknown) => void {
+export function useErrorToast({ persistent = false }: ErrorToastOptions = {}): (error: unknown) => void {
   const { i18n } = useLingui();
+  // Depends only on the catalog and `persistent`, so the React Compiler keeps the same function from one render to the
+  // next and an effect that lists it runs again only when the language changes.
   return (error) => {
-    showToast({ tone: "bad", text: formatErrorLine(error, i18n), persistent: options.persistent });
+    showToast({ tone: "bad", text: formatErrorLine(error, i18n), persistent });
   };
 }
