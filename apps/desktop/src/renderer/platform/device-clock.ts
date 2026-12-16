@@ -29,8 +29,8 @@ export function getDeviceClockState(device: DeviceView, sessionView: SessionView
     return { kind: "synced", aheadOfReferenceMs: device.offsetMs - dateShiftDurationMs, anchors };
   }
   const proposal = findDeviceProposal(device, sessionView);
-  if (proposal?.impliedOffsetMs != null) {
-    return { kind: "proposed", aheadOfReferenceMs: proposal.impliedOffsetMs - dateShiftDurationMs, anchors: 0 };
+  if (proposal?.anchorOffsetMs != null) {
+    return { kind: "proposed", aheadOfReferenceMs: proposal.anchorOffsetMs - dateShiftDurationMs, anchors: 0 };
   }
   return { kind: "unsynced", ...noOffset };
 }
@@ -46,7 +46,7 @@ export function findDeviceProposal(
   sessionView: Pick<SessionView, "proposals">,
 ): ProposalView | null {
   const proposals = sessionView.proposals.filter(
-    (proposal) => proposal.deviceId === device.id && proposal.impliedOffsetMs !== null,
+    (proposal) => proposal.deviceId === device.id && proposal.anchorOffsetMs !== null,
   );
   return proposals.reduce<ProposalView | null>(
     (best, proposal) => (best && (best.confidence ?? 0) >= (proposal.confidence ?? 0) ? best : proposal),

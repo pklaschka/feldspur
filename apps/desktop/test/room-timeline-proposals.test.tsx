@@ -40,7 +40,7 @@ describe("suggestions for a device", () => {
     // Given
     const weak = createProposal({ anchorId: "weak", confidence: 0.3 });
     const strong = createProposal({ anchorId: "strong", confidence: 0.9 });
-    const withoutOffset = createProposal({ anchorId: "none", confidence: 1, impliedOffsetMs: null });
+    const withoutOffset = createProposal({ anchorId: "none", confidence: 1, anchorOffsetMs: null });
 
     // When
     const proposal = findDeviceProposal(PHONE, { proposals: [weak, withoutOffset, strong] });

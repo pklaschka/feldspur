@@ -16,19 +16,19 @@ import { findDeviceClockStartPlainDateTimeMs, type SessionViewBasis } from "./vi
 function findAnchorOffsetMs(basis: SessionViewBasis, anchor: Pick<SyncAnchor, "a" | "b">): number | null {
   const { sourceById, deviceById } = basis;
   const bDevice = deviceById.get(sourceById.get(anchor.b.sourceId)?.deviceId ?? "");
-  const [referenceEnd, deviceClockEnd] = bDevice?.isReference ? [anchor.b, anchor.a] : [anchor.a, anchor.b];
+  const [referencePoint, deviceClockPoint] = bDevice?.isReference ? [anchor.b, anchor.a] : [anchor.a, anchor.b];
   const referenceStartPlainDateTimeMs = basis.resolvedTimeline.placements.get(
-    referenceEnd.sourceId,
+    referencePoint.sourceId,
   )?.startPlainDateTimeMs;
-  const deviceClockSource = sourceById.get(deviceClockEnd.sourceId);
+  const deviceClockSource = sourceById.get(deviceClockPoint.sourceId);
   const deviceClockStartPlainDateTimeMs = deviceClockSource
     ? findDeviceClockStartPlainDateTimeMs(basis, deviceClockSource)
     : null;
   if (referenceStartPlainDateTimeMs === undefined || deviceClockStartPlainDateTimeMs === null) return null;
   return (
     deviceClockStartPlainDateTimeMs +
-    deviceClockEnd.atMediaMs -
-    (referenceStartPlainDateTimeMs + referenceEnd.atMediaMs)
+    deviceClockPoint.atMediaMs -
+    (referenceStartPlainDateTimeMs + referencePoint.atMediaMs)
   );
 }
 
@@ -45,10 +45,10 @@ export function getProposalViews(basis: SessionViewBasis): ProposalView[] {
         a: { sourceId: anchor.a.sourceId, atMediaMs: anchor.a.atMediaMs },
         b: { sourceId: anchor.b.sourceId, atMediaMs: anchor.b.atMediaMs },
         fileName: clipSource?.fileName ?? "",
-        refLabel: referenceSource?.label ?? "?",
+        referenceLabel: referenceSource?.label ?? "?",
         note: anchor.note,
         confidence: anchor.confidence,
-        impliedOffsetMs: findAnchorOffsetMs(basis, anchor),
+        anchorOffsetMs: findAnchorOffsetMs(basis, anchor),
         deviceId: device?.id ?? null,
         deviceLabel: device?.label ?? "",
       };

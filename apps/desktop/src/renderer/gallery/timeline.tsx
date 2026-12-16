@@ -80,7 +80,7 @@ const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
       kind: "audio-correlation" as const,
       note: "",
       conflictDifferenceMs: null,
-      anchorOffsetMs: proposal.impliedOffsetMs,
+      anchorOffsetMs: proposal.anchorOffsetMs,
       a: proposal.a,
       b: proposal.b,
     })),

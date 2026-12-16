@@ -205,12 +205,12 @@ export interface AnchorView {
    */
   anchorOffsetMs: number | null;
   /** The two points, for fine alignment. */
-  a: AnchorEnd;
-  b: AnchorEnd;
+  a: AnchorPointView;
+  b: AnchorPointView;
 }
 
-/** One side of an anchor: point `atMediaMs` (from the start of the file) in a source. */
-interface AnchorEnd {
+/** One of the two points of an anchor: point `atMediaMs` (from the start of the file) in a source. */
+interface AnchorPointView {
   sourceId: string;
   atMediaMs: number;
 }
@@ -382,21 +382,21 @@ export interface DeviceView {
 
 /**
  * Anchor suggestion from the audio analysis (clap, same sound), not accepted yet. `a` is the point in the reference
- * recording (`refLabel`), `b` the one in the recording whose device would be synced.
+ * recording (`referenceLabel`), `b` the one in the recording whose device would be synced.
  */
 export interface ProposalView {
   anchorId: string;
   fileName: string;
-  refLabel: string;
+  referenceLabel: string;
   note: string;
   /** Confidence of the analysis; higher is more certain, null = not given. */
   confidence: number | null;
   /** Resulting offset of the device in ms; the UI writes it (“+2:47”). null = not known. */
-  impliedOffsetMs: number | null;
+  anchorOffsetMs: number | null;
   deviceId: string | null;
   deviceLabel: string;
-  a: AnchorEnd;
-  b: AnchorEnd;
+  a: AnchorPointView;
+  b: AnchorPointView;
 }
 
 export type { ScanTally, Mismatch } from "@feldspur/media";

@@ -103,7 +103,7 @@ function RefineButton({ anchorId }: { anchorId: string }) {
 function ProposalSentence({ proposal }: { proposal: ProposalView }) {
   const { i18n } = useLingui();
   const { deviceLabel } = proposal;
-  const offsetMs = proposal.impliedOffsetMs ?? 0;
+  const offsetMs = proposal.anchorOffsetMs ?? 0;
   const offset = formatDurationDigitsWithDays(offsetMs, i18n.locale);
   return offsetMs < 0 ? (
     <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss">

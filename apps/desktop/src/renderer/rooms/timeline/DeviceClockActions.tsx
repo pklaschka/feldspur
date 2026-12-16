@@ -88,7 +88,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
  */
 function ProposalButtons({ proposal, onAccept }: { proposal: ProposalView; onAccept: () => void }) {
   const isClear = isClearProposal(proposal);
-  const { refLabel } = proposal;
+  const referenceRecordingLabel = proposal.referenceLabel;
   const acceptButton = (
     <Button key="accept" size="sm" variant={isClear ? "primary" : "default"} onClick={onAccept}>
       <Trans
@@ -106,8 +106,8 @@ function ProposalButtons({ proposal, onAccept }: { proposal: ProposalView; onAcc
       icon="headphones"
       variant={isClear ? "default" : "primary"}
       tooltip={
-        <Trans comment="Tooltip of “Anhören” in the table of clocks; {refLabel}: short name of the recording the clock is measured against, such as A-01">
-          Mit {refLabel} zusammen anhören
+        <Trans comment="Tooltip of “Anhören” in the table of clocks; {referenceRecordingLabel}: short name of the recording the clock is measured against, such as A-01">
+          Mit {referenceRecordingLabel} zusammen anhören
         </Trans>
       }
       onClick={() => timeline.send({ type: "startFlow", flow: { kind: "proposalCheck", anchorId: proposal.anchorId } })}

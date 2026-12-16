@@ -3725,10 +3725,10 @@ msgstr "Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1
 msgid "Mit {referenceRecordingLabel} anhören"
 msgstr "Mit {referenceRecordingLabel} anhören"
 
-#. Tooltip of “Anhören” in the table of clocks; {refLabel}: short name of the recording the clock is measured against, such as A-01
+#. Tooltip of “Anhören” in the table of clocks; {referenceRecordingLabel}: short name of the recording the clock is measured against, such as A-01
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
-msgid "Mit {refLabel} zusammen anhören"
-msgstr "Mit {refLabel} zusammen anhören"
+msgid "Mit {referenceRecordingLabel} zusammen anhören"
+msgstr "Mit {referenceRecordingLabel} zusammen anhören"
 
 #. Heading of the dialog that puts a device's files under another device
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
