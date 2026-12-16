@@ -91,7 +91,8 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
       style={toCSSVars({
         start: formatPercent(item.startAxisFraction),
         length: item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
-        "previous-start": previousStartAxisFraction === undefined ? undefined : formatPercent(previousStartAxisFraction),
+        "previous-start":
+          previousStartAxisFraction === undefined ? undefined : formatPercent(previousStartAxisFraction),
       })}
       onClick={() => props.onSelect(item)}
       onDoubleClick={() => props.onOpen(item)}

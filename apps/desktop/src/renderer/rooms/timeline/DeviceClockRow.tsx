@@ -63,6 +63,8 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
     const isFocusLost = document.activeElement === null || document.activeElement === document.body;
     if (focusRequest.onlyIfFocusLost && !isFocusLost) return;
     row.current?.querySelector<HTMLElement>(MENU_BUTTON_SELECTOR)?.focus();
+    // `row` is the ref `useSettle` hands out; the rule knows only refs made by `useRef` here.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest]);
   return (
     <tr ref={row} className={styles.deviceClockRow} aria-current={isCurrent || undefined}>
