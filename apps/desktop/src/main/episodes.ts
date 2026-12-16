@@ -9,7 +9,7 @@
  * here.
  */
 import { resolveTimeline, type EpisodeEdit, type Id, type ProjectStore } from "@feldspur/core";
-import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
+import { toMilliseconds, type PlainDateTimeRange } from "@feldspur/core/time";
 import type { EpisodeEdge } from "../shared/api.ts";
 import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
@@ -26,14 +26,8 @@ const MINI_EPISODE_HALF_DURATION_MS = toMilliseconds({ seconds: 15 });
 /** A stretch shorter than this is a slip of the pointer, not an adjustment: nothing is stored. */
 const SHORTEST_EDIT_DURATION_MS = toMilliseconds({ milliseconds: 500 });
 
-/** A stretch of the timeline, from its earlier to its later point. */
-interface TimelineStretch {
-  startPlainDateTimeMs: PlainDateTimeMs;
-  endPlainDateTimeMs: PlainDateTimeMs;
-}
-
-/** Recordings with audio that run within `stretch`, with where they lie on the timeline. */
-function findRunningRecordingsWithAudio(store: ProjectStore, sessionId: Id, stretch: TimelineStretch) {
+/** Recordings with audio that run within `searchedRange`, with where they lie on the timeline. */
+function findRunningRecordingsWithAudio(store: ProjectStore, sessionId: Id, searchedRange: PlainDateTimeRange) {
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
   return input.sources.flatMap((source) => {
@@ -41,8 +35,8 @@ function findRunningRecordingsWithAudio(store: ProjectStore, sessionId: Id, stre
     const placement = resolvedTimeline.placements.get(source.id);
     if (
       !placement ||
-      placement.endPlainDateTimeMs <= stretch.startPlainDateTimeMs ||
-      placement.startPlainDateTimeMs >= stretch.endPlainDateTimeMs
+      placement.endPlainDateTimeMs <= searchedRange.startPlainDateTimeMs ||
+      placement.startPlainDateTimeMs >= searchedRange.endPlainDateTimeMs
     )
       return [];
     return [
@@ -60,9 +54,9 @@ function findRunningRecordingsWithAudio(store: ProjectStore, sessionId: Id, stre
  *
  * @returns how many recordings got the adjustment; 0 if none runs there.
  */
-function addEdit(store: ProjectStore, sessionId: Id, stretch: TimelineStretch, mode: EpisodeEdit["mode"]): number {
-  const startPlainDateTimeMs = Math.round(stretch.startPlainDateTimeMs);
-  const endPlainDateTimeMs = Math.round(stretch.endPlainDateTimeMs);
+function addEdit(store: ProjectStore, sessionId: Id, editRange: PlainDateTimeRange, mode: EpisodeEdit["mode"]): number {
+  const startPlainDateTimeMs = Math.round(editRange.startPlainDateTimeMs);
+  const endPlainDateTimeMs = Math.round(editRange.endPlainDateTimeMs);
   const running = findRunningRecordingsWithAudio(store, sessionId, { startPlainDateTimeMs, endPlainDateTimeMs });
   for (const runningRecording of running) {
     store.addEpisodeEdit({
@@ -93,23 +87,23 @@ export function moveEpisodeEdge(
     throw createBugError("main/episodes", "time of day is not a finite number");
   const grows =
     edge === "start" ? movedEdgePlainDateTimeMs < edgePlainDateTimeMs : movedEdgePlainDateTimeMs > edgePlainDateTimeMs;
-  const stretch = {
+  const editRange = {
     startPlainDateTimeMs: Math.min(edgePlainDateTimeMs, movedEdgePlainDateTimeMs),
     endPlainDateTimeMs: Math.max(edgePlainDateTimeMs, movedEdgePlainDateTimeMs),
   };
-  if (stretch.endPlainDateTimeMs - stretch.startPlainDateTimeMs < SHORTEST_EDIT_DURATION_MS) return;
-  const editCount = addEdit(store, sessionId, stretch, grows ? "include" : "exclude");
+  if (editRange.endPlainDateTimeMs - editRange.startPlainDateTimeMs < SHORTEST_EDIT_DURATION_MS) return;
+  const editCount = addEdit(store, sessionId, editRange, grows ? "include" : "exclude");
   if (!editCount && grows) throw E.noRecordingThere();
 }
 
 /** Short episode around a time of day, from all recordings running there. */
 export function addEpisodeAround(store: ProjectStore, sessionId: Id, plainDateTimeMs: number): void {
   if (!Number.isFinite(plainDateTimeMs)) throw createBugError("main/episodes", "time of day is not a finite number");
-  const stretch = {
+  const editRange = {
     startPlainDateTimeMs: plainDateTimeMs - MINI_EPISODE_HALF_DURATION_MS,
     endPlainDateTimeMs: plainDateTimeMs + MINI_EPISODE_HALF_DURATION_MS,
   };
-  if (!addEdit(store, sessionId, stretch, "include")) throw E.noRecordingAt();
+  if (!addEdit(store, sessionId, editRange, "include")) throw E.noRecordingAt();
 }
 
 /** Envelopes for the timeline: four out of 100 values per second (the loudest each). */
