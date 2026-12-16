@@ -917,12 +917,7 @@ msgstr "alle Einsätze"
 msgid "Alle Einsätze"
 msgstr "Alle Einsätze"
 
-#. Session details: menu entry when every researcher is already noted as present
-#: apps/desktop/src/renderer/project/PresentResearchers.tsx
-msgid "Alle Forschenden sind eingetragen"
-msgstr "Alle Forschenden sind eingetragen"
-
-#. People of a dataset: menu entry when every researcher is already in the list
+#. Menu of the project's researchers: entry when every researcher is already chosen
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
 msgid "Alle Forschenden stehen schon da"
 msgstr "Alle Forschenden stehen schon da"
@@ -3980,10 +3975,8 @@ msgstr "Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier."
 msgid "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
 msgstr "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
 
-#. People of a dataset: menu entry when the project has no researchers yet
-#. Session details: menu entry when the project has no researchers yet
+#. Menu of the project's researchers: entry when the project has no researchers yet
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
-#: apps/desktop/src/renderer/project/PresentResearchers.tsx
 msgid "Noch keine Forschenden im Projekt"
 msgstr "Noch keine Forschenden im Projekt"
 
@@ -4316,7 +4309,7 @@ msgid "Person {number}: ORCID iD"
 msgstr "Person {number}: ORCID iD"
 
 #. People of a dataset: button that opens the list of the project's researchers to add one
-#: apps/desktop/src/renderer/project/AddPersonMenu.tsx
+#: apps/desktop/src/renderer/project/PeopleField.tsx
 msgid "Person aus „Forschende“ hinzufügen"
 msgstr "Person aus „Forschende“ hinzufügen"
 
