@@ -161,6 +161,13 @@ export interface DecideInput {
   reason: string;
 }
 
+/** The same decision for several files (`decideMany`): for each file its evidence of kind `kind` applies. */
+export interface DecideManyInput {
+  sourceIds: string[];
+  kind: string;
+  reason: string;
+}
+
 /** A time evidence (`TimeEvidence`) of a source in the view. */
 export interface EvidenceView {
   id: string;
@@ -218,6 +225,16 @@ export interface AlignResult {
   score: number;
   /** Distance to the next-best position (from about 1.5 unambiguous). */
   distinctness: number;
+}
+
+/** Where fine alignment searches (`alignRefine`): a point in A, and around which point in B how far. */
+export interface AlignRefineInput {
+  aSourceId: string;
+  positionInAMediaMs: number;
+  bSourceId: string;
+  positionInBMediaMs: number;
+  /** How far before and after `positionInBMediaMs` to search. */
+  searchMs: number;
 }
 
 /** How precise a time of day entered by hand is: ± in ms per level. */

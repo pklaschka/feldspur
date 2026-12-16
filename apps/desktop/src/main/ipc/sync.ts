@@ -21,7 +21,14 @@ import {
 import { handle } from "./handle.ts";
 import { getCurrentAnalysisRun, reportAnalysisRun } from "../analysis-run.ts";
 import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../device-clock.ts";
-import { IPC, type AnchorInput, type TimeEvidenceInput } from "../../shared/api.ts";
+import {
+  IPC,
+  type AlignRefineInput,
+  type AnchorInput,
+  type DecideManyInput,
+  type FeldspurApi,
+  type TimeEvidenceInput,
+} from "../../shared/api.ts";
 import {
   addManualAnchor,
   addTimeEvidence,
@@ -76,13 +83,25 @@ function getProposalConfirmedLabel(store: ProjectStore, anchorId: string): strin
     : NOTIFYING_STEP.proposalConfirmed;
 }
 
+/** Registers the calls for syncing, one group after the other. */
 export function registerSyncIpc(): void {
+  registerAnalysisIpc();
+  registerDeviceClockIpc();
+  registerAnchorIpc();
+  registerPlacementIpc();
+  registerFineAlignmentAndVolumeIpc();
+}
+
+/**
+ * Analysing the audio tracks (“Vorschläge aus den Tonspuren suchen”). Like collecting, not an undo step: envelopes and
+ * anchor suggestions are created automatically.
+ */
+function registerAnalysisIpc(): void {
   handle(IPC.getAnalysisRun, () => getCurrentAnalysisRun());
   handle(IPC.cancelAnalyze, (_event, sessionId: string) => {
     analyzing.get(sessionId)?.abort();
     reportAnalysisRun((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
   });
-  // Like collecting, not an undo step: envelopes and anchor suggestions are created automatically.
   handle(IPC.analyze, async (_event, sessionId: string) => {
     const store = requireStore();
     // One at a time, for all sessions: the UI shows one analysis.
@@ -107,7 +126,7 @@ export function registerSyncIpc(): void {
       reportAnalysisRun(null);
     }
     return {
-      sessionView: getSessionView(store, sessionId),
+      sessionView: getSessionView(requireStillOpen(store), sessionId),
       analyzed: analysis.analyzed,
       // One aggregate error for all audio tracks that were not analysed; the analysis itself is finished anyway.
       failed: analysis.failed.length
@@ -120,8 +139,10 @@ export function registerSyncIpc(): void {
         : null,
     };
   });
+}
 
-  // Device clocks: reference clock, offset, time zone, time evidence from the files.
+/** Device clocks: reference clock, offset, time zone, reading the time evidence from the files anew. */
+function registerDeviceClockIpc(): void {
   handleSessionChange(
     IPC.setReference,
     "Referenzuhr gewählt",
@@ -146,17 +167,8 @@ export function registerSyncIpc(): void {
   handleSessionChange(
     IPC.setDeviceTimeZone,
     "Zeitzone geändert",
-    (store, deviceId: string, timeZone: string | null) => {
-      const zone = timeZone?.trim() || null;
-      if (zone) {
-        try {
-          new Intl.DateTimeFormat("de", { timeZone: zone });
-        } catch {
-          throw E.timeZoneUnknown({ given: zone });
-        }
-      }
-      return store.updateDevice(deviceId, { timeZone: zone }).sessionId;
-    },
+    (store, deviceId: string, timeZone: string | null) =>
+      store.updateDevice(deviceId, { timeZone: requireKnownTimeZone(timeZone) }).sessionId,
   );
   handleSessionChange(
     IPC.setDeviceUtc,
@@ -164,48 +176,74 @@ export function registerSyncIpc(): void {
       `Zeitstempel von ${store.getDevice(deviceId).label} als ${utc ? "UTC" : "Ortszeit"} gelesen`,
     (store, deviceId: string, utc: boolean) => store.updateDevice(deviceId, { timestampsAreUtc: utc }).sessionId,
   );
-  handle(IPC.rereadDevice, async (_event, deviceId: string) => {
-    const store = requireStore();
-    const device = store.getDevice(deviceId);
-    const sources = store.listSources(device.sessionId).filter((candidate) => candidate.deviceId === deviceId);
-    const fileMetadataList: SourceFileMetadata[] = [];
-    const missing: string[] = [];
-    // First read everything (takes time), then take over in one step: that step can be undone.
-    for (const source of sources) {
-      if (!existsSync(source.originalPath)) {
-        missing.push(source.label);
-        continue;
-      }
-      try {
-        fileMetadataList.push(await rereadSource(source));
-      } catch {
-        missing.push(source.label);
-      }
-    }
-    requireStillOpen(store);
-    // First check whether anything changes: an empty step in the history helps nobody.
-    const changed = rereadChanges(store, device.sessionId, fileMetadataList)
-      ? store.history.record(`${NOTIFYING_STEP.evidenceReread}: ${device.label}`, () =>
-          applyReread(store, device.sessionId, fileMetadataList),
-        )
-      : 0;
-    return { sessionView: getSessionView(store, device.sessionId), changed, missing };
-  });
+  handle(IPC.rereadDevice, (_event, deviceId: string) => rereadDevice(deviceId));
   handleSessionChange(
     IPC.clearDeviceChecks,
     (store, deviceId: string) => `${NOTIFYING_STEP.checksCleared}: ${store.getDevice(deviceId).label}`,
     (store, deviceId: string) => clearDeviceChecks(store, deviceId),
   );
+}
 
-  // Anchors: accept or discard suggestions from the analysis.
+/**
+ * A time zone as typed, trimmed.
+ *
+ * @returns null for an empty one (the device's clock runs in the session's time zone).
+ * @throws `timeZoneUnknown` for a name the system does not know.
+ */
+function requireKnownTimeZone(typedTimeZone: string | null): string | null {
+  const timeZone = typedTimeZone?.trim() || null;
+  if (!timeZone) return null;
+  try {
+    new Intl.DateTimeFormat("de", { timeZone });
+  } catch {
+    throw E.timeZoneUnknown({ given: timeZone });
+  }
+  return timeZone;
+}
+
+/**
+ * Reads the time evidence of a device's files anew. First everything is read (takes time), then taken over in one
+ * step, which can be undone; nothing is recorded if nothing changes.
+ *
+ * @returns The new view, how many evidence items changed, and the labels of the files that could not be read.
+ */
+async function rereadDevice(deviceId: string): ReturnType<FeldspurApi["rereadDevice"]> {
+  const store = requireStore();
+  const device = store.getDevice(deviceId);
+  const sources = store.listSources(device.sessionId).filter((candidate) => candidate.deviceId === deviceId);
+  const fileMetadataList: SourceFileMetadata[] = [];
+  const missing: string[] = [];
+  for (const source of sources) {
+    if (!existsSync(source.originalPath)) {
+      missing.push(source.label);
+      continue;
+    }
+    try {
+      fileMetadataList.push(await rereadSource(source));
+    } catch {
+      missing.push(source.label);
+    }
+  }
+  requireStillOpen(store);
+  // An empty step in the history helps nobody.
+  const changed = rereadChanges(store, device.sessionId, fileMetadataList)
+    ? store.history.record(`${NOTIFYING_STEP.evidenceReread}: ${device.label}`, () =>
+        applyReread(store, device.sessionId, fileMetadataList),
+      )
+    : 0;
+  return { sessionView: getSessionView(store, device.sessionId), changed, missing };
+}
+
+/** Anchors: accept or discard suggestions from the analysis. */
+function registerAnchorIpc(): void {
   handleSessionChange(IPC.confirmAnchor, getProposalConfirmedLabel, (store, anchorId: string) => {
     const anchor = store.getAnchor(anchorId);
     store.confirmAnchor(anchorId);
     // Further suggestions for the same device are thereby settled: its clock is now synced.
-    const device = store.getSource(anchor.b.sourceId).deviceId;
-    for (const other of store.listAnchors(anchor.sessionId)) {
-      if (other.proposed && device && store.getSource(other.b.sourceId).deviceId === device)
-        store.deleteAnchor(other.id);
+    const deviceId = store.getSource(anchor.b.sourceId).deviceId;
+    for (const otherAnchor of store.listAnchors(anchor.sessionId)) {
+      if (otherAnchor.proposed && deviceId && store.getSource(otherAnchor.b.sourceId).deviceId === deviceId)
+        store.deleteAnchor(otherAnchor.id);
     }
     return anchor.sessionId;
   });
@@ -229,40 +267,52 @@ export function registerSyncIpc(): void {
     store.deleteAnchor(anchorId);
     return anchor.sessionId;
   });
+}
 
-  // Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence.
+/**
+ * The label of the step that decides a conflict: the file and which evidence holds (“Lage passt” when the place as it
+ * is holds), and whether it was decided before.
+ */
+function getConflictDecidedLabel(store: ProjectStore, decideInput: DecideInput): string {
+  const source = store.getSource(decideInput.sourceId);
+  const chosenEvidence = decideInput.evidenceId ? store.getEvidence(decideInput.evidenceId) : null;
+  const holdsText = chosenEvidence
+    ? formatKindHolds(
+        chosenEvidence.kind === "checked" ? (chosenEvidence.decision?.basisKind ?? "checked") : chosenEvidence.kind,
+      )
+    : "Lage passt";
+  const isDecidedAgain = store
+    .listEvidence(source.sessionId)
+    .some((evidence) => evidence.sourceId === source.id && evidence.kind === "checked" && evidence.decision);
+  const step = isDecidedAgain ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided;
+  return `${step}: ${source.label}, ${holdsText}`;
+}
+
+/** Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence. */
+function registerPlacementIpc(): void {
   handleSessionChange(
     IPC.confirmPlacement,
     (store, sourceId: string, _startPlainDateTimeMs: number) =>
       `${NOTIFYING_STEP.placementConfirmed}: ${store.getSource(sourceId).label}`,
     (store, sourceId: string, startPlainDateTimeMs: number) => confirmPlacement(store, sourceId, startPlainDateTimeMs),
   );
-  handleSessionChange(
-    IPC.decidePlacement,
-    (store, input: DecideInput) => {
-      const source = store.getSource(input.sourceId).label;
-      const kind = input.evidenceId ? store.getEvidence(input.evidenceId) : null;
-      const what = kind
-        ? formatKindHolds(kind.kind === "checked" ? (kind.decision?.basisKind ?? "checked") : kind.kind)
-        : "Lage passt";
-      const again = store
-        .listEvidence(store.getSource(input.sourceId).sessionId)
-        .some((evidence) => evidence.sourceId === input.sourceId && evidence.kind === "checked" && evidence.decision);
-      return `${again ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided}: ${source}, ${what}`;
-    },
-    (store, input: DecideInput) => decidePlacement(store, input),
+  handleSessionChange(IPC.decidePlacement, getConflictDecidedLabel, (store, decideInput: DecideInput) =>
+    decidePlacement(store, decideInput),
   );
   handleSessionChange(
     IPC.decideMany,
-    (store, input: { sourceIds: string[]; kind: string; reason: string }) => {
-      const first = input.sourceIds[0] ? store.getSource(input.sourceIds[0]) : null;
-      const device = first?.deviceId ? ` von ${store.getDevice(first.deviceId).label}` : "";
-      return `${NOTIFYING_STEP.conflictsDecided}: ${input.sourceIds.length} Dateien${device}, ${formatKindHolds(input.kind)}`;
+    (store, decideManyInput: DecideManyInput) => {
+      const firstSource = decideManyInput.sourceIds[0] ? store.getSource(decideManyInput.sourceIds[0]) : null;
+      const ofDevice = firstSource?.deviceId ? ` von ${store.getDevice(firstSource.deviceId).label}` : "";
+      const holdsText = formatKindHolds(decideManyInput.kind);
+      return `${NOTIFYING_STEP.conflictsDecided}: ${decideManyInput.sourceIds.length} Dateien${ofDevice}, ${holdsText}`;
     },
-    (store, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(store, input),
+    (store, decideManyInput: DecideManyInput) => decideMany(store, decideManyInput),
   );
-  handleSessionChange(IPC.addTimeEvidence, ROOM_ANNOUNCED_STEP.timeEntered, (store, input: TimeEvidenceInput) =>
-    addTimeEvidence(store, input),
+  handleSessionChange(
+    IPC.addTimeEvidence,
+    ROOM_ANNOUNCED_STEP.timeEntered,
+    (store, timeEvidenceInput: TimeEvidenceInput) => addTimeEvidence(store, timeEvidenceInput),
   );
 
   handleSessionChange(
@@ -284,36 +334,31 @@ export function registerSyncIpc(): void {
     },
     (store, evidenceId: string) => removeEvidence(store, evidenceId),
   );
+}
 
-  // Manual anchors and fine alignment (“Einrasten”, snap, only reads and writes nothing).
-  handleSessionChange(IPC.addAnchor, NOTIFYING_STEP.anchorSet, (store, input: AnchorInput) =>
-    addManualAnchor(store, input),
+/**
+ * Anchors set by hand, fine alignment (“Einrasten”, snap, only reads and writes nothing) and the volume of a
+ * recording.
+ */
+function registerFineAlignmentAndVolumeIpc(): void {
+  handleSessionChange(IPC.addAnchor, NOTIFYING_STEP.anchorSet, (store, anchorInput: AnchorInput) =>
+    addManualAnchor(store, anchorInput),
   );
-  handleSessionChange(IPC.replaceAnchor, NOTIFYING_STEP.anchorChanged, (store, anchorId: string, input: AnchorInput) =>
-    replaceAnchor(store, anchorId, input),
+  handleSessionChange(
+    IPC.replaceAnchor,
+    NOTIFYING_STEP.anchorChanged,
+    (store, anchorId: string, anchorInput: AnchorInput) => replaceAnchor(store, anchorId, anchorInput),
   );
-  handle(
-    IPC.alignRefine,
-    (
-      _event,
-      i: {
-        aSourceId: string;
-        positionInAMediaMs: number;
-        bSourceId: string;
-        positionInBMediaMs: number;
-        searchMs: number;
-      },
-    ) => {
-      const store = requireStore();
-      return refineAlignment({
-        aPath: store.getSource(i.aSourceId).originalPath,
-        positionInAMediaMs: i.positionInAMediaMs,
-        bPath: store.getSource(i.bSourceId).originalPath,
-        positionInBMediaMs: i.positionInBMediaMs,
-        searchMs: i.searchMs,
-      });
-    },
-  );
+  handle(IPC.alignRefine, (_event, alignRefineInput: AlignRefineInput) => {
+    const store = requireStore();
+    return refineAlignment({
+      aPath: store.getSource(alignRefineInput.aSourceId).originalPath,
+      positionInAMediaMs: alignRefineInput.positionInAMediaMs,
+      bPath: store.getSource(alignRefineInput.bSourceId).originalPath,
+      positionInBMediaMs: alignRefineInput.positionInBMediaMs,
+      searchMs: alignRefineInput.searchMs,
+    });
+  });
   // Volume. The measured volume level is an intermediate result and not an undo step.
   handleSessionChange(
     IPC.setVolumeSetting,

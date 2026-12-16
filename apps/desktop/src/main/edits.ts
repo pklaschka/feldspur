@@ -26,6 +26,7 @@ import {
   PRECISION_MS,
   type AnchorInput,
   type DecideInput,
+  type DecideManyInput,
   type PageNumberingInput,
   type TimeEvidenceInput,
   type TimeOrigin,
@@ -340,7 +341,7 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
  * The same decision for several sources (e.g. all files of a camera): for each source, the enabled evidence of kind
  * `kind` applies. Sources without such evidence remain unchanged. Returns the session id.
  */
-export function decideMany(store: ProjectStore, input: { sourceIds: Id[]; kind: string; reason: string }): Id {
+export function decideMany(store: ProjectStore, input: DecideManyInput): Id {
   let sessionId: Id | null = null;
   for (const id of input.sourceIds) {
     const source = store.getSource(id);
