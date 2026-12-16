@@ -236,7 +236,7 @@ export interface ErrorFactory<C extends string, P extends ErrorParams> {
   readonly code: C;
   /** Carries only the type of the values (for `ErrorsOf`); not present at runtime. */
   readonly paramsType?: P;
-  /** Is `e` this error? Also holds after transfer to the UI. */
+  /** Is `error` this error? Also holds after transfer to the UI. */
   is(error: unknown): error is FeldspurError;
 }
 
@@ -342,7 +342,7 @@ export function encodeWire(wireError: WireError): string {
   return WIRE_MARK + JSON.stringify(wireError);
 }
 
-/** Counterpart of `encodeWire`; null if `e` is not an error packed that way. */
+/** Counterpart of `encodeWire`; null if `error` is not an error packed that way. */
 export function decodeWire(error: unknown): FeldspurError | null {
   const text = error instanceof Error ? error.message : typeof error === "string" ? error : "";
   const at = text.indexOf(WIRE_MARK);

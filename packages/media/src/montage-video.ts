@@ -248,7 +248,7 @@ export function estimateMontageBytes(
  */
 const MAX_VIDEO_KBPS = 8000;
 
-/** Upper limit of the image bit rate in format `f`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format. */
+/** Upper limit of the image bit rate in format `format`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format. */
 function getMaxVideoKbps(format: MontageFormat): number {
   return Math.round((MAX_VIDEO_KBPS * getPictureScale(format)) / 100) * 100;
 }

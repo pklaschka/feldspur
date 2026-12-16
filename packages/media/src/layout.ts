@@ -83,7 +83,7 @@ export interface MontageLayout {
 const MIN_U = 0.8;
 const roundToEven = (size: number) => Math.round(size / 2) * 2;
 
-/** Layout of the montage frame in format `f`; in the default format exactly as before issue #250. */
+/** Layout of the montage frame in format `format`; in the default format exactly as before issue #250. */
 export function getMontageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLayout {
   const height = format.height;
   const width = getWidthFor(height);

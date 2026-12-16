@@ -34,7 +34,7 @@ const LEAD = 256;
 /** Lead-out in blocks: the encoder looks one block ahead to choose the window shape. */
 const TAIL = 4;
 
-/** At most `n` tasks at the same time; more wait until one is done. */
+/** At most `limit` tasks at the same time; more wait until one is done. */
 export function createLimiter(limit: number): <T>(work: () => Promise<T>) => Promise<T> {
   let free = Math.max(1, limit);
   const waiting: (() => void)[] = [];
