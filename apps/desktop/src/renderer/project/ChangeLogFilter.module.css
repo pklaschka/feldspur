@@ -1,0 +1,42 @@
+/*
+ * Above the change log (`ChangeLogFilter.tsx`): the choice of session at the start of the line, the search field at its
+ * end; on a narrow page the field goes below.
+ */
+@layer app {
+  .changeLogFilter {
+    /* Width of the search field, as in the design. */
+    --query-width: 15rem;
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  /* Many sessions wrap onto further lines instead of widening the page. */
+  .sessions {
+    flex-wrap: wrap;
+    min-inline-size: 0;
+  }
+
+  /* The icon stands inside the field, at its start. */
+  .query {
+    position: relative;
+    display: flex;
+    align-items: center;
+    inline-size: var(--query-width);
+
+    & > svg {
+      position: absolute;
+      inset-inline-start: var(--space-2);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    & > input {
+      inline-size: 100%;
+      padding-inline-start: var(--space-8);
+    }
+  }
+}

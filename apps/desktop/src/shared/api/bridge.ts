@@ -6,7 +6,7 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { ChangeStep, DatasetInfo, Peaks, StampMeaning, VolumeSetting } from "@feldspur/core";
+import type { DatasetInfo, Peaks, StampMeaning, VolumeSetting } from "@feldspur/core";
 import type { CalendarDay, ExportStatus, FolderCheck, MontageFormat } from "@feldspur/media";
 import type {
   AlignResult,
@@ -48,7 +48,14 @@ import type {
   ResearcherView,
   SessionPatch,
 } from "./project.ts";
-import type { HistoryResult, ImportResult, SessionMoved, SessionView } from "./session.ts";
+import type {
+  ChangeLogRequest,
+  ChangeLogStep,
+  HistoryResult,
+  ImportResult,
+  SessionMoved,
+  SessionView,
+} from "./session.ts";
 import type {
   ContextDetails,
   DiaryPatch,
@@ -153,8 +160,11 @@ export interface SessionApi {
   redo(sessionId: string | null): Promise<HistoryResult>;
   /** Labels of the steps undo and redo would hit next; null = none. */
   historyState(): Promise<{ undo: string | null; redo: string | null; serial: number }>;
-  /** Permanent change log of the project, newest steps first; `before` pages further back. */
-  changeLog(options: { limit?: number; before?: number }): Promise<ChangeStep[]>;
+  /**
+   * Permanent change log of the project, newest steps first, each with the sessions it concerns; `before` pages
+   * further back, `sessionId` and `query` narrow it.
+   */
+  changeLog(request: ChangeLogRequest): Promise<ChangeLogStep[]>;
   /** Save the whole change log as CSV (save dialog). Returns the path, null on cancel. */
   exportChangeLog(): Promise<string | null>;
 }

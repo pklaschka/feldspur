@@ -110,6 +110,13 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     ),
   },
   {
+    id: "project-log-filtered",
+    design: "projekt-protokoll",
+    group: "project",
+    title: "“Projekt und Datensatz”: change log narrowed to one session and a search that nothing matches",
+    render: showApp(`/project/log?session=${SESSION_ID}&query=Gehege`, { changeLog: async () => [] }),
+  },
+  {
     id: "project-log-empty",
     group: "project",
     title: "“Projekt und Datensatz”: change log of a new project",

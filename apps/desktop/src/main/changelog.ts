@@ -1,14 +1,27 @@
 /**
- * Change log as CSV: one row per changed field, like the companion log (= „Begleitprotokoll“) with semicolons and a
- * BOM, so that Excel and LibreOffice read umlauts correctly. Without Electron, so it can be tested directly.
+ * The change log (= „Änderungsprotokoll“) for the UI and as CSV. Without Electron, so it can be tested directly.
  *
- * Two users: “Änderungsprotokoll speichern” (save change log) for the whole project (`ipc/project.ts`) and the file
- * `…_Aenderungsprotokoll.csv` in a session's output folder (`export.ts`). The file shares its German labels with the
- * display in the UI (`apps/desktop/src/shared/changelog.ts`).
+ * - For the UI (`getChangeLogSteps`, the part “Änderungsprotokoll” of “Projekt und Datensatz”): page by page, each step
+ *   with the sessions it concerns, narrowed to one session and to a search if asked.
+ * - As CSV: one row per changed field, like the companion log (= „Begleitprotokoll“) with semicolons and a BOM, so that
+ *   Excel and LibreOffice read umlauts correctly. Two users: “Änderungsprotokoll speichern” (save change log) for the
+ *   whole project (`ipc/project.ts`) and the file `…_Aenderungsprotokoll.csv` in a session's output folder
+ *   (`export.ts`).
+ *
+ * Both share their German labels with the display in the UI (`apps/desktop/src/shared/changelog.ts`).
  */
-import type { ChangeEntry, ChangeStep, History } from "@feldspur/core";
+import type { ChangeEntry, ChangeStep, History, ProjectStore } from "@feldspur/core";
 import { formatExcelCsv } from "@feldspur/media/csv";
-import { formatDecision, getFieldChanges, OP_LABEL, formatStepLabel, TABLE_LABEL } from "../shared/changelog.ts";
+import type { ChangeLogRequest, ChangeLogStep } from "../shared/api.ts";
+import {
+  FIELD_LABEL,
+  formatDecision,
+  formatStepLabel,
+  formatValue,
+  getFieldChanges,
+  OP_LABEL,
+  TABLE_LABEL,
+} from "../shared/changelog.ts";
 
 /** Steps as table rows (columns as in `HEAD`); a change without a changed field gets a row without a field. */
 function toChangeLogRows(steps: ChangeStep[]): unknown[][] {
@@ -60,23 +73,119 @@ export function formatChangeLogCsv(history: History): string {
   return formatExcelCsv([HEAD, ...toChangeLogRows(getAllSteps(history))]);
 }
 
+/** Sessions per source id; a source moved to another session belongs to both. */
+type SessionIdsBySource = Map<string, Set<string>>;
+
+/** The value of a column in a logged row: after the change, or before it if the row was deleted. */
+const getColumnValue = (change: ChangeEntry, column: string) => change.after?.[column] ?? change.before?.[column];
+
+/** Columns that name a source; a row with one belongs to that source's session. */
+const SOURCE_COLUMNS = ["source_id", "a_source_id", "b_source_id"] as const;
+
+/**
+ * Which sessions the sources belonged to, as far as the given changes to sources say: also sources deleted since, and
+ * both sessions of a source that moved.
+ *
+ * @param sourceChanges Logged changes; only those to the table `sources` count.
+ * @param known Sources whose session is known from elsewhere, as `[sourceId, sessionId]`.
+ */
+function getSessionIdsBySource(
+  sourceChanges: Iterable<ChangeEntry>,
+  known: Iterable<readonly [string, string]> = [],
+): SessionIdsBySource {
+  const sessionIdsBySource: SessionIdsBySource = new Map();
+  const addSessionId = (sourceId: string, sessionId: unknown) => {
+    if (typeof sessionId !== "string") return;
+    sessionIdsBySource.set(sourceId, (sessionIdsBySource.get(sourceId) ?? new Set()).add(sessionId));
+  };
+  for (const change of sourceChanges) {
+    if (change.table !== "sources") continue;
+    addSessionId(change.rowKey, change.before?.session_id);
+    addSessionId(change.rowKey, change.after?.session_id);
+  }
+  for (const [sourceId, sessionId] of known) addSessionId(sourceId, sessionId);
+  return sessionIdsBySource;
+}
+
+/** The sessions a change concerns: the session itself, a row with its `session_id`, or a row on one of its sources. */
+function getChangeSessionIds(change: ChangeEntry, sessionIdsBySource: SessionIdsBySource): Set<string> {
+  if (change.table === "sessions") return new Set([change.rowKey]);
+  const sessionIds = new Set<string>();
+  const sessionId = getColumnValue(change, "session_id");
+  if (typeof sessionId === "string") sessionIds.add(sessionId);
+  for (const column of SOURCE_COLUMNS)
+    for (const id of sessionIdsBySource.get(String(getColumnValue(change, column))) ?? []) sessionIds.add(id);
+  return sessionIds;
+}
+
 /**
  * Only the changes that concern a session (issue #204): the session itself, everything with its session_id and
  * everything on its sources (including ones deleted since). Project-wide things such as persons stay out, so that a
  * session's output folder reveals nothing about other sessions.
  */
 function filterSessionSteps(steps: ChangeStep[], sessionId: string, sourceIds: Iterable<string> = []): ChangeStep[] {
-  const getColumnValue = (change: ChangeEntry, column: string) => change.after?.[column] ?? change.before?.[column];
-  const sources = new Set(sourceIds);
-  for (const step of steps)
-    for (const entry of step.changes)
-      if (entry.table === "sources" && getColumnValue(entry, "session_id") === sessionId) sources.add(entry.rowKey);
-  const concernsSession = (change: ChangeEntry) =>
-    change.table === "sessions"
-      ? change.rowKey === sessionId
-      : getColumnValue(change, "session_id") === sessionId ||
-        ["source_id", "a_source_id", "b_source_id"].some((k) => sources.has(String(getColumnValue(change, k))));
+  const sessionIdsBySource = getSessionIdsBySource(
+    steps.flatMap((step) => step.changes),
+    [...sourceIds].map((sourceId) => [sourceId, sessionId] as const),
+  );
+  const concernsSession = (change: ChangeEntry) => getChangeSessionIds(change, sessionIdsBySource).has(sessionId);
   return steps.map((s) => ({ ...s, changes: s.changes.filter(concernsSession) })).filter((s) => s.changes.length > 0);
+}
+
+/** Everything of a step a search looks at, in the words the UI shows: label, areas, kinds, fields, values. */
+function getStepSearchText(step: ChangeStep): string {
+  const texts = [formatStepLabel(step)];
+  for (const change of step.changes) {
+    texts.push(TABLE_LABEL[change.table] ?? change.table, OP_LABEL[change.op]);
+    for (const field of getFieldChanges(change))
+      texts.push(
+        FIELD_LABEL[field.field] ?? field.field,
+        formatValue(field.before, Infinity, field.field),
+        formatValue(field.after, Infinity, field.field),
+      );
+  }
+  return texts.join("\n").toLocaleLowerCase();
+}
+
+/** Steps read from the log per round while a page is filled with steps that match. */
+const STEPS_PER_ROUND = 200;
+
+/**
+ * A page of the change log for the UI, newest steps first, each with the sessions it concerns.
+ *
+ * What it costs: one query for every logged change to a source (to know their sessions, also of deleted ones), then
+ * the log page by page until `limit` steps match. Without a filter that is one round. A session or a search that
+ * matches rarely reads, in the worst case, the whole log once per page, with every logged row parsed from JSON.
+ * Measured (16.12.2026) with 5,000 steps and 30,000 logged rows: 13 ms for a page without filter or for one session,
+ * 420 ms for a search that matches nothing. Should logs grow ten times beyond that, the search text and the sessions
+ * of a step belong into the log itself, as columns written with the step, with SQLite's full text search on top.
+ *
+ * @param request Page, session and search; see `ChangeLogRequest`.
+ */
+export function getChangeLogSteps(store: ProjectStore, request: ChangeLogRequest): ChangeLogStep[] {
+  const sessionIdsBySource = getSessionIdsBySource(
+    store.history.getLoggedChanges("sources"),
+    store
+      .listSessions()
+      .flatMap((session) => store.listSources(session.id).map((source) => [source.id, session.id] as const)),
+  );
+  const query = request.query?.trim().toLocaleLowerCase();
+  const found: ChangeLogStep[] = [];
+  for (let before = request.before; found.length < request.limit;) {
+    const steps = store.history.changeLog({ limit: STEPS_PER_ROUND, before });
+    for (const step of steps) {
+      const sessionIds = new Set(
+        step.changes.flatMap((change) => [...getChangeSessionIds(change, sessionIdsBySource)]),
+      );
+      if (request.sessionId && !sessionIds.has(request.sessionId)) continue;
+      if (query && !getStepSearchText(step).includes(query)) continue;
+      found.push({ ...step, sessionIds: [...sessionIds] });
+      if (found.length === request.limit) break;
+    }
+    if (steps.length < STEPS_PER_ROUND) break;
+    before = steps.at(-1)!.step;
+  }
+  return found;
 }
 
 /** Change log of a session for its output folder. */

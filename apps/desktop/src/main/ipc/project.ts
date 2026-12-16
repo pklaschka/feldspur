@@ -25,13 +25,14 @@ import { handle } from "./handle.ts";
 import {
   IPC,
   type AppMenu,
+  type ChangeLogRequest,
   type HistoryResult,
   type HistoryTarget,
   type SessionView,
   type TextEdit,
   TEXT_EDITS,
 } from "../../shared/api.ts";
-import { formatChangeLogCsv } from "../changelog.ts";
+import { formatChangeLogCsv, getChangeLogSteps } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
 import { exportRunning, getProjectOverview } from "../export.ts";
 import { getSessionView } from "../view.ts";
@@ -114,10 +115,10 @@ export function registerProjectIpc(): void {
   handle(IPC.redo, (_e, sessionId: string | null) => stepThroughHistory(true, sessionId));
 
   handle(IPC.historyState, () => getCurrentStore()?.history.state() ?? { undo: null, redo: null, serial: 0 });
-  handle(
-    IPC.changeLog,
-    (_e, opts: { limit?: number; before?: number }) => getCurrentStore()?.history.changeLog(opts) ?? [],
-  );
+  handle(IPC.changeLog, (_e, request: ChangeLogRequest) => {
+    const store = getCurrentStore();
+    return store ? getChangeLogSteps(store, request) : [];
+  });
   handle(IPC.exportChangeLog, async () => {
     const store = requireStore();
     const info = getProjectInfo()!;

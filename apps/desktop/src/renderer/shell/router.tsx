@@ -24,7 +24,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import { Backups, ChangeLog, DatasetPart, Originals, Researchers } from "../project/index.ts";
+import { Backups, ChangeLog, DatasetPart, Originals, getChangeLogSearch, Researchers } from "../project/index.ts";
 import { getProjectQuery, getRecentProjectsQuery, getSessionViewQuery, type Platform } from "../platform/index.ts";
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
@@ -107,7 +107,13 @@ const researchersRoute = createRoute({
   component: Researchers,
 });
 const backupsRoute = createRoute({ getParentRoute: () => projectRoute, path: "backups", component: Backups });
-const logRoute = createRoute({ getParentRoute: () => projectRoute, path: "log", component: ChangeLog });
+const logRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: "log",
+  // Which steps the log shows: one session, a search.
+  validateSearch: getChangeLogSearch,
+  component: ChangeLog,
+});
 const originalsRoute = createRoute({ getParentRoute: () => projectRoute, path: "originals", component: Originals });
 
 const sessionRoute = createRoute({

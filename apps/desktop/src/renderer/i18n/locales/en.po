@@ -901,7 +901,9 @@ msgstr "Accept all clear ones"
 msgid "alle Einsätze"
 msgstr "all field sessions"
 
+#. Change log: choice that shows the steps of every session
 #. Search: in all sessions of the project
+#: apps/desktop/src/renderer/project/ChangeLogFilter.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Alle Einsätze"
 msgstr "All field sessions"
@@ -2305,7 +2307,9 @@ msgstr "Collecting cancelled, nothing taken over."
 msgid "Einsammeln läuft"
 msgstr "Collecting"
 
+#. Change log: name of the choice of session whose steps are shown
 #. Table of folders with originals: column with the sessions whose files lie there
+#: apps/desktop/src/renderer/project/ChangeLogFilter.tsx
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "Einsatz"
 msgstr "Field session"
@@ -2841,6 +2845,11 @@ msgstr "runs ahead"
 msgid "Gelesene Zeitbelege lassen sich nur abschalten."
 msgstr "Time evidence read from files can only be switched off."
 
+#. Change log: the step concerns a session deleted since
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "gelöschter Einsatz"
+msgstr "deleted session"
+
 #. Citation: offer to look up the DOI of this version; {version}: such as 0.6.0
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Genauer ist die DOI von Version {version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
@@ -3093,6 +3102,12 @@ msgstr "Nothing in the project is lost: times, transcripts, notes and diary text
 msgid "Im Projekt ist noch nichts eingetragen."
 msgstr "Nothing is entered for the project yet."
 
+#. Change log: name of the search field
+#. Change log: placeholder of the search field
+#: apps/desktop/src/renderer/project/ChangeLogFilter.tsx
+msgid "Im Protokoll suchen"
+msgstr "Search the log"
+
 #. In the pane “Zur Kontrolle anhören” next to a recording: where it sounds
 #: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "im rechten Ohr"
@@ -3226,6 +3241,10 @@ msgstr "No matching peak nearby."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Kein Projekt geöffnet."
 msgstr "No project open."
+
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Kein Schritt passt dazu."
+msgstr "No step matches."
 
 #. In the table of clocks next to “nicht abgeglichen” for a device that records no sound
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
@@ -4118,7 +4137,9 @@ msgid "Pos1"
 msgstr "Home"
 
 #. Caption above the name of the open project in the bar on the left
+#. Change log: the step concerns the whole project, not one session
 #. Name of the bar on the left: project, overview, sessions
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 #: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Projekt"

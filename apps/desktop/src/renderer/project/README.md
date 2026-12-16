@@ -62,8 +62,10 @@ allein führt zu den Angaben zum Datensatz.
 - **Sicherungen** (`Backups.tsx`): neueste oben, jede öffnet sich als eigenständige Kopie. Die Liste wird bei jedem
   Öffnen neu gefragt, weil Feldspur von selbst sichert.
 - **Änderungsprotokoll** (`ChangeLog.tsx`): jeder Schritt mit den Werten vorher und nachher, seitenweise geladen, als
-  CSV speicherbar. Sein Schlüssel im Zwischenspeicher liegt unter dem des Verlaufs, also ist es nach jeder Änderung
-  aktuell. Die Namen für Bereiche und Felder kommen aus `shared/changelog.ts` und bleiben deutsch bis zur Stufe
+  CSV speicherbar. Jeder Schritt nennt seine Einsätze, die der Hauptprozess aus `session_id` oder `source_id` der
+  geänderten Zeilen bestimmt (`getChangeLogSteps` in `main/changelog.ts`); Einsatz und Suche stehen als
+  `?session=…&query=…` in der Adresse und werden im Hauptprozess angewandt (`ChangeLogFilter.tsx`). Sein Schlüssel im
+  Zwischenspeicher liegt unter dem des Verlaufs, also ist es nach jeder Änderung aktuell. Die Namen für Bereiche und Felder kommen aus `shared/changelog.ts` und bleiben deutsch bis zur Stufe
   „Englisch“.
 - **Angaben zum Datensatz** (`DatasetPage.tsx`, #206): fürs ganze Projekt, daneben die Vorschau, wie sie im Kopf jeder
   Ausgabe stehen. Ein Feld wird gespeichert, wenn man es verlässt, eine Auswahl sofort; jede Speicherung ist ein

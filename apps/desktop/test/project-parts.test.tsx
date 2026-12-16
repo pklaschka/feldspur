@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
 import { BACKUPS, CHANGE_LOG } from "../src/renderer/gallery/project-fixture.ts";
 import { formatBytes, formatDateTime, setLocale } from "../src/renderer/i18n/index.ts";
-import { click, closeApps, openApp } from "./shell-app.tsx";
+import { click, closeApps, openApp, type } from "./shell-app.tsx";
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
@@ -148,14 +148,47 @@ describe("change log", () => {
     openApp("/project/log", PROJECT, { changeLog: async () => CHANGE_LOG, ...calls });
   const getSteps = () => [...getMain().querySelectorAll("ol > li")];
 
-  it("lists the steps newest first and names those without a label after what they changed", async () => {
+  it("lists the steps newest first with their session, and names those without a label after what they changed", async () => {
     await openPage();
-    expect(getSteps().map((step) => step.querySelector("summary")?.textContent.replace(/^[\d.,: ]+/, ""))).toEqual([
-      "Angaben zum Datensatz geändert1 Änderung",
-      "Zeitbeleg gewählt2 Änderungen",
-      "Dateien eingesammelt1 Änderung",
-      "Notiz gelöscht1 Änderung",
+    // Each line after its time: session, label, number of changes.
+    const getLine = (step: Element) =>
+      [...step.querySelectorAll("summary > span")].slice(1).map((part) => part.textContent);
+    expect(getSteps().map(getLine)).toEqual([
+      ["Projekt", "Angaben zum Datensatz geändert", "1 Änderung"],
+      ["14.09. Zoo, erster Tag", "Zeitbeleg gewählt", "2 Änderungen"],
+      ["14.09. Zoo, erster Tag", "Dateien eingesammelt", "1 Änderung"],
+      ["14.09. Zoo, erster Tag", "Notiz gelöscht", "1 Änderung"],
     ]);
+  });
+
+  it("narrows the log to one session and to a search, and keeps both in the address", async () => {
+    // Given
+    const changeLog = vi.fn(async () => CHANGE_LOG);
+    const { history } = await openPage({ changeLog });
+    const getSessionChoices = () =>
+      [...getMain().querySelectorAll('search [role="radiogroup"] label')].map((choice) => choice.textContent);
+    expect(getSessionChoices()).toEqual([
+      "Alle Einsätze",
+      "14.09. Zoo, erster Tag",
+      "15.09. Zoo, zweiter Tag",
+      "21.09. Nachgespräch mit der Tierpflege im Elefantenhaus und anschließender Rundgang",
+    ]);
+
+    // When: the second session is chosen
+    await click(getMain().querySelectorAll<HTMLInputElement>('search input[type="radio"]')[2]!);
+
+    // Then: the main process is asked for its steps only, and the address says so
+    expect(changeLog).toHaveBeenLastCalledWith({ limit: 50, sessionId: "session-2" });
+    expect(history.location.search).toBe("?session=session-2");
+
+    // When: “Gehege” is searched for, and nothing fits
+    changeLog.mockResolvedValue([]);
+    await type(getMain().querySelector<HTMLInputElement>('search input[type="search"]')!, "Gehege");
+
+    // Then
+    expect(changeLog).toHaveBeenLastCalledWith({ limit: 50, sessionId: "session-2", query: "Gehege" });
+    expect(history.location.search).toBe("?session=session-2&query=Gehege");
+    expect(getStatuses()).toEqual(["Kein Schritt passt dazu."]);
   });
 
   it("shows per changed row the fields before and after, a decision in words", async () => {

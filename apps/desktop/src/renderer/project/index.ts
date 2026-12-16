@@ -5,6 +5,7 @@ export { Backups } from "./Backups.tsx";
 export { Originals } from "./Originals.tsx";
 export { Researchers } from "./Researchers.tsx";
 export { ChangeLog } from "./ChangeLog.tsx";
+export { getChangeLogSearch } from "./ChangeLogFilter.tsx";
 export { DatasetPart } from "./DatasetPage.tsx";
 export { isProjectPart, ProjectSettings, type ProjectPart } from "./ProjectSettings.tsx";
 export { SessionActionsProvider } from "./SessionActions.tsx";

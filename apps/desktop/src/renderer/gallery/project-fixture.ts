@@ -1,8 +1,9 @@
 /**
  * Made-up backups and change log for the states of “Projekt und Datensatz” (`sessions.tsx`).
  */
-import type { BackupInfo, ChangeStep } from "@feldspur/core";
-import type { BackupOverview } from "../../shared/api.ts";
+import type { BackupInfo } from "@feldspur/core";
+import type { BackupOverview, ChangeLogStep } from "../../shared/api.ts";
+import { SESSION_ID } from "./fixtures.ts";
 
 const DIR = "/Beispiel/Zoo-Sicherungen";
 
@@ -26,12 +27,16 @@ export const BACKUPS: BackupOverview = {
   ],
 };
 
-/** Steps of the change log, newest first: a labelled change, one with several rows, one without a label. */
-export const CHANGE_LOG: ChangeStep[] = [
+/**
+ * Steps of the change log, newest first: a labelled change on the whole project, then in the first session one with
+ * several rows, one without a label and a deletion.
+ */
+export const CHANGE_LOG: ChangeLogStep[] = [
   {
     step: 214,
     at: "2026-11-30T13:21:07Z",
     label: "Angaben zum Datensatz geändert",
+    sessionIds: [],
     changes: [
       {
         table: "project_meta",
@@ -46,6 +51,7 @@ export const CHANGE_LOG: ChangeStep[] = [
     step: 213,
     at: "2026-11-30T13:18:40Z",
     label: "Zeitbeleg gewählt",
+    sessionIds: [SESSION_ID],
     changes: [
       {
         table: "time_evidence",
@@ -76,6 +82,7 @@ export const CHANGE_LOG: ChangeStep[] = [
     step: 212,
     at: "2026-11-29T17:44:02Z",
     label: null,
+    sessionIds: [SESSION_ID],
     changes: [
       {
         table: "sources",
@@ -90,6 +97,7 @@ export const CHANGE_LOG: ChangeStep[] = [
     step: 211,
     at: "2026-11-29T17:40:15Z",
     label: "Notiz gelöscht",
+    sessionIds: [SESSION_ID],
     changes: [
       {
         table: "source_notes",
