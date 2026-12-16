@@ -50,5 +50,6 @@ export * from "./readme.ts";
 export * from "./project-folder.ts";
 export * from "./dataset.ts";
 export * from "./ro-crate.ts";
+export * from "./ro-crate-project.ts";
 export * from "./originals-copy.ts";
 export * from "./field-calendar.ts";

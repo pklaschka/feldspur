@@ -6,7 +6,7 @@
  *
  * The layouts are given as the keyboard's four rows without Shift; nothing more is needed because the registration
  * (`commands/define.ts`) allows only letters as characters and requires everything else as a position. The rows match
- * the measurements from stage 0 (project files, `feldspur-design/redesign/stufe-0-proben/tasten`).
+ * the keyboards measured in the project files (`feldspur-design/redesign/stufe-0-proben/tasten`).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { attachHandler, bindKeys, getKeysOn, type Command, type KeyPlatform } from "../src/renderer/commands/index.ts";

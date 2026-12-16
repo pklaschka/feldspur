@@ -20,7 +20,7 @@ vi.mock("electron", () => ({
 const { getProjectFormat, setProjectFormat } = await import("../src/main/montage-format.ts");
 const { getExportSettings } = await import("../src/main/export-settings.ts");
 const { getSessionTranscriptPreview } = await import("../src/main/export-preview.ts");
-const { getSessionView: buildSessionView } = await import("../src/main/view.ts");
+const { getSessionView } = await import("../src/main/view.ts");
 
 describe("montage video format per project", () => {
   it("without a choice 1280 × 720 at 25 frames/s, as before", () => {
@@ -71,7 +71,7 @@ describe("montage video format per project", () => {
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     setProjectFormat(store, { height: 540, fps: 15 });
     // Then: the view names it, the export settings take it over
-    expect(buildSessionView(store, sessionId).montageFormat).toEqual({ height: 540, fps: 15 });
+    expect(getSessionView(store, sessionId).montageFormat).toEqual({ height: 540, fps: 15 });
     expect(getExportSettings(store, sessionId, { video: true })).toMatchObject({ videoHeight: 540, videoFps: 15 });
     expect(getExportSettings(store, sessionId, { video: true, videoHeight: 1080, videoFps: 30 })).toMatchObject({
       videoHeight: 1080,

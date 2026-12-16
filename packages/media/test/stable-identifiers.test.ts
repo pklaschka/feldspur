@@ -109,4 +109,23 @@ describe("identifiers that leave the app", () => {
     expect(fingerprint.version).toBe(3);
     expect(fingerprint.content).toBe("970990827b19174d766186a953111482aa999908ba081d76bc543d81d805c566");
   });
+
+  it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
+    // Given: the first recording also has a time typed by hand, which is reference time
+    store.addEvidence({
+      id: "evidence-2",
+      sourceId: "audio-1",
+      kind: "manual",
+      clock: "reference",
+      plainDateTimeMs: getPlainDateTimeMs(10, 0),
+      uncertaintyMs: 1000,
+      detail: "Von Hand",
+    });
+    // Then: both identifiers are the ones the same session had with the clock stored as “true”
+    const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
+    expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
+    expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
+      "306fc1da976a2a4f83457b5f1a890590b5ec285bd6a60c7283b7c61cb01c1072",
+    );
+  });
 });

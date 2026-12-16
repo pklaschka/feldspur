@@ -3,7 +3,7 @@
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): episodes and waveforms in the room “Zeitachse”
  * (`rooms/timeline/EpisodeTrack.tsx`, `WaveformStrip.tsx`); transcript, work notes, diary and context in the room
- * “Transkription” (`rooms/transcription/`, built in stage 6 of #251). The rules live in `../episodes.ts`,
+ * “Transkription” (`rooms/transcription/`). The rules live in `../episodes.ts`,
  * `../transcript.ts`, `../notes.ts`, `../diary.ts` and `../context.ts`.
  */
 import { readFile } from "node:fs/promises";

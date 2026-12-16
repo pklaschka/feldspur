@@ -157,7 +157,7 @@ export const evidence = sqliteTable(
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
     kind: text("kind", { enum: ["metadata", "filename", "spoken", "anchor", "manual", "checked"] }).notNull(),
-    clock: text("clock", { enum: ["device", "true"] }).notNull(),
+    clock: text("clock", { enum: ["device", "reference"] }).notNull(),
     atMediaMs: integer("at_media_ms").notNull().default(0),
     plainDateTimeMs: integer("plain_date_time_ms").notNull(),
     epochMs: integer("epoch_ms"),

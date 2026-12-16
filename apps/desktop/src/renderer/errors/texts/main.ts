@@ -299,32 +299,32 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/sources.filesOtherSessions": { title: msg`Die gewählten Dateien gehören zu verschiedenen Einsätzen.` },
   "main/sources.deviceOtherSession": { title: msg`Das Gerät gehört zu einem anderen Einsatz.` },
   "main/sources.deviceNameMissing": { title: msg`Bitte einen Namen für das neue Gerät angeben.` },
-  "main/sources.mergeWithSelf": { title: msg`Ein Gerät lässt sich nicht mit sich selbst zusammenlegen.` },
-  "main/sources.devicesOtherSessions": { title: msg`Die Geräte gehören zu verschiedenen Einsätzen.` },
-  "main/sources.partOfSelf": { title: msg`Ein Bild kann nicht Teil von sich selbst sein.` },
-  "main/sources.imagesOtherSessions": { title: msg`Die Bilder gehören zu verschiedenen Einsätzen.` },
-  "main/sources.onlyImagesJoin": {
+  "main/devices.mergeWithSelf": { title: msg`Ein Gerät lässt sich nicht mit sich selbst zusammenlegen.` },
+  "main/devices.devicesOtherSessions": { title: msg`Die Geräte gehören zu verschiedenen Einsätzen.` },
+  "main/page-images.partOfSelf": { title: msg`Ein Bild kann nicht Teil von sich selbst sein.` },
+  "main/page-images.imagesOtherSessions": { title: msg`Die Bilder gehören zu verschiedenen Einsätzen.` },
+  "main/page-images.onlyImagesJoin": {
     title: msg`Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden.`,
   },
-  "main/sources.onlyImagesSwitch": { title: msg`Nur Fotos und Tagebuchseiten lassen sich umstellen.` },
-  "main/sources.kindFromMainPage": { title: msg`Weitere Bilder einer Seite haben die Art ihrer Hauptseite.` },
-  "main/sources.hasDiaryEntries": ({ label: sourceLabel, count: entryCount }) => ({
+  "main/page-images.onlyImagesSwitch": { title: msg`Nur Fotos und Tagebuchseiten lassen sich umstellen.` },
+  "main/page-images.kindFromMainPage": { title: msg`Weitere Bilder einer Seite haben die Art ihrer Hauptseite.` },
+  "main/page-images.hasDiaryEntries": ({ label: sourceLabel, count: entryCount }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
       message: `${sourceLabel} hat ${plural(entryCount, { one: "einen Tagebucheintrag", other: "# Tagebucheinträge" })}.`,
     }),
     hint: msg`Bitte erst die Einträge löschen, dann als Foto behandeln.`,
   }),
-  "main/sources.recordingsOtherSessions": { title: msg`Die Aufnahmen gehören zu verschiedenen Einsätzen.` },
-  "main/sources.onlyAvFollow": { title: msg`Nur Audio- und Videoaufnahmen können einander fortsetzen.` },
-  "main/sources.lengthUnknown": ({ label: sourceLabel }) => ({
+  "main/follow-ups.recordingsOtherSessions": { title: msg`Die Aufnahmen gehören zu verschiedenen Einsätzen.` },
+  "main/follow-ups.onlyAvFollow": { title: msg`Nur Audio- und Videoaufnahmen können einander fortsetzen.` },
+  "main/follow-ups.lengthUnknown": ({ label: sourceLabel }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
       message: `${sourceLabel} hat keine bekannte Länge.`,
     }),
   }),
-  "main/sources.followCycle": { title: msg`Das ergäbe einen Kreis von Folgeaufnahmen.` },
-  "main/sources.alreadyFollowed": ({ taken: followingLabel, prev: followedLabel }) => ({
+  "main/follow-ups.followCycle": { title: msg`Das ergäbe einen Kreis von Folgeaufnahmen.` },
+  "main/follow-ups.alreadyFollowed": ({ taken: followingLabel, prev: followedLabel }) => ({
     title: msg({
       comment:
         "{followingLabel}: short label of the recording that already continues {followedLabel}, another recording",

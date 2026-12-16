@@ -50,7 +50,8 @@ flowchart LR
   setzt daraus die Position jeder Aufnahme auf der Zeitachse (`Placement.startPlainDateTimeMs`).
   `Placement.clock` sagt, nach welcher Uhr sie liegt (`EvidenceClock`): `device` rückt mit, wenn die Uhr des Geräts
   neu abgeglichen wird (auch eine Bestätigung, die einem Beleg der Geräteuhr folgt, und Folgeaufnahmen und weitere
-  Bilder einer Seite, die an so einer Datei hängen), `true` ist schon wahre Zeit und bleibt.
+  Bilder einer Seite, die an so einer Datei hängen), `reference` ist schon Bezugszeit und bleibt (Projektdateien vor
+  Migration 22 speicherten dafür `true`).
 - Was die Geräteuhr für eine Datei zeigte, liest jeder Abgleich aus demselben Beleg: `findDeviceClockEvidence` (der
   genaueste eingeschaltete Beleg der Geräteuhr, bei gleicher Genauigkeit nach Art) und
   `getDeviceClockStartPlainDateTimeMs` (Anzeige am Dateianfang, mit Zeitzone und Datumskorrektur, ohne Abweichung).

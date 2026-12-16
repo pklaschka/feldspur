@@ -29,7 +29,7 @@
  * (`MontageShot`), `chunks` splits long shots into segments of at most one minute, each segment is rendered
  * individually and stored in the cache, at the end one ffmpeg run joins image, audio and chapters. The
  * `OverlayRenderer` is provided by the main process (`askRendererForOverlays` in
- * `apps/desktop/src/main/export-renderer-bridge.ts`); the UI draws them (room “Ausgabe”, built in stage 8 of #251).
+ * `apps/desktop/src/main/export-renderer-bridge.ts`); the UI draws them.
  * `planShots` is also the basis for the preview (`montage-preview.ts`), the Resolve edit list (`fcpxml.ts`) and the
  * viewer (`viewer/html.ts`).
  */

@@ -306,7 +306,7 @@ async function main() {
   store.addEvidence({
     sourceId: videoB.id,
     kind: "manual",
-    clock: "true",
+    clock: "reference",
     atMediaMs: 0,
     plainDateTimeMs: placementB.startPlainDateTimeMs + 40,
     uncertaintyMs: 0,

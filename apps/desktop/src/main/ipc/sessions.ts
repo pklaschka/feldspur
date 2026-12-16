@@ -26,20 +26,10 @@ import {
 import { getExportingSessionId } from "../export.ts";
 import { updateSessionDetails } from "../session.ts";
 import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
-import {
-  linkFollowUps,
-  mergeDevices,
-  moveSource,
-  moveSources,
-  removeDevice,
-  removeSource,
-  removeSources,
-  setDevicePerson,
-  setFollows,
-  setPartOf,
-  setSourceKind,
-  setSourcesKind,
-} from "../sources.ts";
+import { mergeDevices, removeDevice, setDevicePerson } from "../devices.ts";
+import { linkFollowUps, setFollows } from "../follow-ups.ts";
+import { setPartOf, setSourceKind, setSourcesKind } from "../page-images.ts";
+import { moveSource, moveSources, removeSource, removeSources } from "../sources.ts";
 import { getSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
 import {
@@ -156,9 +146,10 @@ async function scanForImport(sessionId: string, paths: string[], timeZone: strin
 async function importPaths(sessionId: string, paths: string[]): Promise<ImportResult> {
   const store = requireStore();
   const scanOutcome = await scanForImport(sessionId, paths, store.getSession(sessionId).timeZone);
+  // Switching the project cancels reading (`closeStore`); then the switch is what the UI hears, not a cancel.
+  requireStillOpen(store);
   if ("cancelled" in scanOutcome) return scanOutcome;
   const { plan, skipped, skippedPaths } = scanOutcome;
-  requireStillOpen(store);
   const importResult = applyImport(store, sessionId, plan);
   linkFollowUps(store, sessionId);
   // Collecting moved originals again relinks them (same checksum = same file).

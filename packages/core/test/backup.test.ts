@@ -104,7 +104,7 @@ describe("file names and folders", () => {
   it("keeps using an existing English folder", () => {
     // Given: only the English folder exists
     mkdirSync(join(dir, "Feldforschung-Backups"));
-    // Then: new backups go there, still with German names for now (#301)
+    // Then: new backups go there, and their file names stay German (#301)
     expect(getBackupDir(project)).toBe(join(dir, "Feldforschung-Backups"));
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     expect(getNextBackupPath(project, "manual", at)).toBe(

@@ -361,7 +361,7 @@ describe("Re-read time evidence", () => {
     const manual = store.addEvidence({
       sourceId: clipSource!.id,
       kind: "manual",
-      clock: "true",
+      clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 9, 18, 30),
       uncertaintyMs: 1000,

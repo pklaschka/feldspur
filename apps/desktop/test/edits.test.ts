@@ -667,7 +667,7 @@ describe("Deciding a contradiction", () => {
     store.addEvidence({
       sourceId: src.id,
       kind: "spoken",
-      clock: "true",
+      clock: "reference",
       plainDateTimeMs: getPlainDateTimeMsAt(10, 31, 10),
       uncertaintyMs: 1000,
       detail: "angesagt",
@@ -927,7 +927,7 @@ describe("what the view says about the clock of a position", () => {
     // Then: it lies at 10:30 by true time, while the camera's clock showed 10:18:47
     expect(getSourceView(session.id, video.id)).toMatchObject({
       startPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
-      placementClock: "true",
+      placementClock: "reference",
       deviceClockStartPlainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
     });
   });

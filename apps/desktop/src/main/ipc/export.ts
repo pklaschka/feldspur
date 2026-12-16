@@ -1,8 +1,8 @@
 /**
  * IPC calls for exporting: preview, state, export, checking and relocating originals.
  *
- * Counterparts in the UI (`apps/desktop/src/renderer/`): the rooms “Ausgabe” (`rooms/output/`, built in stage 8 of
- * #251) and “Vorschau” (`rooms/preview/`, stage 7) and the originals check (`project/Originals.tsx`). The export
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): the rooms “Ausgabe” (`rooms/output/`) and “Vorschau”
+ * (`rooms/preview/`) and the originals check (`project/Originals.tsx`). The export
  * is not an undo step: it does not change research data, only the record of the last export. Newly linked originals, on
  * the other hand, enter themselves into the history (`../originals.ts`). The export's work is in `../export.ts`.
  */
@@ -12,11 +12,13 @@ import { dialog, shell, type WebContents } from "electron";
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { IPC, type ExportRequest, type FeldspurApi, type ProjectExportRequest } from "../../shared/api.ts";
-import { abortExport, cancelExport, runExport, throttleProgress } from "../export.ts";
+import { abortExport, cancelExport, runExport } from "../export.ts";
+import { throttleProgress } from "../export-progress.ts";
 import { getExportStatus } from "../export-settings.ts";
 import { registerOverlayBridge } from "../export-renderer-bridge.ts";
 import { getExportCard, getSessionTranscriptPreview, getWatchPreview } from "../export-preview.ts";
-import { findFolderContainingLastProjectFolder, resolveProjectDir, runProjectExport } from "../project-export.ts";
+import { runProjectExport } from "../project-export.ts";
+import { findFolderContainingLastProjectFolder, resolveProjectDir } from "../project-export-folder.ts";
 import { setProjectFormat } from "../montage-format.ts";
 import { handleSessionChange } from "./undoable.ts";
 import { README_NAME, verifyFolder, type MontageFormat } from "@feldspur/media";

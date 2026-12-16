@@ -154,7 +154,7 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   store.addEvidence({
     sourceId: source.id,
     kind: "checked",
-    clock: "true",
+    clock: "reference",
     atMediaMs: 0,
     plainDateTimeMs: startPlainDateTimeMs,
     uncertaintyMs,

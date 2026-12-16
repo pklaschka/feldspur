@@ -29,8 +29,9 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
 const { isExportRunning } = await import("../src/main/export.ts");
-const { findFolderContainingLastProjectFolder, resolveProjectDir, runProjectExport } =
-  await import("../src/main/project-export.ts");
+const { runProjectExport } = await import("../src/main/project-export.ts");
+const { findFolderContainingLastProjectFolder, resolveProjectDir } =
+  await import("../src/main/project-export-folder.ts");
 
 describe.skipIf(!hasFFmpeg())("export all sessions", () => {
   let dir: string;

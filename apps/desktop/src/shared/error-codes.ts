@@ -13,11 +13,13 @@ import type { BackupErrors } from "../main/backup.ts";
 import type { CitationErrors } from "../main/citation.ts";
 import type { ContextErrors } from "../main/context.ts";
 import type { DecisionsErrors } from "../main/decisions.ts";
+import type { DevicesErrors } from "../main/devices.ts";
 import type { DiaryErrors } from "../main/diary.ts";
 import type { EditsErrors } from "../main/edits.ts";
 import type { EpisodesErrors } from "../main/episodes.ts";
 import type { ExportErrors } from "../main/export.ts";
 import type { ExportRendererBridgeErrors } from "../main/export-renderer-bridge.ts";
+import type { FollowUpsErrors } from "../main/follow-ups.ts";
 import type { BackupIpcErrors } from "../main/ipc/backups.ts";
 import type { DeviceClockIpcErrors } from "../main/ipc/device-clock.ts";
 import type { ProjectIpcErrors } from "../main/ipc/project.ts";
@@ -26,6 +28,7 @@ import type { SessionsIpcErrors } from "../main/ipc/sessions.ts";
 import type { SyncIpcErrors } from "../main/ipc/sync.ts";
 import type { NotesErrors } from "../main/notes.ts";
 import type { OriginalsErrors } from "../main/originals.ts";
+import type { PageImagesErrors } from "../main/page-images.ts";
 import type { FileCheckRunErrors } from "../main/file-check-run.ts";
 import type { ProjectExportErrors } from "../main/project-export.ts";
 import type { ResearchersErrors } from "../main/researchers.ts";
@@ -44,11 +47,13 @@ export type MainErrors = AnchorsErrors &
   CitationErrors &
   ContextErrors &
   DecisionsErrors &
+  DevicesErrors &
   DiaryErrors &
   EditsErrors &
   EpisodesErrors &
   ExportErrors &
   ExportRendererBridgeErrors &
+  FollowUpsErrors &
   ProjectIpcErrors &
   BackupIpcErrors &
   DeviceClockIpcErrors &
@@ -57,6 +62,7 @@ export type MainErrors = AnchorsErrors &
   SyncIpcErrors &
   NotesErrors &
   OriginalsErrors &
+  PageImagesErrors &
   FileCheckRunErrors &
   ProjectExportErrors &
   ResearchersErrors &

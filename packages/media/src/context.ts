@@ -4,8 +4,8 @@
  * `packages/core/src/resolve.ts`).
  *
  * Context: pure, without project file. Used by `packages/media/src/session-transcript.ts` (section “Kontext” in the
- * session transcript, i.e. export) and by `apps/desktop/src/main/view.ts` (context rows in the session view). That way
- * app and export show the same names and locations.
+ * session transcript, i.e. export) and by `apps/desktop/src/main/view-diary.ts` (the context items of the session
+ * view). That way app and export show the same names and locations.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import {

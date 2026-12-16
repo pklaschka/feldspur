@@ -9,7 +9,7 @@ import {
   type ProjectFolder,
   type ProjectFolderSession,
 } from "../src/project-folder.ts";
-import { createProjectRoCrateJson } from "../src/ro-crate.ts";
+import { createProjectRoCrateJson } from "../src/ro-crate-project.ts";
 
 /** Invented session in the project folder; `dayNumber` distinguishes day, title and montage ID. */
 const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> = {}): ProjectFolderSession => ({
