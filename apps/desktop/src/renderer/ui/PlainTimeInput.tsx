@@ -35,6 +35,23 @@ export interface PlainTimeInputProps {
   className?: string;
 }
 
+/**
+ * Puts the caret where the typing happened after the mask changed the value, instead of at the end.
+ *
+ * @returns The ref for the field, and `caret`: set its `current` to the caret's place before the value changes (`null`:
+ *   nothing to do).
+ */
+function useCaretAfterMask(value: string) {
+  const input = useRef<HTMLInputElement>(null);
+  const caret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (caret.current === null || document.activeElement !== input.current) return;
+    input.current!.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [value]);
+  return { input, caret };
+}
+
 /** A field for a time of day with a mask. */
 export function PlainTimeInput(props: PlainTimeInputProps) {
   const { t } = useLingui();
@@ -42,19 +59,9 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
   const options = { seconds };
   const valid = normalizePlainTimeString(value, options) !== null;
   const field = useFieldAttributes({ "aria-invalid": !valid || undefined });
-  const input = useRef<HTMLInputElement>(null);
-  // Where the caret belongs after the next render; null: nothing to do.
-  const caret = useRef<number | null>(null);
-  // After the mask, put the caret where the typing happened instead of at the end.
-  useLayoutEffect(() => {
-    if (caret.current === null || document.activeElement !== input.current) return;
-    input.current!.setSelectionRange(caret.current, caret.current);
-    caret.current = null;
-  }, [value]);
-
+  const { input, caret } = useCaretAfterMask(value);
   // What Enter already reported, so leaving the field afterwards does not report the same time again.
   const reported = useRef<string | null>(null);
-
   const commit = () => {
     const normalized = normalizePlainTimeString(value, options);
     if (normalized === null) return; // no time: leave it and mark it, commit nothing

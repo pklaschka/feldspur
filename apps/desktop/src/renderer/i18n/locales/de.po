@@ -2666,7 +2666,7 @@ msgstr "Erneut nachschlagen"
 msgid "Erneut versuchen"
 msgstr "Erneut versuchen"
 
-#. Citation dialog: label of the date this version was releasePlainDateString
+#. Citation dialog: label of the date this version was released
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Erschienen"
 msgstr "Erschienen"

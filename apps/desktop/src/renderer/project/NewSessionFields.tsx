@@ -23,6 +23,30 @@ function getNamingPatch(form: HTMLFormElement, session: ProjectSession): Session
 }
 
 /**
+ * How naming a session just created ends: Enter or leaving the fields saves what changed, as one step; Esc keeps the
+ * session as it was created.
+ *
+ * @param onFinishedByKey Called before the fields go because of Enter or Esc.
+ * @returns The form's key and blur handlers.
+ */
+function useFinishNaming(session: ProjectSession, onFinishedByKey: () => void) {
+  const { finishNewSession } = useSessionActions();
+  // Esc passes no form.
+  const finishNaming = (form: HTMLFormElement | null) => finishNewSession(form ? getNamingPatch(form, session) : {});
+  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.nativeEvent.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
+    event.preventDefault();
+    onFinishedByKey();
+    finishNaming(event.key === "Enter" ? event.currentTarget : null);
+  };
+  // Moving between the fields keeps them; only leaving all of them saves.
+  const handleBlur = (event: FocusEvent<HTMLFormElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) finishNaming(event.currentTarget);
+  };
+  return { handleKeyDown, handleBlur };
+}
+
+/**
  * Name, date and place of a session just created, as fields in its header, with the name chosen to be typed over.
  * Enter or leaving the fields saves what changed, as one step; Esc keeps the session as it was created. Either way the
  * header turns back into its plain form. Shown by `SessionName` while `useSessionActions().newSessionId` names the
@@ -34,19 +58,7 @@ function getNamingPatch(form: HTMLFormElement, session: ProjectSession): Session
 export function NewSessionFields(props: { session: ProjectSession; onFinishedByKey: () => void }) {
   const { t } = useLingui();
   const { session } = props;
-  const { finishNewSession } = useSessionActions();
-  // Enter and leaving save what changed; Esc (no form) keeps the session as it was created.
-  const finishNaming = (form: HTMLFormElement | null) => finishNewSession(form ? getNamingPatch(form, session) : {});
-  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (event.nativeEvent.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
-    event.preventDefault();
-    props.onFinishedByKey();
-    finishNaming(event.key === "Enter" ? event.currentTarget : null);
-  };
-  // Moving between the fields keeps them; only leaving all of them saves.
-  const handleBlur = (event: FocusEvent<HTMLFormElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) finishNaming(event.currentTarget);
-  };
+  const { handleKeyDown, handleBlur } = useFinishNaming(session, props.onFinishedByKey);
   return (
     <form
       className={styles.newSessionFields}
