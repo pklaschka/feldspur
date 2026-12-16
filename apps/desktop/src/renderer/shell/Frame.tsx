@@ -4,9 +4,10 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { use, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand } from "../commands/index.ts";
+import { UnsavedChangesBandContext } from "../errors/index.ts";
 import { SessionActionsProvider } from "../project/index.ts";
 import { Resizer } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
@@ -15,6 +16,8 @@ import { RAIL_WIDTH, getStoredRailWidth, storeRailWidth } from "./place.ts";
 import { useReportedPlace } from "./useReportedPlace.ts";
 import { Rail } from "./Rail.tsx";
 import { Search } from "./Search.tsx";
+import { UnsavedChangesBand } from "./UnsavedChangesBand.tsx";
+import { UnsavedChangesContext, useUnsavedChanges } from "./useUnsavedChanges.ts";
 import styles from "./Frame.module.css";
 
 /** The id of the main area, where the skip link moves focus. */
@@ -23,8 +26,9 @@ const MAIN_AREA_ID = "shell-main";
 /**
  * The frame around every page of an open project: the bar on the left with the project and its sessions (`Rail`), the
  * handle that resizes it, and next to it the page the address names. It also holds what belongs to the whole project
- * window: the skip link “Zum Inhalt springen”, undo and redo, the search (Ctrl+K) and the session dialogs. It
- * remembers the last place per project, so reopening the project leads back there.
+ * window: the skip link “Zum Inhalt springen”, undo and redo, the search (Ctrl+K), the session dialogs and the changes
+ * the project file did not take, which each page shows in its band „Nicht gespeichert“. It remembers the last place
+ * per project, so reopening the project leads back there.
  */
 export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   const { t } = useLingui();
@@ -34,51 +38,58 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   useCommand(NAV_COMMANDS.search, () => setIsSearchOpen(true));
   // Reopening the project leads back to where work stopped.
   useReportedPlace(props.project);
+  const unsavedChanges = useUnsavedChanges(props.project.path);
   return (
-    <SessionActionsProvider project={props.project}>
-      <div className={styles.frame}>
-        <button
-          type="button"
-          className={styles.skipLink}
-          onClick={() => document.getElementById(MAIN_AREA_ID)?.focus()}
-        >
-          {t({
-            comment: "First stop of the Tab key: skips the bar and the header and moves focus to the page's content",
-            message: "Zum Inhalt springen",
-          })}
-        </button>
-        <Rail
-          project={props.project}
-          width={railWidth}
-          onOverview={() => void navigate({ to: "/overview" })}
-          edge={
-            <Resizer
-              label={t({
-                comment: "Name of the handle that resizes the bar on the left",
-                message: "Breite der Leiste",
+    <UnsavedChangesContext value={unsavedChanges}>
+      <UnsavedChangesBandContext value>
+        <SessionActionsProvider project={props.project}>
+          <div className={styles.frame}>
+            <button
+              type="button"
+              className={styles.skipLink}
+              onClick={() => document.getElementById(MAIN_AREA_ID)?.focus()}
+            >
+              {t({
+                comment:
+                  "First stop of the Tab key: skips the bar and the header and moves focus to the page's content",
+                message: "Zum Inhalt springen",
               })}
-              panel="start"
-              value={railWidth}
-              min={RAIL_WIDTH.min}
-              max={RAIL_WIDTH.max}
-              initial={RAIL_WIDTH.initial}
-              onChange={(changedRailWidth) => {
-                setRailWidth(changedRailWidth);
-                storeRailWidth(changedRailWidth);
-              }}
+            </button>
+            <Rail
+              project={props.project}
+              width={railWidth}
+              onOverview={() => void navigate({ to: "/overview" })}
+              edge={
+                <Resizer
+                  label={t({
+                    comment: "Name of the handle that resizes the bar on the left",
+                    message: "Breite der Leiste",
+                  })}
+                  panel="start"
+                  value={railWidth}
+                  min={RAIL_WIDTH.min}
+                  max={RAIL_WIDTH.max}
+                  initial={RAIL_WIDTH.initial}
+                  onChange={(changedRailWidth) => {
+                    setRailWidth(changedRailWidth);
+                    storeRailWidth(changedRailWidth);
+                  }}
+                />
+              }
             />
-          }
-        />
-        <div className={styles.page}>{props.children}</div>
-        <History />
-        <Search project={props.project} open={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
-      </div>
-    </SessionActionsProvider>
+            <div className={styles.page}>{props.children}</div>
+            <History />
+            <Search project={props.project} open={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+          </div>
+        </SessionActionsProvider>
+      </UnsavedChangesBandContext>
+    </UnsavedChangesContext>
   );
 }
 
 /**
- * A page inside the frame: its header and below it the main area, which scrolls on its own.
+ * A page inside the frame: its header, below it the band „Nicht gespeichert“ when there is something to say, and the
+ * main area, which scrolls on its own.
  *
  * @param props.header The page's header (`SessionHead` or `PageHead`); it carries the page's `h1`.
  * @param props.label Name of the main area for screen readers, such as the open room.
@@ -86,6 +97,7 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
 export function Page(props: { header: ReactNode; label: string; children: ReactNode }) {
   const mainAreaRef = useRef<HTMLElement>(null);
   const pathname = useLocation({ select: (location) => location.pathname });
+  const unsavedChanges = use(UnsavedChangesContext);
   // A change of place has one fixed landing spot: if focus was inside what just went away (a room left with its key),
   // it moves to the main area instead of falling back to the top of the window.
   useEffect(() => {
@@ -94,6 +106,9 @@ export function Page(props: { header: ReactNode; label: string; children: ReactN
   return (
     <>
       {props.header}
+      {unsavedChanges && (
+        <UnsavedChangesBand unsavedChanges={unsavedChanges} onClosed={() => mainAreaRef.current?.focus()} />
+      )}
       <main ref={mainAreaRef} id={MAIN_AREA_ID} tabIndex={-1} aria-label={props.label} className={styles.mainArea}>
         {props.children}
       </main>

@@ -162,6 +162,57 @@ describe("undo and redo", () => {
     expect(store.getDevice(device.id).label).toBe("Rekorder");
     expect(store.history.getState().undo).toBeNull();
   });
+
+  it("reports a step the project file refuses to take as not saved, naming the step", () => {
+    // Given: a project file that may only be read
+    const { store, device } = setup();
+    store.db.run("PRAGMA query_only = 1");
+    // When: a step tries to rename the device
+    const renameDevice = () =>
+      store.history.record("Gerät umbenannt", () => store.updateDevice(device.id, { label: "Handy" }));
+    // Then: the step fails as not saved, with its label, the file and the reason
+    expect(renameDevice).toThrow(
+      expect.objectContaining({
+        code: "core/db/save.changeNotSaved",
+        kind: "outside",
+        params: { step: "Gerät umbenannt", path: ":memory:", failure: "readOnly" },
+      }),
+    );
+    // And: nothing was kept, and there is no step to undo
+    store.db.run("PRAGMA query_only = 0");
+    expect(store.getDevice(device.id).label).toBe("Rekorder");
+    expect(store.history.getState().undo).toBeNull();
+  });
+
+  it.each`
+    sqliteCode                     | failure
+    ${"SQLITE_IOERR_WRITE"}        | ${"unreachable"}
+    ${"SQLITE_CANTOPEN"}           | ${"unreachable"}
+    ${"SQLITE_READONLY_DBMOVED"}   | ${"unreachable"}
+    ${"SQLITE_READONLY"}           | ${"readOnly"}
+    ${"SQLITE_FULL"}               | ${"diskFull"}
+    ${"SQLITE_BUSY"}               | ${"locked"}
+    ${"SQLITE_LOCKED_SHAREDCACHE"} | ${"locked"}
+  `(
+    "SQLite's $sqliteCode while writing a step is a change not saved because of $failure",
+    ({ sqliteCode, failure }) => {
+      const { store } = setup();
+      const refusedWrite = () =>
+        store.history.record("Notiz geändert", () => {
+          throw Object.assign(new Error("refused"), { code: sqliteCode });
+        });
+      expect(refusedWrite).toThrow(expect.objectContaining({ params: expect.objectContaining({ failure }) }));
+    },
+  );
+
+  it("lets an error that is not about the storage through as it is", () => {
+    const { store } = setup();
+    const brokenRule = () =>
+      store.history.record("Notiz geändert", () => {
+        throw Object.assign(new Error("FOREIGN KEY constraint failed"), { code: "SQLITE_CONSTRAINT_FOREIGNKEY" });
+      });
+    expect(brokenRule).toThrow("FOREIGN KEY constraint failed");
+  });
 });
 
 describe("reading the project as it stood before the last step", () => {

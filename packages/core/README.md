@@ -70,3 +70,13 @@ flowchart LR
 - Rechnen über Tage und Uhrzeiten geht über Temporal und die Helfer in `src/time.ts` (`addDays`, `countDaysBetween`,
   `toPlainDateTime`, `toPlainDateTimeMs`), nicht über `86_400_000`.
 - In der Projektdatei und über IPC bleiben es Zahlen; die Spalten tragen dieselbe Skala im Namen.
+
+## Wenn die Projektdatei nichts annimmt
+
+Jeder Schritt läuft in `History.record` (`src/db/history.ts`) als eine Transaktion. Lehnt der Speicher das Schreiben
+ab (Laufwerk weg, schreibgeschützt, voll, gesperrt; erkannt am Ergebniscode von SQLite), rollt SQLite den Schritt ganz
+zurück, und `record` wirft `core/db/save.changeNotSaved` mit Schritt, Pfad und Grund (`src/db/save-failure.ts`). Jeder
+andere Fehler eines Schritts kommt unverändert durch. Die Oberfläche bindet `@feldspur/core/save-failure` ein (ohne
+SQLite) und zeigt den Fehler im Band „Nicht gespeichert“ mit „Erneut versuchen“
+(`apps/desktop/src/renderer/shell/README.md`). Rückgängig und Wiederholen sind davon ausgenommen: sie melden einen
+solchen Fehler weiter als unerwartet.

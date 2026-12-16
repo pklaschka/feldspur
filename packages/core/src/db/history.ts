@@ -17,6 +17,7 @@
  * the log reach the UI via `apps/desktop/src/main/ipc/project.ts` (`apps/desktop/src/renderer/ChangeLog.tsx`).
  */
 import type Database from "better-sqlite3";
+import { getStepError } from "./save-failure.ts";
 
 /**
  * Tables that only hold intermediate results or the state of the last export. They are logged as well, but do not clear
@@ -288,8 +289,21 @@ export class History {
     this.seen = this.maxSeq();
   }
 
-  /** Record an action as one step. If it changes nothing, no step is created. */
+  /**
+   * Record an action as one step. If it changes nothing, no step is created. If the storage refuses the write (drive
+   * gone, read-only, full, locked), the step is rolled back as a whole and fails with `core/db/save.changeNotSaved`
+   * (`save-failure.ts`), which names the step; any other error comes through as it is.
+   */
   record<T>(label: string, work: () => T): T {
+    try {
+      return this.recordStep(label, work);
+    } catch (thrown) {
+      throw getStepError(thrown, label, this.sqlite.name);
+    }
+  }
+
+  /** `record` without telling the storage's refusal apart from other errors. */
+  private recordStep<T>(label: string, work: () => T): T {
     this.settle();
     const from = this.seen + 1;
     const logFrom = this.maxLogId();
@@ -328,6 +342,14 @@ export class History {
     if (!step) return null;
     this.undoStack.push(this.replay(step, `Wiederholt: ${step.label}`));
     return step.label;
+  }
+
+  /**
+   * How many steps were recorded so far (`HistoryState.serial`), without touching the project file: a caller can tell
+   * from it whether a step was recorded, even while the file cannot be written.
+   */
+  getRecordedStepCount(): number {
+    return this.serial;
   }
 
   /** State for the UI. Checks along the way whether changes from outside have invalidated the history. */

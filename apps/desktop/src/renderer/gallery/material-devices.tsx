@@ -1,13 +1,13 @@
 /** States of the gallery for a device in the room “Material”: its menu and the dialogs its entries open. */
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { MATERIAL_ROOM_PATH as ROOM } from "./material-selectors.ts";
+import {
+  DEVICE_MENU_SELECTOR as DEVICE_MENU,
+  getDeviceEntrySelector,
+  MATERIAL_ROOM_PATH as ROOM,
+} from "./material-selectors.ts";
 import { RESEARCHERS } from "./researchers.tsx";
 import type { GalleryState } from "./states.tsx";
 
-/** The menu of the third device (the phone) and one of its entries by position. */
-const DEVICE_MENU = 'main section:nth-of-type(3) header button[aria-haspopup="menu"]';
-const getDeviceEntrySelector = (position: number) =>
-  `main section:nth-of-type(3) header [role="menu"] [role="menuitem"]:nth-of-type(${position})`;
 const withResearchers = { researchers: async () => RESEARCHERS };
 
 /** States of the room “Material” for a device's menu and what its entries open. */

@@ -38,6 +38,9 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `nativeTexts.ts`         | Texte der Fenster des Systems (Dateidialoge, Frage beim Schließen), von `NativeMenu` geschickt                                                             |
 | `StrayDrop.tsx`          | Dateien neben einer Ablagefläche: Zeiger „hier nicht“ und ein Hinweis, wo sie hingehören                                                                   |
 | `Messages.tsx`           | Setzt die Meldungen (`ToastRegion`) einmal in die App, hängt die Sprungtaste daran und zeigt, wenn ein Projekt von außen (Doppelklick, Dock) nicht aufging |
+| `UnsavedChangesBand.tsx` | Das Band „Nicht gespeichert“ zwischen Kopf und Hauptbereich jeder Seite: rot mit „Erneut versuchen“, grün mit „Wieder gespeichert.“                        |
+| `useUnsavedChanges.ts`   | Hält im Rahmen die Änderungen, die die Projektdatei nicht annahm, schreibt die Sätze des Bands und sagt sie an                                             |
+| `unsavedChanges.ts`      | Dasselbe ohne React: welche Änderungen das Band hält und was „Erneut versuchen“ mit ihnen tut                                                              |
 | `place.ts`               | Orte im Projekt, wo ein Projekt öffnet, und die gemerkte Breite der Leiste                                                                                 |
 | `useReportedPlace.ts`    | Meldet jeden neuen Ort dem Hauptprozess, der ihn in „Zuletzt geöffnet“ behält                                                                              |
 | `rooms.ts`               | Die fünf Räume in ihrer Reihenfolge, mit Name, „Weiter zu …“ und ob die Arbeit eines Raums getan ist (dann ist „Weiter zu …“ der Hauptknopf)               |
@@ -66,6 +69,16 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   zurück (`getStartPlace`), sonst zur Übersicht; die Startseite schreibt daraus „zuletzt: …“.
 - **Projektwechsel:** `setProject` leert den Zwischenspeicher des alten Projekts, der Rahmen geht über `/` zum Ort des
   neuen. Bis dahin steht die Leiste allein.
+- **Nicht gespeichert:** Nimmt die Projektdatei einen Schritt nicht an, weil das Laufwerk fehlt, sie schreibgeschützt,
+  das Laufwerk voll oder sie gesperrt ist, meldet der Hauptprozess `core/db/save.changeNotSaved` mit Schritt, Datei und
+  Grund (`packages/core/src/db/save-failure.ts`); SQLite hat den Schritt ganz zurückgerollt. Der Rahmen hält die
+  gescheiterte Mutation selbst (`unsavedChanges.ts`, über den `MutationCache`) und zeigt auf jeder Seite das Band
+  (Entwurf `speichern-fehler`). „Erneut versuchen“ führt die gehaltenen Mutationen in ihrer Reihenfolge noch einmal aus,
+  mit denselben Variablen und Rückrufen; lehnt die Datei eine erneut ab, bleiben sie und alle späteren stehen. Danach
+  sagt das Band grün, was wieder gespeichert ist (Entwurf `speichern-wieder`), bis sein Kreuz es schließt oder die
+  nächste Änderung scheitert. Eine kurze Meldung erscheint für dieselbe Sache nicht (`useErrorToast` lässt sie dem
+  Band, `UnsavedChangesBandContext` aus `errors`); angesagt wird über `announce`. Das Band gehört zu einer
+  Projektdatei: nach einem Wechsel ist es weg.
 - **Fokus nach einem Ortswechsel:** Stand der Fokus in dem, was verschwunden ist, geht er auf den Hauptbereich.
   „Zum Inhalt springen“ ist der erste Halt der Tabulatortaste.
 - **Tasten:** `Strg+1` bis `Strg+5` Räume, `Strg+0` Übersicht, `Strg+Umschalt+M` springt in die Meldungen (oder sagt,
