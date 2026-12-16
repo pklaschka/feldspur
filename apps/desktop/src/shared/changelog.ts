@@ -68,6 +68,8 @@ export const FIELD_LABEL = {
   /** A device clock's offset. */
   offset_ms: "Uhrabweichung",
   timestamps_are_utc: "Zeitstempel in UTC",
+  /** How many claps matched for an anchor suggested from claps. */
+  matching_clap_count: "Passende Klatscher",
 } as const satisfies Record<string, string>;
 
 /** A column of the project file that the change log names. */

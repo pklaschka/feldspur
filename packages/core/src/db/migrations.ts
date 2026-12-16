@@ -405,4 +405,10 @@ export const MIGRATIONS: readonly string[] = [
     WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.clock') = 'text'
       AND json_extract(after, '$.clock') = 'true';
   `,
+  // 23: an anchor suggested from claps keeps how many claps matched, as a number; the card of the anchor says it in
+  // the language of the UI. Until now the audio analysis wrote it as a German sentence into the note. Notes stored
+  // before stay as they are (owner's decision), so older anchors keep their sentence and get no number.
+  `
+  ALTER TABLE sync_anchors ADD COLUMN matching_clap_count INTEGER;
+  `,
 ];

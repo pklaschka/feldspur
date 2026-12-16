@@ -4428,6 +4428,11 @@ msgstr "Actual Size"
 msgid "Ort"
 msgstr "Place"
 
+#. Change log: name of a changed field, in front of its value before and after
+#: apps/desktop/src/renderer/project/changeLogTexts.ts
+msgid "Passende Klatscher"
+msgstr "Matching claps"
+
 #. Read out by screen readers once “Pegel messen” has measured a recording's volume level
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Pegel gemessen."

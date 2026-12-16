@@ -191,6 +191,7 @@ export const anchors = sqliteTable(
     enabled: bool("enabled").notNull().default(true),
     proposed: bool("proposed").notNull().default(false),
     confidence: real("confidence"),
+    matchingClapCount: integer("matching_clap_count"),
   },
   (table) => [index("anchors_session").on(table.sessionId)],
 );
