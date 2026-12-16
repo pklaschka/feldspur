@@ -4,7 +4,7 @@ import type { SourceView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { formatDurationWithUnit } from "../../i18n/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
-import { Button, Field, Icon, LinkButton, PlainTimeInput, Segmented, showToast } from "../../ui/index.ts";
+import { Button, Field, FieldGroup, Icon, LinkButton, PlainTimeInput, Segmented, showToast } from "../../ui/index.ts";
 import { isCompletePlainTimeString, isRecording, type ObservedTimePrecision } from "./anchorPoints.ts";
 import { createTimeEvidenceInput } from "./fileInspector.ts";
 import { findMediaMsAtPlayhead } from "./open.ts";
@@ -120,7 +120,7 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
       <Field label={timeLabel}>
         <PlainTimeInput seconds value={plainTimeString} onChange={setPlainTimeString} />
       </Field>
-      <Field label={precisionQuestion}>
+      <FieldGroup label={precisionQuestion}>
         <Segmented
           size="sm"
           label={precisionQuestion}
@@ -128,7 +128,7 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
           onChange={setObservedTimePrecision}
           options={observedTimePrecisionOptions}
         />
-      </Field>
+      </FieldGroup>
       <SpokenTimeEntryButtons isReady={isReady} onClose={onClose} />
     </form>
   );

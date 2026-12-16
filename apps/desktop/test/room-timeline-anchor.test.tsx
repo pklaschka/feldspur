@@ -264,6 +264,8 @@ describe("“Anker setzen” in the task panel", () => {
       "Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die Uhr abweicht.",
     );
     expect(getButton(taskPanel, "Anker setzen")!.getAttribute("aria-disabled")).toBe("true");
+    // And: how exactly the moment is hit is a group of choices named by its legend
+    expect(taskPanel.querySelector("fieldset legend")!.textContent).toBe("Wie genau triffst du den Moment?");
   });
 
   it("says what follows from the two points as they change", async () => {
@@ -408,6 +410,7 @@ describe("“Anker setzen” in the task panel", () => {
       expect.arrayContaining(["auf 1 Sek.", "auf 1 Min.", "auf 5 Min."]),
     );
     expect(getObservedTimeField().labels![0]!.textContent).toBe("Uhrzeit an dieser Stelle");
+    expect(taskPanel.querySelector("fieldset legend")!.textContent).toBe("Wie genau triffst du den Moment?");
 
     // When: the seconds are still being typed
     await type(getObservedTimeField(), "10:20:4");

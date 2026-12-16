@@ -21,6 +21,7 @@ import {
   PlainTimeInput,
   Dialog,
   Field,
+  FieldGroup,
   LinkButton,
   normalizePlainTimeString,
   Note,
@@ -199,7 +200,7 @@ function OriginAndPrecisionChoices(props: {
   });
   return (
     <>
-      <Field layout="row" label={originQuestion}>
+      <FieldGroup layout="row" label={originQuestion}>
         <Segmented
           size="sm"
           className={styles.segmentedChoice}
@@ -211,8 +212,8 @@ function OriginAndPrecisionChoices(props: {
             label: i18n._(label),
           }))}
         />
-      </Field>
-      <Field layout="row" label={precisionQuestion}>
+      </FieldGroup>
+      <FieldGroup layout="row" label={precisionQuestion}>
         <Segmented
           size="sm"
           className={styles.segmentedChoice}
@@ -230,7 +231,7 @@ function OriginAndPrecisionChoices(props: {
             };
           })}
         />
-      </Field>
+      </FieldGroup>
     </>
   );
 }

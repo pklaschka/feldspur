@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { formatDurationDigitsWithDays, formatDurationWithDaysAndUnit } from "../../i18n/index.ts";
-import { Button, Field, Segmented, TextInput } from "../../ui/index.ts";
+import { Button, Field, FieldGroup, Segmented, TextInput } from "../../ui/index.ts";
 import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "./anchorPoints.ts";
 import styles from "./AnchorFlowResult.module.css";
 
@@ -51,7 +51,7 @@ export function AnchorFlowResult<Precision extends string>(props: AnchorFlowResu
           />
         )}
       </div>
-      <Field label={precisionQuestion}>
+      <FieldGroup label={precisionQuestion}>
         <Segmented
           size="sm"
           label={precisionQuestion}
@@ -59,7 +59,7 @@ export function AnchorFlowResult<Precision extends string>(props: AnchorFlowResu
           onChange={props.onPrecisionChange}
           options={props.precisionOptions}
         />
-      </Field>
+      </FieldGroup>
       <Field label={t({ comment: "Label of the field for a note on an anchor set by hand", message: "Notiz" })}>
         <TextInput value={props.note} onChange={(event) => props.onNoteChange(event.target.value)} />
       </Field>

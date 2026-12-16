@@ -358,9 +358,10 @@ describe("the sidebar of the selected file", () => {
     // When: the link is followed
     await click(getOpener());
 
-    // Then: the focus is in the time field
+    // Then: the focus is in the time field, and how exactly the time is known is a group named by its legend
     const input = getInspector()!.querySelector<HTMLInputElement>('form input[inputmode="numeric"]')!;
     expect(document.activeElement).toBe(input);
+    expect(getInspector()!.querySelector("form fieldset legend")!.textContent).toBe("Wie genau?");
 
     // When: “Abbrechen” is pressed, then: the focus is on the link again
     await click(getButton("Abbrechen"));
