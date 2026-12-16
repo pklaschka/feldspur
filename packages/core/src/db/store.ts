@@ -568,6 +568,7 @@ export class ProjectStore {
         enabled: anchor.enabled,
         proposed: anchor.proposed,
         confidence: anchor.confidence,
+        matchingClapCount: anchor.matchingClapCount,
       })
       .run();
     return anchor;
@@ -607,6 +608,7 @@ export class ProjectStore {
           enabled: row.enabled,
           proposed: row.proposed,
           confidence: row.confidence,
+          matchingClapCount: row.matchingClapCount,
         }),
       );
   }

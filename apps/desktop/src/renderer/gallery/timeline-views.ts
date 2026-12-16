@@ -21,6 +21,7 @@ export const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
       id: proposal.anchorId,
       kind: "audio-correlation" as const,
       note: "",
+      matchingClapCount: null,
       conflictDifferenceMs: null,
       anchorOffsetMs: proposal.anchorOffsetMs,
       // What the audio analysis gives an anchor it finds.
@@ -79,6 +80,7 @@ export function getViewWithCameraAnchored(sessionView: SessionView, isAnswerToCh
         id: "anchor-camera",
         kind: "manual",
         note: "Kiste auf dem Tisch",
+        matchingClapCount: null,
         conflictDifferenceMs: null,
         anchorOffsetMs: CAMERA_ANCHOR_OFFSET_MS,
         // Set to the second (“auf 1 s”), the first choice in “Anker setzen”.

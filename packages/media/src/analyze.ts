@@ -137,10 +137,9 @@ export async function analyzeSession(
       confidence:
         Math.round(Math.min(1, proposal.confidence === "high" ? 0.5 + proposal.score / 2 : proposal.score / 2) * 100) /
         100,
-      note:
-        proposal.method === "clap"
-          ? `${proposal.votes} ${proposal.votes === 1 ? "Klatscher" : "Klatscher passen"} zusammen`
-          : "Tonspuren stimmen überein",
+      // Values, no sentence: the card of the anchor words how it was found in the language of the UI. The note stays
+      // for what the researcher writes.
+      matchingClapCount: proposal.method === "clap" ? proposal.votes : null,
     })),
   );
   return { analyzed, total: sources.length, failed, proposals };

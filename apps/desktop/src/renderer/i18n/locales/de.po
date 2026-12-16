@@ -479,6 +479,11 @@ msgstr "{hitCount, plural, one {# Treffer.} other {# Treffer.}}"
 msgid "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 
+#. On the card of an anchor found from claps: how many claps in the two recordings agree on the same moment
+#: apps/desktop/src/renderer/rooms/timeline/anchorNote.ts
+msgid "{matchingClapCount, plural, one {# Klatscher passt zusammen} other {# Klatscher passen zusammen}}"
+msgstr "{matchingClapCount, plural, one {# Klatscher passt zusammen} other {# Klatscher passen zusammen}}"
+
 #. Table of folders: files Feldspur does not find
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "{missingCount, plural, one {# fehlt} other {# fehlen}}"
@@ -4428,6 +4433,11 @@ msgstr "Originalgröße"
 msgid "Ort"
 msgstr "Ort"
 
+#. Change log: name of a changed field, in front of its value before and after
+#: apps/desktop/src/renderer/project/changeLogTexts.ts
+msgid "Passende Klatscher"
+msgstr "Passende Klatscher"
+
 #. Read out by screen readers once “Pegel messen” has measured a recording's volume level
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Pegel gemessen."
@@ -5015,6 +5025,11 @@ msgstr "Tonspur passt deutlich"
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
 msgid "Tonspur passt nur schwach. Hör erst hinein."
 msgstr "Tonspur passt nur schwach. Hör erst hinein."
+
+#. On the card of an anchor found by comparing audio tracks: the two recordings sound the same there
+#: apps/desktop/src/renderer/rooms/timeline/anchorNote.ts
+msgid "Tonspuren stimmen überein"
+msgstr "Tonspuren stimmen überein"
 
 #. Name of the progress bar while the audio tracks are compared
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
