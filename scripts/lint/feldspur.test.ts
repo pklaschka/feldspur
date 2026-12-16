@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { boundaryProblem, classesOf, moduleOf } from "./feldspur.mjs";
@@ -142,11 +142,17 @@ ${big}`,
       }),
     );
     try {
-      output = execFileSync(join(root, "node_modules/.bin/vp"), ["lint", "-c", join(dir, "lint.json"), dir], {
-        cwd: root,
-        encoding: "utf8",
-        shell: process.platform === "win32",
-      });
+      // JSON, not the default text: the text format depends on whether Vitest runs under an agent (`AI_AGENT`,
+      // `CLAUDECODE`); without one, Oxlint draws each finding over several lines, with the file apart from the rule.
+      output = execFileSync(
+        join(root, "node_modules/.bin/vp"),
+        ["lint", "-c", join(dir, "lint.json"), "--format", "json", dir],
+        {
+          cwd: root,
+          encoding: "utf8",
+          shell: process.platform === "win32",
+        },
+      );
     } catch (e) {
       const failed = e as { stdout?: string; stderr?: string };
       output = `${failed.stdout ?? ""}${failed.stderr ?? ""}`;
@@ -155,8 +161,11 @@ ${big}`,
 
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
+  /** The findings Oxlint reports, by the file's name and the rule. */
   const findHits = (file: string, rule: string) =>
-    output.split("\n").filter((l) => l.includes(`${file}:`) && l.includes(`feldspur(${rule})`)).length;
+    (JSON.parse(output) as { diagnostics: { code: string; filename: string }[] }).diagnostics.filter(
+      (diagnostic) => basename(diagnostic.filename) === file && diagnostic.code === `feldspur(${rule})`,
+    ).length;
 
   it.each`
     file                   | rule                    | hits
