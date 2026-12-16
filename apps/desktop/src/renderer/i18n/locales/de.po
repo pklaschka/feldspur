@@ -1179,6 +1179,11 @@ msgstr "Anker löschen"
 msgid "Anker setzen"
 msgstr "Anker setzen"
 
+#. Entry in a device's menu in the table of clocks in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
+msgid "Anker setzen…"
+msgstr "Anker setzen…"
+
 #. Moving files into another session: what is lost, below the choices
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "Anker und Fortsetzungen zu Dateien, die hier bleiben, entfallen. Die Uhr des Geräts gleichst du im anderen Einsatz neu ab."
@@ -3737,14 +3742,15 @@ msgid "Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1 
 msgstr "Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1 T 0:12)."
 
 #. Entry in a device's menu in the table of clocks: lets the device's recording sound together with the recording its anchor ties it to; {referenceRecordingLabel}: short label of that recording, like A-01
+#. Entry in a device's menu in the table of clocks: lets the suggestion's two recordings sound together; {referenceRecordingLabel}: short label of the other recording, like A-01
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "Mit {referenceRecordingLabel} anhören"
 msgstr "Mit {referenceRecordingLabel} anhören"
 
-#. Tooltip of “Anhören” in the table of clocks; {refLabel}: short name of the recording the clock is measured against, such as A-01
+#. Tooltip of “Anhören” in the table of clocks; {referenceRecordingLabel}: short name of the recording the clock is measured against, such as A-01
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
-msgid "Mit {refLabel} zusammen anhören"
-msgstr "Mit {refLabel} zusammen anhören"
+msgid "Mit {referenceRecordingLabel} zusammen anhören"
+msgstr "Mit {referenceRecordingLabel} zusammen anhören"
 
 #. Heading of the dialog that puts a device's files under another device
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
@@ -4920,7 +4926,9 @@ msgid "Uhr nicht abgeglichen"
 msgstr "Uhr nicht abgeglichen"
 
 #. Button in the table of clocks: this device's clock showed the right time, no offset
+#. Entry in a device's menu in the table of clocks in the room “Zeitachse”
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "Uhr stimmt"
 msgstr "Uhr stimmt"
 
@@ -5183,6 +5191,11 @@ msgstr "Vorschau"
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Vorschlag"
 msgstr "Vorschlag"
+
+#. Entry in a device's menu in the table of clocks: accepts the suggested offset of the clock as an anchor
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
+msgid "Vorschlag übernehmen"
+msgstr "Vorschlag übernehmen"
 
 #. Entry in a device's menu in the table of clocks in the room “Zeitachse”
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx

@@ -12,6 +12,14 @@
     font-weight: var(--weight-strong);
   }
 
+  /* The name stays on one line, as in the design; a name too long for its column ends in “…”. */
+  .label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .kindIcon {
     --kind-color: var(--kind-other);
     --kind-soft-color: var(--panel-2);

@@ -34,7 +34,7 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
         <Badge tone="good">
           <Trans comment="Badge on the device all other clocks are measured against">Referenzuhr</Trans>
         </Badge>
-        <p>
+        <p className={styles.sentence}>
           <Trans comment="Next to the badge “Referenzuhr” in the table of clocks">
             Alle anderen Uhren werden an ihr gemessen.
           </Trans>
@@ -152,7 +152,7 @@ function UnsyncedBasis({ device, sessionView }: { device: DeviceView; sessionVie
         </Trans>
       </Badge>
       {device.kind === "photo" && (
-        <p>
+        <p className={styles.sentence}>
           <Trans comment="In the table of clocks next to “nicht abgeglichen” for a device that records no sound">
             Kein Ton, also kein Vorschlag
           </Trans>

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
-import type { AnchorView, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
+import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import type { Platform } from "../../platform/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { timeline } from "./store.ts";
@@ -8,6 +8,8 @@ import { timeline } from "./store.ts";
 /** Properties of `DeviceClockMenu`. */
 export interface DeviceClockMenuProps {
   device: DeviceView;
+  /** Where the device's clock stands; a clock without a sync gets “Anker setzen…” and “Uhr stimmt”. */
+  deviceClockState: DeviceClockState;
   /** The suggestion that waits for the device and can be discarded here; `null`: none. */
   proposal: ProposalView | null;
   /** The set anchor that gives the device's clock its offset, whose card the menu leads to; `null`: none. */
@@ -19,19 +21,22 @@ export interface DeviceClockMenuProps {
   referenceRecordingLabel: string | null;
   /** Makes a change to the device's clock; the caller reports what fails. */
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
+  /** Accepts the suggestion as the device's anchor. */
+  onAcceptProposal: (proposal: ProposalView) => void;
   /** Turns the device's row into the fields for typing the offset. */
   onEditOffset: () => void;
 }
 
 /**
- * The button “⋯” at the end of a device's row in the table of clocks with its menu: type the offset by hand, discard
- * the suggestion that waits for the device, and make this device the reference clock, which works out all others
- * anew. Where anchors or a time said aloud give the offset, they come before a typed one, so typing is not offered.
+ * The button “⋯” at the end of a device's row in the table of clocks with its menu: what the row's buttons do (accept
+ * or listen to a suggestion, set an anchor, “Uhr stimmt”), so a narrow task panel that shows only the main button
+ * loses nothing; type the offset by hand, discard the suggestion that waits for the device, and make this device the
+ * reference clock, which works out all others anew. Where anchors or a time said aloud give the offset, they come before a typed one, so typing is not offered.
  * A device with an anchor leads to the anchor's card on the time axis (`AnchorCard`), where it can be looked at and
  * deleted, and, where the anchor ties two recordings, to listening to it and to its fine alignment in the task panel.
  */
 export function DeviceClockMenu(props: DeviceClockMenuProps) {
-  const { device, proposal, anchor, referenceRecordingLabel, onChange, onEditOffset } = props;
+  const { device, deviceClockState, proposal, anchor, referenceRecordingLabel, onChange, onEditOffset } = props;
   const { t } = useLingui();
   const deviceLabel = device.label;
   const hasOffset = device.offsetMs !== null;
@@ -48,6 +53,14 @@ export function DeviceClockMenu(props: DeviceClockMenuProps) {
         message: `Mehr zur Uhr von ${deviceLabel}`,
       })}
     >
+      {proposal && <ProposalMenuItems proposal={proposal} onAccept={() => props.onAcceptProposal(proposal)} />}
+      {deviceClockState.kind === "unsynced" && (
+        <UnsyncedMenuItems
+          device={device}
+          onClockRight={() => onChange((platform) => platform.setDeviceOffset(device.id, 0))}
+        />
+      )}
+      {(proposal || deviceClockState.kind === "unsynced") && <MenuSeparator />}
       {/* lingui-set comment="Entry in a device's menu in the table of clocks in the room “Zeitachse”" */}
       {anchor && <AnchorMenuItems anchor={anchor} referenceRecordingLabel={referenceRecordingLabel} />}
       <MenuItem
@@ -116,6 +129,50 @@ function AnchorMenuItems(props: { anchor: AnchorView; referenceRecordingLabel: s
           void navigate({ to: ".", search: (previous) => ({ ...previous, anchor: anchor.id }), replace: true })
         }
       >{t`Anker ansehen oder löschen…`}</MenuItem>
+      {/* lingui-reset */}
+    </>
+  );
+}
+
+/** The entries for a suggestion that waits: accept it, or let its two recordings sound together first. */
+function ProposalMenuItems(props: { proposal: ProposalView; onAccept: () => void }) {
+  const { t } = useLingui();
+  const referenceRecordingLabel = props.proposal.refLabel;
+  return (
+    <>
+      <MenuItem onSelect={props.onAccept}>
+        {t({
+          comment:
+            "Entry in a device's menu in the table of clocks: accepts the suggested offset of the clock as an anchor",
+          message: "Vorschlag übernehmen",
+        })}
+      </MenuItem>
+      <MenuItem
+        onSelect={() =>
+          timeline.send({ type: "startFlow", flow: { kind: "proposalCheck", anchorId: props.proposal.anchorId } })
+        }
+      >
+        {t({
+          comment:
+            "Entry in a device's menu in the table of clocks: lets the suggestion's two recordings sound together; {referenceRecordingLabel}: short label of the other recording, like A-01",
+          message: `Mit ${referenceRecordingLabel} anhören`,
+        })}
+      </MenuItem>
+    </>
+  );
+}
+
+/** The entries for a clock without a sync and without a suggestion: set an anchor by hand, or say the clock was right. */
+function UnsyncedMenuItems(props: { device: DeviceView; onClockRight: () => void }) {
+  const { t } = useLingui();
+  return (
+    <>
+      {/* lingui-set comment="Entry in a device's menu in the table of clocks in the room “Zeitachse”" */}
+      <MenuItem
+        icon="anchor"
+        onSelect={() => timeline.send({ type: "startFlow", flow: { kind: "anchor", deviceId: props.device.id } })}
+      >{t`Anker setzen…`}</MenuItem>
+      <MenuItem onSelect={props.onClockRight}>{t`Uhr stimmt`}</MenuItem>
       {/* lingui-reset */}
     </>
   );

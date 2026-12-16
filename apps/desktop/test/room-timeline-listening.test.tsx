@@ -474,8 +474,9 @@ describe("listening to a set anchor", () => {
     await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => sessionView });
 
     // Then
-    expect(getMenuItem("Anker ansehen oder löschen…")).toBeDefined();
-    expect(getMenuItem("anhören")).toBeUndefined();
+    const anchorMenu = getMenuItem("Anker ansehen oder löschen…")!.closest('[role="menu"]')!;
+    const anchorMenuItems = [...anchorMenu.querySelectorAll('[role="menuitem"]')];
+    expect(anchorMenuItems.some((menuItem) => menuItem.textContent.includes("anhören"))).toBe(false);
     const card = [...getRoom().querySelectorAll("dialog")].find((dialog) =>
       dialog.textContent.includes("Anker: A-01"),
     )!;

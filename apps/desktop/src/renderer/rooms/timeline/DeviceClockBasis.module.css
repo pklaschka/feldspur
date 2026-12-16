@@ -16,9 +16,25 @@
     }
   }
 
-  /* Sentences next to a mark: with room they wrap in themselves, in a narrow cell they go below the mark. */
+  /*
+   * Sentences next to a mark: with room they wrap in themselves, in a narrow cell they go below the mark. In a narrow
+   * task panel (a file's sidebar beside the table, a narrow window) only the marks stay in sight, as in the design;
+   * the sentences stay for screen readers, as `[data-visually-hidden]` in base.css. The container is the table of
+   * clocks (`DeviceClockTable.module.css`).
+   */
   .sentence {
     flex: 1 1 60%;
+
+    @container (inline-size < 56rem) {
+      --speck-size: 1px;
+
+      position: absolute;
+      inline-size: var(--speck-size);
+      block-size: var(--speck-size);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 
   /* The anchors of a synced clock, one mark each. */

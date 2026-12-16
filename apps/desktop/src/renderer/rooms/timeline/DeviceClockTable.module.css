@@ -18,13 +18,13 @@
       table-layout: fixed;
 
       /*
-       * In a narrow window (900 px at the least) the fixed columns give way, so “Abgleich” keeps room; what no
-       * longer fits in a cell wraps there (`.fields`, `.actions`). On the table, as a container answers only for
-       * what lies inside it.
+       * In a narrow window (900 px at the least) offset and buttons give way, so “Abgleich” keeps room; what no
+       * longer fits in a cell wraps there (`.fields`, `.actions`). The device keeps its width: “Abgleich” then
+       * shows only its marks, and a name of usual length stays whole. On the table, as a container answers only
+       * for what lies inside it.
        */
       @container (inline-size < 56rem) {
-        --device-column-width: calc(36 * var(--grid));
-        --offset-column-width: calc(52 * var(--grid));
+        --offset-column-width: calc(46 * var(--grid));
         --actions-column-width: calc(40 * var(--grid));
       }
     }
@@ -47,8 +47,8 @@
 
     /*
      * Where four columns no longer fit (a narrow window, or a file's sidebar beside the table), each device becomes
-     * a block: name and offset in one line, below it what the offset follows from and the buttons. Nothing is left
-     * out, the table only gets higher. Chromium keeps the roles of table, rows and cells whatever `display` says;
+     * a block: name and offset in one line, below it what the offset follows from and the buttons. The table only
+     * gets higher; what the narrow form below 56rem hides (`DeviceClockBasis`, `DeviceClockActions`) stays hidden. Chromium keeps the roles of table, rows and cells whatever `display` says;
      * the headings stay for screen readers.
      */
     @container (inline-size < 44rem) {

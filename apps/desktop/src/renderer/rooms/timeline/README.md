@@ -203,14 +203,20 @@ rund 350 Pixel. Der Raum richtet sich nach dem Platz, den seine Teile haben, nic
   Einklappen bleiben zusammen am rechten Ende (beim Anhören stehen sie wie im Entwurf gleich hinter dem Hinweis).
   Unter 52rem heißt der Knopf „Vorschläge suchen“: Die Worte „aus den Tonspuren“ sind im Text markiert und fallen
   weg, der Name im Quelltext bleibt ganz (`AnalysisSearch`).
-- Die Uhrentabelle wird unter 44rem zu Blöcken: Name und Abweichung in einer Zeile, darunter der Abgleich und die
-  Knöpfe. Nichts fällt weg; Tabelle, Zeilen und Zellen bleiben für Screenreader, was sie sind
-  (`DeviceClockTable.module.css`).
+- Die Uhrentabelle zeigt unter 56rem (etwa neben der Seitenleiste einer Datei) wie im Entwurf nur die Marken des
+  Abgleichs und je Zeile den Hauptknopf. Die Sätze neben den Marken sind nur noch für Screenreader da
+  (`DeviceClockBasis.module.css`), die übrigen Knöpfe (`data-secondary`, `DeviceClockActions.module.css`) bietet das
+  Menü „⋯“ der Zeile an: „Anker setzen…“, „Uhr stimmt“, „Vorschlag übernehmen“ und das Anhören
+  (`DeviceClockMenu`). Gerätenamen bleiben in einer Zeile und enden mit „…“, wenn sie nicht passen.
+- Unter 44rem wird die Uhrentabelle zu Blöcken: Name und Abweichung in einer Zeile, darunter der Abgleich und die
+  Knöpfe. Tabelle, Zeilen und Zellen bleiben für Screenreader, was sie sind (`DeviceClockTable.module.css`).
 - „Anker setzen“, Feinabgleich und „Zur Kontrolle anhören“ stellen ihre Spalten untereinander, zuerst das Ergebnis
   (unter 52rem bzw. 46rem), dann auch die beiden Bereiche (unter 44rem).
 
 Die Zustandsgalerie zeigt jeden Zustand in einer festen Größe; die schmale Form ist deshalb mit Bildern von Hand
-geprüft (Zustand der Galerie im Fenster von 900 × 560), nicht mit eigenen Zuständen.
+geprüft (Zustand der Galerie im Fenster von 900 × 560), nicht mit eigenen Zuständen. Ausnahme ist die Uhrentabelle neben
+der Seitenleiste, die schon im festen Format schmal ist: `timeline-file-inspector` und, mit offenem Menü einer Zeile,
+`timeline-file-inspector-clock-menu`.
 
 ## Vorschläge aus den Tonspuren
 
