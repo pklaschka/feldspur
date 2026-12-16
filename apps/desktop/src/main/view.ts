@@ -148,7 +148,7 @@ export function getSessionView(
   store: ProjectStore,
   sessionId: string,
   /** Where the session's files lay before the change the view answers, by source id (`handleSessionChange`). */
-  previousStartBySourceId: ReadonlyMap<Id, PlainDateTimeMs> = new Map(),
+  previousStartPlainDateTimeMsBySourceId: ReadonlyMap<Id, PlainDateTimeMs> = new Map(),
 ): SessionView {
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
@@ -562,7 +562,7 @@ export function getSessionView(
   }));
 
   const placementsBeforeChange = sources.flatMap((source) => {
-    const previousStartPlainDateTimeMs = previousStartBySourceId.get(source.id);
+    const previousStartPlainDateTimeMs = previousStartPlainDateTimeMsBySourceId.get(source.id);
     const hasMoved =
       previousStartPlainDateTimeMs !== undefined &&
       source.startPlainDateTimeMs !== null &&
