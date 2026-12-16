@@ -1,5 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatDurationWithDaysAndUnit } from "../../i18n/index.ts";
 import { Button, Field, Segmented, TextInput } from "../../ui/index.ts";
 import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "./anchorPoints.ts";
 import styles from "./AnchorFlowResult.module.css";
@@ -87,6 +87,7 @@ function AnchorOffsetSentences(props: { deviceLabel: string; fileCount: number; 
   const { i18n } = useLingui();
   const { deviceLabel, fileCount, anchorOffsetMs } = props;
   const anchorOffsetDigits = formatDurationDigitsWithDays(anchorOffsetMs, i18n.locale);
+  const placementChangeDuration = formatDurationWithDaysAndUnit(anchorOffsetMs, i18n);
   if (Math.abs(anchorOffsetMs) < SMALLEST_SHOWN_ANCHOR_OFFSET_MS) {
     return (
       <p className={styles.sentence}>
@@ -105,10 +106,10 @@ function AnchorOffsetSentences(props: { deviceLabel: string; fileCount: number; 
       </p>
       <p className={styles.consequence}>
         <Plural
-          comment="Below the result in “Anker setzen”: the device's files move later; {anchorOffsetDigits}: m:ss"
+          comment="Below the result in “Anker setzen”: the device's files move later; {placementChangeDuration}: with its unit, like 0:12 Min."
           value={fileCount}
-          one={`# Datei rückt ${anchorOffsetDigits} Min. später.`}
-          other={`# Dateien rücken ${anchorOffsetDigits} Min. später.`}
+          one={`# Datei rückt ${placementChangeDuration} später.`}
+          other={`# Dateien rücken ${placementChangeDuration} später.`}
         />
       </p>
     </>
@@ -121,10 +122,10 @@ function AnchorOffsetSentences(props: { deviceLabel: string; fileCount: number; 
       </p>
       <p className={styles.consequence}>
         <Plural
-          comment="Below the result in “Anker setzen”: the device's files move earlier; {anchorOffsetDigits}: m:ss"
+          comment="Below the result in “Anker setzen”: the device's files move earlier; {placementChangeDuration}: with its unit, like 0:12 Min."
           value={fileCount}
-          one={`# Datei rückt ${anchorOffsetDigits} Min. früher.`}
-          other={`# Dateien rücken ${anchorOffsetDigits} Min. früher.`}
+          one={`# Datei rückt ${placementChangeDuration} früher.`}
+          other={`# Dateien rücken ${placementChangeDuration} früher.`}
         />
       </p>
     </>

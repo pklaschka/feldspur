@@ -3,10 +3,12 @@
  * Room “Zeitachse”, the sidebar of the selected file (`apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx`):
  * where the file lies and why, its time evidence with a switch per line, and the original file.
  */
+import { i18n } from "@lingui/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SourceView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
+import { VIEW_WITH_EVIDENCE, VIEW_WITH_LONG_RECORDING } from "../src/renderer/gallery/timeline-inspector.tsx";
+import { formatDurationWithUnit } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   acceptsTimeEvidence,
@@ -55,6 +57,30 @@ describe("what the sidebar says about a file", () => {
     // Then: it hangs on that video; a recording with its own time hangs on none
     expect(findBasisFile(followUp, VIEW.sources)?.id).toBe("v1");
     expect(findBasisFile(VIDEO, VIEW.sources)).toBeNull();
+  });
+});
+
+describe("lengths in the sidebar", () => {
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+  });
+
+  it.each`
+    durationMs   | text
+    ${782_000}   | ${"13:02 Min."}
+    ${3_599_400} | ${"59:59 Min."}
+    ${4_744_000} | ${"1:19:04 Std."}
+  `("writes $durationMs ms as $text", ({ durationMs, text }) => {
+    expect(formatDurationWithUnit(durationMs, i18n)).toBe(text);
+  });
+
+  it("names a recording over an hour long in hours", async () => {
+    // When: the sidebar opens for a video that runs 1:19:04
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => VIEW_WITH_LONG_RECORDING });
+
+    // Then: the length under its name is in hours
+    expect(document.querySelector("aside p")!.textContent).toBe("Kamera Stativ · 1:19:04 Std.");
   });
 });
 

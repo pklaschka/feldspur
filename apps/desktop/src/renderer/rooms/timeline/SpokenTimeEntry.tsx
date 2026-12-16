@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { SourceView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { formatDurationDigits } from "../../i18n/index.ts";
+import { formatDurationWithUnit } from "../../i18n/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
 import { Button, Field, Icon, LinkButton, PlainTimeInput, Segmented, showToast } from "../../ui/index.ts";
 import { isCompletePlainTimeString, isRecording, type ObservedTimePrecision } from "./anchorPoints.ts";
@@ -129,15 +129,22 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
           options={observedTimePrecisionOptions}
         />
       </Field>
-      <div className={styles.actions}>
-        <Button type="submit" variant="primary" size="sm" aria-disabled={!isReady || undefined}>
-          <Trans comment="Button that adds the typed time of day as evidence for the file">Eintragen</Trans>
-        </Button>
-        <Button size="sm" onClick={onClose}>
-          <Trans comment="Button that closes the form for a time of day without adding anything">Abbrechen</Trans>
-        </Button>
-      </div>
+      <SpokenTimeEntryButtons isReady={isReady} onClose={onClose} />
     </form>
+  );
+}
+
+/** “Eintragen”, which rests while the time is incomplete or the change is on its way, and “Abbrechen”. */
+function SpokenTimeEntryButtons({ isReady, onClose }: { isReady: boolean; onClose: () => void }) {
+  return (
+    <div className={styles.actions}>
+      <Button type="submit" variant="primary" size="sm" aria-disabled={!isReady || undefined}>
+        <Trans comment="Button that adds the typed time of day as evidence for the file">Eintragen</Trans>
+      </Button>
+      <Button size="sm" onClick={onClose}>
+        <Trans comment="Button that closes the form for a time of day without adding anything">Abbrechen</Trans>
+      </Button>
+    </div>
   );
 }
 
@@ -150,7 +157,8 @@ function EvidencePointSentence({ source }: { source: SourceView }) {
     const mediaMs = findMediaMsAtPlayhead(source, state.positionPlainDateTimeMs);
     return mediaMs === null ? null : Math.round(mediaMs / SENTENCE_UPDATE_INTERVAL_MS) * SENTENCE_UPDATE_INTERVAL_MS;
   });
-  const position = formatDurationDigits(atMediaMs ?? 0);
+  const { i18n } = useLingui();
+  const position = formatDurationWithUnit(atMediaMs ?? 0, i18n);
   return (
     <p className={styles.evidencePoint}>
       {atMediaMs === null ? (
@@ -159,8 +167,8 @@ function EvidencePointSentence({ source }: { source: SourceView }) {
           dort.
         </Trans>
       ) : (
-        <Trans comment="In the form for a time said in a recording; {position}: minutes and seconds from its start like 4:12">
-          Markiert ist die Stelle unter dem Abspielkopf, {position} Min. nach Beginn der Aufnahme.
+        <Trans comment="In the form for a time said in a recording; {position}: how far from its start, with its unit, like 4:12 Min.">
+          Markiert ist die Stelle unter dem Abspielkopf, {position} nach Beginn der Aufnahme.
         </Trans>
       )}
     </p>

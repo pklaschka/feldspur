@@ -2,7 +2,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { formatBytes, formatDurationDigits } from "../../i18n/index.ts";
+import { formatBytes, formatDurationWithUnit } from "../../i18n/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { useEscapeCommand } from "../../commands/index.ts";
 import { Caption, CommandIconButton, Disclosure, Icon } from "../../ui/index.ts";
@@ -119,20 +119,22 @@ function FileDisclosures({ source, sessionId }: { source: SourceView; sessionId:
   );
 }
 
-/** “Kamera Stativ · 19:04 Min.” under the file's name: its device and, for a recording, its length. */
+/**
+ * “Kamera Stativ · 19:04 Min.” under the file's name: its device and, for a recording, its length (from an hour on
+ * “1:19:04 Std.”).
+ */
 function FileSummary({ deviceLabel, durationMs }: { deviceLabel: string | null; durationMs: number | null }) {
-  const duration = durationMs === null ? null : formatDurationDigits(durationMs);
+  const { i18n } = useLingui();
+  const duration = durationMs === null ? null : formatDurationWithUnit(durationMs, i18n);
   if (deviceLabel === null && duration === null) return null;
   return (
     <p className={styles.summary}>
       {deviceLabel !== null && duration !== null ? (
-        <Trans comment="Under a file's name in its sidebar: its device and its length; {duration}: minutes and seconds like 19:04">
-          {deviceLabel} · {duration} Min.
+        <Trans comment="Under a file's name in its sidebar: its device and its length; {duration}: length with its unit like 19:04 Min.">
+          {deviceLabel} · {duration}
         </Trans>
       ) : duration !== null ? (
-        <Trans comment="Under a file's name in its sidebar: its length; {duration}: minutes and seconds like 19:04">
-          {duration} Min.
-        </Trans>
+        duration
       ) : (
         deviceLabel
       )}

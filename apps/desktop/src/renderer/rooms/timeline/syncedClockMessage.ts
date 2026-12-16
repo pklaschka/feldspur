@@ -7,7 +7,7 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatDurationWithDaysAndUnit } from "../../i18n/index.ts";
 import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
 
 /**
@@ -26,12 +26,8 @@ const KIND_COUNT_TEXT = {
   /* lingui-reset */
 } as const satisfies Record<SourceView["kind"], (count: number) => MessageDescriptor>;
 
-/** `formatDurationDigitsWithDays` writes whole seconds: a shift below half a second shows as “0:00” and is not worth a sentence. */
+/** `formatDurationWithDaysAndUnit` writes whole seconds: a shift below half a second shows as “0:00” and is not worth a sentence. */
 const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
-/** From one hour on (besides whole days), `formatDurationDigitsWithDays` writes “1:00:12”: hours, no longer minutes. */
-const HOUR_DURATION_MS = toMilliseconds({ hours: 1 });
-/** Whole days stand in front of the digits (“1 Tag 0:12”); the unit follows what comes after them. */
-const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 
 /**
  * What to say after the clock of a device was synced.
@@ -125,27 +121,15 @@ function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFil
     .filter(({ count }) => count > 0)
     .map(({ kind, count }) => i18n._(KIND_COUNT_TEXT[kind](count)));
   const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
-  const placementChangeDigits = formatDurationDigitsWithDays(placementChangeDurationMs, i18n.locale);
+  const placementChangeDuration = formatDurationWithDaysAndUnit(placementChangeDurationMs, i18n);
   const fileCount = files.length;
-  const isEarlier = placementChangeDurationMs < 0;
-  /* lingui-set comment="Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: m:ss, with whole days in front; the plural follows the number of files" */
-  if (roundedPlacementChangeDurationMs % DAY_DURATION_MS < HOUR_DURATION_MS) {
-    return isEarlier
-      ? i18n._(
-          msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${placementChangeDigits} Min. früher.`, other: `${fileList} liegen jetzt ${placementChangeDigits} Min. früher.` })}`,
-        )
-      : i18n._(
-          msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${placementChangeDigits} Min. später.`, other: `${fileList} liegen jetzt ${placementChangeDigits} Min. später.` })}`,
-        );
-  }
-  /* lingui-reset */
-  /* lingui-set comment="Second sentence of the message after a clock was synced, for a shift of an hour or more; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: h:mm:ss, with whole days in front; the plural follows the number of files" */
-  return isEarlier
+  /* lingui-set comment="Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDuration}: with its unit, like 0:12 Min. or 1:00:12 Std.; the plural follows the number of files" */
+  return placementChangeDurationMs < 0
     ? i18n._(
-        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${placementChangeDigits} Std. früher.`, other: `${fileList} liegen jetzt ${placementChangeDigits} Std. früher.` })}`,
+        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${placementChangeDuration} früher.`, other: `${fileList} liegen jetzt ${placementChangeDuration} früher.` })}`,
       )
     : i18n._(
-        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${placementChangeDigits} Std. später.`, other: `${fileList} liegen jetzt ${placementChangeDigits} Std. später.` })}`,
+        msg`${plural(fileCount, { one: `${fileList} liegt jetzt ${placementChangeDuration} später.`, other: `${fileList} liegen jetzt ${placementChangeDuration} später.` })}`,
       );
   /* lingui-reset */
 }

@@ -214,10 +214,10 @@ msgstr "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plur
 msgid "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 msgstr "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 
-#. Under a file's name in its sidebar: its device and its length; {duration}: minutes and seconds like 19:04
+#. Under a file's name in its sidebar: its device and its length; {duration}: length with its unit like 19:04 Min.
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
-msgid "{deviceLabel} · {duration} Min."
-msgstr "{deviceLabel} · {duration} Min."
+msgid "{deviceLabel} · {duration}"
+msgstr "{deviceLabel} · {duration}"
 
 #. On the upper waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
@@ -293,10 +293,15 @@ msgstr "{doneCount, plural, one {Feldspur durchsucht den Ordner: # Datei angeseh
 msgid "{duplicates, plural, one {# Datei war schon da.} other {# Dateien waren schon da.}}"
 msgstr "{duplicates, plural, one {# Datei war schon da.} other {# Dateien waren schon da.}}"
 
-#. Under a file's name in its sidebar: its length; {duration}: minutes and seconds like 19:04
-#: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
-msgid "{duration} Min."
-msgstr "{duration} Min."
+#. A duration below an hour with its unit; {durationDigits}: minutes and seconds like 19:04
+#: apps/desktop/src/renderer/i18n/format.ts
+msgid "{durationDigits} Min."
+msgstr "{durationDigits} Min."
+
+#. A duration of an hour or more with its unit; {durationDigits}: hours, minutes and seconds like 1:19:04
+#: apps/desktop/src/renderer/i18n/format.ts
+msgid "{durationDigits} Std."
+msgstr "{durationDigits} Std."
 
 #. In the head of the diary's track: how many of its entries lie on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
@@ -317,25 +322,15 @@ msgstr "{episodeEdits} von Hand"
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 
-#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: m:ss, with whole days in front; the plural follows the number of files
+#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDuration}: with its unit, like 0:12 Min. or 1:00:12 Std.; the plural follows the number of files
 #: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
-msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Min. früher.} other {{fileList} liegen jetzt {placementChangeDigits} Min. früher.}}"
-msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Min. früher.} other {{fileList} liegen jetzt {placementChangeDigits} Min. früher.}}"
+msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} früher.} other {{fileList} liegen jetzt {placementChangeDuration} früher.}}"
+msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} früher.} other {{fileList} liegen jetzt {placementChangeDuration} früher.}}"
 
-#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: m:ss, with whole days in front; the plural follows the number of files
+#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDuration}: with its unit, like 0:12 Min. or 1:00:12 Std.; the plural follows the number of files
 #: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
-msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Min. später.} other {{fileList} liegen jetzt {placementChangeDigits} Min. später.}}"
-msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Min. später.} other {{fileList} liegen jetzt {placementChangeDigits} Min. später.}}"
-
-#. Second sentence of the message after a clock was synced, for a shift of an hour or more; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: h:mm:ss, with whole days in front; the plural follows the number of files
-#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
-msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Std. früher.} other {{fileList} liegen jetzt {placementChangeDigits} Std. früher.}}"
-msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Std. früher.} other {{fileList} liegen jetzt {placementChangeDigits} Std. früher.}}"
-
-#. Second sentence of the message after a clock was synced, for a shift of an hour or more; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: h:mm:ss, with whole days in front; the plural follows the number of files
-#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
-msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Std. später.} other {{fileList} liegen jetzt {placementChangeDigits} Std. später.}}"
-msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Std. später.} other {{fileList} liegen jetzt {placementChangeDigits} Std. später.}}"
+msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} später.} other {{fileList} liegen jetzt {placementChangeDuration} später.}}"
+msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} später.} other {{fileList} liegen jetzt {placementChangeDuration} später.}}"
 
 #. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
@@ -352,15 +347,15 @@ msgstr "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Datei
 msgid "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
 msgstr "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
 
-#. Below the result in “Anker setzen”: the device's files move earlier; {anchorOffsetDigits}: m:ss
+#. Below the result in “Anker setzen”: the device's files move earlier; {placementChangeDuration}: with its unit, like 0:12 Min.
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
-msgid "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. früher.} other {# Dateien rücken {anchorOffsetDigits} Min. früher.}}"
-msgstr "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. früher.} other {# Dateien rücken {anchorOffsetDigits} Min. früher.}}"
+msgid "{fileCount, plural, one {# Datei rückt {placementChangeDuration} früher.} other {# Dateien rücken {placementChangeDuration} früher.}}"
+msgstr "{fileCount, plural, one {# Datei rückt {placementChangeDuration} früher.} other {# Dateien rücken {placementChangeDuration} früher.}}"
 
-#. Below the result in “Anker setzen”: the device's files move later; {anchorOffsetDigits}: m:ss
+#. Below the result in “Anker setzen”: the device's files move later; {placementChangeDuration}: with its unit, like 0:12 Min.
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
-msgid "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. später.} other {# Dateien rücken {anchorOffsetDigits} Min. später.}}"
-msgstr "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. später.} other {# Dateien rücken {anchorOffsetDigits} Min. später.}}"
+msgid "{fileCount, plural, one {# Datei rückt {placementChangeDuration} später.} other {# Dateien rücken {placementChangeDuration} später.}}"
+msgstr "{fileCount, plural, one {# Datei rückt {placementChangeDuration} später.} other {# Dateien rücken {placementChangeDuration} später.}}"
 
 #. Moving files into another session: sentence below the heading; #: how many files
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
@@ -3429,10 +3424,10 @@ msgstr "Loslassen, um die Dateien einzusammeln"
 msgid "Manche Handys und Kameras schreiben die Zeit erst, wenn sie die Datei abschließen."
 msgstr "Manche Handys und Kameras schreiben die Zeit erst, wenn sie die Datei abschließen."
 
-#. In the form for a time said in a recording; {position}: minutes and seconds from its start like 4:12
+#. In the form for a time said in a recording; {position}: how far from its start, with its unit, like 4:12 Min.
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
-msgid "Markiert ist die Stelle unter dem Abspielkopf, {position} Min. nach Beginn der Aufnahme."
-msgstr "Markiert ist die Stelle unter dem Abspielkopf, {position} Min. nach Beginn der Aufnahme."
+msgid "Markiert ist die Stelle unter dem Abspielkopf, {position} nach Beginn der Aufnahme."
+msgstr "Markiert ist die Stelle unter dem Abspielkopf, {position} nach Beginn der Aufnahme."
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -4163,15 +4158,15 @@ msgstr "Rückgängig"
 msgid "Rückgängig gemacht: {label}"
 msgstr "Rückgängig gemacht: {label}"
 
-#. On a track of the time axis while an anchor is set: the device's files would move earlier by {duration}, minutes and seconds like “1:03”
+#. On a track of the time axis while an anchor is set: the device's files would move earlier by {duration}, with its unit like “1:03 Min.”
 #: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
-msgid "rückt {duration} Min. früher"
-msgstr "rückt {duration} Min. früher"
+msgid "rückt {duration} früher"
+msgstr "rückt {duration} früher"
 
-#. On a track of the time axis while an anchor is set: the device's files would move later by {duration}, minutes and seconds like “1:03”
+#. On a track of the time axis while an anchor is set: the device's files would move later by {duration}, with its unit like “1:03 Min.”
 #: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
-msgid "rückt {duration} Min. später"
-msgstr "rückt {duration} Min. später"
+msgid "rückt {duration} später"
+msgstr "rückt {duration} später"
 
 #. Tooltip of “Automatisch ausrichten” in fine alignment
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx

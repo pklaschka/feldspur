@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { formatDurationDigits } from "../../i18n/index.ts";
+import { formatDurationWithUnit } from "../../i18n/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
 import { formatPercent } from "./axis.ts";
 import styles from "./PlacementChangeLabel.module.css";
@@ -13,24 +13,24 @@ export interface PlacementChangeLabelProps {
 }
 
 /**
- * Says on the track how far the files of a device would move with the anchor that is being set: “rückt 1:03
+ * Says on the track how far the files of a device would move with the anchor that is being set: “rückt 1:03 Min.
  * später”, next to the outline of the first file at its new place.
  */
 export function PlacementChangeLabel({ axisFraction, placementChangeDurationMs }: PlacementChangeLabelProps) {
-  const { t } = useLingui();
-  const duration = formatDurationDigits(Math.abs(placementChangeDurationMs));
+  const { t, i18n } = useLingui();
+  const duration = formatDurationWithUnit(placementChangeDurationMs, i18n);
   return (
     <span className={styles.placementChangeLabel} style={toCSSVars({ at: formatPercent(axisFraction) })}>
       {placementChangeDurationMs > 0
         ? t({
             comment:
-              "On a track of the time axis while an anchor is set: the device's files would move later by {duration}, minutes and seconds like “1:03”",
-            message: `rückt ${duration} Min. später`,
+              "On a track of the time axis while an anchor is set: the device's files would move later by {duration}, with its unit like “1:03 Min.”",
+            message: `rückt ${duration} später`,
           })
         : t({
             comment:
-              "On a track of the time axis while an anchor is set: the device's files would move earlier by {duration}, minutes and seconds like “1:03”",
-            message: `rückt ${duration} Min. früher`,
+              "On a track of the time axis while an anchor is set: the device's files would move earlier by {duration}, with its unit like “1:03 Min.”",
+            message: `rückt ${duration} früher`,
           })}
     </span>
   );
