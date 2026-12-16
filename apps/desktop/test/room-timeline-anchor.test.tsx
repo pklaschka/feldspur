@@ -606,6 +606,12 @@ describe("“Anker setzen” in the task panel", () => {
     // Then: it asks whether the time is seen or heard, the picture first
     expect(getSourceChoice("Zu sehen")!.checked).toBe(true);
     expect(getSourceChoice("Zu hören")!.checked).toBe(false);
+    // And: as a question that can be read, below the field with the time, and the choice carries it as its name
+    const question = getSourceChoice("Zu sehen")!.closest("fieldset")!;
+    expect(question.querySelector("legend")!.textContent).toBe("Zu sehen oder zu hören?");
+    expect(question.querySelector('[role="radiogroup"]')!.getAttribute("aria-label")).toBe("Zu sehen oder zu hören?");
+    const precedingNodes = getObservedTimeField().compareDocumentPosition(question);
+    expect(precedingNodes & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     // When: a clock in the picture shows the time
     await type(getObservedTimeField(), "10:24:00");

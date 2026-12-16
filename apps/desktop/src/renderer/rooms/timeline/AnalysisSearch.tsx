@@ -70,9 +70,12 @@ function SearchButton({ isOtherRunning, onStart }: { isOtherRunning: boolean; on
       }
       onClick={onStart}
     >
-      <Trans comment="Button in the task panel of the room “Zeitachse”: compares the audio tracks and suggests clock offsets. The marked words are left out where space is tight; the rest must still read as a button">
-        Vorschläge <span className={styles.detail}>aus den Tonspuren </span>suchen
-      </Trans>
+      {/* One element, so the button's gap does not part the words. */}
+      <span>
+        <Trans comment="Button in the task panel of the room “Zeitachse”: compares the audio tracks and suggests clock offsets. The marked words are left out where space is tight; the rest must still read as a button">
+          Vorschläge <span className={styles.detail}>aus den Tonspuren </span>suchen
+        </Trans>
+      </span>
     </Button>
   );
 }

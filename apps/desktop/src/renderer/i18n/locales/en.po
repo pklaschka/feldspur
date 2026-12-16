@@ -5356,11 +5356,6 @@ msgstr "Conflict"
 msgid "Wie der Einsatz ({sessionZone})"
 msgstr "As the field session ({sessionZone})"
 
-#. Name of the choice in “Anker setzen” whether the time is seen or heard at the point of a video
-#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
-msgid "Wie die Uhrzeit an dieser Stelle vorkommt"
-msgstr "How the time appears at this point"
-
 #. Link in the head of the task panel that opens a short explanation of the task at hand
 #. Link in the head of the task panel that opens a short explanation of the task at hand
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanelFlowHeader.tsx
@@ -5623,6 +5618,11 @@ msgstr "Heard"
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Zu sehen"
 msgstr "Seen"
+
+#. Question in “Anker setzen” below the field for the time at the point of a video; the answers are “Zu sehen” (a clock in the picture) and “Zu hören” (said aloud)
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Zu sehen oder zu hören?"
+msgstr "Seen or heard?"
 
 #. Dataset details: label of who may access the data
 #: apps/desktop/src/renderer/project/DatasetFields.tsx

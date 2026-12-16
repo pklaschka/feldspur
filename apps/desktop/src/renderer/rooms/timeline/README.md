@@ -284,7 +284,9 @@ gesetzt wird mit `platform.addTimeEvidence` (`createObservedTimeEvidenceInput`),
 Stelle vorkommt (`ObservedTimeSense`): gehört als angesagte Uhrzeit an dieser Stelle (`spoken`), gesehen als
 abgelesene Uhrzeit an dieser Stelle, die die Uhr des Geräts stellt (`manual`, `origin: "read"`, `syncDevice`). Ein
 Foto zeigt sie immer, eine Tonaufnahme sagt sie immer (`findObservedTimeSenseOfFile`); nur bei einem Video fragt der
-Ablauf an der Stelle der Aufnahmeliste „Zu sehen“ oder „Zu hören“ (vorgewählt „Zu sehen“). Die getippte Uhrzeit gilt für den
+Ablauf unter dem Feld mit der Uhrzeit „Zu sehen oder zu hören?“ mit den Antworten „Zu sehen“ und „Zu hören“
+(vorgewählt „Zu sehen“; `FieldGroup`, damit die Frage zu lesen ist und die Wahl benennt). Ohne die Frage geht es
+nicht: Die beiden Antworten werden verschieden festgehalten, und nur wer das Video kennt, weiß die richtige. Die getippte Uhrzeit gilt für den
 Tag, den auch der Hauptprozess ihr gibt: den, der sie der Stelle am nächsten bringt, wo sie jetzt auf der Achse liegt
 (`getPlainDateTimeMsNear` aus `@feldspur/core/time`). So ist die gezeigte Abweichung die gespeicherte, auch wenn die
 Uhr des Geräts Tage falsch geht oder die Datei nach einer eigenen Uhrzeit liegt; erst eine vollständige Uhrzeit, wie der
