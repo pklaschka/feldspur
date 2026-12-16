@@ -139,19 +139,27 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     title: msg`Das Projekt wurde nicht gefunden.`,
     hint: msg({ comment: "{path}: the folder that was searched", message: `Gesucht unter ${path}.` }),
   }),
-  "main/ipc/project.backupUnreadable": ({ problem }) => ({
+
+  "main/ipc/backups.backupUnreadable": ({ problem }) => ({
     title: msg`Diese Sicherung lässt sich nicht öffnen.`,
     hint: msg({
       comment: "{problem}: finished sentence from the main process, so far German only; keep unchanged",
       message: `${problem}`,
     }),
   }),
-  "main/ipc/project.copyWouldReplaceProject": {
+  "main/ipc/backups.copyWouldReplaceProject": {
     title: msg`Die Kopie darf nicht das offene Projekt ersetzen.`,
     hint: msg`Bitte einen anderen Namen wählen.`,
   },
-  "main/ipc/project.copyNeedsOtherName": { title: msg`Die Kopie braucht einen anderen Namen als die Sicherung.` },
-  "main/ipc/project.openDuringExport": OPEN_DURING_EXPORT,
+  "main/ipc/backups.copyNeedsOtherName": { title: msg`Die Kopie braucht einen anderen Namen als die Sicherung.` },
+  "main/ipc/backups.copyPathTaken": ({ path }) => ({
+    title: msg`Unter diesem Namen liegt schon eine Datei.`,
+    hint: msg({
+      comment: "{path}: the file that is already there; the user can choose another place for the copy",
+      message: `${path} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen.`,
+    }),
+  }),
+  "main/ipc/backups.openDuringExport": OPEN_DURING_EXPORT,
 
   "main/ipc/review.notDiaryPage": NOT_DIARY_PAGE,
   "main/ipc/review.noSoundTrack": ({ label }) => ({

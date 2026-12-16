@@ -13,7 +13,7 @@
  */
 import type { BackupInfo, ChangeEntry, ChangeStep, History, ProjectStore } from "@feldspur/core";
 import { formatExcelCsv } from "@feldspur/media/csv";
-import type { ChangeLogRequest, ChangeLogStep, ListedBackup } from "../shared/api.ts";
+import type { BackupLatestChanges, ChangeLogRequest, ChangeLogStep } from "../shared/api.ts";
 import {
   FIELD_LABEL,
   formatDecision,
@@ -190,7 +190,7 @@ export function getChangeLogSteps(store: ProjectStore, request: ChangeLogRequest
 }
 
 /**
- * The backups with the column “Letzte Änderungen in diesem Stand”: per backup, the steps of the open project's change
+ * The column “Letzte Änderungen in diesem Stand” of the backups, in their order: per backup, the steps of the open project's change
  * log between the next older backup and it, and the newest of them.
  *
  * Read by time from the open project, not from the backup files: opening every backup (ten automatic ones and any number
@@ -203,7 +203,7 @@ export function getChangeLogSteps(store: ProjectStore, request: ChangeLogRequest
  *
  * @param backups Newest first, as `getBackups` lists them.
  */
-export function getBackupLatestChanges(history: History, backups: readonly BackupInfo[]): ListedBackup[] {
+export function getBackupLatestChanges(history: History, backups: readonly BackupInfo[]): BackupLatestChanges[] {
   const getEpochMs = (iso: string) => Temporal.Instant.from(iso).epochMilliseconds;
   const steps = history
     .getLoggedStepTimes()
@@ -216,14 +216,11 @@ export function getBackupLatestChanges(history: History, backups: readonly Backu
     const older = backups[index + 1];
     const newestStepNumber = held.at(-1);
     return {
-      ...backup,
-      latestChanges: {
-        stepCount: older ? held.length - getStepsUntil(older.createdAt).length : null,
-        newestStep:
-          newestStepNumber === undefined
-            ? null
-            : (history.changeLog({ before: newestStepNumber + 1, limit: 1 })[0] ?? null),
-      },
+      stepCount: older ? held.length - getStepsUntil(older.createdAt).length : null,
+      newestStep:
+        newestStepNumber === undefined
+          ? null
+          : (history.changeLog({ before: newestStepNumber + 1, limit: 1 })[0] ?? null),
     };
   });
 }

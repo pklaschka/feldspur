@@ -21,7 +21,16 @@ function createListedBackup(
   newestStep: ChangeStep | null,
 ): ListedBackup {
   const fileName = `Zoo_${createdAt.replaceAll(":", "-")}_${kind}.feldspur`;
-  return { path: `${DIR}/${fileName}`, fileName, kind, createdAt, size, latestChanges: { stepCount, newestStep } };
+  const copyPath = `/Beispiel/Zoo (Stand ${createdAt.replace("T", "_").replaceAll(":", "-")}).feldspur`;
+  return {
+    path: `${DIR}/${fileName}`,
+    fileName,
+    kind,
+    createdAt,
+    size,
+    latestChanges: { stepCount, newestStep },
+    copyPath,
+  };
 }
 
 /**

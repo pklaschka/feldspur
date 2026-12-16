@@ -26,6 +26,14 @@ export interface BackupOverview {
 export interface ListedBackup extends BackupInfo {
   /** The column “Letzte Änderungen in diesem Stand”, from the change log of the open project. */
   latestChanges: BackupLatestChanges;
+  /** Where a copy of it goes unless another place is chosen: next to the project, named after the backup's time. */
+  copyPath: string;
+}
+
+/** Which backup to open as a copy, and where the copy goes (`openBackupCopy`). */
+export interface BackupCopyRequest {
+  backupPath: string;
+  copyPath: string;
 }
 
 /**

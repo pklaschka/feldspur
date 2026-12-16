@@ -98,6 +98,16 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     render: showApp("/project/backups", { backups: async () => BACKUPS }),
   },
   {
+    id: "project-backups-copy",
+    design: "projekt-sicherung-kopie",
+    group: "project",
+    title: "“Projekt und Datensatz”: the sheet that opens a backup as a copy, below its row",
+    render: showAfterSteps(
+      [{ click: "main tbody tr:nth-of-type(3) td > button" }],
+      showApp("/project/backups", { backups: async () => BACKUPS }),
+    ),
+  },
+  {
     id: "project-backups-failed",
     group: "project",
     title: "“Projekt und Datensatz”: no backups yet, and the last automatic one failed",

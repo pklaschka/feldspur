@@ -1,24 +1,16 @@
 /**
- * IPC calls for the project: open and create, undo and history, project overview, backups, citing, clipboard.
+ * IPC calls for the project: open and create, undo and history, project overview, the list of backups, citing,
+ * clipboard. Writing and opening backups: `backups.ts`.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): start page and project switch (`App.tsx`, `Recent.tsx`), undo
  * (`app/history.tsx`), change log (`ChangeLog.tsx`), overview (`Overview.tsx`, `overview/`), the dialogs “Sicherungen”
  * (backups, `Backups.tsx`) and “Feldspur zitieren” (cite Feldspur, `CitationDialog.tsx`).
  */
-import { existsSync, mkdirSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { clipboard, ClipboardItem, dialog, shell } from "electron";
-import {
-  getBackupDir,
-  checkProjectFile,
-  copyProjectFile,
-  getBackups,
-  getNextBackupPath,
-  formatFileStamp,
-  getComputerClockPlainDateTime,
-  type TouchedRow,
-} from "@feldspur/core";
+import type { TouchedRow } from "@feldspur/core";
 import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
 import type { DatasetInfo } from "@feldspur/core";
 import { handle } from "./handle.ts";
@@ -34,7 +26,7 @@ import {
 } from "../../shared/api.ts";
 import { formatChangeLogCsv, getChangeLogSteps } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
-import { exportRunning, getProjectOverview } from "../export.ts";
+import { getProjectOverview } from "../export.ts";
 import { getSessionView } from "../view.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { forgetProject, getRecentProjects } from "../recent.ts";
@@ -42,24 +34,17 @@ import { cancelCitationLookup, getCitationInfo, lookupCitationDoi } from "../cit
 import { isCitationLink } from "../../shared/citation.ts";
 import {
   autoBackup,
-  getBindingOptions,
   getCurrentStore,
-  getLastFailedPath,
   openStore,
   getParentWindow,
   getProjectInfo,
   requireStore,
   requireStillOpen,
 } from "../state.ts";
-import { getNowIso } from "@feldspur/core/time";
-import { busy, defineErrors, type ErrorsOf, input, missing, outside } from "@feldspur/core/errors";
+import { defineErrors, type ErrorsOf, missing } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/project", {
   projectNotFound: missing<{ path: string }>(),
-  backupUnreadable: outside<{ problem: string }>(),
-  copyWouldReplaceProject: input(),
-  copyNeedsOtherName: input(),
-  openDuringExport: busy(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProjectIpcErrors = ErrorsOf<typeof E>;
@@ -207,78 +192,5 @@ export function registerProjectIpc(): void {
     if (!Object.hasOwn(TEXT_EDITS, action)) return;
     if (action === "redo") event.sender.redo();
     else event.sender.undo();
-  });
-  handle(IPC.createBackup, async () => {
-    const store = requireStore();
-    const dir = getBackupDir(store.path);
-    mkdirSync(dir, { recursive: true });
-    const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
-      title: "Sicherung erstellen",
-      defaultPath: getNextBackupPath(store.path, "manual"),
-      filters: [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }],
-    });
-    if (dialogResult.canceled || !dialogResult.filePath) return null;
-    const dest = dialogResult.filePath.endsWith(".feldspur")
-      ? dialogResult.filePath
-      : `${dialogResult.filePath}.feldspur`;
-    requireStillOpen(store).backupTo(dest);
-    return dest;
-  });
-  handle(IPC.openBackupCopy, async (_event, given?: string) => {
-    let source = given;
-    if (!source) {
-      const near = getLastFailedPath() ?? getCurrentStore()?.path;
-      const dir = near ? getBackupDir(near) : undefined;
-      const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-        title: "Sicherung als Kopie öffnen",
-        defaultPath: dir && existsSync(dir) ? dir : near ? dirname(near) : undefined,
-        properties: ["openFile"],
-        filters: [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }],
-      });
-      source = dialogResult.filePaths[0];
-      if (dialogResult.canceled || !source) return null;
-    }
-    const projectFileCheck = checkProjectFile(source, getBindingOptions());
-    if (!projectFileCheck.ok) throw E.backupUnreadable({ problem: projectFileCheck.problem });
-    // Suggestion: next to the original (if known), with the backup's timestamp in the name.
-    const original = getLastFailedPath() ?? getCurrentStore()?.path;
-    const listed = original ? getBackups(original).find((b) => b.path === source) : undefined;
-    const stamp = formatFileStamp(
-      getComputerClockPlainDateTime(
-        listed ? Temporal.Instant.from(listed.createdAt).epochMilliseconds : statSync(source).mtimeMs,
-      ),
-    );
-    const base = (original ? basename(original) : basename(source))
-      .replace(/\.feldspur$/i, "")
-      .replace(/_\d{4}-\d\d-\d\d_.*$/, "");
-    const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
-      title: "Wiederhergestellte Kopie speichern unter",
-      defaultPath: join(original ? dirname(original) : dirname(dirname(source)), `${base} (Stand ${stamp}).feldspur`),
-      filters: [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }],
-    });
-    if (dialogResult.canceled || !dialogResult.filePath) return null;
-    const dest = dialogResult.filePath.endsWith(".feldspur")
-      ? dialogResult.filePath
-      : `${dialogResult.filePath}.feldspur`;
-    const openPath = getCurrentStore()?.path;
-    if (openPath && resolve(dest) === resolve(openPath)) throw E.copyWouldReplaceProject();
-    if (resolve(dest) === resolve(source)) throw E.copyNeedsOtherName();
-    if (exportRunning()) throw E.openDuringExport();
-    copyProjectFile(source, dest, getBindingOptions());
-    // `fresh`: the copy is its own state; an automatic backup right on opening would be pointless.
-    const info = openStore(dest, false, true);
-    // Where the copy came from is stored in the project file and as a step in the change log.
-    const store = requireStore();
-    store.history.record("Aus Sicherung wiederhergestellt", () => {
-      store.setMeta("restored_from", basename(source));
-      store.setMeta("restored_at", getNowIso());
-    });
-    store.history.clear();
-    return info;
-  });
-  handle(IPC.showBackupFolder, async () => {
-    const dir = getBackupDir(requireStore().path);
-    mkdirSync(dir, { recursive: true });
-    await shell.openPath(dir);
   });
 }

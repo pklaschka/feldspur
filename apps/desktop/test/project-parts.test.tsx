@@ -3,6 +3,7 @@
  * The parts “Sicherungen” and “Änderungsprotokoll” of “Projekt und Datensatz”
  * (`apps/desktop/src/renderer/project`), the navigation between the parts, and how moments and sizes are written.
  */
+import { FeldspurError } from "@feldspur/core/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
 import { BACKUPS, CHANGE_LOG } from "../src/renderer/gallery/project-fixture.ts";
@@ -70,31 +71,80 @@ describe("the parts of “Projekt und Datensatz”", () => {
 describe("backups", () => {
   const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
     openApp("/project/backups", PROJECT, { backups: async () => BACKUPS, ...calls });
-  const getRows = () => [...getMain().querySelectorAll("tbody tr")].map((row) => row.textContent);
+  /** A row's text as it shows, without its copy sheet, which shows only when opened. */
+  const getRows = () =>
+    [...getMain().querySelectorAll("tbody tr")].map((row) =>
+      row.textContent.replace(row.querySelector("[popover]")?.textContent ?? "", ""),
+    );
+  /** The copy sheet of a row, by position, and a button in it by name. */
+  const getCopySheet = (row: number) => getMain().querySelectorAll("tbody [popover]")[row]!;
+  const getCopySheetButton = (row: number, name: string) =>
+    [...getCopySheet(row).querySelectorAll("button")].find((button) => button.textContent.trim() === name);
 
   it("lists them newest first with reason, newest changes and size, and says how Feldspur backs up", async () => {
     await openPage();
     expect(getRows()).toEqual([
-      "30.11.2026, 14:02automatischAngaben zum Datensatz geändert und 11 weitere Änderungen4,2 MBAls Kopie öffnen…",
-      "30.11.2026, 13:31automatischZeitbeleg gewählt4,2 MBAls Kopie öffnen…",
-      "29.11.2026, 18:40von HandDateien eingesammelt und 37 weitere Änderungen4,1 MBAls Kopie öffnen…",
-      "29.11.2026, 09:12vor neuer Versionkeine Änderung seit der Sicherung davor3,9 MBAls Kopie öffnen…",
-      "28.11.2026, 17:55automatischälter als das Änderungsprotokoll880 kBAls Kopie öffnen…",
+      "30.11.2026, 14:02automatischAngaben zum Datensatz geändert und 11 weitere Änderungen4,2 MBAls Kopie öffnen",
+      "30.11.2026, 13:31automatischZeitbeleg gewählt4,2 MBAls Kopie öffnen",
+      "29.11.2026, 18:40von HandDateien eingesammelt und 37 weitere Änderungen4,1 MBAls Kopie öffnen",
+      "29.11.2026, 09:12vor neuer Versionkeine Änderung seit der Sicherung davor3,9 MBAls Kopie öffnen",
+      "28.11.2026, 17:55automatischälter als das Änderungsprotokoll880 kBAls Kopie öffnen",
     ]);
     expect(getMain().querySelector("aside")?.textContent).toContain("Die letzten 10 automatischen Sicherungen bleiben");
     expect(getMain().querySelector("aside")?.textContent).toContain("Zuletzt automatisch gesichert: 30.11.2026, 14:02");
-    expect(getMain().querySelector("tbody button")?.getAttribute("aria-label")).toBe(
-      "Sicherung vom 30.11.2026, 14:02 als Kopie öffnen…",
+    expect(getMain().querySelector("tbody td > button")?.getAttribute("aria-label")).toBe(
+      "Sicherung vom 30.11.2026, 14:02 als Kopie öffnen",
     );
   });
 
-  it("opens a backup as a copy, which becomes the open project", async () => {
+  it("opens a backup as a copy from its sheet, at the suggested place, and the copy becomes the open project", async () => {
+    // Given
     const otherProject = { ...PROJECT, path: "/Beispiel/Zoo_Stand.feldspur", name: "Zoo_Stand" };
     const openBackupCopy = vi.fn(async () => otherProject);
     await openPage({ openBackupCopy });
-    await click(getMain().querySelectorAll("tbody button")[2]);
-    expect(openBackupCopy).toHaveBeenCalledWith(BACKUPS.backups[2]!.path);
+    const sheet = getCopySheet(2);
+    // Then: the sheet names the backup, what happens and where the copy goes
+    expect(getMain().querySelectorAll("tbody td > button")[2]?.getAttribute("commandfor")).toBe(sheet.id);
+    expect(sheet.querySelector("h2")?.textContent).toBe("Sicherung vom 29.11.2026, 18:40 öffnen");
+    expect(sheet.querySelector("input")?.value).toBe("/Beispiel/Zoo (Stand 2026-11-29_18-40-00).feldspur");
+    // When
+    await click(getCopySheetButton(2, "Kopie öffnen"));
+    // Then
+    expect(openBackupCopy).toHaveBeenCalledWith({
+      backupPath: BACKUPS.backups[2]!.path,
+      copyPath: "/Beispiel/Zoo (Stand 2026-11-29_18-40-00).feldspur",
+    });
     expect(document.querySelector("nav")?.textContent).toContain("Zoo_Stand");
+  });
+
+  it("asks for another place with the system's dialog, keeps the place on cancel and says why a copy failed", async () => {
+    // Given
+    const chooseBackupCopyPath = vi
+      .fn()
+      .mockResolvedValueOnce("/Anderswo/Zoo alt.feldspur")
+      .mockResolvedValueOnce(null);
+    const copyPathTaken = new FeldspurError({
+      code: "main/ipc/backups.copyPathTaken",
+      origin: "main/ipc/backups",
+      kind: "input",
+      params: { path: "/Anderswo/Zoo alt.feldspur" },
+    });
+    const openBackupCopy = vi.fn(() => Promise.reject(copyPathTaken));
+    await openPage({ chooseBackupCopyPath, openBackupCopy });
+    // When: a place is chosen, then the dialog is cancelled
+    await click(getCopySheetButton(0, "Speicherort ändern…"));
+    await click(getCopySheetButton(0, "Speicherort ändern…"));
+    // Then
+    expect(getCopySheet(0).querySelector("input")?.value).toBe("/Anderswo/Zoo alt.feldspur");
+    // When
+    await click(getCopySheetButton(0, "Kopie öffnen"));
+    // Then: the sheet says why, and the project stays
+    expect(openBackupCopy).toHaveBeenCalledWith({
+      backupPath: BACKUPS.backups[0]!.path,
+      copyPath: "/Anderswo/Zoo alt.feldspur",
+    });
+    expect(getCopySheet(0).textContent).toContain("Unter diesem Namen liegt schon eine Datei.");
+    expect(getMain().querySelector("h2")?.textContent).toBe("Sicherungen");
   });
 
   it("asks for a file when the backup is not in the list, and stays put when that is cancelled", async () => {
@@ -116,7 +166,7 @@ describe("backups", () => {
     await click(getButton("Sicherung erstellen…"));
     expect(getStatuses()).toEqual(["Gesichert: /Beispiel/neu.feldspur"]);
     expect(getRows()[0]).toBe(
-      "01.12.2026, 09:00von HandDateien eingesammelt und 37 weitere Änderungen4,1 MBAls Kopie öffnen…",
+      "01.12.2026, 09:00von HandDateien eingesammelt und 37 weitere Änderungen4,1 MBAls Kopie öffnen",
     );
   });
 
@@ -139,9 +189,9 @@ describe("backups", () => {
     expect(getMain().textContent).toContain("Die automatische Sicherung ist fehlgeschlagen.");
   });
 
-  it("shows why a backup could not be opened", async () => {
+  it("shows why a file not in the list could not be opened", async () => {
     await openPage({ openBackupCopy: () => Promise.reject(new Error("kaputt")) });
-    await click(getMain().querySelector("tbody button"));
+    await click(getButton("Andere Datei als Kopie öffnen…"));
     expect(getMain().textContent).toContain("Einzelheiten");
   });
 });

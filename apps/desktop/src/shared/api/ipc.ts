@@ -18,7 +18,8 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * (`apps/desktop/src/preload/preload.ts`) sends on the channel, the main process answers. The part before the colon
  * says where the handler is (files under `apps/desktop/src/main/ipc/`) and which step it belongs to:
  *
- * - `project.ts` (project, overview, history, dialogs): `project:`, `backup:`, `citation:`, `clipboard:`, `history:`
+ * - `project.ts` (project, overview, history, dialogs): `project:`, `backup:list`, `citation:`, `clipboard:`, `history:`
+ * - `backups.ts` (writing a backup, opening one as a copy): the remaining `backup:`
  * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename`,
  *   `device:merge`, `device:remove` and `device:set-person`
  * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `volume-setting:`,
@@ -46,6 +47,7 @@ export const IPC = {
   setResearcherPresent: "researchers:set-present",
   backups: "backup:list",
   createBackup: "backup:create",
+  chooseBackupCopyPath: "backup:choose-copy-path",
   openBackupCopy: "backup:open-copy",
   showBackupFolder: "backup:show-folder",
   citationInfo: "citation:info",

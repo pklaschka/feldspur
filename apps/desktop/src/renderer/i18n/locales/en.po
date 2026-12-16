@@ -587,6 +587,11 @@ msgstr "{moveSeconds} s"
 msgid "{name} austragen"
 msgstr "Remove {name}"
 
+#. {path}: the file that is already there; the user can choose another place for the copy
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{path} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen."
+msgstr "{path} stays as it is. Choose another name with “Change location…”."
+
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
 #. {problem}: finished sentence from the main process, so far German only; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -778,10 +783,12 @@ msgstr "5 s"
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
+#. Button that leaves a dialog without doing anything
 #. Button: stops comparing the audio tracks; what is compared until then stays
 #. Button: stops the check of all originals; what was read so far counts
 #. Button: stops the collecting run; nothing is taken over
 #. Button: stops the running lookup on Zenodo
+#: apps/desktop/src/renderer/project/BackupCopy.tsx
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 #: apps/desktop/src/renderer/project/Originals.tsx
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
@@ -983,10 +990,10 @@ msgstr "Save as graphic…"
 msgid "Als Kontext führen"
 msgstr "Keep as context"
 
-#. Backups: button of one row; a file dialog asks where the copy goes
-#: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Als Kopie öffnen…"
-msgstr "Open as copy…"
+#. Backups: button of one row; a sheet asks where the copy goes
+#: apps/desktop/src/renderer/project/BackupCopy.tsx
+msgid "Als Kopie öffnen"
+msgstr "Open as copy"
 
 #. Key figures: copies the tables as Markdown text
 #: apps/desktop/src/renderer/project/Metrics.tsx
@@ -1943,6 +1950,10 @@ msgstr "The last {keep} automatic backups are kept, those made by hand always."
 msgid "Die Notiz ist leer."
 msgstr "The note is empty."
 
+#: apps/desktop/src/renderer/project/BackupCopy.tsx
+msgid "Die Originaldateien werden nicht kopiert. Die Kopie findet sie am selben Ort."
+msgstr "The original files are not copied. The copy finds them in the same place."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden."
@@ -2598,6 +2609,10 @@ msgstr "Feldspur cannot find {missingCount, plural, one {# original file} other 
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
 msgid "Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei aber in die Ausgabe auf."
 msgstr "Feldspur cannot show or play this format but includes the file in the export."
+
+#: apps/desktop/src/renderer/project/BackupCopy.tsx
+msgid "Feldspur legt eine Kopie an und öffnet sie an Stelle deines Projekts. Dein Projekt bleibt unverändert und steht weiter unter „Zuletzt geöffnet“. Willst du bei diesem Stand weitermachen, arbeite in der Kopie weiter."
+msgstr "Feldspur makes a copy and opens it in place of your project. Your project stays unchanged and remains under “Recently opened”. To carry on from this state, keep working in the copy."
 
 #: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Feldspur liest die Originale nur und verändert keins."
@@ -3311,6 +3326,16 @@ msgstr "Context"
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Kontext allein ergibt kein Einsatztranskript."
 msgstr "Context alone makes no session transcript."
+
+#. Backups: button that copies the backup and opens the copy
+#: apps/desktop/src/renderer/project/BackupCopy.tsx
+msgid "Kopie öffnen"
+msgstr "Open copy"
+
+#. Backups: label of the path where the copy is saved
+#: apps/desktop/src/renderer/project/BackupCopy.tsx
+msgid "Kopie speichern als"
+msgstr "Save copy as"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Kopiere sie noch einmal von der Karte."
@@ -4351,9 +4376,14 @@ msgid "Sicherung erstellen…"
 msgstr "Create backup…"
 
 #. Backups: name of the button of one row; {when}: date and time of the backup
-#: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Sicherung vom {when} als Kopie öffnen…"
-msgstr "Open as copy… the backup from {when}"
+#: apps/desktop/src/renderer/project/BackupCopy.tsx
+msgid "Sicherung vom {when} als Kopie öffnen"
+msgstr "Open backup of {when} as copy"
+
+#. Backups: heading of the sheet that opens a backup as a copy; {when}: date and time of the backup
+#: apps/desktop/src/renderer/project/BackupCopy.tsx
+msgid "Sicherung vom {when} öffnen"
+msgstr "Open backup of {when}"
 
 #. Heading of the list of backups of a project
 #. Part of “Projekt und Datensatz”
@@ -4457,6 +4487,11 @@ msgstr "If a field session should say something different, enter it in its sessi
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 msgid "Speichern"
 msgstr "Save"
+
+#. Backups: button that asks with the system's save dialog where the copy goes
+#: apps/desktop/src/renderer/project/BackupCopy.tsx
+msgid "Speicherort ändern…"
+msgstr "Change location…"
 
 #. Heading in the help menu above the choice of the UI language
 #: apps/desktop/src/renderer/shell/HelpMenu.tsx
@@ -4787,6 +4822,10 @@ msgstr "There is no longer a file at this path."
 #: apps/desktop/src/renderer/errors/mismatch.ts
 msgid "Unter dem Pfad liegt keine Datei, sondern zum Beispiel ein Ordner."
 msgstr "There is no file at this path but, for example, a folder."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Unter diesem Namen liegt schon eine Datei."
+msgstr "A file with this name already exists."
 
 #. Below the heading “Hier endet die Spur”: the address names no session and no room
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx

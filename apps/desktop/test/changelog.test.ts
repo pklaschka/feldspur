@@ -166,12 +166,12 @@ describe("newest changes per backup", () => {
     // When
     const listed = getBackupLatestChanges(store.history, backups);
     // Then: the newest holds the person, the one before it both lines, the oldest no count of its own
-    expect(listed.map(({ latestChanges }) => [latestChanges.stepCount, latestChanges.newestStep?.label])).toEqual([
+    expect(listed.map((latestChanges) => [latestChanges.stepCount, latestChanges.newestStep?.label])).toEqual([
       [1, "Person hinzugefügt"],
       [2, "Zeile angelegt"],
       [null, "Wochenmarkt angelegt"],
     ]);
-    expect(listed[1]!.latestChanges.newestStep?.changes).toEqual([
+    expect(listed[1]!.newestStep?.changes).toEqual([
       expect.objectContaining({ table: "transcript_lines", after: expect.objectContaining({ text: "Birnen" }) }),
     ]);
   });
@@ -182,7 +182,7 @@ describe("newest changes per backup", () => {
     // When
     const listed = getBackupLatestChanges(store.history, backups);
     // Then
-    expect(listed.map((backup) => backup.latestChanges)).toEqual([
+    expect(listed).toEqual([
       { stepCount: 0, newestStep: null },
       { stepCount: null, newestStep: null },
     ]);

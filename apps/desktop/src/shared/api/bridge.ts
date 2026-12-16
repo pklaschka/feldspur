@@ -34,6 +34,7 @@ import type {
   WatchPreview,
 } from "./output.ts";
 import type {
+  BackupCopyRequest,
   BackupOverview,
   AppMenu,
   TextEdit,
@@ -94,10 +95,16 @@ export interface ProjectApi {
   /** “Sicherung erstellen…” (create backup): save dialog, returns the path (null on cancel). */
   createBackup(): Promise<string | null>;
   /**
-   * Open a backup as a new, independent project: check the file, let the user choose a target, copy, open. Without
-   * `path`, choose a file first. The original is never overwritten.
+   * “Speicherort ändern…” (change location) for the copy of a backup: the system's save dialog, starting at the
+   * suggested path. Returns the chosen path, null on cancel.
    */
-  openBackupCopy(path?: string): Promise<ProjectInfo | null>;
+  chooseBackupCopyPath(suggestedPath: string): Promise<string | null>;
+  /**
+   * Open a backup as a new, independent project: check the file, copy it to `copyPath`, open the copy instead of the
+   * open project. Without a request, the backup and the place of the copy are asked with the system's dialogs (null if
+   * either is cancelled). A file already at `copyPath` is never overwritten, nor is the backup.
+   */
+  openBackupCopy(request?: BackupCopyRequest): Promise<ProjectInfo | null>;
   /** Show the backup folder in the file manager. */
   showBackupFolder(): Promise<void>;
   /**
