@@ -1,6 +1,6 @@
 /**
  * The place for short messages (“Quelle entfernt”, with “Rückgängig”) and the key that leads there. A message appears
- * at the lower edge and is announced, but it does not take focus; without the key, a keyboard or screen reader user
+ * at the upper edge of the page and is announced, but it does not take focus; without the key, a keyboard or screen reader user
  * would have to tab through the whole page to reach its button (finding of the screen reader run of stage 1).
  */
 import { useLingui } from "@lingui/react/macro";
@@ -25,7 +25,8 @@ function useOpenErrorsFromOutside() {
   const { mutate: showOpenError } = useMutation({
     mutationFn: () => platform.takeOpenErrorFromOutside(),
     onSuccess: (openError) =>
-      openError && showToast({ text: formatErrorLine(restoreFromWire(openError), i18n), persistent: true }),
+      openError &&
+      showToast({ tone: "bad", text: formatErrorLine(restoreFromWire(openError), i18n), persistent: true }),
   });
   useEffect(() => {
     showOpenError();
@@ -34,7 +35,7 @@ function useOpenErrorsFromOutside() {
 }
 
 /**
- * The place where the short messages at the lower edge of the window appear (such as “Quelle entfernt” with
+ * The place where the short messages at the upper edge of the page appear (such as “Quelle entfernt” with
  * “Rückgängig”), and the key that jumps to them (Ctrl+Shift+M): it moves focus to the button of the newest message,
  * or says that there is none. Also shows why a project opened from outside the UI did not open. Mount it exactly once
  * at the root.

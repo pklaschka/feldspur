@@ -81,7 +81,7 @@ export function AnchorFlow({ sessionView, device, onClose }: AnchorFlowProps) {
               setSyncedClockUndoMessageText(NOTIFYING_STEP.anchorSet, device.id, anchoredView, i18n);
               onClose(true);
             },
-            onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+            onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
           })
         }
         onCancel={() => onClose(false)}

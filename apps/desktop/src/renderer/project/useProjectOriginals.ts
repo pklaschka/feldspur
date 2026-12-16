@@ -77,7 +77,7 @@ function useFileChanges() {
     invalidateProjectOriginals(client);
     showToast({ text });
   };
-  const showFailure = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
+  const showFailure = (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
   const relinkMutation = useMutation({
     mutationFn: (file: OriginalAtRisk) => platform.relinkOriginal(file.sourceId),
     onSuccess: (sessionView, { label: fileLabel }) =>

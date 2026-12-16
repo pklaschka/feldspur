@@ -45,6 +45,7 @@ function useRereadMutation(device: DeviceView, sessionId: string) {
       // A change announces itself with “Rückgängig” (a notifying step); said here is only what that message leaves out.
       if (count > 0) {
         showToast({
+          tone: "bad",
           text: t({
             comment:
               "Message after re-reading time evidence; {count}: how many original files were not found, {labels}: their short names",
@@ -53,6 +54,7 @@ function useRereadMutation(device: DeviceView, sessionId: string) {
         });
       } else if (changed === 0) {
         showToast({
+          tone: "info",
           text: t({
             comment: "Message after re-reading time evidence of a device when nothing differs",
             message: "Die Zeitbelege stimmen schon mit den Dateien überein.",
@@ -60,7 +62,7 @@ function useRereadMutation(device: DeviceView, sessionId: string) {
         });
       }
     },
-    onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+    onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
   });
 }
 
@@ -84,7 +86,9 @@ export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const rereadMutation = useRereadMutation(device, sessionId);
   const changeDirectly = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
-    sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
+    sessionChangeMutation.mutate(call, {
+      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+    });
   // A diary or notes have no clock of their own: nothing to set a zone for, no time evidence in the files.
   const hasOwnClock = device.kind !== "diary" && device.kind !== "note";
   const closeDialog = () => setShownDialog(null);

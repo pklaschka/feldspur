@@ -30,7 +30,9 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const { relink, acceptNewVersion } = useRelink(sessionView.session.id);
   const runChange = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
-    sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
+    sessionChangeMutation.mutate(call, {
+      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+    });
   const openDialog = (kind: FileDialogRequest["kind"]) =>
     material.send({ type: "openFileDialog", dialog: { kind, sourceIds: [id] } });
   const context = getContextChoice(source, sessionView);

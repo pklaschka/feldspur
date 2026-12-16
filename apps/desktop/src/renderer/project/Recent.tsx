@@ -72,7 +72,7 @@ export function Recent(props: {
       );
     },
     // The row stays; without a message the click would seem to have done nothing.
-    onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+    onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
   });
   const onForget = (entry: RecentProject, index: number) => {
     // The row's button goes with the row; focus moves to a neighbour first, so it does not fall back to the page.

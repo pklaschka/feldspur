@@ -2,6 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { SessionView } from "../../../shared/api.ts";
 import { setSessionView, usePlatform, type Platform } from "../../platform/index.ts";
 
+/** One change to what a session holds: the call to make, which answers with the session's new view. */
+export type SessionChange = (platform: Platform) => Promise<SessionView>;
+
 /**
  * One mutation for all changes the room makes to what a session holds: its episodes (move a boundary, add a mini
  * episode, reset the adjustments) and the clocks of its devices (offset by hand, “Uhr stimmt”, reference clock).
@@ -18,7 +21,7 @@ export function useSessionChangeMutation(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (call: (platform: Platform) => Promise<SessionView>) => call(platform),
+    mutationFn: (call: SessionChange) => call(platform),
     onSuccess: (sessionView) => setSessionView(client, sessionId, sessionView),
   });
 }

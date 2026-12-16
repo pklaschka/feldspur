@@ -39,7 +39,7 @@ export function EpisodeTrack({ sessionView, axisRange, viewport }: EpisodeTrackP
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const changeEpisodes = (call: Parameters<typeof sessionChangeMutation.mutateAsync>[0]) =>
     sessionChangeMutation.mutateAsync(call).catch((error: unknown) => {
-      showToast({ text: formatErrorLine(error, i18n) });
+      showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
     });
   const loudPlainDateTimeMsList = sessionView.gaps.flatMap((gap) => gap.loudAtPlainDateTimeMs);
   return (

@@ -3,12 +3,11 @@ import { useState } from "react";
 import { NOTIFYING_STEP } from "../../../shared/steps.ts";
 import type { ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import type { Platform } from "../../platform/index.ts";
 import { showToast, Table } from "../../ui/index.ts";
 import { DeviceClockOffsetRow } from "./DeviceClockOffsetRow.tsx";
 import { DeviceClockRow, type RowFocusRequest } from "./DeviceClockRow.tsx";
 import { useCurrentDeviceId } from "./useCurrentDeviceId.ts";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useSessionChangeMutation, type SessionChange } from "./useSessionChangeMutation.ts";
 import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
 import styles from "./DeviceClockTable.module.css";
 
@@ -43,8 +42,8 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
     initialFocusDeviceId ? { deviceId: initialFocusDeviceId, onlyIfFocusLost: true } : null,
   );
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
-  const changeClock = (call: (platform: Platform) => Promise<SessionView>) =>
-    sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
+  const showError = (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
+  const changeClock = (call: SessionChange) => sessionChangeMutation.mutate(call, { onError: showError });
   const acceptProposal = (deviceId: string, proposal: ProposalView) => {
     // A second click while the first one runs would accept a suggestion that is about to be settled, and fail.
     if (sessionChangeMutation.isPending) return;
@@ -55,7 +54,7 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
         setRowFocusRequest({ deviceId });
       },
       // The button stays, and with it the focus.
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      onError: showError,
     });
   };
   // The reference clock first, as in the tracks above; the others keep their order.

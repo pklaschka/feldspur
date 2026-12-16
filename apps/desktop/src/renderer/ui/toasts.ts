@@ -1,11 +1,27 @@
 /**
- * The messages that follow an action (“3 Dateien entfernt”) and wait at the lower edge: who shows one, calls
+ * The messages that follow an action (“3 Dateien entfernt”) and wait at the upper edge of the page: who shows one, calls
  * `showToast`; `ToastRegion` draws what is listed here. Kept outside React so a handler anywhere can show a message
  * without passing anything through the tree.
  */
+import type { IconName } from "./Icon.tsx";
+
+/** What a message can tell, each with the icon that stands before its sentence, so it is not left to the words alone. */
+export const TOAST_TONE_ICONS = {
+  /** Something was done. */
+  good: "check",
+  /** Something failed or was not found. */
+  bad: "warning",
+  /** A hint: nothing happened, and what to do instead. */
+  info: "info",
+} as const satisfies Record<string, IconName>;
+
+/** What a message tells. */
+export type ToastTone = keyof typeof TOAST_TONE_ICONS;
 
 /** A message after an action. */
 export interface ToastInput {
+  /** What the message tells; without it, that something was done (`good`). */
+  tone?: ToastTone;
   /** A first sentence that is set bold: what happened. The message reads `lead`, then `text`. */
   lead?: string;
   /** One sentence that says what happened, or what followed from it when `lead` says what happened. */

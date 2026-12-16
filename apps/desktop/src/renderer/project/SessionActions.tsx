@@ -93,7 +93,7 @@ function useNewSessionInHeader(project: ProjectInfo) {
           // The session's address without a room: the router opens its first room.
           void navigate({ to: "/session/$sessionId", params: { sessionId } });
         },
-        onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+        onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
       },
     );
   };

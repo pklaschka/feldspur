@@ -63,10 +63,14 @@ export function StrayDrop() {
   const { data: project } = useQuery(getProjectQuery(platform));
   const tell = useEffectEvent(() => {
     if (!project)
-      return showToast({ text: t`Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein.` });
+      return showToast({
+        tone: "info",
+        text: t`Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein.`,
+      });
     const text = t`Dateien sammelst du in einem Einsatz ein, im Raum „Material“.`;
-    if (!sessionId || room === "material") return showToast({ text });
+    if (!sessionId || room === "material") return showToast({ tone: "info", text });
     showToast({
+      tone: "info",
       text,
       action: {
         label: t({

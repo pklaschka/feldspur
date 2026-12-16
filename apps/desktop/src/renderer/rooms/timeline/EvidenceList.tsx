@@ -34,7 +34,7 @@ export function EvidenceList({ source, sessionId }: { source: SourceView; sessio
   const changeEnabled = (evidenceId: string, isEnabled: boolean) => {
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate((platform) => platform.setEvidenceEnabled(evidenceId, isEnabled), {
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
     });
   };
   return (

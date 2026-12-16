@@ -86,7 +86,7 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
     const timeEvidenceInput = createTimeEvidenceInput(source, atMediaMs, plainTimeString, observedTimePrecision);
     sessionChangeMutation.mutate((platform) => platform.addTimeEvidence(timeEvidenceInput), {
       onSuccess: onClose,
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
     });
   };
   const timeLabel = isRecording(source)

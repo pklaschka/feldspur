@@ -96,6 +96,9 @@ describe("start page", () => {
       ),
       expect.stringContaining("„Neu.feldspur“ lässt sich nicht öffnen."),
     ]);
+    // And: both are marked as something that failed, not as something done
+    const tones = [...document.querySelectorAll<HTMLElement>("[data-toast]")].map((toast) => toast.dataset.tone);
+    expect(tones).toEqual(["bad", "bad"]);
   });
 
   it("says what a project is while none has been opened yet", async () => {

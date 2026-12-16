@@ -181,7 +181,7 @@ function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSet
       onSuccess: () => setDraftGainDb((draft) => (draft === volumeSetting.manualGainDb ? null : draft)),
       onError: (error) => {
         setDraftGainDb(null);
-        showToast({ text: formatErrorLine(error, i18n) });
+        showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
       },
     });
   };

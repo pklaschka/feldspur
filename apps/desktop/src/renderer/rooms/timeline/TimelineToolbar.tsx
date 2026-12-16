@@ -48,7 +48,7 @@ export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolba
         checked={session.episodes}
         onChange={(hasEpisodes) =>
           episodesSwitchMutation.mutate(hasEpisodes, {
-            onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+            onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
           })
         }
       >

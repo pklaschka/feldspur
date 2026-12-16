@@ -66,7 +66,7 @@ export function useCollect() {
     pick: (sessionId: string, what: PickKind) =>
       void platform.pickFiles(what).then(
         (paths) => start(sessionId, paths),
-        (error: unknown) => showToast({ text: formatErrorLine(error, i18n) }),
+        (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
       ),
     cancel: () => {
       if (running && !running.cancelling) void platform.cancelImport(running.sessionId);

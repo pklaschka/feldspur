@@ -46,7 +46,7 @@ export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
       sessionChangeMutation.mutate((platform) => platform.removeAnchor(anchor.id), {
         onSuccess: onDeleted,
         // The card stays open, and with it the focus.
-        onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+        onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
       });
     },
     hasAnchor,

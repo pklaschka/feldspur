@@ -24,7 +24,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Zeichen                 | `Icon`                                                       | Linienzeichen neben einem Wort, nie allein                                          |
 | Dialog                  | `Dialog`                                                     | Frage oder Formular, das unterbricht und eine Antwort will                          |
 | Menü                    | `MenuButton`, `MenuItem`, `CommandMenuItem`, `MenuSeparator` | Knopf mit einer kurzen Liste von Handlungen                                         |
-| Hinweis mit Rückgängig  | `showToast`, `ToastRegion`                                   | Kurze Meldung nach einer Handlung, am unteren Rand                                  |
+| Hinweis mit Rückgängig  | `showToast`, `ToastRegion`                                   | Kurze Meldung nach einer Handlung, oben über der Seite                              |
 | Tabelle                 | `Table`                                                      | Gleichartige Zeilen zum Vergleichen; der Inhalt ist schlichtes `<thead>`/`<tbody>`  |
 | Rollende Liste          | `ScrollList`                                                 | Lange Liste in fester Höhe; die Unterkante blendet aus, solange noch etwas folgt    |
 | Griff zum Ziehen        | `Resizer`                                                    | Kante einer Seitenleiste: ziehen, ← →, Pos1 und Ende, Doppelklick setzt zurück      |
@@ -96,6 +96,9 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   jemand zum Weitermachen braucht, ist ein `Note` in der Seite. Die Handlung in der Meldung muss es auch anderswo
   geben („Rückgängig“ hat Taste und Menüeintrag). Solange ein Dialog offen ist, warten Meldungen.
   Mit `secondary` bekommt eine Meldung einen zweiten, nachrangigen Knopf („Zeigen“).
+  Vor dem Satz steht ein Zeichen, das sagt, was die Meldung ist (`tone`): `good` (Vorgabe, Haken) für Getanes, `bad`
+  (Warnzeichen) für Fehlgeschlagenes, `info` für einen Hinweis. Die Meldungen stehen oben mittig über dem Element, das
+  `anchor-name: --toast-place` trägt (der Hauptbereich des Rahmens, unter dem Kopf), ohne ein solches oben im Fenster.
   Mit `lead` beginnt sie mit einem fett gesetzten Satz, was geschah; `text` sagt dann, was daraus folgte.
   `focusToasts()` setzt den Fokus auf den Knopf der neuesten Meldung und sagt, ob es eine gab; `shell` hängt daran
   die Taste, die in die Meldungen springt.

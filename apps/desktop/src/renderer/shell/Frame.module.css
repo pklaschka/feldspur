@@ -45,8 +45,10 @@
     min-inline-size: 0;
   }
 
+  /* The short messages appear at its upper edge (`ui/Toast.module.css`). */
   .main {
     flex: 1;
+    anchor-name: --toast-place;
     min-block-size: 0;
     overflow: auto;
     outline: none;

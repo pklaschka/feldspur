@@ -40,7 +40,7 @@ function useFinishNewSession(session: ProjectSession) {
       updateMutation.mutate(
         { sessionId: session.id, patch },
         // The fields are gone; without a message what was typed would seem lost.
-        { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) },
+        { onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }) },
       );
     sessionActions.finishNewSession();
   };

@@ -80,7 +80,7 @@ function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView
   const changeAndLetGo = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(call, {
       onSuccess: () => material.send({ type: "chooseNone" }),
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
     });
   const sharedDeviceId = sources.every((source) => source.deviceId === sources[0]?.deviceId)
     ? sources[0]?.deviceId

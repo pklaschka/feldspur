@@ -40,7 +40,7 @@ export function ClearProposalsButton({ sessionView, onProposalsAccepted, onFocus
         if (buttonRef.current?.matches(":focus")) onFocusLeaving();
         onProposalsAccepted(deviceIds);
       },
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
     });
   };
   return (
