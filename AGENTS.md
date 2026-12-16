@@ -216,7 +216,7 @@ Seitennavigation in „Projekt und Datensatz“ (Zuri, 13.12.2026).
    `packages/media/test/stable-identifiers.test.ts` merkt beides.
 
 **Neuer IPC-Aufruf:** Kanal in `IPC` (`apps/desktop/src/shared/api/ipc.ts`) und Methode in der Teil-Schnittstelle
-seines Bereichs (`apps/desktop/src/shared/api/bridge.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter
+seines Bereichs (`apps/desktop/src/shared/api/bridge-*.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter
 `apps/desktop/src/main/ipc/` mit `handle` anmelden (ändert er Daten: `handleUndoableChange` oder `handleSessionChange`
 aus `ipc/undoable.ts`). Alle drei sind über den Kanal gegen die Methode in `FeldspurApi` typisiert; Argumente und
 Antwort prüft also `tsc`. Offenes Projekt, Fenster und laufende Arbeiten nur über

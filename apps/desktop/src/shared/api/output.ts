@@ -15,7 +15,7 @@ import type {
   MontagePreview,
   SessionTranscriptKind,
 } from "@feldspur/media";
-import type { OriginalsCheck } from "./material.ts";
+import type { OriginalsCheck } from "./originals.ts";
 
 /** A finished export. */
 export interface ExportOutcome {

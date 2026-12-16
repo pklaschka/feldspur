@@ -13,7 +13,8 @@
 import type { WireError } from "@feldspur/core/errors";
 import type { ChangeStep, DatasetInfo, FieldSession } from "@feldspur/core";
 import type { ImportWarning, MontageFormat, ScanTally } from "@feldspur/media";
-import type { AnchorView, ConflictGroupView, DeviceView, ProposalView, SourceView } from "./material.ts";
+import type { ConflictGroupView, SourceView } from "./material.ts";
+import type { AnchorView, DeviceView, ProposalView } from "./clocks.ts";
 import type { ProjectInfo } from "./project.ts";
 import type { EpisodeView, GapView } from "./timeline.ts";
 import type { ContextView, DiaryEntryView, SourceNoteView, TranscriptView } from "./transcription.ts";

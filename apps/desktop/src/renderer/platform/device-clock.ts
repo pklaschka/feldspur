@@ -2,7 +2,7 @@
  * How a device's clock stands, as every part of the UI says it: the room “Material” in the head of a device, the room
  * “Zeitachse” in the head of its track and in the table of clocks. It is read off the project's state (the session's
  * view), so it lives here and not in one of the rooms, which do not know each other. The words are written where
- * they are shown. The type `DeviceClockState` lives in `shared/api/material.ts`, so that `ui` can show it.
+ * they are shown. The type `DeviceClockState` lives in `shared/api/clocks.ts`, so that `ui` can show it.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../shared/api.ts";
