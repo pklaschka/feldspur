@@ -32,19 +32,19 @@
     text-wrap: balance;
   }
 
-  .buttons {
+  .collectButtons {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
     margin-block-start: var(--space-2);
   }
 
-  .after {
+  .roomsOutlook {
     max-inline-size: var(--text-max-width);
     color: var(--ink-2);
   }
 
-  .links {
+  .handbookLink {
     font-size: var(--text-small);
   }
 }

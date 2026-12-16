@@ -18,13 +18,13 @@ import styles from "./TimeEntrySubject.module.css";
 export function TimeEntrySubject(props: { source: SourceView; sessionView: SessionView }) {
   const { source, sessionView } = props;
   // An original that is not at its place shows no picture; the dialog works without it.
-  const [pictureFailed, setPictureFailed] = useState(false);
-  const mediaAddress = useMediaAddress();
+  const [hasPictureFailed, setHasPictureFailed] = useState(false);
+  const getMediaAddress = useMediaAddress();
   const deviceName = source.deviceLabel;
   return (
     <div className={styles.timeEntrySubject}>
-      {source.previewable && !pictureFailed && (
-        <img src={mediaAddress(source.id)} alt="" onError={() => setPictureFailed(true)} />
+      {source.previewable && !hasPictureFailed && (
+        <img src={getMediaAddress(source.id)} alt="" onError={() => setHasPictureFailed(true)} />
       )}
       <div className={styles.knownFacts}>
         <p className={styles.fileName}>{source.fileName}</p>
@@ -34,7 +34,10 @@ export function TimeEntrySubject(props: { source: SourceView; sessionView: Sessi
               {deviceName} · keine lesbare Uhrzeit in der Datei
             </Trans>
           ) : (
-            <CurrentTime deviceName={deviceName} currentTime={toPlainTimeString(source.startPlainDateTimeMs)} />
+            <CurrentPlacementSentence
+              deviceName={deviceName}
+              currentTime={toPlainTimeString(source.startPlainDateTimeMs)}
+            />
           )}
         </p>
         <p>
@@ -46,7 +49,7 @@ export function TimeEntrySubject(props: { source: SourceView; sessionView: Sessi
 }
 
 /** Where a file that already has a time lies so far. */
-function CurrentTime(props: { deviceName: string; currentTime: string }) {
+function CurrentPlacementSentence(props: { deviceName: string; currentTime: string }) {
   const { deviceName, currentTime } = props;
   return (
     <Trans comment="Entering a time by hand, below the file name; {deviceName}: name of the device, {currentTime}: time of day">
@@ -59,8 +62,8 @@ function CurrentTime(props: { deviceName: string; currentTime: string }) {
 function NeighbourTimes(props: { source: SourceView; sessionView: SessionView }) {
   const { before, after } = getTimedNeighbours(props.source, props.sessionView);
   const [beforeLabel, afterLabel] = [before?.label ?? "", after?.label ?? ""];
-  const [beforeTime, afterTime] = [before, after].map((other) =>
-    other?.startPlainDateTimeMs == null ? "" : toPlainTimeString(other.startPlainDateTimeMs),
+  const [beforeTime, afterTime] = [before, after].map((neighbour) =>
+    neighbour?.startPlainDateTimeMs == null ? "" : toPlainTimeString(neighbour.startPlainDateTimeMs),
   );
   // lingui-set comment="Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day"
   if (before && after) {

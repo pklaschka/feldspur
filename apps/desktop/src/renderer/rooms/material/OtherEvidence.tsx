@@ -13,8 +13,8 @@ import styles from "./OtherEvidence.module.css";
  * another recording, say): hovering, focusing or pressing it shows the others, one per line. Draws nothing for a file
  * with one piece of evidence. Which one counts and how they compare is the business of the timeline.
  *
- * @param props.linkedFileLabel Short label of the file this one continues, for the words “setzt … fort”; empty when it continues
- *   none.
+ * @param props.linkedFileLabel Short label of the file this one continues, for the words “setzt … fort”; empty when it
+ *   continues none.
  */
 export function OtherEvidence(props: { source: SourceView; linkedFileLabel: string }) {
   const { i18n } = useLingui();
@@ -23,10 +23,15 @@ export function OtherEvidence(props: { source: SourceView; linkedFileLabel: stri
   const otherKindCount = otherKinds.length;
   if (otherKindCount === 0) return null;
   // The tooltip also opens on a press, so it can be read without a pointer that hovers (a toggletip).
-  const toggle = { commandfor: tooltipId, command: "toggle-popover" };
+  const toggleTooltipInvoker = { commandfor: tooltipId, command: "toggle-popover" };
   return (
     <>
-      <button type="button" className={styles.otherEvidence} {...getTooltipProps(tooltipId, true)} {...toggle}>
+      <button
+        type="button"
+        className={styles.otherEvidence}
+        {...getTooltipProps(tooltipId, true)}
+        {...toggleTooltipInvoker}
+      >
         <span aria-hidden="true">+{otherKindCount}</span>
         <span data-visually-hidden>
           <Plural
@@ -38,9 +43,9 @@ export function OtherEvidence(props: { source: SourceView; linkedFileLabel: stri
         </span>
       </button>
       <Tooltip id={tooltipId} describes>
-        {otherKinds.map((kind) => (
-          <span key={kind} className={styles.otherKind}>
-            {i18n._(BASIS_TEXT[kind](props.linkedFileLabel))}
+        {otherKinds.map((basisKind) => (
+          <span key={basisKind} className={styles.otherKind}>
+            {i18n._(BASIS_TEXT[basisKind](props.linkedFileLabel))}
           </span>
         ))}
       </Tooltip>

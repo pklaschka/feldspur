@@ -58,14 +58,14 @@ export function TimeEntry(props: { source: SourceView | undefined; sessionView: 
   const { source, sessionView } = props;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const fileLabel = source?.label ?? "";
-  const close = () => {
+  const closeDialog = () => {
     sessionChangeMutation.reset();
     props.onClose();
   };
   return (
     <Dialog
       open={source !== undefined}
-      onClose={close}
+      onClose={closeDialog}
       dismiss="esc"
       title={t({
         comment: "Heading of the dialog that enters a time of day by hand; {fileLabel}: the file's short label",
@@ -78,7 +78,7 @@ export function TimeEntry(props: { source: SourceView | undefined; sessionView: 
               className={styles.keepAsContext}
               onClick={() =>
                 sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(source.id), true), {
-                  onSuccess: close,
+                  onSuccess: closeDialog,
                 })
               }
             >
@@ -87,7 +87,7 @@ export function TimeEntry(props: { source: SourceView | undefined; sessionView: 
               </Trans>
             </LinkButton>
           )}
-          <Button onClick={close}>
+          <Button onClick={closeDialog}>
             <Trans comment="Button that leaves a dialog without doing anything">Abbrechen</Trans>
           </Button>
           <Button variant="primary" type="submit" form={formId}>
@@ -97,12 +97,12 @@ export function TimeEntry(props: { source: SourceView | undefined; sessionView: 
       }
     >
       {source && (
-        <EntryForm
+        <TimeEntryForm
           id={formId}
           source={source}
           sessionView={sessionView}
           sessionChangeMutation={sessionChangeMutation}
-          onDone={close}
+          onDone={closeDialog}
         />
       )}
     </Dialog>
@@ -110,7 +110,7 @@ export function TimeEntry(props: { source: SourceView | undefined; sessionView: 
 }
 
 /** The dialog's form, made anew each time it opens. */
-function EntryForm(props: {
+function TimeEntryForm(props: {
   id: string;
   source: SourceView;
   sessionView: SessionView;
@@ -122,12 +122,12 @@ function EntryForm(props: {
   const [timeOrigin, setTimeOrigin] = useState<TimeOrigin>("estimated");
   // Null follows what is usual for the origin, until the person chooses.
   const [chosenPrecision, setChosenPrecision] = useState<Precision | null>(null);
-  const [submitTried, setSubmitTried] = useState(false);
+  const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const precision = chosenPrecision ?? TIME_ORIGINS[timeOrigin].usualPrecision;
   const plainTimeString = typedTime ? normalizePlainTimeString(typedTime) : null;
-  const submit = (event: FormEvent) => {
+  const submitForm = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitTried(true);
+    setHasTriedSubmit(true);
     if (plainTimeString === null || sessionChangeMutation.isPending) return;
     const manualTime = {
       sourceId: source.id,
@@ -141,13 +141,13 @@ function EntryForm(props: {
     sessionChangeMutation.mutate((platform) => platform.addTimeEvidence(manualTime), { onSuccess: props.onDone });
   };
   return (
-    <form id={props.id} noValidate className={styles.timeEntry} onSubmit={submit}>
+    <form id={props.id} noValidate className={styles.timeEntry} onSubmit={submitForm}>
       <TimeEntrySubject source={source} sessionView={sessionView} />
-      <div className={styles.fields}>
+      <div className={styles.entryFields}>
         <Field
           layout="row"
           label={<Trans comment="Entering a time by hand: label of the field for the time of day">Uhrzeit</Trans>}
-          error={submitTried && plainTimeString === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
+          error={hasTriedSubmit && plainTimeString === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
         >
           <PlainTimeField value={typedTime} onChange={setTypedTime} sessionPlainDateString={sessionView.session.date} />
         </Field>
@@ -159,7 +159,7 @@ function EntryForm(props: {
         />
       </div>
       {plainTimeString !== null && (
-        <EntryOutcome source={source} plainTimeString={plainTimeString} precision={precision} />
+        <EntryOutcomeNote source={source} plainTimeString={plainTimeString} precision={precision} />
       )}
       {sessionChangeMutation.error && <ErrorNote error={sessionChangeMutation.error} />}
     </form>
@@ -207,9 +207,9 @@ function OriginAndPrecisionChoices(props: {
           label={originQuestion}
           value={props.timeOrigin}
           onChange={props.onTimeOriginChange}
-          options={Object.entries(TIME_ORIGINS).map(([value, { label }]) => ({
-            value: value as TimeOrigin,
-            label: i18n._(label),
+          options={Object.entries(TIME_ORIGINS).map(([timeOriginKey, { label: originLabel }]) => ({
+            value: timeOriginKey as TimeOrigin,
+            label: i18n._(originLabel),
           }))}
         />
       </FieldGroup>
@@ -237,7 +237,7 @@ function OriginAndPrecisionChoices(props: {
 }
 
 /** What entering the time leads to, in one sentence: where the file will lie and how the log will name it. */
-function EntryOutcome(props: { source: SourceView; plainTimeString: string; precision: Precision }) {
+function EntryOutcomeNote(props: { source: SourceView; plainTimeString: string; precision: Precision }) {
   const { i18n } = useLingui();
   const { plainTimeString } = props;
   const toleranceText = formatDurationShort(PRECISION_MS[props.precision], i18n.locale);

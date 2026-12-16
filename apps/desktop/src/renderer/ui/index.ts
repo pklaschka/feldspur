@@ -8,6 +8,7 @@ export { Checkbox, RadioGroup } from "./Checkbox.tsx";
 export { normalizePlainTimeString } from "./plainTimeString.ts";
 export { PlainTimeInput } from "./PlainTimeInput.tsx";
 export { DeviceClockStatus } from "./DeviceClockStatus.tsx";
+export { FileCheckRunHeadline } from "./FileCheckRunHeadline.tsx";
 export { Dialog } from "./Dialog.tsx";
 export { Disclosure } from "./Disclosure.tsx";
 export { toCSSVars } from "./cssVars.ts";

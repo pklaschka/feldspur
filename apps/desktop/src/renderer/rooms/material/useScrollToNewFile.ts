@@ -7,20 +7,20 @@ import { getFileRowId } from "./FileRow.tsx";
  * shown, and nothing when the new file is folded away or filtered out.
  *
  * @param sessionId The session the list belongs to.
- * @param shownIds Ids of the files as the list shows them, top to bottom.
+ * @param shownSourceIds Ids of the files as the list shows them, top to bottom.
  * @param allSources All files of the session, shown or not.
  */
 export function useScrollToNewFile(
   sessionId: string,
-  shownIds: readonly string[],
+  shownSourceIds: readonly string[],
   allSources: readonly { id: string }[],
 ): void {
-  const previousList = useRef<{ sessionId: string; ids: ReadonlySet<string> } | null>(null);
+  const previousListRef = useRef<{ sessionId: string; ids: ReadonlySet<string> } | null>(null);
   useEffect(() => {
-    const previous = previousList.current;
-    previousList.current = { sessionId, ids: new Set(allSources.map((source) => source.id)) };
+    const previous = previousListRef.current;
+    previousListRef.current = { sessionId, ids: new Set(allSources.map((source) => source.id)) };
     if (previous?.sessionId !== sessionId) return;
-    const newId = shownIds.find((sourceId) => !previous.ids.has(sourceId));
-    if (newId) document.getElementById(getFileRowId(newId))?.scrollIntoView({ block: "nearest" });
-  }, [sessionId, shownIds, allSources]);
+    const newSourceId = shownSourceIds.find((sourceId) => !previous.ids.has(sourceId));
+    if (newSourceId) document.getElementById(getFileRowId(newSourceId))?.scrollIntoView({ block: "nearest" });
+  }, [sessionId, shownSourceIds, allSources]);
 }

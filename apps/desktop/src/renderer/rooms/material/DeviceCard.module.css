@@ -1,5 +1,5 @@
 /*
- * A device with its files (`DeviceCard.tsx`): `.deviceCard` is the sheet, `.files` the table inside it, whose
+ * A device with its files (`DeviceCard.tsx`): `.deviceCard` is the sheet, `.fileTable` the table inside it, whose
  * columns are the same width in every device, so the eye can run down the page.
  */
 @layer app {
@@ -22,7 +22,7 @@
   }
 
   /* Icon and name of the device; the icon sits on a soft ground in the colour of the device's kind. */
-  .name {
+  .deviceName {
     --kind-color: var(--kind-other);
     --kind-soft-color: var(--sunken);
 
@@ -60,7 +60,7 @@
   }
 
   /* The line below the name: the clock, then what the device holds, parted by dots. */
-  .facts {
+  .deviceFacts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -73,7 +73,7 @@
     }
   }
 
-  .files {
+  .fileTable {
     /* Below this width the table scrolls sideways instead of cutting the file names down to nothing. */
     --least-width: 46rem;
 
@@ -96,8 +96,8 @@
 
   /* In a narrow window the columns of fixed shape give room to the file names. */
   @container (inline-size < 64rem) {
-    .files,
-    .more {
+    .fileTable,
+    .foldLine {
       --label-width: 5.5rem;
       --length-width: 4.5rem;
       --placement-width: 10.5rem;
@@ -146,12 +146,12 @@
     inline-size: var(--original-width);
   }
 
-  .moreColumn {
+  .menuColumn {
     inline-size: var(--more-width);
   }
 
   /* The line that unfolds the device's photos, in the file names' column. */
-  .more {
+  .foldLine {
     border-block-start: var(--hairline) solid var(--line);
     padding: var(--space-2) var(--space-4);
     padding-inline-start: calc(var(--label-width) + var(--space-3));

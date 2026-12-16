@@ -21,14 +21,14 @@ export function DeviceMerge(props: {
   const sessionChangeMutation = useSessionChangeMutation(props.sessionView.session.id);
   const { id: mergedDeviceId, label: mergedDeviceLabel } = props.device;
   // The hook outlives the dialog; an error from last time must not greet the next opening.
-  const close = () => {
+  const closeDialog = () => {
     sessionChangeMutation.reset();
     props.onClose();
   };
   return (
     <ChoiceDialog
       open={props.open}
-      onClose={close}
+      onClose={closeDialog}
       title={t({
         comment: "Heading of the dialog that puts a device's files under another device",
         message: "Mit anderem Gerät zusammenlegen",
@@ -43,12 +43,12 @@ export function DeviceMerge(props: {
       options={props.sessionView.allDevices
         .filter((targetDevice) => targetDevice.id !== mergedDeviceId)
         .map((targetDevice) => ({ value: targetDevice.id, label: targetDevice.label }))}
-      confirm={<Trans comment="Button that puts the device's files under the chosen device">Zusammenlegen</Trans>}
-      missing={<Trans>Wähl das Gerät, zu dem die Dateien gehören sollen.</Trans>}
+      confirmLabel={<Trans comment="Button that puts the device's files under the chosen device">Zusammenlegen</Trans>}
+      missingChoiceText={<Trans>Wähl das Gerät, zu dem die Dateien gehören sollen.</Trans>}
       error={sessionChangeMutation.error}
       onChoose={(targetDeviceId) =>
         sessionChangeMutation.mutate((platform) => platform.mergeDevices(mergedDeviceId, targetDeviceId), {
-          onSuccess: close,
+          onSuccess: closeDialog,
         })
       }
     />

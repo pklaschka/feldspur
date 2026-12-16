@@ -40,7 +40,7 @@ const FILTER_IDS = Object.keys(FILTERS) as FilterId[];
  *
  * @param sources All files of the session.
  */
-export function filterCounts(sources: readonly SourceView[]): Record<FilterId, number> {
+export function countFilterMatches(sources: readonly SourceView[]): Record<FilterId, number> {
   const countFor = (id: FilterId) => sources.filter(FILTERS[id]).length;
   return Object.fromEntries(FILTER_IDS.map((filterId) => [filterId, countFor(filterId)])) as Record<FilterId, number>;
 }
@@ -49,9 +49,9 @@ export function filterCounts(sources: readonly SourceView[]): Record<FilterId, n
  * The filters worth offering: “all” always, the others once a file belongs to them, and the chosen one even when it
  * has just run empty, so that the choice does not vanish under the pointer.
  *
- * @param counts Files per filter (`filterCounts`).
- * @param chosen The filter in use.
+ * @param counts Files per filter (`countFilterMatches`).
+ * @param chosenFilterId The filter in use.
  */
-export function getOfferedFilters(counts: Record<FilterId, number>, chosen: FilterId): FilterId[] {
-  return FILTER_IDS.filter((filterId) => filterId === "all" || filterId === chosen || counts[filterId] > 0);
+export function getOfferedFilters(counts: Record<FilterId, number>, chosenFilterId: FilterId): FilterId[] {
+  return FILTER_IDS.filter((filterId) => filterId === "all" || filterId === chosenFilterId || counts[filterId] > 0);
 }

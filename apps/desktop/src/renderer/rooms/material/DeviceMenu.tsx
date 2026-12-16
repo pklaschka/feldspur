@@ -14,7 +14,7 @@ import { formatUtcOffset } from "../../i18n/index.ts";
 import { setSessionView, usePlatform } from "../../platform/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { DeviceClock } from "./DeviceClock.tsx";
-import { DeviceDate, findDayShownByClock } from "./DeviceDate.tsx";
+import { DeviceDate, findPlainDateStringShownByClock } from "./DeviceDate.tsx";
 import { DeviceMerge } from "./DeviceMerge.tsx";
 import { DevicePerson } from "./DevicePerson.tsx";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
@@ -162,7 +162,7 @@ function DeviceClockMenuItems(props: {
         onSelect={() => props.onShowDialog("deviceClockDialog")}
       >{t`Zeitzone der Geräteuhr…`}</MenuItem>
       <MenuItem
-        disabled={findDayShownByClock(device, sessionView) === null}
+        disabled={findPlainDateStringShownByClock(device, sessionView) === null}
         detail={device.dateShiftDays ? t`berichtigt` : undefined}
         onSelect={() => props.onShowDialog("deviceDateDialog")}
       >{t`Datum der Geräteuhr war falsch…`}</MenuItem>

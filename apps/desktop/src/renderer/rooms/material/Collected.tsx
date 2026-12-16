@@ -3,37 +3,37 @@ import type { ReactNode } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ErrorNote, useErrorToast } from "../../errors/index.ts";
 import type { OtherDay } from "../../../shared/api.ts";
-import type { Collected as Outcome } from "../../platform/index.ts";
+import type { Collected as CollectOutcome } from "../../platform/index.ts";
 import { getHandbookSectionUrl } from "../../../shared/handbook.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { LinkButton, Note } from "../../ui/index.ts";
-import { WARNING_TEXT } from "./collectText.ts";
+import { FORMATS_HANDBOOK_ANCHOR, WARNING_TEXT } from "./collectText.ts";
 import { OtherDays } from "./OtherDays.tsx";
 import styles from "./Collected.module.css";
 
 /**
  * What still needs a look after collecting, in the room “Material” above the devices: files that could not be read
  * and were skipped (each with its reason), files that were taken over although something about them stayed unknown
- * (no time of day, no length) or that the app window cannot show, files of another day than the session's (with the question whether they belong into a
- * session of their own), that collecting was cancelled, or that it failed as a whole. A collecting run that went
- * through without remarks shows nothing here; its message appears at the upper edge. Stays until closed or until
- * the next collecting run starts.
+ * (no time of day, no length) or that the app window cannot show, files of another day than the session's (with the
+ * question whether they belong into a session of their own), that collecting was cancelled, or that it failed as a
+ * whole. A collecting run that went through without remarks shows nothing here; its message appears at the upper
+ * edge. Stays until closed or until the next collecting run starts.
  *
- * @param props.sessionDate The session's calendar day, “2026-09-14”.
- * @param props.presentIds Ids of the files in the session now: files of another day that are gone are not asked about.
+ * @param props.sessionPlainDateString The session's calendar day, “2026-09-14”.
+ * @param props.presentSourceIds Ids of the files in the session now: files of another day that are gone are not asked about.
  * @param props.onClose Takes the note away.
  * @param props.onMoveDay Called with the other day whose files are to go into a session of their own.
  * @param props.onKeepDay Called with the other day whose files stay.
  * @param props.onRetry Collects the given skipped paths again.
  */
 export function Collected(props: {
-  collected: Outcome;
-  sessionDate: string;
-  presentIds: ReadonlySet<string>;
+  collected: CollectOutcome;
+  sessionPlainDateString: string;
+  presentSourceIds: ReadonlySet<string>;
   onClose: () => void;
-  onMoveDay: (day: OtherDay) => void;
-  onKeepDay: (day: OtherDay) => void;
-  onRetry: (paths: string[]) => void;
+  onMoveDay: (otherDay: OtherDay) => void;
+  onKeepDay: (otherDay: OtherDay) => void;
+  onRetry: (skippedPaths: string[]) => void;
 }) {
   const { collected } = props;
   const closeLink = (
@@ -45,30 +45,30 @@ export function Collected(props: {
     return (
       <div className={styles.collected}>
         <ErrorNote error={collected.error} />
-        <p className={styles.close}>{closeLink}</p>
+        <p className={styles.closeLine}>{closeLink}</p>
       </div>
     );
   }
   if (collected.kind === "cancelled") {
     return <CancelledNote readCount={collected.read} totalCount={collected.total} closeLink={closeLink} />;
   }
-  const otherDays = keepPresent(collected.otherDays, props.presentIds);
+  const otherDays = getOtherDaysWithPresentFiles(collected.otherDays, props.presentSourceIds);
   const hasRemarks = collected.skipped !== null || collected.warnings.length > 0;
   if (!hasRemarks && otherDays.length === 0) return null;
   return (
     <div className={styles.collected}>
       {collected.skipped && (
-        <SkippedFiles error={collected.skipped} paths={collected.skippedPaths} onRetry={props.onRetry} />
+        <SkippedFiles error={collected.skipped} skippedPaths={collected.skippedPaths} onRetry={props.onRetry} />
       )}
-      {collected.warnings.length > 0 && <Warnings warnings={collected.warnings} />}
+      {collected.warnings.length > 0 && <CollectWarnings warnings={collected.warnings} />}
       <OtherDays
-        days={otherDays}
-        sessionDate={props.sessionDate}
+        otherDays={otherDays}
+        sessionPlainDateString={props.sessionPlainDateString}
         onMoveDay={props.onMoveDay}
         onKeepDay={props.onKeepDay}
       />
       {/* The question about a day is answered with its own buttons; only remarks are simply put away. */}
-      {hasRemarks && <p className={styles.close}>{closeLink}</p>}
+      {hasRemarks && <p className={styles.closeLine}>{closeLink}</p>}
     </div>
   );
 }
@@ -98,7 +98,7 @@ function CancelledNote(props: { readCount: number; totalCount: number; closeLink
  * The files that were taken over although reading could not find out everything, each with what is missing; below
  * them “Welche Formate gehen?” once a file is in a format the app window cannot show.
  */
-function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warnings"] }) {
+function CollectWarnings(props: { warnings: Extract<CollectOutcome, { kind: "done" }>["warnings"] }) {
   const { i18n } = useLingui();
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
@@ -111,7 +111,9 @@ function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warning
       actions={
         hasFormatWarning && (
           <LinkButton
-            onClick={() => platform.openCitationLink(getHandbookSectionUrl(FORMATS_SECTION)).catch(showErrorToast)}
+            onClick={() =>
+              platform.openCitationLink(getHandbookSectionUrl(FORMATS_HANDBOOK_ANCHOR)).catch(showErrorToast)
+            }
           >
             <Trans comment="Link: opens the handbook's list of file formats in the browser">
               Welche Formate gehen?
@@ -128,7 +130,7 @@ function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warning
         />
       }
     >
-      <ul className={styles.files}>
+      <ul className={styles.warnedFiles}>
         {props.warnings.map((warning) => (
           <li key={`${warning.fileName} ${warning.kind}`}>
             <strong>{warning.fileName}</strong> {i18n._(WARNING_TEXT[warning.kind])}
@@ -140,29 +142,32 @@ function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warning
 }
 
 /** The other days with only the files that are still in the session; days without any drop out. */
-function keepPresent(otherDays: readonly OtherDay[], presentIds: ReadonlySet<string>): OtherDay[] {
+function getOtherDaysWithPresentFiles(
+  otherDays: readonly OtherDay[],
+  presentSourceIds: ReadonlySet<string>,
+): OtherDay[] {
   return otherDays
-    .map((day) => ({ ...day, sourceIds: day.sourceIds.filter((sourceId) => presentIds.has(sourceId)) }))
-    .filter((day) => day.sourceIds.length > 0);
+    .map((otherDay) => ({
+      ...otherDay,
+      sourceIds: otherDay.sourceIds.filter((sourceId) => presentSourceIds.has(sourceId)),
+    }))
+    .filter((otherDay) => otherDay.sourceIds.length > 0);
 }
-
-/** Handbook section with the formats the app window shows, and how to convert the others. */
-const FORMATS_SECTION = "sec-formate";
 
 /** The files that were skipped because they could not be read, each with its reason and “Erneut versuchen” (try again). */
 function SkippedFiles(props: {
-  error: Extract<Outcome, { kind: "done" }>["skipped"] & object;
-  paths: readonly string[];
-  onRetry: (paths: string[]) => void;
+  error: Extract<CollectOutcome, { kind: "done" }>["skipped"] & object;
+  skippedPaths: readonly string[];
+  onRetry: (skippedPaths: string[]) => void;
 }) {
   const error = restoreFromWire(props.error);
   return (
     <ErrorNote
       error={error}
       renderPartAction={(_code, partIndex) => {
-        const path = props.paths[partIndex];
-        return path === undefined ? null : (
-          <LinkButton onClick={() => props.onRetry([path])}>
+        const skippedPath = props.skippedPaths[partIndex];
+        return skippedPath === undefined ? null : (
+          <LinkButton onClick={() => props.onRetry([skippedPath])}>
             <Trans comment="Link behind a skipped file: collects this file again">Erneut versuchen</Trans>
           </LinkButton>
         );

@@ -29,33 +29,33 @@ export function useFileCheck(sessionId: string) {
   const { data: currentRun = null } = useQuery(getFileCheckRunQuery(platform));
   const { data: outcome } = useQuery(getFileCheckOutcomeQuery(sessionId));
   // On the mutations, not on the calls: they also run when the room has been left meanwhile.
-  const rememberFailure = (error: unknown, sessionId: string) =>
-    setFileCheckOutcome(queryClient, sessionId, { kind: "failed", error });
-  const forgetOutcome = (sessionId: string) => setFileCheckOutcome(queryClient, sessionId, null);
+  const rememberFailure = (error: unknown, failedSessionId: string) =>
+    setFileCheckOutcome(queryClient, failedSessionId, { kind: "failed", error });
+  const forgetOutcome = (outcomeSessionId: string) => setFileCheckOutcome(queryClient, outcomeSessionId, null);
   const checkMutation = useMutation({
     mutationKey: FILE_CHECK_MUTATION_KEY,
     // The check only answers with its findings; the state of every file comes with the view asked for afterwards.
-    mutationFn: async (sessionId: string) => {
-      await platform.checkOriginals(sessionId, false);
-      return platform.getSession(sessionId);
+    mutationFn: async (checkedSessionId: string) => {
+      await platform.checkOriginals(checkedSessionId, false);
+      return platform.getSession(checkedSessionId);
     },
     onMutate: forgetOutcome,
-    onSuccess: (sessionView, sessionId) => {
-      setSessionView(queryClient, sessionId, sessionView);
+    onSuccess: (sessionView, checkedSessionId) => {
+      setSessionView(queryClient, checkedSessionId, sessionView);
       invalidateProjectOriginals(queryClient);
-      setFileCheckOutcome(queryClient, sessionId, { kind: "checked" });
+      setFileCheckOutcome(queryClient, checkedSessionId, { kind: "checked" });
     },
     onError: rememberFailure,
   });
   const searchMutation = useMutation({
     mutationKey: FILE_CHECK_MUTATION_KEY,
-    mutationFn: (sessionId: string) => platform.searchOriginals(sessionId),
+    mutationFn: (searchedSessionId: string) => platform.searchOriginals(searchedSessionId),
     onMutate: forgetOutcome,
-    onSuccess: (originalsSearch, sessionId) => {
+    onSuccess: (originalsSearch, searchedSessionId) => {
       if (!originalsSearch) return; // the folder dialog was cancelled
-      setSessionView(queryClient, sessionId, originalsSearch.sessionView);
+      setSessionView(queryClient, searchedSessionId, originalsSearch.sessionView);
       invalidateProjectOriginals(queryClient);
-      setFileCheckOutcome(queryClient, sessionId, { kind: "searched", result: originalsSearch.result });
+      setFileCheckOutcome(queryClient, searchedSessionId, { kind: "searched", result: originalsSearch.result });
     },
     onError: rememberFailure,
   });
@@ -67,6 +67,6 @@ export function useFileCheck(sessionId: string) {
     outcome,
     startCheck: () => !isBusyNow() && checkMutation.mutate(sessionId),
     startSearch: () => !isBusyNow() && searchMutation.mutate(sessionId),
-    dismissOutcome: () => setFileCheckOutcome(queryClient, sessionId, null),
+    dismissOutcome: () => forgetOutcome(sessionId),
   };
 }

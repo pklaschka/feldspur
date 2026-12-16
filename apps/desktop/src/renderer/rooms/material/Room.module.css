@@ -49,7 +49,7 @@
 
   /* While files are chosen, the line of filters keeps its place under the bar of chosen files, unseen and out of reach
      (`inert`), so the list below does not move when the first file is chosen or the last is let go. */
-  .tools {
+  .listToolbar {
     display: flex;
     min-block-size: var(--toolbar-height);
 
@@ -63,14 +63,14 @@
   }
 
   /* The buttons that collect, at the end of the row. */
-  .collect {
+  .collectButtons {
     display: flex;
     gap: var(--space-2);
     margin-inline-start: auto;
   }
 
   /* The sentence that stands in for the devices when the filter lets nothing through. */
-  .none {
+  .noFileFound {
     padding: var(--space-5) var(--space-6);
     color: var(--muted);
   }

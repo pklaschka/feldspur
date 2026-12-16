@@ -30,7 +30,7 @@
   }
 
   /* The short label in the colour of its kind, as on the timeline. */
-  .label {
+  .fileLabel {
     --kind-color: var(--kind-other);
 
     color: var(--kind-color);
@@ -59,7 +59,7 @@
   }
 
   /* A long file name is cut, not wrapped; the whole name is in the tooltip. */
-  .name {
+  .fileName {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -70,7 +70,7 @@
   }
 
   /* A block of its own: as an inline box it would sit on the text's baseline and make its row taller than the rest. */
-  .original {
+  .originalState {
     display: flex;
     align-items: center;
     gap: var(--space-1);
@@ -83,7 +83,7 @@
 
   /* A badge and, beside it, the way to choose the file. In a narrow table only the badge stays; the file's menu has the
      same entry. */
-  .relink {
+  .relinkableState {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -111,13 +111,13 @@
   }
 
   /* The cell of the box that chooses the file: the box stands in the row without making it taller. */
-  .choose {
+  .chooseCell {
     padding-block: 0;
     user-select: none;
   }
 
   /* The cell of the menu: the button stands in the row without making it taller. */
-  .more {
+  .menuCell {
     padding-block: 0;
   }
 }

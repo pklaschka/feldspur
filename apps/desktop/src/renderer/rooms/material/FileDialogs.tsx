@@ -100,8 +100,8 @@ function PageImageDialog({ source, sessionView, onChange, ...dialogProps }: File
       }
       legend={t({ comment: "Joining an image to a page: name of the group of choices", message: "Seite" })}
       options={source ? getPages(source, sessionView).map(toFileChoice) : []}
-      confirm={<Trans comment="Button that makes the image a further image of the chosen page">Zuordnen</Trans>}
-      missing={<Trans>Wähl das Bild, zu dessen Seite dieses gehört.</Trans>}
+      confirmLabel={<Trans comment="Button that makes the image a further image of the chosen page">Zuordnen</Trans>}
+      missingChoiceText={<Trans>Wähl das Bild, zu dessen Seite dieses gehört.</Trans>}
       onChoose={(pageSourceId) => source && onChange((platform) => platform.setPartOf(source.id, pageSourceId))}
     />
   );
@@ -126,10 +126,10 @@ function ContinuationDialog({ source, sessionView, onChange, ...dialogProps }: F
       }
       legend={t({ comment: "Continuing a recording: name of the group of choices", message: "Aufnahme davor" })}
       options={source ? getPredecessors(source, sessionView).map(toFileChoice) : []}
-      confirm={
+      confirmLabel={
         <Trans comment="Button that marks the recording as the continuation of the chosen one">Fortsetzen</Trans>
       }
-      missing={<Trans>Wähl die Aufnahme, an die diese anschließt.</Trans>}
+      missingChoiceText={<Trans>Wähl die Aufnahme, an die diese anschließt.</Trans>}
       onChoose={(previousSourceId) =>
         source && onChange((platform) => platform.setFollows(source.id, previousSourceId))
       }

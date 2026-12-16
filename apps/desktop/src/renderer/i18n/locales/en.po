@@ -179,9 +179,7 @@ msgid "{deviceName} · liegt bisher bei {currentTime}"
 msgstr "{deviceName} · at {currentTime} so far"
 
 #. While searching a folder for originals, first step; the count of files looked at grows
-#. While searching a folder for originals, first step; the count of files looked at grows
-#: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
+#: apps/desktop/src/renderer/ui/FileCheckRunHeadline.tsx
 msgid "{doneCount, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
 msgstr "{doneCount, plural, one {Feldspur is searching the folder: # file looked at.} other {Feldspur is searching the folder: # files looked at.}}"
 
@@ -670,7 +668,7 @@ msgstr "{sourceLabel} is not an audio or video recording."
 msgid "{sourceLabel}: Diese Datei ist nicht das Original."
 msgstr "{sourceLabel}: This file is not the original."
 
-#. A span on the timeline; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm:ss
+#. A range on the timeline; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm:ss
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 msgid "{startPlainTimeString} – {endPlainTimeString}"
 msgstr "{startPlainTimeString} – {endPlainTimeString}"
@@ -2713,16 +2711,12 @@ msgid "Feldspur merkt sich, wo die Originale liegen, und rührt sie nie an."
 msgstr "Feldspur remembers where the originals are and never touches them."
 
 #. While every original is read again; {currentNumber}: the file in hand, {fileCount}: count of files
-#. While every original is read again; {currentNumber}: the file in hand, {fileCount}: count of files
-#: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
+#: apps/desktop/src/renderer/ui/FileCheckRunHeadline.tsx
 msgid "Feldspur prüft die Originale: {currentNumber} von {fileCount}."
 msgstr "Feldspur is checking the originals: {currentNumber} of {fileCount}."
 
 #. While every original is read again, before the first report
-#. While every original is read again, before the first report
-#: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
+#: apps/desktop/src/renderer/ui/FileCheckRunHeadline.tsx
 msgid "Feldspur prüft die Originale."
 msgstr "Feldspur is checking the originals."
 
@@ -2758,9 +2752,7 @@ msgid "Feldspur vergleicht gerade die Tonspuren eines anderen Einsatzes."
 msgstr "Feldspur is comparing the audio tracks of another field session right now."
 
 #. While searching a folder, second step: files of the right size are compared by checksum
-#. While searching a folder, second step: files of the right size are compared by checksum
-#: apps/desktop/src/renderer/project/Originals.tsx
-#: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
+#: apps/desktop/src/renderer/ui/FileCheckRunHeadline.tsx
 msgid "Feldspur vergleicht Prüfsummen."
 msgstr "Feldspur is comparing checksums."
 
@@ -5390,10 +5382,10 @@ msgstr "Value for {shownName}"
 msgid "Widerspruch"
 msgstr "Conflict"
 
-#. Time zone of a device: the default choice; {sessionZone}: the session's zone with its offset
+#. Time zone of a device: the default choice; {sessionTimeZoneName}: the session's zone with its offset
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
-msgid "Wie der Einsatz ({sessionZone})"
-msgstr "As the field session ({sessionZone})"
+msgid "Wie der Einsatz ({sessionTimeZoneName})"
+msgstr "As the field session ({sessionTimeZoneName})"
 
 #. Link in the head of the task panel that opens a short explanation of the task at hand
 #. Link in the head of the task panel that opens a short explanation of the task at hand

@@ -17,7 +17,7 @@ import styles from "./NewSessionForm.module.css";
 /**
  * The form's state and what sending it does.
  *
- * @returns The `draft` with `changeDraft`, `submitForm` for the form, `submitTried` (true once sending was tried, so
+ * @returns The `draft` with `changeDraft`, `submitForm` for the form, `hasTriedSubmit` (true once sending was tried, so
  *   missing fields show their error) and the call's `createError` and `isPending`.
  */
 export function useNewSessionForm() {
@@ -25,10 +25,10 @@ export function useNewSessionForm() {
   const { project } = useProject();
   const { createSessionMutation } = useSessionMutations();
   const [draft, setDraft] = useState<NewSessionInput>(() => ({ title: "", date: getToday(), place: "" }));
-  const [submitTried, setSubmitTried] = useState(false);
+  const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const submitForm = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitTried(true);
+    setHasTriedSubmit(true);
     // A second press while the first is on its way would create the session twice.
     if (!draft.title.trim() || !draft.date || createSessionMutation.isPending) return;
     createSessionMutation.mutate(
@@ -46,7 +46,7 @@ export function useNewSessionForm() {
     draft,
     changeDraft: (draftChange: Partial<NewSessionInput>) => setDraft({ ...draft, ...draftChange }),
     submitForm,
-    submitTried,
+    hasTriedSubmit,
     createError: createSessionMutation.error,
     isPending: createSessionMutation.isPending,
   };
@@ -74,12 +74,12 @@ export function NewSessionForm(props: { form: NewSessionFormState; id?: string; 
 /** Name, date and place of the session to create. */
 function NewSessionFormFields(props: { form: NewSessionFormState }) {
   const { t } = useLingui();
-  const { draft, changeDraft, submitTried } = props.form;
+  const { draft, changeDraft, hasTriedSubmit } = props.form;
   return (
     <>
       <Field
         label={t({ comment: "New session: label of the field for its name", message: "Name" })}
-        error={submitTried && !draft.title.trim() && <Trans>Gib dem Einsatz einen Namen.</Trans>}
+        error={hasTriedSubmit && !draft.title.trim() && <Trans>Gib dem Einsatz einen Namen.</Trans>}
       >
         <TextInput
           data-autofocus
@@ -94,7 +94,7 @@ function NewSessionFormFields(props: { form: NewSessionFormState }) {
       <div className={styles.dayAndPlace}>
         <Field
           label={t({ comment: "New session: label of the field for the day in the field", message: "Datum" })}
-          error={submitTried && !draft.date && <Trans>Trag den Tag ein, an dem du im Feld warst.</Trans>}
+          error={hasTriedSubmit && !draft.date && <Trans>Trag den Tag ein, an dem du im Feld warst.</Trans>}
         >
           <TextInput type="date" value={draft.date} onChange={(event) => changeDraft({ date: event.target.value })} />
         </Field>

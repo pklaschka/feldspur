@@ -24,7 +24,7 @@ import { UntimedLinks } from "./UntimedLinks.tsx";
  * How an original stands, in words, and whether that is worth a badge. The quick check knows no more than this; the
  * full check with checksums is the button “Originale prüfen”.
  */
-const FILE_STATE = {
+const ORIGINAL_STATE = {
   // lingui-set comment="Column “Original” of the files' table: how the original file stands"
   /** There, and size and checksum are those from collecting. */
   ok: { text: msg`unverändert`, tone: undefined },
@@ -43,9 +43,9 @@ const FILE_STATE = {
 export interface FileRowProps {
   source: SourceView;
   /** A further image of the page in the row above. */
-  nested: boolean;
+  isNested: boolean;
   /** The address points at this file (a hit of the search, “Zeigen” after undo). */
-  current: boolean;
+  isCurrent: boolean;
   /** Short label of the file this one continues or belongs to; empty when it hangs on none. */
   linkedFileLabel: string;
   /** The session the file belongs to; the file's menu reads from it what the file can hang on. */
@@ -56,7 +56,7 @@ export interface FileRowProps {
    * The file was clicked to be chosen or let go (its box or anywhere else in the row); `extendRange` (Shift) asks for
    * everything from the file chosen last up to this one.
    */
-  onToggleChosen: (id: string, extendRange: boolean) => void;
+  onToggleChosen: (sourceId: string, extendRange: boolean) => void;
 }
 
 /** Id of a file's row in the document, so the room can scroll it into view. */
@@ -75,7 +75,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
     <tr
       id={getFileRowId(source.id)}
       className={styles.fileRow}
-      aria-current={props.current ? "true" : undefined}
+      aria-current={props.isCurrent ? "true" : undefined}
       data-chosen={props.isChosen || undefined}
       // Every row can be dragged onto another device: a chosen one takes all chosen files with it, any other goes
       // alone.
@@ -97,7 +97,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
         props.onToggleChosen(source.id, event.shiftKey);
       }}
     >
-      <td className={styles.choose}>
+      <td className={styles.chooseCell}>
         <Checkbox
           labelHidden
           checked={props.isChosen}
@@ -108,23 +108,23 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
           </Trans>
         </Checkbox>
       </td>
-      <th scope="row" className={styles.label} data-kind={source.kind} data-nested={props.nested || undefined}>
+      <th scope="row" className={styles.fileLabel} data-kind={source.kind} data-nested={props.isNested || undefined}>
         {fileLabel}
       </th>
-      <td className={styles.name} title={source.fileName}>
+      <td className={styles.fileName} title={source.fileName}>
         {source.fileName}
       </td>
       <td data-align="end">{source.durationMs === null ? <NoValue /> : formatDurationDigits(source.durationMs)}</td>
       <td className={styles.placement}>
-        <Placement source={source} />
+        <PlacementCell source={source} />
       </td>
       <td>
-        <Basis source={source} linkedFileLabel={props.linkedFileLabel} sessionView={props.sessionView} />
+        <BasisCell source={source} linkedFileLabel={props.linkedFileLabel} sessionView={props.sessionView} />
       </td>
       <td>
         <OriginalState source={source} sessionId={props.sessionView.session.id} />
       </td>
-      <td data-align="end" className={styles.more}>
+      <td data-align="end" className={styles.menuCell}>
         <FileMenu source={source} sessionView={props.sessionView} linkedFileLabel={props.linkedFileLabel} />
       </td>
     </tr>
@@ -136,7 +136,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
  * many further pieces of evidence it has (`OtherEvidence`), and a badge when its evidence is in conflict. A file
  * without a time of day offers what to do about it instead.
  */
-function Basis(props: { source: SourceView; linkedFileLabel: string; sessionView: SessionView }) {
+function BasisCell(props: { source: SourceView; linkedFileLabel: string; sessionView: SessionView }) {
   const { i18n } = useLingui();
   const { source } = props;
   return (
@@ -167,28 +167,28 @@ function Basis(props: { source: SourceView; linkedFileLabel: string; sessionView
 function OriginalState(props: { source: SourceView; sessionId: string }) {
   const { i18n } = useLingui();
   const { file } = props.source;
-  const originalState = FILE_STATE[file];
+  const originalState = ORIGINAL_STATE[file];
   if (needsRelink(props.source)) {
     return (
       <RelinkableState
         source={props.source}
         sessionId={props.sessionId}
-        text={i18n._(originalState.text)}
-        tone={originalState.tone}
+        stateText={i18n._(originalState.text)}
+        stateTone={originalState.tone}
       />
     );
   }
   if (originalState.tone) return <Badge tone={originalState.tone}>{i18n._(originalState.text)}</Badge>;
   return (
-    <span className={styles.original}>
+    <span className={styles.originalState}>
       {file === "ok" && <Icon name="check" />}
       {i18n._(originalState.text)}
     </span>
   );
 }
 
-/** Where the file lies on the timeline: a time of day, a span, or why it has none. */
-function Placement(props: { source: SourceView }) {
+/** Where the file lies on the timeline: a time of day, a range, or why it has none. */
+function PlacementCell(props: { source: SourceView }) {
   const { status, startPlainDateTimeMs, endPlainDateTimeMs } = props.source;
   if (status === "context") {
     return (
@@ -211,7 +211,7 @@ function Placement(props: { source: SourceView }) {
     toPlainTimeString(endPlainDateTimeMs),
   ];
   return (
-    <Trans comment="A span on the timeline; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm:ss">
+    <Trans comment="A range on the timeline; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm:ss">
       {startPlainTimeString} – {endPlainTimeString}
     </Trans>
   );
@@ -221,13 +221,18 @@ function Placement(props: { source: SourceView }) {
  * The state of an original that is not at its place, and beside it the way to choose the file. Only such rows draw it,
  * so only they carry the call.
  */
-function RelinkableState(props: { source: SourceView; sessionId: string; text: string; tone: BadgeTone | undefined }) {
+function RelinkableState(props: {
+  source: SourceView;
+  sessionId: string;
+  stateText: string;
+  stateTone: BadgeTone | undefined;
+}) {
   const { t } = useLingui();
   const { relink, isPending } = useRelink(props.sessionId);
   const fileLabel = props.source.label;
   return (
-    <span className={styles.relink}>
-      <Badge tone={props.tone}>{props.text}</Badge>
+    <span className={styles.relinkableState}>
+      <Badge tone={props.stateTone}>{props.stateText}</Badge>
       <LinkButton
         disabled={isPending}
         onClick={() => relink(props.source)}

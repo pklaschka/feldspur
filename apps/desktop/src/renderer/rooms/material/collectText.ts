@@ -9,22 +9,25 @@ import type { ImportWarning, ScanTally } from "@feldspur/media";
 import type { ImportResult } from "../../../shared/api.ts";
 import { KIND_COUNT, KINDS } from "../../i18n/index.ts";
 
+/** Anchor of the handbook's section on the formats Feldspur reads and the app window shows, and how to convert others. */
+export const FORMATS_HANDBOOK_ANCHOR = "sec-formate";
+
 /** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
 export function formatTallyList(found: ScanTally, i18n: I18n): string {
-  const parts = KINDS.filter((kind) => (found.kinds[kind] ?? 0) > 0).map((kind) =>
+  const kindCounts = KINDS.filter((kind) => (found.kinds[kind] ?? 0) > 0).map((kind) =>
     i18n._(KIND_COUNT[kind](found.kinds[kind] ?? 0)),
   );
-  return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(parts);
+  return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
 }
 
 /** What `importPaths` answers when files were taken over. */
-type Taken = Exclude<ImportResult, { cancelled: unknown }>;
+type TakenOverResult = Exclude<ImportResult, { cancelled: unknown }>;
 
 /**
  * The message after collecting: how many files came in and of which kinds, the span they cover by the devices' own
  * clocks, and what was already there. It states and does not praise.
  */
-export function formatCollectedText(result: Taken, i18n: I18n): string {
+export function formatCollectedText(result: TakenOverResult, i18n: I18n): string {
   const { added, duplicates: duplicateCount, relinked: relinkedCount, found } = result;
   const sentences: string[] = [];
   if (added === 0) {

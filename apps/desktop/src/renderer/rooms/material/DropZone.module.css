@@ -1,4 +1,4 @@
-/* The area that takes dropped files (`DropZone.tsx`): the whole room; `.hint` appears while files hover over it. */
+/* The area that takes dropped files (`DropZone.tsx`): the whole room; `.dropHint` appears while files hover over it. */
 @layer app {
   .dropZone {
     /* How far the frame stands in from the room's edges. */
@@ -25,7 +25,7 @@
   }
 
   /* One line at the foot of the frame; it stays in view while the room is scrolled. */
-  .hint {
+  .dropHint {
     position: sticky;
     inset-block-end: var(--space-6);
     z-index: 3;

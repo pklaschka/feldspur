@@ -12,7 +12,7 @@
     overflow-y: auto;
   }
 
-  .missing {
+  .missingChoice {
     color: var(--bad);
     font-size: var(--text-small);
   }

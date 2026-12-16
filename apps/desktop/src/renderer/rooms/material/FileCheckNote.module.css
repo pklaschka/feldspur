@@ -5,12 +5,12 @@
     gap: var(--space-2);
   }
 
-  .text {
+  .notAtPlaceText {
     max-inline-size: var(--measure);
   }
 
   /* Below the warning's own sentences, set apart by a line: what the last search came to. */
-  .searched {
+  .searchFindings {
     display: grid;
     gap: var(--space-1);
     margin-block-start: var(--space-2);
@@ -19,7 +19,7 @@
   }
 
   /* What a search linked again is good news inside a warning: it says so with the colour and mark of “in order”. */
-  .found {
+  .relinkedLine {
     & > svg {
       margin-inline-end: var(--space-1);
       color: var(--good);
@@ -27,16 +27,16 @@
     }
   }
 
-  .rejected {
+  .rejectedFiles {
     font-size: var(--text-small);
   }
 
   /* A path breaks anywhere rather than pushing the note wider than the room. */
-  .path {
+  .rejectedFilePath {
     overflow-wrap: anywhere;
   }
 
-  .dismiss {
+  .dismissLine {
     font-size: var(--text-small);
     text-align: end;
   }

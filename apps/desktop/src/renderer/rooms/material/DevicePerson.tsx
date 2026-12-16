@@ -14,7 +14,7 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./DevicePerson.module.css";
 
 /** The choice that names nobody; no researcher has this id. */
-const NOBODY = "";
+const NOBODY_CHOICE = "";
 
 /**
  * The dialog “Person zuordnen”: a choice among the project's researchers, or nobody, for the device named in its
@@ -46,43 +46,45 @@ export function DevicePerson(props: { device: DeviceView; sessionId: string; ope
         </>
       }
     >
-      {props.open && <Choice id={formId} device={props.device} sessionId={props.sessionId} onDone={props.onClose} />}
+      {props.open && (
+        <DevicePersonForm id={formId} device={props.device} sessionId={props.sessionId} onDone={props.onClose} />
+      )}
     </Dialog>
   );
 }
 
 /** The dialog's form, made anew each time it opens, so it starts from who carries the device now. */
-function Choice(props: { id: string; device: DeviceView; sessionId: string; onDone: () => void }) {
+function DevicePersonForm(props: { id: string; device: DeviceView; sessionId: string; onDone: () => void }) {
   const { t } = useLingui();
   const { data: researchers, error } = useQuery(getResearchersQuery(usePlatform()));
   const sessionChangeMutation = useSessionChangeMutation(props.sessionId);
-  const [chosen, setChosen] = useState(props.device.personId ?? NOBODY);
-  const submit = (event: FormEvent) => {
+  const [chosenResearcherId, setChosenResearcherId] = useState(props.device.personId ?? NOBODY_CHOICE);
+  const submitForm = (event: FormEvent) => {
     event.preventDefault();
     if (sessionChangeMutation.isPending) return;
-    const { id } = props.device;
-    sessionChangeMutation.mutate((platform) => platform.setDevicePerson(id, chosen || null), {
+    const deviceId = props.device.id;
+    sessionChangeMutation.mutate((platform) => platform.setDevicePerson(deviceId, chosenResearcherId || null), {
       onSuccess: props.onDone,
     });
   };
-  const nobody = {
-    value: NOBODY,
+  const nobodyOption = {
+    value: NOBODY_CHOICE,
     label: t({ comment: "Person of a device: the choice that names nobody", message: "Niemand" }),
   };
   return (
-    <form id={props.id} className={styles.devicePerson} onSubmit={submit}>
+    <form id={props.id} className={styles.devicePerson} onSubmit={submitForm}>
       {researchers && (
         <RadioGroup
           legend={t({ comment: "Person of a device: name of the group of choices", message: "Forschende" })}
-          value={chosen}
-          onChange={setChosen}
+          value={chosenResearcherId}
+          onChange={setChosenResearcherId}
           options={[
             ...researchers.map(({ id, name, short }) => ({ value: id, label: name, description: short })),
-            nobody,
+            nobodyOption,
           ]}
         />
       )}
-      <p className={styles.where}>
+      <p className={styles.researchersLink}>
         {researchers?.length === 0 && <Trans>In diesem Projekt ist noch niemand eingetragen.</Trans>}{" "}
         <Link to="/project/researchers">
           <Trans comment="Link in the dialog that names who carried a device; leads to the list of researchers">

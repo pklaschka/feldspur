@@ -9,7 +9,7 @@ import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationDigits, setLocale } from "../src/renderer/i18n/index.ts";
 import { getDeviceClockState, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getDeviceGroups, getDeviceTally } from "../src/renderer/rooms/material/devices.ts";
-import { filterCounts, getOfferedFilters } from "../src/renderer/rooms/material/filter.ts";
+import { countFilterMatches, getOfferedFilters } from "../src/renderer/rooms/material/filter.ts";
 import { getOtherBasisKinds } from "../src/renderer/rooms/material/basisText.ts";
 import { step, type MaterialState } from "../src/renderer/rooms/material/store.ts";
 import { click, closeApps, openApp } from "./shell-app.tsx";
@@ -17,12 +17,13 @@ import { click, closeApps, openApp } from "./shell-app.tsx";
 const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 const getDevice = (label: string) => sessionView.allDevices.find((device) => device.label === label)!;
-const getLabels = (group: { shown: { source: { label: string } }[] }) => group.shown.map((file) => file.source.label);
+const getLabels = (group: { shownFiles: { source: { label: string } }[] }) =>
+  group.shownFiles.map((file) => file.source.label);
 
 describe("filters of the list", () => {
   it("count the files each filter lets through", () => {
     // When
-    const counts = filterCounts(sessionView.sources);
+    const counts = countFilterMatches(sessionView.sources);
 
     // Then
     expect(counts).toMatchObject({ all: 24, video: 5, audio: 2, photo: 14, diary: 3, untimed: 1, originalMissing: 2 });
@@ -30,7 +31,7 @@ describe("filters of the list", () => {
 
   it("offer only filters that have a file, and the chosen one even when it ran empty", () => {
     // Given
-    const counts = filterCounts(sessionView.sources);
+    const counts = countFilterMatches(sessionView.sources);
 
     // Then
     expect(getOfferedFilters(counts, "all")).not.toContain("originalChanged");
@@ -45,7 +46,7 @@ describe("devices of the list", () => {
 
     // Then
     expect(groups.map((group) => group.device?.label)).toEqual(sessionView.allDevices.map((device) => device.label));
-    expect(groups.at(-1)!.shown.map((file) => [file.source.label, file.nested])).toEqual([
+    expect(groups.at(-1)!.shownFiles.map((file) => [file.source.label, file.isNested])).toEqual([
       ["T-01", false],
       ["T-01b", true],
       ["T-02", false],
@@ -59,8 +60,8 @@ describe("devices of the list", () => {
     const camera = groups.find((group) => group.device?.label === "Fotos Gehege")!;
 
     // Then: the phone keeps its video, the camera its photo without a time of day
-    expect([getLabels(phone), phone.folded]).toEqual([["V-03"], 5]);
-    expect([getLabels(camera), camera.folded, camera.unfolded]).toEqual([["F-014"], 8, false]);
+    expect([getLabels(phone), phone.foldedCount]).toEqual([["V-03"], 5]);
+    expect([getLabels(camera), camera.foldedCount, camera.isUnfolded]).toEqual([["F-014"], 8, false]);
   });
 
   it("shows all files of a device that was unfolded, and can fold it again", () => {
@@ -70,7 +71,7 @@ describe("devices of the list", () => {
     )!;
 
     // Then
-    expect([camera.shown.length, camera.folded, camera.unfolded]).toEqual([9, 0, true]);
+    expect([camera.shownFiles.length, camera.foldedCount, camera.isUnfolded]).toEqual([9, 0, true]);
   });
 
   it("shows every match of a filter unfolded and leaves out devices without a match", () => {
@@ -78,7 +79,7 @@ describe("devices of the list", () => {
     const groups = getDeviceGroups(sessionView, "photo", []);
 
     // Then
-    expect(groups.map((group) => [group.device?.label, group.shown.length])).toEqual([
+    expect(groups.map((group) => [group.device?.label, group.shownFiles.length])).toEqual([
       ["Handy Testperson A", 5],
       ["Fotos Gehege", 9],
     ]);
@@ -164,10 +165,10 @@ describe("the room's own state", () => {
 
     // When
     step(state, { type: "setFilter", filter: "photo" });
-    step(state, { type: "setUnfolded", deviceId: "d1", unfolded: true });
-    step(state, { type: "setUnfolded", deviceId: "d1", unfolded: true });
-    step(state, { type: "setUnfolded", deviceId: "d2", unfolded: true });
-    step(state, { type: "setUnfolded", deviceId: "d1", unfolded: false });
+    step(state, { type: "setUnfolded", deviceId: "d1", isUnfolded: true });
+    step(state, { type: "setUnfolded", deviceId: "d1", isUnfolded: true });
+    step(state, { type: "setUnfolded", deviceId: "d2", isUnfolded: true });
+    step(state, { type: "setUnfolded", deviceId: "d1", isUnfolded: false });
 
     // Then
     expect(state).toMatchObject({ filter: "photo", unfoldedDeviceIds: ["d2"], shownFileDialog: null });
@@ -193,9 +194,9 @@ describe("the room's own state", () => {
     expect(state.chosenIds).toEqual(["b", "d", "e"]);
 
     // When: a whole list is chosen and let go again
-    step(state, { type: "chooseAll", ids: ["a", "b"], chosen: true });
+    step(state, { type: "chooseAll", ids: ["a", "b"], isChosen: true });
     expect(state.chosenIds).toEqual(["d", "e", "a", "b"]);
-    step(state, { type: "chooseAll", ids: ["a", "b"], chosen: false });
+    step(state, { type: "chooseAll", ids: ["a", "b"], isChosen: false });
     step(state, { type: "chooseNone" });
     expect(state.chosenIds).toEqual([]);
   });
@@ -203,7 +204,7 @@ describe("the room's own state", () => {
   it("chooses only the file a drag starts on, and forgets the drag when everything is let go", () => {
     // Given: two files are chosen
     const state = structuredClone(START);
-    step(state, { type: "chooseAll", ids: ["a", "b"], chosen: true });
+    step(state, { type: "chooseAll", ids: ["a", "b"], isChosen: true });
 
     // When: a drag starts on a third one
     step(state, { type: "chooseOnly", id: "c" });
