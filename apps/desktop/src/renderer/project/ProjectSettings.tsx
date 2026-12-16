@@ -31,7 +31,8 @@ const PART_LABEL = {
 /** A part of the page: the keys of `PART_LABEL`. */
 export type ProjectPart = keyof typeof PART_LABEL;
 
-const PARTS = Object.keys(PART_LABEL) as ProjectPart[];
+/** The parts in the order of their navigation. */
+const PROJECT_PARTS = Object.keys(PART_LABEL) as ProjectPart[];
 
 /** Whether a segment of an address names a part of the page (such as `log` in `/project/log`). */
 export function isProjectPart(segment: string): segment is ProjectPart {
@@ -54,15 +55,15 @@ export function ProjectSettings() {
     <div className={styles.projectSettings}>
       <nav
         aria-label={t({ comment: "Name of the navigation between the parts of the page", message: "Teile der Seite" })}
-        className={styles.parts}
+        className={styles.partNavigation}
       >
-        {PARTS.map((partId) => (
+        {PROJECT_PARTS.map((partId) => (
           <Link key={partId} to={`/project/${partId}` as const} className={styles.partLink}>
             {i18n._(PART_LABEL[partId])}
           </Link>
         ))}
       </nav>
-      <div className={styles.part}>
+      <div className={styles.openPart}>
         <Outlet />
       </div>
     </div>

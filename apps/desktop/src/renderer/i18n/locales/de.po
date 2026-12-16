@@ -37,7 +37,7 @@ msgstr "„{projectName}“ aus der Liste nehmen"
 msgid "„{projectName}“ bleibt geöffnet."
 msgstr "„{projectName}“ bleibt geöffnet."
 
-#. Announced after a project was taken off the recent recentListRef; {projectName}: name of the project
+#. Announced after a project was taken off the recent list; {projectName}: name of the project
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "„{projectName}“ steht nicht mehr in der Liste. Die Datei bleibt."
 msgstr "„{projectName}“ steht nicht mehr in der Liste. Die Datei bleibt."
@@ -416,7 +416,7 @@ msgstr "{fileName}: Die Originaldatei ist nicht zu finden."
 msgid "{fileName}: Die Tonspur ließ sich nicht lesen."
 msgstr "{fileName}: Die Tonspur ließ sich nicht lesen."
 
-#. Span of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
+#. Range of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
 #: apps/desktop/src/renderer/project/SessionDateRange.tsx
 msgid "{firstDayText} bis {lastDayText}"
 msgstr "{firstDayText} bis {lastDayText}"
@@ -579,7 +579,7 @@ msgid "{reusedCount, plural, one {# schon beim letzten Versuch gelesen} other {#
 msgstr "{reusedCount, plural, one {# schon beim letzten Versuch gelesen} other {# schon beim letzten Versuch gelesen}}"
 
 #. Field calendar: number of sessions at this place
-#. Header of the overview, before the span of days: how many sessions the project has
+#. Header of the overview, before the range of days: how many sessions the project has
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 #: apps/desktop/src/renderer/project/SessionDateRange.tsx
 msgid "{sessionCount, plural, one {# Einsatz} other {# Einsätze}}"
@@ -5673,7 +5673,7 @@ msgstr "Zugang"
 msgid "Zuletzt automatisch gesichert: {lastBackupDateTime}"
 msgstr "Zuletzt automatisch gesichert: {lastBackupDateTime}"
 
-#. Heading above the recentListRef of recently opened projects
+#. Heading above the list of recently opened projects
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "Zuletzt geöffnet"
 msgstr "Zuletzt geöffnet"

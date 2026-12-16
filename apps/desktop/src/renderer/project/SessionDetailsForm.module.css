@@ -11,16 +11,16 @@
   }
 
   /* At the far left, away from “Fertig”, and in the colour of what cannot be taken back lightly. */
-  .delete {
+  .deleteButton {
     margin-inline-end: auto;
     color: var(--bad);
   }
 
-  .saved {
+  .savedMark {
     align-self: center;
   }
 
-  .date {
+  .dateInput {
     /* As wide as a date in the field. */
     --width: 10.5rem;
 
@@ -28,7 +28,7 @@
   }
 
   /* A number of minutes with its unit behind it. */
-  .minutes {
+  .minutesUnit {
     /* Room for three digits. */
     --width: 5rem;
 

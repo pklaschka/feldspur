@@ -21,7 +21,7 @@
     --diamond-size: 7px;
     --stroke-width: 2px;
     --stroke-height: 9px;
-    --legend-bar: 16px;
+    --legend-bar-length: 16px;
 
     position: absolute;
     inset-block-start: var(--lane-top);
@@ -62,12 +62,12 @@
       background-color: var(--kind-diary);
     }
 
-    &[data-legend] {
+    &[data-in-legend] {
       display: inline-block;
       position: static;
 
       &:is([data-kind="audio"], [data-kind="video"]) {
-        inline-size: var(--legend-bar);
+        inline-size: var(--legend-bar-length);
       }
     }
   }

@@ -31,38 +31,38 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
   const platform = usePlatform();
   const navigate = useNavigate();
   const { project } = useProject();
-  const overview = useQuery({ ...getProjectOverviewQuery(platform), enabled: Boolean(project?.sessions.length) });
+  const overviewQuery = useQuery({ ...getProjectOverviewQuery(platform), enabled: Boolean(project?.sessions.length) });
   // Sessions without a tick (ids): they do not count in key figures and graphic. Not remembered.
-  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
+  const [skippedSessionIds, setSkippedSessionIds] = useState<ReadonlySet<string>>(new Set());
   if (!project) return null;
   if (!project.sessions.length) return <FirstSession rooms={props.rooms} />;
-  if (overview.error) {
+  if (overviewQuery.error) {
     return (
-      <div className={styles.failed}>
-        <ErrorNote error={overview.error} />
+      <div className={styles.error}>
+        <ErrorNote error={overviewQuery.error} />
       </div>
     );
   }
-  if (!overview.data) {
+  if (!overviewQuery.data) {
     return (
-      <p role="status" className={styles.loading}>
+      <p role="status" className={styles.countingStatus}>
         <Trans comment="Overview: shown while the main process counts the sessions' key figures">
           Die Einsätze werden gezählt …
         </Trans>
       </p>
     );
   }
-  const sessions = overview.data.sessions.toSorted((a, b) => a.date.localeCompare(b.date));
+  const sessions = overviewQuery.data.sessions.toSorted((a, b) => a.date.localeCompare(b.date));
   return (
     <div className={styles.overview}>
       <FieldCalendar
         sessions={sessions}
-        skippedSessionIds={skipped}
-        onToggle={(sessionId, isChosen) => {
-          const changedSkipped = new Set(skipped);
-          if (isChosen) changedSkipped.delete(sessionId);
-          else changedSkipped.add(sessionId);
-          setSkipped(changedSkipped);
+        skippedSessionIds={skippedSessionIds}
+        onChosenChange={(sessionId, isChosen) => {
+          const changedSkippedSessionIds = new Set(skippedSessionIds);
+          if (isChosen) changedSkippedSessionIds.delete(sessionId);
+          else changedSkippedSessionIds.add(sessionId);
+          setSkippedSessionIds(changedSkippedSessionIds);
         }}
         onOpenAt={(sessionId, plainDateTimeMs) =>
           void navigate({
@@ -77,8 +77,8 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
       </div>
       <Metrics
         sessionCount={sessions.length}
-        chosen={sessions.filter((session) => !skipped.has(session.sessionId))}
-        citation={overview.data.citation}
+        chosenSessions={sessions.filter((session) => !skippedSessionIds.has(session.sessionId))}
+        citationInfo={overviewQuery.data.citation}
       />
     </div>
   );

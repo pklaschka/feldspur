@@ -15,26 +15,28 @@ import { type FindRoomPlaceLabel, LastPlaceSentence } from "./LastPlaceSentence.
 import styles from "./Recent.module.css";
 
 /** Each row's main element (button, or the row itself when the file is gone); focus moves between them. */
-const ROW_SELECTOR = "[data-row]";
+const PROJECT_ROW_SELECTOR = "[data-project-row]";
 
 /**
  * A point in time as short display text: the time of day if it lies today, otherwise the calendar day. The list of
  * recent projects shows with it when each was last opened.
  *
- * @param iso Point in time as ISO text with offset, as the main process stores it.
+ * @param instantString Point in time as ISO text with offset, as the main process stores it.
  * @param locale UI language (`i18n.locale`).
- * @param zone Time zone that decides what “today” is; the computer's own unless a test sets one.
- * @returns `today` with the time of day (“14:02”) if that was today, otherwise the calendar day; `null` if `iso`
- *   cannot be read.
+ * @param timeZone Time zone that decides what “today” is; the computer's own unless a test sets one.
+ * @returns `isToday` with the time of day (“14:02”) if that was today, otherwise the calendar day; `null` if
+ *   `instantString` cannot be read.
  */
-export function formatTimeOrDay(iso: string, locale: string, zone = Temporal.Now.timeZoneId()) {
+export function formatTimeOrDay(instantString: string, locale: string, timeZone = Temporal.Now.timeZoneId()) {
   try {
-    const at = Temporal.Instant.from(iso).toZonedDateTimeISO(zone);
-    if (!at.toPlainDate().equals(Temporal.Now.plainDateISO(zone))) {
-      return { today: false, text: formatDate(at.toPlainDate().toString(), locale) };
+    const zonedDateTime = Temporal.Instant.from(instantString).toZonedDateTimeISO(timeZone);
+    if (!zonedDateTime.toPlainDate().equals(Temporal.Now.plainDateISO(timeZone))) {
+      return { isToday: false, text: formatDate(zonedDateTime.toPlainDate().toString(), locale) };
     }
-    const time = at.toPlainTime().toLocaleString(toIntlLocale(locale), { hour: "2-digit", minute: "2-digit" });
-    return { today: true, text: time };
+    const plainTimeText = zonedDateTime
+      .toPlainTime()
+      .toLocaleString(toIntlLocale(locale), { hour: "2-digit", minute: "2-digit" });
+    return { isToday: true, text: plainTimeText };
   } catch {
     return null;
   }
@@ -56,15 +58,14 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
   const queryClient = useQueryClient();
   const { data: recentProjects } = useSuspenseQuery(getRecentProjectsQuery(platform));
   const recentListRef = useRef<HTMLUListElement>(null);
-  const forgetMutation = useMutation({
+  const forgetRecentProjectMutation = useMutation({
     mutationFn: (recentProject: RecentProject) => platform.forgetRecent(recentProject.path),
     onSuccess: (remainingProjects, recentProject) => {
       queryClient.setQueryData(getRecentProjectsQuery(platform).queryKey, remainingProjects);
       const projectName = recentProject.name;
       announce(
         t({
-          comment:
-            "Announced after a project was taken off the recent recentListRef; {projectName}: name of the project",
+          comment: "Announced after a project was taken off the recent list; {projectName}: name of the project",
           message: `„${projectName}“ steht nicht mehr in der Liste. Die Datei bleibt.`,
         }),
       );
@@ -72,14 +73,14 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
     // The row stays; without a message the click would seem to have done nothing.
     onError: showErrorToast,
   });
-  const onForget = (recentProject: RecentProject, projectIndex: number) => {
+  const forgetProject = (recentProject: RecentProject, projectIndex: number) => {
     // The row's button goes with the row; focus moves to a neighbour first, so it does not fall back to the page.
-    const projectRows = [...(recentListRef.current?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? [])];
+    const projectRows = [...(recentListRef.current?.querySelectorAll<HTMLElement>(PROJECT_ROW_SELECTOR) ?? [])];
     (projectRows[projectIndex + 1] ?? projectRows[projectIndex - 1] ?? recentListRef.current)?.focus();
-    forgetMutation.mutate(recentProject);
+    forgetRecentProjectMutation.mutate(recentProject);
   };
-  const heading = t({
-    comment: "Heading above the recentListRef of recently opened projects",
+  const listHeading = t({
+    comment: "Heading above the list of recently opened projects",
     message: "Zuletzt geöffnet",
   });
   if (recentProjects.length === 0) {
@@ -92,15 +93,15 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
     );
   }
   return (
-    <Sheet heading={heading} className={styles.recent}>
-      <ul ref={recentListRef} tabIndex={-1} aria-label={heading} className={styles.list}>
+    <Sheet heading={listHeading} className={styles.recent}>
+      <ul ref={recentListRef} tabIndex={-1} aria-label={listHeading} className={styles.projectList}>
         {recentProjects.map((recentProject, projectIndex) => (
           <RecentProjectRow
             key={recentProject.path}
             recentProject={recentProject}
             onOpen={() => props.onOpen(recentProject.path)}
             findRoomPlaceLabel={props.findRoomPlaceLabel}
-            onForget={() => onForget(recentProject, projectIndex)}
+            onForget={() => forgetProject(recentProject, projectIndex)}
           />
         ))}
       </ul>
@@ -120,15 +121,15 @@ function RecentProjectRow(props: {
 }) {
   const { t } = useLingui();
   const { name: projectName, folder, missing, openedAt, lastPlace } = props.recentProject;
-  const body = (
+  const rowContent = (
     <>
       <Icon name="file" />
-      <span className={styles.names}>
-        <span className={styles.name} data-missing={missing || undefined}>
+      <span className={styles.projectLabels}>
+        <span className={styles.projectName} data-missing={missing || undefined}>
           {projectName}
         </span>
         {/* Cut on the left: projects of the same name differ at the end of their folder's path. */}
-        <span dir="rtl" className={styles.folder}>
+        <span dir="rtl" className={styles.projectFolder}>
           <bdi dir="ltr">{folder}</bdi>
         </span>
         {lastPlace && (
@@ -137,20 +138,20 @@ function RecentProjectRow(props: {
           </span>
         )}
       </span>
-      <span className={styles.when}>
-        <OpenedWhen openedAt={openedAt} missing={missing} />
+      <span className={styles.openedWhen}>
+        <OpenedWhen openedAt={openedAt} isMissing={missing} />
       </span>
     </>
   );
   return (
-    <li className={styles.entry}>
+    <li className={styles.projectEntry}>
       {missing ? (
-        <div data-row tabIndex={-1} className={styles.row}>
-          {body}
+        <div data-project-row tabIndex={-1} className={styles.projectRow}>
+          {rowContent}
         </div>
       ) : (
-        <button type="button" data-row className={styles.row} onClick={props.onOpen}>
-          {body}
+        <button type="button" data-project-row className={styles.projectRow} onClick={props.onOpen}>
+          {rowContent}
         </button>
       )}
       <IconButton
@@ -171,16 +172,16 @@ function RecentProjectRow(props: {
  * When a recent project was last opened: the time of day if that was today (“heute, 14:02”), otherwise the day; that
  * its file is gone instead, when it is.
  */
-function OpenedWhen(props: { openedAt: string; missing: boolean }) {
+function OpenedWhen(props: { openedAt: string; isMissing: boolean }) {
   const { i18n, t } = useLingui();
-  if (props.missing)
+  if (props.isMissing)
     return t({
       comment: "Recent projects: this project's file is no longer where it was",
       message: "Datei nicht gefunden",
     });
-  const opened = formatTimeOrDay(props.openedAt, i18n.locale);
-  const openedText = opened?.text ?? "";
-  return opened?.today
+  const openedTimeOrDay = formatTimeOrDay(props.openedAt, i18n.locale);
+  const openedText = openedTimeOrDay?.text ?? "";
+  return openedTimeOrDay?.isToday
     ? t({
         comment: "Recent projects: opened today at {openedText} (time of day, hh:mm)",
         message: `heute, ${openedText}`,

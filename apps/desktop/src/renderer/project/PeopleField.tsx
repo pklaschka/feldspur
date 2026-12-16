@@ -60,7 +60,7 @@ export function PeopleField(props: PeopleFieldProps) {
     <FieldGroup layout="row" label={props.label} hint={props.hint ?? (isEmpty && !inheritedNames && props.emptyHint)}>
       <div ref={peopleFieldRef} className={styles.peopleField}>
         {isEmpty && inheritedNames && (
-          <p className={styles.inherited}>
+          <p className={styles.inheritedPeople}>
             <Trans comment="Session details: the people entered for the whole project apply; {inheritedNames}: names">
               Wie im Projekt: {inheritedNames}
             </Trans>
@@ -115,14 +115,14 @@ function AddPersonArea(props: {
   const { t } = useLingui();
   const { listedNames } = props;
   return (
-    <div className={styles.add} data-add>
+    <div className={styles.addPersonArea} data-add>
       <AddPersonMenu
         label={t({
           comment: "People of a dataset: button that opens the list of the project's researchers to add one",
           message: "Person aus „Forschende“ hinzufügen",
         })}
         researchers={props.researchers.filter((researcher) => !listedNames.has(researcher.name))}
-        anyResearcher={props.researchers.length > 0}
+        hasAnyResearcher={props.researchers.length > 0}
         onChoose={(researcher) => props.onAdd({ name: researcher.name, orcid: researcher.orcid })}
         onOther={() => props.onAdd()}
       />
@@ -177,9 +177,9 @@ function PersonRow(props: {
         if (problemOnLeave) announce(i18n._(PERSON_PROBLEM_TEXT[problemOnLeave]));
       }}
     >
-      <div className={styles.person}>
+      <div className={styles.personRow}>
         <TextInput
-          className={styles.name}
+          className={styles.personNameInput}
           aria-label={t({ comment: "People of a dataset: name of the input", message: `Person ${personNumber}: Name` })}
           aria-invalid={isNameWrong || undefined}
           aria-describedby={isNameWrong ? problemId : undefined}
@@ -227,7 +227,7 @@ function OrcidInput(props: {
   const { personNumber } = props;
   return (
     <TextInput
-      className={styles.orcid}
+      className={styles.orcidInput}
       aria-label={t({
         comment: "People of a dataset: name of the input for the ORCID iD",
         message: `Person ${personNumber}: ORCID iD`,
@@ -254,7 +254,7 @@ function RemovePersonButton(props: {
 }) {
   const { t } = useLingui();
   const { personNumber } = props;
-  if (!props.isRemovable) return <span className={styles.noButton} />;
+  if (!props.isRemovable) return <span className={styles.removeButtonGap} />;
   const personLabel =
     props.personName.trim() ||
     t({
@@ -281,7 +281,7 @@ function PersonProblemText(props: { id: string; personProblem: PersonProblem }) 
   const { i18n } = useLingui();
   const { personProblem } = props;
   return (
-    <p id={props.id} className={styles.problem} data-problem={personProblem}>
+    <p id={props.id} className={styles.personProblem} data-problem={personProblem}>
       <Icon name="warning" />
       <span>{i18n._(PERSON_PROBLEM_TEXT[personProblem])}</span>
     </p>

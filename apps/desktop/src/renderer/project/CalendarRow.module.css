@@ -53,7 +53,7 @@
   }
 
   /* The line of a full hour. */
-  .hour {
+  .hourLine {
     /* Where the hour stands, as a percentage of the axis; set by the script. */
     --hour-axis-percent: 0%;
 
@@ -74,7 +74,7 @@
     }
   }
 
-  .nothing {
+  .emptyTrackSentence {
     display: grid;
     position: absolute;
     inset: 0;
@@ -96,19 +96,19 @@
     pointer-events: none;
   }
 
-  .facts {
+  .sessionFacts {
     display: grid;
     grid-column: facts;
     gap: var(--space-1);
     font-size: var(--text-small);
   }
 
-  .counted {
+  .countedFacts {
     color: var(--ink-2);
     font-variant-numeric: tabular-nums;
   }
 
-  .states {
+  .sessionBadges {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

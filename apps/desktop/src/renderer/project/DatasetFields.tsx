@@ -49,7 +49,7 @@ interface DatasetGroupProps {
 /** A group of fields under its heading. */
 function DatasetFieldGroup(props: { heading: ReactNode; children: ReactNode }) {
   return (
-    <section className={styles.group}>
+    <section className={styles.datasetGroup}>
       <h3>{props.heading}</h3>
       {props.children}
     </section>
@@ -79,7 +79,7 @@ function TextWithChoicesField(props: {
         placeholder={props.placeholder}
         onChange={(event) => props.onChange(event.target.value, false)}
       />
-      <div role="group" aria-label={props.label} className={styles.choices}>
+      <div role="group" aria-label={props.label} className={styles.choiceRow}>
         {props.choices.map((choice) => {
           const opensMore = choice.endsWith("…");
           return (
@@ -214,8 +214,8 @@ function DatasetTitleField(props: {
         onChange={(event) => props.onChange(event.target.value)}
       />
       {titleSuggestion && (
-        <div className={styles.choices}>
-          <span className={styles.lead}>
+        <div className={styles.choiceRow}>
+          <span className={styles.choiceLead}>
             <Trans comment="Dataset details: in front of the suggested title">Name des Projekts:</Trans>
           </span>
           <Button size="sm" onClick={() => props.onChange(titleSuggestion, true)}>

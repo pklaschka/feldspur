@@ -16,14 +16,14 @@ const formatAxisPercent = (axisPercent: number | undefined) =>
  * the percentages of the axis that `startAxisPercent` and `endAxisPercent` name (`--start-axis-percent`,
  * `--end-axis-percent` in `CalendarMarkSign.module.css`).
  *
- * @param props.legend In the legend the sign stands in the text line, with a fixed width for the bar, instead of at a
+ * @param props.isInLegend In the legend the sign stands in the text line, with a fixed width for the bar, instead of at a
  *   place in the track.
  * @param props.startAxisPercent Where the sign starts, as a percentage of the axis. Left out in the legend.
  * @param props.endAxisPercent Where a bar ends, as a percentage of the axis. Left out for a point in time (photo, diary entry).
  */
 export function CalendarMarkSign(props: {
   kind: CalendarKind;
-  legend?: boolean;
+  isInLegend?: boolean;
   startAxisPercent?: number;
   endAxisPercent?: number;
 }) {
@@ -33,7 +33,7 @@ export function CalendarMarkSign(props: {
       aria-hidden="true"
       className={styles.calendarMarkSign}
       data-kind={kind}
-      data-legend={props.legend || undefined}
+      data-in-legend={props.isInLegend || undefined}
       style={toCSSVars({
         "start-axis-percent": formatAxisPercent(props.startAxisPercent),
         "end-axis-percent": formatAxisPercent(props.endAxisPercent),

@@ -56,14 +56,14 @@ const KIND_LABEL = {
  *
  * @param props.sessions All sessions, by date.
  * @param props.skippedSessionIds Ids of the sessions without a tick: they do not count in key figures and graphic.
- * @param props.onToggle Sets or removes a session's tick.
+ * @param props.onChosenChange Sets or removes a session's tick.
  * @param props.onOpenAt Opens a session's timeline at a time as the timeline counts it (local ms); `undefined` just
  *   opens it.
  */
 export function FieldCalendar(props: {
   sessions: readonly OverviewSession[];
   skippedSessionIds: ReadonlySet<string>;
-  onToggle: (sessionId: string, isChosen: boolean) => void;
+  onChosenChange: (sessionId: string, isChosen: boolean) => void;
   onOpenAt: (sessionId: string, plainDateTimeMs: PlainDateTimeMs | undefined) => void;
 }) {
   const { t } = useLingui();
@@ -105,7 +105,7 @@ export function FieldCalendar(props: {
         sessionGroups={sessionGroups}
         axis={axis}
         skippedSessionIds={skippedSessionIds}
-        onToggle={props.onToggle}
+        onChosenChange={props.onChosenChange}
         onOpenAt={props.onOpenAt}
         onHover={showHoverAt}
       />
@@ -125,7 +125,7 @@ function CalendarDays({
   sessionGroups,
   axis,
   skippedSessionIds,
-  onToggle,
+  onChosenChange,
   onOpenAt,
   onHover,
 }: {
@@ -133,12 +133,12 @@ function CalendarDays({
   sessionGroups: readonly { place: string | null; sessions: readonly OverviewSession[] }[];
   axis: Axis;
   skippedSessionIds: ReadonlySet<string>;
-  onToggle: (sessionId: string, isChosen: boolean) => void;
+  onChosenChange: (sessionId: string, isChosen: boolean) => void;
   onOpenAt: (sessionId: string, plainDateTimeMs: PlainDateTimeMs | undefined) => void;
   onHover: (axisFraction: number | null) => void;
 }) {
   return (
-    <ul ref={ref} className={styles.days}>
+    <ul ref={ref} className={styles.sessionRows}>
       <AxisRow axis={axis} />
       {sessionGroups.map((sessionGroup) => [
         sessionGroup.place !== null && (
@@ -153,8 +153,8 @@ function CalendarDays({
             key={session.sessionId}
             session={session}
             axis={axis}
-            chosen={!skippedSessionIds.has(session.sessionId)}
-            onToggle={(isChosen) => onToggle(session.sessionId, isChosen)}
+            isChosen={!skippedSessionIds.has(session.sessionId)}
+            onChosenChange={(isChosen) => onChosenChange(session.sessionId, isChosen)}
             onOpenAt={(plainDateTimeMs) => onOpenAt(session.sessionId, plainDateTimeMs)}
             onHover={onHover}
           />
@@ -197,7 +197,7 @@ function FieldCalendarTools(props: {
   onSave: () => void;
 }) {
   return (
-    <div className={styles.tools}>
+    <div className={styles.calendarTools}>
       <Switch checked={props.isGroupedByPlace} onChange={props.onGroupedByPlaceChange}>
         <Trans comment="Field calendar: switch that groups the sessions by their place">Nach Ort gruppieren</Trans>
       </Switch>
@@ -212,14 +212,14 @@ function FieldCalendarTools(props: {
 function FieldCalendarLegend() {
   const { i18n } = useLingui();
   return (
-    <p className={styles.legend}>
+    <p className={styles.calendarLegend}>
       {CALENDAR_KINDS.map((kind) => (
-        <span key={kind} className={styles.kind}>
-          <CalendarMarkSign kind={kind} legend />
+        <span key={kind} className={styles.legendKind}>
+          <CalendarMarkSign kind={kind} isInLegend />
           {i18n._(KIND_LABEL[kind])}
         </span>
       ))}
-      <span className={styles.rule}>
+      <span className={styles.legendTickRule}>
         <Trans>Einsätze mit Häkchen gehen in Kennwerte und Grafik ein.</Trans>
       </span>
     </p>
@@ -235,8 +235,8 @@ function FieldCalendarLegend() {
 function AxisRow(props: { axis: Axis }) {
   const { axis } = props;
   return (
-    <li aria-hidden="true" className={styles.axis}>
-      <div className={styles.hours}>
+    <li aria-hidden="true" className={styles.axisRow}>
+      <div className={styles.hourLabels}>
         {axis.ticks.map((tick) => {
           const hourAxisPercent = getAxisPercent(axis, tick);
           // At the edges flush with the track, so the hour does not stick out of the sheet.
@@ -244,7 +244,7 @@ function AxisRow(props: { axis: Axis }) {
           return (
             <span
               key={tick}
-              className={styles.hour}
+              className={styles.hourLabel}
               data-edge={edge}
               style={toCSSVars({ "hour-axis-percent": `${hourAxisPercent}%` })}
             >
@@ -270,7 +270,7 @@ function Saved(props: { path: string | null }) {
   const { path } = props;
   const fileName = path?.split(/[\\/]/).pop() ?? "";
   return (
-    <p role="status" className={path ? styles.saved : undefined} data-visually-hidden={!path || undefined}>
+    <p role="status" className={path ? styles.savedStatus : undefined} data-visually-hidden={!path || undefined}>
       {path && (
         <>
           <span>
@@ -290,9 +290,9 @@ function Saved(props: { path: string | null }) {
 /** Caption above the sessions at one place, with how many there are; an empty place is “Ohne Ort”. */
 function PlaceHeading({ place, sessionCount }: { place: string; sessionCount: number }) {
   return (
-    <li className={styles.place}>
+    <li className={styles.placeHeading}>
       {place || <Trans comment="Field calendar: caption of the sessions without a place">Ohne Ort</Trans>}
-      <span className={styles.count}>
+      <span className={styles.placeSessionCount}>
         <Plural
           comment="Field calendar: number of sessions at this place"
           value={sessionCount}

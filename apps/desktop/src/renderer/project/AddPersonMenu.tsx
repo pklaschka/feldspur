@@ -22,7 +22,7 @@ export function AddPersonMenu(props: {
   /** The researchers not yet chosen. */
   researchers: readonly ResearcherChoice[];
   /** Whether the project has researchers at all; decides what the menu says when none is left to choose. */
-  anyResearcher: boolean;
+  hasAnyResearcher: boolean;
   disabled?: boolean;
   onChoose: (researcher: ResearcherChoice) => void;
   /** Adds someone who is not among the researchers; without it the menu offers only the researchers. */
@@ -38,7 +38,7 @@ export function AddPersonMenu(props: {
       ))}
       {props.researchers.length === 0 && (
         <MenuItem disabled onSelect={() => {}}>
-          {props.anyResearcher ? (
+          {props.hasAnyResearcher ? (
             <Trans comment="Menu of the project's researchers: entry when every researcher is already chosen">
               Alle Forschenden stehen schon da
             </Trans>

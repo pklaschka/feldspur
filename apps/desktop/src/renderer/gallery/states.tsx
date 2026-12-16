@@ -109,7 +109,7 @@ export const STATES: readonly GalleryState[] = [
     group: "project",
     title: "Start: a recent project cannot be opened",
     render: showAfterSteps(
-      [{ click: "main [data-row]" }],
+      [{ click: "main [data-project-row]" }],
       showApp("/", {
         currentProject: async () => null,
         openRecent: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),

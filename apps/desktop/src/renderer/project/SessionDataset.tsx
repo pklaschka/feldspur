@@ -32,7 +32,7 @@ export function SessionDataset(props: {
   const { dataset: projectDataset = {} } = useProjectDataset();
   const hasOwnDetails = Object.keys(cleanDataset(props.sessionDataset)).length > 0;
   // Open from the start when the session already says something of its own.
-  const [isOpen, setIsOpen] = useState(hasOwnDetails);
+  const [areFieldsOpen, setAreFieldsOpen] = useState(hasOwnDetails);
   // The export's own wording of the project's entries, as in the preview.
   const projectDatasetText = getDatasetLines(projectDataset)
     .map(([lineLabel, lineText]) => `${lineLabel}: ${lineText}`)
@@ -42,7 +42,7 @@ export function SessionDataset(props: {
       <h2>
         <Trans comment="Session details: heading of the part with the dataset details">Angaben zum Datensatz</Trans>
       </h2>
-      {isOpen ? (
+      {areFieldsOpen ? (
         <>
           <DatasetFields dataset={props.sessionDataset} projectDataset={projectDataset} onChange={props.onChange} />
           <h3>
@@ -54,7 +54,7 @@ export function SessionDataset(props: {
         </>
       ) : (
         <>
-          <div className={styles.asProject}>
+          <div className={styles.asInProject}>
             <p>
               {projectDatasetText ? (
                 <Trans comment="Session details: {projectDatasetText}: the project's dataset details in one line">
@@ -64,13 +64,13 @@ export function SessionDataset(props: {
                 <Trans>Im Projekt ist noch nichts eingetragen.</Trans>
               )}
             </p>
-            <Button size="sm" onClick={() => setIsOpen(true)}>
+            <Button size="sm" onClick={() => setAreFieldsOpen(true)}>
               <Trans comment="Session details: button that opens the dataset fields for this session">
                 Für diesen Einsatz ändern
               </Trans>
             </Button>
           </div>
-          <p className={styles.hint}>
+          <p className={styles.ownDetailsHint}>
             <Trans>Nur nötig, wenn dieser Einsatz etwas anderes sagen soll als das Projekt.</Trans>
           </p>
         </>

@@ -7,7 +7,7 @@
     container-type: inline-size;
   }
 
-  .columns {
+  .asideColumns {
     /* Beside the content, in a wide view: the column of the aside. */
     --aside-width: 20rem;
 
@@ -20,12 +20,12 @@
     }
   }
 
-  .aside {
+  .asideColumn {
     display: grid;
     gap: var(--space-3);
   }
 
-  .note {
+  .asideNote {
     padding-inline: var(--space-1);
     color: var(--muted);
     font-size: var(--text-small);

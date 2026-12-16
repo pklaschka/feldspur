@@ -21,9 +21,9 @@ import styles from "./PresentResearchers.module.css";
 export function PresentResearchers(props: { sessionId: string }) {
   const { t } = useLingui();
   const { researchers = [], presenceMutation } = useResearchers();
-  const present = researchers.filter((researcher) => researcher.presentSessionIds.includes(props.sessionId));
-  const absent = researchers.filter((researcher) => !researcher.presentSessionIds.includes(props.sessionId));
-  const setPresent = (researcherId: string, isPresent: boolean) =>
+  const presentResearchers = researchers.filter((researcher) => researcher.presentSessionIds.includes(props.sessionId));
+  const absentResearchers = researchers.filter((researcher) => !researcher.presentSessionIds.includes(props.sessionId));
+  const setPresence = (researcherId: string, isPresent: boolean) =>
     presenceMutation.mutate({ researcherId, sessionId: props.sessionId, present: isPresent });
   return (
     <FieldGroup
@@ -34,15 +34,15 @@ export function PresentResearchers(props: { sessionId: string }) {
       })}
     >
       <div className={styles.presentResearchers}>
-        {present.length > 0 && (
-          <ul className={styles.people}>
-            {present.map(({ id, name, short }) => (
+        {presentResearchers.length > 0 && (
+          <ul className={styles.presentResearcherChips}>
+            {presentResearchers.map(({ id, name, short }) => (
               <PresentResearcher
                 key={id}
-                name={name}
-                short={short}
+                researcherName={name}
+                researcherShortLabel={short}
                 disabled={presenceMutation.isPending}
-                onRemove={() => setPresent(id, false)}
+                onRemove={() => setPresence(id, false)}
               />
             ))}
           </ul>
@@ -52,10 +52,10 @@ export function PresentResearchers(props: { sessionId: string }) {
             comment: "Session details: button that opens the list of the project's researchers to note one as present",
             message: "Person hinzufügen",
           })}
-          researchers={absent}
-          anyResearcher={researchers.length > 0}
+          researchers={absentResearchers}
+          hasAnyResearcher={researchers.length > 0}
           disabled={presenceMutation.isPending}
-          onChoose={(researcher) => setPresent(researcher.id, true)}
+          onChoose={(researcher) => setPresence(researcher.id, true)}
         />
       </div>
       {presenceMutation.error && <ErrorNote error={presenceMutation.error} />}
@@ -64,11 +64,16 @@ export function PresentResearchers(props: { sessionId: string }) {
 }
 
 /** One researcher who was present, as a chip: “TA · Testperson A”, and the cross that takes them off. */
-function PresentResearcher(props: { name: string; short: string; disabled: boolean; onRemove: () => void }) {
+function PresentResearcher(props: {
+  researcherName: string;
+  researcherShortLabel: string;
+  disabled: boolean;
+  onRemove: () => void;
+}) {
   const { t } = useLingui();
-  const { name: researcherName, short: researcherShortLabel } = props;
+  const { researcherName, researcherShortLabel } = props;
   return (
-    <li className={styles.person}>
+    <li className={styles.presentResearcherChip}>
       <span>
         <Trans comment="Session details: a researcher who was present; {researcherShortLabel}: short label such as “TA”, {researcherName}: name">
           {researcherShortLabel} · {researcherName}

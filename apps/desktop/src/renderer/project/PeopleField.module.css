@@ -12,7 +12,7 @@
   }
 
   /* The project's people apply: said where the first row would stand, on the line of the label. */
-  .inherited {
+  .inheritedPeople {
     /* Moves the sentence down onto the line of the label beside it. */
     --label-drop: 5px;
 
@@ -21,27 +21,27 @@
     font-style: italic;
   }
 
-  .add {
+  .addPersonArea {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-2);
   }
 
-  .person {
+  .personRow {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     min-inline-size: 0;
   }
 
-  .name {
+  .personNameInput {
     flex: 1;
     min-inline-size: 0;
   }
 
   /* Wide enough for the sixteen digits with their hyphens; digits of equal width, so the groups line up. */
-  .orcid {
+  .orcidInput {
     --width: 11.5rem;
 
     flex: none;
@@ -50,12 +50,12 @@
   }
 
   /* Stands where the button to remove would be, so the one row of an empty list is as wide as the others. */
-  .noButton {
+  .removeButtonGap {
     flex: none;
     inline-size: var(--control-height-small); /* the small square button it stands in for */
   }
 
-  .problem {
+  .personProblem {
     /* How far the icon moves down to stand on the first line of the text. */
     --icon-drop: 3px;
 

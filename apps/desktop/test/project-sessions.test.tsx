@@ -10,7 +10,7 @@ import { toExtraRecord } from "../src/renderer/project/ExtraFields.tsx";
 import { getSessionPatch } from "../src/renderer/project/sessionDetailsDraft.ts";
 import { setLocale, getTimeZones, formatUtcOffset } from "../src/renderer/i18n/index.ts";
 import { getToday } from "../src/renderer/project/today.ts";
-import { findAddedSession, useSessions } from "../src/renderer/project/useSessions.ts";
+import { findAddedSessionId, useSessionMutations } from "../src/renderer/project/useSessionMutations.ts";
 import {
   createFakePlatform,
   createQueryClient,
@@ -145,9 +145,9 @@ describe("time zones", () => {
 
 describe("new session", () => {
   it("finds the session a call just created", () => {
-    expect(findAddedSession(createProjectWith(S1), PROJECT)).toBe("s2");
-    expect(findAddedSession(null, createProjectWith(S1))).toBe("s1");
-    expect(findAddedSession(PROJECT, PROJECT)).toBeUndefined();
+    expect(findAddedSessionId(createProjectWith(S1), PROJECT)).toBe("s2");
+    expect(findAddedSessionId(null, createProjectWith(S1))).toBe("s1");
+    expect(findAddedSessionId(PROJECT, PROJECT)).toBeUndefined();
   });
 
   const S3 = createSessionAt("s3", "Neuer Einsatz", getToday());
@@ -533,9 +533,9 @@ describe("the cache after a session is deleted", () => {
       setAnalysisError(client, sessionId, new Error("Testfehler"));
       setFileCheckOutcome(client, sessionId, { kind: "checked" });
     }
-    let sessions: ReturnType<typeof useSessions> | null = null;
+    let sessions: ReturnType<typeof useSessionMutations> | null = null;
     const SessionsProbe = () => {
-      sessions = useSessions();
+      sessions = useSessionMutations();
       return null;
     };
     const { unmount } = await mount(
@@ -545,7 +545,7 @@ describe("the cache after a session is deleted", () => {
     );
 
     // When
-    await interact(() => sessions!.removeMutation.mutate("s1"));
+    await interact(() => sessions!.deleteSessionMutation.mutate("s1"));
 
     // Then
     expect(getSessionQueryKeys("s1").map((queryKey) => client.getQueryData(queryKey))).toEqual([

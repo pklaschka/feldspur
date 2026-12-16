@@ -27,7 +27,7 @@
     max-inline-size: var(--column-width);
   }
 
-  .name {
+  .appName {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -52,19 +52,19 @@
     font-size: var(--text-title);
   }
 
-  .ways {
+  .projectWays {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
   }
 
   /* The two ways in are the largest buttons of the app: nothing else is to do here. */
-  .way {
+  .projectWay {
     block-size: var(--way-height);
     padding-inline: var(--space-4);
   }
 
-  .help {
+  .openingHelp {
     color: var(--muted);
     font-size: var(--text-small);
   }

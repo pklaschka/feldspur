@@ -2,8 +2,8 @@
  * Arithmetic for the field calendar: days, groups by place, position and clock time on the axis. Without UI; the axis
  * itself and the saved graphic come from `packages/media/src/field-calendar.ts`.
  *
- * Two ways of counting time meet here. The marks of a session carry times as the timeline counts them (local ms since
- * 1970). The axis counts clock times: ms since midnight of each session's own date, so all days share it. A clock time
+ * Two ways of counting time meet here. The marks of a session carry times as the timeline counts them (session time,
+ * `PlainDateTimeMs`). The axis counts clock times: ms since midnight of each session's own date, so all days share it. A clock time
  * may be negative (the evening before) or above 24 h (the night after). `getDayStart(date)` converts between the two.
  */
 import { toMilliseconds } from "@feldspur/core/time";
@@ -61,8 +61,8 @@ export function formatFromDayStartMsLabel(fromDayStartMs: number): string {
 
 /**
  * Place of a clock time on the axis, in percent of its width: 0 at `axis.startFromDayStartMs`, 100 at
- * `axis.endFromDayStartMs`. On an axis from 8:00 to 18:00, 13:00 lies at 50. Used as CSS `left` and `width` in the
- * tracks and for the hours above them.
+ * `axis.endFromDayStartMs`. On an axis from 8:00 to 18:00, 13:00 lies at 50. Places the marks in the
+ * tracks and the hours above them.
  *
  * @param fromDayStartMs Time of day in ms since midnight of the session's date.
  */
@@ -76,8 +76,7 @@ export function getAxisPercent(axis: Axis, fromDayStartMs: number): number {
  * @param axisFraction Where in the track the click landed, as a fraction of the axis: 0 at its left edge, 1 at its right
  *   edge; `null` for the keyboard, which has no place.
  * @returns The point as the timeline counts it (`PlainDateTimeMs`: date and time of day); for the keyboard the
- *   session's first mark, and
- *   `undefined` when there is none.
+ *   session's first mark, and `undefined` when there is none.
  */
 export function getPlainDateTimeMsAt(
   session: OverviewSession,
@@ -90,6 +89,6 @@ export function getPlainDateTimeMsAt(
       axis.startFromDayStartMs +
       axisFraction * (axis.endFromDayStartMs - axis.startFromDayStartMs)
     );
-  const first = Math.min(...session.marks.map((mark) => mark.fromPlainDateTimeMs));
-  return Number.isFinite(first) ? first : undefined;
+  const firstMarkPlainDateTimeMs = Math.min(...session.marks.map((mark) => mark.fromPlainDateTimeMs));
+  return Number.isFinite(firstMarkPlainDateTimeMs) ? firstMarkPlainDateTimeMs : undefined;
 }

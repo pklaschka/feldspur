@@ -62,19 +62,19 @@ function useChangeLogSaveMutation() {
 export function ChangeLog() {
   const platform = usePlatform();
   const { project } = useProject();
-  const search = getChangeLogSearch(useSearch({ strict: false }));
+  const changeLogSearch = getChangeLogSearch(useSearch({ strict: false }));
   // While a new filter is asked for, the steps of the last one stay, instead of the list flashing empty.
   const changeLogQuery = useInfiniteQuery({
-    ...getChangeLogQuery(platform, { sessionId: search.session, query: search.query }),
+    ...getChangeLogQuery(platform, { sessionId: changeLogSearch.session, query: changeLogSearch.query }),
     placeholderData: keepPreviousData,
   });
-  const saveMutation = useChangeLogSaveMutation();
+  const changeLogSaveMutation = useChangeLogSaveMutation();
   const steps = changeLogQuery.data?.pages.flat();
   const sessions = project?.sessions ?? [];
-  const shownError = changeLogQuery.error ?? saveMutation.error;
+  const shownError = changeLogQuery.error ?? changeLogSaveMutation.error;
   return (
     <WithAside
-      aside={<WhatFor />}
+      aside={<ChangeLogPurposeNote />}
       note={<Trans>Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Sicherungen.</Trans>}
     >
       <Sheet
@@ -86,7 +86,7 @@ export function ChangeLog() {
           </Trans>
         }
         actions={
-          <Button size="sm" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
+          <Button size="sm" disabled={changeLogSaveMutation.isPending} onClick={() => changeLogSaveMutation.mutate()}>
             <Trans comment="Button that saves the whole change log as a CSV file; a file dialog asks where">
               Als CSV speichern…
             </Trans>
@@ -94,9 +94,12 @@ export function ChangeLog() {
         }
       >
         <div className={styles.changeLog}>
-          <ChangeLogFilter search={search} sessions={sessions} />
+          <ChangeLogFilter search={changeLogSearch} sessions={sessions} />
           {shownError && <ErrorNote error={shownError} />}
-          <EmptyStatus isEmpty={steps?.length === 0} isFiltered={Boolean(search.session || search.query)} />
+          <EmptyChangeLogStatus
+            isEmpty={steps?.length === 0}
+            isFiltered={Boolean(changeLogSearch.session || changeLogSearch.query)}
+          />
           {steps && steps.length > 0 && <ChangeLogTable steps={steps} sessions={sessions} />}
           {changeLogQuery.hasNextPage && (
             <p>
@@ -143,7 +146,7 @@ function ChangeLogTable(props: { steps: readonly ChangeLogStep[]; sessions: read
       </thead>
       <tbody>
         {props.steps.map((step) => (
-          <StepRow key={step.step} step={step} sessions={props.sessions} />
+          <ChangeLogStepRow key={step.step} step={step} sessions={props.sessions} />
         ))}
       </tbody>
     </Table>
@@ -154,9 +157,9 @@ function ChangeLogTable(props: { steps: readonly ChangeLogStep[]; sessions: read
  * Says that the log has no steps, or none that fit the filter, as a status for screen readers; stays in place, empty,
  * while there are steps.
  */
-function EmptyStatus(props: { isEmpty: boolean; isFiltered: boolean }) {
+function EmptyChangeLogStatus(props: { isEmpty: boolean; isFiltered: boolean }) {
   return (
-    <p role="status" className={styles.none}>
+    <p role="status" className={styles.emptyChangeLogStatus}>
       {props.isEmpty &&
         (props.isFiltered ? (
           <Trans>Kein Schritt passt dazu.</Trans>
@@ -168,7 +171,7 @@ function EmptyStatus(props: { isEmpty: boolean; isFiltered: boolean }) {
 }
 
 /** The box beside the list: what the log is for. */
-function WhatFor() {
+function ChangeLogPurposeNote() {
   return (
     <Sheet
       quiet
@@ -192,35 +195,35 @@ function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly
   const { i18n, t } = useLingui();
   if (props.sessionIds.length === 0)
     return <Trans comment="Change log: the step concerns the whole project, not one session">Projekt</Trans>;
-  const names = props.sessionIds.map((sessionId) => {
+  const sessionNames = props.sessionIds.map((sessionId) => {
     const session = props.sessions.find((candidate) => candidate.id === sessionId);
     if (!session)
       return t({ comment: "Change log: the step concerns a session deleted since", message: "gelöschter Einsatz" });
     return `${formatDay(session.date, i18n.locale)} ${session.title}`;
   });
-  return names.join(", ");
+  return sessionNames.join(", ");
 }
 
 /** One step as a row of the table; the last cell opens to show what the step changed. */
-function StepRow(props: { step: ChangeLogStep; sessions: readonly ProjectSession[] }) {
+function ChangeLogStepRow(props: { step: ChangeLogStep; sessions: readonly ProjectSession[] }) {
   const { i18n } = useLingui();
   const { step } = props;
   const changeCount = step.changes.length;
   return (
     <tr>
-      <th scope="row" className={styles.at}>
+      <th scope="row" className={styles.stepTime}>
         {formatDateTime(step.at, i18n.locale, true)}
       </th>
       <td className={styles.session}>
         <SessionNames sessionIds={step.sessionIds} sessions={props.sessions} />
       </td>
       {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
-      <td className={styles.label} data-derived={!step.label || undefined}>
+      <td className={styles.stepLabel} data-derived={!step.label || undefined}>
         {formatStepLabel(step)}
       </td>
       <td>
         <details>
-          <summary className={styles.count}>
+          <summary className={styles.changeCount}>
             <Icon name="chevron" />
             <Plural
               comment="Change log: how many changes one step made, on the line that unfolds them"
@@ -229,7 +232,7 @@ function StepRow(props: { step: ChangeLogStep; sessions: readonly ProjectSession
               other="# Änderungen"
             />
           </summary>
-          <ul className={styles.changes}>
+          <ul className={styles.changedRows}>
             {step.changes.map((change, changeIndex) => (
               // A step may change the same row twice; the position tells the entries apart.
               <ChangeItem key={changeIndex} change={change} />
@@ -244,26 +247,26 @@ function StepRow(props: { step: ChangeLogStep; sessions: readonly ProjectSession
 /** One changed row: its area and what happened to it, below it the fields with their values before and after. */
 function ChangeItem(props: { change: ChangeEntry }) {
   const { change } = props;
-  const fields = getFieldChanges(change);
+  const fieldChanges = getFieldChanges(change);
   return (
     <li>
-      <p className={styles.row}>
+      <p className={styles.changedRow}>
         {TABLE_LABEL[change.table] ?? change.table} {OP_LABEL[change.op]}
-        <span className={styles.key}>#{change.rowKey}</span>
+        <span className={styles.rowKey}>#{change.rowKey}</span>
       </p>
-      {fields.length > 0 && (
-        <dl className={styles.fields}>
-          {fields.map((field) => {
+      {fieldChanges.length > 0 && (
+        <dl className={styles.changedFields}>
+          {fieldChanges.map((fieldChange) => {
             // A field that was empty before has nothing to cross out.
-            const showsBefore = change.op !== "insert" && (change.op === "delete" || (field.before ?? "") !== "");
+            const showsBefore = change.op !== "insert" && (change.op === "delete" || (fieldChange.before ?? "") !== "");
             const showsAfter = change.op !== "delete";
             return (
-              <div key={field.field}>
-                <dt>{FIELD_LABEL[field.field] ?? field.field}</dt>
+              <div key={fieldChange.field}>
+                <dt>{FIELD_LABEL[fieldChange.field] ?? fieldChange.field}</dt>
                 <dd>
-                  {showsBefore && <del>{formatValue(field.before, SHOWN_VALUE_LENGTH, field.field)}</del>}
+                  {showsBefore && <del>{formatValue(fieldChange.before, SHOWN_VALUE_LENGTH, fieldChange.field)}</del>}
                   {showsBefore && showsAfter && " → "}
-                  {showsAfter && <ins>{formatValue(field.after, SHOWN_VALUE_LENGTH, field.field)}</ins>}
+                  {showsAfter && <ins>{formatValue(fieldChange.after, SHOWN_VALUE_LENGTH, fieldChange.field)}</ins>}
                 </dd>
               </div>
             );

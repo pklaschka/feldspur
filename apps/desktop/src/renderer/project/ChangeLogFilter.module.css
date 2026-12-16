@@ -14,12 +14,12 @@
   }
 
   /* The chips take the room the field leaves and wrap inside it. */
-  .sessions {
+  .sessionChips {
     flex: 1 1 0;
   }
 
   /* The icon stands inside the field, at its start. */
-  .query {
+  .queryField {
     position: relative;
     display: flex;
     align-items: center;

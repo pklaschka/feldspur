@@ -36,7 +36,7 @@ export function DatasetPreview(props: { dataset: DatasetInfo; projectDataset?: D
   });
   if (previewLines.length === 0) {
     return (
-      <p className={styles.none}>
+      <p className={styles.emptyPreview}>
         {props.projectDataset ? (
           <Trans>Weder im Projekt noch hier ist etwas eingetragen.</Trans>
         ) : (

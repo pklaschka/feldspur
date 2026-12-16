@@ -3,13 +3,13 @@
  * session counts in the key figures, the day with name and place, the track, and the counted facts with the state of
  * the output.
  *
- * **The track** is a time line of one day. All rows share one axis (`Axis` from `calendar.ts`): a span of clock times
+ * **The track** is a time line of one day. All rows share one axis (`Axis` from `calendar.ts`): a range of plain times
  * in ms since midnight of each session's own date, so 10:00 stands at the same place in every row even though the
  * days differ. A time before midnight is negative, one after the next midnight above 24 h (night shifts). Every place
  * in the track is a percentage of the axis's width (`getAxisPercent`): 0 % is `axis.startFromDayStartMs`, 100 % is `axis.endFromDayStartMs`.
  *
  * **The marks** come from the main process (`getCalendarMarks` in `packages/media/src/field-calendar.ts`), with their
- * times as the timeline counts them (local ms since 1970). `getFromDayStartMs` turns such a time into ms since midnight of the
+ * times as the timeline counts them (session time, `PlainDateTimeMs`). `getFromDayStartMs` turns such a time into ms since midnight of the
  * session's date, `getAxisPercent` that into a percentage. Recordings (audio, video) are bars from start to end, photos and
  * diary entries points; each kind has its own lane, a fixed height in the track. The graphic saved as SVG draws the
  * same marks with the same arithmetic.
@@ -36,16 +36,16 @@ import styles from "./CalendarRow.module.css";
  * clock axis, and the counted facts with the state of the output. A click into the track opens the session's timeline
  * at that time of day. Must stand in the list of `FieldCalendar`, whose columns it takes over.
  *
- * @param props See `RowProps`.
+ * @param props See `CalendarRowProps`.
  */
-export function CalendarRow(props: RowProps) {
+export function CalendarRow(props: CalendarRowProps) {
   const { i18n, t } = useLingui();
-  const { session, chosen } = props;
+  const { session, isChosen } = props;
   const sessionDateText = formatDate(session.date, i18n.locale);
   const sessionLabel = `${sessionDateText} ${session.title}`;
   return (
     <li className={styles.calendarRow}>
-      <Checkbox checked={chosen} onChange={props.onToggle}>
+      <Checkbox checked={isChosen} onChange={props.onChosenChange}>
         <span data-visually-hidden>
           {t({
             comment: "Field calendar: name of the tick box of a session; {sessionLabel}: its date and name",
@@ -61,24 +61,24 @@ export function CalendarRow(props: RowProps) {
           {session.place && ` · ${session.place}`}
         </span>
       </Link>
-      <Track {...props} sessionLabel={sessionLabel} />
-      <div className={styles.facts}>
-        <Facts session={session} />
+      <CalendarTrack {...props} sessionLabel={sessionLabel} />
+      <div className={styles.sessionFacts}>
+        <SessionFacts session={session} />
       </div>
     </li>
   );
 }
 
 /** What a row and its track need to know. */
-interface RowProps {
+interface CalendarRowProps {
   /** The session with its marks and counted facts, as the main process counted them for the overview. */
   session: OverviewSession;
   /** The axis all rows share (`getCalendarAxis`). */
   axis: Axis;
   /** Whether the session counts in the key figures and the graphic. */
-  chosen: boolean;
+  isChosen: boolean;
   /** Sets or removes the tick. */
-  onToggle: (chosen: boolean) => void;
+  onChosenChange: (isChosen: boolean) => void;
   /** Opens the session's timeline at a point in session time (`PlainDateTimeMs`); `undefined` just opens it. */
   onOpenAt: (plainDateTimeMs: PlainDateTimeMs | undefined) => void;
   /**
@@ -95,13 +95,13 @@ interface RowProps {
  *
  * @param props.sessionLabel Date and name of the session, for the button's name.
  */
-function Track(props: RowProps & { sessionLabel: string }) {
+function CalendarTrack(props: CalendarRowProps & { sessionLabel: string }) {
   const { t } = useLingui();
-  const { session, axis, chosen, sessionLabel } = props;
+  const { session, axis, isChosen, sessionLabel } = props;
   // Where in the track the pointer is, as a fraction of the axis (0 to 1); `null` while the track has no width.
   const getPointerAxisFraction = (event: MouseEvent<HTMLElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    return box.width > 0 ? Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) : null;
+    const trackBox = event.currentTarget.getBoundingClientRect();
+    return trackBox.width > 0 ? Math.min(1, Math.max(0, (event.clientX - trackBox.left) / trackBox.width)) : null;
   };
   return (
     <button
@@ -131,16 +131,16 @@ function Track(props: RowProps & { sessionLabel: string }) {
         <span
           key={tick}
           aria-hidden="true"
-          className={styles.hour}
+          className={styles.hourLine}
           style={toCSSVars({ "hour-axis-percent": `${getAxisPercent(axis, tick)}%` })}
         />
       ))}
       {/* Only the marks fade when the session does not count; text keeps its contrast. */}
-      <span className={styles.marks} data-skipped={!chosen || undefined}>
-        <Marks session={session} axis={axis} />
+      <span className={styles.marks} data-skipped={!isChosen || undefined}>
+        <CalendarMarks session={session} axis={axis} />
       </span>
       {session.marks.length === 0 && (
-        <span className={styles.nothing}>
+        <span className={styles.emptyTrackSentence}>
           <Trans>Noch nichts auf der Zeitachse</Trans>
         </span>
       )}
@@ -154,7 +154,7 @@ function Track(props: RowProps & { sessionLabel: string }) {
  * starts to the one where it ends; a point in time (photo, diary entry) has only a start. Lane, least width and
  * centring are decided in `CalendarMarkSign.module.css`.
  */
-function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
+function CalendarMarks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   const { session, axis } = props;
   return session.marks.map((calendarMark, markIndex) => {
     const startAxisPercent = getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.fromPlainDateTimeMs));
@@ -183,12 +183,12 @@ const getRoomLinkTarget = (sessionId: string, room: string) =>
  * not synced, sources far from the date) and for the state of the last export, each followed by a link to the room
  * that deals with it. A session without material only says so and links to collecting.
  */
-function Facts(props: { session: OverviewSession }) {
+function SessionFacts(props: { session: OverviewSession }) {
   const { session } = props;
   if (session.sources === 0) {
     return (
       <>
-        <p className={styles.counted}>
+        <p className={styles.countedFacts}>
           <Trans>Noch kein Material</Trans>
         </p>
         <p>
@@ -203,7 +203,7 @@ function Facts(props: { session: OverviewSession }) {
   const lineCount = session.output.lines;
   return (
     <>
-      <p className={styles.counted}>
+      <p className={styles.countedFacts}>
         <Plural
           comment="Field calendar, facts of a session: how many sources it has"
           value={sourceCount}
@@ -218,9 +218,9 @@ function Facts(props: { session: OverviewSession }) {
           other="# Zeilen"
         />
       </p>
-      <div className={styles.states}>
+      <div className={styles.sessionBadges}>
         <AttentionBadges session={session} />
-        <ExportState session={session} />
+        <ExportStateBadge session={session} />
         {session.exported !== "current" && session.output.durationMs > 0 && (
           <Link {...getRoomLinkTarget(session.sessionId, "output")}>
             <Trans>Zur Ausgabe</Trans>
@@ -271,7 +271,7 @@ function AttentionBadges(props: { session: OverviewSession }) {
 }
 
 /** State of the last export as a badge: current, stale (changed since), missing from its folder, or never exported. */
-function ExportState(props: { session: OverviewSession }) {
+function ExportStateBadge(props: { session: OverviewSession }) {
   switch (props.session.exported) {
     case "current":
       return (

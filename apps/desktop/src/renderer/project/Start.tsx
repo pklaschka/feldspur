@@ -39,7 +39,7 @@ export function Start(props: { findRoomPlaceLabel: FindRoomPlaceLabel }) {
     <div className={styles.start}>
       <div className={styles.column}>
         <div>
-          <div className={styles.name}>
+          <div className={styles.appName}>
             <img src={iconUrl} alt="" />
             <h1>{APP_NAME}</h1>
           </div>
@@ -47,13 +47,13 @@ export function Start(props: { findRoomPlaceLabel: FindRoomPlaceLabel }) {
             <Trans>Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeinsame Zeitachse.</Trans>
           </p>
         </div>
-        <div className={styles.ways}>
-          <CommandButton command={PROJECT_COMMANDS.newProject} variant="primary" className={styles.way} />
-          <CommandButton command={PROJECT_COMMANDS.openProject} className={styles.way} />
+        <div className={styles.projectWays}>
+          <CommandButton command={PROJECT_COMMANDS.newProject} variant="primary" className={styles.projectWay} />
+          <CommandButton command={PROJECT_COMMANDS.openProject} className={styles.projectWay} />
         </div>
         {error && <ErrorNote error={error} />}
         <Recent onOpen={openRecent} findRoomPlaceLabel={props.findRoomPlaceLabel} />
-        <p className={styles.help}>
+        <p className={styles.openingHelp}>
           <Trans comment="Start page, followed by the links “Sicherung als Kopie öffnen…” and “Handbuch”">
             Lässt sich ein Projekt nicht öffnen?
           </Trans>{" "}

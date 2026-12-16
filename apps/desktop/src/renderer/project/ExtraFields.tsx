@@ -80,16 +80,16 @@ function ExtraFieldRow(props: {
   const shownName =
     fieldName.trim() || t({ comment: "Extra fields: stands for a field without a name yet", message: "Feld" });
   return (
-    <div className={styles.pair}>
+    <div className={styles.extraFieldRow}>
       <TextInput
-        className={styles.name}
+        className={styles.fieldNameInput}
         aria-label={t({ comment: "Extra fields: name of the input for a field's name", message: "Feld" })}
         placeholder={t({ comment: "Extra fields: example for a field's name", message: "z. B. DOI" })}
         value={fieldName}
         onChange={(event) => props.onChange([event.target.value, fieldValue])}
       />
       <TextInput
-        className={styles.value}
+        className={styles.fieldValueInput}
         aria-label={t({
           comment: "Extra fields: name of the input for a field's value; {shownName}: the field's name",
           message: `Wert für ${shownName}`,

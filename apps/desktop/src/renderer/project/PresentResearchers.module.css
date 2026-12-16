@@ -10,12 +10,12 @@
     gap: var(--space-1) var(--space-2);
   }
 
-  .people {
+  .presentResearcherChips {
     display: contents;
   }
 
   /* One researcher: “TA · Testperson A” and the cross that takes them off, as the tags of a tag field. */
-  .person {
+  .presentResearcherChip {
     /* A chip is one line this high; its cross is a square of the same size. */
     --chip-line-height: 24px;
 

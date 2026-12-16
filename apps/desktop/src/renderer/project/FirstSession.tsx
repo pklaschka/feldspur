@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { NewSessionInput } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { Sheet } from "../ui/index.ts";
-import { CreateButton, NewSessionForm, useNewSession } from "./NewSessionForm.tsx";
+import { CreateSessionButton, NewSessionForm, useNewSessionForm } from "./NewSessionForm.tsx";
 import styles from "./FirstSession.module.css";
 
 /** What a room is for, as the outlook of an empty project lists it. */
@@ -23,7 +23,7 @@ export interface RoomOutlook {
  * @param props.rooms The rooms of a session in their order, as an outlook on the work ahead.
  */
 export function FirstSession(props: { rooms: readonly RoomOutlook[] }) {
-  const form = useNewSession();
+  const form = useNewSessionForm();
   return (
     <div className={styles.firstSession}>
       <div className={styles.start}>
@@ -35,7 +35,7 @@ export function FirstSession(props: { rooms: readonly RoomOutlook[] }) {
         </p>
         <NewSessionForm form={form}>
           <div>
-            <CreateButton disabled={form.pending} />
+            <CreateSessionButton disabled={form.isPending} />
           </div>
         </NewSessionForm>
       </div>

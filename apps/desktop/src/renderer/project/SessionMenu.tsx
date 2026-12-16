@@ -1,3 +1,7 @@
+/**
+ * The menu on a session's row in the bar on the left: what can be done with the session as a whole, as entries that
+ * ask the session actions (`SessionActions.tsx`).
+ */
 import { useLingui } from "@lingui/react/macro";
 import type { ProjectSession } from "../../shared/api.ts";
 import { useCommandInfo } from "../commands/index.ts";
@@ -15,8 +19,8 @@ import { useSessionActions } from "./SessionActions.tsx";
 export function SessionMenu(props: { session: ProjectSession; className?: string }) {
   const { t } = useLingui();
   const sessionActions = useSessionActions();
-  const rename = useCommandInfo(SESSION_COMMANDS.renameSession);
-  const { id, title: sessionTitle } = props.session;
+  const renameCommandInfo = useCommandInfo(SESSION_COMMANDS.renameSession);
+  const { id: sessionId, title: sessionTitle } = props.session;
   return (
     <MenuButton
       iconOnly
@@ -29,14 +33,20 @@ export function SessionMenu(props: { session: ProjectSession; className?: string
         message: `Mehr zu „${sessionTitle}“`,
       })}
     >
-      <MenuItem icon="pen" onSelect={() => sessionActions.openDetails(id)}>
+      <MenuItem icon="pen" onSelect={() => sessionActions.openDetails(sessionId)}>
         {t(SESSION_COMMANDS.sessionDetails.label)}
       </MenuItem>
-      <MenuItem keys={rename.keys} ariaKeys={rename.ariaKeys} onSelect={() => sessionActions.startRenaming(id)}>
+      <MenuItem
+        keys={renameCommandInfo.keys}
+        ariaKeys={renameCommandInfo.ariaKeys}
+        onSelect={() => sessionActions.startRenaming(sessionId)}
+      >
         {t({ comment: "Entry in a session's menu: renames the session", message: "Umbenennen" })}
       </MenuItem>
       <MenuSeparator />
-      <MenuItem onSelect={() => sessionActions.askToDelete(id)}>{t(SESSION_COMMANDS.deleteSession.label)}</MenuItem>
+      <MenuItem onSelect={() => sessionActions.askToDelete(sessionId)}>
+        {t(SESSION_COMMANDS.deleteSession.label)}
+      </MenuItem>
     </MenuButton>
   );
 }

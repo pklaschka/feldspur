@@ -1,5 +1,5 @@
 /**
- * The one line that places a project: how many sessions it has and which days they span. The overview shows it next
+ * The one line that places a project: how many sessions it has and the range of their days. The overview shows it next
  * to the project's name in the header.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -14,15 +14,15 @@ import { formatDate } from "../i18n/index.ts";
  */
 export function SessionDateRange(props: { sessions: ProjectInfo["sessions"] }) {
   const { i18n } = useLingui();
-  const days = props.sessions.map((session) => session.date).toSorted();
-  const sessionCount = days.length;
+  const plainDateStrings = props.sessions.map((session) => session.date).toSorted();
+  const sessionCount = plainDateStrings.length;
   if (sessionCount === 0) return null;
-  const firstDayText = formatDate(days[0]!, i18n.locale);
-  const lastDayText = formatDate(days.at(-1)!, i18n.locale);
+  const firstDayText = formatDate(plainDateStrings[0]!, i18n.locale);
+  const lastDayText = formatDate(plainDateStrings.at(-1)!, i18n.locale);
   return (
     <>
       <Plural
-        comment="Header of the overview, before the span of days: how many sessions the project has"
+        comment="Header of the overview, before the range of days: how many sessions the project has"
         value={sessionCount}
         one="# Einsatz"
         other="# Einsätze"
@@ -31,7 +31,7 @@ export function SessionDateRange(props: { sessions: ProjectInfo["sessions"] }) {
       {firstDayText === lastDayText ? (
         firstDayText
       ) : (
-        <Trans comment="Span of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026">
+        <Trans comment="Range of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026">
           {firstDayText} bis {lastDayText}
         </Trans>
       )}

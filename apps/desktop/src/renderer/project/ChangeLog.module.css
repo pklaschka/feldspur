@@ -17,7 +17,7 @@
    * Says that nothing is there or nothing fits. While it says nothing it stays in place for screen readers (a live
    * region that comes and goes is often not read out) but out of the flow, so the grid gives it no gap.
    */
-  .none {
+  .emptyChangeLogStatus {
     color: var(--muted);
 
     &:empty {
@@ -26,7 +26,7 @@
   }
 
   /* The moment of a step, on one line; its session beside it. */
-  .at {
+  .stepTime {
     color: var(--muted);
     font-size: var(--text-small);
     font-weight: var(--weight-normal);
@@ -40,7 +40,7 @@
   }
 
   /* What was done, set bold as in the design. */
-  .label {
+  .stepLabel {
     font-weight: var(--weight-strong);
     overflow-wrap: anywhere;
 
@@ -53,7 +53,7 @@
   }
 
   /* The number of changes, which opens the list of them; the chevron points down once it is open. */
-  .count {
+  .changeCount {
     display: flex;
     align-items: center;
     gap: var(--space-1);
@@ -82,23 +82,23 @@
     }
   }
 
-  .changes {
+  .changedRows {
     display: grid;
     gap: var(--space-2);
     padding-block: var(--space-2) var(--space-1);
   }
 
-  .row {
+  .changedRow {
     font-weight: var(--weight-strong);
   }
 
-  .key {
+  .rowKey {
     margin-inline-start: var(--space-2);
     color: var(--muted);
     font-weight: var(--weight-normal);
   }
 
-  .fields {
+  .changedFields {
     display: grid;
     grid-template-columns: var(--field-name-width) minmax(0, 1fr);
     gap: var(--field-gap) var(--space-3);

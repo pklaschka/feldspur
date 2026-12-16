@@ -56,7 +56,7 @@ export function ResearcherDialog(props: { open: boolean; researcher?: Researcher
 /** The dialog's form, made anew each time the dialog opens, so it starts from the person as they are now. */
 function ResearcherForm(props: { id: string; researcher?: ResearcherView; onDone: () => void }) {
   const { t } = useLingui();
-  const { saveMutation } = useResearchers();
+  const { saveResearcherMutation } = useResearchers();
   const [draft, setDraft] = useState<ResearcherInput>(() => {
     if (!props.researcher) return BLANK;
     const { name, short, orcid, note } = props.researcher;
@@ -68,8 +68,8 @@ function ResearcherForm(props: { id: string; researcher?: ResearcherView; onDone
     event.preventDefault();
     setSubmitTried(true);
     // A second press while the first is on its way would add the person twice.
-    if (!draft.name.trim() || saveMutation.isPending) return;
-    saveMutation.mutate({ id: props.researcher?.id, input: draft }, { onSuccess: props.onDone });
+    if (!draft.name.trim() || saveResearcherMutation.isPending) return;
+    saveResearcherMutation.mutate({ researcherId: props.researcher?.id, input: draft }, { onSuccess: props.onDone });
   };
   return (
     <form id={props.id} noValidate className={styles.researcherDialog} onSubmit={submit}>
@@ -91,7 +91,7 @@ function ResearcherForm(props: { id: string; researcher?: ResearcherView; onDone
       >
         <TextInput autoComplete="off" value={draft.note} onChange={(event) => change({ note: event.target.value })} />
       </Field>
-      {saveMutation.error && <ErrorNote error={saveMutation.error} />}
+      {saveResearcherMutation.error && <ErrorNote error={saveResearcherMutation.error} />}
     </form>
   );
 }

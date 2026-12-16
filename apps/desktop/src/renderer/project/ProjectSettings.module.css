@@ -13,7 +13,7 @@
     min-block-size: 100%;
   }
 
-  .parts {
+  .partNavigation {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -42,7 +42,7 @@
     }
   }
 
-  .part {
+  .openPart {
     min-inline-size: 0;
     max-inline-size: var(--page-width);
     padding: var(--space-5) var(--space-6);

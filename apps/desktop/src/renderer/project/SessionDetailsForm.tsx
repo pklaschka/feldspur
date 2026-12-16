@@ -14,7 +14,7 @@ import {
   toSessionDetailsDraft,
   type SessionDetailsDraft,
 } from "./sessionDetailsDraft.ts";
-import { useSessions } from "./useSessions.ts";
+import { useSessionMutations } from "./useSessionMutations.ts";
 import styles from "./SessionDetailsForm.module.css";
 
 /**
@@ -33,14 +33,14 @@ export function SessionDetailsForm(props: {
 }) {
   const { t } = useLingui();
   const sessionId = props.sessionView.session.id;
-  const { draft, setDraft, openedDraft, hasChanges, isFieldLeft, saveDraft, changeDraft, updateMutation } =
+  const { draft, setDraft, openedDraft, hasChanges, isFieldLeft, saveDraft, changeDraft, updateSessionMutation } =
     useSessionDetailsDraft(props.sessionView);
   const leave = () => {
     // Esc leaves the field without a blur: what was typed there is saved all the same.
     saveDraft();
     props.onClose();
   };
-  const isSaved = updateMutation.isSuccess && !updateMutation.isPending;
+  const isSaved = updateSessionMutation.isSuccess && !updateSessionMutation.isPending;
   return (
     <Dialog
       open={props.open}
@@ -49,9 +49,9 @@ export function SessionDetailsForm(props: {
       title={t({ comment: "Heading of the dialog with a session's details", message: "Einsatzdaten" })}
       actions={
         <SessionDetailsActions
-          savedAt={updateMutation.submittedAt}
+          savedAt={updateSessionMutation.submittedAt}
           isSaved={isSaved}
-          canDiscard={hasChanges && !updateMutation.isPending}
+          canDiscard={hasChanges && !updateSessionMutation.isPending}
           onDelete={() => props.onDelete(sessionId)}
           onDiscard={() => {
             setDraft(openedDraft);
@@ -73,10 +73,10 @@ export function SessionDetailsForm(props: {
         />
         <SessionDataset
           sessionDataset={draft.dataset}
-          savedAt={isSaved ? updateMutation.submittedAt : 0}
+          savedAt={isSaved ? updateSessionMutation.submittedAt : 0}
           onChange={(dataset, isComplete) => changeDraft({ dataset }, isComplete)}
         />
-        {updateMutation.error && <ErrorNote error={updateMutation.error} />}
+        {updateSessionMutation.error && <ErrorNote error={updateSessionMutation.error} />}
       </div>
     </Dialog>
   );
@@ -92,7 +92,7 @@ export function SessionDetailsForm(props: {
  */
 function useSessionDetailsDraft(sessionView: SessionView) {
   const { t } = useLingui();
-  const { updateMutation } = useSessions();
+  const { updateSessionMutation } = useSessionMutations();
   const sessionId = sessionView.session.id;
   const savedDraft = toSessionDetailsDraft(sessionView);
   const [openedDraft] = useState(savedDraft);
@@ -103,10 +103,13 @@ function useSessionDetailsDraft(sessionView: SessionView) {
   const sentDraftRef = useRef<SessionDetailsDraft | null>(null);
   const saveDraft = (draftToSave: SessionDetailsDraft = draft) => {
     setIsFieldLeft(true);
-    const sessionPatch = getSessionPatch(draftToSave, (updateMutation.isPending && sentDraftRef.current) || savedDraft);
+    const sessionPatch = getSessionPatch(
+      draftToSave,
+      (updateSessionMutation.isPending && sentDraftRef.current) || savedDraft,
+    );
     if (!sessionPatch) return;
     sentDraftRef.current = draftToSave;
-    updateMutation.mutate({ sessionId, patch: sessionPatch }, { onSuccess: () => announce(t(SAVED)) });
+    updateSessionMutation.mutate({ sessionId, patch: sessionPatch }, { onSuccess: () => announce(t(SAVED)) });
   };
   const changeDraft: DraftChange = (changedFields, isComplete = false) => {
     const changedDraft = { ...draft, ...changedFields };
@@ -114,7 +117,7 @@ function useSessionDetailsDraft(sessionView: SessionView) {
     if (isComplete) saveDraft(changedDraft);
   };
   const hasChanges = getSessionPatch(openedDraft, savedDraft) !== null || getSessionPatch(draft, savedDraft) !== null;
-  return { draft, setDraft, openedDraft, hasChanges, isFieldLeft, saveDraft, changeDraft, updateMutation };
+  return { draft, setDraft, openedDraft, hasChanges, isFieldLeft, saveDraft, changeDraft, updateSessionMutation };
 }
 
 /** How a field of the form hands on what was typed; `isComplete` saves at once, without waiting for leaving. */
@@ -150,7 +153,7 @@ function TitleAndDayFields(props: { draft: SessionDetailsDraft; isFieldLeft: boo
       >
         <TextInput
           type="date"
-          className={styles.date}
+          className={styles.dateInput}
           value={draft.plainDateString}
           onChange={(event) => props.onChange({ plainDateString: event.target.value })}
         />
@@ -208,7 +211,7 @@ function LookbackField(props: { draft: SessionDetailsDraft; isFieldLeft: boolean
       error={isWrong && <Trans>Trag eine Zahl von 0 bis 1440 Minuten ein.</Trans>}
       hint={<Trans>So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht.</Trans>}
     >
-      <span className={styles.minutes}>
+      <span className={styles.minutesUnit}>
         <TextInput
           inputMode="decimal"
           value={props.draft.lookbackMinutesText}
@@ -238,13 +241,13 @@ function SessionDetailsActions(props: {
     <>
       <Button
         variant="ghost"
-        className={styles.delete}
+        className={styles.deleteButton}
         tooltip={<Trans>Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind.</Trans>}
         onClick={props.onDelete}
       >
         <Trans comment="Button in the session's details: asks whether to delete the session">Einsatz löschen…</Trans>
       </Button>
-      <SavedMark savedAt={props.savedAt} isShown={props.isSaved} className={styles.saved} />
+      <SavedMark savedAt={props.savedAt} isShown={props.isSaved} className={styles.savedMark} />
       <Button variant="ghost" disabled={!props.canDiscard} onClick={props.onDiscard}>
         <Trans comment="Button: restores the details as they were when the dialog was opened">
           Änderungen verwerfen
