@@ -3,6 +3,7 @@
  * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (axisRange, zoom, ruler),
  * what lies on which track, where the arrow keys lead, and the room as the user meets it.
  */
+import { toPlainTimeString } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
@@ -596,6 +597,34 @@ describe("room “Zeitachse”", () => {
     // Then
     expect(playback.get().positionPlainDateTimeMs).toBe(positionPlainDateTimeMs);
     expect(field.value).toBe("11:00:30");
+  });
+
+  it("puts the playhead where a click on the tracks lands, but not for a click on a track's header", async () => {
+    // Given: tracks 800 px wide behind headers 200 px wide, the whole axis in view
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+    const scroller = document.querySelector<HTMLElement>('main section[aria-label="Zeitachse"] > div')!;
+    const header = scroller.querySelector<HTMLElement>("[data-track-header]")!;
+    Object.defineProperty(scroller, "clientWidth", { configurable: true, value: 1000 });
+    Object.defineProperty(header, "offsetWidth", { configurable: true, value: 200 });
+    await fire(scroller, new Event("scroll"));
+    const axisRange = getAxisRange(sessionView)!;
+    const middlePlainDateTimeMs = getPlainDateTimeMsAtAxisFraction(axisRange, 0.5);
+    const startPlainDateTimeMs = playback.get().positionPlainDateTimeMs;
+
+    // When: a click on a header whose open menu reaches over the tracks
+    await fire(header, new MouseEvent("click", { bubbles: true, clientX: 600 }));
+
+    // Then: the playhead stays
+    expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs);
+
+    // When: a click in the middle of the tracks
+    await fire(scroller, new MouseEvent("click", { bubbles: true, clientX: 600 }));
+
+    // Then: the playhead is in the middle of the axis, and the time field says so
+    expect(playback.get().positionPlainDateTimeMs).toBe(middlePlainDateTimeMs);
+    expect(document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!.value).toBe(
+      toPlainTimeString(middlePlainDateTimeMs),
+    );
   });
 
   it("plays from the menu also while the time field has the focus", async () => {
