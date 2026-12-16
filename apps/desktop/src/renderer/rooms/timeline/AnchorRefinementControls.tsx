@@ -31,60 +31,12 @@ export interface AnchorRefinementControlsProps {
  * sound; they live here with their button. A file that cannot be played is named below the row, as in “Zur Kontrolle
  * anhören”, and “Anhören” rests.
  */
-// long-function: one row of controls, read left to right as it stands on the screen
 export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
   const { t } = useLingui();
-  const getMediaAddress = useMediaAddress();
-  const pair = getRefinementStereoPair(props.anchorRefinement, props.refinementOffsetMs);
-  const pairPlayer = useStereoPairPlayer(pair, { autoStart: false, listenDurationMs: LISTEN_DURATION_MS });
-  const leftLabel = pair.left.label;
-  const rightLabel = pair.right.label;
-  const visibleDurationLabel = t({
-    comment: "Label of the choice in fine alignment of how much time the waveforms show",
-    message: "Ausschnitt",
-  });
-  const scaleLabel = t({
-    comment: "Label of the choice in fine alignment of how the height of the waveforms is scaled",
-    message: "Skala",
-  });
   return (
     <div className={styles.anchorRefinementControls}>
-      <FieldGroup label={visibleDurationLabel} className={styles.choice}>
-        <Segmented
-          size="sm"
-          label={visibleDurationLabel}
-          value={props.visibleDuration}
-          onChange={props.onVisibleDurationChange}
-          options={[
-            // lingui-set comment="Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show"
-            { value: "oneSecond", label: t`1 s` },
-            { value: "fiveSeconds", label: t`5 s` },
-            { value: "thirtySeconds", label: t`30 s` },
-            // lingui-reset
-          ]}
-        />
-      </FieldGroup>
-      <FieldGroup label={scaleLabel} className={styles.choice}>
-        <Segmented
-          size="sm"
-          label={scaleLabel}
-          value={props.scale}
-          onChange={props.onScaleChange}
-          options={[
-            {
-              value: "log",
-              label: t({
-                comment: "Choice of “Skala” in fine alignment: decibels, quiet parts stay visible",
-                message: "dB",
-              }),
-            },
-            {
-              value: "linear",
-              label: t({ comment: "Choice of “Skala” in fine alignment: heights as measured", message: "linear" }),
-            },
-          ]}
-        />
-      </FieldGroup>
+      <VisibleDurationChoice visibleDuration={props.visibleDuration} onChange={props.onVisibleDurationChange} />
+      <ScaleChoice scale={props.scale} onChange={props.onScaleChange} />
       <Button
         size="sm"
         aria-disabled={props.isAligning || undefined}
@@ -98,6 +50,84 @@ export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
           Automatisch ausrichten
         </Trans>
       </Button>
+      <ListenControls anchorRefinement={props.anchorRefinement} refinementOffsetMs={props.refinementOffsetMs} />
+    </div>
+  );
+}
+
+/** The choice “Ausschnitt”: how many seconds the waveforms show. */
+function VisibleDurationChoice(props: {
+  visibleDuration: VisibleDuration;
+  onChange: (visibleDuration: VisibleDuration) => void;
+}) {
+  const { t } = useLingui();
+  const visibleDurationLabel = t({
+    comment: "Label of the choice in fine alignment of how much time the waveforms show",
+    message: "Ausschnitt",
+  });
+  return (
+    <FieldGroup label={visibleDurationLabel} className={styles.choice}>
+      <Segmented
+        size="sm"
+        label={visibleDurationLabel}
+        value={props.visibleDuration}
+        onChange={props.onChange}
+        options={[
+          // lingui-set comment="Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show"
+          { value: "oneSecond", label: t`1 s` },
+          { value: "fiveSeconds", label: t`5 s` },
+          { value: "thirtySeconds", label: t`30 s` },
+          // lingui-reset
+        ]}
+      />
+    </FieldGroup>
+  );
+}
+
+/** The choice “Skala”: the height of the waveforms in decibels, where quiet parts stay visible, or as measured. */
+function ScaleChoice(props: { scale: WaveformScale; onChange: (scale: WaveformScale) => void }) {
+  const { t } = useLingui();
+  const scaleLabel = t({
+    comment: "Label of the choice in fine alignment of how the height of the waveforms is scaled",
+    message: "Skala",
+  });
+  return (
+    <FieldGroup label={scaleLabel} className={styles.choice}>
+      <Segmented
+        size="sm"
+        label={scaleLabel}
+        value={props.scale}
+        onChange={props.onChange}
+        options={[
+          {
+            value: "log",
+            label: t({
+              comment: "Choice of “Skala” in fine alignment: decibels, quiet parts stay visible",
+              message: "dB",
+            }),
+          },
+          {
+            value: "linear",
+            label: t({ comment: "Choice of “Skala” in fine alignment: heights as measured", message: "linear" }),
+          },
+        ]}
+      />
+    </FieldGroup>
+  );
+}
+
+/**
+ * “Anhören” with its hint and its two players, which only sound: the recording that stands still in the left ear, the
+ * moved one in the right. A file that cannot be played is named below, and the button rests.
+ */
+function ListenControls(props: { anchorRefinement: AnchorRefinement; refinementOffsetMs: number }) {
+  const getMediaAddress = useMediaAddress();
+  const stereoPair = getRefinementStereoPair(props.anchorRefinement, props.refinementOffsetMs);
+  const pairPlayer = useStereoPairPlayer(stereoPair, { autoStart: false, listenDurationMs: LISTEN_DURATION_MS });
+  const leftLabel = stereoPair.left.label;
+  const rightLabel = stereoPair.right.label;
+  return (
+    <>
       <Button
         size="sm"
         icon="headphones"
@@ -115,13 +145,13 @@ export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
       </p>
       <audio
         {...pairPlayer.leftPlayerProps}
-        src={getMediaAddress(pair.left.sourceId)}
+        src={getMediaAddress(stereoPair.left.sourceId)}
         crossOrigin="anonymous"
         preload="auto"
       />
       <audio
         {...pairPlayer.rightPlayerProps}
-        src={getMediaAddress(pair.right.sourceId)}
+        src={getMediaAddress(stereoPair.right.sourceId)}
         crossOrigin="anonymous"
         preload="auto"
       />
@@ -134,6 +164,6 @@ export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
           </Trans>
         }
       />
-    </div>
+    </>
   );
 }
