@@ -93,8 +93,14 @@ function registerSessionIpc(): void {
     if (runningImports.has(sessionId)) throw E.deleteWhileImport();
     if (getExportingSessionId() === sessionId) throw E.deleteWhileExport();
     if (runningAnalyses.has(sessionId)) throw E.deleteWhileAnalysis();
+    const deletedSessionTitle = store.getSession(sessionId).title;
+    const deletedSessionSourceCount = store.listSources(sessionId).length;
     store.deleteSession(sessionId);
-    return requireProjectInfo();
+    return {
+      project: requireProjectInfo(),
+      deletedSessionTitle,
+      deletedSessionSourceCount,
+    };
   });
 }
 

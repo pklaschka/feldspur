@@ -45,7 +45,7 @@ interface RouterContext {
 }
 
 /** A project answers within a few milliseconds; only a wait longer than this shows “Lädt …”. */
-const PENDING_AFTER_MS = 200;
+const PENDING_DELAY_DURATION_MS = 200;
 
 /**
  * For the two routes right below the root: the project is fetched before the route is drawn, not by the first
@@ -55,7 +55,7 @@ const PENDING_AFTER_MS = 200;
 const WITH_PROJECT = {
   loader: ({ context }: { context: RouterContext }) =>
     context.queryClient.ensureQueryData(getProjectQuery(context.platform)),
-  pendingMs: PENDING_AFTER_MS,
+  pendingMs: PENDING_DELAY_DURATION_MS,
   pendingComponent: PendingPage,
 };
 

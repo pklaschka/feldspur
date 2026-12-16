@@ -42,6 +42,16 @@ const createProjectWith = (...sessions: ProjectSession[]): ProjectInfo => ({
   name: "Zoobesuche",
   sessions,
 });
+/** What deleting a session answers: the project without it, its name and how many files it had. */
+const createSessionDeletion = (
+  deleted: ProjectSession,
+  deletedSessionSourceCount: number,
+  ...rest: ProjectSession[]
+) => ({
+  project: createProjectWith(...rest),
+  deletedSessionTitle: deleted.title,
+  deletedSessionSourceCount,
+});
 const S1 = createSessionAt("s1", "Zoo, erster Tag", "2026-09-14", "Zoo");
 const S2 = createSessionAt("s2", "Zoo, zweiter Tag", "2026-09-21");
 const PROJECT = createProjectWith(S1, S2);
@@ -477,7 +487,7 @@ describe("session details", () => {
 
 describe("deleting a session", () => {
   it("asks first, with the safe answer in focus, and leads to the overview once the open session is gone", async () => {
-    const deleteSession = vi.fn(async () => createProjectWith(S2));
+    const deleteSession = vi.fn(async () => createSessionDeletion(S1, 3, S2));
     const { history } = await openApp("/session/s1/material", PROJECT, {
       deleteSession,
       getSession: async () => createView(S1),
@@ -496,25 +506,42 @@ describe("deleting a session", () => {
     expect(openDialog()).toBeNull();
   });
 
-  it("stays where it is when another session is deleted, and announces the step with the way back", async () => {
-    const { history } = await openApp("/session/s1/material", PROJECT, {
-      deleteSession: async () => createProjectWith(S1),
+  /** Opens the first session and deletes the second, which had `sourceCount` files; the history then has the step. */
+  async function deleteSecondSession(sourceCount: number) {
+    let historyStep = { undo: null as string | null, redo: null, serial: 0 };
+    const opened = await openApp("/session/s1/material", PROJECT, {
+      deleteSession: async () => {
+        historyStep = { undo: "Einsatz gelöscht", redo: null, serial: 1 };
+        return createSessionDeletion(S2, sourceCount, S1);
+      },
       getSession: async () => createView(S1),
+      historyState: async () => historyStep,
     });
     const menu = document.querySelectorAll('nav [role="menu"]')[2]!;
     await click(
       [...menu.querySelectorAll('[role="menuitem"]')].find((menuItem) => menuItem.textContent === "Einsatz löschen…"),
     );
     await click(getDialogButton("Einsatz löschen"));
+    return opened;
+  }
+
+  it("stays where it is when another session is deleted, and names it in the message with the way back", async () => {
+    const { history } = await deleteSecondSession(4);
     expect(history.location.pathname).toBe("/session/s1/material");
     expect(showsUndoMessage("Einsatz gelöscht")).toBe(true);
+    expect(getToasts()).toEqual(["Einsatz „Zoo, zweiter Tag“ gelöscht.Rückgängig"]);
+  });
+
+  it("says in the message when the deleted session had no material yet", async () => {
+    await deleteSecondSession(0);
+    expect(getToasts()).toEqual(["Einsatz „Zoo, zweiter Tag“ gelöscht. Er hatte noch kein Material.Rückgängig"]);
   });
 });
 
 describe("the cache after a session is deleted", () => {
   it("keeps nothing of the deleted session, and everything of the others", async () => {
     // Given: both sessions have a view, envelopes and the notes that live only in the cache
-    const platform = createFakePlatform({ deleteSession: async () => createProjectWith(S2) });
+    const platform = createFakePlatform({ deleteSession: async () => createSessionDeletion(S1, 0, S2) });
     const client = createQueryClient();
     const getSessionQueryKeys = (sessionId: string) => [
       getSessionViewQuery(platform, sessionId).queryKey,

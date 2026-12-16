@@ -52,6 +52,7 @@ import type {
   RecentProject,
   ResearcherInput,
   ResearcherView,
+  SessionDeletion,
   SessionPatch,
 } from "./project.ts";
 import type {
@@ -162,7 +163,7 @@ export interface ProjectApi {
   createSession(input: NewSessionInput): Promise<ProjectInfo>;
   updateSession(sessionId: string, patch: SessionPatch): Promise<{ sessionView: SessionView; project: ProjectInfo }>;
   /** Remove a session including sources, evidence, diary and transcript from the project (original files stay). */
-  deleteSession(sessionId: string): Promise<ProjectInfo>;
+  deleteSession(sessionId: string): Promise<SessionDeletion>;
   /**
    * Key figures of all sessions for the overview: what went in, what the export yields and whether it already exists
    * like that. Describes the state in the project.

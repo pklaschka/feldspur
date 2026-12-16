@@ -2392,6 +2392,11 @@ msgstr "Collecting"
 msgid "Einsatz"
 msgstr "Field session"
 
+#. Message after deleting a session; {sessionTitle}: its name
+#: apps/desktop/src/renderer/project/useSessionMutations.ts
+msgid "Einsatz „{sessionTitle}“ gelöscht."
+msgstr "Field session “{sessionTitle}” deleted."
+
 #. Heading of the question before deleting a session; {sessionTitle}: its name
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 msgid "Einsatz „{sessionTitle}“ löschen?"
@@ -2526,6 +2531,11 @@ msgstr "Episodes appear once the audio tracks have been analyzed."
 #: apps/desktop/src/renderer/rooms/timeline/TimelineToolbar.tsx
 msgid "Episoden zeigen"
 msgstr "Show episodes"
+
+#. Message after deleting a session, after its name: the session had no files
+#: apps/desktop/src/renderer/project/useSessionMutations.ts
+msgid "Er hatte noch kein Material."
+msgstr "It had no material yet."
 
 #. {backupFolderPath}: the folder of the backups
 #: apps/desktop/src/renderer/errors/texts/main.ts

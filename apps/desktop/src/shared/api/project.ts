@@ -101,6 +101,18 @@ export interface ProjectInfo {
   sessions: FieldSession[];
 }
 
+/**
+ * Reply to deleting a session: the project without it, and the values the message about the step names (the UI writes
+ * the sentence, “Einsatz „Sommerfest“ gelöscht. Er hatte noch kein Material.”).
+ */
+export interface SessionDeletion {
+  project: ProjectInfo;
+  /** Name of the deleted session. */
+  deletedSessionTitle: string;
+  /** How many sources (files) the deleted session had; 0 when it had no material yet. */
+  deletedSessionSourceCount: number;
+}
+
 /** Details for a new session. */
 export interface NewSessionInput {
   title: string;

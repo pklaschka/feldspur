@@ -246,4 +246,36 @@ export const SESSION_STATES: readonly GalleryState[] = [
     title: "Question before a session is deleted",
     render: showAfterSteps([{ click: SESSION_MENU }, { click: getMenuEntrySelector(3) }], showApp(ROOM)),
   },
+  {
+    id: "session-deleted",
+    design: "einsatz-geloescht",
+    group: "project",
+    title: "Message after a session without material was deleted, with “Rückgängig”",
+    render: showAfterSteps(
+      [
+        { click: 'nav li:nth-of-type(2) button[aria-haspopup="menu"]' },
+        { click: 'nav li:nth-of-type(2) [role="menu"] [role="menuitem"]:nth-of-type(3)' },
+        // “Einsatz löschen”: the last of the dialog's buttons
+        { click: "dialog[open] > div:last-child > button:last-child" },
+      ],
+      showApp(`/session/${SESSION_ID}/timeline`, getDeletingSessionCalls()),
+    ),
+  },
 ];
+
+/** A stand-in that deletes the second session, which had no files yet, as one step of the history. */
+function getDeletingSessionCalls(): Partial<Platform> {
+  let historyState = { undo: null as string | null, redo: null, serial: 0 };
+  const [openSession, deletedSession, ...rest] = PROJECT.sessions;
+  return {
+    historyState: async () => historyState,
+    deleteSession: async () => {
+      historyState = { undo: "Einsatz gelöscht", redo: null, serial: 1 };
+      return {
+        project: { ...PROJECT, sessions: [openSession!, ...rest] },
+        deletedSessionTitle: deletedSession!.title,
+        deletedSessionSourceCount: 0,
+      };
+    },
+  };
+}
