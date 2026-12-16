@@ -52,19 +52,19 @@ function seed(title: string, checksum: string) {
 describe("change log in a session's output folder", () => {
   it("contains only changes to this session, including its deleted sources", () => {
     // Given: two sessions, transcribing in both
-    const a = seed("Wochenmarkt", "1");
-    const b = seed("Flohmarkt", "2");
+    const weeklyMarket = seed("Wochenmarkt", "1");
+    const fleaMarket = seed("Flohmarkt", "2");
     store.history.record("Zeile angelegt", () =>
-      addLine(store, a.audio.id, { atMediaMs: 1_000, speaker: "", text: "Äpfel" }),
+      addLine(store, weeklyMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Äpfel" }),
     );
     store.history.record("Zeile angelegt", () =>
-      addLine(store, b.audio.id, { atMediaMs: 1_000, speaker: "", text: "Teller" }),
+      addLine(store, fleaMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Teller" }),
     );
     // And: the source of the first session is deleted afterwards
-    store.history.record("Quelle entfernt", () => store.deleteSource(a.audio.id));
+    store.history.record("Quelle entfernt", () => store.deleteSource(weeklyMarket.audio.id));
 
     // When: the change log of the first session is created
-    const csv = formatSessionChangeLogCsv(store.history, a.session.id);
+    const csv = formatSessionChangeLogCsv(store.history, weeklyMarket.session.id);
 
     // Then: it contains the session, its line and the deletion, but nothing from the other session
     expect(csv).toContain("Wochenmarkt");
@@ -78,33 +78,33 @@ describe("change log in a session's output folder", () => {
 describe("change log in the UI", () => {
   /** Two sessions with a line each, the first one's source deleted, and a step on the whole project. */
   function seedLog() {
-    const a = seed("Wochenmarkt", "1");
-    const b = seed("Flohmarkt", "2");
+    const weeklyMarket = seed("Wochenmarkt", "1");
+    const fleaMarket = seed("Flohmarkt", "2");
     store.history.record("Zeile angelegt", () =>
-      addLine(store, a.audio.id, { atMediaMs: 1_000, speaker: "", text: "Äpfel" }),
+      addLine(store, weeklyMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Äpfel" }),
     );
     store.history.record("Zeile angelegt", () =>
-      addLine(store, b.audio.id, { atMediaMs: 1_000, speaker: "", text: "Teller" }),
+      addLine(store, fleaMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Teller" }),
     );
-    store.history.record("Quelle entfernt", () => store.deleteSource(a.audio.id));
+    store.history.record("Quelle entfernt", () => store.deleteSource(weeklyMarket.audio.id));
     store.history.record("Person hinzugefügt", () => store.addPerson({ name: "Testperson A" }));
-    return { a, b };
+    return { weeklyMarket, fleaMarket };
   }
   const getLabels = (steps: { label: string | null }[]) => steps.map((step) => step.label);
 
   it("names the sessions of every step, also those of a deleted source, and none for the project or its creation", () => {
     // Given
-    const { a, b } = seedLog();
+    const { weeklyMarket, fleaMarket } = seedLog();
     // When
     const steps = getChangeLogSteps(store, { limit: 50 });
     // Then
     expect(steps.map((step) => [step.label, step.sessionIds])).toEqual([
       ["Person hinzugefügt", []],
-      ["Quelle entfernt", [a.session.id]],
-      ["Zeile angelegt", [b.session.id]],
-      ["Zeile angelegt", [a.session.id]],
-      ["Flohmarkt angelegt", [b.session.id]],
-      ["Wochenmarkt angelegt", [a.session.id]],
+      ["Quelle entfernt", [weeklyMarket.session.id]],
+      ["Zeile angelegt", [fleaMarket.session.id]],
+      ["Zeile angelegt", [weeklyMarket.session.id]],
+      ["Flohmarkt angelegt", [fleaMarket.session.id]],
+      ["Wochenmarkt angelegt", [weeklyMarket.session.id]],
       [null, []],
     ]);
   });
@@ -116,22 +116,26 @@ describe("change log in the UI", () => {
     ${"the search “Person”"}                                          | ${["Person hinzugefügt"]}
     ${"the second session and “äpfel”"}                               | ${[]}
   `("narrowed to $filter, it lists $labels", ({ filter, labels }) => {
-    const { a, b } = seedLog();
+    const { weeklyMarket, fleaMarket } = seedLog();
     const request = {
-      "the first session": { sessionId: a.session.id },
+      "the first session": { sessionId: weeklyMarket.session.id },
       "the search “äpfel” (also in the lines a deletion took along)": { query: "äpfel" },
       "the search “Person”": { query: "Person" },
-      "the second session and “äpfel”": { sessionId: b.session.id, query: "äpfel" },
+      "the second session and “äpfel”": { sessionId: fleaMarket.session.id, query: "äpfel" },
     }[filter as string];
     expect(getLabels(getChangeLogSteps(store, { limit: 50, ...request }))).toEqual(labels);
   });
 
   it("fills a narrowed page from further back, and the next page starts before its oldest step", () => {
     // Given
-    const { a } = seedLog();
+    const { weeklyMarket } = seedLog();
     // When
-    const firstPage = getChangeLogSteps(store, { limit: 2, sessionId: a.session.id });
-    const nextPage = getChangeLogSteps(store, { limit: 2, sessionId: a.session.id, before: firstPage.at(-1)!.step });
+    const firstPage = getChangeLogSteps(store, { limit: 2, sessionId: weeklyMarket.session.id });
+    const nextPage = getChangeLogSteps(store, {
+      limit: 2,
+      sessionId: weeklyMarket.session.id,
+      before: firstPage.at(-1)!.step,
+    });
     // Then
     expect(getLabels(firstPage)).toEqual(["Quelle entfernt", "Zeile angelegt"]);
     expect(getLabels(nextPage)).toEqual(["Wochenmarkt angelegt"]);
@@ -191,10 +195,12 @@ describe("newest changes per backup", () => {
 
 describe("labels in the change log", () => {
   it("every table of the project file has a German name, except caches and the log itself", () => {
-    const tables = [...MIGRATIONS.join("\n").matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/g)].map((m) => m[1]!);
+    const tables = [...MIGRATIONS.join("\n").matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/g)].map(
+      (tableMatch) => tableMatch[1]!,
+    );
     const without = new Set(["audio_analysis", "export_records", "change_log"]);
-    expect(tables.filter((t) => !without.has(t) && !(t in TABLE_LABEL))).toEqual([]);
-    expect(Object.keys(TABLE_LABEL).filter((t) => !tables.includes(t))).toEqual([]);
+    expect(tables.filter((table) => !without.has(table) && !(table in TABLE_LABEL))).toEqual([]);
+    expect(Object.keys(TABLE_LABEL).filter((table) => !tables.includes(table))).toEqual([]);
   });
 
   const change = (table: string) => ({ table, op: "insert" as const, rowKey: "1", before: null, after: {} });
