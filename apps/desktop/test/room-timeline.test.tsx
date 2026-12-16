@@ -694,6 +694,28 @@ describe("room “Zeitachse”", () => {
     expect(keyUp.defaultPrevented).toBe(true);
   });
 
+  it("leaves the space bar to another button that has the focus, so it presses that button", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+    const clockIsRightButton = [...document.querySelectorAll<HTMLElement>("main tbody button")].find(
+      (button) => button.textContent === "Uhr stimmt",
+    )!;
+    await settleAfter(() => clockIsRightButton.focus());
+
+    // When
+    await fire(clockIsRightButton, new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+
+    // Then: nothing plays
+    expect(playback.get().playing).toBe(false);
+
+    // When: the same key with the focus nowhere in particular
+    await settleAfter(() => clockIsRightButton.blur());
+    await fire(document.body, new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+
+    // Then
+    expect(playback.get().playing).toBe(true);
+  });
+
   it("opens a recording in the transcription on a double click", async () => {
     // Given
     const app = await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
