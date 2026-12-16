@@ -11,7 +11,7 @@ import type { OtherDay, ScanTally, SourceView } from "../shared/api.ts";
 /** Kinds with their own device; diary and notes belong to collective devices and do not count as a device. */
 const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
 
-/** Summary of the sources `ids` (only the newly added ones) from the rows of the view. */
+/** Summary of the sources `ids` (only the newly added ones) from the sources of the view. */
 export function getScanTally(sources: readonly SourceView[], ids: ReadonlySet<string>): ScanTally {
   const kinds: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
@@ -28,8 +28,9 @@ export function getScanTally(sources: readonly SourceView[], ids: ReadonlySet<st
       fromPlainDateTimeMs === null
         ? source.startPlainDateTimeMs
         : Math.min(fromPlainDateTimeMs, source.startPlainDateTimeMs);
-    const end = source.endPlainDateTimeMs ?? source.startPlainDateTimeMs;
-    toPlainDateTimeMs = toPlainDateTimeMs === null ? end : Math.max(toPlainDateTimeMs, end);
+    const endPlainDateTimeMs = source.endPlainDateTimeMs ?? source.startPlainDateTimeMs;
+    toPlainDateTimeMs =
+      toPlainDateTimeMs === null ? endPlainDateTimeMs : Math.max(toPlainDateTimeMs, endPlainDateTimeMs);
   }
   return { kinds, devices: devices.size, fromPlainDateTimeMs, toPlainDateTimeMs, durationMs };
 }
@@ -38,18 +39,24 @@ export function getScanTally(sources: readonly SourceView[], ids: ReadonlySet<st
  * The sources `ids` (the newly added ones) that lie on another day than the session, by day: a card with two days
  * of material was probably meant for two sessions. Files without a time say nothing and are left out.
  *
- * @param sessionDate The session's calendar day, “2026-09-14”.
+ * @param sessionPlainDateString The session's calendar day, “2026-09-14”.
  */
 export function findOtherDays(
   sources: readonly SourceView[],
   ids: ReadonlySet<string>,
-  sessionDate: string,
+  sessionPlainDateString: string,
 ): OtherDay[] {
-  const days = new Map<string, string[]>();
+  const sourceIdsByPlainDateString = new Map<string, string[]>();
   for (const source of sources) {
     if (!ids.has(source.id) || source.startPlainDateTimeMs === null) continue;
-    const date = toPlainDateString(source.startPlainDateTimeMs);
-    if (date !== sessionDate) days.set(date, [...(days.get(date) ?? []), source.id]);
+    const plainDateString = toPlainDateString(source.startPlainDateTimeMs);
+    if (plainDateString !== sessionPlainDateString)
+      sourceIdsByPlainDateString.set(plainDateString, [
+        ...(sourceIdsByPlainDateString.get(plainDateString) ?? []),
+        source.id,
+      ]);
   }
-  return [...days].map(([date, sourceIds]) => ({ date, sourceIds })).toSorted((a, b) => a.date.localeCompare(b.date));
+  return [...sourceIdsByPlainDateString]
+    .map(([plainDateString, sourceIds]) => ({ plainDateString, sourceIds }))
+    .toSorted((a, b) => a.plainDateString.localeCompare(b.plainDateString));
 }

@@ -233,7 +233,7 @@ export function registerSyncIpc(): void {
   // Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence.
   handleSessionChange(
     IPC.confirmPlacement,
-    (store, sourceId: string, _startMs: number) =>
+    (store, sourceId: string, _startPlainDateTimeMs: number) =>
       `${NOTIFYING_STEP.placementConfirmed}: ${store.getSource(sourceId).label}`,
     (store, sourceId: string, startPlainDateTimeMs: number) => confirmPlacement(store, sourceId, startPlainDateTimeMs),
   );

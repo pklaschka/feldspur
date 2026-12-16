@@ -27,10 +27,10 @@ export function OtherDays(props: {
   const sessionDateText = formatDate(props.sessionDate, i18n.locale);
   return props.days.map((day) => {
     const fileCount = day.sourceIds.length;
-    const dayText = formatDate(day.date, i18n.locale);
+    const dayText = formatDate(day.plainDateString, i18n.locale);
     return (
       <Note
-        key={day.date}
+        key={day.plainDateString}
         role="status"
         title={
           <Plural

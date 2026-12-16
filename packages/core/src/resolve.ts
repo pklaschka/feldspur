@@ -893,7 +893,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           (!!followedId && otherCands.some((c) => c.evidence.id === followedId && c.evidence.clock === "device"));
         const viaSpokenClock = otherPlacement !== undefined && clock?.basis === "spoken" && onDeviceClock;
         const device = otherSrc.deviceId ? deviceById.get(otherSrc.deviceId) : undefined;
-        const deviceEv = findDeviceClockEvidence(evidenceBySource.get(otherSrc.id) ?? []);
+        const deviceClockEvidence = findDeviceClockEvidence(evidenceBySource.get(otherSrc.id) ?? []);
         // An offset entered by hand is an estimate in whole seconds. An anchor measures the same clock
         // precisely at one point and therefore takes precedence, provided the recording carries a time of this clock.
         // The
@@ -912,11 +912,12 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           [...from].some((d) => clocks.get(d)?.basis === "manual");
         // If the known side itself depends on the other device's clock, the anchor measures nothing new.
         const circular = !!otherSrc.deviceId && from.has(otherSrc.deviceId);
-        const overManual = clock?.basis === "manual" && !!deviceEv && !knownOnManual && !circular;
+        const overManual = clock?.basis === "manual" && !!deviceClockEvidence && !knownOnManual && !circular;
         const refines = viaSpokenClock || overManual;
         // If the other recording is placed via the evidence this very anchor derived, that is not a contradiction:
         // the evidence moves along with the known side below (#228, photo without its own time).
-        const ownDerived = !deviceEv && otherPlacement?.basis.evidenceId === `anchor:${anchor.id}:${other.sourceId}`;
+        const ownDerived =
+          !deviceClockEvidence && otherPlacement?.basis.evidenceId === `anchor:${anchor.id}:${other.sourceId}`;
         if (otherPlacement && !refines && !ownDerived) {
           const diff = otherPlacement.startPlainDateTimeMs + other.atMediaMs - moment;
           if (
@@ -927,24 +928,25 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           }
           continue;
         }
-        if (clock && (clock.offsetMs === null || refines) && deviceEv) {
+        if (clock && (clock.offsetMs === null || refines) && deviceClockEvidence) {
           // Device clock showed at the moment of the anchor:
-          const deviceShows = getDeviceClockStartPlainDateTimeMs(deviceEv, device, session.timeZone) + other.atMediaMs;
+          const deviceShows =
+            getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, session.timeZone) + other.atMediaMs;
           if (circular) continue;
           setClock(
             {
               deviceId: clock.deviceId,
               offsetMs: deviceShows - moment,
-              uncertaintyMs: combineUncertainty(unc, deviceEv.uncertaintyMs),
+              uncertaintyMs: combineUncertainty(unc, deviceClockEvidence.uncertaintyMs),
               basis: "anchor",
               viaAnchorId: anchor.id,
-              viaEvidenceId: deviceEv.id,
+              viaEvidenceId: deviceClockEvidence.id,
             },
             from,
           );
           changed = true;
           break anchors;
-        } else if (!deviceEv) {
+        } else if (!deviceClockEvidence) {
           // Derived evidence for a recording without its own time; if the known side has moved in the meantime (its
           // clock was re-measured), it moves along.
           const id = `anchor:${anchor.id}:${other.sourceId}`;

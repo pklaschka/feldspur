@@ -139,7 +139,7 @@ export interface SessionMoved {
 /** Newly collected files that lie on another day than their session. */
 export interface OtherDay {
   /** The calendar day, “2026-09-15”. */
-  date: string;
+  plainDateString: string;
   /** The files of that day. */
   sourceIds: string[];
 }
