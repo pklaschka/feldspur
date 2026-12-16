@@ -203,17 +203,20 @@ Seitennavigation in „Projekt und Datensatz“ (Zuri, 13.12.2026).
 6. Nach dem Release, das die Stufe enthält: ihren Fingerabdruck in `FROZEN` (`packages/core/test/migrations.test.ts`)
    nachtragen.
 
-**Gespeichertes Feld umbenennen** (Spalte oder JSON-Schlüssel der Projektdatei):
+**Gespeichertes Feld oder gespeicherten Wert umbenennen** (Spalte, JSON-Schlüssel oder Wert einer Aufzählung in der
+Projektdatei):
 
 1. Neue Stufe am Ende von `packages/core/src/db/migrations.ts` (`ALTER TABLE … RENAME COLUMN`, JSON-Schlüssel per
    `json_set`/`json_remove`), dazu `schema.ts`. Einträge im Änderungsprotokoll (`change_log.before`/`after`) bekommen
-   dieselben neuen Namen, die Werte bleiben (Stufe 19 zeigt das Muster).
+   dieselben neuen Namen, die Werte bleiben (Stufe 19 zeigt das Muster). Ein umbenannter Wert wird mit
+   `UPDATE … WHERE` umgestellt, im Änderungsprotokoll mit `json_set` nur in den Einträgen seiner Tabelle, sonst
+   schreibt Rückgängig den alten Wert zurück (Stufe 22: Uhr `true` → `reference`).
 2. Ein Test in `packages/core/test/migrations.test.ts` öffnet eine Datei der vorigen Stufe und prüft jeden Wert unter
-   dem neuen Namen, auch im Änderungsprotokoll.
+   dem neuen Namen (oder den neuen Wert), auch im Änderungsprotokoll.
 3. Namen, die die Oberfläche aus dem Protokoll liest (`FIELD_LABEL`, `getChangeLogValue` in
    `apps/desktop/src/shared/changelog.ts`, `FIELD_TEXT` in `apps/desktop/src/renderer/project/changeLogTexts.ts`,
    `findHistoryTarget` in `apps/desktop/src/main/ipc/project.ts`), nachziehen.
-4. Geht das Feld in die Montage-ID ein, bleibt die ID gleich: den alten Namen beim Bilden zurückübersetzen
+4. Geht das Feld in die Montage-ID ein, bleibt die ID gleich: den alten Namen (oder Wert) beim Bilden zurückübersetzen
    (`toFrameAsInMontageId`). Geht es in den Fingerabdruck der Ausgabe ein, `FINGERPRINT_VERSION` erhöhen.
    `packages/media/test/stable-identifiers.test.ts` merkt beides.
 

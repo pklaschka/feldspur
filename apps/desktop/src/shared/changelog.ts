@@ -10,7 +10,7 @@
  * The steps themselves are recorded by `packages/core/src/db/history.ts`, with the table and column names of the
  * project file.
  */
-import type { ChangeEntry, ChangeStep } from "@feldspur/core";
+import type { ChangeEntry, ChangeStep, EvidenceKind } from "@feldspur/core";
 import { formatDuration, formatPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
 
 /** One second, for showing spans in seconds and cutting times to the second. */
@@ -215,14 +215,17 @@ export function getChangeLogValue(field: string, value: unknown, maxLength: numb
 }
 
 /** German names of the kinds of time evidence, for decisions in the CSV and the search. */
-const EVIDENCE_KIND_LABEL: Record<string, string> = {
+const EVIDENCE_KIND_LABEL = {
   metadata: "Metadaten",
   filename: "Dateiname",
   spoken: "angesagt",
   anchor: "Anker",
   manual: "von Hand",
   checked: "geprüft",
-};
+} as const satisfies Record<EvidenceKind, string>;
+
+/** Is the stored kind one of the kinds with a name? Older files may hold others. */
+const isNamedEvidenceKind = (kind: string): kind is EvidenceKind => Object.hasOwn(EVIDENCE_KIND_LABEL, kind);
 
 /** A decision in German: “Stand beim Entscheiden: …”. */
 function formatStoredDecision(decision: StoredDecision): string {
@@ -231,7 +234,7 @@ function formatStoredDecision(decision: StoredDecision): string {
   const seen = decision.seen
     .map(
       (seenEvidence) =>
-        `${EVIDENCE_KIND_LABEL[seenEvidence.kind] ?? seenEvidence.kind} ${formatSignedDuration(seenEvidence.differenceMs)}`,
+        `${isNamedEvidenceKind(seenEvidence.kind) ? EVIDENCE_KIND_LABEL[seenEvidence.kind] : seenEvidence.kind} ${formatSignedDuration(seenEvidence.differenceMs)}`,
     )
     .join(" · ");
   const reason = decision.reason ? `; Begründung: ${decision.reason}` : "";
