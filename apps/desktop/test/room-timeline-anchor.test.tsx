@@ -448,7 +448,10 @@ describe("“Anker setzen” in the task panel", () => {
       precision: "exact",
       note: "",
     });
-    expect(getClockRow("Fotos Gehege").textContent).toContain("geht 1:03 nach");
+    // And: the row says the clock was just set, as after an anchor with two points
+    const row = getClockRow("Fotos Gehege");
+    expect(row.textContent).toContain("geht 1:03 nach");
+    expect(row.textContent).toContain("eben gesetzt");
   });
 
   it("goes back from a typed time to the recording, which keeps its point", async () => {

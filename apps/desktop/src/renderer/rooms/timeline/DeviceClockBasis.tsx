@@ -15,7 +15,7 @@ export interface DeviceClockBasisProps {
   proposal: ProposalView | null;
   /**
    * The device's clock was synced here a moment ago: a suggestion accepted, an anchor set, or a time said aloud in one
-   * of its recordings. The cell says so after the anchors.
+   * of its recordings or read off one of its photos. The cell says so after the anchors.
    */
   isJustSynced?: boolean;
 }
@@ -48,6 +48,9 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
   const ownSourceIds = new Set(
     sessionView.sources.filter((source) => source.deviceId === device.id).map((source) => source.id),
   );
+  // “Anker setzen” with a time read or heard at the point: said in a recording (“spoken”), or read off a photo, which
+  // sets the clock like an offset typed by hand (“manual”). Typing an offset in the table syncs nothing “just now”.
+  const isFromObservedTime = device.offsetBasis === "spoken" || device.offsetBasis === "manual";
   const anchors = sessionView.anchors.filter(
     (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
   );
@@ -63,8 +66,8 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
           ))}
         </ul>
       )}
-      {isJustSynced && (anchors.length > 0 || device.offsetBasis === "spoken") && (
-        <JustSyncedNote isSetByHand={anchors.some(isSetByHand) || device.offsetBasis === "spoken"} />
+      {isJustSynced && (anchors.length > 0 || isFromObservedTime) && (
+        <JustSyncedNote isSetByHand={anchors.some(isSetByHand) || isFromObservedTime} />
       )}
       {device.offsetBasis === "manual" && (
         <p>
