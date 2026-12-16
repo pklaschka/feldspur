@@ -20,10 +20,10 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * (`apps/desktop/src/preload/preload.ts`) sends on the channel, the main process answers. The part before the colon
  * says where the handler is (files under `apps/desktop/src/main/ipc/`) and which step it belongs to:
  *
- * - `project.ts` (project, overview, history, dialogs, menu): `project:`, `backup:list`, `citation:`, `clipboard:`,
- *   `history:`, `menu:`
+ * - `project.ts` (project, overview, history, dialogs, menu): `project:`, `citation:`, `clipboard:`, `history:`,
+ *   `menu:`
  * - `researchers.ts` (researchers of the project and who was present at a session): `researchers:`
- * - `backups.ts` (writing a backup, opening one as a copy): the remaining `backup:`
+ * - `backups.ts` (listing and writing backups, opening one as a copy): `backup:`
  * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename`,
  *   `device:merge`, `device:remove` and `device:set-person`
  * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `volume-setting:`,

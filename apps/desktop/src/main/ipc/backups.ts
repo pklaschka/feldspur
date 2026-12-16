@@ -1,7 +1,7 @@
 /**
  * IPC calls for backups (“Sicherungen” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/Backups.tsx`):
- * write one by hand, open one as a copy, show their folder. The list itself and the automatic backups come from
- * `../backup.ts`.
+ * list them, write one by hand, open one as a copy, show their folder. The list itself and the automatic backups come
+ * from `../backup.ts`.
  */
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
@@ -21,6 +21,7 @@ import { log } from "@feldspur/media";
 import { getBackupCopyPath } from "../backup.ts";
 import { exportRunning } from "../export.ts";
 import {
+  autoBackup,
   getBindingOptions,
   getCurrentStore,
   getLastFailedPath,
@@ -137,6 +138,7 @@ function openBackupCopy(request: BackupCopyRequest): ProjectInfo {
 
 /** Registers the calls for backups. */
 export function registerBackupsIpc(): void {
+  handle(IPC.backups, () => autoBackup.overview());
   // “Jetzt sichern” asks nothing: a backup by hand lies in the backup folder like the automatic ones and is kept.
   handle(IPC.createBackup, () => {
     const store = requireStore();
