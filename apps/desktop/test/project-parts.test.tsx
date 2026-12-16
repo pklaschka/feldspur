@@ -212,14 +212,14 @@ describe("backups", () => {
 describe("change log", () => {
   const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
     openApp("/project/log", PROJECT, { changeLog: async () => CHANGE_LOG, ...calls });
-  const getSteps = () => [...getMain().querySelectorAll("ol > li")];
+  const getSteps = () => [...getMain().querySelectorAll("tbody tr")];
 
   it("lists the steps newest first with their session, and names those without a label after what they changed", async () => {
     await openPage();
-    // Each line after its time: session, label, number of changes.
-    const getLine = (step: Element) =>
-      [...step.querySelectorAll("summary > span")].slice(1).map((part) => part.textContent);
-    expect(getSteps().map(getLine)).toEqual([
+    // Each row after its time: session, what was done, number of changes.
+    const getRow = (step: Element) =>
+      [...step.querySelectorAll("td")].map((cell) => cell.querySelector("summary")?.textContent ?? cell.textContent);
+    expect(getSteps().map(getRow)).toEqual([
       ["Projekt", "Angaben zum Datensatz geändert", "1 Änderung"],
       ["14.09. Zoo, erster Tag", "Zeitbeleg gewählt", "2 Änderungen"],
       ["14.09. Zoo, erster Tag", "Dateien eingesammelt", "1 Änderung"],
@@ -232,7 +232,7 @@ describe("change log", () => {
     const changeLog = vi.fn(async () => CHANGE_LOG);
     const { history } = await openPage({ changeLog });
     const getSessionChoices = () =>
-      [...getMain().querySelectorAll('search [role="radiogroup"] label')].map((choice) => choice.textContent);
+      [...getMain().querySelectorAll("search fieldset label")].map((choice) => choice.textContent);
     expect(getSessionChoices()).toEqual([
       "Alle Einsätze",
       "14.09. Zoo, erster Tag",
@@ -260,7 +260,7 @@ describe("change log", () => {
   it("shows per changed row the fields before and after, a decision in words", async () => {
     await openPage();
     const rows = [...getSteps()[1]!.querySelectorAll("ul > li")];
-    expect(rows[0]?.querySelector("div")?.textContent).toBe("Zeitbeleg geändert#ev-12");
+    expect(rows[0]?.querySelector("p")?.textContent).toBe("Zeitbeleg geändert#ev-12");
     expect([...rows[0]!.querySelectorAll("dl > div")].map((f) => f.textContent)).toEqual([
       "eingeschaltet0 → 1",
       "EntscheidungStand beim Entscheiden: Metadaten ±0 · Dateiname −2:47; Begründung: Pixel schreibt das Aufnahmeende.",
@@ -284,14 +284,18 @@ describe("change log", () => {
   });
 
   it("saves the log as CSV and says where; a cancelled dialog says nothing", async () => {
+    // Given
     let path: string | null = null;
     const exportChangeLog = vi.fn(async () => path);
     await openPage({ exportChangeLog });
+    // When: the dialog is cancelled, then nothing is said
     await click(getButton("Als CSV speichern…"));
-    expect(getStatuses()).toEqual([]);
+    expect(getToasts()).toEqual([]);
+    // When: a place is chosen
     path = "/Beispiel/Zoo-Protokoll.csv";
     await click(getButton("Als CSV speichern…"));
-    expect(getStatuses()).toEqual(["Gespeichert: /Beispiel/Zoo-Protokoll.csv"]);
+    // Then
+    expect(getToasts()).toEqual(["Gespeichert: /Beispiel/Zoo-Protokoll.csv"]);
   });
 
   it("says so when nothing was changed yet", async () => {

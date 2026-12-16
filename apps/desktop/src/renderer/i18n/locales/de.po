@@ -1081,6 +1081,11 @@ msgstr "Anderes Gerät"
 msgid "Anderes Gerät…"
 msgstr "Anderes Gerät…"
 
+#. Change log: column with the changed values of a step, folded
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Änderung"
+msgstr "Änderung"
+
 #. Button: restores the details as they were when the dialog was opened
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Änderungen verwerfen"
@@ -1097,6 +1102,11 @@ msgstr "Änderungsprotokoll"
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Änderungsprotokoll speichern"
 msgstr "Änderungsprotokoll speichern"
+
+#. Change log: name of the table for screen readers
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Änderungsprotokoll, neueste zuerst"
+msgstr "Änderungsprotokoll, neueste zuerst"
 
 #. Name of the grip at the start of an episode on the time axis; {index}: the episode's number
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeTrackItem.tsx
@@ -2390,8 +2400,10 @@ msgstr "Einsammeln abgebrochen, nichts übernommen."
 msgid "Einsammeln läuft"
 msgstr "Einsammeln läuft"
 
+#. Change log: column with the sessions a step concerns
 #. Change log: name of the choice of session whose steps are shown
 #. Table of folders with originals: column with the sessions whose files lie there
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
 #: apps/desktop/src/renderer/project/ChangeLogFilter.tsx
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "Einsatz"
@@ -3024,7 +3036,7 @@ msgstr "Gespeichert"
 msgid "Gespeichert als {file}"
 msgstr "Gespeichert als {file}"
 
-#. Status after the change log was saved; {path}: path of the file
+#. Message after the change log was saved; {path}: path of the file
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Gespeichert: {path}"
 msgstr "Gespeichert: {path}"
@@ -5264,6 +5276,16 @@ msgstr "wählen"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
 msgstr "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
+
+#. Change log: column with the moment of a step
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Wann"
+msgstr "Wann"
+
+#. Change log: column with what was done in a step
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Was"
+msgstr "Was"
 
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Was zu sehen und zu hören ist, wo und wozu es entstand."

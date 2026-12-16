@@ -1,12 +1,13 @@
 /**
- * Above the change log (`ChangeLog.tsx`): which steps it shows. A choice of session (“Alle Einsätze” or one session) and
- * a search field, as in the design; both stand in the address (`?session=…&query=…`), so Back returns to them.
+ * Above the change log (`ChangeLog.tsx`): which steps it shows. Chips for the session (“Alle Einsätze” or one session)
+ * and a search field, as in the design (`projekt-protokoll`); both stand in the address (`?session=…&query=…`), so
+ * Back returns to them.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import type { ProjectSession } from "../../shared/api.ts";
 import { formatDay } from "../i18n/index.ts";
-import { Icon, Segmented, TextInput } from "../ui/index.ts";
+import { FilterChips, Icon, TextInput } from "../ui/index.ts";
 import styles from "./ChangeLogFilter.module.css";
 
 /** What narrows the change log, as the address carries it after the `?`. Both optional: without them, every step. */
@@ -29,7 +30,7 @@ export function getChangeLogSearch(search: Record<string, unknown>): ChangeLogSe
 const ALL_SESSIONS = "all";
 
 /**
- * The choice of session and the search field above the change log, in a `<search>`. Changing either replaces the
+ * The chips that choose the session and the search field above the change log, in a `<search>`. Changing either replaces the
  * address, so the log follows and typing adds no steps to Back.
  *
  * The search follows every key, and every key asks the main process for a page (`getChangeLogSteps`, which names the
@@ -47,13 +48,12 @@ export function ChangeLogFilter(props: { search: ChangeLogSearch; sessions: read
     void navigate({ to: "/project/log", search: getChangeLogSearch({ ...props.search, ...next }), replace: true });
   return (
     <search className={styles.changeLogFilter}>
-      <Segmented
-        size="sm"
+      <FilterChips
         className={styles.sessions}
         label={t({ comment: "Change log: name of the choice of session whose steps are shown", message: "Einsatz" })}
         value={props.search.session ?? ALL_SESSIONS}
         onChange={(value) => setSearch({ session: value === ALL_SESSIONS ? undefined : value })}
-        options={[
+        chips={[
           {
             value: ALL_SESSIONS,
             label: t({ comment: "Change log: choice that shows the steps of every session", message: "Alle Einsätze" }),

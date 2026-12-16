@@ -1,7 +1,7 @@
 /**
- * The part “Änderungsprotokoll” of “Projekt und Datensatz”: every saved change to the project with its time, the
- * session it concerns, the action and the values before and after, newest first, narrowed to one session and to a
- * search if wished (`ChangeLogFilter.tsx`). For looking things up only; taking something back stays with undo. The
+ * The part “Änderungsprotokoll” of “Projekt und Datensatz”: every saved change to the project as a table with its
+ * time, the session it concerns, the action and the values before and after, newest first, narrowed to one session
+ * and to a search if wished (`ChangeLogFilter.tsx`). For looking things up only; taking something back stays with undo. The
  * whole log can be saved as CSV.
  *
  * The steps are recorded by `packages/core/src/db/history.ts`. Their names for areas, fields and values come from
@@ -24,31 +24,48 @@ import {
 import { ErrorNote } from "../errors/index.ts";
 import { formatDateTime, formatDay } from "../i18n/index.ts";
 import { getChangeLogQuery, usePlatform } from "../platform/index.ts";
-import { Button, Icon, Sheet } from "../ui/index.ts";
+import { Button, Icon, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
 import { ChangeLogFilter, getChangeLogSearch } from "./ChangeLogFilter.tsx";
 import { useProject } from "./useProject.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./ChangeLog.module.css";
 
+/** Saves the whole log as CSV, asked where with the system's dialog, and says where it went. */
+function useChangeLogSaveMutation() {
+  const { t } = useLingui();
+  const platform = usePlatform();
+  return useMutation({
+    mutationFn: () => platform.exportChangeLog(),
+    // A cancelled file dialog returns null; then nothing was saved and nothing is said.
+    onSuccess: (path) =>
+      path &&
+      showToast({
+        text: t({
+          comment: "Message after the change log was saved; {path}: path of the file",
+          message: `Gespeichert: ${path}`,
+        }),
+      }),
+  });
+}
+
 /**
- * The part “Änderungsprotokoll” of “Projekt und Datensatz”: every saved change to the open project, newest first,
- * each with its time, the session it concerns, what was done and the values before and after; above it the choice of
- * session and a search, and a button that saves the whole log as CSV. It is for looking things up only: nothing is
- * taken back here, that stays with undo and the backups. Takes no props: it reads the log of the open project and the
- * filter from the address (`?session=…&query=…`) itself.
+ * The part “Änderungsprotokoll” of “Projekt und Datensatz” (design screen `projekt-protokoll`): every saved change to
+ * the open project as a table, newest first, each with its time, the session it concerns, what was done and the
+ * values before and after (folded in the row); above it chips for the session and a search, in the head a button that
+ * saves the whole log as CSV. It is for looking things up only: nothing is taken back here, that stays with undo and
+ * the backups. Takes no props: it reads the log of the open project and the filter from the address
+ * (`?session=…&query=…`) itself.
  */
-// long-function: the sheet with its filter, list, paging and saving; each part is a few lines of wording
 export function ChangeLog() {
   const platform = usePlatform();
   const { project } = useProject();
   const search = getChangeLogSearch(useSearch({ strict: false }));
-  const isFiltered = Boolean(search.session || search.query);
   // While a new filter is asked for, the steps of the last one stay, instead of the list flashing empty.
   const log = useInfiniteQuery({
     ...getChangeLogQuery(platform, { sessionId: search.session, query: search.query }),
     placeholderData: keepPreviousData,
   });
-  const saveMutation = useMutation({ mutationFn: () => platform.exportChangeLog() });
+  const saveMutation = useChangeLogSaveMutation();
   const steps = log.data?.pages.flat();
   const sessions = project?.sessions ?? [];
   const failed = log.error ?? saveMutation.error;
@@ -66,7 +83,7 @@ export function ChangeLog() {
           </Trans>
         }
         actions={
-          <Button disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
+          <Button size="sm" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
             <Trans comment="Button that saves the whole change log as a CSV file; a file dialog asks where">
               Als CSV speichern…
             </Trans>
@@ -76,32 +93,71 @@ export function ChangeLog() {
         <div className={styles.changeLog}>
           <ChangeLogFilter search={search} sessions={sessions} />
           {failed && <ErrorNote error={failed} />}
-          <SavedStatus path={saveMutation.data} />
-          <p role="status" className={styles.none}>
-            {steps?.length === 0 &&
-              (isFiltered ? (
-                <Trans>Kein Schritt passt dazu.</Trans>
-              ) : (
-                <Trans>Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier.</Trans>
-              ))}
-          </p>
-          {steps && steps.length > 0 && (
-            <ol className={styles.steps}>
-              {steps.map((step) => (
-                <Step key={step.step} step={step} sessions={sessions} />
-              ))}
-            </ol>
-          )}
+          <EmptyStatus isEmpty={steps?.length === 0} isFiltered={Boolean(search.session || search.query)} />
+          {steps && steps.length > 0 && <ChangeLogTable steps={steps} sessions={sessions} />}
           {log.hasNextPage && (
-            <div>
-              <Button size="sm" disabled={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()}>
+            <p>
+              <LinkButton disabled={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()}>
                 <Trans comment="Button below the change log that loads older steps">Frühere Einträge zeigen</Trans>
-              </Button>
-            </div>
+              </LinkButton>
+            </p>
           )}
         </div>
       </Sheet>
     </WithAside>
+  );
+}
+
+/** The steps as a table: when, which session, what was done, and the changes, folded in the last column. */
+function ChangeLogTable(props: { steps: readonly ChangeLogStep[]; sessions: readonly ProjectSession[] }) {
+  const { t } = useLingui();
+  return (
+    <Table
+      captionHidden
+      caption={t({
+        comment: "Change log: name of the table for screen readers",
+        message: "Änderungsprotokoll, neueste zuerst",
+      })}
+    >
+      <thead>
+        <tr>
+          <th>
+            <Trans comment="Change log: column with the moment of a step">Wann</Trans>
+          </th>
+          <th>
+            <Trans comment="Change log: column with the sessions a step concerns">Einsatz</Trans>
+          </th>
+          <th>
+            <Trans comment="Change log: column with what was done in a step">Was</Trans>
+          </th>
+          <th>
+            <Trans comment="Change log: column with the changed values of a step, folded">Änderung</Trans>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {props.steps.map((step) => (
+          <Step key={step.step} step={step} sessions={props.sessions} />
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+/**
+ * Says that the log has no steps, or none that fit the filter, as a status for screen readers; stays in place, empty,
+ * while there are steps.
+ */
+function EmptyStatus(props: { isEmpty: boolean; isFiltered: boolean }) {
+  return (
+    <p role="status" className={styles.none}>
+      {props.isEmpty &&
+        (props.isFiltered ? (
+          <Trans>Kein Schritt passt dazu.</Trans>
+        ) : (
+          <Trans>Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier.</Trans>
+        ))}
+    </p>
   );
 }
 
@@ -139,36 +195,38 @@ function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly
   return names.join(", ");
 }
 
-/** One step: a line that opens to show what it changed. */
+/** One step as a row of the table; the last cell opens to show what the step changed. */
 function Step(props: { step: ChangeLogStep; sessions: readonly ProjectSession[] }) {
   const { i18n } = useLingui();
   const { step } = props;
   const count = step.changes.length;
   return (
-    <li>
-      <details>
-        <summary className={styles.step}>
-          <Icon name="chevron" />
-          <span className={styles.at}>{formatDateTime(step.at, i18n.locale, true)}</span>
-          <span className={styles.session}>
-            <SessionNames sessionIds={step.sessionIds} sessions={props.sessions} />
-          </span>
-          {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
-          <span className={styles.label} data-derived={!step.label || undefined}>
-            {formatStepLabel(step)}
-          </span>
-          <span className={styles.count}>
+    <tr>
+      <th scope="row" className={styles.at}>
+        {formatDateTime(step.at, i18n.locale, true)}
+      </th>
+      <td className={styles.session}>
+        <SessionNames sessionIds={step.sessionIds} sessions={props.sessions} />
+      </td>
+      {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
+      <td className={styles.label} data-derived={!step.label || undefined}>
+        {formatStepLabel(step)}
+      </td>
+      <td>
+        <details>
+          <summary className={styles.count}>
+            <Icon name="chevron" />
             <Plural value={count} one="# Änderung" other="# Änderungen" />
-          </span>
-        </summary>
-        <ul className={styles.changes}>
-          {step.changes.map((change, index) => (
-            // A step may change the same row twice; the position tells the entries apart.
-            <Change key={index} change={change} />
-          ))}
-        </ul>
-      </details>
-    </li>
+          </summary>
+          <ul className={styles.changes}>
+            {step.changes.map((change, index) => (
+              // A step may change the same row twice; the position tells the entries apart.
+              <Change key={index} change={change} />
+            ))}
+          </ul>
+        </details>
+      </td>
+    </tr>
   );
 }
 
@@ -178,10 +236,10 @@ function Change(props: { change: ChangeEntry }) {
   const fields = getFieldChanges(change);
   return (
     <li>
-      <div className={styles.row}>
+      <p className={styles.row}>
         {TABLE_LABEL[change.table] ?? change.table} {OP_LABEL[change.op]}
         <span className={styles.key}>#{change.rowKey}</span>
-      </div>
+      </p>
       {fields.length > 0 && (
         <dl className={styles.fields}>
           {fields.map((field) => {
@@ -202,20 +260,5 @@ function Change(props: { change: ChangeEntry }) {
         </dl>
       )}
     </li>
-  );
-}
-
-/**
- * Says where the change log was saved, as a status for screen readers; stays in place, empty, before that.
- *
- * @param props.path The file written; `undefined` while nothing was saved, `null` when saving was cancelled.
- */
-function SavedStatus({ path }: { path: string | null | undefined }) {
-  return (
-    <p role="status" className={styles.saved}>
-      {path && (
-        <Trans comment="Status after the change log was saved; {path}: path of the file">Gespeichert: {path}</Trans>
-      )}
-    </p>
   );
 }
