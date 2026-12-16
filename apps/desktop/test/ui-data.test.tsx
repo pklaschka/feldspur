@@ -157,4 +157,25 @@ describe("“Settles”", () => {
     await mounted!.update(<Saved count={1} />);
     expect(/settle/.test(place.className)).toBe(true);
   });
+
+  it("also as a place appears when asked to, and never for a value that turns to nothing", async () => {
+    // Given
+    function JustSynced({ offsetMs }: { offsetMs: number | null }) {
+      return <p ref={useSettle<HTMLParagraphElement>(offsetMs, true)}>Handy</p>;
+    }
+
+    // When: the place appears with a value
+    const host = await show(<JustSynced offsetMs={12_000} />);
+    const place = host.querySelector("p")!;
+
+    // Then
+    expect(/settle/.test(place.className)).toBe(true);
+
+    // When: the value turns to nothing after the place lost its settling
+    place.className = "";
+    await mounted!.update(<JustSynced offsetMs={null} />);
+
+    // Then
+    expect(/settle/.test(place.className)).toBe(false);
+  });
 });

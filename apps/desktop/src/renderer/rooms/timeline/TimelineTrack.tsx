@@ -50,12 +50,19 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
   const { device, deviceClockState } = track;
   const kind = device?.kind ?? "other";
   const entryCount = track.timelineItems.filter((item) => item.kind === "diaryEntry").length;
+  // Where the files of a clock synced a moment ago lay before: they move from there into their place.
+  const { placementPreview } = props;
+  const previousStartByItemId = new Map(
+    placementPreview?.ghostPlacement === "before"
+      ? placementPreview.ghosts.map((ghost) => [ghost.itemId, ghost.startAxisFraction])
+      : [],
+  );
   return (
     <li
       className={styles.timelineTrack}
       // The track of the device that is being worked on stands out: the one whose row the table of clocks sets off,
       // and during “Anker setzen” the one whose anchor is being set.
-      data-current={props.isCurrent || props.placementPreview?.pendingAnchorPoint?.pointNumber === 1 || undefined}
+      data-current={props.isCurrent || placementPreview?.pendingAnchorPoint?.pointNumber === 1 || undefined}
     >
       <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
         <span className={styles.kindIcon} data-kind={kind}>
@@ -90,9 +97,10 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
             onOpen={props.onOpen}
             envelope={item.kind === "recording" ? props.envelopes[item.id] : undefined}
             hoverCardId={props.hoverCardId}
+            previousStartAxisFraction={previousStartByItemId.get(item.id)}
           />
         ))}
-        {props.placementPreview && <PlacementPreview placementPreview={props.placementPreview} />}
+        {placementPreview && <PlacementPreview placementPreview={placementPreview} />}
         {track.anchorPointPlacements.map((anchorPointPlacement) => (
           <AnchorMark
             key={anchorPointPlacement.id}

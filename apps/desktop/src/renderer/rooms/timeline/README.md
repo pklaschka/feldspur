@@ -335,7 +335,9 @@ gesetzt wird, sagt `AnchorFlow` dem Speicher des Raums, was die Achse davon zeig
 feststeht, jede Datei, die nach der Uhr des Geräts liegt (`SourceView.placementClock`, auch eine geprüfte Lage, die
 einem Beleg der Geräteuhr folgt), als Umriss dort, wohin sie rücken würde (`TimelineItemGhost`), mit `PlacementChangeLabel`
 („rückt 1:03 Min. später“) am ersten Umriss. Gleich nach einem Abgleich (`justSyncedDeviceIds` im Speicher) zeigt
-derselbe Umriss, wo die Dateien vorher lagen. Das sagt der Hauptprozess mit der Antwort auf die Änderung
+derselbe Umriss, wo die Dateien vorher lagen, und jede Datei rückt einmal von dort an ihren Platz
+(`data-moving-into-place` an `TimelineItemButton`, Dauer `--motion-slow`); ihre Zeile in der Uhrentabelle setzt sich
+(`useSettle`), auch wenn die Tabelle erst nach dem Anhören zurückkommt. Das sagt der Hauptprozess mit der Antwort auf die Änderung
 (`SessionView.placementsBeforeChange`, gelesen aus dem Projekt vor dem Schritt); die Oberfläche merkt sich keine
 ältere Ansicht. Jede andere Antwort (Lesen, Rückgängig, Wiederholen) nennt keine Datei, mit ihr sind die Umrisse weg.
 Ebenso liest die Meldung nach dem Abgleich (`syncedClockMessage.ts`), welche Dateien wie weit rückten. Beides rechnet `placementPreview.ts`
