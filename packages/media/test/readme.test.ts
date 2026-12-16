@@ -118,7 +118,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
       manifest: true,
     });
     // Then: the three new files are at the end in this order
-    const protocol = result.files.find((f) => f.endsWith("_Aenderungsprotokoll.csv"));
+    const protocol = result.files.find((file) => file.endsWith("_Aenderungsprotokoll.csv"));
     expect(result.files.slice(-3)).toEqual([protocol, README_NAME, MANIFEST_NAME]);
     expect(readFileSync(join(out, protocol!), "utf8")).toContain("Zeit (UTC);Schritt");
     // And: the LIESMICH names both and explains how to check
@@ -128,12 +128,14 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
     expect(text).toContain(`sha256sum -c ${MANIFEST_NAME}`);
     // And: the checksum list lists every other file in sha256sum format, not itself
     const lines = readFileSync(join(out, MANIFEST_NAME), "utf8").trimEnd().split("\n");
-    expect(lines.map((l) => l.slice(66))).toEqual(result.files.slice(0, -1));
+    expect(lines.map((line) => line.slice(66))).toEqual(result.files.slice(0, -1));
     for (const line of lines) expect(line.slice(0, 64)).toBe(await computeFileSha256(join(out, line.slice(66))));
   });
 
   it("leaves out the new files when they are not chosen", async () => {
     const result = await exportSession(store, sessionId, join(dir, "schlicht"), { video: false });
-    expect(result.files.some((f) => f.endsWith("_Aenderungsprotokoll.csv") || f === MANIFEST_NAME)).toBe(false);
+    expect(result.files.some((file) => file.endsWith("_Aenderungsprotokoll.csv") || file === MANIFEST_NAME)).toBe(
+      false,
+    );
   });
 });

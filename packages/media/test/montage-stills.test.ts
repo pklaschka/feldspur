@@ -33,7 +33,7 @@ function probeVideoFrames(file: string): { at: number }[] {
   return out
     .trim()
     .split("\n")
-    .map((l) => ({ at: Number(l.split(",")[0]) }))
+    .map((frameLine) => ({ at: Number(frameLine.split(",")[0]) }))
     .sort((a, b) => a.at - b.at);
 }
 
@@ -99,7 +99,7 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     // Given: a montage of audio alone, audio with video and audio alone again
     const transcript = createSessionTranscript(store, sessionId);
     const shots = planShots(transcript);
-    expect(shots.map((p) => p.videos.length)).toEqual([0, 1, 0]);
+    expect(shots.map((shot) => shot.videos.length)).toEqual([0, 1, 0]);
     // Given: every overlay is a grey image, a bit brighter for each second of the time of day
     const getSecond = (plainDateTimeMs: PlainDateTimeMs) => Math.floor(plainDateTimeMs / 1000) % 60;
     const getLevel = (sec: number) => 40 + sec * 20;
@@ -119,19 +119,19 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     });
     // Then: without video one frame per started second, with video 25 per second
     const frames = probeVideoFrames(out);
-    const expected = shots.map((p) =>
-      p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / FPS),
+    const expected = shots.map((shot) =>
+      shot.videos.length ? shot.endFrame - shot.startFrame : Math.ceil((shot.endFrame - shot.startFrame) / FPS),
     );
     expect(frames.length).toBe(expected.reduce((a, b) => a + b, 0));
     // Then: every shot begins exactly on the frame at its position, the stills follow at one-second intervals
     let callCount = 0;
-    for (const [i, p] of shots.entries()) {
-      for (let frameIndex = 0; frameIndex < expected[i]!; frameIndex++)
+    for (const [index, shot] of shots.entries()) {
+      for (let frameIndex = 0; frameIndex < expected[index]!; frameIndex++)
         expect(frames[callCount + frameIndex]!.at).toBeCloseTo(
-          p.startFrame / FPS + frameIndex * (p.videos.length ? 1 / FPS : 1),
+          shot.startFrame / FPS + frameIndex * (shot.videos.length ? 1 / FPS : 1),
           3,
         );
-      callCount += expected[i]!;
+      callCount += expected[index]!;
     }
     // Then: at any time the frame of the right second is shown, with and without video: the brightness rises from
     // second
@@ -140,8 +140,8 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     const seen = times.map((at) => measureBrightnessAt(out, at + 0.001));
     const step = (seen.at(-1)! - seen[0]!) / (Math.floor(times.at(-1)!) - Math.floor(times[0]!));
     expect(step).toBeGreaterThan(10);
-    for (const [i, at] of times.entries())
-      expect(Math.abs(seen[i]! - (seen[0]! + step * (Math.floor(at) - Math.floor(times[0]!))))).toBeLessThan(4);
+    for (const [index, at] of times.entries())
+      expect(Math.abs(seen[index]! - (seen[0]! + step * (Math.floor(at) - Math.floor(times[0]!))))).toBeLessThan(4);
     // Then: image and audio end together, so the last still ends with the montage and not after a full second
     const streams = JSON.parse(
       execFileSync("ffprobe", [
@@ -154,8 +154,8 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
         out,
       ]).toString(),
     ) as { streams: { codec_type: string; duration: string }[] };
-    const [videoDuration, audioDuration] = ["video", "audio"].map((k) =>
-      Number(streams.streams.find((s) => s.codec_type === k)!.duration),
+    const [videoDuration, audioDuration] = ["video", "audio"].map((codecType) =>
+      Number(streams.streams.find((stream) => stream.codec_type === codecType)!.duration),
     );
     expect(Math.abs(videoDuration! - audioDuration!)).toBeLessThan(0.08);
     expect(videoDuration!).toBeCloseTo(shots.at(-1)!.endFrame / FPS, 2);

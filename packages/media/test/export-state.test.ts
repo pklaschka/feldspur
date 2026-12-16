@@ -128,7 +128,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     store.updateSession(sessionId, { place: "Marktplatz" });
     restart();
     // Then: the export is outdated (content)
-    expect(getStatus().differences.map((d) => d.kind)).toEqual(["content"]);
+    expect(getStatus().differences.map((difference) => difference.kind)).toEqual(["content"]);
   });
 
   it("once undone it is current again", () => {
@@ -148,7 +148,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     // When: it is now to be exported without montage video
     const exportStatus = getStatus({ ...SETTINGS, video: false });
     // Then: it is outdated and the difference is named
-    expect(exportStatus.differences.map((d) => d.kind)).toEqual(["settings"]);
+    expect(exportStatus.differences.map((difference) => difference.kind)).toEqual(["settings"]);
     expect(exportStatus.differences[0]!.text).toBe(
       "Einstellung anders: damals mit Montagevideo, jetzt ohne Montagevideo.",
     );
@@ -163,10 +163,10 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     unlinkSync(deletedSource!.originalPath);
     const exportStatus = getStatus();
     // Then: both are named with short labels
-    expect(exportStatus.differences.find((d) => d.kind === "originals-changed")?.labels).toEqual([
+    expect(exportStatus.differences.find((difference) => difference.kind === "originals-changed")?.labels).toEqual([
       changedSource!.label,
     ]);
-    expect(exportStatus.differences.find((d) => d.kind === "originals-missing")?.labels).toEqual([
+    expect(exportStatus.differences.find((difference) => difference.kind === "originals-missing")?.labels).toEqual([
       deletedSource!.label,
     ]);
   });
@@ -177,7 +177,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     // When: another photo is collected
     makePhoto(join(raw, "IMG_20260914_103000.jpg"), "0x112233");
     applyImport(store, sessionId, await scanPaths([join(raw, "IMG_20260914_103000.jpg")]));
-    const kinds = getStatus().differences.map((d) => d.kind);
+    const kinds = getStatus().differences.map((difference) => difference.kind);
     // Then: it is outdated (content and sources)
     expect(kinds).toContain("content");
     expect(kinds).toContain("sources");
@@ -191,7 +191,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
       fingerprint: { ...lastExport.fingerprint, version: FINGERPRINT_VERSION - 1 },
     });
     // Then: it counts as outdated (version)
-    expect(getStatus().differences.map((d) => d.kind)).toEqual(["version"]);
+    expect(getStatus().differences.map((difference) => difference.kind)).toEqual(["version"]);
   });
 
   it("reports files missing in the export folder", () => {

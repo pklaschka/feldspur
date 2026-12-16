@@ -51,7 +51,10 @@ describe("Dataset details", () => {
   });
 
   it("reads one person per line", () => {
-    expect(parsePeople("Mara Beispiel\r\nJo Muster\n\n").map((p) => p.name)).toEqual(["Mara Beispiel", "Jo Muster"]);
+    expect(parsePeople("Mara Beispiel\r\nJo Muster\n\n").map((person) => person.name)).toEqual([
+      "Mara Beispiel",
+      "Jo Muster",
+    ]);
   });
 
   it("writes people the way parsePeople reads them again, and leaves out lines without names", () => {
@@ -177,7 +180,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
 
   it("names sources with device, person and time in UTC, without the computer's path", () => {
     const description = getExportDescription(createTranscript(), { files: [], persons: store.listPersons() });
-    expect(description.sources.map((s) => [s.fileName, s.person, s.start])).toEqual([
+    expect(description.sources.map((source) => [source.fileName, source.person, source.start])).toEqual([
       ["IMG_20260914_101630.jpg", "Mara Beispiel", "2026-09-14T08:16:30.500Z"],
       ["IMG_20260914_102000.jpg", "Mara Beispiel", "2026-09-14T08:20:00.500Z"],
     ]);
@@ -224,7 +227,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       "@graph": Record<string, unknown>[];
     };
     expect(crate["@context"][0]).toBe("https://w3id.org/ro/crate/1.2/context");
-    const findNode = (id: string) => crate["@graph"].find((n) => n["@id"] === id)!;
+    const findNode = (id: string) => crate["@graph"].find((node) => node["@id"] === id)!;
     expect(findNode(RO_CRATE_NAME)).toMatchObject({ conformsTo: { "@id": "https://w3id.org/ro/crate/1.2" } });
     const root = findNode("./");
     expect(root).toMatchObject({
@@ -240,21 +243,21 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     expect(root).not.toHaveProperty("conditionsOfAccess");
     // And: every file in the folder except the metadata itself is listed in it, with size as far as it was already
     // written
-    const parts = (root.hasPart as { "@id": string }[]).map((p) => p["@id"]);
+    const parts = (root.hasPart as { "@id": string }[]).map((part) => part["@id"]);
     for (const fileName of result.files.filter((name) => name !== RO_CRATE_NAME))
       expect(parts).toContain(toCrateId(fileName));
     expect(findNode(README_NAME)).toHaveProperty("contentSize");
     expect(findNode(MANIFEST_NAME)).not.toHaveProperty("contentSize");
     // And: the sources carry checksum and device, but no path of the computer
-    const source = crate["@graph"].find((n) => n.name === "IMG_20260914_101630.jpg")!;
+    const source = crate["@graph"].find((node) => node.name === "IMG_20260914_101630.jpg")!;
     expect(String(source["@id"])).toMatch(/^#quelle-/);
     expect(source.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(readFileSync(join(out, RO_CRATE_NAME), "utf8")).not.toContain(dir);
-    const recording = crate["@graph"].find((n) => n["@type"] === "CreateAction" && n["@id"] !== "#ausgabe")!;
+    const recording = crate["@graph"].find((node) => node["@type"] === "CreateAction" && node["@id"] !== "#ausgabe")!;
     expect(recording.result).toContainEqual({ "@id": source["@id"] });
     // And: Mara Beispiel at the device is the same person as the author with ORCID iD
     expect(recording.agent).toEqual({ "@id": "https://orcid.org/0000-0002-1825-0097" });
-    expect(crate["@graph"].filter((n) => n["@type"] === "Person")).toHaveLength(1);
+    expect(crate["@graph"].filter((node) => node["@type"] === "Person")).toHaveLength(1);
   });
 
   it("without details still names description and license, as RO-Crate requires, and guesses nothing", () => {
@@ -264,7 +267,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     ) as {
       "@graph": Record<string, unknown>[];
     };
-    const root = crate["@graph"].find((n) => n["@id"] === "./")!;
+    const root = crate["@graph"].find((node) => node["@id"] === "./")!;
     expect(root.description).toBe(
       "Ausgabe des Feldeinsatzes „Markt“ vom 14.09.2026 (Marktplatz), mit Feldspur aus 2 Quellen zusammengeführt.",
     );
@@ -295,14 +298,17 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       "@graph": Record<string, unknown>[];
     };
     // Then: no identifier carries two nodes, and each device has its recording with its person
-    const ids = crate["@graph"].map((n) => n["@id"]);
+    const ids = crate["@graph"].map((node) => node["@id"]);
     expect(new Set(ids).size).toBe(ids.length);
-    const recordings = crate["@graph"].filter((n) => String(n["@id"]).startsWith("#aufnahme-"));
-    expect(recordings.map((n) => n.name)).toEqual(["Aufnahme mit Kamera 1", "Aufnahme mit Kamera-1"]);
-    expect(recordings.map((n) => n.agent)).toEqual([{ "@id": "#person-jo-muller" }, { "@id": "#person-jo-muller-2" }]);
+    const recordings = crate["@graph"].filter((node) => String(node["@id"]).startsWith("#aufnahme-"));
+    expect(recordings.map((recording) => recording.name)).toEqual(["Aufnahme mit Kamera 1", "Aufnahme mit Kamera-1"]);
+    expect(recordings.map((recording) => recording.agent)).toEqual([
+      { "@id": "#person-jo-muller" },
+      { "@id": "#person-jo-muller-2" },
+    ]);
     // And: “#” in the file name is encoded, keywords appear as one text
     expect(ids).toContain("Feldtag_Markt_%232.docx");
-    expect(crate["@graph"].find((n) => n["@id"] === "./")!.keywords).toBe("Markt, Stadt");
+    expect(crate["@graph"].find((node) => node["@id"] === "./")!.keywords).toBe("Markt, Stadt");
   });
 
   it("leaves out the metadata when not requested", async () => {
@@ -357,7 +363,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     expect(transcript.header.montageVideoId).toBe(id.slice(0, 12));
     const out = join(dir, "kopf");
     const result = await exportSession(store, sessionId, out, { video: false });
-    const docx = result.files.find((f) => f.endsWith(".docx"))!;
+    const docx = result.files.find((file) => file.endsWith(".docx"))!;
     const xml = unzip(readFileSync(join(out, docx)))["word/document.xml"]!;
     expect(xml).toContain("Titel des Datensatzes: Marktstudie");
     expect(
