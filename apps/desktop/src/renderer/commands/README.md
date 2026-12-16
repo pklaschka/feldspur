@@ -24,6 +24,10 @@ deshalb immer `info.run`, nie die Funktion selbst. Ein vollständiges Beispiel s
 
 `shell/commands.ts` sammelt die Listen aller Module und bindet ihre Tasten einmal ans Fenster (`bindKeys`).
 
+Die Befehle der Hilfe (`HELP_COMMANDS` in `help.ts`: Handbuch, Alle Tasten, Feldspur zitieren) stehen hier statt in
+`shell`, weil jedes Modul sie auslösen darf: Ein Raum führt so ins Handbuch (Fuß der Zeichenerklärung), ohne den
+Rahmen zu kennen. Was sie tun, hängt der Rahmen an (`shell/Help.tsx`).
+
 ## Tasten und Tastaturlayouts
 
 Kürzel müssen auf jedem Layout gehen (Umsetzungsplan, Abschnitt „Befehle“). Deshalb sagt jede Taste, wie sie
@@ -34,19 +38,40 @@ gemeint ist:
 - **als Lage** (`Mod+[Digit1]`, benannt nach `KeyboardEvent.code`): die Taste an dieser Stelle. Pflicht für
   Ziffern und Satzzeichen, weil sie je nach Layout hinter Umschalt oder AltGr liegen.
 
-`defineCommands` lehnt beim Laden ab, was dagegen verstößt oder im selben Bereich doppelt belegt ist. Der Test
+`defineCommands` lehnt beim Laden ab, was dagegen verstößt oder im selben Bereich doppelt belegt ist. Zwei Räume
+gelten nie zugleich und dürfen dieselbe Taste belegen (Esc in „Material“ und „Zeitachse“); die Bindung lässt das zu
+(`conflictBehavior: "allow"` in `binding.ts`), und es läuft nur der Befehl, dessen Handlung gerade hinterlegt ist. Der Test
 `apps/desktop/test/commands-layouts.test.ts` spielt alle angemeldeten Befehle gegen acht Layouts auf drei Systemen
 durch und schlägt fehl, wenn einer unerreichbar ist oder zwei auf derselben Taste liegen.
 
 Angezeigt wird, was auf der Tastatur der Person steht (`formatKeyLabel`): Namen wie „Strg“ in der Sprache der
 Oberfläche, das Zeichen aus dem Layout des Systems.
 
+## Wo Tasten nicht gelten
+
+Eine Taste gehört zuerst dem Bedienelement, in dem der Fokus steht: Getipptes und Enter dem Textfeld (außer bei
+Befehlen mit `inInputs`), Leertaste und Enter dem Knopf, die Pfeiltasten dem Menü, der Liste oder den Reitern (das
+erledigt TanStack Hotkeys mit `ignoreInputs`). Solange ein Dialog offen ist oder ein Menü den Fokus hat, warten die
+Tasten aller Befehle ganz (`binding.ts`): die Seite dahinter ist nicht erreichbar. Knöpfe und das Anwendungsmenü
+rufen den Befehl weiter direkt.
+
+## Esc
+
+Esc gehört zuerst dem, was oben liegt (Dialog, Menü, Popover, Tooltip): Ein Druck schließt eine Sache. Ein Befehl
+auf Esc („Auswahl aufheben“ im Material, „Seitenleiste schließen“ in der Zeitachse) hängt seine Handlung deshalb
+mit `useEscapeCommand` statt `useCommand` an: Er läuft nur, wenn beim Herunterdrücken der Taste nichts offen war.
+Ein `popover="manual"` zählt nicht, denn Esc schließt ihn nicht (der Platz der Meldungen, `ToastRegion`).
+Ein Feld, das Esc selbst als „Abbrechen“ versteht (Abweichung in der Uhrentabelle, „Uhrzeit eintragen“), fängt die
+Taste vorher ab (`stopPropagation`), so dass kein Befehl sie hört.
+
 ## Dateien
 
 - `define.ts`: Anmeldung, Regeln für Tasten, Überschneidungen
+- `help.ts`: die Befehle der Hilfe, die jedes Modul auslösen darf
 - `active.ts`: welche Befehle gerade gelten, ausführen
 - `binding.ts`: Bindung ans Fenster und Beschriftung; die einzige Datei mit TanStack Hotkeys (feste Fassung,
   Vorabversion, hier austauschbar)
 - `label.ts`: Tastennamen in der Sprache der Oberfläche
 - `accelerator.ts`: dieselbe Taste in der Schreibweise des Anwendungsmenüs (`CmdOrCtrl+Shift+Z`)
 - `useCommand.ts`: die Hooks für Komponenten (`useKeyLabels` nennt alle Tasten eines Befehls, für „Alle Tasten“)
+- `useEscapeCommand.ts`: Befehle auf Esc, die dem den Vortritt lassen, was oben liegt

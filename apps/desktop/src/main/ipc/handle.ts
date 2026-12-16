@@ -5,19 +5,25 @@
  *
  * Electron passes on only the text of a thrown error. That is why every channel replies with an envelope (`IpcReply`);
  * the bridge (`apps/desktop/src/preload/preload.ts`) unpacks it.
+ *
+ * Every handler is typed by its channel (`CallArgs`, `CallReply` in `apps/desktop/src/shared/api/ipc.ts`): the
+ * channel's key in `IPC` names the method of `FeldspurApi` the bridge sends on it, and the handler takes that method's
+ * arguments and replies with what its promise holds. A field renamed in `shared/api/` thus fails the type check of
+ * every handler that still builds the old reply.
  */
 import { ipcMain } from "electron";
 import { toFeldspurError, toWire } from "@feldspur/core/errors";
-import type { IpcReply } from "../../shared/api.ts";
+import type { CallArgs, CallChannel, CallReply, IpcReply } from "../../shared/api.ts";
 
 /** Like `ipcMain.handle`, with uniform error transport. Foreign errors count as unexpected (`bug`). */
-export function handle<A extends unknown[], R>(
-  channel: string,
-  handler: (event: Electron.IpcMainInvokeEvent, ...args: A) => R | Promise<R>,
+export function handle<C extends CallChannel>(
+  channel: C,
+  handler: (event: Electron.IpcMainInvokeEvent, ...args: CallArgs<C>) => CallReply<C> | Promise<CallReply<C>>,
 ): void {
-  ipcMain.handle(channel, async (event, ...args): Promise<IpcReply<R>> => {
+  ipcMain.handle(channel, async (event, ...args): Promise<IpcReply<CallReply<C>>> => {
     try {
-      return { ok: true, value: await handler(event, ...(args as A)) };
+      // What arrives over IPC is untyped; the bridge sent it with the same `CallArgs<C>` (`call` in preload.ts).
+      return { ok: true, value: await handler(event, ...(args as CallArgs<C>)) };
     } catch (thrown) {
       const error = toFeldspurError(thrown, "main/ipc");
       report(error, channel);

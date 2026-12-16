@@ -4,21 +4,23 @@
  * address and what happens at an unknown address. The main process is a stand-in (`createFakePlatform`), the history lives in memory.
  */
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import type { ProjectInfo } from "../src/shared/api.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../src/shared/api.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { createFakePlatform, type Platform } from "../src/renderer/platform/index.ts";
+import { createFakePlatform, playback, type Platform } from "../src/renderer/platform/index.ts";
 import { showToast } from "../src/renderer/ui/index.ts";
-import { closeApps, openApp, press, settle } from "./shell-app.tsx";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
+import { closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
 
-const project = {
+const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
   sessions: [
-    { id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" },
-    { id: "s2", title: "Zoo, zweiter Tag", date: "2026-09-15", place: "" },
+    createProjectSession("s1", "Zoo, erster Tag", "2026-09-14"),
+    { ...createProjectSession("s2", "Zoo, zweiter Tag", "2026-09-15"), place: "" },
   ],
-} as ProjectInfo;
+};
 
 /** Opens the app with the sample project unless the test names another. */
 const openShell = (at: string, current: ProjectInfo | null = project, calls: Partial<Platform> = {}) =>
@@ -26,7 +28,8 @@ const openShell = (at: string, current: ProjectInfo | null = project, calls: Par
 
 /** The page's header; the dialogs have headers of their own. */
 const getHead = (host: Element) => host.querySelector("main")?.previousElementSibling;
-const getTexts = (host: Element, selector: string) => [...host.querySelectorAll(selector)].map((e) => e.textContent);
+const getTexts = (host: Element, selector: string) =>
+  [...host.querySelectorAll(selector)].map((element) => element.textContent);
 
 describe("UI shell", () => {
   beforeEach(() => {
@@ -48,23 +51,39 @@ describe("UI shell", () => {
     expect(getHead(host)?.querySelector("p")?.textContent).toBe("2 Einsätze · 14.09.2026 bis 15.09.2026");
   });
 
-  it("leads from the start back to the place last open in this project", async () => {
-    // Given: someone worked in the timeline of the second session
-    const first = await openShell("/session/s1/material");
+  it("reports each new place to the main process and leads from the start back to the one last open", async () => {
+    // Given: a main process that keeps the last place in its recent list, as `main/recent.ts` does
+    let lastPlace: LastPlace | null = null;
+    const getRecent = (): RecentProject[] => [
+      { path: project.path, name: project.name, openedAt: "", folder: "", missing: false, lastPlace },
+    ];
+    const rememberPlace = vi.fn(async (_projectPath: string, place: PlaceInProject) => {
+      lastPlace = place.kind === "session" ? { ...place, sessionTitle: "", sessionPlainDateString: "" } : place;
+      return getRecent();
+    });
+    const calls = { rememberPlace, recentProjects: async () => getRecent() };
+    // When: someone works in the timeline of the second session
+    const first = await openShell("/session/s1/material", project, calls);
     await act(async () => {
       first.host.querySelector<HTMLElement>('a[href="/session/s2/material"]')!.click();
       await settle();
     });
     await press({ key: "2", code: "Digit2", ctrlKey: true });
-    expect(first.history.location.pathname).toBe("/session/s2/timeline");
+    // Then: each place went to the main process once, with the project it is in
+    expect(rememberPlace.mock.calls.map(([projectPath]) => projectPath)).toEqual(Array(3).fill(project.path));
+    expect(rememberPlace.mock.calls.map(([, place]) => place)).toEqual([
+      { kind: "session", sessionId: "s1", room: "material" },
+      { kind: "session", sessionId: "s2", room: "material" },
+      { kind: "session", sessionId: "s2", room: "timeline" },
+    ]);
     // When: the window is closed and the project is opened again
     closeApps();
-    const { history } = await openShell("/");
+    const { history } = await openShell("/", project, calls);
     // Then: the app is back there
     expect(history.location.pathname).toBe("/session/s2/timeline");
   });
 
-  it("lists overview, sessions and the project's settings in the bar and marks the open session", async () => {
+  it("lists overview, sessions, the project's settings and the handbook in the bar and marks the open session", async () => {
     const { host } = await openShell("/session/s1/material");
     const bar = host.querySelector('nav[aria-label="Projekt"]')!;
     expect(getTexts(bar, "a")).toEqual([
@@ -72,6 +91,7 @@ describe("UI shell", () => {
       "14.09.2026Zoo, erster Tag",
       "15.09.2026Zoo, zweiter Tag",
       "Projekt und Datensatz",
+      "Handbuch",
     ]);
     expect(bar.querySelector('[aria-current="page"]')?.textContent).toContain("Zoo, erster Tag");
     expect(bar.textContent).toContain("Feldspur 0.6.0");
@@ -87,6 +107,19 @@ describe("UI shell", () => {
   it("names date, title and place of the session in the header", async () => {
     const { host } = await openShell("/session/s1/material");
     expect(getTexts(getHead(host)!, "p, h1")).toEqual(["14.09.2026", "Zoo, erster Tag", "Zoo"]);
+  });
+
+  it.each`
+    address
+    ${"/session/s1/material"}
+    ${"/overview"}
+  `("offers undo and redo before the search and the help at the end of the header of $address", async ({ address }) => {
+    const { host } = await openShell(address);
+    // Buttons with an icon alone are named by `aria-label`; the search carries its name and key as text.
+    const tools = [...getHead(host)!.querySelectorAll("button:not([role='menuitem'], [role='menuitemradio'])")]
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent)
+      .filter((name) => /Rückgängig|Wiederholen|uchen|Hilfe/.test(name));
+    expect(tools).toEqual(["Rückgängig", "Wiederholen", expect.stringContaining("uchen"), "Hilfe"]);
   });
 
   it.each`
@@ -118,13 +151,26 @@ describe("UI shell", () => {
   it("leads on to the next room with the button in the header", async () => {
     const { host, history } = await openShell("/session/s1/material");
     const onward = [...getHead(host)!.querySelectorAll("button")].find(
-      (b) => b.textContent === "Weiter zur Zeitachse",
+      (button) => button.textContent === "Weiter zur Zeitachse",
     )!;
     await act(async () => {
       (onward as HTMLElement).click();
       await settle();
     });
     expect(history.location.pathname).toBe("/session/s1/timeline");
+  });
+
+  it("describes the button that leads on with what happens in the next room and the key that opens it", async () => {
+    // When
+    const { host } = await openShell("/session/s1/material");
+
+    // Then
+    const onward = [...getHead(host)!.querySelectorAll("button")].find(
+      (button) => button.textContent === "Weiter zur Zeitachse",
+    )!;
+    const tooltip = document.getElementById(onward.getAttribute("aria-describedby")!);
+    expect(tooltip?.textContent).toBe("Alles da? Dann die Uhren abgleichen Strg+2");
+    expect(onward.getAttribute("aria-keyshortcuts")).toBe("Control+2");
   });
 
   it("opens the first room for a session without a room in the address", async () => {
@@ -155,7 +201,9 @@ describe("UI shell", () => {
 
   it("switches the language in the help menu without reloading and names it on the document", async () => {
     const { host } = await openShell("/session/s1/timeline");
-    const english = [...host.querySelectorAll('[role="menuitemcheckbox"]')].find((b) => b.textContent === "English")!;
+    const english = [...host.querySelectorAll('[role="menuitemcheckbox"]')].find(
+      (menuItem) => menuItem.textContent === "English",
+    )!;
     // When: someone picks “English”
     await act(async () => (english as HTMLElement).click());
     // Then: tabs, bar and labels are in English
@@ -204,13 +252,14 @@ describe("UI shell", () => {
   });
 
   it("offers the other recent projects in the project menu and switches to the one picked", async () => {
-    const other = { path: "/tmp/Otter.feldspur", name: "Otter-Test", sessions: [] } as ProjectInfo;
+    const other: ProjectInfo = { path: "/tmp/Otter.feldspur", name: "Otter-Test", sessions: [] };
     const createRecentProject = (path: string, name: string, missing = false) => ({
       path,
       name,
       openedAt: "",
       folder: "",
       missing,
+      lastPlace: null,
     });
     const { host, history } = await openShell("/session/s1/material", project, {
       recentProjects: async () => [
@@ -238,8 +287,8 @@ describe("UI shell", () => {
     const { host } = await openShell("/overview", project, {
       openProject: () => Promise.reject(new Error("kaputt")),
     });
-    const entry = [...host.querySelectorAll('[role="menuitem"]')].find((b) =>
-      b.textContent.startsWith("Projekt öffnen…"),
+    const entry = [...host.querySelectorAll('[role="menuitem"]')].find((menuItem) =>
+      menuItem.textContent.startsWith("Projekt öffnen…"),
     )!;
     await act(async () => {
       (entry as HTMLElement).click();
@@ -267,5 +316,37 @@ describe("UI shell", () => {
 
   it("reports a call the stand-in does not provide, with its name", () => {
     expect(() => createFakePlatform().openProject()).toThrow(/openProject/);
+  });
+});
+
+describe("the spot in the address and the shared playback", () => {
+  beforeEach(() => setLocale("de"));
+  afterEach(closeApps);
+
+  const recording = createSourceView({
+    id: "a1",
+    label: "A-01",
+    kind: "audio",
+    fileName: "A-01.wav",
+    startPlainDateTimeMs: 36_000_000,
+  });
+  const sessionView = createSessionView("s1", {
+    sources: [
+      recording,
+      createSourceView({ id: "p1", label: "F-01", kind: "photo", fileName: "F-01.jpg", startPlainDateTimeMs: null }),
+    ],
+    episodes: [{ index: 2, startPlainDateTimeMs: 37_800_000, endPlainDateTimeMs: 38_400_000, sourceLabels: ["A-01"] }],
+  });
+
+  it.each`
+    spot                           | positionPlainDateTimeMs | scenario
+    ${"?source=a1&at=5000"}        | ${36_005_000}           | ${"a point in a recording, counted from where the file starts"}
+    ${"?plainDateTimeMs=36600000"} | ${36_600_000}           | ${"a point on the timeline, as the field calendar names it"}
+    ${"?episode=2"}                | ${37_800_000}           | ${"an episode, at its start"}
+    ${"?source=p1&at=5000"}        | ${null}                 | ${"nothing for a file without a place"}
+    ${"?source=a1"}                | ${null}                 | ${"nothing for a file without a point"}
+  `("moves the playback to $scenario", async ({ spot, positionPlainDateTimeMs }) => {
+    await openShell(`/session/s1/material${spot}`, project, { getSession: async () => sessionView });
+    expect(playback.get().positionPlainDateTimeMs).toBe(positionPlainDateTimeMs);
   });
 });

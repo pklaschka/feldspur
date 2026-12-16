@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { AlignResult } from "../../../shared/api.ts";
-import { formatDurationDigits } from "../../i18n/index.ts";
+import { formatDurationDigits, formatSecondsDigits } from "../../i18n/index.ts";
 import { Button } from "../../ui/index.ts";
 import { CLEAR_DISTINCTNESS } from "./anchorRefinement.ts";
 import styles from "./AnchorRefinementResult.module.css";
@@ -68,17 +68,15 @@ export function AnchorRefinementResult(props: AnchorRefinementResultProps) {
   );
 }
 
-/** The seconds of a move with two decimals, without a sign, as the language writes numbers. */
-const formatMoveSeconds = (durationMs: number, locale: string) =>
-  new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
-    Math.abs(durationMs) / 1000,
-  );
-
 /** What the move comes to: the headline by how the waveforms got where they lie, and what that means for the anchor. */
 function OutcomeSentences(props: AnchorRefinementResultProps) {
   const { i18n } = useLingui();
   const { refinementOffsetMs, automaticAlignment, anchorPlainTimeString } = props;
-  const moveSeconds = formatMoveSeconds(refinementOffsetMs, i18n.locale);
+  // Two decimals, without a sign: the sentence says the move, not its direction.
+  const moveSeconds = formatSecondsDigits(Math.abs(refinementOffsetMs), i18n.locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
   if (props.isOutsideFile) {
     return (
       <p className={styles.sentence}>

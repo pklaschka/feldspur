@@ -1,53 +1,77 @@
 // @vitest-environment happy-dom
 /**
- * Sessions as a whole (`apps/desktop/src/renderer/project`): creating one, the dialog “Einsatzdaten”, renaming in the
+ * Sessions as a whole (`apps/desktop/src/renderer/project`): creating one and naming it in the header, the dialog “Einsatzdaten”, renaming in the
  * header, deleting with the question before it, and the overview that lists them.
  */
+import { FeldspurError } from "@feldspur/core/errors";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toExtraRecord } from "../src/renderer/project/ExtraFields.tsx";
-import { getChanges } from "../src/renderer/project/SessionDetails.tsx";
+import { getSessionPatch } from "../src/renderer/project/sessionDetailsDraft.ts";
 import { setLocale, getTimeZones, formatUtcOffset } from "../src/renderer/i18n/index.ts";
-import { findAddedSession } from "../src/renderer/project/useSessions.ts";
+import { getToday } from "../src/renderer/project/today.ts";
+import { findAddedSessionId, useSessionMutations } from "../src/renderer/project/useSessionMutations.ts";
+import {
+  createFakePlatform,
+  createQueryClient,
+  getAnalysisErrorQuery,
+  getCollectedQuery,
+  getEnvelopesQuery,
+  getFileCheckOutcomeQuery,
+  getSessionViewQuery,
+  PlatformProvider,
+  setAnalysisError,
+  setCollected,
+  setFileCheckOutcome,
+  setSessionView,
+} from "../src/renderer/platform/index.ts";
+import { mount, interact } from "./ui-render.tsx";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
-import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
-import { click, closeApps, leave, openApp, press, settle, getToasts, type } from "./shell-app.tsx";
+import type { ProjectInfo, ProjectSession } from "../src/shared/api.ts";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
+import { click, closeApps, createSessionView, leave, openApp, press, settle, getToasts, type } from "./shell-app.tsx";
 
-const createProjectSession = (id: string, title: string, date: string, place = "") => ({
-  id,
-  title,
-  date,
+/** A session of the sample project, at the given place (none unless given). */
+const createSessionAt = (id: string, title: string, date: string, place = ""): ProjectSession => ({
+  ...createProjectSession(id, title, date),
   place,
-  timeZone: "Europe/Berlin",
-  extra: {},
-  dataset: {},
 });
-const createProjectWith = (...sessions: ReturnType<typeof createProjectSession>[]) =>
-  ({ path: "/tmp/zoo.feldspur", name: "Zoobesuche", sessions }) as unknown as ProjectInfo;
-const S1 = createProjectSession("s1", "Zoo, erster Tag", "2026-09-14", "Zoo");
-const S2 = createProjectSession("s2", "Zoo, zweiter Tag", "2026-09-21");
+const createProjectWith = (...sessions: ProjectSession[]): ProjectInfo => ({
+  path: "/tmp/zoo.feldspur",
+  name: "Zoobesuche",
+  sessions,
+});
+/** What deleting a session answers: the project without it, its name and how many files it had. */
+const createSessionDeletion = (
+  deleted: ProjectSession,
+  deletedSessionSourceCount: number,
+  ...rest: ProjectSession[]
+) => ({
+  project: createProjectWith(...rest),
+  deletedSessionTitle: deleted.title,
+  deletedSessionSourceCount,
+});
+const S1 = createSessionAt("s1", "Zoo, erster Tag", "2026-09-14", "Zoo");
+const S2 = createSessionAt("s2", "Zoo, zweiter Tag", "2026-09-21");
 const PROJECT = createProjectWith(S1, S2);
-const createView = (of: ReturnType<typeof createProjectSession>, extra: Record<string, string> = {}) =>
-  ({
-    session: { ...of, extra },
-    rows: [],
-    diary: [],
-    diaryLookbackMin: 30,
-    projectDataset: {},
-  }) as unknown as SessionView;
+/** The view of a session in which nothing has been collected, with these extra fields. */
+const createView = (of: ProjectSession, extra: Record<string, string> = {}) =>
+  createSessionView(of.id, { session: { ...of, extra }, diaryLookbackMinutes: 30 });
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
 const openDialog = () => document.querySelector<HTMLDialogElement>("dialog[open]");
 const getDialogButton = (name: string) =>
-  [...(openDialog()?.querySelectorAll("button") ?? [])].find((b) => b.textContent.trim() === name);
+  [...(openDialog()?.querySelectorAll("button") ?? [])].find((button) => button.textContent.trim() === name);
 const getField = (label: string) => {
   const scope = openDialog() ?? document.querySelector("main")!;
-  const found = [...scope.querySelectorAll("label")].find((l) => l.textContent === label);
+  const found = [...scope.querySelectorAll("label")].find((labelElement) => labelElement.textContent === label);
   return document.getElementById(found?.htmlFor ?? "") as HTMLInputElement;
 };
-const getErrors = () => [...document.querySelectorAll('[id$="-error"]')].map((e) => e.textContent);
+const getErrors = () =>
+  [...document.querySelectorAll('[id$="-error"]')].map((errorElement) => errorElement.textContent);
 
 async function pressKey(target: Element, name: string) {
   await act(async () => {
@@ -59,38 +83,40 @@ async function pressKey(target: Element, name: string) {
 describe("what is saved from the session's details", () => {
   const saved = {
     title: "Zoo",
-    date: "2026-09-14",
+    plainDateString: "2026-09-14",
     place: "",
     timeZone: "Europe/Berlin",
-    lookback: "30",
-    extra: [],
+    lookbackMinutesText: "30",
+    extraPairs: [],
     dataset: {},
   };
 
   it("names only the fields that changed, trimmed", () => {
-    expect(getChanges(saved, saved)).toBeNull();
-    expect(getChanges({ ...saved, title: " Zoo am Morgen ", place: " Gehege " }, saved)).toEqual({
+    expect(getSessionPatch(saved, saved)).toBeNull();
+    expect(getSessionPatch({ ...saved, title: " Zoo am Morgen ", place: " Gehege " }, saved)).toEqual({
       title: "Zoo am Morgen",
       place: "Gehege",
     });
-    expect(getChanges({ ...saved, timeZone: "Europe/Lisbon", lookback: "12,5" }, saved)).toEqual({
+    expect(getSessionPatch({ ...saved, timeZone: "Europe/Lisbon", lookbackMinutesText: "12,5" }, saved)).toEqual({
       timeZone: "Europe/Lisbon",
-      diaryLookbackMin: 12.5,
+      diaryLookbackMinutes: 12.5,
     });
   });
 
   it("leaves out what cannot be saved: no name, no date, a reach that is no number of minutes", () => {
-    expect(getChanges({ ...saved, title: "  ", date: "", lookback: "viel" }, saved)).toBeNull();
-    expect(getChanges({ ...saved, lookback: "1441" }, saved)).toBeNull();
-    expect(getChanges({ ...saved, lookback: "" }, saved)).toBeNull();
+    expect(
+      getSessionPatch({ ...saved, title: "  ", plainDateString: "", lookbackMinutesText: "viel" }, saved),
+    ).toBeNull();
+    expect(getSessionPatch({ ...saved, lookbackMinutesText: "1441" }, saved)).toBeNull();
+    expect(getSessionPatch({ ...saved, lookbackMinutesText: "" }, saved)).toBeNull();
   });
 
   it("saves extra fields as a whole, without rows that have no name", () => {
     expect(
-      getChanges(
+      getSessionPatch(
         {
           ...saved,
-          extra: [
+          extraPairs: [
             [" DOI ", " 10.1234/zoo "],
             ["", "ohne Namen"],
           ],
@@ -98,15 +124,15 @@ describe("what is saved from the session's details", () => {
         saved,
       ),
     ).toEqual({ extra: { DOI: "10.1234/zoo" } });
-    expect(getChanges({ ...saved, extra: [["", ""]] }, saved)).toBeNull();
+    expect(getSessionPatch({ ...saved, extraPairs: [["", ""]] }, saved)).toBeNull();
     expect(toExtraRecord([["Projekt", "A 12"]])).toEqual({ Projekt: "A 12" });
   });
 
   it("saves the session's own dataset details as a whole, without empty fields", () => {
     const own = { ...saved, dataset: { license: " CC0 1.0 ", access: "  " } };
-    expect(getChanges(own, saved)).toEqual({ dataset: { license: "CC0 1.0" } });
-    expect(getChanges({ ...saved, dataset: { access: " " } }, saved)).toBeNull();
-    expect(getChanges(saved, own)).toEqual({ dataset: {} });
+    expect(getSessionPatch(own, saved)).toEqual({ dataset: { license: "CC0 1.0" } });
+    expect(getSessionPatch({ ...saved, dataset: { access: " " } }, saved)).toBeNull();
+    expect(getSessionPatch(saved, own)).toEqual({ dataset: {} });
   });
 });
 
@@ -129,40 +155,115 @@ describe("time zones", () => {
 
 describe("new session", () => {
   it("finds the session a call just created", () => {
-    expect(findAddedSession(createProjectWith(S1), PROJECT)).toBe("s2");
-    expect(findAddedSession(null, createProjectWith(S1))).toBe("s1");
-    expect(findAddedSession(PROJECT, PROJECT)).toBeUndefined();
+    expect(findAddedSessionId(createProjectWith(S1), PROJECT)).toBe("s2");
+    expect(findAddedSessionId(null, createProjectWith(S1))).toBe("s1");
+    expect(findAddedSessionId(PROJECT, PROJECT)).toBeUndefined();
   });
 
-  it("opens with its key, asks for a name and leads to the new session's material", async () => {
-    const createSession = vi.fn(async () =>
-      createProjectWith(S1, S2, createProjectSession("s3", "Otter", "2026-10-01")),
-    );
-    const { history } = await openApp("/overview", PROJECT, { createSession });
+  const S3 = createSessionAt("s3", "Neuer Einsatz", getToday());
+  const getHeaderField = (name: string) => document.querySelector<HTMLInputElement>(`header input[name="${name}"]`)!;
+  /** Creates a session with the key and opens it, as the project with the new session `S3`. */
+  async function createWithKey(calls: Parameters<typeof openApp>[2] = {}) {
+    const createSession = vi.fn(async () => createProjectWith(S1, S2, S3));
+    const app = await openApp("/overview", PROJECT, {
+      createSession,
+      getSession: async () => createView(S3),
+      ...calls,
+    });
     await press({ key: "N", code: "KeyN", ctrlKey: true, shiftKey: true });
-    expect(openDialog()?.querySelector("h1")?.textContent).toBe("Neuer Einsatz");
-    await click(getDialogButton("Einsatz anlegen"));
-    expect(getErrors()).toEqual(["Gib dem Einsatz einen Namen."]);
-    expect(createSession).not.toHaveBeenCalled();
+    return { ...app, createSession };
+  }
 
-    await type(getField("Name"), " Otter ");
-    await type(getField("Datum"), "2026-10-01");
-    await click(getDialogButton("Einsatz anlegen"));
-    expect(createSession).toHaveBeenCalledWith({ title: "Otter", date: "2026-10-01", place: "" });
+  it("is created at once with its key and opens in the material, its name chosen in the header", async () => {
+    const { history, createSession } = await createWithKey();
+    expect(createSession).toHaveBeenCalledWith({ title: "Neuer Einsatz", plainDateString: getToday(), place: "" });
     expect(history.location.pathname).toBe("/session/s3/material");
-    expect(openDialog()).toBeNull();
+    expect(document.activeElement).toBe(getHeaderField("title"));
+    expect(getHeaderField("title").value).toBe("Neuer Einsatz");
+    expect(getHeaderField("date").value).toBe(getToday());
+    expect(document.querySelector("header form")?.textContent).toContain(
+      "Gib dem Einsatz einen Namen. Alles andere kannst du später unter „Einsatzdaten“ nachtragen.",
+    );
+    // And: the header's own date, place and details button wait until the fields are done
+    expect([...document.querySelectorAll("header button")].map((button) => button.textContent)).not.toContain(
+      "Einsatzdaten…",
+    );
   });
 
-  it("creates the session once, however often the button is pressed while the call is on its way", async () => {
+  it("saves name, date and place on Enter as one change, and the header turns back with the focus on the name", async () => {
+    // Given
+    const named = { ...S3, title: "Otter", date: "2026-10-01", place: "Gehege" };
+    const updateSession = vi.fn(async () => ({
+      sessionView: createView(named),
+      project: createProjectWith(S1, S2, named),
+    }));
+    await createWithKey({ updateSession });
+    // When
+    await type(getHeaderField("title"), " Otter ");
+    await type(getHeaderField("date"), "2026-10-01");
+    await type(getHeaderField("place"), "Gehege");
+    await pressKey(getHeaderField("place"), "Enter");
+    // Then
+    expect(updateSession).toHaveBeenCalledExactlyOnceWith("s3", {
+      title: "Otter",
+      date: "2026-10-01",
+      place: "Gehege",
+    });
+    expect(document.querySelector("header form")).toBeNull();
+    expect(document.querySelector("header h1")?.textContent).toBe("Otter");
+    expect(document.activeElement).toBe(document.querySelector("header h1"));
+  });
+
+  it("keeps the session as created on Esc", async () => {
+    const updateSession = vi.fn(async () => ({ sessionView: createView(S3), project: createProjectWith(S1, S2, S3) }));
+    await createWithKey({ updateSession });
+    await type(getHeaderField("title"), "Otter");
+    await pressKey(getHeaderField("title"), "Escape");
+    expect(updateSession).not.toHaveBeenCalled();
+    expect(document.querySelector("header h1")?.textContent).toBe("Neuer Einsatz");
+  });
+
+  it("saves when the focus leaves the fields, not when it moves between them", async () => {
+    // Given
+    const updateSession = vi.fn(async () => ({ sessionView: createView(S3), project: createProjectWith(S1, S2, S3) }));
+    await createWithKey({ updateSession });
+    await type(getHeaderField("title"), "Otter");
+    // When: on to the place
+    await act(async () => getHeaderField("place").focus());
+    // Then
+    expect(updateSession).not.toHaveBeenCalled();
+    // When: out of the header
+    await leave(getHeaderField("place"));
+    // Then
+    expect(updateSession).toHaveBeenCalledWith("s3", { title: "Otter" });
+  });
+
+  it("says so in a message when saving the name fails, since the fields are gone by then", async () => {
+    // Given
+    const titleEmpty = new FeldspurError({
+      code: "main/session.titleEmpty",
+      origin: "main/session",
+      kind: "input",
+      params: {},
+    });
+    const updateSession = vi.fn(() => Promise.reject(titleEmpty));
+    await createWithKey({ updateSession });
+    await type(getHeaderField("title"), "Otter");
+    // When
+    await pressKey(getHeaderField("title"), "Enter");
+    // Then
+    expect(document.querySelector("header form")).toBeNull();
+    expect(getToasts()).toHaveLength(1);
+  });
+
+  it("creates the session once, however often the key is pressed while the call is on its way", async () => {
     let finish: (project: ProjectInfo) => void = () => {};
     const createSession = vi.fn(() => new Promise<ProjectInfo>((resolve) => (finish = resolve)));
-    await openApp("/overview", PROJECT, { createSession });
+    await openApp("/overview", PROJECT, { createSession, getSession: async () => createView(S3) });
     await press({ key: "N", code: "KeyN", ctrlKey: true, shiftKey: true });
-    await type(getField("Name"), "Otter");
-    await click(getDialogButton("Einsatz anlegen"));
-    await click(getDialogButton("Einsatz anlegen"));
+    await press({ key: "N", code: "KeyN", ctrlKey: true, shiftKey: true });
     expect(createSession).toHaveBeenCalledTimes(1);
-    await act(async () => finish(createProjectWith(S1, S2, createProjectSession("s3", "Otter", "2026-10-01"))));
+    await act(async () => finish(createProjectWith(S1, S2, S3)));
   });
 
   it("shows the form for the first session in a project without one, next to a preview and the five rooms", async () => {
@@ -181,7 +282,9 @@ describe("new session", () => {
       "4Vorschau · das Ergebnis abspielen, bevor es ausgegeben wird",
       "5Ausgabe · Einsatztranskript und Montagevideo erstellen",
     ]);
-    await click([...document.querySelectorAll("main button")].find((b) => b.textContent === "Einsatz anlegen"));
+    await click(
+      [...document.querySelectorAll("main button")].find((button) => button.textContent === "Einsatz anlegen"),
+    );
     expect(createSession).toHaveBeenCalledTimes(1);
     expect(history.location.pathname).toBe("/session/s1/material");
   });
@@ -189,7 +292,7 @@ describe("new session", () => {
 
 describe("renaming a session", () => {
   const renamed = {
-    view: createView({ ...S1, title: "Otter" }),
+    sessionView: createView({ ...S1, title: "Otter" }),
     project: createProjectWith({ ...S1, title: "Otter" }, S2),
   };
 
@@ -234,7 +337,9 @@ describe("renaming a session", () => {
     const { history } = await openApp("/session/s1/timeline", PROJECT, { getSession: async () => createView(S2) });
     const menus = document.querySelectorAll('nav [role="menu"]');
     expect(menus[2]?.textContent).toBe("Einsatzdaten…UmbenennenF2Einsatz löschen…");
-    await click([...menus[2]!.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent.startsWith("Umb")));
+    await click(
+      [...menus[2]!.querySelectorAll('[role="menuitem"]')].find((menuItem) => menuItem.textContent.startsWith("Umb")),
+    );
     expect(history.location.pathname).toBe("/session/s2/timeline");
     expect(document.querySelector<HTMLInputElement>("header input")?.value).toBe("Zoo, zweiter Tag");
   });
@@ -246,7 +351,9 @@ describe("session details", () => {
       getSession: async () => createView(S1, { DOI: "10.1234/zoo" }),
       ...calls,
     });
-    await click([...document.querySelectorAll("header button")].find((b) => b.textContent === "Einsatzdaten…"));
+    await click(
+      [...document.querySelectorAll("header button")].find((button) => button.textContent === "Einsatzdaten…"),
+    );
     return app;
   };
 
@@ -257,12 +364,13 @@ describe("session details", () => {
     expect(getField("Datum").value).toBe("2026-09-14");
     expect(getField("Ort").value).toBe("Zoo");
     expect(getField("Zeitzone").value).toBe("Europe/Berlin");
-    expect((getField("Zeitzone") as unknown as HTMLSelectElement).selectedOptions[0]?.textContent).toBe(
-      "Europe/Berlin · UTC+2",
-    );
+    const timeZoneSelect = [...document.querySelectorAll("select")].find(({ id }) => id === getField("Zeitzone").id);
+    expect(timeZoneSelect?.selectedOptions[0]?.textContent).toBe("Europe/Berlin · UTC+2");
     expect(getField("Tagebuch reicht zurück").value).toBe("30");
-    const extra = openDialog()!.querySelector("fieldset")!;
-    expect([...extra.querySelectorAll("input")].map((i) => [i.getAttribute("aria-label"), i.value])).toEqual([
+    const extra = [...openDialog()!.querySelectorAll("fieldset")].find((group) => group.querySelector("input"))!;
+    expect(
+      [...extra.querySelectorAll("input")].map((input) => [input.getAttribute("aria-label"), input.value]),
+    ).toEqual([
       ["Feld", "DOI"],
       ["Wert für DOI", "10.1234/zoo"],
     ]);
@@ -273,8 +381,11 @@ describe("session details", () => {
     const after = { ...S1, place: "Gehege" };
     const updateSession = vi
       .fn()
-      .mockResolvedValueOnce({ view: createView(after, { DOI: "10.1234/zoo" }), project: createProjectWith(after, S2) })
-      .mockResolvedValueOnce({ view: createView(S1, { DOI: "10.1234/zoo" }), project: PROJECT });
+      .mockResolvedValueOnce({
+        sessionView: createView(after, { DOI: "10.1234/zoo" }),
+        project: createProjectWith(after, S2),
+      })
+      .mockResolvedValueOnce({ sessionView: createView(S1, { DOI: "10.1234/zoo" }), project: PROJECT });
     await openPage({ updateSession });
     await type(getField("Ort"), "Gehege");
     expect(updateSession).not.toHaveBeenCalled();
@@ -293,7 +404,7 @@ describe("session details", () => {
 
   it("saves a time zone as soon as it is chosen", async () => {
     const updateSession = vi.fn(async () => ({
-      view: createView({ ...S1, timeZone: "Europe/Lisbon" }),
+      sessionView: createView({ ...S1, timeZone: "Europe/Lisbon" }),
       project: PROJECT,
     }));
     await openPage({ updateSession });
@@ -313,7 +424,7 @@ describe("session details", () => {
   });
 
   it("saves what was typed when the dialog is closed with Fertig", async () => {
-    const updateSession = vi.fn(async () => ({ view: createView({ ...S1, title: "Otter" }), project: PROJECT }));
+    const updateSession = vi.fn(async () => ({ sessionView: createView({ ...S1, title: "Otter" }), project: PROJECT }));
     await openPage({ updateSession });
     await type(getField("Name"), "Otter");
     await click(getDialogButton("Fertig"));
@@ -322,8 +433,49 @@ describe("session details", () => {
     expect(openDialog()).toBeNull();
   });
 
+  it("notes who was present from the researchers, and takes someone off again", async () => {
+    // Given: Testperson A and B were present, Testperson C was not
+    let researchers = RESEARCHERS.map((researcher) => ({
+      ...researcher,
+      presentSessionIds: researcher.presentSessionIds.length ? ["s1"] : [],
+    }));
+    // The stand-in keeps the presence it is given, as the project does.
+    const setResearcherPresent = vi.fn(async (researcherId: string, sessionId: string, present: boolean) => {
+      researchers = researchers.map((researcher) =>
+        researcher.id !== researcherId
+          ? researcher
+          : {
+              ...researcher,
+              presentSessionIds: present
+                ? [...researcher.presentSessionIds, sessionId]
+                : researcher.presentSessionIds.filter((id) => id !== sessionId),
+            },
+      );
+      return researchers;
+    });
+    await openPage({ researchers: async () => researchers, setResearcherPresent });
+    const getPresent = () => [...openDialog()!.querySelectorAll("fieldset li > span")].map((chip) => chip.textContent);
+    expect(getPresent()).toEqual(["TA · Testperson A", "TB · Testperson B"]);
+
+    // When: Testperson C is added from the menu
+    const menu = [...openDialog()!.querySelectorAll('[role="menuitem"]')];
+    expect(menu.map((item) => item.textContent)).toEqual(["Testperson CTC"]);
+    await click(menu[0]!);
+
+    // Then: the change is saved at once and C stands with the others
+    expect(setResearcherPresent).toHaveBeenLastCalledWith("p3", "s1", true);
+    expect(getPresent()).toEqual(["TA · Testperson A", "TB · Testperson B", "TC · Testperson C"]);
+
+    // When: Testperson B is taken off
+    await click(openDialog()!.querySelector('button[aria-label="Testperson B austragen"]'));
+
+    // Then
+    expect(setResearcherPresent).toHaveBeenLastCalledWith("p2", "s1", false);
+    expect(getPresent()).toEqual(["TA · Testperson A", "TC · Testperson C"]);
+  });
+
   it("removes an extra field at once and adds an empty one without saving", async () => {
-    const updateSession = vi.fn(async () => ({ view: createView(S1), project: PROJECT }));
+    const updateSession = vi.fn(async () => ({ sessionView: createView(S1), project: PROJECT }));
     await openPage({ updateSession });
     await click(getDialogButton("Feld hinzufügen"));
     expect(openDialog()!.querySelectorAll("fieldset input")).toHaveLength(4);
@@ -335,13 +487,15 @@ describe("session details", () => {
 
 describe("deleting a session", () => {
   it("asks first, with the safe answer in focus, and leads to the overview once the open session is gone", async () => {
-    const deleteSession = vi.fn(async () => createProjectWith(S2));
+    const deleteSession = vi.fn(async () => createSessionDeletion(S1, 3, S2));
     const { history } = await openApp("/session/s1/material", PROJECT, {
       deleteSession,
       getSession: async () => createView(S1),
     });
     const menu = document.querySelectorAll('nav [role="menu"]')[1]!;
-    await click([...menu.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent === "Einsatz löschen…"));
+    await click(
+      [...menu.querySelectorAll('[role="menuitem"]')].find((menuItem) => menuItem.textContent === "Einsatz löschen…"),
+    );
     expect(openDialog()?.querySelector("h1")?.textContent).toBe("Einsatz „Zoo, erster Tag“ löschen?");
     expect(openDialog()?.textContent).toContain("Die Originaldateien und frühere Ausgaben bleiben, wo sie sind.");
     expect(getDialogButton("Abbrechen")?.hasAttribute("autofocus")).toBe(true);
@@ -352,15 +506,83 @@ describe("deleting a session", () => {
     expect(openDialog()).toBeNull();
   });
 
-  it("stays where it is when another session is deleted, and announces the step with the way back", async () => {
-    const { history } = await openApp("/session/s1/material", PROJECT, {
-      deleteSession: async () => createProjectWith(S1),
+  /** Opens the first session and deletes the second, which had `sourceCount` files; the history then has the step. */
+  async function deleteSecondSession(sourceCount: number) {
+    let historyStep = { undo: null as string | null, redo: null, serial: 0 };
+    const opened = await openApp("/session/s1/material", PROJECT, {
+      deleteSession: async () => {
+        historyStep = { undo: "Einsatz gelöscht", redo: null, serial: 1 };
+        return createSessionDeletion(S2, sourceCount, S1);
+      },
       getSession: async () => createView(S1),
+      historyState: async () => historyStep,
     });
     const menu = document.querySelectorAll('nav [role="menu"]')[2]!;
-    await click([...menu.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent === "Einsatz löschen…"));
+    await click(
+      [...menu.querySelectorAll('[role="menuitem"]')].find((menuItem) => menuItem.textContent === "Einsatz löschen…"),
+    );
     await click(getDialogButton("Einsatz löschen"));
+    return opened;
+  }
+
+  it("stays where it is when another session is deleted, and names it in the message with the way back", async () => {
+    const { history } = await deleteSecondSession(4);
     expect(history.location.pathname).toBe("/session/s1/material");
     expect(showsUndoMessage("Einsatz gelöscht")).toBe(true);
+    expect(getToasts()).toEqual(["Einsatz „Zoo, zweiter Tag“ gelöscht.Rückgängig"]);
+  });
+
+  it("says in the message when the deleted session had no material yet", async () => {
+    await deleteSecondSession(0);
+    expect(getToasts()).toEqual(["Einsatz „Zoo, zweiter Tag“ gelöscht. Er hatte noch kein Material.Rückgängig"]);
+  });
+});
+
+describe("the cache after a session is deleted", () => {
+  it("keeps nothing of the deleted session, and everything of the others", async () => {
+    // Given: both sessions have a view, envelopes and the notes that live only in the cache
+    const platform = createFakePlatform({ deleteSession: async () => createSessionDeletion(S1, 0, S2) });
+    const client = createQueryClient();
+    const getSessionQueryKeys = (sessionId: string) => [
+      getSessionViewQuery(platform, sessionId).queryKey,
+      getEnvelopesQuery(platform, sessionId, 1).queryKey,
+      getCollectedQuery(sessionId).queryKey,
+      getAnalysisErrorQuery(sessionId).queryKey,
+      getFileCheckOutcomeQuery(sessionId).queryKey,
+    ];
+    for (const [sessionId, of] of [
+      ["s1", S1],
+      ["s2", S2],
+    ] as const) {
+      setSessionView(client, sessionId, createView(of));
+      client.setQueryData(getEnvelopesQuery(platform, sessionId, 1).queryKey, {});
+      setCollected(client, sessionId, { kind: "done", warnings: [], skipped: null, skippedPaths: [], otherDays: [] });
+      setAnalysisError(client, sessionId, new Error("Testfehler"));
+      setFileCheckOutcome(client, sessionId, { kind: "checked" });
+    }
+    let sessions: ReturnType<typeof useSessionMutations> | null = null;
+    const SessionsProbe = () => {
+      sessions = useSessionMutations();
+      return null;
+    };
+    const { unmount } = await mount(
+      <PlatformProvider platform={platform} queryClient={client}>
+        <SessionsProbe />
+      </PlatformProvider>,
+    );
+
+    // When
+    await interact(() => sessions!.deleteSessionMutation.mutate("s1"));
+
+    // Then
+    expect(getSessionQueryKeys("s1").map((queryKey) => client.getQueryData(queryKey))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(getSessionQueryKeys("s2").every((queryKey) => client.getQueryData(queryKey) !== undefined)).toBe(true);
+    unmount();
   });
 });

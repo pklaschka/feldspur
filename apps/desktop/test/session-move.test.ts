@@ -76,16 +76,16 @@ function seed() {
 describe("otherDays", () => {
   it("names the new files of another day, by day", () => {
     const { session, a1, b1, b2 } = seed();
-    const rows = getSessionView(store, session.id).rows;
-    expect(findOtherDays(rows, new Set([a1.id, b1.id, b2.id]), session.date)).toEqual([
-      { date: "2026-09-15", sourceIds: [b1.id, b2.id] },
+    const sources = getSessionView(store, session.id).sources;
+    expect(findOtherDays(sources, new Set([a1.id, b1.id, b2.id]), session.date)).toEqual([
+      { plainDateString: "2026-09-15", sourceIds: [b1.id, b2.id] },
     ]);
   });
 
   it("stays silent about files that were there before and about files without a time", () => {
     const { session, a1, page } = seed();
-    const rows = getSessionView(store, session.id).rows;
-    expect(findOtherDays(rows, new Set([a1.id, page.id]), session.date)).toEqual([]);
+    const sources = getSessionView(store, session.id).sources;
+    expect(findOtherDays(sources, new Set([a1.id, page.id]), session.date)).toEqual([]);
   });
 });
 
@@ -169,7 +169,7 @@ describe("moveSourcesToSession", () => {
         .map((source) => source.fileName)
         .toSorted(),
     ).toEqual(["S1.jpg", "S1b.jpg"]);
-    expect(store.listDiaryEntries(toSessionId).map((e) => e.id)).toEqual([entry.id]);
+    expect(store.listDiaryEntries(toSessionId).map((diaryEntry) => diaryEntry.id)).toEqual([entry.id]);
     expect(store.listDiaryEntries(session.id)).toEqual([]);
   });
 

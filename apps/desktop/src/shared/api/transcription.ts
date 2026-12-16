@@ -10,6 +10,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
+import type { DiaryMode, Role } from "@feldspur/core/model";
 
 /** Frame on a scanned page, relative 0 … 1. */
 export interface Region {
@@ -23,9 +24,20 @@ export interface Region {
 
 /**
  * Form of a diary entry in the session transcript: “Nur Scan” (scan only), “Kurzform” (short form) or “Volltext” (full
- * text).
+ * text); the list is `DiaryMode` in `packages/core/src/model.ts`.
  */
-export type DiaryMode = "scan" | "short" | "full";
+export type { DiaryMode } from "@feldspur/core/model";
+
+/** How an imported transcript (`importTranscript`) joins the lines a recording already has. */
+const TRANSCRIPT_IMPORT_MODES = {
+  /** The imported lines are added to the existing ones. */
+  append: true,
+  /** The imported lines take the place of the existing ones (“Mitschrift ersetzt”, transcript replaced). */
+  replace: true,
+} as const satisfies Record<string, true>;
+
+/** How an imported transcript joins the existing lines: a key of `TRANSCRIPT_IMPORT_MODES`. */
+export type TranscriptImportMode = keyof typeof TRANSCRIPT_IMPORT_MODES;
 
 /** Page numbering of a diary scan (`setPageNumbering`). */
 export interface PageNumberingInput {
@@ -35,8 +47,11 @@ export interface PageNumberingInput {
   spread: boolean;
 }
 
-/** A transcript line; `plainDateTimeMs`: where it lies on the timeline (date and time of day), once the source is placed. */
-export interface TranscriptRow {
+/**
+ * A transcript line; `plainDateTimeMs`: where it lies on the timeline (date and time of day), once the source is
+ * placed.
+ */
+export interface TranscriptView {
   id: string;
   sourceId: string;
   /** Point in the recording */
@@ -47,7 +62,7 @@ export interface TranscriptRow {
 }
 
 /** Work note on a file; `fromMediaMs`/`toMediaMs` = point in the recording, null = whole file. */
-export interface SourceNoteRow {
+export interface SourceNoteView {
   id: string;
   sourceId: string;
   fromMediaMs: number | null;
@@ -72,23 +87,26 @@ export interface TranscriptPatch {
 }
 
 /** A diary entry: one or more frames on scanned pages, with noted-at time and typed-up text. */
-export interface DiaryEntryRow {
+export interface DiaryEntryView {
   id: string;
   /** Running number in the session, by page and position on the page. */
   number: number;
-  /** "10:12" or null */
-  notedAt: string | null;
-  /** Lookback, if a noted-at time is set. */
-  window: { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null;
+  /** The time the entry was noted, to the minute ("10:12"); null = not noted. */
+  notedAtPlainTimeString: string | null;
+  /** The stretch the entry looks back on, ending at its noted-at time; null without a noted-at time. */
+  lookbackRange: { startPlainDateTimeMs: number; endPlainDateTimeMs: number } | null;
   /** Own lookback in minutes; null = the session's default. */
-  lookbackMin: number | null;
+  lookbackMinutes: number | null;
   mode: DiaryMode;
   shortText: string;
   fullText: string;
-  /** pageNo = notebook page number (by hand or from the scan's numbering), null = unknown. */
-  regions: (Region & { sourceId: string; pageLabel: string; pageNo: number | null; pageNoOwn: boolean })[];
+  /**
+   * The frames, each on its scan. pageNo = notebook page number (by hand or from the scan's numbering), null = unknown;
+   * the UI writes the label of the place (`getDiaryPageLabel` in `packages/core/src/pages.ts`).
+   */
+  regions: (Region & { sourceId: string; pageNo: number | null; pageNoOwn: boolean })[];
   /** Chronology or context (issue #108). */
-  role: "timeline" | "context";
+  role: Role;
   /** Title as a context item; empty = location. */
   title: string;
   /** Free-form “Entstanden” (created) as a context item. */
@@ -100,7 +118,7 @@ export interface DiaryEntryRow {
 }
 
 /** A context item: deliberately without a time of day, stands in the session transcript before the first time mark. */
-export interface ContextRow {
+export interface ContextView {
   /** “entry:<id>” or “source:<id>”. */
   key: string;
   /** 1 … n in the order of the session transcript. */
@@ -111,10 +129,6 @@ export interface ContextRow {
   kind: SourceKind;
   /** Own title; empty = none. */
   title: string;
-  /** Title or, without a title, the location. */
-  name: string;
-  /** “Tagebuch T-01 · S. 3”, “Foto F-005, IMG_0007.jpg”, “Text ohne Scan”. */
-  find: string;
   personName: string;
   /** Form of the text: scan only, short form, full text; for photos “scan”, for note files “full”. */
   mode: DiaryMode;
@@ -122,18 +136,16 @@ export interface ContextRow {
   text: string;
   /** Text can be edited here (text without a scan). */
   textEditable: boolean;
-  /** „Entstanden“, freie Angabe. */
+  /** Free-form “Entstanden” (created). */
   made: string;
   /** Noted-at time of a context entry, “13:05”; null = none. */
-  notedAt: string | null;
+  notedAtPlainTimeString: string | null;
   /** Where the item would land back in the chronology; null = then “without a time of day”. */
   wouldStartPlainDateTimeMs: number | null;
-  /** What this position would come from (“Metadaten”, “Randnotiz”). */
-  wouldStartBasis: string;
   /** Can be brought back into the chronology (not for text without a scan). */
   canReturn: boolean;
   /** Dated entries that refer here. */
-  mentionedBy: { entryId: string; number: number; notedAt: string; pageId: string | null }[];
+  mentionedBy: { entryId: string; number: number; notedAtPlainTimeString: string; pageId: string | null }[];
   /** Preview: whole image or frame on a page; null = nothing to show. */
   thumb: { sourceId: string; region: Region | null; previewable: boolean; isPdf: boolean } | null;
 }
@@ -147,10 +159,10 @@ export interface ContextDetails {
 /** Change a diary entry; only fields that are set are taken over. */
 export interface DiaryPatch {
   /** Noted-at time as a time of day (“10:12”); empty = remove. */
-  notedAt?: string;
+  notedAtPlainTimeString?: string;
   /** Title as a context item. */
   title?: string;
-  lookbackMin?: number | null;
+  lookbackMinutes?: number | null;
   mode?: DiaryMode;
   shortText?: string;
   fullText?: string;

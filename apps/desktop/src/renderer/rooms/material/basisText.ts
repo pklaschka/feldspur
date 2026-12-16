@@ -1,10 +1,10 @@
 /**
- * What a file's position rests on (“Zeitbeleg”), in words: one sentence per kind, for the column of the files' table and
- * the list of the further evidence beside it (`OtherEvidence`).
+ * What a file's position rests on (“Zeitbeleg”), in words: one sentence per kind, for the column of the files' table
+ * and the list of the further evidence beside it (`OtherEvidence`).
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 
 /**
  * What a file's position rests on, in words. `other` is the short label of the file it hangs on (“follows”, “part”);
@@ -20,17 +20,18 @@ export const BASIS_TEXT = {
   checked: () => msg`Von dir geprüft`,
   diary: () => msg`Randnotiz im Tagebuch`,
   // lingui-reset
-  follows: (other) =>
+  follows: (linkedFileLabel) =>
     msg({
-      comment: "Column “Zeitbeleg”: this recording continues another one; {other}: its short label, e.g. V-04",
-      message: `setzt ${other} fort`,
+      comment:
+        "Column “Zeitbeleg”: this recording continues another one; {linkedFileLabel}: its short label, e.g. V-04",
+      message: `setzt ${linkedFileLabel} fort`,
     }),
-  part: (other) =>
+  part: (linkedFileLabel) =>
     msg({
-      comment: "Column “Zeitbeleg”: this image shows the same page as another one; {other}: its short label",
-      message: `weiteres Bild zu ${other}`,
+      comment: "Column “Zeitbeleg”: this image shows the same page as another one; {linkedFileLabel}: its short label",
+      message: `weiteres Bild zu ${linkedFileLabel}`,
     }),
-} as const satisfies Record<NonNullable<SourceRow["basisKind"]>, (other: string) => MessageDescriptor>;
+} as const satisfies Record<NonNullable<SourceView["basisKind"]>, (linkedFileLabel: string) => MessageDescriptor>;
 
 /** A kind of evidence the room has words for; the view types the kind of a piece of evidence only as text. */
 export type BasisKind = keyof typeof BASIS_TEXT;
@@ -43,12 +44,12 @@ const isBasisKind = (kind: string): kind is BasisKind => Object.hasOwn(BASIS_TEX
  * recording (where that is not what it rests on), then its switched-on pieces of evidence in the view's order. A
  * confirmation (“geprüft”) is no evidence of its own here: it only says which one counts.
  */
-export function getOtherBasisKinds(row: SourceRow): BasisKind[] {
-  const evidenceKinds = row.evidence
+export function getOtherBasisKinds(source: SourceView): BasisKind[] {
+  const evidenceKinds = source.evidence
     .filter((evidence) => evidence.enabled && !evidence.chosen && evidence.kind !== "checked")
     .map((evidence) => evidence.kind)
     .filter(isBasisKind);
-  const continuesOther = row.continuesSourceId !== null && row.basisKind !== "follows";
+  const continuesOther = source.continuesSourceId !== null && source.basisKind !== "follows";
   const kinds = continuesOther ? ["follows" as const, ...evidenceKinds] : evidenceKinds;
-  return [...new Set(kinds)].filter((kind) => kind !== row.basisKind);
+  return [...new Set(kinds)].filter((kind) => kind !== source.basisKind);
 }

@@ -34,7 +34,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const findSource = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
+  const findSource = (fileName: string) => store.listSources(sessionId).find((source) => source.fileName === fileName)!;
 
   // Given: an aligned market day with diary entry (10:12), photo, second video and a transcription line
   beforeAll(async () => {
@@ -50,7 +50,8 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     applyImport(store, sessionId, await scanPaths([rawFolder]));
     store.setReferenceDevice(findSource("ZOOM0001.m4a").deviceId!);
     await analyzeSession(store, sessionId);
-    for (const a of store.listAnchors(sessionId).filter((x) => x.proposed)) store.confirmAnchor(a.id);
+    for (const anchor of store.listAnchors(sessionId).filter((proposedAnchor) => proposedAnchor.proposed))
+      store.confirmAnchor(anchor.id);
     // Diary: entry noted at 10:12 (before the first recording), lookback 15 min before.
     store.addDiaryEntry({
       sessionId,
@@ -79,16 +80,16 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     const lines = transcript.entries.map(formatEntryText);
     // Diary before the first recording: its own card at the very front.
     expect(lines[0]).toMatch(/^#00:00:00-0# Uhrzeit .*Zwischentafel/);
-    expect(lines.find((l) => l.includes("Tagebuch"))).toMatch(
+    expect(lines.find((textLine) => textLine.includes("Tagebuch"))).toMatch(
       /^#00:00:00-0# Uhrzeit 10:12 \(notiert, bezieht sich auf ca\. 09:57–10:12\)/,
     );
-    const episode = transcript.plan.segments.find((s) => s.kind === "episode")!;
-    expect(toPlainTimeString(episode.fromPlainDateTimeMs)).toBe("10:15:00");
-    const line = transcript.entries.find((e) => e.kind === "line")!;
+    const episode = transcript.plan.segments.find((segment) => segment.kind === "episode")!;
+    expect(toPlainTimeString(episode.startPlainDateTimeMs)).toBe("10:15:00");
+    const line = transcript.entries.find((entry) => entry.kind === "line")!;
     expect(line.montageMs).toBe(episode.montageStartMs + 10_000);
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
     // Photo in the middle of the episode at its time of day.
-    const photo = transcript.entries.find((e) => e.kind === "photo")!;
+    const photo = transcript.entries.find((entry) => entry.kind === "photo")!;
     expect(photo.montageMs).toBe(episode.montageStartMs + 90_000);
     expect(transcript.entries.at(-1)!.montageMs).toBe(transcript.plan.durationMs);
   });
@@ -101,16 +102,16 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     expect(transcript.episodes).toBe(false);
     expect(transcript.header.modeLabel).toBe("Echtzeit");
     const lines = transcript.entries.map(formatEntryText);
-    expect(lines.some((l) => /Episode|Zwischentafel|Zwischenzeit/.test(l))).toBe(false);
+    expect(lines.some((textLine) => /Episode|Zwischentafel|Zwischenzeit/.test(textLine))).toBe(false);
     // Video time = time of day from the first event (diary 10:12, noted).
-    const line = transcript.entries.find((e) => e.kind === "line")!;
-    const first = transcript.plan.segments[0]!.fromPlainDateTimeMs;
+    const line = transcript.entries.find((entry) => entry.kind === "line")!;
+    const first = transcript.plan.segments[0]!.startPlainDateTimeMs;
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
     expect(transcript.plan.toMontageMs(first + 60_000)).toBe(60_000);
     // When: episodes are named, then the real-time montage stays the same length, only with episode lines
     const named = createSessionTranscript(store, sessionId, { episodes: true });
     expect(named.plan.durationMs).toBe(transcript.plan.durationMs);
-    expect(named.entries.some((e) => e.kind === "episode")).toBe(true);
+    expect(named.entries.some((entry) => entry.kind === "episode")).toBe(true);
     expect(named.header.montageId).not.toBe(transcript.header.montageId);
   });
 
@@ -141,7 +142,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     const probedDurationMs = Number(probe.format.duration) * 1000;
     expect(Math.abs(probedDurationMs - result.durationMs)).toBeLessThan(120);
     const [videoDurationMs, audioDurationMs] = ["video", "audio"].map(
-      (k) => Number(probe.streams.find((s) => s.codec_type === k)!.duration) * 1000,
+      (codecType) => Number(probe.streams.find((stream) => stream.codec_type === codecType)!.duration) * 1000,
     );
     // Image and audio stay in line.
     expect(Math.abs(videoDurationMs! - audioDurationMs!)).toBeLessThan(80);
@@ -164,12 +165,12 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     ) as { streams: { duration: string; tags: { handler_name?: string }; disposition: { default: number } }[] };
     const devices = getDeviceTracks(createSessionTranscript(store, sessionId));
     expect(devices.length).toBeGreaterThanOrEqual(2);
-    expect(devices[0]!.title).toBe(store.listDevices(sessionId).find((d) => d.isReference)!.label);
-    expect(tracks.streams.map((t) => t.tags.handler_name)).toEqual([
+    expect(devices[0]!.title).toBe(store.listDevices(sessionId).find((device) => device.isReference)!.label);
+    expect(tracks.streams.map((stream) => stream.tags.handler_name)).toEqual([
       "Mischung aller Geräte",
-      ...devices.map((d) => d.title),
+      ...devices.map((device) => device.title),
     ]);
-    expect(tracks.streams.map((t) => t.disposition.default)).toEqual([1, ...devices.map(() => 0)]);
+    expect(tracks.streams.map((stream) => stream.disposition.default)).toEqual([1, ...devices.map(() => 0)]);
     for (const stream of tracks.streams)
       expect(Math.abs(Number(stream.duration) * 1000 - videoDurationMs!)).toBeLessThan(80);
     const docx = readFileSync(join(out, result.files[1]!));
@@ -206,16 +207,16 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       format: SMALL,
       readme: true,
       manifest: true,
-      onFiles: (list) => seen.push(list.map((f) => ({ ...f, there: existsSync(join(out, f.name)) }))),
+      onFiles: (list) => seen.push(list.map((file) => ({ ...file, there: existsSync(join(out, file.name)) }))),
     });
     // Then: at the start everything is pending, at the end everything is done, in the same order as the result
-    expect(seen[0]!.every((f) => f.state === "pending")).toBe(true);
-    expect(seen.at(-1)!.map((f) => f.name)).toEqual(result.files);
-    expect(seen.at(-1)!.every((f) => f.state === "done")).toBe(true);
+    expect(seen[0]!.every((file) => file.state === "pending")).toBe(true);
+    expect(seen.at(-1)!.map((file) => file.name)).toEqual(result.files);
+    expect(seen.at(-1)!.every((file) => file.state === "done")).toBe(true);
     // And: every file reported as done was already in the folder by then, and at most one is created at a time
     for (const list of seen) {
-      expect(list.filter((f) => f.state === "done").every((f) => f.there)).toBe(true);
-      expect(list.filter((f) => f.state === "active").length).toBeLessThanOrEqual(1);
+      expect(list.filter((file) => file.state === "done").every((file) => file.there)).toBe(true);
+      expect(list.filter((file) => file.state === "active").length).toBeLessThanOrEqual(1);
     }
   });
 
@@ -240,22 +241,26 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       signal: controller.signal,
       // Cancel as soon as the first segment is done in the cache (the others are then still rendering).
       onProgress: (step) => {
-        if (step === "Montagevideo" && existsSync(cacheDir) && readdirSync(cacheDir).some((f) => chunk.test(f)))
+        if (
+          step === "montageVideo" &&
+          existsSync(cacheDir) &&
+          readdirSync(cacheDir).some((fileName) => chunk.test(fileName))
+        )
           controller.abort();
       },
     });
     // Then: cancellation, nothing in the export folder, finished segments stay in the cache
     await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
     expect(readdirSync(out)).toEqual([]);
-    expect(readdirSync(cacheDir).filter((f) => chunk.test(f)).length).toBeGreaterThan(0);
+    expect(readdirSync(cacheDir).filter((fileName) => chunk.test(fileName)).length).toBeGreaterThan(0);
   });
 
   it("shows simultaneous videos side by side and mixes the audio of all devices", () => {
     // When: the montage is planned
     const transcript = createSessionTranscript(store, sessionId);
-    const twoVideoShot = getMontagePreview(transcript).shots.find((p) => p.videos.length === 2)!;
+    const twoVideoShot = getMontagePreview(transcript).shots.find((shot) => shot.videos.length === 2)!;
     // Then: two simultaneous videos side by side, audio from three devices, reference first
-    expect(twoVideoShot.videos.map((v) => v.label).join(" | ")).toMatch(/V-0\d .* \| V-0\d /);
+    expect(twoVideoShot.videos.map((video) => video.label).join(" | ")).toMatch(/V-0\d .* \| V-0\d /);
     // Main audio first (reference device), then the cameras.
     expect(twoVideoShot.audios[0]!.sourceId).toBe(findSource("ZOOM0001.m4a").id);
     expect(twoVideoShot.audios.length).toBe(3);
@@ -272,8 +277,8 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       expect(shot.fromMontageMs).toBeCloseTo(expectedFromMs, 6);
       expectedFromMs = shot.toMontageMs;
     }
-    const episodeShot = preview.shots.find((x) => x.kind === "episode" && x.audios.length)!;
-    expect(transcript.input.sources.some((s) => s.id === episodeShot.audios[0]!.sourceId)).toBe(true);
+    const episodeShot = preview.shots.find((shot) => shot.kind === "episode" && shot.audios.length)!;
+    expect(transcript.input.sources.some((source) => source.id === episodeShot.audios[0]!.sourceId)).toBe(true);
     expect(preview.header.montageId).toMatch(/^FS-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
     // The video carries the first two blocks, the session transcript all three.
     expect(transcript.header.montageId).toMatch(/^FS-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
@@ -286,13 +291,13 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     const result = await exportSession(store, sessionId, out, { video: false, resolve: true, mode: "episodes" });
     // Then: gapless main track, transcription as markers, episodes as chapters, no stills
     expect(result.files).toContain("Feldtag_2026-09-14_Testmarkt_Episoden.docx");
-    const name = result.files.find((f) => f.endsWith(".fcpxml"))!;
+    const name = result.files.find((file) => file.endsWith(".fcpxml"))!;
     const xml = readFileSync(join(out, name), "utf8");
     if (process.env.FELDSPUR_FCPXML_KEEP) writeFileSync(process.env.FELDSPUR_FCPXML_KEEP, xml);
     expect(xml).toContain('<fcpxml version="1.9">');
     // Gapless: every element of the main track begins where the previous one ends.
     const spine = [...xml.matchAll(/^ {8}<(?:asset-clip|gap) [^>]*offset="([^"]+)"[^>]*duration="([^"]+)"/gm)];
-    const toFrames = (v: string) => (v === "0s" ? 0 : Number(v.replace("/25s", "")));
+    const toFrames = (duration: string) => (duration === "0s" ? 0 : Number(duration.replace("/25s", "")));
     let expectedFrame = 0;
     for (const [, offset, duration] of spine) {
       expect(toFrames(offset!)).toBe(expectedFrame);
@@ -323,13 +328,16 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       const xml = readFileSync(
         join(
           out,
-          result.files.find((f) => f.endsWith(".fcpxml"))!,
+          result.files.find((file) => file.endsWith(".fcpxml"))!,
         ),
         "utf8",
       );
       expect(xml).toContain(format);
       const spine = [...xml.matchAll(/^ {8}<(?:asset-clip|gap) [^>]*duration="([^"]+)"/gm)];
-      const total = spine.reduce((n, [, len]) => n + (len === "0s" ? 0 : Number(len!.replace(`/${frames}s`, ""))), 0);
+      const total = spine.reduce(
+        (frameSum, [, len]) => frameSum + (len === "0s" ? 0 : Number(len!.replace(`/${frames}s`, ""))),
+        0,
+      );
       expect(total).toBe(Math.round((result.durationMs * frames) / 1000));
     },
   );
@@ -371,7 +379,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
     // When: a photo lies one second later, then the first two blocks change (and the text with them)
     const photo = findSource("IMG_20260914_101630.jpg");
-    const evidences = store.listEvidence(sessionId).filter((e) => e.sourceId === photo.id);
+    const evidences = store.listEvidence(sessionId).filter((evidence) => evidence.sourceId === photo.id);
     expect(evidences.length).toBeGreaterThan(0);
     for (const evidence of evidences) store.updateEvidenceTime(evidence.id, evidence.plainDateTimeMs + 1_000);
     expect(getHeader().montageVideoId).not.toBe(before.montageVideoId);

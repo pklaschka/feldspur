@@ -64,7 +64,7 @@ export interface ProposeOptions {
   /** A device clock may be off by at most this much. */
   maxOffsetMs?: number;
   /** Search window of the correlation around the expected position. */
-  searchMs?: number;
+  searchDurationMs?: number;
 }
 
 const isAv = (source: Source) => source.kind === "audio" || source.kind === "video";
@@ -77,7 +77,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
   const tol = options.toleranceMs ?? 150;
   // Clocks can be far off (time zone forgotten, date never set); small offsets still win.
   const maxOffset = options.maxOffsetMs ?? toMilliseconds({ days: 400 });
-  const searchMs = options.searchMs ?? toMilliseconds({ minutes: 10 });
+  const searchDurationMs = options.searchDurationMs ?? toMilliseconds({ minutes: 10 });
   const { resolvedTimeline } = input;
 
   // Reliably placed: position by hand or via an anchor, or a device with a known clock offset.
@@ -89,8 +89,10 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
     if (placement.basis.kind === "manual" || placement.basis.kind === "anchor" || clock?.offsetMs != null)
       trustedIds.add(listedSource.id);
   }
-  const trusted = input.sources.filter((s) => trustedIds.has(s.id));
-  const pending = input.sources.filter((s) => isAv(s) && !trustedIds.has(s.id) && input.envelopes.has(s.id));
+  const trusted = input.sources.filter((source) => trustedIds.has(source.id));
+  const pending = input.sources.filter(
+    (source) => isAv(source) && !trustedIds.has(source.id) && input.envelopes.has(source.id),
+  );
   if (!trusted.length || !pending.length) return [];
 
   // Sync signals of the reference side in real time.
@@ -103,8 +105,11 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
 
   // The clip's start according to its device's own clock (`plainDateTimeMs`, before any correction).
   const getDeviceClockStartPlainDateTimeMs = (source: Source): number | null => {
-    const evidence = input.evidence.find((e) => e.sourceId === source.id && e.enabled && e.clock === "device");
-    const device = input.devices.find((d) => d.id === source.deviceId);
+    const evidence = input.evidence.find(
+      (sourceEvidence) =>
+        sourceEvidence.sourceId === source.id && sourceEvidence.enabled && sourceEvidence.clock === "device",
+    );
+    const device = input.devices.find((inputDevice) => inputDevice.id === source.deviceId);
     return evidence ? getEffectivePlainDateTimeMs(evidence, device, input.session.timeZone) - evidence.atMediaMs : null;
   };
 
@@ -123,7 +128,7 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
       let offsetEstimate = estimateOffset(
         input.envelopes.get(reference.id)!,
         envelope,
-        guess !== undefined ? { expectedLagMs: guess - referencePlacement.startPlainDateTimeMs, searchMs } : {},
+        guess !== undefined ? { expectedLagMs: guess - referencePlacement.startPlainDateTimeMs, searchDurationMs } : {},
       );
       // If the device clock is off by hours or days, the expected position is wrong: search the whole recording.
       if (!isGood(offsetEstimate) && guess !== undefined)

@@ -1,11 +1,12 @@
 /*
- * The card of a set anchor (`AnchorCard.tsx`): a `popover="auto"` in the top layer, hung at the anchor's mark on the
- * time axis (`AnchorMark.module.css` names the anchor), above it where there is no room below.
+ * The card of a set anchor (`AnchorCard.tsx`): a `<dialog popover="auto">` in the top layer, hung at the anchor's mark
+ * on the time axis (`AnchorMark.module.css` names the anchor), above it where there is no room below.
  */
 @layer app {
   .anchorCard {
-    /* Width of the card, and the room it leaves to the window's edge. */
-    --card-width: 23rem;
+    /* Width of the card (its three buttons share one row, “Anker löschen” set apart), and the room it leaves to the
+       window's edge. */
+    --card-width: 25rem;
     --window-gap: 1rem;
 
     position-anchor: --open-anchor-mark;
@@ -56,12 +57,14 @@
 
   .actions {
     display: flex;
-    justify-content: flex-end;
+    flex-wrap: wrap;
     gap: var(--space-2);
     margin-block-start: var(--space-3);
   }
 
+  /* Set apart at the right, away from the two harmless buttons, also on a row of its own where the names are long. */
   .deleteButton {
+    margin-inline-start: auto;
     color: var(--bad);
   }
 

@@ -3,10 +3,12 @@
  * Room “Zeitachse”, the sidebar of the selected file (`apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx`):
  * where the file lies and why, its time evidence with a switch per line, and the original file.
  */
+import { i18n } from "@lingui/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { SourceRow } from "../src/shared/api.ts";
+import type { SessionView, SourceView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
+import { VIEW_WITH_EVIDENCE, VIEW_WITH_LONG_RECORDING } from "../src/renderer/gallery/timeline-inspector.tsx";
+import { formatDurationWithUnit } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   acceptsTimeEvidence,
@@ -18,11 +20,11 @@ import {
   createTimeEvidenceInput,
 } from "../src/renderer/rooms/timeline/fileInspector.ts";
 import { findMediaMsAtPlayhead, getTranscriptionOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
-import { click, closeApps, fire, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
+import { click, closeApps, fire, getToasts, openApp, press, settleAfter, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const VIDEO = VIEW_WITH_EVIDENCE.rows.find((source) => source.id === "v2")!;
-const [METADATA, SPOKEN] = VIDEO.evidence as [SourceRow["evidence"][number], SourceRow["evidence"][number]];
+const VIDEO = VIEW_WITH_EVIDENCE.sources.find((source) => source.id === "v2")!;
+const [METADATA, SPOKEN] = VIDEO.evidence as [SourceView["evidence"][number], SourceView["evidence"][number]];
 
 describe("what the sidebar says about a file", () => {
   it("states the time a device showed and how far its clock runs ahead", () => {
@@ -50,11 +52,35 @@ describe("what the sidebar says about a file", () => {
 
   it("finds the recording a follow-up recording hangs on", () => {
     // Given: a recording that continues the first video
-    const followUp: SourceRow = { ...VIDEO, basisKind: "follows", continuesSourceId: "v1" };
+    const followUp: SourceView = { ...VIDEO, basisKind: "follows", continuesSourceId: "v1" };
 
     // Then: it hangs on that video; a recording with its own time hangs on none
-    expect(findBasisFile(followUp, VIEW.rows)?.id).toBe("v1");
-    expect(findBasisFile(VIDEO, VIEW.rows)).toBeNull();
+    expect(findBasisFile(followUp, VIEW.sources)?.id).toBe("v1");
+    expect(findBasisFile(VIDEO, VIEW.sources)).toBeNull();
+  });
+});
+
+describe("lengths in the sidebar", () => {
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+  });
+
+  it.each`
+    durationMs   | text
+    ${782_000}   | ${"13:02 Min."}
+    ${3_599_400} | ${"59:59 Min."}
+    ${4_744_000} | ${"1:19:04 Std."}
+  `("writes $durationMs ms as $text", ({ durationMs, text }) => {
+    expect(formatDurationWithUnit(durationMs, i18n)).toBe(text);
+  });
+
+  it("names a recording over an hour long in hours", async () => {
+    // When: the sidebar opens for a video that runs 1:19:04
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => VIEW_WITH_LONG_RECORDING });
+
+    // Then: the length under its name is in hours
+    expect(document.querySelector("aside p")!.textContent).toBe("Kamera Stativ · 1:19:04 Std.");
   });
 });
 
@@ -75,7 +101,7 @@ describe("what the sidebar hands on", () => {
 
   it("enters a time said in a recording at its point, and a time read off a photo for the photo alone", () => {
     // Given: a recording and a photo
-    const photo: SourceRow = { ...VIDEO, id: "p1", kind: "photo", durationMs: null };
+    const photo: SourceView = { ...VIDEO, id: "p1", kind: "photo", durationMs: null };
 
     // When: a time is entered for each
     const spoken = createTimeEvidenceInput(VIDEO, 12_000, " 10:35:20 ", "exact");
@@ -83,8 +109,8 @@ describe("what the sidebar hands on", () => {
 
     // Then: the recording gets an announced time at the point; the photo a time by hand that moves no device clock
     expect(spoken).toMatchObject({ sourceId: "v2", kind: "spoken", plainTimeString: "10:35:20", precision: "exact" });
-    expect(spoken.atMedia).not.toBe("");
-    expect(read).toMatchObject({ kind: "manual", atMedia: "", origin: "read", syncDevice: false });
+    expect(spoken.atMediaPosition).not.toBe("");
+    expect(read).toMatchObject({ kind: "manual", atMediaPosition: "", origin: "read", syncDevice: false });
   });
 
   it("takes no time for a diary page or a further image of a page", () => {
@@ -138,7 +164,7 @@ describe("the sidebar of the selected file", () => {
     const inspector = getInspector()!;
     expect(inspector.querySelector("h2")!.textContent).toBe(VIDEO.fileName);
     expect(inspector.textContent).toContain("Kamera Stativ ·");
-    expect(inspector.textContent).toContain("sicher · ± 1 Sek.");
+    expect(inspector.textContent).toContain("sicher · ± 1\u00a0s");
     expect(inspector.textContent).toContain("Die Uhrzeit steht in den Metadaten der Datei.");
     const lines = [...inspector.querySelectorAll("li")].map((line) => line.textContent);
     expect(lines[0]).toContain("Metadaten");
@@ -179,13 +205,64 @@ describe("the sidebar of the selected file", () => {
     );
 
     // When: its closing button is pressed
-    await click(getInspector()!.querySelector('button[aria-label="Schließen"]'));
+    await click(getInspector()!.querySelector('button[aria-label="Seitenleiste schließen"]'));
 
     // Then: the sidebar is gone, the file unselected, the rest of the address kept
     expect(getInspector()).toBeNull();
     expect(history.location.search).not.toContain("source");
     expect(history.location.search).toContain("episode=1");
     // And: the focus is back on the video's item on the axis, not lost with the button
+    expect(document.activeElement?.getAttribute("data-item-id")).toBe("v2");
+  });
+
+  it.each`
+    status     | badge
+    ${"ok"}    | ${"sicher · ± 1\u00a0s"}
+    ${"check"} | ${"Lage unsicher · ± 1\u00a0s"}
+  `("rates a place with status $status as “$badge”, as the main process does", async ({ status, badge }) => {
+    // Given: the main process rates the second video's place
+    const sessionView: SessionView = {
+      ...VIEW_WITH_EVIDENCE,
+      sources: VIEW_WITH_EVIDENCE.sources.map((source) => (source.id === VIDEO.id ? { ...source, status } : source)),
+    };
+
+    // When
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => sessionView });
+
+    // Then
+    expect(getInspector()!.textContent).toContain(badge);
+  });
+
+  it("says that a context file belongs to the whole day, and rates no place for it", async () => {
+    // When: the address selects the diary kept as context
+    await openApp(`${ROOM}?source=t2`, PROJECT, { getSession });
+
+    // Then
+    const inspector = getInspector()!;
+    expect(inspector.textContent).toContain(
+      "Kontext: Die Datei gilt für den ganzen Tag und steht ohne Uhrzeit vor der Zeitachse.",
+    );
+    expect(inspector.textContent).not.toContain("sicher");
+    expect(inspector.textContent).not.toContain("Noch ohne Uhrzeit");
+  });
+
+  it("closes with Esc and puts the focus back on the file's item on the axis, but leaves Esc to a dialog on top", async () => {
+    // Given: the sidebar of the second video, a dialog on top (the test's DOM knows no popovers)
+    const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+    await settleAfter(() => dialog.show());
+
+    // When: Esc is pressed
+    await press({ key: "Escape", code: "Escape" });
+    // Then: the sidebar stays, the dialog had the key
+    expect(getInspector()).not.toBeNull();
+
+    // When: the dialog is gone and Esc is pressed again
+    await settleAfter(() => dialog.remove());
+    await press({ key: "Escape", code: "Escape" });
+    // Then: the sidebar is gone, the file unselected, and the focus is on the video's item on the axis
+    expect(getInspector()).toBeNull();
+    expect(history.location.search).not.toContain("source");
     expect(document.activeElement?.getAttribute("data-item-id")).toBe("v2");
   });
 
@@ -221,7 +298,10 @@ describe("the sidebar of the selected file", () => {
 
   it("takes the file out of the session from “⋯”, after which the sidebar is gone", async () => {
     // Given: taking out answers with the session without the video
-    const without = { ...VIEW_WITH_EVIDENCE, rows: VIEW_WITH_EVIDENCE.rows.filter((source) => source.id !== "v2") };
+    const without = {
+      ...VIEW_WITH_EVIDENCE,
+      sources: VIEW_WITH_EVIDENCE.sources.filter((source) => source.id !== "v2"),
+    };
     const removeSource = vi.fn().mockResolvedValue(without);
     const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, removeSource });
 
@@ -241,7 +321,7 @@ describe("the sidebar of the selected file", () => {
 
   it("offers no “Mitschreiben” for a photo", async () => {
     // Given: a photo of the session
-    const photo = VIEW.rows.find((source) => source.kind === "photo")!;
+    const photo = VIEW.sources.find((source) => source.kind === "photo")!;
 
     // When: the address selects it
     await openApp(`${ROOM}?source=${photo.id}`, PROJECT, { getSession: async () => VIEW });
@@ -309,9 +389,10 @@ describe("the sidebar of the selected file", () => {
     // When: the link is followed
     await click(getOpener());
 
-    // Then: the focus is in the time field
+    // Then: the focus is in the time field, and how exactly the time is known is a group named by its legend
     const input = getInspector()!.querySelector<HTMLInputElement>('form input[inputmode="numeric"]')!;
     expect(document.activeElement).toBe(input);
+    expect(getInspector()!.querySelector("form fieldset legend")!.textContent).toBe("Wie genau?");
 
     // When: “Abbrechen” is pressed, then: the focus is on the link again
     await click(getButton("Abbrechen"));
@@ -323,6 +404,26 @@ describe("the sidebar of the selected file", () => {
     await click(getButton("Eintragen"));
     expect(addTimeEvidence).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(getOpener());
+  });
+
+  it("gives the time up with Esc in the form, which leaves the sidebar open", async () => {
+    // Given: the form for a time is open in the sidebar of the second video
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
+    const getOpener = () => getButton("Uhrzeit eintragen oder Stelle mit Uhrzeit markieren");
+    await click(getOpener());
+    const input = getInspector()!.querySelector<HTMLInputElement>('form input[inputmode="numeric"]')!;
+
+    // When: Esc is pressed in the time field
+    await fire(input, new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+    // Then: the form is closed, the focus is on the link, and the sidebar stays
+    expect(getInspector()!.querySelector("form")).toBeNull();
+    expect(document.activeElement).toBe(getOpener());
+
+    // When: the form opens again and Esc is pressed on “Abbrechen”
+    await click(getOpener());
+    await fire(getButton("Abbrechen")!, new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+    // Then: again only the form is gone
+    expect(getInspector()!.querySelector("form")).toBeNull();
   });
 
   it("enters the time at the point under the playhead when “Eintragen” is pressed", async () => {
@@ -343,14 +444,14 @@ describe("the sidebar of the selected file", () => {
     await click(getButton("Eintragen"));
 
     // Then: the time belongs to the exact point under the playhead at that moment
-    expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ atMedia: "30.400" }));
+    expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ atMediaPosition: "30.400" }));
   });
 
   it("saves the gain by hand when the key that changed it is released", async () => {
     // Given: the volume of the video is set by hand, at 0 dB
     const manualView = {
       ...VIEW_WITH_EVIDENCE,
-      rows: VIEW_WITH_EVIDENCE.rows.map((source) =>
+      sources: VIEW_WITH_EVIDENCE.sources.map((source) =>
         source.id === "v2"
           ? {
               ...source,

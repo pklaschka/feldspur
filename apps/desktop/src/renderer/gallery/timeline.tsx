@@ -1,17 +1,16 @@
 /**
- * States of the gallery for the room “Zeitachse” (stage 4 of the implementation plan, #251): the time axis zoomed
+ * States of the gallery for the room “Zeitachse”: the time axis zoomed
  * in as the design shows it, with a file the address points at, a session in which nothing has a position, and a
- * long day with as many files as the large test project holds, a session that forms episodes, the legend, and the
- * task panel with the table of clocks, and the search for suggestions in the audio tracks (running, and without a
- * match for a device), and the flow that sets an anchor by hand.
+ * long day with as many files as the large test project holds, a session that forms episodes, and the legend. The
+ * states of the table of clocks, of anchors and of the sidebar live in their own files and are listed here.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { DeviceRow, SessionView, SourceRow } from "../../shared/api.ts";
+import type { SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 import type { GalleryState } from "./states.tsx";
-import { withPlayableRecordings } from "./timeline-media.tsx";
+import { TIMELINE_CLOCK_STATES } from "./timeline-clocks.tsx";
 import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
 import { TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";
 
@@ -26,85 +25,12 @@ const PLAYBACK_BUTTON_SELECTOR = 'main button[aria-keyshortcuts="Space"]';
 
 const VIEW_WITHOUT_POSITIONS: SessionView = {
   ...VIEW,
-  rows: VIEW.rows.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
+  sources: VIEW.sources.map((source) => ({ ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
   diary: [],
 };
 
-/** The audio tracks were compared and the phone's matched no other recording. */
-const VIEW_WITHOUT_PROPOSAL: SessionView = {
-  ...VIEW,
-  rows: VIEW.rows.map((row) => ({ ...row, hasAudioAnalysis: row.kind === "audio" || row.kind === "video" })),
-  proposals: [],
-};
-
-/** The audio tracks of the phone matched only weakly: the suggestion is to be listened to first. */
-const VIEW_WITH_WEAK_PROPOSAL: SessionView = {
-  ...VIEW,
-  proposals: VIEW.proposals.map((proposal) => ({ ...proposal, confidence: 0.3 })),
-};
-
-/** The phone with its clock twelve seconds ahead, as its suggestion says; every other device as it is. */
-const withSyncedPhone = (device: DeviceRow): DeviceRow =>
-  device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
-
-/**
- * The calls of a session in which the phone's suggestion gets accepted: once it is, the history names the step, so
- * the message with “Rückgängig” appears as in the app.
- */
-function getAcceptingCalls() {
-  let isAccepted = false;
-  return {
-    confirmAnchor: async () => {
-      isAccepted = true;
-      return VIEW_WITH_ACCEPTED_PROPOSAL;
-    },
-    historyState: async () =>
-      isAccepted
-        ? { undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: 1 }
-        : { undo: null, redo: null, serial: 0 },
-  };
-}
-
-/** The session after the phone's suggestion was accepted: its clock is synced by a second anchor. */
-const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
-  ...VIEW,
-  devices: VIEW.devices.map(withSyncedPhone),
-  allDevices: VIEW.allDevices.map(withSyncedPhone),
-  anchors: [
-    ...VIEW.anchors,
-    ...VIEW.proposals.map((proposal) => ({
-      id: proposal.anchorId,
-      kind: "audio-correlation" as const,
-      description: proposal.description,
-      note: "",
-      conflictDifferenceMs: null,
-      a: proposal.a,
-      b: proposal.b,
-    })),
-  ],
-  // Its clock goes twelve seconds ahead, so its files lie twelve seconds earlier than before.
-  rows: VIEW.rows.map((row) =>
-    row.deviceId === "phone" && row.startPlainDateTimeMs !== null && row.endPlainDateTimeMs !== null
-      ? {
-          ...row,
-          startPlainDateTimeMs: row.startPlainDateTimeMs - 12_000,
-          endPlainDateTimeMs: row.endPlainDateTimeMs - 12_000,
-        }
-      : row,
-  ),
-  proposals: [],
-};
-/** The row of the phone in the table of clocks, for which a suggestion waits. */
-const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
-
 /** “Zeichenerklärung” above the axis. */
 const LEGEND_BUTTON_SELECTOR = 'main button[aria-haspopup="dialog"]';
-
-/** “Wie funktioniert das?” in the head of the task panel. */
-const CLOCK_HELP_LINK_SELECTOR = 'main section:last-of-type button[aria-haspopup="dialog"]';
-/** The rows of the table of clocks whose states are shown: the camera on the tripod (synced), the photos (not). */
-const TRIPOD_ROW_SELECTOR = "main tbody tr:nth-child(2)";
-const CAMERA_ROW_SELECTOR = "main tbody tr:nth-child(4)";
 
 /** Start and end of the session's three episodes, as hours and minutes of the day. */
 const EPISODE_TIMES = [
@@ -112,29 +38,33 @@ const EPISODE_TIMES = [
   [11, 40, 12, 31],
   [13, 5, 13, 40],
 ] as const;
-const EPISODES = EPISODE_TIMES.map(([startHour, startMinute, endHour, endMinute], index) => ({
-  index: index + 1,
+const EPISODES = EPISODE_TIMES.map(([startHour, startMinute, endHour, endMinute], episodeIndex) => ({
+  index: episodeIndex + 1,
   startPlainDateTimeMs: getSessionPlainDateTimeMs(startHour, startMinute),
   endPlainDateTimeMs: getSessionPlainDateTimeMs(endHour, endMinute),
   sourceLabels: ["A-01"],
 }));
 
-/** The session with episodes switched on: three episodes, the gaps between them, one loud spot in the middle of each gap. */
+/**
+ * The session with episodes switched on: three episodes, the gaps between them, one loud spot in the middle of each
+ * gap.
+ */
 const VIEW_WITH_EPISODES: SessionView = {
   ...VIEW,
   session: { ...VIEW.session, episodes: true },
   episodes: EPISODES,
-  gaps: EPISODES.slice(1).map((episode, index) => {
-    const startPlainDateTimeMs = EPISODES[index]!.endPlainDateTimeMs;
+  gaps: EPISODES.slice(1).map((episode, previousEpisodeIndex) => {
+    const startPlainDateTimeMs = EPISODES[previousEpisodeIndex]!.endPlainDateTimeMs;
     const endPlainDateTimeMs = episode.startPlainDateTimeMs;
     return {
       startPlainDateTimeMs,
       endPlainDateTimeMs,
-      itemLabels: [],
+      sourceIds: [],
+      diaryEntryIds: [],
       loudAtPlainDateTimeMs: [(startPlainDateTimeMs + endPlainDateTimeMs) / 2],
     };
   }),
-  episodeEdits: 1,
+  episodeEditCount: 1,
 };
 
 /** The 708 files of the large test project by kind: how many, and the device of the fixture they go to. */
@@ -147,16 +77,16 @@ const MANY_FILES_BY_KIND = {
 const MANY_FILES_DURATION_MS = toMilliseconds({ hours: 8 });
 
 /** The files of one kind for the long day, one after the other from 08:00 on. */
-function createManyFileRows(kind: keyof typeof MANY_FILES_BY_KIND): SourceRow[] {
-  const templateRow = VIEW.rows.find((row) => row.kind === kind)!;
+function createManySources(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] {
+  const templateSource = VIEW.sources.find((source) => source.kind === kind)!;
   const { count, deviceId } = MANY_FILES_BY_KIND[kind];
   const stepDurationMs = MANY_FILES_DURATION_MS / count;
-  return Array.from({ length: count }, (_, index) => {
-    const startPlainDateTimeMs = getSessionPlainDateTimeMs(8, 0) + index * stepDurationMs;
+  return Array.from({ length: count }, (_, sourceIndex) => {
+    const startPlainDateTimeMs = getSessionPlainDateTimeMs(8, 0) + sourceIndex * stepDurationMs;
     return {
-      ...templateRow,
-      id: `${kind}-${index}`,
-      label: `${templateRow.label.slice(0, 1)}-${index + 1}`,
+      ...templateSource,
+      id: `${kind}-${sourceIndex}`,
+      label: `${templateSource.label.slice(0, 1)}-${sourceIndex + 1}`,
       deviceId,
       startPlainDateTimeMs,
       endPlainDateTimeMs: kind === "photo" ? startPlainDateTimeMs : startPlainDateTimeMs + stepDurationMs * 0.8,
@@ -167,7 +97,7 @@ function createManyFileRows(kind: keyof typeof MANY_FILES_BY_KIND): SourceRow[] 
 /** A long day: 708 files, as the large test project holds them (for measuring and for “Harden”). */
 const VIEW_WITH_MANY_FILES: SessionView = {
   ...VIEW,
-  rows: [...createManyFileRows("video"), ...createManyFileRows("photo"), ...createManyFileRows("audio")],
+  sources: [...createManySources("video"), ...createManySources("photo"), ...createManySources("audio")],
 };
 
 /** The states of the room “Zeitachse”. */
@@ -195,89 +125,7 @@ export const TIMELINE_STATES: GalleryState[] = [
       showApp(ROOM, { getSession: async () => VIEW_WITH_EPISODES }),
     ),
   },
-  {
-    id: "timeline-clock-menu",
-    design: "zeitachse-uhr-menue",
-    group: "rooms/timeline",
-    title: "Table of clocks with the menu of a synced device open",
-    render: showAfterSteps([{ click: `${TRIPOD_ROW_SELECTOR} button[aria-haspopup="menu"]` }], showApp(ROOM)),
-  },
-  {
-    id: "timeline-clock-offset",
-    design: "zeitachse-abweichung",
-    group: "rooms/timeline",
-    title: "Table of clocks while the offset of a device is typed by hand",
-    render: showAfterSteps(
-      [
-        { click: `${CAMERA_ROW_SELECTOR} button[aria-haspopup="menu"]` },
-        { click: `${CAMERA_ROW_SELECTOR} [role="menuitem"]` },
-        { type: "103", into: `${CAMERA_ROW_SELECTOR} input` },
-        // “geht nach”, as in the design.
-        { click: `${CAMERA_ROW_SELECTOR} [role="radiogroup"] label:last-child input` },
-      ],
-      showApp(ROOM),
-    ),
-  },
-  {
-    id: "timeline-clock-help",
-    design: "zeitachse-hilfe",
-    group: "rooms/timeline",
-    title: "Work area with “Wie funktioniert das?” open",
-    render: showAfterSteps([{ click: CLOCK_HELP_LINK_SELECTOR }], showApp(ROOM)),
-  },
-  {
-    id: "timeline-search-running",
-    group: "rooms/timeline",
-    title: "Work area while the audio tracks are compared",
-    render: showApp(ROOM, {
-      getAnalysisRun: async () => ({
-        sessionId: SESSION_ID,
-        done: 2,
-        total: 5,
-        fileName: "PXL_20260914_102412.mp4",
-        cancelling: false,
-      }),
-    }),
-  },
-  {
-    id: "timeline-no-proposal",
-    design: "zeitachse-kein-treffer",
-    group: "rooms/timeline",
-    title: "Table of clocks after a search that found no match for a device",
-    render: showApp(ROOM, { getSession: async () => VIEW_WITHOUT_PROPOSAL }),
-  },
-  {
-    id: "timeline-proposal-weak",
-    design: "zeitachse-unsicher",
-    group: "rooms/timeline",
-    title: "Table of clocks with a suggestion whose audio tracks matched only weakly",
-    render: showApp(ROOM, { getSession: async () => VIEW_WITH_WEAK_PROPOSAL }),
-  },
-  {
-    id: "timeline-proposal-accepted",
-    design: "zeitachse-uebernommen",
-    group: "rooms/timeline",
-    title: "Table of clocks right after a suggestion was accepted",
-    render: showAfterSteps(
-      [{ click: `${PHONE_ROW_SELECTOR} td:last-child button:first-of-type` }],
-      showApp(ROOM, getAcceptingCalls()),
-    ),
-  },
-  {
-    id: "timeline-proposal-listening",
-    design: "zeitachse-wiedergabe",
-    group: "rooms/timeline",
-    title: "Work area while the two recordings of a suggestion sound together",
-    render: withPlayableRecordings(
-      showAfterSteps([{ click: `${PHONE_ROW_SELECTOR} td:last-child button:nth-of-type(2)` }], showApp(ROOM)),
-    ),
-  },
-  {
-    id: "timeline-proposal-unplayable",
-    group: "rooms/timeline",
-    title: "Listening to a suggestion whose phone video cannot be played (missing original)",
-    render: showAfterSteps([{ click: `${PHONE_ROW_SELECTOR} td:last-child button:nth-of-type(2)` }], showApp(ROOM)),
-  },
+  ...TIMELINE_CLOCK_STATES,
   ...TIMELINE_ANCHOR_STATES,
   ...TIMELINE_INSPECTOR_STATES,
   {

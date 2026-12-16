@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, the reckoning of fine alignment (`apps/desktop/src/renderer/rooms/timeline/anchorRefinement.ts`):
  * which waveform stands still, what the waveforms show, and what a move comes to. The flow in the task panel is tested in
@@ -5,7 +6,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { Peaks } from "@feldspur/core/waveform";
-import type { AnchorRow } from "../src/shared/api.ts";
+import type { AnchorView } from "../src/shared/api.ts";
 import { VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationDigits } from "../src/renderer/i18n/index.ts";
 import {
@@ -21,7 +22,7 @@ import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
 const ANCHOR = VIEW.anchors[0]!;
-const createAnchor = (more: Partial<AnchorRow>): AnchorRow => ({ ...ANCHOR, ...more });
+const createAnchor = (more: Partial<AnchorView>): AnchorView => ({ ...ANCHOR, ...more });
 /** The anchor at a point well inside both files, so the device's waveform can move both ways. */
 const INNER_ANCHOR = createAnchor({ b: { sourceId: ANCHOR.b.sourceId, atMediaMs: 60_000 } });
 const INNER_REFINEMENT = findAnchorRefinement(INNER_ANCHOR, VIEW, 167_000)!;
@@ -44,7 +45,7 @@ describe("an anchor as fine alignment sees it", () => {
     expect(refinement.device.id).toBe("tripod");
     expect(refinement.deviceClockPoint.source.id).toBe(ANCHOR.b.sourceId);
     expect(refinement.referencePoint).toEqual({
-      source: VIEW.rows.find((row) => row.id === ANCHOR.a.sourceId),
+      source: VIEW.sources.find((source) => source.id === ANCHOR.a.sourceId),
       atMediaMs: ANCHOR.a.atMediaMs,
     });
     expect(refinement.deviceClockEndName).toBe("b");
@@ -54,7 +55,7 @@ describe("an anchor as fine alignment sees it", () => {
 
   it("finds nothing to align when a file is gone or is no recording", () => {
     // Given
-    const photo = VIEW.rows.find((row) => row.kind === "photo")!;
+    const photo = VIEW.sources.find((source) => source.kind === "photo")!;
 
     // Then
     expect(findAnchorRefinement(createAnchor({ b: { sourceId: "gone", atMediaMs: 0 } }), VIEW, null)).toBeNull();
@@ -81,18 +82,18 @@ describe("an anchor as fine alignment sees it", () => {
     // Then
     expect(anchorInput).toEqual({
       aSourceId: ANCHOR.a.sourceId,
-      aAt: "370.000",
+      aAtMediaPosition: "370.000",
       bSourceId: ANCHOR.b.sourceId,
-      bAt: "60.347",
+      bAtMediaPosition: "60.347",
       precision: "exact",
       uncertaintyMs: 20,
       note: "",
     });
     expect(toRefinedAnchorInput(turnedRound, -347)).toMatchObject({
       aSourceId: ANCHOR.b.sourceId,
-      aAt: "59.653",
+      aAtMediaPosition: "59.653",
       bSourceId: ANCHOR.a.sourceId,
-      bAt: "370.000",
+      bAtMediaPosition: "370.000",
     });
   });
 
@@ -139,6 +140,22 @@ describe("the picture of a waveform", () => {
 
     // Then
     expect([...columns]).toEqual([0, 0.5, 1, 0]);
+  });
+
+  it("shows quiet speech next to a loud clap taller on the logarithmic scale than on the linear one", () => {
+    // Given: speech at a hundredth of the loudness of a clap
+    const peaks = createPeaks(0, [0.01, 1], 1_000);
+    const pictureMediaRange = { startMediaMs: 0, pictureDurationMs: 2_000 };
+
+    // When
+    const [linearSpeechHeight, linearClapHeight] = getWaveformShape(peaks, pictureMediaRange, 2, "linear");
+    const [logSpeechHeight, logClapHeight] = getWaveformShape(peaks, pictureMediaRange, 2, "log");
+
+    // Then: linear, the speech nearly vanishes; logarithmic (−40 dB of −60), a third of the clap
+    expect(linearClapHeight).toBe(1);
+    expect(logClapHeight).toBe(1);
+    expect(linearSpeechHeight).toBeCloseTo(0.01);
+    expect(logSpeechHeight).toBeCloseTo(1 / 3);
   });
 
   it("stays empty while the peaks load, and for silence", () => {

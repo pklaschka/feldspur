@@ -13,9 +13,9 @@ export function OverviewPage() {
   return (
     <Page
       label={t({ comment: "Name of the main area of the project overview", message: "Übersicht" })}
-      head={<PageHead title={project.name} detail={<SessionDateRange sessions={project.sessions} />} />}
+      header={<PageHead title={project.name} detail={<SessionDateRange sessions={project.sessions} />} />}
     >
-      <Overview rooms={ROOMS.map((room) => ({ name: i18n._(room.label), what: i18n._(room.what) }))} />
+      <Overview rooms={ROOMS.map((room) => ({ name: i18n._(room.label), workSummary: i18n._(room.workSummary) }))} />
     </Page>
   );
 }

@@ -13,8 +13,12 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   `setProject()` wirft bei einem anderen Projekt alles weg, was zum alten gehörte.
 - `getHistoryQuery()`: die Schritte, die Rückgängig und Wiederholen als Nächstes träfen. Wird als Einziges nach jeder
   Mutation neu gefragt, weil keine Antwort es mitbringt. `getSessionViewQuery()` holt die Ansicht eines Einsatzes, `setSessionView()` setzt sie ein.
+  Die Ansicht ist immer die letzte Antwort: was sich an ihr gegenüber früher geändert hat (`placementsBeforeChange`),
+  sagt der Hauptprozess selbst; niemand vergleicht dafür mit einer älteren Ansicht aus dem Zwischenspeicher.
 - `invalidateOtherSessionViews()`: nach einem Schritt, der über den offenen Einsatz hinausreicht (Dateien in einen anderen
   Einsatz, Rückgängig), gelten die Ansichten der anderen Einsätze als veraltet.
+- `removeSessionQueries()`: nach dem Löschen eines Einsatzes fällt alles unter seinem Schlüssel weg, auch die Hinweise,
+  die nur im Zwischenspeicher leben; hier ist das breite Präfix gewollt.
 - `getCollectingQuery()`: das laufende Einsammeln (Fortschritt, „bricht ab“), wie der Hauptprozess es ansagt; einmal
   gefragt, danach hält `followCollecting()` es für die ganze App aktuell (`PlatformProvider`). `getCollectedQuery()`,
   `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging (die Antwort des Hauptprozesses). `keepOtherDay()` räumt die Frage nach einem
@@ -24,6 +28,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   `setFileCheckOutcome()`: wie der letzte Lauf eines Einsatzes ausging (die Antwort des Hauptprozesses).
 - `getProjectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
   Projekts stehen (Seite „Originaldateien“).
+- `getEnvelopesQuery()`, `invalidateEnvelopes()`: die Hüllkurven der ausgewerteten Tonspuren eines Einsatzes; nach
+  jeder Auswertung gelten sie als veraltet, auch wenn gleich viele Tonspuren ausgewertet sind.
 - `getResearchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
 - `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
@@ -31,10 +37,16 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `useMediaAddress()`, `MediaAddressProvider`: die Adresse eines Originals für `<img>`, `<audio>`, `<video>`; die
   Zustandsgalerie setzt dort ein Ersatzbild ein.
+- `applyVolume()`, `releaseVolume()`: geben einem Player beim Anhören die Lautstärke, die die Aufnahme im Montagevideo
+  hat (Web Audio), und nehmen ihn aus dem Graphen, solange er nicht gebraucht wird (ein späteres `applyVolume()`
+  verbindet ihn wieder, denn Web Audio nimmt ein Medienelement nur einmal an); `getAppliedVolumeOfSource()` liest sie aus der Ansicht, `createVolumeRouting()` baut die Kette für
+  einen eigenen `AudioContext`. Die Zahlen kommen aus `@feldspur/core` (`getAppliedVolume`), nicht von hier.
 - `getDeviceClockState()`: wie die Uhr eines Geräts steht (Referenzuhr, abgeglichen, Vorschlag, nicht abgeglichen), aus
   der Ansicht des Einsatzes gelesen; „Material“ und „Zeitachse“ sagen es beide, die Worte stehen dort.
   `findDeviceProposal()`: der Vorschlag, der für ein Gerät zählt (der sicherste, bei Gleichstand der erste, wie der
   Hauptprozess beim Übernehmen mehrerer wählt); steht hier, weil `getDeviceClockState()` seine Abweichung zeigt.
+  `findAnchoredDevice()`: das Gerät, dessen Uhr ein Anker stellt; `getDeviceClockState()` zählt nur diese Anker
+  („1 Anker“), nicht einen, der ein anderes Gerät an einer Datei dieses Geräts misst.
 - `setPendingUndoMessageText()`, `takePendingUndoMessageText()`: was ein Raum zu dem Schritt sagt, den er eben gemacht hat
   („Handy Testperson A geht 0:12 vor. …“). Der Raum legt seine Sätze ab, der Rahmen holt sie für die Meldung mit
   „Rückgängig“ ab (`shell/History.tsx`); ohne Sätze zeigt die Meldung den Namen des Schritts.

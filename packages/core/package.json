@@ -9,6 +9,7 @@
     "./time": "./src/time.ts",
     "./errors": "./src/errors.ts",
     "./error-codes": "./src/error-codes.ts",
+    "./save-failure": "./src/db/save-failure.ts",
     "./model": "./src/model.ts",
     "./waveform": "./src/waveform.ts",
     "./volume": "./src/volume.ts",

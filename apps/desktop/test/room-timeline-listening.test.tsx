@@ -43,7 +43,7 @@ describe("the two recordings of a suggestion", () => {
 
   it("are none when a file has left the session", () => {
     expect(
-      getStereoPair(toStereoPairPoints(PROPOSAL), { rows: VIEW.rows.filter((row) => row.id !== "v3") }),
+      getStereoPair(toStereoPairPoints(PROPOSAL), { sources: VIEW.sources.filter((source) => source.id !== "v3") }),
     ).toBeNull();
   });
 });
@@ -56,6 +56,7 @@ describe("what the room remembers about listening", () => {
       isTaskPanelCollapsed: true,
       taskPanelFlow: null,
       pendingAnchor: null,
+      anchorFlowPlayedFileId: null,
       justSyncedDeviceIds: [],
     };
 
@@ -136,6 +137,21 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     expect(document.activeElement?.textContent).toBe("Vorschlag: Handy Testperson A geht 0:12 vor.");
   });
 
+  it("opens from the row's menu as well, for a narrow table that shows only the main button", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
+    const menuItem = [...getClockRow("Handy Testperson A")!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (candidate) => candidate.textContent === "Mit A-01 anhören",
+    );
+
+    // When
+    await click(menuItem);
+
+    // Then
+    expect(getRoom().querySelector("tbody")).toBeNull();
+    expect(getRoom().textContent).toContain("Vorschlag: Handy Testperson A geht 0:12 vor.");
+  });
+
   it("lets both recordings sound from their starting points as it appears", async () => {
     // When
     await openListening();
@@ -149,7 +165,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     expect(leftPlayer.crossOrigin).toBe("anonymous");
     expect(rightPlayer.crossOrigin).toBe("anonymous");
     // And: the red line stands where the reference starts
-    const { startPlainDateTimeMs } = VIEW.rows.find((row) => row.id === "a1")!;
+    const { startPlainDateTimeMs } = VIEW.sources.find((source) => source.id === "a1")!;
     expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs! + 1_335_000);
   });
 
@@ -279,11 +295,15 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     // When
     await click(getButton(getRoom(), "Übernehmen"));
 
-    // Then
+    // Then: the row says so and settles
     const row = getClockRow("Handy Testperson A")!;
     expect(confirmAnchor).toHaveBeenCalledExactlyOnceWith(PROPOSAL.anchorId);
     expect(row.textContent).toContain("eben übernommen");
+    expect(/settle/.test(row.className)).toBe(true);
     expect(row.contains(document.activeElement)).toBe(true);
+    // And: its menu offers to listen to the accepted anchor together with the reference
+    const menuItemTexts = [...row.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent);
+    expect(menuItemTexts).toContain("Mit A-01 anhören");
   });
 
   it("discards the suggestion and goes back to the table", async () => {
@@ -320,8 +340,8 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     const withoutProposal = { ...VIEW, proposals: [] };
     await openListening({
       historyState: async () => ({ undo: "Analyse", redo: "Analyse", serial: ++serial }),
-      undo: async () => ({ label: "Analyse", project: PROJECT, view: withoutProposal, target: null }),
-      redo: async () => ({ label: "Analyse", project: PROJECT, view: VIEW, target: null }),
+      undo: async () => ({ label: "Analyse", project: PROJECT, sessionView: withoutProposal, target: null }),
+      redo: async () => ({ label: "Analyse", project: PROJECT, sessionView: VIEW, target: null }),
     });
 
     // When
@@ -359,8 +379,8 @@ describe("listening to a set anchor", () => {
     [...getTaskPanel().querySelectorAll("button")].find((button) => button.textContent === text);
   const getMenuItem = (text: string) =>
     [...getRoom().querySelectorAll('[role="menuitem"]')].find((item) => item.textContent.includes(text));
-  const openAnchorCheck = async (view: SessionView = VIEW) => {
-    const app = await openApp(ROOM, PROJECT, { getSession: async () => view });
+  const openAnchorCheck = async (sessionView: SessionView = VIEW) => {
+    const app = await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     await click(getMenuItem("Mit A-01 anhören"));
     return app;
   };
@@ -391,10 +411,10 @@ describe("listening to a set anchor", () => {
 
   it("puts the recording of the synced device in the right ear, whichever end of the anchor it is", async () => {
     // Given: the anchor names the camera's video first
-    const view = { ...VIEW, anchors: [{ ...ANCHOR, a: ANCHOR.b, b: ANCHOR.a }] };
+    const sessionView = { ...VIEW, anchors: [{ ...ANCHOR, a: ANCHOR.b, b: ANCHOR.a }] };
 
     // When
-    await openAnchorCheck(view);
+    await openAnchorCheck(sessionView);
 
     // Then
     expect(getTaskPanel().textContent).toContain("V-01 · Kamera Stativim rechten Ohr");
@@ -448,7 +468,7 @@ describe("listening to a set anchor", () => {
   it("opens from the card of the anchor, which closes", async () => {
     // Given
     await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => VIEW });
-    const card = [...getRoom().querySelectorAll('[role="dialog"]')].find((dialog) =>
+    const card = [...getRoom().querySelectorAll("dialog")].find((dialog) =>
       dialog.textContent.includes("Anker: A-01"),
     )!;
 
@@ -462,16 +482,17 @@ describe("listening to a set anchor", () => {
 
   it("is not offered for an anchor that does not tie two recordings", async () => {
     // Given: the photo camera's clock is set by an anchor between a recording and a photo
-    const photo = VIEW.rows.find((row) => row.deviceId === "camera")!;
-    const view = { ...VIEW, anchors: [{ ...ANCHOR, b: { sourceId: photo.id, atMediaMs: 0 } }] };
+    const photo = VIEW.sources.find((source) => source.deviceId === "camera")!;
+    const sessionView = { ...VIEW, anchors: [{ ...ANCHOR, b: { sourceId: photo.id, atMediaMs: 0 } }] };
 
     // When
-    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => view });
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => sessionView });
 
     // Then
-    expect(getMenuItem("Anker ansehen oder löschen…")).toBeDefined();
-    expect(getMenuItem("anhören")).toBeUndefined();
-    const card = [...getRoom().querySelectorAll('[role="dialog"]')].find((dialog) =>
+    const anchorMenu = getMenuItem("Anker ansehen oder löschen…")!.closest('[role="menu"]')!;
+    const anchorMenuItems = [...anchorMenu.querySelectorAll('[role="menuitem"]')];
+    expect(anchorMenuItems.some((menuItem) => menuItem.textContent.includes("anhören"))).toBe(false);
+    const card = [...getRoom().querySelectorAll("dialog")].find((dialog) =>
       dialog.textContent.includes("Anker: A-01"),
     )!;
     expect([...card.querySelectorAll("button")].some((button) => button.textContent === "Anhören")).toBe(false);
@@ -482,7 +503,7 @@ describe("listening to a set anchor", () => {
     const app = await openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
       historyState: async () => ({ undo: "Anker", redo: null, serial: 1 }),
-      undo: async () => ({ label: "Anker", project: PROJECT, view: { ...VIEW, anchors: [] }, target: null }),
+      undo: async () => ({ label: "Anker", project: PROJECT, sessionView: { ...VIEW, anchors: [] }, target: null }),
     });
     await click(getMenuItem("Mit A-01 anhören"));
 

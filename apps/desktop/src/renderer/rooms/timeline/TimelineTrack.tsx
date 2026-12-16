@@ -9,7 +9,7 @@ import { TimelineItemButton } from "./TimelineItemButton.tsx";
 import type { TimelineItem, Track } from "./tracks.ts";
 import { PendingAnchorMark } from "./PendingAnchorMark.tsx";
 import { PlacementChangeLabel } from "./PlacementChangeLabel.tsx";
-import type { TrackPlacementPreview } from "./placementPreview.ts";
+import { getPreviousStartAxisFractionByItemId, type TrackPlacementPreview } from "./placementPreview.ts";
 import { TimelineItemGhost } from "./TimelineItemGhost.tsx";
 import styles from "./TimelineTrack.module.css";
 
@@ -35,61 +35,44 @@ export interface TimelineTrackProps {
   onOpenAnchor: (anchorId: string) => void;
   /** What the track shows while its device's clock changes or just changed; `null` for every other track. */
   placementPreview: TrackPlacementPreview | null;
+  /** The track's device is the one whose row the table of clocks sets off (`useCurrentDeviceId`). */
+  isCurrent: boolean;
 }
 
 /**
  * One track of the time axis: in front the header with the device (icon of its kind, name, how its clock stands),
- * then the track lane with everything of the device that has a position, and over it the marks of the anchors that tie its files (`AnchorMark`). The header stays in place while the track lane scrolls.
- * A diary says how many entries it holds instead of a clock; files without a device share a track “Ohne Gerät”. In
- * `memo`: selecting an item draws only the tracks of the old and the new one anew.
+ * then the track lane with everything of the device that has a position, and over it the marks of the anchors that tie
+ * its files (`AnchorMark`). The header stays in place while the track lane scrolls. A diary says how many entries it
+ * holds instead of a clock; files without a device share a track “Ohne Gerät”. In `memo`: selecting an item draws only
+ * the tracks of the old and the new one anew.
  */
 export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackProps) {
   const { track } = props;
-  const { device, deviceClockState } = track;
-  const kind = device?.kind ?? "other";
-  const entryCount = track.timelineItems.filter((item) => item.kind === "diaryEntry").length;
+  const { placementPreview } = props;
+  const previousStartByItemId = getPreviousStartAxisFractionByItemId(placementPreview);
   return (
     <li
       className={styles.timelineTrack}
-      // The track of the device whose anchor is being set stands out, like its row in the table of clocks.
-      data-current={props.placementPreview?.pendingAnchorPoint?.pointNumber === 1 || undefined}
+      // The track of the device that is being worked on stands out: the one whose row the table of clocks sets off,
+      // and during “Anker setzen” the one whose anchor is being set.
+      data-current={props.isCurrent || placementPreview?.pendingAnchorPoint?.pointNumber === 1 || undefined}
     >
-      <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
-        <span className={styles.kindIcon} data-kind={kind}>
-          <Icon name={KIND_ICON[kind]} />
-        </span>
-        <div className={styles.headerText}>
-          <h3 className={styles.deviceName}>
-            {device?.label ?? <Trans comment="Name of the track for files that belong to no device">Ohne Gerät</Trans>}
-          </h3>
-          <div className={styles.deviceClock}>
-            {kind === "diary" ? (
-              <Plural
-                comment="In the head of the diary's track: how many of its entries lie on the time axis"
-                value={entryCount}
-                one="# Eintrag"
-                other="# Einträge"
-              />
-            ) : (
-              deviceClockState && <DeviceClockStatus deviceClockState={deviceClockState} showAnchorIcon />
-            )}
-          </div>
-        </div>
-      </div>
+      <TimelineTrackHeader track={track} />
       <div className={styles.trackLane}>
-        {track.timelineItems.map((item) => (
+        {track.timelineItems.map((timelineItem) => (
           <TimelineItemButton
-            key={item.id}
-            item={item}
-            isSelected={item.id === props.selectedItemId}
-            isTabStop={item.id === props.tabStopItemId}
+            key={timelineItem.id}
+            item={timelineItem}
+            isSelected={timelineItem.id === props.selectedItemId}
+            isTabStop={timelineItem.id === props.tabStopItemId}
             onSelect={props.onSelect}
             onOpen={props.onOpen}
-            envelope={item.kind === "recording" ? props.envelopes[item.id] : undefined}
+            envelope={timelineItem.kind === "recording" ? props.envelopes[timelineItem.id] : undefined}
             hoverCardId={props.hoverCardId}
+            previousStartAxisFraction={previousStartByItemId.get(timelineItem.id)}
           />
         ))}
-        {props.placementPreview && <PlacementPreview placementPreview={props.placementPreview} />}
+        {placementPreview && <PlacementPreview placementPreview={placementPreview} />}
         {track.anchorPointPlacements.map((anchorPointPlacement) => (
           <AnchorMark
             key={anchorPointPlacement.id}
@@ -104,13 +87,47 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
   );
 });
 
+/**
+ * The header of a track, which stays in place while the track lane scrolls: the icon of the device's kind, its name,
+ * and how its clock stands (for a diary: how many entries it holds).
+ */
+function TimelineTrackHeader({ track }: { track: Track }) {
+  const { device, deviceClockState } = track;
+  const kind = device?.kind ?? "other";
+  const entryCount = track.timelineItems.filter((timelineItem) => timelineItem.kind === "diaryEntry").length;
+  return (
+    <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
+      <span className={styles.kindIcon} data-kind={kind}>
+        <Icon name={KIND_ICON[kind]} />
+      </span>
+      <div className={styles.headerText}>
+        <h3 className={styles.deviceName}>
+          {device?.label ?? <Trans comment="Name of the track for files that belong to no device">Ohne Gerät</Trans>}
+        </h3>
+        <div className={styles.deviceClock}>
+          {kind === "diary" ? (
+            <Plural
+              comment="In the head of the diary's track: how many of its entries lie on the time axis"
+              value={entryCount}
+              one="# Eintrag"
+              other="# Einträge"
+            />
+          ) : (
+            deviceClockState && <DeviceClockStatus deviceClockState={deviceClockState} showAnchorIcon />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** The outlines, the mark of the first point and the label of a track's `TrackPlacementPreview`. */
 function PlacementPreview({ placementPreview }: { placementPreview: TrackPlacementPreview }) {
   const { ghosts, ghostPlacement, pendingAnchorPoint, placementChange } = placementPreview;
   return (
     <>
       {ghosts.map((ghost) => (
-        <TimelineItemGhost key={ghost.itemId} ghost={ghost} side={ghostPlacement} />
+        <TimelineItemGhost key={ghost.itemId} ghost={ghost} ghostPlacement={ghostPlacement} />
       ))}
       {pendingAnchorPoint && <PendingAnchorMark {...pendingAnchorPoint} />}
       {placementChange && <PlacementChangeLabel {...placementChange} />}

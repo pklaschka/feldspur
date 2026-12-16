@@ -21,7 +21,7 @@ import { hasFFmpeg, hasX265, makeAudio, makeFieldDay, makeVideo } from "./fixtur
 describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
   let dir: string;
   let plan: ImportCandidate[];
-  const findByName = (n: string) => plan.find((c) => c.fileName === n)!;
+  const findByName = (fileName: string) => plan.find((candidate) => candidate.fileName === fileName)!;
 
   // Given: an invented field day with recorder, two camera clips, two phones and a diary page
   beforeAll(async () => {
@@ -32,7 +32,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
   it("finds all sources, skips sidecar files", () => {
-    expect(plan.map((c) => c.fileName).sort()).toEqual([
+    expect(plan.map((candidate) => candidate.fileName).sort()).toEqual([
       "C0012.MP4",
       "C0013.MP4",
       "IMG_0231.jpg",
@@ -58,14 +58,19 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
   });
 
   it("reads time evidence from metadata, EXIF and file names", () => {
-    expect(findByName("C0012.MP4").evidence.map((e) => [e.kind, toPlainTimeString(e.plainDateTimeMs)])).toEqual([
+    expect(
+      findByName("C0012.MP4").evidence.map((evidence) => [evidence.kind, toPlainTimeString(evidence.plainDateTimeMs)]),
+    ).toEqual([
       ["metadata", "08:18:47"], // as written; conversion happens when placing
     ]);
     expect(new Date(findByName("C0012.MP4").evidence[0]!.epochMs!).toISOString()).toBe("2026-09-14T08:18:47.000Z");
-    expect(findByName("IMG_0231.jpg").evidence.map((e) => [e.detail, toPlainTimeString(e.plainDateTimeMs)])).toEqual([
-      ["EXIF", "10:12:34"],
-    ]);
-    expect(findByName("IMG_20260914_104050.jpg").evidence.map((e) => e.kind)).toEqual(["filename"]);
+    expect(
+      findByName("IMG_0231.jpg").evidence.map((evidence) => [
+        evidence.detail,
+        toPlainTimeString(evidence.plainDateTimeMs),
+      ]),
+    ).toEqual([["EXIF", "10:12:34"]]);
+    expect(findByName("IMG_20260914_104050.jpg").evidence.map((evidence) => evidence.kind)).toEqual(["filename"]);
     expect(findByName("Tagebuch_S01.jpg").evidence).toEqual([]);
   });
 
@@ -82,10 +87,17 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     const result = applyImport(store, session.id, plan);
     expect(result.sources).toHaveLength(6);
     expect(result.devicesCreated).toHaveLength(5);
-    expect(result.sources.map((s) => s.label).sort()).toEqual(["A-01", "F-001", "F-002", "T-01", "V-01", "V-02"]);
+    expect(result.sources.map((source) => source.label).sort()).toEqual([
+      "A-01",
+      "F-001",
+      "F-002",
+      "T-01",
+      "V-01",
+      "V-02",
+    ]);
 
     // When: the recorder is the reference and the clap is set as anchor, then both camera clips lie correctly
-    const findSource = (n: string) => result.sources.find((s) => s.fileName === n)!;
+    const findSource = (fileName: string) => result.sources.find((source) => source.fileName === fileName)!;
     store.setReferenceDevice(findSource("ZOOM0004.m4a").deviceId!);
     store.addAnchor({
       sessionId: session.id,
@@ -114,9 +126,9 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     makeAudio(wav, { seconds: 1, bwf: { date: "2026-09-14", time: "11:02:03" } });
     const [candidate] = await scanPaths([wav]);
     // Then: it is read as time evidence
-    expect(candidate!.evidence.map((e) => [e.detail, toPlainTimeString(e.plainDateTimeMs)])).toEqual([
-      ["Metadaten (BWF Aufnahmebeginn)", "11:02:03"],
-    ]);
+    expect(
+      candidate!.evidence.map((evidence) => [evidence.detail, toPlainTimeString(evidence.plainDateTimeMs)]),
+    ).toEqual([["Metadaten (BWF Aufnahmebeginn)", "11:02:03"]]);
   });
 
   it("names what it could not find out about a file as a kind, not as a sentence", async () => {
@@ -168,8 +180,8 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     expect(result.devicesCreated).toHaveLength(1);
     expect(result.devicesCreated[0]!.timestampsAreUtc).toBe(false);
     const input = store.loadResolveInput(session.id);
-    const first = result.sources.find((s) => s.fileName.endsWith("140003.mp4"))!;
-    const meta = input.evidence.find((e) => e.sourceId === first.id && e.kind === "metadata")!;
+    const first = result.sources.find((source) => source.fileName.endsWith("140003.mp4"))!;
+    const meta = input.evidence.find((evidence) => evidence.sourceId === first.id && evidence.kind === "metadata")!;
     expect(toPlainTimeString(getEffectivePlainDateTimeMs(meta, input.devices[0], input.session.timeZone))).toBe(
       "14:00:00",
     );
@@ -184,18 +196,19 @@ describe("Large folder: progress, cancellation, second attempt", () => {
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-folder-"));
     // Notes need no ffmpeg; 256 KB each, so there is something to read.
-    for (let i = 1; i <= FILES; i++) writeFileSync(join(dir, `Notiz_${i}.txt`), Buffer.alloc(256 * 1024, i));
+    for (let index = 1; index <= FILES; index++)
+      writeFileSync(join(dir, `Notiz_${index}.txt`), Buffer.alloc(256 * 1024, index));
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
   it("reports count, current file and bytes read up to the end", async () => {
     // When: the folder with six notes is read
     const seen: ScanProgress[] = [];
-    await scanPaths([dir], { onProgress: (p) => seen.push(p) });
+    await scanPaths([dir], { onProgress: (progress) => seen.push(progress) });
     // Then: the progress names the file, and at the end count and bytes are right
-    const readingProgress = seen.filter((p) => p.phase === "reading");
+    const readingProgress = seen.filter((progress) => progress.phase === "reading");
     expect(readingProgress.length).toBeGreaterThan(0);
-    expect(readingProgress.some((p) => p.path.endsWith("Notiz_1.txt"))).toBe(true);
+    expect(readingProgress.some((progress) => progress.path.endsWith("Notiz_1.txt"))).toBe(true);
     expect(readingProgress.at(-1)).toMatchObject({
       done: FILES,
       total: FILES,
@@ -207,8 +220,8 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     expect(readingProgress.at(-1)!.found).toEqual({
       kinds: { note: FILES },
       devices: 0,
-      fromPlainDateTimeMs: null,
-      toPlainDateTimeMs: null,
+      startPlainDateTimeMs: null,
+      endPlainDateTimeMs: null,
       durationMs: 0,
     });
   });
@@ -222,7 +235,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     const cancelledScan = scanPaths([dir], {
       cache,
       signal: controller.signal,
-      onProgress: (p) => p.phase === "reading" && p.done >= 2 && controller.abort(),
+      onProgress: (progress) => progress.phase === "reading" && progress.done >= 2 && controller.abort(),
     });
     // Then: the scan ends with cancellation, nothing in the project, what was read is in the cache
     await expect(cancelledScan).rejects.toMatchObject({ name: "AbortError" });
@@ -232,7 +245,7 @@ describe("Large folder: progress, cancellation, second attempt", () => {
 
     // When: read once more, then what was read is taken over and the result is the same as without cancellation
     let last: ScanProgress | undefined;
-    const again = await scanPaths([dir], { cache, onProgress: (p) => (last = p) });
+    const again = await scanPaths([dir], { cache, onProgress: (progress) => (last = progress) });
     expect(again).toHaveLength(FILES);
     expect(last!.reused).toBeGreaterThanOrEqual(2);
     expect(again).toEqual(await scanPaths([dir]));
@@ -259,13 +272,15 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     symlinkSync(join(brokenFolder, "does-not-exist.mp4"), join(brokenFolder, "kaputt.mp4"));
     // When: it is read
     const skipped: unknown[] = [];
-    const found = await scanPaths([brokenFolder], { onSkipped: (p, e) => skipped.push({ file: basename(p), e }) });
+    const found = await scanPaths([brokenFolder], {
+      onSkipped: (path, error) => skipped.push({ file: basename(path), error }),
+    });
     // Then: the good file arrives, and the link is skipped with an error including the system's cause
-    expect(found.map((c) => c.fileName)).toEqual(["gut.txt"]);
+    expect(found.map((candidate) => candidate.fileName)).toEqual(["gut.txt"]);
     expect(skipped).toEqual([
       {
         file: "kaputt.mp4",
-        e: expect.objectContaining({
+        error: expect.objectContaining({
           code: "media/import.fileUnreadable",
           params: { fileName: "kaputt.mp4" },
           causeChain: expect.objectContaining({ code: "ENOENT" }),
@@ -336,7 +351,7 @@ describe.skipIf(!hasFFmpeg())("Files Feldspur reads but does not take", () => {
 });
 
 describe("Summary when collecting (issue #197)", () => {
-  const createCandidate = (p: Partial<ImportCandidate>): ImportCandidate => ({
+  const createCandidate = (patch: Partial<ImportCandidate>): ImportCandidate => ({
     path: "/x",
     fileName: "x",
     sizeBytes: 1,
@@ -348,7 +363,7 @@ describe("Summary when collecting (issue #197)", () => {
     deviceLabel: "K",
     evidence: [],
     warnings: [],
-    ...p,
+    ...patch,
   });
   const createEvidence = (plainDateTimeMs: PlainDateTimeMs, epochMs: number | null = null) => ({
     kind: "metadata" as const,
@@ -383,8 +398,8 @@ describe("Summary when collecting (issue #197)", () => {
     expect(found).toEqual({
       kinds: { video: 1, audio: 1, photo: 1, diary: 1 },
       devices: 2,
-      fromPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
-      toPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
+      startPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
+      endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
       durationMs: 90 * 60_000,
     });
   });
@@ -394,6 +409,6 @@ describe("Summary when collecting (issue #197)", () => {
       [createCandidate({ evidence: [createEvidence(getPlainDateTimeMsAt("08:00"), getPlainDateTimeMsAt("08:00"))] })],
       "Europe/Berlin",
     );
-    expect(found.fromPlainDateTimeMs).toBe(getPlainDateTimeMsAt("10:00"));
+    expect(found.startPlainDateTimeMs).toBe(getPlainDateTimeMsAt("10:00"));
   });
 });

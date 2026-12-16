@@ -6,7 +6,7 @@
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
-import type { OriginalsSearch, SourceRow } from "../../../shared/api.ts";
+import type { OriginalsSearch, SourceView } from "../../../shared/api.ts";
 import { ErrorNote, getMismatchText } from "../../errors/index.ts";
 import type { FileCheckOutcome } from "../../platform/index.ts";
 import { CommandButton, Icon, LinkButton, Note } from "../../ui/index.ts";
@@ -20,20 +20,20 @@ import styles from "./FileCheckNote.module.css";
  * after a check that found everything in order, that it did; after a search, what it linked, what it passed over and
  * why, and what is still open; after a failure, the error. Shows nothing when there is nothing to say.
  *
- * @param props.rows All files of the session; their `file` says how each original stands.
+ * @param props.sources All files of the session; their `file` says how each original stands.
  * @param props.outcome How the last check or search ended; `null` when it was read or nothing ran.
  * @param props.onDismiss Takes the outcome away.
- * @param props.busy A check or search runs; the note then offers no second one.
+ * @param props.isBusy A check or search runs; the note then offers no second one.
  */
 export function FileCheckNote(props: {
-  rows: readonly SourceRow[];
+  sources: readonly SourceView[];
   outcome: FileCheckOutcome | null;
   onDismiss: () => void;
-  busy: boolean;
+  isBusy: boolean;
 }) {
   const { outcome } = props;
-  const missingCount = props.rows.filter(FILTERS.originalMissing).length;
-  const changedCount = props.rows.filter(FILTERS.originalChanged).length;
+  const missingCount = props.sources.filter(FILTERS.originalMissing).length;
+  const changedCount = props.sources.filter(FILTERS.originalChanged).length;
   const dismissLink = (
     <LinkButton onClick={props.onDismiss}>
       <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
@@ -43,18 +43,19 @@ export function FileCheckNote(props: {
     return (
       <div className={styles.fileCheckNote}>
         <ErrorNote error={outcome.error} />
-        <p className={styles.dismiss}>{dismissLink}</p>
+        <p className={styles.dismissLine}>{dismissLink}</p>
       </div>
     );
   }
-  const searchResult = outcome?.kind === "searched" ? <SearchResult result={outcome.result} /> : null;
+  const searchFindings =
+    outcome?.kind === "searched" ? <OriginalsSearchFindings originalsSearch={outcome.result} /> : null;
   if (missingCount + changedCount > 0) {
     return (
-      <NotAtPlace
+      <NotAtPlaceNote
         missingCount={missingCount}
         changedCount={changedCount}
-        searchResult={searchResult}
-        busy={props.busy}
+        searchFindings={searchFindings}
+        isBusy={props.isBusy}
       />
     );
   }
@@ -76,24 +77,31 @@ export function FileCheckNote(props: {
         )
       }
     >
-      {searchResult}
+      {searchFindings}
     </Note>
   );
 }
 
 /** The note while originals are missing or changed: what that means, “Originale suchen…”, and a search's findings. */
-function NotAtPlace(props: { missingCount: number; changedCount: number; searchResult: ReactNode; busy: boolean }) {
+function NotAtPlaceNote(props: {
+  missingCount: number;
+  changedCount: number;
+  searchFindings: ReactNode;
+  isBusy: boolean;
+}) {
   const { missingCount, changedCount } = props;
   const showOnlyAffected = () =>
     material.send({ type: "setFilter", filter: missingCount ? "originalMissing" : "originalChanged" });
   return (
     <Note
       tone="warn"
-      title={<Summary missingCount={missingCount} changedCount={changedCount} />}
-      actions={!props.busy && <CommandButton command={MATERIAL_COMMANDS.searchOriginals} size="sm" variant="primary" />}
+      title={<NotAtPlaceSummary missingCount={missingCount} changedCount={changedCount} />}
+      actions={
+        !props.isBusy && <CommandButton command={MATERIAL_COMMANDS.searchOriginals} size="sm" variant="primary" />
+      }
     >
-      <p className={styles.text}>
-        <Detail missingCount={missingCount} changedCount={changedCount} />{" "}
+      <p className={styles.notAtPlaceText}>
+        <NotAtPlaceDetail missingCount={missingCount} changedCount={changedCount} />{" "}
         <LinkButton onClick={showOnlyAffected}>
           {missingCount && changedCount ? (
             <Trans comment="Link in the note about originals: narrows the list to the files whose original is not found">
@@ -106,13 +114,13 @@ function NotAtPlace(props: { missingCount: number; changedCount: number; searchR
           )}
         </LinkButton>
       </p>
-      {props.searchResult}
+      {props.searchFindings}
     </Note>
   );
 }
 
 /** The first sentence: how many originals Feldspur does not find and how many changed. */
-function Summary(props: { missingCount: number; changedCount: number }) {
+function NotAtPlaceSummary(props: { missingCount: number; changedCount: number }) {
   const { t } = useLingui();
   const { missingCount, changedCount } = props;
   if (missingCount && changedCount) {
@@ -142,7 +150,7 @@ function Summary(props: { missingCount: number; changedCount: number }) {
 }
 
 /** What that means for the project, and what helps. */
-function Detail(props: { missingCount: number; changedCount: number }) {
+function NotAtPlaceDetail(props: { missingCount: number; changedCount: number }) {
   const { missingCount, changedCount } = props;
   if (missingCount && changedCount) {
     return (
@@ -172,21 +180,21 @@ function Detail(props: { missingCount: number; changedCount: number }) {
 }
 
 /** What a search in a folder came to: linked, passed over (with the reason), stopped early. */
-function SearchResult(props: { result: OriginalsSearch }) {
-  const { relinked, rejected, truncated } = props.result;
+function OriginalsSearchFindings(props: { originalsSearch: OriginalsSearch }) {
+  const { relinked, rejected, truncated } = props.originalsSearch;
   const relinkedCount = relinked.length;
-  const labels = relinked.map((found) => found.label).join(", ");
-  const scannedCount = props.result.scannedCount;
+  const relinkedLabelsText = relinked.map((relinkedFile) => relinkedFile.label).join(", ");
+  const scannedCount = props.originalsSearch.scannedCount;
   return (
-    <div className={styles.searched}>
-      <p className={relinkedCount > 0 ? styles.found : undefined}>
+    <div className={styles.searchFindings}>
+      <p className={relinkedCount > 0 ? styles.relinkedLine : undefined}>
         {relinkedCount > 0 && <Icon name="check" />}
         {relinkedCount > 0 ? (
           <Plural
-            comment="After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”"
+            comment="After a search for originals; {relinkedLabelsText}: the short labels of the files linked again, e.g. “V-04, V-05”"
             value={relinkedCount}
-            one={`# Original wieder verknüpft: ${labels}.`}
-            other={`# Originale wieder verknüpft: ${labels}.`}
+            one={`# Original wieder verknüpft: ${relinkedLabelsText}.`}
+            other={`# Originale wieder verknüpft: ${relinkedLabelsText}.`}
           />
         ) : (
           <Trans comment="After a search for originals that found none">
@@ -200,9 +208,9 @@ function SearchResult(props: { result: OriginalsSearch }) {
         )}
       </p>
       {rejected.length > 0 && (
-        <ul className={styles.rejected}>
-          {rejected.map((file) => (
-            <RejectedFile key={`${file.label} ${file.path}`} file={file} />
+        <ul className={styles.rejectedFiles}>
+          {rejected.map((rejectedFile) => (
+            <RejectedFile key={`${rejectedFile.label} ${rejectedFile.path}`} file={rejectedFile} />
           ))}
         </ul>
       )}
@@ -213,11 +221,11 @@ function SearchResult(props: { result: OriginalsSearch }) {
 /** A file of the same name that a search passed over, with the reason. */
 function RejectedFile(props: { file: OriginalsSearch["rejected"][number] }) {
   const { i18n } = useLingui();
-  const { label, path, reason } = props.file;
+  const { label: fileLabel, path: filePath, reason } = props.file;
   return (
     <li>
-      <Trans comment="After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path">
-        {label}: <span className={styles.path}>{path}</span> nicht übernommen.
+      <Trans comment="After a search: a file of the same name that was not taken; {fileLabel}: short label, {filePath}: the file's path">
+        {fileLabel}: <span className={styles.rejectedFilePath}>{filePath}</span> nicht übernommen.
       </Trans>{" "}
       {i18n._(getMismatchText(reason))}
     </li>

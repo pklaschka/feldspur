@@ -3,10 +3,12 @@
  * Room “Zeitachse”, setting an anchor by hand (`apps/desktop/src/renderer/rooms/timeline`): which files and
  * recordings the two panes offer, what follows from two points, and the flow in the task panel.
  */
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
+import { addDays } from "@feldspur/core/time";
+import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   findDeviceClockFiles,
   findLikelyReferencePoint,
@@ -17,13 +19,14 @@ import {
   toMediaPosition,
   createObservedTimeEvidenceInput,
 } from "../src/renderer/rooms/timeline/anchorPoints.ts";
-import { click, closeApps, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
+import { click, closeApps, getToasts, openApp, press, settleAfter, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const getRow = (id: string) => VIEW.rows.find((row) => row.id === id)!;
-const PHOTO = getRow("f9");
-const TRIPOD_VIDEO = getRow("v1");
-const RECORDER_AUDIO = getRow("a1");
+const getSource = (id: string) => VIEW.sources.find((source) => source.id === id)!;
+const PHOTO = getSource("f9");
+const TRIPOD_VIDEO = getSource("v1");
+const RECORDER_AUDIO = getSource("a1");
 
 /** The session after an anchor tied the camera's photo to the tripod's video. */
 const AFTER_ANCHOR: SessionView = {
@@ -116,9 +119,9 @@ describe("points of an anchor set by hand", () => {
       ),
     ).toEqual({
       aSourceId: "v1",
-      aAt: "757.040",
+      aAtMediaPosition: "757.040",
       bSourceId: "f9",
-      bAt: "0.000",
+      bAtMediaPosition: "0.000",
       precision: "exact",
       uncertaintyMs: 5000,
       note: " Kiste ",
@@ -130,8 +133,8 @@ describe("points of an anchor set by hand", () => {
     const deviceClockPoint = { source: PHOTO, atMediaMs: 0 };
 
     // Then: a clock in the picture that shows 10:20:47 means the camera runs 1:03 behind
-    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, "10:20:47")).toBe(-63_000);
-    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, "10:19")).toBe(44_000);
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, VIEW, "10:20:47")).toBe(-63_000);
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, VIEW, "10:19")).toBe(44_000);
     // And: a time just before midnight is the evening before, not thirteen hours later
     expect(
       getAnchorOffsetMsFromObservedTime(
@@ -140,12 +143,53 @@ describe("points of an anchor set by hand", () => {
             ...PHOTO,
             correctionMs: 0,
             startPlainDateTimeMs: PHOTO.startPlainDateTimeMs! - 10 * 3_600_000 - 15 * 60_000,
+            deviceClockStartPlainDateTimeMs: PHOTO.startPlainDateTimeMs! - 10 * 3_600_000 - 15 * 60_000,
           },
           atMediaMs: 0,
         },
+        VIEW,
         "23:59:44",
       ),
     ).toBe(5 * 60_000);
+  });
+
+  it("measures whole days too when the device's clock is days off, on the day where the photo lies", () => {
+    // Given: the camera's clock showed 10:19:44 two days before the session, but the photo lies on the session's day
+    const deviceClockPoint = {
+      source: { ...PHOTO, deviceClockStartPlainDateTimeMs: addDays(PHOTO.deviceClockStartPlainDateTimeMs!, -2) },
+      atMediaMs: 0,
+    };
+
+    // Then: a clock in the picture that shows 10:20:47 means the camera runs two days and 1:03 behind
+    const observedPlainDateTimeMs = PHOTO.deviceClockStartPlainDateTimeMs! + 63_000;
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, VIEW, "10:20:47")).toBe(
+      addDays(PHOTO.deviceClockStartPlainDateTimeMs!, -2) - observedPlainDateTimeMs,
+    );
+  });
+
+  it("measures a file without a place against the span of the session's recordings, as the main process does", () => {
+    // Given: the session's video runs from 22:00 past midnight; the camera's clock showed 00:29:00 for a photo
+    // without a place
+    const nightVideo = {
+      ...TRIPOD_VIDEO,
+      startPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0),
+      endPlainDateTimeMs: addDays(getSessionPlainDateTimeMs(0, 40), 1),
+    };
+    const deviceClockPlainDateTimeMs = addDays(getSessionPlainDateTimeMs(0, 29), 1);
+    const deviceClockPoint = {
+      source: { ...PHOTO, startPlainDateTimeMs: null, deviceClockStartPlainDateTimeMs: deviceClockPlainDateTimeMs },
+      atMediaMs: 0,
+    };
+
+    // When: the photo shows a clock at 00:30
+    const anchorOffsetMs = getAnchorOffsetMsFromObservedTime(
+      deviceClockPoint,
+      { ...VIEW, sources: [nightVideo, deviceClockPoint.source] },
+      "00:30",
+    );
+
+    // Then: it is the night after the session's day, where the video runs, so the camera runs a minute behind
+    expect(anchorOffsetMs).toBe(-60_000);
   });
 
   it.each`
@@ -158,34 +202,48 @@ describe("points of an anchor set by hand", () => {
     ${"25:00"}              | ${"no hour of a day"}
     ${"10:60"}              | ${"no minute of an hour"}
   `("says nothing about the clock for “$observedPlainTimeString” ($why)", ({ observedPlainTimeString }) => {
-    expect(getAnchorOffsetMsFromObservedTime({ source: PHOTO, atMediaMs: 0 }, observedPlainTimeString)).toBeNull();
+    expect(
+      getAnchorOffsetMsFromObservedTime({ source: PHOTO, atMediaMs: 0 }, VIEW, observedPlainTimeString),
+    ).toBeNull();
   });
 
-  it("hands a time read in a photo to the main process as read off a clock that sets the device's clock", () => {
-    expect(createObservedTimeEvidenceInput({ source: PHOTO, atMediaMs: 0 }, "10:20:47", "exact", "Turmuhr")).toEqual({
-      sourceId: "f9",
-      kind: "manual",
-      origin: "read",
-      syncDevice: true,
-      plainTimeString: "10:20:47",
-      atMedia: "",
-      precision: "exact",
-      note: "Turmuhr",
-    });
-  });
+  it.each`
+    file       | chosenObservedTimeSense | expectedKind | case
+    ${"photo"} | ${"heard"}              | ${"manual"}  | ${"a photo shows the time, whatever was chosen"}
+    ${"video"} | ${"seen"}               | ${"manual"}  | ${"a clock in the picture of a video"}
+    ${"video"} | ${"heard"}              | ${"spoken"}  | ${"a time said in a video"}
+    ${"audio"} | ${"seen"}               | ${"spoken"}  | ${"a sound recording says the time, whatever was chosen"}
+  `(
+    "hands the main process a time of kind $expectedKind for $case",
+    ({ file, chosenObservedTimeSense, expectedKind }) => {
+      // Given
+      const source = { photo: PHOTO, video: TRIPOD_VIDEO, audio: RECORDER_AUDIO }[file as "photo" | "video" | "audio"];
+      const atMediaMs = file === "photo" ? 0 : 12_500;
 
-  it("hands a time heard in a recording to the main process as said at that point", () => {
-    expect(createObservedTimeEvidenceInput({ source: TRIPOD_VIDEO, atMediaMs: 12_500 }, "10:08", "approx", "")).toEqual(
-      {
-        sourceId: "v1",
-        kind: "spoken",
+      // When
+      const timeEvidenceInput = createObservedTimeEvidenceInput(
+        { source, atMediaMs },
+        chosenObservedTimeSense,
+        "10:08",
+        "approx",
+        "Turmuhr",
+      );
+
+      // Then: a time seen is read off a clock and sets the device's clock; a time heard is said at the point
+      const typedTime = {
+        sourceId: source.id,
         plainTimeString: "10:08",
-        atMedia: "12.500",
+        atMediaPosition: file === "photo" ? "" : "12.500",
         precision: "approx",
-        note: "",
-      },
-    );
-  });
+        note: "Turmuhr",
+      };
+      expect(timeEvidenceInput).toEqual(
+        expectedKind === "manual"
+          ? { ...typedTime, kind: "manual", origin: "read", syncDevice: true }
+          : { ...typedTime, kind: "spoken" },
+      );
+    },
+  );
 });
 
 describe("“Anker setzen” in the task panel", () => {
@@ -198,8 +256,9 @@ describe("“Anker setzen” in the task panel", () => {
   const getTaskPanel = () => getRoom().querySelector('section[aria-label="Arbeitsbereich"]')!;
   const getClockRow = (deviceLabel: string) =>
     [...getRoom().querySelectorAll("tbody tr")].find((row) => row.textContent.includes(deviceLabel))!;
+  // The buttons in sight in a row, not the entries of its menu.
   const getButton = (within: Element, text: string) =>
-    [...within.querySelectorAll("button")].find((button) => button.textContent === text);
+    [...within.querySelectorAll('button:not([role^="menuitem"])')].find((button) => button.textContent === text);
   const getSourceChoice = (text: string) =>
     [...getTaskPanel().querySelectorAll("label")].find((label) => label.textContent === text)!.querySelector("input");
   const getObservedTimeField = () => getTaskPanel().querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
@@ -207,6 +266,30 @@ describe("“Anker setzen” in the task panel", () => {
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...calls });
     await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
   };
+
+  it("says what the device's clock showed for a photo that lies by a time typed by hand, not that time", async () => {
+    // Given: the photo lies at 10:30, typed by hand, while the camera's clock showed 10:19:44 for it
+    const sessionView: SessionView = {
+      ...VIEW,
+      sources: VIEW.sources.map((source) =>
+        source.id === PHOTO.id
+          ? {
+              ...source,
+              basisKind: "manual",
+              placementClock: "reference",
+              startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
+              endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
+            }
+          : source,
+      ),
+    };
+
+    // When
+    await openAnchorFlow({ getSession: async () => sessionView });
+
+    // Then
+    expect(getTaskPanel().textContent).toContain("Das Foto sagt10:19:44");
+  });
 
   it("offers the anchor next to “Uhr stimmt” for a clock without a sync", async () => {
     // When
@@ -221,14 +304,17 @@ describe("“Anker setzen” in the task panel", () => {
 
   it("makes the anchor the way on once the search found nothing for a device", async () => {
     // Given: all audio tracks were compared, no suggestion for the phone
-    const view: SessionView = {
+    const sessionView: SessionView = {
       ...VIEW,
-      rows: VIEW.rows.map((row) => ({ ...row, hasAudioAnalysis: row.kind === "audio" || row.kind === "video" })),
+      sources: VIEW.sources.map((source) => ({
+        ...source,
+        hasAudioAnalysis: source.kind === "audio" || source.kind === "video",
+      })),
       proposals: [],
     };
 
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 
     // Then
     const row = getClockRow("Handy Testperson A");
@@ -253,7 +339,9 @@ describe("“Anker setzen” in the task panel", () => {
     ]);
     expect(document.activeElement?.textContent).toBe("Anker für Fotos Gehege");
     expect(taskPanel.querySelector("table")).toBeNull();
-    expect(taskPanel.textContent).toContain("Das Foto sagt10:19:44");
+    expect(taskPanel.textContent).toContain(
+      "Das Foto sagt10:19:44Wähl ein Foto, dessen Moment du in einer Aufnahme wiederfindest.",
+    );
     // The recorder ran at that time: the search starts there, where the two clocks agree.
     expect(taskPanel.querySelector("select")!.value).toBe("a1");
     // And: nothing follows before the moment was shown there, and no anchor can be set
@@ -261,6 +349,8 @@ describe("“Anker setzen” in the task panel", () => {
       "Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die Uhr abweicht.",
     );
     expect(getButton(taskPanel, "Anker setzen")!.getAttribute("aria-disabled")).toBe("true");
+    // And: how exactly the moment is hit is a group of choices named by its legend
+    expect(taskPanel.querySelector("fieldset legend")!.textContent).toBe("Wie genau triffst du den Moment?");
   });
 
   it("says what follows from the two points as they change", async () => {
@@ -283,7 +373,7 @@ describe("“Anker setzen” in the task panel", () => {
     await openAnchorFlow();
     const status = getTaskPanel().querySelector('[role="status"]')!;
     const slider = getTaskPanel().querySelector<HTMLInputElement>('input[type="range"][aria-label="Stelle in A-01"]')!;
-    const photoAtMediaMs = PHOTO.startPlainDateTimeMs! - PHOTO.correctionMs - RECORDER_AUDIO.startPlainDateTimeMs!;
+    const photoAtMediaMs = PHOTO.deviceClockStartPlainDateTimeMs! - RECORDER_AUDIO.startPlainDateTimeMs!;
 
     // When: the same moment lies 1:03 later in the recorder
     await type(slider, String(photoAtMediaMs + 63_000));
@@ -306,13 +396,15 @@ describe("“Anker setzen” in the task panel", () => {
 
   it("says why no anchor can be set for a device without a file on the axis", async () => {
     // Given: none of the camera's files carries a time of its clock
-    const view: SessionView = {
+    const sessionView: SessionView = {
       ...VIEW,
-      rows: VIEW.rows.map((row) => (row.deviceId === "camera" ? { ...row, hasDeviceClock: false } : row)),
+      sources: VIEW.sources.map((source) =>
+        source.deviceId === "camera" ? { ...source, deviceClockStartPlainDateTimeMs: null } : source,
+      ),
     };
 
     // When
-    await openAnchorFlow({ getSession: async () => view });
+    await openAnchorFlow({ getSession: async () => sessionView });
 
     // Then
     expect(getTaskPanel().textContent).toContain("Ohne eine solche Datei lässt sich kein Anker setzen.");
@@ -323,11 +415,11 @@ describe("“Anker setzen” in the task panel", () => {
   it("lets the anchor rest while no recording has a known time", async () => {
     // Given: no clock is the reference or synced yet
     const addAnchor = vi.fn(async () => AFTER_ANCHOR);
-    const view: SessionView = {
+    const sessionView: SessionView = {
       ...VIEW,
       devices: VIEW.devices.map((device) => ({ ...device, isReference: false, offsetMs: null })),
     };
-    await openAnchorFlow({ getSession: async () => view, addAnchor });
+    await openAnchorFlow({ getSession: async () => sessionView, addAnchor });
 
     // When
     const setButton = getButton(getTaskPanel(), "Anker setzen")!;
@@ -366,9 +458,9 @@ describe("“Anker setzen” in the task panel", () => {
     // Then
     expect(addAnchor).toHaveBeenCalledExactlyOnceWith({
       aSourceId: "v1",
-      aAt: "0.000",
+      aAtMediaPosition: "0.000",
       bSourceId: "f9",
-      bAt: "0.000",
+      bAtMediaPosition: "0.000",
       precision: "exact",
       uncertaintyMs: 1000,
       note: "Kiste",
@@ -395,14 +487,22 @@ describe("“Anker setzen” in the task panel", () => {
     // When: the time comes from a clock in the picture
     await click(getSourceChoice("Uhrzeit ist zu sehen oder zu hören"));
 
-    // Then: the recording gives way to a field, and nothing follows yet
+    // Then: the recording gives way to a field, the first pane asks for a photo that shows a time, and nothing
+    // follows yet; a photo can only show the time, so nothing asks whether it is seen or heard
     const taskPanel = getTaskPanel();
+    expect(taskPanel.textContent).toContain(
+      "Wähl ein Foto, auf dem eine Uhrzeit zu sehen ist, etwa eine Uhr oder ein Bildschirm.",
+    );
+    expect(taskPanel.textContent).not.toContain("in einer Aufnahme wiederfindest");
     expect(taskPanel.querySelector("select")).toBeNull();
+    expect([...taskPanel.querySelectorAll("label")].map((label) => label.textContent)).not.toContain("Zu sehen");
     expect(getButton(taskPanel, "Anker setzen")!.getAttribute("aria-disabled")).toBe("true");
     expect([...taskPanel.querySelectorAll('[role="radiogroup"] label')].map((label) => label.textContent)).toEqual(
-      expect.arrayContaining(["auf 1 Sek.", "auf 1 Min.", "auf 5 Min."]),
+      expect.arrayContaining(["auf 1\u00a0s", "auf 1 Min.", "auf 5 Min."]),
     );
     expect(getObservedTimeField().labels![0]!.textContent).toBe("Uhrzeit an dieser Stelle");
+    // And: the question asks how exactly the time is known, as where a time is typed in the sidebar
+    expect(taskPanel.querySelector("fieldset legend")!.textContent).toBe("Wie genau?");
 
     // When: the seconds are still being typed
     await type(getObservedTimeField(), "10:20:4");
@@ -428,11 +528,14 @@ describe("“Anker setzen” in the task panel", () => {
       origin: "read",
       syncDevice: true,
       plainTimeString: "10:20:47",
-      atMedia: "",
+      atMediaPosition: "",
       precision: "exact",
       note: "",
     });
-    expect(getClockRow("Fotos Gehege").textContent).toContain("geht 1:03 nach");
+    // And: the row says the clock was just set, as after an anchor with two points
+    const row = getClockRow("Fotos Gehege");
+    expect(row.textContent).toContain("geht 1:03 nach");
+    expect(row.textContent).toContain("eben gesetzt");
   });
 
   it("goes back from a typed time to the recording, which keeps its point", async () => {
@@ -453,34 +556,40 @@ describe("“Anker setzen” in the task panel", () => {
     expect(taskPanel.querySelector('[role="status"]')).toBe(status);
     expect(status.textContent).toBe("Fotos Gehege geht 11:34 vor.8 Dateien rücken 11:34 Min. früher.");
     expect([...taskPanel.querySelectorAll('[role="radiogroup"] label')].map((label) => label.textContent)).toEqual(
-      expect.arrayContaining(["auf 1 s", "auf 5 s", "auf 30 s"]),
+      expect.arrayContaining(["auf 1\u00a0s", "auf 5\u00a0s", "auf 30\u00a0s"]),
     );
   });
 
   it("hands a time heard in a recording of the device to the main process as said at that point", async () => {
     // Given: the phone's first file on the axis is a video, and no suggestion waits for the phone
-    const view: SessionView = {
+    const sessionView: SessionView = {
       ...VIEW,
-      rows: VIEW.rows.map((row) =>
-        row.deviceId === "phone" && row.kind === "photo" ? { ...row, hasDeviceClock: false } : row,
+      sources: VIEW.sources.map((source) =>
+        source.deviceId === "phone" && source.kind === "photo"
+          ? { ...source, deviceClockStartPlainDateTimeMs: null }
+          : source,
       ),
       proposals: [],
     };
     const afterSpokenTime: SessionView = {
-      ...view,
-      devices: view.devices.map((device) =>
+      ...sessionView,
+      devices: sessionView.devices.map((device) =>
         device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "spoken" } : device,
       ),
     };
     const addTimeEvidence = vi.fn(async () => afterSpokenTime);
-    await openApp(ROOM, PROJECT, { getSession: async () => view, addTimeEvidence });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, addTimeEvidence });
     await click(getButton(getClockRow("Handy Testperson A"), "Anker setzen"));
 
     // When: someone says the time at the start of the video
     await click(getSourceChoice("Uhrzeit ist zu sehen oder zu hören"));
+    await click(getSourceChoice("Zu hören"));
     await type(getObservedTimeField(), "10:24:00");
 
-    // Then
+    // Then: the first pane asks for the point at which the time is said
+    expect(getTaskPanel().textContent).toContain(
+      "Such die Stelle, an der eine Uhrzeit zu sehen ist oder angesagt wird.",
+    );
     expect(getTaskPanel().querySelector('[role="status"]')!.textContent).toBe(
       "Handy Testperson A geht 0:12 vor.1 Datei rückt 0:12 Min. früher.",
     );
@@ -493,13 +602,58 @@ describe("“Anker setzen” in the task panel", () => {
       sourceId: "v3",
       kind: "spoken",
       plainTimeString: "10:24:00",
-      atMedia: "0.000",
+      atMediaPosition: "0.000",
       precision: "exact",
       note: "",
     });
     const row = getClockRow("Handy Testperson A");
     expect(row.textContent).toContain("eben gesetzt");
     expect(row.textContent).toContain("aus einer angesagten Uhrzeit");
+  });
+
+  it("hands a clock seen in a video of the device to the main process as read off at that point", async () => {
+    // Given: the phone's first file on the axis is a video
+    const sessionView: SessionView = {
+      ...VIEW,
+      sources: VIEW.sources.map((source) =>
+        source.deviceId === "phone" && source.kind === "photo"
+          ? { ...source, deviceClockStartPlainDateTimeMs: null }
+          : source,
+      ),
+      proposals: [],
+    };
+    const addTimeEvidence = vi.fn(async () => sessionView);
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, addTimeEvidence });
+    await click(getButton(getClockRow("Handy Testperson A"), "Anker setzen"));
+
+    // When: the time comes from the video itself
+    await click(getSourceChoice("Uhrzeit ist zu sehen oder zu hören"));
+
+    // Then: it asks whether the time is seen or heard, the picture first
+    expect(getSourceChoice("Zu sehen")!.checked).toBe(true);
+    expect(getSourceChoice("Zu hören")!.checked).toBe(false);
+    // And: as a question that can be read, below the field with the time, and the choice carries it as its name
+    const question = getSourceChoice("Zu sehen")!.closest("fieldset")!;
+    expect(question.querySelector("legend")!.textContent).toBe("Zu sehen oder zu hören?");
+    expect(question.querySelector('[role="radiogroup"]')!.getAttribute("aria-label")).toBe("Zu sehen oder zu hören?");
+    const precedingNodes = getObservedTimeField().compareDocumentPosition(question);
+    expect(precedingNodes & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // When: a clock in the picture shows the time
+    await type(getObservedTimeField(), "10:24:00");
+    await click(getButton(getTaskPanel(), "Anker setzen"));
+
+    // Then: it is recorded as read off a clock at that point, not as said
+    expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith({
+      sourceId: "v3",
+      kind: "manual",
+      origin: "read",
+      syncDevice: true,
+      plainTimeString: "10:24:00",
+      atMediaPosition: "0.000",
+      precision: "exact",
+      note: "",
+    });
   });
 
   it("leaves without an anchor by “Abbrechen” and by “Uhren”", async () => {
@@ -548,5 +702,116 @@ describe("“Anker setzen” in the task panel", () => {
 
     // Then
     expect(getTaskPanel().querySelector("table")).not.toBeNull();
+  });
+});
+
+describe("the space bar in “Anker setzen”", () => {
+  let players: ReturnType<typeof standInForPlayersAndWebAudio>;
+  beforeEach(() => {
+    players = standInForPlayersAndWebAudio();
+  });
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /**
+   * The phone's photos carry no reading of its clock, so the flow starts on its video and both panes show a recording.
+   */
+  const VIEW_WITH_PHONE_VIDEO: SessionView = {
+    ...VIEW,
+    sources: VIEW.sources.map((source) =>
+      source.deviceId === "phone" && source.kind === "photo"
+        ? { ...source, deviceClockStartPlainDateTimeMs: null }
+        : source,
+    ),
+    proposals: [],
+  };
+  const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
+  const getPanes = () => [...getTaskPanel().querySelectorAll("section")];
+  const getPanePlayer = (pane: Element) => pane.querySelector<HTMLMediaElement>("video, audio")!;
+  const getPanePlayButton = (pane: Element) => pane.querySelector<HTMLButtonElement>('button[aria-label="Abspielen"]')!;
+  const openAnchorFlow = async (deviceLabel: string) => {
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_PHONE_VIDEO });
+    const row = [...document.querySelectorAll("main tbody tr")].find((candidate) =>
+      candidate.textContent.includes(deviceLabel),
+    )!;
+    await click([...row.querySelectorAll("button")].find((button) => button.textContent === "Anker setzen"));
+  };
+
+  it("plays and stops the device's recording before either pane was used", async () => {
+    // Given
+    await openAnchorFlow("Handy Testperson A");
+    const [devicePane, referencePane] = getPanes();
+    expect(players.play).not.toHaveBeenCalled();
+
+    // When
+    await press({ key: " ", code: "Space" });
+
+    // Then: the recording in the first pane plays, the other stays silent
+    expect(players.isPlaying(getPanePlayer(devicePane!))).toBe(true);
+    expect(players.isPlaying(getPanePlayer(referencePane!))).toBe(false);
+
+    // When: the space bar again, then: it stops
+    await press({ key: " ", code: "Space" });
+    expect(players.isPlaying(getPanePlayer(devicePane!))).toBe(false);
+    expect(playback.get().playing).toBe(false);
+  });
+
+  it("rests “Abspielen” with the reason while neither pane shows a recording, and plays nothing", async () => {
+    // Given: the photos' flow with the time read in the photo, so the panes show a photo and a field
+    await openAnchorFlow("Fotos Gehege");
+    const getToolbarPlaybackButton = () =>
+      document.querySelector<HTMLButtonElement>('main button[aria-keyshortcuts="Space"]')!;
+    expect(getToolbarPlaybackButton().hasAttribute("aria-disabled")).toBe(false);
+
+    // When
+    await click(
+      [...getTaskPanel().querySelectorAll("label")]
+        .find((label) => label.textContent === "Uhrzeit ist zu sehen oder zu hören")!
+        .querySelector("input"),
+    );
+
+    // Then: the button rests and says why
+    const playbackButton = getToolbarPlaybackButton();
+    expect(playbackButton.getAttribute("aria-disabled")).toBe("true");
+    expect(document.getElementById(playbackButton.getAttribute("aria-describedby")!)!.textContent).toBe(
+      "In „Anker setzen“ ist gerade keine Aufnahme zu sehen, die sich abspielen ließe.",
+    );
+
+    // When: it is clicked, and the space bar is pressed
+    await click(playbackButton);
+    await press({ key: " ", code: "Space" });
+
+    // Then: nothing plays
+    expect(playback.get().playing).toBe(false);
+    expect(players.play).not.toHaveBeenCalled();
+
+    // When: the recording comes back into the second pane, then: the button plays again
+    await click(
+      [...getTaskPanel().querySelectorAll("label")]
+        .find((label) => label.textContent === "In einer Aufnahme")!
+        .querySelector("input"),
+    );
+    expect(getToolbarPlaybackButton().hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  it("plays and stops the pane that was used last", async () => {
+    // Given: the recording in the second pane was played with its own button and stopped with the space bar
+    await openAnchorFlow("Handy Testperson A");
+    const [devicePane, referencePane] = getPanes();
+    await click(getPanePlayButton(referencePane!));
+    expect(players.isPlaying(getPanePlayer(referencePane!))).toBe(true);
+    await press({ key: " ", code: "Space" });
+    expect(players.isPlaying(getPanePlayer(referencePane!))).toBe(false);
+
+    // When
+    await press({ key: " ", code: "Space" });
+
+    // Then: the second pane plays on, the first stays silent
+    expect(players.isPlaying(getPanePlayer(referencePane!))).toBe(true);
+    expect(players.isPlaying(getPanePlayer(devicePane!))).toBe(false);
   });
 });

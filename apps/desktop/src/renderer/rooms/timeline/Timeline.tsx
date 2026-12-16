@@ -20,11 +20,16 @@ import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
 import { getOpenTarget } from "./open.ts";
 import { Playhead } from "./Playhead.tsx";
 import { TimelineTrack } from "./TimelineTrack.tsx";
+import { useCurrentDeviceId } from "./useCurrentDeviceId.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
 import { useItemFocus } from "./useItemFocus.ts";
 import { useOpenAnchorId } from "./useOpenAnchor.ts";
 import { useGetPlacementPreview } from "./useGetPlacementPreview.ts";
 import styles from "./Timeline.module.css";
+
+/** Whether the item with this id lies on the track; `null` lies on none. */
+const isItemOnTrack = (track: Track, itemId: string | null) =>
+  track.timelineItems.some((timelineItem) => timelineItem.id === itemId);
 
 /** Properties of `Timeline`. */
 export interface TimelineProps {
@@ -34,7 +39,7 @@ export interface TimelineProps {
   /** Id for the scrolling element, which the frame on the minimap controls. */
   id: string;
   /** The session on the axis: its id for the addresses, its episodes for their row. */
-  view: SessionView;
+  sessionView: SessionView;
   /** The envelopes of the session's analysed sound tracks, by the id of their source. */
   envelopes: Readonly<Record<string, Envelope>>;
 }
@@ -65,33 +70,42 @@ function useSelectedItem(sessionId: string) {
 }
 
 /**
- * The time axis itself: a ruler with the times and, below it, the episode track of a session that forms episodes
- * (`EpisodeTrack`) and one track per device (`TimelineTrack`), on one sheet. The
- * headers of the tracks stay in place at the left under “Gerät und Uhr”, the track lanes scroll sideways; the wheel zooms
- * around the pointer, Shift and the wheel scroll. A click puts the playhead where it lands and, on an item, selects
- * it, which the address then carries; a double click opens it where one goes on working with it, and a card at the
- * item under the pointer says more about it. The marks of the set anchors open the anchor's card (`AnchorCard`). Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
- * the first and last of the track.
+ * The handler of a click anywhere on the axis, on an item too (which the click selects as well): it puts the playhead
+ * where the click lands.
  */
-export function Timeline(props: TimelineProps) {
-  const { t } = useLingui();
-  const { tracks, axisRange, viewport } = props;
-  const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => viewport.attach(scroller.current!), [viewport]);
-
-  const { selectedItemId, selectItem, openItem } = useSelectedItem(props.view.session.id);
-  const { openAnchorId, openAnchor } = useOpenAnchorId();
-  const anchorCardId = useId();
-  const getPlacementPreview = useGetPlacementPreview(props.view, axisRange);
-  const trackElements = useRef<HTMLUListElement>(null);
-  const hoverCardId = useId();
-  // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
-  const seekToPointer = (event: MouseEvent<HTMLDivElement>) => {
+function getSeekToPointer(viewport: TimelineViewport, axisRange: AxisRange) {
+  return (event: MouseEvent<HTMLDivElement>) => {
     // Not from a header: its menu lies over the track lanes when open, and choosing from it is no click on the axis.
     if ((event.target as Element).closest(`[${TRACK_HEADER_ATTRIBUTE}]`)) return;
     const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
     if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction));
   };
+}
+
+/**
+ * The time axis itself: a ruler with the times and, below it, the episode track of a session that forms episodes
+ * (`EpisodeTrack`) and one track per device (`TimelineTrack`), on one sheet. The
+ * headers of the tracks stay in place at the left under “Gerät und Uhr”, the track lanes scroll sideways; the wheel
+ * zooms around the pointer, Shift and the wheel scroll. A click puts the playhead where it lands and, on an item,
+ * selects it, which the address then carries; a double click opens it where one goes on working with it, and a card at
+ * the item under the pointer says more about it. The marks of the set anchors open the anchor's card (`AnchorCard`).
+ * Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
+ * the first and last of the track.
+ */
+export function Timeline(props: TimelineProps) {
+  const { t } = useLingui();
+  const { tracks, axisRange, viewport, sessionView } = props;
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => viewport.attach(scroller.current!), [viewport]);
+
+  const { selectedItemId, selectItem, openItem } = useSelectedItem(sessionView.session.id);
+  const { openAnchorId, openAnchor } = useOpenAnchorId();
+  const anchorCardId = useId();
+  const getPlacementPreview = useGetPlacementPreview(sessionView, axisRange);
+  const currentDeviceId = useCurrentDeviceId(sessionView);
+  const trackElements = useRef<HTMLUListElement>(null);
+  const hoverCardId = useId();
+  const seekToPointer = getSeekToPointer(viewport, axisRange);
   const itemFocus = useItemFocus(tracks, selectedItemId);
   return (
     <section
@@ -103,17 +117,18 @@ export function Timeline(props: TimelineProps) {
     >
       <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
         <Ruler axisRange={axisRange} viewport={viewport} />
-        {props.view.session.episodes && <EpisodeTrack view={props.view} axisRange={axisRange} viewport={viewport} />}
+        {sessionView.session.episodes && (
+          <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />
+        )}
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
-            const isOnTrack = (itemId: string | null) => track.timelineItems.some((item) => item.id === itemId);
             const hasOpenAnchor = track.anchorPointPlacements.some(({ anchor }) => anchor.id === openAnchorId);
             return (
               <TimelineTrack
                 key={track.device?.id ?? "withoutDevice"}
                 track={track}
-                selectedItemId={isOnTrack(selectedItemId) ? selectedItemId : null}
-                tabStopItemId={isOnTrack(itemFocus.tabStopItemId) ? itemFocus.tabStopItemId : null}
+                selectedItemId={isItemOnTrack(track, selectedItemId) ? selectedItemId : null}
+                tabStopItemId={isItemOnTrack(track, itemFocus.tabStopItemId) ? itemFocus.tabStopItemId : null}
                 onSelect={selectItem}
                 onOpen={openItem}
                 envelopes={props.envelopes}
@@ -122,6 +137,7 @@ export function Timeline(props: TimelineProps) {
                 anchorCardId={anchorCardId}
                 onOpenAnchor={openAnchor}
                 placementPreview={getPlacementPreview(track)}
+                isCurrent={track.device?.id === currentDeviceId}
               />
             );
           })}
@@ -132,7 +148,7 @@ export function Timeline(props: TimelineProps) {
       </div>
       {/* Outside the scrolling element: a click on the card, which stays open under the pointer, must not seek. */}
       <TimelineItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
-      <AnchorCard id={anchorCardId} view={props.view} onDeleted={itemFocus.focusTabStop} />
+      <AnchorCard id={anchorCardId} sessionView={sessionView} onDeleted={itemFocus.focusTabStop} />
     </section>
   );
 }
@@ -157,7 +173,7 @@ function Ruler({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewp
             <span
               key={tickPlainDateTimeMs}
               className={styles.time}
-              style={toCSSVars({ at: formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
+              style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
             >
               {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
             </span>
@@ -169,7 +185,7 @@ function Ruler({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewp
           <span
             key={tickPlainDateTimeMs}
             className={styles.gridLine}
-            style={toCSSVars({ at: formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
+            style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
           />
         ))}
       </div>

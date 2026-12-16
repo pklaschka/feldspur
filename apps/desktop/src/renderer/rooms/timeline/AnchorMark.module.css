@@ -1,17 +1,17 @@
 /*
- * One end of a set anchor on a track (`AnchorMark.tsx`): a round mark whose middle sits on the moment (`--at`), in
+ * One end of a set anchor on a track (`AnchorMark.tsx`): a round mark whose middle sits on the moment (`--axis-fraction`), in
  * the middle of the track's height, over what lies there.
  */
 @layer app {
   .anchorMark {
-    --at: 0%;
+    --axis-fraction: 0%;
     --anchor-mark-size: calc(6 * var(--grid));
     --ring-width: 2px;
 
     display: grid;
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--at);
+    inset-inline-start: var(--axis-fraction);
     z-index: 1;
     place-items: center;
     inline-size: var(--anchor-mark-size);

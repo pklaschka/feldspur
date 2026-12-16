@@ -40,7 +40,7 @@ export type Role = z.infer<typeof Role>;
  * and the shape on the timeline: “video” and “audio” are ranges, everything else points in time. “diary” = diary scan
  * (image or PDF), “note” = text file, “gps” = track recording. Detected from file extension and name when collecting
  * (`packages/media/src/classify.ts`); photo and diary scan can be switched by hand (`setSourceKind` in
- * `apps/desktop/src/main/sources.ts`).
+ * `apps/desktop/src/main/page-images.ts`).
  */
 export const SourceKind = z.enum(["video", "audio", "photo", "diary", "note", "gps", "other"]);
 export type SourceKind = z.infer<typeof SourceKind>;
@@ -257,6 +257,22 @@ export const Decision = z.object({
 export type Decision = z.infer<typeof Decision>;
 
 /**
+ * Which clock a time was read from; also says what a position rests on (`Placement.clock` in
+ * `packages/core/src/resolve.ts`). The values are stored in the project file (`time_evidence.clock`).
+ */
+export const EvidenceClock = z.enum([
+  /** The device's own clock, corrected by its offset; a position from it moves when the clock is synced anew. */
+  "device",
+  /**
+   * Reference time: the session's time against which device clocks are synced. Such a time needs no clock offset
+   * (announcement, entered by hand, anchor, diary note); a new offset leaves a position from it where it is. Project
+   * files before migration 22 stored it as `"true"` (“true time”).
+   */
+  "reference",
+]);
+export type EvidenceClock = z.infer<typeof EvidenceClock>;
+
+/**
  * Time evidence (`TimeEvidence`): a statement of when a point in a source was. A source can have several;
  * `packages/core/src/resolve.ts` works out which applies and whether they contradict each other. Collecting creates the
  * kinds “metadata” and “filename” (`packages/media/src/evidence.ts`); “anchor” is derived by time resolution itself and
@@ -267,18 +283,18 @@ export const TimeEvidence = z.object({
   sourceId: Id,
   kind: EvidenceKind,
   /**
-   * "device": time comes from the device clock and is corrected by its offset.
-   * "true": time is already reference time (announcement, manual, anchor).
-   *
-   * Diary pages get no time evidence: their position follows from the entries
-   * (`DiaryEntry.notedAtPlainDateTimeMs`), because one page can carry several times of day.
+   * Which clock the time was read from (`EvidenceClock`). Diary pages get no time evidence: their position follows from
+   * the entries (`DiaryEntry.notedAtPlainDateTimeMs`), because one page can carry several times of day.
    */
-  clock: z.enum(["device", "true"]),
+  clock: EvidenceClock,
   /** Position in the source for which the time applies (0 = start). */
   atMediaMs: MediaMs.default(0),
   /** Date and time at the session's place that applied at this position (or that the device clock showed). */
   plainDateTimeMs: PlainDateTimeMs,
-  /** If the value was marked as UTC: the moment (ms since 1970-01-01 00:00 UTC), to convert depending on the device setting. */
+  /**
+   * If the value was marked as UTC: the moment (ms since 1970-01-01 00:00 UTC), to convert depending on the device
+   * setting.
+   */
   epochMs: z.number().int().nullable().default(null),
   /** ± uncertainty of the value itself. */
   uncertaintyMs: z.number().int().nonnegative(),
@@ -312,6 +328,12 @@ export const SyncAnchor = z.object({
   proposed: z.boolean().default(false),
   /** For suggestions: distinctness 0 … 1. */
   confidence: z.number().min(0).max(1).nullable().default(null),
+  /**
+   * Only for kind “clap”: how many claps of the device's recordings agree on the same clock offset (`votes` of the
+   * proposal in `packages/media/src/sync.ts`). null for other kinds and for anchors from before project file stage 23,
+   * whose note still holds the German sentence the analysis wrote then.
+   */
+  matchingClapCount: z.number().int().positive().nullable().default(null),
 });
 export type SyncAnchor = z.infer<typeof SyncAnchor>;
 

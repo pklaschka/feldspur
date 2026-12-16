@@ -7,66 +7,70 @@ import { msg, plural } from "@lingui/core/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { ImportWarning, ScanTally } from "@feldspur/media";
 import type { ImportResult } from "../../../shared/api.ts";
-import { KIND_COUNT, KINDS } from "./kinds.ts";
+import { KIND_COUNT, KINDS } from "../../i18n/index.ts";
+
+/** Anchor of the handbook's section on the formats Feldspur reads and the app window shows, and how to convert others. */
+export const FORMATS_HANDBOOK_ANCHOR = "sec-formate";
 
 /** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
 export function formatTallyList(found: ScanTally, i18n: I18n): string {
-  const parts = KINDS.filter((kind) => (found.kinds[kind] ?? 0) > 0).map((kind) =>
+  const kindCounts = KINDS.filter((kind) => (found.kinds[kind] ?? 0) > 0).map((kind) =>
     i18n._(KIND_COUNT[kind](found.kinds[kind] ?? 0)),
   );
-  return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(parts);
+  return new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);
 }
 
 /** What `importPaths` answers when files were taken over. */
-type Taken = Exclude<ImportResult, { cancelled: unknown }>;
+type TakenOverResult = Exclude<ImportResult, { cancelled: unknown }>;
 
 /**
  * The message after collecting: how many files came in and of which kinds, the span they cover by the devices' own
  * clocks, and what was already there. It states and does not praise.
  */
-export function formatCollectedText(result: Taken, i18n: I18n): string {
-  const { added, duplicates, relinked, found } = result;
+export function formatCollectedText(result: TakenOverResult, i18n: I18n): string {
+  const { added, duplicates: duplicateCount, relinked: relinkedCount, found } = result;
   const sentences: string[] = [];
   if (added === 0) {
     sentences.push(i18n._(msg`Nichts Neues eingesammelt.`));
   } else {
-    const list = formatTallyList(found, i18n);
-    const [from, to] = [found.fromPlainDateTimeMs, found.toPlainDateTimeMs].map((plainDateTimeMs) =>
-      plainDateTimeMs === null ? "" : toPlainTimeString(plainDateTimeMs).slice(0, 5),
+    const kindCountsText = formatTallyList(found, i18n);
+    const [startPlainTimeString, endPlainTimeString] = [found.startPlainDateTimeMs, found.endPlainDateTimeMs].map(
+      (plainDateTimeMs) =>
+        plainDateTimeMs === null ? "" : toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" }),
     );
     sentences.push(
-      found.fromPlainDateTimeMs === null || found.toPlainDateTimeMs === null
+      found.startPlainDateTimeMs === null || found.endPlainDateTimeMs === null
         ? i18n._(
             msg({
-              comment: "Message after collecting; {list}: counts per kind, such as “2 Videos und 14 Fotos”",
-              message: `Eingesammelt: ${list}.`,
+              comment: "Message after collecting; {kindCountsText}: counts per kind, such as “2 Videos und 14 Fotos”",
+              message: `Eingesammelt: ${kindCountsText}.`,
             }),
           )
         : i18n._(
             msg({
               comment:
-                "Message after collecting; {list}: counts per kind, such as “2 Videos und 14 Fotos”; {from}, {to}: times of day as hh:mm, read from the devices' own clocks",
-              message: `Eingesammelt: ${list}, von ${from} bis ${to} Uhr nach den Uhren der Geräte.`,
+                "Message after collecting; {kindCountsText}: counts per kind, such as “2 Videos und 14 Fotos”; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm, read from the devices' own clocks",
+              message: `Eingesammelt: ${kindCountsText}, von ${startPlainTimeString} bis ${endPlainTimeString} Uhr nach den Uhren der Geräte.`,
             }),
           ),
     );
   }
-  if (duplicates > 0) {
+  if (duplicateCount > 0) {
     sentences.push(
       i18n._(
         msg({
           comment: "Message after collecting: files that are in the session already and were not added again",
-          message: plural(duplicates, { one: "# Datei war schon da.", other: "# Dateien waren schon da." }),
+          message: plural(duplicateCount, { one: "# Datei war schon da.", other: "# Dateien waren schon da." }),
         }),
       ),
     );
   }
-  if (relinked > 0) {
+  if (relinkedCount > 0) {
     sentences.push(
       i18n._(
         msg({
           comment: "Message after collecting: files whose original was missing and has now been found again",
-          message: plural(relinked, {
+          message: plural(relinkedCount, {
             one: "# fehlendes Original ist wieder da.",
             other: "# fehlende Originale sind wieder da.",
           }),

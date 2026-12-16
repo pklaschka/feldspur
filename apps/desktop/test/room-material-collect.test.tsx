@@ -14,14 +14,14 @@ import { getReadingFraction, getFileName } from "../src/renderer/rooms/material/
 import { formatCollectedText } from "../src/renderer/rooms/material/collectText.ts";
 import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 
-const view = VIEW as SessionView;
-const NO_FILES: SessionView = { ...view, rows: [], allDevices: [], devices: [] };
+const sessionView = VIEW;
+const NO_FILES: SessionView = { ...sessionView, sources: [], allDevices: [], devices: [] };
 const ROOM = `/session/${SESSION_ID}/material`;
 const TALLY = {
   kinds: { video: 1, photo: 4 },
   devices: 1,
-  fromPlainDateTimeMs: 37_142_000,
-  toPlainDateTimeMs: 37_900_000,
+  startPlainDateTimeMs: 37_142_000,
+  endPlainDateTimeMs: 37_900_000,
   durationMs: 0,
 };
 const TAKEN: ImportResult = {
@@ -33,7 +33,7 @@ const TAKEN: ImportResult = {
   skipped: null,
   skippedPaths: [],
   otherDays: [],
-  view,
+  sessionView,
 };
 const createReadingProgress = (done: number, total: number): NonNullable<Collecting["progress"]> => ({
   phase: "reading",
@@ -57,7 +57,7 @@ describe("the message after collecting", () => {
   });
 
   it("leaves out the span when no file carries a time", () => {
-    const found = { ...TALLY, kinds: { diary: 2 }, fromPlainDateTimeMs: null, toPlainDateTimeMs: null };
+    const found = { ...TALLY, kinds: { diary: 2 }, startPlainDateTimeMs: null, endPlainDateTimeMs: null };
     expect(formatCollectedText({ ...TAKEN, added: 2, found }, i18n)).toBe("Eingesammelt: 2 Tagebuchscans.");
   });
 
@@ -119,7 +119,7 @@ describe("collecting in the app", () => {
       ...app,
       main,
       room: getRoom,
-      button: (name: string) => [...getRoom().querySelectorAll("button")].find((b) => b.textContent === name),
+      button: (name: string) => [...getRoom().querySelectorAll("button")].find((button) => button.textContent === name),
       progress: () => getRoom().querySelector("progress"),
       report: (progress: NonNullable<Collecting["progress"]>) =>
         act(async () => {
@@ -215,7 +215,7 @@ describe("collecting in the app", () => {
 
   it("shows how far reading is and lets nothing else be collected meanwhile", async () => {
     // Given
-    const { room, button, progress, report } = await openCollectingApp(view);
+    const { room, button, progress, report } = await openCollectingApp(sessionView);
     await click(button("Dateien einsammeln…"));
     expect(room().textContent).toContain("Feldspur sucht Dateien.");
 
@@ -231,7 +231,7 @@ describe("collecting in the app", () => {
 
   it("keeps the collecting run in view in the bar after the room was left", async () => {
     // Given
-    const { host, button, report } = await openCollectingApp(view);
+    const { host, button, report } = await openCollectingApp(sessionView);
     await click(button("Dateien einsammeln…"));
     await report(createReadingProgress(3, 12));
 
@@ -254,14 +254,14 @@ describe("collecting in the app", () => {
 
     // Then
     expect(progress()).toBeNull();
-    expect(room().querySelectorAll("section h2")).toHaveLength(view.allDevices.length);
+    expect(room().querySelectorAll("section h2")).toHaveLength(sessionView.allDevices.length);
     expect(getToasts()).toEqual([expect.stringContaining("Eingesammelt: 1 Video und 4 Fotos")]);
     expect(host.querySelector('nav[aria-label="Projekt"] progress')).toBeNull();
   });
 
   it("names the files it could not read and those about which something stayed unknown", async () => {
     // Given
-    const { room, button, end } = await openCollectingApp(view);
+    const { room, button, end } = await openCollectingApp(sessionView);
     await click(button("Dateien einsammeln…"));
     const skipped = {
       code: "main/ipc/sessions.filesSkipped",
@@ -298,7 +298,7 @@ describe("collecting in the app", () => {
   it("takes over a format it cannot show with a note, and tries a file that could not be read again", async () => {
     // Given: a HEIC photo taken over with a note, a video that could not be read
     const openCitationLink = vi.fn(async () => {});
-    const { room, button, end, main } = await openCollectingApp(view, { openCitationLink });
+    const { room, button, end, main } = await openCollectingApp(sessionView, { openCitationLink });
     await click(button("Dateien einsammeln…"));
     const skipped = {
       code: "main/ipc/sessions.filesSkipped",

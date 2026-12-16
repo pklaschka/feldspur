@@ -19,18 +19,12 @@ import {
   type ProjectStore,
   type ResolveInput,
   type ResolveResult,
-  getVolumeLevelDb,
-} from "@feldspur/core";
-import {
-  getAppliedVolume,
-  computeEnvelope,
-  detectIdle,
-  packEnvelope,
-  unpackEnvelope,
   type AppliedVolume,
-  type Envelope,
-  type IdleOptions,
-} from "./audio.ts";
+  getAppliedVolume,
+  getVolumeLevelDb,
+  getVolumeSetting,
+} from "@feldspur/core";
+import { computeEnvelope, detectIdle, packEnvelope, unpackEnvelope, type Envelope, type IdleOptions } from "./audio.ts";
 import { proposeAnchors, type AnchorProposal } from "./sync.ts";
 import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, type FeldspurError, outside } from "@feldspur/core/errors";
@@ -91,15 +85,15 @@ export async function analyzeSession(
   sessionId: Id,
   options: AnalyzeOptions = {},
 ): Promise<AnalyzeResult> {
-  const sources = store.listSources(sessionId).filter((s) => s.kind === "audio" || s.kind === "video");
-  const existing = new Map(store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, a]));
+  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  const existing = new Map(store.listAudioAnalyses(sessionId).map((analysis) => [analysis.sourceId, analysis]));
   const envelopes = new Map<Id, Envelope>();
   const failed: AnalyzeResult["failed"] = [];
   let analyzed = 0;
 
-  for (const [i, source] of sources.entries()) {
+  for (const [index, source] of sources.entries()) {
     options.signal?.throwIfAborted();
-    options.onProgress?.(i, sources.length, source.fileName);
+    options.onProgress?.(index, sources.length, source.fileName);
     const cached = existing.get(source.id);
     if (cached && cached.version === ANALYSIS_VERSION) {
       const envelope = unpackEnvelope(cached.envelope, cached.envelopeRate);
@@ -143,10 +137,9 @@ export async function analyzeSession(
       confidence:
         Math.round(Math.min(1, proposal.confidence === "high" ? 0.5 + proposal.score / 2 : proposal.score / 2) * 100) /
         100,
-      note:
-        proposal.method === "clap"
-          ? `${proposal.votes} ${proposal.votes === 1 ? "Klatscher" : "Klatscher passen"} zusammen`
-          : "Tonspuren stimmen überein",
+      // Values, no sentence: the card of the anchor words how it was found in the language of the UI. The note stays
+      // for what the researcher writes.
+      matchingClapCount: proposal.method === "clap" ? proposal.votes : null,
     })),
   );
   return { analyzed, total: sources.length, failed, proposals };
@@ -164,7 +157,7 @@ export function getSessionEpisodes(
   const input = known.input ?? store.loadResolveInput(sessionId);
   const resolvedTimeline = known.resolvedTimeline ?? resolveTimeline(input);
   const analyses = known.analyses ?? store.listAudioAnalyses(sessionId);
-  const idle = new Map<Id, MediaRange[]>(analyses.map((a) => [a.sourceId, a.idle]));
+  const idle = new Map<Id, MediaRange[]>(analyses.map((analysis) => [analysis.sourceId, analysis.idle]));
   return computeEpisodes(input.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
 }
 
@@ -205,28 +198,37 @@ export async function measureSource(
  * unchanged). With measureMissing, sources on “automatic” that have no volume level yet are measured first (decodes the
  * whole file).
  */
-export async function measureSessionLevels(
+export async function getSessionAppliedVolumes(
   store: ProjectStore,
   sessionId: Id,
   options: { measureMissing?: boolean; onProgress?: (done: number, total: number) => void; signal?: AbortSignal } = {},
 ): Promise<Map<Id, AppliedVolume | null>> {
-  const sources = store.listSources(sessionId).filter((s) => s.kind === "audio" || s.kind === "video");
-  const measured = getVolumeLevels(store, sessionId);
+  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  const volumeLevelDbBySourceId = getVolumeLevels(store, sessionId);
   if (options.measureMissing) {
-    const missing = sources.filter((s) => s.volumeMode === "auto" && !measured.has(s.id));
-    for (const [i, source] of missing.entries()) {
+    const unmeasuredSources = sources.filter(
+      (source) => getVolumeSetting(source).mode === "auto" && !volumeLevelDbBySourceId.has(source.id),
+    );
+    for (const [index, source] of unmeasuredSources.entries()) {
       options.signal?.throwIfAborted();
-      options.onProgress?.(i, missing.length);
+      options.onProgress?.(index, unmeasuredSources.length);
       // Unreadable files stay unchanged; the montage video does not fail because of them. A cancellation does.
-      const level = await measureSource(store, source.id, { signal: options.signal }).catch((error: unknown) => {
-        if (options.signal?.aborted) throw error;
-        return null;
-      });
-      measured.set(source.id, level);
+      const volumeLevelDb = await measureSource(store, source.id, { signal: options.signal }).catch(
+        (error: unknown) => {
+          if (options.signal?.aborted) throw error;
+          return null;
+        },
+      );
+      volumeLevelDbBySourceId.set(source.id, volumeLevelDb);
     }
-    if (missing.length) options.onProgress?.(missing.length, missing.length);
+    if (unmeasuredSources.length) options.onProgress?.(unmeasuredSources.length, unmeasuredSources.length);
   }
-  return new Map(sources.map((s) => [s.id, getAppliedVolume(s, measured.get(s.id) ?? null)]));
+  return new Map(
+    sources.map((source) => [
+      source.id,
+      getAppliedVolume(getVolumeSetting(source), volumeLevelDbBySourceId.get(source.id) ?? null),
+    ]),
+  );
 }
 
 /** “+12,0 dB, Kompressor” for companion log and UI. */

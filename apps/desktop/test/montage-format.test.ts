@@ -18,8 +18,9 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
 const { getProjectFormat, setProjectFormat } = await import("../src/main/montage-format.ts");
-const { exportSettings, previewExport } = await import("../src/main/export.ts");
-const { getSessionView: buildSessionView } = await import("../src/main/view.ts");
+const { getExportSettings } = await import("../src/main/export-settings.ts");
+const { getSessionTranscriptPreview } = await import("../src/main/export-preview.ts");
+const { getSessionView } = await import("../src/main/view.ts");
 
 describe("montage video format per project", () => {
   it("without a choice 1280 × 720 at 25 frames/s, as before", () => {
@@ -70,9 +71,9 @@ describe("montage video format per project", () => {
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     setProjectFormat(store, { height: 540, fps: 15 });
     // Then: the view names it, the export settings take it over
-    expect(buildSessionView(store, sessionId).montageFormat).toEqual({ height: 540, fps: 15 });
-    expect(exportSettings(store, sessionId, { video: true })).toMatchObject({ videoHeight: 540, videoFps: 15 });
-    expect(exportSettings(store, sessionId, { video: true, videoHeight: 1080, videoFps: 30 })).toMatchObject({
+    expect(getSessionView(store, sessionId).montageFormat).toEqual({ height: 540, fps: 15 });
+    expect(getExportSettings(store, sessionId, { video: true })).toMatchObject({ videoHeight: 540, videoFps: 15 });
+    expect(getExportSettings(store, sessionId, { video: true, videoHeight: 1080, videoFps: 30 })).toMatchObject({
       videoHeight: 1080,
       videoFps: 30,
     });
@@ -90,10 +91,10 @@ describe.skipIf(!hasFFmpeg())("size estimate in the chosen format", () => {
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    const standard = previewExport(store, sessionId).videoBytes.video;
+    const standard = getSessionTranscriptPreview(store, sessionId).videoBytes.video;
     // When: the project is switched to 640 × 360 at 10 frames/s, the estimate drops clearly
     setProjectFormat(store, { height: 360, fps: 10 });
-    expect(previewExport(store, sessionId).videoBytes.video).toBeLessThan(standard / 3);
+    expect(getSessionTranscriptPreview(store, sessionId).videoBytes.video).toBeLessThan(standard / 3);
     store.close();
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });

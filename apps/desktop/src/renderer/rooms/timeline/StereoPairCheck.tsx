@@ -1,9 +1,12 @@
-import { Trans } from "@lingui/react/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Button } from "../../ui/index.ts";
 import type { StereoPair, StereoPairSide } from "./stereoPair.ts";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
+import { UnplayableRecordingStatus } from "./UnplayableRecordingStatus.tsx";
 import type { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import styles from "./StereoPairCheck.module.css";
 
@@ -54,13 +57,10 @@ export function StereoPairCheck(props: StereoPairCheckProps) {
           <EarLine recording={pair.left} ear="left" />
           <EarLine recording={pair.right} ear="right" />
         </ul>
-        <p role="status" className={styles.problem}>
-          {pairPlayer.unplayableRecording && (
-            <>
-              <UnplayableSentence recording={pairPlayer.unplayableRecording} /> {unplayableConsequenceSentence}
-            </>
-          )}
-        </p>
+        <UnplayableRecordingStatus
+          unplayableRecording={pairPlayer.unplayableRecording}
+          consequenceSentence={unplayableConsequenceSentence}
+        />
         <div className={styles.actions}>{props.children}</div>
       </div>
     </div>
@@ -85,8 +85,8 @@ export function ListenAgainButton({ pairPlayer }: { pairPlayer: StereoPairPlayer
 }
 
 /**
- * The two players of the pane, one per recording of the pair. The reference only sounds; the other recording shows its picture when it is a
- * video, with its name in a corner. Both allow `crossOrigin`, so each can be routed to one ear.
+ * The two players of the pane, one per recording of the pair. The reference only sounds; the other recording shows its
+ * picture when it is a video, with its name in a corner. Both allow `crossOrigin`, so each can be routed to one ear.
  */
 function StereoPairCheckPlayers(props: {
   pair: StereoPair;
@@ -120,37 +120,26 @@ function StereoPairCheckPlayers(props: {
   );
 }
 
-/** Which recording cannot be played. */
-function UnplayableSentence({ recording }: { recording: StereoPairSide }) {
-  const recordingLabel = recording.label;
-  return (
-    <Trans comment="In the pane “Zur Kontrolle anhören” when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.">
-      {recordingLabel} lässt sich nicht abspielen.
-    </Trans>
-  );
-}
+/** Where each recording of the pair sounds, in the words of the list below the hint. */
+const EAR_TEXTS = {
+  // lingui-set comment="In the pane “Zur Kontrolle anhören” next to a recording: where it sounds"
+  left: msg`im linken Ohr`,
+  right: msg`im rechten Ohr`,
+  // lingui-reset
+} as const satisfies Record<keyof StereoPair, MessageDescriptor>;
 
 /**
  * A line of the list below the hint, one per recording of the pair: its label and device on the left, on the right
  * the ear it sounds in (“im linken Ohr”, “im rechten Ohr”).
  */
-function EarLine({ recording, ear }: { recording: StereoPairSide; ear: "left" | "right" }) {
+function EarLine({ recording, ear }: { recording: StereoPairSide; ear: keyof StereoPair }) {
+  const { i18n } = useLingui();
   return (
     <li className={styles.ear}>
       <span>
         {recording.label} · {recording.deviceLabel}
       </span>
-      <span className={styles.side}>
-        {ear === "left" ? (
-          <Trans comment="In the pane “Zur Kontrolle anhören” next to a recording: where it sounds">
-            im linken Ohr
-          </Trans>
-        ) : (
-          <Trans comment="In the pane “Zur Kontrolle anhören” next to a recording: where it sounds">
-            im rechten Ohr
-          </Trans>
-        )}
-      </span>
+      <span className={styles.side}>{i18n._(EAR_TEXTS[ear])}</span>
     </li>
   );
 }

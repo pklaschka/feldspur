@@ -1,10 +1,10 @@
 /*
  * The first point of the anchor that is being set (`PendingAnchorMark.tsx`): a round mark whose middle sits on the
- * moment (`--at`), sized like the mark of a set anchor (`AnchorMark.module.css`).
+ * moment (`--axis-fraction`), sized like the mark of a set anchor (`AnchorMark.module.css`).
  */
 @layer app {
   .pendingAnchorMark {
-    --at: 0%;
+    --axis-fraction: 0%;
     --anchor-mark-size: calc(6 * var(--grid));
     --ring-width: 2px;
     --soft-ring-width: 5px;
@@ -12,8 +12,8 @@
     display: grid;
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--at);
-    /* Above the label that says how far the files move, which may reach this far. */
+    inset-inline-start: var(--axis-fraction);
+    /* Above the label that says how far the files move, which keeps clear of it (`PlacementChangeLabel.module.css`). */
     z-index: 2;
     place-items: center;
     inline-size: var(--anchor-mark-size);

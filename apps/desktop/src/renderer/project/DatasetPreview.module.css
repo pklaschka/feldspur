@@ -3,7 +3,7 @@
  * the title in the reading face as in the output itself.
  */
 @layer app {
-  .none {
+  .emptyPreview {
     color: var(--muted);
     font-size: var(--text-small);
   }

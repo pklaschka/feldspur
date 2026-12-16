@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { NOTIFYING_STEP } from "../../../shared/steps.ts";
-import type { ProposalRow, SessionView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import type { ProposalView, SessionView } from "../../../shared/api.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
-import { Button, showToast } from "../../ui/index.ts";
+import type { Platform } from "../../platform/index.ts";
+import { Button } from "../../ui/index.ts";
 import type { StereoPair } from "./stereoPair.ts";
 import { ListenAgainButton, StereoPairCheck } from "./StereoPairCheck.tsx";
 import { timeline } from "./store.ts";
@@ -11,14 +12,22 @@ import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
+/** What can be decided about a suggestion in the pane, each with the call to the main process that does it. */
+const PROPOSAL_DECISIONS = {
+  /** “Übernehmen”: the suggestion becomes the device's anchor. */
+  accept: (platform: Platform, anchorId: string) => platform.confirmAnchor(anchorId),
+  /** “Verwerfen”: the suggestion goes. */
+  discard: (platform: Platform, anchorId: string) => platform.removeAnchor(anchorId),
+} as const satisfies Record<string, (platform: Platform, anchorId: string) => Promise<SessionView>>;
+
 /** Properties of `ProposalCheckFlow`. */
 export interface ProposalCheckProps {
-  view: SessionView;
-  proposal: ProposalRow;
+  sessionView: SessionView;
+  proposal: ProposalView;
   /** The two recordings that sound together. */
   pair: StereoPair;
-  /** Called after the suggestion was accepted or discarded: the table of clocks comes back. */
-  onClose: (outcome: "accepted" | "discarded") => void;
+  /** Called after the suggestion was accepted (`isAccepted`) or discarded: the table of clocks comes back. */
+  onClose: (isAccepted: boolean) => void;
 }
 
 /**
@@ -27,25 +36,23 @@ export interface ProposalCheckProps {
  * “Verwerfen”, listen once more, or go on to its fine alignment. Give it `key` by the suggestion: new players for
  * each.
  */
-export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalCheckProps) {
+export function ProposalCheckFlow({ sessionView, proposal, pair, onClose }: ProposalCheckProps) {
   const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const pairPlayer = useStereoPairPlayer(pair);
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
-  const settle = (outcome: "accepted" | "discarded") => {
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
+  const decide = (decision: keyof typeof PROPOSAL_DECISIONS) => {
     if (sessionChangeMutation.isPending) return;
-    sessionChangeMutation.mutate(
-      (platform) =>
-        outcome === "accepted" ? platform.confirmAnchor(proposal.anchorId) : platform.removeAnchor(proposal.anchorId),
-      {
-        onSuccess: (settledView) => {
-          if (outcome === "accepted" && proposal.deviceId) {
-            setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, proposal.deviceId, view, settledView, i18n);
-          }
-          onClose(outcome);
-        },
-        onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+    const isAccepted = decision === "accept";
+    sessionChangeMutation.mutate((platform) => PROPOSAL_DECISIONS[decision](platform, proposal.anchorId), {
+      onSuccess: (settledView) => {
+        if (isAccepted && proposal.deviceId) {
+          setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, proposal.deviceId, settledView, i18n);
+        }
+        onClose(isAccepted);
       },
-    );
+      onError: showErrorToast,
+    });
   };
   return (
     <StereoPairCheck
@@ -63,12 +70,12 @@ export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalChe
         </Trans>
       }
     >
-      <Button size="sm" variant="primary" onClick={() => settle("accepted")}>
+      <Button size="sm" variant="primary" onClick={() => decide("accept")}>
         <Trans context="suggestion" comment="Button in the pane “Zur Kontrolle anhören”: accepts the suggestion">
           Übernehmen
         </Trans>
       </Button>
-      <Button size="sm" onClick={() => settle("discarded")}>
+      <Button size="sm" onClick={() => decide("discard")}>
         <Trans comment="Button in the pane “Zur Kontrolle anhören”: discards the suggestion">Verwerfen</Trans>
       </Button>
       <ListenAgainButton pairPlayer={pairPlayer} />
@@ -93,18 +100,18 @@ function RefineButton({ anchorId }: { anchorId: string }) {
 }
 
 /** What the suggestion says: whose clock is off, by how much and which way. */
-function ProposalSentence({ proposal }: { proposal: ProposalRow }) {
+function ProposalSentence({ proposal }: { proposal: ProposalView }) {
   const { i18n } = useLingui();
   const { deviceLabel } = proposal;
-  const offsetMs = proposal.impliedOffsetMs ?? 0;
-  const offset = formatDurationDigitsWithDays(offsetMs, i18n.locale);
+  const offsetMs = proposal.anchorOffsetMs ?? 0;
+  const clockOffsetDigits = formatDurationDigitsWithDays(offsetMs, i18n.locale);
   return offsetMs < 0 ? (
-    <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss">
-      Vorschlag: {deviceLabel} geht {offset} nach.
+    <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {clockOffsetDigits}: m:ss">
+      Vorschlag: {deviceLabel} geht {clockOffsetDigits} nach.
     </Trans>
   ) : (
-    <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss">
-      Vorschlag: {deviceLabel} geht {offset} vor.
+    <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {clockOffsetDigits}: m:ss">
+      Vorschlag: {deviceLabel} geht {clockOffsetDigits} vor.
     </Trans>
   );
 }

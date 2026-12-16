@@ -5,12 +5,8 @@
  * (`packages/core/README.md`).
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { EpisodeRow } from "../../../shared/api.ts";
+import { EPISODE_EDGE_FIELDS, type EpisodeEdge, type EpisodeView } from "../../../shared/api.ts";
 import type { AxisRange } from "./axis.ts";
-
-/** The two boundaries of an episode. */
-// union: the values of `edge` that `moveEpisodeEdge` of the main process takes (`shared/api/bridge.ts`)
-export type EpisodeEdge = "start" | "end";
 
 /** An arrow key moves a boundary this far; with Shift, `EDGE_LARGE_STEP_DURATION_MS`. */
 export const EDGE_STEP_DURATION_MS = toMilliseconds({ seconds: 10 });
@@ -23,8 +19,8 @@ const SHORTEST_EPISODE_DURATION_MS = toMilliseconds({ seconds: 1 });
 const DIRECTION_BY_KEY: Readonly<Record<string, 1 | -1>> = { ArrowLeft: -1, ArrowRight: 1 };
 
 /** The point on the axis at which one boundary of an episode lies. */
-export function getEdgePlainDateTimeMs(episode: EpisodeRow, edge: EpisodeEdge): number {
-  return edge === "start" ? episode.startPlainDateTimeMs : episode.endPlainDateTimeMs;
+export function getEdgePlainDateTimeMs(episode: EpisodeView, edge: EpisodeEdge): number {
+  return episode[EPISODE_EDGE_FIELDS[edge]];
 }
 
 /**
@@ -34,7 +30,7 @@ export function getEdgePlainDateTimeMs(episode: EpisodeRow, edge: EpisodeEdge): 
  * @returns The nearest point it may go to.
  */
 export function clampEdgePlainDateTimeMs(
-  episode: EpisodeRow,
+  episode: EpisodeView,
   edge: EpisodeEdge,
   plainDateTimeMs: number,
   axisRange: AxisRange,

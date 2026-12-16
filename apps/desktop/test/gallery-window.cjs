@@ -7,6 +7,11 @@
 const { app, BrowserWindow } = require("electron");
 const { join } = require("node:path");
 
+// As in the app (`src/main/ui-locale.ts`), Chromium writes dates in native fields in the language it starts with.
+// The gallery starts as the app does without a choice: in German, the main language; the English views then still
+// show German date fields, which the app would not after a restart.
+app.commandLine.appendSwitch("lang", "de");
+
 app.whenReady().then(() => {
   const count = Math.max(1, Number(process.env.FELDSPUR_GALLERY_WINDOWS) || 1);
   for (let i = 0; i < count; i++) {

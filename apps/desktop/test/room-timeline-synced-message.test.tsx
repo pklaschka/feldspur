@@ -5,8 +5,8 @@
  */
 import { i18n } from "@lingui/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { NOTIFYING_STEP } from "../src/shared/steps.ts";
-import type { SessionView } from "../src/shared/api.ts";
+import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../src/shared/steps.ts";
+import type { SessionView, SourceView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import {
   resetRoomStores,
@@ -14,27 +14,50 @@ import {
   takePendingUndoMessageText,
 } from "../src/renderer/platform/index.ts";
 import { getSyncedClockUndoMessageText } from "../src/renderer/rooms/timeline/syncedClockMessage.ts";
-import { click, closeApps, getToasts, openApp } from "./shell-app.tsx";
+import { click, closeApps, getToasts, openApp, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const PROPOSAL = VIEW.proposals[0]!;
-const PHONE_FILES = VIEW.rows.filter((row) => row.deviceId === "phone" && row.startPlainDateTimeMs !== null);
+const PHONE_FILES = VIEW.sources.filter(
+  (source) => source.deviceId === "phone" && source.startPlainDateTimeMs !== null,
+);
+/**
+ * Where the files lay before a change, as the main process answers it (`placementsBeforeChange`): each file of
+ * `previousSources` that lies elsewhere in `sources`.
+ */
+const getPlacementsBeforeChange = (previousSources: readonly SourceView[], sources: readonly SourceView[]) =>
+  previousSources.flatMap((previous) => {
+    const current = sources.find((source) => source.id === previous.id);
+    const hasMoved =
+      previous.startPlainDateTimeMs !== null && current?.startPlainDateTimeMs !== previous.startPlainDateTimeMs;
+    return hasMoved ? [{ sourceId: previous.id, startPlainDateTimeMs: previous.startPlainDateTimeMs! }] : [];
+  });
+
 /** The session once the phone's suggestion is accepted: its clock goes 0:12 ahead, so its files lie 0:12 earlier. */
 const VIEW_WITH_SYNCED_PHONE: SessionView = {
   ...VIEW,
   devices: VIEW.devices.map((device) =>
     device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device,
   ),
-  rows: VIEW.rows.map((row) =>
-    row.deviceId === "phone" && row.startPlainDateTimeMs !== null
-      ? { ...row, startPlainDateTimeMs: row.startPlainDateTimeMs - 12_000 }
-      : row,
+  sources: VIEW.sources.map((source) =>
+    source.deviceId === "phone" && source.startPlainDateTimeMs !== null
+      ? { ...source, startPlainDateTimeMs: source.startPlainDateTimeMs - 12_000 }
+      : source,
   ),
   anchors: [...VIEW.anchors, { ...VIEW.anchors[0]!, id: PROPOSAL.anchorId, a: PROPOSAL.a, b: PROPOSAL.b }],
   proposals: [],
 };
-const getMessage = (previousView: SessionView, view: SessionView) =>
-  getSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, "phone", previousView, view, i18n);
+VIEW_WITH_SYNCED_PHONE.placementsBeforeChange = getPlacementsBeforeChange(VIEW.sources, VIEW_WITH_SYNCED_PHONE.sources);
+
+/** The message after the change from `previousView` to `sessionView`, which the change answered. */
+const getMessage = (previousView: SessionView, sessionView: SessionView) =>
+  getSyncedClockUndoMessageText(
+    NOTIFYING_STEP.proposalConfirmed,
+    "phone",
+    { ...sessionView, placementsBeforeChange: getPlacementsBeforeChange(previousView.sources, sessionView.sources) },
+    i18n,
+  );
 
 describe("the sentences after a clock was synced", () => {
   it("say how far the clock is off and which files moved how far", () => {
@@ -50,15 +73,15 @@ describe("the sentences after a clock was synced", () => {
   it("count the moved files by kind", () => {
     // Given: the phone holds one video and two photos
     const [first] = PHONE_FILES;
-    const rows = [
+    const sources = [
       { ...first!, id: "p-video", kind: "video" as const },
       { ...first!, id: "p-photo-1", kind: "photo" as const },
       { ...first!, id: "p-photo-2", kind: "photo" as const },
     ];
-    const moved = rows.map((row) => ({ ...row, startPlainDateTimeMs: row.startPlainDateTimeMs! + 63_000 }));
+    const moved = sources.map((source) => ({ ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! + 63_000 }));
 
     // When
-    const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
+    const message = getMessage({ ...VIEW, sources }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
 
     // Then
     expect(message.text).toBe("1 Video und 2 Fotos liegen jetzt 1:03 Min. später.");
@@ -72,14 +95,14 @@ describe("the sentences after a clock was synced", () => {
     ${-400}                   | ${""}
   `("a shift of $placementChangeDurationMs ms reads “$expectedText”", ({ placementChangeDurationMs, expectedText }) => {
     // Given: the phone holds one video
-    const rows = [{ ...PHONE_FILES[0]!, id: "p-video", kind: "video" as const }];
-    const moved = rows.map((row) => ({
-      ...row,
-      startPlainDateTimeMs: row.startPlainDateTimeMs! + placementChangeDurationMs,
+    const sources = [{ ...PHONE_FILES[0]!, id: "p-video", kind: "video" as const }];
+    const moved = sources.map((source) => ({
+      ...source,
+      startPlainDateTimeMs: source.startPlainDateTimeMs! + placementChangeDurationMs,
     }));
 
     // When
-    const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
+    const message = getMessage({ ...VIEW, sources }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
 
     // Then
     expect(message.text).toBe(expectedText);
@@ -88,18 +111,29 @@ describe("the sentences after a clock was synced", () => {
   it("name diary scans and files of no known kind", () => {
     // Given: the phone holds one diary scan and two files of no known kind
     const [first] = PHONE_FILES;
-    const rows = [
+    const sources = [
       { ...first!, id: "p-diary", kind: "diary" as const },
       { ...first!, id: "p-other-1", kind: "other" as const },
       { ...first!, id: "p-other-2", kind: "other" as const },
     ];
-    const moved = rows.map((row) => ({ ...row, startPlainDateTimeMs: row.startPlainDateTimeMs! - 12_000 }));
+    const moved = sources.map((source) => ({ ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! - 12_000 }));
 
     // When
-    const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
+    const message = getMessage({ ...VIEW, sources }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
 
     // Then
-    expect(message.text).toBe("1 Tagebuchscan und 2 Dateien liegen jetzt 0:12 Min. früher.");
+    expect(message.text).toBe("1 Tagebuchscan und 2 weitere Dateien liegen jetzt 0:12 Min. früher.");
+  });
+
+  it("go by what the change answered, not by the view the room showed before", () => {
+    // Given: an answer that moved no file, although the room still shows the files elsewhere
+    const answeredView = { ...VIEW_WITH_SYNCED_PHONE, placementsBeforeChange: [] };
+
+    // When
+    const message = getSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, "phone", answeredView, i18n)!;
+
+    // Then
+    expect(message.text).toBe("");
   });
 
   it("say only how the clock goes when no file moved", () => {
@@ -146,9 +180,9 @@ describe("the message after accepting a suggestion", () => {
     return openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
       confirmAnchor: async () => {
-        const view = await confirmAnchor();
+        const sessionView = await confirmAnchor();
         isAccepted = true;
-        return view;
+        return sessionView;
       },
       historyState: async () =>
         isAccepted ? { undo: stepLabel, redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
@@ -182,9 +216,9 @@ describe("the message after accepting a suggestion", () => {
     expect(getToasts()[0]).toContain("Vorschlag übernommen: Handy Testperson A");
   });
 
-  it("drops the sentences when the step that shows up raises no message", async () => {
-    // Given: the history names a step without a message
-    await openWithHistory(async () => VIEW_WITH_SYNCED_PHONE, "Uhrzeit eingetragen");
+  it("drops the sentences when another step shows up, which raises no message of its own", async () => {
+    // Given: the history names another step, one that shows only what its room says about it
+    await openWithHistory(async () => VIEW_WITH_SYNCED_PHONE, ROOM_ANNOUNCED_STEP.timeEntered);
 
     // When
     await click([...getPhoneRow().querySelectorAll("button")].find((button) => button.textContent === "Übernehmen"));
@@ -192,5 +226,131 @@ describe("the message after accepting a suggestion", () => {
     // Then: no message, and nothing is left that a later step could show
     expect(getToasts()).toHaveLength(0);
     expect(takePendingUndoMessageText(NOTIFYING_STEP.proposalConfirmed)).toBeNull();
+  });
+});
+
+describe("the message after the other ways that sync a clock", () => {
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+    takePendingUndoMessageText("");
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const getClockRow = (deviceLabel: string) =>
+    [...document.querySelectorAll("main tbody tr")].find((row) => row.textContent.includes(deviceLabel))!;
+  const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
+  const getButton = (within: Element, text: string) =>
+    [...within.querySelectorAll("button")].find((button) => button.textContent === text);
+  /** The calls of a session whose history shows `stepLabel` once `change` has answered. */
+  const getCallsWithHistory = (stepLabel: string) => {
+    let isChanged = false;
+    return {
+      changed: <T,>(answer: T) => {
+        isChanged = true;
+        return answer;
+      },
+      historyState: async () =>
+        isChanged ? { undo: stepLabel, redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
+    };
+  };
+
+  it("says how the clock goes and what moved after a suggestion is accepted while listening to it", async () => {
+    // Given: the phone's suggestion is listened to
+    standInForPlayersAndWebAudio();
+    const history = getCallsWithHistory(`${NOTIFYING_STEP.proposalConfirmed}: Handy Testperson A`);
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW,
+      confirmAnchor: async () => history.changed(VIEW_WITH_SYNCED_PHONE),
+      historyState: history.historyState,
+    });
+    await click(getButton(getClockRow("Handy Testperson A"), "Anhören"));
+
+    // When: it is accepted there
+    await click(getButton(getTaskPanel(), "Übernehmen"));
+
+    // Then
+    expect(getToasts()).toHaveLength(1);
+    expect(document.querySelector("[data-toast] strong")!.textContent).toBe("Handy Testperson A geht 0:12 vor.");
+    expect(getToasts()[0]).toContain("jetzt 0:12 Min. früher.");
+    expect(getToasts()[0]).toContain("Rückgängig");
+  });
+
+  it("says how the clock goes and what moved after an anchor is set by two points", async () => {
+    // Given: the photos' clock goes 1:03 behind once the anchor is set, so their files lie 1:03 later
+    const cameraFiles = VIEW.sources.filter(
+      (source) => source.deviceId === "camera" && source.startPlainDateTimeMs !== null,
+    );
+    const viewWithSyncedCamera: SessionView = {
+      ...VIEW,
+      devices: VIEW.devices.map((device) =>
+        device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "anchor" } : device,
+      ),
+      sources: VIEW.sources.map((source) =>
+        cameraFiles.includes(source)
+          ? { ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! + 63_000 }
+          : source,
+      ),
+    };
+    viewWithSyncedCamera.placementsBeforeChange = getPlacementsBeforeChange(VIEW.sources, viewWithSyncedCamera.sources);
+    const history = getCallsWithHistory(NOTIFYING_STEP.anchorSet);
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW,
+      addAnchor: async () => history.changed(viewWithSyncedCamera),
+      historyState: history.historyState,
+    });
+    await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
+    await type(getTaskPanel().querySelector("select")!, "v1");
+
+    // When
+    await click(getButton(getTaskPanel(), "Anker setzen"));
+
+    // Then
+    expect(getToasts()).toHaveLength(1);
+    expect(document.querySelector("[data-toast] strong")!.textContent).toBe("Fotos Gehege geht 1:03 nach.");
+    expect(getToasts()[0]).toContain(`${cameraFiles.length} Fotos liegen jetzt 1:03 Min. später.`);
+    expect(getToasts()[0]).toContain("Rückgängig");
+  });
+
+  it("says how the clock goes and what moved after an anchor is set by a time read in a photo", async () => {
+    // Given: the time read in the photo puts the photos' clock 1:03 behind, so their files lie 1:03 later
+    const cameraFiles = VIEW.sources.filter(
+      (source) => source.deviceId === "camera" && source.startPlainDateTimeMs !== null,
+    );
+    const viewWithSyncedCamera: SessionView = {
+      ...VIEW,
+      devices: VIEW.devices.map((device) =>
+        device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "manual" } : device,
+      ),
+      sources: VIEW.sources.map((source) =>
+        cameraFiles.includes(source)
+          ? { ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! + 63_000 }
+          : source,
+      ),
+    };
+    viewWithSyncedCamera.placementsBeforeChange = getPlacementsBeforeChange(VIEW.sources, viewWithSyncedCamera.sources);
+    const history = getCallsWithHistory(ROOM_ANNOUNCED_STEP.timeEntered);
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW,
+      addTimeEvidence: async () => history.changed(viewWithSyncedCamera),
+      historyState: history.historyState,
+    });
+    await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
+    await click(
+      [...getTaskPanel().querySelectorAll("label")]
+        .find((label) => label.textContent === "Uhrzeit ist zu sehen oder zu hören")!
+        .querySelector("input"),
+    );
+    await type(getTaskPanel().querySelector('input[inputmode="numeric"]')!, "10:20:47");
+
+    // When
+    await click(getButton(getTaskPanel(), "Anker setzen"));
+
+    // Then: the same message as after an anchor with two points
+    expect(getToasts()).toHaveLength(1);
+    expect(document.querySelector("[data-toast] strong")!.textContent).toBe("Fotos Gehege geht 1:03 nach.");
+    expect(getToasts()[0]).toContain(`${cameraFiles.length} Fotos liegen jetzt 1:03 Min. später.`);
+    expect(getToasts()[0]).toContain("Rückgängig");
   });
 });

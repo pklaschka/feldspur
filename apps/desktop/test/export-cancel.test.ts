@@ -22,7 +22,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: (power.blocker = fakePowerSaveBlocker()),
 }));
-const { abortExport, cancelExport, exportRunning, runExport } = await import("../src/main/export.ts");
+const { abortExport, cancelExport, isExportRunning, runExport } = await import("../src/main/export.ts");
 
 describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and errors", () => {
   let dir: string;
@@ -54,14 +54,14 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
     // When: exporting with video into the same folder and cancelling during the video
     const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === "Montagevideo") cancelExport(sessionId);
+      if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(sessionId);
     });
     const result = await runExport(store, wc, sessionId, out, { video: true });
     expect(result).toEqual({ cancelled: true });
     // Then: the old state no longer holds (half-written files may lie there), and there is no video
     expect(store.getExportRecord(sessionId)).toBeNull();
-    expect(readdirSync(join(out, readdirSync(out)[0]!)).some((f) => f.endsWith(".mp4"))).toBe(false);
-    expect(exportRunning()).toBe(false);
+    expect(readdirSync(join(out, readdirSync(out)[0]!)).some((fileName) => fileName.endsWith(".mp4"))).toBe(false);
+    expect(isExportRunning()).toBe(false);
   });
 
   it("forgets the old export on the first write, so a crash does not leave a half one as current", async () => {
@@ -73,14 +73,14 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // When: exporting again with video into the same folder and the app is closed during the video
     let duringVideo: unknown = "not reached";
     const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel !== IPC.exportProgress || progress.step !== "Montagevideo" || duringVideo !== "not reached") return;
+      if (channel !== IPC.exportProgress || progress.step !== "montageVideo" || duringVideo !== "not reached") return;
       duringVideo = store.getExportRecord(sessionId);
       abortExport();
     });
     // Then: the old state was already forgotten during the video, and closing cancels the export
     expect(await runExport(store, wc, sessionId, out, { video: true })).toEqual({ cancelled: true });
     expect(duringVideo).toBeNull();
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
   });
 
   it("keeps the computer awake during the export and releases it afterwards (issue #142)", async () => {
@@ -93,14 +93,16 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     await runExport(store, wc, sessionId, join(dir, "wach"), { video: false });
     // Then: the computer stays awake at every step and the window unthrottled; afterwards both are released
     expect(seen.length).toBeGreaterThan(0);
-    expect(seen.every((x) => x.types.join() === "prevent-app-suspension" && !x.throttling)).toBe(true);
+    expect(seen.every((blocker) => blocker.types.join() === "prevent-app-suspension" && !blocker.throttling)).toBe(
+      true,
+    );
     expect(power.blocker.active.size).toBe(0);
     expect(wc.getBackgroundThrottling()).toBe(true);
   });
 
   it("releases the computer also after a cancellation", async () => {
     const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === "Montagevideo") cancelExport(sessionId);
+      if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(sessionId);
     });
     // When: cancelled during the video, the computer is released afterwards
     expect(await runExport(store, wc, sessionId, join(dir, "wach-abbruch"), { video: true })).toEqual({
@@ -117,8 +119,10 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
         queueMicrotask(() => (wc as unknown as EventEmitter).emit("did-start-loading"));
     });
     // Then: the export is cancelled with a message instead of hanging
-    await expect(runExport(store, wc, sessionId, out, { video: true })).rejects.toThrow("main/export.surfaceGone");
-    expect(exportRunning()).toBe(false);
+    await expect(runExport(store, wc, sessionId, out, { video: true })).rejects.toThrow(
+      "main/export-renderer-bridge.surfaceGone",
+    );
+    expect(isExportRunning()).toBe(false);
     // Then: the next export is possible again
     const again = await runExport(store, fakeWebContents(), sessionId, out, { video: false });
     expect("dir" in again).toBe(true);
@@ -135,7 +139,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // When: the .docx is not writable (as if open in Word; as a folder, so that it also fails as root)
     const docx = join(
       lastExport!.dir,
-      lastExport!.files.find((f) => f.endsWith(".docx"))!,
+      lastExport!.files.find((file) => file.endsWith(".docx"))!,
     );
     rmSync(docx);
     mkdirSync(docx);
@@ -146,10 +150,10 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       existsSync(
         join(
           lastExport!.dir,
-          lastExport!.files.find((f) => f.endsWith(".xlsx"))!,
+          lastExport!.files.find((file) => file.endsWith(".xlsx"))!,
         ),
       ),
     ).toBe(true);
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
   });
 });

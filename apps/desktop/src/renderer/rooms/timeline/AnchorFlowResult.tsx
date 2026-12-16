@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
-import { Button, Field, Segmented, TextInput } from "../../ui/index.ts";
+import { formatDurationDigitsWithDays, formatDurationWithDaysAndUnit } from "../../i18n/index.ts";
+import { Button, Field, FieldGroup, Segmented, TextInput } from "../../ui/index.ts";
 import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "./anchorPoints.ts";
 import styles from "./AnchorFlowResult.module.css";
 
@@ -11,7 +11,11 @@ export interface AnchorFlowResultProps<Precision extends string> {
   fileCount: number;
   /** What follows from the two points; `null` until the moment was shown in the second pane. */
   anchorOffsetMs: number | null;
-  /** How exactly the moment is hit: the chosen level, the levels on offer with their words, and the choice. */
+  /**
+   * How exactly the moment is hit: the question over the choice, the chosen level, the levels on offer with their
+   * words, and the choice. The question fits the levels: how exactly two points meet, or how exactly a time is known.
+   */
+  precisionQuestion: string;
   precision: Precision;
   precisionOptions: readonly { value: Precision; label: string }[];
   onPrecisionChange: (precision: Precision) => void;
@@ -29,11 +33,7 @@ export interface AnchorFlowResultProps<Precision extends string> {
  */
 export function AnchorFlowResult<Precision extends string>(props: AnchorFlowResultProps<Precision>) {
   const { t } = useLingui();
-  const { anchorOffsetMs, isPending } = props;
-  const precisionQuestion = t({
-    comment: "Label of the choice in “Anker setzen” of how exactly the two points show the same moment",
-    message: "Wie genau triffst du den Moment?",
-  });
+  const { anchorOffsetMs, isPending, precisionQuestion } = props;
   return (
     <div className={styles.anchorFlowResult}>
       <div role="status" className={styles.outcome}>
@@ -51,7 +51,7 @@ export function AnchorFlowResult<Precision extends string>(props: AnchorFlowResu
           />
         )}
       </div>
-      <Field label={precisionQuestion}>
+      <FieldGroup label={precisionQuestion}>
         <Segmented
           size="sm"
           label={precisionQuestion}
@@ -59,7 +59,7 @@ export function AnchorFlowResult<Precision extends string>(props: AnchorFlowResu
           onChange={props.onPrecisionChange}
           options={props.precisionOptions}
         />
-      </Field>
+      </FieldGroup>
       <Field label={t({ comment: "Label of the field for a note on an anchor set by hand", message: "Notiz" })}>
         <TextInput value={props.note} onChange={(event) => props.onNoteChange(event.target.value)} />
       </Field>
@@ -87,6 +87,7 @@ function AnchorOffsetSentences(props: { deviceLabel: string; fileCount: number; 
   const { i18n } = useLingui();
   const { deviceLabel, fileCount, anchorOffsetMs } = props;
   const anchorOffsetDigits = formatDurationDigitsWithDays(anchorOffsetMs, i18n.locale);
+  const placementChangeDuration = formatDurationWithDaysAndUnit(anchorOffsetMs, i18n);
   if (Math.abs(anchorOffsetMs) < SMALLEST_SHOWN_ANCHOR_OFFSET_MS) {
     return (
       <p className={styles.sentence}>
@@ -105,10 +106,10 @@ function AnchorOffsetSentences(props: { deviceLabel: string; fileCount: number; 
       </p>
       <p className={styles.consequence}>
         <Plural
-          comment="Below the result in “Anker setzen”: the device's files move later; {anchorOffsetDigits}: m:ss"
+          comment="Below the result in “Anker setzen”: the device's files move later; {placementChangeDuration}: with its unit, like 0:12 Min."
           value={fileCount}
-          one={`# Datei rückt ${anchorOffsetDigits} Min. später.`}
-          other={`# Dateien rücken ${anchorOffsetDigits} Min. später.`}
+          one={`# Datei rückt ${placementChangeDuration} später.`}
+          other={`# Dateien rücken ${placementChangeDuration} später.`}
         />
       </p>
     </>
@@ -121,10 +122,10 @@ function AnchorOffsetSentences(props: { deviceLabel: string; fileCount: number; 
       </p>
       <p className={styles.consequence}>
         <Plural
-          comment="Below the result in “Anker setzen”: the device's files move earlier; {anchorOffsetDigits}: m:ss"
+          comment="Below the result in “Anker setzen”: the device's files move earlier; {placementChangeDuration}: with its unit, like 0:12 Min."
           value={fileCount}
-          one={`# Datei rückt ${anchorOffsetDigits} Min. früher.`}
-          other={`# Dateien rücken ${anchorOffsetDigits} Min. früher.`}
+          one={`# Datei rückt ${placementChangeDuration} früher.`}
+          other={`# Dateien rücken ${placementChangeDuration} früher.`}
         />
       </p>
     </>

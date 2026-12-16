@@ -2,10 +2,11 @@
  * Montage for watching in the app: the same sequence as in the montage video, but without rendering.
  * The UI plays the originals at the right positions and draws the overlays itself.
  *
- * Context: “Vorschau” (preview) step (issue #131). The main process builds the plan (`watchPreview` in
- * `apps/desktop/src/main/export.ts`) and sends it via IPC to the UI (`Watch.tsx`, `watch/player.ts`). The shots come
- * from the same `planShots` as the rendered video (`packages/media/src/montage-video.ts`), here only reduced to what
- * can go over IPC (ids and numbers instead of whole sources, ms instead of frames).
+ * Context: room “Vorschau” (preview, issue #131). The main process builds the plan (`getWatchPreview` in
+ * `apps/desktop/src/main/export-preview.ts`) and sends it via IPC to the UI
+ * (`apps/desktop/src/renderer/rooms/preview/`). The shots come from the same `planShots` as
+ * the rendered video (`packages/media/src/montage-video.ts`), here only reduced to what can go over IPC (ids and
+ * numbers instead of whole sources, ms instead of frames).
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
@@ -78,6 +79,6 @@ export function getMontagePreview(
   transcript: SessionTranscript,
   format: MontageFormat = DEFAULT_FORMAT,
 ): MontagePreview {
-  const shots = planShots(transcript, format.fps).map((p) => toPreview(p, format.fps));
+  const shots = planShots(transcript, format.fps).map((shot) => toPreview(shot, format.fps));
   return { durationMs: shots.at(-1)?.toMontageMs ?? 0, format, header: getOverlayHeader(transcript), shots: shots };
 }

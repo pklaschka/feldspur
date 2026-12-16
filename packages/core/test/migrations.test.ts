@@ -50,7 +50,7 @@ describe("migrations of the project file", () => {
   it("do not change a stage that is already published, and only append new ones", () => {
     const now = MIGRATIONS.map(getFingerprint);
     expect(now.slice(0, FROZEN.length)).toEqual(FROZEN);
-    // Neue Stufe? Ihren Fingerabdruck oben nachtragen, sobald sie in einem Release steckt.
+    // A new stage? Add its fingerprint above once it is part of a release.
     expect(now.length).toBeGreaterThanOrEqual(FROZEN.length);
   });
 
@@ -87,12 +87,12 @@ describe("migrations of the project file", () => {
       const db2 = new Database(file, { readonly: true });
       expect(db2.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION);
       db2.close();
-      expect(store.listSessions().map((s) => s.title)).toEqual(["Wochenmarkt"]);
-      expect(store.listDevices("s1").map((d) => d.label)).toEqual(["Rekorder"]);
-      expect(store.listSources("s1").map((s) => s.fileName)).toEqual(["ZOOM0001.WAV", "ZOOM0002.WAV"]);
-      expect(store.listEvidence("s1").map((e) => e.detail)).toEqual(["Aufnahmebeginn"]);
-      expect(store.listAnchors("s1").map((a) => a.id)).toEqual(["k1"]);
-      expect(store.listDiaryEntries("s1").map((t) => t.shortText)).toEqual(["Ankunft am Stand"]);
+      expect(store.listSessions().map((session) => session.title)).toEqual(["Wochenmarkt"]);
+      expect(store.listDevices("s1").map((device) => device.label)).toEqual(["Rekorder"]);
+      expect(store.listSources("s1").map((source) => source.fileName)).toEqual(["ZOOM0001.WAV", "ZOOM0002.WAV"]);
+      expect(store.listEvidence("s1").map((evidence) => evidence.detail)).toEqual(["Aufnahmebeginn"]);
+      expect(store.listAnchors("s1").map((anchor) => anchor.id)).toEqual(["k1"]);
+      expect(store.listDiaryEntries("s1").map((diaryEntry) => diaryEntry.shortText)).toEqual(["Ankunft am Stand"]);
     } finally {
       store.close();
     }
@@ -204,7 +204,7 @@ describe("migrations of the project file", () => {
       ]);
       // And: the change log uses the same names, with the same values
       const changes = store.history
-        .changeLog()
+        .getChangeLog()
         .flatMap((step) => step.changes)
         .filter((change) => change.table !== "project_meta");
       expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
@@ -234,7 +234,7 @@ describe("migrations of the project file", () => {
       ]);
       // And: new changes are logged under the new names
       store.history.record("Zeit geändert", () => store.updateEvidenceTime("e1", evidencePlainDateTimeMs + 1000));
-      expect(store.history.changeLog()[0]!.changes[0]!.after).toMatchObject({
+      expect(store.history.getChangeLog()[0]!.changes[0]!.after).toMatchObject({
         plain_date_time_ms: evidencePlainDateTimeMs + 1000,
       });
     } finally {
@@ -292,7 +292,7 @@ describe("migrations of the project file", () => {
       });
       // And: the change log uses the same names, with the same values
       const changes = store.history
-        .changeLog()
+        .getChangeLog()
         .flatMap((step) => step.changes)
         .filter((change) => change.table !== "project_meta");
       expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
@@ -310,13 +310,106 @@ describe("migrations of the project file", () => {
       ]);
       // And: new changes are logged under the new names
       store.history.record("Lautstärke geändert", () => store.updateSource("q1", { volumeMode: "off" }));
-      expect(store.history.changeLog()[0]!.changes[0]!.after).toMatchObject({ volume_mode: "off" });
+      expect(store.history.getChangeLog()[0]!.changes[0]!.after).toMatchObject({ volume_mode: "off" });
     } finally {
       store.close();
     }
   });
 
-  it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, i) => i + 1))(
+  it("carry reference times over when their clock is named “reference” instead of “true” (stage 22)", () => {
+    // Given: a project file at stage 21 with a time entered by hand, one read off the device, and both in the change log
+    const db = new Database(file);
+    for (let stage = 0; stage < 21; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 21");
+    const plainDateTimeMs = createPlainDateTimeMs(2026, 9, 14, 8, 0, 0);
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Rekorder');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          duration_ms, imported_at)
+        VALUES ('q1', 's1', 'd1', 'A-01', 'audio', '/raw/1.WAV', '1.WAV', 1, '${"1".repeat(64)}', 600000,
+          '2026-09-14T12:00:00.000Z');
+      INSERT INTO time_evidence (id, source_id, kind, clock, plain_date_time_ms, uncertainty_ms, detail)
+        VALUES ('typed', 'q1', 'manual', 'true', ${plainDateTimeMs}, 1000, 'Von Hand'),
+          ('read', 'q1', 'metadata', 'device', ${plainDateTimeMs}, 1000, 'Aufnahmebeginn');
+    `);
+    const insertLog = db.prepare(
+      "INSERT INTO change_log (at, step, label, table_name, op, row_key, before, after) VALUES (?, 1, 'Test', ?, ?, ?, ?, ?)",
+    );
+    insertLog.run(
+      "2026-09-14T12:00:00.000Z",
+      "time_evidence",
+      "insert",
+      "typed",
+      null,
+      '{"clock":"true","raw":"10:00"}',
+    );
+    insertLog.run("2026-09-14T12:00:01.000Z", "time_evidence", "delete", "old", '{"clock":"true"}', null);
+    insertLog.run("2026-09-14T12:00:02.000Z", "time_evidence", "insert", "read", null, '{"clock":"device"}');
+    // A key named like it in another table stays as it is.
+    insertLog.run("2026-09-14T12:00:03.000Z", "devices", "update", "d1", '{"clock":"true"}', '{"clock":"true"}');
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: the time entered by hand is reference time, the one read off the device stays on the device clock
+      expect(store.listEvidence("s1").map(({ id, clock }) => ({ id, clock }))).toEqual([
+        { id: "typed", clock: "reference" },
+        { id: "read", clock: "device" },
+      ]);
+      // And: the change log has the new value for time evidence only, so undoing writes back a value that is valid
+      const changes = store.history
+        .getChangeLog()
+        .flatMap((step) => step.changes)
+        .filter((change) => change.table !== "project_meta");
+      expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
+        { table: "time_evidence", before: null, after: { clock: "reference", raw: "10:00" } },
+        { table: "time_evidence", before: { clock: "reference" }, after: null },
+        { table: "time_evidence", before: null, after: { clock: "device" } },
+        { table: "devices", before: { clock: "true" }, after: { clock: "true" } },
+      ]);
+    } finally {
+      store.close();
+    }
+  });
+
+  it("keep the sentence stored in an anchor's note and give older anchors no clap count (stage 23)", () => {
+    // Given: a project file at stage 22 with an accepted clap anchor whose note holds the sentence the analysis wrote
+    const db = new Database(file);
+    for (let stage = 0; stage < 22; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 22");
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO sources (id, session_id, label, kind, original_path, file_name, size_bytes, sha256, duration_ms,
+          imported_at)
+        VALUES ('q1', 's1', 'A-01', 'audio', '/raw/1.WAV', '1.WAV', 1, '${"1".repeat(64)}', 600000,
+          '2026-09-14T12:00:00.000Z'),
+          ('q2', 's1', 'V-01', 'video', '/raw/2.MP4', '2.MP4', 1, '${"2".repeat(64)}', 600000,
+          '2026-09-14T12:00:00.000Z');
+      INSERT INTO sync_anchors (id, session_id, kind, a_source_id, a_at_media_ms, b_source_id, b_at_media_ms,
+          uncertainty_ms, note, proposed, confidence)
+        VALUES ('k1', 's1', 'clap', 'q1', 1000, 'q2', 2000, 20, '3 Klatscher passen zusammen', 0, 0.9);
+    `);
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: the anchor keeps its sentence and has no clap count
+      expect(
+        store.listAnchors("s1").map(({ id, note, matchingClapCount }) => ({ id, note, matchingClapCount })),
+      ).toEqual([{ id: "k1", note: "3 Klatscher passen zusammen", matchingClapCount: null }]);
+    } finally {
+      store.close();
+    }
+  });
+
+  it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, index) => index + 1))(
     "lift an empty file from state %i to today's without errors",
     (version) => {
       const db = new Database(file);

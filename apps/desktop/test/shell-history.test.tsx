@@ -7,28 +7,32 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import type { Platform } from "../src/renderer/platform/index.ts";
-import { showsUndoMessage, placeOfTarget } from "../src/renderer/shell/history.ts";
-import type { HistoryResult, ProjectInfo, SessionView } from "../src/shared/api.ts";
+import { showsUndoMessage, findShownPlace } from "../src/renderer/shell/history.ts";
+import type { HistoryResult, ProjectInfo } from "../src/shared/api.ts";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, getToasts } from "./shell-app.tsx";
 
-const project = {
+const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
-  sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
-} as ProjectInfo;
-const view = createSessionView("s1", { rows: [{ id: "a1" }] as SessionView["rows"] });
+  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+};
+const sessionView = createSessionView("s1", {
+  sources: [createSourceView({ id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV" })],
+});
 const createState = (undo: string | null, redo: string | null = null, serial = 1) => ({ undo, redo, serial });
 const createHistoryResult = (label: string | null, more: Partial<HistoryResult> = {}): HistoryResult => ({
   label,
   project,
-  view: null,
+  sessionView: null,
   target: null,
   ...more,
 });
 const getButton = (host: Element, name: string) =>
   host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
 const getToastButton = (name: string) =>
-  [...document.querySelectorAll<HTMLElement>("[data-toast] button")].find((b) => b.textContent === name);
+  [...document.querySelectorAll<HTMLElement>("[data-toast] button")].find((button) => button.textContent === name);
 const openShell = (at: string, calls: Partial<Platform>) => openApp(at, project, calls);
 
 describe("undo and redo in the header", () => {
@@ -81,7 +85,10 @@ describe("undo and redo in the header", () => {
     const { host, history } = await openShell("/session/s1/material", {
       historyState: async () => createState("Notiz gelöscht"),
       undo: async () =>
-        createHistoryResult("Notiz gelöscht", { view, target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 } }),
+        createHistoryResult("Notiz gelöscht", {
+          sessionView,
+          target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 },
+        }),
     });
     await click(getButton(host, "Rückgängig"));
     await click(getToastButton("Zeigen"));
@@ -93,7 +100,7 @@ describe("undo and redo in the header", () => {
     const { host } = await openShell("/session/s1/material", {
       historyState: async () => createState("Notiz gelöscht"),
       undo: async () =>
-        createHistoryResult("Notiz gelöscht", { view, target: { kind: "note", sourceId: "elsewhere" } }),
+        createHistoryResult("Notiz gelöscht", { sessionView, target: { kind: "note", sourceId: "elsewhere" } }),
     });
     await click(getButton(host, "Rückgängig"));
     expect(getToasts()).toEqual(["Rückgängig gemacht: Notiz gelöschtWiederholen"]);
@@ -138,7 +145,9 @@ describe("message after a step that replaces asking beforehand", () => {
     });
     now = after;
     await click(
-      [...host.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.startsWith("Projekt öffnen…")),
+      [...host.querySelectorAll('[role="menuitem"]')].find((menuItem) =>
+        menuItem.textContent.startsWith("Projekt öffnen…"),
+      ),
     );
     return { host, undo };
   }
@@ -177,19 +186,19 @@ describe("history without React", () => {
     ${"note"}   | ${"transcription"}
     ${"source"} | ${"material"}
   `("shows a change of kind “$kind” in the room “$room”", ({ kind, room }) => {
-    expect(placeOfTarget({ kind, sourceId: "a1" }, view)).toEqual({ room, search: { source: "a1" } });
+    expect(findShownPlace({ kind, sourceId: "a1" }, sessionView)).toEqual({ room, search: { source: "a1" } });
   });
 
   it("shows a changed diary entry in the transcription, named in the address as the search names it", () => {
-    expect(placeOfTarget({ kind: "diary", entryId: "e1", sourceId: "a1" }, view)).toEqual({
+    expect(findShownPlace({ kind: "diary", entryId: "e1", sourceId: "a1" }, sessionView)).toEqual({
       room: "transcription",
       search: { entry: "e1" },
     });
   });
 
   it("gives no place without a target, without an open session or for a source elsewhere", () => {
-    expect(placeOfTarget(null, view)).toBeNull();
-    expect(placeOfTarget({ kind: "source", sourceId: "a1" }, null)).toBeNull();
-    expect(placeOfTarget({ kind: "source", sourceId: "b7" }, view)).toBeNull();
+    expect(findShownPlace(null, sessionView)).toBeNull();
+    expect(findShownPlace({ kind: "source", sourceId: "a1" }, null)).toBeNull();
+    expect(findShownPlace({ kind: "source", sourceId: "b7" }, sessionView)).toBeNull();
   });
 });

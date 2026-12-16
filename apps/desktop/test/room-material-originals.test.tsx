@@ -14,13 +14,16 @@ import { i18n } from "../src/renderer/i18n/locale.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 
-const view = VIEW as SessionView;
+const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
-const createViewWithFile = (id: string, file: SessionView["rows"][number]["file"]): SessionView => ({
-  ...view,
-  rows: view.rows.map((row) => (row.id === id ? { ...row, file } : row)),
+const createViewWithFile = (id: string, file: SessionView["sources"][number]["file"]): SessionView => ({
+  ...sessionView,
+  sources: sessionView.sources.map((source) => (source.id === id ? { ...source, file } : source)),
 });
-const ALL_THERE: SessionView = { ...view, rows: view.rows.map((row) => ({ ...row, file: "ok" })) };
+const ALL_THERE: SessionView = {
+  ...sessionView,
+  sources: sessionView.sources.map((source) => ({ ...source, file: "ok" })),
+};
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -60,7 +63,7 @@ async function openOriginalsApp(session: SessionView, calls: Partial<Platform> =
     ...app,
     getSession,
     room: getRoom,
-    button: (name: string) => [...getRoom().querySelectorAll("button")].find((b) => b.textContent === name),
+    button: (name: string) => [...getRoom().querySelectorAll("button")].find((button) => button.textContent === name),
     report: (announcedRun: FileCheckRun | null) =>
       act(async () => {
         report(announcedRun);
@@ -72,7 +75,7 @@ async function openOriginalsApp(session: SessionView, calls: Partial<Platform> =
 describe("originals in the room", () => {
   it("says first that nothing in the project is lost, and narrows the list to the files concerned", async () => {
     // Given: V-04 and V-05 are not at their place
-    const { room, button } = await openOriginalsApp(view);
+    const { room, button } = await openOriginalsApp(sessionView);
 
     // Then
     expect(room().textContent).toContain("Feldspur findet 2 Originaldateien nicht.");
@@ -95,7 +98,7 @@ describe("originals in the room", () => {
     let answer: () => void = () => {};
     const checked = new Promise<void>((resolve) => (answer = resolve));
     const checkOriginals = vi.fn(() => checked.then(() => ({ checks: [], blocking: [], warnings: [] })));
-    const { getSession, room, button, report } = await openOriginalsApp(view, { checkOriginals });
+    const { getSession, room, button, report } = await openOriginalsApp(sessionView, { checkOriginals });
 
     // When
     await click(button("Originale prüfen"));
@@ -131,7 +134,10 @@ describe("originals in the room", () => {
       cancelling: false,
     };
     const checkOriginals = vi.fn(async () => ({ checks: [], blocking: [], warnings: [] }));
-    const { room, button } = await openOriginalsApp(view, { getFileCheckRun: async () => activeRun, checkOriginals });
+    const { room, button } = await openOriginalsApp(sessionView, {
+      getFileCheckRun: async () => activeRun,
+      checkOriginals,
+    });
 
     // Then
     expect(room().textContent).toContain("Feldspur prüft die Originale: 3 von 23.");
@@ -147,8 +153,8 @@ describe("originals in the room", () => {
       scannedCount: 40,
       truncated: false,
     };
-    const searchOriginals = vi.fn(async () => ({ view: createViewWithFile("v4", "ok"), result }));
-    const { room, button } = await openOriginalsApp(view, { searchOriginals });
+    const searchOriginals = vi.fn(async () => ({ sessionView: createViewWithFile("v4", "ok"), result }));
+    const { room, button } = await openOriginalsApp(sessionView, { searchOriginals });
 
     // When
     await click(button("Originale suchen…"));
@@ -174,7 +180,7 @@ describe("originals in the room", () => {
       .fn<Platform["relinkOriginal"]>()
       .mockRejectedValueOnce(notTheOriginal)
       .mockResolvedValueOnce(createViewWithFile("v4", "ok"));
-    const { room } = await openOriginalsApp(view, { relinkOriginal });
+    const { room } = await openOriginalsApp(sessionView, { relinkOriginal });
     const choose = () =>
       room().querySelector<HTMLButtonElement>('#file-v4 button[aria-label="Originaldatei für V-04 wählen…"]');
 

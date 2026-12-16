@@ -1,23 +1,25 @@
 /**
  * Door of the `ui` module: building blocks without knowledge of sessions, times or the main process. See `README.md`.
  */
-export { announce } from "./announce.ts";
-export { Badge } from "./Badge.tsx";
+export { announce, type AnnouncePriority } from "./announce.ts";
+export { Badge, type BadgeTone } from "./Badge.tsx";
 export { Button, CommandButton, CommandIconButton, IconButton } from "./Button.tsx";
 export { Checkbox, RadioGroup } from "./Checkbox.tsx";
 export { normalizePlainTimeString } from "./plainTimeString.ts";
 export { PlainTimeInput } from "./PlainTimeInput.tsx";
 export { DeviceClockStatus } from "./DeviceClockStatus.tsx";
+export { FileCheckRunHeadline } from "./FileCheckRunHeadline.tsx";
 export { Dialog } from "./Dialog.tsx";
 export { Disclosure } from "./Disclosure.tsx";
 export { toCSSVars } from "./cssVars.ts";
 export { cx } from "./cx.ts";
 export { Field, FieldGroup } from "./Field.tsx";
+export { FilterChips } from "./FilterChips.tsx";
 export { Icon, ICON_NAMES } from "./Icon.tsx";
 export { Select, TextArea, TextInput } from "./Input.tsx";
 export { Kbd } from "./Kbd.tsx";
 export { CommandMenuItem, MenuButton, MenuGroup, MenuItem, MenuSeparator } from "./Menu.tsx";
-export { Note } from "./Note.tsx";
+export { Note, type NoteProps } from "./Note.tsx";
 export { useOverflows } from "./overflow.ts";
 export { MessagePage } from "./MessagePage.tsx";
 export { Placeholder } from "./Placeholder.tsx";

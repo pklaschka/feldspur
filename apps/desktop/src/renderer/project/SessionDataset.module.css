@@ -21,7 +21,7 @@
   }
 
   /* What the project says, and beside it the button that opens the fields. */
-  .asProject {
+  .asInProject {
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);
@@ -37,7 +37,7 @@
     }
   }
 
-  .hint {
+  .ownDetailsHint {
     color: var(--muted);
     font-size: var(--text-small);
   }

@@ -1,0 +1,71 @@
+/*
+ * Filter chips (`FilterChips.tsx`): round choices side by side that wrap. `.filterChips` is the row, each choice a
+ * `.chip` (the label around its radio button, which itself is not drawn).
+ */
+@layer ui {
+  .filterChips {
+    /* A chip is one line this high. */
+    --chip-line-height: 24px;
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    min-inline-size: 0;
+  }
+
+  /* Not by colour alone: the chosen chip is dark and semibold. */
+  .chip {
+    border-radius: var(--radius-round);
+    padding-inline: var(--space-3);
+    background-color: var(--sunken);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    line-height: var(--chip-line-height);
+    white-space: nowrap;
+    cursor: pointer;
+    transition-property: background-color, color;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-out);
+
+    &:hover:not(:has(:checked)) {
+      background-color: var(--line);
+      color: var(--ink);
+    }
+
+    &:has(:checked) {
+      background-color: var(--ink);
+      color: var(--panel);
+      font-weight: var(--weight-strong);
+    }
+
+    &:has(:focus-visible) {
+      outline: var(--focus-width) solid var(--accent);
+      outline-offset: var(--focus-width);
+    }
+
+    @media (forced-colors: active) {
+      border: var(--hairline) solid CanvasText;
+
+      &:has(:checked) {
+        background-color: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+      }
+    }
+  }
+
+  /* The label reserves the width of its semibold form, so choosing does not shift the row (as in `Segmented`). */
+  .label {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+
+    &::after {
+      content: attr(data-text);
+      block-size: 0;
+      overflow: hidden;
+      visibility: hidden;
+      font-weight: var(--weight-strong);
+    }
+  }
+}

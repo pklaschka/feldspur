@@ -21,9 +21,9 @@ export interface ChoiceDialogProps {
   /** What can be chosen: `value` is handed to `onChoose`. */
   options: readonly { value: string; label: ReactNode; description?: ReactNode }[];
   /** Text of the button that acts (“Zusammenlegen”). */
-  confirm: ReactNode;
+  confirmLabel: ReactNode;
   /** Said when the dialog is sent without a choice. */
-  missing: ReactNode;
+  missingChoiceText: ReactNode;
   /** Called with the chosen value; the caller acts and closes the dialog when it worked. */
   onChoose: (value: string) => void;
   /** An error from acting; shown inside the dialog, which stays open. */
@@ -49,31 +49,31 @@ export function ChoiceDialog(props: ChoiceDialogProps) {
             <Trans comment="Button that leaves a dialog without doing anything">Abbrechen</Trans>
           </Button>
           <Button variant="primary" type="submit" form={formId}>
-            {props.confirm}
+            {props.confirmLabel}
           </Button>
         </>
       }
     >
-      {props.open && <Choice id={formId} {...props} />}
+      {props.open && <ChoiceForm id={formId} {...props} />}
     </Dialog>
   );
 }
 
 /** The dialog's form, made anew each time it opens, so nothing is chosen at first. */
-function Choice(props: ChoiceDialogProps & { id: string }) {
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [submitTried, setSubmitTried] = useState(false);
-  const submit = (event: FormEvent) => {
+function ChoiceForm(props: ChoiceDialogProps & { id: string }) {
+  const [chosenValue, setChosenValue] = useState<string | null>(null);
+  const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
+  const submitForm = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitTried(true);
-    if (chosen) props.onChoose(chosen);
+    setHasTriedSubmit(true);
+    if (chosenValue) props.onChoose(chosenValue);
   };
   return (
-    <form id={props.id} className={styles.choiceDialog} onSubmit={submit}>
-      <RadioGroup legend={props.legend} value={chosen} onChange={setChosen} options={props.options} />
-      {submitTried && !chosen && (
-        <p role="alert" className={styles.missing}>
-          {props.missing}
+    <form id={props.id} className={styles.choiceDialog} onSubmit={submitForm}>
+      <RadioGroup legend={props.legend} value={chosenValue} onChange={setChosenValue} options={props.options} />
+      {hasTriedSubmit && !chosenValue && (
+        <p role="alert" className={styles.missingChoice}>
+          {props.missingChoiceText}
         </p>
       )}
       {props.error && <ErrorNote error={props.error} />}

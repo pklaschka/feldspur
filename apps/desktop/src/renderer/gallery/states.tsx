@@ -1,7 +1,7 @@
 /**
  * All states of the state gallery. A state shows a building block or the whole app at one place, with a stand-in
- * instead of the main process (`createFakePlatform`) and the sample data from `fixtures.ts`. The page (`Index.tsx`) lists
- * them, the check run (`apps/desktop/test/gallery.a11y.ts`) opens each one individually.
+ * instead of the main process (`createFakePlatform`) and the sample data from `fixtures.ts`. The page (`Index.tsx`)
+ * lists them, the check run (`apps/desktop/test/gallery.a11y.ts`) opens each one individually.
  */
 import type { ReactNode } from "react";
 import type { Platform } from "../platform/index.ts";
@@ -15,9 +15,11 @@ import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
 import { UI_BASICS } from "./ui-basics.tsx";
+import { UI_CHOICES } from "./ui-choices.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
 import { UI_DATA } from "./ui-data.tsx";
 import { UI_OVERLAYS } from "./ui-overlays.tsx";
+import { UNSAVED_CHANGES_STATES } from "./unsaved-changes.tsx";
 
 /** A building block on its own sits in `main`, so the page has a main area as in the app. */
 export interface GalleryState {
@@ -86,6 +88,7 @@ export const STATES: readonly GalleryState[] = [
     ),
   },
   ...UI_BASICS,
+  ...UI_CHOICES,
   ...UI_FIELDS,
   ...UI_OVERLAYS,
   ...UI_DATA,
@@ -109,7 +112,7 @@ export const STATES: readonly GalleryState[] = [
     group: "project",
     title: "Start: a recent project cannot be opened",
     render: showAfterSteps(
-      [{ click: "main [data-row]" }],
+      [{ click: "main [data-project-row]" }],
       showApp("/", {
         currentProject: async () => null,
         openRecent: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
@@ -158,7 +161,7 @@ export const STATES: readonly GalleryState[] = [
         undo: async () => ({
           label: "Notiz gelöscht",
           project: PROJECT,
-          view: VIEW,
+          sessionView: VIEW,
           target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 },
         }),
       }),
@@ -215,7 +218,7 @@ export const STATES: readonly GalleryState[] = [
         versionDoi: {
           doi: "10.5281/zenodo.24290000",
           url: "https://zenodo.org/records/24290000",
-          checkedAt: "2026-12-08T09:00:00",
+          checkedAt: "2026-12-08T09:00:00Z",
         },
       }),
     }),
@@ -228,6 +231,7 @@ export const STATES: readonly GalleryState[] = [
       lookupCitationDoi: async () => ({ state: "offline" }),
     }),
   },
+  ...UNSAVED_CHANGES_STATES,
   ...SESSION_STATES,
   ...RESEARCHER_STATES,
   ...PROJECT_ORIGINALS_STATES,

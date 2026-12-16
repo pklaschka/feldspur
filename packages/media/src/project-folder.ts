@@ -7,8 +7,8 @@
  * montage IDs. That way the table in the paper and the folder in the archive count the same thing.
  *
  * Only the text of the LIESMICH is produced here, without file access. The main process writes and checks the sessions
- * (`apps/desktop/src/main/project-export.ts`); the metadata of the project folder is built by `createProjectRoCrateJson`
- * (`ro-crate.ts`) from the same data object (`ProjectFolder`).
+ * (`apps/desktop/src/main/project-export.ts`); the metadata of the project folder is built by
+ * `createProjectRoCrateJson` (`ro-crate.ts`) from the same data object (`ProjectFolder`).
  *
  * The LIESMICH describes exactly the folders it names, as of their export. Citing still happens from the folder
  * of a session with its montage ID; the project folder carries none of its own.
@@ -71,7 +71,7 @@ const esc = escapeHtml;
 
 /** “14.09.2026” or “14.09.2026 bis 17.09.2026”; empty without a session. */
 export function formatProjectDates(sessions: readonly ProjectFolderSession[]): string {
-  const dates = sessions.map((s) => s.numbers.date).sort();
+  const dates = sessions.map((session) => session.numbers.date).sort();
   const first = dates[0];
   const last = dates.at(-1);
   if (!first || !last) return "";
@@ -131,7 +131,7 @@ function formatDatasetHtml(folder: ProjectFolder): string {
   if (!entered.length && !folder.roCrate) return "";
   const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
   const list = entered.length
-    ? `<dl>\n${entered.map(([k, text]) => `<dt>${esc(k)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
+    ? `<dl>\n${entered.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
     : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
   const json = folder.roCrate
     ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu die Ordner der Einsätze mit ihren Dateien.</p>`
@@ -144,15 +144,20 @@ export function formatProjectReadmeHtml(folder: ProjectFolder): string {
   const sessions = [...folder.sessions].sort(
     (a, b) => a.numbers.date.localeCompare(b.numbers.date) || a.numbers.title.localeCompare(b.numbers.title),
   );
-  const numbers = sessions.map((s) => s.numbers);
+  const numbers = sessions.map((session) => session.numbers);
   const tables = [getMaterialTable(numbers), getOutputTable(numbers)];
   const title = cleanDataset(folder.dataset).title ?? folder.name;
   const count = sessions.length === 1 ? "einem Einsatz" : `${sessions.length} Einsätzen`;
   const calendar = createFieldCalendarSvg(
-    sessions.map((s) => ({ date: s.numbers.date, title: s.numbers.title, place: s.place, marks: s.marks })),
+    sessions.map((session) => ({
+      date: session.numbers.date,
+      title: session.numbers.title,
+      place: session.place,
+      marks: session.marks,
+    })),
   );
   const others = folder.others.length
-    ? `<p class="note">Außerdem ${folder.others.length === 1 ? "liegt hier ein Ordner" : "liegen hier Ordner"} aus einer früheren Ausgabe, ${folder.others.length === 1 ? "den" : "die"} diese Beschreibung nicht umfasst: ${folder.others.map((o) => `<code>${esc(o)}/</code>`).join(", ")}.</p>`
+    ? `<p class="note">Außerdem ${folder.others.length === 1 ? "liegt hier ein Ordner" : "liegen hier Ordner"} aus einer früheren Ausgabe, ${folder.others.length === 1 ? "den" : "die"} diese Beschreibung nicht umfasst: ${folder.others.map((other) => `<code>${esc(other)}/</code>`).join(", ")}.</p>`
     : "";
   return `<!doctype html>
 <html lang="de">

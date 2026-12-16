@@ -10,7 +10,7 @@
     margin-block-start: var(--space-3);
   }
 
-  .fields {
+  .entryFields {
     display: grid;
     gap: var(--space-3);
   }

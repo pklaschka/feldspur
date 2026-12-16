@@ -1,4 +1,4 @@
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import styles from "./FilePicker.module.css";
 
@@ -6,9 +6,9 @@ import styles from "./FilePicker.module.css";
 export interface FilePickerProps {
   /** Name of the row for screen readers: whose files these are. */
   label: string;
-  files: readonly SourceRow[];
+  files: readonly SourceView[];
   selectedFileId: string;
-  onSelect: (file: SourceRow) => void;
+  onSelect: (file: SourceView) => void;
 }
 
 /**

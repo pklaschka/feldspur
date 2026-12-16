@@ -4,8 +4,8 @@
  * `packages/core/src/resolve.ts`).
  *
  * Context: pure, without project file. Used by `packages/media/src/session-transcript.ts` (section “Kontext” in the
- * session transcript, i.e. export) and by `apps/desktop/src/main/view.ts` (context rows in the session view). That way
- * app and export show the same names and locations.
+ * session transcript, i.e. export) and by `apps/desktop/src/main/view-diary.ts` (the context items of the session
+ * view). That way app and export show the same names and locations.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import {
@@ -50,7 +50,7 @@ export interface LabelledContextItem {
   /** Free text on when the item was made (“am Vorabend”); empty = none. */
   made: string;
   /** Noted-at time “13:05”; null = none. */
-  notedAt: string | null;
+  notedAtPlainTimeString: string | null;
   /** Times of day of the dated entries that refer here (“10:24”). */
   mentionedAt: string[];
   /** Images for the item: for photos the file with its parts, for diary entries the cut-outs. */
@@ -68,9 +68,9 @@ export function getLabelledContextItems(
   resolvedTimeline: ResolveResult,
   persons: Map<Id, string>,
 ): LabelledContextItem[] {
-  const sourceById = new Map(input.sources.map((s) => [s.id, s]));
-  const devices = new Map(input.devices.map((d) => [d.id, d]));
-  const entries = new Map(input.diaryEntries.map((e) => [e.id, e]));
+  const sourceById = new Map(input.sources.map((source) => [source.id, source]));
+  const devices = new Map(input.devices.map((device) => [device.id, device]));
+  const entries = new Map(input.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
   const getEntryPerson = (source: Source | undefined) => {
     const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
     return device?.personId ? (persons.get(device.personId) ?? "") : "";
@@ -80,13 +80,13 @@ export function getLabelledContextItems(
     return [device?.label, getEntryPerson(source)].filter(Boolean).join(", ");
   };
   return resolvedTimeline.context.map((item) => {
-    const mentionedAt = item.mentionedBy.map((m) => formatHoursAndMinutes(m.notedAtPlainDateTimeMs));
+    const mentionedAt = item.mentionedBy.map((mention) => formatHoursAndMinutes(mention.notedAtPlainDateTimeMs));
     if (item.sourceId) {
       const source = sourceById.get(item.sourceId)!;
       const text = source.kind === "note" ? (getNoteText(source) ?? "") : "";
       const word = KIND_WORD[source.kind] ?? "Datei";
       const find = `${word} ${source.label}, ${source.fileName}`;
-      const parts = input.sources.filter((x) => x.partOf === source.id);
+      const parts = input.sources.filter((inputSource) => inputSource.partOf === source.id);
       return {
         item,
         entry: null,
@@ -100,9 +100,9 @@ export function getLabelledContextItems(
         mode: text ? "full" : "scan",
         text,
         made: source.contextMade,
-        notedAt: null,
+        notedAtPlainTimeString: null,
         mentionedAt,
-        images: source.kind === "photo" ? [source, ...parts].map((x) => ({ sourceId: x.id })) : [],
+        images: source.kind === "photo" ? [source, ...parts].map((imageSource) => ({ sourceId: imageSource.id })) : [],
       };
     }
     // Otherwise a diary entry. Device and person come from the page its first cut-out lies on.
@@ -126,10 +126,10 @@ export function getLabelledContextItems(
       mode: diaryEntry.mode,
       text,
       made: diaryEntry.contextMade,
-      notedAt:
+      notedAtPlainTimeString:
         diaryEntry.notedAtPlainDateTimeMs === null ? null : formatHoursAndMinutes(diaryEntry.notedAtPlainDateTimeMs),
       mentionedAt,
-      images: diaryEntry.regions.map((r) => ({ sourceId: r.sourceId, region: r })),
+      images: diaryEntry.regions.map((region) => ({ sourceId: region.sourceId, region: region })),
     };
   });
 }
@@ -143,10 +143,10 @@ export function formatContextHeadDetails(contextItem: LabelledContextItem): stri
   const first = contextItem.title ? ` · ${contextItem.find}${person}` : person;
   const rest = [
     contextItem.made ? `entstanden: ${contextItem.made}` : "",
-    contextItem.notedAt ? `notiert ${contextItem.notedAt}` : "",
+    contextItem.notedAtPlainTimeString ? `notiert ${contextItem.notedAtPlainTimeString}` : "",
     contextItem.mentionedAt.length ? `erwähnt um ${contextItem.mentionedAt.join(", ")}` : "",
   ].filter(Boolean);
-  return first + rest.map((r) => ` · ${r}`).join("");
+  return first + rest.map((detail) => ` · ${detail}`).join("");
 }
 
 /** Text of a context item in the document: “Kurzform: …”, “Volltext: …”, “nur Scan” (empty for photos without text). */

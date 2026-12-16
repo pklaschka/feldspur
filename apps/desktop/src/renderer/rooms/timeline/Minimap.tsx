@@ -84,63 +84,12 @@ export function Minimap(props: MinimapProps) {
  * dragging it, clicking beside it, and ← → Home End on it scroll them. It follows zoom and scrolling without React
  * drawing anew: the controller says so, the element is written to.
  */
-// long-function: pointer and keys both move the one frame and share its reading of the controller
 function MinimapLine(props: Pick<MinimapProps, "axisRange" | "viewport" | "timelineId"> & { children: ReactNode }) {
   const { t } = useLingui();
-  const { axisRange, viewport } = props;
-  const frame = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const writeFrame = () => {
-      const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
-      const element = frame.current;
-      if (!element) return;
-      element.style.setProperty("--viewport-start", formatPercent(viewportStartAxisFraction));
-      element.style.setProperty("--viewport-length", formatPercent(Math.min(1, viewportLengthAxisFraction)));
-      const hiddenAxisFraction = 1 - viewportLengthAxisFraction;
-      const scrollbarValueNow =
-        hiddenAxisFraction <= 0 ? 0 : Math.round((viewportStartAxisFraction / hiddenAxisFraction) * 100);
-      element.setAttribute("aria-valuenow", String(scrollbarValueNow));
-      const visibleStartPlainTimeString = toHourMinutePlainTimeString(
-        getPlainDateTimeMsAtAxisFraction(axisRange, viewportStartAxisFraction),
-      );
-      const visibleEndPlainTimeString = toHourMinutePlainTimeString(
-        getPlainDateTimeMsAtAxisFraction(
-          axisRange,
-          Math.min(1, viewportStartAxisFraction + viewportLengthAxisFraction),
-        ),
-      );
-      const scrollbarValueText = t({
-        comment:
-          "Read out for the frame on the minimap: which part of the time axis the tracks show; {visibleStartPlainTimeString}, {visibleEndPlainTimeString}: times, hh:mm",
-        message: `Sichtbar von ${visibleStartPlainTimeString} bis ${visibleEndPlainTimeString}`,
-      });
-      element.setAttribute("aria-valuetext", scrollbarValueText);
-    };
-    writeFrame();
-    return viewport.subscribe(writeFrame);
-  }, [viewport, axisRange, t]);
-
+  const { viewport } = props;
+  const frameRef = useFrameFollowingViewport(viewport, props.axisRange);
   const onMinimapLinePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
-    const pointerAxisFraction = getPointerAxisFraction(event.nativeEvent, event.currentTarget);
-    const isOnFrame =
-      pointerAxisFraction >= viewportStartAxisFraction &&
-      pointerAxisFraction <= viewportStartAxisFraction + viewportLengthAxisFraction;
-    // A click beside the frame brings its middle there; from then on it is dragged like the frame itself.
-    const grabbedAtAxisFraction = isOnFrame
-      ? pointerAxisFraction - viewportStartAxisFraction
-      : viewportLengthAxisFraction / 2;
-    const minimapLine = event.currentTarget;
-    const dragTo = (moved: globalThis.PointerEvent) =>
-      viewport.scrollToAxisFraction(getPointerAxisFraction(moved, minimapLine) - grabbedAtAxisFraction);
-    dragTo(event.nativeEvent);
-    minimapLine.setPointerCapture(event.pointerId);
-    const drag = new AbortController();
-    minimapLine.addEventListener("pointermove", dragTo, { signal: drag.signal });
-    // The capture is lost after `pointerup` and after `pointercancel` alike (or when the browser takes it away), so
-    // the drag ends in every case.
-    minimapLine.addEventListener("lostpointercapture", () => drag.abort(), { signal: drag.signal });
+    if (event.button === 0) startFrameDrag(event, viewport);
   };
   const onFrameKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!Object.hasOwn(FRAME_KEY_TARGETS, event.key)) return;
@@ -153,7 +102,7 @@ function MinimapLine(props: Pick<MinimapProps, "axisRange" | "viewport" | "timel
     <div className={styles.line} onPointerDown={onMinimapLinePointerDown}>
       {props.children}
       <div
-        ref={frame}
+        ref={frameRef}
         className={styles.frame}
         role="scrollbar"
         tabIndex={0}
@@ -173,6 +122,79 @@ function MinimapLine(props: Pick<MinimapProps, "axisRange" | "viewport" | "timel
 }
 
 /**
+ * Keeps the frame on the part the tracks show, without React drawing anew: on every change of the controller, its
+ * place and width as variables, and as a scrollbar how far it stands and which times it shows.
+ *
+ * @returns The ref for the frame.
+ */
+function useFrameFollowingViewport(viewport: MinimapProps["viewport"], axisRange: AxisRange) {
+  const { t } = useLingui();
+  const frameRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const writeFrame = () => {
+      const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
+      const frameElement = frameRef.current;
+      if (!frameElement) return;
+      frameElement.style.setProperty("--viewport-start-axis-fraction", formatPercent(viewportStartAxisFraction));
+      frameElement.style.setProperty(
+        "--viewport-length-axis-fraction",
+        formatPercent(Math.min(1, viewportLengthAxisFraction)),
+      );
+      const hiddenAxisFraction = 1 - viewportLengthAxisFraction;
+      const scrollbarValueNow =
+        hiddenAxisFraction <= 0 ? 0 : Math.round((viewportStartAxisFraction / hiddenAxisFraction) * 100);
+      frameElement.setAttribute("aria-valuenow", String(scrollbarValueNow));
+      const visibleStartPlainTimeString = toHourMinutePlainTimeString(
+        getPlainDateTimeMsAtAxisFraction(axisRange, viewportStartAxisFraction),
+      );
+      const visibleEndPlainTimeString = toHourMinutePlainTimeString(
+        getPlainDateTimeMsAtAxisFraction(
+          axisRange,
+          Math.min(1, viewportStartAxisFraction + viewportLengthAxisFraction),
+        ),
+      );
+      const scrollbarValueText = t({
+        comment:
+          "Read out for the frame on the minimap: which part of the time axis the tracks show; {visibleStartPlainTimeString}, {visibleEndPlainTimeString}: times, hh:mm",
+        message: `Sichtbar von ${visibleStartPlainTimeString} bis ${visibleEndPlainTimeString}`,
+      });
+      frameElement.setAttribute("aria-valuetext", scrollbarValueText);
+    };
+    writeFrame();
+    return viewport.subscribe(writeFrame);
+  }, [viewport, axisRange, t]);
+  return frameRef;
+}
+
+/**
+ * Drags the frame from a press on the line: on the frame it moves from where it was grabbed, beside it the frame's
+ * middle jumps there first. The drag ends when the line loses the pointer.
+ */
+function startFrameDrag(event: PointerEvent<HTMLDivElement>, viewport: MinimapProps["viewport"]) {
+  const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
+  const pointerAxisFraction = getPointerAxisFraction(event.nativeEvent, event.currentTarget);
+  const isOnFrame =
+    pointerAxisFraction >= viewportStartAxisFraction &&
+    pointerAxisFraction <= viewportStartAxisFraction + viewportLengthAxisFraction;
+  // A click beside the frame brings its middle there; from then on it is dragged like the frame itself.
+  const grabbedAtAxisFraction = isOnFrame
+    ? pointerAxisFraction - viewportStartAxisFraction
+    : viewportLengthAxisFraction / 2;
+  const minimapLine = event.currentTarget;
+  const dragTo = (movedEvent: globalThis.PointerEvent) =>
+    viewport.scrollToAxisFraction(getPointerAxisFraction(movedEvent, minimapLine) - grabbedAtAxisFraction);
+  dragTo(event.nativeEvent);
+  minimapLine.setPointerCapture(event.pointerId);
+  const dragAbortController = new AbortController();
+  minimapLine.addEventListener("pointermove", dragTo, { signal: dragAbortController.signal });
+  // The capture is lost after `pointerup` and after `pointercancel` alike (or when the browser takes it away), so
+  // the drag ends in every case.
+  minimapLine.addEventListener("lostpointercapture", () => dragAbortController.abort(), {
+    signal: dragAbortController.signal,
+  });
+}
+
+/**
  * What the minimap draws of the session: the hours and one mark per file. Kept apart and in `memo`, so that
  * nothing of it is drawn anew while the frame moves.
  */
@@ -189,21 +211,22 @@ const MinimapMarks = memo(function MinimapMarks({
         <span
           key={tickPlainDateTimeMs}
           className={styles.tick}
-          style={toCSSVars({ at: formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
+          style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
         >
           {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
         </span>
       ))}
       {tracks.flatMap((track) =>
-        track.timelineItems.map((item) =>
-          item.kind === "diaryEntry" ? null : (
+        track.timelineItems.map((timelineItem) =>
+          timelineItem.kind === "diaryEntry" ? null : (
             <span
-              key={item.id}
-              className={item.kind === "recording" ? styles.recordingMark : styles.momentMark}
-              data-kind={item.source.kind}
+              key={timelineItem.id}
+              className={timelineItem.kind === "recording" ? styles.recordingMark : styles.momentMark}
+              data-kind={timelineItem.source.kind}
               style={toCSSVars({
-                at: formatPercent(item.startAxisFraction),
-                length: item.kind === "recording" ? formatPercent(item.lengthAxisFraction) : undefined,
+                "axis-fraction": formatPercent(timelineItem.startAxisFraction),
+                "length-axis-fraction":
+                  timelineItem.kind === "recording" ? formatPercent(timelineItem.lengthAxisFraction) : undefined,
               })}
             />
           ),

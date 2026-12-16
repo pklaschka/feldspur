@@ -15,7 +15,7 @@ import { setToolPaths, getToolPaths } from "../src/tools.ts";
 import { hasFFmpeg, makeSyncVideo } from "./fixtures.ts";
 
 /** Put in single quotes for the shell (paths with spaces). */
-const quoteShell = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
+const quoteShell = (text: string) => `'${text.replace(/'/g, "'\\''")}'`;
 const getHwCalls = (file: string) => (existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").length : 0);
 
 /**

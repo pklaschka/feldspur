@@ -5,26 +5,27 @@
  *
  * Shared so that input field and validation understand the same thing: the UI uses it in its input fields
  * (`apps/desktop/src/renderer/rooms/timeline/deviceClockOffset.ts` for the clock's offset), the main process
- * reads the point with it (`parseMediaPos`, `apps/desktop/src/main/edits.ts`).
+ * reads the point with it (`parseMediaPosition`, `apps/desktop/src/main/typed-times.ts`).
  */
+import { toMilliseconds } from "@feldspur/core/time";
 
 /** Digits only: milliseconds. Anything else: undefined (then the notation with a colon applies). Impossible: null. */
 export function parseDigitsDurationMs(text: string): number | null | undefined {
-  const t = text.trim();
-  if (!/^\d+$/.test(t)) return undefined;
-  if (t.length <= 2) return Number(t) * 1000;
-  const seconds = Number(t.slice(-2));
-  const minutes = Number(t.slice(-4, -2));
-  const hours = t.length > 4 ? Number(t.slice(0, -4)) : 0;
-  if (seconds > 59 || (t.length > 4 && minutes > 59)) return null;
-  return ((hours * 60 + minutes) * 60 + seconds) * 1000;
+  const digits = text.trim();
+  if (!/^\d+$/.test(digits)) return undefined;
+  if (digits.length <= 2) return toMilliseconds({ seconds: Number(digits) });
+  const seconds = Number(digits.slice(-2));
+  const minutes = Number(digits.slice(-4, -2));
+  const hours = digits.length > 4 ? Number(digits.slice(0, -4)) : 0;
+  if (seconds > 59 || (digits.length > 4 && minutes > 59)) return null;
+  return toMilliseconds({ hours, minutes, seconds });
 }
 
 /** Write digits only as “m:ss” or “h:mm:ss” (“320” → “3:20”); otherwise unchanged. */
 export function formatDigitsDuration(text: string): string {
-  const t = text.trim();
-  if (!/^\d{3,}$/.test(t) || parseDigitsDurationMs(t) === null) return text;
-  const seconds = t.slice(-2);
-  const minutes = t.slice(-4, -2);
-  return t.length > 4 ? `${Number(t.slice(0, -4))}:${minutes}:${seconds}` : `${Number(minutes)}:${seconds}`;
+  const digits = text.trim();
+  if (!/^\d{3,}$/.test(digits) || parseDigitsDurationMs(digits) === null) return text;
+  const seconds = digits.slice(-2);
+  const minutes = digits.slice(-4, -2);
+  return digits.length > 4 ? `${Number(digits.slice(0, -4))}:${minutes}:${seconds}` : `${Number(minutes)}:${seconds}`;
 }

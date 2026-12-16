@@ -7,7 +7,7 @@
  * the fields of the same name in `packages/core/src/model.ts`; here they are camelCase, in the file snake_case. Tables:
  * `sessions` = Einsätze, `sources` = Quellen, `devices` = Geräte, `time_evidence` = Zeitbelege, `sync_anchors` = Anker,
  * `diary_entries` = Tagebucheinträge, `transcript_lines` = Mitschrift, `source_notes` = working notes (Arbeitsnotizen),
- * `episode_edits` = episodes by hand.
+ * `episode_edits` = episodes by hand, `session_persons` = who was present at a session (= „Dabei waren“).
  */
 import { sql } from "drizzle-orm";
 import type { Decision, ExportFingerprint, ExportSettings } from "../model.ts";
@@ -19,6 +19,7 @@ import {
   text,
   uniqueIndex,
   index,
+  primaryKey,
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 
@@ -56,6 +57,23 @@ export const persons = sqliteTable("persons", {
   orcid: text("orcid").notNull().default(""),
 });
 
+/** Who was present at a session (= „Dabei waren“): researchers of the project, chosen per session. */
+export const sessionPersons = sqliteTable(
+  "session_persons",
+  {
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => sessions.id, { onDelete: "cascade" }),
+    personId: text("person_id")
+      .notNull()
+      .references(() => persons.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.sessionId, table.personId] }),
+    index("session_persons_person").on(table.personId),
+  ],
+);
+
 export const devices = sqliteTable(
   "devices",
   {
@@ -84,7 +102,7 @@ export const devices = sqliteTable(
       .notNull()
       .default("auto"),
   },
-  (t) => [index("devices_session").on(t.sessionId)],
+  (table) => [index("devices_session").on(table.sessionId)],
 );
 
 export const sources = sqliteTable(
@@ -139,7 +157,7 @@ export const evidence = sqliteTable(
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
     kind: text("kind", { enum: ["metadata", "filename", "spoken", "anchor", "manual", "checked"] }).notNull(),
-    clock: text("clock", { enum: ["device", "true"] }).notNull(),
+    clock: text("clock", { enum: ["device", "reference"] }).notNull(),
     atMediaMs: integer("at_media_ms").notNull().default(0),
     plainDateTimeMs: integer("plain_date_time_ms").notNull(),
     epochMs: integer("epoch_ms"),
@@ -149,7 +167,7 @@ export const evidence = sqliteTable(
     enabled: bool("enabled").notNull().default(true),
     decision: json<Decision>("decision"),
   },
-  (t) => [index("evidence_source").on(t.sourceId)],
+  (table) => [index("evidence_source").on(table.sourceId)],
 );
 
 export const anchors = sqliteTable(
@@ -173,8 +191,9 @@ export const anchors = sqliteTable(
     enabled: bool("enabled").notNull().default(true),
     proposed: bool("proposed").notNull().default(false),
     confidence: real("confidence"),
+    matchingClapCount: integer("matching_clap_count"),
   },
-  (t) => [index("anchors_session").on(t.sessionId)],
+  (table) => [index("anchors_session").on(table.sessionId)],
 );
 
 /** A frame of a diary entry, as stored as JSON in `diary_entries.regions` (`DiaryEntry.regions`). */
@@ -214,7 +233,7 @@ export const diaryEntries = sqliteTable(
       .notNull()
       .default(sql`'[]'`),
   },
-  (t) => [index("diary_session").on(t.sessionId)],
+  (table) => [index("diary_session").on(table.sessionId)],
 );
 
 export const transcriptLines = sqliteTable(
@@ -228,7 +247,7 @@ export const transcriptLines = sqliteTable(
     speaker: text("speaker").notNull().default(""),
     text: text("text").notNull().default(""),
   },
-  (t) => [index("transcript_source").on(t.sourceId, t.atMediaMs)],
+  (table) => [index("transcript_source").on(table.sourceId, table.atMediaMs)],
 );
 
 export const sourceNotes = sqliteTable(
@@ -244,7 +263,7 @@ export const sourceNotes = sqliteTable(
     done: integer("done", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at").notNull(),
   },
-  (t) => [index("source_notes_source").on(t.sourceId)],
+  (table) => [index("source_notes_source").on(table.sourceId)],
 );
 
 export const episodeEdits = sqliteTable(
@@ -259,7 +278,7 @@ export const episodeEdits = sqliteTable(
     mode: text("mode", { enum: ["include", "exclude"] }).notNull(),
     createdAt: text("created_at").notNull(),
   },
-  (t) => [index("episode_edits_source").on(t.sourceId)],
+  (table) => [index("episode_edits_source").on(table.sourceId)],
 );
 
 /**
@@ -280,7 +299,7 @@ export const changeLog = sqliteTable(
     before: text("before"),
     after: text("after"),
   },
-  (t) => [index("change_log_step").on(t.step)],
+  (table) => [index("change_log_step").on(table.step)],
 );
 
 /** Cached audio analysis per source (`AudioAnalysis`); can be recomputed at any time. */

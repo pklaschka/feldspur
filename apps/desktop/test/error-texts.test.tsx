@@ -87,8 +87,8 @@ describe("texts for the codes", () => {
     code                                     | values                       | title                                               | note
     ${"main/session.dateFormat"}             | ${{ given: "12.3." }}        | ${"Datum bitte als JJJJ-MM-TT, nicht „12.3.“."}     | ${null}
     ${"main/ipc/sessions.deleteWhileImport"} | ${{}}                        | ${"In diesen Einsatz wird gerade eingesammelt."}    | ${"Bitte warten oder abbrechen, dann löschen."}
-    ${"main/sources.hasDiaryEntries"}        | ${{ label: "F3", count: 1 }} | ${"F3 hat einen Tagebucheintrag."}                  | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
-    ${"main/sources.hasDiaryEntries"}        | ${{ label: "F3", count: 4 }} | ${"F3 hat 4 Tagebucheinträge."}                     | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
+    ${"main/page-images.hasDiaryEntries"}    | ${{ label: "F3", count: 1 }} | ${"F3 hat einen Tagebucheintrag."}                  | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
+    ${"main/page-images.hasDiaryEntries"}    | ${{ label: "F3", count: 4 }} | ${"F3 hat 4 Tagebucheinträge."}                     | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
     ${"media/write-check.fileOpenElsewhere"} | ${{ file: "Tag.docx" }}      | ${/^„Tag.docx“ ist noch in einem anderen Programm/} | ${"Bitte dort schließen und erneut ausgeben."}
   `("$code with $values reads as “$title”", ({ code, values, title, note }) => {
     const shown = getShownError(createFailure(code, "state", values), i18n);
@@ -128,15 +128,30 @@ describe("details for development", () => {
 
   it("name code, module, channel, values and the raw text", () => {
     const shown = getShownError(
-      createFailure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", problem: "" }),
+      createFailure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", problem: "empty" }),
       i18n,
     );
     expect(shown.details).toContain("code: main/state.cannotOpen");
     expect(shown.details).toContain("origin: main/state");
     expect(shown.details).toContain("channel: session:update");
-    expect(shown.details).toContain('params: {"file":"Zoo.feldspur","problem":""}');
+    expect(shown.details).toContain('params: {"file":"Zoo.feldspur","problem":"empty"}');
     expect(shown.details).toContain("message: main/state.cannotOpen roh");
   });
+
+  it.each`
+    problemValues                                                       | hint
+    ${{ problem: "truncated", sizeBytes: 100, expectedSizeBytes: 200 }} | ${"Die Datei ist unvollständig. Vermutlich wurde eine Kopie oder Übertragung abgebrochen."}
+    ${{ problem: "newerVersion" }}                                      | ${"Die Projektdatei stammt aus einer neueren Feldspur-Version."}
+  `(
+    "word the problem of a project file the main process names as $problemValues.problem",
+    ({ problemValues, hint }) => {
+      const shown = getShownError(
+        createFailure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", ...problemValues }),
+        i18n,
+      );
+      expect([shown.title, shown.hint]).toEqual(["„Zoo.feldspur“ lässt sich nicht öffnen.", hint]);
+    },
+  );
 
   it("show the whole cause chain, link by link", () => {
     const disk = Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" });
@@ -146,7 +161,7 @@ describe("details for development", () => {
           code: "main/state.cannotOpen",
           origin: "main/state",
           kind: "outside",
-          params: { file: "Zoo.feldspur", problem: "" },
+          params: { file: "Zoo.feldspur", problem: "empty" },
           cause: new Error("ffmpeg exited with 1", { cause: disk }),
         }),
       ),
@@ -186,7 +201,7 @@ describe("Aggregate errors", () => {
   it("names how many out of how many, and each individual error with its own sentence", () => {
     const shown = getShownError(createCollectedError(), i18n);
     expect(shown.title).toBe("2 von 40 Dateien ließen sich nicht einsammeln.");
-    expect(shown.parts.map((p) => p.title)).toEqual([
+    expect(shown.parts.map((part) => part.title)).toEqual([
       "ZOOM0007.WAV: Die Datei ließ sich nicht lesen.",
       "Kamera 2: Der Ordner ließ sich nicht öffnen.",
     ]);
@@ -219,7 +234,9 @@ describe("Message", () => {
     const copyText = vi.fn(async () => {});
     const host = await show(createBugError("main/context", "Unknown context item: k-17"), { copyText });
     // When: someone copies the details
-    const copyButton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Einzelheiten kopieren")!;
+    const copyButton = [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === "Einzelheiten kopieren",
+    )!;
     await act(async () => copyButton.click());
     // Then: the block for development lands on the clipboard, and the message confirms it
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining("origin: main/context"));

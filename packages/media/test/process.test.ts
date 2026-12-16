@@ -21,7 +21,7 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
   it("reports errors uniformly with the first stderr line", async () => {
     // When: ffmpeg is to open a file that does not exist
     const error = await runTool("ffmpeg", ["-v", "error", "-i", "/gibt/es/nicht.wav", "-f", "null", "-"]).catch(
-      (x) => x,
+      (thrown) => thrown,
     );
     // Then: a ToolError with program, exit code and first stderr line
     expect(error).toBeInstanceOf(ToolError);
@@ -63,7 +63,7 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
     // Given: a stall time limit of 0.3 s
     const error = await runTool("ffmpeg", ["-v", "error", "-re", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-"], {
       idleTimeoutMs: 300,
-    }).catch((x) => x);
+    }).catch((thrown) => thrown);
     // Then: it is terminated and the error names the stall
     expect(error).toBeInstanceOf(ToolError);
     expect(error.message).toMatch(/has made no progress for 0\.3 s/);
@@ -73,7 +73,7 @@ describe.skipIf(!hasFFmpeg())("runTool", () => {
     // Given: a total time limit of 0.3 s for an endless process
     const error = await runTool("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "anullsrc", "-f", "null", "-"], {
       timeoutMs: 300,
-    }).catch((x) => x);
+    }).catch((thrown) => thrown);
     // Then: it is terminated and the error names the time limit
     expect(error).toBeInstanceOf(ToolError);
     expect(error.message).toMatch(/did not respond after 0\.3 s/);

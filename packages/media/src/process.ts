@@ -237,8 +237,8 @@ export function runTool(tool: Tool, args: readonly string[], options: RunToolOpt
 function failMessage(tool: Tool, code: number | null, stderr: string): string {
   const lines = stderr
     .split("\n")
-    .map((l) => l.replace(/^\[[^\]]* @ 0x[0-9a-f]+\]\s*/i, "").trim())
-    .filter((l) => l.length > 0)
+    .map((line) => line.replace(/^\[[^\]]* @ 0x[0-9a-f]+\]\s*/i, "").trim())
+    .filter((line) => line.length > 0)
     .slice(0, 3);
   const text = lines.join(" / ");
   return `${tool} (${code ?? "beendet"}): ${text ? (text.length > 400 ? `${text.slice(0, 399)}…` : text) : "without error message"}`;

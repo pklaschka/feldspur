@@ -11,14 +11,24 @@ import { join } from "node:path";
 import { app, BrowserWindow, dialog, protocol } from "electron";
 import { pruneMontageCache, setLogEnabled, setToolPaths } from "@feldspur/media";
 import { MEDIA_SCHEME } from "../shared/api.ts";
-import { abortExport, getMontageCacheRoot, exportRunning } from "./export.ts";
+import { abortExport, isExportRunning } from "./export.ts";
+import { getMontageCacheRoot } from "./export-folder.ts";
 import { createFileResponse } from "./media-response.ts";
 import { resolveToolPaths } from "./tools.ts";
-import { AUTO_BACKUP_CHECK_MS } from "./backup.ts";
+import { AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS } from "./backup.ts";
 import { registerIpc } from "./ipc/index.ts";
+import { getNativeText, setNativeTextsListener } from "./native-texts.ts";
 import { loadReactDevtools } from "./react-devtools.ts";
-import { autoBackup, closeStore, getCurrentStore, getMainWindow, openStore, setWindow } from "./state.ts";
-import { toFeldspurError } from "@feldspur/core/errors";
+import { applyRememberedUiLocale } from "./ui-locale.ts";
+import {
+  autoBackup,
+  closeStore,
+  getCurrentStore,
+  getMainWindow,
+  openStore,
+  reportOpenErrorFromOutside,
+  setWindow,
+} from "./state.ts";
 
 /**
  * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
@@ -29,7 +39,7 @@ function findAppIcon(): string | undefined {
     join(process.resourcesPath ?? "", "icon.png"),
     join(app.getAppPath(), "..", "..", "packaging", "icon.png"),
   ];
-  return candidates.find((p) => existsSync(p));
+  return candidates.find((candidatePath) => existsSync(candidatePath));
 }
 
 /**
@@ -65,20 +75,20 @@ function createWindow(): void {
   window.maximize();
   // Closing during an export: ask first, because closing cancels it.
   window.on("close", (event) => {
-    if (!exportRunning()) return;
+    if (!isExportRunning()) return;
     const choice = dialog.showMessageBoxSync(window, {
       type: "warning",
-      buttons: ["Weiter ausgeben", "Abbrechen und schließen"],
+      buttons: [getNativeText("keepExporting"), getNativeText("cancelAndClose")],
       defaultId: 0,
       cancelId: 0,
-      message: "Es läuft noch eine Ausgabe.",
-      detail: "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig.",
+      message: getNativeText("exportRunningMessage"),
+      detail: getNativeText("exportRunningDetail"),
     });
     if (choice === 0) event.preventDefault();
     else abortExport();
   });
   // No navigation away from the app, no new windows.
-  window.webContents.on("will-navigate", (e) => e.preventDefault());
+  window.webContents.on("will-navigate", (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   const devUrl = getDevServerUrl();
   if (devUrl) void window.loadURL(devUrl);
@@ -116,14 +126,20 @@ function registerMediaProtocol(): void {
 
 // Tests: own user data folder, so that e.g. “Zuletzt geöffnet” (recent) takes nothing from the machine.
 if (process.env.FELDSPUR_USER_DATA) app.setPath("userData", process.env.FELDSPUR_USER_DATA);
+// Before the app is ready, and after the user data folder is set: native date fields write dates in the UI's language.
+applyRememberedUiLocale();
 
-app.setAboutPanelOptions({
-  applicationName: "Feldspur",
-  applicationVersion: app.getVersion(),
-  copyright: "© 2026 Zuri Nimca Klaschka\nLizenziert unter der EUPL-1.2",
-  website: "https://github.com/pklaschka/feldspur",
-  iconPath: findAppIcon(),
-});
+/** The about panel; its licence line in the UI's language, once the UI has sent its texts. */
+const setAboutPanel = () =>
+  app.setAboutPanelOptions({
+    applicationName: "Feldspur",
+    applicationVersion: app.getVersion(),
+    copyright: `© 2026 Zuri Nimca Klaschka\n${getNativeText("aboutLicense")}`,
+    website: "https://github.com/pklaschka/feldspur",
+    iconPath: findAppIcon(),
+  });
+setAboutPanel();
+setNativeTextsListener(setAboutPanel);
 
 // Windows and Linux: double-clicking a project file starts the program again, with the path as an argument. If Feldspur
 // is already running, the running window takes over the file instead of opening a second one. In tests (own user data
@@ -137,49 +153,17 @@ app.on("second-instance", (_event, argv) => {
     if (window.isMinimized()) window.restore();
     window.focus();
   }
-  const path = argv.find((a) => a.endsWith(".feldspur"));
+  const path = argv.find((arg) => arg.endsWith(".feldspur"));
   // Do not switch the project under a running export.
-  if (!path || !existsSync(path) || exportRunning()) return;
+  if (!path || !existsSync(path) || isExportRunning()) return;
   try {
-    openStore(path, false);
+    openStore(path, { create: false });
   } catch (error) {
-    showOpenError(error);
+    reportOpenErrorFromOutside(error);
     return;
   }
   getMainWindow()?.webContents.reload();
 });
-
-/**
- * Text for an error on opening, for the operating system's dialog. The main process has no catalog of its own yet (it
- * comes with the export texts, implementation plan #251); until then the few sentences it shows itself live here in
- * German. Everything else is shown by the UI (`apps/desktop/src/renderer/errors/`).
- */
-function openErrorText(error: unknown): string {
-  const feldspurError = toFeldspurError(error, "main/main");
-  switch (feldspurError.code) {
-    case "main/state.cannotOpen":
-      return `„${feldspurError.params.file}“ lässt sich nicht öffnen. ${feldspurError.params.problem}`;
-    case "main/state.openDuringExport":
-      return "Während einer Ausgabe lässt sich kein anderes Projekt öffnen.";
-    case "core/db.schemaTooNew":
-      return `Die Projektdatei stammt aus einer neueren Feldspur-Version (Schema ${feldspurError.params.found}, unterstützt bis ${feldspurError.params.supported}).`;
-    case "core/db.migrationBackupFailed":
-      return `Die Projektdatei muss für diese Feldspur-Version aktualisiert werden. Vorher ließ sich keine Sicherung anlegen (${feldspurError.params.reason}); die Datei bleibt deshalb unverändert.`;
-    default:
-      return `Unerwarteter Fehler (${feldspurError.message}).`;
-  }
-}
-
-/** Show errors on opening outside the UI (double click, “Open with”) as a message box. */
-function showOpenError(error: unknown): void {
-  const dialogOptions = {
-    type: "error" as const,
-    message: "Projekt lässt sich nicht öffnen",
-    detail: openErrorText(error),
-  };
-  const window = getMainWindow();
-  void (window ? dialog.showMessageBox(window, dialogOptions) : dialog.showMessageBox(dialogOptions));
-}
 
 // Work log on the console (issue #168): on during development (not packaged). UI tests with their own user data folder
 // stay quiet; FELDSPUR_LOG=1 switches it on everywhere (also in the installed app), =0 off.
@@ -192,17 +176,17 @@ void app.whenReady().then(async () => {
   registerMediaProtocol();
   registerIpc();
   // For tests and “Open with”: project path as an argument.
-  const arg = process.argv.find((a) => a.endsWith(".feldspur"));
+  const arg = process.argv.find((candidateArg) => candidateArg.endsWith(".feldspur"));
   let failed: unknown = null;
   if (arg)
     try {
-      openStore(arg, !existsSync(arg));
+      openStore(arg, { create: !existsSync(arg) });
     } catch (error) {
       failed = error;
     }
   createWindow();
-  if (failed !== null) showOpenError(failed);
-  setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_MS).unref();
+  if (failed !== null) reportOpenErrorFromOutside(failed);
+  setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS).unref();
   // Clear caches of sessions not exported for a long time; an error here does no harm.
   void pruneMontageCache(getMontageCacheRoot()).catch(() => {});
 });
@@ -211,16 +195,16 @@ void app.whenReady().then(async () => {
 app.on("open-file", (event, path) => {
   event.preventDefault();
   // Do not switch the project under a running export.
-  if (!path.endsWith(".feldspur") || !existsSync(path) || exportRunning()) return;
+  if (!path.endsWith(".feldspur") || !existsSync(path) || isExportRunning()) return;
   // If the event arrives before startup, `whenReady` above finds the path like an argument.
   if (!app.isReady()) {
     process.argv.push(path);
     return;
   }
   try {
-    openStore(path, false);
+    openStore(path, { create: false });
   } catch (error) {
-    showOpenError(error);
+    reportOpenErrorFromOutside(error);
     return;
   }
   getMainWindow()?.webContents.reload();

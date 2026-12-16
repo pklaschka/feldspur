@@ -124,7 +124,7 @@ function Framed(props: DialogProps & { titleId: string; descriptionId: string; o
   return (
     <>
       {/* Plain boxes, not header and footer: outside a section those would be the page's banner and footer. */}
-      <div className={styles.head}>
+      <div className={styles.header}>
         {/* Focusable only from code: where focus starts when the content marks no control. */}
         <h1 id={titleId} tabIndex={-1} className={styles.title}>
           {props.title}

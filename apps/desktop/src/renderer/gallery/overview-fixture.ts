@@ -16,8 +16,8 @@ function createCalendarMarks(date: string, markTimes: readonly CalendarMarkTimes
     toPlainDateTimeMs(Temporal.PlainDate.from(date).toPlainDateTime({ hour, minute }));
   return markTimes.map(([kind, from, to]) => ({
     kind,
-    fromPlainDateTimeMs: getPlainDateTimeMsAt(from),
-    toPlainDateTimeMs: getPlainDateTimeMsAt(to ?? from),
+    startPlainDateTimeMs: getPlainDateTimeMsAt(from),
+    endPlainDateTimeMs: getPlainDateTimeMsAt(to ?? from),
   }));
 }
 
@@ -66,7 +66,6 @@ export const DATASET: DatasetInfo = {
 export const OVERVIEW: ProjectOverview = {
   citation: CITATION,
   dataset: DATASET,
-  researchers: ["Testperson A", "Testperson B"],
   sessions: [
     createOverviewSession(0, {
       sources: 8,

@@ -1,7 +1,7 @@
 /**
  * Names of the undo steps that both sides of the app must agree on: the main process gives a step its label when a
- * call registers with `handleUndoableChange(…)` (`main/ipc/`), and the UI shows a message with “Rückgängig” after exactly these
- * steps (`renderer/shell/history.ts`). Defined once here, so the two cannot drift apart.
+ * call registers with `handleUndoableChange(…)` (`main/ipc/`), and the UI shows a message with “Rückgängig” after these
+ * steps (`renderer/shell/history.ts`, `renderer/shell/History.tsx`). Defined once here, so the two cannot drift apart.
  *
  * The values are German sentences because the label of a step is shown as it is and is stored in the project file
  * (history and change log); keys instead of sentences come with the stage “Englisch”. All other steps keep their label
@@ -35,4 +35,14 @@ export const NOTIFYING_STEP = {
   conflictsDecided: "Widersprüche entschieden",
   decisionWithdrawn: "Entscheidung zurückgenommen",
   researcherRemoved: "Person entfernt",
+} as const;
+
+/**
+ * Steps that show a message only when the room that made them has something to say about them (“Fotos Gehege geht
+ * 1:03 nach. 8 Fotos liegen jetzt 1:03 Min. später.”, `setPendingUndoMessageText`), because the same call also serves
+ * places where the step needs no message. The room names the step by this value, the main process labels it with it.
+ */
+export const ROOM_ANNOUNCED_STEP = {
+  /** A time typed by hand: in the room “Material”, in the inspector, or as the observed time of “Anker setzen”. */
+  timeEntered: "Uhrzeit eingetragen",
 } as const;

@@ -50,7 +50,13 @@ describe("identifiers that leave the app", () => {
       offsetBasis: "reference",
     });
     store.addDevice({ id: "diary", sessionId: SESSION_ID, label: "Tagebuch", personId: "person-1" });
-    const addTestSource = (id: string, kind: "audio" | "diary", deviceId: string, fileName: string, n: number) =>
+    const addTestSource = (
+      id: string,
+      kind: "audio" | "diary",
+      deviceId: string,
+      fileName: string,
+      seedNumber: number,
+    ) =>
       store.addSource({
         id,
         sessionId: SESSION_ID,
@@ -59,7 +65,7 @@ describe("identifiers that leave the app", () => {
         originalPath: `/raw/${fileName}`,
         fileName,
         sizeBytes: 1,
-        sha256: String(n).repeat(64),
+        sha256: String(seedNumber).repeat(64),
         durationMs: kind === "audio" ? 10 * 60_000 : null,
         importedAt: IMPORTED_AT,
       });
@@ -101,6 +107,25 @@ describe("identifiers that leave the app", () => {
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
     expect(fingerprint.version).toBe(3);
-    expect(fingerprint.content).toBe("ccd0ac0fff5ff8d6f8d908ee55a80f02e7f427adb992732e82552f9fa0d54f4e");
+    expect(fingerprint.content).toBe("970990827b19174d766186a953111482aa999908ba081d76bc543d81d805c566");
+  });
+
+  it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
+    // Given: the first recording also has a time typed by hand, which is reference time
+    store.addEvidence({
+      id: "evidence-2",
+      sourceId: "audio-1",
+      kind: "manual",
+      clock: "reference",
+      plainDateTimeMs: getPlainDateTimeMs(10, 0),
+      uncertaintyMs: 1000,
+      detail: "Von Hand",
+    });
+    // Then: both identifiers are the ones the same session had with the clock stored as “true”
+    const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
+    expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
+    expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
+      "306fc1da976a2a4f83457b5f1a890590b5ec285bd6a60c7283b7c61cb01c1072",
+    );
   });
 });

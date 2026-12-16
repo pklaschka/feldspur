@@ -3,43 +3,45 @@
 **Wofür:** Bausteine, die darstellen und nichts vom Fach wissen: kein Einsatz, keine Zeitbelege, kein
 Hauptprozess. So lässt sich das Modul später als eigenes Paket herauslösen, etwa für den Viewer. Bindet nur
 `commands` und `i18n` ein, dazu Typen aus `shared/api` (so `DeviceClockState` für `DeviceClockStatus`, den beide Räume
-zeigen).
+zeigen, und `FileCheckRun` für `FileCheckRunHeadline`).
 
 Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehlt einer, entsteht er hier.
 
 ## Bausteine
 
-| Baustein (im Entwurf)   | Export                                                       | Wofür                                                                               |
-| ----------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Knopf                   | `Button`, `IconButton`, `CommandButton`, `CommandIconButton` | Handlung auslösen. Je Ansicht höchstens ein `variant="primary"`                     |
-| Taste                   | `Kbd`                                                        | Tastenkürzel zeigen; den Text liefert `useCommandInfo().keys`                       |
-| Tooltip                 | `Tooltip`, `getTooltipProps`                                 | Kurze Klarstellung beim Überfahren oder Fokussieren                                 |
-| Marke                   | `Badge`                                                      | Zählung oder Zustand als Wort („3 zu prüfen“)                                       |
-| Knopf im Fließtext      | `LinkButton`                                                 | Handlung mitten im Satz, sieht aus wie ein Link („Handbuch“)                        |
-| Rubrik                  | `Caption`                                                    | Kleine Zeile in Großbuchstaben über einer Gruppe („Einsätze“)                       |
-| Meldung statt Ansicht   | `MessagePage`                                                | Steht allein im Hauptbereich: Fehler, Adresse ohne Ziel                             |
-| Blatt                   | `Sheet`                                                      | Papierfläche auf dem Grund, auf Wunsch mit Überschrift                              |
-| Hinweis (an der Stelle) | `Note`                                                       | Sagt, was hier der Fall ist, und bietet den nächsten Schritt                        |
-| Umschalter              | `Switch`, `Segmented`                                        | An oder aus, sofort wirksam; eine Wahl aus wenigen in einer zusammenhängenden Reihe |
-| Zeichen                 | `Icon`                                                       | Linienzeichen neben einem Wort, nie allein                                          |
-| Dialog                  | `Dialog`                                                     | Frage oder Formular, das unterbricht und eine Antwort will                          |
-| Menü                    | `MenuButton`, `MenuItem`, `CommandMenuItem`, `MenuSeparator` | Knopf mit einer kurzen Liste von Handlungen                                         |
-| Hinweis mit Rückgängig  | `showToast`, `ToastRegion`                                   | Kurze Meldung nach einer Handlung, am unteren Rand                                  |
-| Tabelle                 | `Table`                                                      | Gleichartige Zeilen zum Vergleichen; der Inhalt ist schlichtes `<thead>`/`<tbody>`  |
-| Rollende Liste          | `ScrollList`                                                 | Lange Liste in fester Höhe; die Unterkante blendet aus, solange noch etwas folgt    |
-| Griff zum Ziehen        | `Resizer`                                                    | Kante einer Seitenleiste: ziehen, ← →, Pos1 und Ende, Doppelklick setzt zurück      |
-| „Setzt sich“            | `useSettle`                                                  | Die Stelle liegt kurz salbeigrün, wenn etwas seinen Platz gefunden hat              |
-| Feld                    | `Field`, `FieldGroup`, `TextInput`, `TextArea`, `Select`     | Beschriftung, Hilfe und Fehlerzeile um ein Eingabeelement                           |
-| Auswahl                 | `Checkbox`, `RadioGroup`                                     | Mehrere aus einigen; eine aus wenigen, die untereinander stehen                     |
-| Uhrzeitfeld             | `PlainTimeInput`                                             | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst               |
-| Schlagwortfeld          | `TagInput`                                                   | Schlagworte als Marken; Komma oder Eingabetaste schließt eines ab                   |
-| Regler                  | `Slider`                                                     | Ein Wert auf einer Strecke, mit Zeiger oder Pfeiltasten: Zoom, Stelle, Lautstärke   |
-| Uhrstand eines Geräts   | `DeviceClockStatus`                                          | „Referenzuhr“, „geht 2:47 vor · 1 Anker“; im Material und im Kopf jeder Spur        |
-| Fortschritt             | `Progress`                                                   | Schmaler Balken: wie weit etwas ist, das dauert; ohne Wert „läuft“                  |
-| Aufklappen              | `Disclosure`                                                 | Zeile, die Seltenes aufklappt; am Ende in wenigen Worten, wie es drinnen steht      |
-| Ansagestelle            | `announce`                                                   | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                |
+| Baustein (im Entwurf)   | Export                                                       | Wofür                                                                                    |
+| ----------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Knopf                   | `Button`, `IconButton`, `CommandButton`, `CommandIconButton` | Handlung auslösen. Je Ansicht höchstens ein `variant="primary"`                          |
+| Taste                   | `Kbd`                                                        | Tastenkürzel zeigen; den Text liefert `useCommandInfo().keys`                            |
+| Tooltip                 | `Tooltip`, `getTooltipProps`                                 | Kurze Klarstellung beim Überfahren oder Fokussieren                                      |
+| Marke                   | `Badge`                                                      | Zählung oder Zustand als Wort („3 zu prüfen“)                                            |
+| Knopf im Fließtext      | `LinkButton`                                                 | Handlung mitten im Satz, sieht aus wie ein Link („Handbuch“)                             |
+| Rubrik                  | `Caption`                                                    | Kleine Zeile in Großbuchstaben über einer Gruppe („Einsätze“)                            |
+| Meldung statt Ansicht   | `MessagePage`                                                | Steht allein im Hauptbereich: Fehler, Adresse ohne Ziel                                  |
+| Blatt                   | `Sheet`                                                      | Papierfläche auf dem Grund, auf Wunsch mit Überschrift                                   |
+| Hinweis (an der Stelle) | `Note`                                                       | Sagt, was hier der Fall ist, und bietet den nächsten Schritt                             |
+| Umschalter              | `Switch`, `Segmented`                                        | An oder aus, sofort wirksam; eine Wahl aus wenigen in einer zusammenhängenden Reihe      |
+| Zeichen                 | `Icon`                                                       | Linienzeichen neben einem Wort, nie allein                                               |
+| Dialog                  | `Dialog`                                                     | Frage oder Formular, das unterbricht und eine Antwort will                               |
+| Menü                    | `MenuButton`, `MenuItem`, `CommandMenuItem`, `MenuSeparator` | Knopf mit einer kurzen Liste von Handlungen                                              |
+| Hinweis mit Rückgängig  | `showToast`, `ToastRegion`                                   | Kurze Meldung nach einer Handlung, oben über der Seite                                   |
+| Tabelle                 | `Table`                                                      | Gleichartige Zeilen zum Vergleichen; der Inhalt ist schlichtes `<thead>`/`<tbody>`       |
+| Rollende Liste          | `ScrollList`                                                 | Lange Liste in fester Höhe; die Unterkante blendet aus, solange noch etwas folgt         |
+| Griff zum Ziehen        | `Resizer`                                                    | Kante einer Seitenleiste: ziehen, ← →, Pos1 und Ende, Doppelklick setzt zurück           |
+| „Setzt sich“            | `useSettle`                                                  | Die Stelle liegt kurz salbeigrün, wenn etwas seinen Platz gefunden hat                   |
+| Feld                    | `Field`, `FieldGroup`, `TextInput`, `TextArea`, `Select`     | Beschriftung, Hilfe und Fehlerzeile um ein Eingabeelement                                |
+| Auswahl                 | `Checkbox`, `RadioGroup`                                     | Mehrere aus einigen; eine aus wenigen, die untereinander stehen                          |
+| Filter (Chips)          | `FilterChips`                                                | Eine Wahl, die eine Liste eingrenzt, aus beliebig vielen; die Reihe bricht um            |
+| Uhrzeitfeld             | `PlainTimeInput`                                             | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst                    |
+| Schlagwortfeld          | `TagInput`                                                   | Schlagworte als Marken; Komma oder Eingabetaste schließt eines ab                        |
+| Regler                  | `Slider`                                                     | Ein Wert auf einer Strecke, mit Zeiger oder Pfeiltasten: Zoom, Stelle, Lautstärke        |
+| Uhrstand eines Geräts   | `DeviceClockStatus`                                          | „Referenzuhr“, „geht 2:47 vor · 1 Anker“; im Material und im Kopf jeder Spur             |
+| Fortschritt             | `Progress`                                                   | Schmaler Balken: wie weit etwas ist, das dauert; ohne Wert „läuft“                       |
+| Prüfen der Originale    | `FileCheckRunHeadline`                                       | Satz, was Feldspur beim Prüfen oder Suchen gerade tut; Seite „Originaldateien“, Material |
+| Aufklappen              | `Disclosure`                                                 | Zeile, die Seltenes aufklappt; am Ende in wenigen Worten, wie es drinnen steht           |
+| Ansagestelle            | `announce`                                                   | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                     |
 
-`Placeholder` steht nur für die Zeit des Umbaus (#251) und verschwindet mit Stufe 10.
+`Placeholder` steht für einen Bereich, der nicht gebaut ist: Titel und ein Satz, wofür er da ist.
 
 ## Regeln
 
@@ -96,6 +98,9 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   jemand zum Weitermachen braucht, ist ein `Note` in der Seite. Die Handlung in der Meldung muss es auch anderswo
   geben („Rückgängig“ hat Taste und Menüeintrag). Solange ein Dialog offen ist, warten Meldungen.
   Mit `secondary` bekommt eine Meldung einen zweiten, nachrangigen Knopf („Zeigen“).
+  Vor dem Satz steht ein Zeichen, das sagt, was die Meldung ist (`tone`): `good` (Vorgabe, Haken) für Getanes, `bad`
+  (Warnzeichen) für Fehlgeschlagenes, `info` für einen Hinweis. Die Meldungen stehen oben mittig über dem Element, das
+  `anchor-name: --toast-place` trägt (der Hauptbereich des Rahmens, unter dem Kopf), ohne ein solches oben im Fenster.
   Mit `lead` beginnt sie mit einem fett gesetzten Satz, was geschah; `text` sagt dann, was daraus folgte.
   `focusToasts()` setzt den Fokus auf den Knopf der neuesten Meldung und sagt, ob es eine gab; `shell` hängt daran
   die Taste, die in die Meldungen springt.
@@ -108,7 +113,10 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
 - **`ScrollList`** blendet die Unterkante mit einer Maske aus, die der Rollstand der Liste selbst steuert (reines
   CSS). Passt alles hinein, gibt es keine Blende.
 - **`Resizer`** ist ein `separator` mit Wert. Die Breite hält und merkt sich, wer die Leisten anordnet (`shell`).
-- **`useSettle(wert)`** lässt eine Stelle sich setzen, sobald sich `wert` ändert, nicht beim ersten Erscheinen. Wer
+- **`useSettle(ref, wert)`** lässt das Element hinter `ref` sich setzen, sobald sich `wert` ändert, nicht beim ersten
+  Erscheinen und nicht, wenn `wert` zu `null` wird. Den `ref` macht der Aufrufer mit `useRef`, so kann er ihn auch
+  sonst nutzen (die Zeile der Uhrentabelle gibt darüber den Fokus weiter). `useSettle(ref, wert, true)` setzt sie auch
+  beim Erscheinen (die Zeile einer eben abgeglichenen Uhr, wenn die Uhrentabelle nach dem Anhören zurückkommt). Wer
   weniger Bewegung wünscht, sieht davon nichts; das Wort daneben („Gespeichert“) sagt dasselbe.
 
 ## Felder

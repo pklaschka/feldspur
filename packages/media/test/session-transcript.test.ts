@@ -6,8 +6,9 @@ import { ProjectStore } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 
-const fakeSha256 = (n: number) => n.toString(16).padStart(64, "0");
-const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
+const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
+  Date.UTC(2026, 8, 14, hours, minutes, seconds);
 
 describe("Session transcript by episodes", () => {
   it("orders lines at the same position (interval card) by time of day, not by kind (issue #153)", () => {
@@ -51,7 +52,7 @@ describe("Session transcript by episodes", () => {
     // When: the session transcript is built by episodes
     const transcript = createSessionTranscript(store, sessionId, { mode: "episodes" });
     // Then: both are on the interval card, the earlier entry first
-    const kinds = transcript.entries.filter((e) => e.montageMs === 0).map((e) => e.kind);
+    const kinds = transcript.entries.filter((entry) => entry.montageMs === 0).map((entry) => entry.kind);
     expect(kinds[0]).toBe("card");
     expect(kinds.indexOf("diary")).toBeLessThan(kinds.indexOf("photo"));
     store.close();
@@ -85,10 +86,10 @@ describe("Tail after the last event", () => {
     // When: the session transcript is built in real time
     const transcript = createSessionTranscript(store, sessionId);
     // Then: the photo is at 9:50 in the video, and the video runs until 10:50 instead of 10:00
-    expect(transcript.entries.find((e) => e.kind === "photo")?.montageMs).toBe(590_000);
+    expect(transcript.entries.find((entry) => entry.kind === "photo")?.montageMs).toBe(590_000);
     expect(transcript.plan.durationMs).toBe(650_000);
     // And: the tail gets no line of its own in the session transcript
-    expect(transcript.entries.filter((e) => e.kind === "card")).toEqual([]);
+    expect(transcript.entries.filter((entry) => entry.kind === "card")).toEqual([]);
     store.close();
   });
 });

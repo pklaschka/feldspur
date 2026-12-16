@@ -11,12 +11,19 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { DatasetInfo, FieldSession } from "@feldspur/core";
+import type { ChangeStep, DatasetInfo, FieldSession } from "@feldspur/core";
 import type { ImportWarning, MontageFormat, ScanTally } from "@feldspur/media";
-import type { AnchorRow, ConflictGroupRow, DeviceRow, ProposalRow, SourceRow } from "./material.ts";
+import type { ConflictGroupView, SourceView } from "./material.ts";
+import type { AnchorView, DeviceView, ProposalView } from "./clocks.ts";
 import type { ProjectInfo } from "./project.ts";
-import type { EpisodeRow, GapRow } from "./timeline.ts";
-import type { ContextRow, DiaryEntryRow, SourceNoteRow, TranscriptRow } from "./transcription.ts";
+import type { EpisodeView, GapView } from "./timeline.ts";
+import type { ContextView, DiaryEntryView, SourceNoteView, TranscriptView } from "./transcription.ts";
+
+/** Where a file lay before the change that moved it (`SessionView.placementsBeforeChange`). */
+export interface PlacementBeforeChangeView {
+  sourceId: string;
+  startPlainDateTimeMs: number;
+}
 
 /**
  * The whole session as the UI shows it. Almost every call that changes something replies with a fresh `SessionView`
@@ -25,31 +32,37 @@ import type { ContextRow, DiaryEntryRow, SourceNoteRow, TranscriptRow } from "./
 export interface SessionView {
   session: FieldSession;
   /** All sources, sorted by position on the timeline (without time last). */
-  rows: SourceRow[];
+  sources: SourceView[];
   /** All devices, including those without a clock of their own (diary). */
-  allDevices: DeviceRow[];
+  allDevices: DeviceView[];
   /** Devices with a clock that need to be synced. */
-  devices: DeviceRow[];
+  devices: DeviceView[];
   /** Anchor suggestions still open (“Abgleichen” step, sync). */
-  proposals: ProposalRow[];
+  proposals: ProposalView[];
   /** Similar conflicts of several files of one device. */
-  conflictGroups: ConflictGroupRow[];
+  conflictGroups: ConflictGroupView[];
   /** Accepted and manually set anchors. */
-  anchors: AnchorRow[];
-  diary: DiaryEntryRow[];
+  anchors: AnchorView[];
+  /**
+   * The files the change this view answers moved on the timeline, each with where it lay before: what the time axis
+   * draws as outlines right after a clock was synced. Empty in a view that answers no change of the session's files
+   * (reading, undo, redo, calls that reply with more than the view).
+   */
+  placementsBeforeChange: PlacementBeforeChangeView[];
+  diary: DiaryEntryView[];
   /** Context items in the order of the session transcript (issue #108). */
-  context: ContextRow[];
+  context: ContextView[];
   /** Transcript of all audio and video sources, sorted by point per source. */
-  transcript: TranscriptRow[];
+  transcript: TranscriptView[];
   /** Work notes on the session's files. */
-  notes: SourceNoteRow[];
+  notes: SourceNoteView[];
   /** Default lookback of the session in minutes. */
-  diaryLookbackMin: number;
+  diaryLookbackMinutes: number;
   /** null = episodes off (session.episodes) or audio tracks not analysed yet */
-  episodes: EpisodeRow[] | null;
-  gaps: GapRow[];
+  episodes: EpisodeView[] | null;
+  gaps: GapView[];
   /** Number of manual adjustments (boundaries moved, mini episodes). */
-  episodeEdits: number;
+  episodeEditCount: number;
   /** This many of the `avCount` audio and video sources are already analysed. */
   analyzedCount: number;
   avCount: number;
@@ -95,7 +108,7 @@ interface ImportOutcome {
   skippedPaths: string[];
   /** New files that lie on another day than the session, by day; empty if all are from the session's day. */
   otherDays: OtherDay[];
-  view: SessionView;
+  sessionView: SessionView;
 }
 
 /** Where an undone step changed something, so that “Zeigen” (show) can jump there. */
@@ -117,7 +130,7 @@ export type HistoryTarget =
 /** Reply to moving files into another session. */
 export interface SessionMoved {
   /** The session the files were in, as it is now. */
-  view: SessionView;
+  sessionView: SessionView;
   /** The project: a new session may have come with the move. */
   project: ProjectInfo;
   /** The session the files are in now. */
@@ -127,7 +140,7 @@ export interface SessionMoved {
 /** Newly collected files that lie on another day than their session. */
 export interface OtherDay {
   /** The calendar day, “2026-09-15”. */
-  date: string;
+  plainDateString: string;
   /** The files of that day. */
   sourceIds: string[];
 }
@@ -137,6 +150,27 @@ export interface HistoryResult {
   /** Label of the step; null if there was none. */
   label: string | null;
   project: ProjectInfo;
-  view: SessionView | null;
+  sessionView: SessionView | null;
   target: HistoryTarget | null;
+}
+
+/** A step of the change log (= „Änderungsprotokoll“) with the sessions it concerns. */
+export interface ChangeLogStep extends ChangeStep {
+  /**
+   * Ids of the sessions the step changed something in: the session itself, a row with its `session_id` or a row on one
+   * of its sources. Empty for a step on the whole project (dataset details, researchers).
+   */
+  sessionIds: string[];
+}
+
+/** Which steps of the change log to fetch: a page, narrowed to one session and to a search if given. */
+export interface ChangeLogRequest {
+  /** At most this many steps. */
+  limit: number;
+  /** Only steps before this step number (the oldest step of the page before); none for the newest steps. */
+  before?: number;
+  /** Only steps that concern this session. */
+  sessionId?: string;
+  /** Only steps whose texts contain this, ignoring case: label, area, field, values before and after. */
+  query?: string;
 }

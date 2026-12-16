@@ -22,7 +22,7 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
     const { sources } = applyImport(store, session.id, plan);
-    const findSource = (n: string) => sources.find((s) => s.fileName === n)!;
+    const findSource = (fileName: string) => sources.find((source) => source.fileName === fileName)!;
 
     expect(findSource("ZOOM0004.m4a").sha256).toBe("1d4aa2011a2e5b54774409ea1c1bd432e4d366a2a848d52749a1a8074b64ed8f");
     expect(findSource("C0012.MP4").sha256).toBe("7f5b5af0b4b034c1e0821b60ca049d0dcfc298654479f53b71b6aad4c2e82bdb");
@@ -41,7 +41,7 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
       a: { sourceId: findSource("ZOOM0004.m4a").id, atMediaMs: 80_000 },
       b: { sourceId: findSource("C0012.MP4").id, atMediaMs: 20_000 },
     });
-    const getPlainDateTimeMsAt = (h: number, m: number) => createPlainDateTimeMs(2026, 9, 14, h, m);
+    const getPlainDateTimeMsAt = (hours: number, minutes: number) => createPlainDateTimeMs(2026, 9, 14, hours, minutes);
     store.addDiaryEntry({
       sessionId: session.id,
       regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id }],
@@ -57,8 +57,8 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
 
     // Then: all sources lie as in the companion log
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
-    const formatStartOf = (n: string) =>
-      toPlainTimeString(timeline.placements.get(findSource(n).id)!.startPlainDateTimeMs);
+    const formatStartOf = (fileName: string) =>
+      toPlainTimeString(timeline.placements.get(findSource(fileName).id)!.startPlainDateTimeMs);
     expect({
       "T-01": formatStartOf("Tagebuch_S01.jpg"),
       "F-001": formatStartOf("IMG_0231.jpg"),
@@ -86,17 +86,19 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     const store = ProjectStore.open(":memory:");
     const session = store.addSession({ title: "Testmarkt", date: "2026-09-14" });
     const { sources } = applyImport(store, session.id, await scanPaths([dir!]));
-    const findSource = (n: string) => sources.find((s) => s.fileName === n)!;
+    const findSource = (fileName: string) => sources.find((source) => source.fileName === fileName)!;
     store.setReferenceDevice(findSource("ZOOM0004.m4a").deviceId!);
 
     // When: analysed, then two reliable clap proposals with +2:47
     const result = await analyzeSession(store, session.id);
-    expect(result.proposals.map((p) => [p.method, p.confidence, p.impliedDeviceOffsetMs])).toEqual([
+    expect(
+      result.proposals.map((proposal) => [proposal.method, proposal.confidence, proposal.impliedDeviceOffsetMs]),
+    ).toEqual([
       ["clap", "high", 167_000],
       ["clap", "high", 167_000],
     ]);
     // When: both are confirmed, then the second clip lies correctly and the day splits into two episodes
-    for (const a of store.listAnchors(session.id)) store.confirmAnchor(a.id);
+    for (const anchor of store.listAnchors(session.id)) store.confirmAnchor(anchor.id);
 
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
     expect(toPlainTimeString(timeline.placements.get(findSource("C0013.MP4").id)!.startPlainDateTimeMs)).toBe(
@@ -105,11 +107,16 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
 
     const { episodes } = getSessionEpisodes(store, session.id);
     expect(
-      episodes.map((e) => `${toPlainTimeString(e.startPlainDateTimeMs)}–${toPlainTimeString(e.endPlainDateTimeMs)}`),
+      episodes.map(
+        (episode) =>
+          `${toPlainTimeString(episode.startPlainDateTimeMs)}–${toPlainTimeString(episode.endPlainDateTimeMs)}`,
+      ),
     ).toEqual(["10:15:00–10:17:00", "10:39:50–10:41:30"]);
     // Watchdog: the single sound at 10:36 in the silence is reported.
-    const zoom = store.listAudioAnalyses(session.id).find((a) => a.sourceId === findSource("ZOOM0004.m4a").id)!;
-    expect(zoom.loudInIdle.some((l) => l.atMediaMs === 1_260_000)).toBe(true);
+    const zoom = store
+      .listAudioAnalyses(session.id)
+      .find((analysis) => analysis.sourceId === findSource("ZOOM0004.m4a").id)!;
+    expect(zoom.loudInIdle.some((loudEvent) => loudEvent.atMediaMs === 1_260_000)).toBe(true);
     store.close();
   });
 });

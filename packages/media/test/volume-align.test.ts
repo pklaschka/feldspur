@@ -87,19 +87,19 @@ describeWithFFmpeg("Einrasten", () => {
 
   it("finds the exact position, even at a different level", async () => {
     // Given: the same event on two devices
-    const a = join(dir, "a.wav");
-    const b = join(dir, "b.wav");
-    createSpeech(a);
+    const pathA = join(dir, "a.wav");
+    const pathB = join(dir, "b.wav");
+    createSpeech(pathA);
     // The same event, 1.234 s later on the second device, 18 dB quieter.
-    createSpeech(b, { delayMs: 1234, volumeDb: -18 });
+    createSpeech(pathB, { delayMs: 1234, volumeDb: -18 });
     // Roughly dragged: 180 ms off.
     // When: dragged 180 ms off by hand and snapped
     const refined = await refineAlignment({
-      aPath: a,
+      aPath: pathA,
       positionInAMediaMs: 5000,
-      bPath: b,
+      bPath: pathB,
       positionInBMediaMs: 5000 + 1234 + 180,
-      searchMs: 600,
+      searchDurationMs: 600,
     });
     // Then: B lies correctly to within 4 ms
     expect(refined).not.toBeNull();
@@ -109,26 +109,28 @@ describeWithFFmpeg("Einrasten", () => {
 
   it("copes close to the start of the file", async () => {
     // Given: the same event, in B only 0.2 s after the start of the file
-    const a = join(dir, "a2.wav");
-    const b = join(dir, "b2.wav");
-    createSpeech(a, { delayMs: 3000 });
-    createSpeech(b, { delayMs: 200 });
+    const pathA = join(dir, "a2.wav");
+    const pathB = join(dir, "b2.wav");
+    createSpeech(pathA, { delayMs: 3000 });
+    createSpeech(pathB, { delayMs: 200 });
     // When: snapped with a large search window
     const refined = await refineAlignment({
-      aPath: a,
+      aPath: pathA,
       positionInAMediaMs: 3400,
-      bPath: b,
+      bPath: pathB,
       positionInBMediaMs: 700,
-      searchMs: 1500,
+      searchDurationMs: 1500,
     });
     // Then: B still lies correctly to within 4 ms
     expect(Math.abs(refined!.positionInBMediaMs - 600)).toBeLessThanOrEqual(4);
   });
 
   it("bestLag finds a sequence shifted by 37 steps", () => {
-    const a = Float32Array.from({ length: 400 }, (_, i) => (Math.sin(i * 0.37) + Math.sin(i * 0.11) > 0.8 ? -20 : -60));
-    const b = new Float32Array(600).fill(-60);
-    b.set(a, 100 + 37);
-    expect(findBestLag(a, b, 100)!.lag).toBe(37);
+    const dbA = Float32Array.from({ length: 400 }, (_, index) =>
+      Math.sin(index * 0.37) + Math.sin(index * 0.11) > 0.8 ? -20 : -60,
+    );
+    const dbB = new Float32Array(600).fill(-60);
+    dbB.set(dbA, 100 + 37);
+    expect(findBestLag(dbA, dbB, 100)!.lag).toBe(37);
   });
 });

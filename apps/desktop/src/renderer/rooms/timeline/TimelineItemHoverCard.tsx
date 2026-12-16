@@ -56,10 +56,10 @@ export function TimelineItemHoverCard({ id, tracks, container }: TimelineItemHov
     element.addEventListener("focusin", showItemOf, { signal: listening.signal });
     return () => listening.abort();
   }, [container]);
-  const item = tracks.flatMap((track) => track.timelineItems).find((candidate) => candidate.id === itemId);
+  const hoveredItem = tracks.flatMap((track) => track.timelineItems).find((candidate) => candidate.id === itemId);
   return (
     <Tooltip id={id} describes>
-      {item && <ItemSummary item={item} />}
+      {hoveredItem && <ItemSummary item={hoveredItem} />}
     </Tooltip>
   );
 }
@@ -70,14 +70,16 @@ function ItemSummary({ item }: { item: TimelineItem }) {
   const { source } = item;
   // A diary entry lies on the axis only with the stretch it looks back on (`getTracks`), so `window` is there.
   const startPlainDateTimeMs =
-    item.kind === "diaryEntry" ? item.diaryEntry.window!.fromPlainDateTimeMs : (source.startPlainDateTimeMs ?? 0);
+    item.kind === "diaryEntry"
+      ? item.diaryEntry.lookbackRange!.startPlainDateTimeMs
+      : (source.startPlainDateTimeMs ?? 0);
   const endPlainDateTimeMs =
     item.kind === "diaryEntry"
-      ? item.diaryEntry.window!.toPlainDateTimeMs
+      ? item.diaryEntry.lookbackRange!.endPlainDateTimeMs
       : (source.endPlainDateTimeMs ?? startPlainDateTimeMs);
   const startPlainTimeString = toPlainTimeString(startPlainDateTimeMs);
   const endPlainTimeString = toPlainTimeString(endPlainDateTimeMs);
-  const duration = formatDurationDigits(endPlainDateTimeMs - startPlainDateTimeMs);
+  const durationText = formatDurationDigits(endPlainDateTimeMs - startPlainDateTimeMs);
   return (
     <span className={styles.timelineItemHoverCard}>
       <strong>
@@ -88,8 +90,8 @@ function ItemSummary({ item }: { item: TimelineItem }) {
         {item.kind === "moment" ? (
           startPlainTimeString
         ) : (
-          <Trans comment="On the card of an item of the time axis; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss; {duration}: its length as m:ss or h:mm:ss">
-            {startPlainTimeString} – {endPlainTimeString} · {duration}
+          <Trans comment="On the card of an item of the time axis; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss; {durationText}: its length as m:ss or h:mm:ss">
+            {startPlainTimeString} – {endPlainTimeString} · {durationText}
           </Trans>
         )}
       </span>

@@ -48,8 +48,35 @@ flowchart LR
 
 - Zeitbelege kommen als Moment (Zeitstempel mit Zone) oder als Wanduhrzeit (Dateiname, EXIF, Ansage). `resolve.ts`
   setzt daraus die Position jeder Aufnahme auf der Zeitachse (`Placement.startPlainDateTimeMs`).
+  `Placement.clock` sagt, nach welcher Uhr sie liegt (`EvidenceClock`): `device` rückt mit, wenn die Uhr des Geräts
+  neu abgeglichen wird (auch eine Bestätigung, die einem Beleg der Geräteuhr folgt, und Folgeaufnahmen und weitere
+  Bilder einer Seite, die an so einer Datei hängen), `reference` ist schon Bezugszeit und bleibt (Projektdateien vor
+  Migration 22 speicherten dafür `true`).
+- Was die Geräteuhr für eine Datei zeigte, liest jeder Abgleich aus demselben Beleg: `findDeviceClockEvidence` (der
+  genaueste eingeschaltete Beleg der Geräteuhr, bei gleicher Genauigkeit nach Art) und
+  `getDeviceClockStartPlainDateTimeMs` (Anzeige am Dateianfang, mit Zeitzone und Datumskorrektur, ohne Abweichung).
+  Anker, angesagte Uhrzeiten, eine abgelesene Uhrzeit von Hand und die Ansicht für die Oberfläche
+  (`SourceView.deviceClockStartPlainDateTimeMs`) rechnen damit, damit gezeigte und gespeicherte Abweichung gleich sind.
 - Eine Stelle in einer Aufnahme liegt auf der Zeitachse bei `startPlainDateTimeMs + atMediaMs`. Gespeichert wird die
   Stelle in der Datei (Mitschrift, Notizen, Episoden von Hand), damit sie beim späteren Abgleich der Uhren mitwandert.
+- Wo Dateien vor einer Änderung lagen, wird ebenso wenig gespeichert: `History.readBeforeLastStep(read)`
+  (`src/db/history.ts`) spielt die Umkehrung des letzten Schritts in einer Transaktion ab, die immer zurückgerollt
+  wird, und liest dabei. Daten, Verlauf und Änderungsprotokoll bleiben, wie der Schritt sie ließ.
+- Eine Uhrzeit ohne Datum (von Hand, angesagt, abgelesen) bekommt ihren Tag von `getPlainDateTimeMsNear`: der Tag des
+  Einsatzes oder einer daneben, je nachdem, welcher sie der Stelle (oder den Aufnahmen des Einsatzes) am nächsten
+  bringt. Wonach sie sich richtet, sagt `getPlainDateTimeRangeNearPoint`: die Stelle, wo ihre Datei jetzt liegt, für
+  eine Datei ohne Lage die Spanne der Aufnahmen (`getRecordingsPlainDateTimeRange`). Hauptprozess und Oberfläche nehmen
+  beide diese Regel, damit gezeigte und gespeicherte Abweichung gleich sind.
 - Rechnen über Tage und Uhrzeiten geht über Temporal und die Helfer in `src/time.ts` (`addDays`, `countDaysBetween`,
   `toPlainDateTime`, `toPlainDateTimeMs`), nicht über `86_400_000`.
 - In der Projektdatei und über IPC bleiben es Zahlen; die Spalten tragen dieselbe Skala im Namen.
+
+## Wenn die Projektdatei nichts annimmt
+
+Jeder Schritt läuft in `History.record` (`src/db/history.ts`) als eine Transaktion. Lehnt der Speicher das Schreiben
+ab (Laufwerk weg, schreibgeschützt, voll, gesperrt; erkannt am Ergebniscode von SQLite), rollt SQLite den Schritt ganz
+zurück, und `record` wirft `core/db/save.changeNotSaved` mit Schritt, Pfad und Grund (`src/db/save-failure.ts`). Jeder
+andere Fehler eines Schritts kommt unverändert durch. Die Oberfläche bindet `@feldspur/core/save-failure` ein (ohne
+SQLite) und zeigt den Fehler im Band „Nicht gespeichert“ mit „Erneut versuchen“
+(`apps/desktop/src/renderer/shell/README.md`). Rückgängig und Wiederholen sind davon ausgenommen: sie melden einen
+solchen Fehler weiter als unerwartet.

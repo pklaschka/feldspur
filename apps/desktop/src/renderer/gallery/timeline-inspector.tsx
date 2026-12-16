@@ -2,34 +2,38 @@
  * States of the gallery for the sidebar of a file in the room “Zeitachse” (`FileInspector`). Listed by `timeline.tsx`
  * among the room's states.
  */
-import type { EvidenceRow, SessionView, SourceRow } from "../../shared/api.ts";
+import type { EvidenceKind } from "@feldspur/core";
+import type { EvidenceView, SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
+import { createFailure } from "./errors.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
+/** The row of the phone in the table of clocks, whose suggestion waits. */
+const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
+
 /** The sidebar, for the steps that act in it. */
 const INSPECTOR = 'aside[aria-label="Ausgewählte Datei"]';
 
 /** A piece of evidence of the tripod camera's second video as the view lists it. */
 function createEvidence(
-  source: SourceRow,
-  given: Pick<EvidenceRow, "id" | "kind" | "chosen" | "enabled">,
-): EvidenceRow {
+  source: SourceView,
+  given: Pick<EvidenceView, "id" | "chosen" | "enabled"> & { kind: EvidenceKind },
+): EvidenceView {
   const startPlainDateTimeMs = source.startPlainDateTimeMs!;
   const uncertaintyMs = given.kind === "metadata" ? 1000 : 60_000;
   return {
     ...given,
-    detail: "",
     raw: "",
     own: given.kind === "spoken",
     derived: false,
     uncertaintyMs,
     compare: {
       evidenceId: given.id,
-      kind: given.kind as never,
+      kind: given.kind,
       startPlainDateTimeMs,
       uncertaintyMs,
       // The camera's clock runs ahead, so it showed a later time than it was; an announced time is true already.
@@ -39,7 +43,7 @@ function createEvidence(
       correctionMs: given.kind === "metadata" ? source.correctionMs : 0,
       differenceMs: 0,
       allowedMs: uncertaintyMs,
-      verdict: "ok" as never,
+      verdict: given.chosen ? "chosen" : "agrees",
       enabled: given.enabled,
     },
   };
@@ -48,7 +52,7 @@ function createEvidence(
 /** The session with a video whose place rests on its metadata, with an announced time switched off beside it. */
 export const VIEW_WITH_EVIDENCE: SessionView = {
   ...VIEW,
-  rows: VIEW.rows.map((source) =>
+  sources: VIEW.sources.map((source) =>
     source.id === "v2"
       ? {
           ...source,
@@ -69,15 +73,60 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
   ),
 };
 
+/** The same session before the audio analysis: the volume level of its second video is not measured yet. */
+const VIEW_WITH_UNMEASURED_VOLUME: SessionView = {
+  ...VIEW_WITH_EVIDENCE,
+  sources: VIEW_WITH_EVIDENCE.sources.map((source) =>
+    source.id === "v2" && source.volume
+      ? { ...source, volume: { ...source.volume, volumeLevelDb: null, isVolumeLevelMeasured: false, appliedGainDb: 0 } }
+      : source,
+  ),
+};
+
+/** The same session, its second video running longer than an hour (1:19:04): the sidebar names its length in hours. */
+export const VIEW_WITH_LONG_RECORDING: SessionView = {
+  ...VIEW_WITH_EVIDENCE,
+  sources: VIEW_WITH_EVIDENCE.sources.map((source) =>
+    source.id === "v2" ? { ...source, durationMs: 4_744_000 } : source,
+  ),
+};
+
 /** The states of the sidebar. */
 export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
   {
     id: "timeline-file-inspector",
     design: "zeitachse-datei",
     group: "rooms/timeline",
-    title: "Time axis with the sidebar of the selected video: where it lies, why, and its time evidence",
+    title:
+      "Time axis with the sidebar of the selected video: where it lies, why, and its time evidence; beside it the narrow table of clocks with only marks and each row's main button",
     render: withPicturesAndPlayableRecordings(
       showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+    ),
+  },
+  {
+    id: "timeline-file-inspector-clock-menu",
+    group: "rooms/timeline",
+    title:
+      "Narrow table of clocks beside the sidebar with the menu of the phone open: it offers what the row's hidden buttons do",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [{ click: `${PHONE_ROW_SELECTOR} button[aria-haspopup="menu"]` }],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-inspector-context",
+    group: "rooms/timeline",
+    title: "Sidebar of a diary kept as context: it belongs to the whole day instead of having a place",
+    render: withPicturesAndPlayableRecordings(showApp(`${ROOM}?source=t2`, { getSession: async () => VIEW })),
+  },
+  {
+    id: "timeline-file-inspector-long-recording",
+    group: "rooms/timeline",
+    title: "Sidebar of a video longer than an hour: its length in hours (“1:19:04 Std.”)",
+    render: withPicturesAndPlayableRecordings(
+      showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_LONG_RECORDING }),
     ),
   },
   {
@@ -102,6 +151,54 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
       showAfterSteps(
         [{ click: `${INSPECTOR} details:first-of-type summary` }],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-volume-unmeasured",
+    group: "rooms/timeline",
+    title: "Sidebar of a video whose volume level is not measured yet: “Pegel messen” under the sentence",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [{ click: `${INSPECTOR} details:first-of-type summary` }],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_UNMEASURED_VOLUME }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-volume-measuring",
+    group: "rooms/timeline",
+    title: "Sidebar of a video while its volume level is being measured: the button rests and says so",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${INSPECTOR} details:first-of-type summary` },
+          { click: `${INSPECTOR} details:first-of-type p + div button` },
+        ],
+        showApp(`${ROOM}?source=v2`, {
+          getSession: async () => VIEW_WITH_UNMEASURED_VOLUME,
+          // Never answers: the state shows the measurement under way.
+          measureVolumeLevel: () => new Promise(() => {}),
+        }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-volume-measure-failed",
+    group: "rooms/timeline",
+    title: "Sidebar of a video whose volume level could not be measured: the reason under “Pegel messen”",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${INSPECTOR} details:first-of-type summary` },
+          { click: `${INSPECTOR} details:first-of-type p + div button` },
+        ],
+        showApp(`${ROOM}?source=v2`, {
+          getSession: async () => VIEW_WITH_UNMEASURED_VOLUME,
+          measureVolumeLevel: async () => {
+            throw createFailure("media/process.toolFailed", "outside", { tool: "ffmpeg" });
+          },
+        }),
       ),
     ),
   },

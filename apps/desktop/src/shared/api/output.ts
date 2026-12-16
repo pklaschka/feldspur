@@ -9,12 +9,13 @@ import type { WireError } from "@feldspur/core/errors";
 import type {
   EntryOrigin,
   ExportFileProgress,
+  ExportStep,
   ImageRef,
   MontagePosition,
   MontagePreview,
   SessionTranscriptKind,
 } from "@feldspur/media";
-import type { OriginalsCheck } from "./material.ts";
+import type { OriginalsCheck } from "./originals.ts";
 
 /** A finished export. */
 export interface ExportOutcome {
@@ -32,33 +33,52 @@ interface ExportCancelled {
 }
 
 /**
- * The originals check (first step of the export) found something; nothing has been written yet. parent is the chosen
- * folder: “Trotzdem ausgeben” (export anyway) goes there with dir = parent without asking again.
+ * The originals check (first step of the export) found something; nothing has been written yet. `parentDir` is the
+ * chosen folder: “Trotzdem ausgeben” (export anyway) goes there with `dir = parentDir` without asking again.
  */
 interface ExportNeedsDecision {
   originals: OriginalsCheck;
-  parent: string;
+  parentDir: string;
 }
 
 /** What `exportSession` replies: finished, cancelled or stopped by the originals check. */
 export type ExportRunResult = ExportOutcome | ExportCancelled | ExportNeedsDecision;
 
+/** How the export of one session ended in “Alle Einsätze ausgeben…” (export all sessions). */
+const PROJECT_EXPORT_OUTCOMES = {
+  /** Newly exported. */
+  written: true,
+  /** Already in the folder in its current state; nothing was written. */
+  unchanged: true,
+  /** Nothing to export: no source has a time of day. */
+  empty: true,
+  /** The originals check found something; the person decides (`originalsCheckCounts`, `blocking`). */
+  held: true,
+  /** An error stopped it (`error`). */
+  failed: true,
+  /** Cancelled while it ran. */
+  cancelled: true,
+  /** Not started any more after a cancel. */
+  pending: true,
+} as const satisfies Record<string, true>;
+
+/** How the export of one session ended: a key of `PROJECT_EXPORT_OUTCOMES`. */
+export type ProjectExportOutcome = keyof typeof PROJECT_EXPORT_OUTCOMES;
+
 /** A session in the result of “Alle Einsätze ausgeben…” (export all sessions, issue #209). */
 export interface ProjectExportSession {
   sessionId: string;
   title: string;
-  /** Kalendertag, "2026-09-14". */
-  date: string;
-  /**
-   * “written” = newly exported, “unchanged” = already in the folder in its current state, “empty” = nothing to export
-   * (no source with a time of day), “held” = the originals check found something, “failed” = error, “cancelled” =
-   * cancelled during it, “pending” = not started any more after a cancel.
-   */
-  outcome: "written" | "unchanged" | "empty" | "held" | "failed" | "cancelled" | "pending";
+  /** Calendar day, "2026-09-14". */
+  plainDateString: string;
+  outcome: ProjectExportOutcome;
   /** Name of the subfolder if the session lies in the project folder. */
   folder?: string;
-  /** For “held”: what the originals check found, in one sentence. */
-  detail?: string;
+  /**
+   * For “held”: what the originals check found, as numbers of originals; `blockingCount` are missing or unreadable,
+   * `warningCount` changed or missing in a way that “Trotzdem ausgeben” (export anyway) may accept.
+   */
+  originalsCheckCounts?: { blockingCount: number; warningCount: number };
   /** For “failed”: the error; the UI shows it like any error. */
   error?: WireError;
   /**
@@ -110,7 +130,7 @@ export type ProjectExportRequest = ExportChoices & {
 
 /**
  * All switches of the “Ausgeben” (export) step in one place. A new option only goes here (see AGENTS.md, “Neue
- * Ausgabe-Option”); the main process reads it in `exportSettings` (`apps/desktop/src/main/export.ts`).
+ * Ausgabe-Option”); the main process reads it in `getExportSettings` (`apps/desktop/src/main/export-settings.ts`).
  */
 export interface ExportRequestOptions {
   /** Write the montage video; without it, only the session transcript and companion log. */
@@ -158,23 +178,13 @@ export type ExportChoices = Pick<ExportRequestOptions, "video"> &
 /** Request from the UI: the selection including target folder and handling of the check. */
 export type ExportRequest = ExportChoices & Pick<ExportRequestOptions, "reuseDir" | "dir" | "acceptOriginals">;
 
-export type { ExportStatus } from "@feldspur/media";
-
-/** First step of every export, after choosing the folder: check originals with a checksum (done/total in bytes). */
-export const EXPORT_CHECK_STEP = "Originale prüfen";
-
-/**
- * Second step of an export with montage video, only if volume levels are missing (done/total in sources). The `media`
- * package reports the same name again before the video if a level is still missing then
- * (`packages/media/src/export.ts`).
- */
-export const EXPORT_LEVELS_STEP = "Lautstärke messen";
+export type { ExportStatus, ExportStep } from "@feldspur/media";
 
 /** Progress of the running export (`onExportProgress`). */
 export interface ExportProgress {
   sessionId: string;
-  /** Name of the work step as displayed (e.g. `EXPORT_CHECK_STEP`). */
-  step: string;
+  /** The running work step; the UI writes its name. What `done` and `total` count depends on it (`EXPORT_STEPS`). */
+  step: ExportStep;
   done: number;
   total: number;
   /**
@@ -182,7 +192,7 @@ export interface ExportProgress {
    * written.
    */
   files?: ExportFileProgress[];
-  /** Only in the “Montagevideo” step: segment and time of day of the field day where the montage currently is. */
+  /** Only in the step `montageVideo`: segment and time of day of the field day where the montage currently is. */
   montage?: MontagePosition;
 }
 
@@ -193,8 +203,8 @@ export type { EntryOrigin, MontagePreview, PreviewMedia, PreviewShot } from "@fe
 
 /**
  * What the “Vorschau” (preview) step shows (issue #131): the viewer page in its app version and the montage's playlist
- * for playing from the originals. Built by `watchPreview` (`apps/desktop/src/main/export.ts`), shown by
- * `apps/desktop/src/renderer/Watch.tsx` in its own frame (`watch/frame.ts`).
+ * for playing from the originals. Built by `getWatchPreview` (`apps/desktop/src/main/export-preview.ts`), shown in its
+ * own frame by the room “Vorschau” (`apps/desktop/src/renderer/rooms/preview/`).
  */
 export interface WatchPreview {
   /** Look and content of the page (`ViewerParts` from `packages/media/src/viewer/html.ts`). */
@@ -213,24 +223,25 @@ export interface WatchPreview {
 /** A preview line, in parts, so it can be coloured as in the .docx. */
 export interface SessionTranscriptPreviewEntry {
   kind: SessionTranscriptKind;
-  /** Zeitmarke, „#00:12:04-0#“. */
-  stamp: string;
+  /** Time mark („Zeitmarke“) of the line in the montage, „#00:12:04-0#“. */
+  timeMark: string;
   plainTimeString: string;
   head: string;
   body: string;
 }
 
 /**
- * Preview of the session transcript in the “Ausgeben” (export) step (`previewExport`), without anything being written.
+ * Preview of the session transcript in the “Ausgeben” (export) step (`getSessionTranscriptPreview`), without anything
+ * being written.
  */
 export interface SessionTranscriptPreview {
   /** Common name prefix of all files of the export, also the name of the output folder. */
-  base: string;
+  baseName: string;
   /** Length of the montage. */
   durationMs: number;
   /** Number of episodes and of the short cards for skipped gaps; both 0 without episodes. */
-  episodes: number;
-  cards: number;
+  episodeCount: number;
+  cardCount: number;
   /**
    * Estimated size of the montage video in bytes; `deviceTracks` is added with “Tonspur je Gerät” (audio track per
    * device).

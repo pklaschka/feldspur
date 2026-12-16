@@ -1,4 +1,7 @@
-/* Time field (`PlainTimeInput.tsx`): as wide as its time, digits of equal width. The frame is that of every field. */
+/*
+ * Time field (`PlainTimeInput.tsx`): as wide as its time, digits of equal width. The frame is that of every field,
+ * and exactly as high as a button, because the field often stands beside one (“Abspielen”, “Eintragen”).
+ */
 @layer ui {
   .plainTimeInput {
     /* As wide as the time it holds, frame included: hh:mm, or hh:mm:ss with seconds. */
@@ -6,6 +9,7 @@
     --seconds-width: 5.75rem;
 
     inline-size: var(--minutes-width);
+    block-size: var(--control-height);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.01em;
 

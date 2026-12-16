@@ -4,10 +4,12 @@
  * states.
  */
 import type { CitationInfo, ProjectInfo, ProjectSession, RecentProject, SessionView } from "../../shared/api.ts";
-import { ANCHORS, getSessionPlainDateTimeMs, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
+import { ANCHORS, DEVICES, PROPOSALS } from "./material-devices-fixture.ts";
+import { getSessionPlainDateTimeMs, SOURCES } from "./material-fixture.ts";
 import { toMilliseconds } from "@feldspur/core/time";
 
-const createProjectSession = (id: string, title: string, date: string): ProjectSession => ({
+/** A session of the sample project, at the zoo in Berlin, without extra fields or dataset details of its own. */
+export const createProjectSession = (id: string, title: string, date: string): ProjectSession => ({
   id,
   title,
   date,
@@ -43,34 +45,54 @@ const createRecentProject = (name: string, missing = false): RecentProject => ({
   openedAt: "2026-09-21T16:40:00Z",
   folder: "~/Forschung",
   missing,
+  lastPlace: null,
 });
 
 /** Recently opened projects: the open one first, two others and one whose file is gone. */
 export const RECENT: readonly RecentProject[] = [
-  createRecentProject("Zoo"),
-  createRecentProject("Otter-Test"),
-  createRecentProject("Lehrforschung Sommersemester"),
+  {
+    ...createRecentProject("Zoo"),
+    lastPlace: {
+      kind: "session",
+      sessionId: SESSION_ID,
+      room: "transcription",
+      sessionTitle: "Zoo, erster Tag",
+      sessionPlainDateString: "2026-09-14",
+      sourceId: "v1",
+      sourceLabel: "V-01",
+    },
+  },
+  { ...createRecentProject("Otter-Test"), lastPlace: { kind: "project", part: "log" } },
+  { ...createRecentProject("Lehrforschung Sommersemester"), lastPlace: { kind: "overview" } },
   createRecentProject("Verschwunden", true),
 ];
 
 /** The running app as the bar's foot names it. */
-export const CITATION: CitationInfo = { version: "0.6.0", released: "2026-12-01", versionDoi: null };
+export const CITATION: CitationInfo = { version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null };
+
+/** The sample session's sound and video recordings: all of them analysed. */
+const RECORDING_COUNT = SOURCES.filter((source) => source.kind === "audio" || source.kind === "video").length;
 
 /**
- * What a session holds, as far as the frame and the rooms built so far need it. Devices and files are complete
- * (`material-fixture.ts`); of the rest only the fields in use are filled, and the rooms extend this as they are built.
+ * What a session holds, complete as the main process answers it (`getSessionView`): devices and files from
+ * `material-fixture.ts`, a transcript, one diary entry, no context, notes or episodes yet.
  */
-export const VIEW = {
+export const VIEW: SessionView = {
   session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
-  diaryLookbackMin: 15,
-  analyzedCount: SOURCES.filter((row) => row.kind === "audio" || row.kind === "video").length,
-  rows: SOURCES,
+  diaryLookbackMinutes: 15,
+  analyzedCount: RECORDING_COUNT,
+  avCount: RECORDING_COUNT,
+  sources: SOURCES,
   allDevices: DEVICES,
   devices: DEVICES.filter((device) => device.kind !== "diary"),
   anchors: ANCHORS,
+  placementsBeforeChange: [],
   proposals: PROPOSALS,
+  conflictGroups: [],
+  context: [],
   transcript: [
     {
+      id: "line-v2-1",
       sourceId: "v2",
       atMediaMs: 410_000,
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 2),
@@ -78,6 +100,7 @@ export const VIEW = {
       text: "Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
     },
     {
+      id: "line-a1-1",
       sourceId: "a1",
       atMediaMs: 2_291_000,
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 11),
@@ -92,18 +115,27 @@ export const VIEW = {
       number: 2,
       shortText: "… „Seit die Zufahrt frei bleiben muss, ist alles enger.“ (Feuerwehr)",
       fullText: "",
-      notedAt: "10:56",
-      window: {
-        fromPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
-        toPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
+      notedAtPlainTimeString: "10:56",
+      lookbackRange: {
+        startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
+        endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
       },
-      regions: [{ sourceId: "t2", pageLabel: "S. 2" }],
+      lookbackMinutes: null,
+      mode: "short",
+      regions: [{ sourceId: "t2", pageNo: 2, pageNoOwn: false, x: 0.1, y: 0.2, width: 0.8, height: 0.3 }],
+      role: "timeline",
+      title: "",
+      contextMade: "",
+      refs: [],
+      contextPosition: null,
     },
   ],
   episodes: null,
   gaps: [],
-  episodeEdits: 0,
-} as unknown as SessionView;
+  episodeEditCount: 0,
+  montageFormat: { height: 720, fps: 25 },
+  projectDataset: {},
+};
 
 /** Values per second of a made-up envelope, as the main process gives them. */
 const ENVELOPE_RATE = 4;
@@ -113,15 +145,17 @@ const ENVELOPE_RATE = 4;
  * The same for every run, so pictures of the gallery do not differ.
  */
 export const ENVELOPES = Object.fromEntries(
-  SOURCES.filter((row) => (row.kind === "audio" || row.kind === "video") && row.durationMs).map((row, rowIndex) => {
-    const loudnessValues = Uint8Array.from(
-      { length: Math.round((row.durationMs! / 1000) * ENVELOPE_RATE) },
-      (_, index) => {
-        const murmur = 70 + 50 * Math.sin(index / 37 + rowIndex) + 30 * Math.sin(index / 5.3);
-        const isLoudSpot = (index + rowIndex * 131) % 410 < 6;
-        return Math.max(8, Math.min(250, Math.round(isLoudSpot ? 230 : murmur)));
-      },
-    );
-    return [row.id, { rate: ENVELOPE_RATE, loudnessValues }];
-  }),
+  SOURCES.filter((source) => (source.kind === "audio" || source.kind === "video") && source.durationMs).map(
+    (source, rowIndex) => {
+      const loudnessValues = Uint8Array.from(
+        { length: Math.round((source.durationMs! / 1000) * ENVELOPE_RATE) },
+        (_, sampleIndex) => {
+          const murmur = 70 + 50 * Math.sin(sampleIndex / 37 + rowIndex) + 30 * Math.sin(sampleIndex / 5.3);
+          const isLoudSpot = (sampleIndex + rowIndex * 131) % 410 < 6;
+          return Math.max(8, Math.min(250, Math.round(isLoudSpot ? 230 : murmur)));
+        },
+      );
+      return [source.id, { rate: ENVELOPE_RATE, loudnessValues }];
+    },
+  ),
 );

@@ -10,7 +10,9 @@ dem Fehler des letzten Versuchs.
 
 **Start** (`Start.tsx`, `Recent.tsx`): wofür Feldspur da ist, die zwei Wege hinein und „Zuletzt geöffnet“. Ein Eintrag
 lässt sich aus der Liste nehmen (die Datei bleibt, der Fokus geht zum Nachbarn, die Ansage sagt es); ein Projekt,
-dessen Datei fehlt, bleibt stehen und sagt das. Scheitert das Öffnen, steht der Grund auf der Seite, darunter der
+dessen Datei fehlt, bleibt stehen und sagt das. Unter dem Namen steht, wo die Arbeit stehen blieb („zuletzt: 14.09.
+Wochenmarkt · Transkription von V-02“, `LastPlaceSentence.tsx`), aus Werten des Hauptprozesses: Raum, Name und Tag
+des Einsatzes und, wo ein Raum an einer Datei arbeitet, ihr Kürzel. Scheitert das Öffnen, steht der Grund auf der Seite, darunter der
 Ausweg „Sicherung als Kopie öffnen…“. Die Befehle hängt an, wer Ergebnis und Fehler zeigt: ohne Projekt die
 Startseite, mit Projekt das Projektmenü der Leiste (`shell/ProjectMenu.tsx`).
 
@@ -19,10 +21,16 @@ setzt `SessionActionsProvider` um das offene Projekt; Leiste, Kopf und Übersich
 sie wollen. Die Dialoge werden dort einmal gezeichnet, und die Befehle (`SESSION_COMMANDS`: neuer Einsatz mit
 Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 
-- **Neuer Einsatz** (`NewSession.tsx` mit dem Formular aus `NewSessionForm.tsx`, im leeren Projekt `FirstSession.tsx`): Name, Datum, Ort. Im leeren Projekt steht das Formular direkt in der Übersicht,
-  daneben die Vorschau der Kopfzeile und die fünf Räume als Ausblick (#196). Danach öffnet sich der Einsatz im Material.
-- **Einsatzdaten** (`SessionDetails.tsx`, `ExtraFields.tsx`; Zeitzonen aus `i18n`): Ein Feld wird gespeichert, wenn man es
-  verlässt; der Fuß sagt „Gespeichert“. „Änderungen verwerfen“ stellt den Stand vom Öffnen wieder her. Was sich nicht
+- **Neuer Einsatz** (`SessionActions.tsx`, `NewSessionFields.tsx`; Entwurf `neu`): Der Befehl legt den Einsatz sofort
+  an, als „Neuer Einsatz“ mit dem heutigen Datum, und öffnet ihn im Material. Im Kopf stehen dann Name (markiert zum
+  Überschreiben), Datum und Ort als Felder; Enter oder Verlassen speichert, was sich geändert hat, Esc lässt den
+  Einsatz, wie er angelegt wurde. Rückgängig nimmt den ganzen Einsatz zurück. Im leeren Projekt steht stattdessen das
+  Formular `NewSessionForm.tsx` direkt in der Übersicht (`FirstSession.tsx`), daneben die Vorschau der Kopfzeile und
+  die fünf Räume als Ausblick (#196).
+- **Einsatzdaten** (`SessionDetails.tsx`, das Formular `SessionDetailsForm.tsx`, Entwurf und Speichern in
+  `sessionDetailsDraft.ts`, `ExtraFields.tsx`; Zeitzonen aus `i18n`): Ein Feld wird gespeichert, wenn man es
+  verlässt; der Fuß sagt „Gespeichert“. „Dabei waren“ (`PresentResearchers.tsx`) wählt aus den Forschenden des Projekts
+  und speichert jede Wahl sofort; wer dabei war, steht bei den Forschenden (`presentSessionIds`). „Änderungen verwerfen“ stellt den Stand vom Öffnen wieder her. Was sich nicht
   speichern lässt (kein Name), sagt das Feld. Jedes Speichern ist ein Schritt im Verlauf.
 - **Umbenennen** (`SessionName.tsx`): Der Name im Kopf wird zum Feld. Enter oder Verlassen speichert, Esc und ein leeres
   Feld behalten den alten Namen.
@@ -34,16 +42,17 @@ Projekt ohne Einsatz.
 
 **Übersicht** (`Overview.tsx`): Die Zahlen zählt der Hauptprozess bei jedem Öffnen neu (`getProjectOverviewQuery`).
 
-- **Feldkalender** (`FieldCalendar.tsx`, `CalendarRow.tsx`, `CalendarMarkSign.tsx`, `calendar.ts`): alle Einsätze untereinander auf einer
+- **Feldkalender** (`FieldCalendar.tsx`, `CalendarRow.tsx`, `CalendarSessionFacts.tsx`, `CalendarMarkSign.tsx`, `FieldCalendarLegend.tsx`, `calendar.ts`): alle Einsätze untereinander auf einer
   Uhrzeit-Achse, auf Wunsch nach Ort gruppiert (gemerkt). Ein Klick in eine Spur öffnet die Zeitachse an dieser Uhrzeit
   (`?plainDateTimeMs=` in der Adresse), mit der Tastatur an der ersten Marke. Das Häkchen entscheidet, was in Kennwerte und
   gespeicherte Grafik eingeht. Die Arten unterscheiden sich in der Form (Balken, Raute, Strich), nicht nur in der Farbe.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
 
-**Projekt und Datensatz** (`ProjectSettings.tsx`): fünf Teile mit eigener Adresse unter `/project`
+**Projekt und Datensatz** (`ProjectSettings.tsx`, Entwurf `projekt`): fünf Teile mit eigener Adresse unter `/project`
 (`/project/dataset`, `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`); `/project`
-allein führt zu den Angaben zum Datensatz.
+allein führt zu den Angaben zum Datensatz. Die Teile stehen wie im Entwurf links in einer Spalte; die Zeichen des
+Entwurfs vor den Einträgen fehlen, weil `ui` sie nicht hat (Abweichung).
 
 - **Forschende** (`Researchers.tsx`, `ResearcherDialog.tsx`, `useResearchers.ts`): wer im Feld war, mit Kürzel, ORCID iD
   und den geführten Geräten. Ein Gerät gibt es je Einsatz neu; gleiche Geräte (Name und Art) fasst der Hauptprozess zu
@@ -58,19 +67,33 @@ allein führt zu den Angaben zum Datensatz.
   ist ein Schritt für Rückgängig. Die Werte rechnet `main/project-originals.ts`; der laufende Vorgang liegt im
   Zwischenspeicher (`platform/file-check.ts`) und überdauert das Verlassen der Seite.
 
-- **Sicherungen** (`Backups.tsx`): neueste oben, jede öffnet sich als eigenständige Kopie. Die Liste wird bei jedem
-  Öffnen neu gefragt, weil Feldspur von selbst sichert.
-- **Änderungsprotokoll** (`ChangeLog.tsx`): jeder Schritt mit den Werten vorher und nachher, seitenweise geladen, als
-  CSV speicherbar. Sein Schlüssel im Zwischenspeicher liegt unter dem des Verlaufs, also ist es nach jeder Änderung
-  aktuell. Die Namen für Bereiche und Felder kommen aus `shared/changelog.ts` und bleiben deutsch bis zur Stufe
-  „Englisch“.
+- **Sicherungen** (`Backups.tsx`, Entwurf `projekt-sicherungen`): neueste oben, die ersten sechs, darunter „4 ältere
+  Sicherungen zeigen“. Im Kopf „Ordner zeigen“ und „Jetzt sichern“; das schreibt ohne Rückfrage eine Sicherung von
+  Hand in den Sicherungsordner und meldet den Pfad. Jede Sicherung öffnet sich als eigenständige Kopie: „Als Kopie öffnen“ zeigt
+  unter der Zeile ein Blatt (`BackupCopy.tsx`, Entwurf `projekt-sicherung-kopie`) mit dem vorgeschlagenen Ort der
+  Kopie (`copyPath` aus dem Hauptprozess), „Speicherort ändern…“ fragt den Dialog des Systems. Die Liste wird bei jedem
+  Öffnen neu gefragt, weil Feldspur von selbst sichert. Die Spalte „Letzte Änderungen in diesem Stand“
+  (`BackupLatestChangesSentence.tsx`) liest der Hauptprozess nach der Zeit aus dem Änderungsprotokoll des offenen Projekts,
+  ohne die Sicherungen zu öffnen (`getBackupLatestChanges` in `main/changelog.ts`, Kosten dort).
+- **Änderungsprotokoll** (`ChangeLog.tsx`, Entwurf `projekt-protokoll`): eine Tabelle mit Wann, Einsatz, Was und
+  Änderung; die letzte Zelle klappt die Werte vorher und nachher auf. Seitenweise geladen, als CSV speicherbar. Jeder Schritt nennt seine Einsätze, die der Hauptprozess aus `session_id` oder `source_id` der
+  geänderten Zeilen bestimmt (`getChangeLogSteps` in `main/changelog.ts`); Einsatz und Suche stehen als
+  `?session=…&query=…` in der Adresse und werden im Hauptprozess angewandt (`ChangeLogFilter.tsx`, Einsätze als
+  `FilterChips` aus `ui`). Sein Schlüssel im
+  Zwischenspeicher liegt unter dem des Verlaufs, also ist es nach jeder Änderung aktuell. Bereiche, Felder, Arten der Änderung und Werte schreibt
+  `changeLogTexts.ts` in der Sprache der Oberfläche, nach denselben Wertelisten wie die deutschen Namen der CSV in
+  `shared/changelog.ts`; die Beschriftung eines Schritts steht deutsch in der Projektdatei und erscheint, wie sie ist.
 - **Angaben zum Datensatz** (`DatasetPage.tsx`, #206): fürs ganze Projekt, daneben die Vorschau, wie sie im Kopf jeder
   Ausgabe stehen. Ein Feld wird gespeichert, wenn man es verlässt, eine Auswahl sofort; jede Speicherung ist ein
   Schritt für Rückgängig, und das Formular folgt, wenn Rückgängig das Projekt ändert.
 
 - `DatasetFields.tsx`: die acht Felder in drei Gruppen, gemeinsam für Projekt und Einsatz. Welche Felder es gibt,
   steht in `packages/media/src/dataset.ts`.
-- `PeopleField.tsx`: Personen als Zeilen mit Name und ORCID iD. Gespeichert wird ein Text mit einer Person je Zeile.
+- `PeopleField.tsx`: Personen als Zeilen mit Name und ORCID iD (eine Zeile in `PersonRow.tsx`, die Zeilen und ihre
+  Änderungen in `usePersonDrafts.ts`, was an einer Zeile falsch sein kann in `personProblems.ts`). Gespeichert wird
+  ein Text mit einer Person je Zeile. Darunter (`AddPersonArea.tsx`) „Person aus „Forschende“ hinzufügen“
+  (`AddPersonMenu.tsx`): ein Menü mit den Forschenden des Projekts, das
+  Name und ORCID iD übernimmt, und „Andere Person eintragen“ für jemanden, der dort nicht steht.
 - `DatasetPreview.tsx`: dieselben Zeilen, die die Ausgabe schreibt (`getDatasetLines`), im Wortlaut der Ausgabe.
 - `SessionDataset.tsx`: der Teil der Einsatzdaten für das, was nur für einen Einsatz gilt. Leere Felder zeigen
   kursiv, was aus dem Projekt gilt.

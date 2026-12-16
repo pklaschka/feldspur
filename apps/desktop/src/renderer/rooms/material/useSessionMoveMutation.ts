@@ -20,13 +20,13 @@ interface SessionMoveRequest {
  */
 export function useSessionMoveMutation(sessionId: string) {
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: SessionMoveRequest) => platform.moveSourcesToSession([...request.sourceIds], request.target),
     onSuccess: (reply) => {
-      setProject(client, reply.project);
-      setSessionView(client, sessionId, reply.view);
-      invalidateOtherSessionViews(client, sessionId);
+      setProject(queryClient, reply.project);
+      setSessionView(queryClient, sessionId, reply.sessionView);
+      invalidateOtherSessionViews(queryClient, sessionId);
     },
   });
 }

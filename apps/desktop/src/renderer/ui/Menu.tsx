@@ -10,7 +10,17 @@
  *
  * No submenus: a menu that needs them is a dialog or a room of its own.
  */
-import { createContext, use, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  type ToggleEvent,
+} from "react";
 import { flushSync } from "react-dom";
 import { useCommandInfo, type Command } from "../commands/index.ts";
 import { Button, IconButton, type ButtonProps } from "./Button.tsx";
@@ -22,19 +32,36 @@ import styles from "./Menu.module.css";
 /** Closes the menu an entry sits in. */
 const MenuContext = createContext<() => void>(() => {});
 
-const getEnabledItems = (menu: HTMLElement | null): HTMLElement[] =>
-  menu ? [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)')] : [];
+/** The entries of a menu that can be chosen, in their order. */
+const getEnabledItems = (menuElement: HTMLElement | null): HTMLElement[] =>
+  menuElement ? [...menuElement.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)')] : [];
 
 /** Which entry a key leads to from the focused one; `undefined` when the key is not one of the menu's. */
-function findTarget(key: string, items: HTMLElement[], current: number): HTMLElement | undefined {
-  if (key === "ArrowDown") return items[(current + 1) % items.length];
-  if (key === "ArrowUp") return items[(current - 1 + items.length) % items.length];
-  if (key === "Home") return items[0];
-  if (key === "End") return items.at(-1);
+function findTargetItem(key: string, menuItems: HTMLElement[], focusedIndex: number): HTMLElement | undefined {
+  if (key === "ArrowDown") return menuItems[(focusedIndex + 1) % menuItems.length];
+  if (key === "ArrowUp") return menuItems[(focusedIndex - 1 + menuItems.length) % menuItems.length];
+  if (key === "Home") return menuItems[0];
+  if (key === "End") return menuItems.at(-1);
   if (key.length !== 1 || key === " ") return undefined;
   // A letter: the next entry that starts with it, searching on from the focused one.
-  const order = [...items.slice(current + 1), ...items.slice(0, current + 1)];
-  return order.find((item) => item.textContent.trim().toLocaleLowerCase().startsWith(key.toLocaleLowerCase()));
+  const searchOrder = [...menuItems.slice(focusedIndex + 1), ...menuItems.slice(0, focusedIndex + 1)];
+  return searchOrder.find((menuItem) =>
+    menuItem.textContent.trim().toLocaleLowerCase().startsWith(key.toLocaleLowerCase()),
+  );
+}
+
+/**
+ * The keys inside an open menu: Tab leaves it (closing returns focus to the button, from where Tab then moves on), the
+ * arrows, Home, End and a letter move the focus between its entries.
+ */
+function handleMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key === "Tab") return event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const menuItems = getEnabledItems(event.currentTarget);
+  const targetItem = findTargetItem(event.key, menuItems, menuItems.indexOf(document.activeElement as HTMLElement));
+  if (!targetItem) return;
+  event.preventDefault();
+  targetItem.focus();
 }
 
 /** Edges of its button a menu's list can line up with, each with its class in `Menu.module.css`. */
@@ -44,6 +71,17 @@ const ALIGNS = {
   /** The list ends where the button ends, for a button at the right edge of the window. */
   end: styles.end,
 } as const satisfies Record<string, string | undefined>;
+
+/** The ends of the list the keyboard can enter it at, each with the index of its item (`Array.prototype.at`). */
+const LIST_END_INDEXES = {
+  /** The first item: Enter, Space and ↓ on the button. */
+  first: 0,
+  /** The last item: ↑ on the button. */
+  last: -1,
+} as const satisfies Record<string, number>;
+
+/** An end of the list the keyboard can enter it at. */
+type ListEnd = keyof typeof LIST_END_INDEXES;
 
 /** Properties of `MenuButton`. */
 export interface MenuButtonProps {
@@ -63,82 +101,81 @@ export interface MenuButtonProps {
   children: ReactNode;
 }
 
-/** A button with a menu of actions. */
-// long-function: opening, keys and markup of one small widget share the refs; apart they would pass them around
-export function MenuButton(props: MenuButtonProps) {
-  const menuId = useId();
-  const triggerId = useId();
-  const menu = useRef<HTMLDivElement>(null);
-  // Set when the keyboard opens the menu: only then focus goes into the list, a click leaves it on the button.
-  const enterAt = useRef<"first" | "last" | undefined>(undefined);
-  const [expanded, setExpanded] = useState(false);
-
-  const focusEdge = (edge: "first" | "last") =>
-    getEnabledItems(menu.current)
-      .at(edge === "first" ? 0 : -1)
-      ?.focus();
-  const onTriggerKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === "Enter" || event.key === " ") enterAt.current = "first";
+/**
+ * Entering a menu with the keyboard: Enter, Space and ↓ on its button open it with the focus on the first entry, ↑ on
+ * the last; an arrow on the button of an open menu moves the focus there. A click leaves the focus on the button.
+ *
+ * @param menuRef The popover that holds the list.
+ * @param isExpanded Whether the menu is open.
+ * @returns `onTriggerKeyDown` for the button and `onMenuToggle` for the popover.
+ */
+function useKeyboardMenuEntry(menuRef: RefObject<HTMLDivElement | null>, isExpanded: boolean) {
+  // Set when the keyboard opens the menu: only then focus goes into the list.
+  const enterAtRef = useRef<ListEnd | undefined>(undefined);
+  const focusEdge = (edge: ListEnd) => getEnabledItems(menuRef.current).at(LIST_END_INDEXES[edge])?.focus();
+  const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Enter" || event.key === " ") enterAtRef.current = "first";
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
     const edge = event.key === "ArrowDown" ? "first" : "last";
-    if (expanded) return focusEdge(edge);
-    enterAt.current = edge;
+    if (isExpanded) return focusEdge(edge);
+    enterAtRef.current = edge;
     // The button's own toggle stays the only way the menu opens.
     event.currentTarget.click();
   };
-  const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    // Tab leaves the menu: closing returns focus to the button, from where Tab then moves on.
-    if (event.key === "Tab") return menu.current?.hidePopover();
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const items = getEnabledItems(menu.current);
-    const target = findTarget(event.key, items, items.indexOf(document.activeElement as HTMLElement));
-    if (!target) return;
-    event.preventDefault();
-    target.focus();
+  const onMenuToggle = (event: ToggleEvent<HTMLDivElement>) => {
+    if (event.newState === "open" && enterAtRef.current) focusEdge(enterAtRef.current);
+    enterAtRef.current = undefined;
   };
+  return { onTriggerKeyDown, onMenuToggle };
+}
 
-  const trigger = {
+/** A button with a menu of actions. */
+export function MenuButton(props: MenuButtonProps) {
+  const menuId = useId();
+  const triggerId = useId();
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const { onTriggerKeyDown, onMenuToggle } = useKeyboardMenuEntry(menuRef, isExpanded);
+
+  const triggerProps = {
     id: triggerId,
     variant: props.variant,
     size: props.size,
     disabled: props.disabled,
     className: props.className,
     "aria-haspopup": "menu" as const,
-    "aria-expanded": expanded,
-    onKeyDown: onTriggerKey,
+    "aria-expanded": isExpanded,
+    onKeyDown: onTriggerKeyDown,
     commandfor: menuId,
     command: "toggle-popover",
   };
-  const list = (
+  const menuList = (
     <div
       id={menuId}
-      ref={menu}
+      ref={menuRef}
       popover="auto"
       className={cx(styles.menu, ALIGNS[props.align ?? "start"])}
       // Before the list goes, not after: the browser returns focus to the button while closing, and a screen reader
       // that reads the button then must not hear “expanded” (= „erweitert“) any more.
-      onBeforeToggle={(event) => flushSync(() => setExpanded(event.newState === "open"))}
-      onToggle={(event) => {
-        const isOpen = event.newState === "open";
-        if (isOpen && enterAt.current) focusEdge(enterAt.current);
-        enterAt.current = undefined;
-      }}
+      onBeforeToggle={(event) => flushSync(() => setIsExpanded(event.newState === "open"))}
+      onToggle={onMenuToggle}
     >
-      <div role="menu" aria-labelledby={triggerId} onKeyDown={onMenuKey}>
-        <MenuContext value={() => menu.current?.hidePopover()}>{props.children}</MenuContext>
+      <div role="menu" aria-labelledby={triggerId} onKeyDown={handleMenuKeyDown}>
+        <MenuContext value={() => menuRef.current?.hidePopover()}>{props.children}</MenuContext>
       </div>
     </div>
   );
 
   // The list stands directly after its button, so the browser adds no `aria-details` between them.
-  if (props.iconOnly) return <IconButton {...trigger} icon={props.icon ?? "more"} label={props.label} popup={list} />;
+  if (props.iconOnly)
+    return <IconButton {...triggerProps} icon={props.icon ?? "more"} label={props.label} popup={menuList} />;
   return (
     <>
-      <Button {...trigger} icon={props.icon} iconEnd="chevron">
+      <Button {...triggerProps} icon={props.icon} iconEnd="chevron">
         <span className={styles.current}>{props.label}</span>
       </Button>
-      {list}
+      {menuList}
     </>
   );
 }
@@ -198,10 +235,16 @@ export function MenuItem(props: MenuItemProps) {
 
 /** A menu entry for a command: name, key and whether it currently applies come from `commands`. */
 export function CommandMenuItem(props: { command: Command; icon?: IconName }) {
-  const info = useCommandInfo(props.command);
+  const commandInfo = useCommandInfo(props.command);
   return (
-    <MenuItem icon={props.icon} keys={info.keys} ariaKeys={info.ariaKeys} disabled={!info.active} onSelect={info.run}>
-      {info.label}
+    <MenuItem
+      icon={props.icon}
+      keys={commandInfo.keys}
+      ariaKeys={commandInfo.ariaKeys}
+      disabled={!commandInfo.active}
+      onSelect={commandInfo.run}
+    >
+      {commandInfo.label}
     </MenuItem>
   );
 }

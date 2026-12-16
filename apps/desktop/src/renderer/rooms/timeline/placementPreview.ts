@@ -4,7 +4,7 @@
  * Pure functions over a track.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "./anchorPoints.ts";
 import { getAxisFraction, type AxisRange } from "./axis.ts";
 import type { PendingAnchor } from "./store.ts";
@@ -21,10 +21,21 @@ export interface TrackItemGhost {
   lengthAxisFraction: number | null;
 }
 
+/** The keys of where the ghosts of a track show its files; `TimelineItemGhost` draws each in its own colour. */
+const GHOST_PLACEMENTS = {
+  /** Where the files lay before their device's clock was synced: muted. */
+  before: "before",
+  /** Where they would move with the anchor that is being set: in the accent colour. */
+  after: "after",
+} as const satisfies Record<string, string>;
+
+/** Where the ghosts of a track show its files: where they lay before, or where they would move. */
+export type GhostPlacement = keyof typeof GHOST_PLACEMENTS;
+
 /** What a track shows besides its items and anchors while its device's clock changes or just changed. */
 export interface TrackPlacementPreview {
   /** `before`: the ghosts show where the files lay; `after`: where they would move. */
-  ghostPlacement: "before" | "after";
+  ghostPlacement: GhostPlacement;
   ghosts: TrackItemGhost[];
   /**
    * A point of the anchor that is being set, if it lies in a file of this track: where on the axis, and whether it
@@ -32,30 +43,21 @@ export interface TrackPlacementPreview {
    */
   pendingAnchorPoint: { axisFraction: number; pointNumber: 1 | 2 } | null;
   /**
-   * How far the files would move, written at the first ghost: positive is later. `null` when nothing would move or
-   * that is not known yet.
+   * How far the files would move, written after the first ghost or after the first point, whichever lies further
+   * right on the axis: positive is later. `null` when nothing would move or that is not known yet.
    */
   placementChange: { axisFraction: number; placementChangeDurationMs: number } | null;
 }
 
 /** The files of a track that lie on the axis as bars or diamonds; diary entries follow no device clock. */
-const getFileItems = (track: Track) => track.timelineItems.filter((item) => item.kind !== "diaryEntry");
+const getFileItems = (track: Track) => track.timelineItems.filter((timelineItem) => timelineItem.kind !== "diaryEntry");
 
 /**
- * Kinds of time evidence that give the true time rather than what the device's clock showed: a time typed by hand or
- * said (`manual`, `spoken`) and a time taken over from an anchor with a file of another device (`anchor`).
+ * Whether a file's place follows its device's clock, so that an anchor for the clock moves it, as the main process
+ * says (`placementClock`): not when the place rests on a time that is true already (typed, said, from an anchor with
+ * another device's file), and a confirmed place only when the confirmation follows a time of the device's clock.
  */
-const TRUE_TIME_EVIDENCE_KINDS: ReadonlySet<string> = new Set(["manual", "spoken", "anchor"]);
-
-/**
- * Whether a file's place follows its device's clock, so that an anchor for the clock moves it: not when the place
- * rests on a true time. A confirmed place (`checked`) counts as following, as it mostly confirms a time the device
- * read; the view does not say which clock its basis had.
- */
-function followsDeviceClock(source: SourceRow): boolean {
-  const chosenEvidence = source.evidence.find((evidence) => evidence.chosen);
-  return !chosenEvidence || !TRUE_TIME_EVIDENCE_KINDS.has(chosenEvidence.kind);
-}
+const followsDeviceClock = (source: SourceView): boolean => source.placementClock === "device";
 
 function toGhost(item: TimelineItem, startPlainDateTimeMs: PlainDateTimeMs, axisRange: AxisRange): TrackItemGhost {
   return {
@@ -104,19 +106,25 @@ export function getPendingAnchorPlacementPreview(
     anchorOffsetMs === null
       ? []
       : getFileItems(track).filter(
-          (item) =>
-            followsDeviceClock(item.source) && Math.abs(getShiftDurationMs(item)) >= SMALLEST_SHOWN_ANCHOR_OFFSET_MS,
+          (timelineItem) =>
+            followsDeviceClock(timelineItem.source) &&
+            Math.abs(getShiftDurationMs(timelineItem)) >= SMALLEST_SHOWN_ANCHOR_OFFSET_MS,
         );
-  const ghosts = movedItems.map((item) =>
-    toGhost(item, item.source.startPlainDateTimeMs! + getShiftDurationMs(item), axisRange),
+  const ghosts = movedItems.map((timelineItem) =>
+    toGhost(timelineItem, timelineItem.source.startPlainDateTimeMs! + getShiftDurationMs(timelineItem), axisRange),
   );
   const firstMovedItem = movedItems[0];
   return {
     ghostPlacement: "after",
     ghosts,
     pendingAnchorPoint: { axisFraction: firstPointAxisFraction, pointNumber: 1 },
+    // The label stands after the first ghost, or after the first point where that lies further right: the mark of
+    // the point would cover it otherwise (files that move earlier leave their ghosts left of the point).
     placementChange: firstMovedItem
-      ? { axisFraction: ghosts[0]!.startAxisFraction, placementChangeDurationMs: getShiftDurationMs(firstMovedItem) }
+      ? {
+          axisFraction: Math.max(ghosts[0]!.startAxisFraction, firstPointAxisFraction),
+          placementChangeDurationMs: getShiftDurationMs(firstMovedItem),
+        }
       : null,
   };
 }
@@ -125,7 +133,8 @@ export function getPendingAnchorPlacementPreview(
  * The preview of a clock that was synced a moment ago, for the track of its device: each file that moved, where it
  * lay before.
  *
- * @param previousStartBySourceId Where the session's files lay before its last change (`usePreviousPlacements`).
+ * @param previousStartBySourceId Where the files the session's last change moved lay before it
+ *   (`SessionView.placementsBeforeChange`).
  * @returns `null` when the device was not just synced, is no longer synced, or nothing of it moved.
  */
 export function getJustSyncedPlacementPreview(
@@ -136,14 +145,28 @@ export function getJustSyncedPlacementPreview(
 ): TrackPlacementPreview | null {
   const { device } = track;
   if (!device || device.offsetMs === null || !justSyncedDeviceIds.includes(device.id)) return null;
-  const ghosts = getFileItems(track).flatMap((item) => {
-    const previousStartPlainDateTimeMs = previousStartBySourceId.get(item.source.id);
+  const ghosts = getFileItems(track).flatMap((timelineItem) => {
+    const previousStartPlainDateTimeMs = previousStartBySourceId.get(timelineItem.source.id);
     const hasMoved =
-      previousStartPlainDateTimeMs !== undefined && previousStartPlainDateTimeMs !== item.source.startPlainDateTimeMs;
-    return hasMoved ? [toGhost(item, previousStartPlainDateTimeMs, axisRange)] : [];
+      previousStartPlainDateTimeMs !== undefined &&
+      previousStartPlainDateTimeMs !== timelineItem.source.startPlainDateTimeMs;
+    return hasMoved ? [toGhost(timelineItem, previousStartPlainDateTimeMs, axisRange)] : [];
   });
   if (ghosts.length === 0) return null;
   return { ghostPlacement: "before", ghosts, pendingAnchorPoint: null, placementChange: null };
+}
+
+/**
+ * Where the files of a track lay before their device's clock was synced a moment ago, by the id of their item: they
+ * move from there into their place.
+ *
+ * @returns Fractions of the axis; empty while nothing on the track just moved.
+ */
+export function getPreviousStartAxisFractionByItemId(
+  placementPreview: TrackPlacementPreview | null,
+): ReadonlyMap<string, number> {
+  if (placementPreview?.ghostPlacement !== "before") return new Map();
+  return new Map(placementPreview.ghosts.map((ghost) => [ghost.itemId, ghost.startAxisFraction]));
 }
 
 /** Whether Feldspur only assumes where a file lies: drawn dashed (hollow for a photo) until its clock is synced. */

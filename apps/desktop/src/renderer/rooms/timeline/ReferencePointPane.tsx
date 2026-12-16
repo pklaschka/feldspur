@@ -1,10 +1,26 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { SourceRow } from "../../../shared/api.ts";
+import type { SourceView } from "../../../shared/api.ts";
 import { Field, PlainTimeInput, Segmented, Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
-import { getReferencePlainDateTimeMs, type AnchorPoint, type ReferenceTimeOrigin } from "./anchorPoints.ts";
+import { getReferencePlainDateTimeMs, type AnchorPoint, type ObservedTimeSense } from "./anchorPoints.ts";
 import { FramePicker } from "./FramePicker.tsx";
+import { ObservedTimeSenseChoice } from "./ObservedTimeSenseChoice.tsx";
+
+/** Where the time of the moment is known from, each with its words in the choice of the second pane. */
+const REFERENCE_TIME_ORIGINS = {
+  // lingui-set comment="Choice in “Anker setzen”: where the time of the moment is known from"
+  /** The same moment is shown in a recording of another device whose clock is synced. */
+  recording: msg`In einer Aufnahme`,
+  /** The time can be read or heard at the point in the device's own file: a clock in the picture, a time said aloud. */
+  observedTime: msg`Uhrzeit ist zu sehen oder zu hören`,
+  // lingui-reset
+} as const satisfies Record<string, MessageDescriptor>;
+
+/** Where the time of the moment is known from: the keys of `REFERENCE_TIME_ORIGINS`. */
+export type ReferenceTimeOrigin = keyof typeof REFERENCE_TIME_ORIGINS;
 
 /** Properties of `ReferencePointPane`. */
 export interface ReferencePointPaneProps {
@@ -12,13 +28,23 @@ export interface ReferencePointPaneProps {
   referenceTimeOrigin: ReferenceTimeOrigin;
   onReferenceTimeOriginChange: (referenceTimeOrigin: ReferenceTimeOrigin) => void;
   /** The recordings whose clock is known, in the order of the axis. */
-  recordings: readonly SourceRow[];
+  recordings: readonly SourceView[];
   /** `null` while there is no recording with a known time. */
   referencePoint: AnchorPoint | null;
   onChange: (referencePoint: AnchorPoint) => void;
   /** The time that is read or heard at the first point, as typed. */
   observedPlainTimeString: string;
   onObservedPlainTimeStringChange: (observedPlainTimeString: string) => void;
+  /**
+   * Whether the time is seen or heard at the first point, as chosen; `null` when its file decides that by itself
+   * (a photo shows it, a sound recording says it), so there is nothing to choose.
+   */
+  chosenObservedTimeSense: ObservedTimeSense | null;
+  onChosenObservedTimeSenseChange: (chosenObservedTimeSense: ObservedTimeSense) => void;
+  /** The recording the shared playback plays in “Anker setzen”, `null` while there is none. */
+  playedFileId: string | null;
+  /** Called as the controls of the recording in this pane are used: from then on the shared playback plays it. */
+  onClaimPlayback: (fileId: string) => void;
 }
 
 /**
@@ -56,25 +82,27 @@ export function ReferencePointPane(props: ReferencePointPaneProps) {
               source={source}
               atMediaMs={referencePoint.atMediaMs}
               onChange={(atMediaMs) => onChange({ source, atMediaMs })}
+              isPlayedByPlayback={props.playedFileId === source.id}
+              onClaimPlayback={() => props.onClaimPlayback(source.id)}
             />
           )
         ) : (
-          <ObservedTimeField
-            observedPlainTimeString={props.observedPlainTimeString}
-            onChange={props.onObservedPlainTimeStringChange}
-          />
+          <>
+            <ObservedTimeField
+              observedPlainTimeString={props.observedPlainTimeString}
+              onChange={props.onObservedPlainTimeStringChange}
+            />
+            {/* Below the time, as a question about it: for a video, whether the time is seen or heard there. */}
+            {props.chosenObservedTimeSense && (
+              <ObservedTimeSenseChoice
+                chosenObservedTimeSense={props.chosenObservedTimeSense}
+                onChange={props.onChosenObservedTimeSenseChange}
+              />
+            )}
+          </>
         )
       }
-      timeAtPoint={
-        isFromRecording ? (
-          <RecordingTimeAtPoint referencePoint={referencePoint} />
-        ) : (
-          <Trans comment="Hint in the second pane of “Anker setzen” beside the field for a time that is read or heard">
-            Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie
-            kennst.
-          </Trans>
-        )
-      }
+      timeAtPoint={isFromRecording ? <RecordingTimeAtPoint referencePoint={referencePoint} /> : <ObservedTimeHint />}
     />
   );
 }
@@ -84,7 +112,8 @@ function ReferenceTimeOriginChoice(props: {
   referenceTimeOrigin: ReferenceTimeOrigin;
   onChange: (referenceTimeOrigin: ReferenceTimeOrigin) => void;
 }) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
+  const referenceTimeOrigins = Object.keys(REFERENCE_TIME_ORIGINS) as ReferenceTimeOrigin[];
   return (
     <Segmented
       size="sm"
@@ -94,14 +123,10 @@ function ReferenceTimeOriginChoice(props: {
       })}
       value={props.referenceTimeOrigin}
       onChange={props.onChange}
-      options={
-        [
-          /* lingui-set comment="Choice in “Anker setzen”: where the time of the moment is known from" */
-          { value: "recording", label: t`In einer Aufnahme` },
-          { value: "observedTime", label: t`Uhrzeit ist zu sehen oder zu hören` },
-          /* lingui-reset */
-        ] satisfies { value: ReferenceTimeOrigin; label: string }[]
-      }
+      options={referenceTimeOrigins.map((referenceTimeOrigin) => ({
+        value: referenceTimeOrigin,
+        label: i18n._(REFERENCE_TIME_ORIGINS[referenceTimeOrigin]),
+      }))}
     />
   );
 }
@@ -121,6 +146,15 @@ function ObservedTimeField(props: {
     >
       <PlainTimeInput seconds value={props.observedPlainTimeString} onChange={props.onChange} />
     </Field>
+  );
+}
+
+/** The hint beside the field for a time that is read or heard: what to type there. */
+function ObservedTimeHint() {
+  return (
+    <Trans comment="Hint in the second pane of “Anker setzen” beside the field for a time that is read or heard">
+      Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie kennst.
+    </Trans>
   );
 }
 
@@ -146,7 +180,7 @@ function RecordingTimeAtPoint({ referencePoint }: { referencePoint: AnchorPoint 
 
 /** The list that chooses the recording in which the moment is searched; only recordings whose clock is synced. */
 function RecordingSelect(props: {
-  recordings: readonly SourceRow[];
+  recordings: readonly SourceView[];
   selectedRecordingId: string;
   onChange: (referencePoint: AnchorPoint) => void;
 }) {
