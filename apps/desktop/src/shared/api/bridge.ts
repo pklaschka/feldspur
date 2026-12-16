@@ -89,7 +89,6 @@ export interface ProjectApi {
    * yet, or null. Taking it clears it.
    */
   takeOpenErrorFromOutside(): Promise<WireError | null>;
-  /** Backups of the open project; null without a project. */
   /** The researchers of the project with the devices they carried, in the order they were added. */
   researchers(): Promise<ResearcherView[]>;
   /** Adds a researcher; an undo step. Reply: all researchers. */
@@ -103,6 +102,7 @@ export interface ProjectApi {
    * An undo step. Reply: all researchers.
    */
   setResearcherPresent(researcherId: string, sessionId: string, present: boolean): Promise<ResearcherView[]>;
+  /** Backups of the open project; null without a project. */
   backups(): Promise<BackupOverview | null>;
   /** “Sicherung erstellen…” (create backup): save dialog, returns the path (null on cancel). */
   createBackup(): Promise<string | null>;
@@ -137,9 +137,9 @@ export interface ProjectApi {
    * Sets the application menu (the menu bar of the window, on the Mac of the screen). The UI builds it from its
    * commands in its language and sends it again whenever a command starts or stops applying.
    */
+  setMenu(menus: AppMenu[]): Promise<void>;
   /** The texts of the operating system's own windows (file dialogs and more) in the UI's language. */
   setNativeTexts(texts: NativeTexts): Promise<void>;
-  setMenu(menus: AppMenu[]): Promise<void>;
   /** A command was chosen in the application menu; `id` as sent with `setMenu`. Returns the unsubscribe function. */
   onMenuCommand(callback: (id: string) => void): () => void;
   /** Says that opening a project from outside the UI failed; the error itself comes from `takeOpenErrorFromOutside`. */
@@ -231,7 +231,7 @@ export interface MaterialApi {
   setDeviceStampMeaning(deviceId: string, stampMeaning: StampMeaning): Promise<SessionView>;
   /**
    * Re-read the time evidence of all of the device's sources from the original files (metadata, file name, camera
-   * timecode). Anchors, manual entries and decisions stay. `notifyListeners` = sources with changed evidence, `missing` = short
+   * timecode). Anchors, manual entries and decisions stay. `changed` = sources with changed evidence, `missing` = short
    * labels of the sources whose original could not be found.
    */
   rereadDevice(deviceId: string): Promise<{ sessionView: SessionView; changed: number; missing: string[] }>;

@@ -4,10 +4,10 @@
  * writes to the project. Like `handle`, both are typed by their channel against `FeldspurApi`.
  */
 import { resolveTimeline, type Id, type PlainDateTimeMs, type ProjectStore } from "@feldspur/core";
-import { handle, type CallArgs, type CallChannel, type CallReply } from "./handle.ts";
+import { handle } from "./handle.ts";
 import { requireStore } from "../state.ts";
 import { getSessionView } from "../view.ts";
-import type { SessionView } from "../../shared/api.ts";
+import type { CallArgs, CallChannel, CallReply, SessionView } from "../../shared/api.ts";
 
 /**
  * Register an IPC call that changes data, as one undo step with the label `label`. Whatever `handler` returns goes back
