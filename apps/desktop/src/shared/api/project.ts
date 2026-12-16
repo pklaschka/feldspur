@@ -116,7 +116,7 @@ export interface SessionPatch {
   plainDateString?: string;
   place?: string;
   timeZone?: string;
-  diaryLookbackMin?: number;
+  diaryLookbackMinutes?: number;
   /** Form episodes (only on request). */
   episodes?: boolean;
   /** Extra fields for the source citation, e.g. { DOI: "10.…" }. Replaces all previous ones. */

@@ -25,7 +25,7 @@ export function EpisodeMenu({ sessionView, onChange }: EpisodeMenuProps) {
       positionPlainDateTimeMs >= episode.startPlainDateTimeMs &&
       positionPlainDateTimeMs <= episode.endPlainDateTimeMs,
   );
-  const { episodeEdits } = sessionView;
+  const { episodeEditCount } = sessionView;
   return (
     <MenuButton
       iconOnly
@@ -43,13 +43,13 @@ export function EpisodeMenu({ sessionView, onChange }: EpisodeMenuProps) {
         onSelect={() => void onChange((platform) => platform.addEpisodeAround(sessionId, positionPlainDateTimeMs ?? 0))}
       >{t`Mini-Episode an der Abspielmarke`}</MenuItem>
       <MenuItem
-        disabled={episodeEdits === 0}
+        disabled={episodeEditCount === 0}
         detail={
-          episodeEdits > 0
+          episodeEditCount > 0
             ? t({
                 comment:
-                  "Next to “Anpassungen zurücksetzen” in the episodes' menu: how many adjustments were made by hand; {episodeEdits}: the number",
-                message: `${episodeEdits} von Hand`,
+                  "Next to “Anpassungen zurücksetzen” in the episodes' menu: how many adjustments were made by hand; {episodeEditCount}: the number",
+                message: `${episodeEditCount} von Hand`,
               })
             : undefined
         }

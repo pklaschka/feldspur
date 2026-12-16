@@ -164,15 +164,15 @@ export interface DecideInput {
 /** The same decision for several files (`decideMany`): for each file its evidence of kind `kind` applies. */
 export interface DecideManyInput {
   sourceIds: string[];
-  kind: string;
+  kind: EvidenceKind;
   reason: string;
 }
 
 /** A time evidence (`TimeEvidence`) of a source in the view. */
 export interface EvidenceView {
   id: string;
-  /** Kind: “metadata”, “filename”, “spoken”, “anchor”, “manual” or “checked” (= „geprüft“). */
-  kind: string;
+  /** Where the time comes from; “checked” is „geprüft“ in the UI. */
+  kind: EvidenceKind;
   /** Raw value as read or entered. */
   raw: string;
   /** The position rests on this evidence. */

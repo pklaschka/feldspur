@@ -56,12 +56,12 @@ export interface SessionView {
   /** Work notes on the session's files. */
   notes: SourceNoteView[];
   /** Default lookback of the session in minutes. */
-  diaryLookbackMin: number;
+  diaryLookbackMinutes: number;
   /** null = episodes off (session.episodes) or audio tracks not analysed yet */
   episodes: EpisodeView[] | null;
   gaps: GapView[];
   /** Number of manual adjustments (boundaries moved, mini episodes). */
-  episodeEdits: number;
+  episodeEditCount: number;
   /** This many of the `avCount` audio and video sources are already analysed. */
   analyzedCount: number;
   avCount: number;

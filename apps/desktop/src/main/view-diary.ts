@@ -47,7 +47,7 @@ function getDiaryEntryView(basis: SessionViewBasis, diaryEntry: DiaryEntry, numb
           endPlainDateTimeMs: diaryPlacement.endPlainDateTimeMs,
         }
       : null,
-    lookbackMin: diaryEntry.lookbackMs === null ? null : getLookbackMinutes(diaryEntry.lookbackMs),
+    lookbackMinutes: diaryEntry.lookbackMs === null ? null : getLookbackMinutes(diaryEntry.lookbackMs),
     mode: diaryEntry.mode,
     shortText: diaryEntry.shortText,
     fullText: diaryEntry.fullText,

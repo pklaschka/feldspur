@@ -54,8 +54,8 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
     }
     next.timeZone = patch.timeZone;
   }
-  if (patch.diaryLookbackMin !== undefined) {
-    const lookbackDurationMs = getLookbackDurationMs(patch.diaryLookbackMin);
+  if (patch.diaryLookbackMinutes !== undefined) {
+    const lookbackDurationMs = getLookbackDurationMs(patch.diaryLookbackMinutes);
     if (lookbackDurationMs === null) throw E.lookback();
     next.diaryLookbackMs = lookbackDurationMs;
   }

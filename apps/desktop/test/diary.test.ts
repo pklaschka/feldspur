@@ -61,7 +61,7 @@ describe("Typing up the diary", () => {
     });
     patchEntry(store, upperEntry.id, {
       notedAtPlainTimeString: "14:05",
-      lookbackMin: 5,
+      lookbackMinutes: 5,
       fullText: "Ankunft, viel los.",
       mode: "full",
     });
@@ -173,7 +173,7 @@ describe("Typing up the diary", () => {
     const entry = createEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 1 }).entry;
     // When: noted-at time or lookback are unreadable, the app rejects them
     expect(() => patchEntry(store, entry.id, { notedAtPlainTimeString: "später" })).toThrow();
-    expect(() => patchEntry(store, entry.id, { lookbackMin: -3 })).toThrow();
+    expect(() => patchEntry(store, entry.id, { lookbackMinutes: -3 })).toThrow();
     // When: the noted-at time is cleared and the entry deleted, it is gone
     patchEntry(store, entry.id, { notedAtPlainTimeString: "" });
     deleteEntry(store, entry.id);

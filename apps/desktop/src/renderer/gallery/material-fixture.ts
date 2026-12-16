@@ -65,7 +65,7 @@ export function createSourceView(
 }
 
 /** A piece of time evidence the position does not rest on, as the view lists it beside the one used. */
-const createUnusedEvidence = (id: string, kind: string, uncertaintyMs: number): EvidenceView => ({
+const createUnusedEvidence = (id: string, kind: EvidenceView["kind"], uncertaintyMs: number): EvidenceView => ({
   id,
   kind,
   raw: "",

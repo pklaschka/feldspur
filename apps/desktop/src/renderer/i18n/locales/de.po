@@ -299,10 +299,10 @@ msgstr "{entryCount, plural, one {# Eintrag} other {# Einträge}}"
 msgid "{entryLabel}, Tagebucheintrag, notiert um {notedAtPlainTimeString}"
 msgstr "{entryLabel}, Tagebucheintrag, notiert um {notedAtPlainTimeString}"
 
-#. Next to “Anpassungen zurücksetzen” in the episodes' menu: how many adjustments were made by hand; {episodeEdits}: the number
+#. Next to “Anpassungen zurücksetzen” in the episodes' menu: how many adjustments were made by hand; {episodeEditCount}: the number
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
-msgid "{episodeEdits} von Hand"
-msgstr "{episodeEdits} von Hand"
+msgid "{episodeEditCount} von Hand"
+msgstr "{episodeEditCount} von Hand"
 
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"

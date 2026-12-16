@@ -138,9 +138,9 @@ export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch):
       ? parsePlainTimeStringNear(session.date, patch.notedAtPlainTimeString, getSessionTimeRange(store, session.id))
       : null;
   }
-  if (patch.lookbackMin !== undefined) {
-    const lookbackDurationMs = patch.lookbackMin === null ? null : getLookbackDurationMs(patch.lookbackMin);
-    if (patch.lookbackMin !== null && lookbackDurationMs === null) throw E.lookback();
+  if (patch.lookbackMinutes !== undefined) {
+    const lookbackDurationMs = patch.lookbackMinutes === null ? null : getLookbackDurationMs(patch.lookbackMinutes);
+    if (patch.lookbackMinutes !== null && lookbackDurationMs === null) throw E.lookback();
     next.lookbackMs = lookbackDurationMs;
   }
   if (patch.title !== undefined) next.title = patch.title.trim();

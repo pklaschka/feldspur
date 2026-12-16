@@ -88,12 +88,12 @@ export interface DiaryEntryView {
   id: string;
   /** Running number in the session, by page and position on the page. */
   number: number;
-  /** "10:12" or null */
+  /** The time the entry was noted, to the minute ("10:12"); null = not noted. */
   notedAtPlainTimeString: string | null;
   /** The stretch the entry looks back on, ending at its noted-at time; null without a noted-at time. */
   lookbackRange: { startPlainDateTimeMs: number; endPlainDateTimeMs: number } | null;
   /** Own lookback in minutes; null = the session's default. */
-  lookbackMin: number | null;
+  lookbackMinutes: number | null;
   mode: DiaryMode;
   shortText: string;
   fullText: string;
@@ -159,7 +159,7 @@ export interface DiaryPatch {
   notedAtPlainTimeString?: string;
   /** Title as a context item. */
   title?: string;
-  lookbackMin?: number | null;
+  lookbackMinutes?: number | null;
   mode?: DiaryMode;
   shortText?: string;
   fullText?: string;

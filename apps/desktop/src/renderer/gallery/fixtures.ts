@@ -78,7 +78,7 @@ const RECORDING_COUNT = SOURCES.filter((source) => source.kind === "audio" || so
  */
 export const VIEW: SessionView = {
   session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
-  diaryLookbackMin: 15,
+  diaryLookbackMinutes: 15,
   analyzedCount: RECORDING_COUNT,
   avCount: RECORDING_COUNT,
   sources: SOURCES,
@@ -119,7 +119,7 @@ export const VIEW: SessionView = {
         startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
         endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
       },
-      lookbackMin: null,
+      lookbackMinutes: null,
       mode: "short",
       regions: [{ sourceId: "t2", pageNo: 2, pageNoOwn: false, x: 0.1, y: 0.2, width: 0.8, height: 0.3 }],
       role: "timeline",
@@ -131,7 +131,7 @@ export const VIEW: SessionView = {
   ],
   episodes: null,
   gaps: [],
-  episodeEdits: 0,
+  episodeEditCount: 0,
   montageFormat: { height: 720, fps: 25 },
   projectDataset: {},
 };

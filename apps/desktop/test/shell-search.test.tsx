@@ -70,7 +70,7 @@ const sessionView = createSessionView("s2", {
       fullText: "",
       notedAtPlainTimeString: "10:30",
       lookbackRange: { startPlainDateTimeMs: toPlainDateTimeMs(10, 15), endPlainDateTimeMs: toPlainDateTimeMs(10, 30) },
-      lookbackMin: null,
+      lookbackMinutes: null,
       mode: "short",
       regions: [{ sourceId: "t1", pageNo: 1, pageNoOwn: false, x: 0, y: 0, width: 1, height: 1 }],
       role: "timeline",

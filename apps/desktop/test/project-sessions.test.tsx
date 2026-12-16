@@ -47,7 +47,7 @@ const S2 = createSessionAt("s2", "Zoo, zweiter Tag", "2026-09-21");
 const PROJECT = createProjectWith(S1, S2);
 /** The view of a session in which nothing has been collected, with these extra fields. */
 const createView = (of: ProjectSession, extra: Record<string, string> = {}) =>
-  createSessionView(of.id, { session: { ...of, extra }, diaryLookbackMin: 30 });
+  createSessionView(of.id, { session: { ...of, extra }, diaryLookbackMinutes: 30 });
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
@@ -89,7 +89,7 @@ describe("what is saved from the session's details", () => {
     });
     expect(getChanges({ ...saved, timeZone: "Europe/Lisbon", lookback: "12,5" }, saved)).toEqual({
       timeZone: "Europe/Lisbon",
-      diaryLookbackMin: 12.5,
+      diaryLookbackMinutes: 12.5,
     });
   });
 
