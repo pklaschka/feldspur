@@ -5412,6 +5412,31 @@ msgstr "Recently opened"
 msgid "Zuletzt vollständig geprüft: <0>{checkedAtText}</0>"
 msgstr "Last fully checked: <0>{checkedAtText}</0>"
 
+#. Recent projects: work last stopped in a session; {day}: its day like 14.09.
+#: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
+msgid "zuletzt: {day} {sessionTitle}"
+msgstr "last: {day} {sessionTitle}"
+
+#. Recent projects: work last stopped in a session; {day}: its day like 14.09.; {roomName}: such as “Zeitachse”
+#: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
+msgid "zuletzt: {day} {sessionTitle} · {roomName}"
+msgstr "last: {day} {sessionTitle} · {roomName}"
+
+#. Recent projects: work last stopped in “Projekt und Datensatz”
+#: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
+msgid "zuletzt: Projekt und Datensatz"
+msgstr "last: Project and dataset"
+
+#. Recent projects: work last stopped in a part of “Projekt und Datensatz”; {partName}: such as “Sicherungen”
+#: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
+msgid "zuletzt: Projekt und Datensatz · {partName}"
+msgstr "last: Project and dataset · {partName}"
+
+#. Recent projects: work last stopped on the overview
+#: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
+msgid "zuletzt: Übersicht"
+msgstr "last: Overview"
+
 #. First stop of the Tab key: skips the bar and the header and moves focus to the page's content
 #: apps/desktop/src/renderer/shell/Frame.tsx
 msgid "Zum Inhalt springen"

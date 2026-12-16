@@ -8,7 +8,7 @@ import { app, type BrowserWindow } from "electron";
 import { getBackupDir, checkProjectFile, getBackups, ProjectStore } from "@feldspur/core";
 import type { ProjectInfo } from "../shared/api.ts";
 import { abortExport, exportRunning } from "./export.ts";
-import { rememberProject } from "./recent.ts";
+import { refreshLastPlace, rememberProject } from "./recent.ts";
 import { AutoBackup } from "./backup.ts";
 import { busy, defineErrors, type ErrorsOf, outside, state } from "@feldspur/core/errors";
 
@@ -104,6 +104,7 @@ export function closeStore(): void {
   for (const controller of analyzing.values()) controller.abort();
   abortExport();
   autoBackup.detach();
+  refreshLastPlace(store);
   store.close();
   store = null;
 }

@@ -1,9 +1,9 @@
 /**
- * What the frame remembers on this machine: the place last open in each project (so reopening a project leads back to
- * where work stopped) and the width of the bar. Pure functions around `readStored`/`writeStored`; without storage the
- * defaults apply.
+ * Places inside a project, and what the frame remembers on this machine: the place last open in each project (so
+ * reopening a project leads back to where work stopped; kept by the main process in its recent list, `main/recent.ts`)
+ * and the width of the bar (`readStored`/`writeStored`; without storage the default applies).
  */
-import type { ProjectInfo } from "../../shared/api.ts";
+import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../../shared/api.ts";
 import { readStored, writeStored } from "../platform/index.ts";
 import { isProjectPart, type ProjectPart } from "../project/index.ts";
 import { findRoom } from "./rooms.ts";
@@ -13,8 +13,6 @@ export type Place =
   | { to: "/overview" }
   | { to: `/project/${ProjectPart}` }
   | { to: "/session/$sessionId/$room"; params: { sessionId: string; room: string } };
-
-const placeKey = (projectPath: string) => `feldspur.place:${projectPath}`;
 
 /**
  * Reads the place out of an address inside the frame.
@@ -38,14 +36,28 @@ export function placeOf(pathname: string, project: ProjectInfo): Place | null {
   return { to: "/session/$sessionId/$room", params: { sessionId, room } };
 }
 
-/** Remembers the place for this project; addresses that name no place are skipped. */
-export function rememberPlace(project: ProjectInfo, pathname: string): void {
-  if (placeOf(pathname, project)) writeStored(placeKey(project.path), pathname);
+/** The place as the main process keeps it (`rememberPlace`). */
+export function toPlaceInProject(place: Place): PlaceInProject {
+  if (place.to === "/overview") return { kind: "overview" };
+  if (place.to === "/session/$sessionId/$room") return { kind: "session", ...place.params };
+  return { kind: "project", part: place.to.slice("/project/".length) };
 }
 
-/** Where the project opens: the remembered place if it still exists, otherwise the overview. */
-export function startPlace(project: ProjectInfo): Place {
-  return placeOf(readStored(placeKey(project.path)) ?? "", project) ?? { to: "/overview" };
+/** The address of a place the main process kept, such as `/session/s1/timeline`. */
+function getLastPlacePath(lastPlace: LastPlace): string {
+  if (lastPlace.kind === "overview") return "/overview";
+  if (lastPlace.kind === "project") return `/project/${lastPlace.part}`;
+  return `/session/${lastPlace.sessionId}/${lastPlace.room}`;
+}
+
+/**
+ * Where the project opens: where work stopped in it, if that place still exists, otherwise the overview.
+ *
+ * @param recentProjects The recent list, whose entry for the project holds the place (`RecentProject.lastPlace`).
+ */
+export function getStartPlace(project: ProjectInfo, recentProjects: readonly RecentProject[]): Place {
+  const lastPlace = recentProjects.find((entry) => entry.path === project.path)?.lastPlace;
+  return (lastPlace && placeOf(getLastPlacePath(lastPlace), project)) ?? { to: "/overview" };
 }
 
 /** Width of the bar in CSS pixels: narrowest, widest and the one it starts with (as in the design). */

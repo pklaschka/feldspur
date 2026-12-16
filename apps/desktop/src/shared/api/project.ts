@@ -63,7 +63,27 @@ export interface RecentProject {
   folder: string;
   /** File no longer there (moved, deleted, drive missing). */
   missing: boolean;
+  /** Where work stopped in it, for “zuletzt: …” and for reopening it there; null before the first place is known. */
+  lastPlace: LastPlace | null;
 }
+
+/**
+ * A place inside the open project as the UI reports it (`rememberPlace`): the overview, a part of “Projekt und
+ * Datensatz” (`part`, such as `log`) or a room of a session (`room`, such as `timeline`). Part and room are the UI's
+ * ids; the main process keeps them as they come.
+ */
+export type PlaceInProject =
+  | { kind: "overview" }
+  | { kind: "project"; part: string }
+  | { kind: "session"; sessionId: string; room: string };
+
+/**
+ * The place last open in a project, as the start page names it without opening the project: a session's place also
+ * carries the session's name and day, taken from the project by the main process.
+ */
+export type LastPlace =
+  | Exclude<PlaceInProject, { kind: "session" }>
+  | (Extract<PlaceInProject, { kind: "session" }> & { sessionTitle: string; sessionPlainDateString: string });
 
 /** One session of the open project, as the bar, the header and the dialogs about a session show it. */
 export type ProjectSession = FieldSession;

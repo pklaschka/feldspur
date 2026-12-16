@@ -23,6 +23,7 @@ const createRecentProject = (name: string, missing = false): RecentProject => ({
   openedAt: "2026-09-21T16:40:00Z",
   folder: "~/Forschung",
   missing,
+  lastPlace: null,
 });
 const RECENT = [
   createRecentProject("Zoo"),
@@ -49,6 +50,17 @@ describe("start page", () => {
       "Otter-Test~/Forschung21.09.2026",
       "Verschwunden~/ForschungDatei nicht gefunden",
     ]);
+  });
+
+  it.each`
+    lastPlace                                                                                                                        | sentence
+    ${{ kind: "session", sessionId: "s1", room: "timeline", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }} | ${"zuletzt: 14.09. Zoo, erster Tag · Zeitachse"}
+    ${{ kind: "session", sessionId: "s1", room: "attic", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}    | ${"zuletzt: 14.09. Zoo, erster Tag"}
+    ${{ kind: "project", part: "backups" }}                                                                                          | ${"zuletzt: Projekt und Datensatz · Sicherungen"}
+    ${{ kind: "overview" }}                                                                                                          | ${"zuletzt: Übersicht"}
+  `("says where work stopped in a recent project: “$sentence”", async ({ lastPlace, sentence }) => {
+    await openApp("/", null, { recentProjects: async () => [{ ...createRecentProject("Zoo"), lastPlace }] });
+    expect(getRows()[0]?.textContent).toBe(`Zoo~/Forschung${sentence}21.09.2026`);
   });
 
   it("says what a project is while none has been opened yet", async () => {

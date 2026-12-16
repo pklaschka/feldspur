@@ -39,6 +39,7 @@ const api: FeldspurApi = {
   recentProjects: () => call(IPC.recentProjects),
   openRecent: (path) => call(IPC.openRecent, path),
   forgetRecent: (path) => call(IPC.forgetRecent, path),
+  rememberPlace: (place) => call(IPC.rememberPlace, place),
   researchers: () => call(IPC.researchers),
   addResearcher: (input) => call(IPC.addResearcher, input),
   updateResearcher: (id, input) => call(IPC.updateResearcher, id, input),

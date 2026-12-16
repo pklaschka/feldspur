@@ -3,7 +3,7 @@
  * shown next to it; each page brings its own header (`SessionHead` with the rooms' tabs, `PageHead` for the rest).
  */
 import { useLingui } from "@lingui/react/macro";
-import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand } from "../commands/index.ts";
@@ -11,7 +11,8 @@ import { SessionActionsProvider } from "../project/index.ts";
 import { Resizer } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { History } from "./History.tsx";
-import { RAIL_WIDTH, rememberPlace, getStoredRailWidth, storeRailWidth } from "./place.ts";
+import { RAIL_WIDTH, getStoredRailWidth, storeRailWidth } from "./place.ts";
+import { useReportedPlace } from "./useReportedPlace.ts";
 import { Rail } from "./Rail.tsx";
 import { Search } from "./Search.tsx";
 import styles from "./Frame.module.css";
@@ -25,16 +26,11 @@ import styles from "./Frame.module.css";
 export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   const { t } = useLingui();
   const navigate = useNavigate();
-  const router = useRouter();
   const [railWidth, setRailWidth] = useState(getStoredRailWidth);
   const [searching, setSearching] = useState(false);
   useCommand(NAV_COMMANDS.search, () => setSearching(true));
-  // Reopening the project leads back to where work stopped. Remembered when a navigation has arrived, not on every
-  // render: right after a switch of project the address still names a place in the old one.
-  useEffect(
-    () => router.subscribe("onResolved", (event) => rememberPlace(props.project, event.toLocation.pathname)),
-    [router, props.project],
-  );
+  // Reopening the project leads back to where work stopped.
+  useReportedPlace(props.project);
   return (
     <SessionActionsProvider project={props.project}>
       <div className={styles.frame}>

@@ -20,6 +20,7 @@ import {
   type ChangeLogRequest,
   type HistoryResult,
   type HistoryTarget,
+  type PlaceInProject,
   type SessionView,
   type TextEdit,
   TEXT_EDITS,
@@ -29,7 +30,7 @@ import { setAppMenu } from "../menu.ts";
 import { getProjectOverview } from "../export.ts";
 import { getSessionView } from "../view.ts";
 import { handleUndoableChange } from "./undoable.ts";
-import { forgetProject, getRecentProjects } from "../recent.ts";
+import { forgetProject, getRecentProjects, rememberLastPlace } from "../recent.ts";
 import { cancelCitationLookup, getCitationInfo, lookupCitationDoi } from "../citation.ts";
 import { isCitationLink } from "../../shared/citation.ts";
 import {
@@ -147,6 +148,8 @@ export function registerProjectIpc(): void {
     return openStore(path, false);
   });
   handle(IPC.forgetRecent, (_e, path: string) => forgetProject(path));
+  // Not a change to the project: the place lives in the recent list on this machine (`recent.ts`).
+  handle(IPC.rememberPlace, (_e, place: PlaceInProject) => rememberLastPlace(requireStore(), place));
 
   handle(IPC.projectOverview, () => {
     const store = requireStore();

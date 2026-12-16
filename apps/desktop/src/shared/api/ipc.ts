@@ -40,6 +40,7 @@ export const IPC = {
   recentProjects: "project:recent",
   openRecent: "project:open-recent",
   forgetRecent: "project:forget-recent",
+  rememberPlace: "project:remember-place",
   researchers: "researchers:list",
   addResearcher: "researchers:add",
   updateResearcher: "researchers:update",

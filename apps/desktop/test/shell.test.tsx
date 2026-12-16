@@ -4,8 +4,8 @@
  * address and what happens at an unknown address. The main process is a stand-in (`createFakePlatform`), the history lives in memory.
  */
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import type { ProjectInfo } from "../src/shared/api.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../src/shared/api.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createFakePlatform, type Platform } from "../src/renderer/platform/index.ts";
 import { showToast } from "../src/renderer/ui/index.ts";
@@ -48,18 +48,33 @@ describe("UI shell", () => {
     expect(getHead(host)?.querySelector("p")?.textContent).toBe("2 Einsätze · 14.09.2026 bis 15.09.2026");
   });
 
-  it("leads from the start back to the place last open in this project", async () => {
-    // Given: someone worked in the timeline of the second session
-    const first = await openShell("/session/s1/material");
+  it("reports each new place to the main process and leads from the start back to the one last open", async () => {
+    // Given: a main process that keeps the last place in its recent list, as `main/recent.ts` does
+    let lastPlace: LastPlace | null = null;
+    const getRecent = (): RecentProject[] => [
+      { path: project.path, name: project.name, openedAt: "", folder: "", missing: false, lastPlace },
+    ];
+    const rememberPlace = vi.fn(async (place: PlaceInProject) => {
+      lastPlace = place.kind === "session" ? { ...place, sessionTitle: "", sessionPlainDateString: "" } : place;
+      return getRecent();
+    });
+    const calls = { rememberPlace, recentProjects: async () => getRecent() };
+    // When: someone works in the timeline of the second session
+    const first = await openShell("/session/s1/material", project, calls);
     await act(async () => {
       first.host.querySelector<HTMLElement>('a[href="/session/s2/material"]')!.click();
       await settle();
     });
     await press({ key: "2", code: "Digit2", ctrlKey: true });
-    expect(first.history.location.pathname).toBe("/session/s2/timeline");
+    // Then: each place went to the main process once
+    expect(rememberPlace.mock.calls.map(([place]) => place)).toEqual([
+      { kind: "session", sessionId: "s1", room: "material" },
+      { kind: "session", sessionId: "s2", room: "material" },
+      { kind: "session", sessionId: "s2", room: "timeline" },
+    ]);
     // When: the window is closed and the project is opened again
     closeApps();
-    const { history } = await openShell("/");
+    const { history } = await openShell("/", project, calls);
     // Then: the app is back there
     expect(history.location.pathname).toBe("/session/s2/timeline");
   });
@@ -211,6 +226,7 @@ describe("UI shell", () => {
       openedAt: "",
       folder: "",
       missing,
+      lastPlace: null,
     });
     const { host, history } = await openShell("/session/s1/material", project, {
       recentProjects: async () => [

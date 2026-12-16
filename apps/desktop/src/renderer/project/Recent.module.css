@@ -71,6 +71,16 @@
   }
 
   /* `dir="rtl"` in the markup cuts the path on the left; the text itself still starts at the left. */
+  /* Where work stopped, below name and folder. */
+  .lastPlace {
+    display: block;
+    overflow: hidden;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .folder {
     display: block;
     overflow: hidden;

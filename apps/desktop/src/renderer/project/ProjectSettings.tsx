@@ -38,6 +38,11 @@ export function isProjectPart(segment: string): segment is ProjectPart {
   return Object.hasOwn(PART_LABEL, segment);
 }
 
+/** The name of a part of the page, such as “Sicherungen”, untranslated; `undefined` for a key that names no part. */
+export function findProjectPartLabel(part: string): MessageDescriptor | undefined {
+  return isProjectPart(part) ? PART_LABEL[part] : undefined;
+}
+
 /**
  * The frame of the page “Projekt und Datensatz”: a row of tabs and, below it, the part that is open (the child route
  * of `/project`). The tabs are links to the parts' addresses; the open one carries `aria-current`.

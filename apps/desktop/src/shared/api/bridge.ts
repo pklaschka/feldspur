@@ -35,6 +35,7 @@ import type {
 } from "./output.ts";
 import type {
   BackupCopyRequest,
+  PlaceInProject,
   BackupOverview,
   AppMenu,
   TextEdit,
@@ -77,6 +78,11 @@ export interface ProjectApi {
   openRecent(path: string): Promise<ProjectInfo | null>;
   /** Remove an entry from “Zuletzt geöffnet” (recent; the file stays); returns the new list. */
   forgetRecent(path: string): Promise<RecentProject[]>;
+  /**
+   * Keeps the place just opened in the open project as where work stopped there (“zuletzt: …” on the start page, and
+   * where the project opens next time). Returns the recent list with it.
+   */
+  rememberPlace(place: PlaceInProject): Promise<RecentProject[]>;
   /** Backups of the open project; null without a project. */
   /** The researchers of the project with the devices they carried, in the order they were added. */
   researchers(): Promise<ResearcherView[]>;
