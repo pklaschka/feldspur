@@ -8,7 +8,7 @@ import { getPeakLevel, type Peaks, type WaveformScale } from "@feldspur/core/wav
 import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 import { findAnchoredDevice } from "./anchors.ts";
 import { isRecording, type AnchorPoint } from "./anchorPoints.ts";
-import type { StereoPair } from "./stereoPair.ts";
+import { getStereoPairSide, type StereoPair } from "./stereoPair.ts";
 
 /** How much time the waveforms show from edge to edge, per choice of “Ausschnitt”, the closest first. */
 export const VISIBLE_DURATIONS_MS = {
@@ -206,16 +206,8 @@ export function getRefinementStereoPair(refinement: AnchorRefinement, refinement
   const { referencePoint, deviceClockPoint } = refinement;
   const refinedMediaMs = getRefinedDeviceClockMediaMs(refinement, refinementOffsetMs);
   const leadInDurationMs = Math.max(0, Math.min(LISTEN_MARGIN_DURATION_MS, referencePoint.atMediaMs, refinedMediaMs));
-  const toSide = ({ source }: AnchorPoint, startMediaMs: number) => ({
-    sourceId: source.id,
-    label: source.label,
-    deviceLabel: source.deviceLabel,
-    isVideo: source.kind === "video",
-    startMediaMs,
-    startPlainDateTimeMs: source.startPlainDateTimeMs,
-  });
   return {
-    left: toSide(referencePoint, referencePoint.atMediaMs - leadInDurationMs),
-    right: toSide(deviceClockPoint, refinedMediaMs - leadInDurationMs),
+    left: getStereoPairSide(referencePoint.source, referencePoint.atMediaMs - leadInDurationMs),
+    right: getStereoPairSide(deviceClockPoint.source, refinedMediaMs - leadInDurationMs),
   };
 }

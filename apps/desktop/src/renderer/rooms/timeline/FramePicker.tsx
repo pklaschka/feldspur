@@ -5,6 +5,7 @@ import { Icon } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
 import { setPlayerTime } from "./stereoPair.ts";
 import { MediaScrubber } from "./MediaScrubber.tsx";
+import { usePlayerVolume } from "./usePlayerVolume.ts";
 import styles from "./FramePicker.module.css";
 
 /** Properties of `FramePicker`. */
@@ -63,10 +64,12 @@ function RecordingFramePicker(props: FramePickerProps) {
     if (isPlaying) void player.play().catch(() => playback.pause());
     else player.pause();
   }, [player, isPlaying]);
-  const mediaAddress = getMediaAddress(source.id);
+  usePlayerVolume(player, source);
   const playerProps = {
     ref: setPlayer,
-    src: mediaAddress,
+    src: getMediaAddress(source.id),
+    // Only a player loaded this way can be given its volume (`usePlayerVolume`).
+    crossOrigin: "anonymous",
     preload: "auto",
     // The player opens at the point the caller starts with.
     onLoadedMetadata: (event: { currentTarget: HTMLMediaElement }) => {

@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent } from "react";
-import { playback, useMediaAddress, usePlayback } from "../../platform/index.ts";
+import { applyVolume, playback, releaseVolume, useMediaAddress, usePlayback } from "../../platform/index.ts";
 import type { AxisRange } from "./axis.ts";
-import { stopSounds, syncSounds, type PlayableRecording, type Sound } from "./sounds.ts";
+import { stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";
 
 /**
  * Plays the time axis while the shared playback runs: moves the playhead with the clock from where it stands (from
- * the start of the content when it stands outside), lets every recording under it sound, and stops at the end of
- * the content. A seek while playing (a click on the axis, a typed time) is taken up at the next frame. Leaving the
+ * the start of the content when it stands outside), lets every recording under it sound with the volume that applies
+ * to it (`PlayableRecording.appliedVolume`, as in the montage video), and stops at the end of the content. A seek while playing (a click on the axis, a typed time) is taken up at the next frame. Leaving the
  * room stops the playback.
  *
  * @param contentRange From when to when the session's content reaches.
@@ -19,12 +19,25 @@ export function usePlayer(recordings: readonly PlayableRecording[], contentRange
   // Recordings and content are read anew at every frame, not handed to the effect: a new view of the session while
   // playing (fetched again, a clock synced) must not start every sound anew.
   const getLatestContentRange = useEffectEvent(() => contentRange);
-  const syncSoundsAt = useEffectEvent((sounds: Map<string, Sound>, positionPlainDateTimeMs: number) =>
-    syncSounds(sounds, recordings, positionPlainDateTimeMs, (sourceId) => new Audio(getMediaAddress(sourceId))),
-  );
+  const createPlayer = (recording: PlayableRecording) => {
+    const player = new Audio();
+    // Before the address: only a player loaded this way can be given its volume (`applyVolume`).
+    player.crossOrigin = "anonymous";
+    player.src = getMediaAddress(recording.sourceId);
+    applyVolume(player, recording.appliedVolume);
+    return player;
+  };
+  const syncSoundsAt = useEffectEvent((sounds: Map<string, HTMLAudioElement>, positionPlainDateTimeMs: number) => {
+    syncSounds(sounds, recordings, positionPlainDateTimeMs, createPlayer, releaseVolume);
+    // A volume changed in the sidebar while its recording sounds is heard at once.
+    for (const recording of recordings) {
+      const player = sounds.get(recording.sourceId);
+      if (player) applyVolume(player, recording.appliedVolume);
+    }
+  });
   useEffect(() => {
     if (!isPlaying || isMuted) return;
-    const sounds = new Map<string, Sound>();
+    const sounds = new Map<string, HTMLAudioElement>();
     const { startPlainDateTimeMs, endPlainDateTimeMs } = getLatestContentRange();
     const startPosition = playback.get().positionPlainDateTimeMs;
     const isInsideContent =
@@ -54,7 +67,7 @@ export function usePlayer(recordings: readonly PlayableRecording[], contentRange
     frame = requestAnimationFrame(advance);
     return () => {
       cancelAnimationFrame(frame);
-      stopSounds(sounds);
+      stopSounds(sounds, releaseVolume);
     };
   }, [isPlaying, isMuted]);
   // The playback belongs to the session, not to the room: without the room nothing would move the playhead.

@@ -1801,8 +1801,8 @@ msgstr "The moment was at"
 
 #. Under the volume setting “automatisch” while the recording's volume level is not measured yet
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
-msgid "Der Pegel ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
-msgstr "The level has not been measured yet, so the audio stays unchanged for now."
+msgid "Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt."
+msgstr "The level has not been measured yet. Until then the recording is made neither louder nor quieter."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Rahmen ist zu klein."
@@ -4257,6 +4257,21 @@ msgstr "Actual Size"
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Ort"
 msgstr "Place"
+
+#. Read out by screen readers once “Pegel messen” has measured a recording's volume level
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Pegel gemessen."
+msgstr "Level measured."
+
+#. Button in “Lautstärke im Montagevideo”: measures how loud the recording is (any sound, not only speech), so “automatisch” can match it to the others
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Pegel messen"
+msgstr "Measure level"
+
+#. Button in “Lautstärke im Montagevideo” while the recording's volume level is being measured, which takes a while
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Pegel wird gemessen …"
+msgstr "Measuring level …"
 
 #. People of a dataset: stands for a person without a name yet
 #: apps/desktop/src/renderer/project/PeopleField.tsx

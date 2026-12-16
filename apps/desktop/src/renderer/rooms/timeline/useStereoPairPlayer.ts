@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { playback, usePlayback } from "../../platform/index.ts";
 import {
   connectToEars,
+  setEarVolumes,
   findPointsInStep,
   getPointsInStep,
   setPlayerTime,
@@ -26,6 +27,8 @@ export interface StereoPairPlayerOptions {
  * itself stays silent (`usePlayer` is muted). The pair starts as the players appear, with the playhead at where the
  * left recording starts; while it sounds, the playhead follows it, so the red line shows where one listens.
  * Folding the task panel stops it, so nothing sounds out of sight; so does the end of either file.
+ *
+ * Each recording sounds with the volume that applies to it (`StereoPairSide.appliedVolume`), as in the montage video.
  *
  * The media elements are drawn by the caller (the video shows its picture) and take `leftPlayerProps` and
  * `rightPlayerProps`; they must allow `crossOrigin`, or the sound cannot be routed to one ear.
@@ -119,6 +122,17 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
       disconnect();
     };
   }, [leftPlayer, rightPlayer]);
+
+  // Each recording with the volume that applies to it, also when its setting changes while the pair is shown. After
+  // the effect above: the players are routed by then.
+  const leftVolume = pair.left.appliedVolume;
+  const rightVolume = pair.right.appliedVolume;
+  useEffect(() => {
+    if (!leftPlayer || !rightPlayer) return;
+    setEarVolumes(leftPlayer, rightPlayer, { left: leftVolume, right: rightVolume });
+    // By value: every new view of the session brings new objects with the same numbers.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [leftPlayer, rightPlayer, leftVolume?.gainDb, leftVolume?.compress, rightVolume?.gainDb, rightVolume?.compress]);
 
   // The pair does what the shared playback says.
   useEffect(() => {

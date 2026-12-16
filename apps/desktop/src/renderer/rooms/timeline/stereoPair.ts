@@ -4,7 +4,9 @@
  * before it, so they sound as it lays them. If it fits, they sound like one.
  */
 import { toMilliseconds } from "@feldspur/core/time";
+import type { AppliedVolume } from "@feldspur/core/volume";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
+import { createVolumeRouting, getAppliedVolumeOfSource, type VolumeRouting } from "../../platform/index.ts";
 import type { StoredAnchorPoint } from "./anchorPoints.ts";
 
 /** One of the two recordings that sound together. */
@@ -19,6 +21,8 @@ export interface StereoPairSide {
   startMediaMs: number;
   /** Start of the file on the time axis; `null` while it has no position. */
   startPlainDateTimeMs: number | null;
+  /** What is done to its sound while it plays, as in the montage video; `null`: it sounds as in the file. */
+  appliedVolume: AppliedVolume | null;
 }
 
 /**
@@ -63,12 +67,17 @@ export function getStereoPair(
   if (!leftSource || !rightSource) return null;
   const leadInDurationMs = Math.min(LEAD_IN_DURATION_MS, left.atMediaMs, right.atMediaMs);
   return {
-    left: toStereoPairSide(leftSource, left.atMediaMs - leadInDurationMs),
-    right: toStereoPairSide(rightSource, right.atMediaMs - leadInDurationMs),
+    left: getStereoPairSide(leftSource, left.atMediaMs - leadInDurationMs),
+    right: getStereoPairSide(rightSource, right.atMediaMs - leadInDurationMs),
   };
 }
 
-function toStereoPairSide(source: SourceView, startMediaMs: number): StereoPairSide {
+/**
+ * A recording as one side of a stereo pair.
+ *
+ * @param startMediaMs Where in the file listening starts, in ms from its start.
+ */
+export function getStereoPairSide(source: SourceView, startMediaMs: number): StereoPairSide {
   return {
     sourceId: source.id,
     label: source.label,
@@ -76,6 +85,7 @@ function toStereoPairSide(source: SourceView, startMediaMs: number): StereoPairS
     isVideo: source.kind === "video",
     startMediaMs,
     startPlainDateTimeMs: source.startPlainDateTimeMs,
+    appliedVolume: getAppliedVolumeOfSource(source),
   };
 }
 
@@ -89,6 +99,8 @@ const MAX_DRIFT_DURATION_MS = toMilliseconds({ milliseconds: 40 });
  */
 interface EarRouting {
   audioContext: AudioContext;
+  /** What is done to each player's sound before it reaches its ear (`setEarVolumes`). */
+  volumeRoutings: Map<HTMLMediaElement, VolumeRouting>;
   /** The closing that `release` scheduled, called off when the same players are connected again right away. */
   closeTimer: ReturnType<typeof setTimeout> | null;
 }
@@ -98,7 +110,7 @@ const earRoutings = new WeakMap<HTMLMediaElement, EarRouting>();
 
 /**
  * Routes each of the two players to its ear: the left player sounds only in the left ear, the right player only in the
- * right. The first call for two players builds their audio routing. A later call with the same two players, before a
+ * right, each through a volume routing that passes the sound on unchanged until `setEarVolumes` says otherwise. The first call for two players builds their audio routing. A later call with the same two players, before a
  * release took effect, finds that routing and keeps it, since a player cannot be routed a second time.
  *
  * @returns Lets go of the audio routing again: closes its `AudioContext` once the players are not connected again in
@@ -112,14 +124,17 @@ export function connectToEars(leftPlayer: HTMLMediaElement, rightPlayer: HTMLMed
     knownRouting.audioContext.state !== "closed";
   const routing: EarRouting = isKnownRoutingUsable
     ? knownRouting
-    : { audioContext: new AudioContext(), closeTimer: null };
+    : { audioContext: new AudioContext(), volumeRoutings: new Map(), closeTimer: null };
   if (!isKnownRoutingUsable) {
     for (const [player, pan] of [
       [leftPlayer, PAN_BY_SIDE.left],
       [rightPlayer, PAN_BY_SIDE.right],
     ] as const) {
       const ear = new StereoPannerNode(routing.audioContext, { pan });
-      routing.audioContext.createMediaElementSource(player).connect(ear).connect(routing.audioContext.destination);
+      const volumeRouting = createVolumeRouting(routing.audioContext, null);
+      routing.audioContext.createMediaElementSource(player).connect(volumeRouting.input);
+      volumeRouting.output.connect(ear).connect(routing.audioContext.destination);
+      routing.volumeRoutings.set(player, volumeRouting);
       earRoutings.set(player, routing);
     }
   }
@@ -128,6 +143,20 @@ export function connectToEars(leftPlayer: HTMLMediaElement, rightPlayer: HTMLMed
   return () => {
     routing.closeTimer = setTimeout(() => void routing.audioContext.close(), 0);
   };
+}
+
+/**
+ * Gives each of two players routed by `connectToEars` the volume that applies to its recording, so a quiet and a
+ * loud device can be compared by ear as they will sound in the montage video. Does nothing for players that are not
+ * routed.
+ */
+export function setEarVolumes(
+  leftPlayer: HTMLMediaElement,
+  rightPlayer: HTMLMediaElement,
+  appliedVolumes: Record<keyof StereoPair, AppliedVolume | null>,
+): void {
+  earRoutings.get(leftPlayer)?.volumeRoutings.get(leftPlayer)?.setAppliedVolume(appliedVolumes.left);
+  earRoutings.get(rightPlayer)?.volumeRoutings.get(rightPlayer)?.setAppliedVolume(appliedVolumes.right);
 }
 
 /**
