@@ -48,7 +48,8 @@ Projekt ohne Einsatz.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
 
-**Projekt und Datensatz** (`ProjectSettings.tsx`): fünf Teile mit eigener Adresse unter `/project`
+**Projekt und Datensatz** (`ProjectSettings.tsx`, Entwurf `projekt`): fünf Teile mit eigener Adresse unter `/project`,
+links in einer Spalte als Navigation wie im Entwurf (noch ohne die Zeichen davor, `ui` hat sie nicht)
 (`/project/dataset`, `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`); `/project`
 allein führt zu den Angaben zum Datensatz.
 

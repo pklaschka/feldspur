@@ -2,7 +2,7 @@
  * “Projekt und Datensatz”: what belongs to the project as a whole, in parts with an address each (`/project/dataset`,
  * `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`): the dataset details, the researchers, the
  * backups, the change log and the original files. The router hangs the parts below `/project`; this file draws the
- * tabs and leaves the place below them to the part that is open. The defaults for the export come with the stage in
+ * navigation at the side and leaves the place beside it to the part that is open. The defaults for the export come with the stage in
  * which the room “Ausgabe” is built.
  */
 import type { MessageDescriptor } from "@lingui/core";
@@ -12,8 +12,8 @@ import { Link, Outlet } from "@tanstack/react-router";
 import styles from "./ProjectSettings.module.css";
 
 /**
- * The parts of the page in the order of their tabs, each with its name. The keys are the last segment of the part's
- * address; the router has one route per key, and a key without one fails the type check of the tab's link.
+ * The parts of the page in the order of their navigation, each with its name. The keys are the last segment of the part's
+ * address; the router has one route per key, and a key without one fails the type check of the entry's link.
  */
 const PART_LABEL = {
   /** The details that describe the dataset; the part that `/project` itself leads to. */
@@ -44,8 +44,9 @@ export function findProjectPartLabel(part: string): MessageDescriptor | undefine
 }
 
 /**
- * The frame of the page “Projekt und Datensatz”: a row of tabs and, below it, the part that is open (the child route
- * of `/project`). The tabs are links to the parts' addresses; the open one carries `aria-current`.
+ * The frame of the page “Projekt und Datensatz” (design screen `projekt`): the navigation between the parts in a column
+ * at the side and, beside it, the part that is open (the child route of `/project`). The entries are links to the
+ * parts' addresses; the open one carries `aria-current`.
  */
 export function ProjectSettings() {
   const { t, i18n } = useLingui();
@@ -53,15 +54,17 @@ export function ProjectSettings() {
     <div className={styles.projectSettings}>
       <nav
         aria-label={t({ comment: "Name of the navigation between the parts of the page", message: "Teile der Seite" })}
-        className={styles.tabs}
+        className={styles.parts}
       >
         {PARTS.map((id) => (
-          <Link key={id} to={`/project/${id}` as const} className={styles.tab}>
+          <Link key={id} to={`/project/${id}` as const} className={styles.partLink}>
             {i18n._(PART_LABEL[id])}
           </Link>
         ))}
       </nav>
-      <Outlet />
+      <div className={styles.part}>
+        <Outlet />
+      </div>
     </div>
   );
 }
