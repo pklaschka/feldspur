@@ -10,6 +10,7 @@ export {
   formatDurationShort,
   formatDurationWithDaysAndUnit,
   formatDurationWithUnit,
+  formatSecondsDigits,
   toIntlLocale,
 } from "./format.ts";
 export { KIND_COUNT, KINDS } from "./kinds.ts";

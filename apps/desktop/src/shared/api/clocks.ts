@@ -24,6 +24,11 @@ export interface AnchorView {
    * time of its clock.
    */
   anchorOffsetMs: number | null;
+  /**
+   * ± how exactly the two points show the same moment, in milliseconds: as chosen when the anchor was set by hand, 20
+   * for one from fine alignment or a clap, 50 for one from the audio tracks. The card of the anchor says it in words.
+   */
+  uncertaintyMs: number;
   /** The two points, for fine alignment. */
   a: AnchorPointView;
   b: AnchorPointView;

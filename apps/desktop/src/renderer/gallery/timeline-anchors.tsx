@@ -12,6 +12,7 @@ import {
   withPicturesAndPlayableRecordings,
   withPlayableRecordings,
 } from "./timeline-media.tsx";
+import { getViewWithCameraAnchored } from "./timeline-views.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
@@ -56,6 +57,22 @@ const VIEW_WITH_PHONE_VIDEO_FIRST: SessionView = {
   ),
   proposals: [],
 };
+
+/**
+ * The calls of a session in which an anchor gets set for the photos: once it is, the history names the step, so the
+ * message with “Rückgängig” appears as in the app.
+ */
+function getAnchorSettingCalls() {
+  let isAnchorSet = false;
+  return {
+    addAnchor: async () => {
+      isAnchorSet = true;
+      return getViewWithCameraAnchored(VIEW, true);
+    },
+    historyState: async () =>
+      isAnchorSet ? { undo: "Anker gesetzt", redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
+  };
+}
 
 /** “Anker setzen” in the flow, the button before “Abbrechen”. */
 const SET_ANCHOR_BUTTON_SELECTOR = 'main section[aria-label="Arbeitsbereich"] button:has(> svg):has(+ button)';
@@ -102,6 +119,23 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
           { type: "v1", into: 'main section[aria-label="Arbeitsbereich"] select' },
         ],
         showApp(ROOM),
+      ),
+    ),
+  },
+  {
+    id: "timeline-anchor-set",
+    design: "zeitachse-anker-gesetzt",
+    group: "rooms/timeline",
+    title:
+      "Right after an anchor set by hand synced the photos' clock: the row says “eben gesetzt”, the photos move into place, a message offers “Rückgängig”",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${CAMERA_ROW_SELECTOR} td:last-child button:first-of-type` },
+          { type: "v1", into: 'main section[aria-label="Arbeitsbereich"] select' },
+          { click: SET_ANCHOR_BUTTON_SELECTOR },
+        ],
+        showApp(ROOM, getAnchorSettingCalls()),
       ),
     ),
   },

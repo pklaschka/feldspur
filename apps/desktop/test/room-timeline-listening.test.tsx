@@ -137,6 +137,21 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     expect(document.activeElement?.textContent).toBe("Vorschlag: Handy Testperson A geht 0:12 vor.");
   });
 
+  it("opens from the row's menu as well, for a narrow table that shows only the main button", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
+    const menuItem = [...getClockRow("Handy Testperson A")!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (candidate) => candidate.textContent === "Mit A-01 anhören",
+    );
+
+    // When
+    await click(menuItem);
+
+    // Then
+    expect(getRoom().querySelector("tbody")).toBeNull();
+    expect(getRoom().textContent).toContain("Vorschlag: Handy Testperson A geht 0:12 vor.");
+  });
+
   it("lets both recordings sound from their starting points as it appears", async () => {
     // When
     await openListening();

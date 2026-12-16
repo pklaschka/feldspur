@@ -1,0 +1,21 @@
+/*
+ * “Die Zeitachse steht.” in the head of the task panel (`TimelineDoneSummary.tsx`): the headline in the reading font,
+ * the count after it quiet and small, as the design shows it next to the tabs.
+ */
+@layer app {
+  .timelineDoneSummary {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  .headline {
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+  }
+
+  .detail {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

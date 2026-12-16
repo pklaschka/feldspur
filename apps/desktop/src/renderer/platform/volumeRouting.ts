@@ -8,6 +8,7 @@
  * `crossOrigin="anonymous"`; otherwise it stays silent. So the routing of a player stays with its element
  * (`applyVolume`), and a player that never needed one is left alone.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { COMPRESSOR, getAppliedVolume, LIMIT_DB, toGain, type AppliedVolume } from "@feldspur/core/volume";
 import type { SourceView } from "../../shared/api.ts";
 
@@ -20,6 +21,9 @@ import type { SourceView } from "../../shared/api.ts";
 export function getAppliedVolumeOfSource(source: Pick<SourceView, "volume">): AppliedVolume | null {
   return source.volume && getAppliedVolume(source.volume.setting, source.volume.volumeLevelDb);
 }
+
+/** One second in milliseconds: Web Audio takes attack and release in seconds, `COMPRESSOR` gives them in milliseconds. */
+const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /**
  * The limiter at the end of the chain as Web Audio can build it: a compressor that lets next to nothing above
@@ -53,8 +57,8 @@ export function createVolumeRouting(audioContext: AudioContext, appliedVolume: A
     threshold: COMPRESSOR.thresholdDb,
     ratio: COMPRESSOR.ratio,
     knee: COMPRESSOR.kneeDb,
-    attack: COMPRESSOR.attackDurationMs / 1000,
-    release: COMPRESSOR.releaseDurationMs / 1000,
+    attack: COMPRESSOR.attackDurationMs / SECOND_DURATION_MS,
+    release: COMPRESSOR.releaseDurationMs / SECOND_DURATION_MS,
   });
   const limiter = new DynamicsCompressorNode(audioContext, {
     threshold: LIMIT_DB,

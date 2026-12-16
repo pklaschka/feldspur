@@ -407,6 +407,8 @@ describe("Times by hand", () => {
     // Then: the clock follows the first; each anchor says its own offset
     expect(sessionView.devices.find((device) => device.id === cam.id)!.offsetMs).toBe(167_000);
     expect(sessionView.anchors.map((anchor) => anchor.anchorOffsetMs)).toEqual([167_000, 167_500]);
+    // And: each says how exactly its points meet, as a value the card of the anchor writes out
+    expect(sessionView.anchors.map((anchor) => anchor.uncertaintyMs)).toEqual([1_000, 1_000]);
   });
 
   it("a manual anchor connects recorder and camera", () => {

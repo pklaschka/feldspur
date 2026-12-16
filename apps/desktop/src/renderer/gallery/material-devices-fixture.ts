@@ -70,6 +70,8 @@ export const ANCHORS: AnchorView[] = [
     conflictDifferenceMs: null,
     // The anchor is the tripod camera's only one, so it is off by what the device says.
     anchorOffsetMs: 167_000,
+    // To a tenth of a second, as the card of the anchor reads in the design (“auf 0,1 s genau”).
+    uncertaintyMs: 100,
     a: { sourceId: "a1", atMediaMs: 370_000 },
     b: { sourceId: "v1", atMediaMs: 0 },
   },

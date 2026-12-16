@@ -4,22 +4,25 @@
  * (Modern Web Guidance, “tabs”: no tab pattern for navigation).
  */
 import { useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
 import type { ProjectSession } from "../../shared/api.ts";
 import { useCommand, useCommandInfo, type Command } from "../commands/index.ts";
 import { formatDate } from "../i18n/index.ts";
+import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionName, useSessionActions } from "../project/index.ts";
 import { Button, CommandButton, Kbd, Tooltip, getTooltipProps } from "../ui/index.ts";
 import { ROOM_COMMANDS } from "./commands.ts";
 import { HeaderTools } from "./PageHead.tsx";
-import { findRoomAfter, ROOMS } from "./rooms.ts";
+import { findRoom, findRoomAfter, ROOMS } from "./rooms.ts";
 import styles from "./SessionHead.module.css";
 
 /**
  * The header of a session's pages: the session's date, name and place with the button for its details, the tools that
  * are the same everywhere (undo, redo, search, help), and below them the five rooms as tabs with the button that
- * leads on to the next room (“Weiter zu …”). The tabs are links, because every room has its own address.
+ * leads on to the next room (“Weiter zu …”), the main button once the open room's work is done. The tabs are links,
+ * because every room has its own address.
  *
  * @param props.room Id of the open room; an id that names no room marks no tab and offers no way on.
  */
@@ -28,6 +31,7 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
   const navigate = useNavigate();
   const { session } = props;
   const nextRoom = findRoomAfter(props.room);
+  const isOpenRoomWorkDone = useIsRoomWorkDone(session.id, props.room);
   // Right after creating, the name holds fields for name, date and place; the plain date and place wait till then.
   const isNaming = useSessionActions().newSessionId === session.id;
   return (
@@ -68,6 +72,7 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
         {nextRoom?.onward && (
           <Button
             className={styles.onwardButton}
+            variant={isOpenRoomWorkDone ? "primary" : "default"}
             iconEnd="arrow"
             onClick={() =>
               void navigate({ to: "/session/$sessionId/$room", params: { sessionId: session.id, room: nextRoom.id } })
@@ -79,6 +84,21 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
       </div>
     </header>
   );
+}
+
+/**
+ * Whether the work of the open room is done in the session (`RoomEntry.isWorkDone`), so that the way on is the main
+ * button. Reads the session's view from the cache without waiting for it: the room loads it, and until then the
+ * button stays as it is.
+ */
+function useIsRoomWorkDone(sessionId: string, roomId: string): boolean {
+  const platform = usePlatform();
+  const isWorkDone = findRoom(roomId)?.isWorkDone;
+  const { data: sessionView } = useQuery({
+    ...getSessionViewQuery(platform, sessionId),
+    enabled: isWorkDone !== undefined,
+  });
+  return isWorkDone !== undefined && sessionView !== undefined && isWorkDone(sessionView);
 }
 
 /** A room's tab. Click and key go through the same command; the key appears as a tooltip. */

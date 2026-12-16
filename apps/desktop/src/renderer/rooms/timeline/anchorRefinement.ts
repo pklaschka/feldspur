@@ -7,7 +7,8 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import { getPeakLevel, type Peaks, type WaveformScale } from "@feldspur/core/waveform";
 import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
-import { findAnchoredDevice, type AnchorEndName } from "./anchors.ts";
+import { findAnchoredDevice } from "../../platform/index.ts";
+import type { AnchorEndName } from "./anchors.ts";
 import { isRecording, toMediaPosition, type AnchorPoint } from "./anchorPoints.ts";
 import { getStereoPairSide, type StereoPair } from "./stereoPair.ts";
 

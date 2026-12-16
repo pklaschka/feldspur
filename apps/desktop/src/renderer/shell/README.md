@@ -40,7 +40,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `Messages.tsx`           | Setzt die Meldungen (`ToastRegion`) einmal in die App, hängt die Sprungtaste daran und zeigt, wenn ein Projekt von außen (Doppelklick, Dock) nicht aufging |
 | `place.ts`               | Orte im Projekt, wo ein Projekt öffnet, und die gemerkte Breite der Leiste                                                                                 |
 | `useReportedPlace.ts`    | Meldet jeden neuen Ort dem Hauptprozess, der ihn in „Zuletzt geöffnet“ behält                                                                              |
-| `rooms.ts`               | Die fünf Räume in ihrer Reihenfolge, mit Name und „Weiter zu …“                                                                                            |
+| `rooms.ts`               | Die fünf Räume in ihrer Reihenfolge, mit Name, „Weiter zu …“ und ob die Arbeit eines Raums getan ist (dann ist „Weiter zu …“ der Hauptknopf)               |
 | `commands.ts`            | Die Befehle des Rahmens und `ALL_COMMANDS`, die Liste aller Befehlslisten                                                                                  |
 | `Devtools.tsx`           | Nur im Entwicklungsbau: TanStack DevTools, Panels in `DevtoolsPanels.tsx`                                                                                  |
 

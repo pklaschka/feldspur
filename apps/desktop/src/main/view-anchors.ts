@@ -71,6 +71,7 @@ export function getAnchorViews(basis: SessionViewBasis): AnchorView[] {
       note: anchor.note,
       conflictDifferenceMs: conflictDifferenceMsByAnchorId.get(anchor.id) ?? null,
       anchorOffsetMs: findAnchorOffsetMs(basis, anchor),
+      uncertaintyMs: anchor.uncertaintyMs,
       a: { sourceId: anchor.a.sourceId, atMediaMs: anchor.a.atMediaMs },
       b: { sourceId: anchor.b.sourceId, atMediaMs: anchor.b.atMediaMs },
     }));

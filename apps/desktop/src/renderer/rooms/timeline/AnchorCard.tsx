@@ -1,15 +1,17 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { toPlainTimeString } from "@feldspur/core/time";
+import { toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
+import type { I18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useRef } from "react";
 import type { AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 import { useCommand, useCommandInfo } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
-import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
-import { getDeviceClockState } from "../../platform/index.ts";
+import { formatDurationDigitsWithDays, formatDurationWithUnit, formatSecondsDigits } from "../../i18n/index.ts";
+import { findAnchoredDevice, getDeviceClockState } from "../../platform/index.ts";
 import { Button, Icon, IconButton, Kbd } from "../../ui/index.ts";
 import { findAnchorRefinement } from "./anchorRefinement.ts";
 import { timeline, type TaskPanelFlow } from "./store.ts";
-import { findAnchoredDevice, findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
+import { findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { useOpenAnchor } from "./useOpenAnchor.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
@@ -26,7 +28,7 @@ export interface AnchorCardProps {
 
 /**
  * The card of a set anchor (“Anker: A-01 = V-02”): a small sheet that floats at the anchor's mark on the time axis
- * and says which two files it ties at which moment, how it was found and what follows for the device's clock; “Anker
+ * and says which two files it ties at which moment, how it was found and how exactly, and what follows for the device's clock; “Anker
  * löschen” (Entf) removes it, which the message that follows can undo. Shows the anchor the address names
  * (`?anchor=`), so the menu of a device's clock can lead here as well; Esc, its close button and a click elsewhere
  * close it and take the anchor out of the address. An anchor that is gone (deleted, undone elsewhere) closes it too.
@@ -177,28 +179,51 @@ function AnchorTitle({ anchor, sessionView }: { anchor: AnchorView; sessionView:
   );
 }
 
+/** Below this an anchor's precision is written in seconds with decimals; from it on as minutes and seconds. */
+const MINUTE_DURATION_MS = toMilliseconds({ minutes: 1 });
+
 /**
- * The sentence that says when the anchor's moment is and how the anchor was found, by its kind; without the time
- * while neither file has a position on the axis.
+ * How exactly the two points of an anchor meet, with its unit, as the design writes it: “0,1 s”, “30 s”; from a
+ * minute on (a time of day typed to the minute) “1:00 Min.”.
+ *
+ * @param uncertaintyMs The anchor's ± in milliseconds (`AnchorView.uncertaintyMs`).
+ */
+function formatAnchorPrecision(uncertaintyMs: number, i18n: I18n): string {
+  if (uncertaintyMs >= MINUTE_DURATION_MS) return formatDurationWithUnit(uncertaintyMs, i18n);
+  const precisionSeconds = formatSecondsDigits(uncertaintyMs, i18n.locale, { maximumFractionDigits: 2 });
+  return i18n._(
+    msg({
+      comment: "How exactly the two points of an anchor meet, below a minute; {precisionSeconds}: seconds like 0,1",
+      // A space that does not break: “0,1” and “s” stay on one line.
+      message: `${precisionSeconds} s`,
+    }),
+  );
+}
+
+/**
+ * The sentence that says when the anchor's moment is, how the anchor was found and how exactly its two points meet
+ * (“auf 0,1 s genau”); without the time while neither file has a position on the axis.
  */
 function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; sessionView: SessionView }) {
+  const { i18n } = useLingui();
   const anchorPlainDateTimeMs = findAnchorPlainDateTimeMs(anchor, sessionView);
-  if (anchorPlainDateTimeMs === null) return <AnchorKindSentence anchor={anchor} />;
+  const anchorPrecision = formatAnchorPrecision(anchor.uncertaintyMs, i18n);
+  if (anchorPlainDateTimeMs === null) return <AnchorKindSentence anchor={anchor} anchorPrecision={anchorPrecision} />;
   const plainTimeString = toPlainTimeString(anchorPlainDateTimeMs);
   return (
     <p>
-      {/* lingui-set comment="On the card of an anchor: when its moment is and how the anchor was found; {plainTimeString}: time of day, hh:mm:ss, set bold" */}
+      {/* lingui-set comment="On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s" */}
       {anchor.kind === "audio-correlation" ? (
         <Trans>
-          Derselbe Moment um <b>{plainTimeString}</b>, über die Tonspur gefunden.
+          Derselbe Moment um <b>{plainTimeString}</b>, über die Tonspur gefunden, auf {anchorPrecision} genau.
         </Trans>
       ) : anchor.kind === "clap" ? (
         <Trans>
-          Derselbe Moment um <b>{plainTimeString}</b>, am Klatschen erkannt.
+          Derselbe Moment um <b>{plainTimeString}</b>, am Klatschen erkannt, auf {anchorPrecision} genau.
         </Trans>
       ) : (
         <Trans>
-          Derselbe Moment um <b>{plainTimeString}</b>, von Hand gezeigt.
+          Derselbe Moment um <b>{plainTimeString}</b>, von Hand gezeigt, auf {anchorPrecision} genau.
         </Trans>
       )}
       {/* lingui-reset */}
@@ -206,17 +231,22 @@ function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; ses
   );
 }
 
-/** How the anchor was found, by its kind, for an anchor whose moment has no time on the axis yet. */
-function AnchorKindSentence({ anchor }: { anchor: AnchorView }) {
+/**
+ * How the anchor was found, by its kind, and how exactly its two points meet, for an anchor whose moment has no time
+ * on the axis yet.
+ *
+ * @param props.anchorPrecision How exactly the points meet, with its unit (`formatAnchorPrecision`).
+ */
+function AnchorKindSentence({ anchor, anchorPrecision }: { anchor: AnchorView; anchorPrecision: string }) {
   return (
     <p>
-      {/* lingui-set comment="On the card of an anchor whose files have no position on the time axis yet: how the anchor was found" */}
+      {/* lingui-set comment="On the card of an anchor whose files have no position on the time axis yet: how the anchor was found and how exactly; {anchorPrecision}: a short length with its unit, like 0,1 s" */}
       {anchor.kind === "audio-correlation" ? (
-        <Trans>Derselbe Moment in beiden Dateien, über die Tonspur gefunden.</Trans>
+        <Trans>Derselbe Moment in beiden Dateien, über die Tonspur gefunden, auf {anchorPrecision} genau.</Trans>
       ) : anchor.kind === "clap" ? (
-        <Trans>Derselbe Moment in beiden Dateien, am Klatschen erkannt.</Trans>
+        <Trans>Derselbe Moment in beiden Dateien, am Klatschen erkannt, auf {anchorPrecision} genau.</Trans>
       ) : (
-        <Trans>Derselbe Moment in beiden Dateien, von Hand gezeigt.</Trans>
+        <Trans>Derselbe Moment in beiden Dateien, von Hand gezeigt, auf {anchorPrecision} genau.</Trans>
       )}
       {/* lingui-reset */}
     </p>
