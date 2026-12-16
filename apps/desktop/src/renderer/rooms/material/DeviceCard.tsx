@@ -6,8 +6,8 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationShort } from "../../i18n/index.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { Checkbox, DeviceClockStatus, Icon, LinkButton, Sheet, showToast, Table } from "../../ui/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { Checkbox, DeviceClockStatus, Icon, LinkButton, Sheet, Table } from "../../ui/index.ts";
 import { getDeviceTally, type DeviceGroup } from "./devices.ts";
 import { DeviceMenu } from "./DeviceMenu.tsx";
 import { DeviceName } from "./DeviceName.tsx";
@@ -54,7 +54,8 @@ export interface DeviceCardProps extends ChoiceProps {
  * own (`group.device` is `null`), without a menu.
  */
 export function DeviceCard(props: DeviceCardProps) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const { group, sessionView } = props;
   const { device } = group;
   const ownSources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
@@ -67,7 +68,7 @@ export function DeviceCard(props: DeviceCardProps) {
     if (!device || !next) return;
     // The field is gone and the old name is back; without a message the new one would seem lost.
     sessionChangeMutation.mutate((platform) => platform.renameDevice(device.id, next), {
-      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   };
   const dropTarget = useDropTarget({

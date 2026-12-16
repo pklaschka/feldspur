@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { showToast, toCSSVars } from "../../ui/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { toCSSVars } from "../../ui/index.ts";
 import { getAxisFraction, formatPercent, type AxisRange } from "./axis.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
 import { EpisodeTrackItem } from "./EpisodeTrackItem.tsx";
@@ -34,12 +34,12 @@ function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: num
  * the sound tracks are analysed there are no episodes yet, and the track lane says so.
  */
 export function EpisodeTrack({ sessionView, axisRange, viewport }: EpisodeTrackProps) {
-  const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const sessionId = sessionView.session.id;
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const changeEpisodes = (call: Parameters<typeof sessionChangeMutation.mutateAsync>[0]) =>
     sessionChangeMutation.mutateAsync(call).catch((error: unknown) => {
-      showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
+      showErrorToast(error);
     });
   const loudPlainDateTimeMsList = sessionView.gaps.flatMap((gap) => gap.loudAtPlainDateTimeMs);
   return (

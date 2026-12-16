@@ -1,9 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import type { SourceView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { playback } from "../../platform/index.ts";
-import { Button, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
+import { Button, MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
 import { getTranscriptionOpenTarget } from "./open.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
@@ -24,7 +24,8 @@ export interface FileActionsProps {
  * the sidebar stays and a message says why.
  */
 export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const navigate = useNavigate();
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const { label } = source;
@@ -43,7 +44,7 @@ export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) 
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate((platform) => platform.removeSource(source.id), {
       onSuccess: onRemoved,
-      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   };
   return (

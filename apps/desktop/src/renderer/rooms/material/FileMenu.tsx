@@ -5,8 +5,8 @@
 import { contextKey } from "@feldspur/core/resolve";
 import { useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
 import { getContextChoice, isImage, isRecording, getPages, getPredecessors, acceptsTimeEvidence } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
@@ -24,14 +24,15 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
  */
 // long-function: one menu whose entries read best in the order they are shown
 export function FileMenu(props: { source: SourceView; sessionView: SessionView; other: string }) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const { source, sessionView, other } = props;
   const { id, label } = source;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const { relink, acceptNewVersion } = useRelink(sessionView.session.id);
   const runChange = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(call, {
-      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   const openDialog = (kind: FileDialogRequest["kind"]) =>
     material.send({ type: "openFileDialog", dialog: { kind, sourceIds: [id] } });

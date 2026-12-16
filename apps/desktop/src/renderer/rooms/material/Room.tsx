@@ -3,13 +3,13 @@
  * originals (check, search, choose a file). What the old UI did well here in the small is listed in
  * `docs/redesign/bestandsliste.md`.
  */
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import {
   getCollectedQuery,
   keepOtherDay,
@@ -17,7 +17,7 @@ import {
   setCollected,
   usePlatform,
 } from "../../platform/index.ts";
-import { CommandButton, showToast } from "../../ui/index.ts";
+import { CommandButton } from "../../ui/index.ts";
 import { useCollect } from "./collect.ts";
 import { Collected } from "./Collected.tsx";
 import { Collecting } from "./Collecting.tsx";
@@ -129,7 +129,7 @@ function ListToolbar(props: { sources: SessionView["sources"]; isCovered: boolea
 
 /** The devices of the session, narrowed by the filter; follows the file the address points at and files that are new. */
 function Devices({ sessionView }: { sessionView: SessionView }) {
-  const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const filter = material.useValue((state) => state.filter);
   const unfoldedDeviceIds = material.useValue((state) => state.unfoldedDeviceIds);
   const { source } = useSearch({ strict: false });
@@ -148,7 +148,7 @@ function Devices({ sessionView }: { sessionView: SessionView }) {
   const moveChosenTo = (deviceId: string) =>
     sessionChangeMutation.mutate((platform) => platform.moveSources(chosenFileIds, deviceId), {
       onSuccess: () => material.send({ type: "chooseNone" }),
-      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   useScrollToNewFile(sessionView.session.id, shownOrder, sessionView.sources);
   useScrollToPointedFile(pointedAt?.id);

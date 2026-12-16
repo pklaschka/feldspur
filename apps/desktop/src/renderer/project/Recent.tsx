@@ -7,10 +7,10 @@ import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRef } from "react";
 import type { RecentProject } from "../../shared/api.ts";
-import { formatErrorLine } from "../errors/index.ts";
+import { useErrorToast } from "../errors/index.ts";
 import { formatDate, toIntlLocale } from "../i18n/index.ts";
 import { getRecentProjectsQuery, usePlatform } from "../platform/index.ts";
-import { announce, Icon, IconButton, Sheet, showToast } from "../ui/index.ts";
+import { announce, Icon, IconButton, Sheet } from "../ui/index.ts";
 import { type FindRoomPlaceLabel, LastPlaceSentence } from "./LastPlaceSentence.tsx";
 import styles from "./Recent.module.css";
 
@@ -50,7 +50,8 @@ export function formatTimeOrDay(iso: string, locale: string, zone = Temporal.Now
  * @param props.findRoomPlaceLabel The name of a session's room as a place, for where work stopped (“zuletzt: …”).
  */
 export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLabel: FindRoomPlaceLabel }) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const platform = usePlatform();
   const client = useQueryClient();
   const { data: recentProjects } = useSuspenseQuery(getRecentProjectsQuery(platform));
@@ -68,7 +69,7 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
       );
     },
     // The row stays; without a message the click would seem to have done nothing.
-    onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+    onError: showErrorToast,
   });
   const onForget = (entry: RecentProject, index: number) => {
     // The row's button goes with the row; focus moves to a neighbour first, so it does not fall back to the page.

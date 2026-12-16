@@ -3,10 +3,10 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { useRef } from "react";
 import type { AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 import { useCommand, useCommandInfo } from "../../commands/index.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { getDeviceClockState } from "../../platform/index.ts";
-import { Button, Icon, IconButton, Kbd, showToast } from "../../ui/index.ts";
+import { Button, Icon, IconButton, Kbd } from "../../ui/index.ts";
 import { findAnchorRefinement } from "./anchorRefinement.ts";
 import { timeline } from "./store.ts";
 import { findAnchoredDevice, findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
@@ -33,7 +33,7 @@ export interface AnchorCardProps {
  */
 export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
   const card = useRef<HTMLDivElement>(null);
-  const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const { anchor, closeAnchor } = useOpenAnchor(sessionView, card);
   const hasAnchor = anchor !== null;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
@@ -46,7 +46,7 @@ export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
       sessionChangeMutation.mutate((platform) => platform.removeAnchor(anchor.id), {
         onSuccess: onDeleted,
         // The card stays open, and with it the focus.
-        onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+        onError: showErrorToast,
       });
     },
     hasAnchor,

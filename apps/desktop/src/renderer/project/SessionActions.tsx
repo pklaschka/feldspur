@@ -10,8 +10,7 @@ import { createBugError } from "@feldspur/core/errors";
 import type { ProjectInfo, SessionPatch } from "../../shared/api.ts";
 import { useCommand } from "../commands/index.ts";
 import { SESSION_COMMANDS } from "./commands.ts";
-import { formatErrorLine } from "../errors/index.ts";
-import { showToast } from "../ui/index.ts";
+import { useErrorToast } from "../errors/index.ts";
 import { DeleteSession } from "./DeleteSession.tsx";
 import { SessionDetails } from "./SessionDetails.tsx";
 import { getToday } from "./today.ts";
@@ -76,7 +75,8 @@ function useOpenSessionInSameRoom(): (sessionId: string) => void {
  *   `finishNewSession`, which saves what the header's fields changed and ends asking.
  */
 function useNewSessionInHeader(project: ProjectInfo) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const navigate = useNavigate();
   const { createMutation, updateMutation } = useSessions();
   const [newSessionId, setNewSessionId] = useState<string | null>(null);
@@ -97,17 +97,14 @@ function useNewSessionInHeader(project: ProjectInfo) {
           // The session's address without a room: the router opens its first room.
           void navigate({ to: "/session/$sessionId", params: { sessionId } });
         },
-        onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+        onError: showErrorToast,
       },
     );
   };
   // Here, not in the header's fields: they are gone before the answer comes, and with them a mutation's callbacks.
   const finishNewSession = (patch: SessionPatch) => {
     if (newSessionId && Object.keys(patch).length > 0)
-      updateMutation.mutate(
-        { sessionId: newSessionId, patch },
-        { onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }) },
-      );
+      updateMutation.mutate({ sessionId: newSessionId, patch }, { onError: showErrorToast });
     setNewSessionId(null);
   };
   return { createNewSession, newSessionId, finishNewSession };

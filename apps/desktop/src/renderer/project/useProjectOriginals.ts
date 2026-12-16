@@ -6,7 +6,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { OriginalAtRisk, SessionView } from "../../shared/api.ts";
-import { formatErrorLine } from "../errors/index.ts";
+import { useErrorToast } from "../errors/index.ts";
 import {
   invalidateProjectOriginals,
   FILE_CHECK_MUTATION_KEY,
@@ -69,7 +69,7 @@ function useRuns() {
 function useFileChanges() {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   /** After a change to one file: its session's view, the page anew, and a message. */
   const showChange = (sessionView: SessionView | null, text: string) => {
     if (!sessionView) return; // the file dialog was cancelled
@@ -77,7 +77,7 @@ function useFileChanges() {
     invalidateProjectOriginals(client);
     showToast({ text });
   };
-  const showFailure = (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
+  const showErrorToast = useErrorToast();
   const relinkMutation = useMutation({
     mutationFn: (file: OriginalAtRisk) => platform.relinkOriginal(file.sourceId),
     onSuccess: (sessionView, { label: fileLabel }) =>
@@ -88,7 +88,7 @@ function useFileChanges() {
           message: `${fileLabel}: Original wieder verknüpft.`,
         }),
       ),
-    onError: showFailure,
+    onError: showErrorToast,
   });
   const acceptMutation = useMutation({
     mutationFn: (file: OriginalAtRisk) => platform.acceptOriginalVersion(file.sourceId),
@@ -101,7 +101,7 @@ function useFileChanges() {
           message: `${fileLabel}: Neue Fassung übernommen.`,
         }),
       ),
-    onError: showFailure,
+    onError: showErrorToast,
   });
   return {
     relink: (file: OriginalAtRisk) => relinkMutation.mutate(file),

@@ -5,7 +5,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Collecting, PickKind } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { getCollectingQuery, setCollected, setSessionView, usePlatform } from "../../platform/index.ts";
 import { showToast } from "../../ui/index.ts";
 import { formatCollectedText } from "./collectText.ts";
@@ -40,6 +40,7 @@ export function useCollect() {
   const platform = usePlatform();
   const client = useQueryClient();
   const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const { data: running = null } = useQuery(getCollectingQuery(platform));
   const collectMutation = useMutation({
     mutationKey: COLLECT_KEY,
@@ -64,10 +65,7 @@ export function useCollect() {
     running,
     start,
     pick: (sessionId: string, what: PickKind) =>
-      void platform.pickFiles(what).then(
-        (paths) => start(sessionId, paths),
-        (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
-      ),
+      void platform.pickFiles(what).then((paths) => start(sessionId, paths), showErrorToast),
     cancel: () => {
       if (running && !running.cancelling) void platform.cancelImport(running.sessionId);
     },

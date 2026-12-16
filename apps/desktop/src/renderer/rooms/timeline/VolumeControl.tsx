@@ -5,8 +5,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
 import type { VolumeMode, VolumeSetting } from "@feldspur/core/volume";
 import type { VolumeView } from "../../../shared/api.ts";
-import { ErrorNote, formatErrorLine } from "../../errors/index.ts";
-import { announce, Button, Segmented, showToast, Slider, Switch } from "../../ui/index.ts";
+import { ErrorNote, useErrorToast } from "../../errors/index.ts";
+import { announce, Button, Segmented, Slider, Switch } from "../../ui/index.ts";
 import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import { useVolumeLevelMeasureMutation } from "./useVolumeLevelMeasureMutation.ts";
@@ -169,7 +169,7 @@ function VolumeLevelMeasurement(props: { sourceId: string; sessionId: string; on
  *   value.
  */
 function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSetting) {
-  const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const [draftGainDb, setDraftGainDb] = useState<number | null>(null);
   const manualGainDb = draftGainDb ?? setting.manualGainDb;
@@ -181,7 +181,7 @@ function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSet
       onSuccess: () => setDraftGainDb((draft) => (draft === volumeSetting.manualGainDb ? null : draft)),
       onError: (error) => {
         setDraftGainDb(null);
-        showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
+        showErrorToast(error);
       },
     });
   };

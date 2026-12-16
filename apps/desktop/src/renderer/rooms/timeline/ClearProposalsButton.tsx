@@ -1,8 +1,8 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { useRef } from "react";
 import type { SessionView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { Button, showToast } from "../../ui/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { Button } from "../../ui/index.ts";
 import { findClearProposals } from "./proposals.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
@@ -25,7 +25,7 @@ export interface ClearProposalsButtonProps {
  * accepted; the focus, if it was on the button, goes to `onFocusLeaving`.
  */
 export function ClearProposalsButton({ sessionView, onProposalsAccepted, onFocusLeaving }: ClearProposalsButtonProps) {
-  const { i18n } = useLingui();
+  const showErrorToast = useErrorToast();
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const proposals = findClearProposals(sessionView);
@@ -40,7 +40,7 @@ export function ClearProposalsButton({ sessionView, onProposalsAccepted, onFocus
         if (buttonRef.current?.matches(":focus")) onFocusLeaving();
         onProposalsAccepted(deviceIds);
       },
-      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   };
   return (
