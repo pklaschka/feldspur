@@ -3,6 +3,7 @@
  * Sessions as a whole (`apps/desktop/src/renderer/project`): creating one and naming it in the header, the dialog “Einsatzdaten”, renaming in the
  * header, deleting with the question before it, and the overview that lists them.
  */
+import { FeldspurError } from "@feldspur/core/errors";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toExtraRecord } from "../src/renderer/project/ExtraFields.tsx";
@@ -222,6 +223,24 @@ describe("new session", () => {
     await leave(getHeaderField("place"));
     // Then
     expect(updateSession).toHaveBeenCalledWith("s3", { title: "Otter" });
+  });
+
+  it("says so in a message when saving the name fails, since the fields are gone by then", async () => {
+    // Given
+    const titleEmpty = new FeldspurError({
+      code: "main/session.titleEmpty",
+      origin: "main/session",
+      kind: "input",
+      params: {},
+    });
+    const updateSession = vi.fn(() => Promise.reject(titleEmpty));
+    await createWithKey({ updateSession });
+    await type(getHeaderField("title"), "Otter");
+    // When
+    await pressKey(getHeaderField("title"), "Enter");
+    // Then
+    expect(document.querySelector("header form")).toBeNull();
+    expect(getToasts()).toHaveLength(1);
   });
 
   it("creates the session once, however often the key is pressed while the call is on its way", async () => {
