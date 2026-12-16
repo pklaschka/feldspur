@@ -4,7 +4,7 @@
  *
  * Context: room “Vorschau” (preview, issue #131). The main process builds the plan (`getWatchPreview` in
  * `apps/desktop/src/main/export-preview.ts`) and sends it via IPC to the UI
- * (`apps/desktop/src/renderer/rooms/preview/`, built in stage 7 of #251). The shots come from the same `planShots` as
+ * (`apps/desktop/src/renderer/rooms/preview/`). The shots come from the same `planShots` as
  * the rendered video (`packages/media/src/montage-video.ts`), here only reduced to what can go over IPC (ids and
  * numbers instead of whole sources, ms instead of frames).
  */

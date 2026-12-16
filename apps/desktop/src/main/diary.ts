@@ -2,8 +2,8 @@
  * Type up diary (= „Tagebuch abtippen“): entries as frames on scanned pages, with noted-at time, short form and full
  * text. An entry can run across several pages.
  *
- * Called from `ipc/review.ts` (channels `diary:…`), operated in the room “Transkription”
- * (`src/renderer/rooms/transcription/`, built in stage 6 of #251). Frames (`Region`) are stored relative to the page,
+ * Called from `ipc/review.ts` (channels `diary:…`), for the room “Transkription”
+ * (`src/renderer/rooms/transcription/`). Frames (`Region`) are stored relative to the page,
  * from 0 to 1, so they do not depend on the image size. An entry's noted-at time determines, via the lookback, where it
  * stands in the chronology (`packages/core/src/resolve.ts`).
  */

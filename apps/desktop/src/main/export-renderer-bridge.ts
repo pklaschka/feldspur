@@ -1,7 +1,6 @@
 /**
  * The one place where the main process asks the UI, not the other way round: an export needs overlays and stills from
- * PDFs, and only the UI draws them (the room “Ausgabe”, `src/renderer/rooms/output/`, built in stage 8 of #251). A
- * request goes out with a number (`askRenderer`); the reply comes back over `registerOverlayBridge`, and the
+ * PDFs, and only the UI draws them. A request goes out with a number (`askRenderer`); the reply comes back over `registerOverlayBridge`, and the
  * counterpart in the UI is `onOverlayRequest`/`onStillRequest` in `apps/desktop/src/preload/preload.ts`.
  */
 import { ipcMain, type WebContents } from "electron";

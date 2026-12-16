@@ -204,7 +204,7 @@ export type { EntryOrigin, MontagePreview, PreviewMedia, PreviewShot } from "@fe
 /**
  * What the “Vorschau” (preview) step shows (issue #131): the viewer page in its app version and the montage's playlist
  * for playing from the originals. Built by `getWatchPreview` (`apps/desktop/src/main/export-preview.ts`), shown in its
- * own frame by the room “Vorschau” (`apps/desktop/src/renderer/rooms/preview/`, built in stage 7 of #251).
+ * own frame by the room “Vorschau” (`apps/desktop/src/renderer/rooms/preview/`).
  */
 export interface WatchPreview {
   /** Look and content of the page (`ViewerParts` from `packages/media/src/viewer/html.ts`). */
