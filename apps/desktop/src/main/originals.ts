@@ -23,11 +23,13 @@ import {
   type FileCheck,
   type Mismatch,
 } from "@feldspur/media";
-import type { OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
+import type { FileCheckPhase, OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
 import { defineErrors, type ErrorsOf, type FeldspurError, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/originals", {
-  /** `reason`: the kind of mismatch; `code`: the system's error code when the file was not readable, otherwise empty. */
+  /**
+   * `reason`: the kind of mismatch; `code`: the system's error code when the file was not readable, otherwise empty.
+   */
   notTheOriginal: state<{ label: string; reason: Mismatch["kind"]; code: string }>(),
   originalUnreachable: missing<{ fileName: string }>(),
 });
@@ -91,15 +93,18 @@ export function exportBlockers(store: ProjectStore, sessionId: Id, video: boolea
 
 /** Ids of the sources the audio analysis has to skip, with the reason. */
 export function findUnreachableSourcesForAnalysis(store: ProjectStore, sessionId: Id): Map<Id, FeldspurError> {
-  const out = new Map<Id, FeldspurError>();
+  const errorBySourceId = new Map<Id, FeldspurError>();
   for (const source of store.listSources(sessionId)) {
     if (source.kind !== "audio" && source.kind !== "video") continue;
     const fileCheck = getQuickFileCheck(source, hashCache);
     if (fileCheck.state === "missing" || fileCheck.state === "unreadable") {
-      out.set(source.id, E.originalUnreachable({ fileName: source.fileName }, { detail: fileCheck.mismatch?.kind }));
+      errorBySourceId.set(
+        source.id,
+        E.originalUnreachable({ fileName: source.fileName }, { detail: fileCheck.mismatch?.kind }),
+      );
     }
   }
-  return out;
+  return errorBySourceId;
 }
 
 /**
@@ -125,7 +130,7 @@ export async function searchOriginals(
   store: ProjectStore,
   sessionId: Id,
   dir: string,
-  onProgress?: (scannedCount: number, phase: "searching" | "checking", fileName: string) => void,
+  onProgress?: (scannedCount: number, phase: FileCheckPhase, fileName: string) => void,
 ): Promise<OriginalsSearch> {
   return searchOriginalsAmong(store, store.listSources(sessionId), dir, onProgress);
 }
@@ -138,7 +143,7 @@ export async function searchOriginalsAmong(
   store: ProjectStore,
   sources: Source[],
   dir: string,
-  onProgress?: (scannedCount: number, phase: "searching" | "checking", fileName: string) => void,
+  onProgress?: (scannedCount: number, phase: FileCheckPhase, fileName: string) => void,
 ): Promise<OriginalsSearch> {
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
   // size but changed would go unnoticed.

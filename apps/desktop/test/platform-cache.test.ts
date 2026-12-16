@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * The TanStack Query cache of `platform` (`apps/desktop/src/renderer/platform/queries.ts`): what a step marks as out
  * of date, and what only lives in the cache and must survive it.

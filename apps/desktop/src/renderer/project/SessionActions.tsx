@@ -101,7 +101,7 @@ function useNewSessionInHeader(project: ProjectInfo) {
       message: "Neuer Einsatz",
     });
     createMutation.mutate(
-      { title, date: getToday(), place: "" },
+      { title, plainDateString: getToday(), place: "" },
       {
         onSuccess: (projectWithNewSession) => {
           const sessionId = findAddedSession(project, projectWithNewSession);

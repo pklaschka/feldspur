@@ -3,8 +3,8 @@
  * scale. The peaks themselves are read by `readPeaks` in @feldspur/media (`packages/media/src/waveform.ts`),
  * the main process passes them on via IPC (`apps/desktop/src/main/ipc/review.ts`).
  *
- * Drawn in the UI under “Mitschreiben” (transcribe) and in fine alignment
- * (`apps/desktop/src/renderer/Waveform.tsx`, `FineAlign.tsx`).
+ * Drawn in the UI on the time axis and in fine alignment (`apps/desktop/src/renderer/rooms/timeline/WaveformStrip.tsx`,
+ * `AnchorRefinementWaveforms.tsx`).
  */
 
 /** Peaks of a section: per bin smallest and largest sample and RMS (samples −1 … 1). */

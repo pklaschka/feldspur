@@ -53,8 +53,8 @@ describe("Time resolution on the test market", () => {
   });
 
   it("diary: lookback reaches back before the noted-at time", () => {
-    expect(toOptionalPlainTimeString(timeline.diary.get("d1")!.fromPlainDateTimeMs)).toBe("10:05:00");
-    expect(toOptionalPlainTimeString(timeline.diary.get("d2")!.fromPlainDateTimeMs)).toBe("10:17:00");
+    expect(toOptionalPlainTimeString(timeline.diary.get("d1")!.startPlainDateTimeMs)).toBe("10:05:00");
+    expect(toOptionalPlainTimeString(timeline.diary.get("d2")!.startPlainDateTimeMs)).toBe("10:17:00");
     expect(toOptionalPlainTimeString(getPlacement("Tagebuch_S01.jpg").startPlainDateTimeMs)).toBe("10:12:00");
     expect(toOptionalPlainTimeString(getPlacement("Tagebuch_S01.jpg").endPlainDateTimeMs)).toBe("10:12:00");
   });

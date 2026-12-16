@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, the reckoning of fine alignment (`apps/desktop/src/renderer/rooms/timeline/anchorRefinement.ts`):
  * which waveform stands still, what the waveforms show, and what a move comes to. The flow in the task panel is tested in
@@ -81,18 +82,18 @@ describe("an anchor as fine alignment sees it", () => {
     // Then
     expect(anchorInput).toEqual({
       aSourceId: ANCHOR.a.sourceId,
-      aAt: "370.000",
+      aAtMediaPosition: "370.000",
       bSourceId: ANCHOR.b.sourceId,
-      bAt: "60.347",
+      bAtMediaPosition: "60.347",
       precision: "exact",
       uncertaintyMs: 20,
       note: "",
     });
     expect(toRefinedAnchorInput(turnedRound, -347)).toMatchObject({
       aSourceId: ANCHOR.b.sourceId,
-      aAt: "59.653",
+      aAtMediaPosition: "59.653",
       bSourceId: ANCHOR.a.sourceId,
-      bAt: "370.000",
+      bAtMediaPosition: "370.000",
     });
   });
 

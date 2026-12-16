@@ -18,7 +18,7 @@ export const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 /** What the main process answers unless a test says otherwise. */
 const REPLIES: Partial<Platform> = {
   recentProjects: async () => [],
-  citationInfo: async () => ({ version: "0.6.0", released: "2026-12-01", versionDoi: null }),
+  citationInfo: async () => ({ version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null }),
   historyState: async () => ({ undo: null, redo: null, serial: 0 }),
   getCollecting: async () => null,
   getAnalysisRun: async () => null,
@@ -59,10 +59,10 @@ export function createSessionView(sessionId: string, more: Partial<SessionView> 
     context: [],
     transcript: [],
     notes: [],
-    diaryLookbackMin: 15,
+    diaryLookbackMinutes: 15,
     episodes: null,
     gaps: [],
-    episodeEdits: 0,
+    episodeEditCount: 0,
     analyzedCount: 0,
     avCount: 0,
     montageFormat: { height: 720, fps: 25 },
@@ -74,7 +74,7 @@ export function createSessionView(sessionId: string, more: Partial<SessionView> 
 /** The overview's key figures for a project in which nothing has been collected yet. */
 export function createEmptyOverview(project: ProjectInfo | null): ProjectOverview {
   return {
-    citation: { version: "0.6.0", released: "2026-12-01", versionDoi: null },
+    citation: { version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null },
     dataset: {},
     sessions: (project?.sessions ?? []).map((session) => ({
       sessionId: session.id,

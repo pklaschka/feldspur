@@ -65,7 +65,7 @@ export function createSourceView(
 }
 
 /** A piece of time evidence the position does not rest on, as the view lists it beside the one used. */
-const createUnusedEvidence = (id: string, kind: string, uncertaintyMs: number): EvidenceView => ({
+const createUnusedEvidence = (id: string, kind: EvidenceView["kind"], uncertaintyMs: number): EvidenceView => ({
   id,
   kind,
   raw: "",
@@ -297,10 +297,10 @@ export const PROPOSALS: ProposalView[] = [
   {
     anchorId: "proposal-1",
     fileName: "PXL_20260914_102412.mp4",
-    refLabel: "A-01",
+    referenceLabel: "A-01",
     note: "",
     confidence: 0.8,
-    impliedOffsetMs: 12_000,
+    anchorOffsetMs: 12_000,
     deviceId: "phone",
     deviceLabel: "Handy Testperson A",
     a: { sourceId: "a1", atMediaMs: 1_340_000 },

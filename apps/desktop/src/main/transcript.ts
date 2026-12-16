@@ -1,12 +1,13 @@
 /**
  * Transcript (= „Mitschrift“): create, change, delete lines for audio and video sources. Called from `ipc/review.ts`
- * (channels `transcript:…`), operated in `src/renderer/Transcriber.tsx`.
+ * (channels `transcript:…`), operated in the room “Transkription” (`src/renderer/rooms/transcription/`, built in stage
+ * 6 of #251).
  *
  * A line is attached to a point in the recording (ms from the start of the file), never to a time of day: the time of
  * day only follows from the source's position and moves along when the sync changes.
  */
 import type { ProjectStore, TranscriptLine } from "@feldspur/core";
-import type { TranscriptPatch } from "../shared/api.ts";
+import type { TranscriptImportMode, TranscriptPatch } from "../shared/api.ts";
 import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/transcript", {
@@ -68,7 +69,7 @@ export function importLines(
   store: ProjectStore,
   sourceId: string,
   lines: { atMediaMs: number; speaker: string; text: string }[],
-  mode: "append" | "replace",
+  mode: TranscriptImportMode,
 ): { sessionId: string; count: number; dropped: number } {
   const source = store.getSource(sourceId);
   if (!AUDIO_VIDEO_KINDS.has(source.kind)) throw E.notAv({ label: source.label });

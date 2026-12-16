@@ -70,10 +70,12 @@ function ItemSummary({ item }: { item: TimelineItem }) {
   const { source } = item;
   // A diary entry lies on the axis only with the stretch it looks back on (`getTracks`), so `window` is there.
   const startPlainDateTimeMs =
-    item.kind === "diaryEntry" ? item.diaryEntry.window!.fromPlainDateTimeMs : (source.startPlainDateTimeMs ?? 0);
+    item.kind === "diaryEntry"
+      ? item.diaryEntry.lookbackRange!.startPlainDateTimeMs
+      : (source.startPlainDateTimeMs ?? 0);
   const endPlainDateTimeMs =
     item.kind === "diaryEntry"
-      ? item.diaryEntry.window!.toPlainDateTimeMs
+      ? item.diaryEntry.lookbackRange!.endPlainDateTimeMs
       : (source.endPlainDateTimeMs ?? startPlainDateTimeMs);
   const startPlainTimeString = toPlainTimeString(startPlainDateTimeMs);
   const endPlainTimeString = toPlainTimeString(endPlainDateTimeMs);

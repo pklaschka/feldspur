@@ -42,9 +42,9 @@ export interface AxisRange {
 export function getContentRange(sessionView: Pick<SessionView, "sources" | "diary">): AxisRange | null {
   let startPlainDateTimeMs = Infinity;
   let endPlainDateTimeMs = -Infinity;
-  const includeStretch = (fromPlainDateTimeMs: number, toPlainDateTimeMs: number) => {
-    startPlainDateTimeMs = Math.min(startPlainDateTimeMs, fromPlainDateTimeMs);
-    endPlainDateTimeMs = Math.max(endPlainDateTimeMs, toPlainDateTimeMs);
+  const includeStretch = (stretchStartPlainDateTimeMs: number, stretchEndPlainDateTimeMs: number) => {
+    startPlainDateTimeMs = Math.min(startPlainDateTimeMs, stretchStartPlainDateTimeMs);
+    endPlainDateTimeMs = Math.max(endPlainDateTimeMs, stretchEndPlainDateTimeMs);
   };
   for (const source of sessionView.sources) {
     if (source.startPlainDateTimeMs !== null) {
@@ -52,7 +52,8 @@ export function getContentRange(sessionView: Pick<SessionView, "sources" | "diar
     }
   }
   for (const entry of sessionView.diary) {
-    if (entry.window) includeStretch(entry.window.fromPlainDateTimeMs, entry.window.toPlainDateTimeMs);
+    if (entry.lookbackRange)
+      includeStretch(entry.lookbackRange.startPlainDateTimeMs, entry.lookbackRange.endPlainDateTimeMs);
   }
   return Number.isFinite(startPlainDateTimeMs) ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
 }

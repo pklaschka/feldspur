@@ -34,8 +34,8 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * - `originals.ts` (originals of the whole project, taking a new version): `originals:project`,
  *   `originals:check-project`, `originals:search-project`, `originals:accept-version`
  *
- * Channels ending in `…:progress`, `…:state` and `…-state` are messages from the main process to the UI, not calls. `overlay:`
- * and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
+ * Channels ending in `…:progress`, `…:state` and `…-state` are messages from the main process to the UI, not calls.
+ * `overlay:` and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
  * `apps/desktop/src/main/export-renderer-bridge.ts`). The order of the entries has no meaning.
  */
 export const IPC = {
@@ -148,14 +148,14 @@ export const IPC = {
   historyState: "history:state",
   changeLog: "history:change-log",
   exportChangeLog: "history:export-change-log",
-  previewExport: "export:preview",
-  exportStatus: "export:status",
-  exportCard: "export:card",
+  getSessionTranscriptPreview: "export:preview",
+  getExportStatus: "export:status",
+  getExportCard: "export:card",
   openExportFile: "export:open-file",
   projectOverview: "project:overview",
   setProjectDataset: "project:set-dataset",
   saveFieldCalendar: "project:save-field-calendar",
-  watchPreview: "export:watch",
+  getWatchPreview: "export:watch",
   setMontageFormat: "export:set-format",
   exportSession: "export:run",
   cancelExport: "export:cancel",

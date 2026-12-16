@@ -52,10 +52,10 @@ export function handleSessionChange<C extends SessionChangeChannel>(
   handle(channel, (_event, ...args) => {
     const store = requireStore();
     const text = typeof label === "string" ? label : label(store, ...args);
-    const { serial } = store.history.state();
+    const { serial } = store.history.getState();
     const sessionId = store.history.record(text, () => change(store, ...args));
     // Only a step that changed something is the last step; else the last step is an older one.
-    const hasRecordedStep = store.history.state().serial !== serial;
+    const hasRecordedStep = store.history.getState().serial !== serial;
     const previousStartPlainDateTimeMsBySourceId = hasRecordedStep
       ? (store.history.readBeforeLastStep(() => getStartPlainDateTimeMsBySourceId(store, sessionId)) ?? undefined)
       : undefined;

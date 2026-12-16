@@ -72,7 +72,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
   // Until the DOI of this version is known, the citation carries the one for all versions.
   const input = info && {
     version: info.version,
-    released: info.released,
+    releasePlainDateString: info.releasePlainDateString,
     doi: info.versionDoi?.doi ?? ALL_VERSIONS_DOI,
   };
   const copy = () => {
@@ -137,7 +137,7 @@ function Facts(props: { info: CitationInfo }) {
     [t({ comment: "Citation dialog: label of the app's version number", message: "Version" }), props.info.version],
     [
       t({ comment: "Citation dialog: label of the date this version was released", message: "Erschienen" }),
-      formatDate(props.info.released, i18n.locale),
+      formatDate(props.info.releasePlainDateString, i18n.locale),
     ],
     [t({ comment: "Citation dialog: label of the software licence", message: "Lizenz" }), SOFTWARE_LICENSE],
   ] as const;

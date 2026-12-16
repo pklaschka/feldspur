@@ -49,8 +49,8 @@ const READING: Collecting["progress"] = {
   found: {
     kinds: { video: 1, photo: 2 },
     devices: 1,
-    fromPlainDateTimeMs: null,
-    toPlainDateTimeMs: null,
+    startPlainDateTimeMs: null,
+    endPlainDateTimeMs: null,
     durationMs: 0,
   },
 };

@@ -30,6 +30,6 @@ function findRefinementById(sessionView: SessionView, anchorId: string): AnchorR
   if (anchor) return findAnchorRefinement(anchor, sessionView, anchor.anchorOffsetMs);
   const proposal = sessionView.proposals.find((candidate) => candidate.anchorId === anchorId);
   return proposal
-    ? findAnchorRefinement({ ...proposal, id: proposal.anchorId }, sessionView, proposal.impliedOffsetMs)
+    ? findAnchorRefinement({ ...proposal, id: proposal.anchorId }, sessionView, proposal.anchorOffsetMs)
     : null;
 }

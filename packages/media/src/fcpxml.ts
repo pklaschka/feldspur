@@ -5,9 +5,9 @@
  * The overlays (time of day, origin) are missing; the time of day is in the markers.
  *
  * Context: “Ausgeben” (export) step, only with the option “Schnittliste für Resolve” (edit list for Resolve).
- * `exportSession` (`packages/media/src/export.ts`) calls `createMontageFcpxml` with the same shots the montage video is made
- * from (`planShots`, `packages/media/src/montage-video.ts`). The file refers to the original files at their current
- * location; it contains no material itself.
+ * `exportSession` (`packages/media/src/export.ts`) calls `createMontageFcpxml` with the same shots the montage video is
+ * made from (`planShots`, `packages/media/src/montage-video.ts`). The file refers to the original files at their
+ * current location; it contains no material itself.
  */
 import { pathToFileURL } from "node:url";
 import { DEFAULT_FORMAT, getMontageLayout, getVideoTiles, type Box, type MontageFormat } from "./layout.ts";
@@ -36,8 +36,8 @@ export interface FcpxmlOptions {
 }
 
 /**
- * FCPXML text of the montage. Per shot (`MontageShot`) one clip on the main track: the first video or, without video, a gap
- * (`gap`). Further videos lie on tracks above (lane 1, 2, …), audio on tracks below (lane −1, …).
+ * FCPXML text of the montage. Per shot (`MontageShot`) one clip on the main track: the first video or, without video, a
+ * gap (`gap`). Further videos lie on tracks above (lane 1, 2, …), audio on tracks below (lane −1, …).
  */
 export function createMontageFcpxml(
   transcript: SessionTranscript,

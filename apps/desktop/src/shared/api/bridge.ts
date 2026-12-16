@@ -20,6 +20,7 @@ import type {
   Collecting,
   OriginalsCheck,
   FileCheckRun,
+  ImageKind,
   OriginalsSearch,
   PickKind,
   ProjectOriginals,
@@ -67,8 +68,10 @@ import type {
   PageNumberingInput,
   Region,
   SourceNoteInput,
+  TranscriptImportMode,
   TranscriptPatch,
 } from "./transcription.ts";
+import type { EpisodeEdge } from "./timeline.ts";
 
 /** Project: open, create, back up, cite, create and change sessions, overview. */
 export interface ProjectApi {
@@ -259,7 +262,7 @@ export interface MaterialApi {
    */
   moveSourcesToSession(sourceIds: string[], target: string | { newTitle: string }): Promise<SessionMoved>;
   /** Treat several images as diary pages or as photos at once (one undo step). */
-  setSourcesKind(sourceIds: string[], kind: "diary" | "photo"): Promise<SessionView>;
+  setSourcesKind(sourceIds: string[], kind: ImageKind): Promise<SessionView>;
   /** Put all sources of `fromDeviceId` under `intoDeviceId`; its clock offset then applies to all. */
   mergeDevices(fromDeviceId: string, intoDeviceId: string): Promise<SessionView>;
   /** Take a device out of the session with all its files; the originals stay. An undo step with a message. */
@@ -269,7 +272,7 @@ export interface MaterialApi {
   /** Attach an image as a further part of a page to mainId; null detaches it. */
   setPartOf(sourceId: string, mainId: string | null): Promise<SessionView>;
   /** Treat an image as a diary page or as a photo (new short label, matching device). */
-  setSourceKind(sourceId: string, kind: "diary" | "photo"): Promise<SessionView>;
+  setSourceKind(sourceId: string, kind: ImageKind): Promise<SessionView>;
   /** Mark a recording as the continuation of prevId; null detaches it. */
   setFollows(sourceId: string, prevId: string | null): Promise<SessionView>;
   /**
@@ -322,7 +325,7 @@ export interface MaterialApi {
   addAnchor(input: AnchorInput): Promise<SessionView>;
   /** Replace an anchor or suggestion with a finely adjusted anchor. */
   replaceAnchor(anchorId: string, input: AnchorInput): Promise<SessionView>;
-  /** Find the point in B that best matches the point in A (± `searchMs` around `positionInBMediaMs`). */
+  /** Find the point in B that best matches the point in A (± `searchDurationMs` around `positionInBMediaMs`). */
   alignRefine(input: AlignRefineInput): Promise<AlignResult | null>;
   /** Set the volume setting of a source. */
   setVolumeSetting(sourceId: string, volumeSetting: VolumeSetting): Promise<SessionView>;
@@ -407,7 +410,7 @@ export interface TranscriptionApi {
    */
   importTranscript(
     sourceId: string,
-    options: { mode: "append" | "replace"; path?: string },
+    options: { mode: TranscriptImportMode; path?: string },
   ): Promise<{ sessionView: SessionView; count: number; dropped: number } | null>;
   /** New transcript line; also returns the id. */
   addTranscriptLine(
@@ -430,14 +433,14 @@ export interface TranscriptionApi {
 /** Room “Zeitachse” (timeline): episodes and envelopes. */
 export interface TimelineApi {
   /**
-   * Move an episode boundary (times of day in ms). edge: "start" or "end" of the episode that ends or starts at fromPlainDateTimeMs.
-   * Outward, Feldspur adds the stretch in the running recordings; inward, it removes it.
+   * Move one boundary (`edge`) of the episode whose boundary lies at `edgePlainDateTimeMs` to
+   * `movedEdgePlainDateTimeMs`. Outward, Feldspur adds the stretch in the running recordings; inward, it removes it.
    */
   moveEpisodeEdge(
     sessionId: string,
-    edge: "start" | "end",
-    fromPlainDateTimeMs: number,
-    toPlainDateTimeMs: number,
+    edge: EpisodeEdge,
+    edgePlainDateTimeMs: number,
+    movedEdgePlainDateTimeMs: number,
   ): Promise<SessionView>;
   /** Short episode around a time of day (loud spot in the silence), from all recordings running there. */
   addEpisodeAround(sessionId: string, plainDateTimeMs: number): Promise<SessionView>;
@@ -453,18 +456,18 @@ export interface OutputApi {
    * Session transcript without images and video, as it will appear in the document. realtime (default): everything in
    * real time; false = by episodes, only if the session forms episodes.
    */
-  previewExport(sessionId: string, realtime?: boolean): Promise<SessionTranscriptPreview>;
+  getSessionTranscriptPreview(sessionId: string, realtime?: boolean): Promise<SessionTranscriptPreview>;
   /** Last export compared with the current state and the chosen settings; null = never exported. */
-  exportStatus(sessionId: string, options: ExportRequestOptions): Promise<ExportStatus | null>;
+  getExportStatus(sessionId: string, options: ExportRequestOptions): Promise<ExportStatus | null>;
   /** Numbers for the receipt card after the export (issue #192). */
-  exportCard(sessionId: string, options: ExportRequestOptions): Promise<ExportCard>;
+  getExportCard(sessionId: string, options: ExportRequestOptions): Promise<ExportCard>;
   /**
    * Open a file of the last export with the default program (the viewer in the browser). Only files that belong to this
    * export; false if it does not exist (any more).
    */
   openExportFile(sessionId: string, name: string): Promise<boolean>;
   /** The montage for watching in the app (“Vorschau” step, preview), without rendering. */
-  watchPreview(sessionId: string, realtime?: boolean): Promise<WatchPreview>;
+  getWatchPreview(sessionId: string, realtime?: boolean): Promise<WatchPreview>;
   /**
    * Choose resolution and frame rate of the montage video for the whole project (issue #250); an undo step. Reply: the
    * new view of `sessionId` (with `montageFormat`).
@@ -475,7 +478,7 @@ export interface OutputApi {
    * subfolder per session is created. null = no folder chosen; { cancelled } = cancelled with cancelExport. With
    * reuseDir, without a dialog into the folder of the last export if it still exists; otherwise the dialog starts
    * there. The first step after choosing the folder is checking the originals; if that finds something, { originals,
-   * parent } comes back (unless acceptOriginals skips findings).
+   * parentDir } comes back (unless acceptOriginals skips findings).
    */
   exportSession(sessionId: string, options: ExportRequest): Promise<ExportRunResult | null>;
   /** Cancel the running export; ffmpeg is stopped, the export does not count as finished. */

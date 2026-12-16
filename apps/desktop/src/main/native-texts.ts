@@ -4,6 +4,7 @@
  */
 import type { NativeTextKey, NativeTexts } from "../shared/native-texts.ts";
 
+/** The texts the UI sent last; empty until it has sent any. */
 let nativeTexts: Partial<NativeTexts> = {};
 /** Called after new texts arrived, for what words itself only once (the about panel). */
 let onNativeTextsChanged = () => {};

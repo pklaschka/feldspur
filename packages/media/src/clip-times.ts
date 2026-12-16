@@ -310,8 +310,8 @@ function createTimecodeDraft(
  * Sharpen the time evidence of all clips per device: read creation_time as the end of recording where the device writes
  * it that way, and add frame-exact evidence from the camera timecode. Other files stay unchanged.
  *
- * @param stampMeaningOf What the creation time of a device's recordings means, by device key, where someone has settled it
- *   (`Device.stampMeaning`); “auto” leaves it to file names and overlaps (`isStampAtEndForDevice`).
+ * @param stampMeaningOf What the creation time of a device's recordings means, by device key, where someone has settled
+ *   it (`Device.stampMeaning`); “auto” leaves it to file names and overlaps (`isStampAtEndForDevice`).
  */
 export function refineClipTimes(
   candidates: ImportCandidate[],
@@ -339,8 +339,9 @@ export function refineClipTimes(
         };
       }
     }
-    // Compute after reinterpreting as the end: the timecode relies only on clock evidence at the start of the file.
-    // The keys of `timecodeEvidenceByPosition` are positions in `candidateIndices`. The timecode evidence goes first in the list.
+    // Compute after reinterpreting as the end: the timecode relies only on clock evidence at the start of the file. The
+    // keys of `timecodeEvidenceByPosition` are positions in `candidateIndices`. The timecode evidence goes first in the
+    // list.
     const timecodeEvidenceByPosition = getTimecodeEvidence(
       candidateIndices.map((candidateIndex) => out[candidateIndex]!),
     );

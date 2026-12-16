@@ -3,8 +3,8 @@
  * (VideoToolbox, Media Foundation, libx264 …) and on the picture. After each export the app remembers, in the user data
  * folder (not in the project file), by which factor the estimate was off, and applies it in future.
  *
- * Belongs to the “Ausgeben” (export) step: `export.ts` shows the estimate in the preview (`estimateMontageSize`) and learns
- * after each export with video (`learnMontageSize`). The base estimate comes from `packages/media`.
+ * Belongs to the “Ausgeben” (export) step: `export.ts` shows the estimate in the preview (`estimateMontageSize`) and
+ * learns after each export with video (`learnMontageSize`). The base estimate comes from `packages/media`.
  */
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,9 +19,9 @@ const getSizeEstimateFilePath = () => join(app.getPath("userData"), "groessensch
 
 function readRatios(): number[] {
   try {
-    const data = JSON.parse(readFileSync(getSizeEstimateFilePath(), "utf8")) as { ratios?: unknown };
-    return Array.isArray(data.ratios)
-      ? data.ratios.filter((ratio): ratio is number => typeof ratio === "number" && ratio > 0)
+    const storedEstimate = JSON.parse(readFileSync(getSizeEstimateFilePath(), "utf8")) as { ratios?: unknown };
+    return Array.isArray(storedEstimate.ratios)
+      ? storedEstimate.ratios.filter((ratio): ratio is number => typeof ratio === "number" && ratio > 0)
       : [];
   } catch {
     return [];

@@ -22,7 +22,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: (power.blocker = fakePowerSaveBlocker()),
 }));
-const { abortExport, cancelExport, exportRunning, runExport } = await import("../src/main/export.ts");
+const { abortExport, cancelExport, isExportRunning, runExport } = await import("../src/main/export.ts");
 
 describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and errors", () => {
   let dir: string;
@@ -54,14 +54,14 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
     // When: exporting with video into the same folder and cancelling during the video
     const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === "Montagevideo") cancelExport(sessionId);
+      if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(sessionId);
     });
     const result = await runExport(store, wc, sessionId, out, { video: true });
     expect(result).toEqual({ cancelled: true });
     // Then: the old state no longer holds (half-written files may lie there), and there is no video
     expect(store.getExportRecord(sessionId)).toBeNull();
     expect(readdirSync(join(out, readdirSync(out)[0]!)).some((fileName) => fileName.endsWith(".mp4"))).toBe(false);
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
   });
 
   it("forgets the old export on the first write, so a crash does not leave a half one as current", async () => {
@@ -73,14 +73,14 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // When: exporting again with video into the same folder and the app is closed during the video
     let duringVideo: unknown = "not reached";
     const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel !== IPC.exportProgress || progress.step !== "Montagevideo" || duringVideo !== "not reached") return;
+      if (channel !== IPC.exportProgress || progress.step !== "montageVideo" || duringVideo !== "not reached") return;
       duringVideo = store.getExportRecord(sessionId);
       abortExport();
     });
     // Then: the old state was already forgotten during the video, and closing cancels the export
     expect(await runExport(store, wc, sessionId, out, { video: true })).toEqual({ cancelled: true });
     expect(duringVideo).toBeNull();
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
   });
 
   it("keeps the computer awake during the export and releases it afterwards (issue #142)", async () => {
@@ -102,7 +102,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
   it("releases the computer also after a cancellation", async () => {
     const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === "Montagevideo") cancelExport(sessionId);
+      if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(sessionId);
     });
     // When: cancelled during the video, the computer is released afterwards
     expect(await runExport(store, wc, sessionId, join(dir, "wach-abbruch"), { video: true })).toEqual({
@@ -122,7 +122,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     await expect(runExport(store, wc, sessionId, out, { video: true })).rejects.toThrow(
       "main/export-renderer-bridge.surfaceGone",
     );
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
     // Then: the next export is possible again
     const again = await runExport(store, fakeWebContents(), sessionId, out, { video: false });
     expect("dir" in again).toBe(true);
@@ -154,6 +154,6 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
         ),
       ),
     ).toBe(true);
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
   });
 });

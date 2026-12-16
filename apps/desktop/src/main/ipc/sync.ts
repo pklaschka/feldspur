@@ -2,10 +2,11 @@
  * IPC calls for syncing: analysing audio tracks, anchors (`SyncAnchor`), time evidence (`TimeEvidence`),
  * position and volume. The calls for device clocks are in `device-clock.ts`.
  *
- * Counterparts in the UI (`apps/desktop/src/renderer/`): “Abgleichen” (sync) step (`Sync.tsx`), fine alignment
- * (`FineAlign.tsx`) and the sidebar for a source (`Inspector.tsx`, `inspector/`), which also resolves conflicts in
- * “Durchsehen” (review). The rules live in `../edits.ts`; a position is never stored here, only evidence and anchors
- * from which `packages/core/src/resolve.ts` recomputes it.
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): the room “Zeitachse” (`rooms/timeline/`): suggestions and
+ * anchors, fine alignment (`AnchorRefinementFlow.tsx`) and the sidebar for a file (`FileInspector.tsx`), which also
+ * resolves conflicts; times by hand also in the room “Material” (`rooms/material/TimeEntry.tsx`). The rules live in
+ * `../edits.ts`, `../decisions.ts` and `../anchors.ts`; a position is never stored here, only evidence and anchors from
+ * which `packages/core/src/resolve.ts` recomputes it.
  */
 import type { ProjectStore, VolumeSetting } from "@feldspur/core";
 import { analyzeSession, measureSource, refineAlignment } from "@feldspur/media";
@@ -15,32 +16,23 @@ import {
   IPC,
   type AlignRefineInput,
   type AnchorInput,
+  type DecideInput,
   type DecideManyInput,
   type TimeEvidenceInput,
 } from "../../shared/api.ts";
-import {
-  addTimeEvidence,
-  confirmPlacement,
-  decideMany,
-  decidePlacement,
-  formatKindHolds,
-  getKindName,
-  type DecideInput,
-  removeEvidence,
-  setVolumeSetting,
-  toggleEvidence,
-} from "../edits.ts";
+import { addTimeEvidence, removeEvidence, setVolumeSetting, toggleEvidence } from "../edits.ts";
+import { confirmPlacement, decideMany, decidePlacement } from "../decisions.ts";
 import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../anchors.ts";
 import { getSessionView } from "../view.ts";
 import { findUnreachableSourcesForAnalysis } from "../originals.ts";
-import { analyzing, getCurrentStore, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
+import { runningAnalyses, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
-import { busy, defineErrors, type ErrorsOf, outside, state, toWire } from "@feldspur/core/errors";
+import { formatKindHolds, getKindName } from "../evidence-kind-text.ts";
+import { busy, defineErrors, type ErrorsOf, outside, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {
   analysisRunning: busy(),
-  projectSwitchedDuringAnalysis: state(),
   sourcesNotAnalyzed: outside<{ count: number; total: number }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
@@ -82,15 +74,15 @@ export function registerSyncIpc(): void {
 function registerAnalysisIpc(): void {
   handle(IPC.getAnalysisRun, () => getCurrentAnalysisRun());
   handle(IPC.cancelAnalyze, (_event, sessionId: string) => {
-    analyzing.get(sessionId)?.abort();
+    runningAnalyses.get(sessionId)?.abort();
     reportAnalysisRun((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
   });
   handle(IPC.analyze, async (_event, sessionId: string) => {
     const store = requireStore();
     // One at a time, for all sessions: the UI shows one analysis.
-    if (analyzing.size > 0) throw E.analysisRunning();
+    if (runningAnalyses.size > 0) throw E.analysisRunning();
     const controller = new AbortController();
-    analyzing.set(sessionId, controller);
+    runningAnalyses.set(sessionId, controller);
     reportAnalysisRun({ sessionId, done: 0, total: 0, fileName: "", cancelling: false });
     let analysis;
     try {
@@ -101,11 +93,12 @@ function registerAnalysisIpc(): void {
       });
     } catch (error) {
       if (!controller.signal.aborted) throw error;
-      if (getCurrentStore() !== store) throw E.projectSwitchedDuringAnalysis();
+      // A switched project stops the analysis too; then that is what the UI hears.
+      requireStillOpen(store);
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
       return { sessionView: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
     } finally {
-      analyzing.delete(sessionId);
+      runningAnalyses.delete(sessionId);
       reportAnalysisRun(null);
     }
     return {
@@ -246,7 +239,7 @@ function registerFineAlignmentAndVolumeIpc(): void {
       positionInAMediaMs: alignRefineInput.positionInAMediaMs,
       bPath: store.getSource(alignRefineInput.bSourceId).originalPath,
       positionInBMediaMs: alignRefineInput.positionInBMediaMs,
-      searchMs: alignRefineInput.searchMs,
+      searchDurationMs: alignRefineInput.searchDurationMs,
     });
   });
   // Volume. The measured volume level is an intermediate result and not an undo step.

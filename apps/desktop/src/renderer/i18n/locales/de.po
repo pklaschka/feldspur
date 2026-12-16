@@ -299,10 +299,10 @@ msgstr "{entryCount, plural, one {# Eintrag} other {# Einträge}}"
 msgid "{entryLabel}, Tagebucheintrag, notiert um {notedAtPlainTimeString}"
 msgstr "{entryLabel}, Tagebucheintrag, notiert um {notedAtPlainTimeString}"
 
-#. Next to “Anpassungen zurücksetzen” in the episodes' menu: how many adjustments were made by hand; {episodeEdits}: the number
+#. Next to “Anpassungen zurücksetzen” in the episodes' menu: how many adjustments were made by hand; {episodeEditCount}: the number
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
-msgid "{episodeEdits} von Hand"
-msgstr "{episodeEdits} von Hand"
+msgid "{episodeEditCount} von Hand"
+msgstr "{episodeEditCount} von Hand"
 
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
@@ -1638,14 +1638,6 @@ msgid "Das Projekt wurde nicht gefunden."
 msgstr "Das Projekt wurde nicht gefunden."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Das Projekt wurde während der Analyse gewechselt."
-msgstr "Das Projekt wurde während der Analyse gewechselt."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Das Projekt wurde während des Einsammelns gewechselt."
-msgstr "Das Projekt wurde während des Einsammelns gewechselt."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Stück ist gerade kein Kontext."
 msgstr "Das Stück ist gerade kein Kontext."
 
@@ -1861,10 +1853,6 @@ msgstr "Derselbe Moment um <0>{plainTimeString}</0>, von Hand gezeigt."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Die {name} in diesem Ordner enthält keine Prüfsummen."
 msgstr "Die {name} in diesem Ordner enthält keine Prüfsummen."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Die Analyse wurde abgebrochen."
-msgstr "Die Analyse wurde abgebrochen."
 
 #. Below “Anker löschen” on the card of an anchor whose device has further anchors: what deleting does
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
@@ -2440,6 +2428,11 @@ msgstr "Einsätze"
 msgid "Einsätze mit Häkchen gehen in Kennwerte und Grafik ein."
 msgstr "Einsätze mit Häkchen gehen in Kennwerte und Grafik ein."
 
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Einsatztranskript"
+msgstr "Einsatztranskript"
+
 #. Half a sentence after a room's name on what happens there
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Einsatztranskript und Montagevideo erstellen"
@@ -2580,10 +2573,6 @@ msgstr "Es läuft schon eine Ausgabe."
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Es macht nachvollziehbar, wie aus dem Rohmaterial das Einsatztranskript wurde: welche Uhr wann korrigiert, welcher Widerspruch wie entschieden wurde."
 msgstr "Es macht nachvollziehbar, wie aus dem Rohmaterial das Einsatztranskript wurde: welche Uhr wann korrigiert, welcher Widerspruch wie entschieden wurde."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Es wurde nichts übernommen."
-msgstr "Es wurde nichts übernommen."
 
 #. Label of the Escape key, as printed on the keyboard
 #. Name of a key as printed on the keyboard
@@ -2790,7 +2779,9 @@ msgstr "Fenster schließen"
 
 #. Button in the pane “Zur Kontrolle anhören” for a set anchor: leads back to the table of clocks
 #. Button that closes a dialog whose changes are already saved
+#. Progress of an export: name of the work step running right now
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCheckFlow.tsx
 msgid "Fertig"
 msgstr "Fertig"
@@ -3734,10 +3725,10 @@ msgstr "Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1
 msgid "Mit {referenceRecordingLabel} anhören"
 msgstr "Mit {referenceRecordingLabel} anhören"
 
-#. Tooltip of “Anhören” in the table of clocks; {refLabel}: short name of the recording the clock is measured against, such as A-01
+#. Tooltip of “Anhören” in the table of clocks; {referenceRecordingLabel}: short name of the recording the clock is measured against, such as A-01
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
-msgid "Mit {refLabel} zusammen anhören"
-msgstr "Mit {refLabel} zusammen anhören"
+msgid "Mit {referenceRecordingLabel} zusammen anhören"
+msgstr "Mit {referenceRecordingLabel} zusammen anhören"
 
 #. Heading of the dialog that puts a device's files under another device
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
@@ -3766,6 +3757,11 @@ msgstr "Mitwirkende"
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
+
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Montagevideo"
+msgstr "Montagevideo"
 
 #. Link below the key figures: opens the handbook's sample text for a methods section in the browser
 #: apps/desktop/src/renderer/project/Metrics.tsx
@@ -4239,13 +4235,20 @@ msgstr "Originaldateien"
 msgid "Originale"
 msgstr "Originale"
 
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Originale kopieren"
+msgstr "Originale kopieren"
+
 #. Heading of a box beside the originals
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "Originale mitgeben"
 msgstr "Originale mitgeben"
 
 #. Command and button in the room “Material”: reads every original file of the session again and compares size and checksum with collecting
+#. Progress of an export: name of the work step running right now
 #: apps/desktop/src/renderer/rooms/material/commands.ts
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 msgid "Originale prüfen"
 msgstr "Originale prüfen"
 
@@ -4278,6 +4281,8 @@ msgid "Pegel gemessen."
 msgstr "Pegel gemessen."
 
 #. Button in “Lautstärke im Montagevideo”: measures how loud the recording is (any sound, not only speech), so “automatisch” can match it to the others
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Pegel messen"
 msgstr "Pegel messen"
@@ -4387,6 +4392,11 @@ msgstr "Prüfen lässt sich ein Ausgabeordner, der mit Prüfsummenliste ausgegeb
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "Prüfsumme weicht ab."
 msgstr "Prüfsumme weicht ab."
+
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Prüfsummenliste"
+msgstr "Prüfsummenliste"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist."
@@ -4688,6 +4698,11 @@ msgstr "Stand die Uhr von {label} auf einem falschen Tag, etwa nach einem Batter
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Stand vom"
 msgstr "Stand vom"
+
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Standbilder"
+msgstr "Standbilder"
 
 #. Name of the mark on the time axis that shows the first point of the anchor that is being set
 #: apps/desktop/src/renderer/rooms/timeline/PendingAnchorMark.tsx
@@ -5117,6 +5132,11 @@ msgstr "Video"
 #: apps/desktop/src/renderer/rooms/material/Empty.tsx
 msgid "Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als ganze Ordner. {app} liest die Dateien nur und lässt sie, wo sie sind."
 msgstr "Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als ganze Ordner. {app} liest die Dateien nur und lässt sie, wo sie sind."
+
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Viewer"
+msgstr "Viewer"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts

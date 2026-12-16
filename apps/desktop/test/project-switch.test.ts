@@ -65,7 +65,7 @@ let log: MockInstance<typeof console.error>;
 beforeEach(() => {
   electron.dialog = null;
   log = vi.spyOn(console, "error").mockImplementation(() => {});
-  openStore(join(dir, `Erstes-${++callCount}.feldspur`), true);
+  openStore(join(dir, `Erstes-${++callCount}.feldspur`), { create: true });
 });
 afterEach(() => log.mockRestore());
 afterAll(() => {
@@ -86,7 +86,7 @@ describe("project switch during a file dialog", () => {
     const pending = call(channel, ...args);
     await vi.waitFor(() => expect(electron.dialog).not.toBeNull());
     // When: meanwhile another project is opened and then something is chosen in the dialog
-    openStore(join(dir, `Zweites-${callCount}.feldspur`), true);
+    openStore(join(dir, `Zweites-${callCount}.feldspur`), { create: true });
     await answerDialog(chosen);
     // Then: the call does not continue in the old, closed project
     await expect(pending).rejects.toThrow(SWITCHED);
@@ -152,7 +152,7 @@ describe("project switch while a call is computing", () => {
     });
     const pending = call(IPC.measureVolumeLevel, source.id);
     // When: meanwhile another project is opened
-    openStore(join(dir, `Zweites-${callCount}.feldspur`), true);
+    openStore(join(dir, `Zweites-${callCount}.feldspur`), { create: true });
     // Then: the switch counts, not what goes wrong in the old project afterwards
     await expect(pending).rejects.toThrow(SWITCHED);
     expect(log).toHaveBeenCalledWith(`[fehler] ${IPC.measureVolumeLevel} main/state ${SWITCHED}`);

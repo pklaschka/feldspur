@@ -21,7 +21,7 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
 const { cancelExport, runExport } = await import("../src/main/export.ts");
-const { exportSettings } = await import("../src/main/export-settings.ts");
+const { getExportSettings } = await import("../src/main/export-settings.ts");
 
 /** Checks the checksum list like `sha256sum -c`: name → does the checksum match? */
 function checkManifest(dir: string): Record<string, boolean> {
@@ -100,7 +100,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     const out = join(dir, "abbruch");
     const first = await exportTo(id, out, ALL);
     const stop = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === "Montagevideo") cancelExport(id);
+      if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(id);
     });
     expect(await runExport(store, stop, id, out, { ...ALL, video: true })).toEqual({ cancelled: true });
     expect(store.getExportRecord(id)).toBeNull();
@@ -127,7 +127,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     // And: both exports rightly show as “aktuell” (current)
     for (const id of [one, two]) {
       const lastExport = store.getExportRecord(id)!;
-      const status = compareExport(store, lastExport, exportSettings(store, id, ALL));
+      const status = compareExport(store, lastExport, getExportSettings(store, id, ALL));
       expect({ differences: status.differences, missing: status.missingFiles }).toEqual({
         differences: [],
         missing: [],

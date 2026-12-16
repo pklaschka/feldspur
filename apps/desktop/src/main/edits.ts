@@ -2,37 +2,25 @@
  * Changes researchers make by hand: entering times of day, marking announced times, switching evidence off, setting
  * volume and page numbers. Without Electron, so it can be tested directly.
  *
- * Belongs to the “Abgleichen” (sync) step and to resolving conflicts: `ipc/sync.ts` registers these functions as undo
- * steps. Reading typed times and positions lives in `typed-times.ts`.
- * Anchors set by hand and accepting suggestions live in `anchors.ts`.
+ * `ipc/sync.ts` and `ipc/review.ts` register these functions as undo steps. Reading typed times and positions lives in
+ * `typed-times.ts`, decisions on conflicts and confirmations in `decisions.ts`, anchors set by hand and accepting
+ * suggestions in `anchors.ts`.
  * Almost all functions return the session id so the caller can build the new view (`handleSessionChange`).
  */
 import {
   combineUncertainty,
   findDeviceClockEvidence,
   getDeviceClockStartPlainDateTimeMs,
-  toPlainTimeString,
-  formatDuration,
   VOLUME_MANUAL_RANGE_DB,
-  resolveTimeline,
-  type Decision,
-  type Placement,
   type Id,
   type ProjectStore,
   type VolumeSetting,
 } from "@feldspur/core";
-import { getPlacedFiles, parseMediaPos, parsePlainTimeStringNear } from "./typed-times.ts";
-import { formatKindHolds, getKindName, formatKindVerb } from "../shared/conflict-text.ts";
-import {
-  PRECISION_MS,
-  type DecideInput,
-  type DecideManyInput,
-  type PageNumberingInput,
-  type TimeEvidenceInput,
-  type TimeOrigin,
-} from "../shared/api.ts";
-import { getNowIso, getPlainDateTimeRangeNearPoint, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
-import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
+import { getPlacedFiles, parseMediaPosition, parsePlainTimeStringNear } from "./typed-times.ts";
+import { dropChecks } from "./decisions.ts";
+import { PRECISION_MS, type PageNumberingInput, type TimeEvidenceInput, type TimeOrigin } from "../shared/api.ts";
+import { getPlainDateTimeRangeNearPoint, type PlainDateTimeMs } from "@feldspur/core/time";
+import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/edits", {
   fileWithoutDevice: state(),
@@ -41,11 +29,6 @@ const E = defineErrors("main/edits", {
   diaryTimeFromNote: state(),
   positionPastEnd: input(),
   spokenTimeNeedsSound: state(),
-  timeFromMainPage: state(),
-  notOnTimeline: state(),
-  placementChanged: state(),
-  evidenceNotOfSource: missing(),
-  noSources: input(),
   readEvidenceOnlyDisable: state(),
   noSound: state<{ label: string }>(),
   noPages: input(),
@@ -83,16 +66,17 @@ function syncDeviceClock(
     store.listEvidence(source.sessionId).filter((evidence) => evidence.sourceId === sourceId),
   );
   if (!deviceClockEvidence) throw E.noDeviceTime();
-  const deviceShows = getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, timeZone) + atMediaMs;
+  const deviceClockPlainDateTimeMs =
+    getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, timeZone) + atMediaMs;
   store.updateDevice(device.id, {
     offsetBasis: "manual",
-    clockOffsetMs: Math.round(deviceShows - plainDateTimeMs),
+    clockOffsetMs: Math.round(deviceClockPlainDateTimeMs - plainDateTimeMs),
     clockOffsetUncertaintyMs: combineUncertainty(uncertaintyMs, deviceClockEvidence.uncertaintyMs),
   });
 }
 
 /** The words the evidence carries into the accompanying log: how the time was given, where from, and the note. */
-function logDetailOfTime(input: TimeEvidenceInput, whereInMedia: string): string {
+function formatTimeEvidenceDetail(input: TimeEvidenceInput, whereInMedia: string): string {
   const originWords = input.kind === "manual" && input.origin ? `, ${TIME_ORIGIN_IN_LOG[input.origin]}` : "";
   const howGiven = input.kind === "spoken" ? `Angesagt${whereInMedia}` : `Von Hand${whereInMedia}${originWords}`;
   return howGiven + (input.note ? `: ${input.note}` : "");
@@ -103,8 +87,8 @@ export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): 
   const source = store.getSource(input.sourceId);
   if (source.kind === "diary") throw E.diaryTimeFromNote();
   const session = store.getSession(source.sessionId);
-  const at = parseMediaPos(input.atMedia);
-  if (source.durationMs !== null && at > source.durationMs) throw E.positionPastEnd();
+  const atMediaMs = parseMediaPosition(input.atMediaPosition);
+  if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEnd();
   if (input.kind === "spoken" && source.kind !== "audio" && source.kind !== "video") {
     throw E.spokenTimeNeedsSound();
   }
@@ -112,176 +96,28 @@ export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): 
   const placedFiles = getPlacedFiles(store, session.id);
   const sourceStartPlainDateTimeMs =
     placedFiles.find((placedFile) => placedFile.sourceId === source.id)?.startPlainDateTimeMs ?? null;
-  const near = getPlainDateTimeRangeNearPoint(
-    sourceStartPlainDateTimeMs === null ? null : sourceStartPlainDateTimeMs + at,
+  const nearPlainDateTimeRange = getPlainDateTimeRangeNearPoint(
+    sourceStartPlainDateTimeMs === null ? null : sourceStartPlainDateTimeMs + atMediaMs,
     placedFiles,
   );
-  const plainDateTimeMs = parsePlainTimeStringNear(session.date, input.plainTimeString, near);
-  const where = at ? ` bei ${input.atMedia.trim()}` : "";
+  const plainDateTimeMs = parsePlainTimeStringNear(session.date, input.plainTimeString, nearPlainDateTimeRange);
+  const whereInMedia = atMediaMs ? ` bei ${input.atMediaPosition.trim()}` : "";
   const uncertaintyMs = PRECISION_MS[input.precision];
   if (input.syncDevice && input.kind === "manual")
-    syncDeviceClock(store, source.id, at, plainDateTimeMs, uncertaintyMs);
+    syncDeviceClock(store, source.id, atMediaMs, plainDateTimeMs, uncertaintyMs);
   // A new time replaces an earlier confirmation: what was confirmed was the old position.
   if (input.kind === "manual") dropChecks(store, source.sessionId, source.id);
   store.addEvidence({
     sourceId: source.id,
     kind: input.kind,
     clock: "true",
-    atMediaMs: at,
+    atMediaMs,
     plainDateTimeMs,
     uncertaintyMs,
-    detail: logDetailOfTime(input, where),
+    detail: formatTimeEvidenceDetail(input, whereInMedia),
     raw: input.plainTimeString.trim(),
   });
   return session.id;
-}
-
-/**
- * Remove confirmations of all sources of a device; the positions then follow the evidence again. Returns the session.
- */
-export function clearDeviceChecks(store: ProjectStore, deviceId: Id): Id {
-  const device = store.getDevice(deviceId);
-  const own = new Set(
-    store
-      .listSources(device.sessionId)
-      .filter((source) => source.deviceId === deviceId)
-      .map((source) => source.id),
-  );
-  store.transaction(() => {
-    for (const evidence of store.listEvidence(device.sessionId))
-      if (evidence.kind === "checked" && own.has(evidence.sourceId)) store.deleteEvidence(evidence.id);
-  });
-  return device.sessionId;
-}
-
-/** Remove confirmations (“geprüft”, checked) of a source; at most one applies per source. */
-function dropChecks(store: ProjectStore, sessionId: Id, sourceId: Id): void {
-  for (const evidence of store.listEvidence(sessionId))
-    if (evidence.sourceId === sourceId && evidence.kind === "checked") store.deleteEvidence(evidence.id);
-}
-
-/**
- * Confirm an uncertain position (“prüfen”, check) as it currently stands on the timeline. The position is recorded as
- * evidence of its own; deleting it withdraws the confirmation. `startPlainDateTimeMs` is the position the researcher saw. If it has
- * moved in the meantime, nothing is confirmed.
- */
-export function confirmPlacement(store: ProjectStore, sourceId: Id, startPlainDateTimeMs: number): Id {
-  return decidePlacement(store, {
-    sourceId,
-    evidenceId: null,
-    expectedStartPlainDateTimeMs: startPlainDateTimeMs,
-    reason: "",
-  });
-}
-
-// Passed on for `ipc/sync.ts` (labels in the history).
-export type { DecideInput };
-export { formatKindHolds, getKindName };
-
-/** Differences up to this size are rounding and stay out of the sentence of a decision. */
-const ROUNDING_TOLERANCE_MS = toMilliseconds({ minutes: 1 });
-
-/**
- * The readable sentence stored with a decision (German, it goes into the companion log): with a conflict, which
- * evidence holds and which contradicts it; without one, that the position was checked.
- */
-function formatDecisionSentence(current: Placement, decision: Decision, startPlainDateTimeMs: PlainDateTimeMs): string {
-  const { basisId, basisKind, reason, seen } = decision;
-  const conflicting = new Set(
-    current.comparison
-      .filter((comparison) => comparison.verdict === "conflict" && comparison.enabled)
-      .map((comparison) => comparison.evidenceId),
-  );
-  const hasConflict = conflicting.size > 0 || current.conflict.state !== "none";
-  if (!hasConflict)
-    return `Geprüft: Lage passt (vorher ${current.basis.detail || current.basis.kind})${reason ? `. Begründung: ${reason}` : ""}`;
-  // The sentence names the evidence that contradicts the chosen time (rounding stays out).
-  const against = seen.filter(
-    (seenEvidence) =>
-      seenEvidence.id !== basisId &&
-      (conflicting.has(seenEvidence.id) || Math.abs(seenEvidence.differenceMs) > ROUNDING_TOLERANCE_MS),
-  );
-  return [
-    `Entschieden: ${formatKindHolds(basisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
-    ...against.map(
-      (seenEvidence) =>
-        `${getKindName(seenEvidence.kind)} ${formatKindVerb(seenEvidence.kind, "weicht", "weichen")} ab (${formatDuration(seenEvidence.differenceMs, { sign: true })}).`,
-    ),
-    reason ? `Begründung: ${reason}` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
-/**
- * Deliberately decide which time applies when time evidence conflicts (or confirm an uncertain position). Creates
- * “geprüft” (checked) evidence at the start of the chosen evidence, with its precision, a readable sentence and the
- * state at the time of the decision. An earlier decision for the same source is replaced.
- */
-export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
-  const source = store.getSource(input.sourceId);
-  if (source.kind === "diary") throw E.diaryTimeFromNote();
-  if (source.partOf) throw E.timeFromMainPage();
-  const session = store.getSession(source.sessionId);
-  const current = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
-  if (!current) throw E.notOnTimeline();
-  if (current.startPlainDateTimeMs !== input.expectedStartPlainDateTimeMs) throw E.placementChanged();
-  const chosen = input.evidenceId
-    ? current.comparison.find((comparison) => comparison.evidenceId === input.evidenceId)
-    : current.comparison.find((comparison) => comparison.verdict === "chosen");
-  if (input.evidenceId && !chosen) throw E.evidenceNotOfSource();
-  const startPlainDateTimeMs = chosen?.startPlainDateTimeMs ?? current.startPlainDateTimeMs;
-  const uncertaintyMs = chosen?.uncertaintyMs ?? current.uncertaintyMs;
-  // An earlier decision does not count as evidence of its own: the comparison is with what it displaced.
-  const others = current.comparison.filter((comparison) => comparison.kind !== "checked" && comparison.enabled);
-  const seen = others.map((comparison) => ({
-    id: comparison.evidenceId,
-    kind: comparison.kind,
-    differenceMs: comparison.startPlainDateTimeMs - startPlainDateTimeMs,
-  }));
-  // The kind of the chosen evidence; for an earlier decision, that of the evidence it followed.
-  const prior = current.basis.kind === "checked" ? store.getEvidence(current.basis.evidenceId!).decision : null;
-  const basisKind = chosen?.kind === "checked" ? (prior?.basisKind ?? "checked") : (chosen?.kind ?? current.basis.kind);
-  const basisId = chosen?.kind === "checked" ? (prior?.basisId ?? null) : (chosen?.evidenceId ?? null);
-  const reason = input.reason.trim();
-  const decision: Decision = { at: getNowIso(), basisId, basisKind, reason, seen };
-  const sentence = formatDecisionSentence(current, decision, startPlainDateTimeMs);
-  dropChecks(store, session.id, source.id);
-  store.addEvidence({
-    sourceId: source.id,
-    kind: "checked",
-    clock: "true",
-    atMediaMs: 0,
-    plainDateTimeMs: startPlainDateTimeMs,
-    uncertaintyMs,
-    detail: sentence,
-    raw: toPlainTimeString(startPlainDateTimeMs),
-    decision,
-  });
-  return session.id;
-}
-
-/**
- * The same decision for several sources (e.g. all files of a camera): for each source, the enabled evidence of kind
- * `kind` applies. Sources without such evidence remain unchanged. Returns the session id.
- */
-export function decideMany(store: ProjectStore, input: DecideManyInput): Id {
-  let sessionId: Id | null = null;
-  for (const id of input.sourceIds) {
-    const source = store.getSource(id);
-    sessionId = source.sessionId;
-    const placement = resolveTimeline(store.loadResolveInput(source.sessionId)).placements.get(id);
-    const comparison = placement?.comparison.find((candidate) => candidate.kind === input.kind && candidate.enabled);
-    if (!placement || !comparison) continue;
-    decidePlacement(store, {
-      sourceId: id,
-      evidenceId: comparison.evidenceId,
-      expectedStartPlainDateTimeMs: placement.startPlainDateTimeMs,
-      reason: input.reason,
-    });
-  }
-  if (!sessionId) throw E.noSources();
-  return sessionId;
 }
 
 /** Only evidence entered by hand may be deleted; evidence read from files can only be switched off. */
@@ -304,13 +140,23 @@ export function toggleEvidence(store: ProjectStore, evidenceId: Id, enabled: boo
 export function setVolumeSetting(store: ProjectStore, sourceId: Id, volumeSetting: VolumeSetting): Id {
   const source = store.getSource(sourceId);
   if (source.kind !== "audio" && source.kind !== "video") throw E.noSound({ label: source.label });
-  const [lo, hi] = VOLUME_MANUAL_RANGE_DB;
+  const [lowestGainDb, highestGainDb] = VOLUME_MANUAL_RANGE_DB;
+  const manualGainDb = Math.min(highestGainDb, Math.max(lowestGainDb, volumeSetting.manualGainDb));
   store.updateSource(sourceId, {
     volumeMode: volumeSetting.mode,
-    volumeManualGainDb: Math.round(Math.min(hi, Math.max(lo, volumeSetting.manualGainDb)) * 10) / 10,
+    // Stored to a tenth of a decibel; finer steps cannot be heard.
+    volumeManualGainDb: Math.round(manualGainDb * 10) / 10,
     volumeCompress: volumeSetting.compress,
   });
   return source.sessionId;
+}
+
+/** The highest page number accepted for a notebook page. */
+const HIGHEST_PAGE_NUMBER = 99_999;
+
+/** Whether `pageNumber` can stand on a notebook page: a whole number from 0 to `HIGHEST_PAGE_NUMBER`. */
+function isPageNumber(pageNumber: number): boolean {
+  return Number.isInteger(pageNumber) && pageNumber >= 0 && pageNumber <= HIGHEST_PAGE_NUMBER;
 }
 
 /** Set the page numbering of diary scans; all in one step. */
@@ -321,11 +167,7 @@ export function setPageNumbering(store: ProjectStore, items: PageNumberingInput[
     for (const item of items) {
       const source = store.getSource(item.sourceId);
       if (source.kind !== "diary") throw E.notDiaryPage({ label: source.label });
-      if (
-        item.firstPage !== null &&
-        (!Number.isInteger(item.firstPage) || item.firstPage < 0 || item.firstPage > 99_999)
-      )
-        throw E.pageNumber();
+      if (item.firstPage !== null && !isPageNumber(item.firstPage)) throw E.pageNumber();
       if (sessionId && source.sessionId !== sessionId) throw E.pagesOtherSessions();
       sessionId = source.sessionId;
       store.updateSource(item.sourceId, { firstPage: item.firstPage, pageSpread: item.spread });

@@ -5,22 +5,8 @@
  * (`packages/core/README.md`).
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { EpisodeView } from "../../../shared/api.ts";
+import { EPISODE_EDGE_FIELDS, type EpisodeEdge, type EpisodeView } from "../../../shared/api.ts";
 import type { AxisRange } from "./axis.ts";
-
-/**
- * The two boundaries of an episode, each with the field of `EpisodeView` that holds where it lies. The names are the
- * values of `edge` that `moveEpisodeEdge` of the main process takes.
- */
-const EPISODE_EDGE_FIELDS = {
-  /** Where the episode begins. */
-  start: "startPlainDateTimeMs",
-  /** Where it ends. */
-  end: "endPlainDateTimeMs",
-} as const satisfies Record<string, keyof EpisodeView>;
-
-/** One of the two boundaries of an episode. */
-export type EpisodeEdge = keyof typeof EPISODE_EDGE_FIELDS;
 
 /** An arrow key moves a boundary this far; with Shift, `EDGE_LARGE_STEP_DURATION_MS`. */
 export const EDGE_STEP_DURATION_MS = toMilliseconds({ seconds: 10 });

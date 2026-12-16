@@ -168,8 +168,8 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
   it("computes time of day from video time like the script", () => {
     const transcript = createSessionTranscript(store, sessionId);
     const first = transcript.plan.segments[0]!;
-    expect(getPlainDateTimeMsAtMontage(transcript.plan, 0)).toBe(first.fromPlainDateTimeMs);
-    expect(getPlainDateTimeMsAtMontage(transcript.plan, 61_000)).toBe(first.fromPlainDateTimeMs + 61_000);
+    expect(getPlainDateTimeMsAtMontage(transcript.plan, 0)).toBe(first.startPlainDateTimeMs);
+    expect(getPlainDateTimeMsAtMontage(transcript.plan, 61_000)).toBe(first.startPlainDateTimeMs + 61_000);
   });
 
   it("writes no track data without device tracks", () => {

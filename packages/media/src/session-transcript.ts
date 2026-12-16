@@ -116,8 +116,8 @@ export interface SessionTranscriptHeader {
    */
   montageId: string;
   /**
-   * The first two blocks of `getMontageId`, e.g. “FS-7KQ2-M9XD”. This is how the identifier appears overlaid in the video:
-   * the video contains no text and need not be rendered again if only the text changes.
+   * The first two blocks of `getMontageId`, e.g. “FS-7KQ2-M9XD”. This is how the identifier appears overlaid in the
+   * video: the video contains no text and need not be rendered again if only the text changes.
    */
   montageVideoId: string;
   /** “Episoden” or “Echtzeit” (episodes or real time). */
@@ -269,27 +269,27 @@ export function createSessionTranscript(
       push({
         montageMs: seg.montageStartMs,
         kind: "episode",
-        plainTimeString: toPlainTimeString(seg.fromPlainDateTimeMs),
+        plainTimeString: toPlainTimeString(seg.startPlainDateTimeMs),
         head: `Episode ${seg.episode.index}`,
-        body: `${toPlainTimeString(seg.fromPlainDateTimeMs)}–${toPlainTimeString(seg.toPlainDateTimeMs)}, Quellen: ${names.join(", ")}`,
+        body: `${toPlainTimeString(seg.startPlainDateTimeMs)}–${toPlainTimeString(seg.endPlainDateTimeMs)}, Quellen: ${names.join(", ")}`,
         origin: {
           kind: "episode",
           id: "",
-          plainDateTimeMs: seg.fromPlainDateTimeMs,
-          endPlainDateTimeMs: seg.toPlainDateTimeMs,
+          plainDateTimeMs: seg.startPlainDateTimeMs,
+          endPlainDateTimeMs: seg.endPlainDateTimeMs,
         },
       });
       continue;
     }
-    const gapDurationMs = seg.toPlainDateTimeMs - seg.fromPlainDateTimeMs;
+    const gapDurationMs = seg.endPlainDateTimeMs - seg.startPlainDateTimeMs;
     // Recordings that ran in this interval without an episode there.
     const idleSources = input.sources.filter((source) => {
       const placement = resolvedTimeline.placements.get(source.id);
       return (
         placement &&
         (source.kind === "audio" || source.kind === "video") &&
-        placement.startPlainDateTimeMs < seg.toPlainDateTimeMs &&
-        placement.endPlainDateTimeMs > seg.fromPlainDateTimeMs
+        placement.startPlainDateTimeMs < seg.endPlainDateTimeMs &&
+        placement.endPlainDateTimeMs > seg.startPlainDateTimeMs
       );
     });
     const loudHere = idleSources.flatMap((source) => {
@@ -297,7 +297,7 @@ export function createSessionTranscript(
       return (loud.get(source.id) ?? [])
         .map((loudEvent) => start + loudEvent.atMediaMs)
         .filter(
-          (plainDateTimeMs) => plainDateTimeMs >= seg.fromPlainDateTimeMs && plainDateTimeMs <= seg.toPlainDateTimeMs,
+          (plainDateTimeMs) => plainDateTimeMs >= seg.startPlainDateTimeMs && plainDateTimeMs <= seg.endPlainDateTimeMs,
         );
     });
     // Without episodes an interval only counts if a recording kept running there during an idle gap; likewise the tail.
@@ -319,8 +319,8 @@ export function createSessionTranscript(
       kind: "card",
       plainTimeString:
         gapDurationMs > 0
-          ? `${toPlainTimeString(seg.fromPlainDateTimeMs)}–${toPlainTimeString(seg.toPlainDateTimeMs)}`
-          : toPlainTimeString(seg.fromPlainDateTimeMs),
+          ? `${toPlainTimeString(seg.startPlainDateTimeMs)}–${toPlainTimeString(seg.endPlainDateTimeMs)}`
+          : toPlainTimeString(seg.startPlainDateTimeMs),
       head: !named ? "Leerlauf" : plan.mode === "realtime" ? "Zwischenzeit" : "Zwischentafel",
       body: parts.join(". "),
     });
@@ -402,7 +402,7 @@ export function createSessionTranscript(
       {
         montageMs: at,
         kind: "diary",
-        plainTimeString: `${formatHoursAndMinutes(diaryPlacement.notedAtPlainDateTimeMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.fromPlainDateTimeMs)}–${formatHoursAndMinutes(diaryPlacement.toPlainDateTimeMs)})`,
+        plainTimeString: `${formatHoursAndMinutes(diaryPlacement.notedAtPlainDateTimeMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.startPlainDateTimeMs)}–${formatHoursAndMinutes(diaryPlacement.endPlainDateTimeMs)})`,
         plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
         head: `Tagebuch ${first && diaryEntry.regions[0] ? getDiaryPageLabel(first, diaryEntry.regions[0]) : (page?.label ?? "?")}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
         body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,

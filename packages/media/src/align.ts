@@ -4,8 +4,8 @@
  * both recordings match best. Resolution 2 ms, so much finer than the envelope
  * of the audio analysis (10 ms).
  *
- * Context: “Abgleichen” (sync) step, when setting an anchor (`SyncAnchor`) by hand. The UI
- * (`apps/desktop/src/renderer/FineAlign.tsx`) calls the main process via IPC `alignRefine`
+ * Context: room “Zeitachse” (time axis), when setting an anchor (`SyncAnchor`) by hand. The UI
+ * (`apps/desktop/src/renderer/rooms/timeline/AnchorRefinementFlow.tsx`) calls the main process via IPC `alignRefine`
  * (`apps/desktop/src/main/ipc/sync.ts`), which calls `refineAlignment`. Reading happens directly from the original
  * files (`readPeaks`, `packages/media/src/waveform.ts`), not from the stored envelope.
  */
@@ -107,7 +107,7 @@ export interface RefineInput {
   bPath: string;
   positionInBMediaMs: number;
   /** How far around `positionInBMediaMs` to search (ms, default 1500). */
-  searchMs?: number;
+  searchDurationMs?: number;
   /** This much around the point in A is compared (per side, in ms, default 4000). */
   windowMs?: number;
 }
@@ -122,7 +122,7 @@ export async function refineAlignment(
 ): Promise<{ positionInBMediaMs: number; score: number; distinctness: number } | null> {
   const toFrameGrid = (mediaMs: number) => Math.floor(mediaMs / ALIGN_FRAME_MS) * ALIGN_FRAME_MS;
   // Close to the start of the file (clap right after switching on): shorten search and window towards the front.
-  const search = toFrameGrid(Math.min(input.searchMs ?? 1500, Math.max(0, input.positionInBMediaMs)));
+  const search = toFrameGrid(Math.min(input.searchDurationMs ?? 1500, Math.max(0, input.positionInBMediaMs)));
   const window = input.windowMs ?? 4000;
   const lead = toFrameGrid(Math.max(0, Math.min(window, input.positionInAMediaMs, input.positionInBMediaMs - search)));
   const aFrom = input.positionInAMediaMs - lead;

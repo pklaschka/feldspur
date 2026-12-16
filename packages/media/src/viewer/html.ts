@@ -6,11 +6,11 @@
  * attaches behaviour. Everything is embedded (fonts, images, script), nothing is loaded later. The file must run in
  * every current browser, not only in Chromium (see AGENTS.md).
  *
- * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls `formatSessionTranscriptHtml`
- * when montage video and viewer are chosen, and writes the result as .html next to the video; the basis is
- * the same session transcript (`SessionTranscript`, `packages/media/src/session-transcript.ts`) as for the .docx.
- * This file runs in Node (main process) and builds the page; in the browser only what `viewerScript` embeds runs:
- * `runtime.ts` (behaviour) and `mp4-audio.ts` (reading audio tracks). Look: `style.ts`, fonts: `fonts.ts`.
+ * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls
+ * `formatSessionTranscriptHtml` when montage video and viewer are chosen, and writes the result as .html next to the
+ * video; the basis is the same session transcript (`SessionTranscript`, `packages/media/src/session-transcript.ts`) as
+ * for the .docx. This file runs in Node (main process) and builds the page; in the browser only what `viewerScript`
+ * embeds runs: `runtime.ts` (behaviour) and `mp4-audio.ts` (reading audio tracks). Look: `style.ts`, fonts: `fonts.ts`.
  * Described for researchers in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer (.html)”).
  */
 import { toPlainTimeString, type Id, type MontagePlan } from "@feldspur/core";
@@ -61,7 +61,10 @@ export interface ViewerOptions {
   app?: boolean;
 }
 
-/** The parts of the page individually: for the HTML file (`formatSessionTranscriptHtml`) and for the app (`getViewerParts`). */
+/**
+ * The parts of the page individually: for the HTML file (`formatSessionTranscriptHtml`) and for the app
+ * (`getViewerParts`).
+ */
 export interface ViewerParts {
   /** Text for `<title>`. */
   title: string;
@@ -126,9 +129,9 @@ function formatVideoTime(montageMs: number): string {
 }
 
 /**
- * Session time (`plainDateTimeMs`) at a position of the montage; in a card the start of the interval.
- * Inverse of `MontagePlan.toMontage`. In the browser `getPlainDateTimeMsAt` in `packages/media/src/viewer/runtime.ts` computes
- * the same from the embedded sections; both must match.
+ * Session time (`plainDateTimeMs`) at a position of the montage; in a card the start of the interval. Inverse of
+ * `MontagePlan.toMontage`. In the browser `getPlainDateTimeMsAt` in `packages/media/src/viewer/runtime.ts` computes the
+ * same from the embedded sections; both must match.
  */
 export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number): number {
   const segment =
@@ -139,9 +142,9 @@ export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number
   if (!segment) return 0;
   const linear = segment.kind === "episode" || plan.mode === "realtime";
   return linear
-    ? segment.fromPlainDateTimeMs +
-        Math.min(montageMs - segment.montageStartMs, segment.toPlainDateTimeMs - segment.fromPlainDateTimeMs)
-    : segment.fromPlainDateTimeMs;
+    ? segment.startPlainDateTimeMs +
+        Math.min(montageMs - segment.montageStartMs, segment.endPlainDateTimeMs - segment.startPlainDateTimeMs)
+    : segment.startPlainDateTimeMs;
 }
 
 /**
@@ -224,8 +227,8 @@ function getLanes(
   envelopes: Map<Id, Envelope> | undefined,
   fps: number,
 ): ViewerData["lanes"] {
-  // The same montage shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that way
-  // the bars lie exactly where the recording can be heard in the video.
+  // The same montage shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that
+  // way the bars lie exactly where the recording can be heard in the video.
   const montageShots = planShots(transcript, fps);
   const frameMs = 1000 / fps;
   const clips = new Map<
@@ -308,8 +311,8 @@ export function getViewerData(
       ...(segment.kind === "episode" && transcript.episodes ? { n: segment.episode.index } : {}),
       m0: Math.round(segment.montageStartMs),
       m1: Math.round(segment.montageStartMs + segment.montageMs),
-      c0: Math.round(segment.fromPlainDateTimeMs),
-      c1: Math.round(segment.toPlainDateTimeMs),
+      c0: Math.round(segment.startPlainDateTimeMs),
+      c1: Math.round(segment.endPlainDateTimeMs),
     })),
     audio: audioTracks.map((audioTrack) => audioTrack.title),
     lanes: getLanes(transcript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
@@ -398,7 +401,7 @@ function formatEntryHtml(
     const position = transcript.plan.segments
       .map((segment) => {
         const className = segment.kind === "episode" ? (segment.episode.index === episodeNumber ? "on" : "") : "gap";
-        return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.toPlainDateTimeMs - segment.fromPlainDateTimeMs) / 1000))} 1 0"></i>`;
+        return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.endPlainDateTimeMs - segment.startPlainDateTimeMs) / 1000))} 1 0"></i>`;
       })
       .join("");
     textHtml = `<h2>${escapeHtml(entry.head)}</h2><span class="body tabular-digits">${escapeHtml(entry.body)}</span><span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${position}</span>`;
@@ -544,8 +547,8 @@ ${getViewerScript()}
 }
 
 /**
- * The page in parts. The HTML file joins them with the script; the app (`opts.app`) loads them into its
- * “Vorschau” (preview) step and calls `runViewer` itself (`apps/desktop/src/renderer/watch/frame.ts`).
+ * The page in parts. The HTML file joins them with the script; the app (`options.app`) loads them into its room
+ * “Vorschau” (preview, built in stage 7 of #251) and calls `runViewer` itself.
  */
 export function getViewerParts(transcript: SessionTranscript, options: ViewerOptions): ViewerParts {
   const header = transcript.header;

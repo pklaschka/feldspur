@@ -133,7 +133,7 @@ function EntryForm(props: {
       sourceId: source.id,
       kind: "manual",
       plainTimeString,
-      atMedia: "",
+      atMediaPosition: "",
       precision,
       origin: timeOrigin,
       note: "",

@@ -72,7 +72,7 @@ let sessionId = "";
 let log: MockInstance<typeof console.error>;
 beforeEach(() => {
   log = vi.spyOn(console, "error").mockImplementation(() => {});
-  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), true);
+  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), { create: true });
   sessionId = requireStore().addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id;
   announcedRuns.length = 0;
 });
@@ -155,10 +155,10 @@ describe("the audio analysis in the main process", () => {
     const search = call(IPC.analyze, sessionId);
 
     // When: another project is opened meanwhile, which stops the search
-    openStore(join(dir, `Anderes-${projectCount}.feldspur`), true);
+    openStore(join(dir, `Anderes-${projectCount}.feldspur`), { create: true });
 
     // Then
-    await expect(search).rejects.toThrow("main/ipc/sync.projectSwitchedDuringAnalysis");
+    await expect(search).rejects.toThrow("main/state.projectSwitched");
     expect(announcedRuns.at(-1)).toBeNull();
     expect(await call(IPC.getAnalysisRun)).toBeNull();
   });
@@ -197,7 +197,7 @@ describe("accepting suggestions in the main process", () => {
     await call(IPC.confirmAnchor, proposal!.id);
 
     // Then
-    expect(requireStore().history.state().undo).toBe("Vorschlag übernommen: Kamera Stativ");
+    expect(requireStore().history.getState().undo).toBe("Vorschlag übernommen: Kamera Stativ");
   });
 
   it("names the count in the step of accepting several at once", async () => {
@@ -212,6 +212,6 @@ describe("accepting suggestions in the main process", () => {
     );
 
     // Then
-    expect(requireStore().history.state().undo).toBe("Vorschläge übernommen: 2");
+    expect(requireStore().history.getState().undo).toBe("Vorschläge übernommen: 2");
   });
 });

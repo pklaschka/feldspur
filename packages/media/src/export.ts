@@ -23,11 +23,12 @@ import {
   type Source,
   type AppliedVolume,
 } from "@feldspur/core";
-import { formatAppliedVolumeText, measureSessionLevels } from "./analyze.ts";
+import { formatAppliedVolumeText, getSessionAppliedVolumes } from "./analyze.ts";
 import { unpackEnvelope } from "./audio.ts";
 import { createSessionTranscriptDocx } from "./docx.ts";
 import { createMontageFcpxml } from "./fcpxml.ts";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
+import type { ExportStep } from "./export-steps.ts";
 import {
   planShots,
   renderMontage,
@@ -76,7 +77,8 @@ export interface ExportOptions {
   video?: boolean;
   /** Draws time of day, bars and card texts into the video (in the app via the UI). */
   overlay?: OverlayRenderer;
-  onProgress?: (step: string, done: number, total: number) => void;
+  /** Progress of the running step; what `done` and `total` count depends on the step (`EXPORT_STEPS`). */
+  onProgress?: (step: ExportStep, done: number, total: number) => void;
   /**
    * Files of this export with their state (issue #199), in the order they are created; the whole list on every change.
    * The copies of the originals appear as one entry `Originale/`.
@@ -216,8 +218,8 @@ export function getDocumentVariables(transcript: SessionTranscript, documentName
     ["Quellen", header.sources.length],
     // Only with context: that way exports without context stay character for character as before issue #108.
     ...(header.contextCount ? [["Kontextstücke", header.contextCount] as [string, Cell]] : []),
-    ["Beginn", first ? toPlainTimeString(first.fromPlainDateTimeMs) : ""],
-    ["Ende", last ? toPlainTimeString(last.toPlainDateTimeMs) : ""],
+    ["Beginn", first ? toPlainTimeString(first.startPlainDateTimeMs) : ""],
+    ["Ende", last ? toPlainTimeString(last.endPlainDateTimeMs) : ""],
     ["Videolänge (Min.)", Math.round(transcript.plan.durationMs / 6000) / 10],
     ["Montage", header.modeLabel],
     ["Montage-ID", header.montageId],
@@ -544,7 +546,7 @@ export async function exportSession(
       copied = await copyOriginals(outDir, copies, {
         previousFiles: options.previousFiles,
         signal,
-        onProgress: (done, total) => options.onProgress?.("Originale kopieren", done, total),
+        onProgress: (done, total) => options.onProgress?.("originalsCopy", done, total),
       });
       // “Unverändert übernommen” (kept unchanged) only if copies really lie there and none was newly copied.
       const allKept = copied.files.length > 0 && copied.kept.length === copied.files.length;
@@ -556,7 +558,7 @@ export async function exportSession(
     let stillCount = 0;
     for (const [index, entry] of withImages.entries()) {
       signal?.throwIfAborted();
-      options.onProgress?.("Standbilder", index, withImages.length);
+      options.onProgress?.("stills", index, withImages.length);
       const list: (Still | null)[] = [];
       for (const ref of entry.images) {
         const source = sources.get(ref.sourceId);
@@ -581,10 +583,10 @@ export async function exportSession(
     // applies.
     // The app already measures before the stills (`apps/desktop/src/main/export.ts`); only what was not readable then
     // remains here. The step is then reported a second time; the UI holds the progress.
-    const appliedVolumes = await measureSessionLevels(store, sessionId, {
+    const appliedVolumes = await getSessionAppliedVolumes(store, sessionId, {
       measureMissing: options.video !== false,
       signal,
-      onProgress: (done, total) => options.onProgress?.("Lautstärke messen", done, total),
+      onProgress: (done, total) => options.onProgress?.("volumeLevelMeasurement", done, total),
     });
     let montage: MontageResult | null = null;
     if (options.video !== false) {
@@ -598,7 +600,7 @@ export async function exportSession(
         format: options.format,
         appliedVolumes,
         signal,
-        onProgress: (done, total) => options.onProgress?.("Montagevideo", done, total),
+        onProgress: (done, total) => options.onProgress?.("montageVideo", done, total),
         onPosition: options.onMontagePosition,
       });
       markFileWritten(media);
@@ -617,14 +619,14 @@ export async function exportSession(
     }
 
     signal?.throwIfAborted();
-    options.onProgress?.("Einsatztranskript", 0, 1);
+    options.onProgress?.("sessionTranscript", 0, 1);
     setFileState(`${base}.docx`, "active");
     inSequence = true;
     const docx = await createSessionTranscriptDocx(transcript, { mediaFileName: media, stills, contextStills });
     await writeOut(getOutPath(outDir, `${base}.docx`), docx, "session transcript");
     markFileWritten(`${base}.docx`);
     if (montage && options.viewer) {
-      options.onProgress?.("Viewer", 0, 1);
+      options.onProgress?.("viewer", 0, 1);
       const html = formatSessionTranscriptHtml(transcript, {
         mediaFileName: media,
         stills,
@@ -711,7 +713,7 @@ export async function exportSession(
       // time.
       const known = new Map(copies.map((copy) => [copy.path, copy.source.sha256]));
       for (const [index, fileName] of files.entries()) {
-        options.onProgress?.("Prüfsummen", index, files.length);
+        options.onProgress?.("checksumList", index, files.length);
         lines.push(
           `${known.get(fileName) ?? (await computeFileSha256(getOutPath(outDir, fileName), { signal }))}  ${fileName}`,
         );
@@ -719,7 +721,7 @@ export async function exportSession(
       await writeOut(getOutPath(outDir, MANIFEST_NAME), lines.join("\n") + "\n", "checksum list");
       markFileWritten(MANIFEST_NAME);
     }
-    options.onProgress?.("Fertig", 1, 1);
+    options.onProgress?.("finished", 1, 1);
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
     return { dir: outDir, files, durationMs: transcript.plan.durationMs };
   } catch (exportError) {

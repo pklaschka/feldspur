@@ -181,13 +181,16 @@ export interface Placement {
   conflict: ConflictSummary;
 }
 
-/** Position of a diary entry: noted-at time and the lookback before it (`fromPlainDateTimeMs` … `toPlainDateTimeMs`, the latter = noted-at time). */
+/**
+ * Position of a diary entry: noted-at time and the lookback before it (`startPlainDateTimeMs` … `endPlainDateTimeMs`,
+ * the latter = noted-at time).
+ */
 export interface DiaryPlacement {
   entryId: Id;
   notedAtPlainDateTimeMs: PlainDateTimeMs;
   /** Start of the lookback. This is where the entry is placed in the session transcript. */
-  fromPlainDateTimeMs: PlainDateTimeMs;
-  toPlainDateTimeMs: PlainDateTimeMs;
+  startPlainDateTimeMs: PlainDateTimeMs;
+  endPlainDateTimeMs: PlainDateTimeMs;
 }
 
 /** Everything a session's time resolution needs, unchanged from the project file. */
@@ -333,7 +336,10 @@ const KIND_RANK: Record<EvidenceKind, number> = {
 /** A piece of time evidence, converted into a possible start of the source. */
 interface Candidate {
   evidence: TimeEvidence;
-  /** Date and time at the session's place according to the evidence (reading and time zone of the device clock applied, offset not yet). */
+  /**
+   * Date and time at the session's place according to the evidence (reading and time zone of the device clock applied,
+   * offset not yet).
+   */
   plainDateTimeMs: PlainDateTimeMs;
   /** Start of the source if this evidence applied (device clock offset subtracted). */
   startPlainDateTimeMs: number;
@@ -366,9 +372,10 @@ function getInitialClocks(devices: Device[]): Map<Id, DeviceClock> {
 }
 
 /**
- * Date and time at the session's place according to the device clock: timestamps marked as UTC converted depending on the device setting,
- * local-time stamps from the device clock's time zone into the session's. A device clock that stood on a wrong day
- * (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left alone.
+ * Date and time at the session's place according to the device clock: timestamps marked as UTC converted depending on
+ * the device setting, local-time stamps from the device clock's time zone into the session's. A device clock that stood
+ * on a wrong day (`Device.dateShiftDays`) is put on the right one; evidence that does not come from that clock is left
+ * alone.
  */
 export function getEffectivePlainDateTimeMs(
   evidence: TimeEvidence,
@@ -688,8 +695,8 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     diary.set(diaryEntry.id, {
       entryId: diaryEntry.id,
       notedAtPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
-      fromPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs - back,
-      toPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
+      startPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs - back,
+      endPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
     });
   }
 

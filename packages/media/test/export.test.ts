@@ -84,7 +84,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       /^#00:00:00-0# Uhrzeit 10:12 \(notiert, bezieht sich auf ca\. 09:57–10:12\)/,
     );
     const episode = transcript.plan.segments.find((segment) => segment.kind === "episode")!;
-    expect(toPlainTimeString(episode.fromPlainDateTimeMs)).toBe("10:15:00");
+    expect(toPlainTimeString(episode.startPlainDateTimeMs)).toBe("10:15:00");
     const line = transcript.entries.find((entry) => entry.kind === "line")!;
     expect(line.montageMs).toBe(episode.montageStartMs + 10_000);
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
@@ -105,7 +105,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     expect(lines.some((textLine) => /Episode|Zwischentafel|Zwischenzeit/.test(textLine))).toBe(false);
     // Video time = time of day from the first event (diary 10:12, noted).
     const line = transcript.entries.find((entry) => entry.kind === "line")!;
-    const first = transcript.plan.segments[0]!.fromPlainDateTimeMs;
+    const first = transcript.plan.segments[0]!.startPlainDateTimeMs;
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
     expect(transcript.plan.toMontageMs(first + 60_000)).toBe(60_000);
     // When: episodes are named, then the real-time montage stays the same length, only with episode lines
@@ -242,7 +242,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       // Cancel as soon as the first segment is done in the cache (the others are then still rendering).
       onProgress: (step) => {
         if (
-          step === "Montagevideo" &&
+          step === "montageVideo" &&
           existsSync(cacheDir) &&
           readdirSync(cacheDir).some((fileName) => chunk.test(fileName))
         )

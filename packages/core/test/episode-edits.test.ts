@@ -20,7 +20,7 @@ const getSpans = (episodeResult: ReturnType<typeof computeEpisodes>) =>
 
 describe("Episodes by hand", () => {
   it("without adjustment two episodes form around the silence", () => {
-    const result = computeEpisodes([audio], resolvedTimeline, idle, { padMs: 0 });
+    const result = computeEpisodes([audio], resolvedTimeline, idle, { padDurationMs: 0 });
     expect(getSpans(result)).toEqual([
       [0, 10],
       [50, 60],
@@ -29,7 +29,7 @@ describe("Episodes by hand", () => {
 
   it("a minute included by hand becomes a mini episode in the silence", () => {
     const result = computeEpisodes([audio], resolvedTimeline, idle, {
-      padMs: 0,
+      padDurationMs: 0,
       edits: [{ sourceId: "a", fromMediaMs: 30 * MIN, toMediaMs: 31 * MIN, mode: "include" }],
     });
     expect(getSpans(result)).toEqual([
@@ -41,7 +41,7 @@ describe("Episodes by hand", () => {
 
   it("boundaries can be moved inwards and outwards", () => {
     const result = computeEpisodes([audio], resolvedTimeline, idle, {
-      padMs: 0,
+      padDurationMs: 0,
       edits: [
         { sourceId: "a", fromMediaMs: 8 * MIN, toMediaMs: 10 * MIN, mode: "exclude" },
         { sourceId: "a", fromMediaMs: 48 * MIN, toMediaMs: 50 * MIN, mode: "include" },
@@ -55,7 +55,7 @@ describe("Episodes by hand", () => {
 
   it("the later adjustment applies: first out, then partly back in", () => {
     const result = computeEpisodes([audio], resolvedTimeline, idle, {
-      padMs: 0,
+      padDurationMs: 0,
       edits: [
         { sourceId: "a", fromMediaMs: 5 * MIN, toMediaMs: 10 * MIN, mode: "exclude" },
         { sourceId: "a", fromMediaMs: 5 * MIN, toMediaMs: 7 * MIN, mode: "include" },

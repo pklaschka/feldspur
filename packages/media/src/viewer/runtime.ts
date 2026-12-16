@@ -9,13 +9,13 @@
  * The DOM types apply to the whole package through the reference above; please do not use them in Node code anyway.
  *
  * Context: part of the viewer from the “Ausgeben” (export) step. `viewerScript` (`packages/media/src/viewer/html.ts`)
- * embeds the function. In the app the same function runs in the “Vorschau” (preview) step (issue #131): there
- * `apps/desktop/src/renderer/watch/frame.ts` calls it in a frame of its own and gives it, with `ViewerHost`, a
- * playback from the originals instead of the montage video. The HTML skeleton with all IDs and the data (`viewerData`,
- * type `ViewerData`) come from `html.ts`, the look from `style.ts`. Structure below: helpers, state (`state`), lines,
- * context, images, timeline, video, audio tracks, search, view, keyboard shortcuts, start. There is no framework: the script
- * sets `data-` attributes and CSS variables, the CSS does the rest.
- * Comments inside the function can end up in the exported HTML file, so keep them sparse there.
+ * embeds the function. In the app the same function runs in the room “Vorschau” (preview, issue #131, built in stage 7
+ * of #251): there the UI calls it in a frame of its own and gives it, with `ViewerHost`, a playback from the originals
+ * instead of the montage video. The HTML skeleton with all IDs and the data (`viewerData`, type `ViewerData`) come from
+ * `html.ts`, the look from `style.ts`. Structure below: helpers, state (`state`), lines, context, images, timeline,
+ * video, audio tracks, search, view, keyboard shortcuts, start. There is no framework: the script sets `data-`
+ * attributes and CSS variables, the CSS does the rest. Comments inside the function can end up in the exported HTML
+ * file, so keep them sparse there.
  */
 import type { ViewerData } from "./html.ts";
 import type { Mp4AudioInfo, Mp4AudioTrack, readMp4Audio } from "./mp4-audio.ts";
@@ -33,8 +33,8 @@ export interface ViewerHost {
 /**
  * Entry point of the viewer, called once when the page loads. `readMp4` is `readMp4Audio`
  * (`packages/media/src/viewer/mp4-audio.ts`), passed as an argument because the function must not know anything from
- * outside.
- * Times without suffix are seconds of video time here (like `video.currentTime`), the data in `viewerData` on the other hand ms.
+ * outside. Times without suffix are seconds of video time here (like `video.currentTime`), the data in `viewerData` on
+ * the other hand ms.
  */
 export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void {
   // ───── Hilfen ─────
@@ -1034,7 +1034,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     cache: Map<string, Promise<{ buffer: AudioBuffer; start: number } | null>>;
     sources: Set<AudioBufferSourceNode>;
     scheduled: Set<string>;
-    /** The video time `videoSeconds` plays at the audio time `audioSeconds` (seconds of `audioContext`); null = stopped. */
+    /**
+     * The video time `videoSeconds` plays at the audio time `audioSeconds` (seconds of `audioContext`); null = stopped.
+     */
     anchor: { audioSeconds: number; videoSeconds: number } | null;
     /** Counts up at every stop: blocks requested for an earlier run are discarded. */
     generation: number;

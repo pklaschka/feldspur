@@ -2,19 +2,17 @@
  * Type up diary (= „Tagebuch abtippen“): entries as frames on scanned pages, with noted-at time, short form and full
  * text. An entry can run across several pages.
  *
- * Called from `ipc/review.ts` (channels `diary:…`), operated in `src/renderer/DiaryEditor.tsx`. Frames (`Region`) are
- * stored relative to the page (0 … 1) so they do not depend on the image size. An entry's noted-at time determines, via
- * the lookback, where it stands in the chronology (`packages/core/src/resolve.ts`).
+ * Called from `ipc/review.ts` (channels `diary:…`), operated in the room “Transkription”
+ * (`src/renderer/rooms/transcription/`, built in stage 6 of #251). Frames (`Region`) are stored relative to the page,
+ * from 0 to 1, so they do not depend on the image size. An entry's noted-at time determines, via the lookback, where it
+ * stands in the chronology (`packages/core/src/resolve.ts`).
  */
 import { contextKey, type DiaryEntry, type Id, type ProjectStore } from "@feldspur/core";
 import type { DiaryPatch, Region } from "../shared/api.ts";
 import { dropRefsTo } from "./context.ts";
-import { parsePlainTimeStringNear, getSessionTimeRange } from "./typed-times.ts";
+import { parsePlainTimeStringNear, getSessionPlainDateTimeRange } from "./typed-times.ts";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
-import { toMilliseconds } from "@feldspur/core/time";
-
-/** Turns the look-back typed in minutes into milliseconds. */
-const ONE_MINUTE_MS = toMilliseconds({ minutes: 1 });
+import { getLookbackDurationMs } from "./lookback.ts";
 
 const E = defineErrors("main/diary", {
   regionNeedsDiaryPage: state(),
@@ -136,17 +134,19 @@ export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch):
   const diaryEntry = store.getDiaryEntry(entryId);
   const session = store.getSession(diaryEntry.sessionId);
   const next: Partial<DiaryEntry> = {};
-  if (patch.notedAt !== undefined) {
-    next.notedAtPlainDateTimeMs = patch.notedAt.trim()
-      ? parsePlainTimeStringNear(session.date, patch.notedAt, getSessionTimeRange(store, session.id))
+  if (patch.notedAtPlainTimeString !== undefined) {
+    next.notedAtPlainDateTimeMs = patch.notedAtPlainTimeString.trim()
+      ? parsePlainTimeStringNear(
+          session.date,
+          patch.notedAtPlainTimeString,
+          getSessionPlainDateTimeRange(store, session.id),
+        )
       : null;
   }
-  if (patch.lookbackMin !== undefined) {
-    if (patch.lookbackMin !== null && (patch.lookbackMin < 0 || patch.lookbackMin > 24 * 60)) {
-      throw E.lookback();
-    }
-    // Minutes may have a fraction, which a Temporal duration does not take: multiplied, then rounded.
-    next.lookbackMs = patch.lookbackMin === null ? null : Math.round(patch.lookbackMin * ONE_MINUTE_MS);
+  if (patch.lookbackMinutes !== undefined) {
+    const lookbackDurationMs = patch.lookbackMinutes === null ? null : getLookbackDurationMs(patch.lookbackMinutes);
+    if (patch.lookbackMinutes !== null && lookbackDurationMs === null) throw E.lookback();
+    next.lookbackMs = lookbackDurationMs;
   }
   if (patch.title !== undefined) next.title = patch.title.trim();
   if (patch.mode !== undefined) next.mode = patch.mode;

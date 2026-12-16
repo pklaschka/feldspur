@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { formatFileStamp, getBackupDir, getBackups, getComputerClockPlainDateTime, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { AUTO_BACKUP_INTERVAL_MS, AutoBackup, getBackupCopyPath } from "../src/main/backup.ts";
+import { AUTO_BACKUP_INTERVAL_DURATION_MS, AutoBackup, getBackupCopyPath } from "../src/main/backup.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -54,7 +54,7 @@ describe("Automatic backup", () => {
   it("while working, backs up only on changes and at most every 30 minutes", () => {
     auto.attach(store, { fresh: true });
     // When: 30 minutes pass without a change, then no backup
-    now += AUTO_BACKUP_INTERVAL_MS;
+    now += AUTO_BACKUP_INTERVAL_DURATION_MS;
     auto.tick();
     expect(getAutomaticBackups()).toHaveLength(0);
     // When: something is changed, then one right away
@@ -67,7 +67,7 @@ describe("Automatic backup", () => {
     auto.tick();
     expect(getAutomaticBackups()).toHaveLength(1);
     // When: another 30 minutes pass, then the second one
-    now += AUTO_BACKUP_INTERVAL_MS;
+    now += AUTO_BACKUP_INTERVAL_DURATION_MS;
     auto.tick();
     expect(getAutomaticBackups()).toHaveLength(2);
   });
@@ -92,7 +92,7 @@ describe("Automatic backup", () => {
     // When: backing up twelve times, then ten remain
     for (let index = 0; index < 12; index++) {
       addSession(`S${index}`);
-      now += AUTO_BACKUP_INTERVAL_MS;
+      now += AUTO_BACKUP_INTERVAL_DURATION_MS;
       auto.tick();
     }
     expect(getAutomaticBackups()).toHaveLength(10);
@@ -104,7 +104,7 @@ describe("Automatic backup", () => {
     addSession("A");
     auto.attach(store, { fresh: false });
     // Then: the app reports the error, and work continues
-    expect(auto.overview()?.lastError).toMatchObject({ code: "main/backup.autoBackupFailed", kind: "outside" });
+    expect(auto.getOverview()?.lastError).toMatchObject({ code: "main/backup.autoBackupFailed", kind: "outside" });
     expect(() => addSession("B")).not.toThrow();
   });
 });
@@ -119,7 +119,7 @@ describe("the list of backups", () => {
     );
     writeFileSync(join(dir, `t (Stand ${stamp}).feldspur`), "");
     // When
-    const listed = auto.overview()!.backups;
+    const listed = auto.getOverview()!.backups;
     // Then
     expect(listed.map((entry) => entry.copyPath)).toEqual([join(dir, `t (Stand ${stamp}) 2.feldspur`)]);
     expect(getBackupCopyPath(null, join(dir, "t-Sicherungen", `t_${stamp}_automatisch.feldspur`), 0)).toMatch(

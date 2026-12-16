@@ -5,7 +5,7 @@
  * audio analysis (audio.ts).
  *
  * Context: the main process uses it to answer the UI's requests for a section
- * (`apps/desktop/src/main/ipc/review.ts`, drawn in `apps/desktop/src/renderer/Waveform.tsx`), and
+ * (`apps/desktop/src/main/ipc/review.ts`, drawn in `apps/desktop/src/renderer/rooms/timeline/WaveformStrip.tsx`), and
  * `packages/media/src/align.ts` compares two sections with it for the fine alignment. The type `Peaks` and the
  * scale for drawing are in `packages/core/src/waveform.ts`, so the UI can use them without Node.
  */
@@ -29,8 +29,8 @@ export function getPeakSampleRate(sectionDurationMs: number, buckets: number): n
 }
 
 /**
- * Peaks of the section `fromMediaMs` to `toMediaMs` (ms from the start of the file) in `buckets` buckets. If the section reaches
- * past the end of the file, the buckets after it stay empty (0).
+ * Peaks of the section `fromMediaMs` to `toMediaMs` (ms from the start of the file) in `buckets` buckets. If the
+ * section reaches past the end of the file, the buckets after it stay empty (0).
  */
 export async function readPeaks(
   path: string,

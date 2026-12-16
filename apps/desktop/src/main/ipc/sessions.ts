@@ -2,10 +2,10 @@
  * IPC calls for sessions (`FieldSession`): create, change and delete, collecting, arranging sources (`sources`) and
  * devices.
  *
- * Counterparts in the UI (`apps/desktop/src/renderer/`): “Einsammeln” (collect) step (`Collect.tsx`, `importState.ts`),
- * session details (`SessionDetails.tsx`), the menu on a source (`SourceMenu.tsx`); almost everything runs through
- * `app/SessionPane.tsx`. The actual work is done by `scanPaths`/`applyImport` from `packages/media` and
- * `../sources.ts`, `../session.ts`.
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): collecting in the room “Material”
+ * (`rooms/material/collect.ts`), the menu on a file there (`rooms/material/FileMenu.tsx`) and the sessions of the
+ * project (`project/useSessions.ts`, `project/SessionDetails.tsx`). The actual work is done by
+ * `scanPaths`/`applyImport` from `packages/media` and `../sources.ts`, `../session.ts`.
  */
 import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
@@ -16,13 +16,14 @@ import { findOtherDays, getScanTally } from "../import-tally.ts";
 import {
   IPC,
   PICK_KINDS,
+  type ImageKind,
   type ImportResult,
   type SessionMoved,
   type NewSessionInput,
   type PickKind,
   type SessionPatch,
 } from "../../shared/api.ts";
-import { getExportingSession } from "../export.ts";
+import { getExportingSessionId } from "../export.ts";
 import { updateSessionDetails } from "../session.ts";
 import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
 import {
@@ -41,14 +42,20 @@ import {
 } from "../sources.ts";
 import { getSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
-import { analyzing, getCurrentStore, importing, getParentWindow, requireProjectInfo, requireStore } from "../state.ts";
+import {
+  runningAnalyses,
+  runningImports,
+  getParentWindow,
+  requireProjectInfo,
+  requireStillOpen,
+  requireStore,
+} from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
-import { busy, defineErrors, type ErrorsOf, type FeldspurError, outside, state, toWire } from "@feldspur/core/errors";
+import { busy, defineErrors, type ErrorsOf, type FeldspurError, outside, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sessions", {
   importRunning: busy(),
-  projectSwitchedDuringImport: state(),
   deleteWhileImport: busy(),
   deleteWhileExport: busy(),
   deleteWhileAnalysis: busy(),
@@ -71,7 +78,8 @@ export function registerSessionsIpc(): void {
 /** Create, read, change and delete a session. */
 function registerSessionIpc(): void {
   handleUndoableChange(IPC.createSession, "Einsatz angelegt", (_event, newSession: NewSessionInput) => {
-    requireStore().addSession(newSession);
+    const { plainDateString, ...details } = newSession;
+    requireStore().addSession({ ...details, date: plainDateString });
     return requireProjectInfo();
   });
   handle(IPC.getSession, (_event, sessionId: string) => getSessionView(requireStore(), sessionId));
@@ -82,9 +90,9 @@ function registerSessionIpc(): void {
   });
   handleUndoableChange(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_event, sessionId: string) => {
     const store = requireStore();
-    if (importing.has(sessionId)) throw E.deleteWhileImport();
-    if (getExportingSession() === sessionId) throw E.deleteWhileExport();
-    if (analyzing.has(sessionId)) throw E.deleteWhileAnalysis();
+    if (runningImports.has(sessionId)) throw E.deleteWhileImport();
+    if (getExportingSessionId() === sessionId) throw E.deleteWhileExport();
+    if (runningAnalyses.has(sessionId)) throw E.deleteWhileAnalysis();
     store.deleteSession(sessionId);
     return requireProjectInfo();
   });
@@ -101,9 +109,9 @@ type ScanOutcome =
  */
 async function scanForImport(sessionId: string, paths: string[], timeZone: string): Promise<ScanOutcome> {
   // One at a time, for all sessions: the UI shows one collecting run.
-  if (importing.size > 0) throw E.importRunning();
+  if (runningImports.size > 0) throw E.importRunning();
   const controller = new AbortController();
-  importing.set(sessionId, controller);
+  runningImports.set(sessionId, controller);
   reportCollecting({ sessionId, progress: null, cancelling: false });
   const skipped: FeldspurError[] = [];
   const skippedPaths: string[] = [];
@@ -134,7 +142,7 @@ async function scanForImport(sessionId: string, paths: string[], timeZone: strin
       },
     };
   } finally {
-    importing.delete(sessionId);
+    runningImports.delete(sessionId);
     // Over, however it ended. Taking the files over afterwards is one quick step without anything to report.
     reportCollecting(null);
   }
@@ -150,7 +158,7 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
   const scanOutcome = await scanForImport(sessionId, paths, store.getSession(sessionId).timeZone);
   if ("cancelled" in scanOutcome) return scanOutcome;
   const { plan, skipped, skippedPaths } = scanOutcome;
-  if (getCurrentStore() !== store) throw E.projectSwitchedDuringImport();
+  requireStillOpen(store);
   const importResult = applyImport(store, sessionId, plan);
   linkFollowUps(store, sessionId);
   // Collecting moved originals again relinks them (same checksum = same file).
@@ -191,7 +199,7 @@ function registerCollectingIpc(): void {
   });
   handle(IPC.getCollecting, () => getCurrentCollecting());
   handle(IPC.cancelImport, (_event, sessionId: string) => {
-    importing.get(sessionId)?.abort();
+    runningImports.get(sessionId)?.abort();
     reportCollecting((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
   });
   handle(IPC.importPaths, (_event, sessionId: string, paths: string[]) => importPaths(sessionId, paths));
@@ -230,13 +238,13 @@ function registerSourceArrangementIpc(): void {
       };
     },
   );
-  handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: "diary" | "photo") =>
+  handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: ImageKind) =>
     setSourcesKind(store, sourceIds, kind),
   );
   handleSessionChange(IPC.setPartOf, "Seite zugeordnet", (store, sourceId: string, mainSourceId: string | null) =>
     setPartOf(store, sourceId, mainSourceId),
   );
-  handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: "diary" | "photo") =>
+  handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: ImageKind) =>
     setSourceKind(store, sourceId, kind),
   );
   handleSessionChange(

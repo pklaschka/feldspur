@@ -43,8 +43,8 @@ const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> =
   marks: [
     {
       kind: "video",
-      fromPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:00:00Z`),
-      toPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:01:00Z`),
+      startPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:00:00Z`),
+      endPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:01:00Z`),
     },
   ],
   exportedAt: "2026-09-20T08:00:00.000Z",

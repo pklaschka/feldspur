@@ -53,8 +53,8 @@ export interface SourceView {
   personName: string;
   /**
    * What the position rests on: the kind of the time evidence used, “diary” (margin note), “follows” (follow-up
-   * recording, see `continuesSourceId`) or “part” (further image of a page, see `partOf`); null = no position yet. The UI writes
-   * the sentence.
+   * recording, see `continuesSourceId`) or “part” (further image of a page, see `partOf`); null = no position yet. The
+   * UI writes the sentence.
    */
   basisKind: PlacementBasis["kind"] | null;
   /** Position on the timeline; null = no time yet. Computed, never stored. */
@@ -164,15 +164,15 @@ export interface DecideInput {
 /** The same decision for several files (`decideMany`): for each file its evidence of kind `kind` applies. */
 export interface DecideManyInput {
   sourceIds: string[];
-  kind: string;
+  kind: EvidenceKind;
   reason: string;
 }
 
 /** A time evidence (`TimeEvidence`) of a source in the view. */
 export interface EvidenceView {
   id: string;
-  /** Kind: “metadata”, “filename”, “spoken”, “anchor”, “manual” or “checked” (= „geprüft“). */
-  kind: string;
+  /** Where the time comes from; “checked” is „geprüft“ in the UI. */
+  kind: EvidenceKind;
   /** Raw value as read or entered. */
   raw: string;
   /** The position rests on this evidence. */
@@ -205,12 +205,12 @@ export interface AnchorView {
    */
   anchorOffsetMs: number | null;
   /** The two points, for fine alignment. */
-  a: AnchorEnd;
-  b: AnchorEnd;
+  a: AnchorPointView;
+  b: AnchorPointView;
 }
 
-/** One side of an anchor: point `atMediaMs` (from the start of the file) in a source. */
-interface AnchorEnd {
+/** One of the two points of an anchor: point `atMediaMs` (from the start of the file) in a source. */
+interface AnchorPointView {
   sourceId: string;
   atMediaMs: number;
 }
@@ -234,8 +234,22 @@ export interface AlignRefineInput {
   bSourceId: string;
   positionInBMediaMs: number;
   /** How far before and after `positionInBMediaMs` to search. */
-  searchMs: number;
+  searchDurationMs: number;
 }
+
+/**
+ * The kinds of source an image can be, switched by hand (`setSourceKind`, `setSourcesKind`); each a `SourceKind` of
+ * `@feldspur/core`.
+ */
+export const IMAGE_KINDS = {
+  /** A photo taken in the field. */
+  photo: true,
+  /** A scan or photo of a page of the field diary. */
+  diary: true,
+} as const satisfies Partial<Record<SourceKind, true>>;
+
+/** What an image is: a key of `IMAGE_KINDS`. */
+export type ImageKind = keyof typeof IMAGE_KINDS;
 
 /** How precise a time of day entered by hand is: ± in ms per level. */
 export const PRECISION_MS = {
@@ -265,14 +279,16 @@ export const TIME_ORIGIN = {
 /** Origin of a manual entry: the keys of `TIME_ORIGIN`. */
 export type TimeOrigin = keyof typeof TIME_ORIGIN;
 
-/** Time of day entered by hand (“manual”) or announced time of day (“spoken”) as new time evidence (`addTimeEvidence`). */
+/**
+ * Time of day entered by hand (“manual”) or announced time of day (“spoken”) as new time evidence (`addTimeEvidence`).
+ */
 export interface TimeEvidenceInput {
   sourceId: string;
   kind: Extract<EvidenceKind, "manual" | "spoken">;
   /** "10:15" or "10:15:30" */
   plainTimeString: string;
   /** Point in the recording, "3:20"; empty = start. */
-  atMedia: string;
+  atMediaPosition: string;
   precision: Precision;
   /** Only for "manual": where the person knows the time from. Without it the log says only “Von Hand”. */
   origin?: TimeOrigin;
@@ -284,14 +300,17 @@ export interface TimeEvidenceInput {
   syncDevice?: boolean;
 }
 
-/** Manual anchor: point `aAt` in A is the same moment as `bAt` in B (points as text, e.g. “3:20”). */
+/**
+ * Manual anchor: point `aAtMediaPosition` in A is the same moment as `bAtMediaPosition` in B (points as text, e.g.
+ * “3:20”).
+ */
 export interface AnchorInput {
   /** Precision in ms instead of the level (fine alignment: a few ms). */
   uncertaintyMs?: number;
   aSourceId: string;
-  aAt: string;
+  aAtMediaPosition: string;
   bSourceId: string;
-  bAt: string;
+  bAtMediaPosition: string;
   precision: Precision;
   note: string;
 }
@@ -316,7 +335,9 @@ const DEVICE_CLOCK_STATES = {
 /** How a device's clock stands: a key of `DEVICE_CLOCK_STATES`. */
 type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
 
-/** A device's clock as the UI shows it; `getDeviceClockState()` in the renderer's `platform` reads it off the session. */
+/**
+ * A device's clock as the UI shows it; `getDeviceClockState()` in the renderer's `platform` reads it off the session.
+ */
 export interface DeviceClockState {
   kind: DeviceClockStateKind;
   /**
@@ -368,21 +389,21 @@ export interface DeviceView {
 
 /**
  * Anchor suggestion from the audio analysis (clap, same sound), not accepted yet. `a` is the point in the reference
- * recording (`refLabel`), `b` the one in the recording whose device would be synced.
+ * recording (`referenceLabel`), `b` the one in the recording whose device would be synced.
  */
 export interface ProposalView {
   anchorId: string;
   fileName: string;
-  refLabel: string;
+  referenceLabel: string;
   note: string;
   /** Confidence of the analysis; higher is more certain, null = not given. */
   confidence: number | null;
   /** Resulting offset of the device in ms; the UI writes it (“+2:47”). null = not known. */
-  impliedOffsetMs: number | null;
+  anchorOffsetMs: number | null;
   deviceId: string | null;
   deviceLabel: string;
-  a: AnchorEnd;
-  b: AnchorEnd;
+  a: AnchorPointView;
+  b: AnchorPointView;
 }
 
 export type { ScanTally, Mismatch } from "@feldspur/media";
@@ -442,7 +463,7 @@ export interface OriginalAtRisk {
   label: string;
   fileName: string;
   /** `missing` also covers files Feldspur may not read: either way it does not get at them. */
-  state: "missing" | "changed";
+  state: Extract<FileState, "missing" | "changed">;
   /** Why, as far as known; the quick check only knows a different size, the full one also the checksum. */
   mismatch: Mismatch | null;
 }
@@ -514,10 +535,21 @@ export interface FileCheckRun {
   cancelling: boolean;
 }
 
+/** What a check or search of the originals is doing right now (`FileCheckProgress.phase`). */
+const FILE_CHECK_PHASES = {
+  /** Reading files in full and comparing their checksums. */
+  checking: true,
+  /** Looking through a chosen folder for candidates; a search then reads them (`checking`). */
+  searching: true,
+} as const satisfies Record<string, true>;
+
+/** A key of `FILE_CHECK_PHASES`. */
+export type FileCheckPhase = keyof typeof FILE_CHECK_PHASES;
+
 /** How far a check or search of the originals has come (`FileCheckRun.progress`). */
 export interface FileCheckProgress {
-  /** `checking` reads files in full; a search first looks through the folder (`showSearch`), then reads candidates (`checking`). */
-  phase: "checking" | "searching";
+  /** A check only reads (`checking`); a search first looks through the folder (`showSearch`), then reads. */
+  phase: FileCheckPhase;
   done: number;
   /** 0 = unknown (when searching a folder). */
   total: number;

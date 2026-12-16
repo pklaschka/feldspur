@@ -20,8 +20,8 @@ const ROOM = `/session/${SESSION_ID}/material`;
 const TALLY = {
   kinds: { video: 1, photo: 4 },
   devices: 1,
-  fromPlainDateTimeMs: 37_142_000,
-  toPlainDateTimeMs: 37_900_000,
+  startPlainDateTimeMs: 37_142_000,
+  endPlainDateTimeMs: 37_900_000,
   durationMs: 0,
 };
 const TAKEN: ImportResult = {
@@ -57,7 +57,7 @@ describe("the message after collecting", () => {
   });
 
   it("leaves out the span when no file carries a time", () => {
-    const found = { ...TALLY, kinds: { diary: 2 }, fromPlainDateTimeMs: null, toPlainDateTimeMs: null };
+    const found = { ...TALLY, kinds: { diary: 2 }, startPlainDateTimeMs: null, endPlainDateTimeMs: null };
     expect(formatCollectedText({ ...TAKEN, added: 2, found }, i18n)).toBe("Eingesammelt: 2 Tagebuchscans.");
   });
 

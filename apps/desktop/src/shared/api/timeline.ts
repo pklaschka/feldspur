@@ -17,6 +17,19 @@ export interface EpisodeView {
   sourceLabels: string[];
 }
 
+/**
+ * The two boundaries of an episode (`moveEpisodeEdge`), each with the field of `EpisodeView` that holds where it lies.
+ */
+export const EPISODE_EDGE_FIELDS = {
+  /** Where the episode begins. */
+  start: "startPlainDateTimeMs",
+  /** Where it ends. */
+  end: "endPlainDateTimeMs",
+} as const satisfies Record<string, keyof EpisodeView>;
+
+/** One of the two boundaries of an episode: a key of `EPISODE_EDGE_FIELDS`. */
+export type EpisodeEdge = keyof typeof EPISODE_EDGE_FIELDS;
+
 /** Time between two episodes, with whatever else exists in that time. */
 export interface GapView {
   startPlainDateTimeMs: number;

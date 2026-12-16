@@ -56,7 +56,7 @@ export function Metrics(props: { total: number; chosen: readonly OverviewSession
   const tables = [getMaterialTable([...chosen]), getOutputTable([...chosen])];
   const software = formatSoftwareLine({
     version: citation.version,
-    released: citation.released,
+    releasePlainDateString: citation.releasePlainDateString,
     doi: citation.versionDoi?.doi ?? ALL_VERSIONS_DOI,
   });
   const copy = (what: CopyFormat) =>

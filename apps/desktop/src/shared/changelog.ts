@@ -5,7 +5,10 @@
  * here they get German names.
  */
 import type { ChangeEntry, ChangeStep } from "@feldspur/core";
-import { formatPlainDateTimeMs, type PlainDateTimeMs } from "@feldspur/core/time";
+import { formatDuration, formatPlainDateTimeMs, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
+
+/** One second, for showing spans in seconds and cutting times to the second. */
+const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /**
  * Tables of the project file as “Bereich” (area) in the log. Every new table that does not hold intermediate results
@@ -103,14 +106,8 @@ export function formatDecision(storedValue: unknown): string | null {
     }
   }
   if (!decision || typeof decision !== "object" || !("seen" in decision) || !Array.isArray(decision.seen)) return null;
-  const formatSignedDuration = (durationMs: number) => {
-    const seconds = Math.round(Math.abs(durationMs) / 1000);
-    const durationDigits =
-      seconds >= 3600
-        ? `${Math.floor(seconds / 3600)}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`
-        : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    return durationMs === 0 ? "±0" : `${durationMs < 0 ? "−" : "+"}${durationDigits}`;
-  };
+  const formatSignedDuration = (durationMs: number) =>
+    durationMs === 0 ? "±0" : formatDuration(durationMs, { sign: true });
   const seen = (decision.seen as { kind: string; differenceMs: number }[])
     .map(
       (seenEvidence) =>
@@ -131,11 +128,12 @@ export function formatValue(value: unknown, max = 80, field?: string): string {
   if (typeof value === "number") {
     // Times as time of day, spans in seconds; the raw value is in the CSV output.
     const formatDateTime = (plainDateTimeMs: PlainDateTimeMs) =>
-      formatPlainDateTimeMs(Math.floor(plainDateTimeMs / 1000) * 1000).replace("T", " ");
+      formatPlainDateTimeMs(Math.floor(plainDateTimeMs / SECOND_DURATION_MS) * SECOND_DURATION_MS).replace("T", " ");
+    const formatSeconds = (durationMs: number) => (durationMs / SECOND_DURATION_MS).toLocaleString("de-DE");
     if (field === "plain_date_time_ms") return formatDateTime(value);
     if (field === "epoch_ms") return `${formatDateTime(value)} UTC`;
-    if (field === "uncertainty_ms") return `± ${(value / 1000).toLocaleString("de-DE")} s`;
-    if (field === "at_media_ms") return `${(value / 1000).toLocaleString("de-DE")} s`;
+    if (field === "uncertainty_ms") return `± ${formatSeconds(value)} s`;
+    if (field === "at_media_ms") return `${formatSeconds(value)} s`;
   }
   const text = typeof value === "string" ? value : JSON.stringify(value);
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;

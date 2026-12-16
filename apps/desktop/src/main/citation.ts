@@ -9,7 +9,7 @@ import { app, net } from "electron";
 import { log } from "@feldspur/media";
 import type { CitationInfo, CitationLookup } from "../shared/api.ts";
 import { pickVersionDoi, getZenodoVersionUrl, type VersionDoi } from "../shared/citation.ts";
-import { getNowIso } from "@feldspur/core/time";
+import { getNowIso, toMilliseconds } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
 
 const E = defineErrors("main/citation", {
@@ -22,15 +22,18 @@ export type CitationErrors = ErrorsOf<typeof E>;
 declare const __FELDSPUR_RELEASED__: string;
 
 /** How long Feldspur waits for Zenodo. */
-const LOOKUP_TIMEOUT_MS = 20_000;
+const LOOKUP_TIMEOUT_DURATION_MS = toMilliseconds({ seconds: 20 });
 
-type Stored = Record<string, VersionDoi & { checkedAt: string }>;
+/** The DOIs found so far, by app version, each with when Zenodo was asked (ISO, UTC). */
+type StoredDois = Record<string, VersionDoi & { checkedAt: string }>;
+/** Where the DOIs found are remembered: in the app's user data folder, not in the project. */
 const getCitationFilePath = () => join(app.getPath("userData"), "zitieren.json");
 
-function readStored(): Stored {
+/** The remembered DOIs; none if the file is missing or unreadable. */
+function readStoredDois(): StoredDois {
   try {
-    const data = JSON.parse(readFileSync(getCitationFilePath(), "utf8")) as unknown;
-    return data && typeof data === "object" ? (data as Stored) : {};
+    const parsed = JSON.parse(readFileSync(getCitationFilePath(), "utf8")) as unknown;
+    return parsed && typeof parsed === "object" ? (parsed as StoredDois) : {};
   } catch {
     return {};
   }
@@ -39,24 +42,24 @@ function readStored(): Stored {
 /** Version, release date and the DOI already remembered; reads only the file in the user data folder, no network. */
 export function getCitationInfo(): CitationInfo {
   const version = app.getVersion();
-  const known = readStored()[version];
+  const storedDoi = readStoredDois()[version];
   return {
     version,
-    released: __FELDSPUR_RELEASED__,
-    versionDoi: known && typeof known.doi === "string" ? known : null,
+    releasePlainDateString: __FELDSPUR_RELEASED__,
+    versionDoi: storedDoi && typeof storedDoi.doi === "string" ? storedDoi : null,
   };
 }
 
 /** Running request to Zenodo, for cancelling; at most one. */
-let running: AbortController | null = null;
+let runningLookup: AbortController | null = null;
 
 /** Looks up the DOI of the running version on Zenodo; only after a button press in the dialog. */
 export async function lookupCitationDoi(): Promise<CitationLookup> {
   const version = app.getVersion();
-  running?.abort();
+  runningLookup?.abort();
   const controller = new AbortController();
-  running = controller;
-  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(LOOKUP_TIMEOUT_MS)]);
+  runningLookup = controller;
+  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(LOOKUP_TIMEOUT_DURATION_MS)]);
   const url = getZenodoVersionUrl(version);
   log("cite", `asks Zenodo for version ${version}: ${url}`);
   try {
@@ -70,7 +73,7 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
     const entry = { ...found, checkedAt: getNowIso() };
     try {
       mkdirSync(dirname(getCitationFilePath()), { recursive: true });
-      writeFileSync(getCitationFilePath(), JSON.stringify({ ...readStored(), [version]: entry }, null, 2));
+      writeFileSync(getCitationFilePath(), JSON.stringify({ ...readStoredDois(), [version]: entry }, null, 2));
     } catch {
       // Remembering is a convenience; without the file the app simply asks again next time.
     }
@@ -81,10 +84,11 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
     log("cite", `Zenodo not reachable: ${error instanceof Error ? error.message : String(error)}`);
     return { state: "offline" };
   } finally {
-    if (running === controller) running = null;
+    if (runningLookup === controller) runningLookup = null;
   }
 }
 
+/** Cancel the running request to Zenodo, if there is one (“Abbrechen” in the dialog). */
 export function cancelCitationLookup(): void {
-  running?.abort();
+  runningLookup?.abort();
 }

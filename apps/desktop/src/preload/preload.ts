@@ -32,7 +32,8 @@ import {
  * `FeldspurError` again in `apps/desktop/src/renderer/platform/bridge.ts`.
  */
 async function call<C extends CallChannel>(channel: C, ...args: CallArgs<C>): Promise<CallReply<C>> {
-  // What arrives over IPC is untyped; the handler replied with the same `CallReply<C>` (`handle` in main/ipc/handle.ts).
+  // What arrives over IPC is untyped; the handler replied with the same `CallReply<C>` (`handle` in
+  // main/ipc/handle.ts).
   const reply = (await ipcRenderer.invoke(channel, ...args)) as IpcReply<CallReply<C>>;
   if (reply.ok) return reply.value;
   throw new Error(encodeWire(reply.error));
@@ -166,14 +167,14 @@ const api: FeldspurApi = {
   exportChangeLog: () => call(IPC.exportChangeLog),
   pathForFile: (file) => webUtils.getPathForFile(file),
   importTranscript: (id, opts) => call(IPC.importTranscript, id, opts),
-  previewExport: (id, realtime) => call(IPC.previewExport, id, realtime),
-  exportStatus: (id, opts) => call(IPC.exportStatus, id, opts),
-  exportCard: (id, opts) => call(IPC.exportCard, id, opts),
+  getSessionTranscriptPreview: (id, realtime) => call(IPC.getSessionTranscriptPreview, id, realtime),
+  getExportStatus: (id, opts) => call(IPC.getExportStatus, id, opts),
+  getExportCard: (id, opts) => call(IPC.getExportCard, id, opts),
   openExportFile: (id, name) => call(IPC.openExportFile, id, name),
   projectOverview: () => call(IPC.projectOverview),
   setProjectDataset: (dataset) => call(IPC.setProjectDataset, dataset),
   saveFieldCalendar: (days) => call(IPC.saveFieldCalendar, days),
-  watchPreview: (id, realtime) => call(IPC.watchPreview, id, realtime),
+  getWatchPreview: (id, realtime) => call(IPC.getWatchPreview, id, realtime),
   setMontageFormat: (id, format) => call(IPC.setMontageFormat, id, format),
   exportSession: (id, opts) => call(IPC.exportSession, id, opts),
   cancelExport: (id) => call(IPC.cancelExport, id),

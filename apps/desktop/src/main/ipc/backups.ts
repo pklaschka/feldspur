@@ -19,7 +19,7 @@ import { getNowIso } from "@feldspur/core/time";
 import { IPC, type BackupCopyRequest, type ProjectInfo } from "../../shared/api.ts";
 import { log } from "@feldspur/media";
 import { getBackupCopyPath } from "../backup.ts";
-import { exportRunning } from "../export.ts";
+import { isExportRunning } from "../export.ts";
 import {
   autoBackup,
   getBindingOptions,
@@ -122,10 +122,10 @@ function openBackupCopy(request: BackupCopyRequest): ProjectInfo {
   const openPath = getCurrentStore()?.path;
   if (openPath && resolve(copyPath) === resolve(openPath)) throw E.copyWouldReplaceProject();
   if (resolve(copyPath) === resolve(backupPath)) throw E.copyNeedsOtherName();
-  if (exportRunning()) throw E.openDuringExport();
+  if (isExportRunning()) throw E.openDuringExport();
   copyToNewFile(backupPath, copyPath);
   // `fresh`: the copy is its own state; an automatic backup right on opening would be pointless.
-  const projectInfo = openStore(copyPath, false, true);
+  const projectInfo = openStore(copyPath, { create: false, fresh: true });
   // Where the copy came from is stored in the project file and as a step in the change log.
   const store = requireStore();
   store.history.record("Aus Sicherung wiederhergestellt", () => {
@@ -138,7 +138,7 @@ function openBackupCopy(request: BackupCopyRequest): ProjectInfo {
 
 /** Registers the calls for backups. */
 export function registerBackupsIpc(): void {
-  handle(IPC.backups, () => autoBackup.overview());
+  handle(IPC.backups, () => autoBackup.getOverview());
   // “Jetzt sichern” asks nothing: a backup by hand lies in the backup folder like the automatic ones and is kept.
   handle(IPC.createBackup, () => {
     const store = requireStore();
@@ -150,8 +150,8 @@ export function registerBackupsIpc(): void {
   handle(IPC.chooseBackupCopyPath, (_event, suggestedPath: string) => askForCopyPath(String(suggestedPath)));
   // Without a request, both the backup and the place of its copy are asked with the system's dialogs.
   handle(IPC.openBackupCopy, async (_event, request?: BackupCopyRequest) => {
-    const chosen = request ?? (await askForOtherBackupCopy());
-    return chosen ? openBackupCopy(chosen) : null;
+    const copyRequest = request ?? (await askForOtherBackupCopy());
+    return copyRequest ? openBackupCopy(copyRequest) : null;
   });
   handle(IPC.showBackupFolder, async () => {
     const backupDir = getBackupDir(requireStore().path);

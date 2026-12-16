@@ -104,18 +104,19 @@ export interface ProjectInfo {
 /** Details for a new session. */
 export interface NewSessionInput {
   title: string;
-  /** Calendar day as a plain date string, "2026-09-14". */
-  date: string;
+  /** Calendar day, "2026-09-14". */
+  plainDateString: string;
   place: string;
 }
 
 /** Change session details; only fields that are set are taken over. */
 export interface SessionPatch {
   title?: string;
-  date?: string;
+  /** New calendar day, "2026-09-14"; every time of the session moves along by whole days. */
+  plainDateString?: string;
   place?: string;
   timeZone?: string;
-  diaryLookbackMin?: number;
+  diaryLookbackMinutes?: number;
   /** Form episodes (only on request). */
   episodes?: boolean;
   /** Extra fields for the source citation, e.g. { DOI: "10.…" }. Replaces all previous ones. */
@@ -128,8 +129,8 @@ export interface SessionPatch {
 export interface CitationInfo {
   /** Running version of the app. */
   version: string;
-  /** Release date of this version, `YYYY-MM-DD` (from CITATION.cff at build time). */
-  released: string;
+  /** Release date of this version, "2026-09-14" (from CITATION.cff at build time). */
+  releasePlainDateString: string;
   /** DOI of this version already looked up. */
   versionDoi: { doi: string; url: string; checkedAt: string } | null;
 }
@@ -147,17 +148,17 @@ export type CitationLookup =
  */
 export interface ExportCard {
   title: string;
-  /** Calendar day as a plain date string, "2026-09-14". */
-  date: string;
+  /** Calendar day, "2026-09-14". */
+  plainDateString: string;
   place: string;
   /** First and last time of day of the montage, "10:15"; null if nothing lies on the timeline. */
-  from: string | null;
-  to: string | null;
+  startPlainTimeString: string | null;
+  endPlainTimeString: string | null;
   /** Files of the session and the devices they come from (without the diary). */
-  sources: number;
-  devices: number;
+  sourceCount: number;
+  deviceCount: number;
   /** Lines of the session transcript (chronology). */
-  lines: number;
+  lineCount: number;
   montageId: string;
 }
 
@@ -201,7 +202,10 @@ export const MENU_ROLES = {
   zoomIn: true,
   /** Zooms the window out. */
   zoomOut: true,
-  /** Back to zoom level 0. Carried out by the main process without a key: Electron's role brings Ctrl+0, which opens the overview. */
+  /**
+   * Back to zoom level 0. Carried out by the main process without a key: Electron's role brings Ctrl+0, which opens the
+   * overview.
+   */
   resetZoom: true,
   /** Full screen on and off. */
   togglefullscreen: true,

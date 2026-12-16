@@ -119,9 +119,9 @@ describe("points of an anchor set by hand", () => {
       ),
     ).toEqual({
       aSourceId: "v1",
-      aAt: "757.040",
+      aAtMediaPosition: "757.040",
       bSourceId: "f9",
-      bAt: "0.000",
+      bAtMediaPosition: "0.000",
       precision: "exact",
       uncertaintyMs: 5000,
       note: " Kiste ",
@@ -233,7 +233,7 @@ describe("points of an anchor set by hand", () => {
       const typedTime = {
         sourceId: source.id,
         plainTimeString: "10:08",
-        atMedia: file === "photo" ? "" : "12.500",
+        atMediaPosition: file === "photo" ? "" : "12.500",
         precision: "approx",
         note: "Turmuhr",
       };
@@ -457,9 +457,9 @@ describe("“Anker setzen” in the task panel", () => {
     // Then
     expect(addAnchor).toHaveBeenCalledExactlyOnceWith({
       aSourceId: "v1",
-      aAt: "0.000",
+      aAtMediaPosition: "0.000",
       bSourceId: "f9",
-      bAt: "0.000",
+      bAtMediaPosition: "0.000",
       precision: "exact",
       uncertaintyMs: 1000,
       note: "Kiste",
@@ -526,7 +526,7 @@ describe("“Anker setzen” in the task panel", () => {
       origin: "read",
       syncDevice: true,
       plainTimeString: "10:20:47",
-      atMedia: "",
+      atMediaPosition: "",
       precision: "exact",
       note: "",
     });
@@ -600,7 +600,7 @@ describe("“Anker setzen” in the task panel", () => {
       sourceId: "v3",
       kind: "spoken",
       plainTimeString: "10:24:00",
-      atMedia: "0.000",
+      atMediaPosition: "0.000",
       precision: "exact",
       note: "",
     });
@@ -648,7 +648,7 @@ describe("“Anker setzen” in the task panel", () => {
       origin: "read",
       syncDevice: true,
       plainTimeString: "10:24:00",
-      atMedia: "0.000",
+      atMediaPosition: "0.000",
       precision: "exact",
       note: "",
     });

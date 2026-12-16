@@ -2,9 +2,10 @@
  * IPC calls for the project: open and create, undo and history, project overview, citing, clipboard. Backups:
  * `backups.ts`.
  *
- * Counterparts in the UI (`apps/desktop/src/renderer/`): start page and project switch (`App.tsx`, `Recent.tsx`), undo
- * (`app/history.tsx`), change log (`ChangeLog.tsx`), overview (`Overview.tsx`, `overview/`), the dialogs “Sicherungen”
- * (backups, `Backups.tsx`) and “Feldspur zitieren” (cite Feldspur, `CitationDialog.tsx`).
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): start page and project switch (`shell/App.tsx`,
+ * `project/Recent.tsx`), undo (`shell/history.ts`, `shell/History.tsx`), change log (`project/ChangeLog.tsx`), overview
+ * (`project/Overview.tsx`), backups (`project/Backups.tsx`) and “Feldspur zitieren” (cite Feldspur,
+ * `shell/Citation.tsx`).
  */
 import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
@@ -28,7 +29,7 @@ import {
 } from "../../shared/api.ts";
 import { formatChangeLogCsv, getChangeLogSteps } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
-import { getProjectOverview } from "../export-settings.ts";
+import { getOverviewSessions } from "../export-settings.ts";
 import { getSessionView } from "../view.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { forgetProject, getRecentProjects, rememberLastPlace } from "../recent.ts";
@@ -67,7 +68,7 @@ function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryRes
     label,
     project: requireProjectInfo(),
     sessionView,
-    target: label && sessionView ? findHistoryTarget(store.history.lastTouched(), sessionView) : null,
+    target: label && sessionView ? findHistoryTarget(store.history.getLastTouchedRows(), sessionView) : null,
   };
 }
 
@@ -116,7 +117,7 @@ function registerHistoryIpc(): void {
   handle(IPC.undo, (_event, sessionId: string | null) => stepThroughHistory(false, sessionId));
   handle(IPC.redo, (_event, sessionId: string | null) => stepThroughHistory(true, sessionId));
 
-  handle(IPC.historyState, () => getCurrentStore()?.history.state() ?? { undo: null, redo: null, serial: 0 });
+  handle(IPC.historyState, () => getCurrentStore()?.history.getState() ?? { undo: null, redo: null, serial: 0 });
   handle(IPC.changeLog, (_event, request: ChangeLogRequest) => {
     const store = getCurrentStore();
     return store ? getChangeLogSteps(store, request) : [];
@@ -149,7 +150,7 @@ function registerProjectFileIpc(): void {
     const path = dialogResult.filePath.endsWith(".feldspur")
       ? dialogResult.filePath
       : `${dialogResult.filePath}.feldspur`;
-    return openStore(path, !existsSync(path));
+    return openStore(path, { create: !existsSync(path) });
   });
 
   handle(IPC.openProject, async () => {
@@ -159,13 +160,13 @@ function registerProjectFileIpc(): void {
       filters: [{ name: getNativeText("projectFiles"), extensions: ["feldspur"] }],
     });
     const path = dialogResult.filePaths[0];
-    return dialogResult.canceled || !path ? null : openStore(path, false);
+    return dialogResult.canceled || !path ? null : openStore(path, { create: false });
   });
 
   handle(IPC.recentProjects, () => getRecentProjects());
   handle(IPC.openRecent, (_event, path: string) => {
     if (!existsSync(path)) throw E.projectNotFound({ path });
-    return openStore(path, false);
+    return openStore(path, { create: false });
   });
   handle(IPC.forgetRecent, (_event, path: string) => forgetProject(path));
   handle(IPC.takeOpenErrorFromOutside, () => takeOpenErrorFromOutside());
@@ -180,7 +181,7 @@ function registerOverviewIpc(): void {
   handle(IPC.projectOverview, () => {
     const store = requireStore();
     return {
-      sessions: getProjectOverview(store),
+      sessions: getOverviewSessions(store),
       citation: getCitationInfo(),
       dataset: getProjectDataset(store),
     };

@@ -7,7 +7,7 @@ import { basename, join } from "node:path";
 import { app, type BrowserWindow } from "electron";
 import { checkProjectFile, ProjectStore, type ProjectFileProblemValues } from "@feldspur/core";
 import { IPC, type ProjectInfo } from "../shared/api.ts";
-import { abortExport, exportRunning } from "./export.ts";
+import { abortExport, isExportRunning } from "./export.ts";
 import { refreshLastPlace, rememberProject } from "./recent.ts";
 import { AutoBackup } from "./backup.ts";
 import {
@@ -30,14 +30,16 @@ const E = defineErrors("main/state", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type StateErrors = ErrorsOf<typeof E>;
 
+/** The open project; null while none is open. */
 let store: ProjectStore | null = null;
-let window: BrowserWindow | null = null;
+/** The app's one window; null before it is created. */
+let mainWindow: BrowserWindow | null = null;
 /** Last failed open: “Sicherung als Kopie öffnen…” (open backup as copy) looks for backups there first. */
-let failedPath: string | null = null;
+let lastFailedPath: string | null = null;
 /** Collecting run per session, for cancelling. */
-export const importing = new Map<string, AbortController>();
+export const runningImports = new Map<string, AbortController>();
 /** Sessions whose audio tracks are currently being analysed, for cancelling. */
-export const analyzing = new Map<string, AbortController>();
+export const runningAnalyses = new Map<string, AbortController>();
 /** Automatic backups of the open project; `main.ts` triggers them regularly (`backup.ts`). */
 export const autoBackup = new AutoBackup();
 
@@ -45,10 +47,10 @@ export const autoBackup = new AutoBackup();
 export const getCurrentStore = (): ProjectStore | null => store;
 
 /** Path of the project that last failed to open; null after the next successful open. */
-export const getLastFailedPath = (): string | null => failedPath;
+export const getLastFailedPath = (): string | null => lastFailedPath;
 
 /** The main window; null before it is created (project file as an argument at startup). */
-export const getMainWindow = (): BrowserWindow | null => window;
+export const getMainWindow = (): BrowserWindow | null => mainWindow;
 
 /** An error on opening a project from outside the UI that the UI has not shown yet. */
 let openErrorFromOutside: WireError | null = null;
@@ -60,7 +62,7 @@ let openErrorFromOutside: WireError | null = null;
  */
 export function reportOpenErrorFromOutside(error: unknown): void {
   openErrorFromOutside = toWire(toFeldspurError(error, "main/state"));
-  window?.webContents.send(IPC.openFailedFromOutside);
+  mainWindow?.webContents.send(IPC.openFailedFromOutside);
 }
 
 /** The error on opening from outside that the UI has not shown yet, or null; taking it clears it. */
@@ -71,10 +73,11 @@ export function takeOpenErrorFromOutside(): WireError | null {
 }
 
 /** The main window as parent for dialogs. */
-export const getParentWindow = (): BrowserWindow => window!;
+export const getParentWindow = (): BrowserWindow => mainWindow!;
 
+/** Takes the main window once `main.ts` has created it. */
 export function setWindow(createdWindow: BrowserWindow): void {
-  window = createdWindow;
+  mainWindow = createdWindow;
 }
 
 /** The bundled app loads better-sqlite3 via a file next to the app (see scripts/fetch-electron-sqlite.mjs). */
@@ -91,7 +94,9 @@ export function getProjectInfo(): ProjectInfo | null {
   return store ? requireProjectInfo() : null;
 }
 
-/** The open project as the UI needs it, for an IPC call that requires one; otherwise the same error as `requireStore`. */
+/**
+ * The open project as the UI needs it, for an IPC call that requires one; otherwise the same error as `requireStore`.
+ */
 export function requireProjectInfo(): ProjectInfo {
   const projectStore = requireStore();
   return {
@@ -131,15 +136,15 @@ export async function runWhileOpen<T>(givenStore: ProjectStore, work: Promise<T>
 
 /** Options for everything in `packages/core` that opens a project file (including checking and copying backups). */
 export function getBindingOptions(): { nativeBinding?: string } {
-  const binding = findNativeBinding();
-  return binding ? { nativeBinding: binding } : {};
+  const nativeBinding = findNativeBinding();
+  return nativeBinding ? { nativeBinding } : {};
 }
 
 /** Close the project; before that, back up changes since the last automatic backup. */
 export function closeStore(): void {
   if (!store) return;
   // A running analysis or export reads and writes this project; it ends with the project.
-  for (const controller of analyzing.values()) controller.abort();
+  for (const controller of runningAnalyses.values()) controller.abort();
   abortExport();
   autoBackup.detach();
   refreshLastPlace(store);
@@ -149,15 +154,20 @@ export function closeStore(): void {
 
 /**
  * Open or create a project. An existing file is checked first (complete, not damaged, a Feldspur project); if that
- * fails, the previous project stays open. `fresh`: do not back up automatically.
+ * fails, the previous project stays open.
+ *
+ * @param options.create Create a new project file at `path` instead of opening one.
+ * @param options.fresh The file holds a state of its own (just created, or a copy of a backup): no automatic backup on
+ *   opening. Default: as `create`.
  */
-export function openStore(path: string, create: boolean, fresh = create): ProjectInfo {
-  if (exportRunning()) throw E.openDuringExport();
-  const options = getBindingOptions();
+export function openStore(path: string, options: { create: boolean; fresh?: boolean }): ProjectInfo {
+  if (isExportRunning()) throw E.openDuringExport();
+  const { create, fresh = create } = options;
+  const bindingOptions = getBindingOptions();
   if (!create) {
-    const projectFileCheck = checkProjectFile(path, options);
+    const projectFileCheck = checkProjectFile(path, bindingOptions);
     if (!projectFileCheck.ok) {
-      failedPath = path;
+      lastFailedPath = path;
       // The way to a backup is offered where the error shows (“Sicherung als Kopie öffnen…”), not in its text.
       const { problemValues, detail } = projectFileCheck;
       throw E.cannotOpen({ file: basename(path), ...problemValues }, { detail });
@@ -165,15 +175,15 @@ export function openStore(path: string, create: boolean, fresh = create): Projec
   }
   // First open the new project, then close the old one: if opening fails (for instance because no backup can be made
   // before a migration), the previous project remains usable.
-  const next = create
-    ? ProjectStore.create(path, { name: basename(path).replace(/\.feldspur$/, ""), ...options })
-    : ProjectStore.open(path, { ...options, backupBeforeMigration: true });
+  const openedStore = create
+    ? ProjectStore.create(path, { name: basename(path).replace(/\.feldspur$/, ""), ...bindingOptions })
+    : ProjectStore.open(path, { ...bindingOptions, backupBeforeMigration: true });
   closeStore();
-  store = next;
-  failedPath = null;
+  store = openedStore;
+  lastFailedPath = null;
   autoBackup.attach(store, { fresh });
-  const info = requireProjectInfo();
-  window?.setTitle(`Feldspur · ${info.name}`);
-  rememberProject(info.path, info.name);
-  return info;
+  const projectInfo = requireProjectInfo();
+  mainWindow?.setTitle(`Feldspur · ${projectInfo.name}`);
+  rememberProject(projectInfo.path, projectInfo.name);
+  return projectInfo;
 }

@@ -8,7 +8,7 @@
 import type { Id, ProjectStore } from "@feldspur/core";
 import { PRECISION_MS, type AnchorInput } from "../shared/api.ts";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
-import { parseMediaPos } from "./typed-times.ts";
+import { parseMediaPosition } from "./typed-times.ts";
 
 const E = defineErrors("main/anchors", {
   anchorSameSource: input(),
@@ -25,19 +25,20 @@ export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
   const sourceA = store.getSource(input.aSourceId);
   const sourceB = store.getSource(input.bSourceId);
   if (sourceA.sessionId !== sourceB.sessionId) throw E.anchorOtherSession();
-  for (const [source, position] of [
-    [sourceA, input.aAt],
-    [sourceB, input.bAt],
+  const aAtMediaMs = parseMediaPosition(input.aAtMediaPosition);
+  const bAtMediaMs = parseMediaPosition(input.bAtMediaPosition);
+  for (const [source, atMediaMs] of [
+    [sourceA, aAtMediaMs],
+    [sourceB, bAtMediaMs],
   ] as const) {
     if (source.kind === "diary") throw E.diaryTimeFromNote();
-    const atMediaMs = parseMediaPos(position);
     if (source.durationMs !== null && atMediaMs > source.durationMs) throw E.positionPastEndOf({ label: source.label });
   }
   store.addAnchor({
     sessionId: sourceA.sessionId,
     kind: "manual",
-    a: { sourceId: sourceA.id, atMediaMs: parseMediaPos(input.aAt) },
-    b: { sourceId: sourceB.id, atMediaMs: parseMediaPos(input.bAt) },
+    a: { sourceId: sourceA.id, atMediaMs: aAtMediaMs },
+    b: { sourceId: sourceB.id, atMediaMs: bAtMediaMs },
     uncertaintyMs:
       input.uncertaintyMs !== undefined ? Math.max(1, Math.round(input.uncertaintyMs)) : PRECISION_MS[input.precision],
     note: input.note.trim(),
@@ -50,15 +51,15 @@ export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
  * same device are settled, as when accepting.
  */
 export function replaceAnchor(store: ProjectStore, anchorId: Id, input: AnchorInput): Id {
-  const old = store.getAnchor(anchorId);
+  const replacedAnchor = store.getAnchor(anchorId);
   return store.transaction(() => {
     store.deleteAnchor(anchorId);
     const sessionId = addManualAnchor(store, input);
-    if (old.proposed) {
-      const device = store.getSource(old.b.sourceId).deviceId;
-      for (const other of store.listAnchors(sessionId)) {
-        if (other.proposed && device && store.getSource(other.b.sourceId).deviceId === device)
-          store.deleteAnchor(other.id);
+    if (replacedAnchor.proposed) {
+      const deviceId = store.getSource(replacedAnchor.b.sourceId).deviceId;
+      for (const otherAnchor of store.listAnchors(sessionId)) {
+        if (otherAnchor.proposed && deviceId && store.getSource(otherAnchor.b.sourceId).deviceId === deviceId)
+          store.deleteAnchor(otherAnchor.id);
       }
     }
     return sessionId;
@@ -78,19 +79,21 @@ export interface ProposalPick {
  * named wins. Devices in the order of the input.
  */
 export function pickBestPerDevice(proposals: ProposalPick[]): Id[] {
-  const best = new Map<Id, ProposalPick>();
+  const bestByDeviceId = new Map<Id, ProposalPick>();
   for (const proposal of proposals) {
-    const key = proposal.deviceId ?? proposal.id;
-    const bestSoFar = best.get(key);
-    if (!bestSoFar || (proposal.confidence ?? 0) > (bestSoFar.confidence ?? 0)) best.set(key, proposal);
+    const deviceKey = proposal.deviceId ?? proposal.id;
+    const bestSoFar = bestByDeviceId.get(deviceKey);
+    if (!bestSoFar || (proposal.confidence ?? 0) > (bestSoFar.confidence ?? 0)) bestByDeviceId.set(deviceKey, proposal);
   }
-  return [...best.values()].map((proposal) => proposal.id);
+  return [...bestByDeviceId.values()].map((proposal) => proposal.id);
 }
 
 /** Which of the named suggestions the bulk acceptance actually accepts (deleted ones drop out). */
 export function findProposalsToConfirm(store: ProjectStore, sessionId: Id, anchorIds: Id[]): Id[] {
-  const wanted = new Set(anchorIds);
-  const pendingProposals = store.listAnchors(sessionId).filter((anchor) => anchor.proposed && wanted.has(anchor.id));
+  const namedAnchorIds = new Set(anchorIds);
+  const pendingProposals = store
+    .listAnchors(sessionId)
+    .filter((anchor) => anchor.proposed && namedAnchorIds.has(anchor.id));
   return pickBestPerDevice(
     pendingProposals.map((anchor) => ({
       id: anchor.id,
@@ -105,18 +108,18 @@ export function findProposalsToConfirm(store: ProjectStore, sessionId: Id, ancho
  * devices are settled. Returns the number of accepted suggestions.
  */
 export function confirmAnchors(store: ProjectStore, sessionId: Id, anchorIds: Id[]): number {
-  const picked = findProposalsToConfirm(store, sessionId, anchorIds);
+  const pickedAnchorIds = findProposalsToConfirm(store, sessionId, anchorIds);
   store.transaction(() => {
-    const devices = new Set<Id>();
-    for (const id of picked) {
-      store.confirmAnchor(id);
-      const device = store.getSource(store.getAnchor(id).b.sourceId).deviceId;
-      if (device) devices.add(device);
+    const syncedDeviceIds = new Set<Id>();
+    for (const anchorId of pickedAnchorIds) {
+      store.confirmAnchor(anchorId);
+      const deviceId = store.getSource(store.getAnchor(anchorId).b.sourceId).deviceId;
+      if (deviceId) syncedDeviceIds.add(deviceId);
     }
-    for (const other of store.listAnchors(sessionId)) {
-      const device = other.proposed ? store.getSource(other.b.sourceId).deviceId : null;
-      if (device && devices.has(device)) store.deleteAnchor(other.id);
+    for (const otherAnchor of store.listAnchors(sessionId)) {
+      const deviceId = otherAnchor.proposed ? store.getSource(otherAnchor.b.sourceId).deviceId : null;
+      if (deviceId && syncedDeviceIds.has(deviceId)) store.deleteAnchor(otherAnchor.id);
     }
   });
-  return picked.length;
+  return pickedAnchorIds.length;
 }

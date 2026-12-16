@@ -57,7 +57,7 @@ let audioId = "";
 /** A session with a recorder as the reference clock and a camera whose clock is not synced, one file each. */
 beforeEach(() => {
   closeStore();
-  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), true);
+  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), { create: true });
   const store = requireStore();
   sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id;
   const recorder = store.addDevice({ sessionId, label: "Rekorder", isReference: true, offsetBasis: "reference" });
@@ -151,7 +151,7 @@ describe("the reply to a change of the session", () => {
 
     // Then: the older step is not read as this change
     expect(sessionView.placementsBeforeChange).toEqual([]);
-    expect(store.history.state()).toMatchObject({ undo: "Uhrabweichung geändert", redo: null });
+    expect(store.history.getState()).toMatchObject({ undo: "Uhrabweichung geändert", redo: null });
   });
 
   it("leaves data and history as the change left them", async () => {
@@ -159,7 +159,7 @@ describe("the reply to a change of the session", () => {
     await setCameraOffset(12_000);
 
     // Then: one step, and undoing it brings the video back
-    expect(requireStore().history.state()).toMatchObject({ undo: "Uhrabweichung geändert", redo: null });
+    expect(requireStore().history.getState()).toMatchObject({ undo: "Uhrabweichung geändert", redo: null });
     await call<HistoryResult>(IPC.undo, sessionId);
     const sessionView = await call<SessionView>(IPC.getSession, sessionId);
     expect(sessionView.sources.find((source) => source.id === videoId)!.startPlainDateTimeMs).toBe(

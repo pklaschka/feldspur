@@ -708,7 +708,7 @@ describe("room “Zeitachse”", () => {
           loudAtPlainDateTimeMs: [loudPlainDateTimeMs],
         },
       ],
-      episodeEdits: 2,
+      episodeEditCount: 2,
     };
     const getByLabel = (label: string) => document.querySelector<HTMLElement>(`main [aria-label="${label}"]`)!;
 

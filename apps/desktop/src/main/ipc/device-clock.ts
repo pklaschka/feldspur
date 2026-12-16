@@ -9,7 +9,7 @@ import { applyReread, rereadChanges, rereadSource, type SourceFileMetadata } fro
 import { handle } from "./handle.ts";
 import { handleSessionChange } from "./undoable.ts";
 import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../device-clock.ts";
-import { clearDeviceChecks } from "../edits.ts";
+import { clearDeviceChecks } from "../decisions.ts";
 import { getSessionView } from "../view.ts";
 import { requireStore, requireStillOpen } from "../state.ts";
 import { IPC, type FeldspurApi } from "../../shared/api.ts";

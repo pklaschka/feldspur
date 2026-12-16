@@ -80,7 +80,7 @@ const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
       kind: "audio-correlation" as const,
       note: "",
       conflictDifferenceMs: null,
-      anchorOffsetMs: proposal.impliedOffsetMs,
+      anchorOffsetMs: proposal.anchorOffsetMs,
       a: proposal.a,
       b: proposal.b,
     })),
@@ -147,7 +147,7 @@ const VIEW_WITH_EPISODES: SessionView = {
       loudAtPlainDateTimeMs: [(startPlainDateTimeMs + endPlainDateTimeMs) / 2],
     };
   }),
-  episodeEdits: 1,
+  episodeEditCount: 1,
 };
 
 /** The 708 files of the large test project by kind: how many, and the device of the fixture they go to. */

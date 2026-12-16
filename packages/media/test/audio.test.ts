@@ -114,7 +114,9 @@ describe("Audio track comparison", () => {
     const envelopeA = createTalk(300, 7);
     const envelopeB: Envelope = { rate: 100, db: envelopeA.db.slice(20_000, 26_000) };
     // Then: with an expectation of 190 s ± 30 s the comparison finds 200 s
-    expect(estimateOffset(envelopeA, envelopeB, { expectedLagMs: 190_000, searchMs: 30_000 })!.lagMs).toBe(200_000);
+    expect(estimateOffset(envelopeA, envelopeB, { expectedLagMs: 190_000, searchDurationMs: 30_000 })!.lagMs).toBe(
+      200_000,
+    );
   });
 });
 

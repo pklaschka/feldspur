@@ -1,12 +1,12 @@
 /**
  * Look of the viewer (issue #122), from the approved draft (feldspur-design/html-viewer/runde3).
  *
- * Belongs to the “Ausgeben” (export) step: `formatSessionTranscriptHtml` (`packages/media/src/viewer/html.ts`) writes the CSS
- * unchanged into the `<style>` of the viewer file; the classes and IDs are in the HTML skeleton there. The script
- * (`packages/media/src/viewer/runtime.ts`) switches states via `data-` attributes (e.g. `data-context`, `data-track-control`,
- * `data-theme`) and variables (`--font-scale`, `--zoom-offset`, `--zoom-width`, `--label-width`, `--track-width`); the CSS only reacts to them.
- * The dark colours appear twice (chosen by hand and by system setting) and must stay the same.
- * The comments in the CSS are part of the string and end up in the exported file.
+ * Belongs to the “Ausgeben” (export) step: `formatSessionTranscriptHtml` (`packages/media/src/viewer/html.ts`) writes
+ * the CSS unchanged into the `<style>` of the viewer file; the classes and IDs are in the HTML skeleton there. The
+ * script (`packages/media/src/viewer/runtime.ts`) switches states via `data-` attributes (e.g. `data-context`,
+ * `data-track-control`, `data-theme`) and variables (`--font-scale`, `--zoom-offset`, `--zoom-width`, `--label-width`,
+ * `--track-width`); the CSS only reacts to them. The dark colours appear twice (chosen by hand and by system setting)
+ * and must stay the same. The comments in the CSS are part of the string and end up in the exported file.
  */
 export const VIEWER_CSS = String.raw`
 /* Feldspur-Viewer (Issue #122). Farben wie apps/desktop/src/renderer/styles/tokens.css (--rail*, --kind-*,

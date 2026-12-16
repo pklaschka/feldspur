@@ -42,23 +42,23 @@ export interface CardItem {
 
 /**
  * A segment of the montage video: an episode or an interval (“card”, a short card with “episodes”, the interval at full
- * length with “realtime”). `fromPlainDateTimeMs`/`toPlainDateTimeMs` are points on the timeline, `montageStartMs`/`montageMs` start and length in the video in ms
- * from the video's start.
+ * length with “realtime”). `startPlainDateTimeMs`/`endPlainDateTimeMs` are points on the timeline,
+ * `montageStartMs`/`montageMs` start and length in the video in ms from the video's start.
  */
 export type MontageSegment =
   | {
       kind: "episode";
       episode: Episode;
-      fromPlainDateTimeMs: PlainDateTimeMs;
-      toPlainDateTimeMs: PlainDateTimeMs;
+      startPlainDateTimeMs: PlainDateTimeMs;
+      endPlainDateTimeMs: PlainDateTimeMs;
       montageStartMs: number;
       montageMs: number;
     }
   | {
       kind: "card";
       gap: Gap;
-      fromPlainDateTimeMs: PlainDateTimeMs;
-      toPlainDateTimeMs: PlainDateTimeMs;
+      startPlainDateTimeMs: PlainDateTimeMs;
+      endPlainDateTimeMs: PlainDateTimeMs;
       items: CardItem[];
       montageStartMs: number;
       montageMs: number;
@@ -110,8 +110,8 @@ export function planMontage(
       seg: {
         kind: "episode" as const,
         episode,
-        fromPlainDateTimeMs: episode.startPlainDateTimeMs,
-        toPlainDateTimeMs: episode.endPlainDateTimeMs,
+        startPlainDateTimeMs: episode.startPlainDateTimeMs,
+        endPlainDateTimeMs: episode.endPlainDateTimeMs,
       },
     })),
     ...episodeResult.gaps.map((gap) => {
@@ -129,8 +129,8 @@ export function planMontage(
         seg: {
           kind: "card" as const,
           gap,
-          fromPlainDateTimeMs: gap.startPlainDateTimeMs,
-          toPlainDateTimeMs: gap.endPlainDateTimeMs,
+          startPlainDateTimeMs: gap.startPlainDateTimeMs,
+          endPlainDateTimeMs: gap.endPlainDateTimeMs,
           items,
         },
       };
@@ -150,19 +150,19 @@ export function planMontage(
     for (const segment of segments) {
       if (
         segment.kind === "episode" &&
-        plainDateTimeMs >= segment.fromPlainDateTimeMs &&
-        plainDateTimeMs <= segment.toPlainDateTimeMs
+        plainDateTimeMs >= segment.startPlainDateTimeMs &&
+        plainDateTimeMs <= segment.endPlainDateTimeMs
       )
-        return segment.montageStartMs + (plainDateTimeMs - segment.fromPlainDateTimeMs);
+        return segment.montageStartMs + (plainDateTimeMs - segment.startPlainDateTimeMs);
     }
     for (const segment of segments) {
       if (
         segment.kind === "card" &&
-        plainDateTimeMs >= segment.fromPlainDateTimeMs &&
-        plainDateTimeMs <= segment.toPlainDateTimeMs
+        plainDateTimeMs >= segment.startPlainDateTimeMs &&
+        plainDateTimeMs <= segment.endPlainDateTimeMs
       )
         return mode === "realtime"
-          ? segment.montageStartMs + (plainDateTimeMs - segment.fromPlainDateTimeMs)
+          ? segment.montageStartMs + (plainDateTimeMs - segment.startPlainDateTimeMs)
           : segment.montageStartMs;
     }
     return null;
@@ -176,16 +176,16 @@ export function planMontage(
     // Separate segment at the end, so the end of the session and the end of the video stay distinguishable. In real
     // time the clock keeps running in it, with episodes the clock stands still as on a card.
     const gap: Gap = {
-      startPlainDateTimeMs: last.toPlainDateTimeMs,
-      endPlainDateTimeMs: last.toPlainDateTimeMs + (mode === "realtime" ? extra : 0),
+      startPlainDateTimeMs: last.endPlainDateTimeMs,
+      endPlainDateTimeMs: last.endPlainDateTimeMs + (mode === "realtime" ? extra : 0),
       sourceIds: [],
       diaryEntryIds: [],
     };
     segments.push({
       kind: "card",
       gap,
-      fromPlainDateTimeMs: gap.startPlainDateTimeMs,
-      toPlainDateTimeMs: gap.endPlainDateTimeMs,
+      startPlainDateTimeMs: gap.startPlainDateTimeMs,
+      endPlainDateTimeMs: gap.endPlainDateTimeMs,
       items: [],
       montageStartMs: montageMs,
       montageMs: extra,

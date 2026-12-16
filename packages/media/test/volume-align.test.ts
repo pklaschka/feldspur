@@ -99,7 +99,7 @@ describeWithFFmpeg("Einrasten", () => {
       positionInAMediaMs: 5000,
       bPath: pathB,
       positionInBMediaMs: 5000 + 1234 + 180,
-      searchMs: 600,
+      searchDurationMs: 600,
     });
     // Then: B lies correctly to within 4 ms
     expect(refined).not.toBeNull();
@@ -119,7 +119,7 @@ describeWithFFmpeg("Einrasten", () => {
       positionInAMediaMs: 3400,
       bPath: pathB,
       positionInBMediaMs: 700,
-      searchMs: 1500,
+      searchDurationMs: 1500,
     });
     // Then: B still lies correctly to within 4 ms
     expect(Math.abs(refined!.positionInBMediaMs - 600)).toBeLessThanOrEqual(4);

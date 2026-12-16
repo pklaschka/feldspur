@@ -1,7 +1,7 @@
 /**
- * The settings of an export and how they compare with the last one: what the choices in the “Ausgeben” (export) step
- * mean for the result (`exportSettings`), whether the last export is still current (`exportStatus`) and the key figures
- * per session for the project overview. Read-only; the export itself runs in `export.ts`.
+ * The settings of an export and how they compare with the last one: what the choices for an export mean for the result
+ * (`getExportSettings`), whether the last export is still current (`getExportStatus`) and the key figures per session
+ * for the project overview (`getOverviewSessions`). Read-only; the export itself runs in `export.ts`.
  */
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
 import {
@@ -28,11 +28,12 @@ export function getExportMode(store: ProjectStore, sessionId: string, realtime?:
 }
 
 /** Settings as they determine the result (episode cut only if the session forms episodes). */
-export function exportSettings(store: ProjectStore, sessionId: string, options: ExportChoices): ExportSettings {
+export function getExportSettings(store: ProjectStore, sessionId: string, options: ExportChoices): ExportSettings {
   // Without a value, the format chosen for the project applies.
+  const projectFormat = getProjectFormat(store);
   const format = toValidMontageFormat({
-    height: options.videoHeight ?? getProjectFormat(store).height,
-    fps: options.videoFps ?? getProjectFormat(store).fps,
+    height: options.videoHeight ?? projectFormat.height,
+    fps: options.videoFps ?? projectFormat.fps,
   });
   return {
     video: options.video,
@@ -56,9 +57,9 @@ export function exportSettings(store: ProjectStore, sessionId: string, options: 
 }
 
 /** Last export of the session compared with the current state; null if it has never been exported. */
-export function exportStatus(store: ProjectStore, sessionId: string, options: ExportChoices): ExportStatus | null {
+export function getExportStatus(store: ProjectStore, sessionId: string, options: ExportChoices): ExportStatus | null {
   const lastExport = store.getExportRecord(sessionId);
-  return lastExport ? compareExport(store, lastExport, exportSettings(store, sessionId, options)) : null;
+  return lastExport ? compareExport(store, lastExport, getExportSettings(store, sessionId, options)) : null;
 }
 
 /**
@@ -66,9 +67,10 @@ export function exportStatus(store: ProjectStore, sessionId: string, options: Ex
  * project. The comparison is with the last export in its own settings: “stale” means something in the session has
  * changed since. A session without an export is described as it would be exported with a montage video.
  */
-export function getProjectOverview(store: ProjectStore): OverviewSession[] {
+export function getOverviewSessions(store: ProjectStore): OverviewSession[] {
   return store.listSessions().map((session) => {
-    const settings = store.getExportRecord(session.id)?.options ?? exportSettings(store, session.id, { video: true });
+    const settings =
+      store.getExportRecord(session.id)?.options ?? getExportSettings(store, session.id, { video: true });
     return { ...getMethodsSummary(store, session.id, settings), place: session.place ?? "" };
   });
 }

@@ -33,7 +33,7 @@ import { computeFileSha256 } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
 import { probeMedia, readImageExif, type ImageExif, type MediaProbe } from "./probe.ts";
 import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/core/errors";
-import { toMilliseconds } from "@feldspur/core/time";
+import { toMilliseconds, type PlainDateTimeRange } from "@feldspur/core/time";
 
 const E = defineErrors("media/import", {
   fileUnreadable: outside<{ fileName: string }>(),
@@ -75,7 +75,8 @@ export const IMPORT_WARNINGS = {
   noTime: "no time found",
   /**
    * A format the app window cannot show or play (HEIC, TIFF, AVI, MTS, …; handbook “Formate”). Taken over all the same:
-   * time, checksum and the export (ffmpeg) do not need the window; to look at it in Feldspur, the researcher converts it.
+   * time, checksum and the export (ffmpeg) do not need the window; to look at it in Feldspur, the researcher converts
+   * it.
    */
   notShownInApp: "format not shown in the app window",
 } as const satisfies Record<string, string>;
@@ -113,9 +114,12 @@ export interface ScanTally {
   kinds: Partial<Record<SourceKind, number>>;
   /** Distinct device guesses (`deviceKey`). */
   devices: number;
-  /** Earliest start and latest end as date and time at the session's place (`PlainDateTimeMs`); null as long as no file carries a time. */
-  fromPlainDateTimeMs: number | null;
-  toPlainDateTimeMs: number | null;
+  /**
+   * Earliest start and latest end as date and time at the session's place (`PlainDateTimeMs`); null as long as no file
+   * carries a time.
+   */
+  startPlainDateTimeMs: number | null;
+  endPlainDateTimeMs: number | null;
   /** Sum of the lengths of all audio and video recordings in ms (0 if no length was readable). */
   durationMs: number;
 }
@@ -124,15 +128,20 @@ export interface ScanTally {
  * Time span of a read file by device time: first time evidence; values marked as UTC in `timeZone`, unless the device
  * recognizably writes local time into it (`local`, as `applyImport` decides for new devices).
  */
-function getDeviceTimeRange(candidate: ImportCandidate, timeZone: string | undefined, local: boolean) {
+/** Where a read file lies on the timeline by its first piece of time evidence; `null` without evidence. */
+function getCandidatePlainDateTimeRange(
+  candidate: ImportCandidate,
+  timeZone: string | undefined,
+  local: boolean,
+): PlainDateTimeRange | null {
   const firstEvidence = candidate.evidence[0];
   if (!firstEvidence) return null;
   const at =
     firstEvidence.epochMs !== null && timeZone && !local
       ? convertEpochMsToPlainDateTimeMs(firstEvidence.epochMs, timeZone)
       : firstEvidence.plainDateTimeMs;
-  const from = at - firstEvidence.atMediaMs;
-  return { from, to: from + (candidate.durationMs ?? 0) };
+  const startPlainDateTimeMs = at - firstEvidence.atMediaMs;
+  return { startPlainDateTimeMs, endPlainDateTimeMs: startPlainDateTimeMs + (candidate.durationMs ?? 0) };
 }
 
 /**
@@ -158,28 +167,27 @@ export function tallyCandidates(candidates: readonly ImportCandidate[], timeZone
   );
   const kinds: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
-  let fromPlainDateTimeMs: number | null = null;
-  let toPlainDateTimeMs: number | null = null;
+  let startPlainDateTimeMs: number | null = null;
+  let endPlainDateTimeMs: number | null = null;
   let durationMs = 0;
   for (const candidate of refined) {
     kinds[candidate.kind] = (kinds[candidate.kind] ?? 0) + 1;
     if (DEVICE_KINDS.has(candidate.kind)) devices.add(candidate.deviceKey);
     durationMs += candidate.durationMs ?? 0;
-    const timeRange = getDeviceTimeRange(candidate, timeZone, local.has(candidate.deviceKey));
-    if (timeRange) {
-      fromPlainDateTimeMs =
-        fromPlainDateTimeMs === null ? timeRange.from : Math.min(fromPlainDateTimeMs, timeRange.from);
-      toPlainDateTimeMs = toPlainDateTimeMs === null ? timeRange.to : Math.max(toPlainDateTimeMs, timeRange.to);
+    const candidateRange = getCandidatePlainDateTimeRange(candidate, timeZone, local.has(candidate.deviceKey));
+    if (candidateRange) {
+      startPlainDateTimeMs = Math.min(startPlainDateTimeMs ?? Infinity, candidateRange.startPlainDateTimeMs);
+      endPlainDateTimeMs = Math.max(endPlainDateTimeMs ?? -Infinity, candidateRange.endPlainDateTimeMs);
     }
   }
-  return { kinds, devices: devices.size, fromPlainDateTimeMs, toPlainDateTimeMs, durationMs };
+  return { kinds, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
 }
 
 const EMPTY_TALLY: ScanTally = {
   kinds: {},
   devices: 0,
-  fromPlainDateTimeMs: null,
-  toPlainDateTimeMs: null,
+  startPlainDateTimeMs: null,
+  endPlainDateTimeMs: null,
   durationMs: 0,
 };
 

@@ -73,7 +73,7 @@ describe("the dialog for a time by hand", () => {
       sourceId: "f14",
       kind: "manual",
       plainTimeString: "11:05",
-      atMedia: "",
+      atMediaPosition: "",
       precision: "near",
       origin: "estimated",
       note: "",

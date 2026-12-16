@@ -47,7 +47,7 @@ const S2 = createSessionAt("s2", "Zoo, zweiter Tag", "2026-09-21");
 const PROJECT = createProjectWith(S1, S2);
 /** The view of a session in which nothing has been collected, with these extra fields. */
 const createView = (of: ProjectSession, extra: Record<string, string> = {}) =>
-  createSessionView(of.id, { session: { ...of, extra }, diaryLookbackMin: 30 });
+  createSessionView(of.id, { session: { ...of, extra }, diaryLookbackMinutes: 30 });
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
@@ -89,7 +89,7 @@ describe("what is saved from the session's details", () => {
     });
     expect(getChanges({ ...saved, timeZone: "Europe/Lisbon", lookback: "12,5" }, saved)).toEqual({
       timeZone: "Europe/Lisbon",
-      diaryLookbackMin: 12.5,
+      diaryLookbackMinutes: 12.5,
     });
   });
 
@@ -164,7 +164,7 @@ describe("new session", () => {
 
   it("is created at once with its key and opens in the material, its name chosen in the header", async () => {
     const { history, createSession } = await createWithKey();
-    expect(createSession).toHaveBeenCalledWith({ title: "Neuer Einsatz", date: getToday(), place: "" });
+    expect(createSession).toHaveBeenCalledWith({ title: "Neuer Einsatz", plainDateString: getToday(), place: "" });
     expect(history.location.pathname).toBe("/session/s3/material");
     expect(document.activeElement).toBe(getHeaderField("title"));
     expect(getHeaderField("title").value).toBe("Neuer Einsatz");

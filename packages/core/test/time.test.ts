@@ -165,8 +165,8 @@ describe("the day of a time without a date", () => {
   const getPlainDateTimeMsOn = (day: number, hour: number, minute: number) =>
     createPlainDateTimeMs(2026, 9, day, hour, minute);
   const at = (plainDateTimeMs: number) => ({
-    fromPlainDateTimeMs: plainDateTimeMs,
-    toPlainDateTimeMs: plainDateTimeMs,
+    startPlainDateTimeMs: plainDateTimeMs,
+    endPlainDateTimeMs: plainDateTimeMs,
   });
 
   it.each`
@@ -219,7 +219,7 @@ describe("what a time typed for a point is near", () => {
 
       // Then
       expect(near).toEqual(
-        expectedRange && { fromPlainDateTimeMs: expectedRange[0], toPlainDateTimeMs: expectedRange[1] },
+        expectedRange && { startPlainDateTimeMs: expectedRange[0], endPlainDateTimeMs: expectedRange[1] },
       );
       expect(getPlainDateTimeMsNear("2026-09-14", plainTime, near)).toBe(
         getPlainDateTimeMsOn(expectedDay, plainTime.hour, plainTime.minute),

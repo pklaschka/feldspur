@@ -15,8 +15,8 @@ const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
 export function getScanTally(sources: readonly SourceView[], ids: ReadonlySet<string>): ScanTally {
   const kinds: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
-  let fromPlainDateTimeMs: number | null = null;
-  let toPlainDateTimeMs: number | null = null;
+  let startPlainDateTimeMs: number | null = null;
+  let endPlainDateTimeMs: number | null = null;
   let durationMs = 0;
   for (const source of sources) {
     if (!ids.has(source.id)) continue;
@@ -24,15 +24,15 @@ export function getScanTally(sources: readonly SourceView[], ids: ReadonlySet<st
     if (source.deviceId && DEVICE_KINDS.has(source.kind)) devices.add(source.deviceId);
     if (source.kind === "audio" || source.kind === "video") durationMs += source.durationMs ?? 0;
     if (source.startPlainDateTimeMs === null) continue;
-    fromPlainDateTimeMs =
-      fromPlainDateTimeMs === null
+    startPlainDateTimeMs =
+      startPlainDateTimeMs === null
         ? source.startPlainDateTimeMs
-        : Math.min(fromPlainDateTimeMs, source.startPlainDateTimeMs);
-    const endPlainDateTimeMs = source.endPlainDateTimeMs ?? source.startPlainDateTimeMs;
-    toPlainDateTimeMs =
-      toPlainDateTimeMs === null ? endPlainDateTimeMs : Math.max(toPlainDateTimeMs, endPlainDateTimeMs);
+        : Math.min(startPlainDateTimeMs, source.startPlainDateTimeMs);
+    const sourceEndPlainDateTimeMs = source.endPlainDateTimeMs ?? source.startPlainDateTimeMs;
+    endPlainDateTimeMs =
+      endPlainDateTimeMs === null ? sourceEndPlainDateTimeMs : Math.max(endPlainDateTimeMs, sourceEndPlainDateTimeMs);
   }
-  return { kinds, devices: devices.size, fromPlainDateTimeMs, toPlainDateTimeMs, durationMs };
+  return { kinds, devices: devices.size, startPlainDateTimeMs, endPlainDateTimeMs, durationMs };
 }
 
 /**

@@ -98,20 +98,21 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     title: msg`Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe.`,
   },
   "main/edits.diaryTimeFromNote": DIARY_TIME,
+  "main/decisions.diaryTimeFromNote": DIARY_TIME,
   "main/anchors.diaryTimeFromNote": DIARY_TIME,
   "main/edits.positionPastEnd": { title: msg`Die Stelle liegt hinter dem Ende der Aufnahme.` },
   "main/edits.spokenTimeNeedsSound": { title: msg`Angesagte Uhrzeiten gibt es nur in Audio und Video.` },
-  "main/edits.timeFromMainPage": { title: msg`Die Zeit kommt von der Hauptseite.` },
-  "main/edits.notOnTimeline": { title: msg`Die Quelle liegt noch nicht auf der Zeitachse.` },
-  "main/edits.placementChanged": {
+  "main/decisions.timeFromMainPage": { title: msg`Die Zeit kommt von der Hauptseite.` },
+  "main/decisions.notOnTimeline": { title: msg`Die Quelle liegt noch nicht auf der Zeitachse.` },
+  "main/decisions.placementChanged": {
     title: msg`Die Lage hat sich inzwischen geändert.`,
     hint: msg({
       comment: "Hint after a message that the session has changed in the meantime",
       message: "Bitte noch einmal ansehen.",
     }),
   },
-  "main/edits.evidenceNotOfSource": { title: msg`Diesen Zeitbeleg gibt es bei der Quelle nicht.` },
-  "main/edits.noSources": { title: msg`Keine Quellen gewählt.` },
+  "main/decisions.evidenceNotOfSource": { title: msg`Diesen Zeitbeleg gibt es bei der Quelle nicht.` },
+  "main/decisions.noSources": { title: msg`Keine Quellen gewählt.` },
   "main/edits.readEvidenceOnlyDisable": { title: msg`Gelesene Zeitbelege lassen sich nur abschalten.` },
   "main/anchors.anchorSameSource": { title: msg`Ein Anker verbindet zwei verschiedene Aufnahmen.` },
   "main/anchors.anchorOtherSession": { title: msg`Beide Aufnahmen müssen zum selben Einsatz gehören.` },
@@ -191,10 +192,6 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   }),
 
   "main/ipc/sessions.importRunning": { title: msg`Feldspur sammelt gerade schon ein.` },
-  "main/ipc/sessions.projectSwitchedDuringImport": {
-    title: msg`Das Projekt wurde während des Einsammelns gewechselt.`,
-    hint: msg`Es wurde nichts übernommen.`,
-  },
   "main/ipc/sessions.deleteWhileImport": {
     title: msg`In diesen Einsatz wird gerade eingesammelt.`,
     hint: msg`Bitte warten oder abbrechen, dann löschen.`,
@@ -216,10 +213,6 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   }),
 
   "main/ipc/sync.analysisRunning": { title: msg`Die Tonspuren dieses Einsatzes werden schon analysiert.` },
-  "main/ipc/sync.projectSwitchedDuringAnalysis": {
-    title: msg`Das Projekt wurde während der Analyse gewechselt.`,
-    hint: msg`Die Analyse wurde abgebrochen.`,
-  },
   "main/ipc/device-clock.timeZoneUnknown": formatTimeZoneUnknown,
   "main/ipc/sync.sourcesNotAnalyzed": ({ count, total }) => ({
     title: msg({

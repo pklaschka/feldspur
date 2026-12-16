@@ -1,8 +1,8 @@
 /**
  * IPC calls for exporting: preview, state, export, checking and relocating originals.
  *
- * Counterparts in the UI (`apps/desktop/src/renderer/`): “Ausgeben” (export) step (`ExportStep.tsx`, `exportState.tsx`,
- * `export/`), the montage preview (“Vorschau” step, `Watch.tsx`) and the originals check (`Originals.tsx`). The export
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): the rooms “Ausgabe” (`rooms/output/`, built in stage 8 of
+ * #251) and “Vorschau” (`rooms/preview/`, stage 7) and the originals check (`project/Originals.tsx`). The export
  * is not an undo step: it does not change research data, only the record of the last export. Newly linked originals, on
  * the other hand, enter themselves into the history (`../originals.ts`). The export's work is in `../export.ts`.
  */
@@ -12,10 +12,10 @@ import { dialog, shell, type WebContents } from "electron";
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { IPC, type ExportRequest, type FeldspurApi, type ProjectExportRequest } from "../../shared/api.ts";
-import { abortExport, cancelExport, runExport, throttle } from "../export.ts";
-import { exportStatus } from "../export-settings.ts";
+import { abortExport, cancelExport, runExport, throttleProgress } from "../export.ts";
+import { getExportStatus } from "../export-settings.ts";
 import { registerOverlayBridge } from "../export-renderer-bridge.ts";
-import { exportCard, previewExport, watchPreview } from "../export-preview.ts";
+import { getExportCard, getSessionTranscriptPreview, getWatchPreview } from "../export-preview.ts";
 import { findFolderContainingLastProjectFolder, resolveProjectDir, runProjectExport } from "../project-export.ts";
 import { setProjectFormat } from "../montage-format.ts";
 import { handleSessionChange } from "./undoable.ts";
@@ -36,7 +36,11 @@ function getSoftwareInfo(): { software: string; softwareRef: { version: string; 
   const citation = getCitationInfo();
   const doi = citation.versionDoi?.doi ?? ALL_VERSIONS_DOI;
   return {
-    software: formatSoftwareLine({ version: citation.version, released: citation.released, doi }),
+    software: formatSoftwareLine({
+      version: citation.version,
+      releasePlainDateString: citation.releasePlainDateString,
+      doi,
+    }),
     softwareRef: { version: citation.version, url: `https://doi.org/${doi}` },
   };
 }
@@ -82,14 +86,14 @@ async function exportSessionIntoFolder(
 
 /** One session: preview, state and card of its export, the export itself, its files and the montage format. */
 function registerSessionExportIpc(): void {
-  handle(IPC.previewExport, (_event, sessionId: string, realtime?: boolean) =>
-    previewExport(requireStore(), sessionId, realtime),
+  handle(IPC.getSessionTranscriptPreview, (_event, sessionId: string, realtime?: boolean) =>
+    getSessionTranscriptPreview(requireStore(), sessionId, realtime),
   );
-  handle(IPC.exportStatus, (_event, sessionId: string, exportRequest: ExportRequest) =>
-    exportStatus(requireStore(), sessionId, exportRequest),
+  handle(IPC.getExportStatus, (_event, sessionId: string, exportRequest: ExportRequest) =>
+    getExportStatus(requireStore(), sessionId, exportRequest),
   );
-  handle(IPC.exportCard, (_event, sessionId: string, exportRequest: ExportRequest) =>
-    exportCard(requireStore(), sessionId, exportRequest),
+  handle(IPC.getExportCard, (_event, sessionId: string, exportRequest: ExportRequest) =>
+    getExportCard(requireStore(), sessionId, exportRequest),
   );
   handle(IPC.openExportFile, async (_event, sessionId: string, fileName: string) => {
     // Only files that belong to this export: the name comes from the export record, never a free path.
@@ -99,8 +103,8 @@ function registerSessionExportIpc(): void {
     if (!existsSync(path)) return false;
     return (await shell.openPath(path)) === "";
   });
-  handle(IPC.watchPreview, (_event, sessionId: string, realtime?: boolean) =>
-    watchPreview(requireStore(), sessionId, realtime),
+  handle(IPC.getWatchPreview, (_event, sessionId: string, realtime?: boolean) =>
+    getWatchPreview(requireStore(), sessionId, realtime),
   );
   // Resolution and frame rate apply to the whole project and are stored in the project file: an undo step.
   handleSessionChange(
@@ -168,7 +172,7 @@ function registerFolderCheckIpc(): void {
     try {
       return await verifyFolder(chosenDir, {
         signal: controller.signal,
-        onProgress: throttle((done, total) => {
+        onProgress: throttleProgress((done, total) => {
           if (!event.sender.isDestroyed()) event.sender.send(IPC.folderCheckProgress, { done, total });
         }),
       });

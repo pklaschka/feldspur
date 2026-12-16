@@ -109,8 +109,8 @@ describe("what the sidebar hands on", () => {
 
     // Then: the recording gets an announced time at the point; the photo a time by hand that moves no device clock
     expect(spoken).toMatchObject({ sourceId: "v2", kind: "spoken", plainTimeString: "10:35:20", precision: "exact" });
-    expect(spoken.atMedia).not.toBe("");
-    expect(read).toMatchObject({ kind: "manual", atMedia: "", origin: "read", syncDevice: false });
+    expect(spoken.atMediaPosition).not.toBe("");
+    expect(read).toMatchObject({ kind: "manual", atMediaPosition: "", origin: "read", syncDevice: false });
   });
 
   it("takes no time for a diary page or a further image of a page", () => {
@@ -444,7 +444,7 @@ describe("the sidebar of the selected file", () => {
     await click(getButton("Eintragen"));
 
     // Then: the time belongs to the exact point under the playhead at that moment
-    expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ atMedia: "30.400" }));
+    expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ atMediaPosition: "30.400" }));
   });
 
   it("saves the gain by hand when the key that changed it is released", async () => {

@@ -19,7 +19,8 @@ import { getProjectFormat } from "./montage-format.ts";
 import { getAnchorViews, getProposalViews } from "./view-anchors.ts";
 import { getSessionViewBasis } from "./view-basis.ts";
 import { getDeviceViews, getDevicesWithClock, getConflictGroupViews } from "./view-devices.ts";
-import { getContextViews, getDiaryEntryViews, getDurationInMinutes } from "./view-diary.ts";
+import { getContextViews, getDiaryEntryViews } from "./view-diary.ts";
+import { getLookbackMinutes } from "./lookback.ts";
 import { getEpisodeAndGapViews } from "./view-episodes.ts";
 import { getSourceNoteViews, getTranscriptViews } from "./view-notes.ts";
 import { getPlacementsBeforeChange, getSourceViews } from "./view-sources.ts";
@@ -49,13 +50,13 @@ export function getSessionView(
     placementsBeforeChange: getPlacementsBeforeChange(sources, previousStartPlainDateTimeMsBySourceId),
     diary,
     context: getContextViews(basis, diary),
-    diaryLookbackMin: getDurationInMinutes(session.diaryLookbackMs),
+    diaryLookbackMinutes: getLookbackMinutes(session.diaryLookbackMs),
     allDevices,
     devices: getDevicesWithClock(basis, allDevices),
     proposals: getProposalViews(basis),
     conflictGroups: getConflictGroupViews(basis),
     ...getEpisodeAndGapViews(basis),
-    episodeEdits: session.episodes ? store.listEpisodeEdits(sessionId).length : 0,
+    episodeEditCount: session.episodes ? store.listEpisodeEdits(sessionId).length : 0,
     analyzedCount: basis.analyses.length,
     avCount: basis.input.sources.filter((source) => source.kind === "audio" || source.kind === "video").length,
     montageFormat: getProjectFormat(store),

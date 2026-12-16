@@ -169,7 +169,7 @@ function useRefinementOffset(
       positionInAMediaMs: referencePoint.atMediaMs,
       bSourceId: deviceClockPoint.source.id,
       positionInBMediaMs: refinedDeviceClockMediaMs,
-      searchMs: Math.max(SMALLEST_SEARCH_DURATION_MS, visibleDurationMs / 2),
+      searchDurationMs: Math.max(SMALLEST_SEARCH_DURATION_MS, visibleDurationMs / 2),
     });
   };
   return { refinementOffsetMs, automaticAlignment, moveWaveform, alignMutation, alignAutomatically };
