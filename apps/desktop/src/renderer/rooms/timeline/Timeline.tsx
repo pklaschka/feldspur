@@ -65,6 +65,19 @@ function useSelectedItem(sessionId: string) {
 }
 
 /**
+ * The handler of a click anywhere on the axis, on an item too (which the click selects as well): it puts the playhead
+ * where the click lands.
+ */
+function getSeekToPointer(viewport: TimelineViewport, axisRange: AxisRange) {
+  return (event: MouseEvent<HTMLDivElement>) => {
+    // Not from a header: its menu lies over the track lanes when open, and choosing from it is no click on the axis.
+    if ((event.target as Element).closest(`[${TRACK_HEADER_ATTRIBUTE}]`)) return;
+    const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
+    if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction));
+  };
+}
+
+/**
  * The time axis itself: a ruler with the times and, below it, the episode track of a session that forms episodes
  * (`EpisodeTrack`) and one track per device (`TimelineTrack`), on one sheet. The
  * headers of the tracks stay in place at the left under “Gerät und Uhr”, the track lanes scroll sideways; the wheel zooms
@@ -73,8 +86,6 @@ function useSelectedItem(sessionId: string) {
  * item under the pointer says more about it. The marks of the set anchors open the anchor's card (`AnchorCard`). Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
  * the first and last of the track.
  */
-// long-function: ruler, episode track, tracks and both cards share the viewport, the selection and the item
-// focus; apart they would pass all three around
 export function Timeline(props: TimelineProps) {
   const { t } = useLingui();
   const { tracks, axisRange, viewport, sessionView } = props;
@@ -87,13 +98,7 @@ export function Timeline(props: TimelineProps) {
   const getPlacementPreview = useGetPlacementPreview(sessionView, axisRange);
   const trackElements = useRef<HTMLUListElement>(null);
   const hoverCardId = useId();
-  // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
-  const seekToPointer = (event: MouseEvent<HTMLDivElement>) => {
-    // Not from a header: its menu lies over the track lanes when open, and choosing from it is no click on the axis.
-    if ((event.target as Element).closest(`[${TRACK_HEADER_ATTRIBUTE}]`)) return;
-    const axisFraction = viewport.getAxisFractionAtClientX(event.clientX);
-    if (axisFraction !== null) playback.seek(getPlainDateTimeMsAtAxisFraction(axisRange, axisFraction));
-  };
+  const seekToPointer = getSeekToPointer(viewport, axisRange);
   const itemFocus = useItemFocus(tracks, selectedItemId);
   return (
     <section
