@@ -12,6 +12,7 @@ export {
   formatDurationWithUnit,
   toIntlLocale,
 } from "./format.ts";
+export { KIND_COUNT, KINDS } from "./kinds.ts";
 export { APP_NAME } from "./names.ts";
 export { LOCALE_NAME, LOCALES, setLocale, type Locale } from "./locale.ts";
 export { getTimeZones, formatUtcOffset, formatZoneName } from "./timeZones.ts";

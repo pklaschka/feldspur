@@ -5,7 +5,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { formatDurationShort } from "../../i18n/index.ts";
+import { formatDurationShort, KIND_COUNT } from "../../i18n/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { Checkbox, DeviceClockStatus, Icon, LinkButton, Sheet, Table } from "../../ui/index.ts";
 import { getDeviceTally, type DeviceGroup } from "./devices.ts";
@@ -13,7 +13,6 @@ import { DeviceMenu } from "./DeviceMenu.tsx";
 import { DeviceName } from "./DeviceName.tsx";
 import { FileRow } from "./FileRow.tsx";
 import { getDeviceClockState, KIND_ICON } from "../../platform/index.ts";
-import { KIND_COUNT } from "./kinds.ts";
 import { material } from "./store.ts";
 import { useDropTarget } from "./useDropTarget.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";

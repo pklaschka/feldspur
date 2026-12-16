@@ -120,10 +120,8 @@ msgstr "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}
 msgid "{count, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{count, plural, one {# Änderung} other {# Änderungen}}"
 
-#. Part of the message after a clock was synced: how many files of one kind moved
 #. Shown under the pointer while files are dragged; #: how many
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
-#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
 msgid "{count, plural, one {# Datei} other {# Dateien}}"
 msgstr "{count, plural, one {# Datei} other {# Dateien}}"
 
@@ -133,24 +131,18 @@ msgstr "{count, plural, one {# Datei} other {# Dateien}}"
 msgid "{count, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{count, plural, one {# Einsatz} other {# Einsätze}}"
 
-#. Part of the line in a device's head that counts its files per kind
-#. Part of the message after a clock was synced: how many files of one kind moved
-#: apps/desktop/src/renderer/rooms/material/kinds.ts
-#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
+#. A count of files of one kind, one item of a list of such counts (“2 Videos, 5 Fotos”)
+#: apps/desktop/src/renderer/i18n/kinds.ts
 msgid "{count, plural, one {# Foto} other {# Fotos}}"
 msgstr "{count, plural, one {# Foto} other {# Fotos}}"
 
-#. Part of the line in a device's head that counts its files per kind
-#. Part of the message after a clock was synced: how many files of one kind moved
-#: apps/desktop/src/renderer/rooms/material/kinds.ts
-#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
+#. A count of files of one kind, one item of a list of such counts (“2 Videos, 5 Fotos”)
+#: apps/desktop/src/renderer/i18n/kinds.ts
 msgid "{count, plural, one {# GPS-Spur} other {# GPS-Spuren}}"
 msgstr "{count, plural, one {# GPS-Spur} other {# GPS-Spuren}}"
 
-#. Part of the line in a device's head that counts its files per kind
-#. Part of the message after a clock was synced: how many files of one kind moved
-#: apps/desktop/src/renderer/rooms/material/kinds.ts
-#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
+#. A count of files of one kind, one item of a list of such counts (“2 Videos, 5 Fotos”)
+#: apps/desktop/src/renderer/i18n/kinds.ts
 msgid "{count, plural, one {# Notiz} other {# Notizen}}"
 msgstr "{count, plural, one {# Notiz} other {# Notizen}}"
 
@@ -159,17 +151,13 @@ msgstr "{count, plural, one {# Notiz} other {# Notizen}}"
 msgid "{count, plural, one {# Original} other {# Originale}} nicht gefunden: {labels}. Ihre Zeitbelege bleiben, wie sie sind."
 msgstr "{count, plural, one {# Original} other {# Originale}} nicht gefunden: {labels}. Ihre Zeitbelege bleiben, wie sie sind."
 
-#. Part of the line in a device's head that counts its files per kind
-#. Part of the message after a clock was synced: how many files of one kind moved
-#: apps/desktop/src/renderer/rooms/material/kinds.ts
-#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
+#. A count of files of one kind, one item of a list of such counts (“2 Videos, 5 Fotos”)
+#: apps/desktop/src/renderer/i18n/kinds.ts
 msgid "{count, plural, one {# Tagebuchscan} other {# Tagebuchscans}}"
 msgstr "{count, plural, one {# Tagebuchscan} other {# Tagebuchscans}}"
 
-#. Part of the line in a device's head that counts its files per kind
-#. Part of the message after a clock was synced: how many files of one kind moved
-#: apps/desktop/src/renderer/rooms/material/kinds.ts
-#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
+#. A count of files of one kind, one item of a list of such counts (“2 Videos, 5 Fotos”)
+#: apps/desktop/src/renderer/i18n/kinds.ts
 msgid "{count, plural, one {# Tonaufnahme} other {# Tonaufnahmen}}"
 msgstr "{count, plural, one {# Tonaufnahme} other {# Tonaufnahmen}}"
 
@@ -177,15 +165,13 @@ msgstr "{count, plural, one {# Tonaufnahme} other {# Tonaufnahmen}}"
 msgid "{count, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{count, plural, one {# Treffer} other {# Treffer}}"
 
-#. Part of the line in a device's head that counts its files per kind
-#. Part of the message after a clock was synced: how many files of one kind moved
-#: apps/desktop/src/renderer/rooms/material/kinds.ts
-#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
+#. A count of files of one kind, one item of a list of such counts (“2 Videos, 5 Fotos”)
+#: apps/desktop/src/renderer/i18n/kinds.ts
 msgid "{count, plural, one {# Video} other {# Videos}}"
 msgstr "{count, plural, one {# Video} other {# Videos}}"
 
-#. Part of the line in a device's head that counts its files per kind
-#: apps/desktop/src/renderer/rooms/material/kinds.ts
+#. A count of files of one kind, one item of a list of such counts (“2 Videos, 5 Fotos”)
+#: apps/desktop/src/renderer/i18n/kinds.ts
 msgid "{count, plural, one {# weitere Datei} other {# weitere Dateien}}"
 msgstr "{count, plural, one {# weitere Datei} other {# weitere Dateien}}"
 

@@ -4,7 +4,7 @@
  */
 import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts";
 import { FILTERS, type FilterId } from "./filter.ts";
-import { KINDS } from "./kinds.ts";
+import { KINDS } from "../../i18n/index.ts";
 
 /** A file as the list shows it. */
 interface ListedFile {

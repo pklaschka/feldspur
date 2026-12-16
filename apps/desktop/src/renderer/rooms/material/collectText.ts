@@ -7,7 +7,7 @@ import { msg, plural } from "@lingui/core/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { ImportWarning, ScanTally } from "@feldspur/media";
 import type { ImportResult } from "../../../shared/api.ts";
-import { KIND_COUNT, KINDS } from "./kinds.ts";
+import { KIND_COUNT, KINDS } from "../../i18n/index.ts";
 
 /** What was read, per kind, as a list in the reader's language: “2 Videos, 1 Tonaufnahme und 14 Fotos”. */
 export function formatTallyList(found: ScanTally, i18n: I18n): string {
