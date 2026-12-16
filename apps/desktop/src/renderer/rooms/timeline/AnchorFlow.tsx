@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { NOTIFYING_STEP } from "../../../shared/steps.ts";
+import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../../shared/steps.ts";
 import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import type { Platform } from "../../platform/index.ts";
@@ -75,10 +75,10 @@ export function AnchorFlow({ sessionView, device, onClose }: AnchorFlowProps) {
         note={note}
         onNoteChange={setNote}
         isPending={sessionChangeMutation.isPending}
-        onSetAnchor={(change) =>
+        onSetAnchor={({ stepName, change }) =>
           sessionChangeMutation.mutate(change, {
             onSuccess: (anchoredView) => {
-              setSyncedClockUndoMessageText(NOTIFYING_STEP.anchorSet, device.id, anchoredView, i18n);
+              setSyncedClockUndoMessageText(stepName, device.id, anchoredView, i18n);
               onClose(true);
             },
             onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
@@ -90,8 +90,14 @@ export function AnchorFlow({ sessionView, device, onClose }: AnchorFlowProps) {
   );
 }
 
-/** A change that sets the anchor: the call to the main process that the two panes describe. */
-type AnchorChange = (platform: Platform) => Promise<SessionView>;
+/**
+ * A change that sets the anchor: the call to the main process that the two panes describe, and the name of the step
+ * the main process labels it with, so the message after it says what moved.
+ */
+interface AnchorChange {
+  stepName: typeof NOTIFYING_STEP.anchorSet | typeof ROOM_ANNOUNCED_STEP.timeEntered;
+  change: (platform: Platform) => Promise<SessionView>;
+}
 
 // long-function: the two ways to know the time share the panes and the result; apart they would repeat each other.
 /**
@@ -137,7 +143,7 @@ function AnchorFlowBody(props: {
   const setAnchor = () => {
     if (isFromRecording && chosenReferencePoint) {
       const anchorInput = toAnchorInput(deviceClockPoint, chosenReferencePoint, anchorPrecision, note);
-      props.onSetAnchor((platform) => platform.addAnchor(anchorInput));
+      props.onSetAnchor({ stepName: NOTIFYING_STEP.anchorSet, change: (platform) => platform.addAnchor(anchorInput) });
     } else if (!isFromRecording) {
       const timeEvidenceInput = createObservedTimeEvidenceInput(
         deviceClockPoint,
@@ -146,7 +152,10 @@ function AnchorFlowBody(props: {
         observedTimePrecision,
         note,
       );
-      props.onSetAnchor((platform) => platform.addTimeEvidence(timeEvidenceInput));
+      props.onSetAnchor({
+        stepName: ROOM_ANNOUNCED_STEP.timeEntered,
+        change: (platform) => platform.addTimeEvidence(timeEvidenceInput),
+      });
     }
   };
   const sharedAnchorFlowResultProps = {

@@ -42,7 +42,7 @@ import {
 import { getSessionView } from "../view.ts";
 import { findUnreachableSourcesForAnalysis } from "../originals.ts";
 import { analyzing, getCurrentStore, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
-import { NOTIFYING_STEP } from "../../shared/steps.ts";
+import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
 import { busy, defineErrors, type ErrorsOf, input, outside, state, toWire } from "@feldspur/core/errors";
 
@@ -258,7 +258,7 @@ export function registerSyncIpc(): void {
     },
     (s, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(s, input),
   );
-  handleSessionChange(IPC.addTimeEvidence, "Uhrzeit eingetragen", (s, input: TimeEvidenceInput) =>
+  handleSessionChange(IPC.addTimeEvidence, ROOM_ANNOUNCED_STEP.timeEntered, (s, input: TimeEvidenceInput) =>
     addTimeEvidence(s, input),
   );
 

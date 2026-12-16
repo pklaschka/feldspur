@@ -5,7 +5,7 @@
  */
 import { i18n } from "@lingui/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { NOTIFYING_STEP } from "../src/shared/steps.ts";
+import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../src/shared/steps.ts";
 import type { SessionView, SourceView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import {
@@ -216,9 +216,9 @@ describe("the message after accepting a suggestion", () => {
     expect(getToasts()[0]).toContain("Vorschlag übernommen: Handy Testperson A");
   });
 
-  it("drops the sentences when the step that shows up raises no message", async () => {
-    // Given: the history names a step without a message
-    await openWithHistory(async () => VIEW_WITH_SYNCED_PHONE, "Uhrzeit eingetragen");
+  it("drops the sentences when another step shows up, which raises no message of its own", async () => {
+    // Given: the history names another step, one that shows only what its room says about it
+    await openWithHistory(async () => VIEW_WITH_SYNCED_PHONE, ROOM_ANNOUNCED_STEP.timeEntered);
 
     // When
     await click([...getPhoneRow().querySelectorAll("button")].find((button) => button.textContent === "Übernehmen"));
@@ -307,6 +307,47 @@ describe("the message after the other ways that sync a clock", () => {
     await click(getButton(getTaskPanel(), "Anker setzen"));
 
     // Then
+    expect(getToasts()).toHaveLength(1);
+    expect(document.querySelector("[data-toast] strong")!.textContent).toBe("Fotos Gehege geht 1:03 nach.");
+    expect(getToasts()[0]).toContain(`${cameraFiles.length} Fotos liegen jetzt 1:03 Min. später.`);
+    expect(getToasts()[0]).toContain("Rückgängig");
+  });
+
+  it("says how the clock goes and what moved after an anchor is set by a time read in a photo", async () => {
+    // Given: the time read in the photo puts the photos' clock 1:03 behind, so their files lie 1:03 later
+    const cameraFiles = VIEW.sources.filter(
+      (source) => source.deviceId === "camera" && source.startPlainDateTimeMs !== null,
+    );
+    const viewWithSyncedCamera: SessionView = {
+      ...VIEW,
+      devices: VIEW.devices.map((device) =>
+        device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "manual" } : device,
+      ),
+      sources: VIEW.sources.map((source) =>
+        cameraFiles.includes(source)
+          ? { ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! + 63_000 }
+          : source,
+      ),
+    };
+    viewWithSyncedCamera.placementsBeforeChange = getPlacementsBeforeChange(VIEW.sources, viewWithSyncedCamera.sources);
+    const history = getCallsWithHistory(ROOM_ANNOUNCED_STEP.timeEntered);
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW,
+      addTimeEvidence: async () => history.changed(viewWithSyncedCamera),
+      historyState: history.historyState,
+    });
+    await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
+    await click(
+      [...getTaskPanel().querySelectorAll("label")]
+        .find((label) => label.textContent === "Uhrzeit ist zu sehen oder zu hören")!
+        .querySelector("input"),
+    );
+    await type(getTaskPanel().querySelector('input[inputmode="numeric"]')!, "10:20:47");
+
+    // When
+    await click(getButton(getTaskPanel(), "Anker setzen"));
+
+    // Then: the same message as after an anchor with two points
     expect(getToasts()).toHaveLength(1);
     expect(document.querySelector("[data-toast] strong")!.textContent).toBe("Fotos Gehege geht 1:03 nach.");
     expect(getToasts()[0]).toContain(`${cameraFiles.length} Fotos liegen jetzt 1:03 Min. später.`);

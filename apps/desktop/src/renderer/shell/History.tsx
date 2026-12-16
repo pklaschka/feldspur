@@ -31,6 +31,8 @@ import { getStepName, showsUndoMessage, placeOfTarget } from "./history.ts";
  *
  * - after a step that replaces asking beforehand (such as “Quelle entfernt”): the step's name with “Rückgängig”, or,
  *   where the room that made the step left sentences about it (`takePendingUndoMessageText`), those sentences;
+ * - after a step that shows a message only when its room has something to say (`ROOM_ANNOUNCED_STEP`, such as the
+ *   time read in a photo for “Anker setzen”): the room's sentences with “Rückgängig”, else nothing;
  * - after undo or redo: what was undone or redone, with the way back and, if the spot is in the open session, “Zeigen”;
  * - when a step cannot be taken back right now: the reason.
  *
@@ -97,9 +99,11 @@ export function History() {
     seen.current = history.serial;
     if (before === null || history.serial <= before) return;
     // The room that made the step may have left sentences that say more than the step's name. They are taken with
-    // every new step, also one without a message (“Uhrzeit eingetragen”), so they cannot turn up after a later step.
+    // every new step, also one that shows nothing, so they cannot turn up after a later step. A step of
+    // `ROOM_ANNOUNCED_STEP` shows the room's sentences only.
     const undoMessageText = takePendingUndoMessageText(getStepName(history.undo ?? ""));
-    if (history.undo && showsUndoMessage(history.undo)) announceStep(history.undo, undoMessageText);
+    if (history.undo && (showsUndoMessage(history.undo) || undoMessageText))
+      announceStep(history.undo, undoMessageText);
   }, [history]);
   return null;
 }
