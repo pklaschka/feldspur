@@ -26,20 +26,10 @@ import {
 import { getExportingSessionId } from "../export.ts";
 import { updateSessionDetails } from "../session.ts";
 import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
-import {
-  linkFollowUps,
-  mergeDevices,
-  moveSource,
-  moveSources,
-  removeDevice,
-  removeSource,
-  removeSources,
-  setDevicePerson,
-  setFollows,
-  setPartOf,
-  setSourceKind,
-  setSourcesKind,
-} from "../sources.ts";
+import { mergeDevices, removeDevice, setDevicePerson } from "../devices.ts";
+import { linkFollowUps, setFollows } from "../follow-ups.ts";
+import { setPartOf, setSourceKind, setSourcesKind } from "../page-images.ts";
+import { moveSource, moveSources, removeSource, removeSources } from "../sources.ts";
 import { getSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
 import {

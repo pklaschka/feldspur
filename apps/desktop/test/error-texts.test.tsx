@@ -87,8 +87,8 @@ describe("texts for the codes", () => {
     code                                     | values                       | title                                               | note
     ${"main/session.dateFormat"}             | ${{ given: "12.3." }}        | ${"Datum bitte als JJJJ-MM-TT, nicht „12.3.“."}     | ${null}
     ${"main/ipc/sessions.deleteWhileImport"} | ${{}}                        | ${"In diesen Einsatz wird gerade eingesammelt."}    | ${"Bitte warten oder abbrechen, dann löschen."}
-    ${"main/sources.hasDiaryEntries"}        | ${{ label: "F3", count: 1 }} | ${"F3 hat einen Tagebucheintrag."}                  | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
-    ${"main/sources.hasDiaryEntries"}        | ${{ label: "F3", count: 4 }} | ${"F3 hat 4 Tagebucheinträge."}                     | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
+    ${"main/page-images.hasDiaryEntries"}    | ${{ label: "F3", count: 1 }} | ${"F3 hat einen Tagebucheintrag."}                  | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
+    ${"main/page-images.hasDiaryEntries"}    | ${{ label: "F3", count: 4 }} | ${"F3 hat 4 Tagebucheinträge."}                     | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
     ${"media/write-check.fileOpenElsewhere"} | ${{ file: "Tag.docx" }}      | ${/^„Tag.docx“ ist noch in einem anderen Programm/} | ${"Bitte dort schließen und erneut ausgeben."}
   `("$code with $values reads as “$title”", ({ code, values, title, note }) => {
     const shown = getShownError(createFailure(code, "state", values), i18n);

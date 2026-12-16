@@ -1,6 +1,7 @@
 /**
- * Maintaining sources and devices (`apps/desktop/src/main/sources.ts`): remove, assign to another device, merge
- * devices, join images into a page, detect follow-up recordings. Checked against the main process, without UI.
+ * Maintaining sources and devices (`apps/desktop/src/main/sources.ts`, `devices.ts`, `page-images.ts`,
+ * `follow-ups.ts`): remove, assign to another device, merge devices, join images into a page, detect follow-up
+ * recordings. Checked against the main process, without UI.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,20 +9,10 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createEntry, patchEntry } from "../src/main/diary.ts";
-import {
-  linkFollowUps,
-  mergeDevices,
-  moveSource,
-  moveSources,
-  removeDevice,
-  removeSource,
-  removeSources,
-  setDevicePerson,
-  setFollows,
-  setPartOf,
-  setSourceKind,
-  setSourcesKind,
-} from "../src/main/sources.ts";
+import { mergeDevices, removeDevice, setDevicePerson } from "../src/main/devices.ts";
+import { linkFollowUps, setFollows } from "../src/main/follow-ups.ts";
+import { setPartOf, setSourceKind, setSourcesKind } from "../src/main/page-images.ts";
+import { moveSource, moveSources, removeSource, removeSources } from "../src/main/sources.ts";
 import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
@@ -242,8 +233,8 @@ describe("Maintaining sources", () => {
     setPartOf(store, p1b.id, p1.id);
     expect(store.getSource(p1b.id)).toMatchObject({ partOf: p1.id, deviceId: diaryA.id, kind: "diary" });
     // When: a page is to be attached to itself or audio to a page, the app rejects it
-    expect(() => setPartOf(store, p1.id, p1b.id)).toThrow("main/sources.partOfSelf");
-    expect(() => setPartOf(store, a1.id, p1.id)).toThrow("main/sources.onlyImagesJoin");
+    expect(() => setPartOf(store, p1.id, p1b.id)).toThrow("main/page-images.partOfSelf");
+    expect(() => setPartOf(store, a1.id, p1.id)).toThrow("main/page-images.onlyImagesJoin");
     // When: the link is undone, the image stands alone again
     setPartOf(store, p1b.id, null);
     expect(store.getSource(p1b.id).partOf).toBeNull();
@@ -288,9 +279,9 @@ describe("Maintaining sources", () => {
     setFollows(store, a2.id, a1.id);
     setFollows(store, a3.id, a2.id);
     // When: this would create a cycle, a second continuation or a photo, the app rejects it
-    expect(() => setFollows(store, a1.id, a3.id)).toThrow("main/sources.followCycle");
-    expect(() => setFollows(store, a3.id, a1.id)).toThrow("main/sources.alreadyFollowed");
-    expect(() => setFollows(store, p1.id, a1.id)).toThrow("main/sources.onlyAvFollow");
+    expect(() => setFollows(store, a1.id, a3.id)).toThrow("main/follow-ups.followCycle");
+    expect(() => setFollows(store, a3.id, a1.id)).toThrow("main/follow-ups.alreadyFollowed");
+    expect(() => setFollows(store, p1.id, a1.id)).toThrow("main/follow-ups.onlyAvFollow");
     // When: the continuation is undone, a3 stands alone
     setFollows(store, a3.id, null);
     expect(store.getSource(a3.id).continuesSourceId).toBeNull();
@@ -350,7 +341,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(page).toMatchObject({ kind: "diary", label: "T-01", deviceId: devices[0]!.id });
     expect(store.getSource(part.id)).toMatchObject({ kind: "diary", label: "T-02", deviceId: devices[0]!.id });
     // When: only the additional image is to become a photo, the app rejects it
-    expect(() => setSourceKind(store, part.id, "photo")).toThrow("main/sources.kindFromMainPage");
+    expect(() => setSourceKind(store, part.id, "photo")).toThrow("main/page-images.kindFromMainPage");
 
     // When: undone, everything is as before, the phone is the reference clock again
     expect(store.history.undo()).toBe("Bildart geändert");
@@ -401,7 +392,10 @@ describe("treating an image as a diary page or a photo", () => {
     patchEntry(store, entry.id, { notedAtPlainTimeString: "14:30" });
     expect(getSourceView().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
     expect(() => setSourceKind(store, photo.id, "photo")).toThrow(
-      expect.objectContaining({ code: "main/sources.hasDiaryEntries", params: expect.objectContaining({ count: 1 }) }),
+      expect.objectContaining({
+        code: "main/page-images.hasDiaryEntries",
+        params: expect.objectContaining({ count: 1 }),
+      }),
     );
 
     // When: the note is deleted and the page becomes a photo again
@@ -442,6 +436,6 @@ describe("treating an image as a diary page or a photo", () => {
 
   it("only photos and diary pages can be switched", () => {
     const { a1 } = seed();
-    expect(() => setSourceKind(store, a1.id, "diary")).toThrow("main/sources.onlyImagesSwitch");
+    expect(() => setSourceKind(store, a1.id, "diary")).toThrow("main/page-images.onlyImagesSwitch");
   });
 });

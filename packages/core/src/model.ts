@@ -40,7 +40,7 @@ export type Role = z.infer<typeof Role>;
  * and the shape on the timeline: “video” and “audio” are ranges, everything else points in time. “diary” = diary scan
  * (image or PDF), “note” = text file, “gps” = track recording. Detected from file extension and name when collecting
  * (`packages/media/src/classify.ts`); photo and diary scan can be switched by hand (`setSourceKind` in
- * `apps/desktop/src/main/sources.ts`).
+ * `apps/desktop/src/main/page-images.ts`).
  */
 export const SourceKind = z.enum(["video", "audio", "photo", "diary", "note", "gps", "other"]);
 export type SourceKind = z.infer<typeof SourceKind>;
