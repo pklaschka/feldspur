@@ -21,12 +21,18 @@ import { useMutation } from "@tanstack/react-query";
 import { CALENDAR_KINDS, getCalendarAxis, formatHourLabel, type CalendarKind } from "@feldspur/media/field-calendar";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../errors/index.ts";
 import { readStored, usePlatform, writeStored } from "../platform/index.ts";
 import { Button, toCSSVars, Sheet, Switch } from "../ui/index.ts";
-import { getCalendarDays, formatFromDayStartMsLabel, placeGroups, getAxisPercent, type Axis } from "./calendar.ts";
+import {
+  getCalendarDays,
+  formatFromDayStartMsLabel,
+  groupSessionsByPlace,
+  getAxisPercent,
+  type Axis,
+} from "./calendar.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { CalendarRow } from "./CalendarRow.tsx";
 import styles from "./FieldCalendar.module.css";
@@ -49,105 +55,174 @@ const KIND_LABEL = {
  * the shared axis and the legend.
  *
  * @param props.sessions All sessions, by date.
- * @param props.skipped Ids of the sessions without a tick: they do not count in key figures and graphic.
+ * @param props.skippedSessionIds Ids of the sessions without a tick: they do not count in key figures and graphic.
  * @param props.onToggle Sets or removes a session's tick.
  * @param props.onOpenAt Opens a session's timeline at a time as the timeline counts it (local ms); `undefined` just
  *   opens it.
  */
-// long-function: head, axis, rows and legend share the axis and the choice; apart they would pass both around
 export function FieldCalendar(props: {
   sessions: readonly OverviewSession[];
-  skipped: ReadonlySet<string>;
-  onToggle: (sessionId: string, chosen: boolean) => void;
+  skippedSessionIds: ReadonlySet<string>;
+  onToggle: (sessionId: string, isChosen: boolean) => void;
   onOpenAt: (sessionId: string, plainDateTimeMs: PlainDateTimeMs | undefined) => void;
 }) {
-  const { i18n, t } = useLingui();
+  const { t } = useLingui();
   const platform = usePlatform();
-  const { sessions, skipped } = props;
-  const [byPlace, setByPlace] = useState(() => readStored(BY_PLACE_KEY) === "1");
-  const groups = byPlace ? placeGroups(sessions) : [{ place: null, sessions: [...sessions] }];
+  const { sessions, skippedSessionIds } = props;
+  const [isGroupedByPlace, setIsGroupedByPlace] = useState(() => readStored(BY_PLACE_KEY) === "1");
+  const sessionGroups = isGroupedByPlace ? groupSessionsByPlace(sessions) : [{ place: null, sessions: [...sessions] }];
   // The axis spans all days, so it stays put while ticks are set and removed.
   const axis = getCalendarAxis(getCalendarDays(sessions));
-  const shown = groups.flatMap((group) => group.sessions).filter((session) => !skipped.has(session.sessionId));
+  const chosenSessions = sessionGroups
+    .flatMap((sessionGroup) => sessionGroup.sessions)
+    .filter((session) => !skippedSessionIds.has(session.sessionId));
   const saveMutation = useMutation({
     // In the order shown, so grouped by place if that is on.
-    mutationFn: () => platform.saveFieldCalendar(getCalendarDays(shown)),
+    mutationFn: () => platform.saveFieldCalendar(getCalendarDays(chosenSessions)),
   });
-  // The clock time under the pointer: one line through all days. Set as a variable on the list, so moving the pointer
-  // redraws no row. `axisFraction` is the place on the axis from 0 (left edge) to 1 (right edge), as `CalendarRow`
-  // reports it.
-  const days = useRef<HTMLUListElement>(null);
-  const showHoverAt = (axisFraction: number | null) => {
-    const list = days.current;
-    if (!list) return;
-    if (axisFraction === null) return void delete list.dataset.hover;
-    list.dataset.hover = "";
-    list.style.setProperty("--pointer-axis-percent", `${axisFraction * 100}%`);
-    const pointerLabelElement = list.querySelector("[data-pointer-label]");
-    if (pointerLabelElement)
-      pointerLabelElement.textContent = formatFromDayStartMsLabel(
-        axis.startFromDayStartMs + axisFraction * (axis.endFromDayStartMs - axis.startFromDayStartMs),
-      );
-  };
+  const { dayListRef, showHoverAt } = usePointerLine(axis);
   return (
     <Sheet
       className={styles.fieldCalendar}
       heading={t({ comment: "Heading of the field calendar on the project overview", message: "Feldkalender" })}
       description={<Trans>Ein Klick in eine Spur öffnet die Zeitachse des Einsatzes an dieser Uhrzeit.</Trans>}
       actions={
-        <div className={styles.tools}>
-          <Switch
-            checked={byPlace}
-            onChange={(on) => {
-              setByPlace(on);
-              writeStored(BY_PLACE_KEY, on ? "1" : "0");
-            }}
-          >
-            <Trans comment="Field calendar: switch that groups the sessions by their place">Nach Ort gruppieren</Trans>
-          </Switch>
-          <Button
-            size="sm"
-            disabled={shown.length === 0 || saveMutation.isPending}
-            onClick={() => saveMutation.mutate()}
-          >
-            <Trans comment="Field calendar: saves the calendar as an SVG file">Als Grafik speichern…</Trans>
-          </Button>
-        </div>
+        <FieldCalendarTools
+          isGroupedByPlace={isGroupedByPlace}
+          onGroupedByPlaceChange={(isOn) => {
+            setIsGroupedByPlace(isOn);
+            writeStored(BY_PLACE_KEY, isOn ? "1" : "0");
+          }}
+          canSave={chosenSessions.length > 0 && !saveMutation.isPending}
+          onSave={() => saveMutation.mutate()}
+        />
       }
     >
       {saveMutation.error && <ErrorNote error={saveMutation.error} />}
       <Saved path={saveMutation.data ?? null} />
-      <ul ref={days} className={styles.days}>
-        <AxisRow axis={axis} />
-        {groups.map((group) => [
-          group.place !== null && (
-            <PlaceHeading key={`place:${group.place}`} place={group.place} sessionCount={group.sessions.length} />
-          ),
-          ...group.sessions.map((session) => (
-            <CalendarRow
-              key={session.sessionId}
-              session={session}
-              axis={axis}
-              chosen={!skipped.has(session.sessionId)}
-              onToggle={(chosen) => props.onToggle(session.sessionId, chosen)}
-              onOpenAt={(plainDateTimeMs) => props.onOpenAt(session.sessionId, plainDateTimeMs)}
-              onHover={showHoverAt}
-            />
-          )),
-        ])}
-      </ul>
-      <p className={styles.legend}>
-        {CALENDAR_KINDS.map((kind) => (
-          <span key={kind} className={styles.kind}>
-            <CalendarMarkSign kind={kind} legend />
-            {i18n._(KIND_LABEL[kind])}
-          </span>
-        ))}
-        <span className={styles.rule}>
-          <Trans>Einsätze mit Häkchen gehen in Kennwerte und Grafik ein.</Trans>
-        </span>
-      </p>
+      <CalendarDays
+        ref={dayListRef}
+        sessionGroups={sessionGroups}
+        axis={axis}
+        skippedSessionIds={skippedSessionIds}
+        onToggle={props.onToggle}
+        onOpenAt={props.onOpenAt}
+        onHover={showHoverAt}
+      />
+      <FieldCalendarLegend />
     </Sheet>
+  );
+}
+
+/**
+ * The list of days: the row of hours, then one row per session, under a heading per place when grouped by place.
+ *
+ * @param props.ref The list, on which the line under the pointer is drawn (`usePointerLine`).
+ * @param props.onHover Called with the place of the pointer on the axis (0 to 1), `null` once it leaves a track.
+ */
+function CalendarDays({
+  ref,
+  sessionGroups,
+  axis,
+  skippedSessionIds,
+  onToggle,
+  onOpenAt,
+  onHover,
+}: {
+  ref: RefObject<HTMLUListElement | null>;
+  sessionGroups: readonly { place: string | null; sessions: readonly OverviewSession[] }[];
+  axis: Axis;
+  skippedSessionIds: ReadonlySet<string>;
+  onToggle: (sessionId: string, isChosen: boolean) => void;
+  onOpenAt: (sessionId: string, plainDateTimeMs: PlainDateTimeMs | undefined) => void;
+  onHover: (axisFraction: number | null) => void;
+}) {
+  return (
+    <ul ref={ref} className={styles.days}>
+      <AxisRow axis={axis} />
+      {sessionGroups.map((sessionGroup) => [
+        sessionGroup.place !== null && (
+          <PlaceHeading
+            key={`place:${sessionGroup.place}`}
+            place={sessionGroup.place}
+            sessionCount={sessionGroup.sessions.length}
+          />
+        ),
+        ...sessionGroup.sessions.map((session) => (
+          <CalendarRow
+            key={session.sessionId}
+            session={session}
+            axis={axis}
+            chosen={!skippedSessionIds.has(session.sessionId)}
+            onToggle={(isChosen) => onToggle(session.sessionId, isChosen)}
+            onOpenAt={(plainDateTimeMs) => onOpenAt(session.sessionId, plainDateTimeMs)}
+            onHover={onHover}
+          />
+        )),
+      ])}
+    </ul>
+  );
+}
+
+/**
+ * The clock time under the pointer: one line through all days. Set as a variable on the list, so moving the pointer
+ * redraws no row.
+ *
+ * @returns The ref for the list of days, and `showHoverAt(axisFraction)`, which places the line at the place on the
+ *   axis from 0 (left edge) to 1 (right edge), as `CalendarRow` reports it, or hides it for `null`.
+ */
+function usePointerLine(axis: Axis) {
+  const dayListRef = useRef<HTMLUListElement>(null);
+  const showHoverAt = (axisFraction: number | null) => {
+    const dayList = dayListRef.current;
+    if (!dayList) return;
+    if (axisFraction === null) return void delete dayList.dataset.hover;
+    dayList.dataset.hover = "";
+    dayList.style.setProperty("--pointer-axis-percent", `${axisFraction * 100}%`);
+    const pointerLabelElement = dayList.querySelector("[data-pointer-label]");
+    if (pointerLabelElement)
+      pointerLabelElement.textContent = formatFromDayStartMsLabel(
+        axis.startFromDayStartMs + axisFraction * (axis.endFromDayStartMs - axis.startFromDayStartMs),
+      );
+  };
+  return { dayListRef, showHoverAt };
+}
+
+/** The head of the calendar: the switch “Nach Ort gruppieren” and the button that saves the graphic. */
+function FieldCalendarTools(props: {
+  isGroupedByPlace: boolean;
+  onGroupedByPlaceChange: (isOn: boolean) => void;
+  /** Whether there is a ticked session to draw and no save is running. */
+  canSave: boolean;
+  onSave: () => void;
+}) {
+  return (
+    <div className={styles.tools}>
+      <Switch checked={props.isGroupedByPlace} onChange={props.onGroupedByPlaceChange}>
+        <Trans comment="Field calendar: switch that groups the sessions by their place">Nach Ort gruppieren</Trans>
+      </Switch>
+      <Button size="sm" disabled={!props.canSave} onClick={props.onSave}>
+        <Trans comment="Field calendar: saves the calendar as an SVG file">Als Grafik speichern…</Trans>
+      </Button>
+    </div>
+  );
+}
+
+/** The legend below the rows: the sign of each kind with its name, and what a tick means. */
+function FieldCalendarLegend() {
+  const { i18n } = useLingui();
+  return (
+    <p className={styles.legend}>
+      {CALENDAR_KINDS.map((kind) => (
+        <span key={kind} className={styles.kind}>
+          <CalendarMarkSign kind={kind} legend />
+          {i18n._(KIND_LABEL[kind])}
+        </span>
+      ))}
+      <span className={styles.rule}>
+        <Trans>Einsätze mit Häkchen gehen in Kennwerte und Grafik ein.</Trans>
+      </span>
+    </p>
   );
 }
 

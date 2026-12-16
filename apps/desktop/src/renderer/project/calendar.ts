@@ -26,15 +26,17 @@ export function getCalendarDays(sessions: readonly OverviewSession[]): CalendarD
  * @returns One group per place in the order of each place's first day, the group without a place last; inside a
  *   group the sessions keep their order.
  */
-export function placeGroups(sessions: readonly OverviewSession[]): { place: string; sessions: OverviewSession[] }[] {
-  const byPlace = new Map<string, OverviewSession[]>();
+export function groupSessionsByPlace(
+  sessions: readonly OverviewSession[],
+): { place: string; sessions: OverviewSession[] }[] {
+  const sessionsByPlace = new Map<string, OverviewSession[]>();
   for (const session of sessions) {
-    const key = session.place.trim();
-    byPlace.set(key, [...(byPlace.get(key) ?? []), session]);
+    const place = session.place.trim();
+    sessionsByPlace.set(place, [...(sessionsByPlace.get(place) ?? []), session]);
   }
-  return [...byPlace.entries()]
+  return [...sessionsByPlace.entries()]
     .sort(([placeA], [placeB]) => Number(placeA === "") - Number(placeB === ""))
-    .map(([place, list]) => ({ place, sessions: list }));
+    .map(([place, placeSessions]) => ({ place, sessions: placeSessions }));
 }
 
 /**

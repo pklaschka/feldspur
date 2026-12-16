@@ -57,12 +57,12 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
     <div className={styles.overview}>
       <FieldCalendar
         sessions={sessions}
-        skipped={skipped}
-        onToggle={(sessionId, chosen) => {
-          const next = new Set(skipped);
-          if (chosen) next.delete(sessionId);
-          else next.add(sessionId);
-          setSkipped(next);
+        skippedSessionIds={skipped}
+        onToggle={(sessionId, isChosen) => {
+          const changedSkipped = new Set(skipped);
+          if (isChosen) changedSkipped.delete(sessionId);
+          else changedSkipped.add(sessionId);
+          setSkipped(changedSkipped);
         }}
         onOpenAt={(sessionId, plainDateTimeMs) =>
           void navigate({
