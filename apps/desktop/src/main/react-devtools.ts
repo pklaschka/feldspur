@@ -19,8 +19,8 @@ const WAIT_SECONDS = 15;
 const WAIT_DURATION_MS = toMilliseconds({ seconds: WAIT_SECONDS });
 
 /**
- * Loads the extension; without network on the first start, or when it takes longer than `WAIT_DURATION_MS`, development goes
- * on without it.
+ * Loads the extension; without network on the first start, or when it takes longer than `WAIT_DURATION_MS`, development
+ * goes on without it.
  *
  * Resolves only once the extension's service worker runs: the worker registers the script that announces React to the
  * panel, and a page loaded before that shows “this page doesn't have React” until it is reloaded.
