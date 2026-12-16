@@ -79,6 +79,7 @@ function groupDevices(devices: CarriedDevice[]): ResearcherView["devices"] {
 export function getResearchers(store: ProjectStore): ResearcherView[] {
   const devices = getCarriedDevices(store);
   const entered = parsePeople(getProjectDataset(store).creators).map((person) => person.name);
+  const presentSessionIds = store.getPresentSessionIdsByPerson();
   return store.listPersons().map((person) => {
     const own = devices.filter((device) => device.personId === person.id);
     return {
@@ -88,6 +89,7 @@ export function getResearchers(store: ProjectStore): ResearcherView[] {
       orcid: person.orcid,
       note: person.role,
       creator: entered.length ? entered.includes(person.name) : own.length > 0,
+      presentSessionIds: presentSessionIds.get(person.id) ?? [],
       devices: groupDevices(own),
     };
   });

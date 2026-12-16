@@ -7,7 +7,8 @@ import type { CitationInfo, ProjectInfo, ProjectSession, RecentProject, SessionV
 import { ANCHORS, getSessionPlainDateTimeMs, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
 import { toMilliseconds } from "@feldspur/core/time";
 
-const createProjectSession = (id: string, title: string, date: string): ProjectSession => ({
+/** A session of the sample project, at the zoo in Berlin, without extra fields or dataset details of its own. */
+export const createProjectSession = (id: string, title: string, date: string): ProjectSession => ({
   id,
   title,
   date,
@@ -43,13 +44,23 @@ const createRecentProject = (name: string, missing = false): RecentProject => ({
   openedAt: "2026-09-21T16:40:00Z",
   folder: "~/Forschung",
   missing,
+  lastPlace: null,
 });
 
 /** Recently opened projects: the open one first, two others and one whose file is gone. */
 export const RECENT: readonly RecentProject[] = [
-  createRecentProject("Zoo"),
-  createRecentProject("Otter-Test"),
-  createRecentProject("Lehrforschung Sommersemester"),
+  {
+    ...createRecentProject("Zoo"),
+    lastPlace: {
+      kind: "session",
+      sessionId: SESSION_ID,
+      room: "transcription",
+      sessionTitle: "Zoo, erster Tag",
+      sessionPlainDateString: "2026-09-14",
+    },
+  },
+  { ...createRecentProject("Otter-Test"), lastPlace: { kind: "project", part: "log" } },
+  { ...createRecentProject("Lehrforschung Sommersemester"), lastPlace: { kind: "overview" } },
   createRecentProject("Verschwunden", true),
 ];
 

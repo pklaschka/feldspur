@@ -26,6 +26,8 @@ const REPLIES: Partial<Platform> = {
   getSession: async (sessionId) => createSessionView(sessionId),
   setMenu: async () => {},
   onMenuCommand: () => () => {},
+  takeOpenErrorFromOutside: async () => null,
+  setNativeTexts: async () => {},
 };
 
 /**
@@ -51,7 +53,6 @@ export function createEmptyOverview(project: ProjectInfo | null): ProjectOvervie
   return {
     citation: { version: "0.6.0", released: "2026-12-01", versionDoi: null },
     dataset: {},
-    researchers: [],
     sessions: (project?.sessions ?? []).map((session) => ({
       sessionId: session.id,
       title: session.title,

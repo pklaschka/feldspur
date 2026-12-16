@@ -89,16 +89,7 @@ export function ReferencePointPane(props: ReferencePointPaneProps) {
           />
         )
       }
-      timeAtPoint={
-        isFromRecording ? (
-          <RecordingTimeAtPoint referencePoint={referencePoint} />
-        ) : (
-          <Trans comment="Hint in the second pane of “Anker setzen” beside the field for a time that is read or heard">
-            Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie
-            kennst.
-          </Trans>
-        )
-      }
+      timeAtPoint={isFromRecording ? <RecordingTimeAtPoint referencePoint={referencePoint} /> : <ObservedTimeHint />}
     />
   );
 }
@@ -175,6 +166,15 @@ function ObservedTimeField(props: {
     >
       <PlainTimeInput seconds value={props.observedPlainTimeString} onChange={props.onChange} />
     </Field>
+  );
+}
+
+/** The hint beside the field for a time that is read or heard: what to type there. */
+function ObservedTimeHint() {
+  return (
+    <Trans comment="Hint in the second pane of “Anker setzen” beside the field for a time that is read or heard">
+      Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt wird, mit Sekunden, wenn du sie kennst.
+    </Trans>
   );
 }
 

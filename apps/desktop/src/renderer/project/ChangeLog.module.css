@@ -5,8 +5,9 @@
  */
 @layer app {
   .changeLog {
-    /* The moment of a step, as wide as its longest form (date and time). */
+    /* The moment of a step, as wide as its longest form (date and time); the session it concerns beside it. */
     --at-width: 10.5rem;
+    --session-width: 11rem;
     /* A change's fields: the column of their names, and rows a little apart, closer than a step of the grid. */
     --field-name-width: 9rem;
     --field-gap: 2px;
@@ -25,8 +26,13 @@
     }
   }
 
+  /* Says that nothing is there or nothing fits; takes no room while it says nothing. */
   .none {
     color: var(--muted);
+
+    &:empty {
+      display: none;
+    }
   }
 
   .steps {
@@ -74,6 +80,16 @@
     color: var(--muted);
     font-size: var(--text-small);
     font-variant-numeric: tabular-nums;
+  }
+
+  .session {
+    flex: none;
+    inline-size: var(--session-width);
+    overflow: hidden;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .label {

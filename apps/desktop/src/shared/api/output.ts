@@ -57,8 +57,11 @@ export interface ProjectExportSession {
   outcome: "written" | "unchanged" | "empty" | "held" | "failed" | "cancelled" | "pending";
   /** Name of the subfolder if the session lies in the project folder. */
   folder?: string;
-  /** For “held”: what the originals check found, in one sentence. */
-  detail?: string;
+  /**
+   * For “held”: what the originals check found, as numbers of originals; `blockingCount` are missing or unreadable,
+   * `warningCount` changed or missing in a way that “Trotzdem ausgeben” (export anyway) may accept.
+   */
+  originalsCheckCounts?: { blockingCount: number; warningCount: number };
   /** For “failed”: the error; the UI shows it like any error. */
   error?: WireError;
   /**

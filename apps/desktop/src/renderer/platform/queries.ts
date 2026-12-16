@@ -131,11 +131,13 @@ const LOG_PAGE = 50;
 /**
  * The project's change log, newest steps first, page by page. Its key lies below that of the history, so it is asked
  * anew after every change, like the history.
+ *
+ * @param filter Only the steps of one session, only those that contain a text; each filter has its own pages.
  */
-export function getChangeLogQuery(platform: Platform) {
+export function getChangeLogQuery(platform: Platform, filter: { sessionId?: string; query?: string } = {}) {
   return infiniteQueryOptions({
-    queryKey: [...HISTORY_KEY, "log"],
-    queryFn: ({ pageParam }) => platform.changeLog({ limit: LOG_PAGE, before: pageParam }),
+    queryKey: [...HISTORY_KEY, "log", filter],
+    queryFn: ({ pageParam }) => platform.changeLog({ limit: LOG_PAGE, before: pageParam, ...filter }),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (last) => (last.length === LOG_PAGE ? last.at(-1)?.step : undefined),
     staleTime: 0,

@@ -226,6 +226,39 @@ export class History {
     return [...stepByNumber.values()];
   }
 
+  /**
+   * Number and time (ISO, UTC, of its first change) of every step in the permanent log, oldest first, without labels
+   * and changes: for placing steps between two moments. One query that reads every log row but parses none.
+   */
+  getLoggedStepTimes(): { step: number; at: string }[] {
+    if (!this.logging) return [];
+    this.settle();
+    return this.sqlite
+      .prepare(`SELECT step, min(at) AS at FROM main.${LOG_TABLE} WHERE step IS NOT NULL GROUP BY step ORDER BY step`)
+      .all() as { step: number; at: string }[];
+  }
+
+  /**
+   * Every logged change to one table, oldest first, without their steps: for questions about rows across the whole
+   * log, such as which session a source belonged to before it was deleted. One query over the log; the changes of
+   * other tables are not read.
+   */
+  getLoggedChanges(table: string): ChangeEntry[] {
+    if (!this.logging) return [];
+    this.settle();
+    const rows = this.sqlite
+      .prepare(`SELECT op, row_key, before, after FROM main.${LOG_TABLE} WHERE table_name = ? ORDER BY id`)
+      .all(table) as { op: ChangeEntry["op"]; row_key: string; before: string | null; after: string | null }[];
+    const parse = (json: string | null) => (json === null ? null : (JSON.parse(json) as Record<string, unknown>));
+    return rows.map((row) => ({
+      table,
+      op: row.op,
+      rowKey: row.row_key,
+      before: parse(row.before),
+      after: parse(row.after),
+    }));
+  }
+
   private maxSeq(): number {
     return (this.sqlite.prepare("SELECT coalesce(max(seq), 0) FROM temp.undolog").pluck().get() as number) ?? 0;
   }

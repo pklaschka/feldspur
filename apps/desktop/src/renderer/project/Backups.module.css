@@ -27,8 +27,17 @@
     color: var(--muted);
   }
 
+  /* The row whose copy sheet is open stands out, as the sheet hangs below it. */
+  .backupRow:has(:popover-open) {
+    background-color: var(--accent-soft);
+  }
+
   .when {
     font-variant-numeric: tabular-nums;
+  }
+
+  .latestChanges {
+    color: var(--muted);
   }
 
   .how {

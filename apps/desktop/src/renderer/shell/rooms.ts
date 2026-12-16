@@ -86,6 +86,11 @@ export function findRoom(id: string): RoomEntry | undefined {
   return ROOMS.find((r) => r.id === id);
 }
 
+/** The name of a room on its tab, such as “Zeitachse”, untranslated; `undefined` for an id that names no room. */
+export function findRoomLabel(roomId: string): MessageDescriptor | undefined {
+  return findRoom(roomId)?.label;
+}
+
 /** The room that follows `id` in the order of work; `undefined` after the last one and for unknown ids. */
 export function findRoomAfter(id: string): RoomEntry | undefined {
   const index = ROOMS.findIndex((r) => r.id === id);

@@ -1,13 +1,14 @@
 /**
  * Automatic backup of the project file (`apps/desktop/src/main/backup.ts`): when backups are made on opening, while
- * working and on closing, and how many backups are kept. The test sets the clock itself.
+ * working and on closing, and how many backups are kept, and where the copy of a listed backup goes. The test sets the
+ * clock itself.
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getBackupDir, getBackups, ProjectStore } from "@feldspur/core";
+import { formatFileStamp, getBackupDir, getBackups, getComputerClockPlainDateTime, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { AUTO_BACKUP_INTERVAL_MS, AutoBackup } from "../src/main/backup.ts";
+import { AUTO_BACKUP_INTERVAL_MS, AutoBackup, getBackupCopyPath } from "../src/main/backup.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -105,5 +106,24 @@ describe("Automatic backup", () => {
     // Then: the app reports the error, and work continues
     expect(auto.overview()?.lastError).toMatchObject({ code: "main/backup.autoBackupFailed", kind: "outside" });
     expect(() => addSession("B")).not.toThrow();
+  });
+});
+
+describe("the list of backups", () => {
+  it("offers each backup with a place for its copy next to the project, numbered when the name is taken", () => {
+    // Given: one backup, and a file already where its copy would go
+    auto.attach(store, { fresh: false });
+    const [backup] = getAutomaticBackups();
+    const stamp = formatFileStamp(
+      getComputerClockPlainDateTime(Temporal.Instant.from(backup!.createdAt).epochMilliseconds),
+    );
+    writeFileSync(join(dir, `t (Stand ${stamp}).feldspur`), "");
+    // When
+    const listed = auto.overview()!.backups;
+    // Then
+    expect(listed.map((entry) => entry.copyPath)).toEqual([join(dir, `t (Stand ${stamp}) 2.feldspur`)]);
+    expect(getBackupCopyPath(null, join(dir, "t-Sicherungen", `t_${stamp}_automatisch.feldspur`), 0)).toMatch(
+      new RegExp(`^${dir.replaceAll("\\", "\\\\")}[\\\\/]t \\(Stand [^)]+\\)\\.feldspur$`),
+    );
   });
 });

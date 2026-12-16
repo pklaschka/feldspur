@@ -66,7 +66,6 @@ export const DATASET: DatasetInfo = {
 export const OVERVIEW: ProjectOverview = {
   citation: CITATION,
   dataset: DATASET,
-  researchers: ["Testperson A", "Testperson B"],
   sessions: [
     createOverviewSession(0, {
       sources: 8,

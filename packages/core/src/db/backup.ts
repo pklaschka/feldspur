@@ -14,7 +14,7 @@
  *
  * Only the building blocks live here (names, folders, copying, checking). When to back up is decided by the main
  * process: automatically in `apps/desktop/src/main/backup.ts`, by hand and when restoring in
- * `apps/desktop/src/main/ipc/project.ts`, before upgrading an older file in `ProjectStore.open`
+ * `apps/desktop/src/main/ipc/backups.ts`, before upgrading an older file in `ProjectStore.open`
  * (`packages/core/src/db/store.ts`). `checkProjectFile` runs before an existing file is opened
  * (`apps/desktop/src/main/state.ts`).
  */
@@ -233,10 +233,49 @@ export function vacuumInto(sqlite: Database.Database, dest: string): void {
   renameSync(part, dest);
 }
 
-/** Result of checking a project file before Feldspur opens it. */
+/**
+ * Why a file cannot be opened as a project, one entry per kind. The UI words each one (`PROJECT_FILE_PROBLEM_TEXT` in
+ * `apps/desktop/src/renderer/errors/texts/main.ts`); the values say what the check found.
+ */
+export const PROJECT_FILE_PROBLEMS = {
+  /** A folder or something else that is not a file. */
+  notAFile: "not a file",
+  /** Nothing at the path. */
+  notFound: "not found",
+  /** 0 bytes: probably never written to the end. */
+  empty: "empty",
+  /** The operating system refuses to read it (rights, drive). */
+  unreadable: "unreadable",
+  /** No SQLite header: another kind of file, or its beginning is damaged. */
+  notSqlite: "not SQLite",
+  /** Shorter than its header says: a copy or transfer that stopped. */
+  truncated: "truncated",
+  /** SQLite finds damaged pages, or cannot read the file as a database. */
+  damaged: "damaged",
+  /** Written by a newer Feldspur, with a schema this version does not know. */
+  newerVersion: "newer version",
+  /** An SQLite file, but no Feldspur project. */
+  notFeldspur: "not Feldspur",
+  /** Locked by another program. */
+  locked: "locked",
+  /** SQLite refuses for another reason. */
+  cannotOpen: "cannot open",
+} as const satisfies Record<string, string>;
+
+/** Why a file cannot be opened as a project: a key of `PROJECT_FILE_PROBLEMS`. */
+export type ProjectFileProblem = keyof typeof PROJECT_FILE_PROBLEMS;
+
+/**
+ * Result of checking a project file before Feldspur opens it. A failed check names the kind of problem and, for
+ * whoever gets the error reported, what exactly was found (`detail`: sizes, SQLite's messages, the operating system's
+ * message; English or empty, never shown as a sentence).
+ */
 export type ProjectFileCheck =
   | { ok: true; name: string | null; schemaVersion: number }
-  | { ok: false; problem: string };
+  | { ok: false; problem: ProjectFileProblem; detail: string };
+
+/** A failed check. */
+const fail = (problem: ProjectFileProblem, detail = ""): ProjectFileCheck => ({ ok: false, problem, detail });
 
 const SQLITE_HEADER = "SQLite format 3\0";
 
@@ -253,41 +292,32 @@ function readHeader(path: string): Buffer {
 
 /**
  * Checks whether a file can be opened as a Feldspur project, without changing it: is it there, is it an SQLite file, is
- * it complete, does it pass SQLite's integrity check, and is it a Feldspur project from this or an older version? The
- * message is written for people (German, shown in the UI).
+ * it complete, does it pass SQLite's integrity check, and is it a Feldspur project from this or an older version? A
+ * failed check says why as a value; the UI words it.
  */
 export function checkProjectFile(path: string, options: { nativeBinding?: string } = {}): ProjectFileCheck {
   let size: number;
   try {
     const stats = statSync(path);
-    if (!stats.isFile()) return { ok: false, problem: "Das ist keine Datei." };
+    if (!stats.isFile()) return fail("notAFile");
     size = stats.size;
   } catch {
-    return { ok: false, problem: "Die Datei wurde nicht gefunden." };
+    return fail("notFound");
   }
-  if (size === 0)
-    return { ok: false, problem: "Die Datei ist leer (0 Byte). Vermutlich wurde sie nie fertig geschrieben." };
+  if (size === 0) return fail("empty");
   let header: Buffer;
   try {
     header = readHeader(path);
   } catch (error) {
-    return { ok: false, problem: `Die Datei lässt sich nicht lesen (${(error as Error).message}).` };
+    return fail("unreadable", (error as Error).message);
   }
-  if (header.length < 100 || header.subarray(0, 16).toString("latin1") !== SQLITE_HEADER)
-    return {
-      ok: false,
-      problem: "Das ist keine Feldspur-Projektdatei (kein SQLite-Format) oder ihr Anfang ist beschädigt.",
-    };
+  if (header.length < 100 || header.subarray(0, 16).toString("latin1") !== SQLITE_HEADER) return fail("notSqlite");
   // Page size and page count from the header: if the file is shorter, it was truncated (e.g. a cancelled copy).
   const rawPage = header.readUInt16BE(16);
   const pageSize = rawPage === 1 ? 65536 : rawPage;
   const pages = header.readUInt32BE(28);
   const sizeValid = pages > 0 && header.readUInt32BE(24) === header.readUInt32BE(92);
-  if (sizeValid && size < pages * pageSize)
-    return {
-      ok: false,
-      problem: `Die Datei ist unvollständig: ${size.toLocaleString("de-DE")} statt ${(pages * pageSize).toLocaleString("de-DE")} Byte. Vermutlich wurde eine Kopie oder Übertragung abgebrochen.`,
-    };
+  if (sizeValid && size < pages * pageSize) return fail("truncated", `${size} of ${pages * pageSize} bytes`);
 
   let db: Database.Database | null = null;
   try {
@@ -297,19 +327,11 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
     });
     const rows = db.pragma("quick_check(5)") as { quick_check: string }[];
     const issues = rows.map((r) => r.quick_check).filter((m) => m !== "ok");
-    if (issues.length)
-      return {
-        ok: false,
-        problem: `Die Projektdatei ist beschädigt (SQLite meldet: ${issues.slice(0, 3).join("; ")}).`,
-      };
+    if (issues.length) return fail("damaged", issues.slice(0, 3).join("; "));
     const version = db.pragma("user_version", { simple: true }) as number;
-    if (version > SCHEMA_VERSION)
-      return {
-        ok: false,
-        problem: `Die Projektdatei stammt aus einer neueren Feldspur-Version (Schema ${version}, unterstützt bis ${SCHEMA_VERSION}).`,
-      };
+    if (version > SCHEMA_VERSION) return fail("newerVersion", `schema ${version}, supported up to ${SCHEMA_VERSION}`);
     const hasMeta = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='project_meta'").get();
-    if (!hasMeta) return { ok: false, problem: "Das ist eine SQLite-Datei, aber kein Feldspur-Projekt." };
+    if (!hasMeta) return fail("notFeldspur");
     const meta = new Map(
       (db.prepare("SELECT key, value FROM project_meta").all() as { key: string; value: string }[]).map((row) => [
         row.key,
@@ -317,16 +339,13 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
       ]),
     );
     const format = meta.get("format");
-    if (format !== undefined && format !== FILE_FORMAT)
-      return { ok: false, problem: "Das ist eine SQLite-Datei, aber kein Feldspur-Projekt." };
+    if (format !== undefined && format !== FILE_FORMAT) return fail("notFeldspur", `format ${format}`);
     return { ok: true, name: meta.get("name") ?? null, schemaVersion: version };
   } catch (error) {
     const code = (error as { code?: string }).code ?? "";
-    if (code === "SQLITE_NOTADB" || code === "SQLITE_CORRUPT")
-      return { ok: false, problem: "Die Projektdatei ist beschädigt und lässt sich nicht lesen." };
-    if (code === "SQLITE_BUSY" || code === "SQLITE_LOCKED")
-      return { ok: false, problem: "Die Projektdatei ist gerade von einem anderen Programm gesperrt." };
-    return { ok: false, problem: `Die Projektdatei lässt sich nicht öffnen (${(error as Error).message}).` };
+    if (code === "SQLITE_NOTADB" || code === "SQLITE_CORRUPT") return fail("damaged", code);
+    if (code === "SQLITE_BUSY" || code === "SQLITE_LOCKED") return fail("locked", code);
+    return fail("cannotOpen", (error as Error).message);
   } finally {
     db?.close();
   }

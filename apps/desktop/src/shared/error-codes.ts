@@ -15,6 +15,7 @@ import type { DiaryErrors } from "../main/diary.ts";
 import type { EditsErrors } from "../main/edits.ts";
 import type { EpisodesErrors } from "../main/episodes.ts";
 import type { ExportErrors } from "../main/export.ts";
+import type { BackupIpcErrors } from "../main/ipc/backups.ts";
 import type { ProjectIpcErrors } from "../main/ipc/project.ts";
 import type { ReviewIpcErrors } from "../main/ipc/review.ts";
 import type { SessionsIpcErrors } from "../main/ipc/sessions.ts";
@@ -41,6 +42,7 @@ export type MainErrors = BackupErrors &
   EpisodesErrors &
   ExportErrors &
   ProjectIpcErrors &
+  BackupIpcErrors &
   ReviewIpcErrors &
   SessionsIpcErrors &
   SyncIpcErrors &

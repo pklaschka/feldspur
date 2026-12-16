@@ -10,34 +10,36 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 
 ## Aufbau
 
-| Datei               | Was                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------ |
-| `router.tsx`        | Nur die Adressen: welche Seite hinter welcher steht und was vorher geladen wird                  |
-| `pages/`            | Je Adresse eine Seite: Start, Rahmen, Übersicht, Projekt, Einsatz mit Raum, nicht gefunden       |
-| `Frame.tsx`         | `Frame`: Leiste, Griff, daneben die Seite. `Page`: Kopf und Hauptbereich einer Seite             |
-| `Rail.tsx`          | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“ und die Version          |
-| `ProjectMenu.tsx`   | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog   |
-| `SessionHead.tsx`   | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                         |
-| `PageHead.tsx`      | Schlichter Kopf (Übersicht, Projekt) und `HeadTools`: Rückgängig, Wiederholen, Hilfe             |
-| `History.tsx`       | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                     |
-| `history.ts`        | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                           |
-| `Search.tsx`        | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                          |
-| `SearchResults.tsx` | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                     |
-| `search.ts`         | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                     |
-| `spot.ts`           | Eine Stelle in einem Einsatz als Teil der Adresse: Raum und `?source=…&at=…`                     |
-| `HelpMenu.tsx`      | Das „?“ im Kopf: Handbuch, Alle Tasten, Sprache, Feldspur zitieren                               |
-| `Help.tsx`          | Hängt die Hilfe-Befehle an und zeichnet den offenen Dialog (einmal im Rahmen)                    |
-| `KeySheet.tsx`      | Blatt „Alle Tasten“ (F1), gelesen aus dem Befehlsregister                                        |
-| `Citation.tsx`      | Dialog „Feldspur zitieren“ mit Nachschlagen der Versions-DOI bei Zenodo                          |
-| `help.ts`           | Adresse des Handbuchs je Raum, Ordnung der Befehle auf dem Tastenblatt                           |
-| `menu.ts`           | Das Anwendungsmenü (Menüleiste) aus den Befehlen, in der Sprache der Oberfläche                  |
-| `NativeMenu.tsx`    | Schickt das Menü an den Hauptprozess und führt aus, was dort gewählt wird (einmal an der Wurzel) |
-| `StrayDrop.tsx`     | Dateien neben einer Ablagefläche: Zeiger „hier nicht“ und ein Hinweis, wo sie hingehören         |
-| `Messages.tsx`      | Setzt die Meldungen (`ToastRegion`) einmal in die App und hängt die Sprungtaste daran            |
-| `place.ts`          | Was sich der Rahmen auf diesem Rechner merkt: den Ort je Projekt und die Breite der Leiste       |
-| `rooms.ts`          | Die fünf Räume in ihrer Reihenfolge, mit Name und „Weiter zu …“                                  |
-| `commands.ts`       | Die Befehle des Rahmens und `ALL_COMMANDS`, die Liste aller Befehlslisten                        |
-| `Devtools.tsx`      | Nur im Entwicklungsbau: TanStack DevTools, Panels in `DevtoolsPanels.tsx`                        |
+| Datei                 | Was                                                                                                                                                        |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `router.tsx`          | Nur die Adressen: welche Seite hinter welcher steht und was vorher geladen wird                                                                            |
+| `pages/`              | Je Adresse eine Seite: Start, Rahmen, Übersicht, Projekt, Einsatz mit Raum, nicht gefunden                                                                 |
+| `Frame.tsx`           | `Frame`: Leiste, Griff, daneben die Seite. `Page`: Kopf und Hauptbereich einer Seite                                                                       |
+| `Rail.tsx`            | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“ und die Version                                                                    |
+| `ProjectMenu.tsx`     | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog                                                             |
+| `SessionHead.tsx`     | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                                                                                   |
+| `PageHead.tsx`        | Schlichter Kopf (Übersicht, Projekt) und `HeadTools`: Rückgängig, Wiederholen, Hilfe                                                                       |
+| `History.tsx`         | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                                                                               |
+| `history.ts`          | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                                                                                     |
+| `Search.tsx`          | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                                                                                    |
+| `SearchResults.tsx`   | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                                                                               |
+| `search.ts`           | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                                                                               |
+| `spot.ts`             | Eine Stelle in einem Einsatz als Teil der Adresse: Raum und `?source=…&at=…`                                                                               |
+| `HelpMenu.tsx`        | Das „?“ im Kopf: Handbuch, Alle Tasten, Sprache, Feldspur zitieren                                                                                         |
+| `Help.tsx`            | Hängt die Hilfe-Befehle an und zeichnet den offenen Dialog (einmal im Rahmen)                                                                              |
+| `KeySheet.tsx`        | Blatt „Alle Tasten“ (F1), gelesen aus dem Befehlsregister                                                                                                  |
+| `Citation.tsx`        | Dialog „Feldspur zitieren“ mit Nachschlagen der Versions-DOI bei Zenodo                                                                                    |
+| `help.ts`             | Adresse des Handbuchs je Raum, Ordnung der Befehle auf dem Tastenblatt                                                                                     |
+| `menu.ts`             | Das Anwendungsmenü (Menüleiste) aus den Befehlen, in der Sprache der Oberfläche                                                                            |
+| `NativeMenu.tsx`      | Schickt das Menü an den Hauptprozess und führt aus, was dort gewählt wird (einmal an der Wurzel)                                                           |
+| `nativeTexts.ts`      | Texte der Fenster des Systems (Dateidialoge, Frage beim Schließen), von `NativeMenu` geschickt                                                             |
+| `StrayDrop.tsx`       | Dateien neben einer Ablagefläche: Zeiger „hier nicht“ und ein Hinweis, wo sie hingehören                                                                   |
+| `Messages.tsx`        | Setzt die Meldungen (`ToastRegion`) einmal in die App, hängt die Sprungtaste daran und zeigt, wenn ein Projekt von außen (Doppelklick, Dock) nicht aufging |
+| `place.ts`            | Orte im Projekt, wo ein Projekt öffnet, und die gemerkte Breite der Leiste                                                                                 |
+| `useReportedPlace.ts` | Meldet jeden neuen Ort dem Hauptprozess, der ihn in „Zuletzt geöffnet“ behält                                                                              |
+| `rooms.ts`            | Die fünf Räume in ihrer Reihenfolge, mit Name und „Weiter zu …“                                                                                            |
+| `commands.ts`         | Die Befehle des Rahmens und `ALL_COMMANDS`, die Liste aller Befehlslisten                                                                                  |
+| `Devtools.tsx`        | Nur im Entwicklungsbau: TanStack DevTools, Panels in `DevtoolsPanels.tsx`                                                                                  |
 
 ## Regeln
 
@@ -47,8 +49,10 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 - **Die Reiter sind Links, keine ARIA-Reiterliste.** Jeder Raum hat eine eigene Adresse; `aria-current="page"`
   markiert den offenen. Der Strich darunter gleitet über Anker-Positionierung (`shell.css`).
 - **Ein Kopf je Seite trägt die `h1`.** Was im Hauptbereich steht, beginnt bei `h2`.
-- **Der Rahmen merkt sich den Ort je Projekt** (`place.ts`). `/` führt mit offenem Projekt dorthin zurück, sonst zur
-  Übersicht. Gemerkt wird, wenn eine Navigation angekommen ist, nicht bei jedem Zeichnen.
+- **Der Ort je Projekt liegt im Hauptprozess** (`useReportedPlace.ts`, `main/recent.ts`): Der Rahmen meldet jeden neuen
+  Ort als Werte (`rememberPlace`), wenn eine Navigation angekommen ist, nicht bei jedem Zeichnen; der Hauptprozess
+  behält ihn mit Name und Tag des Einsatzes am Eintrag in „Zuletzt geöffnet“. `/` führt mit offenem Projekt dorthin
+  zurück (`getStartPlace`), sonst zur Übersicht; die Startseite schreibt daraus „zuletzt: …“.
 - **Projektwechsel:** `setProject` leert den Zwischenspeicher des alten Projekts, der Rahmen geht über `/` zum Ort des
   neuen. Bis dahin steht die Leiste allein.
 - **Fokus nach einem Ortswechsel:** Stand der Fokus in dem, was verschwunden ist, geht er auf den Hauptbereich.

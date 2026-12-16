@@ -245,6 +245,7 @@ export class ProjectStore {
       this.db.delete(schema.sources).where(eq(schema.sources.sessionId, id)).run();
       this.db.delete(schema.devices).where(eq(schema.devices.sessionId, id)).run();
       this.db.delete(schema.exportRecords).where(eq(schema.exportRecords.sessionId, id)).run();
+      this.db.delete(schema.sessionPersons).where(eq(schema.sessionPersons.sessionId, id)).run();
       this.db.delete(schema.sessions).where(eq(schema.sessions.id, id)).run();
     });
   }
@@ -273,10 +274,33 @@ export class ProjectStore {
   deletePerson(id: Id): void {
     this.getPerson(id);
     this.transaction(() => {
-      // Written out although the schema would do it (`ON DELETE SET NULL`): so the history logs it in this order.
+      // Written out although the schema would do it (`ON DELETE SET NULL`, `CASCADE`): so the history logs it in this
+      // order.
       this.db.update(schema.devices).set({ personId: null }).where(eq(schema.devices.personId, id)).run();
+      this.db.delete(schema.sessionPersons).where(eq(schema.sessionPersons.personId, id)).run();
       this.db.delete(schema.persons).where(eq(schema.persons.id, id)).run();
     });
+  }
+
+  /** Ids of the sessions at which each person was present (= „Dabei waren“), by person id; absent persons are missing. */
+  getPresentSessionIdsByPerson(): Map<Id, Id[]> {
+    const presence = new Map<Id, Id[]>();
+    for (const row of this.db.select().from(schema.sessionPersons).all())
+      presence.set(row.personId, [...(presence.get(row.personId) ?? []), row.sessionId]);
+    return presence;
+  }
+
+  /**
+   * Notes that a person was present at a session (= „Dabei waren“), or takes that back.
+   *
+   * @param present `true` adds the person to the session, `false` removes them; either is a no-op if already so.
+   */
+  setPersonPresent(sessionId: Id, personId: Id, present: boolean): void {
+    this.getSession(sessionId);
+    this.getPerson(personId);
+    const pair = and(eq(schema.sessionPersons.sessionId, sessionId), eq(schema.sessionPersons.personId, personId));
+    if (!present) return void this.db.delete(schema.sessionPersons).where(pair).run();
+    this.db.insert(schema.sessionPersons).values({ sessionId, personId }).onConflictDoNothing().run();
   }
 
   listPersons(): Person[] {

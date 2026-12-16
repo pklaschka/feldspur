@@ -10,7 +10,9 @@ import { toAccelerator } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { ALL_COMMANDS } from "../src/renderer/shell/commands.ts";
 import { getAppMenus, getMenuAction } from "../src/renderer/shell/menu.ts";
+import { getNativeText, setNativeTexts } from "../src/main/native-texts.ts";
 import type { AppMenu, MenuEntry, ProjectInfo } from "../src/shared/api.ts";
+import { NATIVE_TEXT_KEYS, type NativeTexts } from "../src/shared/native-texts.ts";
 import { closeApps, openApp, settle } from "./shell-app.tsx";
 
 const PROJECT = {
@@ -161,5 +163,35 @@ describe("choosing an entry", () => {
     // Then:
     expect(editText).toHaveBeenCalledWith("undo");
     field.remove();
+  });
+});
+
+describe("texts of the system's own windows", () => {
+  it("the app sends every text in its language, again in another language, keeping what the main process fills in", async () => {
+    // Given: the app, and the main process as the other end
+    const sent: NativeTexts[] = [];
+    await openApp("/overview", PROJECT, { setNativeTexts: async (texts) => void sent.push(texts) });
+    // Then: every text is there in German
+    expect(Object.keys(sent.at(-1)!).sort()).toEqual(Object.keys(NATIVE_TEXT_KEYS).sort());
+    expect(sent.at(-1)).toMatchObject({
+      newProject: "Neues Feldspur-Projekt",
+      chooseOriginalFile: "Originaldatei für {label} ({fileName}) wählen",
+    });
+    // When: the language changes
+    await act(async () => {
+      setLocale("en");
+      await settle();
+    });
+    // Then:
+    expect(sent.at(-1)).toMatchObject({
+      newProject: "New Feldspur project",
+      chooseOriginalFile: "Choose the original file for {label} ({fileName})",
+    });
+    // When: the main process words the dialog for one original
+    setNativeTexts(sent.at(-1)!);
+    // Then:
+    expect(getNativeText("chooseOriginalFile", { label: "V-02", fileName: "clip.mp4" })).toBe(
+      "Choose the original file for V-02 (clip.mp4)",
+    );
   });
 });

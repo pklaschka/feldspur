@@ -28,18 +28,6 @@
     gap: var(--space-1) var(--space-2);
   }
 
-  .suggestions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .lead {
-    color: var(--muted);
-    font-size: var(--text-small);
-  }
-
   .person {
     display: flex;
     align-items: center;

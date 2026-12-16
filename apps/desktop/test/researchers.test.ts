@@ -99,6 +99,19 @@ describe("the list of researchers", () => {
     expect(getResearchers(store).map((researcher) => researcher.creator)).toEqual([false, true]);
   });
 
+  it("names the sessions at which each researcher was present", () => {
+    // Given
+    const { a, b } = seed();
+    const [market] = store.listSessions().filter((session) => session.title === "Markt");
+    // When: only Testperson B is noted as present at the market
+    store.setPersonPresent(market!.id, b.id, true);
+    // Then
+    expect(getResearchers(store).map((researcher) => [researcher.id, researcher.presentSessionIds])).toEqual([
+      [a.id, []],
+      [b.id, [market!.id]],
+    ]);
+  });
+
   it("leaves the devices of a removed person to nobody, and undo gives them back", () => {
     // Given: Testperson A carries three devices
     const { a } = seed();

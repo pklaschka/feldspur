@@ -10,11 +10,13 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { BackupInfo } from "@feldspur/core";
 import { restoreFromWire } from "@feldspur/core/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { BackupOverview } from "../../shared/api.ts";
+import type { BackupOverview, ListedBackup } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatBytes, formatDateTime } from "../i18n/index.ts";
-import { getBackupsQuery, getRecentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
+import { getBackupsQuery, usePlatform } from "../platform/index.ts";
 import { Badge, Button, Sheet, Table } from "../ui/index.ts";
+import { BackupCopy, useOpenBackupCopyMutation } from "./BackupCopy.tsx";
+import { BackupLatestChangesSentence } from "./BackupLatestChanges.tsx";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./Backups.module.css";
 
@@ -29,14 +31,7 @@ function useBackups() {
     mutationFn: () => platform.createBackup(),
     onSuccess: () => client.invalidateQueries({ queryKey: query.queryKey }),
   });
-  const openCopyMutation = useMutation({
-    mutationFn: (path: string | undefined) => platform.openBackupCopy(path),
-    onSuccess: (project) => {
-      if (!project) return;
-      setProject(client, project);
-      void client.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
-    },
-  });
+  const openCopyMutation = useOpenBackupCopyMutation();
   return { overview, error, createMutation, openCopyMutation };
 }
 
@@ -79,7 +74,7 @@ export function Backups() {
                 </Trans>
               )}
             </p>
-            {overview && <BackupList overview={overview} onOpen={(path) => openCopyMutation.mutate(path)} />}
+            {overview && <BackupList overview={overview} />}
             <div>
               <Button
                 size="sm"
@@ -99,7 +94,7 @@ export function Backups() {
 }
 
 /** The backups as a table, or a sentence when there are none yet. */
-function BackupList(props: { overview: BackupOverview; onOpen: (path: string) => void }) {
+function BackupList(props: { overview: BackupOverview }) {
   const { t } = useLingui();
   if (props.overview.backups.length === 0) {
     return (
@@ -121,6 +116,11 @@ function BackupList(props: { overview: BackupOverview; onOpen: (path: string) =>
           <th>
             <Trans comment="Backups: column with the reason of the backup">Anlass</Trans>
           </th>
+          <th>
+            <Trans comment="Backups: column with the newest changes a backup holds, since the backup before it">
+              Letzte Änderungen in diesem Stand
+            </Trans>
+          </th>
           <th data-align="end">
             <Trans comment="Backups: column with the size of the file">Größe</Trans>
           </th>
@@ -133,7 +133,7 @@ function BackupList(props: { overview: BackupOverview; onOpen: (path: string) =>
       </thead>
       <tbody>
         {props.overview.backups.map((backup) => (
-          <BackupRow key={backup.path} backup={backup} onOpen={() => props.onOpen(backup.path)} />
+          <BackupRow key={backup.path} backup={backup} />
         ))}
       </tbody>
     </Table>
@@ -153,31 +153,24 @@ const BACKUP_REASON = {
   manual: msg({ comment: "Backups: reason of a backup the user asked for", message: "von Hand" }),
 } as const satisfies Record<BackupInfo["kind"], MessageDescriptor>;
 
-/** One backup: when, why, how large, and the button that opens it as a copy. */
-function BackupRow(props: { backup: BackupInfo; onOpen: () => void }) {
-  const { t, i18n } = useLingui();
+/** One backup: when, why, its newest changes, how large, and the button that opens it as a copy. */
+function BackupRow(props: { backup: ListedBackup }) {
+  const { i18n } = useLingui();
   const { backup } = props;
-  const when = formatDateTime(backup.createdAt, i18n.locale);
   return (
-    <tr>
+    <tr className={styles.backupRow}>
       <th scope="row" className={styles.when}>
-        {when}
+        {formatDateTime(backup.createdAt, i18n.locale)}
       </th>
       <td>
         <Badge tone={backup.kind === "manual" ? "good" : "plain"}>{i18n._(BACKUP_REASON[backup.kind])}</Badge>
       </td>
+      <td className={styles.latestChanges}>
+        <BackupLatestChangesSentence latestChanges={backup.latestChanges} />
+      </td>
       <td data-align="end">{formatBytes(backup.size, i18n.locale)}</td>
       <td data-align="end">
-        <Button
-          size="sm"
-          aria-label={t({
-            comment: "Backups: name of the button of one row; {when}: date and time of the backup",
-            message: `Sicherung vom ${when} als Kopie öffnen…`,
-          })}
-          onClick={props.onOpen}
-        >
-          <Trans comment="Backups: button of one row; a file dialog asks where the copy goes">Als Kopie öffnen…</Trans>
-        </Button>
+        <BackupCopy backup={backup} />
       </td>
     </tr>
   );

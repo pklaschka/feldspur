@@ -1,7 +1,7 @@
 /**
- * The form that creates a session: name, date and place, and what sending it does. The dialog “Neuer Einsatz”
- * (`NewSession`) and the overview of a project without sessions (`FirstSession`) both show it. After creating, the new
- * session opens in its first room.
+ * The form that creates the first session: name, date and place, and what sending it does. The overview of a project
+ * without sessions (`FirstSession`) shows it; every later session is named in its own header (`NewSessionFields`).
+ * After creating, the new session opens in its first room.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
@@ -17,11 +17,10 @@ import styles from "./NewSessionForm.module.css";
 /**
  * The form's state and what sending it does.
  *
- * @param onDone Called once the session exists, before the app moves on to it (the dialog closes itself here).
  * @returns The `draft` with `change`, `submit` for the form, `submitTried` (true once sending was tried, so missing
  *   fields show their error) and the call's `error` and `pending`.
  */
-export function useNewSession(onDone?: () => void) {
+export function useNewSession() {
   const navigate = useNavigate();
   const { project } = useProject();
   const { createMutation } = useSessions();
@@ -37,7 +36,6 @@ export function useNewSession(onDone?: () => void) {
       {
         onSuccess: (after) => {
           const sessionId = findAddedSession(project, after);
-          onDone?.();
           // The session's address without a room: the router opens its first room.
           if (sessionId) void navigate({ to: "/session/$sessionId", params: { sessionId } });
         },

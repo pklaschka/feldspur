@@ -23,6 +23,7 @@ const createRecentProject = (name: string, missing = false): RecentProject => ({
   openedAt: "2026-09-21T16:40:00Z",
   folder: "~/Forschung",
   missing,
+  lastPlace: null,
 });
 const RECENT = [
   createRecentProject("Zoo"),
@@ -48,6 +49,52 @@ describe("start page", () => {
       "Zoo~/Forschung21.09.2026",
       "Otter-Test~/Forschung21.09.2026",
       "Verschwunden~/ForschungDatei nicht gefunden",
+    ]);
+  });
+
+  it.each`
+    lastPlace                                                                                                                        | sentence
+    ${{ kind: "session", sessionId: "s1", room: "timeline", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }} | ${"zuletzt: 14.09. Zoo, erster Tag · Zeitachse"}
+    ${{ kind: "session", sessionId: "s1", room: "attic", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}    | ${"zuletzt: 14.09. Zoo, erster Tag"}
+    ${{ kind: "project", part: "backups" }}                                                                                          | ${"zuletzt: Projekt und Datensatz · Sicherungen"}
+    ${{ kind: "overview" }}                                                                                                          | ${"zuletzt: Übersicht"}
+  `("says where work stopped in a recent project: “$sentence”", async ({ lastPlace, sentence }) => {
+    await openApp("/", null, { recentProjects: async () => [{ ...createRecentProject("Zoo"), lastPlace }] });
+    expect(getRows()[0]?.textContent).toBe(`Zoo~/Forschung${sentence}21.09.2026`);
+  });
+
+  it("says why a project opened from outside did not open, on start and when the main process tells", async () => {
+    // Given: an error kept from before the window was there, and one that comes later
+    const createOpenError = (file: string) => ({
+      code: "main/state.cannotOpen",
+      origin: "main/state",
+      kind: "outside" as const,
+      params: { file, problem: "notFeldspur", detail: "" },
+      message: "main/state.cannotOpen",
+    });
+    let tellOpenFailed = () => {};
+    const takeOpenErrorFromOutside = vi
+      .fn()
+      .mockResolvedValueOnce(createOpenError("Alt.feldspur"))
+      .mockResolvedValueOnce(createOpenError("Neu.feldspur"));
+    // When
+    await openApp("/", null, {
+      takeOpenErrorFromOutside,
+      onOpenFailedFromOutside: (callback) => {
+        tellOpenFailed = callback;
+        return () => {};
+      },
+    });
+    await act(async () => {
+      tellOpenFailed();
+      await settle();
+    });
+    // Then
+    expect(getToasts()).toEqual([
+      expect.stringContaining(
+        "„Alt.feldspur“ lässt sich nicht öffnen. Das ist eine SQLite-Datei, aber kein Feldspur-Projekt.",
+      ),
+      expect.stringContaining("„Neu.feldspur“ lässt sich nicht öffnen."),
     ]);
   });
 

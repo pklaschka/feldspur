@@ -18,7 +18,8 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * (`apps/desktop/src/preload/preload.ts`) sends on the channel, the main process answers. The part before the colon
  * says where the handler is (files under `apps/desktop/src/main/ipc/`) and which step it belongs to:
  *
- * - `project.ts` (project, overview, history, dialogs): `project:`, `backup:`, `citation:`, `clipboard:`, `history:`
+ * - `project.ts` (project, overview, history, dialogs): `project:`, `backup:list`, `citation:`, `clipboard:`, `history:`
+ * - `backups.ts` (writing a backup, opening one as a copy): the remaining `backup:`
  * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename`,
  *   `device:merge`, `device:remove` and `device:set-person`
  * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `volume-setting:`,
@@ -39,12 +40,16 @@ export const IPC = {
   recentProjects: "project:recent",
   openRecent: "project:open-recent",
   forgetRecent: "project:forget-recent",
+  rememberPlace: "project:remember-place",
+  takeOpenErrorFromOutside: "project:take-open-error",
   researchers: "researchers:list",
   addResearcher: "researchers:add",
   updateResearcher: "researchers:update",
   removeResearcher: "researchers:remove",
+  setResearcherPresent: "researchers:set-present",
   backups: "backup:list",
   createBackup: "backup:create",
+  chooseBackupCopyPath: "backup:choose-copy-path",
   openBackupCopy: "backup:open-copy",
   showBackupFolder: "backup:show-folder",
   citationInfo: "citation:info",
@@ -54,7 +59,9 @@ export const IPC = {
   copyTable: "clipboard:write-table",
   openCitationLink: "citation:open-link",
   setMenu: "menu:set",
+  setNativeTexts: "menu:set-native-texts",
   menuCommand: "menu:command",
+  openFailedFromOutside: "project:open-failed",
   editText: "menu:edit-text",
   currentProject: "project:current",
   createSession: "session:create",

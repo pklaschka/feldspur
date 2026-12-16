@@ -1,15 +1,18 @@
 /**
  * The part “Änderungsprotokoll” of “Projekt und Datensatz”: every saved change to the project with its time, the
- * action and the values before and after, newest first. For looking things up only; taking something back stays with
- * undo. The whole log can be saved as CSV.
+ * session it concerns, the action and the values before and after, newest first, narrowed to one session and to a
+ * search if wished (`ChangeLogFilter.tsx`). For looking things up only; taking something back stays with undo. The
+ * whole log can be saved as CSV.
  *
  * The steps are recorded by `packages/core/src/db/history.ts`. Their names for areas, fields and values come from
  * `apps/desktop/src/shared/changelog.ts`, the same ones the CSV and every export use; they stay German until the stage
  * “Englisch”.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { ChangeEntry, ChangeStep } from "@feldspur/core";
-import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import type { ChangeEntry } from "@feldspur/core";
+import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { useSearch } from "@tanstack/react-router";
+import type { ChangeLogStep, ProjectSession } from "../../shared/api.ts";
 import {
   FIELD_LABEL,
   OP_LABEL,
@@ -19,23 +22,35 @@ import {
   formatStepLabel,
 } from "../../shared/changelog.ts";
 import { ErrorNote } from "../errors/index.ts";
-import { formatDateTime } from "../i18n/index.ts";
+import { formatDateTime, formatDay } from "../i18n/index.ts";
 import { getChangeLogQuery, usePlatform } from "../platform/index.ts";
 import { Button, Icon, Sheet } from "../ui/index.ts";
+import { ChangeLogFilter, getChangeLogSearch } from "./ChangeLogFilter.tsx";
+import { useProject } from "./useProject.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./ChangeLog.module.css";
 
 /**
  * The part “Änderungsprotokoll” of “Projekt und Datensatz”: every saved change to the open project, newest first,
- * each with its time, what was done and the values before and after, and a button that saves the whole log as CSV. It
- * is for looking things up only: nothing is taken back here, that stays with undo and the backups. Takes no props: it
- * reads the log of the open project itself.
+ * each with its time, the session it concerns, what was done and the values before and after; above it the choice of
+ * session and a search, and a button that saves the whole log as CSV. It is for looking things up only: nothing is
+ * taken back here, that stays with undo and the backups. Takes no props: it reads the log of the open project and the
+ * filter from the address (`?session=…&query=…`) itself.
  */
+// long-function: the sheet with its filter, list, paging and saving; each part is a few lines of wording
 export function ChangeLog() {
   const platform = usePlatform();
-  const log = useInfiniteQuery(getChangeLogQuery(platform));
+  const { project } = useProject();
+  const search = getChangeLogSearch(useSearch({ strict: false }));
+  const isFiltered = Boolean(search.session || search.query);
+  // While a new filter is asked for, the steps of the last one stay, instead of the list flashing empty.
+  const log = useInfiniteQuery({
+    ...getChangeLogQuery(platform, { sessionId: search.session, query: search.query }),
+    placeholderData: keepPreviousData,
+  });
   const saveMutation = useMutation({ mutationFn: () => platform.exportChangeLog() });
   const steps = log.data?.pages.flat();
+  const sessions = project?.sessions ?? [];
   const failed = log.error ?? saveMutation.error;
   return (
     <WithAside
@@ -59,17 +74,21 @@ export function ChangeLog() {
         }
       >
         <div className={styles.changeLog}>
+          <ChangeLogFilter search={search} sessions={sessions} />
           {failed && <ErrorNote error={failed} />}
           <SavedStatus path={saveMutation.data} />
-          {steps?.length === 0 && (
-            <p className={styles.none}>
-              <Trans>Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier.</Trans>
-            </p>
-          )}
+          <p role="status" className={styles.none}>
+            {steps?.length === 0 &&
+              (isFiltered ? (
+                <Trans>Kein Schritt passt dazu.</Trans>
+              ) : (
+                <Trans>Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier.</Trans>
+              ))}
+          </p>
           {steps && steps.length > 0 && (
             <ol className={styles.steps}>
               {steps.map((step) => (
-                <Step key={step.step} step={step} />
+                <Step key={step.step} step={step} sessions={sessions} />
               ))}
             </ol>
           )}
@@ -103,8 +122,25 @@ function WhatFor() {
   );
 }
 
+/**
+ * The sessions a step concerns, as the log names them: date and name (“14.09. Wochenmarkt”), “Projekt” for a step on
+ * the whole project.
+ */
+function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly ProjectSession[] }) {
+  const { i18n, t } = useLingui();
+  if (props.sessionIds.length === 0)
+    return <Trans comment="Change log: the step concerns the whole project, not one session">Projekt</Trans>;
+  const names = props.sessionIds.map((id) => {
+    const session = props.sessions.find((candidate) => candidate.id === id);
+    if (!session)
+      return t({ comment: "Change log: the step concerns a session deleted since", message: "gelöschter Einsatz" });
+    return `${formatDay(session.date, i18n.locale)} ${session.title}`;
+  });
+  return names.join(", ");
+}
+
 /** One step: a line that opens to show what it changed. */
-function Step(props: { step: ChangeStep }) {
+function Step(props: { step: ChangeLogStep; sessions: readonly ProjectSession[] }) {
   const { i18n } = useLingui();
   const { step } = props;
   const count = step.changes.length;
@@ -114,6 +150,9 @@ function Step(props: { step: ChangeStep }) {
         <summary className={styles.step}>
           <Icon name="chevron" />
           <span className={styles.at}>{formatDateTime(step.at, i18n.locale, true)}</span>
+          <span className={styles.session}>
+            <SessionNames sessionIds={step.sessionIds} sessions={props.sessions} />
+          </span>
           {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
           <span className={styles.label} data-derived={!step.label || undefined}>
             {formatStepLabel(step)}

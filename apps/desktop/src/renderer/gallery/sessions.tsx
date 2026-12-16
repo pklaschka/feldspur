@@ -1,12 +1,13 @@
 /**
- * States of the gallery for sessions as a whole: the overview with and without sessions, the dialog that creates
- * one, its details, renaming in the header, the session's menu in the bar and the question before deleting.
+ * States of the gallery for sessions as a whole: the overview with and without sessions, a session just created and
+ * named in its header, its details, renaming in the header, the session's menu in the bar and the question before deleting.
  */
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
+import { createProjectSession, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
 import { BACKUPS, CHANGE_LOG } from "./project-fixture.ts";
+import { RESEARCHERS } from "./researchers.tsx";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -29,6 +30,24 @@ function getKeepingDatasetCalls(): Partial<Platform> {
   };
 }
 
+/**
+ * A stand-in that creates the session “Neuer Einsatz” without files, as the command does; dated on a fixed day instead
+ * of today, so the picture stays the same.
+ */
+function getNewSessionCalls(): Partial<Platform> {
+  const newSession = { ...createProjectSession("session-new", "Neuer Einsatz", "2026-09-28"), place: "" };
+  return {
+    createSession: async () => ({ ...PROJECT, sessions: [...PROJECT.sessions, newSession] }),
+    getSession: async () => ({
+      ...VIEW,
+      session: { ...VIEW.session, ...newSession },
+      sources: [],
+      allDevices: [],
+      devices: [],
+    }),
+  };
+}
+
 /** “Projekt und Datensatz” with its form, from the first visit to a form that has just saved. */
 const DATASET_STATES: readonly GalleryState[] = [
   {
@@ -36,13 +55,23 @@ const DATASET_STATES: readonly GalleryState[] = [
     design: "projekt",
     group: "project",
     title: "“Projekt und Datensatz”: dataset details",
-    render: showApp("/project/dataset"),
+    render: showApp("/project/dataset", { researchers: async () => RESEARCHERS }),
   },
   {
     id: "project-settings-empty",
     group: "project",
-    title: "“Projekt und Datensatz”: nothing entered yet, with suggestions",
+    title: "“Projekt und Datensatz”: nothing entered yet",
     render: showApp("/project/dataset", { projectOverview: async () => ({ ...OVERVIEW, dataset: {} }) }),
+  },
+  {
+    id: "project-settings-researchers",
+    design: "projekt",
+    group: "project",
+    title: "“Projekt und Datensatz”: creators chosen from “Forschende”, the menu open",
+    render: showAfterSteps(
+      [{ click: 'main [data-add] button[aria-haspopup="menu"]' }],
+      showApp("/project/dataset", { researchers: async () => RESEARCHERS }),
+    ),
   },
   {
     id: "project-settings-saved",
@@ -67,6 +96,16 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     group: "project",
     title: "“Projekt und Datensatz”: backups",
     render: showApp("/project/backups", { backups: async () => BACKUPS }),
+  },
+  {
+    id: "project-backups-copy",
+    design: "projekt-sicherung-kopie",
+    group: "project",
+    title: "“Projekt und Datensatz”: the sheet that opens a backup as a copy, below its row",
+    render: showAfterSteps(
+      [{ click: "main tbody tr:nth-of-type(3) td > button" }],
+      showApp("/project/backups", { backups: async () => BACKUPS }),
+    ),
   },
   {
     id: "project-backups-failed",
@@ -97,6 +136,13 @@ const PROJECT_PARTS: readonly GalleryState[] = [
       [{ click: "main ol li:nth-of-type(2) summary" }],
       showApp("/project/log", { changeLog: async () => CHANGE_LOG }),
     ),
+  },
+  {
+    id: "project-log-filtered",
+    design: "projekt-protokoll",
+    group: "project",
+    title: "“Projekt und Datensatz”: change log narrowed to one session and a search that nothing matches",
+    render: showApp(`/project/log?session=${SESSION_ID}&query=Gehege`, { changeLog: async () => [] }),
   },
   {
     id: "project-log-empty",
@@ -140,12 +186,10 @@ export const SESSION_STATES: readonly GalleryState[] = [
   },
   {
     id: "session-new",
+    design: "neu",
     group: "project",
-    title: "New session: a name is missing",
-    render: showAfterSteps(
-      [{ click: "nav > div > button" }, { click: 'dialog[open] button[type="submit"]' }],
-      showApp("/overview"),
-    ),
+    title: "New session, just created: name, date and place as fields in its header",
+    render: showAfterSteps([{ click: "nav > div > button" }], showApp("/overview", getNewSessionCalls())),
   },
   {
     id: "session-menu",
@@ -158,8 +202,11 @@ export const SESSION_STATES: readonly GalleryState[] = [
     id: "session-details",
     design: "einsatzdaten",
     group: "project",
-    title: "Session details (“Einsatzdaten”)",
-    render: showAfterSteps([{ click: SESSION_MENU }, { click: getMenuEntrySelector(1) }], showApp(ROOM)),
+    title: "Session details (“Einsatzdaten”), with the researchers who were present",
+    render: showAfterSteps(
+      [{ click: SESSION_MENU }, { click: getMenuEntrySelector(1) }],
+      showApp(ROOM, { researchers: async () => RESEARCHERS }),
+    ),
   },
   {
     id: "session-details-invalid",
@@ -171,7 +218,7 @@ export const SESSION_STATES: readonly GalleryState[] = [
         { click: getMenuEntrySelector(1) },
         { type: "", into: "dialog[open] input" },
         { type: "lange", into: 'dialog[open] input[inputmode="decimal"]' },
-        { click: 'dialog[open] :is(fieldset, [role="group"]) button:not([aria-label])' },
+        { click: "dialog[open] fieldset:has(input) button:not([aria-label])" },
         { leave: "dialog[open] input" },
       ],
       showApp(ROOM),

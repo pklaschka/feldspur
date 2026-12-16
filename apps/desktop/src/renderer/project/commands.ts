@@ -38,8 +38,9 @@ export const PROJECT_COMMANDS = defineCommands("app", {
 export const SESSION_COMMANDS = defineCommands("app", {
   newSession: {
     label: msg({
-      comment: "Command, button and menu entry: opens the dialog that creates a session (one day in the field)",
-      message: "Neuer Einsatz…",
+      comment:
+        "Command, button and menu entry: creates a session (one day in the field) and opens it with its name to type in the header",
+      message: "Neuer Einsatz",
     }),
     keys: ["Mod+Shift+N"],
     inInputs: true,

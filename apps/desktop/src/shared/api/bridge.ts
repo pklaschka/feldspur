@@ -6,7 +6,8 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { ChangeStep, DatasetInfo, Peaks, StampMeaning, VolumeSetting } from "@feldspur/core";
+import type { NativeTexts } from "../native-texts.ts";
+import type { DatasetInfo, Peaks, StampMeaning, VolumeSetting } from "@feldspur/core";
 import type { CalendarDay, ExportStatus, FolderCheck, MontageFormat } from "@feldspur/media";
 import type {
   AlignResult,
@@ -34,6 +35,8 @@ import type {
   WatchPreview,
 } from "./output.ts";
 import type {
+  BackupCopyRequest,
+  PlaceInProject,
   BackupOverview,
   AppMenu,
   TextEdit,
@@ -48,7 +51,14 @@ import type {
   ResearcherView,
   SessionPatch,
 } from "./project.ts";
-import type { HistoryResult, ImportResult, SessionMoved, SessionView } from "./session.ts";
+import type {
+  ChangeLogRequest,
+  ChangeLogStep,
+  HistoryResult,
+  ImportResult,
+  SessionMoved,
+  SessionView,
+} from "./session.ts";
 import type {
   ContextDetails,
   DiaryPatch,
@@ -69,6 +79,16 @@ export interface ProjectApi {
   openRecent(path: string): Promise<ProjectInfo | null>;
   /** Remove an entry from “Zuletzt geöffnet” (recent; the file stays); returns the new list. */
   forgetRecent(path: string): Promise<RecentProject[]>;
+  /**
+   * Keeps the place just opened in the open project as where work stopped there (“zuletzt: …” on the start page, and
+   * where the project opens next time). Returns the recent list with it.
+   */
+  rememberPlace(place: PlaceInProject): Promise<RecentProject[]>;
+  /**
+   * The error on opening a project from outside the UI (double click, “Open with”, the Dock) that the UI has not shown
+   * yet, or null. Taking it clears it.
+   */
+  takeOpenErrorFromOutside(): Promise<WireError | null>;
   /** Backups of the open project; null without a project. */
   /** The researchers of the project with the devices they carried, in the order they were added. */
   researchers(): Promise<ResearcherView[]>;
@@ -78,14 +98,25 @@ export interface ProjectApi {
   updateResearcher(id: string, input: ResearcherInput): Promise<ResearcherView[]>;
   /** Removes a researcher; their devices stay and belong to nobody. An undo step. Reply: all researchers. */
   removeResearcher(id: string): Promise<ResearcherView[]>;
+  /**
+   * Notes that a researcher was present at a session (= „Dabei waren“ in the session's details), or takes that back.
+   * An undo step. Reply: all researchers.
+   */
+  setResearcherPresent(researcherId: string, sessionId: string, present: boolean): Promise<ResearcherView[]>;
   backups(): Promise<BackupOverview | null>;
   /** “Sicherung erstellen…” (create backup): save dialog, returns the path (null on cancel). */
   createBackup(): Promise<string | null>;
   /**
-   * Open a backup as a new, independent project: check the file, let the user choose a target, copy, open. Without
-   * `path`, choose a file first. The original is never overwritten.
+   * “Speicherort ändern…” (change location) for the copy of a backup: the system's save dialog, starting at the
+   * suggested path. Returns the chosen path, null on cancel.
    */
-  openBackupCopy(path?: string): Promise<ProjectInfo | null>;
+  chooseBackupCopyPath(suggestedPath: string): Promise<string | null>;
+  /**
+   * Open a backup as a new, independent project: check the file, copy it to `copyPath`, open the copy instead of the
+   * open project. Without a request, the backup and the place of the copy are asked with the system's dialogs (null if
+   * either is cancelled). A file already at `copyPath` is never overwritten, nor is the backup.
+   */
+  openBackupCopy(request?: BackupCopyRequest): Promise<ProjectInfo | null>;
   /** Show the backup folder in the file manager. */
   showBackupFolder(): Promise<void>;
   /**
@@ -106,9 +137,13 @@ export interface ProjectApi {
    * Sets the application menu (the menu bar of the window, on the Mac of the screen). The UI builds it from its
    * commands in its language and sends it again whenever a command starts or stops applying.
    */
+  /** The texts of the operating system's own windows (file dialogs and more) in the UI's language. */
+  setNativeTexts(texts: NativeTexts): Promise<void>;
   setMenu(menus: AppMenu[]): Promise<void>;
   /** A command was chosen in the application menu; `id` as sent with `setMenu`. Returns the unsubscribe function. */
   onMenuCommand(callback: (id: string) => void): () => void;
+  /** Says that opening a project from outside the UI failed; the error itself comes from `takeOpenErrorFromOutside`. */
+  onOpenFailedFromOutside(callback: () => void): () => void;
   /** Takes back or restores typing in the focused text field, as the field's own undo does. */
   editText(action: TextEdit): Promise<void>;
   /** The currently open project, null without one; this is how the UI finds its state on load. */
@@ -148,8 +183,11 @@ export interface SessionApi {
   redo(sessionId: string | null): Promise<HistoryResult>;
   /** Labels of the steps undo and redo would hit next; null = none. */
   historyState(): Promise<{ undo: string | null; redo: string | null; serial: number }>;
-  /** Permanent change log of the project, newest steps first; `before` pages further back. */
-  changeLog(options: { limit?: number; before?: number }): Promise<ChangeStep[]>;
+  /**
+   * Permanent change log of the project, newest steps first, each with the sessions it concerns; `before` pages
+   * further back, `sessionId` and `query` narrow it.
+   */
+  changeLog(request: ChangeLogRequest): Promise<ChangeLogStep[]>;
   /** Save the whole change log as CSV (save dialog). Returns the path, null on cancel. */
   exportChangeLog(): Promise<string | null>;
 }

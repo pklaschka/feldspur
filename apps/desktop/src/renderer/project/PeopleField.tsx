@@ -1,7 +1,9 @@
 /**
  * List of people for “Urheber*innen” and “Mitwirkende” of a dataset: one row per person with name and ORCID iD, a
- * button that removes the row and one that adds a person. Saved is a text with one person per line (`formatPeople`
- * writes it, `parsePeople` reads it, both in `packages/media/src/dataset.ts`); rows without a name are dropped.
+ * button that removes the row, and below the rows “Person aus „Forschende“ hinzufügen”: a menu with the project's
+ * researchers, which takes over name and ORCID iD, and with the way to type in someone else. Saved is a text with one
+ * person per line (`formatPeople` writes it, `parsePeople` reads it, both in `packages/media/src/dataset.ts`); rows
+ * without a name are dropped.
  *
  * The ORCID iD is optional. If its form does not fit, the row says so once it is left, and the iD stays out of the
  * text instead of ending up as part of the name in the export.
@@ -12,6 +14,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { formatPeople, normalizeOrcid, isOrcidChecksumValid, parsePeople } from "@feldspur/media/dataset";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { announce, Button, FieldGroup, Icon, IconButton, TextInput } from "../ui/index.ts";
+import { AddPersonMenu, type ResearcherChoice } from "./AddPersonMenu.tsx";
 import styles from "./PeopleField.module.css";
 
 /** A row as typed; the iD is brought into the usual notation only when the row is left. */
@@ -61,6 +64,9 @@ function findProblem(row: Row): Problem | null {
   return isOrcidChecksumValid(orcid) ? null : "checksum";
 }
 
+/** The area below the rows; after a row is removed, focus goes to its first button, the menu. */
+const ADD_SELECTOR = "[data-add] button";
+
 /** Properties of `PeopleField`. */
 export interface PeopleFieldProps {
   label: string;
@@ -73,8 +79,8 @@ export interface PeopleFieldProps {
   inherited?: string;
   /** What applies as long as nobody is entered and nothing comes from the project. */
   emptyHint?: ReactNode;
-  /** Names to take over with one click (the researchers at the devices). */
-  suggestions?: readonly string[];
+  /** The project's researchers (“Forschende”), offered in the menu below the rows. */
+  researchers: readonly ResearcherChoice[];
 }
 
 /** Keeps the rows and says where focus goes after the next drawing: to a row's name or to “Person hinzufügen”. */
@@ -92,7 +98,7 @@ function usePeopleRows(props: PeopleFieldProps) {
     const target = focusNext.current;
     focusNext.current = null;
     if (target === null) return;
-    const selector = target === "add" ? "[data-add]" : `[data-person="${target}"] input`;
+    const selector = target === "add" ? ADD_SELECTOR : `[data-person="${target}"] input`;
     group.current?.querySelector<HTMLElement>(selector)?.focus();
   });
   const update = (next: Row[], complete = false) => {
@@ -132,16 +138,18 @@ export function PeopleField(props: PeopleFieldProps) {
       : { name: row.name.trim(), orcid: normalizeOrcid(row.orcid) ?? row.orcid.trim() };
     if (next.name !== row.name || next.orcid !== row.orcid) edit(index, next);
   };
-  const add = (name = "") => {
+  /** Adds a person: a researcher with name and iD, or without one an empty row to type into. */
+  const add = (person: Row = BLANK) => {
     const blank = shown.findIndex(isBlank);
-    if (blank >= 0 && !name) return focusLater(blank);
+    const taken = !isBlank(person);
+    if (blank >= 0 && !taken) return focusLater(blank);
     if (blank >= 0)
       update(
-        shown.map((row, at) => (at === blank ? { name, orcid: "" } : row)),
+        shown.map((row, at) => (at === blank ? person : row)),
         true,
       );
-    else update([...shown, { name, orcid: "" }], Boolean(name));
-    focusLater(name ? "add" : shown.length);
+    else update([...shown, person], taken);
+    focusLater(taken ? "add" : shown.length);
   };
   const remove = (index: number) => {
     setActive(null);
@@ -160,9 +168,7 @@ export function PeopleField(props: PeopleFieldProps) {
     // Focus moves after the next drawing; without a change nothing would draw.
     setActive(null);
   };
-  const remainingSuggestions = (props.suggestions ?? []).filter(
-    (name) => !shown.some((row) => row.name.trim() === name),
-  );
+  const listedNames = new Set(shown.map((row) => row.name.trim()));
   const nothing = rows.every(isBlank);
   return (
     <FieldGroup layout="row" label={props.label} hint={props.hint ?? (nothing && !inheritedNames && props.emptyHint)}>
@@ -182,6 +188,7 @@ export function PeopleField(props: PeopleFieldProps) {
             row={row}
             problem={active === index ? null : findProblem(row)}
             removable={rows.length > 0}
+            placeholder={rows.length === 0 ? t(NOBODY) : undefined}
             onEdit={(patch) => edit(index, patch)}
             onKeyDown={onEnter(index)}
             onFocus={() => setActive(index)}
@@ -192,10 +199,13 @@ export function PeopleField(props: PeopleFieldProps) {
             onRemove={() => remove(index)}
           />
         ))}
-        <div className={styles.add}>
-          <Button size="sm" icon="plus" data-add onClick={() => add()}>
-            <Trans comment="People of a dataset: button that adds an empty row">Person hinzufügen</Trans>
-          </Button>
+        <div className={styles.add} data-add>
+          <AddPersonMenu
+            researchers={props.researchers.filter((researcher) => !listedNames.has(researcher.name))}
+            anyResearcher={props.researchers.length > 0}
+            onChoose={(researcher) => add({ name: researcher.name, orcid: researcher.orcid })}
+            onOther={() => add()}
+          />
           {nothing && inheritedNames && (
             // An entry replaces the whole field: whoever only wants to add someone starts with the project's list.
             <Button
@@ -210,30 +220,17 @@ export function PeopleField(props: PeopleFieldProps) {
               </Trans>
             </Button>
           )}
-          {remainingSuggestions.length > 0 && (
-            <span
-              role="group"
-              aria-label={t({
-                comment: "People of a dataset: name of the group of suggested names",
-                message: "Forschende an den Geräten",
-              })}
-              className={styles.suggestions}
-            >
-              <span className={styles.lead}>
-                <Trans comment="People of a dataset: in front of the suggested names">An den Geräten:</Trans>
-              </span>
-              {remainingSuggestions.map((name) => (
-                <Button key={name} size="sm" variant="ghost" icon="plus" onClick={() => add(name)}>
-                  {name}
-                </Button>
-              ))}
-            </span>
-          )}
         </div>
       </div>
     </FieldGroup>
   );
 }
+
+/** Placeholder of the one empty row while nobody is entered. */
+const NOBODY = msg({
+  comment: "People of a dataset: placeholder of the empty name field",
+  message: "niemand eingetragen",
+});
 
 /** One person: name, ORCID iD, the button that removes the row, and below it what is wrong with the iD. */
 // long-function: two inputs with their names for screen readers; the wording takes the lines, not the logic
@@ -243,6 +240,8 @@ function PersonRow(props: {
   problem: Problem | null;
   /** The one empty row of an empty list stays; it has no button. */
   removable: boolean;
+  /** Shown in the empty name field of an empty list (“niemand eingetragen”). */
+  placeholder?: string;
   onEdit: (patch: Partial<Row>) => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
   onFocus: () => void;
@@ -277,6 +276,7 @@ function PersonRow(props: {
           aria-invalid={atName || undefined}
           aria-describedby={atName ? problemId : undefined}
           autoComplete="off"
+          placeholder={props.placeholder}
           value={row.name}
           onChange={(event) => props.onEdit({ name: event.target.value })}
           onKeyDown={props.onKeyDown}

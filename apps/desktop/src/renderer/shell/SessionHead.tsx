@@ -9,7 +9,7 @@ import { useId } from "react";
 import type { ProjectSession } from "../../shared/api.ts";
 import { useCommand, useCommandInfo, type Command } from "../commands/index.ts";
 import { formatDate } from "../i18n/index.ts";
-import { SESSION_COMMANDS, SessionName } from "../project/index.ts";
+import { SESSION_COMMANDS, SessionName, useSessionActions } from "../project/index.ts";
 import { Button, CommandButton, Kbd, Tooltip, getTooltipProps } from "../ui/index.ts";
 import { ROOM_COMMANDS } from "./commands.ts";
 import { HeadTools } from "./PageHead.tsx";
@@ -28,13 +28,15 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
   const navigate = useNavigate();
   const { session } = props;
   const next = findRoomAfter(props.room);
+  // Right after creating, the name holds fields for name, date and place; the plain date and place wait till then.
+  const naming = useSessionActions().newSessionId === session.id;
   return (
     <header className={styles.sessionHead}>
       <div className={styles.line}>
-        <p className={styles.date}>{formatDate(session.date, i18n.locale)}</p>
+        {!naming && <p className={styles.date}>{formatDate(session.date, i18n.locale)}</p>}
         <SessionName session={session} />
-        {session.place && <p className={styles.place}>{session.place}</p>}
-        <CommandButton variant="ghost" size="sm" icon="pen" command={SESSION_COMMANDS.sessionDetails} />
+        {!naming && session.place && <p className={styles.place}>{session.place}</p>}
+        {!naming && <CommandButton variant="ghost" size="sm" icon="pen" command={SESSION_COMMANDS.sessionDetails} />}
         <HeadTools />
       </div>
       <div className={styles.rooms}>

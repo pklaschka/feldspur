@@ -4,7 +4,7 @@
  * once (`App.tsx`) and the layout test (`apps/desktop/test/commands-layouts.test.ts`) sees all of them.
  */
 import { msg } from "@lingui/core/macro";
-import { defineCommands, type Command } from "../commands/index.ts";
+import { defineCommands, HELP_COMMANDS, type Command } from "../commands/index.ts";
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { MATERIAL_COMMANDS } from "../rooms/material/index.ts";
 import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
@@ -58,33 +58,6 @@ export const NAV_COMMANDS = defineCommands("app", {
     }),
     keys: ["Mod+Shift+M"],
     inInputs: true,
-  },
-});
-
-/** Help that is the same everywhere; all three stand in the help menu at the “?” of every header (`HelpMenu.tsx`). */
-export const HELP_COMMANDS = defineCommands("app", {
-  handbook: {
-    label: msg({
-      comment:
-        "Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser",
-      message: "Handbuch im Browser öffnen",
-    }),
-    keys: [],
-  },
-  keys: {
-    label: msg({
-      comment: "Command, entry in the help menu and heading of the sheet that lists all keyboard shortcuts",
-      message: "Alle Tasten",
-    }),
-    keys: ["F1"],
-    inInputs: true,
-  },
-  cite: {
-    label: msg({
-      comment: "Command, entry in the help menu and heading of the dialog with the citation for the app itself",
-      message: "Feldspur zitieren",
-    }),
-    keys: [],
   },
 });
 

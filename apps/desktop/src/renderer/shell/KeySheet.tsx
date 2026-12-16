@@ -5,9 +5,9 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useParams } from "@tanstack/react-router";
-import { useKeyLabels, type Command } from "../commands/index.ts";
+import { HELP_COMMANDS, useKeyLabels, type Command } from "../commands/index.ts";
 import { Caption, Dialog, Kbd } from "../ui/index.ts";
-import { ALL_COMMANDS, HELP_COMMANDS } from "./commands.ts";
+import { ALL_COMMANDS } from "./commands.ts";
 import { getKeySections, type KeySection } from "./help.ts";
 import { findRoom } from "./rooms.ts";
 import styles from "./KeySheet.module.css";

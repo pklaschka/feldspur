@@ -31,6 +31,7 @@ import {
   setEntryRefs,
   sortContextByPage,
 } from "../context.ts";
+import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { addRegion, createEntry, deleteEntry, moveRegion, patchEntry, removeRegion, setRegionPage } from "../diary.ts";
 import { parsePlainTimeStringNear, getSessionTimeRange, setPageNumbering } from "../edits.ts";
@@ -126,9 +127,9 @@ export function registerReviewIpc(): void {
       let path = options.path;
       if (!path) {
         const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-          title: "Transkript importieren",
+          title: getNativeText("importTranscript"),
           properties: ["openFile"],
-          filters: [{ name: "Transkript (Whisper u. a.)", extensions: TRANSCRIPT_EXTENSIONS }],
+          filters: [{ name: getNativeText("transcriptFiles"), extensions: TRANSCRIPT_EXTENSIONS }],
         });
         if (dialogResult.canceled || !dialogResult.filePaths[0]) return null;
         path = dialogResult.filePaths[0];

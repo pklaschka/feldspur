@@ -12,6 +12,7 @@ import { ACCESS_SUGGESTIONS, cleanDataset, toKeywordList, LICENSE_SUGGESTIONS } 
 import { useRef, type ReactNode } from "react";
 import { Button, Field, TagInput, TextArea, TextInput } from "../ui/index.ts";
 import { PeopleField } from "./PeopleField.tsx";
+import { useResearchers } from "./useResearchers.ts";
 import styles from "./DatasetFields.module.css";
 
 type Key = keyof DatasetInfo;
@@ -28,8 +29,6 @@ export interface DatasetFieldsProps {
   onChange: (next: DatasetInfo, complete: boolean) => void;
   /** In a session's details: the project's details, which apply as long as nothing is entered here. */
   project?: DatasetInfo;
-  /** Researchers at the devices: suggestions for “Urheber*innen”. */
-  researchers?: readonly string[];
   /** Suggestion for the title as long as none is entered (the name of the project). */
   titleSuggestion?: string;
 }
@@ -99,6 +98,8 @@ function Choices(props: {
 export function DatasetFields(props: DatasetFieldsProps) {
   const { t } = useLingui();
   const { value } = props;
+  // The people are chosen from the project's researchers (“Forschende”); until they are read, the menu is empty.
+  const researchers = useResearchers().researchers ?? [];
   const inherited: DatasetInfo = cleanDataset(props.project);
   const set = (key: Key, text: string, complete = false) => props.onChange({ ...value, [key]: text }, complete);
   const titleSuggestion = !value.title?.trim() && !inherited.title ? props.titleSuggestion : undefined;
@@ -171,7 +172,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
           onChange={(text, complete) => set("creators", text, complete)}
           inherited={inherited.creators}
           emptyHint={<Trans>Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes.</Trans>}
-          suggestions={props.researchers}
+          researchers={researchers}
         />
         <PeopleField
           label={t({ comment: "Dataset details: label of the contributors", message: "Mitwirkende" })}
@@ -179,6 +180,7 @@ export function DatasetFields(props: DatasetFieldsProps) {
           value={value.contributors}
           onChange={(text, complete) => set("contributors", text, complete)}
           inherited={inherited.contributors}
+          researchers={researchers}
         />
       </Group>
       <Group title={<Trans comment="Dataset details: heading of the group about licence and access">Nutzung</Trans>}>

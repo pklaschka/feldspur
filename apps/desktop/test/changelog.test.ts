@@ -1,13 +1,14 @@
 /**
- * Change log (.csv) in a session's output folder (`apps/desktop/src/main/changelog.ts`) and the German labels of the
- * tables and steps in it (`apps/desktop/src/shared/changelog.ts`).
+ * Change log (`apps/desktop/src/main/changelog.ts`): the pages the UI shows, with their sessions and narrowed by
+ * session and search, the .csv in a session's output folder, and the German labels of the tables and steps in it
+ * (`apps/desktop/src/shared/changelog.ts`).
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ProjectStore } from "@feldspur/core";
+import { type BackupInfo, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { formatSessionChangeLogCsv } from "../src/main/changelog.ts";
+import { formatSessionChangeLogCsv, getBackupLatestChanges, getChangeLogSteps } from "../src/main/changelog.ts";
 import { MIGRATIONS } from "../../../packages/core/src/db/migrations.ts";
 import { addLine } from "../src/main/transcript.ts";
 import { formatStepLabel, TABLE_LABEL } from "../src/shared/changelog.ts";
@@ -71,6 +72,120 @@ describe("change log in a session's output folder", () => {
     expect(csv).toContain("Quelle entfernt");
     expect(csv).not.toContain("Flohmarkt");
     expect(csv).not.toContain("Teller");
+  });
+});
+
+describe("change log in the UI", () => {
+  /** Two sessions with a line each, the first one's source deleted, and a step on the whole project. */
+  function seedLog() {
+    const a = seed("Wochenmarkt", "1");
+    const b = seed("Flohmarkt", "2");
+    store.history.record("Zeile angelegt", () =>
+      addLine(store, a.audio.id, { atMediaMs: 1_000, speaker: "", text: "Äpfel" }),
+    );
+    store.history.record("Zeile angelegt", () =>
+      addLine(store, b.audio.id, { atMediaMs: 1_000, speaker: "", text: "Teller" }),
+    );
+    store.history.record("Quelle entfernt", () => store.deleteSource(a.audio.id));
+    store.history.record("Person hinzugefügt", () => store.addPerson({ name: "Testperson A" }));
+    return { a, b };
+  }
+  const getLabels = (steps: { label: string | null }[]) => steps.map((step) => step.label);
+
+  it("names the sessions of every step, also those of a deleted source, and none for the project or its creation", () => {
+    // Given
+    const { a, b } = seedLog();
+    // When
+    const steps = getChangeLogSteps(store, { limit: 50 });
+    // Then
+    expect(steps.map((step) => [step.label, step.sessionIds])).toEqual([
+      ["Person hinzugefügt", []],
+      ["Quelle entfernt", [a.session.id]],
+      ["Zeile angelegt", [b.session.id]],
+      ["Zeile angelegt", [a.session.id]],
+      ["Flohmarkt angelegt", [b.session.id]],
+      ["Wochenmarkt angelegt", [a.session.id]],
+      [null, []],
+    ]);
+  });
+
+  it.each`
+    filter                                                            | labels
+    ${"the first session"}                                            | ${["Quelle entfernt", "Zeile angelegt", "Wochenmarkt angelegt"]}
+    ${"the search “äpfel” (also in the lines a deletion took along)"} | ${["Quelle entfernt", "Zeile angelegt"]}
+    ${"the search “Person”"}                                          | ${["Person hinzugefügt"]}
+    ${"the second session and “äpfel”"}                               | ${[]}
+  `("narrowed to $filter, it lists $labels", ({ filter, labels }) => {
+    const { a, b } = seedLog();
+    const request = {
+      "the first session": { sessionId: a.session.id },
+      "the search “äpfel” (also in the lines a deletion took along)": { query: "äpfel" },
+      "the search “Person”": { query: "Person" },
+      "the second session and “äpfel”": { sessionId: b.session.id, query: "äpfel" },
+    }[filter as string];
+    expect(getLabels(getChangeLogSteps(store, { limit: 50, ...request }))).toEqual(labels);
+  });
+
+  it("fills a narrowed page from further back, and the next page starts before its oldest step", () => {
+    // Given
+    const { a } = seedLog();
+    // When
+    const firstPage = getChangeLogSteps(store, { limit: 2, sessionId: a.session.id });
+    const nextPage = getChangeLogSteps(store, { limit: 2, sessionId: a.session.id, before: firstPage.at(-1)!.step });
+    // Then
+    expect(getLabels(firstPage)).toEqual(["Quelle entfernt", "Zeile angelegt"]);
+    expect(getLabels(nextPage)).toEqual(["Wochenmarkt angelegt"]);
+  });
+});
+
+describe("newest changes per backup", () => {
+  /** A backup in the list, written at the moment of a logged step (ISO, UTC). */
+  const createBackupAt = (createdAt: string): BackupInfo => ({
+    path: `/Sicherungen/${createdAt}.feldspur`,
+    fileName: `${createdAt}.feldspur`,
+    kind: "automatic",
+    createdAt,
+    size: 1,
+  });
+
+  /** Lets the clock move on, so the next step is logged at a later moment than the one before. */
+  const waitForNextMoment = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+  it("counts the steps since the backup before it and hands over the newest, by time alone", async () => {
+    // Given: a session, two lines and a person, and backups right after the session, after the lines and at the end
+    seed("Wochenmarkt", "1");
+    const audio = store.listSources(store.listSessions()[0]!.id)[0]!;
+    for (const text of ["Äpfel", "Birnen"]) {
+      await waitForNextMoment();
+      store.history.record("Zeile angelegt", () => addLine(store, audio.id, { atMediaMs: 1_000, speaker: "", text }));
+    }
+    await waitForNextMoment();
+    store.history.record("Person hinzugefügt", () => store.addPerson({ name: "Testperson A" }));
+    const stepTimes = store.history.getLoggedStepTimes().map((stepTime) => stepTime.at);
+    const backups = [stepTimes.at(-1)!, stepTimes.at(-2)!, stepTimes.at(-4)!].map(createBackupAt);
+    // When
+    const listed = getBackupLatestChanges(store.history, backups);
+    // Then: the newest holds the person, the one before it both lines, the oldest no count of its own
+    expect(listed.map((latestChanges) => [latestChanges.stepCount, latestChanges.newestStep?.label])).toEqual([
+      [1, "Person hinzugefügt"],
+      [2, "Zeile angelegt"],
+      [null, "Wochenmarkt angelegt"],
+    ]);
+    expect(listed[1]!.newestStep?.changes).toEqual([
+      expect.objectContaining({ table: "transcript_lines", after: expect.objectContaining({ text: "Birnen" }) }),
+    ]);
+  });
+
+  it("knows no newest step for a backup older than the change log, and nothing new in one that follows", () => {
+    // Given
+    const backups = ["2020-01-01T10:00:00Z", "2020-01-01T09:00:00Z"].map(createBackupAt);
+    // When
+    const listed = getBackupLatestChanges(store.history, backups);
+    // Then
+    expect(listed).toEqual([
+      { stepCount: 0, newestStep: null },
+      { stepCount: null, newestStep: null },
+    ]);
   });
 });
 

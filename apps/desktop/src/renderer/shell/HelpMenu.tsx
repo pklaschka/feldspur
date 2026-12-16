@@ -4,11 +4,10 @@
  * belongs to one room (legend, “Wie funktioniert das?”) joins with the rooms.
  */
 import { useLingui } from "@lingui/react/macro";
-import { useActiveIds } from "../commands/index.ts";
+import { useActiveIds, HELP_COMMANDS } from "../commands/index.ts";
 import { LOCALE_NAME, LOCALES, setLocale } from "../i18n/index.ts";
 import { CommandMenuItem, MenuButton, MenuGroup, MenuItem, MenuSeparator } from "../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
-import { HELP_COMMANDS } from "./commands.ts";
 
 /**
  * The “?” button at the right end of every header and its menu: the handbook, the sheet with all keys, the language of

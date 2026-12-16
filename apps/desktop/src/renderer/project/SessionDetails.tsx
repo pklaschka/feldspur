@@ -1,5 +1,6 @@
 /**
- * The dialog “Einsatzdaten”: name, date, place and time zone of a session, how far a diary entry reaches back, free
+ * The dialog “Einsatzdaten”: name, date, place and time zone of a session, who was present (`PresentResearchers.tsx`),
+ * how far a diary entry reaches back, free
  * extra fields for the source citation (a DOI, a project number), and what the dataset details say for this session
  * only (`SessionDataset.tsx`).
  *
@@ -18,6 +19,7 @@ import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { announce, Button, Dialog, Field, Select, TextInput } from "../ui/index.ts";
 import { isSameDataset } from "./DatasetFields.tsx";
 import { ExtraFields, toExtraRecord, type ExtraPair } from "./ExtraFields.tsx";
+import { PresentResearchers } from "./PresentResearchers.tsx";
 import { SAVED, SavedMark } from "./SavedMark.tsx";
 import { SessionDataset } from "./SessionDataset.tsx";
 import { useSessions } from "./useSessions.ts";
@@ -247,6 +249,7 @@ function Form(props: {
             ))}
           </Select>
         </Field>
+        <PresentResearchers sessionId={sessionId} />
         <Field
           layout="row"
           label={t({

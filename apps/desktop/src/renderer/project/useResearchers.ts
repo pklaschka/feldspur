@@ -10,8 +10,8 @@ import { getResearchersQuery, setResearchers, usePlatform } from "../platform/in
  * The list of researchers with its calls.
  *
  * @returns `researchers` (undefined until the first reply) with the query's `error`; `save` (takes the entered values
- *   and, to change a person instead of adding one, their `id`) and `remove` (takes the id), each with its own `error`
- *   and `isPending`.
+ *   and, to change a person instead of adding one, their `id`), `remove` (takes the id) and `presenceMutation` (notes a
+ *   researcher as present at a session or takes it back, „Dabei waren“), each with its own `error` and `isPending`.
  */
 export function useResearchers() {
   const platform = usePlatform();
@@ -27,5 +27,10 @@ export function useResearchers() {
     mutationFn: (id: string) => platform.removeResearcher(id),
     onSuccess: insert,
   });
-  return { researchers, error, saveMutation, removeMutation };
+  const presenceMutation = useMutation({
+    mutationFn: (presence: { researcherId: string; sessionId: string; present: boolean }) =>
+      platform.setResearcherPresent(presence.researcherId, presence.sessionId, presence.present),
+    onSuccess: insert,
+  });
+  return { researchers, error, saveMutation, removeMutation, presenceMutation };
 }

@@ -13,8 +13,11 @@
  * every `AUTO_BACKUP_CHECK_MS`. How and where backups are written lives in `packages/core` (`backupTo`,
  * `rotateBackups`); manual backups go through `ipc/project.ts`.
  */
+import { existsSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import {
   BACKUP_KEEP,
+  formatFileStamp,
   getBackupDir,
   getBackups,
   getNextBackupPath,
@@ -22,7 +25,8 @@ import {
   getComputerClockPlainDateTime,
   type ProjectStore,
 } from "@feldspur/core";
-import type { BackupOverview } from "../shared/api.ts";
+import type { BackupOverview, ListedBackup } from "../shared/api.ts";
+import { getBackupLatestChanges } from "./changelog.ts";
 import { log } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, outside, toWire, type WireError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
@@ -32,6 +36,37 @@ const E = defineErrors("main/backup", {
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type BackupErrors = ErrorsOf<typeof E>;
+
+/**
+ * Where a copy of a backup goes unless another place is chosen: next to the project (or, without one, next to the
+ * backup folder), named after the project and the backup's time, “Zoo (Stand 2026-11-29_18-40-00).feldspur”. A name
+ * that is taken gets a number, “… 2.feldspur”.
+ *
+ * @param projectPath The project the backup belongs to; null if it is not known (a file chosen while no project is open).
+ * @param createdEpochMs When the backup was written, in ms since 1970-01-01 00:00 UTC.
+ */
+export function getBackupCopyPath(projectPath: string | null, backupPath: string, createdEpochMs: number): string {
+  const stamp = formatFileStamp(getComputerClockPlainDateTime(createdEpochMs));
+  const base = basename(projectPath ?? backupPath)
+    .replace(/\.feldspur$/i, "")
+    .replace(/_\d{4}-\d\d-\d\d_.*$/, "");
+  const dir = projectPath ? dirname(projectPath) : dirname(dirname(backupPath));
+  const getPath = (number: number) => join(dir, `${base} (Stand ${stamp})${number > 1 ? ` ${number}` : ""}.feldspur`);
+  let number = 1;
+  while (existsSync(getPath(number))) number += 1;
+  return getPath(number);
+}
+
+/** The backups of the open project as “Sicherungen” lists them: newest first, each with its changes and copy path. */
+function getListedBackups(store: ProjectStore): ListedBackup[] {
+  const backups = getBackups(store.path);
+  const latestChanges = getBackupLatestChanges(store.history, backups);
+  return backups.map((backup, index) => ({
+    ...backup,
+    latestChanges: latestChanges[index]!,
+    copyPath: getBackupCopyPath(store.path, backup.path, Temporal.Instant.from(backup.createdAt).epochMilliseconds),
+  }));
+}
 
 /** Minimum interval between two automatic backups. */
 export const AUTO_BACKUP_INTERVAL_MS = toMilliseconds({ minutes: 30 });
@@ -77,7 +112,7 @@ export class AutoBackup {
     if (!store) return null;
     return {
       dir: getBackupDir(store.path),
-      backups: getBackups(store.path),
+      backups: getListedBackups(store),
       keepAutomatic: BACKUP_KEEP.automatic ?? 0,
       lastAutomaticAt: this.lastAt
         ? Temporal.Instant.fromEpochMilliseconds(this.lastAt).toString({ fractionalSecondDigits: 3 })

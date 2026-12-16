@@ -9,6 +9,7 @@
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
+import type { NativeTextKey } from "../native-texts.ts";
 import type {
   ConflictCause,
   ConflictSeverity,
@@ -389,15 +390,15 @@ export interface ProposalView {
 export type { ScanTally, Mismatch } from "@feldspur/media";
 
 /**
- * What the dialog for collecting lets choose, each with the title of its window. This list is the source of
- * `PickKind`.
+ * What the dialog for collecting lets choose, each with the native text that titles its window
+ * (`shared/native-texts.ts`). This list is the source of `PickKind`.
  */
 export const PICK_KINDS = {
   /** Single files, several at once. */
-  files: "Dateien einsammeln",
+  files: "collectFiles",
   /** Whole folders; everything inside is collected. */
-  folders: "Ordner einsammeln",
-} as const satisfies Record<string, string>;
+  folders: "collectFolders",
+} as const satisfies Record<string, NativeTextKey>;
 
 /** What the dialog for collecting lets choose: a key of `PICK_KINDS`. */
 export type PickKind = keyof typeof PICK_KINDS;

@@ -39,13 +39,18 @@ const api: FeldspurApi = {
   recentProjects: () => call(IPC.recentProjects),
   openRecent: (path) => call(IPC.openRecent, path),
   forgetRecent: (path) => call(IPC.forgetRecent, path),
+  rememberPlace: (place) => call(IPC.rememberPlace, place),
+  takeOpenErrorFromOutside: () => call(IPC.takeOpenErrorFromOutside),
   researchers: () => call(IPC.researchers),
   addResearcher: (input) => call(IPC.addResearcher, input),
   updateResearcher: (id, input) => call(IPC.updateResearcher, id, input),
   removeResearcher: (id) => call(IPC.removeResearcher, id),
+  setResearcherPresent: (researcherId, sessionId, present) =>
+    call(IPC.setResearcherPresent, researcherId, sessionId, present),
   backups: () => call(IPC.backups),
   createBackup: () => call(IPC.createBackup),
-  openBackupCopy: (path) => call(IPC.openBackupCopy, path),
+  chooseBackupCopyPath: (suggestedPath) => call(IPC.chooseBackupCopyPath, suggestedPath),
+  openBackupCopy: (request) => call(IPC.openBackupCopy, request),
   showBackupFolder: () => call(IPC.showBackupFolder),
   citationInfo: () => call(IPC.citationInfo),
   lookupCitationDoi: () => call(IPC.lookupCitationDoi),
@@ -54,10 +59,16 @@ const api: FeldspurApi = {
   copyTable: (html, text) => call(IPC.copyTable, html, text),
   openCitationLink: (url) => call(IPC.openCitationLink, url),
   setMenu: (menus) => call(IPC.setMenu, menus),
+  setNativeTexts: (texts) => call(IPC.setNativeTexts, texts),
   onMenuCommand: (callback) => {
     const listener = (_e: unknown, id: string) => callback(id);
     ipcRenderer.on(IPC.menuCommand, listener);
     return () => ipcRenderer.removeListener(IPC.menuCommand, listener);
+  },
+  onOpenFailedFromOutside: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on(IPC.openFailedFromOutside, listener);
+    return () => ipcRenderer.removeListener(IPC.openFailedFromOutside, listener);
   },
   editText: (action) => call(IPC.editText, action),
   currentProject: () => call(IPC.currentProject),

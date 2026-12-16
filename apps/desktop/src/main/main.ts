@@ -16,9 +16,17 @@ import { createFileResponse } from "./media-response.ts";
 import { resolveToolPaths } from "./tools.ts";
 import { AUTO_BACKUP_CHECK_MS } from "./backup.ts";
 import { registerIpc } from "./ipc/index.ts";
+import { getNativeText, whenNativeTextsChange } from "./native-texts.ts";
 import { loadReactDevtools } from "./react-devtools.ts";
-import { autoBackup, closeStore, getCurrentStore, getMainWindow, openStore, setWindow } from "./state.ts";
-import { toFeldspurError } from "@feldspur/core/errors";
+import {
+  autoBackup,
+  closeStore,
+  getCurrentStore,
+  getMainWindow,
+  openStore,
+  reportOpenErrorFromOutside,
+  setWindow,
+} from "./state.ts";
 
 /**
  * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
@@ -68,11 +76,11 @@ function createWindow(): void {
     if (!exportRunning()) return;
     const choice = dialog.showMessageBoxSync(window, {
       type: "warning",
-      buttons: ["Weiter ausgeben", "Abbrechen und schließen"],
+      buttons: [getNativeText("keepExporting"), getNativeText("cancelAndClose")],
       defaultId: 0,
       cancelId: 0,
-      message: "Es läuft noch eine Ausgabe.",
-      detail: "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig.",
+      message: getNativeText("exportRunningMessage"),
+      detail: getNativeText("exportRunningDetail"),
     });
     if (choice === 0) event.preventDefault();
     else abortExport();
@@ -117,13 +125,17 @@ function registerMediaProtocol(): void {
 // Tests: own user data folder, so that e.g. “Zuletzt geöffnet” (recent) takes nothing from the machine.
 if (process.env.FELDSPUR_USER_DATA) app.setPath("userData", process.env.FELDSPUR_USER_DATA);
 
-app.setAboutPanelOptions({
-  applicationName: "Feldspur",
-  applicationVersion: app.getVersion(),
-  copyright: "© 2026 Zuri Nimca Klaschka\nLizenziert unter der EUPL-1.2",
-  website: "https://github.com/pklaschka/feldspur",
-  iconPath: findAppIcon(),
-});
+/** The about panel; its licence line in the UI's language, once the UI has sent its texts. */
+const setAboutPanel = () =>
+  app.setAboutPanelOptions({
+    applicationName: "Feldspur",
+    applicationVersion: app.getVersion(),
+    copyright: `© 2026 Zuri Nimca Klaschka\n${getNativeText("aboutLicense")}`,
+    website: "https://github.com/pklaschka/feldspur",
+    iconPath: findAppIcon(),
+  });
+setAboutPanel();
+whenNativeTextsChange(setAboutPanel);
 
 // Windows and Linux: double-clicking a project file starts the program again, with the path as an argument. If Feldspur
 // is already running, the running window takes over the file instead of opening a second one. In tests (own user data
@@ -143,43 +155,11 @@ app.on("second-instance", (_event, argv) => {
   try {
     openStore(path, false);
   } catch (error) {
-    showOpenError(error);
+    reportOpenErrorFromOutside(error);
     return;
   }
   getMainWindow()?.webContents.reload();
 });
-
-/**
- * Text for an error on opening, for the operating system's dialog. The main process has no catalog of its own yet (it
- * comes with the export texts, implementation plan #251); until then the few sentences it shows itself live here in
- * German. Everything else is shown by the UI (`apps/desktop/src/renderer/errors/`).
- */
-function openErrorText(error: unknown): string {
-  const feldspurError = toFeldspurError(error, "main/main");
-  switch (feldspurError.code) {
-    case "main/state.cannotOpen":
-      return `„${feldspurError.params.file}“ lässt sich nicht öffnen. ${feldspurError.params.problem}`;
-    case "main/state.openDuringExport":
-      return "Während einer Ausgabe lässt sich kein anderes Projekt öffnen.";
-    case "core/db.schemaTooNew":
-      return `Die Projektdatei stammt aus einer neueren Feldspur-Version (Schema ${feldspurError.params.found}, unterstützt bis ${feldspurError.params.supported}).`;
-    case "core/db.migrationBackupFailed":
-      return `Die Projektdatei muss für diese Feldspur-Version aktualisiert werden. Vorher ließ sich keine Sicherung anlegen (${feldspurError.params.reason}); die Datei bleibt deshalb unverändert.`;
-    default:
-      return `Unerwarteter Fehler (${feldspurError.message}).`;
-  }
-}
-
-/** Show errors on opening outside the UI (double click, “Open with”) as a message box. */
-function showOpenError(error: unknown): void {
-  const dialogOptions = {
-    type: "error" as const,
-    message: "Projekt lässt sich nicht öffnen",
-    detail: openErrorText(error),
-  };
-  const window = getMainWindow();
-  void (window ? dialog.showMessageBox(window, dialogOptions) : dialog.showMessageBox(dialogOptions));
-}
 
 // Work log on the console (issue #168): on during development (not packaged). UI tests with their own user data folder
 // stay quiet; FELDSPUR_LOG=1 switches it on everywhere (also in the installed app), =0 off.
@@ -201,7 +181,7 @@ void app.whenReady().then(async () => {
       failed = error;
     }
   createWindow();
-  if (failed !== null) showOpenError(failed);
+  if (failed !== null) reportOpenErrorFromOutside(failed);
   setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_MS).unref();
   // Clear caches of sessions not exported for a long time; an error here does no harm.
   void pruneMontageCache(getMontageCacheRoot()).catch(() => {});
@@ -220,7 +200,7 @@ app.on("open-file", (event, path) => {
   try {
     openStore(path, false);
   } catch (error) {
-    showOpenError(error);
+    reportOpenErrorFromOutside(error);
     return;
   }
   getMainWindow()?.webContents.reload();

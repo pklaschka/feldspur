@@ -9,6 +9,7 @@
  */
 import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
+import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { getCurrentCollecting, reportCollecting } from "../collecting.ts";
 import { findOtherDays, getScanTally } from "../import-tally.ts";
@@ -69,7 +70,7 @@ export function registerSessionsIpc(): void {
 
   handle(IPC.pickFiles, async (_event, what: PickKind) => {
     const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: PICK_KINDS[what],
+      title: getNativeText(PICK_KINDS[what]),
       properties: [what === "folders" ? "openDirectory" : "openFile", "multiSelections"],
     });
     return dialogResult.canceled ? [] : dialogResult.filePaths;

@@ -218,15 +218,15 @@ describe("checking a project file", () => {
     expect(checkProjectFile(project)).toEqual({ ok: true, name: "Feldforschung", schemaVersion: SCHEMA_VERSION });
   });
 
-  it("reports missing, empty and foreign files understandably", () => {
+  it("names the kind of problem for missing, empty and foreign files", () => {
     // When: the file is missing
-    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: expect.stringMatching(/nicht gefunden/) });
+    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: "notFound" });
     // When: the file is empty
     writeFileSync(project, "");
-    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: expect.stringMatching(/leer/) });
+    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: "empty" });
     // When: the file contains text
     writeFileSync(project, "This is a text, not a project. ".repeat(10));
-    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: expect.stringMatching(/kein SQLite/) });
+    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: "notSqlite" });
     // When: the file is a foreign SQLite database
     rmSync(project);
     const other = new Database(project);
@@ -234,7 +234,7 @@ describe("checking a project file", () => {
     other.close();
     expect(checkProjectFile(project)).toMatchObject({
       ok: false,
-      problem: expect.stringMatching(/kein Feldspur-Projekt/),
+      problem: "notFeldspur",
     });
   });
 
@@ -246,7 +246,7 @@ describe("checking a project file", () => {
     seededStore.close();
     truncateSync(dest, Math.floor(statSync(dest).size / 2));
     // Then: it counts as incomplete
-    expect(checkProjectFile(dest)).toMatchObject({ ok: false, problem: expect.stringMatching(/unvollständig/) });
+    expect(checkProjectFile(dest)).toMatchObject({ ok: false, problem: "truncated" });
   });
 
   it("detects damaged pages", () => {
@@ -263,7 +263,7 @@ describe("checking a project file", () => {
     writeSync(fd, Buffer.alloc(pageSize, 0xab), 0, pageSize, pageSize * 2);
     closeSync(fd);
     // Then: it counts as damaged
-    expect(checkProjectFile(dest)).toMatchObject({ ok: false, problem: expect.stringMatching(/beschädigt/) });
+    expect(checkProjectFile(dest)).toMatchObject({ ok: false, problem: "damaged" });
   });
 
   it("does not change the checked file", () => {

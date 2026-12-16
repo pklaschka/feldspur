@@ -11,7 +11,7 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { DatasetInfo, FieldSession } from "@feldspur/core";
+import type { ChangeStep, DatasetInfo, FieldSession } from "@feldspur/core";
 import type { ImportWarning, MontageFormat, ScanTally } from "@feldspur/media";
 import type { AnchorView, ConflictGroupView, DeviceView, ProposalView, SourceView } from "./material.ts";
 import type { ProjectInfo } from "./project.ts";
@@ -151,4 +151,25 @@ export interface HistoryResult {
   project: ProjectInfo;
   sessionView: SessionView | null;
   target: HistoryTarget | null;
+}
+
+/** A step of the change log (= „Änderungsprotokoll“) with the sessions it concerns. */
+export interface ChangeLogStep extends ChangeStep {
+  /**
+   * Ids of the sessions the step changed something in: the session itself, a row with its `session_id` or a row on one
+   * of its sources. Empty for a step on the whole project (dataset details, researchers).
+   */
+  sessionIds: string[];
+}
+
+/** Which steps of the change log to fetch: a page, narrowed to one session and to a search if given. */
+export interface ChangeLogRequest {
+  /** At most this many steps. */
+  limit: number;
+  /** Only steps before this step number (the oldest step of the page before); none for the newest steps. */
+  before?: number;
+  /** Only steps that concern this session. */
+  sessionId?: string;
+  /** Only steps whose texts contain this, ignoring case: label, area, field, values before and after. */
+  query?: string;
 }

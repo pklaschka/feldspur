@@ -1,17 +1,21 @@
 /**
- * The one place that works on sessions as a whole: creating one, its details (“Einsatzdaten”), renaming and deleting.
- * The bar's session menu, the header and the overview only say what they want (`useSessionActions`); the dialogs are
+ * The one place that works on sessions as a whole: creating one (named in its header), its details (“Einsatzdaten”),
+ * renaming and deleting. The bar's session menu, the header and the overview only say what they want (`useSessionActions`); the dialogs are
  * drawn here once, so they outlive the menu that opened them, and the commands are attached here.
  */
+import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { createContext, use, useState, type ReactNode } from "react";
 import { createBugError } from "@feldspur/core/errors";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand } from "../commands/index.ts";
 import { SESSION_COMMANDS } from "./commands.ts";
+import { formatErrorLine } from "../errors/index.ts";
+import { showToast } from "../ui/index.ts";
 import { DeleteSession } from "./DeleteSession.tsx";
-import { NewSession } from "./NewSession.tsx";
 import { SessionDetails } from "./SessionDetails.tsx";
+import { getToday } from "./today.ts";
+import { findAddedSession, useSessions } from "./useSessions.ts";
 
 /** What can be asked for a session; each takes the session's id. */
 export interface SessionActions {
@@ -25,6 +29,10 @@ export interface SessionActions {
   renamingSessionId: string | null;
   /** Ends editing the name. */
   stopRenaming: () => void;
+  /** Id of the session just created whose header asks for its name, date and place (`NewSessionFields`), or `null`. */
+  newSessionId: string | null;
+  /** Turns the header of the session just created back into its plain form. */
+  finishNewSession: () => void;
 }
 
 const SessionActionsContext = createContext<SessionActions | null>(null);
@@ -41,10 +49,7 @@ export function useSessionActions(): SessionActions {
   return sessionActions;
 }
 
-type ShownSessionDialog =
-  | { kind: "newSessionDialog" }
-  | { kind: "sessionDetailsDialog" | "deleteSessionDialog"; sessionId: string }
-  | null;
+type ShownSessionDialog = { kind: "sessionDetailsDialog" | "deleteSessionDialog"; sessionId: string } | null;
 
 /** Opens another session in the room that is open; from outside a session, the router opens the first room. */
 function useOpenSessionInSameRoom(): (sessionId: string) => void {
@@ -59,6 +64,43 @@ function useOpenSessionInSameRoom(): (sessionId: string) => void {
 }
 
 /**
+ * Creating a session as the design does it (screen `neu`): the session is created at once, named “Neuer Einsatz” and
+ * dated today, opens in its first room, and its header asks for name, date and place (`NewSessionFields`). Undo takes
+ * the whole session back.
+ *
+ * @returns `createNewSession` for the command, the id of the session whose header asks (`newSessionId`) and
+ *   `finishNewSession`, which ends asking.
+ */
+function useNewSessionInHeader(project: ProjectInfo) {
+  const { i18n, t } = useLingui();
+  const navigate = useNavigate();
+  const { createMutation } = useSessions();
+  const [newSessionId, setNewSessionId] = useState<string | null>(null);
+  const createNewSession = () => {
+    // A second press while the first is on its way would create two sessions.
+    if (createMutation.isPending) return;
+    const title = t({
+      comment: "Name a session gets when it is created, until it is named in the header",
+      message: "Neuer Einsatz",
+    });
+    createMutation.mutate(
+      { title, date: getToday(), place: "" },
+      {
+        onSuccess: (after) => {
+          const sessionId = findAddedSession(project, after);
+          if (!sessionId) return;
+          setNewSessionId(sessionId);
+          // The session's address without a room: the router opens its first room.
+          void navigate({ to: "/session/$sessionId", params: { sessionId } });
+        },
+        onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      },
+    );
+  };
+  return { createNewSession, newSessionId, finishNewSession: () => setNewSessionId(null) };
+}
+
+/**
  * Wraps the frame of the open project and makes the session actions available inside it: the one place that creates
  * sessions, edits their details, renames and deletes them. Components inside (the bar, the header, the overview) ask
  * for one of these through `useSessionActions()`; the dialogs themselves are drawn here once, so they stay open when the
@@ -70,6 +112,7 @@ export function SessionActionsProvider(props: { project: ProjectInfo; children: 
   const openSessionInSameRoom = useOpenSessionInSameRoom();
   const [shownDialog, setShownDialog] = useState<ShownSessionDialog>(null);
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
+  const { createNewSession, newSessionId, finishNewSession } = useNewSessionInHeader(props.project);
   const closeDialog = () => setShownDialog(null);
   // The session a dialog is about; it may have gone meanwhile (deleted, or undone in another step).
   const findSession = (id: string | undefined) => props.project.sessions.find((session) => session.id === id);
@@ -86,8 +129,10 @@ export function SessionActionsProvider(props: { project: ProjectInfo; children: 
     },
     renamingSessionId,
     stopRenaming: () => setRenamingSessionId(null),
+    newSessionId,
+    finishNewSession,
   };
-  useCommand(SESSION_COMMANDS.newSession, () => setShownDialog({ kind: "newSessionDialog" }));
+  useCommand(SESSION_COMMANDS.newSession, createNewSession);
   useCommand(
     SESSION_COMMANDS.sessionDetails,
     () => currentSessionId && sessionActions.openDetails(currentSessionId),
@@ -107,7 +152,6 @@ export function SessionActionsProvider(props: { project: ProjectInfo; children: 
   return (
     <SessionActionsContext value={sessionActions}>
       {props.children}
-      <NewSession open={shownDialog?.kind === "newSessionDialog"} onClose={closeDialog} />
       <SessionDetails
         session={shownDialog?.kind === "sessionDetailsDialog" ? dialogSession : undefined}
         onClose={closeDialog}
