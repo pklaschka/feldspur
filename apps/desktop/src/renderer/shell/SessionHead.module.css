@@ -8,6 +8,8 @@
     border-block-end: var(--hairline) solid var(--line);
     padding: var(--space-3) var(--space-6) 0;
     background-color: var(--panel);
+    /* The tools measure themselves by the header's width (`PageHead.module.css`). */
+    container-type: inline-size;
   }
 
   .line {

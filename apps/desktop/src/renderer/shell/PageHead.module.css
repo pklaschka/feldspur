@@ -19,6 +19,7 @@
     border-block-end: var(--border) solid var(--line);
     padding: var(--padding) var(--space-6);
     background-color: var(--panel);
+    container-type: inline-size;
   }
 
   .title {
@@ -57,6 +58,11 @@
 
     & > kbd {
       margin-inline-start: var(--space-1);
+
+      /* In a narrow header (`container-type` on `.pageHead` and on the session's header) the key gives way to the title. */
+      @container (inline-size < 46rem) {
+        display: none;
+      }
     }
   }
 }

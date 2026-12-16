@@ -30,16 +30,6 @@ export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolba
   const { i18n, t } = useLingui();
   const legendId = useId();
   const episodesSwitchMutation = useEpisodesSwitchMutation(session.id);
-  const zoomSlider = useRef<HTMLInputElement>(null);
-  // The wheel changes the zoom many times per second: the slider is written to, not drawn anew.
-  useEffect(() => {
-    const writeZoomSliderValue = () => {
-      if (!zoomSlider.current) return;
-      zoomSlider.current.value = String(Math.round(viewport.getSnapshot().sliderFraction * ZOOM_STEPS));
-    };
-    writeZoomSliderValue();
-    return viewport.subscribe(writeZoomSliderValue);
-  }, [viewport]);
   return (
     <div className={styles.timelineToolbar}>
       <PlaybackButton />
@@ -58,32 +48,52 @@ export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolba
           message: "Episoden zeigen",
         })}
       </Switch>
-      <Button
-        className={styles.legendButton}
-        variant="ghost"
-        size="sm"
-        icon="help"
-        aria-haspopup="dialog"
-        {...{ commandfor: legendId, command: "toggle-popover" }}
-      >
-        {t({
-          comment: "Button above the time axis that opens the small sheet explaining the shapes on the axis",
-          message: "Zeichenerklärung",
-        })}
-      </Button>
-      <Legend id={legendId} />
-      <Slider
-        icon="zoom"
-        label={t({
-          comment: "Name of the slider above the time axis that sets how closely one looks at it",
-          message: "Zeitachse vergrößern",
-        })}
-        min={0}
-        max={ZOOM_STEPS}
-        step={1}
-        ref={zoomSlider}
-        onChange={(sliderValue) => viewport.zoomToSliderFraction(sliderValue / ZOOM_STEPS)}
-      />
+      <div className={styles.view}>
+        <Button
+          className={styles.legendButton}
+          variant="ghost"
+          size="sm"
+          icon="help"
+          aria-haspopup="dialog"
+          {...{ commandfor: legendId, command: "toggle-popover" }}
+        >
+          {t({
+            comment: "Button above the time axis that opens the small sheet explaining the shapes on the axis",
+            message: "Zeichenerklärung",
+          })}
+        </Button>
+        <Legend id={legendId} />
+        <ZoomSlider viewport={viewport} />
+      </div>
     </div>
+  );
+}
+
+/** The zoom of the time axis as a slider, from “everything fits” to closest. */
+function ZoomSlider({ viewport }: { viewport: TimelineViewport }) {
+  const { t } = useLingui();
+  const zoomSlider = useRef<HTMLInputElement>(null);
+  // The wheel changes the zoom many times per second: the slider is written to, not drawn anew.
+  useEffect(() => {
+    const writeZoomSliderValue = () => {
+      if (!zoomSlider.current) return;
+      zoomSlider.current.value = String(Math.round(viewport.getSnapshot().sliderFraction * ZOOM_STEPS));
+    };
+    writeZoomSliderValue();
+    return viewport.subscribe(writeZoomSliderValue);
+  }, [viewport]);
+  return (
+    <Slider
+      icon="zoom"
+      label={t({
+        comment: "Name of the slider above the time axis that sets how closely one looks at it",
+        message: "Zeitachse vergrößern",
+      })}
+      min={0}
+      max={ZOOM_STEPS}
+      step={1}
+      ref={zoomSlider}
+      onChange={(sliderValue) => viewport.zoomToSliderFraction(sliderValue / ZOOM_STEPS)}
+    />
   );
 }

@@ -64,36 +64,38 @@ export function TaskPanelHeader(props: TaskPanelHeaderProps) {
         ]}
       />
       {onShowClocks ? <StereoPairCheckHeader /> : props.tools}
-      <LinkButton
-        className={styles.helpLink}
-        aria-haspopup="dialog"
-        {...{ commandfor: helpId, command: "toggle-popover" }}
-      >
-        <Trans comment="Link in the head of the task panel that opens a short explanation of the task at hand">
-          Wie funktioniert das?
-        </Trans>
-      </LinkButton>
-      <DeviceClockHelp id={helpId} />
-      <IconButton
-        icon="chevron"
-        variant="ghost"
-        size="sm"
-        className={styles.collapseButton}
-        aria-expanded={!isCollapsed}
-        aria-controls={bodyId}
-        label={
-          isCollapsed
-            ? t({
-                comment: "Name of the button that unfolds the task panel again",
-                message: "Arbeitsbereich ausklappen",
-              })
-            : t({
-                comment: "Name of the button that folds the task panel to its head",
-                message: "Arbeitsbereich einklappen",
-              })
-        }
-        onClick={() => timeline.send({ type: "toggleTaskPanel" })}
-      />
+      <div className={styles.end}>
+        <LinkButton
+          className={styles.helpLink}
+          aria-haspopup="dialog"
+          {...{ commandfor: helpId, command: "toggle-popover" }}
+        >
+          <Trans comment="Link in the head of the task panel that opens a short explanation of the task at hand">
+            Wie funktioniert das?
+          </Trans>
+        </LinkButton>
+        <DeviceClockHelp id={helpId} />
+        <IconButton
+          icon="chevron"
+          variant="ghost"
+          size="sm"
+          className={styles.collapseButton}
+          aria-expanded={!isCollapsed}
+          aria-controls={bodyId}
+          label={
+            isCollapsed
+              ? t({
+                  comment: "Name of the button that unfolds the task panel again",
+                  message: "Arbeitsbereich ausklappen",
+                })
+              : t({
+                  comment: "Name of the button that folds the task panel to its head",
+                  message: "Arbeitsbereich einklappen",
+                })
+          }
+          onClick={() => timeline.send({ type: "toggleTaskPanel" })}
+        />
+      </div>
     </header>
   );
 }

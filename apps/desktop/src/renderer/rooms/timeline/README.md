@@ -190,6 +190,27 @@ Zeile. Wo Anker oder eine angesagte Uhrzeit die Abweichung geben, gehen sie eine
 „Abweichung von Hand ändern“ nicht wählbar. Ein Anker steht als „A-01 = V-02 bei 10:36:10“ (Uhrzeit des Moments); den
 deutschen Satz `AnchorView.description` aus dem Hauptprozess zeigt die Tabelle nicht.
 
+## Schmales Fenster
+
+Das Fenster ist mindestens 900 × 560 groß (`main/main.ts`); mit der Seitenleiste einer Datei bleiben dem Raum dann
+rund 350 Pixel. Der Raum richtet sich nach dem Platz, den seine Teile haben, nicht nach dem Fenster (Container Queries):
+
+- Die Spalte des Raums rollt selbst, und was in ihr steht, behält seine Höhe (`Room.module.css`): In einem niedrigen
+  Fenster werden die Spuren nicht gestaucht.
+- Die Seitenleiste nimmt höchstens 42 % der Breite des Raums, zwischen 272 und 360 Pixeln (`FileInspector.module.css`).
+- Die Leiste über den Spuren bricht um; Zeichenerklärung und Zoom bleiben zusammen (`TimelineToolbar.module.css`).
+- Im Kopf des Arbeitsbereichs brechen die Werkzeuge unter die Reiter um; „Wie funktioniert das?“ und der Knopf zum
+  Einklappen bleiben zusammen am rechten Ende. Unter 46rem heißt der Knopf „Vorschläge suchen“: Die Worte „aus den
+  Tonspuren“ sind im Text markiert und fallen weg, der Name im Quelltext bleibt ganz (`AnalysisSearch`).
+- Die Uhrentabelle wird unter 44rem zu Blöcken: Name und Abweichung in einer Zeile, darunter der Abgleich und die
+  Knöpfe. Nichts fällt weg; Tabelle, Zeilen und Zellen bleiben für Screenreader, was sie sind
+  (`DeviceClockTable.module.css`).
+- „Anker setzen“, Feinabgleich und „Zur Kontrolle anhören“ stellen ihre Spalten untereinander, zuerst das Ergebnis
+  (unter 52rem bzw. 46rem), dann auch die beiden Bereiche (unter 44rem).
+
+Die Zustandsgalerie zeigt jeden Zustand in einer festen Größe; die schmale Form ist deshalb mit Bildern von Hand
+geprüft (Zustand der Galerie im Fenster von 900 × 560), nicht mit eigenen Zuständen.
+
 ## Vorschläge aus den Tonspuren
 
 „Vorschläge aus den Tonspuren suchen“ im Kopf des Arbeitsbereichs vergleicht die Tonspuren des Einsatzes. Das dauert

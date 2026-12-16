@@ -10,6 +10,11 @@
     gap: var(--space-4);
     border-block-start: var(--hairline) solid var(--line);
     padding: var(--space-3) var(--space-4);
+
+    /* In a narrow task panel the result goes below the waveforms. */
+    @container (inline-size < 46rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .waveforms {
