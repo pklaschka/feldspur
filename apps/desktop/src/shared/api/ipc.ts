@@ -1,5 +1,6 @@
 /**
- * Channel names of the calls between UI and main process.
+ * Channel names of the calls between UI and main process, and the types of their arguments and replies by channel
+ * (`CallArgs`, `CallReply`), which bridge and handlers share.
  *
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
