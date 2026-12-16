@@ -216,8 +216,10 @@ Seitennavigation in „Projekt und Datensatz“ (Zuri, 13.12.2026).
    `packages/media/test/stable-identifiers.test.ts` merkt beides.
 
 **Neuer IPC-Aufruf:** Kanal in `IPC` (`apps/desktop/src/shared/api/ipc.ts`) und Methode in der Teil-Schnittstelle
-seines Bereichs (`apps/desktop/src/shared/api/bridge.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter `apps/desktop/src/main/ipc/` mit `handle` anmelden (ändert er
-Daten: `handleUndoableChange` oder `handleSessionChange` aus `ipc/undoable.ts`); alle drei sind über den Kanal gegen die Methode in `FeldspurApi` typisiert, Argumente und Antwort prüft also `tsc`). Offenes Projekt, Fenster und laufende Arbeiten nur über
+seines Bereichs (`apps/desktop/src/shared/api/bridge.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter
+`apps/desktop/src/main/ipc/` mit `handle` anmelden (ändert er Daten: `handleUndoableChange` oder `handleSessionChange`
+aus `ipc/undoable.ts`). Alle drei sind über den Kanal gegen die Methode in `FeldspurApi` typisiert; Argumente und
+Antwort prüft also `tsc`. Offenes Projekt, Fenster und laufende Arbeiten nur über
 `apps/desktop/src/main/state.ts`. Nach jedem `await` im Handler mit `requireStillOpen(store)` prüfen, ob noch dasselbe Projekt
 offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await runWhileOpen(store, …)` auf sie
 warten.
@@ -293,8 +295,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Funktionen auf dem Text heißen `…PlainTimeString` (`normalizePlainTimeString`, `parsePlainTimeString` → `PlainTime`),
   wer aus einer anderen Form Text macht, nennt Ziel und Quelle (`toPlainTimeString(plainDateTimeMs)`, nicht
   `formatPlainTime`). Bei Feldern kein `to…`/`from…` vor einem Typnamen (`endPlainTimeString`), sonst liest es sich
-  als Funktion. Kebab-Namen folgen: `--session-transcript-plain-time-color`, `#current-plain-time`. (#376) Ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des
-  Einsatzes, Typ `PlainDateTimeMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
+  als Funktion. Kebab-Namen folgen: `--session-transcript-plain-time-color`, `#current-plain-time`. (#376) Ein Zeitpunkt ohne
+  Zeitzone (Datum und Uhrzeit am Ort des Einsatzes, Typ `PlainDateTimeMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
   es klingt nach der Zeitzone des Rechners. Solche Zahlen tragen immer `Ms` im Namen (`getPlainDateTimeMsAt()`, nicht
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
@@ -314,7 +316,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Wortart passt zur Sache.** Funktionen und Befehle sind Verben (`enterTime()`, `moveFiles()`); Werte, Zustände
   und Schlüssel sind Nomen oder Partizipien (`enteredTime`, Dialog `timeEntry`, `chosenPrecision`). Ein Wort, das
   Verb oder Nomen/Adjektiv sein kann (`move`, `close`, `open`, `set`, `follows`, `check`), steht nicht allein als
-  Wert oder Schlüssel: `moveDialog`, `isOpen`, `checkResult` Der Schlüssel eines Dialogs endet auf `Dialog` (`deviceDateDialog`,
+  Wert oder Schlüssel: `moveDialog`, `isOpen`, `checkResult`. Der Schlüssel eines Dialogs endet auf `Dialog` (`deviceDateDialog`,
   `deleteSessionDialog`), damit am Aufruf klar ist, dass ein Dialog gemeint ist; die Tabelle dieser Schlüssel heißt
   `…_DIALOG_KEYS`, nicht wie die Dialoge selbst. (#347, #364)
   Das gilt auch für Funktionen, die nur einen Wert liefern: der Name beginnt mit einem Verb. `get…` für alles,
@@ -340,8 +342,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Ein Partizip auf „-ing“ ist ebenso wenig ein Ding: Ein laufender Aufruf, auf den der Test wartet, heißt nach dem, was
   er ist (`cancelledRun`, `cancelledScan`, nicht `running`/`scanning`); das Ergebnis heißt nicht wie eines seiner Felder
   (`idleAnalysis.idle`, nicht `idle.idle`). Ein Name aus Verb und Nomen lässt keine zweite Lesart: `recordExport` kann
-  „exportiere den Eintrag“ oder „halte die Ausgabe fest“ heißen, darum `saveLastExport()`. Liefert eine Hilfe eine
-  geänderte Kopie, heißt sie `get…With…` (`getEnvelopeWithClap()`), nicht `add…`; Wörter, die der Code abgelöst hat
+  „exportiere den Eintrag“ oder „halte die Ausgabe fest“ heißen, darum `saveLastExport()`. Auch eine Hilfe im Test, die
+  eine geänderte Kopie liefert, heißt `get…With…` (`getEnvelopeWithClap()`), nicht `add…`; Wörter, die der Code abgelöst hat
   („Stück“ für den Montageabschnitt), kommen auch in Tests nicht zurück (`createMontageShot()`). (#375)
 - **Anteile und Zeiträume sagen, wovon.** Ein Wert von 0 bis 1 heißt nach dem Ganzen, auf das er sich bezieht
   (`axisFraction` für die Zeitachse, `sliderFraction` für den Zoom-Regler), nicht `share`, `ratio` oder `fraction`
@@ -441,9 +443,9 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   setzt die Spalten ein:
   ```ts
   it.each`
-    file                         | clock
+    file                         | plainDateTime
     ${"IMG_20260914_104050.jpg"} | ${"2026-09-14T10:40:50.500"}
-  `("$file yields $clock", ({ file, clock }) => { … });
+  `("$file yields $plainDateTime", ({ file, plainDateTime }) => { … });
   ```
 - **Gliederung mit Kommentaren**, sobald ein Test mehr als eine Handlung hat: `// Given:` (Ausgangslage),
   `// When:` (Handlung), `// Then:` (Erwartung), ergänzend `// And:`, jeweils mit einem kurzen englischen Satz.
@@ -462,6 +464,9 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   Wurzel wird nach dem Test wieder abgebaut. Stand-ins des Hauptprozesses liefern vollständige Antworten
   (`createSessionView()`). Erwartete Logzeilen fängt der Test mit `vi.spyOn(console, …)` und prüft sie. Lokal sieht
   man die Ausgabe nur ohne Agent-Erkennung von Vitest: `AI_AGENT= CLAUDECODE= vp test run`. (#378)
+
+## Pull Requests, Labels und Versionen
+
 - Pull Requests: Titel auf Deutsch und für Nutzer*innen verständlich, denn daraus entsteht das Changelog. Genau ein
   Changelog-Label setzen (prüft `.github/workflows/changelog-label.yml`, Rubriken in `.github/release.yml`).
 - PR-Beschreibungen zeigen, was sich in Worten schwer fassen lässt, als Diagramm: Abläufe, Datenfluss, Zustände,
