@@ -193,28 +193,28 @@ function OffsetHint(props: {
     );
   }
   // A clock that runs ahead shows later times than it was: what it recorded moves earlier by the difference.
-  const moveDurationMs = (aheadOfReferenceMs ?? 0) - typedAheadOfReferenceMs;
+  const placementChangeDurationMs = (aheadOfReferenceMs ?? 0) - typedAheadOfReferenceMs;
   // Whole seconds, as the sentence writes them: a fraction alone moves nothing one could read.
-  const moveSeconds = Math.round(moveDurationMs / 1000);
-  const move = formatDurationDigitsWithDays(moveDurationMs, i18n.locale);
+  const placementChangeSeconds = Math.round(placementChangeDurationMs / 1000);
+  const placementChangeDuration = formatDurationDigitsWithDays(placementChangeDurationMs, i18n.locale);
   // A plain name, so that the plural's placeholder reads {sourceCount} for translators and not {0}.
   const { sourceCount } = device;
   return (
     <>
-      {moveSeconds < 0 && (
+      {placementChangeSeconds < 0 && (
         <Plural
-          comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss"
+          comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {placementChangeDuration}: how far, m:ss"
           value={sourceCount}
-          one={`Die Datei rückt dann ${move} früher.`}
-          other={`Die # Dateien rücken dann ${move} früher.`}
+          one={`Die Datei rückt dann ${placementChangeDuration} früher.`}
+          other={`Die # Dateien rücken dann ${placementChangeDuration} früher.`}
         />
       )}
-      {moveSeconds > 0 && (
+      {placementChangeSeconds > 0 && (
         <Plural
-          comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss"
+          comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {placementChangeDuration}: how far, m:ss"
           value={sourceCount}
-          one={`Die Datei rückt dann ${move} später.`}
-          other={`Die # Dateien rücken dann ${move} später.`}
+          one={`Die Datei rückt dann ${placementChangeDuration} später.`}
+          other={`Die # Dateien rücken dann ${placementChangeDuration} später.`}
         />
       )}{" "}
       <Trans comment="Hint at the offset field of a clock, after what the entry does">

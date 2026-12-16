@@ -18,19 +18,19 @@ export interface PlacementChangeLabelProps {
  */
 export function PlacementChangeLabel({ axisFraction, placementChangeDurationMs }: PlacementChangeLabelProps) {
   const { t, i18n } = useLingui();
-  const duration = formatDurationWithUnit(placementChangeDurationMs, i18n);
+  const placementChangeDuration = formatDurationWithUnit(placementChangeDurationMs, i18n);
   return (
     <span className={styles.placementChangeLabel} style={toCSSVars({ at: formatPercent(axisFraction) })}>
       {placementChangeDurationMs > 0
         ? t({
             comment:
-              "On a track of the time axis while an anchor is set: the device's files would move later by {duration}, with its unit like “1:03 Min.”",
-            message: `rückt ${duration} später`,
+              "On a track of the time axis while an anchor is set: the device's files would move later by {placementChangeDuration}, with its unit like “1:03 Min.”",
+            message: `rückt ${placementChangeDuration} später`,
           })
         : t({
             comment:
-              "On a track of the time axis while an anchor is set: the device's files would move earlier by {duration}, with its unit like “1:03 Min.”",
-            message: `rückt ${duration} früher`,
+              "On a track of the time axis while an anchor is set: the device's files would move earlier by {placementChangeDuration}, with its unit like “1:03 Min.”",
+            message: `rückt ${placementChangeDuration} früher`,
           })}
     </span>
   );

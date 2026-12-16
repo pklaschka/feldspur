@@ -41,7 +41,7 @@ export function BackupCopy(props: { backup: ListedBackup }) {
   const { i18n, t } = useLingui();
   const sheetId = useId();
   const sheet = useRef<HTMLDialogElement>(null);
-  const when = formatDateTime(props.backup.createdAt, i18n.locale);
+  const backupDateTime = formatDateTime(props.backup.createdAt, i18n.locale);
   // As an object: React's types do not know the invoker attributes yet (as in `ui/Menu.tsx`).
   const showSheet = { commandfor: sheetId, command: "show-popover" };
   return (
@@ -51,8 +51,8 @@ export function BackupCopy(props: { backup: ListedBackup }) {
         {...showSheet}
         aria-label={t({
           comment:
-            "Backups: name of the button of one row; {when}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated",
-          message: `Sicherung vom ${when} als Kopie öffnen`,
+            "Backups: name of the button of one row; {backupDateTime}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated",
+          message: `Sicherung vom ${backupDateTime} als Kopie öffnen`,
         })}
       >
         <Trans comment="Backups: button of one row; a sheet asks where the copy goes">Als Kopie öffnen</Trans>
@@ -73,7 +73,7 @@ export function BackupCopy(props: { backup: ListedBackup }) {
         <BackupCopyForm
           backup={props.backup}
           headingId={`${sheetId}-heading`}
-          when={when}
+          backupDateTime={backupDateTime}
           onCancel={() => sheet.current?.hidePopover()}
         />
       </dialog>
@@ -85,7 +85,12 @@ export function BackupCopy(props: { backup: ListedBackup }) {
  * The content of the sheet: what opening means, the place of the copy and the buttons. It starts at the suggested
  * place; a place chosen with “Speicherort ändern…” stays while the page is open, also when the sheet closes.
  */
-function BackupCopyForm(props: { backup: ListedBackup; headingId: string; when: string; onCancel: () => void }) {
+function BackupCopyForm(props: {
+  backup: ListedBackup;
+  headingId: string;
+  backupDateTime: string;
+  onCancel: () => void;
+}) {
   const platform = usePlatform();
   const openCopyMutation = useOpenBackupCopyMutation();
   const [copyPath, setCopyPath] = useState(props.backup.copyPath);
@@ -94,13 +99,13 @@ function BackupCopyForm(props: { backup: ListedBackup; headingId: string; when: 
     // A cancelled dialog returns null; then the place stays.
     onSuccess: (chosenPath) => chosenPath && setCopyPath(chosenPath),
   });
-  const when = props.when;
+  const backupDateTime = props.backupDateTime;
   const shownError = openCopyMutation.error ?? chooseMutation.error;
   return (
     <>
       <h2 id={props.headingId} className={styles.heading}>
-        <Trans comment="Backups: heading of the sheet that opens a backup as a copy; {when}: date and time of the backup">
-          Sicherung vom {when} öffnen
+        <Trans comment="Backups: heading of the sheet that opens a backup as a copy; {backupDateTime}: date and time of the backup">
+          Sicherung vom {backupDateTime} öffnen
         </Trans>
       </h2>
       <p className={styles.what}>

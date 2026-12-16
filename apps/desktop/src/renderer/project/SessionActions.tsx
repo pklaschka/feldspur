@@ -103,8 +103,8 @@ function useNewSessionInHeader(project: ProjectInfo) {
     createMutation.mutate(
       { title, date: getToday(), place: "" },
       {
-        onSuccess: (after) => {
-          const sessionId = findAddedSession(project, after);
+        onSuccess: (projectWithNewSession) => {
+          const sessionId = findAddedSession(project, projectWithNewSession);
           if (!sessionId) return;
           setNewSessionId(sessionId);
           // The session's address without a room: the router opens its first room.

@@ -165,7 +165,7 @@ function EvidencePointSentence({ source }: { source: SourceView }) {
     return mediaMs === null ? null : Math.round(mediaMs / SENTENCE_UPDATE_INTERVAL_MS) * SENTENCE_UPDATE_INTERVAL_MS;
   });
   const { i18n } = useLingui();
-  const position = formatDurationWithUnit(atMediaMs ?? 0, i18n);
+  const positionInRecording = formatDurationWithUnit(atMediaMs ?? 0, i18n);
   return (
     <p className={styles.evidencePoint}>
       {atMediaMs === null ? (
@@ -174,8 +174,8 @@ function EvidencePointSentence({ source }: { source: SourceView }) {
           dort.
         </Trans>
       ) : (
-        <Trans comment="In the form for a time said in a recording; {position}: how far from its start, with its unit, like 4:12 Min.">
-          Markiert ist die Stelle unter dem Abspielkopf, {position} nach Beginn der Aufnahme.
+        <Trans comment="In the form for a time said in a recording; {positionInRecording}: how far from its start, with its unit, like 4:12 Min.">
+          Markiert ist die Stelle unter dem Abspielkopf, {positionInRecording} nach Beginn der Aufnahme.
         </Trans>
       )}
     </p>

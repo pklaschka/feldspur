@@ -563,11 +563,6 @@ msgstr "{moreCount, plural, one {{stepLabel} and # more change} other {{stepLabe
 msgid "{moveSeconds} s"
 msgstr "{moveSeconds} s"
 
-#. Session details: button at a researcher who was present; {name}: the researcher's name
-#: apps/desktop/src/renderer/project/PresentResearchers.tsx
-msgid "{name} austragen"
-msgstr "Remove {name}"
-
 #. Backups: button below the list that shows the older backups; # is how many there are
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "{olderCount, plural, one {# ältere Sicherung zeigen} other {# ältere Sicherungen zeigen}}"
@@ -605,6 +600,16 @@ msgstr "{relinked, plural, one {# missing original is back.} other {# missing or
 msgid "{relinkedCount, plural, one {# Original wieder verknüpft: {labels}.} other {# Originale wieder verknüpft: {labels}.}}"
 msgstr "{relinkedCount, plural, one {# original linked again: {labels}.} other {# originals linked again: {labels}.}}"
 
+#. Session details: button at a researcher who was present; {researcherName}: the researcher's name
+#: apps/desktop/src/renderer/project/PresentResearchers.tsx
+msgid "{researcherName} austragen"
+msgstr "Remove {researcherName}"
+
+#. Session details: a researcher who was present; {researcherShortLabel}: short label such as “TA”, {researcherName}: name
+#: apps/desktop/src/renderer/project/PresentResearchers.tsx
+msgid "{researcherShortLabel} · {researcherName}"
+msgstr "{researcherShortLabel} · {researcherName}"
+
 #. While collecting: files that an earlier, cancelled attempt had read already
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 msgid "{reused, plural, one {# schon beim letzten Versuch gelesen} other {# schon beim letzten Versuch gelesen}}"
@@ -614,25 +619,20 @@ msgstr "{reused, plural, one {# already read on the last attempt} other {# alrea
 msgid "{sessionCount, plural, one {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden des einen Einsatzes.} other {Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden aller # Einsätze.}}"
 msgstr "{sessionCount, plural, one {Searched the transcription, notes, diary, sources and episodes of the one field session.} other {Searched the transcription, notes, diary, sources and episodes of all # field sessions.}}"
 
-#. Session details: a researcher who was present; {short}: short label such as “TA”, {name}: name
-#: apps/desktop/src/renderer/project/PresentResearchers.tsx
-msgid "{short} · {name}"
-msgstr "{short} · {name}"
-
 #. Extra fields: button that removes one field; {shownName}: the field's name
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "{shownName} entfernen"
 msgstr "Remove {shownName}"
 
-#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
+#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {placementChangeDuration}: how far, m:ss
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
-msgid "{sourceCount, plural, one {Die Datei rückt dann {move} früher.} other {Die # Dateien rücken dann {move} früher.}}"
-msgstr "{sourceCount, plural, one {The file then moves {move} earlier.} other {The # files then move {move} earlier.}}"
+msgid "{sourceCount, plural, one {Die Datei rückt dann {placementChangeDuration} früher.} other {Die # Dateien rücken dann {placementChangeDuration} früher.}}"
+msgstr "{sourceCount, plural, one {The file then moves {placementChangeDuration} earlier.} other {The # files then move {placementChangeDuration} earlier.}}"
 
-#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss
+#. Hint at the offset field: what keeping the entry does; #: number of the device's files; {placementChangeDuration}: how far, m:ss
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
-msgid "{sourceCount, plural, one {Die Datei rückt dann {move} später.} other {Die # Dateien rücken dann {move} später.}}"
-msgstr "{sourceCount, plural, one {The file then moves {move} later.} other {The # files then move {move} later.}}"
+msgid "{sourceCount, plural, one {Die Datei rückt dann {placementChangeDuration} später.} other {Die # Dateien rücken dann {placementChangeDuration} später.}}"
+msgstr "{sourceCount, plural, one {The file then moves {placementChangeDuration} later.} other {The # files then move {placementChangeDuration} later.}}"
 
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{sources, plural, one {# Quelle} other {# Quellen}}"
@@ -3627,10 +3627,10 @@ msgstr "Drop to collect the files"
 msgid "Manche Handys und Kameras schreiben die Zeit erst, wenn sie die Datei abschließen."
 msgstr "Some phones and cameras only write the time when they close the file."
 
-#. In the form for a time said in a recording; {position}: how far from its start, with its unit, like 4:12 Min.
+#. In the form for a time said in a recording; {positionInRecording}: how far from its start, with its unit, like 4:12 Min.
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
-msgid "Markiert ist die Stelle unter dem Abspielkopf, {position} nach Beginn der Aufnahme."
-msgstr "The point under the playhead is marked, {position} after the start of the recording."
+msgid "Markiert ist die Stelle unter dem Abspielkopf, {positionInRecording} nach Beginn der Aufnahme."
+msgstr "The point under the playhead is marked, {positionInRecording} after the start of the recording."
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -4431,15 +4431,15 @@ msgstr "Undo"
 msgid "Rückgängig gemacht: {label}"
 msgstr "Undone: {label}"
 
-#. On a track of the time axis while an anchor is set: the device's files would move earlier by {duration}, with its unit like “1:03 Min.”
+#. On a track of the time axis while an anchor is set: the device's files would move earlier by {placementChangeDuration}, with its unit like “1:03 Min.”
 #: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
-msgid "rückt {duration} früher"
-msgstr "moves {duration} earlier"
+msgid "rückt {placementChangeDuration} früher"
+msgstr "moves {placementChangeDuration} earlier"
 
-#. On a track of the time axis while an anchor is set: the device's files would move later by {duration}, with its unit like “1:03 Min.”
+#. On a track of the time axis while an anchor is set: the device's files would move later by {placementChangeDuration}, with its unit like “1:03 Min.”
 #: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
-msgid "rückt {duration} später"
-msgstr "moves {duration} later"
+msgid "rückt {placementChangeDuration} später"
+msgstr "moves {placementChangeDuration} later"
 
 #. Tooltip of “Automatisch ausrichten” in fine alignment
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
@@ -4537,15 +4537,15 @@ msgstr "Open a backup as a copy"
 msgid "Sicherung als Kopie öffnen…"
 msgstr "Open a backup as a copy…"
 
-#. Backups: name of the button of one row; {when}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated
+#. Backups: name of the button of one row; {backupDateTime}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
-msgid "Sicherung vom {when} als Kopie öffnen"
-msgstr "Open as copy: backup of {when}"
+msgid "Sicherung vom {backupDateTime} als Kopie öffnen"
+msgstr "Open as copy: backup of {backupDateTime}"
 
-#. Backups: heading of the sheet that opens a backup as a copy; {when}: date and time of the backup
+#. Backups: heading of the sheet that opens a backup as a copy; {backupDateTime}: date and time of the backup
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
-msgid "Sicherung vom {when} öffnen"
-msgstr "Open backup of {when}"
+msgid "Sicherung vom {backupDateTime} öffnen"
+msgstr "Open backup of {backupDateTime}"
 
 #. Heading of the list of backups of a project
 #. Part of “Projekt und Datensatz”
@@ -5654,15 +5654,15 @@ msgstr "Recently opened"
 msgid "Zuletzt vollständig geprüft: <0>{checkedAtText}</0>"
 msgstr "Last fully checked: <0>{checkedAtText}</0>"
 
-#. Recent projects: work last stopped in a session; {day}: its day like 14.09.
+#. Recent projects: work last stopped in a session; {sessionDay}: its day like 14.09.
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
-msgid "zuletzt: {day} {sessionTitle}"
-msgstr "last: {day} {sessionTitle}"
+msgid "zuletzt: {sessionDay} {sessionTitle}"
+msgstr "last: {sessionDay} {sessionTitle}"
 
-#. Recent projects: work last stopped in a session; {day}: its day like 14.09.; {roomName}: the room, such as “Zeitachse” or “Transkription von V-02”
+#. Recent projects: work last stopped in a session; {sessionDay}: its day like 14.09.; {roomName}: the room, such as “Zeitachse” or “Transkription von V-02”
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
-msgid "zuletzt: {day} {sessionTitle} · {roomName}"
-msgstr "last: {day} {sessionTitle} · {roomName}"
+msgid "zuletzt: {sessionDay} {sessionTitle} · {roomName}"
+msgstr "last: {sessionDay} {sessionTitle} · {roomName}"
 
 #. Recent projects: work last stopped in “Projekt und Datensatz”
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx

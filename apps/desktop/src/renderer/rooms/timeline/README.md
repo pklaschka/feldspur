@@ -333,9 +333,9 @@ Was Feldspur nur vermutet, liegt gestrichelt auf der Achse (`isPlacementUncertai
 gesetzt wird, sagt `AnchorFlow` dem Speicher des Raums, was die Achse davon zeigen soll (`pendingAnchor`,
 `usePendingAnchorOnAxis`): die erste Stelle als `PendingAnchorMark` in der Spur des Geräts (die Spur ist dabei hervorgehoben), die zweite in der Spur der Aufnahme, in der sie gezeigt wurde, und, sobald die Abweichung
 feststeht, jede Datei, die nach der Uhr des Geräts liegt (`SourceView.placementClock`, auch eine geprüfte Lage, die
-einem Beleg der Geräteuhr folgt), als Umriss dort, wohin sie rücken würde (`TimelineItemGhost`), mit `PlacementChangeLabel`
+einem Beleg der Geräteuhr folgt), als Umriss dort, wohin sie rücken würde (`TimelineItemGhost`, `ghostPlacement` `after`), mit `PlacementChangeLabel`
 („rückt 1:03 Min. später“) am ersten Umriss. Gleich nach einem Abgleich (`justSyncedDeviceIds` im Speicher) zeigt
-derselbe Umriss, wo die Dateien vorher lagen, und jede Datei rückt einmal von dort an ihren Platz
+derselbe Umriss, wo die Dateien vorher lagen (`before`, gedämpft), und jede Datei rückt einmal von dort an ihren Platz
 (`data-moving-into-place` an `TimelineItemButton`, Dauer `--motion-slow`); ihre Zeile in der Uhrentabelle setzt sich
 (`useSettle`), auch wenn die Tabelle erst nach dem Anhören zurückkommt. Das sagt der Hauptprozess mit der Antwort auf die Änderung
 (`SessionView.placementsBeforeChange`, gelesen aus dem Projekt vor dem Schritt); die Oberfläche merkt sich keine
