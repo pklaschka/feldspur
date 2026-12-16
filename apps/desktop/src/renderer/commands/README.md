@@ -41,6 +41,14 @@ durch und schlägt fehl, wenn einer unerreichbar ist oder zwei auf derselben Tas
 Angezeigt wird, was auf der Tastatur der Person steht (`formatKeyLabel`): Namen wie „Strg“ in der Sprache der
 Oberfläche, das Zeichen aus dem Layout des Systems.
 
+## Esc
+
+Esc gehört zuerst dem, was oben liegt (Dialog, Menü, Popover, Tooltip): Ein Druck schließt eine Sache. Ein Befehl
+auf Esc („Auswahl aufheben“ im Material, „Seitenleiste schließen“ in der Zeitachse) hängt seine Handlung deshalb
+mit `useEscapeCommand` statt `useCommand` an: Er läuft nur, wenn beim Herunterdrücken der Taste nichts offen war.
+Ein Feld, das Esc selbst als „Abbrechen“ versteht (Abweichung in der Uhrentabelle, „Uhrzeit eintragen“), fängt die
+Taste vorher ab (`stopPropagation`), so dass kein Befehl sie hört.
+
 ## Dateien
 
 - `define.ts`: Anmeldung, Regeln für Tasten, Überschneidungen
@@ -50,3 +58,4 @@ Oberfläche, das Zeichen aus dem Layout des Systems.
 - `label.ts`: Tastennamen in der Sprache der Oberfläche
 - `accelerator.ts`: dieselbe Taste in der Schreibweise des Anwendungsmenüs (`CmdOrCtrl+Shift+Z`)
 - `useCommand.ts`: die Hooks für Komponenten (`useKeyLabels` nennt alle Tasten eines Befehls, für „Alle Tasten“)
+- `useEscapeCommand.ts`: Befehle auf Esc, die dem den Vortritt lassen, was oben liegt

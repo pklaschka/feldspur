@@ -2,9 +2,8 @@
  * The bar of the room “Material” while files are chosen: how many, and what can be done with all of them at once.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useRef } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { getCurrentPlatform, useCommand, useCommandInfo } from "../../commands/index.ts";
+import { getCurrentPlatform, useCommandInfo, useEscapeCommand } from "../../commands/index.ts";
 import { MATERIAL_COMMANDS } from "./commands.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { Button, Kbd, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
@@ -134,37 +133,13 @@ function SessionMoveButton(props: { chosenIds: readonly string[] }) {
   );
 }
 
-/** Whatever lies on top of the room and takes Esc for itself: an open dialog, menu or tooltip. */
-const OPEN_OVERLAY_SELECTOR = "dialog[open], :popover-open";
-
 /**
  * “Auswahl aufheben” with its key, at the end of the bar. Esc belongs to whatever lies on top (a dialog, a menu) before
- * it lets the selection go: what was open counts as the key goes down, because the browser may close a menu on that
- * same key before the command hears it.
+ * it lets the selection go (`useEscapeCommand`).
  */
 function LetGoButton(props: { onLetGo: () => void }) {
   const command = useCommandInfo(MATERIAL_COMMANDS.chooseNone);
-  const wasOverlayOpenAtEscape = useRef(false);
-  useEffect(() => {
-    const noteOverlayAtEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape")
-        wasOverlayOpenAtEscape.current = document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;
-    };
-    // The note holds for one press only: a command from a menu entry later must not find it.
-    const forgetOverlayAtEscape = () => {
-      wasOverlayOpenAtEscape.current = false;
-    };
-    // Capture: before the menu or dialog and before the key binding of the command hear the key.
-    window.addEventListener("keydown", noteOverlayAtEscape, { capture: true });
-    window.addEventListener("keyup", forgetOverlayAtEscape, { capture: true });
-    return () => {
-      window.removeEventListener("keydown", noteOverlayAtEscape, { capture: true });
-      window.removeEventListener("keyup", forgetOverlayAtEscape, { capture: true });
-    };
-  }, []);
-  useCommand(MATERIAL_COMMANDS.chooseNone, () => {
-    if (!wasOverlayOpenAtEscape.current && !document.querySelector(OPEN_OVERLAY_SELECTOR)) props.onLetGo();
-  });
+  useEscapeCommand(MATERIAL_COMMANDS.chooseNone, props.onLetGo);
   return (
     <Button
       variant="ghost"

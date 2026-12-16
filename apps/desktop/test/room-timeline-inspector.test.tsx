@@ -18,7 +18,7 @@ import {
   createTimeEvidenceInput,
 } from "../src/renderer/rooms/timeline/fileInspector.ts";
 import { findMediaMsAtPlayhead, getTranscriptionOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
-import { click, closeApps, fire, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
+import { click, closeApps, fire, getToasts, openApp, press, settleAfter, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const VIDEO = VIEW_WITH_EVIDENCE.sources.find((source) => source.id === "v2")!;
@@ -179,13 +179,33 @@ describe("the sidebar of the selected file", () => {
     );
 
     // When: its closing button is pressed
-    await click(getInspector()!.querySelector('button[aria-label="Schließen"]'));
+    await click(getInspector()!.querySelector('button[aria-label="Seitenleiste schließen"]'));
 
     // Then: the sidebar is gone, the file unselected, the rest of the address kept
     expect(getInspector()).toBeNull();
     expect(history.location.search).not.toContain("source");
     expect(history.location.search).toContain("episode=1");
     // And: the focus is back on the video's item on the axis, not lost with the button
+    expect(document.activeElement?.getAttribute("data-item-id")).toBe("v2");
+  });
+
+  it("closes with Esc and puts the focus back on the file's item on the axis, but leaves Esc to a dialog on top", async () => {
+    // Given: the sidebar of the second video, a dialog on top (the test's DOM knows no popovers)
+    const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+    await settleAfter(() => dialog.show());
+
+    // When: Esc is pressed
+    await press({ key: "Escape", code: "Escape" });
+    // Then: the sidebar stays, the dialog had the key
+    expect(getInspector()).not.toBeNull();
+
+    // When: the dialog is gone and Esc is pressed again
+    await settleAfter(() => dialog.remove());
+    await press({ key: "Escape", code: "Escape" });
+    // Then: the sidebar is gone, the file unselected, and the focus is on the video's item on the axis
+    expect(getInspector()).toBeNull();
+    expect(history.location.search).not.toContain("source");
     expect(document.activeElement?.getAttribute("data-item-id")).toBe("v2");
   });
 

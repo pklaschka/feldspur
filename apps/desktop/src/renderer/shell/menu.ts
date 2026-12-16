@@ -140,6 +140,7 @@ export function getAppMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlyS
         ...Object.values(ROOM_COMMANDS).map(toCommandEntry),
         LINE,
         toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
+        toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
         LINE,
         toCommandEntry(NAV_COMMANDS.messages),
         LINE,

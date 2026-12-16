@@ -5,7 +5,10 @@
 import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../../commands/index.ts";
 
-/** Playing what lies under the playhead, the legend of the axis, and deleting the anchor whose card is open. */
+/**
+ * Playing what lies under the playhead, the legend of the axis, deleting the anchor whose card is open, and closing the
+ * sidebar of the selected file.
+ */
 export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   togglePlayback: {
     label: msg({
@@ -30,5 +33,13 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
       message: "Anker löschen",
     }),
     keys: ["Delete"],
+  },
+  closeFileInspector: {
+    label: msg({
+      comment:
+        "Command in the room “Zeitachse” and button in the sidebar of the selected file: closes the sidebar, which unselects the file",
+      message: "Seitenleiste schließen",
+    }),
+    keys: ["Escape"],
   },
 });

@@ -4188,10 +4188,8 @@ msgstr "Schlagworte"
 #. Name of the button that closes the card of an anchor
 #. Name of the button that closes the explanation of syncing clocks
 #. Name of the button that closes the legend of the time axis
-#. Name of the button that closes the sidebar of a file
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockHelp.tsx
-#: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 #: apps/desktop/src/renderer/ui/Dialog.tsx
@@ -4217,6 +4215,11 @@ msgstr "Seite"
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Seite als Kontext führen"
 msgstr "Seite als Kontext führen"
+
+#. Command in the room “Zeitachse” and button in the sidebar of the selected file: closes the sidebar, which unselects the file
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Seitenleiste schließen"
+msgstr "Seitenleiste schließen"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Seitenzahl bitte als ganze Zahl ab 0."

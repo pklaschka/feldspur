@@ -293,8 +293,9 @@ liegt), „Zeitbelege“ (`EvidenceList` mit je einem `EvidenceListItem`: die Ma
 Beleg ruht; der Schalter nimmt den Beleg in die Rechnung oder heraus, `platform.setEvidenceEnabled`, rückgängig zu
 machen) mit dem Link für eine Uhrzeit (`SpokenTimeEntry`), und eingeklappt (`ui/Disclosure`) „Lautstärke im
 Montagevideo“ (`VolumeControl`, nur für Aufnahmen) und „Datei und Prüfsumme“. Die Sätze schreibt der Raum aus den
-Werten der Ansicht (`fileInspector.ts`), nicht aus `detail` des Hauptprozesses. Schließen nimmt `source` aus der
-Adresse. Ein ausgewählter Tagebucheintrag öffnet keine Seitenleiste.
+Werten der Ansicht (`fileInspector.ts`), nicht aus `detail` des Hauptprozesses. Schließen (Knopf oder Esc, Befehl
+`closeFileInspector`; Esc nur, wenn nichts darüber liegt, `useEscapeCommand`) nimmt `source` aus der Adresse und gibt
+den Fokus an die Datei auf der Achse zurück. Ein ausgewählter Tagebucheintrag öffnet keine Seitenleiste.
 
 `FileActions`: „Mitschreiben“ (nur Aufnahmen) öffnet die Datei in „Transkription“ an der Stelle unter dem Abspielkopf,
 wie ein Doppelklick auf der Achse (`getTranscriptionOpenTarget` in `open.ts`); liegt der Abspielkopf nicht auf ihr, am
