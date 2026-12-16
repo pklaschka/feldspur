@@ -8,6 +8,7 @@ import {
   type AnchorRefinement,
   type VisibleDuration,
 } from "./anchorRefinement.ts";
+import { UnplayableRecordingStatus } from "./UnplayableRecordingStatus.tsx";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import styles from "./AnchorRefinementControls.module.css";
 
@@ -27,7 +28,8 @@ export interface AnchorRefinementControlsProps {
  * The row below the waveforms: how much they show (“Ausschnitt”), how their height is scaled, “Automatisch ausrichten”,
  * and “Anhören”, which plays a short stretch around the moment with the recording that stands still in the left ear
  * and the moved one in the right. Each choice is a group named by its legend (`FieldGroup`). The two players only
- * sound; they live here with their button.
+ * sound; they live here with their button. A file that cannot be played is named below the row, as in “Zur Kontrolle
+ * anhören”, and “Anhören” rests.
  */
 // long-function: one row of controls, read left to right as it stands on the screen
 export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
@@ -96,7 +98,12 @@ export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
           Automatisch ausrichten
         </Trans>
       </Button>
-      <Button size="sm" icon="headphones" onClick={pairPlayer.restart}>
+      <Button
+        size="sm"
+        icon="headphones"
+        disabled={pairPlayer.unplayableRecording !== null}
+        onClick={pairPlayer.restart}
+      >
         <Trans comment="Button in fine alignment: plays a short stretch of both recordings; {leftLabel}, {rightLabel}: short labels of the recordings">
           Anhören: {leftLabel} linkes Ohr, {rightLabel} rechtes
         </Trans>
@@ -117,6 +124,15 @@ export function AnchorRefinementControls(props: AnchorRefinementControlsProps) {
         src={getMediaAddress(pair.right.sourceId)}
         crossOrigin="anonymous"
         preload="auto"
+      />
+      <UnplayableRecordingStatus
+        className={styles.unplayableRecordingStatus}
+        unplayableRecording={pairPlayer.unplayableRecording}
+        consequenceSentence={
+          <Trans comment="In fine alignment, after the sentence “… lässt sich nicht abspielen.”">
+            Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du trotzdem übereinanderlegen.
+          </Trans>
+        }
       />
     </div>
   );

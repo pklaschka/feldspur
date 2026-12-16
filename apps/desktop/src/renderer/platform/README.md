@@ -26,6 +26,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   `setFileCheckOutcome()`: wie der letzte Lauf eines Einsatzes ausging (die Antwort des Hauptprozesses).
 - `getProjectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
   Projekts stehen (Seite „Originaldateien“).
+- `getEnvelopesQuery()`, `invalidateEnvelopes()`: die Hüllkurven der ausgewerteten Tonspuren eines Einsatzes; nach
+  jeder Auswertung gelten sie als veraltet, auch wenn gleich viele Tonspuren ausgewertet sind.
 - `getResearchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
 - `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher

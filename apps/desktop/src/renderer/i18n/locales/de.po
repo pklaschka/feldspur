@@ -214,10 +214,10 @@ msgstr "{count, plural, one {Eine} other {#}} von {total} Tonspuren {count, plur
 msgid "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 msgstr "{count, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 
-#. Under a file's name in its sidebar: its device and its length; {duration}: minutes and seconds like 19:04
+#. Under a file's name in its sidebar: its device and its length; {duration}: length with its unit like 19:04 Min.
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
-msgid "{deviceLabel} · {duration} Min."
-msgstr "{deviceLabel} · {duration} Min."
+msgid "{deviceLabel} · {duration}"
+msgstr "{deviceLabel} · {duration}"
 
 #. On the upper waveform of fine alignment, after the short label of the recording; {deviceLabel}: name of its device
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
@@ -293,10 +293,15 @@ msgstr "{doneCount, plural, one {Feldspur durchsucht den Ordner: # Datei angeseh
 msgid "{duplicates, plural, one {# Datei war schon da.} other {# Dateien waren schon da.}}"
 msgstr "{duplicates, plural, one {# Datei war schon da.} other {# Dateien waren schon da.}}"
 
-#. Under a file's name in its sidebar: its length; {duration}: minutes and seconds like 19:04
-#: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
-msgid "{duration} Min."
-msgstr "{duration} Min."
+#. A duration below an hour with its unit; {durationDigits}: minutes and seconds like 19:04
+#: apps/desktop/src/renderer/i18n/format.ts
+msgid "{durationDigits} Min."
+msgstr "{durationDigits} Min."
+
+#. A duration of an hour or more with its unit; {durationDigits}: hours, minutes and seconds like 1:19:04
+#: apps/desktop/src/renderer/i18n/format.ts
+msgid "{durationDigits} Std."
+msgstr "{durationDigits} Std."
 
 #. In the head of the diary's track: how many of its entries lie on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
@@ -317,25 +322,15 @@ msgstr "{episodeEdits} von Hand"
 msgid "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDate, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 
-#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: m:ss, with whole days in front; the plural follows the number of files
+#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDuration}: with its unit, like 0:12 Min. or 1:00:12 Std.; the plural follows the number of files
 #: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
-msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Min. früher.} other {{fileList} liegen jetzt {placementChangeDigits} Min. früher.}}"
-msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Min. früher.} other {{fileList} liegen jetzt {placementChangeDigits} Min. früher.}}"
+msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} früher.} other {{fileList} liegen jetzt {placementChangeDuration} früher.}}"
+msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} früher.} other {{fileList} liegen jetzt {placementChangeDuration} früher.}}"
 
-#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: m:ss, with whole days in front; the plural follows the number of files
+#. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDuration}: with its unit, like 0:12 Min. or 1:00:12 Std.; the plural follows the number of files
 #: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
-msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Min. später.} other {{fileList} liegen jetzt {placementChangeDigits} Min. später.}}"
-msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Min. später.} other {{fileList} liegen jetzt {placementChangeDigits} Min. später.}}"
-
-#. Second sentence of the message after a clock was synced, for a shift of an hour or more; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: h:mm:ss, with whole days in front; the plural follows the number of files
-#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
-msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Std. früher.} other {{fileList} liegen jetzt {placementChangeDigits} Std. früher.}}"
-msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Std. früher.} other {{fileList} liegen jetzt {placementChangeDigits} Std. früher.}}"
-
-#. Second sentence of the message after a clock was synced, for a shift of an hour or more; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDigits}: h:mm:ss, with whole days in front; the plural follows the number of files
-#: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
-msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Std. später.} other {{fileList} liegen jetzt {placementChangeDigits} Std. später.}}"
-msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDigits} Std. später.} other {{fileList} liegen jetzt {placementChangeDigits} Std. später.}}"
+msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} später.} other {{fileList} liegen jetzt {placementChangeDuration} später.}}"
+msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} später.} other {{fileList} liegen jetzt {placementChangeDuration} später.}}"
 
 #. Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
@@ -352,15 +347,15 @@ msgstr "{fileCount, plural, one {# Datei des Geräts rückt} other {Alle # Datei
 msgid "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
 msgstr "{fileCount, plural, one {# Datei gehört danach zum gewählten Gerät und bekommt dessen Uhr.} other {# Dateien gehören danach zum gewählten Gerät und bekommen dessen Uhr.}}"
 
-#. Below the result in “Anker setzen”: the device's files move earlier; {anchorOffsetDigits}: m:ss
+#. Below the result in “Anker setzen”: the device's files move earlier; {placementChangeDuration}: with its unit, like 0:12 Min.
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
-msgid "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. früher.} other {# Dateien rücken {anchorOffsetDigits} Min. früher.}}"
-msgstr "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. früher.} other {# Dateien rücken {anchorOffsetDigits} Min. früher.}}"
+msgid "{fileCount, plural, one {# Datei rückt {placementChangeDuration} früher.} other {# Dateien rücken {placementChangeDuration} früher.}}"
+msgstr "{fileCount, plural, one {# Datei rückt {placementChangeDuration} früher.} other {# Dateien rücken {placementChangeDuration} früher.}}"
 
-#. Below the result in “Anker setzen”: the device's files move later; {anchorOffsetDigits}: m:ss
+#. Below the result in “Anker setzen”: the device's files move later; {placementChangeDuration}: with its unit, like 0:12 Min.
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
-msgid "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. später.} other {# Dateien rücken {anchorOffsetDigits} Min. später.}}"
-msgstr "{fileCount, plural, one {# Datei rückt {anchorOffsetDigits} Min. später.} other {# Dateien rücken {anchorOffsetDigits} Min. später.}}"
+msgid "{fileCount, plural, one {# Datei rückt {placementChangeDuration} später.} other {# Dateien rücken {placementChangeDuration} später.}}"
+msgstr "{fileCount, plural, one {# Datei rückt {placementChangeDuration} später.} other {# Dateien rücken {placementChangeDuration} später.}}"
 
 #. Moving files into another session: sentence below the heading; #: how many files
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
@@ -593,8 +588,8 @@ msgstr "{proposalCount, plural, =0 {Tonspuren verglichen: kein Vorschlag.} one {
 msgid "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 msgstr "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 
-#. In the pane “Zur Kontrolle anhören” when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
-#: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
+#. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
+#: apps/desktop/src/renderer/rooms/timeline/UnplayableRecordingStatus.tsx
 msgid "{recordingLabel} lässt sich nicht abspielen."
 msgstr "{recordingLabel} lässt sich nicht abspielen."
 
@@ -1193,12 +1188,12 @@ msgid "Arbeitsbereich"
 msgstr "Arbeitsbereich"
 
 #. Name of the button that unfolds the task panel again
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Arbeitsbereich ausklappen"
 msgstr "Arbeitsbereich ausklappen"
 
 #. Name of the button that folds the task panel to its head
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Arbeitsbereich einklappen"
 msgstr "Arbeitsbereich einklappen"
 
@@ -1234,7 +1229,7 @@ msgid "Auf Zenodo ansehen"
 msgstr "Auf Zenodo ansehen"
 
 #. Name of the tabs in the task panel of the room “Zeitachse”
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Aufgabe"
 msgstr "Aufgabe"
 
@@ -3434,10 +3429,10 @@ msgstr "Loslassen, um die Dateien einzusammeln"
 msgid "Manche Handys und Kameras schreiben die Zeit erst, wenn sie die Datei abschließen."
 msgstr "Manche Handys und Kameras schreiben die Zeit erst, wenn sie die Datei abschließen."
 
-#. In the form for a time said in a recording; {position}: minutes and seconds from its start like 4:12
+#. In the form for a time said in a recording; {position}: how far from its start, with its unit, like 4:12 Min.
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
-msgid "Markiert ist die Stelle unter dem Abspielkopf, {position} Min. nach Beginn der Aufnahme."
-msgstr "Markiert ist die Stelle unter dem Abspielkopf, {position} Min. nach Beginn der Aufnahme."
+msgid "Markiert ist die Stelle unter dem Abspielkopf, {position} nach Beginn der Aufnahme."
+msgstr "Markiert ist die Stelle unter dem Abspielkopf, {position} nach Beginn der Aufnahme."
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -3874,6 +3869,11 @@ msgstr "Ohne beide Aufnahmen lässt sich der Anker nicht anhören."
 msgid "Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
 msgstr "Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
 
+#. In fine alignment, after the sentence “… lässt sich nicht abspielen.”
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
+msgid "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du trotzdem übereinanderlegen."
+msgstr "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du trotzdem übereinanderlegen."
+
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."
 msgstr "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."
@@ -4168,15 +4168,15 @@ msgstr "Rückgängig"
 msgid "Rückgängig gemacht: {label}"
 msgstr "Rückgängig gemacht: {label}"
 
-#. On a track of the time axis while an anchor is set: the device's files would move earlier by {duration}, minutes and seconds like “1:03”
+#. On a track of the time axis while an anchor is set: the device's files would move earlier by {duration}, with its unit like “1:03 Min.”
 #: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
-msgid "rückt {duration} Min. früher"
-msgstr "rückt {duration} Min. früher"
+msgid "rückt {duration} früher"
+msgstr "rückt {duration} früher"
 
-#. On a track of the time axis while an anchor is set: the device's files would move later by {duration}, minutes and seconds like “1:03”
+#. On a track of the time axis while an anchor is set: the device's files would move later by {duration}, with its unit like “1:03 Min.”
 #: apps/desktop/src/renderer/rooms/timeline/PlacementChangeLabel.tsx
-msgid "rückt {duration} Min. später"
-msgstr "rückt {duration} Min. später"
+msgid "rückt {duration} später"
+msgstr "rückt {duration} später"
 
 #. Tooltip of “Automatisch ausrichten” in fine alignment
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
@@ -4193,10 +4193,8 @@ msgstr "Schlagworte"
 #. Name of the button that closes the card of an anchor
 #. Name of the button that closes the explanation of syncing clocks
 #. Name of the button that closes the legend of the time axis
-#. Name of the button that closes the sidebar of a file
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockHelp.tsx
-#: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 #: apps/desktop/src/renderer/ui/Dialog.tsx
@@ -4222,6 +4220,11 @@ msgstr "Seite"
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Seite als Kontext führen"
 msgstr "Seite als Kontext führen"
+
+#. Command in the room “Zeitachse” and button in the sidebar of the selected file: closes the sidebar, which unselects the file
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Seitenleiste schließen"
+msgstr "Seitenleiste schließen"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Seitenzahl bitte als ganze Zahl ab 0."
@@ -4420,6 +4423,11 @@ msgstr "Stelle in {recordingLabel}"
 msgid "Strg"
 msgstr "Strg"
 
+#. Hint in the first pane of “Anker setzen” when the chosen file is a recording and the time is seen or heard in it (step 2: “Uhrzeit ist zu sehen oder zu hören”)
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
+msgid "Such die Stelle, an der eine Uhrzeit zu sehen ist oder angesagt wird."
+msgstr "Such die Stelle, an der eine Uhrzeit zu sehen ist oder angesagt wird."
+
 #. Hint in the first pane of “Anker setzen” when the chosen file is a recording
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
 msgid "Such eine Stelle, deren Moment du in einer anderen Aufnahme wiederfindest."
@@ -4449,7 +4457,7 @@ msgstr "Suchen in"
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Tagebuch"
 msgstr "Tagebuch"
@@ -4600,8 +4608,8 @@ msgstr "Uhr stimmt"
 
 #. Button in the head of a flow in the task panel that leads back to the table of clocks
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanelFlowHeader.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Uhren"
 msgstr "Uhren"
 
@@ -4913,6 +4921,11 @@ msgstr "Wähl die Aufnahme, an die diese anschließt."
 msgid "Wähl die Datei ab oder nimm sie hier aus dem Einsatz, dann geht der Rest."
 msgstr "Wähl die Datei ab oder nimm sie hier aus dem Einsatz, dann geht der Rest."
 
+#. Hint in the first pane of “Anker setzen” when the chosen file is a photo and the time is seen in it (step 2: “Uhrzeit ist zu sehen oder zu hören”)
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
+msgid "Wähl ein Foto, auf dem eine Uhrzeit zu sehen ist, etwa eine Uhr oder ein Bildschirm."
+msgstr "Wähl ein Foto, auf dem eine Uhrzeit zu sehen ist, etwa eine Uhr oder ein Bildschirm."
+
 #. Hint in the first pane of “Anker setzen” when the chosen file is a photo
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
 msgid "Wähl ein Foto, dessen Moment du in einer Aufnahme wiederfindest."
@@ -5039,8 +5052,8 @@ msgstr "Wie die Uhrzeit an dieser Stelle vorkommt"
 
 #. Link in the head of the task panel that opens a short explanation of the task at hand
 #. Link in the head of the task panel that opens a short explanation of the task at hand
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanelFlowHeader.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Wie funktioniert das?"
 msgstr "Wie funktioniert das?"
 
@@ -5271,7 +5284,7 @@ msgid "Zu dieser ORCID iD fehlt der Name."
 msgstr "Zu dieser ORCID iD fehlt der Name."
 
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Zu entscheiden"
 msgstr "Zu entscheiden"
 

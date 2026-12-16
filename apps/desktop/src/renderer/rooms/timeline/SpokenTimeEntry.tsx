@@ -1,10 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { SourceView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { formatDurationDigits } from "../../i18n/index.ts";
+import { formatDurationWithUnit } from "../../i18n/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
-import { Button, Field, Icon, LinkButton, PlainTimeInput, Segmented, showToast } from "../../ui/index.ts";
+import { Button, Field, FieldGroup, Icon, LinkButton, PlainTimeInput, Segmented, showToast } from "../../ui/index.ts";
 import { isCompletePlainTimeString, isRecording, type ObservedTimePrecision } from "./anchorPoints.ts";
 import { createTimeEvidenceInput } from "./fileInspector.ts";
 import { findMediaMsAtPlayhead } from "./open.ts";
@@ -21,7 +21,7 @@ const SENTENCE_UPDATE_INTERVAL_MS = 1000;
  * the playhead, so one plays up to the announcement and types what was said; a photo gets the time read off it.
  * The time becomes evidence of this file only and appears in the list above; the device's clock is set with an
  * anchor. The time is typed without a colon (“101530”). Opening puts the focus into the time field; closing (after
- * “Eintragen” or with “Abbrechen”) puts it back on the link.
+ * “Eintragen”, with “Abbrechen” or with Esc anywhere in the form) puts it back on the link.
  */
 export function SpokenTimeEntry({ source, sessionId }: { source: SourceView; sessionId: string }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -69,7 +69,7 @@ interface SpokenTimeEntryFormProps {
 
 /**
  * The form itself: the time, how exactly it is known, and for a recording the point it belongs to. The point is read
- * from the playhead at the moment the time is entered.
+ * from the playhead at the moment the time is entered. Esc in the form gives the entry up, like “Abbrechen”.
  */
 function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenTimeEntryFormProps) {
   const { t, i18n } = useLingui();
@@ -95,6 +95,13 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
         message: "Uhrzeit an dieser Stelle",
       })
     : t({ comment: "Label of the field for a time of day read off a photo or scan", message: "Uhrzeit" });
+  const cancelOnEscape = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+    // The key belongs to the form: the key binding around it (closing the sidebar) does not hear it as well.
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  };
   const precisionQuestion = t({
     comment: "Label of the choice of how exactly a typed time of day is known",
     message: "Wie genau?",
@@ -103,6 +110,7 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
     <form
       ref={form}
       className={styles.spokenTimeEntry}
+      onKeyDown={cancelOnEscape}
       onSubmit={(event) => {
         event.preventDefault();
         addTimeEvidence();
@@ -112,7 +120,7 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
       <Field label={timeLabel}>
         <PlainTimeInput seconds value={plainTimeString} onChange={setPlainTimeString} />
       </Field>
-      <Field label={precisionQuestion}>
+      <FieldGroup label={precisionQuestion}>
         <Segmented
           size="sm"
           label={precisionQuestion}
@@ -120,16 +128,23 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
           onChange={setObservedTimePrecision}
           options={observedTimePrecisionOptions}
         />
-      </Field>
-      <div className={styles.actions}>
-        <Button type="submit" variant="primary" size="sm" aria-disabled={!isReady || undefined}>
-          <Trans comment="Button that adds the typed time of day as evidence for the file">Eintragen</Trans>
-        </Button>
-        <Button size="sm" onClick={onClose}>
-          <Trans comment="Button that closes the form for a time of day without adding anything">Abbrechen</Trans>
-        </Button>
-      </div>
+      </FieldGroup>
+      <SpokenTimeEntryButtons isReady={isReady} onClose={onClose} />
     </form>
+  );
+}
+
+/** “Eintragen”, which rests while the time is incomplete or the change is on its way, and “Abbrechen”. */
+function SpokenTimeEntryButtons({ isReady, onClose }: { isReady: boolean; onClose: () => void }) {
+  return (
+    <div className={styles.actions}>
+      <Button type="submit" variant="primary" size="sm" aria-disabled={!isReady || undefined}>
+        <Trans comment="Button that adds the typed time of day as evidence for the file">Eintragen</Trans>
+      </Button>
+      <Button size="sm" onClick={onClose}>
+        <Trans comment="Button that closes the form for a time of day without adding anything">Abbrechen</Trans>
+      </Button>
+    </div>
   );
 }
 
@@ -142,7 +157,8 @@ function EvidencePointSentence({ source }: { source: SourceView }) {
     const mediaMs = findMediaMsAtPlayhead(source, state.positionPlainDateTimeMs);
     return mediaMs === null ? null : Math.round(mediaMs / SENTENCE_UPDATE_INTERVAL_MS) * SENTENCE_UPDATE_INTERVAL_MS;
   });
-  const position = formatDurationDigits(atMediaMs ?? 0);
+  const { i18n } = useLingui();
+  const position = formatDurationWithUnit(atMediaMs ?? 0, i18n);
   return (
     <p className={styles.evidencePoint}>
       {atMediaMs === null ? (
@@ -151,8 +167,8 @@ function EvidencePointSentence({ source }: { source: SourceView }) {
           dort.
         </Trans>
       ) : (
-        <Trans comment="In the form for a time said in a recording; {position}: minutes and seconds from its start like 4:12">
-          Markiert ist die Stelle unter dem Abspielkopf, {position} Min. nach Beginn der Aufnahme.
+        <Trans comment="In the form for a time said in a recording; {position}: how far from its start, with its unit, like 4:12 Min.">
+          Markiert ist die Stelle unter dem Abspielkopf, {position} nach Beginn der Aufnahme.
         </Trans>
       )}
     </p>

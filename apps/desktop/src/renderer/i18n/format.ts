@@ -2,6 +2,8 @@
  * Dates, times and sizes as the UI writes them, in the UI language. Calendar days travel as ISO text (“2026-09-14”) and are read with
  * `Temporal`, so no time zone can shift them by a day.
  */
+import type { I18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 /**
  * The language tag `Intl` formats with: British English for English, so the day comes before the month as in German
@@ -160,6 +162,50 @@ export function formatDurationDigitsWithDays(durationMs: number, locale: string)
     useGrouping: false,
   }).format(parts.days);
   return `${dayCount} ${clockDigits}`;
+}
+
+/**
+ * Formats a duration as a clock shows it, followed by the unit its first digits count: “19:04 Min.” below an hour,
+ * “1:19:04 Std.” from one hour on (“19:04 min”, “1:19:04 h” in English). For a length or a shift that stands in a
+ * sentence (“Kamera Stativ · 19:04 Min.”, “rückt 1:03 Min. später”). Without its sign, as `formatDurationDigits`.
+ *
+ * @param durationMs The duration in milliseconds.
+ * @param i18n The catalog of the UI language.
+ */
+export function formatDurationWithUnit(durationMs: number, i18n: I18n): string {
+  const parts = toDurationParts(durationMs, "hour");
+  return formatWithUnit(formatClockDigits(parts), parts.hours > 0, i18n);
+}
+
+/**
+ * Formats a duration like `formatDurationDigitsWithDays`, followed by the unit of the digits after the days: “1 Tag
+ * 0:12 Min.”, “1:00:12 Std.” (a camera set to another time zone is off by whole hours). For how far files move when a
+ * clock's offset changes.
+ *
+ * @param durationMs The duration in milliseconds; written without its sign.
+ * @param i18n The catalog of the UI language.
+ */
+export function formatDurationWithDaysAndUnit(durationMs: number, i18n: I18n): string {
+  const parts = toDurationParts(durationMs, "day");
+  return formatWithUnit(formatDurationDigitsWithDays(durationMs, i18n.locale), parts.hours > 0, i18n);
+}
+
+/** Puts the unit behind the digits of a duration: hours when they count hours, minutes otherwise. */
+function formatWithUnit(durationDigits: string, isHours: boolean, i18n: I18n): string {
+  return isHours
+    ? i18n._(
+        msg({
+          comment:
+            "A duration of an hour or more with its unit; {durationDigits}: hours, minutes and seconds like 1:19:04",
+          message: `${durationDigits} Std.`,
+        }),
+      )
+    : i18n._(
+        msg({
+          comment: "A duration below an hour with its unit; {durationDigits}: minutes and seconds like 19:04",
+          message: `${durationDigits} Min.`,
+        }),
+      );
 }
 
 /**

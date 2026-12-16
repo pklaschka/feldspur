@@ -3,10 +3,12 @@
  * Room “Zeitachse”, the sidebar of the selected file (`apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx`):
  * where the file lies and why, its time evidence with a switch per line, and the original file.
  */
+import { i18n } from "@lingui/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView, SourceView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
+import { VIEW_WITH_EVIDENCE, VIEW_WITH_LONG_RECORDING } from "../src/renderer/gallery/timeline-inspector.tsx";
+import { formatDurationWithUnit } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   acceptsTimeEvidence,
@@ -18,7 +20,7 @@ import {
   createTimeEvidenceInput,
 } from "../src/renderer/rooms/timeline/fileInspector.ts";
 import { findMediaMsAtPlayhead, getTranscriptionOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
-import { click, closeApps, fire, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
+import { click, closeApps, fire, getToasts, openApp, press, settleAfter, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const VIDEO = VIEW_WITH_EVIDENCE.sources.find((source) => source.id === "v2")!;
@@ -55,6 +57,30 @@ describe("what the sidebar says about a file", () => {
     // Then: it hangs on that video; a recording with its own time hangs on none
     expect(findBasisFile(followUp, VIEW.sources)?.id).toBe("v1");
     expect(findBasisFile(VIDEO, VIEW.sources)).toBeNull();
+  });
+});
+
+describe("lengths in the sidebar", () => {
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+  });
+
+  it.each`
+    durationMs   | text
+    ${782_000}   | ${"13:02 Min."}
+    ${3_599_400} | ${"59:59 Min."}
+    ${4_744_000} | ${"1:19:04 Std."}
+  `("writes $durationMs ms as $text", ({ durationMs, text }) => {
+    expect(formatDurationWithUnit(durationMs, i18n)).toBe(text);
+  });
+
+  it("names a recording over an hour long in hours", async () => {
+    // When: the sidebar opens for a video that runs 1:19:04
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => VIEW_WITH_LONG_RECORDING });
+
+    // Then: the length under its name is in hours
+    expect(document.querySelector("aside p")!.textContent).toBe("Kamera Stativ · 1:19:04 Std.");
   });
 });
 
@@ -179,7 +205,7 @@ describe("the sidebar of the selected file", () => {
     );
 
     // When: its closing button is pressed
-    await click(getInspector()!.querySelector('button[aria-label="Schließen"]'));
+    await click(getInspector()!.querySelector('button[aria-label="Seitenleiste schließen"]'));
 
     // Then: the sidebar is gone, the file unselected, the rest of the address kept
     expect(getInspector()).toBeNull();
@@ -218,6 +244,26 @@ describe("the sidebar of the selected file", () => {
     );
     expect(inspector.textContent).not.toContain("sicher");
     expect(inspector.textContent).not.toContain("Noch ohne Uhrzeit");
+  });
+
+  it("closes with Esc and puts the focus back on the file's item on the axis, but leaves Esc to a dialog on top", async () => {
+    // Given: the sidebar of the second video, a dialog on top (the test's DOM knows no popovers)
+    const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+    await settleAfter(() => dialog.show());
+
+    // When: Esc is pressed
+    await press({ key: "Escape", code: "Escape" });
+    // Then: the sidebar stays, the dialog had the key
+    expect(getInspector()).not.toBeNull();
+
+    // When: the dialog is gone and Esc is pressed again
+    await settleAfter(() => dialog.remove());
+    await press({ key: "Escape", code: "Escape" });
+    // Then: the sidebar is gone, the file unselected, and the focus is on the video's item on the axis
+    expect(getInspector()).toBeNull();
+    expect(history.location.search).not.toContain("source");
+    expect(document.activeElement?.getAttribute("data-item-id")).toBe("v2");
   });
 
   it("says that a file without evidence has none", async () => {
@@ -343,9 +389,10 @@ describe("the sidebar of the selected file", () => {
     // When: the link is followed
     await click(getOpener());
 
-    // Then: the focus is in the time field
+    // Then: the focus is in the time field, and how exactly the time is known is a group named by its legend
     const input = getInspector()!.querySelector<HTMLInputElement>('form input[inputmode="numeric"]')!;
     expect(document.activeElement).toBe(input);
+    expect(getInspector()!.querySelector("form fieldset legend")!.textContent).toBe("Wie genau?");
 
     // When: “Abbrechen” is pressed, then: the focus is on the link again
     await click(getButton("Abbrechen"));
@@ -357,6 +404,26 @@ describe("the sidebar of the selected file", () => {
     await click(getButton("Eintragen"));
     expect(addTimeEvidence).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(getOpener());
+  });
+
+  it("gives the time up with Esc in the form, which leaves the sidebar open", async () => {
+    // Given: the form for a time is open in the sidebar of the second video
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
+    const getOpener = () => getButton("Uhrzeit eintragen oder Stelle mit Uhrzeit markieren");
+    await click(getOpener());
+    const input = getInspector()!.querySelector<HTMLInputElement>('form input[inputmode="numeric"]')!;
+
+    // When: Esc is pressed in the time field
+    await fire(input, new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+    // Then: the form is closed, the focus is on the link, and the sidebar stays
+    expect(getInspector()!.querySelector("form")).toBeNull();
+    expect(document.activeElement).toBe(getOpener());
+
+    // When: the form opens again and Esc is pressed on “Abbrechen”
+    await click(getOpener());
+    await fire(getButton("Abbrechen")!, new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+    // Then: again only the form is gone
+    expect(getInspector()!.querySelector("form")).toBeNull();
   });
 
   it("enters the time at the point under the playhead when “Eintragen” is pressed", async () => {

@@ -1,17 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
-import { IconButton, LinkButton, Segmented } from "../../ui/index.ts";
+import { LinkButton } from "../../ui/index.ts";
 import { AnalysisSearch } from "./AnalysisSearch.tsx";
 import { AnchorCheckFlow } from "./AnchorCheckFlow.tsx";
 import { AnchorFlow } from "./AnchorFlow.tsx";
 import { AnchorRefinementFlow } from "./AnchorRefinementFlow.tsx";
 import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
-import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
 import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
-import { StereoPairCheckHeader } from "./StereoPairCheck.tsx";
+import { TaskPanelHeader } from "./TaskPanelHeader.tsx";
 import { timeline } from "./store.ts";
 import { useAnalysis } from "./useAnalysis.ts";
 import { useAnchorCheck } from "./useAnchorCheck.ts";
@@ -19,20 +18,6 @@ import { useAnchorFlowDevice } from "./useAnchorFlowDevice.ts";
 import { useAnchorRefinement } from "./useAnchorRefinement.ts";
 import { useProposalCheck } from "./useProposalCheck.ts";
 import styles from "./TaskPanel.module.css";
-
-/**
- * The tasks of the room, in the order they are worked through. Only the clocks are built so far; the diary and what
- * is left to decide follow with stage 5 and are shown but cannot be chosen yet. Stage 5 removes this constant and
- * turns the tabs into child routes with an `<Outlet />` (see “Arbeitsbereich und Uhren” in this room's README).
- */
-const TASKS = {
-  /** Sync the clocks of the devices. */
-  clocks: true,
-  /** Put the diary's entries in their places (stage 5). */
-  diary: false,
-  /** Contradictions and files without a time (stage 5). */
-  decisions: false,
-} as const satisfies Record<string, boolean>;
 
 const setJustSyncedDevices = (deviceIds: readonly string[]) =>
   timeline.send({ type: "setJustSyncedDevices", deviceIds });
@@ -201,76 +186,6 @@ function DeviceClockTask(props: DeviceClockTableProps & { analysis: ReturnType<t
         initialFocusDeviceId={initialFocusDeviceId}
       />
     </>
-  );
-}
-
-/**
- * The head line of the task panel: the tasks as tabs, “Alle eindeutigen übernehmen” while two clear suggestions wait,
- * the search for suggestions, “Wie funktioniert das?” with its explanation, and the button that folds the area to
- * this line.
- */
-function TaskPanelHeader(props: {
-  openClockCount: number;
-  isCollapsed: boolean;
-  bodyId: string;
-  /** “Alle eindeutigen übernehmen” and the search (`TaskPanelTools`). */
-  tools: ReactNode;
-  /**
-   * While a suggestion or a set anchor is listened to: goes back to the table of clocks. Then no tab is chosen, the
-   * tools give way to the title “Zur Kontrolle anhören” (`StereoPairCheckHeader`), and “Uhren” leads back. `null`
-   * while the task itself is shown.
-   */
-  onShowClocks: (() => void) | null;
-}) {
-  const { t } = useLingui();
-  const helpId = useId();
-  const { openClockCount, isCollapsed, bodyId, onShowClocks } = props;
-  return (
-    <header className={styles.head}>
-      <Segmented
-        label={t({ comment: "Name of the tabs in the task panel of the room “Zeitachse”", message: "Aufgabe" })}
-        value={onShowClocks ? null : "clocks"}
-        onChange={() => onShowClocks?.()}
-        options={[
-          /* lingui-set comment="Tab in the task panel of the room “Zeitachse”: one of its tasks" */
-          { value: "clocks", label: t`Uhren`, count: openClockCount, disabled: !TASKS.clocks },
-          { value: "diary", label: t`Tagebuch`, disabled: !TASKS.diary },
-          { value: "decisions", label: t`Zu entscheiden`, disabled: !TASKS.decisions },
-          /* lingui-reset */
-        ]}
-      />
-      {onShowClocks ? <StereoPairCheckHeader /> : props.tools}
-      <LinkButton
-        className={styles.helpLink}
-        aria-haspopup="dialog"
-        {...{ commandfor: helpId, command: "toggle-popover" }}
-      >
-        <Trans comment="Link in the head of the task panel that opens a short explanation of the task at hand">
-          Wie funktioniert das?
-        </Trans>
-      </LinkButton>
-      <DeviceClockHelp id={helpId} />
-      <IconButton
-        icon="chevron"
-        variant="ghost"
-        size="sm"
-        className={styles.collapseButton}
-        aria-expanded={!isCollapsed}
-        aria-controls={bodyId}
-        label={
-          isCollapsed
-            ? t({
-                comment: "Name of the button that unfolds the task panel again",
-                message: "Arbeitsbereich ausklappen",
-              })
-            : t({
-                comment: "Name of the button that folds the task panel to its head",
-                message: "Arbeitsbereich einklappen",
-              })
-        }
-        onClick={() => timeline.send({ type: "toggleTaskPanel" })}
-      />
-    </header>
   );
 }
 

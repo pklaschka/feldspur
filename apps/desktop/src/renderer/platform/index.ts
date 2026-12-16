@@ -23,6 +23,7 @@ export {
   createQueryClient,
   getEnvelopesQuery,
   getHistoryQuery,
+  invalidateEnvelopes,
   invalidateProjectOriginals,
   getProjectOriginalsQuery,
   getProjectOverviewQuery,

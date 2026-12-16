@@ -30,6 +30,10 @@ export interface ReferencePointPaneProps {
    */
   chosenObservedTimeSense: ObservedTimeSense | null;
   onChosenObservedTimeSenseChange: (chosenObservedTimeSense: ObservedTimeSense) => void;
+  /** The recording the shared playback plays in “Anker setzen”, `null` while there is none. */
+  playedFileId: string | null;
+  /** Called as the controls of the recording in this pane are used: from then on the shared playback plays it. */
+  onClaimPlayback: (fileId: string) => void;
 }
 
 /**
@@ -74,6 +78,8 @@ export function ReferencePointPane(props: ReferencePointPaneProps) {
               source={source}
               atMediaMs={referencePoint.atMediaMs}
               onChange={(atMediaMs) => onChange({ source, atMediaMs })}
+              isPlayedByPlayback={props.playedFileId === source.id}
+              onClaimPlayback={() => props.onClaimPlayback(source.id)}
             />
           )
         ) : (

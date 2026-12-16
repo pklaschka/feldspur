@@ -26,4 +26,16 @@
     color: var(--muted);
     font-size: var(--text-small);
   }
+
+  /*
+   * On a line of its own below the controls. Empty, it takes no room in the row, but stays in the page: a live region
+   * that is hidden is not read out when its sentence comes.
+   */
+  .unplayableRecordingStatus {
+    flex-basis: 100%;
+
+    &:empty {
+      position: absolute;
+    }
+  }
 }

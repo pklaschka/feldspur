@@ -171,20 +171,31 @@ export function setSessionView(client: QueryClient, sessionId: string, sessionVi
 
 const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;
 
+const getEnvelopesKey = (sessionId: string) => [SESSION_KEY, sessionId, "envelopes"] as const;
+
 /**
  * The envelopes of a session's analysed sound tracks, by the id of their source: how loud each recording is over its
- * length, about four values per second. They change only when the analysis ran again, so the number of analysed tracks is
- * part of the key; without any there is nothing to ask for.
+ * length, about four values per second. Only the audio analysis writes them, and it says so (`invalidateEnvelopes`);
+ * the number of analysed tracks is part of the key as well, because undo and redo can bring tracks back or take them
+ * away. Without any analysed track there is nothing to ask for.
  *
  * @param analyzedCount How many sound tracks the session's view counts as analysed.
  */
 export function getEnvelopesQuery(platform: Platform, sessionId: string, analyzedCount: number) {
   return queryOptions({
-    queryKey: [SESSION_KEY, sessionId, "envelopes", analyzedCount],
+    queryKey: [...getEnvelopesKey(sessionId), analyzedCount],
     queryFn: () => platform.envelopes(sessionId),
     enabled: analyzedCount > 0,
     staleTime: Infinity,
   });
+}
+
+/**
+ * Marks a session's envelopes as out of date, after an audio analysis: it may have analysed a track anew (a newer kind
+ * of analysis) without the number of analysed tracks changing.
+ */
+export function invalidateEnvelopes(client: QueryClient, sessionId: string): void {
+  void client.invalidateQueries({ queryKey: getEnvelopesKey(sessionId) });
 }
 
 /**

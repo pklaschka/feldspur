@@ -2,9 +2,11 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { formatBytes, formatDurationDigits } from "../../i18n/index.ts";
+import { formatBytes, formatDurationWithUnit } from "../../i18n/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
-import { Caption, Disclosure, Icon, IconButton } from "../../ui/index.ts";
+import { useEscapeCommand } from "../../commands/index.ts";
+import { Caption, CommandIconButton, Disclosure, Icon } from "../../ui/index.ts";
+import { TIMELINE_COMMANDS } from "./commands.ts";
 import { EvidenceList } from "./EvidenceList.tsx";
 import { FileActions } from "./FileActions.tsx";
 import { acceptsTimeEvidence } from "./fileInspector.ts";
@@ -43,11 +45,12 @@ export interface FileInspectorProps {
  * picture and actions (`FileActions`), then “Lage” (`FilePlacement`: where it lies and why), “Zeitbelege” (`EvidenceList`: what names a time
  * for it, each with its switch, and `SpokenTimeEntry` for a time said or shown) and, folded, the volume in the
  * montage video (`VolumeControl`) and the original file with its checksum. A region of its own beside the
- * time axis; closing it unselects the file. Opening it leaves the focus where it is (on the axis, where the arrow
+ * time axis; its close button or Esc (when nothing lies on top) closes it, which unselects the file. Opening it leaves the focus where it is (on the axis, where the arrow
  * keys lead from item to item); `onClose` and `onRemoved` decide where the focus goes after closing.
  */
 export function FileInspector({ source, sessionView, onClose, onRemoved }: FileInspectorProps) {
   const { t } = useLingui();
+  useEscapeCommand(TIMELINE_COMMANDS.closeFileInspector, onClose);
   const deviceLabel = source.deviceLabel || null;
   return (
     <aside
@@ -64,13 +67,7 @@ export function FileInspector({ source, sessionView, onClose, onRemoved }: FileI
         <h2 className={styles.fileName} title={source.fileName}>
           {source.fileName}
         </h2>
-        <IconButton
-          icon="close"
-          variant="ghost"
-          size="sm"
-          label={t({ comment: "Name of the button that closes the sidebar of a file", message: "Schließen" })}
-          onClick={onClose}
-        />
+        <CommandIconButton command={TIMELINE_COMMANDS.closeFileInspector} icon="close" variant="ghost" size="sm" />
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={source.durationMs} />
       <FilePreview source={source} />
@@ -122,20 +119,22 @@ function FileDisclosures({ source, sessionId }: { source: SourceView; sessionId:
   );
 }
 
-/** “Kamera Stativ · 19:04 Min.” under the file's name: its device and, for a recording, its length. */
+/**
+ * “Kamera Stativ · 19:04 Min.” under the file's name: its device and, for a recording, its length (from an hour on
+ * “1:19:04 Std.”).
+ */
 function FileSummary({ deviceLabel, durationMs }: { deviceLabel: string | null; durationMs: number | null }) {
-  const duration = durationMs === null ? null : formatDurationDigits(durationMs);
+  const { i18n } = useLingui();
+  const duration = durationMs === null ? null : formatDurationWithUnit(durationMs, i18n);
   if (deviceLabel === null && duration === null) return null;
   return (
     <p className={styles.summary}>
       {deviceLabel !== null && duration !== null ? (
-        <Trans comment="Under a file's name in its sidebar: its device and its length; {duration}: minutes and seconds like 19:04">
-          {deviceLabel} · {duration} Min.
+        <Trans comment="Under a file's name in its sidebar: its device and its length; {duration}: length with its unit like 19:04 Min.">
+          {deviceLabel} · {duration}
         </Trans>
       ) : duration !== null ? (
-        <Trans comment="Under a file's name in its sidebar: its length; {duration}: minutes and seconds like 19:04">
-          {duration} Min.
-        </Trans>
+        duration
       ) : (
         deviceLabel
       )}

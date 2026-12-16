@@ -4,7 +4,10 @@
 (entschieden am 02.12.2026 nach einem Vergleich mit Paraglide).
 
 **Nach außen** (`index.ts`): `I18nRoot` (stellt den Katalog bereit), `setLocale`, `LOCALES`, `LOCALE_NAME`, `Locale`,
-`APP_NAME` für Namen, die nie übersetzt werden, und `formatDate` für einen Kalendertag in der Sprache der Oberfläche.
+`APP_NAME` für Namen, die nie übersetzt werden, und die Formate aus `format.ts`: `formatDate` für einen Kalendertag in der
+Sprache der Oberfläche, `formatDurationDigits` für eine Dauer wie auf einer Uhr („19:04“, „1:19:04“) und
+`formatDurationWithUnit` für dieselbe Dauer mit ihrer Einheit in einem Satz („19:04 Min.“, ab einer Stunde „1:19:04
+Std.“; mit Tagen davor `formatDurationWithDaysAndUnit`). Eine Einheit hinter Ziffern schreibt nur diese Funktion.
 
 Ohne eigene Wahl startet die Oberfläche deutsch, gleich welche Sprache das System hat; Englisch gibt es über das
 Hilfe-Menü, die Wahl merkt sich der Rechner. Das gilt vorerst (Entscheidung vom 13.12.2026) und ändert sich mit der

@@ -15,7 +15,7 @@ import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "..
 export function getDeviceClockState(device: DeviceView, sessionView: SessionView): DeviceClockState {
   const noOffset = { aheadOfReferenceMs: null, anchors: 0 };
   if (device.isReference) return { kind: "reference", ...noOffset };
-  if (!sessionView.devices.some((d) => d.id === device.id)) return { kind: "none", ...noOffset };
+  if (!sessionView.devices.some((deviceToSync) => deviceToSync.id === device.id)) return { kind: "none", ...noOffset };
   // A clock that stood on a wrong day is off by those days too. The correction is what is added to what the clock
   // shows, hence the minus; the stored offset and a suggestion are both measured after the correction.
   const dateShiftDurationMs = toMilliseconds({ hours: 24 * device.dateShiftDays });
@@ -24,7 +24,7 @@ export function getDeviceClockState(device: DeviceView, sessionView: SessionView
       sessionView.sources.filter((source) => source.deviceId === device.id).map((source) => source.id),
     );
     const anchors = sessionView.anchors.filter(
-      (a) => ownSourceIds.has(a.a.sourceId) || ownSourceIds.has(a.b.sourceId),
+      (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
     ).length;
     return { kind: "synced", aheadOfReferenceMs: device.offsetMs - dateShiftDurationMs, anchors };
   }
@@ -45,7 +45,9 @@ export function findDeviceProposal(
   device: DeviceView,
   sessionView: Pick<SessionView, "proposals">,
 ): ProposalView | null {
-  const proposals = sessionView.proposals.filter((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
+  const proposals = sessionView.proposals.filter(
+    (proposal) => proposal.deviceId === device.id && proposal.impliedOffsetMs !== null,
+  );
   return proposals.reduce<ProposalView | null>(
     (best, proposal) => (best && (best.confidence ?? 0) >= (proposal.confidence ?? 0) ? best : proposal),
     null,

@@ -86,6 +86,12 @@ describe("the dialog for a time by hand", () => {
     await openRoom({ addTimeEvidence });
     await click(getRowLink("f14", 0));
 
+    // Then: both choices are groups named by their legends
+    expect([...document.querySelectorAll("dialog[open] fieldset legend")].map((legend) => legend.textContent)).toEqual([
+      "Woher weißt du sie?",
+      "Wie genau?",
+    ]);
+
     // When: the time was read off a clock
     await click(getChoice("Abgelesen"));
     expect(getChosen()).toEqual(["Abgelesen", "auf 1 Min."]);

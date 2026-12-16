@@ -14,7 +14,8 @@ import {
   takePendingUndoMessageText,
 } from "../src/renderer/platform/index.ts";
 import { getSyncedClockUndoMessageText } from "../src/renderer/rooms/timeline/syncedClockMessage.ts";
-import { click, closeApps, getToasts, openApp } from "./shell-app.tsx";
+import { click, closeApps, getToasts, openApp, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const PROPOSAL = VIEW.proposals[0]!;
@@ -225,5 +226,89 @@ describe("the message after accepting a suggestion", () => {
     // Then: no message, and nothing is left that a later step could show
     expect(getToasts()).toHaveLength(0);
     expect(takePendingUndoMessageText(NOTIFYING_STEP.proposalConfirmed)).toBeNull();
+  });
+});
+
+describe("the message after the other ways that sync a clock", () => {
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+    takePendingUndoMessageText("");
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const getClockRow = (deviceLabel: string) =>
+    [...document.querySelectorAll("main tbody tr")].find((row) => row.textContent.includes(deviceLabel))!;
+  const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
+  const getButton = (within: Element, text: string) =>
+    [...within.querySelectorAll("button")].find((button) => button.textContent === text);
+  /** The calls of a session whose history shows `stepLabel` once `change` has answered. */
+  const getCallsWithHistory = (stepLabel: string) => {
+    let isChanged = false;
+    return {
+      changed: <T,>(answer: T) => {
+        isChanged = true;
+        return answer;
+      },
+      historyState: async () =>
+        isChanged ? { undo: stepLabel, redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
+    };
+  };
+
+  it("says how the clock goes and what moved after a suggestion is accepted while listening to it", async () => {
+    // Given: the phone's suggestion is listened to
+    standInForPlayersAndWebAudio();
+    const history = getCallsWithHistory(`${NOTIFYING_STEP.proposalConfirmed}: Handy Testperson A`);
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW,
+      confirmAnchor: async () => history.changed(VIEW_WITH_SYNCED_PHONE),
+      historyState: history.historyState,
+    });
+    await click(getButton(getClockRow("Handy Testperson A"), "Anhören"));
+
+    // When: it is accepted there
+    await click(getButton(getTaskPanel(), "Übernehmen"));
+
+    // Then
+    expect(getToasts()).toHaveLength(1);
+    expect(document.querySelector("[data-toast] strong")!.textContent).toBe("Handy Testperson A geht 0:12 vor.");
+    expect(getToasts()[0]).toContain("jetzt 0:12 Min. früher.");
+    expect(getToasts()[0]).toContain("Rückgängig");
+  });
+
+  it("says how the clock goes and what moved after an anchor is set by two points", async () => {
+    // Given: the photos' clock goes 1:03 behind once the anchor is set, so their files lie 1:03 later
+    const cameraFiles = VIEW.sources.filter(
+      (source) => source.deviceId === "camera" && source.startPlainDateTimeMs !== null,
+    );
+    const viewWithSyncedCamera: SessionView = {
+      ...VIEW,
+      devices: VIEW.devices.map((device) =>
+        device.id === "camera" ? { ...device, offsetMs: -63_000, offsetBasis: "anchor" } : device,
+      ),
+      sources: VIEW.sources.map((source) =>
+        cameraFiles.includes(source)
+          ? { ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! + 63_000 }
+          : source,
+      ),
+    };
+    const history = getCallsWithHistory(NOTIFYING_STEP.anchorSet);
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW,
+      addAnchor: async () => history.changed(viewWithSyncedCamera),
+      historyState: history.historyState,
+    });
+    await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
+    await type(getTaskPanel().querySelector("select")!, "v1");
+
+    // When
+    await click(getButton(getTaskPanel(), "Anker setzen"));
+
+    // Then
+    expect(getToasts()).toHaveLength(1);
+    expect(document.querySelector("[data-toast] strong")!.textContent).toBe("Fotos Gehege geht 1:03 nach.");
+    expect(getToasts()[0]).toContain(`${cameraFiles.length} Fotos liegen jetzt 1:03 Min. später.`);
+    expect(getToasts()[0]).toContain("Rückgängig");
   });
 });

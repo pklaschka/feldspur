@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SourceView } from "../../../shared/api.ts";
-import { useMediaAddress } from "../../platform/index.ts";
+import { playback, useMediaAddress, usePlayback } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
 import { setPlayerTime } from "./stereoPair.ts";
@@ -15,30 +15,55 @@ export interface FramePickerProps {
   atMediaMs: number;
   /** Called as the point moves: by the slider, the step buttons, or while the recording plays. */
   onChange: (atMediaMs: number) => void;
+  /** The shared playback plays this recording: “Abspielen” above the axis and the space bar start and stop it. */
+  isPlayedByPlayback: boolean;
+  /** Called as this recording's controls are used: from then on the shared playback plays it. */
+  onClaimPlayback: () => void;
 }
 
 /**
  * A file in which a point is picked: a photo shows itself and has only the one point; a recording shows its picture
  * (sound alone shows a sign for it) above a `MediaScrubber`, and the point is where it stands. The file's short name
  * and file name stand in a corner. Give it `key` by the file: a new player for each.
+ *
+ * A recording plays through the shared playback, as in fine alignment: while it is the one the shared playback plays
+ * (`isPlayedByPlayback`), it sounds while the playback runs, so “Abspielen” above the axis and the space bar play and
+ * stop it. Its own play button and the slider (while nothing plays) make it that recording (`onClaimPlayback`).
  */
-export function FramePicker({ source, atMediaMs, onChange }: FramePickerProps) {
+export function FramePicker(props: FramePickerProps) {
+  if (!isRecording(props.source)) return <PhotoFrame source={props.source} />;
+  return <RecordingFramePicker {...props} />;
+}
+
+/** A photo in “Anker setzen”: the picture itself, with its names in a corner. */
+function PhotoFrame({ source }: { source: SourceView }) {
+  const getMediaAddress = useMediaAddress();
+  return (
+    <figure className={styles.framePicker}>
+      {source.previewable ? (
+        <img className={styles.picture} src={getMediaAddress(source.id)} alt="" />
+      ) : (
+        <NoPicture icon="camera" />
+      )}
+      <Caption source={source} />
+    </figure>
+  );
+}
+
+/** A recording in which a point is searched, playing through the shared playback (see `FramePicker`). */
+function RecordingFramePicker(props: FramePickerProps) {
+  const { source, atMediaMs, onChange, isPlayedByPlayback, onClaimPlayback } = props;
   const getMediaAddress = useMediaAddress();
   const [player, setPlayer] = useState<HTMLMediaElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const isPlaybackPlaying = usePlayback((state) => state.playing);
+  const isPlaying = isPlayedByPlayback && isPlaybackPlaying;
+  useEffect(() => {
+    if (!player) return;
+    // A file that cannot be played stops the shared playback, so the buttons do not claim it plays.
+    if (isPlaying) void player.play().catch(() => playback.pause());
+    else player.pause();
+  }, [player, isPlaying]);
   const mediaAddress = getMediaAddress(source.id);
-  if (!isRecording(source)) {
-    return (
-      <figure className={styles.framePicker}>
-        {source.previewable ? (
-          <img className={styles.picture} src={mediaAddress} alt="" />
-        ) : (
-          <NoPicture icon="camera" />
-        )}
-        <Caption source={source} />
-      </figure>
-    );
-  }
   const playerProps = {
     ref: setPlayer,
     src: mediaAddress,
@@ -50,12 +75,20 @@ export function FramePicker({ source, atMediaMs, onChange }: FramePickerProps) {
     onTimeUpdate: (event: { currentTarget: HTMLMediaElement }) => {
       if (!event.currentTarget.paused) onChange(event.currentTarget.currentTime * 1000);
     },
-    onPlay: () => setIsPlaying(true),
-    onPause: () => setIsPlaying(false),
+    // At the end of the recording the playback stops with it.
+    onEnded: () => playback.pause(),
   } as const;
   const seek = (nextAtMediaMs: number) => {
+    // Searching a point while nothing plays makes this the recording the space bar plays next; while the other pane
+    // plays, it keeps playing.
+    if (!isPlaybackPlaying) onClaimPlayback();
     if (player) setPlayerTime(player, nextAtMediaMs);
     onChange(nextAtMediaMs);
+  };
+  const togglePlayback = () => {
+    onClaimPlayback();
+    if (isPlaying) playback.pause();
+    else playback.play();
   };
   return (
     <div className={styles.withScrubber}>
@@ -77,7 +110,7 @@ export function FramePicker({ source, atMediaMs, onChange }: FramePickerProps) {
         atMediaMs={atMediaMs}
         isPlaying={isPlaying}
         onSeek={seek}
-        onTogglePlayback={() => (player?.paused ? void player.play().catch(() => undefined) : player?.pause())}
+        onTogglePlayback={togglePlayback}
       />
     </div>
   );

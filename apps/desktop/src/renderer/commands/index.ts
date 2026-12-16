@@ -5,3 +5,4 @@ export { bindKeys, getCurrentPlatform } from "./binding.ts";
 export { defineCommands, findConflicts, findKeyProblem, getKeysOn, type Command, type KeyPlatform } from "./define.ts";
 export { formatKeyLabel } from "./label.ts";
 export { useCommand, useActiveIds, useCommandInfo, useKeyLabels } from "./useCommand.ts";
+export { useEscapeCommand } from "./useEscapeCommand.ts";

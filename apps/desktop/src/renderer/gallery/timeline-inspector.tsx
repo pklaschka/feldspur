@@ -69,6 +69,14 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
   ),
 };
 
+/** The same session, its second video running longer than an hour (1:19:04): the sidebar names its length in hours. */
+export const VIEW_WITH_LONG_RECORDING: SessionView = {
+  ...VIEW_WITH_EVIDENCE,
+  sources: VIEW_WITH_EVIDENCE.sources.map((source) =>
+    source.id === "v2" ? { ...source, durationMs: 4_744_000 } : source,
+  ),
+};
+
 /** The states of the sidebar. */
 export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
   {
@@ -85,6 +93,14 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Sidebar of a diary kept as context: it belongs to the whole day instead of having a place",
     render: withPicturesAndPlayableRecordings(showApp(`${ROOM}?source=t2`, { getSession: async () => VIEW })),
+  },
+  {
+    id: "timeline-file-inspector-long-recording",
+    group: "rooms/timeline",
+    title: "Sidebar of a video longer than an hour: its length in hours (“1:19:04 Std.”)",
+    render: withPicturesAndPlayableRecordings(
+      showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_LONG_RECORDING }),
+    ),
   },
   {
     id: "timeline-file-time-entry",

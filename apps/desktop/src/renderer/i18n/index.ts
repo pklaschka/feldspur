@@ -8,6 +8,8 @@ export {
   formatDurationDigits,
   formatDurationDigitsWithDays,
   formatDurationShort,
+  formatDurationWithDaysAndUnit,
+  formatDurationWithUnit,
   toIntlLocale,
 } from "./format.ts";
 export { APP_NAME } from "./names.ts";
