@@ -235,7 +235,7 @@ function getGitTags(root: string): string[] {
 function main(argv: string[]): void {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const [cmd, version, file] = argv;
-  if (!cmd || !version) throw new Error("Aufruf: release.ts check|previous-tag|prepare|body <version> [datei]");
+  if (!cmd || !version) throw new Error("Usage: release.ts check|previous-tag|prepare|body <version> [file]");
   const bareVersion = version.replace(/^v/, "");
   switch (cmd) {
     case "check":

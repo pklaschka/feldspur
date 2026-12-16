@@ -29,7 +29,7 @@ for (let argIndex = 0; argIndex < args.length; argIndex++) {
   else folders.push(arg);
 }
 if (!folders.length) {
-  console.error("Aufruf: pnpm probe <ordner> [--reference datei] [--anchor a@s=b@s] [--diary datei@hh:mm]");
+  console.error("Usage: pnpm probe <folder> [--reference file] [--anchor a@s=b@s] [--diary file@hh:mm]");
   process.exit(1);
 }
 

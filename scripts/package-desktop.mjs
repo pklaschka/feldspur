@@ -39,7 +39,7 @@ const electronVersion = require("electron/package.json").version;
 
 // If a prerequisite is missing, the script aborts with the command that provides it.
 const requirePrerequisite = (path, hint) => {
-  if (!existsSync(path)) throw new Error(`Fehlt: ${path}\n→ ${hint}`);
+  if (!existsSync(path)) throw new Error(`Missing: ${path}\n→ ${hint}`);
   return path;
 };
 requirePrerequisite(join(desktop, "out", "main", "main.cjs"), "vp run @feldspur/desktop#build");
