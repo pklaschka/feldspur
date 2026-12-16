@@ -18,69 +18,71 @@ const SHOWN_QUERY_MAX_LENGTH = 40;
 export interface ListedHit {
   hit: Hit;
   sessionId: string;
-  index: number;
+  /** The hit's place through all groups, from 0. */
+  listIndex: number;
 }
 
 /** Numbers the hits through all groups, in the order they are shown. */
-export function getListedHits(groups: readonly HitGroup[]): ListedHit[] {
-  return groups
-    .flatMap((group) => group.hits.map((hit) => ({ hit, sessionId: group.sessionId })))
-    .map((entry, index) => ({ ...entry, index }));
+export function getListedHits(hitGroups: readonly HitGroup[]): ListedHit[] {
+  return hitGroups
+    .flatMap((hitGroup) => hitGroup.hits.map((hit) => ({ hit, sessionId: hitGroup.sessionId })))
+    .map((sessionHit, listIndex) => ({ ...sessionHit, listIndex }));
 }
 
 /** Id of the option at this place; the field names it as the active one. */
-export const getOptionId = (listId: string, index: number) => `${listId}-${index}`;
+export const getOptionId = (listId: string, listIndex: number) => `${listId}-${listIndex}`;
 
 /**
  * The list of hits below the search field, grouped by session with the open session first, or the line that says that
  * nothing was found. Focus never moves into the list: it stays in the field, and the active hit is only marked and
  * scrolled into view.
  *
- * @param props.listed The hits of `groups`, numbered by `getListedHits`.
- * @param props.active Place of the active hit, as counted by `getListedHits`.
+ * @param props.listedHits The hits of `hitGroups`, numbered by `getListedHits`.
+ * @param props.searchedQuery The query the hits were found for; its words are marked in them.
+ * @param props.activeHitIndex Place of the active hit, as counted by `getListedHits`.
  * @param props.onPick Called with the hit that was clicked.
  */
 export function HitList(props: {
   id: string;
   label: string;
-  groups: readonly HitGroup[];
-  listed: readonly ListedHit[];
+  hitGroups: readonly HitGroup[];
+  listedHits: readonly ListedHit[];
   sessions: ProjectInfo["sessions"];
-  query: string;
-  active: number;
-  onActive: (index: number) => void;
-  onPick: (hit: ListedHit) => void;
+  searchedQuery: string;
+  activeHitIndex: number;
+  onActiveHitIndexChange: (activeHitIndex: number) => void;
+  onPick: (listedHit: ListedHit) => void;
 }) {
-  const [listbox, overflows] = useOverflows<HTMLDivElement>();
+  const [listboxRef, overflows] = useOverflows<HTMLDivElement>();
   useEffect(() => {
-    document.getElementById(getOptionId(props.id, props.active))?.scrollIntoView?.({ block: "nearest" });
-  }, [props.id, props.active]);
+    document.getElementById(getOptionId(props.id, props.activeHitIndex))?.scrollIntoView?.({ block: "nearest" });
+  }, [props.id, props.activeHitIndex]);
   return (
     <div
-      ref={listbox}
+      ref={listboxRef}
       id={props.id}
       role="listbox"
       aria-label={props.label}
       tabIndex={overflows ? 0 : undefined}
       className={styles.searchResults}
     >
-      {props.groups.map((group) => {
-        const session = props.sessions.find((candidate) => candidate.id === group.sessionId);
-        const headingId = `${props.id}-${group.sessionId}`;
+      {props.hitGroups.map((hitGroup) => {
+        const session = props.sessions.find((candidate) => candidate.id === hitGroup.sessionId);
+        const headingId = `${props.id}-${hitGroup.sessionId}`;
         return (
-          <div key={group.sessionId} role="group" aria-labelledby={headingId}>
-            <HitGroupHeading headingId={headingId} session={session} groupHitCount={group.total} />
-            {props.listed
-              .filter((entry) => entry.sessionId === group.sessionId)
-              .map((entry) => (
+          <div key={hitGroup.sessionId} role="group" aria-labelledby={headingId}>
+            <HitGroupHeading headingId={headingId} session={session} groupHitCount={hitGroup.total} />
+            {props.listedHits
+              .filter((listedHit) => listedHit.sessionId === hitGroup.sessionId)
+              .map((listedHit) => (
                 <HitRow
-                  key={entry.index}
-                  id={getOptionId(props.id, entry.index)}
-                  hit={entry.hit}
-                  query={props.query}
-                  active={entry.index === props.active}
-                  onActive={() => props.onActive(entry.index)}
-                  onPick={() => props.onPick(entry)}
+                  key={listedHit.listIndex}
+                  id={getOptionId(props.id, listedHit.listIndex)}
+                  hit={listedHit.hit}
+                  searchedQuery={props.searchedQuery}
+                  isActive={listedHit.listIndex === props.activeHitIndex}
+                  onActivate={() => props.onActiveHitIndexChange(listedHit.listIndex)}
+                  onPick={() => props.onPick(listedHit)}
                 />
               ))}
           </div>
@@ -115,12 +117,16 @@ function HitGroupHeading(props: {
   );
 }
 
+/**
+ * One hit as an option of the list: its kind, its clock time (“–” without one) and its text with the query's words
+ * marked. Moving the pointer over it makes it the active hit; a click picks it.
+ */
 function HitRow(props: {
   id: string;
   hit: Hit;
-  query: string;
-  active: boolean;
-  onActive: () => void;
+  searchedQuery: string;
+  isActive: boolean;
+  onActivate: () => void;
   onPick: () => void;
 }) {
   const { hit } = props;
@@ -128,9 +134,9 @@ function HitRow(props: {
     <div
       id={props.id}
       role="option"
-      aria-selected={props.active}
+      aria-selected={props.isActive}
       className={styles.hit}
-      onPointerMove={() => props.active || props.onActive()}
+      onPointerMove={() => props.isActive || props.onActivate()}
       onClick={props.onPick}
     >
       <span className={styles.kind}>{hit.label}</span>
@@ -139,8 +145,8 @@ function HitRow(props: {
       </span>
       <span className={styles.text}>
         {hit.speaker && <span className={styles.speaker}>{hit.speaker}</span>}
-        {highlight(hit.text, props.query).map((part, index) =>
-          part.hit ? <mark key={index}>{part.text}</mark> : <span key={index}>{part.text}</span>,
+        {highlight(hit.text, props.searchedQuery).map((textPart, partIndex) =>
+          textPart.hit ? <mark key={partIndex}>{textPart.text}</mark> : <span key={partIndex}>{textPart.text}</span>,
         )}
       </span>
     </div>
@@ -158,17 +164,22 @@ function HitRow(props: {
  * @param props.shownCount Number of hits in the list; smaller than `hitCount` when the list was cut off.
  * @param props.sessionCount Number of sessions searched; 1 means “this session”.
  */
-export function SearchStatus(props: { query: string; hitCount: number; shownCount: number; sessionCount: number }) {
-  const query = props.query.trim();
+export function SearchStatus(props: {
+  searchedQuery: string;
+  hitCount: number;
+  shownCount: number;
+  sessionCount: number;
+}) {
+  const trimmedQuery = props.searchedQuery.trim();
   const { hitCount, shownCount, sessionCount } = props;
-  const nothing = query !== "" && hitCount === 0;
+  const isNothingFound = trimmedQuery !== "" && hitCount === 0;
   const isCut = hitCount > shownCount;
   return (
-    <div data-state={nothing ? "nothing" : isCut ? "cut" : "counted"} className={styles.status}>
+    <div data-state={isNothingFound ? "nothing" : isCut ? "cut" : "counted"} className={styles.status}>
       {/* The plain count is for screen readers only: the eye sees the list. */}
-      <p role="status" data-visually-hidden={!(nothing || isCut) || undefined}>
-        {!query ? null : nothing ? (
-          <NothingFound query={query} sessionCount={sessionCount} />
+      <p role="status" data-visually-hidden={!(isNothingFound || isCut) || undefined}>
+        {!trimmedQuery ? null : isNothingFound ? (
+          <NothingFoundSentence trimmedQuery={trimmedQuery} sessionCount={sessionCount} />
         ) : isCut ? (
           <Trans comment="Search: below a list that was cut off; {shownCount} hits are listed, {hitCount} were found">
             Erste {shownCount} von {hitCount} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit.
@@ -182,7 +193,7 @@ export function SearchStatus(props: { query: string; hitCount: number; shownCoun
           />
         )}
       </p>
-      {nothing && (
+      {isNothingFound && (
         <p className={styles.searched}>
           {sessionCount === 1 ? (
             <Trans comment="Search, below “nothing found”: what was searched">
@@ -203,10 +214,10 @@ export function SearchStatus(props: { query: string; hitCount: number; shownCoun
 }
 
 /** The sentence that nothing was found, worded for a time of day when the query is one. */
-function NothingFound(props: { query: string; sessionCount: number }) {
-  const { query, sessionCount } = props;
-  if (isPlainTimeStringQuery(query)) {
-    const typedPlainTimeString = query;
+function NothingFoundSentence(props: { trimmedQuery: string; sessionCount: number }) {
+  const { trimmedQuery, sessionCount } = props;
+  if (isPlainTimeStringQuery(trimmedQuery)) {
+    const typedPlainTimeString = trimmedQuery;
     return sessionCount === 1 ? (
       <Trans comment="Search found nothing; {typedPlainTimeString} is the time of day that was typed, such as 10:15">
         Um {typedPlainTimeString} Uhr liegt in diesem Einsatz kein Eintrag.
@@ -218,7 +229,9 @@ function NothingFound(props: { query: string; sessionCount: number }) {
     );
   }
   const shownQuery =
-    query.length > SHOWN_QUERY_MAX_LENGTH ? `${query.slice(0, SHOWN_QUERY_MAX_LENGTH - 1).trimEnd()}…` : query;
+    trimmedQuery.length > SHOWN_QUERY_MAX_LENGTH
+      ? `${trimmedQuery.slice(0, SHOWN_QUERY_MAX_LENGTH - 1).trimEnd()}…`
+      : trimmedQuery;
   return (
     <Trans comment="Search found nothing; {shownQuery} is what was typed, cut off after 40 characters">
       Nichts gefunden für „{shownQuery}“.
