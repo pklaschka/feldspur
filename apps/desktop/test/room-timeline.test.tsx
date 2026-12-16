@@ -3,6 +3,7 @@
  * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (axisRange, zoom, ruler),
  * what lies on which track, where the arrow keys lead, and the room as the user meets it.
  */
+import { toPlainTimeString } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
@@ -598,6 +599,71 @@ describe("room “Zeitachse”", () => {
     expect(field.value).toBe("11:00:30");
   });
 
+  it("puts the playhead where a click on the tracks lands, but not for a click on a track's header", async () => {
+    // Given: tracks 800 px wide behind headers 200 px wide, the whole axis in view
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+    const scroller = document.querySelector<HTMLElement>('main section[aria-label="Zeitachse"] > div')!;
+    const header = scroller.querySelector<HTMLElement>("[data-track-header]")!;
+    Object.defineProperty(scroller, "clientWidth", { configurable: true, value: 1000 });
+    Object.defineProperty(header, "offsetWidth", { configurable: true, value: 200 });
+    await fire(scroller, new Event("scroll"));
+    const axisRange = getAxisRange(sessionView)!;
+    const middlePlainDateTimeMs = getPlainDateTimeMsAtAxisFraction(axisRange, 0.5);
+    const startPlainDateTimeMs = playback.get().positionPlainDateTimeMs;
+
+    // When: a click on a header whose open menu reaches over the tracks
+    await fire(header, new MouseEvent("click", { bubbles: true, clientX: 600 }));
+
+    // Then: the playhead stays
+    expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs);
+
+    // When: a click in the middle of the tracks
+    await fire(scroller, new MouseEvent("click", { bubbles: true, clientX: 600 }));
+
+    // Then: the playhead is in the middle of the axis, and the time field says so
+    expect(playback.get().positionPlainDateTimeMs).toBe(middlePlainDateTimeMs);
+    expect(document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!.value).toBe(
+      toPlainTimeString(middlePlainDateTimeMs),
+    );
+  });
+
+  it("moves the visible part of a zoomed axis with the keys on the frame of the minimap, and says what it shows", async () => {
+    // Given: tracks 800 px wide behind headers 200 px wide, zoomed in all the way
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+    const scroller = document.querySelector<HTMLElement>('main section[aria-label="Zeitachse"] > div')!;
+    Object.defineProperty(scroller, "clientWidth", { configurable: true, value: 1000 });
+    Object.defineProperty(scroller.querySelector("[data-track-header]"), "offsetWidth", {
+      configurable: true,
+      value: 200,
+    });
+    await fire(scroller, new Event("scroll"));
+    await type(document.querySelector<HTMLInputElement>('main input[aria-label="Zeitachse vergrößern"]')!, "100");
+    const frame = document.querySelector<HTMLElement>('main [role="scrollbar"]')!;
+    const axisRange = getAxisRange(sessionView)!;
+
+    // When
+    await fire(frame, new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    await fire(scroller, new Event("scroll"));
+
+    // Then: the tracks show the end of the axis, and the frame says so
+    expect(scroller.scrollLeft).toBeGreaterThan(0);
+    expect(frame.getAttribute("aria-valuenow")).toBe("100");
+    expect(frame.getAttribute("aria-valuetext")).toMatch(
+      new RegExp(`bis ${toHourMinutePlainTimeString(axisRange.endPlainDateTimeMs)}$`),
+    );
+
+    // When
+    await fire(frame, new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    await fire(scroller, new Event("scroll"));
+
+    // Then: back at the start
+    expect(scroller.scrollLeft).toBe(0);
+    expect(frame.getAttribute("aria-valuenow")).toBe("0");
+    expect(frame.getAttribute("aria-valuetext")).toMatch(
+      new RegExp(`^Sichtbar von ${toHourMinutePlainTimeString(axisRange.startPlainDateTimeMs)} bis`),
+    );
+  });
+
   it("plays from the menu also while the time field has the focus", async () => {
     // Given
     await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
@@ -626,6 +692,28 @@ describe("room “Zeitachse”", () => {
     const keyUp = new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true });
     await fire(getTimelineItemButton("v2"), keyUp);
     expect(keyUp.defaultPrevented).toBe(true);
+  });
+
+  it("leaves the space bar to another button that has the focus, so it presses that button", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+    const clockIsRightButton = [...document.querySelectorAll<HTMLElement>("main tbody button")].find(
+      (button) => button.textContent === "Uhr stimmt",
+    )!;
+    await settleAfter(() => clockIsRightButton.focus());
+
+    // When
+    await fire(clockIsRightButton, new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+
+    // Then: nothing plays
+    expect(playback.get().playing).toBe(false);
+
+    // When: the same key with the focus nowhere in particular
+    await settleAfter(() => clockIsRightButton.blur());
+    await fire(document.body, new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+
+    // Then
+    expect(playback.get().playing).toBe(true);
   });
 
   it("opens a recording in the transcription on a double click", async () => {

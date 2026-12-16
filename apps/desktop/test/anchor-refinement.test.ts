@@ -142,6 +142,22 @@ describe("the picture of a waveform", () => {
     expect([...columns]).toEqual([0, 0.5, 1, 0]);
   });
 
+  it("shows quiet speech next to a loud clap taller on the logarithmic scale than on the linear one", () => {
+    // Given: speech at a hundredth of the loudness of a clap
+    const peaks = createPeaks(0, [0.01, 1], 1_000);
+    const pictureMediaRange = { startMediaMs: 0, pictureDurationMs: 2_000 };
+
+    // When
+    const [linearSpeechHeight, linearClapHeight] = getWaveformShape(peaks, pictureMediaRange, 2, "linear");
+    const [logSpeechHeight, logClapHeight] = getWaveformShape(peaks, pictureMediaRange, 2, "log");
+
+    // Then: linear, the speech nearly vanishes; logarithmic (−40 dB of −60), a third of the clap
+    expect(linearClapHeight).toBe(1);
+    expect(logClapHeight).toBe(1);
+    expect(linearSpeechHeight).toBeCloseTo(0.01);
+    expect(logSpeechHeight).toBeCloseTo(1 / 3);
+  });
+
   it("stays empty while the peaks load, and for silence", () => {
     const pictureMediaRange = { startMediaMs: 0, pictureDurationMs: 4_000 };
     expect([...getWaveformShape(null, pictureMediaRange, 2, "log")]).toEqual([0, 0]);
