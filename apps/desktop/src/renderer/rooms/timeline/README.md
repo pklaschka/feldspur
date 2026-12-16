@@ -338,7 +338,9 @@ Anker stellt). Nur zwischen zwei Aufnahmen; sonst gibt es den Eintrag nicht.
 
 Der einzige Zustand ist `refinementOffsetMs`: um wie viel der Punkt in der Aufnahme des Geräts gegenüber dem Anker
 verschoben ist. Ein späterer Punkt am selben wahren Moment heißt, die Uhr geht um so viel weiter vor
-(`getRefinedAnchorOffsetMs`). Ziehen nach rechts holt einen früheren Punkt unter den Strich, die Pfeiltasten schieben die
+(`getRefinedAnchorOffsetMs`). Ausgangspunkt („bisher“) ist, was der Anker allein aus der Uhr macht
+(`AnchorView.anchorOffsetMs` vom Hauptprozess, bei einem Vorschlag `impliedOffsetMs`), nicht die Abweichung des Geräts:
+Hat ein Gerät mehrere Anker, folgt seine Uhr nur einem davon. Ziehen nach rechts holt einen früheren Punkt unter den Strich, die Pfeiltasten schieben die
 Welle in ihre Richtung (ein Fünfhundertstel des Ausschnitts, mit Umschalt das Zehnfache). Der Regler zählt darum, wie
 weit die Welle nach rechts gerückt ist (`-refinementOffsetMs`), so dass → ihn erhöht wie jeden Regler. Die Welle bleibt
 in ihrer Aufnahme (`clampRefinementOffsetMs`); ein Fund von „Automatisch ausrichten“, der erst nach einem Zug von Hand

@@ -378,6 +378,23 @@ describe("Times by hand", () => {
     expect(getSourceView(session.id, photo.id).status).toBe("unplaced");
   });
 
+  it("says for each anchor how far the clock is off by it alone, when a device has two", () => {
+    const { session, audio, video, cam } = seed();
+    // Given: two anchors for the camera that disagree by half a second
+    const anchorInputs = [
+      { aSourceId: audio.id, aAt: "1:20", bSourceId: video.id, bAt: "0:20", precision: "exact" as const, note: "" },
+      { aSourceId: audio.id, aAt: "1:40", bSourceId: video.id, bAt: "40.5", precision: "exact" as const, note: "" },
+    ];
+    for (const anchorInput of anchorInputs) addManualAnchor(store, anchorInput);
+
+    // When
+    const sessionView = getSessionView(store, session.id);
+
+    // Then: the clock follows the first; each anchor says its own offset
+    expect(sessionView.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000);
+    expect(sessionView.anchors.map((anchor) => anchor.anchorOffsetMs)).toEqual([167_000, 167_500]);
+  });
+
   it("a manual anchor connects recorder and camera", () => {
     const { session, audio, video, cam } = seed();
     // When: 1:20 in the audio and 0:20 in the video are set as the same moment

@@ -22,6 +22,7 @@ import {
   type ProjectStore,
   type Source,
   type SourceKind,
+  type SyncAnchor,
   type TimeEvidence,
   getAppliedGainDb,
   getVolumeSetting,
@@ -332,6 +333,22 @@ export function getSessionView(
   };
   const devicesWithClock = allDevices.filter((d) => d.kind !== "diary" && d.kind !== "note" && !holdsOnlyContext(d.id));
 
+  /**
+   * How far the clock of the device an anchor sets is off by this anchor alone: its clock at its point minus the time
+   * of the other point. The device is the one of `b`, unless that is the reference clock (as the UI reads it,
+   * `findAnchoredDevice`); a suggestion has its recording with the known time at `a`.
+   */
+  const getAnchorOffsetMs = (anchor: { a: SyncAnchor["a"]; b: SyncAnchor["b"] }): number | null => {
+    const bDevice = devices.get(sourceById.get(anchor.b.sourceId)?.deviceId ?? "");
+    const [referenceEnd, deviceClockEnd] = bDevice?.isReference ? [anchor.b, anchor.a] : [anchor.a, anchor.b];
+    const referenceStart = resolvedTimeline.placements.get(referenceEnd.sourceId)?.startPlainDateTimeMs;
+    const deviceClockSource = sourceById.get(deviceClockEnd.sourceId);
+    const deviceClockStartPlainDateTimeMs = deviceClockSource ? getDeviceClockStartOf(deviceClockSource) : null;
+    return referenceStart !== undefined && deviceClockStartPlainDateTimeMs !== null
+      ? deviceClockStartPlainDateTimeMs + deviceClockEnd.atMediaMs - (referenceStart + referenceEnd.atMediaMs)
+      : null;
+  };
+
   // Suggestions from the audio analysis.
   const proposals: ProposalView[] = input.anchors
     .filter((a) => a.proposed)
@@ -340,12 +357,7 @@ export function getSessionView(
       const clip = sourceById.get(anchor.b.sourceId);
       const device = clip?.deviceId ? devices.get(clip.deviceId) : undefined;
       // Offset that would follow from this anchor: device clock at the anchor point minus real time.
-      const refStart = ref ? resolvedTimeline.placements.get(ref.id)?.startPlainDateTimeMs : undefined;
-      const deviceClockStartPlainDateTimeMs = clip ? getDeviceClockStartOf(clip) : null;
-      const implied =
-        refStart !== undefined && deviceClockStartPlainDateTimeMs !== null
-          ? deviceClockStartPlainDateTimeMs + anchor.b.atMediaMs - (refStart + anchor.a.atMediaMs)
-          : null;
+      const implied = getAnchorOffsetMs(anchor);
       const what = anchor.kind === "clap" ? "Klatschen" : "Gleicher Ton";
       return {
         anchorId: anchor.id,
@@ -410,6 +422,7 @@ export function getSessionView(
         description: `${labelA} bei ${formatDuration(anchor.a.atMediaMs)} = ${labelB} bei ${formatDuration(anchor.b.atMediaMs)}`,
         note: anchor.note,
         conflictDifferenceMs: conflictBy.get(anchor.id) ?? null,
+        anchorOffsetMs: getAnchorOffsetMs(anchor),
         a: { sourceId: anchor.a.sourceId, atMediaMs: anchor.a.atMediaMs },
         b: { sourceId: anchor.b.sourceId, atMediaMs: anchor.b.atMediaMs },
       };

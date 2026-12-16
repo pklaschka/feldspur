@@ -81,6 +81,7 @@ const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
       description: proposal.description,
       note: "",
       conflictDifferenceMs: null,
+      anchorOffsetMs: proposal.impliedOffsetMs,
       a: proposal.a,
       b: proposal.b,
     })),

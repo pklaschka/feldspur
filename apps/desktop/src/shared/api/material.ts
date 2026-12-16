@@ -203,6 +203,13 @@ export interface AnchorView {
   note: string;
   /** Widerspricht anderen Belegen um so viel; null = passt. */
   conflictDifferenceMs: number | null;
+  /**
+   * How far the clock of the device the anchor sets is off by this anchor alone: what that clock showed at its point
+   * minus the time of the other point. With several anchors for one device this differs from the device's
+   * `offsetMs`, which only one of them sets. `null` when the other point has no place or the device's file shows no
+   * time of its clock.
+   */
+  anchorOffsetMs: number | null;
   /** The two points, for fine alignment. */
   a: AnchorEnd;
   b: AnchorEnd;

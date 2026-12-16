@@ -282,6 +282,8 @@ export const ANCHORS: AnchorView[] = [
     description: "A-01 bei 6:10 = V-01 bei 0:00",
     note: "",
     conflictDifferenceMs: null,
+    // The anchor is the tripod camera's only one, so it is off by what the device says.
+    anchorOffsetMs: 167_000,
     a: { sourceId: "a1", atMediaMs: 370_000 },
     b: { sourceId: "v1", atMediaMs: 0 },
   },
