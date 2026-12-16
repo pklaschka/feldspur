@@ -256,7 +256,9 @@ describe("“Anker setzen” in the task panel", () => {
     ]);
     expect(document.activeElement?.textContent).toBe("Anker für Fotos Gehege");
     expect(taskPanel.querySelector("table")).toBeNull();
-    expect(taskPanel.textContent).toContain("Das Foto sagt10:19:44");
+    expect(taskPanel.textContent).toContain(
+      "Das Foto sagt10:19:44Wähl ein Foto, dessen Moment du in einer Aufnahme wiederfindest.",
+    );
     // The recorder ran at that time: the search starts there, where the two clocks agree.
     expect(taskPanel.querySelector("select")!.value).toBe("a1");
     // And: nothing follows before the moment was shown there, and no anchor can be set
@@ -402,8 +404,13 @@ describe("“Anker setzen” in the task panel", () => {
     // When: the time comes from a clock in the picture
     await click(getSourceChoice("Uhrzeit ist zu sehen oder zu hören"));
 
-    // Then: the recording gives way to a field, and nothing follows yet
+    // Then: the recording gives way to a field, the first pane asks for a photo that shows a time, and nothing
+    // follows yet
     const taskPanel = getTaskPanel();
+    expect(taskPanel.textContent).toContain(
+      "Wähl ein Foto, auf dem eine Uhrzeit zu sehen ist, etwa eine Uhr oder ein Bildschirm.",
+    );
+    expect(taskPanel.textContent).not.toContain("in einer Aufnahme wiederfindest");
     expect(taskPanel.querySelector("select")).toBeNull();
     expect(getButton(taskPanel, "Anker setzen")!.getAttribute("aria-disabled")).toBe("true");
     expect([...taskPanel.querySelectorAll('[role="radiogroup"] label')].map((label) => label.textContent)).toEqual(
@@ -488,7 +495,10 @@ describe("“Anker setzen” in the task panel", () => {
     await click(getSourceChoice("Uhrzeit ist zu sehen oder zu hören"));
     await type(getObservedTimeField(), "10:24:00");
 
-    // Then
+    // Then: the first pane asks for the point at which the time is said
+    expect(getTaskPanel().textContent).toContain(
+      "Such die Stelle, an der eine Uhrzeit zu sehen ist oder angesagt wird.",
+    );
     expect(getTaskPanel().querySelector('[role="status"]')!.textContent).toBe(
       "Handy Testperson A geht 0:12 vor.1 Datei rückt 0:12 Min. früher.",
     );

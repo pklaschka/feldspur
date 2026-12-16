@@ -4413,6 +4413,11 @@ msgstr "Position in {recordingLabel}"
 msgid "Strg"
 msgstr "Ctrl"
 
+#. Hint in the first pane of “Anker setzen” when the chosen file is a recording and the time is seen or heard in it (step 2: “Uhrzeit ist zu sehen oder zu hören”)
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
+msgid "Such die Stelle, an der eine Uhrzeit zu sehen ist oder angesagt wird."
+msgstr "Find the point where a time of day can be seen or is said aloud."
+
 #. Hint in the first pane of “Anker setzen” when the chosen file is a recording
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
 msgid "Such eine Stelle, deren Moment du in einer anderen Aufnahme wiederfindest."
@@ -4905,6 +4910,11 @@ msgstr "Choose the recording this one follows."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Wähl die Datei ab oder nimm sie hier aus dem Einsatz, dann geht der Rest."
 msgstr "Deselect the file or take it out of the field session here, then the rest works."
+
+#. Hint in the first pane of “Anker setzen” when the chosen file is a photo and the time is seen in it (step 2: “Uhrzeit ist zu sehen oder zu hören”)
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
+msgid "Wähl ein Foto, auf dem eine Uhrzeit zu sehen ist, etwa eine Uhr oder ein Bildschirm."
+msgstr "Pick a photo in which a time of day can be seen, such as a clock or a screen."
 
 #. Hint in the first pane of “Anker setzen” when the chosen file is a photo
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx

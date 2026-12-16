@@ -156,6 +156,7 @@ function AnchorFlowBody(props: {
         files={files}
         deviceClockPoint={deviceClockPoint}
         onChange={props.onDeviceClockPointChange}
+        referenceTimeOrigin={referenceTimeOrigin}
       />
       <span className={styles.equals} aria-hidden>
         =
