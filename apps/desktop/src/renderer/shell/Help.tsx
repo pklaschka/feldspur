@@ -5,10 +5,9 @@
  */
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
-import { useCommand } from "../commands/index.ts";
+import { useCommand, HELP_COMMANDS } from "../commands/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { Citation } from "./Citation.tsx";
-import { HELP_COMMANDS } from "./commands.ts";
 import { getHandbookUrl } from "./help.ts";
 import { KeySheet } from "./KeySheet.tsx";
 

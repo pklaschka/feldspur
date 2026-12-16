@@ -912,7 +912,7 @@ msgid "Alle Prüfsummen prüfen"
 msgstr "Alle Prüfsummen prüfen"
 
 #. Command, entry in the help menu and heading of the sheet that lists all keyboard shortcuts
-#: apps/desktop/src/renderer/shell/commands.ts
+#: apps/desktop/src/renderer/commands/help.ts
 msgid "Alle Tasten"
 msgstr "Alle Tasten"
 
@@ -2636,7 +2636,7 @@ msgid "Feldspur zählt und misst den jetzigen Stand im Projekt, es bewertet nich
 msgstr "Feldspur zählt und misst den jetzigen Stand im Projekt, es bewertet nicht."
 
 #. Command, entry in the help menu and heading of the dialog with the citation for the app itself
-#: apps/desktop/src/renderer/shell/commands.ts
+#: apps/desktop/src/renderer/commands/help.ts
 msgid "Feldspur zitieren"
 msgstr "Feldspur zitieren"
 
@@ -2961,8 +2961,8 @@ msgstr "Haben beide Geräte Ton, schlägt Feldspur den Anker vor und du hörst n
 
 #. Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser
 #. Link on the start page: opens the handbook at “Erste Schritte” in the system's browser
+#: apps/desktop/src/renderer/commands/help.ts
 #: apps/desktop/src/renderer/project/Start.tsx
-#: apps/desktop/src/renderer/shell/commands.ts
 msgid "Handbuch im Browser öffnen"
 msgstr "Handbuch im Browser öffnen"
 
@@ -3447,6 +3447,11 @@ msgstr "Material einsammeln"
 #: apps/desktop/src/renderer/shell/StrayDrop.tsx
 msgid "Material öffnen"
 msgstr "Material öffnen"
+
+#. Foot of the legend of the time axis; the part in tags is a link that opens the handbook at the section on the time axis
+#: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+msgid "Mehr dazu im <0>Handbuch, Abschnitt Zeitachse</0>."
+msgstr "Mehr dazu im <0>Handbuch, Abschnitt Zeitachse</0>."
 
 #. Name of the button with three dots next to a session in the bar; {title}: the session's name
 #: apps/desktop/src/renderer/project/SessionMenu.tsx

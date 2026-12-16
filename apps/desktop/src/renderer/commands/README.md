@@ -24,6 +24,10 @@ deshalb immer `info.run`, nie die Funktion selbst. Ein vollständiges Beispiel s
 
 `shell/commands.ts` sammelt die Listen aller Module und bindet ihre Tasten einmal ans Fenster (`bindKeys`).
 
+Die Befehle der Hilfe (`HELP_COMMANDS` in `help.ts`: Handbuch, Alle Tasten, Feldspur zitieren) stehen hier statt in
+`shell`, weil jedes Modul sie auslösen darf: Ein Raum führt so ins Handbuch (Fuß der Zeichenerklärung), ohne den
+Rahmen zu kennen. Was sie tun, hängt der Rahmen an (`shell/Help.tsx`).
+
 ## Tasten und Tastaturlayouts
 
 Kürzel müssen auf jedem Layout gehen (Umsetzungsplan, Abschnitt „Befehle“). Deshalb sagt jede Taste, wie sie
@@ -44,6 +48,7 @@ Oberfläche, das Zeichen aus dem Layout des Systems.
 ## Dateien
 
 - `define.ts`: Anmeldung, Regeln für Tasten, Überschneidungen
+- `help.ts`: die Befehle der Hilfe, die jedes Modul auslösen darf
 - `active.ts`: welche Befehle gerade gelten, ausführen
 - `binding.ts`: Bindung ans Fenster und Beschriftung; die einzige Datei mit TanStack Hotkeys (feste Fassung,
   Vorabversion, hier austauschbar)

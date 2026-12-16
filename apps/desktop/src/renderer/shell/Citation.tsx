@@ -16,11 +16,11 @@ import {
   type CitationFormat,
   type CitationInput,
 } from "../../shared/citation.ts";
+import { HELP_COMMANDS } from "../commands/index.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDate } from "../i18n/index.ts";
 import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { Button, Caption, Dialog, Note, Segmented } from "../ui/index.ts";
-import { HELP_COMMANDS } from "./commands.ts";
 import styles from "./Citation.module.css";
 
 type LookupMutation = UseMutationResult<CitationLookup, Error, void>;
