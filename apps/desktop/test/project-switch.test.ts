@@ -4,13 +4,14 @@ import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 import { getBackups } from "@feldspur/core";
 import { restoreFromWire } from "@feldspur/core/errors";
-import { IPC, type IpcReply } from "../src/shared/api.ts";
+import type { BrowserWindow } from "electron";
+import { IPC, type Collecting, type IpcReply } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 
 /**
  * Issue #244: if the project is switched while a file dialog is open (double-click on another file, “Öffnen mit” / open
  * with), the call afterwards does not continue with the closed project but says what happened. The same applies to
- * calls that compute for a long time and then save.
+ * calls that compute for a long time and then save, and to collecting, whose run the main process ends with the project.
  */
 const dir = mkdtempSync(join(tmpdir(), "feldspur-switch-"));
 const electron = vi.hoisted(() => ({
@@ -39,8 +40,28 @@ vi.mock("electron", () => ({
   shell: { openPath: async () => electron.openPathAnswer },
   powerSaveBlocker: { start: () => 0, stop: () => {}, isStarted: () => false },
 }));
+/**
+ * Reading files for collecting, held open by the test: it ends only when its signal is cancelled, so a test can switch
+ * the project while the main process is in the middle of collecting. Without a held reading, the real one runs.
+ */
+const heldReading = vi.hoisted(() => ({ isHeld: false, wasCancelled: false }));
+vi.mock("@feldspur/media", async (importOriginal) => {
+  const media = await importOriginal<typeof import("@feldspur/media")>();
+  return {
+    ...media,
+    scanPaths: (paths: string[], options: { signal?: AbortSignal }) => {
+      if (!heldReading.isHeld) return media.scanPaths(paths, options);
+      return new Promise((_resolve, reject) =>
+        options.signal?.addEventListener("abort", () => {
+          heldReading.wasCancelled = true;
+          reject(options.signal!.reason);
+        }),
+      );
+    },
+  };
+});
 const { registerIpc } = await import("../src/main/ipc/index.ts");
-const { closeStore, openStore, requireStore } = await import("../src/main/state.ts");
+const { closeStore, openStore, requireStore, setWindow } = await import("../src/main/state.ts");
 registerIpc();
 // Otherwise set by the build (vite.config.ts); the export names the release date in the LIESMICH.
 vi.stubGlobal("__FELDSPUR_RELEASED__", "2026-01-01");
@@ -156,5 +177,49 @@ describe("project switch while a call is computing", () => {
     // Then: the switch counts, not what goes wrong in the old project afterwards
     await expect(pending).rejects.toThrow(SWITCHED);
     expect(log).toHaveBeenCalledWith(`[fehler] ${IPC.measureVolumeLevel} main/state ${SWITCHED}`);
+  });
+});
+
+describe("project switch while collecting", () => {
+  /** Every state of the collecting run the window was told, in order. */
+  let toldCollecting: (Collecting | null)[];
+  beforeEach(() => {
+    toldCollecting = [];
+    const sendToWindow = (channel: string, collecting: Collecting | null) => {
+      if (channel === IPC.collecting) toldCollecting.push(collecting);
+    };
+    setWindow({ webContents: fakeWebContents(sendToWindow), setTitle: () => {} } as unknown as BrowserWindow);
+    heldReading.isHeld = true;
+    heldReading.wasCancelled = false;
+  });
+  afterEach(() => (heldReading.isHeld = false));
+
+  /** A session in the open project, to collect into. */
+  const addTestSession = () =>
+    requireStore().addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id;
+
+  it("cancels the reading, ends the run and names the switch, so the new project can collect at once", async () => {
+    // Given: collecting into a session of the first project has started
+    const sessionId = addTestSession();
+    const pending = call(IPC.importPaths, sessionId, [join(dir, "Rekorder")]);
+    await vi.waitFor(async () => expect(await call(IPC.getCollecting)).toMatchObject({ sessionId }));
+    // When: meanwhile another project is opened
+    openStore(join(dir, `Zweites-${callCount}.feldspur`), { create: true });
+    // Then: the reading is cancelled and the call names the switch, not a cancel the person did not ask for
+    await expect(pending).rejects.toThrow(SWITCHED);
+    expect(heldReading.wasCancelled).toBe(true);
+    // And: the main process says the run is over, to the window and on request
+    expect(toldCollecting.at(-1)).toBeNull();
+    expect(await call(IPC.getCollecting)).toBeNull();
+    // And: the new project has nothing of it and can start collecting right away
+    expect(requireStore().listSessions()).toEqual([]);
+    const sessionInNewProject = addTestSession();
+    const collectingAgain = call(IPC.importPaths, sessionInNewProject, [join(dir, "Rekorder")]);
+    await vi.waitFor(async () =>
+      expect(await call(IPC.getCollecting)).toMatchObject({ sessionId: sessionInNewProject }),
+    );
+    // When: that run is cancelled, then it ends as cancelled in its own project
+    await call(IPC.cancelImport, sessionInNewProject);
+    await expect(collectingAgain).resolves.toMatchObject({ cancelled: expect.anything() });
   });
 });
