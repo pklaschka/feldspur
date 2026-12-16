@@ -101,6 +101,7 @@ export function ToastRegion() {
 function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void }) {
   const { t } = useLingui();
   const textId = useId();
+  const tone = toast.tone ?? "good";
   // Pointer or focus on the message: it stays as long as someone is with it.
   const [held, setHeld] = useState(false);
   useEffect(() => {
@@ -112,14 +113,14 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
   return (
     <div
       data-toast={toast.id}
-      data-tone={toast.tone ?? "good"}
+      data-tone={tone}
       className={styles.toast}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <Icon name={TOAST_TONE_ICONS[toast.tone ?? "good"]} />
+      <Icon name={TOAST_TONE_ICONS[tone]} />
       <span id={textId} className={styles.text}>
         {toast.lead && <strong className={styles.lead}>{toast.lead}</strong>}
         {toast.lead && toast.text ? " " : null}

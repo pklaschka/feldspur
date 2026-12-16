@@ -1,8 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { findDeviceProposal, getDeviceClockState, type Platform } from "../../platform/index.ts";
+import { useSettle } from "../../ui/index.ts";
 import { DeviceClockActions } from "./DeviceClockActions.tsx";
 import { DeviceClockName } from "./DeviceClockName.tsx";
 import { DeviceClockBasis } from "./DeviceClockBasis.tsx";
@@ -38,7 +39,7 @@ export interface DeviceClockRowProps {
   focusRequest?: RowFocusRequest | null;
   /** The row to look at now: the next suggestion to decide, or the clock that was just synced. It is set off. */
   isCurrent?: boolean;
-  /** The device's suggestion was accepted a moment ago; the row says so. */
+  /** The device's clock was synced a moment ago; the row says so and settles (`useSettle`). */
   isJustSynced?: boolean;
 }
 
@@ -53,7 +54,8 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
     props;
   const deviceClockState = getDeviceClockState(device, sessionView);
   const proposal = findDeviceProposal(device, sessionView);
-  const row = useRef<HTMLTableRowElement>(null);
+  // A clock synced a moment ago lets its row lie sage green for a moment, also as the row comes back from a flow.
+  const row = useSettle<HTMLTableRowElement>(isJustSynced ? device.offsetMs : null, true);
   useEffect(() => {
     // As the row comes back (it is new then, or turns into the one) or its “Übernehmen” goes: what held the focus left
     // the DOM with it, and the focus would otherwise fall to the page.
@@ -61,6 +63,8 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
     const isFocusLost = document.activeElement === null || document.activeElement === document.body;
     if (focusRequest.onlyIfFocusLost && !isFocusLost) return;
     row.current?.querySelector<HTMLElement>(MENU_BUTTON_SELECTOR)?.focus();
+    // `row` is the ref `useSettle` hands out; the rule knows only refs made by `useRef` here.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest]);
   return (
     <tr ref={row} className={styles.deviceClockRow} aria-current={isCurrent || undefined}>

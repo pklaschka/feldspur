@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import type { SourceView } from "../../../shared/api.ts";
-import { applyVolume, getAppliedVolumeOfSource } from "../../platform/index.ts";
+import { applyVolume, getAppliedVolumeOfSource, releaseVolume } from "../../platform/index.ts";
 
 /**
  * Lets a player in the page sound with the volume that applies to its recording, as in the montage video and on the
- * time axis, and follows the setting when it changes. The player's element must carry `crossOrigin="anonymous"`.
+ * time axis, and follows the setting when it changes. As the player leaves the page, it leaves the audio graph too.
+ * The player's element must carry `crossOrigin="anonymous"`.
  *
  * @param player The media element, `null` until it is there.
  * @param source The recording it plays.
@@ -17,4 +18,9 @@ export function usePlayerVolume(player: HTMLMediaElement | null, source: Pick<So
   useEffect(() => {
     if (player) applyVolume(player, gainDb === undefined || compress === undefined ? null : { gainDb, compress });
   }, [player, gainDb, compress]);
+  // Not with the volume above: a changed setting would take the player out of the graph for a moment.
+  useEffect(() => {
+    if (!player) return;
+    return () => releaseVolume(player);
+  }, [player]);
 }

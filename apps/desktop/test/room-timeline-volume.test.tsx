@@ -156,6 +156,20 @@ describe("the routing of a player through its volume", () => {
     expect(players.getRouteOf(player)).not.toContain("destination");
   });
 
+  it("connects a released player again when it sounds again, without handing it to Web Audio a second time", () => {
+    // Given: a raised player that was released
+    const player = document.createElement("audio");
+    applyVolume(player, { gainDb: 6, compress: false });
+    releaseVolume(player);
+
+    // When
+    applyVolume(player, { gainDb: 6, compress: false });
+
+    // Then
+    expect(players.getRouteOf(player)).toEqual(["gain ×2.00", LIMITER_ON_ROUTE, "destination"]);
+    expect(players.createMediaElementSource).toHaveBeenCalledTimes(1);
+  });
+
   it("gives each of two recordings its own volume before its ear", () => {
     // Given: two players, one to each ear
     const leftPlayer = document.createElement("audio");
@@ -213,6 +227,33 @@ describe("listening in the room with the volume of the montage video", () => {
     // When: the axis stops, then: the player is out of the audio graph
     await settleAfter(() => playback.pause());
     expect(players.getRouteOf(player!)).not.toContain("destination");
+  });
+
+  it("lets the recording in “Anker setzen” sound with its gain, and takes it out of the audio graph as the flow closes", async () => {
+    // Given: the phone's video is raised by 6 dB and comes first among its files, and its clock waits for an anchor
+    const withVolume = createViewWithVolume("v3", createVolumeView());
+    const sessionView: SessionView = {
+      ...withVolume,
+      sources: withVolume.sources.map((source) =>
+        source.deviceId === "phone" && source.kind === "photo"
+          ? { ...source, deviceClockStartPlainDateTimeMs: null }
+          : source,
+      ),
+      proposals: [],
+    };
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+
+    // When
+    await click(getButton(getClockRow("Handy Testperson A"), "Anker setzen"));
+
+    // Then
+    const player = getRoom().querySelector("video")!;
+    expect(player.crossOrigin).toBe("anonymous");
+    expect(players.getRouteOf(player)).toEqual(["gain ×2.00", LIMITER_ON_ROUTE, "destination"]);
+
+    // When: the flow closes, then: the player is out of the audio graph
+    await click(getButton(getRoom(), "Abbrechen"));
+    expect(players.getRouteOf(player)).not.toContain("destination");
   });
 
   it("lets both recordings of a suggestion sound with their volumes in “Zur Kontrolle anhören”", async () => {

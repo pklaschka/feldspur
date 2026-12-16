@@ -55,7 +55,7 @@ import {
 } from "../src/renderer/rooms/timeline/tracks.ts";
 import { click, closeApps, fire, leave, openApp, settleAfter, type } from "./shell-app.tsx";
 
-const sessionView = VIEW as SessionView;
+const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const MINUTE_MS = 60_000;
 const axisRange = getAxisRange(sessionView)!;

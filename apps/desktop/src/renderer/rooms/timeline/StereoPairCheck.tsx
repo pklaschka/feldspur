@@ -1,4 +1,6 @@
-import { Trans } from "@lingui/react/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Button } from "../../ui/index.ts";
@@ -118,27 +120,26 @@ function StereoPairCheckPlayers(props: {
   );
 }
 
+/** Where each recording of the pair sounds, in the words of the list below the hint. */
+const EAR_TEXTS = {
+  // lingui-set comment="In the pane “Zur Kontrolle anhören” next to a recording: where it sounds"
+  left: msg`im linken Ohr`,
+  right: msg`im rechten Ohr`,
+  // lingui-reset
+} as const satisfies Record<keyof StereoPair, MessageDescriptor>;
+
 /**
  * A line of the list below the hint, one per recording of the pair: its label and device on the left, on the right
  * the ear it sounds in (“im linken Ohr”, “im rechten Ohr”).
  */
-function EarLine({ recording, ear }: { recording: StereoPairSide; ear: "left" | "right" }) {
+function EarLine({ recording, ear }: { recording: StereoPairSide; ear: keyof StereoPair }) {
+  const { i18n } = useLingui();
   return (
     <li className={styles.ear}>
       <span>
         {recording.label} · {recording.deviceLabel}
       </span>
-      <span className={styles.side}>
-        {ear === "left" ? (
-          <Trans comment="In the pane “Zur Kontrolle anhören” next to a recording: where it sounds">
-            im linken Ohr
-          </Trans>
-        ) : (
-          <Trans comment="In the pane “Zur Kontrolle anhören” next to a recording: where it sounds">
-            im rechten Ohr
-          </Trans>
-        )}
-      </span>
+      <span className={styles.side}>{i18n._(EAR_TEXTS[ear])}</span>
     </li>
   );
 }

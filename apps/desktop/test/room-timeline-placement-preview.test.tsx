@@ -258,7 +258,7 @@ describe("the time axis while a clock changes", () => {
     expect(getGhosts("Fotos Gehege")).toHaveLength(0);
   });
 
-  it("shows where the files lay before as a suggestion is accepted", async () => {
+  it("shows where the files lay before as a suggestion is accepted, and lets them move from there into place", async () => {
     // Given
     const confirmAnchor = vi.fn(async () => AFTER_ACCEPTING);
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, confirmAnchor });
@@ -267,9 +267,17 @@ describe("the time axis while a clock changes", () => {
     // When
     await click(getButton(getClockRow("Handy Testperson A"), "Übernehmen"));
 
-    // Then
-    expect(getGhosts("Handy Testperson A").length).toBeGreaterThan(0);
-    expect(getGhosts("Handy Testperson A")[0]!.getAttribute("data-side")).toBe("before");
+    // Then: an outline where each file lay, and each moved file starts its move from there
+    const ghosts = [...getGhosts("Handy Testperson A")] as HTMLElement[];
+    expect(ghosts.length).toBeGreaterThan(0);
+    expect(ghosts[0]!.getAttribute("data-side")).toBe("before");
+    const movingItems = [
+      ...getTrackElement("Handy Testperson A").querySelectorAll<HTMLElement>("[data-moving-into-place]"),
+    ];
+    expect(movingItems.map((item) => item.style.getPropertyValue("--previous-start"))).toEqual(
+      ghosts.map((ghost) => ghost.style.getPropertyValue("--start")),
+    );
+    expect(getTrackElement("Kamera Stativ").querySelector("[data-moving-into-place]")).toBeNull();
   });
 
   it("draws no outlines after “Rückgängig”, though the files lie elsewhere than before", async () => {

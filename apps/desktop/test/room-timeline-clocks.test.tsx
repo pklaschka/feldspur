@@ -5,7 +5,6 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toMilliseconds } from "@feldspur/core/time";
-import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { formatDurationDigitsWithDays, setLocale } from "../src/renderer/i18n/index.ts";
 import { getDeviceClockState, resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -16,7 +15,7 @@ import {
 import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import { click, closeApps, fire, openApp, type } from "./shell-app.tsx";
 
-const sessionView = VIEW as SessionView;
+const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const DAY_MS = toMilliseconds({ hours: 24 });
 

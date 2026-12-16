@@ -280,11 +280,15 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     // When
     await click(getButton(getRoom(), "Übernehmen"));
 
-    // Then
+    // Then: the row says so and settles
     const row = getClockRow("Handy Testperson A")!;
     expect(confirmAnchor).toHaveBeenCalledExactlyOnceWith(PROPOSAL.anchorId);
     expect(row.textContent).toContain("eben übernommen");
+    expect(/settle/.test(row.className)).toBe(true);
     expect(row.contains(document.activeElement)).toBe(true);
+    // And: its menu offers to listen to the accepted anchor together with the reference
+    const menuItemTexts = [...row.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent);
+    expect(menuItemTexts).toContain("Mit A-01 anhören");
   });
 
   it("discards the suggestion and goes back to the table", async () => {

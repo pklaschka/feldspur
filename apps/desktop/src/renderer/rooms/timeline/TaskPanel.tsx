@@ -139,7 +139,7 @@ function TaskWithHeader(props: {
             key={listenedProposal.proposal.anchorId}
             sessionView={sessionView}
             {...listenedProposal}
-            onClose={(outcome) => proposalCheck.close(outcome === "accepted")}
+            onClose={proposalCheck.close}
           />
         ) : listenedAnchor ? (
           <AnchorCheckFlow key={listenedAnchor.anchorId} listenedAnchor={listenedAnchor} onClose={anchorCheck.close} />

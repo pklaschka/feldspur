@@ -138,5 +138,18 @@ export function getJustSyncedPlacementPreview(
   return { ghostPlacement: "before", ghosts, pendingAnchorPoint: null, placementChange: null };
 }
 
+/**
+ * Where the files of a track lay before their device's clock was synced a moment ago, by the id of their item: they
+ * move from there into their place.
+ *
+ * @returns Fractions of the axis; empty while nothing on the track just moved.
+ */
+export function getPreviousStartAxisFractionByItemId(
+  placementPreview: TrackPlacementPreview | null,
+): ReadonlyMap<string, number> {
+  if (placementPreview?.ghostPlacement !== "before") return new Map();
+  return new Map(placementPreview.ghosts.map((ghost) => [ghost.itemId, ghost.startAxisFraction]));
+}
+
 /** Whether Feldspur only assumes where a file lies: drawn dashed (hollow for a photo) until its clock is synced. */
 export const isPlacementUncertain = (item: TimelineItem): boolean => item.source.status === "check";

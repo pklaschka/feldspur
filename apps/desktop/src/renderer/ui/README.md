@@ -111,7 +111,9 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
 - **`ScrollList`** blendet die Unterkante mit einer Maske aus, die der Rollstand der Liste selbst steuert (reines
   CSS). Passt alles hinein, gibt es keine Blende.
 - **`Resizer`** ist ein `separator` mit Wert. Die Breite hält und merkt sich, wer die Leisten anordnet (`shell`).
-- **`useSettle(wert)`** lässt eine Stelle sich setzen, sobald sich `wert` ändert, nicht beim ersten Erscheinen. Wer
+- **`useSettle(wert)`** lässt eine Stelle sich setzen, sobald sich `wert` ändert, nicht beim ersten Erscheinen und
+  nicht, wenn `wert` zu `null` wird. `useSettle(wert, true)` setzt sie auch beim Erscheinen (die Zeile einer eben
+  abgeglichenen Uhr, wenn die Uhrentabelle nach dem Anhören zurückkommt). Wer
   weniger Bewegung wünscht, sieht davon nichts; das Wort daneben („Gespeichert“) sagt dasselbe.
 
 ## Felder

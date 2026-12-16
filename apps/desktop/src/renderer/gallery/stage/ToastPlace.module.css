@@ -1,0 +1,6 @@
+/* Names the place of the messages (`Toast.module.css`), as `Frame.module.css` does for the main area of the app. */
+@layer app {
+  .toastPlace {
+    anchor-name: --toast-place;
+  }
+}

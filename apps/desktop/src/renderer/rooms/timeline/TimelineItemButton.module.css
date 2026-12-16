@@ -5,6 +5,8 @@
   .timelineItemButton {
     --start: 0%;
     --length: 0%;
+    /* Where a file whose clock was just synced lay before; it moves from there into its place. */
+    --previous-start: var(--start);
     --kind: var(--kind-other);
     --kind-soft: var(--panel-2);
     /* Room above and below an item inside its track. */
@@ -63,6 +65,11 @@
       outline-offset: var(--hairline);
     }
 
+    /* Once, as the clock was synced; the outline at the old place stays (`TimelineItemGhost`). */
+    &[data-moving-into-place] {
+      animation: moveIntoPlace var(--motion-slow) var(--ease-out);
+    }
+
     &:focus-visible {
       z-index: 1;
     }
@@ -103,5 +110,11 @@
     padding-block-start: var(--hairline);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  @keyframes moveIntoPlace {
+    from {
+      inset-inline-start: var(--previous-start);
+    }
   }
 }
