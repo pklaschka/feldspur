@@ -1,9 +1,9 @@
 /**
  * “Projekt und Datensatz”: what belongs to the project as a whole, in parts with an address each (`/project/dataset`,
- * `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`): the dataset details, the researchers, the
- * backups, the change log and the original files. The router hangs the parts below `/project`; this file draws the
- * navigation at the side and leaves the place beside it to the part that is open. The defaults for the export come with the stage in
- * which the room “Ausgabe” is built.
+ * `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`): the dataset details, the
+ * researchers, the backups, the change log and the original files. The router hangs the parts below `/project`; this
+ * file draws the navigation at the side and leaves the place beside it to the part that is open. The defaults for the
+ * export come with the stage in which the room “Ausgabe” is built.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -12,8 +12,8 @@ import { Link, Outlet } from "@tanstack/react-router";
 import styles from "./ProjectSettings.module.css";
 
 /**
- * The parts of the page in the order of their navigation, each with its name. The keys are the last segment of the part's
- * address; the router has one route per key, and a key without one fails the type check of the entry's link.
+ * The parts of the page in the order of their navigation, each with its name. The keys are the last segment of the
+ * part's address; the router has one route per key, and a key without one fails the type check of the entry's link.
  */
 const PART_LABEL = {
   /** The details that describe the dataset; the part that `/project` itself leads to. */

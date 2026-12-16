@@ -1,7 +1,8 @@
 /**
  * The one place that works on sessions as a whole: creating one (named in its header), its details (“Einsatzdaten”),
- * renaming and deleting. The bar's session menu, the header and the overview only say what they want (`useSessionActions`); the dialogs are
- * drawn here once, so they outlive the menu that opened them, and the commands are attached here.
+ * renaming and deleting. The bar's session menu, the header and the overview only say what they want
+ * (`useSessionActions`); the dialogs are drawn here once, so they outlive the menu that opened them, and the commands
+ * are attached here.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useParams } from "@tanstack/react-router";
@@ -125,8 +126,8 @@ function useNewSessionInHeader(project: ProjectInfo) {
 /**
  * Wraps the frame of the open project and makes the session actions available inside it: the one place that creates
  * sessions, edits their details, renames and deletes them. Components inside (the bar, the header, the overview) ask
- * for one of these through `useSessionActions()`; the dialogs themselves are drawn here once, so they stay open when the
- * menu that asked closes. Also attaches the session commands (new session, session details, rename, delete).
+ * for one of these through `useSessionActions()`; the dialogs themselves are drawn here once, so they stay open when
+ * the menu that asked closes. Also attaches the session commands (new session, session details, rename, delete).
  */
 export function SessionActionsProvider(props: { project: ProjectInfo; children: ReactNode }) {
   const navigate = useNavigate();

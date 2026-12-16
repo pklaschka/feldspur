@@ -37,9 +37,9 @@ export interface TimelineItemButtonProps {
 /**
  * Something on a track of the time axis, as a button at its fraction of the axis: a recording as a bar in the colour
  * of its kind with its short label, a photo as a diamond, a diary entry as a stretch that fades in towards the
- * moment it was noted. What Feldspur only assumes the place of is drawn dashed (hollow for a photo). A recording whose sound is
- * analysed shows its envelope behind the label. A file whose clock was just synced moves into its place once. A click selects it, a double click opens it where one goes on
- * working with it. In `memo`,
+ * moment it was noted. What Feldspur only assumes the place of is drawn dashed (hollow for a photo). A recording whose
+ * sound is analysed shows its envelope behind the label. A file whose clock was just synced moves into its place once.
+ * A click selects it, a double click opens it where one goes on working with it. In `memo`,
  * so that selecting one item does not draw the hundreds of others anew.
  */
 export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {

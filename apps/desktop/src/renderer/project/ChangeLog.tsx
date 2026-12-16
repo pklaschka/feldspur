@@ -1,8 +1,8 @@
 /**
  * The part “Änderungsprotokoll” of “Projekt und Datensatz”: every saved change to the project as a table with its
  * time, the session it concerns, the action and the values before and after, newest first, narrowed to one session
- * and to a search if wished (`ChangeLogFilter.tsx`). For looking things up only; taking something back stays with undo. The
- * whole log can be saved as CSV.
+ * and to a search if wished (`ChangeLogFilter.tsx`). For looking things up only; taking something back stays with undo.
+ * The whole log can be saved as CSV.
  *
  * The steps are recorded by `packages/core/src/db/history.ts`. Their names for areas, fields and values come from
  * `apps/desktop/src/shared/changelog.ts`, the same ones the CSV and every export use; they stay German until the stage

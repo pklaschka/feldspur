@@ -1,5 +1,6 @@
 /*
- * The room “Zeitachse” (`Room.tsx`): the minimap from edge to edge, below it the column with the bar and the tracks, which scrolls by itself.
+ * The room “Zeitachse” (`Room.tsx`): the minimap from edge to edge, below it the column with the bar and the tracks,
+ * which scrolls by itself.
  */
 @layer app {
   .room {

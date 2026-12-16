@@ -125,7 +125,9 @@ export function applyVolume(player: HTMLMediaElement, appliedVolume: AppliedVolu
   routingsByPlayer.set(player, playerRouting);
 }
 
-/** Leads a player's sound through its routing to the loudspeakers; connecting what is connected already changes nothing. */
+/**
+ * Leads a player's sound through its routing to the loudspeakers; connecting what is connected already changes nothing.
+ */
 function connectToLoudspeakers({ mediaSource, volumeRouting }: PlayerRouting): void {
   mediaSource.connect(volumeRouting.input);
   volumeRouting.output.connect(mediaSource.context.destination);

@@ -49,8 +49,8 @@ type CopyOutcome = keyof typeof COPY_OUTCOMES;
 /**
  * Shows the sentence, hint and, where it helps, details to copy for a caught error.
  *
- * @param props.renderPartAction For an aggregate error: a way on behind one individual error (a link), by its code and its
- *   place in the list; nothing for none.
+ * @param props.renderPartAction For an aggregate error: a way on behind one individual error (a link), by its code and
+ *   its place in the list; nothing for none.
  */
 export function ErrorNote(props: { error: unknown; renderPartAction?: (code: string, index: number) => ReactNode }) {
   const { i18n } = useLingui();

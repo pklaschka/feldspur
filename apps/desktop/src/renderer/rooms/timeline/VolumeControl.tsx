@@ -36,9 +36,9 @@ export interface VolumeControlProps {
  * “Lautstärke im Montagevideo”, unfolded: whether the recording is brought to the same volume level as the others
  * (automatic), raised or lowered by hand, or left as it is in the file; and whether quiet passages are raised. It
  * holds while listening and in the montage video (`platform/volumeRouting.ts`). While “automatisch” has no measured
- * volume level to go by, “Pegel messen” offers to measure it. The slider keeps a draft and saves it when the pointer lets go,
- * when an arrow key is released, or when the focus leaves it, not at every value in between. While a change is on
- * its way, no further one is sent, since it would start from the setting as it was and undo the first: a choice
+ * volume level to go by, “Pegel messen” offers to measure it. The slider keeps a draft and saves it when the pointer
+ * lets go, when an arrow key is released, or when the focus leaves it, not at every value in between. While a change is
+ * on its way, no further one is sent, since it would start from the setting as it was and undo the first: a choice
  * or switch stays as it is, and a draft of the slider stays until its next release.
  */
 export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProps) {

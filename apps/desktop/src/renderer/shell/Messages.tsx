@@ -1,7 +1,8 @@
 /**
  * The place for short messages (“Quelle entfernt”, with “Rückgängig”) and the key that leads there. A message appears
- * at the upper edge of the page and is announced, but it does not take focus; without the key, a keyboard or screen reader user
- * would have to tab through the whole page to reach its button (finding of the screen reader run of stage 1).
+ * at the upper edge of the page and is announced, but it does not take focus; without the key, a keyboard or screen
+ * reader user would have to tab through the whole page to reach its button (finding of the screen reader run of stage
+ * 1).
  */
 import { useLingui } from "@lingui/react/macro";
 import { restoreFromWire } from "@feldspur/core/errors";

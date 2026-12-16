@@ -17,8 +17,8 @@ import { getNativeTexts } from "./nativeTexts.ts";
  * Keeps the application menu of the operating system (the menu bar) in step with the UI. It sends the menu to the
  * main process in the language of the UI, again whenever a command starts or stops applying, and runs the command
  * that was chosen in the menu. It also sends the texts of the system's own windows (file dialogs, the question before
- * closing during an export, the about panel), again when the language changes. Draws nothing: the menu belongs to the system. Mount it exactly once at the root, so
- * the menu is there on the start page too.
+ * closing during an export, the about panel), again when the language changes. Draws nothing: the menu belongs to the
+ * system. Mount it exactly once at the root, so the menu is there on the start page too.
  */
 export function NativeMenu() {
   const { i18n } = useLingui();

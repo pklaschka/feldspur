@@ -33,8 +33,9 @@ export interface DeviceClockRowProps {
   /** Turns the row into the fields for typing the offset. */
   onEditOffset: () => void;
   /**
-   * The row stands in for something that just left with the focus in it (the fields of `DeviceClockOffsetRow`, the button
-   * “Übernehmen”): the focus goes to the row's menu. A new object for each time, so the same row can take it again.
+   * The row stands in for something that just left with the focus in it (the fields of `DeviceClockOffsetRow`, the
+   * button “Übernehmen”): the focus goes to the row's menu. A new object for each time, so the same row can take it
+   * again.
    */
   focusRequest?: RowFocusRequest | null;
   /** The row to look at now: the next suggestion to decide, or the clock that was just synced. It is set off. */
@@ -45,8 +46,8 @@ export interface DeviceClockRowProps {
 
 /**
  * One device in the table of clocks: its name, how far its clock is off (“geht 2:47 vor”), what that follows from
- * (`DeviceClockBasis`), and at the end what can be done (`DeviceClockActions`). The reference clock has neither an offset nor
- * actions; another device's menu makes that one the reference. The current row is set off (`aria-current`).
+ * (`DeviceClockBasis`), and at the end what can be done (`DeviceClockActions`). The reference clock has neither an
+ * offset nor actions; another device's menu makes that one the reference. The current row is set off (`aria-current`).
  * With a `focusRequest` the row takes the focus on its menu button, as it appears or as the request comes.
  */
 export function DeviceClockRow(props: DeviceClockRowProps) {

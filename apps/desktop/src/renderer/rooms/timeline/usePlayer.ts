@@ -6,8 +6,8 @@ import { stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";
 /**
  * Plays the time axis while the shared playback runs: moves the playhead with the clock from where it stands (from
  * the start of the content when it stands outside), lets every recording under it sound with the volume that applies
- * to it (`PlayableRecording.appliedVolume`, as in the montage video), and stops at the end of the content. A seek while playing (a click on the axis, a typed time) is taken up at the next frame. Leaving the
- * room stops the playback.
+ * to it (`PlayableRecording.appliedVolume`, as in the montage video), and stops at the end of the content. A seek while
+ * playing (a click on the axis, a typed time) is taken up at the next frame. Leaving the room stops the playback.
  *
  * @param contentRange From when to when the session's content reaches.
  * @param isMuted Something else plays through the shared playback right now (the two recordings of a suggestion,

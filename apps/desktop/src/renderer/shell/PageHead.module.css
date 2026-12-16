@@ -59,7 +59,10 @@
     & > kbd {
       margin-inline-start: var(--space-1);
 
-      /* In a narrow header (`container-type` on `.pageHead` and on the session's header) the key gives way to the title. */
+      /*
+       * In a narrow header (`container-type` on `.pageHead` and on the session's header) the key gives way to the
+       * title.
+       */
       @container (inline-size < 46rem) {
         display: none;
       }

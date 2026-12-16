@@ -129,8 +129,8 @@ function AnchorRefinementFlowHeader(props: { anchorRefinement: AnchorRefinement;
 /**
  * How far the lower waveform is moved, by hand or by “Automatisch ausrichten”, which asks the main process for the
  * nearest match around where the waveform lies, at least a quarter of a second and at most half the view to each side.
- * A move by hand keeps the waveform inside its recording; a match that comes back after the waveform was moved by hand in
- * the meantime is dropped, as it was looked for elsewhere.
+ * A move by hand keeps the waveform inside its recording; a match that comes back after the waveform was moved by hand
+ * in the meantime is dropped, as it was looked for elsewhere.
  *
  * @returns `refinementOffsetMs`: the move, in whole ms; `automaticAlignment`: what was last found, forgotten with the
  *   next move by hand; `moveWaveform`: a move by hand; `alignMutation`, `alignAutomatically`: “Automatisch ausrichten”,

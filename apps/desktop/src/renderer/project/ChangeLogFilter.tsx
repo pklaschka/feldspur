@@ -30,8 +30,8 @@ export function getChangeLogSearch(search: Record<string, unknown>): ChangeLogSe
 const ALL_SESSIONS = "all";
 
 /**
- * The chips that choose the session and the search field above the change log, in a `<search>`. Changing either replaces the
- * address, so the log follows and typing adds no steps to Back.
+ * The chips that choose the session and the search field above the change log, in a `<search>`. Changing either
+ * replaces the address, so the log follows and typing adds no steps to Back.
  *
  * The search follows every key, and every key asks the main process for a page (`getChangeLogSteps`, which names the
  * measured cost): a page takes about 15 ms, a search through 5,000 steps that finds nothing about 0.4 s. That carries

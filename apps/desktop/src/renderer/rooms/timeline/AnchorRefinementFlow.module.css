@@ -1,6 +1,6 @@
 /*
- * Fine alignment in the task panel (`AnchorRefinementFlow.tsx`): the two waveforms with their controls, and the result at
- * the end, like the columns of “Anker setzen”.
+ * Fine alignment in the task panel (`AnchorRefinementFlow.tsx`): the two waveforms with their controls, and the result
+ * at the end, like the columns of “Anker setzen”.
  */
 @layer app {
   .anchorRefinementFlow {

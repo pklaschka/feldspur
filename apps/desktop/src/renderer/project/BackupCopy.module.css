@@ -1,6 +1,6 @@
 /*
- * The sheet that opens a backup as a copy (`BackupCopy.tsx`): a `<dialog popover="auto">` floating below the row's button, ending at its
- * right edge; in the top layer of the browser, so it needs no z-index.
+ * The sheet that opens a backup as a copy (`BackupCopy.tsx`): a `<dialog popover="auto">` floating below the row's
+ * button, ending at its right edge; in the top layer of the browser, so it needs no z-index.
  */
 @layer app {
   .backupCopy {

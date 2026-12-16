@@ -1,7 +1,8 @@
 /**
  * Fine alignment of an anchor (“Feinabgleich”): the two recordings of the anchor as two waveforms over each other, the
- * lower one moved until the peaks coincide. Which end stands still and which moves, what part of each file the waveforms
- * show, how far the device's clock is off after the move, and how the refined anchor is handed to the main process.
+ * lower one moved until the peaks coincide. Which end stands still and which moves, what part of each file the
+ * waveforms show, how far the device's clock is off after the move, and how the refined anchor is handed to the main
+ * process.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { getPeakLevel, type Peaks, type WaveformScale } from "@feldspur/core/waveform";
@@ -21,8 +22,8 @@ export const VISIBLE_DURATIONS_MS = {
 export type VisibleDuration = keyof typeof VISIBLE_DURATIONS_MS;
 
 /**
- * A waveform is drawn over five times what is visible, two parts to each side of it, so that moving the waveform shifts a
- * finished picture instead of drawing a new one.
+ * A waveform is drawn over five times what is visible, two parts to each side of it, so that moving the waveform shifts
+ * a finished picture instead of drawing a new one.
  */
 export const WAVEFORM_PICTURE_OVERSCAN_FACTOR = 5;
 
@@ -92,8 +93,9 @@ export function getRefinedAnchorOffsetMs(previousAnchorOffsetMs: number, refinem
 }
 
 /**
- * The part of a file the picture of a waveform covers: `WAVEFORM_PICTURE_OVERSCAN_FACTOR` times what is visible, around a centre that jumps in
- * steps of what is visible. So the picture is fetched anew only when the waveform was moved a whole view further.
+ * The part of a file the picture of a waveform covers: `WAVEFORM_PICTURE_OVERSCAN_FACTOR` times what is visible, around
+ * a centre that jumps in steps of what is visible. So the picture is fetched anew only when the waveform was moved a
+ * whole view further.
  *
  * @param pointMediaMs The point of the file under the middle line.
  * @returns Start and length of that part, in ms from the start of the file; the start may lie before the file.
@@ -105,8 +107,8 @@ export function getPictureMediaRange(pointMediaMs: number, visibleDurationMs: nu
 }
 
 /**
- * The shape of a waveform as its picture shows it: how high the waveform stands in each pixel column, 0 … 1, the loudest
- * column at 1, so devices that record at different levels compare equally well.
+ * The shape of a waveform as its picture shows it: how high the waveform stands in each pixel column, 0 … 1, the
+ * loudest column at 1, so devices that record at different levels compare equally well.
  *
  * @param peaks The peaks of the file around the picture; `null` while they load.
  * @param pictureMediaRange The part of the file the picture covers (`getPictureMediaRange`); pixel columns outside

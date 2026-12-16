@@ -38,9 +38,9 @@ export function placeGroups(sessions: readonly OverviewSession[]): { place: stri
 }
 
 /**
- * The calendar's axis, shared by all rows: its first and last clock time (`startFromDayStartMs`, `endFromDayStartMs`, ms since midnight, on full
- * hours) and the clock times that get a line and a label (`ticks`: every hour, or every second or third on a wide
- * axis).
+ * The calendar's axis, shared by all rows: its first and last clock time (`startFromDayStartMs`, `endFromDayStartMs`,
+ * ms since midnight, on full hours) and the clock times that get a line and a label (`ticks`: every hour, or every
+ * second or third on a wide axis).
  */
 export type Axis = ReturnType<typeof getCalendarAxis>;
 
@@ -58,8 +58,9 @@ export function formatFromDayStartMsLabel(fromDayStartMs: number): string {
 }
 
 /**
- * Place of a clock time on the axis, in percent of its width: 0 at `axis.startFromDayStartMs`, 100 at `axis.endFromDayStartMs`. On an axis
- * from 8:00 to 18:00, 13:00 lies at 50. Used as CSS `left` and `width` in the tracks and for the hours above them.
+ * Place of a clock time on the axis, in percent of its width: 0 at `axis.startFromDayStartMs`, 100 at
+ * `axis.endFromDayStartMs`. On an axis from 8:00 to 18:00, 13:00 lies at 50. Used as CSS `left` and `width` in the
+ * tracks and for the hours above them.
  *
  * @param fromDayStartMs Time of day in ms since midnight of the session's date.
  */

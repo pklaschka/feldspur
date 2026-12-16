@@ -110,8 +110,9 @@ const earRoutings = new WeakMap<HTMLMediaElement, EarRouting>();
 
 /**
  * Routes each of the two players to its ear: the left player sounds only in the left ear, the right player only in the
- * right, each through a volume routing that passes the sound on unchanged until `setEarVolumes` says otherwise. The first call for two players builds their audio routing. A later call with the same two players, before a
- * release took effect, finds that routing and keeps it, since a player cannot be routed a second time.
+ * right, each through a volume routing that passes the sound on unchanged until `setEarVolumes` says otherwise. The
+ * first call for two players builds their audio routing. A later call with the same two players, before a release took
+ * effect, finds that routing and keeps it, since a player cannot be routed a second time.
  *
  * @returns Lets go of the audio routing again: closes its `AudioContext` once the players are not connected again in
  *   the same task.
@@ -160,9 +161,9 @@ export function setEarVolumes(
 }
 
 /**
- * Lets both players sound from the given points of their files at the same moment: both stop, each goes to its point and
- * waits until it can play on, then both start together, so they do not sound apart by what one of them took to load.
- * A file that cannot play keeps both silent (its player reports the error).
+ * Lets both players sound from the given points of their files at the same moment: both stop, each goes to its point
+ * and waits until it can play on, then both start together, so they do not sound apart by what one of them took to
+ * load. A file that cannot play keeps both silent (its player reports the error).
  *
  * @param leftMediaMs, rightMediaMs Where in each file to start, in ms from its start.
  * @param signal Calls off a start that still waits for the files.

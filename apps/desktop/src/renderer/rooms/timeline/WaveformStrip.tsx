@@ -7,7 +7,10 @@ import { formatPercent } from "./axis.ts";
 import { WAVEFORM_PICTURE_OVERSCAN_FACTOR, getPictureMediaRange, getWaveformShape } from "./anchorRefinement.ts";
 import styles from "./WaveformStrip.module.css";
 
-/** A waveform's picture is this many pixels wide, a fifth of it (600) visible; the style sheet stretches it to the strip. */
+/**
+ * A waveform's picture is this many pixels wide, a fifth of it (600) visible; the style sheet stretches it to the
+ * strip.
+ */
 const COLUMN_COUNT = 3000;
 /** Height of the picture in pixels; the waveform stands to both sides of its middle. */
 const HEIGHT_PX = 120;
@@ -35,9 +38,9 @@ export interface WaveformStripProps {
 
 /**
  * One of the two waveforms of fine alignment: a strip that shows the sound of a recording around a point, the point in
- * its middle. The waveform is drawn once over five times the visible stretch and shifted by the style sheet as the point
- * moves, so dragging draws nothing anew; only a move by a whole view fetches the next part. The picture is not said to
- * screen readers; the caption and, on a strip that is dragged, the slider's value are.
+ * its middle. The waveform is drawn once over five times the visible stretch and shifted by the style sheet as the
+ * point moves, so dragging draws nothing anew; only a move by a whole view fetches the next part. The picture is not
+ * said to screen readers; the caption and, on a strip that is dragged, the slider's value are.
  */
 export function WaveformStrip(props: WaveformStripProps) {
   const { sourceId, pointMediaMs, visibleDurationMs, scale } = props;
@@ -55,8 +58,9 @@ export function WaveformStrip(props: WaveformStripProps) {
     placeholderData: keepPreviousData,
   });
   const peaks = peaksQuery.data ?? null;
-  // Built from the two numbers, not handed on from `getPictureMediaRange`, whose result is new with every move: so the React
-  // Compiler keeps the shape, and the picture is drawn anew only when its part of the file, the peaks or the scale change.
+  // Built from the two numbers, not handed on from `getPictureMediaRange`, whose result is new with every move: so the
+  // React Compiler keeps the shape, and the picture is drawn anew only when its part of the file, the peaks or the
+  // scale change.
   const waveformShape = getWaveformShape(peaks, { startMediaMs, pictureDurationMs }, COLUMN_COUNT, scale);
   // Paints the waveform's shape onto the canvas, and paints it again when the window turns dark or light: the colour of
   // the kind differs between the two, and the canvas does not follow the style sheet by itself.

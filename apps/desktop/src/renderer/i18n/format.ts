@@ -1,6 +1,6 @@
 /**
- * Dates, times and sizes as the UI writes them, in the UI language. Calendar days travel as ISO text (“2026-09-14”) and are read with
- * `Temporal`, so no time zone can shift them by a day.
+ * Dates, times and sizes as the UI writes them, in the UI language. Calendar days travel as ISO text (“2026-09-14”) and
+ * are read with `Temporal`, so no time zone can shift them by a day.
  */
 import type { I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -127,8 +127,8 @@ const formatClockDigits = ({ hours, minutes, seconds }: Temporal.Duration) =>
  * `Intl.DurationFormat` with `style: "digital"` cannot do this: it writes “00:12” below an hour, and with days
  * it gives no usable text (“1 Tag:12:00”). So Temporal splits the duration and the digits are put together here.
  *
- * @param durationMs The duration in milliseconds. A negative duration is written without its minus sign; whoever shows it
- *   says in words whether it is ahead or behind.
+ * @param durationMs The duration in milliseconds. A negative duration is written without its minus sign; whoever shows
+ *   it says in words whether it is ahead or behind.
  * @param fraction Leave out for whole seconds.
  */
 export function formatDurationDigits(durationMs: number, fraction?: DurationFractionOptions): string {

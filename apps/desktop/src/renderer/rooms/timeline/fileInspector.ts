@@ -1,6 +1,7 @@
 /**
  * What the sidebar of a file (`FileInspector`) says about it, as values: which file its place hangs on, and
- * what each piece of its time evidence states. Pure functions over the file's `SourceView`; the components write the words.
+ * what each piece of its time evidence states. Pure functions over the file's `SourceView`; the components write the
+ * words.
  */
 import type { VolumeSetting } from "@feldspur/core/volume";
 import type { EvidenceView, SourceView, TimeEvidenceInput } from "../../../shared/api.ts";

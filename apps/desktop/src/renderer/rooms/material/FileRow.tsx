@@ -63,10 +63,10 @@ export interface FileRowProps {
 export const getFileRowId = (sourceId: string) => `file-${sourceId}`;
 
 /**
- * One row of a device's table of files: a box to choose it, short label, file name, length, position on the timeline, what that position
- * rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day and one whose
- * time evidence is in conflict say so with a badge; the one without a time also offers what to do about it
- * (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
+ * One row of a device's table of files: a box to choose it, short label, file name, length, position on the timeline,
+ * what that position rests on, how the original stands, and the file's menu (`FileMenu`). A file without a time of day
+ * and one whose time evidence is in conflict say so with a badge; the one without a time also offers what to do about
+ * it (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
   const { source } = props;
@@ -77,7 +77,8 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       className={styles.fileRow}
       aria-current={props.current ? "true" : undefined}
       data-chosen={props.isChosen || undefined}
-      // Every row can be dragged onto another device: a chosen one takes all chosen files with it, any other goes alone.
+      // Every row can be dragged onto another device: a chosen one takes all chosen files with it, any other goes
+      // alone.
       draggable
       onDragStart={(event) => {
         // The picture under the pointer counts the chosen files, so the row must be the only chosen one before it is
@@ -132,7 +133,8 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
 
 /**
  * The column “Zeitbeleg”: what the file's position rests on, whether the device's clock was corrected for it, how
- * many further pieces of evidence it has (`OtherEvidence`), and a badge when its evidence is in conflict. A file without a time of day offers what to do about it instead.
+ * many further pieces of evidence it has (`OtherEvidence`), and a badge when its evidence is in conflict. A file
+ * without a time of day offers what to do about it instead.
  */
 function Basis(props: { source: SourceView; other: string; sessionView: SessionView }) {
   const { i18n } = useLingui();

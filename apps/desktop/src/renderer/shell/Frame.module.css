@@ -24,7 +24,9 @@
     background-color: var(--panel);
     box-shadow: var(--shadow-floating);
 
-    /* Out of sight until focused, as `[data-visually-hidden]` in base.css: the smallest box screen readers still read. */
+    /*
+     * Out of sight until focused, as `[data-visually-hidden]` in base.css: the smallest box screen readers still read.
+     */
     &:not(:focus) {
       --speck: 1px;
 

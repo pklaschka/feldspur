@@ -1,6 +1,7 @@
 /**
  * States of the gallery for the room “Zeitachse” that are about anchors: the card of a set anchor on the axis, the
- * flow that sets one by hand, listening to a set anchor, and fine alignment. Listed by `timeline.tsx` among the room's states.
+ * flow that sets one by hand, listening to a set anchor, and fine alignment. Listed by `timeline.tsx` among the room's
+ * states.
  */
 import type { DeviceView, SessionView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";

@@ -39,8 +39,8 @@ export function showApp(at: string, calls: Partial<Platform> = {}): () => ReactN
 }
 
 /**
- * One step towards a state that only appears after an action: a click, text typed into a field (or a value chosen in a list), leaving one, or the
- * start of a drag that is never dropped.
+ * One step towards a state that only appears after an action: a click, text typed into a field (or a value chosen in a
+ * list), leaving one, or the start of a drag that is never dropped.
  */
 export type Step = { click: string } | { type: string; into: string } | { leave: string } | { dragStart: string };
 

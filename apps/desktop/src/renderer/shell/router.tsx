@@ -4,7 +4,8 @@
  *
  * - `/`: the start, as long as no project is open; with a project it leads on to where work stopped.
  * - `/overview`: overview of the project.
- * - `/project/<part>`: a part of “Projekt und Datensatz” (dataset details, researchers, backups, change log, original files).
+ * - `/project/<part>`: a part of “Projekt und Datensatz” (dataset details, researchers, backups, change log, original
+ *   files).
  * - `/session/<session>/<room>`: a room of a session.
  *
  * Everything but the start sits in the frame (`Frame.tsx`) with the bar on the left.

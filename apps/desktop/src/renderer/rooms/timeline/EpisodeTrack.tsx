@@ -29,9 +29,9 @@ function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: num
 
 /**
  * The episode track above the tracks, for a session that forms episodes: in front the header “Episoden” with its
- * menu, then the track lane with the gaps between episodes (sunken), the episodes themselves (`EpisodeTrackItem`, their ends can
- * be dragged) and a mark at every loud spot inside a gap; a click on a mark makes a short episode around it. Before
- * the sound tracks are analysed there are no episodes yet, and the track lane says so.
+ * menu, then the track lane with the gaps between episodes (sunken), the episodes themselves (`EpisodeTrackItem`, their
+ * ends can be dragged) and a mark at every loud spot inside a gap; a click on a mark makes a short episode around it.
+ * Before the sound tracks are analysed there are no episodes yet, and the track lane says so.
  */
 export function EpisodeTrack({ sessionView, axisRange, viewport }: EpisodeTrackProps) {
   const showErrorToast = useErrorToast();

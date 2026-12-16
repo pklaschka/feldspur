@@ -3,8 +3,8 @@
  *
  * The history itself lives in the project file (`packages/core/src/db/history.ts`) and belongs to the whole project,
  * not to a session. The UI knows only the label of the top step in each direction and a counter. The main process
- * assigns the labels when a call registers with `handleUndoableChange(…)` (`apps/desktop/src/main/ipc/`). The names of the steps
- * that announce themselves are shared with it (`shared/steps.ts`).
+ * assigns the labels when a call registers with `handleUndoableChange(…)` (`apps/desktop/src/main/ipc/`). The names of
+ * the steps that announce themselves are shared with it (`shared/steps.ts`).
  */
 import type { HistoryTarget, SessionView } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
@@ -23,7 +23,10 @@ export function showsUndoMessage(label: string): boolean {
   return NOTIFY.has(getStepName(label));
 }
 
-/** The name of a step: its label without the addition after a colon (“Vorschlag übernommen: Handy” → “Vorschlag übernommen”). */
+/**
+ * The name of a step: its label without the addition after a colon (“Vorschlag übernommen: Handy” → “Vorschlag
+ * übernommen”).
+ */
 export function getStepName(label: string): string {
   return label.split(":")[0]!;
 }

@@ -43,12 +43,13 @@ import styles from "./Room.module.css";
 /**
  * The room “Material” of a session: every device with its files in a table (length, position on the timeline, time
  * evidence, state of the original), with filters above. Files and folders are collected by dropping them anywhere in
- * the room or through the buttons “Dateien einsammeln…” and “Ordner einsammeln…”; while Feldspur reads them, the room shows
- * the progress, and afterwards what still needs a look. “Originale prüfen” reads every original again; while some are
- * not at their place or changed, a note says so and offers “Originale suchen…”. When the address names a file (`?source=`, from the search
- * or “Zeigen”), its row is marked and scrolled into view, and its device shows all its files. A session without
- * files invites to collect. While files are chosen (the boxes in the rows), a bar with what can be done to all of
- * them lies over the filters (`SelectionBar`). Reads the session's view itself; the route has loaded it.
+ * the room or through the buttons “Dateien einsammeln…” and “Ordner einsammeln…”; while Feldspur reads them, the room
+ * shows the progress, and afterwards what still needs a look. “Originale prüfen” reads every original again; while some
+ * are not at their place or changed, a note says so and offers “Originale suchen…”. When the address names a file
+ * (`?source=`, from the search or “Zeigen”), its row is marked and scrolled into view, and its device shows all its
+ * files. A session without files invites to collect. While files are chosen (the boxes in the rows), a bar with what
+ * can be done to all of them lies over the filters (`SelectionBar`). Reads the session's view itself; the route has
+ * loaded it.
  */
 export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
@@ -127,7 +128,9 @@ function ListToolbar(props: { sources: SessionView["sources"]; isCovered: boolea
   );
 }
 
-/** The devices of the session, narrowed by the filter; follows the file the address points at and files that are new. */
+/**
+ * The devices of the session, narrowed by the filter; follows the file the address points at and files that are new.
+ */
 function Devices({ sessionView }: { sessionView: SessionView }) {
   const showErrorToast = useErrorToast();
   const filter = material.useValue((state) => state.filter);

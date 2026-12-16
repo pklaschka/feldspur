@@ -1,6 +1,7 @@
 /*
- * The legend of the time axis (`Legend.tsx`): a `<dialog popover="auto">` in the top layer, hung below its button in the bar
- * above the axis (`TimelineToolbar.module.css` names the anchor). The samples repeat the shapes of the axis in small.
+ * The legend of the time axis (`Legend.tsx`): a `<dialog popover="auto">` in the top layer, hung below its button in
+ * the bar above the axis (`TimelineToolbar.module.css` names the anchor). The samples repeat the shapes of the axis in
+ * small.
  */
 @layer app {
   .legend {

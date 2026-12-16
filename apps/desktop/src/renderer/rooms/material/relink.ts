@@ -20,8 +20,8 @@ export const needsRelink = (source: SourceView) => FILTERS.originalMissing(sourc
  * rows that need it use this, so the other rows carry no mutation.
  *
  * @param sessionId The session whose view the reply replaces.
- * @returns `relink` and `acceptNewVersion`, which take the source (`SourceView`); `isPending` while the dialog is open or the file is
- *   being read.
+ * @returns `relink` and `acceptNewVersion`, which take the source (`SourceView`); `isPending` while the dialog is open
+ *   or the file is being read.
  */
 export function useRelink(sessionId: string) {
   const platform = usePlatform();

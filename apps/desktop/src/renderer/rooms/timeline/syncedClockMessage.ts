@@ -11,7 +11,10 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays, formatDurationWithDaysAndUnit, KIND_COUNT, KINDS } from "../../i18n/index.ts";
 import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
 
-/** `formatDurationWithDaysAndUnit` writes whole seconds: a shift below half a second shows as “0:00” and is not worth a sentence. */
+/**
+ * `formatDurationWithDaysAndUnit` writes whole seconds: a shift below half a second shows as “0:00” and is not worth a
+ * sentence.
+ */
 const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /**

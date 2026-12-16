@@ -3,8 +3,8 @@
  * offers the next step. It stays until its reason is gone. For a message that follows an action and offers
  * “Rückgängig” (undo), see `Toast`.
  *
- * The tone colours it, icon and words say it. The note itself announces nothing: whoever shows it after an action passes
- * `role="status"` (or `alert` for an error), so a note that was there from the start is not read out of turn.
+ * The tone colours it, icon and words say it. The note itself announces nothing: whoever shows it after an action
+ * passes `role="status"` (or `alert` for an error), so a note that was there from the start is not read out of turn.
  */
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";

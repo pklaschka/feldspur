@@ -128,7 +128,10 @@ const EPISODES = EPISODE_TIMES.map(([startHour, startMinute, endHour, endMinute]
   sourceLabels: ["A-01"],
 }));
 
-/** The session with episodes switched on: three episodes, the gaps between them, one loud spot in the middle of each gap. */
+/**
+ * The session with episodes switched on: three episodes, the gaps between them, one loud spot in the middle of each
+ * gap.
+ */
 const VIEW_WITH_EPISODES: SessionView = {
   ...VIEW,
   session: { ...VIEW.session, episodes: true },
