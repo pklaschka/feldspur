@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { getHandbookSectionUrl } from "../../../shared/handbook.ts";
 import { useCommandInfo } from "../../commands/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { APP_NAME } from "../../i18n/index.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { Button, LinkButton } from "../../ui/index.ts";
@@ -18,6 +19,7 @@ const FORMATS = "sec-formate";
  */
 export function Empty() {
   const platform = usePlatform();
+  const showErrorToast = useErrorToast();
   const files = useCommandInfo(MATERIAL_COMMANDS.collectFiles);
   const folders = useCommandInfo(MATERIAL_COMMANDS.collectFolders);
   const app = APP_NAME;
@@ -50,7 +52,7 @@ export function Empty() {
         </Trans>
       </p>
       <p className={styles.links}>
-        <LinkButton onClick={() => void platform.openCitationLink(getHandbookSectionUrl(FORMATS))}>
+        <LinkButton onClick={() => platform.openCitationLink(getHandbookSectionUrl(FORMATS)).catch(showErrorToast)}>
           <Trans comment="Link: opens the handbook's list of file formats in the browser">Welche Formate gehen?</Trans>
         </LinkButton>
       </p>

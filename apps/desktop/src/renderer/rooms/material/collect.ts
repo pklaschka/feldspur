@@ -68,7 +68,7 @@ export function useCollect() {
     pick: (sessionId: string, what: PickKind) =>
       void platform.pickFiles(what).then((paths) => start(sessionId, paths), showErrorToast),
     cancel: () => {
-      if (running && !running.cancelling) void platform.cancelImport(running.sessionId);
+      if (running && !running.cancelling) platform.cancelImport(running.sessionId).catch(showErrorToast);
     },
   };
 }

@@ -18,6 +18,7 @@ import {
   formatSoftwareLine,
   type MethodsTable,
 } from "../../shared/methods-table.ts";
+import { useErrorToast } from "../errors/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { Button, cx, LinkButton, Sheet, Table } from "../ui/index.ts";
 import styles from "./Metrics.module.css";
@@ -134,10 +135,11 @@ function CopyButtons(props: { disabled: boolean; onCopy: (what: CopyFormat) => v
 /** What the numbers are, and the way to the handbook's sample text. */
 function Foot() {
   const platform = usePlatform();
+  const showErrorToast = useErrorToast();
   return (
     <p className={styles.foot}>
       <Trans>Feldspur zählt und misst den jetzigen Stand im Projekt, es bewertet nicht.</Trans>{" "}
-      <LinkButton onClick={() => void platform.openCitationLink(METHODS_HANDBOOK_URL)}>
+      <LinkButton onClick={() => platform.openCitationLink(METHODS_HANDBOOK_URL).catch(showErrorToast)}>
         <Trans comment="Link below the key figures: opens the handbook's sample text for a methods section in the browser">
           Mustertext im Handbuch
         </Trans>

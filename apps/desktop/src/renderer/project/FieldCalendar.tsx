@@ -23,7 +23,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useRef, useState } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
-import { ErrorNote } from "../errors/index.ts";
+import { ErrorNote, useErrorToast } from "../errors/index.ts";
 import { readStored, usePlatform, writeStored } from "../platform/index.ts";
 import { Button, toCSSVars, Sheet, Switch } from "../ui/index.ts";
 import { getCalendarDays, formatFromDayStartMsLabel, placeGroups, getAxisPercent, type Axis } from "./calendar.ts";
@@ -185,6 +185,7 @@ function AxisRow(props: { axis: Axis }) {
  */
 function Saved(props: { path: string | null }) {
   const platform = usePlatform();
+  const showErrorToast = useErrorToast();
   const { path } = props;
   const file = path?.split(/[\\/]/).pop() ?? "";
   return (
@@ -196,7 +197,7 @@ function Saved(props: { path: string | null }) {
               Gespeichert als {file}
             </Trans>
           </span>
-          <Button size="sm" variant="ghost" onClick={() => void platform.showInFolder(path)}>
+          <Button size="sm" variant="ghost" onClick={() => platform.showInFolder(path).catch(showErrorToast)}>
             <Trans comment="Button: shows the saved file in the system's file manager">Im Ordner zeigen</Trans>
           </Button>
         </>

@@ -19,7 +19,7 @@ import {
   type CitationInput,
 } from "../../shared/citation.ts";
 import { HELP_COMMANDS } from "../commands/index.ts";
-import { ErrorNote } from "../errors/index.ts";
+import { ErrorNote, useErrorToast } from "../errors/index.ts";
 import { formatDate } from "../i18n/index.ts";
 import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { Button, Caption, Dialog, Note, Segmented } from "../ui/index.ts";
@@ -43,6 +43,7 @@ type LookupMutation = UseMutationResult<CitationLookup, Error, void>;
 export function Citation(props: { open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   const platform = usePlatform();
+  const showErrorToast = useErrorToast();
   const client = useQueryClient();
   const { data: info } = useQuery(getCitationQuery(platform));
   const [format, setFormat] = useState<CitationFormat>("apa");
@@ -64,7 +65,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
   });
   const leave = () => {
     // Leaving cancels a lookup that is still running.
-    if (lookupMutation.isPending) void platform.cancelCitationLookup();
+    if (lookupMutation.isPending) platform.cancelCitationLookup().catch(showErrorToast);
     lookupMutation.reset();
     setCopyOutcome(null);
     props.onClose();
@@ -179,6 +180,7 @@ function CitationText(props: { format: CitationFormat; input: CitationInput; exa
 function LookupNote(props: { info: CitationInfo; lookupMutation: LookupMutation }) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
+  const showErrorToast = useErrorToast();
   const { info, lookupMutation } = props;
   const version = info.version;
   const again = (
@@ -193,7 +195,7 @@ function LookupNote(props: { info: CitationInfo; lookupMutation: LookupMutation 
         role="status"
         title={t`Feldspur schlägt bei Zenodo nach …`}
         actions={
-          <Button size="sm" onClick={() => void platform.cancelCitationLookup()}>
+          <Button size="sm" onClick={() => platform.cancelCitationLookup().catch(showErrorToast)}>
             {t({ comment: "Button: stops the running lookup on Zenodo", message: "Abbrechen" })}
           </Button>
         }
@@ -211,7 +213,7 @@ function LookupNote(props: { info: CitationInfo; lookupMutation: LookupMutation 
           message: `DOI von Version ${version} eingesetzt.`,
         })}
         actions={
-          <Button size="sm" onClick={() => void platform.openCitationLink(url)}>
+          <Button size="sm" onClick={() => platform.openCitationLink(url).catch(showErrorToast)}>
             {t({
               comment: "Button: opens the page of this version on zenodo.org in the system's browser",
               message: "Auf Zenodo ansehen",

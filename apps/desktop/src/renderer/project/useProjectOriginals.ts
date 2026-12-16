@@ -38,6 +38,7 @@ export function useProjectOriginals() {
 function useRuns() {
   const platform = usePlatform();
   const client = useQueryClient();
+  const showErrorToast = useErrorToast();
   const { data: currentRun = null } = useQuery(getFileCheckRunQuery(platform));
   // On the mutations, not on the calls: they also run when the page has been left meanwhile.
   const checkMutation = useMutation({
@@ -61,7 +62,7 @@ function useRuns() {
     searchError: searchMutation.error,
     searchResult: searchMutation.data?.result ?? null,
     dismissSearchResult: () => searchMutation.reset(),
-    cancelRun: () => void platform.cancelFileCheckRun(),
+    cancelRun: () => platform.cancelFileCheckRun().catch(showErrorToast),
   };
 }
 

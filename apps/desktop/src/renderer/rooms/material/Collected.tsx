@@ -1,7 +1,7 @@
 import { restoreFromWire } from "@feldspur/core/errors";
 import type { ReactNode } from "react";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { ErrorNote } from "../../errors/index.ts";
+import { ErrorNote, useErrorToast } from "../../errors/index.ts";
 import type { OtherDay } from "../../../shared/api.ts";
 import type { Collected as Outcome } from "../../platform/index.ts";
 import { getHandbookSectionUrl } from "../../../shared/handbook.ts";
@@ -101,6 +101,7 @@ function CancelledNote(props: { readCount: number; totalCount: number; closeLink
 function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warnings"] }) {
   const { i18n } = useLingui();
   const platform = usePlatform();
+  const showErrorToast = useErrorToast();
   const count = new Set(props.warnings.map((warning) => warning.fileName)).size;
   const hasFormatWarning = props.warnings.some((warning) => warning.kind === "notShownInApp");
   return (
@@ -109,7 +110,9 @@ function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warning
       role="status"
       actions={
         hasFormatWarning && (
-          <LinkButton onClick={() => void platform.openCitationLink(getHandbookSectionUrl(FORMATS_SECTION))}>
+          <LinkButton
+            onClick={() => platform.openCitationLink(getHandbookSectionUrl(FORMATS_SECTION)).catch(showErrorToast)}
+          >
             <Trans comment="Link: opens the handbook's list of file formats in the browser">
               Welche Formate gehen?
             </Trans>

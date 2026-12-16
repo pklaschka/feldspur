@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import iconUrl from "../../../../../packaging/icon.svg?url";
 import { getHandbookSectionUrl } from "../../shared/handbook.ts";
 import { useCommand } from "../commands/index.ts";
-import { ErrorNote } from "../errors/index.ts";
+import { ErrorNote, useErrorToast } from "../errors/index.ts";
 import { APP_NAME } from "../i18n/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { CommandButton, LinkButton } from "../ui/index.ts";
@@ -30,6 +30,7 @@ const HANDBOOK_FIRST_STEPS = getHandbookSectionUrl("sec-erste-schritte");
 export function Start(props: { findRoomPlaceLabel: FindRoomPlaceLabel }) {
   const { t } = useLingui();
   const platform = usePlatform();
+  const showErrorToast = useErrorToast();
   const { open, create, openRecent, openBackup, error } = useProject();
   useCommand(PROJECT_COMMANDS.newProject, create);
   useCommand(PROJECT_COMMANDS.openProject, open);
@@ -58,7 +59,7 @@ export function Start(props: { findRoomPlaceLabel: FindRoomPlaceLabel }) {
           </Trans>{" "}
           <LinkButton onClick={openBackup}>{t(PROJECT_COMMANDS.openBackup.label)}</LinkButton>
           <span aria-hidden> · </span>
-          <LinkButton onClick={() => void platform.openCitationLink(HANDBOOK_FIRST_STEPS)}>
+          <LinkButton onClick={() => platform.openCitationLink(HANDBOOK_FIRST_STEPS).catch(showErrorToast)}>
             {t({
               comment: "Link on the start page: opens the handbook at “Erste Schritte” in the system's browser",
               message: "Handbuch im Browser öffnen",

@@ -17,7 +17,8 @@ export interface EdgeMoveInput {
   /**
    * Called when a boundary was let go at a new place, with where it lay and where it lies now.
    *
-   * @returns A promise that settles when the session's view has the new episodes (or the move failed).
+   * @returns A promise that settles when the session's view has the new episodes, or when the move failed. It never
+   *   rejects: the caller shows a failed move itself (`EpisodeTrack` with an error toast).
    */
   onMoveEdge: (edge: EpisodeEdge, fromPlainDateTimeMs: number, toPlainDateTimeMs: number) => Promise<unknown>;
 }

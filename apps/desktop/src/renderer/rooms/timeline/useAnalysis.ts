@@ -15,6 +15,7 @@ import {
   setSessionView,
   usePlatform,
 } from "../../platform/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { showToast } from "../../ui/index.ts";
 
 /** Names the mutation in the cache, so that a second start can see the first before any report has come back. */
@@ -35,6 +36,7 @@ export function useAnalysis(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
   const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const { data: currentRun = null } = useQuery(getAnalysisRunQuery(platform));
   const { data: error } = useQuery(getAnalysisErrorQuery(sessionId));
   const analysisMutation = useMutation({
@@ -80,7 +82,7 @@ export function useAnalysis(sessionId: string) {
       if (!isBusy) analysisMutation.mutate(sessionId);
     },
     cancel: () => {
-      if (currentRun && !currentRun.cancelling) void platform.cancelAnalyze(currentRun.sessionId);
+      if (currentRun && !currentRun.cancelling) platform.cancelAnalyze(currentRun.sessionId).catch(showErrorToast);
     },
     dismissError: () => setAnalysisError(client, sessionId, null),
   };
