@@ -182,31 +182,43 @@ describe("points of an anchor set by hand", () => {
     ).toBeNull();
   });
 
-  it("hands a time read in a photo to the main process as read off a clock that sets the device's clock", () => {
-    expect(createObservedTimeEvidenceInput({ source: PHOTO, atMediaMs: 0 }, "10:20:47", "exact", "Turmuhr")).toEqual({
-      sourceId: "f9",
-      kind: "manual",
-      origin: "read",
-      syncDevice: true,
-      plainTimeString: "10:20:47",
-      atMedia: "",
-      precision: "exact",
-      note: "Turmuhr",
-    });
-  });
+  it.each`
+    file       | chosenObservedTimeSense | expectedKind | case
+    ${"photo"} | ${"heard"}              | ${"manual"}  | ${"a photo shows the time, whatever was chosen"}
+    ${"video"} | ${"seen"}               | ${"manual"}  | ${"a clock in the picture of a video"}
+    ${"video"} | ${"heard"}              | ${"spoken"}  | ${"a time said in a video"}
+    ${"audio"} | ${"seen"}               | ${"spoken"}  | ${"a sound recording says the time, whatever was chosen"}
+  `(
+    "hands the main process a time of kind $expectedKind for $case",
+    ({ file, chosenObservedTimeSense, expectedKind }) => {
+      // Given
+      const source = { photo: PHOTO, video: TRIPOD_VIDEO, audio: RECORDER_AUDIO }[file as "photo" | "video" | "audio"];
+      const atMediaMs = file === "photo" ? 0 : 12_500;
 
-  it("hands a time heard in a recording to the main process as said at that point", () => {
-    expect(createObservedTimeEvidenceInput({ source: TRIPOD_VIDEO, atMediaMs: 12_500 }, "10:08", "approx", "")).toEqual(
-      {
-        sourceId: "v1",
-        kind: "spoken",
+      // When
+      const timeEvidenceInput = createObservedTimeEvidenceInput(
+        { source, atMediaMs },
+        chosenObservedTimeSense,
+        "10:08",
+        "approx",
+        "Turmuhr",
+      );
+
+      // Then: a time seen is read off a clock and sets the device's clock; a time heard is said at the point
+      const typedTime = {
+        sourceId: source.id,
         plainTimeString: "10:08",
-        atMedia: "12.500",
+        atMedia: file === "photo" ? "" : "12.500",
         precision: "approx",
-        note: "",
-      },
-    );
-  });
+        note: "Turmuhr",
+      };
+      expect(timeEvidenceInput).toEqual(
+        expectedKind === "manual"
+          ? { ...typedTime, kind: "manual", origin: "read", syncDevice: true }
+          : { ...typedTime, kind: "spoken" },
+      );
+    },
+  );
 });
 
 describe("“Anker setzen” in the task panel", () => {
@@ -445,9 +457,11 @@ describe("“Anker setzen” in the task panel", () => {
     // When: the time comes from a clock in the picture
     await click(getSourceChoice("Uhrzeit ist zu sehen oder zu hören"));
 
-    // Then: the recording gives way to a field, and nothing follows yet
+    // Then: the recording gives way to a field, and nothing follows yet; a photo can only show the time, so nothing
+    // asks whether it is seen or heard
     const taskPanel = getTaskPanel();
     expect(taskPanel.querySelector("select")).toBeNull();
+    expect([...taskPanel.querySelectorAll("label")].map((label) => label.textContent)).not.toContain("Zu sehen");
     expect(getButton(taskPanel, "Anker setzen")!.getAttribute("aria-disabled")).toBe("true");
     expect([...taskPanel.querySelectorAll('[role="radiogroup"] label')].map((label) => label.textContent)).toEqual(
       expect.arrayContaining(["auf 1 Sek.", "auf 1 Min.", "auf 5 Min."]),
@@ -530,6 +544,7 @@ describe("“Anker setzen” in the task panel", () => {
 
     // When: someone says the time at the start of the video
     await click(getSourceChoice("Uhrzeit ist zu sehen oder zu hören"));
+    await click(getSourceChoice("Zu hören"));
     await type(getObservedTimeField(), "10:24:00");
 
     // Then
@@ -552,6 +567,45 @@ describe("“Anker setzen” in the task panel", () => {
     const row = getClockRow("Handy Testperson A");
     expect(row.textContent).toContain("eben gesetzt");
     expect(row.textContent).toContain("aus einer angesagten Uhrzeit");
+  });
+
+  it("hands a clock seen in a video of the device to the main process as read off at that point", async () => {
+    // Given: the phone's first file on the axis is a video
+    const sessionView: SessionView = {
+      ...VIEW,
+      sources: VIEW.sources.map((source) =>
+        source.deviceId === "phone" && source.kind === "photo"
+          ? { ...source, deviceClockStartPlainDateTimeMs: null }
+          : source,
+      ),
+      proposals: [],
+    };
+    const addTimeEvidence = vi.fn(async () => sessionView);
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, addTimeEvidence });
+    await click(getButton(getClockRow("Handy Testperson A"), "Anker setzen"));
+
+    // When: the time comes from the video itself
+    await click(getSourceChoice("Uhrzeit ist zu sehen oder zu hören"));
+
+    // Then: it asks whether the time is seen or heard, the picture first
+    expect(getSourceChoice("Zu sehen")!.checked).toBe(true);
+    expect(getSourceChoice("Zu hören")!.checked).toBe(false);
+
+    // When: a clock in the picture shows the time
+    await type(getObservedTimeField(), "10:24:00");
+    await click(getButton(getTaskPanel(), "Anker setzen"));
+
+    // Then: it is recorded as read off a clock at that point, not as said
+    expect(addTimeEvidence).toHaveBeenCalledExactlyOnceWith({
+      sourceId: "v3",
+      kind: "manual",
+      origin: "read",
+      syncDevice: true,
+      plainTimeString: "10:24:00",
+      atMedia: "0.000",
+      precision: "exact",
+      note: "",
+    });
   });
 
   it("leaves without an anchor by “Abbrechen” and by “Uhren”", async () => {

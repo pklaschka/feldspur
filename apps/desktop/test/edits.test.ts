@@ -948,18 +948,48 @@ describe("the offset the UI shows while a time is typed for an anchor", () => {
     ${"photo"} | ${getPlainDateTimeMsOn(14, 11, 0)}      | ${"23:30"}         | ${"11:05"}              | ${"a file placed half a day away by a time of its own"}
   `(
     "is the one the view shows after setting, for $case",
-    ({ kind, deviceClockPlainDateTimeMs, ownPlainTimeString, observedPlainTimeString }) => {
+    ({ kind, observedTimeSense, deviceClockPlainDateTimeMs, ownPlainTimeString, observedPlainTimeString }) => {
       // Given
       const { session, camera, file } = seedCameraFile(kind, deviceClockPlainDateTimeMs, ownPlainTimeString);
       const deviceClockPoint = { source: getSourceView(session.id, file.id), atMediaMs: 0 };
 
       // When: the UI works out the offset while the time is typed, then sets it
       const shownOffsetMs = getAnchorOffsetMsFromObservedTime(deviceClockPoint, session.date, observedPlainTimeString);
-      addTimeEvidence(store, createObservedTimeEvidenceInput(deviceClockPoint, observedPlainTimeString, "exact", ""));
+      const timeEvidenceInput = createObservedTimeEvidenceInput(
+        deviceClockPoint,
+        observedTimeSense,
+        observedPlainTimeString,
+        "exact",
+        "",
+      );
+      addTimeEvidence(store, timeEvidenceInput);
 
       // Then: the device's clock is off by exactly that
       const device = getSessionView(store, session.id).allDevices.find((d) => d.id === camera.id)!;
       expect(device.offsetMs).toBe(shownOffsetMs);
+    },
+  );
+
+  it.each`
+    observedTimeSense | expectedKind | expectedDetail
+    ${"seen"}         | ${"manual"}  | ${"Von Hand bei 12.000, abgelesen"}
+    ${"heard"}        | ${"spoken"}  | ${"Angesagt bei 12.000"}
+  `(
+    "records a time $observedTimeSense in a video as $expectedKind",
+    ({ observedTimeSense, expectedKind, expectedDetail }) => {
+      // Given
+      const { session, file } = seedCameraFile("video", Date.UTC(2026, 8, 14, 10, 19, 44), "");
+      const deviceClockPoint = { source: getSourceView(session.id, file.id), atMediaMs: 12_000 };
+
+      // When
+      addTimeEvidence(
+        store,
+        createObservedTimeEvidenceInput(deviceClockPoint, observedTimeSense, "10:20", "exact", ""),
+      );
+
+      // Then: the file's evidence says what the time was
+      const evidence = store.listEvidence(session.id).find((e) => e.sourceId === file.id && e.kind !== "metadata")!;
+      expect(evidence).toMatchObject({ kind: expectedKind, atMediaMs: 12_000, detail: expectedDetail });
     },
   );
 });

@@ -5032,6 +5032,11 @@ msgstr "Widerspruch"
 msgid "Wie der Einsatz ({sessionZone})"
 msgstr "Wie der Einsatz ({sessionZone})"
 
+#. Name of the choice in “Anker setzen” whether the time is seen or heard at the point of a video
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Wie die Uhrzeit an dieser Stelle vorkommt"
+msgstr "Wie die Uhrzeit an dieser Stelle vorkommt"
+
 #. Link in the head of the task panel that opens a short explanation of the task at hand
 #. Link in the head of the task panel that opens a short explanation of the task at hand
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
@@ -5269,6 +5274,16 @@ msgstr "Zu dieser ORCID iD fehlt der Name."
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
 msgid "Zu entscheiden"
 msgstr "Zu entscheiden"
+
+#. Choice in “Anker setzen” for a video: the time is seen (a clock in the picture) or heard (said aloud) at the point
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Zu hören"
+msgstr "Zu hören"
+
+#. Choice in “Anker setzen” for a video: the time is seen (a clock in the picture) or heard (said aloud) at the point
+#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+msgid "Zu sehen"
+msgstr "Zu sehen"
 
 #. Dataset details: label of who may access the data
 #: apps/desktop/src/renderer/project/DatasetFields.tsx

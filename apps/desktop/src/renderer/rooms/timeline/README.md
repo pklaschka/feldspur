@@ -244,9 +244,11 @@ Wiedergabe der Achse. Das Verlassen des Raums beendet jeden Ablauf (`TaskPanel`)
 
 Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu hören sein (`ReferenceTimeOrigin`
 `observedTime`: eine Uhr im Bild, eine angesagte Uhrzeit). Dann tritt ein Feld an die Stelle der zweiten Aufnahme, und
-gesetzt wird mit `platform.addTimeEvidence` (`createObservedTimeEvidenceInput`): in einer Aufnahme als angesagte Uhrzeit an dieser Stelle
-(`spoken`), bei einem Foto als abgelesene Uhrzeit, die die Uhr des Geräts stellt (`manual`, `origin: "read"`,
-`syncDevice`), weil der Hauptprozess `spoken` nur für Aufnahmen mit Ton annimmt. Die getippte Uhrzeit gilt für den
+gesetzt wird mit `platform.addTimeEvidence` (`createObservedTimeEvidenceInput`), je nachdem, wie die Uhrzeit an der
+Stelle vorkommt (`ObservedTimeSense`): gehört als angesagte Uhrzeit an dieser Stelle (`spoken`), gesehen als
+abgelesene Uhrzeit an dieser Stelle, die die Uhr des Geräts stellt (`manual`, `origin: "read"`, `syncDevice`). Ein
+Foto zeigt sie immer, eine Tonaufnahme sagt sie immer (`findObservedTimeSenseOfFile`); nur bei einem Video fragt der
+Ablauf an der Stelle der Aufnahmeliste „Zu sehen“ oder „Zu hören“ (vorgewählt „Zu sehen“). Die getippte Uhrzeit gilt für den
 Tag, den auch der Hauptprozess ihr gibt: den, der sie der Stelle am nächsten bringt, wo sie jetzt auf der Achse liegt
 (`getPlainDateTimeMsNear` aus `@feldspur/core/time`). So ist die gezeigte Abweichung die gespeicherte, auch wenn die
 Uhr des Geräts Tage falsch geht oder die Datei nach einer eigenen Uhrzeit liegt; erst eine vollständige Uhrzeit, wie der

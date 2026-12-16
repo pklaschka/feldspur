@@ -13,10 +13,12 @@ import {
   getAnchorOffsetMsFromObservedTime,
   toAnchorInput,
   createObservedTimeEvidenceInput,
+  findObservedTimeSenseOfFile,
   type AnchorPoint,
   type AnchorPrecision,
   type ReferenceTimeOrigin,
   type ObservedTimePrecision,
+  type ObservedTimeSense,
 } from "./anchorPoints.ts";
 import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
@@ -115,6 +117,8 @@ function AnchorFlowBody(props: {
   // Until a point is picked in the second pane, it follows the first: the recording that ran at that time.
   const referencePoint = chosenReferencePoint ?? findLikelyReferencePoint(deviceClockPoint, recordings);
   const [observedPlainTimeString, setObservedPlainTimeString] = useState("");
+  // Asked only for a video, which can show a clock or have a time said; the picture comes first, as in the hint.
+  const [chosenObservedTimeSense, setChosenObservedTimeSense] = useState<ObservedTimeSense>("seen");
   const [anchorPrecision, setAnchorPrecision] = useState<AnchorPrecision>("second");
   const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
   const anchorPrecisionOptions = useAnchorPrecisionOptions();
@@ -132,6 +136,7 @@ function AnchorFlowBody(props: {
     } else if (!isFromRecording) {
       const timeEvidenceInput = createObservedTimeEvidenceInput(
         deviceClockPoint,
+        chosenObservedTimeSense,
         observedPlainTimeString,
         observedTimePrecision,
         note,
@@ -168,6 +173,10 @@ function AnchorFlowBody(props: {
         onChange={setChosenReferencePoint}
         observedPlainTimeString={observedPlainTimeString}
         onObservedPlainTimeStringChange={setObservedPlainTimeString}
+        chosenObservedTimeSense={
+          findObservedTimeSenseOfFile(deviceClockPoint.source) === null ? chosenObservedTimeSense : null
+        }
+        onChosenObservedTimeSenseChange={setChosenObservedTimeSense}
       />
       {/* Both ways stand in the same place without a key, so React keeps the one result and its live region. */}
       {isFromRecording ? (

@@ -3,7 +3,8 @@
  * flow that sets one by hand, listening to a set anchor, and fine alignment. Listed by `timeline.tsx` among the room's states.
  */
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { SESSION_ID } from "./fixtures.ts";
+import { SESSION_ID, VIEW } from "./fixtures.ts";
+import type { SessionView } from "../../shared/api.ts";
 import type { GalleryState } from "./states.tsx";
 import {
   createPeaksWithLoudMoment,
@@ -18,6 +19,22 @@ const ANCHOR_MARK_SELECTOR = 'main li:nth-child(2) button[aria-haspopup="dialog"
 /** The rows of the table of clocks whose states are shown: the camera on the tripod (synced), the photos (not). */
 const TRIPOD_ROW_SELECTOR = "main tbody tr:nth-child(2)";
 const CAMERA_ROW_SELECTOR = "main tbody tr:nth-child(4)";
+/** The row of the phone, which offers “Anker setzen” once no suggestion waits for it. */
+const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
+
+/**
+ * The session with no suggestion for the phone and its photos without a time of its clock, so that the first file
+ * of the phone in “Anker setzen” is its video.
+ */
+const VIEW_WITH_PHONE_VIDEO_FIRST: SessionView = {
+  ...VIEW,
+  sources: VIEW.sources.map((source) =>
+    source.deviceId === "phone" && source.kind === "photo"
+      ? { ...source, deviceClockStartPlainDateTimeMs: null }
+      : source,
+  ),
+  proposals: [],
+};
 
 /** The states about anchors, in the order one meets them. */
 export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
@@ -94,6 +111,22 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
           { type: "10:20:47", into: 'main h3 + div + div input[inputmode="numeric"]' },
         ],
         showApp(ROOM),
+      ),
+    ),
+  },
+  {
+    id: "timeline-anchor-visible-time-in-video",
+    group: "rooms/timeline",
+    title: "Anchor flow with a time at a point of a video: asks whether it is seen or heard",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${PHONE_ROW_SELECTOR} td:last-child button:first-of-type` },
+          // “Uhrzeit ist zu sehen oder zu hören”
+          { click: 'main h3 + div [role="radiogroup"] label:last-child input' },
+          { type: "10:24:00", into: 'main h3 + div + div input[inputmode="numeric"]' },
+        ],
+        showApp(ROOM, { getSession: async () => VIEW_WITH_PHONE_VIDEO_FIRST }),
       ),
     ),
   },

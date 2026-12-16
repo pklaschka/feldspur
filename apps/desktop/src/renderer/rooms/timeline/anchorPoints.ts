@@ -178,6 +178,30 @@ const TRUE_TIME_ORIGINS = {
 export type ReferenceTimeOrigin = keyof typeof TRUE_TIME_ORIGINS;
 
 /**
+ * How the time is there at the point in the device's own file, as the main process records it. A photo can only show
+ * it and a sound recording only say it; a video can do both, so there the flow asks.
+ */
+const OBSERVED_TIME_SENSES = {
+  /** A clock in the picture: recorded as a time read off a clock that sets the device's clock (“abgelesen”). */
+  seen: true,
+  /** A time said aloud: recorded as an announced time at the point (“Angesagt”). */
+  heard: true,
+} as const satisfies Record<string, true>;
+
+/** How the time is there at the point: the keys of `OBSERVED_TIME_SENSES`. */
+export type ObservedTimeSense = keyof typeof OBSERVED_TIME_SENSES;
+
+/**
+ * How the time is there at the point of a file: a photo shows it, a sound recording says it.
+ *
+ * @returns `null` for a video, where either can be true and the flow asks (`chosenObservedTimeSense`).
+ */
+export function findObservedTimeSenseOfFile(source: SourceView): ObservedTimeSense | null {
+  if (source.kind === "video") return null;
+  return isRecording(source) ? "heard" : "seen";
+}
+
+/**
  * How exactly a time that is read or heard can be typed: ± in ms per level the flow offers, the most exact first.
  * The levels are those of every time typed by hand (`PRECISION_MS`), without the roughest.
  */
@@ -246,12 +270,15 @@ export function getAnchorOffsetMsFromObservedTime(
 }
 
 /**
- * The time that is read or heard at the point, as the main process takes it. In a recording it is a time said or
- * shown at that point (`spoken`); a photo has no point in time of its own, so its time is entered as read off a
- * clock, and the device's clock is set by it.
+ * The time that is read or heard at the point, as the main process takes it. A time heard in a recording is an
+ * announced time at that point (`spoken`); a time seen (a clock in a photo or in the picture of a video) is entered as
+ * read off a clock at that point, and the device's clock is set by it (`manual`, `origin: "read"`, `syncDevice`).
+ *
+ * @param chosenObservedTimeSense What the flow asked for a video; a photo and a sound recording decide by themselves.
  */
 export function createObservedTimeEvidenceInput(
   deviceClockPoint: AnchorPoint,
+  chosenObservedTimeSense: ObservedTimeSense,
   observedPlainTimeString: string,
   observedTimePrecision: ObservedTimePrecision,
   note: string,
@@ -262,8 +289,11 @@ export function createObservedTimeEvidenceInput(
     plainTimeString: observedPlainTimeString.trim(),
     precision: observedTimePrecision,
     note,
+    // A photo has no point in time of its own.
+    atMedia: isRecording(source) ? toMediaPosition(atMediaMs) : "",
   };
-  return isRecording(source)
-    ? { ...typedTime, kind: "spoken", atMedia: toMediaPosition(atMediaMs) }
-    : { ...typedTime, kind: "manual", atMedia: "", origin: "read", syncDevice: true };
+  const observedTimeSense = findObservedTimeSenseOfFile(source) ?? chosenObservedTimeSense;
+  return observedTimeSense === "heard"
+    ? { ...typedTime, kind: "spoken" }
+    : { ...typedTime, kind: "manual", origin: "read", syncDevice: true };
 }
