@@ -11,10 +11,7 @@
  * project file.
  */
 import type { ChangeEntry, ChangeStep, EvidenceKind } from "@feldspur/core";
-import { formatDuration, formatPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
-
-/** One second, for showing spans in seconds and cutting times to the second. */
-const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
+import { formatDuration, formatPlainDateTimeMs, SECOND_DURATION_MS } from "@feldspur/core/time";
 
 /**
  * Tables of the project file that appear in the change log, with their German name as “Bereich” (area) in the CSV.

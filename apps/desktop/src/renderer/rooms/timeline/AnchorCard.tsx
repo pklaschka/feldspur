@@ -1,12 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
-import type { I18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { toPlainTimeString } from "@feldspur/core/time";
 import { useRef } from "react";
 import type { AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 import { useCommand, useCommandInfo } from "../../commands/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
-import { formatDurationDigitsWithDays, formatDurationWithUnit, formatSecondsDigits } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatUncertainty } from "../../i18n/index.ts";
 import { findAnchoredDevice, getDeviceClockState } from "../../platform/index.ts";
 import { Button, Icon, IconButton, Kbd } from "../../ui/index.ts";
 import { findAnchorRefinement } from "./anchorRefinement.ts";
@@ -179,27 +177,6 @@ function AnchorTitle({ anchor, sessionView }: { anchor: AnchorView; sessionView:
   );
 }
 
-/** Below this an anchor's precision is written in seconds with decimals; from it on as minutes and seconds. */
-const MINUTE_DURATION_MS = toMilliseconds({ minutes: 1 });
-
-/**
- * How exactly the two points of an anchor meet, with its unit, as the design writes it: “0,1 s”, “30 s”; from a
- * minute on (a time of day typed to the minute) “1:00 Min.”.
- *
- * @param uncertaintyMs The anchor's ± in milliseconds (`AnchorView.uncertaintyMs`).
- */
-function formatAnchorPrecision(uncertaintyMs: number, i18n: I18n): string {
-  if (uncertaintyMs >= MINUTE_DURATION_MS) return formatDurationWithUnit(uncertaintyMs, i18n);
-  const precisionSeconds = formatSecondsDigits(uncertaintyMs, i18n.locale, { maximumFractionDigits: 2 });
-  return i18n._(
-    msg({
-      comment: "How exactly the two points of an anchor meet, below a minute; {precisionSeconds}: seconds like 0,1",
-      // A space that does not break: “0,1” and “s” stay on one line.
-      message: `${precisionSeconds} s`,
-    }),
-  );
-}
-
 /**
  * The sentence that says when the anchor's moment is, how the anchor was found and how exactly its two points meet
  * (“auf 0,1 s genau”); without the time while neither file has a position on the axis.
@@ -207,7 +184,7 @@ function formatAnchorPrecision(uncertaintyMs: number, i18n: I18n): string {
 function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; sessionView: SessionView }) {
   const { i18n } = useLingui();
   const anchorPlainDateTimeMs = findAnchorPlainDateTimeMs(anchor, sessionView);
-  const anchorPrecision = formatAnchorPrecision(anchor.uncertaintyMs, i18n);
+  const anchorPrecision = formatUncertainty(anchor.uncertaintyMs, i18n);
   if (anchorPlainDateTimeMs === null) return <AnchorKindSentence anchor={anchor} anchorPrecision={anchorPrecision} />;
   const plainTimeString = toPlainTimeString(anchorPlainDateTimeMs);
   return (
@@ -235,7 +212,7 @@ function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; ses
  * How the anchor was found, by its kind, and how exactly its two points meet, for an anchor whose moment has no time
  * on the axis yet.
  *
- * @param props.anchorPrecision How exactly the points meet, with its unit (`formatAnchorPrecision`).
+ * @param props.anchorPrecision How exactly the points meet, with its unit (`formatUncertainty`).
  */
 function AnchorKindSentence({ anchor, anchorPrecision }: { anchor: AnchorView; anchorPrecision: string }) {
   return (

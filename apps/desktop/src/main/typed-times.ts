@@ -9,6 +9,7 @@ import { resolveTimeline, type Id, type ProjectStore } from "@feldspur/core";
 import {
   getPlainDateTimeMsNear,
   getRecordingsPlainDateTimeRange,
+  SECOND_DURATION_MS,
   toMilliseconds,
   type PlacedFile,
   type PlainDateTimeMs,
@@ -78,9 +79,6 @@ export function getPlacedFiles(store: ProjectStore, sessionId: Id): (PlacedFile 
     };
   });
 }
-
-/** One second, to turn the seconds of a typed point (with a fraction) into milliseconds. */
-const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /**
  * A point in a recording as typed: "3:20", "1:03:20", "320" (= 3:20), "45" (seconds), "12,5", empty = start.

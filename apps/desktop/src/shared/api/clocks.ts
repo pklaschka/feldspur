@@ -109,7 +109,7 @@ export interface DeviceClockState {
    */
   aheadOfReferenceMs: number | null;
   /** How many anchors tie the device's recordings to others (“synced” only). */
-  anchors: number;
+  anchorCount: number;
 }
 
 /** A device in the view: everything with a clock of its own, including the state of its sync. */

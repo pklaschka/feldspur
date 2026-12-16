@@ -160,6 +160,19 @@ describe("UI shell", () => {
     expect(history.location.pathname).toBe("/session/s1/timeline");
   });
 
+  it("describes the button that leads on with what happens in the next room and the key that opens it", async () => {
+    // When
+    const { host } = await openShell("/session/s1/material");
+
+    // Then
+    const onward = [...getHead(host)!.querySelectorAll("button")].find(
+      (button) => button.textContent === "Weiter zur Zeitachse",
+    )!;
+    const tooltip = document.getElementById(onward.getAttribute("aria-describedby")!);
+    expect(tooltip?.textContent).toBe("Alles da? Dann die Uhren abgleichen Strg+2");
+    expect(onward.getAttribute("aria-keyshortcuts")).toBe("Control+2");
+  });
+
   it("opens the first room for a session without a room in the address", async () => {
     const { host, history } = await openShell("/session/s1");
     expect(history.location.pathname).toBe("/session/s1/material");

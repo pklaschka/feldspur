@@ -13,16 +13,12 @@ import {
   withPlayableRecordings,
 } from "./timeline-media.tsx";
 import { getViewWithCameraAnchored } from "./timeline-views.ts";
+import { PHONE_ROW_SELECTOR, PHOTOS_ROW_SELECTOR, TRIPOD_ROW_SELECTOR } from "./timeline-clocks.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
 /** The lower mark of the anchor that ties the camera on the tripod to the recorder. */
 const ANCHOR_MARK_SELECTOR = 'main li:nth-child(2) button[aria-haspopup="dialog"][aria-expanded]';
-/** The rows of the table of clocks whose states are shown: the camera on the tripod (synced), the photos (not). */
-const TRIPOD_ROW_SELECTOR = "main tbody tr:nth-child(2)";
-const CAMERA_ROW_SELECTOR = "main tbody tr:nth-child(4)";
-/** The row of the phone, which offers “Anker setzen” once no suggestion waits for it. */
-const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
 
 const [TRIPOD_FIRST_VIDEO, TRIPOD_SECOND_VIDEO] = ["v1", "v2"].map((sourceId) =>
   VIEW.sources.find((source) => source.id === sourceId)!,
@@ -90,7 +86,7 @@ const VIEW_AFTER_OBSERVED_TIME: SessionView = {
 
 /** The steps that read a time in the photo the flow shows first. */
 const READ_TIME_IN_PHOTO_STEPS = [
-  { click: `${CAMERA_ROW_SELECTOR} td:last-child button:first-of-type` },
+  { click: `${PHOTOS_ROW_SELECTOR} td:last-child button:first-of-type` },
   // “Uhrzeit ist zu sehen oder zu hören”
   { click: 'main h3 + div [role="radiogroup"] label:last-child input' },
   { type: "10:20:47", into: 'main h3 + div + div input[inputmode="numeric"]' },
@@ -114,7 +110,7 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { click: `${CAMERA_ROW_SELECTOR} td:last-child button:first-of-type` },
+          { click: `${PHOTOS_ROW_SELECTOR} td:last-child button:first-of-type` },
           // The same moment is shown in the tripod's video, so the axis shows where the photos would move.
           { type: "v1", into: 'main section[aria-label="Arbeitsbereich"] select' },
         ],
@@ -131,7 +127,7 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { click: `${CAMERA_ROW_SELECTOR} td:last-child button:first-of-type` },
+          { click: `${PHOTOS_ROW_SELECTOR} td:last-child button:first-of-type` },
           { type: "v1", into: 'main section[aria-label="Arbeitsbereich"] select' },
           { click: SET_ANCHOR_BUTTON_SELECTOR },
         ],

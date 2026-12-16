@@ -7,6 +7,6 @@ einer Ausgabe. Der Hauptprozess meldet den laufenden Schritt als Schlüssel (`Ex
 in `packages/media/src/export-steps.ts`); den Namen schreibt die Oberfläche. Befehle und offene Punkte kommen dazu,
 sobald der Raum gebaut wird.
 
-**Zustände:** noch keine. Der Raum entsteht in Stufe 8 des Umsetzungsplans (#251).
+**Zustände:** keine; der Raum ist nicht gebaut und zeigt einen Platzhalter (`Placeholder`).
 
 **Vor dem Bau:** den eigenen Abschnitt in `docs/redesign/bestandsliste.md` an der laufenden v0.5.0 gegenprüfen.

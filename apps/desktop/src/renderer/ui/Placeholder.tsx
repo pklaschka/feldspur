@@ -1,12 +1,11 @@
 /**
- * Placeholder for an area that does not exist yet: title and one sentence on what is being built here. Only for the
- * time of the rebuild (#251); the building block disappears with stage 10.
+ * Placeholder for an area that is not built: title and one sentence on what the area is for.
  */
 import type { ReactNode } from "react";
 import { MessagePage, type MessagePageProps } from "./MessagePage.tsx";
 
 /**
- * Title and one sentence for an area that does not exist yet.
+ * Title and one sentence for an area that is not built.
  *
  * @param props.heading Level of the title: inside the frame the header already carries the page's `h1`, the
  *   placeholder then steps down to `h2`.

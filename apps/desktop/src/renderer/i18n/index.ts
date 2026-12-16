@@ -14,6 +14,7 @@ export {
   toIntlLocale,
 } from "./format.ts";
 export { KIND_COUNT, KINDS } from "./kinds.ts";
+export { formatPrecisionChoice, formatUncertainty, getPrecisionChoices, PRECISION_QUESTION } from "./uncertainty.ts";
 export { APP_NAME } from "./names.ts";
 export { LOCALE_NAME, LOCALES, setLocale, type Locale } from "./locale.ts";
 export { getTimeZones, formatUtcOffset, formatZoneName } from "./timeZones.ts";

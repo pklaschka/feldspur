@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
 import { KIND_ICON, playback, useMediaAddress, usePlayback } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
@@ -73,10 +74,10 @@ function RecordingFramePicker(props: FramePickerProps) {
     preload: "auto",
     // The player opens at the point the caller starts with.
     onLoadedMetadata: (event: { currentTarget: HTMLMediaElement }) => {
-      event.currentTarget.currentTime = atMediaMs / 1000;
+      event.currentTarget.currentTime = atMediaMs / SECOND_DURATION_MS;
     },
     onTimeUpdate: (event: { currentTarget: HTMLMediaElement }) => {
-      if (!event.currentTarget.paused) onChange(event.currentTarget.currentTime * 1000);
+      if (!event.currentTarget.paused) onChange(event.currentTarget.currentTime * SECOND_DURATION_MS);
     },
     // At the end of the recording the playback stops with it.
     onEnded: () => playback.pause(),

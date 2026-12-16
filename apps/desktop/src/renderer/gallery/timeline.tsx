@@ -1,5 +1,5 @@
 /**
- * States of the gallery for the room “Zeitachse” (stage 4 of the implementation plan, #251): the time axis zoomed
+ * States of the gallery for the room “Zeitachse”: the time axis zoomed
  * in as the design shows it, with a file the address points at, a session in which nothing has a position, and a
  * long day with as many files as the large test project holds, a session that forms episodes, and the legend. The
  * states of the table of clocks, of anchors and of the sidebar live in their own files and are listed here.

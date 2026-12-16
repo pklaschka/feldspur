@@ -4,6 +4,7 @@
  */
 import type { I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 
 /**
  * The language tag `Intl` formats with: British English for English, so the day comes before the month as in German
@@ -102,8 +103,8 @@ type SecondsDigitsOptions = Pick<
 /**
  * Formats a short duration as a number of seconds, as the language writes numbers: “0,1” or “+0,30” in German, “0.1”
  * or “+0.30” in English. Without the unit, which the sentence around it writes (“auf 0,1 s genau”), since `Intl`
- * would write “Sek.” where the design has “s”. For what is shorter than a clock's digits can show: the precision of
- * an anchor, a move in fine alignment.
+ * would write “Sek.” where the design has “s”. For what is shorter than a clock's digits can show: a ± uncertainty
+ * (`formatUncertainty`), a move in fine alignment.
  *
  * @param durationMs The duration in milliseconds; rounded to whole milliseconds.
  * @param locale The UI language (`i18n.locale`).
@@ -156,8 +157,8 @@ export function formatDurationDigits(durationMs: number, fraction?: DurationFrac
   const fractionDigits = fraction?.fractionDigits ?? 0;
   if (!fraction || fractionDigits === 0) return formatClockDigits(toDurationParts(durationMs, "hour"));
   const unitsPerSecond = 10 ** fractionDigits;
-  const totalUnits = Math.round((Math.abs(durationMs) / 1000) * unitsPerSecond);
-  const wholeSecondsMs = Math.floor(totalUnits / unitsPerSecond) * 1000;
+  const totalUnits = Math.round((Math.abs(durationMs) / SECOND_DURATION_MS) * unitsPerSecond);
+  const wholeSecondsMs = Math.floor(totalUnits / unitsPerSecond) * SECOND_DURATION_MS;
   const decimalSign =
     new Intl.NumberFormat(fraction.locale).formatToParts(0.5).find((part) => part.type === "decimal")?.value ?? ".";
   const fractionText = String(totalUnits % unitsPerSecond).padStart(fractionDigits, "0");
@@ -238,11 +239,10 @@ function formatWithUnit(durationDigits: string, isHours: boolean, i18n: I18n): s
  * @param locale The UI language (`i18n.locale`).
  */
 export function formatDurationShort(durationMs: number, locale: string): string {
-  const totalSeconds = Math.round(durationMs / 1000);
-  const totalMinutes = Math.round(totalSeconds / 60);
+  const wholeSeconds = Temporal.Duration.from({ seconds: Math.round(durationMs / SECOND_DURATION_MS) });
   const parts =
-    totalSeconds < 60
-      ? { seconds: totalSeconds }
-      : { hours: Math.floor(totalMinutes / 60), minutes: totalMinutes % 60 };
+    Temporal.Duration.compare(wholeSeconds, { minutes: 1 }) < 0
+      ? wholeSeconds
+      : wholeSeconds.round({ largestUnit: "hour", smallestUnit: "minute" });
   return new Intl.DurationFormat(toIntlLocale(locale), { style: "short" }).format(parts);
 }

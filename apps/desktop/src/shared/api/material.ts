@@ -204,8 +204,11 @@ export const IMAGE_KINDS = {
 /** What an image is: a key of `IMAGE_KINDS`. */
 export type ImageKind = keyof typeof IMAGE_KINDS;
 
-/** How precise a time of day entered by hand is: ± in ms per level. */
-export const PRECISION_MS = {
+/**
+ * How precise a time of day entered by hand is: per level the ± uncertainty in milliseconds that the time evidence keeps
+ * (`EvidenceView.uncertaintyMs`, `AnchorView.uncertaintyMs`).
+ */
+export const PRECISION_UNCERTAINTY_MS = {
   /** To the second: read off a clock that shows seconds, or a mark set while listening. */
   exact: toMilliseconds({ seconds: 1 }),
   /** To the minute. */
@@ -216,8 +219,8 @@ export const PRECISION_MS = {
   rough: toMilliseconds({ minutes: 15 }),
 } as const satisfies Record<string, number>;
 
-/** Precision of a manual entry: the keys of `PRECISION_MS`. */
-export type Precision = keyof typeof PRECISION_MS;
+/** Precision of a manual entry: the keys of `PRECISION_UNCERTAINTY_MS`. */
+export type Precision = keyof typeof PRECISION_UNCERTAINTY_MS;
 
 /** Where a time of day entered by hand comes from; the accompanying log says so. */
 export const TIME_ORIGIN = {

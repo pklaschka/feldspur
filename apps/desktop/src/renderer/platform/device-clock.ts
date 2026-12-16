@@ -13,22 +13,22 @@ import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionVie
  * @param sessionView The session; it knows which devices need a sync, the anchors and the open suggestions.
  */
 export function getDeviceClockState(device: DeviceView, sessionView: SessionView): DeviceClockState {
-  const noOffset = { aheadOfReferenceMs: null, anchors: 0 };
+  const noOffset = { aheadOfReferenceMs: null, anchorCount: 0 };
   if (device.isReference) return { kind: "reference", ...noOffset };
   if (!sessionView.devices.some((deviceToSync) => deviceToSync.id === device.id)) return { kind: "none", ...noOffset };
   // A clock that stood on a wrong day is off by those days too. The correction is what is added to what the clock
   // shows, hence the minus; the stored offset and a suggestion are both measured after the correction.
-  const dateShiftDurationMs = toMilliseconds({ hours: 24 * device.dateShiftDays });
+  const dateShiftDurationMs = toMilliseconds({ days: device.dateShiftDays });
   if (device.offsetMs !== null) {
     // The anchors that set this clock; one that measures another device against a file of this one does not count.
-    const anchors = sessionView.anchors.filter(
+    const anchorCount = sessionView.anchors.filter(
       (anchor) => findAnchoredDevice(anchor, sessionView)?.id === device.id,
     ).length;
-    return { kind: "synced", aheadOfReferenceMs: device.offsetMs - dateShiftDurationMs, anchors };
+    return { kind: "synced", aheadOfReferenceMs: device.offsetMs - dateShiftDurationMs, anchorCount };
   }
   const proposal = findDeviceProposal(device, sessionView);
   if (proposal?.anchorOffsetMs != null) {
-    return { kind: "proposed", aheadOfReferenceMs: proposal.anchorOffsetMs - dateShiftDurationMs, anchors: 0 };
+    return { kind: "proposed", aheadOfReferenceMs: proposal.anchorOffsetMs - dateShiftDurationMs, anchorCount: 0 };
   }
   return { kind: "unsynced", ...noOffset };
 }

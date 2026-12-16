@@ -3,7 +3,7 @@
  * of each file, and in which ear. A suggestion or an anchor names one moment in both files; both start the same span
  * before it, so they sound as it lays them. If it fits, they sound like one.
  */
-import { toMilliseconds } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { createVolumeRouting, getAppliedVolumeOfSource, type VolumeRouting } from "../../platform/index.ts";
@@ -175,8 +175,8 @@ export async function startPlayers(
   signal: AbortSignal,
 ): Promise<void> {
   for (const player of [leftPlayer, rightPlayer]) player.pause();
-  leftPlayer.currentTime = leftMediaMs / 1000;
-  rightPlayer.currentTime = rightMediaMs / 1000;
+  leftPlayer.currentTime = leftMediaMs / SECOND_DURATION_MS;
+  rightPlayer.currentTime = rightMediaMs / SECOND_DURATION_MS;
   await Promise.all([whenPlayable(leftPlayer, signal), whenPlayable(rightPlayer, signal)]);
   if (signal.aborted) return;
   // The routing may have been made without a click right before it; a suspended context would stay silent.
@@ -209,7 +209,8 @@ export function findPointsInStep(leftPlayer: HTMLMediaElement, rightPlayer: HTML
   if (leftPlayer.seeking || rightPlayer.seeking) return null;
   const points = getPointsInStep(leftPlayer, pair);
   if (!points) return null;
-  if (Math.abs(rightPlayer.currentTime * 1000 - points.rightMediaMs) <= MAX_DRIFT_DURATION_MS) return null;
+  if (Math.abs(rightPlayer.currentTime * SECOND_DURATION_MS - points.rightMediaMs) <= MAX_DRIFT_DURATION_MS)
+    return null;
   return points;
 }
 
@@ -219,7 +220,7 @@ export function findPointsInStep(leftPlayer: HTMLMediaElement, rightPlayer: HTML
  * @returns `null` while the left player stands before its starting point (the pair has not sounded yet).
  */
 export function getPointsInStep(leftPlayer: HTMLMediaElement, pair: StereoPair) {
-  const leftMediaMs = leftPlayer.currentTime * 1000;
+  const leftMediaMs = leftPlayer.currentTime * SECOND_DURATION_MS;
   if (leftMediaMs < pair.left.startMediaMs) return null;
   return {
     leftMediaMs,
@@ -229,5 +230,5 @@ export function getPointsInStep(leftPlayer: HTMLMediaElement, pair: StereoPair) 
 
 /** Puts a player at a point of its file, in ms from its start. */
 export function setPlayerTime(player: HTMLMediaElement, mediaMs: number): void {
-  player.currentTime = mediaMs / 1000;
+  player.currentTime = mediaMs / SECOND_DURATION_MS;
 }

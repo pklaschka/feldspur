@@ -6,16 +6,10 @@
  */
 import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import { toMilliseconds } from "@feldspur/core/time";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays, formatDurationWithDaysAndUnit, KIND_COUNT, KINDS } from "../../i18n/index.ts";
 import { getDeviceClockState, setPendingUndoMessageText, type UndoMessageText } from "../../platform/index.ts";
-
-/**
- * `formatDurationWithDaysAndUnit` writes whole seconds: a shift below half a second shows as “0:00” and is not worth a
- * sentence.
- */
-const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /**
  * What to say after the clock of a device was synced.
@@ -97,6 +91,8 @@ function findMovedFiles(deviceId: string, sessionView: SessionView): MovedFiles 
  * the unit is hours (“1:00:12 Std.”), as a camera set to another time zone is off by whole hours.
  */
 function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFiles, i18n: I18n): string {
+  // `formatDurationWithDaysAndUnit` writes whole seconds: a shift below half a second shows as “0:00” and is not worth
+  // a sentence.
   const roundedPlacementChangeDurationMs =
     Math.round(Math.abs(placementChangeDurationMs) / SECOND_DURATION_MS) * SECOND_DURATION_MS;
   if (files.length === 0 || roundedPlacementChangeDurationMs === 0) return "";

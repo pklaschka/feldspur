@@ -289,7 +289,7 @@ describe("the card of a set anchor", () => {
     ${50}         | ${"auf 0,05\u00a0s genau."}
     ${1_000}      | ${"auf 1\u00a0s genau."}
     ${30_000}     | ${"auf 30\u00a0s genau."}
-    ${300_000}    | ${"auf 5:00 Min. genau."}
+    ${300_000}    | ${"auf 5 Min. genau."}
   `(
     "says of an anchor whose points meet to ±$uncertaintyMs ms: $precisionClause",
     async ({ uncertaintyMs, precisionClause }) => {

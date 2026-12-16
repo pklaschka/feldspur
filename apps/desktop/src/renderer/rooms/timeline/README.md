@@ -1,7 +1,7 @@
 # Raum „Zeitachse“
 
-**Wofür:** alles, was ein Einsatz hält, auf einer Achse der Zeit sehen, die Uhren der Geräte abgleichen, später das
-Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
+**Wofür:** alles, was ein Einsatz hält, auf einer Achse der Zeit sehen, die Uhren der Geräte abgleichen. Das Tagebuch
+einordnen und Widersprüche entscheiden stehen als Reiter da, sind aber nicht gebaut. Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
 `zeitachse…`).
 
 **Nach außen** (`index.ts`): die Raum-Komponente `TimelineRoom` und die Befehle `TIMELINE_COMMANDS`.
@@ -71,7 +71,7 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Eine Stelle: Datei und Punkt darin                                                | `AnchorPoint`; `deviceClockPoint` (Datei des Geräts), `referencePoint` (bekannte Uhrzeit)                                                                                                                                    |
 | Die zwei Spalten                                                                  | `DeviceClockPointPane`, `ReferencePointPane`                                                                                                                                                                                 |
 | Bild oder Video mit Reglerzeile, Reglerzeile, Knopfreihe zur Wahl der Datei       | `FramePicker`, `MediaScrubber`, `FilePicker`                                                                                                                                                                                 |
-| „Wie genau triffst du den Moment?“                                                | `AnchorPrecision`, `ANCHOR_PRECISION_MS`                                                                                                                                                                                     |
+| „Wie genau triffst du den Moment?“                                                | `AnchorPrecision`, `ANCHOR_PRECISION_UNCERTAINTY_MS`                                                                                                                                                                         |
 | Abweichung, die aus den zwei Stellen folgt                                        | `anchorOffsetMs`, `getAnchorOffsetMs()`                                                                                                                                                                                      |
 | Ein Ende eines gesetzten Ankers auf einer Spur                                    | Komponente `AnchorMark`, Daten `AnchorPointPlacement` (`Track.anchorPointPlacements`)                                                                                                                                        |
 | Gestrichelte Linie zwischen den zwei Enden                                        | `AnchorLink`, sie führt zu `otherPointTrackIndex`                                                                                                                                                                            |
@@ -170,21 +170,22 @@ das Blatt selbst, beim Schließen gibt der Browser ihn zurück. Der Befehl
 ## Arbeitsbereich und Uhren
 
 Unter den Spuren liegt der Arbeitsbereich mit den Aufgaben des Raums als Reiter. Gebaut ist „Uhren“; „Tagebuch“ und
-„Zu entscheiden“ folgen mit Stufe 5 und sind bis dahin nicht wählbar. Die Zahl am Reiter zählt die Uhren ohne
+„Zu entscheiden“ sind nicht gebaut und darum nicht wählbar. Die Zahl am Reiter zählt die Uhren ohne
 Abgleich (`deviceClockProgress.ts`). Ob der Bereich eingeklappt ist, merkt sich `store.ts`.
 
 Ist jede Uhr abgeglichen (`isEveryDeviceClockSynced`), steht der Raum wie im Entwurf `zeitachse-fertig`: Im Kopf des
 Arbeitsbereichs sagt `TimelineDoneSummary` „Die Zeitachse steht. 3 Uhren abgeglichen.“ an der Stelle der Suche (läuft
 noch eine Suche, bleibt sie stehen), der Satz über der Tabelle fällt weg, der Reiter trägt keine Zahl, und „Weiter zur
 Transkription“ im Kopf des Einsatzes wird der Hauptknopf: `shell` fragt dafür `RoomEntry.isWorkDone` mit derselben
-Funktion. Verschwindet die Suche mit dem Fokus (nach „Alle eindeutigen übernehmen“), nimmt ihn der Satz. Die Zählung von
-Scanseiten und Entscheidungen im Satz des Entwurfs kommt mit Stufe 5.
+Funktion. Verschwindet die Suche mit dem Fokus (nach „Alle eindeutigen übernehmen“), nimmt ihn der Satz. Scanseiten und
+Entscheidungen, die der Satz im Entwurf auch zählt, zählt er nicht, weil der Raum diese Aufgaben nicht hat.
 
-**Für Stufe 5 (Zuri, Review #391):** Sobald „Tagebuch“ und „Zu entscheiden“ gebaut werden, wird die Aufgabe Teil der
+**Aufgaben in der Adresse (Zuri, Review #391):** Hat mehr als eine Aufgabe eine Ansicht, ist die Aufgabe Teil der
 Adresse, wie die Teile von „Projekt und Datensatz“: Die Reiter werden `Link`s, der Inhalt des Bereichs ein `<Outlet />`,
 die Adresse heißt `/session/$sessionId/timeline/clocks` (`diary`, `decisions`). Dafür bekommt die Zeitachse in
 `shell/router.tsx` eine eigene Route neben dem allgemeinen `$room`, mit den Aufgaben als Kindern; ohne Aufgabe leitet
-sie auf `clocks` um. Die Konstante `TASKS` in `TaskPanelHeader.tsx` fällt dann weg.
+sie auf `clocks` um, und die Konstante `TASKS` in `TaskPanelHeader.tsx` entfällt. Solange nur „Uhren“ eine Ansicht
+hat, sagt `TASKS`, welcher Reiter wählbar ist.
 
 Die Uhrentabelle zeigt je Gerät mit Uhr, wie weit sie abweicht und woraus das folgt (`getDeviceClockState` aus
 `platform`, dieselbe Aussage wie im Kopf der Spur und im Material). Die Abweichung von Hand wird in der Zeile selbst
@@ -312,7 +313,7 @@ für eine Datei ohne Lage der Spanne der Aufnahmen (`getPlainDateTimeRangeNearPo
 `@feldspur/core/time`). So ist die gezeigte Abweichung die gespeicherte, auch wenn die
 Uhr des Geräts Tage falsch geht oder die Datei nach einer eigenen Uhrzeit liegt; erst eine vollständige Uhrzeit, wie der
 Hauptprozess sie liest („10:20“, „10:20:47“), ergibt eine Abweichung, eine halb getippte („10:2“) noch nicht. Die
-Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`OBSERVED_TIME_PRECISION_MS`: 1 s, 1 Min.,
+Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`OBSERVED_TIME_PRECISION_UNCERTAINTY_MS`: 1 s, 1 Min.,
 5 Min.), gefragt wie beim Eintragen in der Seitenleiste mit „Wie genau?“ statt „Wie genau triffst du den Moment?“. Danach kommt dieselbe Meldung wie nach dem Anker mit zwei Stellen. Der Schritt heißt hier
 „Uhrzeit eingetragen“ (`ROOM_ANNOUNCED_STEP.timeEntered` in `shared/steps.ts`) und meldet sich nicht selbst, weil
 derselbe Aufruf auch anderswo Uhrzeiten einträgt; der Raum hinterlegt seine Sätze unter diesem Namen
@@ -379,7 +380,7 @@ wie ein Doppelklick auf der Achse (`getTranscriptionOpenTarget` in `open.ts`); l
 Anfang. „⋯“ führt zur Datei in „Material“ oder nimmt sie aus dem Einsatz (`platform.removeSource`, ohne Rückfrage,
 rückgängig zu machen). Danach verschwindet die Seitenleiste; `source` geht aus der Adresse, und der Fokus geht auf ein
 anderes Element der Achse (`closeInspectorOfRemovedFile`), nicht an den Anfang der Seite. „Notiz“ aus dem Entwurf
-kommt in einer späteren Stufe.
+gibt es nicht.
 
 `SpokenTimeEntry`: „Uhrzeit eintragen oder Stelle mit Uhrzeit markieren“ (bei Fotos nur „Uhrzeit eintragen“; nicht bei
 Tagebuchseiten und weiteren Bildern einer Seite, `acceptsTimeEvidence`) klappt ein kleines Formular auf: Uhrzeit (ohne

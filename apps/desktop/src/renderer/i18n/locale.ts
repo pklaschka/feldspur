@@ -30,7 +30,7 @@ const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as 
 
 /**
  * Remembered choice, otherwise German, whatever the system language is: German is the main language, English only on
- * request (Help menu); for now, until multi-language support in v0.7.0. Without storage the choice lasts until restart.
+ * request (Help menu). Without storage the choice lasts until restart.
  */
 function getInitialLocale(): Locale {
   try {

@@ -10,11 +10,13 @@ Sprache der Oberfläche, `formatDurationDigits` für eine Dauer wie auf einer Uh
 `formatDurationWithUnit` für dieselbe Dauer mit ihrer Einheit in einem Satz („19:04 Min.“, ab einer Stunde „1:19:04
 Std.“; mit Tagen davor `formatDurationWithDaysAndUnit`). Eine Einheit hinter Ziffern schreibt nur diese Funktion.
 Ausnahme sind Sekunden unter der Genauigkeit einer Uhr: `formatSecondsDigits` schreibt nur die Zahl („0,1“, „+0,30“),
-das „s“ dahinter steht im Satz, weil `Intl` „Sek.“ schriebe, wo der Entwurf „s“ hat.
+das „s“ dahinter steht im Satz, weil `Intl` „Sek.“ schriebe, wo der Entwurf „s“ hat. Wie genau eine Zeit bekannt
+ist, schreibt nur `uncertainty.ts`: `formatUncertainty` für ein ± mit Einheit („0,1 s“, „1 s“, „5 Min.“) und
+`formatPrecisionChoice`/`getPrecisionChoices` für die Wahl der Genauigkeit („auf 1 s“, „auf 5 Min.“), gleich in
+Material und Zeitachse.
 
 Ohne eigene Wahl startet die Oberfläche deutsch, gleich welche Sprache das System hat; Englisch gibt es über das
-Hilfe-Menü, die Wahl merkt sich der Rechner. Das gilt vorerst (Entscheidung vom 13.12.2026) und ändert sich mit der
-Unterstützung mehrerer Sprachen in v0.7.0.
+Hilfe-Menü, die Wahl merkt sich der Rechner (Entscheidung vom 13.12.2026).
 
 Native Datumsfelder (`<input type="date">`) schreiben das Datum in der Sprache, mit der Chromium startet („14.09.2026“
 statt „09/14/2026“), nicht nach `lang`. Darum meldet die Oberfläche ihre Sprache dem Hauptprozess (`NativeMenu` in

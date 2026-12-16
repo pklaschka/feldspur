@@ -5,13 +5,12 @@
  */
 import { createHash } from "node:crypto";
 import { ProjectStore } from "@feldspur/core";
-import { createPlainDateTimeMs } from "@feldspur/core/time";
+import { createPlainDateTimeMs, MINUTE_DURATION_MS } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { addEpisodeAround, getTimelineEnvelopes, moveEpisodeEdge } from "../src/main/episodes.ts";
 
 const getPlainDateTimeMs = (hour: number, minute: number, second = 0) =>
   createPlainDateTimeMs(2026, 9, 14, hour, minute, second);
-const MINUTE_DURATION_MS = 60_000;
 
 let store: ProjectStore;
 let sessionId: string;
