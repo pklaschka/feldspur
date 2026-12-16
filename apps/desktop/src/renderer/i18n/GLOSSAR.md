@@ -26,7 +26,7 @@ sollen dasselbe Wort benutzen.
 | Abspielmarke           | playhead            | `Playhead`               | Linie an der Stelle, die gerade abgespielt wird                             |
 | Handbuch               | handbook            | `handbook`               | nicht „manual“: das heißt im Code „von Hand“                                |
 | Episode                | episode             | `Episode`                |                                                                             |
-| Zwischenzeit           | gap                 | `GapRow`                 | Zeit zwischen zwei Episoden, in der nichts lief                             |
+| Zwischenzeit           | gap                 | `GapView`                | Zeit zwischen zwei Episoden, in der nichts lief                             |
 | Laute Stelle           | loud spot           | `loudAtPlainDateTimeMs`  | kurzer Lärm in einer Zwischenzeit; ein Klick macht daraus eine Mini-Episode |
 | Mini-Episode           | mini episode        | `addEpisodeAround`       | kurze Episode um eine Stelle herum                                          |
 | Zeichenerklärung       | legend              | `Legend`                 | erklärt die Formen auf der Zeitachse                                        |

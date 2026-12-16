@@ -171,14 +171,14 @@ sie auf `clocks` um. Die Konstante `TASKS` in `TaskPanel.tsx` fällt dann weg.
 Die Uhrentabelle zeigt je Gerät mit Uhr, wie weit sie abweicht und woraus das folgt (`getDeviceClockState` aus
 `platform`, dieselbe Aussage wie im Kopf der Spur und im Material). Die Abweichung von Hand wird in der Zeile selbst
 getippt (`DeviceClockOffsetRow`): Feld, „geht vor“ oder „geht nach“, Enter hält fest, Esc bricht ab. Ganze Tage („1 T 0:12“)
-sind die Datumskorrektur der Geräteuhr (`DeviceRow.dateShiftDays`, mit umgekehrtem Vorzeichen), der Rest die
+sind die Datumskorrektur der Geräteuhr (`DeviceView.dateShiftDays`, mit umgekehrtem Vorzeichen), der Rest die
 Abweichung; `setDeviceOffset` setzt beides in einem Schritt (`setDeviceOffsetByHand` im Hauptprozess, ein Schritt im
 Verlauf). Angezeigt wird überall die ganze Abweichung („geht 1 Tag 0:12 vor“, `formatDurationDigitsWithDays`), auch bei einem
 Vorschlag; das Feld öffnet mit ihr und liest sie wieder (Tage als „T“, „Tag(e)“, „d“, „day(s)“). Ein geleertes Feld
 nimmt Abweichung und Datumskorrektur zurück. Nach „Festhalten“ oder „Abbrechen“ geht der Fokus auf das Menü „⋯“ der
 Zeile. Wo Anker oder eine angesagte Uhrzeit die Abweichung geben, gehen sie einer getippten vor (#213); dort ist
 „Abweichung von Hand ändern“ nicht wählbar. Ein Anker steht als „A-01 = V-02 bei 10:36:10“ (Uhrzeit des Moments); den
-deutschen Satz `AnchorRow.description` aus dem Hauptprozess zeigt die Tabelle nicht.
+deutschen Satz `AnchorView.description` aus dem Hauptprozess zeigt die Tabelle nicht.
 
 ## Vorschläge aus den Tonspuren
 
@@ -192,7 +192,7 @@ und sein Tooltip sagt, warum). Knopf und laufende Suche lösen einander ab: Die 
 
 Am Ende sagt eine Meldung am unteren Rand, wie viele Vorschläge warten. Was nicht verglichen werden konnte, steht als
 Hinweis über der Tabelle, bis er ausgeblendet wird oder eine neue Suche beginnt. Ein Gerät, dessen Tonspuren alle
-verglichen sind (`SourceRow.hasAudioAnalysis`) und zu keiner anderen Aufnahme passen, zeigt „kein Vorschlag“.
+verglichen sind (`SourceView.hasAudioAnalysis`) und zu keiner anderen Aufnahme passen, zeigt „kein Vorschlag“.
 
 Je Gerät zählt der sicherste Vorschlag (`findDeviceProposal` in `platform`). Passt die Tonspur deutlich
 (`isClearProposal`), ist „Übernehmen“ der Hauptknopf der Zeile; sonst bittet die Zeile, erst hineinzuhören. Eindeutig
@@ -258,7 +258,7 @@ beide Punkte an derselben Stelle der Achse; der untere Punkt zeichnet die gestri
 so lang wie die Spuren dazwischen hoch sind; zwei Punkte auf derselben Spur bekommen keine Linie. Ein Punkt, dessen
 Datei keine Lage hat, bekommt keine Marke; hat keine der beiden Dateien eine, nennt die Karte den Moment ohne Uhrzeit.
 Den Namen der Marke („Anker: A-01 = V-01 bei 10:08:10“) schreibt die Oberfläche aus Kürzeln und Uhrzeit, nicht aus dem
-deutschen `AnchorRow.description`.
+deutschen `AnchorView.description`.
 
 Eine Marke ist ein Knopf (`AnchorMark`). Er schreibt den Anker in die Adresse (`?anchor=`), und `AnchorCard` zeigt den
 Anker, den die Adresse nennt: welche zwei Dateien er verbindet, wann der Moment ist, wie der Anker gefunden wurde und
