@@ -137,6 +137,7 @@ export function createTestMarket() {
       enabled: true,
       proposed: false,
       confidence: null,
+      matchingClapCount: null,
     },
   ];
   const diaryEntries: DiaryEntry[] = [

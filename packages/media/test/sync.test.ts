@@ -52,6 +52,11 @@ describe.skipIf(!hasFFmpeg())("Alignment and episodes on a generated field day",
     expect(before.deviceClocks.get(findSource("C0001.MP4").deviceId!)!.offsetMs).toBeNull();
     const proposed = store.listAnchors(sessionId).filter((anchor) => anchor.proposed);
     expect(proposed).toHaveLength(2);
+    // And: each stores how many claps matched, and leaves the note to the researcher
+    expect(proposed.map(({ kind, note, matchingClapCount }) => ({ kind, note, matchingClapCount }))).toEqual([
+      { kind: "clap", note: "", matchingClapCount: 2 },
+      { kind: "clap", note: "", matchingClapCount: 2 },
+    ]);
     // When: one is confirmed
     store.confirmAnchor(proposed[0]!.id);
     // Then: both clips are placed correctly

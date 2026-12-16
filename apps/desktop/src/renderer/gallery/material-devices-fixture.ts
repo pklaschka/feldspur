@@ -67,6 +67,8 @@ export const ANCHORS: AnchorView[] = [
     id: "anchor-1",
     kind: "clap",
     note: "",
+    // The card of the anchor says it: “3 Klatscher passen zusammen”.
+    matchingClapCount: 3,
     conflictDifferenceMs: null,
     // The anchor is the tripod camera's only one, so it is off by what the device says.
     anchorOffsetMs: 167_000,

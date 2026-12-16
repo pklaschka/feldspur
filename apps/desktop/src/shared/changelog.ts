@@ -70,6 +70,8 @@ export const FIELD_LABEL = {
   timestamps_are_utc: "Zeitstempel in UTC",
   /** Whether the date of a session follows its material. */
   is_date_following_material: "Datum aus dem Material",
+  /** How many claps matched for an anchor suggested from claps. */
+  matching_clap_count: "Passende Klatscher",
 } as const satisfies Record<string, string>;
 
 /** A column of the project file that the change log names. */
