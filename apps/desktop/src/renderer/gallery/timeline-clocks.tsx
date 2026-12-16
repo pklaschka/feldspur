@@ -13,14 +13,15 @@ import { VIEW_WITH_ACCEPTED_PROPOSAL, VIEW_WITH_EVERY_CLOCK_SYNCED } from "./tim
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
+/** The row of the camera on the tripod in the table of clocks, whose clock is synced by an anchor. */
+export const TRIPOD_ROW_SELECTOR = "main tbody tr:nth-child(2)";
 /** The row of the phone in the table of clocks, for which a suggestion waits. */
-const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
+export const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
+/** The row of the photos (“Fotos Gehege”) in the table of clocks, whose clock is not synced. */
+export const PHOTOS_ROW_SELECTOR = "main tbody tr:nth-child(4)";
 
 /** “Wie funktioniert das?” in the head of the task panel. */
 const CLOCK_HELP_LINK_SELECTOR = 'main section:last-of-type button[aria-haspopup="dialog"]';
-/** The rows of the table of clocks whose states are shown: the camera on the tripod (synced), the photos (not). */
-const TRIPOD_ROW_SELECTOR = "main tbody tr:nth-child(2)";
-const CAMERA_ROW_SELECTOR = "main tbody tr:nth-child(4)";
 
 /** The audio tracks were compared and the phone's matched no other recording. */
 const VIEW_WITHOUT_PROPOSAL: SessionView = {
@@ -72,11 +73,11 @@ export const TIMELINE_CLOCK_STATES: GalleryState[] = [
     title: "Table of clocks while the offset of a device is typed by hand",
     render: showAfterSteps(
       [
-        { click: `${CAMERA_ROW_SELECTOR} button[aria-haspopup="menu"]` },
-        { click: `${CAMERA_ROW_SELECTOR} [role="menuitem"]` },
-        { type: "103", into: `${CAMERA_ROW_SELECTOR} input` },
+        { click: `${PHOTOS_ROW_SELECTOR} button[aria-haspopup="menu"]` },
+        { click: `${PHOTOS_ROW_SELECTOR} [role="menuitem"]` },
+        { type: "103", into: `${PHOTOS_ROW_SELECTOR} input` },
         // “geht nach”, as in the design.
-        { click: `${CAMERA_ROW_SELECTOR} [role="radiogroup"] label:last-child input` },
+        { click: `${PHOTOS_ROW_SELECTOR} [role="radiogroup"] label:last-child input` },
       ],
       showApp(ROOM),
     ),
