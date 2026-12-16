@@ -173,6 +173,16 @@ export function setSessionView(client: QueryClient, sessionId: string, sessionVi
 
 const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;
 
+/**
+ * Forgets everything the cache holds for a deleted session: its view, its envelopes, and the notes that live only in
+ * the cache (how collecting and the check of the originals ended, why the analysis failed). The broad prefix is meant
+ * here, unlike for invalidating (`invalidateOtherSessionViews`): nothing under it outlives the session, and undo
+ * brings the session back with a fresh view and without notes about runs before the deletion.
+ */
+export function removeSessionQueries(client: QueryClient, sessionId: string): void {
+  client.removeQueries({ queryKey: [SESSION_KEY, sessionId] });
+}
+
 const getEnvelopesKey = (sessionId: string) => [SESSION_KEY, sessionId, "envelopes"] as const;
 
 /**

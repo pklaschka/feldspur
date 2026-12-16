@@ -37,6 +37,7 @@ export {
   setResearchers,
   setSessionView,
   invalidateOtherSessionViews,
+  removeSessionQueries,
 } from "./queries.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";

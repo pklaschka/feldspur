@@ -17,6 +17,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   sagt der Hauptprozess selbst; niemand vergleicht dafür mit einer älteren Ansicht aus dem Zwischenspeicher.
 - `invalidateOtherSessionViews()`: nach einem Schritt, der über den offenen Einsatz hinausreicht (Dateien in einen anderen
   Einsatz, Rückgängig), gelten die Ansichten der anderen Einsätze als veraltet.
+- `removeSessionQueries()`: nach dem Löschen eines Einsatzes fällt alles unter seinem Schlüssel weg, auch die Hinweise,
+  die nur im Zwischenspeicher leben; hier ist das breite Präfix gewollt.
 - `getCollectingQuery()`: das laufende Einsammeln (Fortschritt, „bricht ab“), wie der Hauptprozess es ansagt; einmal
   gefragt, danach hält `followCollecting()` es für die ganze App aktuell (`PlatformProvider`). `getCollectedQuery()`,
   `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging (die Antwort des Hauptprozesses). `keepOtherDay()` räumt die Frage nach einem

@@ -9,7 +9,24 @@ import { toExtraRecord } from "../src/renderer/project/ExtraFields.tsx";
 import { getChanges } from "../src/renderer/project/SessionDetails.tsx";
 import { setLocale, getTimeZones, formatUtcOffset } from "../src/renderer/i18n/index.ts";
 import { getToday } from "../src/renderer/project/today.ts";
-import { findAddedSession } from "../src/renderer/project/useSessions.ts";
+import { findAddedSession, useSessions } from "../src/renderer/project/useSessions.ts";
+import {
+  createFakePlatform,
+  createQueryClient,
+  getAnalysisErrorQuery,
+  getCollectedQuery,
+  getEnvelopesQuery,
+  getFileCheckOutcomeQuery,
+  getSessionViewQuery,
+  PlatformProvider,
+  setAnalysisError,
+  setCollected,
+  setFileCheckOutcome,
+  setSessionView,
+  type Collected,
+  type FileCheckOutcome,
+} from "../src/renderer/platform/index.ts";
+import { mount, interact } from "./ui-render.tsx";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
@@ -465,5 +482,54 @@ describe("deleting a session", () => {
     await click(getDialogButton("Einsatz löschen"));
     expect(history.location.pathname).toBe("/session/s1/material");
     expect(showsUndoMessage("Einsatz gelöscht")).toBe(true);
+  });
+});
+
+describe("the cache after a session is deleted", () => {
+  it("keeps nothing of the deleted session, and everything of the others", async () => {
+    // Given: both sessions have a view, envelopes and the notes that live only in the cache
+    const platform = createFakePlatform({ deleteSession: async () => createProjectWith(S2) });
+    const client = createQueryClient();
+    const getSessionQueryKeys = (sessionId: string) => [
+      getSessionViewQuery(platform, sessionId).queryKey,
+      getEnvelopesQuery(platform, sessionId, 1).queryKey,
+      getCollectedQuery(sessionId).queryKey,
+      getAnalysisErrorQuery(sessionId).queryKey,
+      getFileCheckOutcomeQuery(sessionId).queryKey,
+    ];
+    for (const [sessionId, of] of [
+      ["s1", S1],
+      ["s2", S2],
+    ] as const) {
+      setSessionView(client, sessionId, createView(of));
+      client.setQueryData(getEnvelopesQuery(platform, sessionId, 1).queryKey, {});
+      setCollected(client, sessionId, {} as Collected);
+      setAnalysisError(client, sessionId, new Error("Testfehler"));
+      setFileCheckOutcome(client, sessionId, {} as FileCheckOutcome);
+    }
+    let sessions: ReturnType<typeof useSessions> | null = null;
+    const SessionsProbe = () => {
+      sessions = useSessions();
+      return null;
+    };
+    const { unmount } = await mount(
+      <PlatformProvider platform={platform} queryClient={client}>
+        <SessionsProbe />
+      </PlatformProvider>,
+    );
+
+    // When
+    await interact(() => sessions!.removeMutation.mutate("s1"));
+
+    // Then
+    expect(getSessionQueryKeys("s1").map((queryKey) => client.getQueryData(queryKey))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(getSessionQueryKeys("s2").every((queryKey) => client.getQueryData(queryKey) !== undefined)).toBe(true);
+    unmount();
   });
 });
