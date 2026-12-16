@@ -515,7 +515,7 @@ msgid "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeit
 msgstr "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
 
 #. People of a dataset: button; {personLabel}: the person's name, or “Person 2” before one is typed
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/PersonRow.tsx
 msgid "{personLabel} entfernen"
 msgstr "{personLabel} entfernen"
 
@@ -3617,7 +3617,7 @@ msgid "linear"
 msgstr "linear"
 
 #. Session details: button that copies the project's people into the session
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/AddPersonArea.tsx
 msgid "Liste des Projekts übernehmen"
 msgstr "Liste des Projekts übernehmen"
 
@@ -4313,22 +4313,22 @@ msgid "Pegel wird gemessen …"
 msgstr "Pegel wird gemessen …"
 
 #. People of a dataset: stands for a person without a name yet; {personNumber}: the person's place in the list, from 1
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/PersonRow.tsx
 msgid "Person {personNumber}"
 msgstr "Person {personNumber}"
 
 #. People of a dataset: name of the input
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/PersonRow.tsx
 msgid "Person {personNumber}: Name"
 msgstr "Person {personNumber}: Name"
 
 #. People of a dataset: name of the input for the ORCID iD
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/PersonRow.tsx
 msgid "Person {personNumber}: ORCID iD"
 msgstr "Person {personNumber}: ORCID iD"
 
 #. People of a dataset: button that opens the list of the project's researchers to add one
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/AddPersonArea.tsx
 msgid "Person aus „Forschende“ hinzufügen"
 msgstr "Person aus „Forschende“ hinzufügen"
 

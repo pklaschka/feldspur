@@ -88,9 +88,10 @@ Entwurfs vor den Einträgen fehlen, weil `ui` sie nicht hat (Abweichung).
 
 - `DatasetFields.tsx`: die acht Felder in drei Gruppen, gemeinsam für Projekt und Einsatz. Welche Felder es gibt,
   steht in `packages/media/src/dataset.ts`.
-- `PeopleField.tsx`: Personen als Zeilen mit Name und ORCID iD (Zeilen und ihre Änderungen in `usePersonDrafts.ts`,
-  was an einer Zeile falsch sein kann in `personProblems.ts`). Gespeichert wird ein Text mit einer Person je Zeile.
-  Darunter „Person aus „Forschende“ hinzufügen“ (`AddPersonMenu.tsx`): ein Menü mit den Forschenden des Projekts, das
+- `PeopleField.tsx`: Personen als Zeilen mit Name und ORCID iD (eine Zeile in `PersonRow.tsx`, die Zeilen und ihre
+  Änderungen in `usePersonDrafts.ts`, was an einer Zeile falsch sein kann in `personProblems.ts`). Gespeichert wird
+  ein Text mit einer Person je Zeile. Darunter (`AddPersonArea.tsx`) „Person aus „Forschende“ hinzufügen“
+  (`AddPersonMenu.tsx`): ein Menü mit den Forschenden des Projekts, das
   Name und ORCID iD übernimmt, und „Andere Person eintragen“ für jemanden, der dort nicht steht.
 - `DatasetPreview.tsx`: dieselben Zeilen, die die Ausgabe schreibt (`getDatasetLines`), im Wortlaut der Ausgabe.
 - `SessionDataset.tsx`: der Teil der Einsatzdaten für das, was nur für einen Einsatz gilt. Leere Felder zeigen
