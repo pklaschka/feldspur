@@ -88,6 +88,16 @@ describe("searching the audio tracks for suggestions", () => {
     resetRoomStores();
   });
 
+  it("has a button whose name stays whole, with the words marked that give way where the task panel is narrow", async () => {
+    // Given
+    const app = await openSearchingApp();
+    // Then: the name is the long one, and “Vorschläge suchen” is what is left without the marked words
+    const button = app.getButton(SEARCH)!;
+    const marked = button.querySelector("span[class]")!;
+    expect(marked.textContent).toBe("aus den Tonspuren ");
+    expect(button.textContent!.replace(marked.textContent!, "")).toBe("Vorschläge suchen");
+  });
+
   it("shows a search that already runs when the window opens, as the main process tells it", async () => {
     // Given: the main process is at audio track 2 of 5
     const running: AnalysisRun = { sessionId: SESSION_ID, done: 2, total: 5, fileName: "a.wav", cancelling: false };

@@ -22,6 +22,13 @@
     white-space: nowrap;
   }
 
+  /* “aus den Tonspuren”: left out where the task panel is narrow, so the button reads “Vorschläge suchen”. */
+  .detail {
+    @container (inline-size < 46rem) {
+      display: none;
+    }
+  }
+
   .fileName {
     color: var(--muted);
   }
