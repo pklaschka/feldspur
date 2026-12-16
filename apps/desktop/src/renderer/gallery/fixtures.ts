@@ -4,7 +4,8 @@
  * states.
  */
 import type { CitationInfo, ProjectInfo, ProjectSession, RecentProject, SessionView } from "../../shared/api.ts";
-import { ANCHORS, getSessionPlainDateTimeMs, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
+import { ANCHORS, DEVICES, PROPOSALS } from "./material-devices-fixture.ts";
+import { getSessionPlainDateTimeMs, SOURCES } from "./material-fixture.ts";
 import { toMilliseconds } from "@feldspur/core/time";
 
 /** A session of the sample project, at the zoo in Berlin, without extra fields or dataset details of its own. */
