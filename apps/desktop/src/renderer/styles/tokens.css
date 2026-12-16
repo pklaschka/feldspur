@@ -68,6 +68,10 @@
   --rail-hover: oklch(from var(--rail) calc(l + var(--rail-step)) calc(c + var(--rail-hover-tint)) h);
   --rail-active: oklch(from var(--rail) calc(l + 2 * var(--rail-step)) calc(c + var(--rail-tint)) h);
   --shadow: 30 32 24;
+  /* The ground a picture or video lies on where it does not fill its frame, and words on that ground: dark in either
+     scheme, as a screen is. */
+  --picture-ground: oklch(26.1% 0.01 var(--hue-paper));
+  --picture-ground-ink: oklch(98.8% 0.005 var(--hue-paper));
   /* Motion: durations and curves of all building blocks (ui/README.md). */
   --motion-fast: 100ms; /* hover, press, switch */
   --motion: 150ms; /* menu, tooltip, toast: appear and leave */
@@ -189,6 +193,8 @@
     --rail-step: 0.06;
     --rail-tint: 0.03;
     --shadow: 0 0 0;
+    /* Darker than the sheet the picture stands on. */
+    --picture-ground: oklch(14% 0.006 var(--hue-paper));
     /* The same hues, lightened for the dark ground (contrast at least 7:1). */
     --session-transcript-plain-time-color: #a9b2b7;
     --session-transcript-card-color: #a3b0b5;

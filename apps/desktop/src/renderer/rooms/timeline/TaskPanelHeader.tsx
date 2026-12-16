@@ -43,14 +43,15 @@ export interface TaskPanelHeaderProps {
  * wait for a sync; “Tagebuch” and “Zu entscheiden” not yet to be chosen), the tools it is given (“Alle eindeutigen
  * übernehmen” while two clear suggestions wait, the search for suggestions), “Wie funktioniert das?” with its
  * explanation, and the button that folds the task panel to this line. While a suggestion or a set anchor is listened
- * to, no tab is chosen and the title “Zur Kontrolle anhören” stands in place of the tools.
+ * to, no tab is chosen, the title “Zur Kontrolle anhören” stands in place of the tools, and help and folding follow
+ * right after its quiet word, as in the design.
  */
 export function TaskPanelHeader(props: TaskPanelHeaderProps) {
   const { t } = useLingui();
   const helpId = useId();
   const { openClockCount, isCollapsed, bodyId, onShowClocks } = props;
   return (
-    <header className={styles.taskPanelHeader}>
+    <header className={styles.taskPanelHeader} data-listening={onShowClocks !== null || undefined}>
       <Segmented
         label={t({ comment: "Name of the tabs in the task panel of the room “Zeitachse”", message: "Aufgabe" })}
         value={onShowClocks ? null : "clocks"}

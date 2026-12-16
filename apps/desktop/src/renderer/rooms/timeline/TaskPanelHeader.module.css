@@ -11,13 +11,20 @@
     padding: var(--space-2) var(--space-3);
   }
 
-  /* Help and folding stay together at the right end, also on a line of their own. */
+  /*
+   * Help and folding stay together at the right end, also on a line of their own. While two recordings are listened
+   * to, they follow the title and its quiet word right away.
+   */
   .end {
     display: flex;
     flex: none;
     align-items: center;
     gap: var(--space-3);
     margin-inline-start: auto;
+
+    [data-listening] > & {
+      margin-inline-start: 0;
+    }
   }
 
   /* The explanation hangs below its link (`DeviceClockHelp.module.css`). */

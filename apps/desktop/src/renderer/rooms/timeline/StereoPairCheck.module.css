@@ -20,7 +20,7 @@
     max-inline-size: 100%;
     overflow: hidden;
     border-radius: var(--radius-control);
-    background-color: var(--ink);
+    background-color: var(--picture-ground);
 
     & .video {
       display: block;

@@ -200,8 +200,9 @@ rund 350 Pixel. Der Raum richtet sich nach dem Platz, den seine Teile haben, nic
 - Die Seitenleiste nimmt höchstens 42 % der Breite des Raums, zwischen 272 und 360 Pixeln (`FileInspector.module.css`).
 - Die Leiste über den Spuren bricht um; Zeichenerklärung und Zoom bleiben zusammen (`TimelineToolbar.module.css`).
 - Im Kopf des Arbeitsbereichs brechen die Werkzeuge unter die Reiter um; „Wie funktioniert das?“ und der Knopf zum
-  Einklappen bleiben zusammen am rechten Ende. Unter 52rem heißt der Knopf „Vorschläge suchen“: Die Worte „aus den
-  Tonspuren“ sind im Text markiert und fallen weg, der Name im Quelltext bleibt ganz (`AnalysisSearch`).
+  Einklappen bleiben zusammen am rechten Ende (beim Anhören stehen sie wie im Entwurf gleich hinter dem Hinweis).
+  Unter 52rem heißt der Knopf „Vorschläge suchen“: Die Worte „aus den Tonspuren“ sind im Text markiert und fallen
+  weg, der Name im Quelltext bleibt ganz (`AnalysisSearch`).
 - Die Uhrentabelle wird unter 44rem zu Blöcken: Name und Abweichung in einer Zeile, darunter der Abgleich und die
   Knöpfe. Nichts fällt weg; Tabelle, Zeilen und Zellen bleiben für Screenreader, was sie sind
   (`DeviceClockTable.module.css`).
