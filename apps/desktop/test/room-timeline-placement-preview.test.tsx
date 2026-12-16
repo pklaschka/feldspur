@@ -274,8 +274,8 @@ describe("the time axis while a clock changes", () => {
     const movingItems = [
       ...getTrackElement("Handy Testperson A").querySelectorAll<HTMLElement>("[data-moving-into-place]"),
     ];
-    expect(movingItems.map((item) => item.style.getPropertyValue("--previous-start"))).toEqual(
-      ghosts.map((ghost) => ghost.style.getPropertyValue("--start")),
+    expect(movingItems.map((item) => item.style.getPropertyValue("--previous-start-axis-fraction"))).toEqual(
+      ghosts.map((ghost) => ghost.style.getPropertyValue("--start-axis-fraction")),
     );
     expect(getTrackElement("Kamera Stativ").querySelector("[data-moving-into-place]")).toBeNull();
   });

@@ -12,7 +12,7 @@
     container-type: inline-size;
   }
 
-  .line {
+  .headerLine {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -21,7 +21,7 @@
 
   /* What says which session this is. Its parts differ in size and typeface, so they share the baseline of their text
      instead of their middle; the tools beside them stay centred on the line. */
-  .identity {
+  .sessionIdentity {
     display: flex;
     flex: 1;
     align-items: baseline;
@@ -29,7 +29,7 @@
     min-inline-size: 0;
   }
 
-  .date {
+  .sessionDate {
     flex: none;
     color: var(--muted);
     font-family: var(--font-reading);
@@ -37,7 +37,7 @@
     font-style: italic;
   }
 
-  .place {
+  .sessionPlace {
     flex: 0 1 auto;
     min-inline-size: 0;
     overflow: hidden;
@@ -51,7 +51,7 @@
    * word has to sit on the line of the name, so the button's one row of content is centred as a row
    * (`align-content`, which needs `wrap`) and the word gives the baseline inside it.
    */
-  .details {
+  .detailsButton {
     flex-wrap: wrap;
     align-content: center;
     align-items: baseline;
@@ -61,7 +61,7 @@
     }
   }
 
-  .rooms {
+  .roomBar {
     /* Always as tall as the row with “Weiter zu …” (a button and the room below it), so the last room, which has no
        button, does not make the header jump. */
     --height: calc(var(--control-height) + var(--space-2));
@@ -74,9 +74,9 @@
     margin-block-start: var(--space-2);
   }
 
-  .tabs {
+  .roomTabs {
     /* The underline of the open tab: stronger than a border, so it reads as “here”. */
-    --underline: 2.5px;
+    --underline-width: 2.5px;
 
     position: relative;
     display: flex;
@@ -90,22 +90,22 @@
       inset-block-end: 0;
       inset-inline-start: anchor(self-start);
       inset-inline-end: anchor(self-end);
-      border-block-end: var(--underline) solid var(--accent);
+      border-block-end: var(--underline-width) solid var(--accent);
       transition: inset var(--motion) var(--ease-out);
     }
   }
 
-  .tab {
+  .roomTab {
     /* Narrower in a small window, so tabs and “Weiter zu …” still share one row at 900 px. */
     --padding-min: 8px;
     --padding-max: 14px;
-    --padding-share: 1.1vw;
+    --padding-preferred: 1.1vw;
 
     position: relative;
     display: grid;
     border-start-start-radius: var(--radius-control);
     border-start-end-radius: var(--radius-control);
-    padding: var(--space-2) clamp(var(--padding-min), var(--padding-share), var(--padding-max));
+    padding: var(--space-2) clamp(var(--padding-min), var(--padding-preferred), var(--padding-max));
     color: var(--ink-2);
     font-size: var(--text-body);
     white-space: nowrap;
@@ -138,7 +138,7 @@
   }
 
   /* “Weiter zu …”: at the right, on the line of the tabs. */
-  .onward {
+  .onwardButton {
     margin-block-end: var(--space-2);
     margin-inline-start: auto;
   }

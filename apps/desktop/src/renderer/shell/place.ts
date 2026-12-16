@@ -42,11 +42,11 @@ export function findPlace(address: AddressInFrame, project: ProjectInfo): Place 
   if (segments[0] === "project") {
     // A place remembered before the parts had their own addresses.
     if (segments.length === 1) return { to: "/project/dataset" };
-    const [, part, ...rest] = segments;
-    return part !== undefined && isProjectPart(part) && rest.length === 0 ? { to: `/project/${part}` } : null;
+    const [, part, ...restSegments] = segments;
+    return part !== undefined && isProjectPart(part) && restSegments.length === 0 ? { to: `/project/${part}` } : null;
   }
-  const [section, sessionId, room] = segments;
-  if (section !== "session" || !sessionId || !room) return null;
+  const [firstSegment, sessionId, room] = segments;
+  if (firstSegment !== "session" || !sessionId || !room) return null;
   const roomEntry = findRoom(room);
   if (!project.sessions.some((session) => session.id === sessionId) || !roomEntry) return null;
   // Only a room that works on one file keeps it; elsewhere `?source=` marks something inside the place.
@@ -84,23 +84,24 @@ function getLastPlaceAddress(lastPlace: LastPlace): AddressInFrame {
  * @param recentProjects The recent list, whose entry for the project holds the place (`RecentProject.lastPlace`).
  */
 export function getStartPlace(project: ProjectInfo, recentProjects: readonly RecentProject[]): Place {
-  const lastPlace = recentProjects.find((entry) => entry.path === project.path)?.lastPlace;
+  const lastPlace = recentProjects.find((recentProject) => recentProject.path === project.path)?.lastPlace;
   return (lastPlace && findPlace(getLastPlaceAddress(lastPlace), project)) ?? { to: "/overview" };
 }
 
 /** Width of the bar in CSS pixels: narrowest, widest and the one it starts with (as in the design). */
 export const RAIL_WIDTH = { min: 176, max: 360, initial: 216 } as const;
 
-const RAIL_KEY = "feldspur.railWidth";
+/** Where the width of the bar is remembered on this machine (`localStorage`). */
+const RAIL_WIDTH_STORAGE_KEY = "feldspur.railWidth";
 
 /** The remembered width of the bar, kept inside its limits. */
 export function getStoredRailWidth(): number {
-  const stored = Number(readStored(RAIL_KEY));
-  if (!Number.isFinite(stored) || stored <= 0) return RAIL_WIDTH.initial;
-  return Math.max(RAIL_WIDTH.min, Math.min(RAIL_WIDTH.max, Math.round(stored)));
+  const storedRailWidth = Number(readStored(RAIL_WIDTH_STORAGE_KEY));
+  if (!Number.isFinite(storedRailWidth) || storedRailWidth <= 0) return RAIL_WIDTH.initial;
+  return Math.max(RAIL_WIDTH.min, Math.min(RAIL_WIDTH.max, Math.round(storedRailWidth)));
 }
 
 /** Remembers the width of the bar on this machine. */
-export function storeRailWidth(width: number): void {
-  writeStored(RAIL_KEY, String(width));
+export function storeRailWidth(railWidth: number): void {
+  writeStored(RAIL_WIDTH_STORAGE_KEY, String(railWidth));
 }

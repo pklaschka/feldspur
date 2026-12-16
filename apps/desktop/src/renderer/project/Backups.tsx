@@ -29,10 +29,10 @@ const NEWEST_BACKUPS_SHOWN = 6;
 function useBackups() {
   const { t } = useLingui();
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   const query = getBackupsQuery(platform);
   const { data: overview, error } = useQuery(query);
-  const createMutation = useMutation({
+  const createBackupMutation = useMutation({
     mutationFn: () => platform.createBackup(),
     onSuccess: (backupPath) => {
       showToast({
@@ -41,11 +41,11 @@ function useBackups() {
           message: `Gesichert: ${backupPath}`,
         }),
       });
-      return client.invalidateQueries({ queryKey: query.queryKey, exact: true });
+      return queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
     },
   });
-  const showFolderMutation = useMutation({ mutationFn: () => platform.showBackupFolder() });
-  return { overview, error, createMutation, showFolderMutation };
+  const showBackupFolderMutation = useMutation({ mutationFn: () => platform.showBackupFolder() });
+  return { overview, error, createBackupMutation, showBackupFolderMutation };
 }
 
 /**
@@ -56,8 +56,8 @@ function useBackups() {
  * backups itself.
  */
 export function Backups() {
-  const { overview, error, createMutation, showFolderMutation } = useBackups();
-  const shownError = error ?? createMutation.error ?? showFolderMutation.error;
+  const { overview, error, createBackupMutation, showBackupFolderMutation } = useBackups();
+  const shownError = error ?? createBackupMutation.error ?? showBackupFolderMutation.error;
   // A section of the page without a name of its own: the sheet inside is the named region.
   return (
     <section className={styles.backups}>
@@ -65,7 +65,7 @@ export function Backups() {
       {shownError && <ErrorNote error={shownError} />}
       {overview?.lastError && <ErrorNote error={restoreFromWire(overview.lastError)} />}
       <WithAside
-        aside={overview && <HowItWorks overview={overview} />}
+        aside={overview && <BackupScheduleNote overview={overview} />}
         note={<Trans>Eine Sicherung öffnet sich immer als Kopie. Dein Projekt wird dabei nie überschrieben.</Trans>}
       >
         <Sheet
@@ -78,16 +78,16 @@ export function Backups() {
               <Button
                 size="sm"
                 icon="folder"
-                disabled={showFolderMutation.isPending}
-                onClick={() => showFolderMutation.mutate()}
+                disabled={showBackupFolderMutation.isPending}
+                onClick={() => showBackupFolderMutation.mutate()}
               >
                 <Trans comment="Button that shows the folder with the backups in the file manager">Ordner zeigen</Trans>
               </Button>
               <Button
                 size="sm"
                 variant="primary"
-                disabled={createMutation.isPending}
-                onClick={() => createMutation.mutate()}
+                disabled={createBackupMutation.isPending}
+                onClick={() => createBackupMutation.mutate()}
               >
                 <Trans comment="Button that writes a backup by hand right away, into the backup folder">
                   Jetzt sichern
@@ -110,11 +110,11 @@ export function Backups() {
 function BackupList(props: { overview: BackupOverview }) {
   const { t } = useLingui();
   const [showsOlder, setShowsOlder] = useState(false);
-  const backupRows = useRef<HTMLTableSectionElement>(null);
+  const backupRowsRef = useRef<HTMLTableSectionElement>(null);
   const { backups } = props.overview;
   if (backups.length === 0) {
     return (
-      <p className={styles.none}>
+      <p className={styles.noBackupsSentence}>
         <Trans>Noch keine Sicherungen. Die erste entsteht beim nächsten Schließen oder nach 30 Minuten Arbeit.</Trans>
       </p>
     );
@@ -124,7 +124,7 @@ function BackupList(props: { overview: BackupOverview }) {
   const showOlder = () => {
     // The button goes once the older rows are there; focus moves on to the first of them instead of to the page.
     flushSync(() => setShowsOlder(true));
-    backupRows.current?.children[NEWEST_BACKUPS_SHOWN]?.querySelector("button")?.focus();
+    backupRowsRef.current?.children[NEWEST_BACKUPS_SHOWN]?.querySelector("button")?.focus();
   };
   return (
     <div className={styles.list}>
@@ -136,7 +136,7 @@ function BackupList(props: { overview: BackupOverview }) {
         })}
       >
         <BackupListHeader />
-        <tbody ref={backupRows}>
+        <tbody ref={backupRowsRef}>
           {shownBackups.map((backup) => (
             <BackupRow key={backup.path} backup={backup} />
           ))}
@@ -206,7 +206,7 @@ function BackupRow(props: { backup: ListedBackup }) {
   const { backup } = props;
   return (
     <tr className={styles.backupRow}>
-      <th scope="row" className={styles.when}>
+      <th scope="row" className={styles.createdAt}>
         {formatDateTime(backup.createdAt, i18n.locale)}
       </th>
       <td>
@@ -226,14 +226,14 @@ function BackupRow(props: { backup: ListedBackup }) {
 }
 
 /** The box beside the list: when Feldspur backs up, how many stay, and in which folder they lie. */
-function HowItWorks(props: { overview: BackupOverview }) {
+function BackupScheduleNote(props: { overview: BackupOverview }) {
   const { i18n } = useLingui();
   const { overview } = props;
   const keptCount = overview.keepAutomatic;
   const lastBackupDateTime = overview.lastAutomaticAt && formatDateTime(overview.lastAutomaticAt, i18n.locale);
   return (
     <Sheet quiet heading={<Trans comment="Heading of the note on how backups work">So sichert Feldspur</Trans>}>
-      <div className={styles.how}>
+      <div className={styles.backupSchedule}>
         <p>
           <Trans>
             Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung
@@ -246,13 +246,13 @@ function HowItWorks(props: { overview: BackupOverview }) {
           </Trans>
         </p>
         {lastBackupDateTime && (
-          <p className={styles.last}>
+          <p className={styles.lastAutomaticBackup}>
             <Trans comment="Backups: {lastBackupDateTime}: date and time of the last automatic backup">
               Zuletzt automatisch gesichert: {lastBackupDateTime}
             </Trans>
           </p>
         )}
-        <p className={styles.folder}>
+        <p className={styles.backupFolder}>
           <Icon name="folder" />
           {/* The visible line is the path alone; for screen readers it says what the path is. */}
           <span data-visually-hidden>

@@ -13,7 +13,7 @@ import {
   getCalendarDays,
   getPlainDateTimeMsAt,
   formatFromDayStartMsLabel,
-  placeGroups,
+  groupSessionsByPlace,
   getAxisPercent,
 } from "../src/renderer/project/calendar.ts";
 import { click, closeApps, createSessionView, openApp, settle } from "./shell-app.tsx";
@@ -46,7 +46,7 @@ const getStatuses = () =>
 describe("arithmetic of the field calendar", () => {
   it("groups the sessions by place, in the order of each place's first day, those without a place last", () => {
     const createSessionAt = (place: string, date: string) => ({ ...FIRST, place, date });
-    const groups = placeGroups([
+    const groups = groupSessionsByPlace([
       createSessionAt("", "2026-09-01"),
       createSessionAt("Zoo", "2026-09-02"),
       createSessionAt("Hafen", "2026-09-03"),

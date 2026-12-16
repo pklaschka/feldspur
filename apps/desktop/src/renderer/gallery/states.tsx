@@ -109,7 +109,7 @@ export const STATES: readonly GalleryState[] = [
     group: "project",
     title: "Start: a recent project cannot be opened",
     render: showAfterSteps(
-      [{ click: "main [data-row]" }],
+      [{ click: "main [data-project-row]" }],
       showApp("/", {
         currentProject: async () => null,
         openRecent: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
@@ -215,7 +215,7 @@ export const STATES: readonly GalleryState[] = [
         versionDoi: {
           doi: "10.5281/zenodo.24290000",
           url: "https://zenodo.org/records/24290000",
-          checkedAt: "2026-12-08T09:00:00",
+          checkedAt: "2026-12-08T09:00:00Z",
         },
       }),
     }),

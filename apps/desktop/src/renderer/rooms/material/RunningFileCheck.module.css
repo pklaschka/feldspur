@@ -6,17 +6,17 @@
     padding: var(--space-3) var(--space-4);
   }
 
-  .state {
+  .statusLine {
     font-variant-numeric: tabular-nums;
   }
 
   /* The file in hand, after the sentence; a long name breaks anywhere. */
-  .file {
+  .fileInHand {
     color: var(--ink-2);
     overflow-wrap: anywhere;
   }
 
-  .aside {
+  .readOnlyNote {
     color: var(--muted);
     font-size: var(--text-small);
   }

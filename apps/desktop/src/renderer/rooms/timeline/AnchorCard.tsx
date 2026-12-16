@@ -233,19 +233,19 @@ function AnchoredClockSentence({ device, sessionView }: { device: DeviceView | n
   const { kind, aheadOfReferenceMs } = getDeviceClockState(device, sessionView);
   if (kind !== "synced" || aheadOfReferenceMs === null) return null;
   const deviceLabel = device.label;
-  const offset = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
+  const clockOffsetDigits = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
   return (
     <p className={styles.consequence}>
-      {/* lingui-set comment="On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front" */}
+      {/* lingui-set comment="On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {clockOffsetDigits}: how far its clock is off, m:ss, with whole days in front" */}
       {aheadOfReferenceMs === 0 ? (
         <Trans>Daraus folgt: {deviceLabel} geht richtig.</Trans>
       ) : aheadOfReferenceMs < 0 ? (
         <Trans>
-          Daraus folgt: {deviceLabel} geht {offset} nach.
+          Daraus folgt: {deviceLabel} geht {clockOffsetDigits} nach.
         </Trans>
       ) : (
         <Trans>
-          Daraus folgt: {deviceLabel} geht {offset} vor.
+          Daraus folgt: {deviceLabel} geht {clockOffsetDigits} vor.
         </Trans>
       )}
       {/* lingui-reset */}

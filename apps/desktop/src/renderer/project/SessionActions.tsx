@@ -15,7 +15,7 @@ import { useErrorToast } from "../errors/index.ts";
 import { DeleteSession } from "./DeleteSession.tsx";
 import { SessionDetails } from "./SessionDetails.tsx";
 import { getToday } from "./today.ts";
-import { findAddedSession, useSessions } from "./useSessions.ts";
+import { findAddedSessionId, useSessionMutations } from "./useSessionMutations.ts";
 
 /** What can be asked for a session; each takes the session's id. */
 export interface SessionActions {
@@ -39,6 +39,7 @@ export interface SessionActions {
   finishNewSession: (patch: SessionPatch) => void;
 }
 
+/** Carries the session actions from `SessionActionsProvider` to `useSessionActions`; `null` outside the provider. */
 const SessionActionsContext = createContext<SessionActions | null>(null);
 
 /**
@@ -55,7 +56,7 @@ export function useSessionActions(): SessionActions {
 
 /** The keys of the dialogs about one session, one per dialog; at most one is open. */
 const SESSION_DIALOG_KEYS = {
-  /** “Einsatzdetails”: name, date, place and who was there. */
+  /** “Einsatzdaten”: name, date, place and who was there. */
   sessionDetailsDialog: "sessionDetailsDialog",
   /** The question before a session is deleted. */
   deleteSessionDialog: "deleteSessionDialog",
@@ -63,7 +64,7 @@ const SESSION_DIALOG_KEYS = {
 
 /** The dialog that is open and the session it is about. */
 interface ShownSessionDialog {
-  kind: keyof typeof SESSION_DIALOG_KEYS;
+  dialogKey: keyof typeof SESSION_DIALOG_KEYS;
   sessionId: string;
 }
 
@@ -91,20 +92,20 @@ function useNewSessionInHeader(project: ProjectInfo) {
   const { t } = useLingui();
   const showErrorToast = useErrorToast();
   const navigate = useNavigate();
-  const { createMutation, updateMutation } = useSessions();
+  const { createSessionMutation, updateSessionMutation } = useSessionMutations();
   const [newSessionId, setNewSessionId] = useState<string | null>(null);
   const createNewSession = () => {
     // A second press while the first is on its way would create two sessions.
-    if (createMutation.isPending) return;
+    if (createSessionMutation.isPending) return;
     const title = t({
       comment: "Name a session gets when it is created, until it is named in the header",
       message: "Neuer Einsatz",
     });
-    createMutation.mutate(
+    createSessionMutation.mutate(
       { title, plainDateString: getToday(), place: "" },
       {
         onSuccess: (projectWithNewSession) => {
-          const sessionId = findAddedSession(project, projectWithNewSession);
+          const sessionId = findAddedSessionId(project, projectWithNewSession);
           if (!sessionId) return;
           setNewSessionId(sessionId);
           // The session's address without a room: the router opens its first room.
@@ -117,7 +118,7 @@ function useNewSessionInHeader(project: ProjectInfo) {
   // Here, not in the header's fields: they are gone before the answer comes, and with them a mutation's callbacks.
   const finishNewSession = (patch: SessionPatch) => {
     if (newSessionId && Object.keys(patch).length > 0)
-      updateMutation.mutate({ sessionId: newSessionId, patch }, { onError: showErrorToast });
+      updateSessionMutation.mutate({ sessionId: newSessionId, patch }, { onError: showErrorToast });
     setNewSessionId(null);
   };
   return { createNewSession, newSessionId, finishNewSession };
@@ -138,14 +139,15 @@ export function SessionActionsProvider(props: { project: ProjectInfo; children: 
   const { createNewSession, newSessionId, finishNewSession } = useNewSessionInHeader(props.project);
   const closeDialog = () => setShownDialog(null);
   // The session a dialog is about; it may have gone meanwhile (deleted, or undone in another step).
-  const findSession = (id: string | undefined) => props.project.sessions.find((session) => session.id === id);
+  const findSession = (sessionId: string | undefined) =>
+    props.project.sessions.find((session) => session.id === sessionId);
   const dialogSession = findSession(shownDialog?.sessionId);
   // Only a session that exists: the address may name one that was deleted.
   const currentSessionId = findSession(addressedSessionId)?.id;
 
   const sessionActions: SessionActions = {
-    openDetails: (sessionId) => setShownDialog({ kind: "sessionDetailsDialog", sessionId }),
-    askToDelete: (sessionId) => setShownDialog({ kind: "deleteSessionDialog", sessionId }),
+    openDetails: (sessionId) => setShownDialog({ dialogKey: "sessionDetailsDialog", sessionId }),
+    askToDelete: (sessionId) => setShownDialog({ dialogKey: "deleteSessionDialog", sessionId }),
     startRenaming: (sessionId) => {
       setRenamingSessionId(sessionId);
       if (sessionId !== addressedSessionId) openSessionInSameRoom(sessionId);
@@ -176,12 +178,12 @@ export function SessionActionsProvider(props: { project: ProjectInfo; children: 
     <SessionActionsContext value={sessionActions}>
       {props.children}
       <SessionDetails
-        session={shownDialog?.kind === "sessionDetailsDialog" ? dialogSession : undefined}
+        session={shownDialog?.dialogKey === "sessionDetailsDialog" ? dialogSession : undefined}
         onClose={closeDialog}
-        onDelete={(sessionId) => setShownDialog({ kind: "deleteSessionDialog", sessionId })}
+        onDelete={(sessionId) => setShownDialog({ dialogKey: "deleteSessionDialog", sessionId })}
       />
       <DeleteSession
-        session={shownDialog?.kind === "deleteSessionDialog" ? dialogSession : undefined}
+        session={shownDialog?.dialogKey === "deleteSessionDialog" ? dialogSession : undefined}
         onClose={closeDialog}
         onDeleted={(sessionId) => {
           closeDialog();

@@ -3,7 +3,7 @@
  * was copied, and at the foot what the numbers are.
  */
 @layer app {
-  .none {
+  .noChosenSessionNote {
     color: var(--ink-2);
   }
 
@@ -15,7 +15,7 @@
   }
 
   /* The sentence that names Feldspur and its version, as it goes into the methods section. */
-  .software {
+  .softwareLine {
     /* A line of the sentence on the software, a little longer than explaining text: it holds names and a DOI. */
     --width: 75ch;
 
@@ -25,14 +25,14 @@
     overflow-wrap: anywhere;
   }
 
-  .copy {
+  .copyButtons {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-2);
   }
 
-  .copied {
+  .copyStatus {
     margin-block-end: var(--space-2);
     color: var(--good);
     font-size: var(--text-small);
@@ -51,11 +51,11 @@
     }
   }
 
-  .empty {
+  .emptyTableCell {
     color: var(--muted);
   }
 
-  .foot {
+  .footer {
     /* The note below the figures. */
     --width: 78ch;
 

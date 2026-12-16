@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { ProjectSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { Button, Dialog } from "../ui/index.ts";
-import { useSessions } from "./useSessions.ts";
+import { useSessionMutations } from "./useSessionMutations.ts";
 
 /**
  * The dialog that asks before a session is deleted. It says what goes with the session (sources, time evidence,
@@ -23,14 +23,14 @@ export function DeleteSession(props: {
   onDeleted: (sessionId: string) => void;
 }) {
   const { t } = useLingui();
-  const { removeMutation } = useSessions();
+  const { deleteSessionMutation } = useSessionMutations();
   const { session } = props;
   // While the dialog closes, it still names the session it asked about.
   const [last, setLast] = useState(session);
   if (session && session !== last) setLast(session);
-  const title = (session ?? last)?.title ?? "";
+  const sessionTitle = (session ?? last)?.title ?? "";
   const leave = () => {
-    removeMutation.reset();
+    deleteSessionMutation.reset();
     props.onClose();
   };
   return (
@@ -39,8 +39,8 @@ export function DeleteSession(props: {
       onClose={leave}
       size="sm"
       title={t({
-        comment: "Heading of the question before deleting a session; {title}: its name",
-        message: `Einsatz „${title}“ löschen?`,
+        comment: "Heading of the question before deleting a session; {sessionTitle}: its name",
+        message: `Einsatz „${sessionTitle}“ löschen?`,
       })}
       description={
         <Trans>
@@ -56,9 +56,9 @@ export function DeleteSession(props: {
           </Button>
           <Button
             variant="primary"
-            disabled={removeMutation.isPending}
+            disabled={deleteSessionMutation.isPending}
             onClick={() =>
-              session && removeMutation.mutate(session.id, { onSuccess: () => props.onDeleted(session.id) })
+              session && deleteSessionMutation.mutate(session.id, { onSuccess: () => props.onDeleted(session.id) })
             }
           >
             <Trans comment="Button that confirms deleting the session">Einsatz löschen</Trans>
@@ -66,7 +66,7 @@ export function DeleteSession(props: {
         </>
       }
     >
-      {removeMutation.error && <ErrorNote error={removeMutation.error} />}
+      {deleteSessionMutation.error && <ErrorNote error={deleteSessionMutation.error} />}
     </Dialog>
   );
 }

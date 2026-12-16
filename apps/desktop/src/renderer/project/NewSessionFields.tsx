@@ -11,10 +11,10 @@ import styles from "./NewSessionFields.module.css";
 
 /** What changed in the fields against the session as it was created; a name left empty keeps the old one. */
 function getNamingPatch(form: HTMLFormElement, session: ProjectSession): SessionPatch {
-  const fields = new FormData(form);
-  const title = String(fields.get("title") ?? "").trim();
-  const plainDateString = String(fields.get("date") ?? "");
-  const place = String(fields.get("place") ?? "").trim();
+  const formData = new FormData(form);
+  const title = String(formData.get("title") ?? "").trim();
+  const plainDateString = String(formData.get("date") ?? "");
+  const place = String(formData.get("place") ?? "").trim();
   return {
     ...(title && title !== session.title ? { title } : undefined),
     ...(plainDateString && plainDateString !== session.date ? { date: plainDateString } : undefined),
@@ -36,16 +36,16 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
   const { session } = props;
   const { finishNewSession } = useSessionActions();
   // Enter and leaving save what changed; Esc (no form) keeps the session as it was created.
-  const finish = (form: HTMLFormElement | null) => finishNewSession(form ? getNamingPatch(form, session) : {});
-  const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+  const finishNaming = (form: HTMLFormElement | null) => finishNewSession(form ? getNamingPatch(form, session) : {});
+  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
     if (event.nativeEvent.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
     event.preventDefault();
     props.onFinishedByKey();
-    finish(event.key === "Enter" ? event.currentTarget : null);
+    finishNaming(event.key === "Enter" ? event.currentTarget : null);
   };
   // Moving between the fields keeps them; only leaving all of them saves.
-  const onBlur = (event: FocusEvent<HTMLFormElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) finish(event.currentTarget);
+  const handleBlur = (event: FocusEvent<HTMLFormElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) finishNaming(event.currentTarget);
   };
   return (
     <form
@@ -54,8 +54,8 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
         comment: "Name of the fields in the header of a session just created",
         message: "Neuer Einsatz",
       })}
-      onKeyDown={onKeyDown}
-      onBlur={onBlur}
+      onKeyDown={handleKeyDown}
+      onBlur={handleBlur}
       onSubmit={(event) => event.preventDefault()}
     >
       {/* The page keeps its heading while the name is a field. */}
@@ -63,7 +63,7 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
       <TextInput
         name="title"
         autoFocus
-        className={styles.title}
+        className={styles.titleInput}
         aria-label={t({
           comment: "Name of the text field for the name of a session just created, in the header",
           message: "Name des Einsatzes",
@@ -86,7 +86,7 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
           placeholder={t({ comment: "New session in the header: placeholder of the place", message: "freiwillig" })}
         />
       </SmallField>
-      <p className={styles.hint}>
+      <p className={styles.namingHint}>
         {t`Gib dem Einsatz einen Namen. Alles andere kannst du später unter „Einsatzdaten“ nachtragen.`}
       </p>
     </form>
@@ -96,8 +96,8 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
 /** A small field in the header with its label above it, so the label stays when the field has a value. */
 function SmallField(props: { label: string; children: ReactNode }) {
   return (
-    <label className={styles.field}>
-      <span className={styles.label}>{props.label}</span>
+    <label className={styles.smallField}>
+      <span className={styles.smallFieldLabel}>{props.label}</span>
       {props.children}
     </label>
   );

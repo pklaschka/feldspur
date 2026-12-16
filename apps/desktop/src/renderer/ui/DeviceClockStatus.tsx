@@ -21,9 +21,9 @@ export interface DeviceClockStatusProps {
  */
 export function DeviceClockStatus({ deviceClockState, showAnchorIcon = false }: DeviceClockStatusProps) {
   const { i18n } = useLingui();
-  const { kind, anchors } = deviceClockState;
+  const { kind, anchors: anchorCount } = deviceClockState;
   const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;
-  const offset = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
+  const clockOffsetDigits = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
   if (kind === "none") return null;
   if (kind === "reference") {
     return (
@@ -41,41 +41,50 @@ export function DeviceClockStatus({ deviceClockState, showAnchorIcon = false }: 
       </Badge>
     );
   }
-  if (kind === "proposed") {
-    return (
-      <Badge tone="warn">
-        {aheadOfReferenceMs < 0 ? (
-          <Trans comment="Badge: the audio analysis suggests the device's clock runs behind by {offset} (m:ss)">
-            Vorschlag: {offset} nach
-          </Trans>
-        ) : (
-          <Trans comment="Badge: the audio analysis suggests the device's clock runs ahead by {offset} (m:ss)">
-            Vorschlag: {offset} vor
-          </Trans>
-        )}
-      </Badge>
-    );
-  }
+  if (kind === "proposed") return <ProposedOffsetBadge aheadOfReferenceMs={aheadOfReferenceMs} />;
   return (
     <span className={styles.deviceClockStatus}>
       {aheadOfReferenceMs === 0 ? (
         <Trans comment="A device's clock shows the same time as the reference clock">geht richtig</Trans>
       ) : aheadOfReferenceMs < 0 ? (
-        <Trans comment="A device's clock runs behind the reference clock by {offset} (m:ss)">geht {offset} nach</Trans>
+        <Trans comment="A device's clock runs behind the reference clock by {clockOffsetDigits} (m:ss)">
+          geht {clockOffsetDigits} nach
+        </Trans>
       ) : (
-        <Trans comment="A device's clock runs ahead of the reference clock by {offset} (m:ss)">geht {offset} vor</Trans>
+        <Trans comment="A device's clock runs ahead of the reference clock by {clockOffsetDigits} (m:ss)">
+          geht {clockOffsetDigits} vor
+        </Trans>
       )}
-      {anchors > 0 && (
+      {anchorCount > 0 && (
         <span className={styles.anchors}>
           {showAnchorIcon ? <Icon name="anchor" /> : "·"}
           <Plural
             comment="How many anchors tie a device's recordings to other recordings"
-            value={anchors}
+            value={anchorCount}
             one="# Anker"
             other="# Anker"
           />
         </span>
       )}
     </span>
+  );
+}
+
+/** The badge of a clock offset the audio analysis suggests: “Vorschlag: 2:47 vor”. */
+function ProposedOffsetBadge({ aheadOfReferenceMs }: { aheadOfReferenceMs: number }) {
+  const { i18n } = useLingui();
+  const clockOffsetDigits = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
+  return (
+    <Badge tone="warn">
+      {aheadOfReferenceMs < 0 ? (
+        <Trans comment="Badge: the audio analysis suggests the device's clock runs behind by {clockOffsetDigits} (m:ss)">
+          Vorschlag: {clockOffsetDigits} nach
+        </Trans>
+      ) : (
+        <Trans comment="Badge: the audio analysis suggests the device's clock runs ahead by {clockOffsetDigits} (m:ss)">
+          Vorschlag: {clockOffsetDigits} vor
+        </Trans>
+      )}
+    </Badge>
   );
 }

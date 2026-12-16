@@ -35,7 +35,7 @@ const RECENT = [
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const getRows = () => [...document.querySelectorAll<HTMLElement>("main [data-row]")];
+const getRows = () => [...document.querySelectorAll<HTMLElement>("main [data-project-row]")];
 const getButton = (name: string) =>
   [...document.querySelectorAll("main button")].find((button) => button.textContent.trim() === name);
 
@@ -130,7 +130,7 @@ describe("start page", () => {
     expect(document.querySelector("[data-announcer]")?.textContent).toBe(
       "„Otter-Test“ steht nicht mehr in der Liste. Die Datei bleibt.",
     );
-    expect(document.activeElement?.hasAttribute("data-row")).toBe(true);
+    expect(document.activeElement?.hasAttribute("data-project-row")).toBe(true);
   });
 
   it("says so when an entry cannot be taken off, and keeps it", async () => {
@@ -175,10 +175,10 @@ describe("when a project was last opened", () => {
   it("is the time of day for today and the calendar day otherwise, in English as a 24-hour clock", () => {
     const now = Temporal.Now.instant();
     expect(formatTimeOrDay(now.toString(), "de", "UTC")).toEqual({
-      today: true,
+      isToday: true,
       text: now.toZonedDateTimeISO("UTC").toPlainTime().toLocaleString("de", { hour: "2-digit", minute: "2-digit" }),
     });
-    expect(formatTimeOrDay("2026-09-21T16:40:00Z", "de", "UTC")).toEqual({ today: false, text: "21.09.2026" });
+    expect(formatTimeOrDay("2026-09-21T16:40:00Z", "de", "UTC")).toEqual({ isToday: false, text: "21.09.2026" });
     // Late in the evening in UTC is already the next day in Tokyo
     expect(formatTimeOrDay("2026-09-21T16:40:00Z", "de", "Asia/Tokyo")?.text).toBe("22.09.2026");
     expect(formatTimeOrDay("gestern", "de")).toBeNull();

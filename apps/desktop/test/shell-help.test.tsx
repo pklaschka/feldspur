@@ -134,7 +134,7 @@ describe("cite Feldspur", () => {
     versionDoi: {
       doi: "10.5281/zenodo.99999",
       url: "https://zenodo.org/records/99999",
-      checkedAt: "2026-12-08T09:00:00",
+      checkedAt: "2026-12-08T09:00:00.000Z",
     },
   };
 

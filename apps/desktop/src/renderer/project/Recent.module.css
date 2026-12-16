@@ -16,11 +16,11 @@
     color: var(--ink-2);
   }
 
-  .list {
+  .projectList {
     outline: none;
   }
 
-  .entry {
+  .projectEntry {
     display: flex;
     align-items: center;
     gap: var(--space-1);
@@ -30,7 +30,7 @@
     }
   }
 
-  .row {
+  .projectRow {
     display: flex;
     flex: 1;
     align-items: center;
@@ -51,12 +51,12 @@
     }
   }
 
-  .names {
+  .projectLabels {
     flex: 1;
     min-inline-size: 0;
   }
 
-  .name {
+  .projectName {
     display: block;
     overflow: hidden;
     font-weight: var(--weight-strong);
@@ -81,7 +81,7 @@
     white-space: nowrap;
   }
 
-  .folder {
+  .projectFolder {
     display: block;
     overflow: hidden;
     color: var(--muted);
@@ -91,7 +91,7 @@
     white-space: nowrap;
   }
 
-  .when {
+  .openedWhen {
     flex: none;
     color: var(--muted);
     font-size: var(--text-small);

@@ -7,7 +7,7 @@
     /* The start page: one column, the app's mark beside its name, the line on what it is for, and the two ways in,
        the largest buttons of the app. */
     --column-width: 720px;
-    --mark: 44px;
+    --app-mark-size: 44px;
     --purpose-width: 56ch;
     --way-height: 38px;
 
@@ -27,14 +27,14 @@
     max-inline-size: var(--column-width);
   }
 
-  .name {
+  .appName {
     display: flex;
     align-items: center;
     gap: var(--space-3);
 
     & > img {
-      inline-size: var(--mark);
-      block-size: var(--mark);
+      inline-size: var(--app-mark-size);
+      block-size: var(--app-mark-size);
     }
 
     & > h1 {
@@ -52,19 +52,19 @@
     font-size: var(--text-title);
   }
 
-  .ways {
+  .projectWays {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
   }
 
   /* The two ways in are the largest buttons of the app: nothing else is to do here. */
-  .way {
+  .projectWay {
     block-size: var(--way-height);
     padding-inline: var(--space-4);
   }
 
-  .help {
+  .openingHelp {
     color: var(--muted);
     font-size: var(--text-small);
   }

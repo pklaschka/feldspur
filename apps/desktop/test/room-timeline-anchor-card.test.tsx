@@ -84,8 +84,8 @@ describe("the points of set anchors on the tracks", () => {
     const markup = renderToStaticMarkup(<AnchorLink axisFraction={0.5} otherPointAxisFraction={0.25} trackCount={2} />);
 
     // Then: it spans from the left point to the right one, two tracks up, and starts at the lower point on the right
-    expect(markup).toContain("--start:25%");
-    expect(markup).toContain("--length:25%");
+    expect(markup).toContain("--start-axis-fraction:25%");
+    expect(markup).toContain("--length-axis-fraction:25%");
     expect(markup).toContain("--track-count:2");
     expect(markup).toContain('x1="1" y1="1" x2="0" y2="0"');
   });

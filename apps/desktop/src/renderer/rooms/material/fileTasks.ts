@@ -18,13 +18,14 @@ const IMAGE_KIND_SWITCHES = {
 /** A kind of image: a photo or a scanned diary page. */
 type ImageKind = keyof typeof IMAGE_KIND_SWITCHES;
 
-const RECORDING: ReadonlySet<SourceView["kind"]> = new Set(["audio", "video"]);
+/** The kinds of recordings: sound and video. */
+const RECORDING_KINDS: ReadonlySet<SourceView["kind"]> = new Set(["audio", "video"]);
 
 /** Whether a file is an image: a photo or a scanned diary page. Only images join to pages. */
 export const isImage = (source: SourceView) => Object.hasOwn(IMAGE_KIND_SWITCHES, source.kind);
 
 /** Whether a file is a recording: sound or video. Only recordings continue one another. */
-export const isRecording = (source: SourceView) => RECORDING.has(source.kind);
+export const isRecording = (source: SourceView) => RECORDING_KINDS.has(source.kind);
 
 /** The pages an image can be a further image of: other images that are not themselves a further image. */
 export function getPages(source: SourceView, sessionView: SessionView): SourceView[] {
@@ -36,10 +37,11 @@ export function getPages(source: SourceView, sessionView: SessionView): SourceVi
  * device first (a recorder splits its own files).
  */
 export function getPredecessors(source: SourceView, sessionView: SessionView): SourceView[] {
-  const taken = new Set(sessionView.sources.map((other) => other.continuesSourceId));
+  const continuedSourceIds = new Set(sessionView.sources.map((other) => other.continuesSourceId));
   return sessionView.sources
     .filter(
-      (other) => other.id !== source.id && isRecording(other) && other.durationMs !== null && !taken.has(other.id),
+      (other) =>
+        other.id !== source.id && isRecording(other) && other.durationMs !== null && !continuedSourceIds.has(other.id),
     )
     .toSorted((a, b) => Number(b.deviceId === source.deviceId) - Number(a.deviceId === source.deviceId));
 }
@@ -63,7 +65,7 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
   if (source.partOf) return "none";
   if (source.status === "context") return "back";
   if (isRecording(source)) return "recording";
-  const dated =
+  const hasDatedEntries =
     source.kind === "diary" &&
     sessionView.diary.some(
       (entry) =>
@@ -71,14 +73,14 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
         entry.notedAtPlainTimeString &&
         entry.regions.some((region) => region.sourceId === source.id),
     );
-  return dated ? "dated" : "offer";
+  return hasDatedEntries ? "dated" : "offer";
 }
 
 /** Whether a file takes a time of day typed by hand as evidence: not a diary page, whose time is its margin note. */
 export const acceptsTimeEvidence = (source: SourceView) => source.kind !== "diary" && !source.partOf;
 
 /** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */
-const BY_NAME = new Intl.Collator(undefined, { numeric: true });
+const FILE_NAME_ORDER = new Intl.Collator(undefined, { numeric: true });
 
 /**
  * The files of the same device that stand right before and after a file by name and have a time of day. A camera
@@ -92,15 +94,15 @@ export function getTimedNeighbours(
   const hasTime = (other: SourceView) => other.startPlainDateTimeMs !== null && other.status !== "context";
   const sameDeviceFiles = sessionView.sources
     .filter((other) => other.deviceId === source.deviceId && (other.id === source.id || hasTime(other)))
-    .toSorted((a, b) => BY_NAME.compare(a.fileName, b.fileName));
+    .toSorted((a, b) => FILE_NAME_ORDER.compare(a.fileName, b.fileName));
   const ownIndex = sameDeviceFiles.findIndex((other) => other.id === source.id);
   return { before: sameDeviceFiles[ownIndex - 1] ?? null, after: sameDeviceFiles[ownIndex + 1] ?? null };
 }
 
 /** The chosen files that are still in the session, in the order of the list. */
-export function getChosenSources(sessionView: SessionView, chosen: readonly string[]): SourceView[] {
-  const ids = new Set(chosen);
-  return sessionView.sources.filter((source) => ids.has(source.id));
+export function getChosenSources(sessionView: SessionView, chosenSourceIds: readonly string[]): SourceView[] {
+  const chosenIdSet = new Set(chosenSourceIds);
+  return sessionView.sources.filter((source) => chosenIdSet.has(source.id));
 }
 
 /**
@@ -108,9 +110,9 @@ export function getChosenSources(sessionView: SessionView, chosen: readonly stri
  * pages, null when they are mixed or not images. Further images of a page follow their page and do not count.
  */
 export function getKindToSwitchAllTo(sources: readonly SourceView[]): ImageKind | null {
-  const pages = sources.filter((source) => !source.partOf);
-  const firstKind = pages[0]?.kind;
+  const pageSources = sources.filter((source) => !source.partOf);
+  const firstKind = pageSources[0]?.kind;
   if (!firstKind || !Object.hasOwn(IMAGE_KIND_SWITCHES, firstKind)) return null;
-  if (!pages.every((source) => source.kind === firstKind)) return null;
+  if (!pageSources.every((source) => source.kind === firstKind)) return null;
   return IMAGE_KIND_SWITCHES[firstKind as ImageKind];
 }

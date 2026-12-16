@@ -19,11 +19,11 @@ export function UntimedLinks(props: { source: SourceView; sessionView: SessionVi
   const showErrorToast = useErrorToast();
   const { source, sessionView } = props;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
-  const offerTimeEntry = acceptsTimeEvidence(source);
-  const offerContext = getContextChoice(source, sessionView) === "offer";
+  const offersTimeEntry = acceptsTimeEvidence(source);
+  const offersContext = getContextChoice(source, sessionView) === "offer";
   return (
     <>
-      {offerTimeEntry && (
+      {offersTimeEntry && (
         <LinkButton
           onClick={() =>
             material.send({ type: "openFileDialog", dialog: { kind: "timeEntryDialog", sourceIds: [source.id] } })
@@ -34,7 +34,7 @@ export function UntimedLinks(props: { source: SourceView; sessionView: SessionVi
           </Trans>
         </LinkButton>
       )}
-      {offerContext && (
+      {offersContext && (
         <LinkButton
           onClick={() =>
             sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(source.id), true), {

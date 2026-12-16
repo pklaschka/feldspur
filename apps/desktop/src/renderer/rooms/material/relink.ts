@@ -16,7 +16,7 @@ export const needsRelink = (source: SourceView) => FILTERS.originalMissing(sourc
 /**
  * The two ways out for one source whose original is not at its place: choosing the file in the system's file dialog
  * (it only counts with a matching checksum; otherwise the message says why not), or, for a changed file, taking it as
- * it is now as the new original. Both are steps of the history and answer with a message at the lower edge. Only the
+ * it is now as the new original. Both are steps of the history and answer with a message at the upper edge. Only the
  * rows that need it use this, so the other rows carry no mutation.
  *
  * @param sessionId The session whose view the reply replaces.
@@ -25,20 +25,20 @@ export const needsRelink = (source: SourceView) => FILTERS.originalMissing(sourc
  */
 export function useRelink(sessionId: string) {
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   const { t } = useLingui();
   /** After a change: the session's new view, the page “Originaldateien” anew, and a message. */
-  const showChange = (sessionView: SessionView | null, text: string) => {
+  const showChangeOutcome = (sessionView: SessionView | null, text: string) => {
     if (!sessionView) return; // the file dialog was cancelled
-    setSessionView(client, sessionId, sessionView);
-    invalidateProjectOriginals(client);
+    setSessionView(queryClient, sessionId, sessionView);
+    invalidateProjectOriginals(queryClient);
     showToast({ text });
   };
   const showErrorToast = useErrorToast();
   const relinkMutation = useMutation({
     mutationFn: (source: SourceView) => platform.relinkOriginal(source.id),
     onSuccess: (sessionView, { label: fileLabel }) =>
-      showChange(
+      showChangeOutcome(
         sessionView,
         t({
           comment: "Message after choosing the original file for one source; {fileLabel}: its short label, e.g. V-04",
@@ -47,10 +47,10 @@ export function useRelink(sessionId: string) {
       ),
     onError: showErrorToast,
   });
-  const acceptMutation = useMutation({
+  const acceptNewVersionMutation = useMutation({
     mutationFn: (source: SourceView) => platform.acceptOriginalVersion(source.id),
     onSuccess: (sessionView, { label: fileLabel }) =>
-      showChange(
+      showChangeOutcome(
         sessionView,
         t({
           comment:
@@ -62,7 +62,7 @@ export function useRelink(sessionId: string) {
   });
   return {
     relink: (source: SourceView) => relinkMutation.mutate(source),
-    acceptNewVersion: (source: SourceView) => acceptMutation.mutate(source),
-    isPending: relinkMutation.isPending || acceptMutation.isPending,
+    acceptNewVersion: (source: SourceView) => acceptNewVersionMutation.mutate(source),
+    isPending: relinkMutation.isPending || acceptNewVersionMutation.isPending,
   };
 }

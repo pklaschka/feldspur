@@ -32,43 +32,45 @@ const COLLECT_KEY = ["rooms/material", "collect"] as const;
  * puts its answer into the cache (the new view, how it ended). What runs meanwhile is the main process's to say; it
  * arrives in the cache through `platform`.
  *
- * @returns `running`: the collecting run (`null`: none); `start`: reads files and folders into a session, a
- *   call while one runs does nothing; `pick`: asks for files or folders in the system's dialog and starts with them (a
- *   failing dialog says so at the lower edge); `cancel`: asks the main process to stop, after which nothing is taken
+ * @returns `collectingRun`: the collecting run (`null`: none); `startCollecting`: reads files and folders into a session, a
+ *   call while one runs does nothing; `pickAndCollect`: asks for files or folders in the system's dialog and starts with them (a
+ *   failing dialog says so at the upper edge); `cancelCollecting`: asks the main process to stop, after which nothing is taken
  *   over.
  */
 export function useCollect() {
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   const { i18n } = useLingui();
   const showErrorToast = useErrorToast();
-  const { data: running = null } = useQuery(getCollectingQuery(platform));
+  const { data: collectingRun = null } = useQuery(getCollectingQuery(platform));
   const collectMutation = useMutation({
     mutationKey: COLLECT_KEY,
     mutationFn: (job: { sessionId: string; paths: string[] }) => platform.importPaths(job.sessionId, job.paths),
     // On the mutation, not on the call: they also run when the room that started it has been left meanwhile.
-    onMutate: ({ sessionId }) => setCollected(client, sessionId, null),
+    onMutate: ({ sessionId }) => setCollected(queryClient, sessionId, null),
     onSuccess: (result, { sessionId }) => {
-      if ("cancelled" in result) return setCollected(client, sessionId, { kind: "cancelled", ...result.cancelled });
-      setSessionView(client, sessionId, result.sessionView);
+      if ("cancelled" in result)
+        return setCollected(queryClient, sessionId, { kind: "cancelled", ...result.cancelled });
+      setSessionView(queryClient, sessionId, result.sessionView);
       const { warnings, skipped, skippedPaths, otherDays } = result;
-      setCollected(client, sessionId, { kind: "done", warnings, skipped, skippedPaths, otherDays });
+      setCollected(queryClient, sessionId, { kind: "done", warnings, skipped, skippedPaths, otherDays });
       showToast({ text: formatCollectedText(result, i18n) });
     },
-    onError: (error, { sessionId }) => setCollected(client, sessionId, { kind: "failed", error }),
+    onError: (error, { sessionId }) => setCollected(queryClient, sessionId, { kind: "failed", error }),
   });
-  const start = (sessionId: string, paths: string[]) => {
+  const startCollecting = (sessionId: string, paths: string[]) => {
     // Asked from the mutation cache too: two drops in a row come before the main process has said that one runs.
-    const busy = running !== null || client.isMutating({ mutationKey: COLLECT_KEY }) > 0;
-    if (paths.length > 0 && !busy) collectMutation.mutate({ sessionId, paths });
+    const isBusy = collectingRun !== null || queryClient.isMutating({ mutationKey: COLLECT_KEY }) > 0;
+    if (paths.length > 0 && !isBusy) collectMutation.mutate({ sessionId, paths });
   };
   return {
-    running,
-    start,
-    pick: (sessionId: string, what: PickKind) =>
-      void platform.pickFiles(what).then((paths) => start(sessionId, paths), showErrorToast),
-    cancel: () => {
-      if (running && !running.cancelling) void platform.cancelImport(running.sessionId);
+    collectingRun,
+    startCollecting,
+    pickAndCollect: (sessionId: string, pickKind: PickKind) =>
+      void platform.pickFiles(pickKind).then((paths) => startCollecting(sessionId, paths), showErrorToast),
+    cancelCollecting: () => {
+      if (collectingRun && !collectingRun.cancelling)
+        platform.cancelImport(collectingRun.sessionId).catch(showErrorToast);
     },
   };
 }

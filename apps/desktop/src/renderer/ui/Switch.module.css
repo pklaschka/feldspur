@@ -8,8 +8,8 @@
        end. */
     --track-width: 34px;
     --track-height: 20px;
-    --thumb-room: 2px;
-    --thumb: calc(var(--track-height) - 2 * var(--thumb-room));
+    --thumb-gap: 2px;
+    --thumb-size: calc(var(--track-height) - 2 * var(--thumb-gap));
 
     display: inline-flex;
     align-items: center;
@@ -29,7 +29,7 @@
     margin: 0;
     border: 0;
     border-radius: var(--radius-round);
-    padding: var(--thumb-room);
+    padding: var(--thumb-gap);
     background-color: var(--control-border);
     transition: background-color var(--motion-fast) var(--ease-out);
 
@@ -37,8 +37,8 @@
     &::before {
       content: "";
       display: block;
-      inline-size: var(--thumb);
-      block-size: var(--thumb);
+      inline-size: var(--thumb-size);
+      block-size: var(--thumb-size);
       border-radius: var(--radius-round);
       background-color: var(--panel);
       box-shadow: var(--shadow-hint);
@@ -49,7 +49,7 @@
       background-color: var(--accent);
 
       &::before {
-        translate: calc(var(--track-width) - var(--thumb) - 2 * var(--thumb-room)) 0;
+        translate: calc(var(--track-width) - var(--thumb-size) - 2 * var(--thumb-gap)) 0;
       }
     }
 
@@ -64,10 +64,10 @@
     /* Windows high contrast removes backgrounds: a border keeps track and thumb visible. */
     @media (forced-colors: active) {
       /* A pixel of room between the border and the thumb, so the two stay apart. */
-      --inset: 1px;
+      --border-gap: 1px;
 
       border: var(--hairline) solid ButtonText;
-      padding: var(--inset);
+      padding: var(--border-gap);
 
       &::before {
         background-color: ButtonText;

@@ -5,7 +5,7 @@
 @layer ui {
   .filterChips {
     /* A chip is one line this high. */
-    --chip-line: 24px;
+    --chip-line-height: 24px;
 
     display: flex;
     flex-wrap: wrap;
@@ -20,7 +20,7 @@
     background-color: var(--sunken);
     color: var(--ink-2);
     font-size: var(--text-small);
-    line-height: var(--chip-line);
+    line-height: var(--chip-line-height);
     white-space: nowrap;
     cursor: pointer;
     transition-property: background-color, color;

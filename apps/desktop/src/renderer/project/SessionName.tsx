@@ -9,7 +9,7 @@ import { useErrorToast } from "../errors/index.ts";
 import { TextInput } from "../ui/index.ts";
 import { NewSessionFields } from "./NewSessionFields.tsx";
 import { useSessionActions } from "./SessionActions.tsx";
-import { useSessions } from "./useSessions.ts";
+import { useSessionMutations } from "./useSessionMutations.ts";
 import styles from "./SessionName.module.css";
 
 /**
@@ -22,22 +22,22 @@ export function SessionName(props: { session: ProjectSession }) {
   const { t } = useLingui();
   const showErrorToast = useErrorToast();
   const sessionActions = useSessionActions();
-  const { updateMutation } = useSessions();
+  const { updateSessionMutation } = useSessionMutations();
   const { session } = props;
-  const naming = sessionActions.newSessionId === session.id;
-  const editing = naming || sessionActions.renamingSessionId === session.id;
-  const heading = useRef<HTMLHeadingElement>(null);
+  const isNaming = sessionActions.newSessionId === session.id;
+  const isRenaming = isNaming || sessionActions.renamingSessionId === session.id;
+  const headingRef = useRef<HTMLHeadingElement>(null);
   // After Enter or Esc focus has no field to stay in; it goes to the heading that took the field's place.
-  const byKey = useRef(false);
+  const isFinishedByKeyRef = useRef(false);
   useEffect(() => {
-    if (editing || !byKey.current) return;
-    byKey.current = false;
-    heading.current?.focus();
-  }, [editing]);
-  const finish = (name: string | null) => {
-    const title = name?.trim();
+    if (isRenaming || !isFinishedByKeyRef.current) return;
+    isFinishedByKeyRef.current = false;
+    headingRef.current?.focus();
+  }, [isRenaming]);
+  const finishRenaming = (typedName: string | null) => {
+    const title = typedName?.trim();
     if (title && title !== session.title) {
-      updateMutation.mutate(
+      updateSessionMutation.mutate(
         { sessionId: session.id, patch: { title } },
         // The field is gone and the old name is back; without a message the new one would seem lost.
         { onError: showErrorToast },
@@ -45,17 +45,18 @@ export function SessionName(props: { session: ProjectSession }) {
     }
     sessionActions.stopRenaming();
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key !== "Enter" && event.key !== "Escape") return;
     event.preventDefault();
-    byKey.current = true;
-    finish(event.key === "Enter" ? event.currentTarget.value : null);
+    isFinishedByKeyRef.current = true;
+    finishRenaming(event.key === "Enter" ? event.currentTarget.value : null);
   };
-  if (naming) return <NewSessionFields session={session} onFinishedByKey={() => (byKey.current = true)} />;
-  if (!editing) {
+  if (isNaming)
+    return <NewSessionFields session={session} onFinishedByKey={() => (isFinishedByKeyRef.current = true)} />;
+  if (!isRenaming) {
     return (
-      <h1 ref={heading} tabIndex={-1} className={styles.sessionName}>
+      <h1 ref={headingRef} tabIndex={-1} className={styles.sessionName}>
         {session.title}
       </h1>
     );
@@ -70,12 +71,12 @@ export function SessionName(props: { session: ProjectSession }) {
           comment: "Name of the text field that replaces the session's name in the header while renaming",
           message: "Name des Einsatzes",
         })}
-        className={styles.renaming}
+        className={styles.renameInput}
         defaultValue={session.title}
         onFocus={(event) => event.currentTarget.select()}
-        onKeyDown={onKeyDown}
+        onKeyDown={handleKeyDown}
         // A field that goes because of a key has already finished.
-        onBlur={(event) => !byKey.current && finish(event.currentTarget.value)}
+        onBlur={(event) => !isFinishedByKeyRef.current && finishRenaming(event.currentTarget.value)}
       />
     </>
   );

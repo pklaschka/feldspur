@@ -104,14 +104,14 @@ function ProposalSentence({ proposal }: { proposal: ProposalView }) {
   const { i18n } = useLingui();
   const { deviceLabel } = proposal;
   const offsetMs = proposal.anchorOffsetMs ?? 0;
-  const offset = formatDurationDigitsWithDays(offsetMs, i18n.locale);
+  const clockOffsetDigits = formatDurationDigitsWithDays(offsetMs, i18n.locale);
   return offsetMs < 0 ? (
-    <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss">
-      Vorschlag: {deviceLabel} geht {offset} nach.
+    <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {clockOffsetDigits}: m:ss">
+      Vorschlag: {deviceLabel} geht {clockOffsetDigits} nach.
     </Trans>
   ) : (
-    <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {offset}: m:ss">
-      Vorschlag: {deviceLabel} geht {offset} vor.
+    <Trans comment="Heading of the pane “Zur Kontrolle anhören”; {deviceLabel}: name of a device; {clockOffsetDigits}: m:ss">
+      Vorschlag: {deviceLabel} geht {clockOffsetDigits} vor.
     </Trans>
   );
 }

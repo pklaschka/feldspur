@@ -14,7 +14,7 @@
     white-space: nowrap;
   }
 
-  .renaming {
+  .renameInput {
     /* The field that replaces the title: about as wide as the title, and as tall as its line. */
     --min-width: 12rem;
     --max-width: 32rem;

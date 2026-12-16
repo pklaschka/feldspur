@@ -256,8 +256,9 @@ describe("“Anker setzen” in the task panel", () => {
   const getTaskPanel = () => getRoom().querySelector('section[aria-label="Arbeitsbereich"]')!;
   const getClockRow = (deviceLabel: string) =>
     [...getRoom().querySelectorAll("tbody tr")].find((row) => row.textContent.includes(deviceLabel))!;
+  // The buttons in sight in a row, not the entries of its menu.
   const getButton = (within: Element, text: string) =>
-    [...within.querySelectorAll("button")].find((button) => button.textContent === text);
+    [...within.querySelectorAll('button:not([role^="menuitem"])')].find((button) => button.textContent === text);
   const getSourceChoice = (text: string) =>
     [...getTaskPanel().querySelectorAll("label")].find((label) => label.textContent === text)!.querySelector("input");
   const getObservedTimeField = () => getTaskPanel().querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;

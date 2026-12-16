@@ -184,7 +184,8 @@ export function getTickPlainDateTimeMsList(axisRange: AxisRange, tickStepDuratio
 }
 
 /** Hours and minutes of a moment, as the ruler and the minimap write it: “10:00”. */
-export const toHourMinutePlainTimeString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
+export const toHourMinutePlainTimeString = (plainDateTimeMs: number) =>
+  toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
 
 /**
  * Where a time of day (typed at the playhead, without a date) first occurs on the axis: the time on the axis's first

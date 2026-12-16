@@ -20,13 +20,13 @@ import styles from "./BackupCopy.module.css";
  */
 function useOpenBackupCopyMutation() {
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: BackupCopyRequest | undefined) => platform.openBackupCopy(request),
     onSuccess: (project) => {
       if (!project) return;
-      setProject(client, project);
-      void client.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
+      setProject(queryClient, project);
+      void queryClient.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
     },
   });
 }
@@ -40,7 +40,7 @@ function useOpenBackupCopyMutation() {
 export function BackupCopy(props: { backup: ListedBackup }) {
   const { i18n, t } = useLingui();
   const sheetId = useId();
-  const sheet = useRef<HTMLDialogElement>(null);
+  const sheetRef = useRef<HTMLDialogElement>(null);
   const backupDateTime = formatDateTime(props.backup.createdAt, i18n.locale);
   // As an object: React's types do not know the invoker attributes yet (as in `ui/Menu.tsx`).
   const showSheet = { commandfor: sheetId, command: "show-popover" };
@@ -59,7 +59,7 @@ export function BackupCopy(props: { backup: ListedBackup }) {
       </Button>
       <dialog
         id={sheetId}
-        ref={sheet}
+        ref={sheetRef}
         popover="auto"
         tabIndex={-1}
         aria-labelledby={`${sheetId}-heading`}
@@ -67,14 +67,14 @@ export function BackupCopy(props: { backup: ListedBackup }) {
         // Into the sheet on opening, as with the other sheets (`Legend`, `DeviceClockHelp`): a screen reader names it,
         // reads what opening a copy means, and Tab goes on inside. A popover takes no focus by itself.
         onToggle={(event) => {
-          if (event.newState === "open") sheet.current?.focus();
+          if (event.newState === "open") sheetRef.current?.focus();
         }}
       >
         <BackupCopyForm
           backup={props.backup}
           headingId={`${sheetId}-heading`}
           backupDateTime={backupDateTime}
-          onCancel={() => sheet.current?.hidePopover()}
+          onCancel={() => sheetRef.current?.hidePopover()}
         />
       </dialog>
     </>
@@ -94,13 +94,13 @@ function BackupCopyForm(props: {
   const platform = usePlatform();
   const openCopyMutation = useOpenBackupCopyMutation();
   const [copyPath, setCopyPath] = useState(props.backup.copyPath);
-  const chooseMutation = useMutation({
+  const chooseCopyPathMutation = useMutation({
     mutationFn: () => platform.chooseBackupCopyPath(copyPath),
     // A cancelled dialog returns null; then the place stays.
     onSuccess: (chosenPath) => chosenPath && setCopyPath(chosenPath),
   });
   const backupDateTime = props.backupDateTime;
-  const shownError = openCopyMutation.error ?? chooseMutation.error;
+  const shownError = openCopyMutation.error ?? chooseCopyPathMutation.error;
   return (
     <>
       <h2 id={props.headingId} className={styles.heading}>
@@ -108,7 +108,7 @@ function BackupCopyForm(props: {
           Sicherung vom {backupDateTime} öffnen
         </Trans>
       </h2>
-      <p className={styles.what}>
+      <p className={styles.copyExplanation}>
         <Trans>
           Feldspur legt eine Kopie an und öffnet sie an Stelle deines Projekts. Dein Projekt bleibt unverändert und
           steht weiter unter „Zuletzt geöffnet“. Willst du bei diesem Stand weitermachen, arbeite in der Kopie weiter.
@@ -122,7 +122,7 @@ function BackupCopyForm(props: {
       </Field>
       {shownError && <ErrorNote error={shownError} />}
       <div className={styles.actions}>
-        <Button size="sm" disabled={chooseMutation.isPending} onClick={() => chooseMutation.mutate()}>
+        <Button size="sm" disabled={chooseCopyPathMutation.isPending} onClick={() => chooseCopyPathMutation.mutate()}>
           <Trans comment="Backups: button that asks with the system's save dialog where the copy goes">
             Speicherort ändern…
           </Trans>

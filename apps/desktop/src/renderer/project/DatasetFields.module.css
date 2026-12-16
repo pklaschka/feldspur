@@ -9,7 +9,7 @@
     gap: var(--space-3);
   }
 
-  .group {
+  .datasetGroup {
     display: grid;
     gap: var(--space-3);
 
@@ -32,14 +32,14 @@
   }
 
   /* Buttons below a field that enter a value: the choices of a field, a suggested title. */
-  .choices {
+  .choiceRow {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
   }
 
-  .lead {
+  .choiceLead {
     color: var(--muted);
     font-size: var(--text-small);
   }

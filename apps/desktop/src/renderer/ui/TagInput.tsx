@@ -13,13 +13,14 @@ import { cx } from "./cx.ts";
 import { FIELD_FRAME } from "./Input.tsx";
 
 /** Splits typed or pasted text at commas, semicolons and line breaks into clean entries without doubles. */
-function splitTags(text: string, existing: readonly string[] = []): string[] {
-  const out = [...existing];
-  for (const part of text.split(/[,;\n]/)) {
-    const tag = part.trim().replace(/\s+/g, " ");
-    if (tag && !out.some((have) => have.toLocaleLowerCase() === tag.toLocaleLowerCase())) out.push(tag);
+function splitTags(text: string, existingTags: readonly string[] = []): string[] {
+  const cleanTags = [...existingTags];
+  for (const tagPart of text.split(/[,;\n]/)) {
+    const tag = tagPart.trim().replace(/\s+/g, " ");
+    const isDouble = cleanTags.some((cleanTag) => cleanTag.toLocaleLowerCase() === tag.toLocaleLowerCase());
+    if (tag && !isDouble) cleanTags.push(tag);
   }
-  return out;
+  return cleanTags;
 }
 
 /** Properties of `TagInput`. */
@@ -34,14 +35,14 @@ export interface TagInputProps {
 }
 
 /** One entry as a mark with its cross. */
-function Tag({ tag, onRemove }: { tag: string; onRemove: () => void }) {
+function Tag({ tagText, onRemove }: { tagText: string; onRemove: () => void }) {
   const { t } = useLingui();
   return (
     <span className={styles.tag}>
-      <span className={styles.text}>{tag}</span>
+      <span className={styles.text}>{tagText}</span>
       <button
         type="button"
-        aria-label={t({ comment: "Button on a tag; {tag} is its text", message: `${tag} entfernen` })}
+        aria-label={t({ comment: "Button on a tag; {tagText} is its text", message: `${tagText} entfernen` })}
         onClick={onRemove}
       >
         <Icon name="close" />
@@ -50,45 +51,63 @@ function Tag({ tag, onRemove }: { tag: string; onRemove: () => void }) {
   );
 }
 
-/** A field in which every entry becomes a mark. */
-// long-function: typing, finishing and removing share one small state; apart they would pass it back and forth
-export function TagInput(props: TagInputProps) {
+/**
+ * The marks and what is being typed, and the changes to them: typing, finishing an entry, removing one. Every change
+ * reports all entries, what is being typed included, and announces itself to screen readers.
+ *
+ * @param value The entries as the caller has them, including what is being typed.
+ */
+function useTagEntries(value: readonly string[], onChange: (tags: string[]) => void) {
   const { t } = useLingui();
-  const field = useFieldAttributes();
-  const input = useRef<HTMLInputElement>(null);
   // What is being typed and is no mark yet. It is part of `value` from the first letter on.
-  const [typing, setTyping] = useState("");
+  const [typedText, setTypedText] = useState("");
   // Whether what is being typed stands at the end of `value`. Not when it repeats an entry: then `value` holds only
   // the marks, and its last one must not be taken for the typing.
-  const [counted, setCounted] = useState(false);
-  const typed = typing.trim().replace(/\s+/g, " ");
-  const tags = counted && typed && props.value.at(-1) === typed ? props.value.slice(0, -1) : [...props.value];
-
-  const update = (nextTags: readonly string[], nextTyping: string) => {
-    const next = splitTags(nextTyping, nextTags);
-    setTyping(nextTyping);
-    setCounted(next.length > nextTags.length);
-    props.onChange(next);
+  const [isTypedTextCounted, setIsTypedTextCounted] = useState(false);
+  const typedTag = typedText.trim().replace(/\s+/g, " ");
+  const tags = isTypedTextCounted && typedTag && value.at(-1) === typedTag ? value.slice(0, -1) : [...value];
+  const updateTags = (changedTags: readonly string[], changedTypedText: string) => {
+    const reportedTags = splitTags(changedTypedText, changedTags);
+    setTypedText(changedTypedText);
+    setIsTypedTextCounted(reportedTags.length > changedTags.length);
+    onChange(reportedTags);
   };
-  const finish = () => {
-    if (!typed) return typing ? setTyping("") : undefined;
-    const added = splitTags(typing, tags).length > tags.length;
+  const finishTag = () => {
+    if (!typedTag) return typedText ? setTypedText("") : undefined;
+    const isAdded = splitTags(typedText, tags).length > tags.length;
     announce(
-      added
-        ? t({ comment: "Screen reader: {typed} is the tag just entered", message: `${typed} hinzugefügt` })
+      isAdded
+        ? t({ comment: "Screen reader: {typedTag} is the tag just entered", message: `${typedTag} hinzugefügt` })
         : t({ comment: "Screen reader: the tag just typed is already in the list", message: "Schon eingetragen" }),
     );
-    update(splitTags(typing, tags), "");
+    updateTags(splitTags(typedText, tags), "");
   };
-  const remove = (tag: string) => {
-    announce(t({ comment: "Screen reader: {tag} is the tag just removed", message: `${tag} entfernt` }));
-    update(
-      tags.filter((have) => have !== tag),
-      typing,
+  const removeTag = (removedTag: string) => {
+    announce(t({ comment: "Screen reader: {removedTag} is the tag just removed", message: `${removedTag} entfernt` }));
+    updateTags(
+      tags.filter((tag) => tag !== removedTag),
+      typedText,
     );
-    input.current?.focus();
   };
+  const typeText = (changedTypedText: string) => {
+    // A typed or pasted comma: everything before it becomes marks, the rest stays for typing on.
+    if (!/[,;\n]/.test(changedTypedText)) return updateTags(tags, changedTypedText);
+    const typedParts = changedTypedText.split(/[,;\n]/);
+    const restOfTypedText = typedParts.pop() ?? "";
+    updateTags(splitTags(typedParts.join(","), tags), restOfTypedText.trimStart());
+  };
+  return { tags, typedText, typedTag, typeText, finishTag, removeTag };
+}
 
+/** A field in which every entry becomes a mark. */
+export function TagInput(props: TagInputProps) {
+  const fieldAttributes = useFieldAttributes();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { tags, typedText, typedTag, typeText, finishTag, removeTag } = useTagEntries(props.value, props.onChange);
+  const removeTagAndFocusField = (removedTag: string) => {
+    removeTag(removedTag);
+    inputRef.current?.focus();
+  };
   return (
     // The frame looks like an input; a click into its empty part puts the caret into the field inside.
     <div
@@ -96,37 +115,30 @@ export function TagInput(props: TagInputProps) {
       onMouseDown={(event) => {
         if (event.target !== event.currentTarget) return;
         event.preventDefault();
-        input.current?.focus();
+        inputRef.current?.focus();
       }}
     >
       {tags.map((tag) => (
-        <Tag key={tag} tag={tag} onRemove={() => remove(tag)} />
+        <Tag key={tag} tagText={tag} onRemove={() => removeTagAndFocusField(tag)} />
       ))}
       <input
-        {...field}
-        ref={input}
+        {...fieldAttributes}
+        ref={inputRef}
         type="text"
         aria-label={props["aria-label"]}
-        value={typing}
+        value={typedText}
         placeholder={tags.length ? undefined : props.placeholder}
-        onChange={(event) => {
-          const text = event.target.value;
-          // A typed or pasted comma: everything before it becomes marks, the rest stays for typing on.
-          if (!/[,;\n]/.test(text)) return update(tags, text);
-          const parts = text.split(/[,;\n]/);
-          const rest = parts.pop() ?? "";
-          update(splitTags(parts.join(","), tags), rest.trimStart());
-        }}
+        onChange={(event) => typeText(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && typed && !event.nativeEvent.isComposing) {
+          if (event.key === "Enter" && typedTag && !event.nativeEvent.isComposing) {
             // Otherwise Enter would save the whole form.
             event.preventDefault();
-            finish();
-          } else if (event.key === "Backspace" && !typing && tags.length) {
-            remove(tags.at(-1)!);
+            finishTag();
+          } else if (event.key === "Backspace" && !typedText && tags.length) {
+            removeTagAndFocusField(tags.at(-1)!);
           }
         }}
-        onBlur={finish}
+        onBlur={finishTag}
       />
     </div>
   );

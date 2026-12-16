@@ -53,10 +53,12 @@ export function ChangeLogFilter(props: { search: ChangeLogSearch; sessions: read
   return (
     <search className={styles.changeLogFilter}>
       <FilterChips
-        className={styles.sessions}
+        className={styles.sessionChips}
         label={t({ comment: "Change log: name of the choice of session whose steps are shown", message: "Einsatz" })}
         value={props.search.session ?? ALL_SESSIONS}
-        onChange={(value) => setSearch({ session: value === ALL_SESSIONS ? undefined : value })}
+        onChange={(chosenSessionKey) =>
+          setSearch({ session: chosenSessionKey === ALL_SESSIONS ? undefined : chosenSessionKey })
+        }
         chips={[
           {
             value: ALL_SESSIONS,
@@ -68,7 +70,7 @@ export function ChangeLogFilter(props: { search: ChangeLogSearch; sessions: read
           })),
         ]}
       />
-      <label className={styles.query}>
+      <label className={styles.queryField}>
         <Icon name="search" />
         <TextInput
           type="search"

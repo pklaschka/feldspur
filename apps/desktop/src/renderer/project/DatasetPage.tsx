@@ -25,45 +25,55 @@ export function DatasetPart() {
   const { dataset, error } = useProjectDataset();
   if (error) return <ErrorNote error={error} />;
   if (!dataset || !project) return null;
-  return <DatasetPage saved={dataset} projectName={project.name} />;
+  return <DatasetPage savedDataset={dataset} projectName={project.name} />;
+}
+
+/**
+ * The draft of the project's dataset details, and how it is saved: each finished change goes to the project once, and
+ * a change from outside (undo, redo) replaces the draft unless the form is saving itself.
+ *
+ * @param savedDataset The details as the project has them.
+ * @returns The draft with its setter, `saveDataset` for a finished draft, and the mutation that saves.
+ */
+function useDatasetDraft(savedDataset: DatasetInfo) {
+  const { t } = useLingui();
+  const { saveMutation } = useProjectDataset();
+  const [draft, setDraft] = useState(savedDataset);
+  // What this form last sent to the project, at first what it found there: leaving a field and clicking a choice may
+  // ask to save the same thing twice.
+  const sentDatasetRef = useRef(savedDataset);
+  // The state of the project the form last looked at. The reply to a save reaches the cache a moment after the save
+  // counts as done, so “the project differs from what was sent” alone does not mean that someone else changed it.
+  const seenDatasetRef = useRef(savedDataset);
+  const isSaving = saveMutation.isPending;
+  useEffect(() => {
+    if (isSameDataset(savedDataset, seenDatasetRef.current)) return;
+    seenDatasetRef.current = savedDataset;
+    // Undo and redo change the project behind the form: the form follows. Its own saves leave the typing alone.
+    if (isSaving || isSameDataset(savedDataset, sentDatasetRef.current)) return;
+    sentDatasetRef.current = savedDataset;
+    setDraft(savedDataset);
+  }, [savedDataset, isSaving]);
+  const saveDataset = (datasetToSave: DatasetInfo) => {
+    if (isSameDataset(datasetToSave, sentDatasetRef.current)) return;
+    sentDatasetRef.current = datasetToSave;
+    saveMutation.mutate(datasetToSave, {
+      onSuccess: () => announce(t(SAVED)),
+      // What was typed stays in the form, next to the message; the next change tries again.
+      onError: () => void (sentDatasetRef.current = savedDataset),
+    });
+  };
+  return { draft, setDraft, saveDataset, saveMutation };
 }
 
 /**
  * The form and its preview.
  *
- * @param props.saved The details as the project has them.
+ * @param props.savedDataset The details as the project has them.
  */
-// long-function: draft, saving and what came from outside belong to one form; the sheet and the preview read all three
-function DatasetPage(props: { saved: DatasetInfo; projectName: string }) {
-  const { t } = useLingui();
-  const { saveMutation } = useProjectDataset();
-  const { saved } = props;
-  const [draft, setDraft] = useState(saved);
-  // What this form last sent to the project, at first what it found there: leaving a field and clicking a choice may
-  // ask to save the same thing twice.
-  const sent = useRef(saved);
-  // The state of the project the form last looked at. The reply to a save reaches the cache a moment after the save
-  // counts as done, so “the project differs from what was sent” alone does not mean that someone else changed it.
-  const seen = useRef(saved);
-  const pending = saveMutation.isPending;
-  useEffect(() => {
-    if (isSameDataset(saved, seen.current)) return;
-    seen.current = saved;
-    // Undo and redo change the project behind the form: the form follows. Its own saves leave the typing alone.
-    if (pending || isSameDataset(saved, sent.current)) return;
-    sent.current = saved;
-    setDraft(saved);
-  }, [saved, pending]);
-  const store = (next: DatasetInfo) => {
-    if (isSameDataset(next, sent.current)) return;
-    sent.current = next;
-    saveMutation.mutate(next, {
-      onSuccess: () => announce(t(SAVED)),
-      // What was typed stays in the form, next to the message; the next change tries again.
-      onError: () => void (sent.current = saved),
-    });
-  };
-  const arrived = saveMutation.isSuccess && !saveMutation.isPending;
+function DatasetPage(props: { savedDataset: DatasetInfo; projectName: string }) {
+  const { draft, setDraft, saveDataset, saveMutation } = useDatasetDraft(props.savedDataset);
+  const isSaved = saveMutation.isSuccess && !saveMutation.isPending;
   return (
     <WithAside
       aside={
@@ -73,7 +83,7 @@ function DatasetPage(props: { saved: DatasetInfo; projectName: string }) {
             <Trans comment="Heading of the preview of the dataset details">So steht es im Kopf der Ausgabe</Trans>
           }
         >
-          <DatasetPreview value={draft} settled={arrived ? saveMutation.submittedAt : 0} />
+          <DatasetPreview dataset={draft} savedAt={isSaved ? saveMutation.submittedAt : 0} />
         </Sheet>
       }
       note={<Trans>Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein.</Trans>}
@@ -87,14 +97,14 @@ function DatasetPage(props: { saved: DatasetInfo; projectName: string }) {
             Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, in der LIESMICH und in den Metadaten.
           </Trans>
         }
-        actions={<SavedMark count={saveMutation.submittedAt} shown={arrived} />}
+        actions={<SavedMark savedAt={saveMutation.submittedAt} isShown={isSaved} />}
       >
-        <div onBlur={() => store(draft)}>
+        <div onBlur={() => saveDataset(draft)}>
           <DatasetFields
-            value={draft}
-            onChange={(next, complete) => {
-              setDraft(next);
-              if (complete) store(next);
+            dataset={draft}
+            onChange={(changedDataset, isComplete) => {
+              setDraft(changedDataset);
+              if (isComplete) saveDataset(changedDataset);
             }}
             titleSuggestion={props.projectName}
           />

@@ -198,7 +198,7 @@ function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSet
 /** One sentence on what the setting does to this recording right now. */
 function VolumeEffectSentence({ volume }: { volume: VolumeView }) {
   const { i18n } = useLingui();
-  const gain = formatGainDb(volume.appliedGainDb, i18n.locale);
+  const appliedGainText = formatGainDb(volume.appliedGainDb, i18n.locale);
   if (volume.setting.mode === "off") {
     return <Trans comment="Under the volume setting “unverändert”">Der Ton klingt genau wie in der Datei.</Trans>;
   }
@@ -220,8 +220,8 @@ function VolumeEffectSentence({ volume }: { volume: VolumeView }) {
     );
   }
   return (
-    <Trans comment="Under the volume setting “automatisch”; {gain}: a gain like “+4,5 dB”">
-      Die Aufnahme wird auf den Pegel der anderen gebracht: {gain}. Gilt beim Anhören und im Montagevideo.
+    <Trans comment="Under the volume setting “automatisch”; {appliedGainText}: a gain like “+4,5 dB”">
+      Die Aufnahme wird auf den Pegel der anderen gebracht: {appliedGainText}. Gilt beim Anhören und im Montagevideo.
     </Trans>
   );
 }

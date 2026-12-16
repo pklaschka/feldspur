@@ -1,16 +1,26 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
 import { Field, PlainTimeInput, Segmented, Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
-import {
-  getReferencePlainDateTimeMs,
-  type AnchorPoint,
-  type ObservedTimeSense,
-  type ReferenceTimeOrigin,
-} from "./anchorPoints.ts";
+import { getReferencePlainDateTimeMs, type AnchorPoint, type ObservedTimeSense } from "./anchorPoints.ts";
 import { FramePicker } from "./FramePicker.tsx";
 import { ObservedTimeSenseChoice } from "./ObservedTimeSenseChoice.tsx";
+
+/** Where the time of the moment is known from, each with its words in the choice of the second pane. */
+const REFERENCE_TIME_ORIGINS = {
+  // lingui-set comment="Choice in “Anker setzen”: where the time of the moment is known from"
+  /** The same moment is shown in a recording of another device whose clock is synced. */
+  recording: msg`In einer Aufnahme`,
+  /** The time can be read or heard at the point in the device's own file: a clock in the picture, a time said aloud. */
+  observedTime: msg`Uhrzeit ist zu sehen oder zu hören`,
+  // lingui-reset
+} as const satisfies Record<string, MessageDescriptor>;
+
+/** Where the time of the moment is known from: the keys of `REFERENCE_TIME_ORIGINS`. */
+export type ReferenceTimeOrigin = keyof typeof REFERENCE_TIME_ORIGINS;
 
 /** Properties of `ReferencePointPane`. */
 export interface ReferencePointPaneProps {
@@ -102,7 +112,8 @@ function ReferenceTimeOriginChoice(props: {
   referenceTimeOrigin: ReferenceTimeOrigin;
   onChange: (referenceTimeOrigin: ReferenceTimeOrigin) => void;
 }) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
+  const referenceTimeOrigins = Object.keys(REFERENCE_TIME_ORIGINS) as ReferenceTimeOrigin[];
   return (
     <Segmented
       size="sm"
@@ -112,14 +123,10 @@ function ReferenceTimeOriginChoice(props: {
       })}
       value={props.referenceTimeOrigin}
       onChange={props.onChange}
-      options={
-        [
-          /* lingui-set comment="Choice in “Anker setzen”: where the time of the moment is known from" */
-          { value: "recording", label: t`In einer Aufnahme` },
-          { value: "observedTime", label: t`Uhrzeit ist zu sehen oder zu hören` },
-          /* lingui-reset */
-        ] satisfies { value: ReferenceTimeOrigin; label: string }[]
-      }
+      options={referenceTimeOrigins.map((referenceTimeOrigin) => ({
+        value: referenceTimeOrigin,
+        label: i18n._(REFERENCE_TIME_ORIGINS[referenceTimeOrigin]),
+      }))}
     />
   );
 }

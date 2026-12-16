@@ -17,13 +17,13 @@ export interface EpisodeTrackProps {
   viewport: TimelineViewport;
 }
 
-/** Where a stretch of time lies on the track lane, cut to the axis: `--start` and `--length` for the stylesheet. */
+/** Where a stretch of time lies on the track lane, cut to the axis: `--start-axis-fraction` and `--length-axis-fraction` for the stylesheet. */
 function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
   const startAxisFraction = getAxisFraction(axisRange, Math.max(startPlainDateTimeMs, axisRange.startPlainDateTimeMs));
   const endAxisFraction = getAxisFraction(axisRange, Math.min(endPlainDateTimeMs, axisRange.endPlainDateTimeMs));
   return toCSSVars({
-    start: formatPercent(startAxisFraction),
-    length: formatPercent(endAxisFraction - startAxisFraction),
+    "start-axis-fraction": formatPercent(startAxisFraction),
+    "length-axis-fraction": formatPercent(endAxisFraction - startAxisFraction),
   });
 }
 
@@ -99,7 +99,7 @@ function LoudSpotMark(props: { axisFraction: number; plainDateTimeMs: number; on
     <button
       type="button"
       className={styles.loudSpotMark}
-      style={toCSSVars({ start: formatPercent(props.axisFraction) })}
+      style={toCSSVars({ "axis-fraction": formatPercent(props.axisFraction) })}
       aria-label={t({
         comment:
           "Name of a mark in the row “Episoden” at a loud spot between two episodes; a click makes a short episode there; {loudPlainTimeString}: time, hh:mm:ss",

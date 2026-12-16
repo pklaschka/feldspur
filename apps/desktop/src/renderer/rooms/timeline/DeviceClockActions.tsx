@@ -28,7 +28,8 @@ export interface DeviceClockActionsProps {
  * What can be done about a device's clock, at the end of its row in the table of clocks: “Übernehmen” and “Anhören”
  * where a suggestion waits (`ProposalButtons`), “Anker setzen” and “Uhr stimmt” for a clock without a sync and
  * without a suggestion, and the menu “⋯”. Once a search found nothing for the device, “Anker setzen” is the row's
- * main button and stands alone. The reference clock has no actions.
+ * main button and stands alone. The reference clock has no actions. In a narrow task panel only the main button stays
+ * beside “⋯” (the others carry `data-secondary`); the menu offers every one of them.
  */
 export function DeviceClockActions(props: DeviceClockActionsProps) {
   const { device, sessionView, deviceClockState, proposal, onChange, onAcceptProposal, onEditOffset } = props;
@@ -56,6 +57,7 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
       {deviceClockState.kind === "unsynced" && !isAnchorNext && (
         <Button
           size="sm"
+          data-secondary
           tooltip={
             <Trans comment="Tooltip of “Uhr stimmt” in the table of clocks">
               Die Uhr dieses Geräts ging richtig. Seine Dateien gelten dann als sicher.
@@ -70,12 +72,14 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
       )}
       <DeviceClockMenu
         device={device}
+        deviceClockState={deviceClockState}
         proposal={deviceClockState.kind === "proposed" ? proposal : null}
         anchor={anchor}
         referenceRecordingLabel={
           (anchor && findAnchorRefinement(anchor, sessionView, null)?.referencePoint.source.label) ?? null
         }
         onChange={onChange}
+        onAcceptProposal={onAcceptProposal}
         onEditOffset={onEditOffset}
       />
     </span>
@@ -88,9 +92,15 @@ export function DeviceClockActions(props: DeviceClockActionsProps) {
  */
 function ProposalButtons({ proposal, onAccept }: { proposal: ProposalView; onAccept: () => void }) {
   const isClear = isClearProposal(proposal);
-  const referenceRecordingLabel = proposal.referenceLabel;
+  const { referenceLabel: referenceRecordingLabel } = proposal;
   const acceptButton = (
-    <Button key="accept" size="sm" variant={isClear ? "primary" : "default"} onClick={onAccept}>
+    <Button
+      key="accept"
+      size="sm"
+      variant={isClear ? "primary" : "default"}
+      data-secondary={!isClear || undefined}
+      onClick={onAccept}
+    >
       <Trans
         context="suggestion"
         comment="Button in the table of clocks: accepts the suggested offset of this device's clock as an anchor"
@@ -105,6 +115,7 @@ function ProposalButtons({ proposal, onAccept }: { proposal: ProposalView; onAcc
       size="sm"
       icon="headphones"
       variant={isClear ? "default" : "primary"}
+      data-secondary={isClear || undefined}
       tooltip={
         <Trans comment="Tooltip of “Anhören” in the table of clocks; {referenceRecordingLabel}: short name of the recording the clock is measured against, such as A-01">
           Mit {referenceRecordingLabel} zusammen anhören

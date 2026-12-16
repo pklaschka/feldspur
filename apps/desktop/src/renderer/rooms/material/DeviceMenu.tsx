@@ -14,7 +14,7 @@ import { formatUtcOffset } from "../../i18n/index.ts";
 import { setSessionView, usePlatform } from "../../platform/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { DeviceClock } from "./DeviceClock.tsx";
-import { DeviceDate, findDayShownByClock } from "./DeviceDate.tsx";
+import { DeviceDate, findPlainDateStringShownByClock } from "./DeviceDate.tsx";
 import { DeviceMerge } from "./DeviceMerge.tsx";
 import { DevicePerson } from "./DevicePerson.tsx";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
@@ -41,16 +41,16 @@ function useRereadMutation(device: DeviceView, sessionId: string) {
     mutationFn: () => platform.rereadDevice(device.id),
     onSuccess: ({ sessionView, changed, missing }) => {
       setSessionView(client, sessionId, sessionView);
-      const count = missing.length;
-      const labels = missing.join(", ");
+      const missingCount = missing.length;
+      const missingLabelsText = missing.join(", ");
       // A change announces itself with “Rückgängig” (a notifying step); said here is only what that message leaves out.
-      if (count > 0) {
+      if (missingCount > 0) {
         showToast({
           tone: "bad",
           text: t({
             comment:
-              "Message after re-reading time evidence; {count}: how many original files were not found, {labels}: their short names",
-            message: `${plural(count, { one: "# Original", other: "# Originale" })} nicht gefunden: ${labels}. Ihre Zeitbelege bleiben, wie sie sind.`,
+              "Message after re-reading time evidence; {missingCount}: how many original files were not found, {missingLabelsText}: their short names",
+            message: `${plural(missingCount, { one: "# Original", other: "# Originale" })} nicht gefunden: ${missingLabelsText}. Ihre Zeitbelege bleiben, wie sie sind.`,
           }),
         });
       } else if (changed === 0) {
@@ -77,23 +77,17 @@ function useRereadMutation(device: DeviceView, sessionId: string) {
  * @param props.sessionView The session the device belongs to: its other devices and its time zone.
  * @param props.onRename Called for “Umbenennen”; the caller turns the device's name into a field.
  */
-// long-function: one menu whose entries read best in the order they are shown
 export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView; onRename: () => void }) {
   const { t } = useLingui();
   const showErrorToast = useErrorToast();
   const { device, sessionView } = props;
-  const { id, label, checkedCount } = device;
-  const sessionId = sessionView.session.id;
-  const [shownDialog, setShownDialog] = useState<keyof typeof DEVICE_DIALOG_KEYS | null>(null);
-  const sessionChangeMutation = useSessionChangeMutation(sessionId);
-  const rereadMutation = useRereadMutation(device, sessionId);
-  const changeDirectly = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
-    sessionChangeMutation.mutate(call, {
-      onError: showErrorToast,
-    });
+  const { id: deviceId, label: deviceLabel } = device;
+  const [shownDialog, setShownDialog] = useState<DeviceDialogKey | null>(null);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
+  const changeSession = (sessionChange: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
+    sessionChangeMutation.mutate(sessionChange, { onError: showErrorToast });
   // A diary or notes have no clock of their own: nothing to set a zone for, no time evidence in the files.
   const hasOwnClock = device.kind !== "diary" && device.kind !== "note";
-  const closeDialog = () => setShownDialog(null);
   return (
     <>
       <MenuButton
@@ -102,8 +96,8 @@ export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView
         size="sm"
         align="end"
         label={t({
-          comment: "Name of the button with three dots in a device's head; {label}: the device's name",
-          message: `Mehr zu ${label}`,
+          comment: "Name of the button with three dots in a device's head; {deviceLabel}: the device's name",
+          message: `Mehr zu ${deviceLabel}`,
         })}
       >
         {/* lingui-set comment="Entry in a device's menu in the room “Material”" */}
@@ -113,86 +107,159 @@ export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView
           onSelect={() => setShownDialog("devicePersonDialog")}
         >{t`Person zuordnen…`}</MenuItem>
         {hasOwnClock && (
-          <MenuItem
-            detail={device.timeZone ? formatUtcOffset(device.timeZone, sessionView.session.date) : undefined}
-            onSelect={() => setShownDialog("deviceClockDialog")}
-          >{t`Zeitzone der Geräteuhr…`}</MenuItem>
-        )}
-        {hasOwnClock && (
-          <MenuItem
-            disabled={findDayShownByClock(device, sessionView) === null}
-            detail={device.dateShiftDays ? t`berichtigt` : undefined}
-            onSelect={() => setShownDialog("deviceDateDialog")}
-          >{t`Datum der Geräteuhr war falsch…`}</MenuItem>
-        )}
-        {hasOwnClock && (
-          <MenuItem
-            disabled={device.isReference}
-            detail={
-              device.isReference
-                ? t({
-                    comment: "Next to “Als Referenzuhr nehmen” on the device that is the reference clock",
-                    message: "ist sie schon",
-                  })
-                : undefined
-            }
-            onSelect={() => changeDirectly((platform) => platform.setReference(id))}
-          >{t`Als Referenzuhr nehmen`}</MenuItem>
+          <DeviceClockMenuItems
+            device={device}
+            sessionView={sessionView}
+            onShowDialog={setShownDialog}
+            onSetReference={() => changeSession((platform) => platform.setReference(deviceId))}
+          />
         )}
         <MenuSeparator />
         <MenuItem disabled={sessionView.allDevices.length < 2} onSelect={() => setShownDialog("deviceMergeDialog")}>
           {t`Mit anderem Gerät zusammenlegen…`}
         </MenuItem>
-        {hasOwnClock && (
-          <MenuItem
-            disabled={rereadMutation.isPending}
-            onSelect={() => rereadMutation.mutate()}
-          >{t`Zeitbelege neu lesen`}</MenuItem>
-        )}
         {/* lingui-reset */}
-        {checkedCount > 0 && (
-          <MenuItem onSelect={() => changeDirectly((platform) => platform.clearDeviceChecks(id))}>
-            {t({
-              comment:
-                "Entry in a device's menu: removes the mark “geprüft” from its files; {checkedCount}: how many files carry it",
-              message: plural(checkedCount, {
-                one: "Bestätigung entfernen (# Datei)",
-                other: "Bestätigungen entfernen (# Dateien)",
-              }),
-            })}
-          </MenuItem>
+        {hasOwnClock && <RereadMenuItem device={device} sessionId={sessionView.session.id} />}
+        {device.checkedCount > 0 && (
+          <ClearChecksMenuItem
+            checkedCount={device.checkedCount}
+            onSelect={() => changeSession((platform) => platform.clearDeviceChecks(deviceId))}
+          />
         )}
         <MenuSeparator />
-        <MenuItem onSelect={() => changeDirectly((platform) => platform.removeDevice(id))}>
-          {t({
-            comment: "Entry in a device's menu: removes the device and its files from the session; the originals stay",
-            message: "Gerät aus dem Einsatz nehmen",
-          })}
-        </MenuItem>
+        <RemoveDeviceMenuItem onSelect={() => changeSession((platform) => platform.removeDevice(deviceId))} />
       </MenuButton>
+      <DeviceDialogs
+        device={device}
+        sessionView={sessionView}
+        shownDialog={shownDialog}
+        onClose={() => setShownDialog(null)}
+      />
+    </>
+  );
+}
+
+/** A dialog of the device's menu: a key of `DEVICE_DIALOG_KEYS`. */
+type DeviceDialogKey = keyof typeof DEVICE_DIALOG_KEYS;
+
+/**
+ * The entries of a device's menu about its clock: its time zone, a wrong date, and taking it as the reference clock.
+ * Only for a device with a clock of its own.
+ */
+function DeviceClockMenuItems(props: {
+  device: DeviceView;
+  sessionView: SessionView;
+  onShowDialog: (deviceDialogKey: DeviceDialogKey) => void;
+  onSetReference: () => void;
+}) {
+  const { t } = useLingui();
+  const { device, sessionView } = props;
+  return (
+    <>
+      {/* lingui-set comment="Entry in a device's menu in the room “Material”" */}
+      <MenuItem
+        detail={device.timeZone ? formatUtcOffset(device.timeZone, sessionView.session.date) : undefined}
+        onSelect={() => props.onShowDialog("deviceClockDialog")}
+      >{t`Zeitzone der Geräteuhr…`}</MenuItem>
+      <MenuItem
+        disabled={findPlainDateStringShownByClock(device, sessionView) === null}
+        detail={device.dateShiftDays ? t`berichtigt` : undefined}
+        onSelect={() => props.onShowDialog("deviceDateDialog")}
+      >{t`Datum der Geräteuhr war falsch…`}</MenuItem>
+      {/* lingui-reset */}
+      <MenuItem
+        disabled={device.isReference}
+        detail={
+          device.isReference
+            ? t({
+                comment: "Next to “Als Referenzuhr nehmen” on the device that is the reference clock",
+                message: "ist sie schon",
+              })
+            : undefined
+        }
+        onSelect={props.onSetReference}
+      >
+        {t({ comment: "Entry in a device's menu in the room “Material”", message: "Als Referenzuhr nehmen" })}
+      </MenuItem>
+    </>
+  );
+}
+
+/** “Zeitbelege neu lesen”: reads the time evidence of the device's files again, with a message on what came of it. */
+function RereadMenuItem(props: { device: DeviceView; sessionId: string }) {
+  const { t } = useLingui();
+  const rereadMutation = useRereadMutation(props.device, props.sessionId);
+  return (
+    <MenuItem disabled={rereadMutation.isPending} onSelect={() => rereadMutation.mutate()}>
+      {t({ comment: "Entry in a device's menu in the room “Material”", message: "Zeitbelege neu lesen" })}
+    </MenuItem>
+  );
+}
+
+/** “Bestätigungen entfernen”: takes the mark “geprüft” off the device's files, with how many carry it. */
+function ClearChecksMenuItem(props: { checkedCount: number; onSelect: () => void }) {
+  const { t } = useLingui();
+  const { checkedCount } = props;
+  return (
+    <MenuItem onSelect={props.onSelect}>
+      {t({
+        comment:
+          "Entry in a device's menu: removes the mark “geprüft” from its files; {checkedCount}: how many files carry it",
+        message: plural(checkedCount, {
+          one: "Bestätigung entfernen (# Datei)",
+          other: "Bestätigungen entfernen (# Dateien)",
+        }),
+      })}
+    </MenuItem>
+  );
+}
+
+/** “Gerät aus dem Einsatz nehmen”: takes the device and its files out of the session; the originals stay. */
+function RemoveDeviceMenuItem(props: { onSelect: () => void }) {
+  const { t } = useLingui();
+  return (
+    <MenuItem onSelect={props.onSelect}>
+      {t({
+        comment: "Entry in a device's menu: removes the device and its files from the session; the originals stay",
+        message: "Gerät aus dem Einsatz nehmen",
+      })}
+    </MenuItem>
+  );
+}
+
+/** The dialogs the device's menu opens; the one named by `shownDialog` is open. */
+function DeviceDialogs(props: {
+  device: DeviceView;
+  sessionView: SessionView;
+  shownDialog: DeviceDialogKey | null;
+  onClose: () => void;
+}) {
+  const { device, sessionView } = props;
+  return (
+    <>
       <DevicePerson
         device={device}
-        sessionId={sessionId}
-        open={shownDialog === "devicePersonDialog"}
-        onClose={closeDialog}
+        sessionId={sessionView.session.id}
+        open={props.shownDialog === "devicePersonDialog"}
+        onClose={props.onClose}
       />
       <DeviceClock
         device={device}
         session={sessionView.session}
-        open={shownDialog === "deviceClockDialog"}
-        onClose={closeDialog}
+        open={props.shownDialog === "deviceClockDialog"}
+        onClose={props.onClose}
       />
       <DeviceDate
         device={device}
         sessionView={sessionView}
-        open={shownDialog === "deviceDateDialog"}
-        onClose={closeDialog}
+        open={props.shownDialog === "deviceDateDialog"}
+        onClose={props.onClose}
       />
       <DeviceMerge
         device={device}
         sessionView={sessionView}
-        open={shownDialog === "deviceMergeDialog"}
-        onClose={closeDialog}
+        open={props.shownDialog === "deviceMergeDialog"}
+        onClose={props.onClose}
       />
     </>
   );

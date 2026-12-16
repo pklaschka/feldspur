@@ -43,7 +43,7 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
   const kindName = isNamedEvidenceKind(evidence.kind)
     ? i18n._(EVIDENCE_KIND_TEXT[evidence.kind])
     : t({ comment: "Name of a piece of time evidence of a kind Feldspur has no name for", message: "Zeitbeleg" });
-  const tolerance = formatDurationShort(evidence.uncertaintyMs, i18n.locale);
+  const toleranceText = formatDurationShort(evidence.uncertaintyMs, i18n.locale);
   return (
     <li className={styles.evidenceListItem}>
       <div className={styles.text}>
@@ -61,8 +61,8 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
       <p className={styles.standing}>
         {evidence.chosen ? (
           <Badge tone="accent">
-            <Trans comment="Badge at the end of a line of time evidence: the file's place rests on this one; {tolerance}: how exact, like “1 Sek.”">
-              gilt ± {tolerance}
+            <Trans comment="Badge at the end of a line of time evidence: the file's place rests on this one; {toleranceText}: how exact, like “1 Sek.”">
+              gilt ± {toleranceText}
             </Trans>
           </Badge>
         ) : evidence.enabled ? (
@@ -81,7 +81,7 @@ function EvidenceSentence({ evidence }: { evidence: EvidenceView }) {
   const evidenceTimes = getEvidenceTimes(evidence);
   if (!evidenceTimes) return null;
   const observedPlainTimeString = toPlainTimeString(evidenceTimes.observedPlainDateTimeMs);
-  const offset = formatDurationDigitsWithDays(Math.abs(evidenceTimes.deviceClockOffsetMs), i18n.locale);
+  const clockOffsetDigits = formatDurationDigitsWithDays(Math.abs(evidenceTimes.deviceClockOffsetMs), i18n.locale);
   return (
     <p className={styles.evidenceSentence}>
       {evidenceTimes.deviceClockOffsetMs === 0 ? (
@@ -89,12 +89,12 @@ function EvidenceSentence({ evidence }: { evidence: EvidenceView }) {
           nennt {observedPlainTimeString}
         </Trans>
       ) : evidenceTimes.deviceClockOffsetMs > 0 ? (
-        <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs ahead; {offset}: like 2:47">
-          Gerät sagt {observedPlainTimeString}, es geht {offset} vor
+        <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs ahead; {clockOffsetDigits}: like 2:47">
+          Gerät sagt {observedPlainTimeString}, es geht {clockOffsetDigits} vor
         </Trans>
       ) : (
-        <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs behind; {offset}: like 2:47">
-          Gerät sagt {observedPlainTimeString}, es geht {offset} nach
+        <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs behind; {clockOffsetDigits}: like 2:47">
+          Gerät sagt {observedPlainTimeString}, es geht {clockOffsetDigits} nach
         </Trans>
       )}
     </p>

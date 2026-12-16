@@ -48,7 +48,7 @@ export const AnchorMark = memo(function AnchorMark({
       <button
         type="button"
         className={styles.anchorMark}
-        style={toCSSVars({ at: formatPercent(axisFraction) })}
+        style={toCSSVars({ "axis-fraction": formatPercent(axisFraction) })}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-label={t({

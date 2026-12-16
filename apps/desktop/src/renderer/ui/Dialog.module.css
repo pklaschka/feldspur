@@ -5,17 +5,17 @@
  */
 @layer ui {
   .dialog {
-    /* Room the dialog leaves to the window's edges, so it never touches them. */
-    --edge: 3rem;
+    /* Room the dialog leaves to each of the window's edges, so it never touches them. */
+    --window-gap: 1.5rem;
     /* The bare dialog (one control, such as the search): how high it may grow and how far down it starts. */
-    --bare-height: 70vh;
-    --bare-top: 12vh;
+    --bare-max-height: 70vh;
+    --bare-margin-top: 12vh;
 
-    --size: 32rem;
+    --width: 32rem;
 
     flex-direction: column;
-    inline-size: min(var(--size), calc(100vw - var(--edge)));
-    max-block-size: calc(100vh - var(--edge));
+    inline-size: min(var(--width), calc(100vw - 2 * var(--window-gap)));
+    max-block-size: calc(100vh - 2 * var(--window-gap));
     /* The reset takes the margin that centres a dialog. */
     margin: auto;
     border: var(--hairline) solid var(--line);
@@ -36,17 +36,17 @@
     transition-behavior: allow-discrete;
 
     &.small {
-      --size: 26rem;
+      --width: 26rem;
     }
 
     &.large {
-      --size: 46rem;
+      --width: 46rem;
     }
 
     /* One control, such as the search: in the upper part of the window, so its list can grow downwards. */
     &[data-bare] {
-      max-block-size: var(--bare-height);
-      margin-block-start: var(--bare-top);
+      max-block-size: var(--bare-max-height);
+      margin-block-start: var(--bare-margin-top);
       overflow: hidden;
     }
 

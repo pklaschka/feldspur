@@ -27,7 +27,7 @@ function getSilentRecordingAddress(): string {
   const sampleCount = 1 + 3 * groupCount;
   const header = new DataView(new ArrayBuffer(45));
   const writeText = (offset: number, text: string) =>
-    [...text].forEach((character, index) => header.setUint8(offset + index, character.charCodeAt(0)));
+    [...text].forEach((character, characterIndex) => header.setUint8(offset + characterIndex, character.charCodeAt(0)));
   writeText(0, "RIFF");
   header.setUint32(4, 36 + sampleCount, true);
   writeText(8, "WAVEfmt ");

@@ -4,12 +4,12 @@
 @layer app {
   .envelopeCanvas {
     /* The label keeps the upper part of the bar to itself. */
-    --label-room: calc(4 * var(--grid));
+    --label-height: calc(4 * var(--grid));
 
     position: absolute;
-    inset: var(--label-room) 0 0;
+    inset: var(--label-height) 0 0;
     inline-size: 100%;
-    block-size: calc(100% - var(--label-room));
+    block-size: calc(100% - var(--label-height));
     opacity: 0.5;
     pointer-events: none;
   }

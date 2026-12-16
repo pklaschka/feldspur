@@ -12,19 +12,19 @@ import type { SourceKind } from "@feldspur/core";
  * device, what was collected, what moved after a clock was synced); shown with `i18n._(…)`. Files of no known kind
  * are “weitere Dateien”: the files beside the counted kinds.
  *
- * @param count How many files of this kind there are.
+ * @param fileCount How many files of this kind there are.
  */
 export const KIND_COUNT = {
   // lingui-set comment="A count of files of one kind, one item of a list of such counts (“2 Videos, 5 Fotos”)"
-  video: (count) => msg`${plural(count, { one: "# Video", other: "# Videos" })}`,
-  audio: (count) => msg`${plural(count, { one: "# Tonaufnahme", other: "# Tonaufnahmen" })}`,
-  photo: (count) => msg`${plural(count, { one: "# Foto", other: "# Fotos" })}`,
-  diary: (count) => msg`${plural(count, { one: "# Tagebuchscan", other: "# Tagebuchscans" })}`,
-  note: (count) => msg`${plural(count, { one: "# Notiz", other: "# Notizen" })}`,
-  gps: (count) => msg`${plural(count, { one: "# GPS-Spur", other: "# GPS-Spuren" })}`,
-  other: (count) => msg`${plural(count, { one: "# weitere Datei", other: "# weitere Dateien" })}`,
+  video: (fileCount) => msg`${plural(fileCount, { one: "# Video", other: "# Videos" })}`,
+  audio: (fileCount) => msg`${plural(fileCount, { one: "# Tonaufnahme", other: "# Tonaufnahmen" })}`,
+  photo: (fileCount) => msg`${plural(fileCount, { one: "# Foto", other: "# Fotos" })}`,
+  diary: (fileCount) => msg`${plural(fileCount, { one: "# Tagebuchscan", other: "# Tagebuchscans" })}`,
+  note: (fileCount) => msg`${plural(fileCount, { one: "# Notiz", other: "# Notizen" })}`,
+  gps: (fileCount) => msg`${plural(fileCount, { one: "# GPS-Spur", other: "# GPS-Spuren" })}`,
+  other: (fileCount) => msg`${plural(fileCount, { one: "# weitere Datei", other: "# weitere Dateien" })}`,
   // lingui-reset
-} as const satisfies Record<SourceKind, (count: number) => MessageDescriptor>;
+} as const satisfies Record<SourceKind, (fileCount: number) => MessageDescriptor>;
 
 /** The kinds of sources in the order a list of counts names them. */
 export const KINDS = Object.keys(KIND_COUNT) as SourceKind[];

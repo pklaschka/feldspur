@@ -55,13 +55,13 @@ const getStepSelector = (step: Step) =>
 export function showAfterSteps(steps: readonly Step[], render: () => ReactNode): () => ReactNode {
   function Acted() {
     useEffect(() => {
-      let next = 0;
+      let nextStepIndex = 0;
       const timer = setInterval(() => {
-        const step = steps[next];
+        const step = steps[nextStepIndex];
         if (!step) return clearInterval(timer);
         const target = document.querySelector<HTMLElement>(getStepSelector(step));
         if (!target) return;
-        next++;
+        nextStepIndex++;
         if ("click" in step) return target.click();
         if ("leave" in step) return void target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
         if ("dragStart" in step) {

@@ -15,6 +15,7 @@ import {
   setSessionView,
   usePlatform,
 } from "../../platform/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { showToast } from "../../ui/index.ts";
 
 /** Names the mutation in the cache, so that a second start can see the first before any report has come back. */
@@ -23,7 +24,7 @@ const ANALYSIS_MUTATION_KEY = ["rooms/timeline", "analysis"] as const;
 /**
  * The audio analysis for the task panel: asks the main process to compare the session's audio tracks and puts its
  * answer into the cache (the new view with the suggestions, what went wrong). A run that went through says at the
- * lower edge how many suggestions wait now; so does a cancelled one. What runs meanwhile is the main process's to
+ * upper edge how many suggestions wait now; so does a cancelled one. What runs meanwhile is the main process's to
  * say; it arrives in the cache through `platform`.
  *
  * @param sessionId The session whose audio tracks are compared.
@@ -35,6 +36,7 @@ export function useAnalysis(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
   const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const { data: currentRun = null } = useQuery(getAnalysisRunQuery(platform));
   const { data: error } = useQuery(getAnalysisErrorQuery(sessionId));
   const analysisMutation = useMutation({
@@ -80,7 +82,7 @@ export function useAnalysis(sessionId: string) {
       if (!isBusy) analysisMutation.mutate(sessionId);
     },
     cancel: () => {
-      if (currentRun && !currentRun.cancelling) void platform.cancelAnalyze(currentRun.sessionId);
+      if (currentRun && !currentRun.cancelling) platform.cancelAnalyze(currentRun.sessionId).catch(showErrorToast);
     },
     dismissError: () => setAnalysisError(client, sessionId, null),
   };

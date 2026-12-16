@@ -85,19 +85,19 @@ export function defineCommands<const T extends Record<string, CommandInput>>(
   scope: CommandScope,
   inputs: T,
 ): { readonly [K in keyof T & string]: Command } {
-  const out: Record<string, Command> = {};
+  const commands: Record<string, Command> = {};
   for (const [name, input] of Object.entries(inputs)) {
-    const id = `${scope}.${name}`;
+    const commandId = `${scope}.${name}`;
     for (const key of getAllKeys(input)) {
       const problem = findKeyProblem(key);
-      if (problem) throw createBugError("renderer/commands", `Befehl ${id}, Taste ${key}: ${problem}`);
+      if (problem) throw createBugError("renderer/commands", `Befehl ${commandId}, Taste ${key}: ${problem}`);
     }
-    out[name] = { ...input, id, scope };
+    commands[name] = { ...input, id: commandId, scope };
   }
-  const clash = findConflicts(Object.values(out))[0];
+  const clash = findConflicts(Object.values(commands))[0];
   if (clash)
     throw createBugError("renderer/commands", `key ${clash.key} is assigned twice: ${clash.ids.join(" and ")}`);
-  return out as { readonly [K in keyof T & string]: Command };
+  return commands as { readonly [K in keyof T & string]: Command };
 }
 
 /** All keys of a command across all systems. */

@@ -39,8 +39,9 @@ export interface StereoPairPlayerOptions {
  *   whose file cannot be played (missing original, say), `null` while both can; `restart`: lets the two sound again
  *   from their starting points.
  */
-// long-function: one pair of players and its life; split into hooks, each part would need the players, the pending
-// start and the effect events handed over, and effect events must not be handed on.
+// long-function: starting, stopping, resuming and following the pair all use the same effect events (React forbids
+// handing those to another hook) and the same pending start; the parts without them are `useEarVolumes` and
+// `usePauseInFoldedTaskPanel`.
 export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerOptions = {}) {
   // Read one by one: the React Compiler skips a function that destructures with defaults.
   const autoStart = options.autoStart ?? true;
@@ -49,20 +50,19 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
   const [rightPlayer, setRightPlayer] = useState<HTMLMediaElement | null>(null);
   const [unplayableRecording, setUnplayableRecording] = useState<StereoPairSide | null>(null);
   // Calls off a start that still waits for the files to load.
-  const pendingStart = useRef<AbortController | null>(null);
+  const pendingStartRef = useRef<AbortController | null>(null);
   const isPlaying = usePlayback((state) => state.playing);
-  const isTaskPanelCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
   const startPoints = { leftMediaMs: pair.left.startMediaMs, rightMediaMs: pair.right.startMediaMs };
 
   const startAt = (points: Parameters<typeof startPlayers>[2]) => {
     if (!leftPlayer || !rightPlayer) return;
-    pendingStart.current?.abort();
-    const controller = new AbortController();
-    pendingStart.current = controller;
-    void startPlayers(leftPlayer, rightPlayer, points, controller.signal);
+    pendingStartRef.current?.abort();
+    const startAbortController = new AbortController();
+    pendingStartRef.current = startAbortController;
+    void startPlayers(leftPlayer, rightPlayer, points, startAbortController.signal);
   };
   const stop = () => {
-    pendingStart.current?.abort();
+    pendingStartRef.current?.abort();
     leftPlayer?.pause();
     rightPlayer?.pause();
   };
@@ -123,20 +123,8 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     };
   }, [leftPlayer, rightPlayer]);
 
-  // Each recording with the volume that applies to it, also when its setting changes while the pair is shown. After
-  // the effect above: the players are routed by then.
-  // By value: every new view of the session brings new objects with the same numbers.
-  const leftGainDb = pair.left.appliedVolume?.gainDb ?? null;
-  const leftCompress = pair.left.appliedVolume?.compress ?? false;
-  const rightGainDb = pair.right.appliedVolume?.gainDb ?? null;
-  const rightCompress = pair.right.appliedVolume?.compress ?? false;
-  useEffect(() => {
-    if (!leftPlayer || !rightPlayer) return;
-    setEarVolumes(leftPlayer, rightPlayer, {
-      left: leftGainDb === null ? null : { gainDb: leftGainDb, compress: leftCompress },
-      right: rightGainDb === null ? null : { gainDb: rightGainDb, compress: rightCompress },
-    });
-  }, [leftPlayer, rightPlayer, leftGainDb, leftCompress, rightGainDb, rightCompress]);
+  // After the routing above: the players are connected to the ears by then.
+  useEarVolumes(leftPlayer, rightPlayer, pair);
 
   // The pair does what the shared playback says.
   useEffect(() => {
@@ -145,24 +133,21 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     else stopAsAsked();
   }, [isPlaying, leftPlayer, rightPlayer]);
 
-  // Nothing sounds in a folded task panel.
-  useEffect(() => {
-    if (isTaskPanelCollapsed) playback.pause();
-  }, [isTaskPanelCollapsed]);
+  usePauseInFoldedTaskPanel();
 
   // While the two sound, the red line follows the left recording, and the two are kept in step.
   const { startPlainDateTimeMs } = pair.left;
   useEffect(() => {
     if (!isPlaying || !leftPlayer) return;
-    let frame = 0;
+    let animationFrameId = 0;
     const follow = () => {
       if (startPlainDateTimeMs !== null) playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * 1000);
       restartInStep();
       if (hasListenedEnough()) playback.pause();
-      frame = requestAnimationFrame(follow);
+      animationFrameId = requestAnimationFrame(follow);
     };
-    frame = requestAnimationFrame(follow);
-    return () => cancelAnimationFrame(frame);
+    animationFrameId = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(animationFrameId);
   }, [isPlaying, leftPlayer, startPlainDateTimeMs]);
 
   const noteUnplayable = (recording: StereoPairSide) => {
@@ -176,4 +161,35 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     unplayableRecording,
     restart,
   };
+}
+
+/**
+ * Each recording with the volume that applies to it, also when its setting changes while the pair is shown. Call it
+ * after the players are routed to the ears.
+ */
+function useEarVolumes(
+  leftPlayer: HTMLMediaElement | null,
+  rightPlayer: HTMLMediaElement | null,
+  pair: StereoPair,
+): void {
+  // By value: every new view of the session brings new objects with the same numbers.
+  const leftGainDb = pair.left.appliedVolume?.gainDb ?? null;
+  const leftCompress = pair.left.appliedVolume?.compress ?? false;
+  const rightGainDb = pair.right.appliedVolume?.gainDb ?? null;
+  const rightCompress = pair.right.appliedVolume?.compress ?? false;
+  useEffect(() => {
+    if (!leftPlayer || !rightPlayer) return;
+    setEarVolumes(leftPlayer, rightPlayer, {
+      left: leftGainDb === null ? null : { gainDb: leftGainDb, compress: leftCompress },
+      right: rightGainDb === null ? null : { gainDb: rightGainDb, compress: rightCompress },
+    });
+  }, [leftPlayer, rightPlayer, leftGainDb, leftCompress, rightGainDb, rightCompress]);
+}
+
+/** Nothing sounds in a folded task panel: folding it pauses the shared playback. */
+function usePauseInFoldedTaskPanel(): void {
+  const isTaskPanelCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
+  useEffect(() => {
+    if (isTaskPanelCollapsed) playback.pause();
+  }, [isTaskPanelCollapsed]);
 }

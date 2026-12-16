@@ -13,7 +13,7 @@
     gap: var(--space-3);
   }
 
-  .none {
+  .noBackupsSentence {
     color: var(--muted);
   }
 
@@ -23,7 +23,7 @@
   }
 
   /* Date and time, and the size, stay on one line each; the changes take what is left. */
-  .when {
+  .createdAt {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -36,17 +36,17 @@
     color: var(--muted);
   }
 
-  .how {
+  .backupSchedule {
     display: grid;
     gap: var(--space-2);
   }
 
-  .last {
+  .lastAutomaticBackup {
     color: var(--muted);
   }
 
   /* The folder with the backups, behind its icon: a path, which may break anywhere. */
-  .folder {
+  .backupFolder {
     display: flex;
     align-items: baseline;
     gap: var(--space-1);

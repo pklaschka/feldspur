@@ -26,62 +26,63 @@ import { showToast } from "../ui/index.ts";
  *   going on or was just asked for, here or in a room; `startCheck` and `startSearch` (a search takes the folder a
  *   table row stands for, or nothing for all originals), with `checkError` and `searchError` of their last call;
  *   `searchResult` holds what the last search came to until `dismissSearchResult`; `cancelRun` asks a running check to
- *   stop; `relink` and `acceptNewVersion` take a file at risk and answer with a message at the lower edge.
+ *   stop; `relink` and `acceptNewVersion` take a file at risk and answer with a message at the upper edge.
  */
 export function useProjectOriginals() {
   const platform = usePlatform();
   const { data: originals, error } = useQuery(getProjectOriginalsQuery(platform));
-  return { originals, error, ...useRuns(), ...useFileChanges() };
+  return { originals, error, ...useOriginalsRuns(), ...useOriginalChanges() };
 }
 
 /** Checking and searching over the whole project; a call while any run on originals goes on does nothing. */
-function useRuns() {
+function useOriginalsRuns() {
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
+  const showErrorToast = useErrorToast();
   const { data: currentRun = null } = useQuery(getFileCheckRunQuery(platform));
   // On the mutations, not on the calls: they also run when the page has been left meanwhile.
-  const checkMutation = useMutation({
+  const checkOriginalsMutation = useMutation({
     mutationKey: FILE_CHECK_MUTATION_KEY,
     mutationFn: () => platform.checkProjectOriginals(),
-    onSuccess: (checked) => setProjectOriginals(client, checked),
+    onSuccess: (checkedOriginals) => setProjectOriginals(queryClient, checkedOriginals),
   });
-  const searchMutation = useMutation({
+  const searchOriginalsMutation = useMutation({
     mutationKey: FILE_CHECK_MUTATION_KEY,
-    mutationFn: (dir?: string) => platform.searchProjectOriginals(dir),
-    onSuccess: (reply) => reply && setProjectOriginals(client, reply.originals),
+    mutationFn: (folderPath?: string) => platform.searchProjectOriginals(folderPath),
+    onSuccess: (searchReply) => searchReply && setProjectOriginals(queryClient, searchReply.originals),
   });
   // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
-  const isBusyNow = () => currentRun !== null || client.isMutating({ mutationKey: FILE_CHECK_MUTATION_KEY }) > 0;
+  const isBusyNow = () => currentRun !== null || queryClient.isMutating({ mutationKey: FILE_CHECK_MUTATION_KEY }) > 0;
   return {
     activeRun: currentRun?.sessionId === null ? currentRun : null,
-    isBusy: currentRun !== null || checkMutation.isPending || searchMutation.isPending,
-    startCheck: () => !isBusyNow() && checkMutation.mutate(),
-    checkError: checkMutation.error,
-    startSearch: (dir?: string) => !isBusyNow() && searchMutation.mutate(dir),
-    searchError: searchMutation.error,
-    searchResult: searchMutation.data?.result ?? null,
-    dismissSearchResult: () => searchMutation.reset(),
-    cancelRun: () => void platform.cancelFileCheckRun(),
+    isBusy: currentRun !== null || checkOriginalsMutation.isPending || searchOriginalsMutation.isPending,
+    startCheck: () => !isBusyNow() && checkOriginalsMutation.mutate(),
+    checkError: checkOriginalsMutation.error,
+    startSearch: (folderPath?: string) => !isBusyNow() && searchOriginalsMutation.mutate(folderPath),
+    searchError: searchOriginalsMutation.error,
+    searchResult: searchOriginalsMutation.data?.result ?? null,
+    dismissSearchResult: () => searchOriginalsMutation.reset(),
+    cancelRun: () => platform.cancelFileCheckRun().catch(showErrorToast),
   };
 }
 
 /** Choosing the file for one original, or taking a changed one as the new version. */
-function useFileChanges() {
+function useOriginalChanges() {
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   const { t } = useLingui();
   /** After a change to one file: its session's view, the page anew, and a message. */
-  const showChange = (sessionView: SessionView | null, text: string) => {
+  const showOriginalChange = (sessionView: SessionView | null, text: string) => {
     if (!sessionView) return; // the file dialog was cancelled
-    setSessionView(client, sessionView.session.id, sessionView);
-    invalidateProjectOriginals(client);
+    setSessionView(queryClient, sessionView.session.id, sessionView);
+    invalidateProjectOriginals(queryClient);
     showToast({ text });
   };
   const showErrorToast = useErrorToast();
-  const relinkMutation = useMutation({
+  const relinkOriginalMutation = useMutation({
     mutationFn: (file: OriginalAtRisk) => platform.relinkOriginal(file.sourceId),
     onSuccess: (sessionView, { label: fileLabel }) =>
-      showChange(
+      showOriginalChange(
         sessionView,
         t({
           comment: "Message after choosing the original file for one source; {fileLabel}: its short label, e.g. V-04",
@@ -90,10 +91,10 @@ function useFileChanges() {
       ),
     onError: showErrorToast,
   });
-  const acceptMutation = useMutation({
+  const acceptOriginalVersionMutation = useMutation({
     mutationFn: (file: OriginalAtRisk) => platform.acceptOriginalVersion(file.sourceId),
     onSuccess: (sessionView, { label: fileLabel }) =>
-      showChange(
+      showOriginalChange(
         sessionView,
         t({
           comment:
@@ -104,7 +105,7 @@ function useFileChanges() {
     onError: showErrorToast,
   });
   return {
-    relink: (file: OriginalAtRisk) => relinkMutation.mutate(file),
-    acceptNewVersion: (file: OriginalAtRisk) => acceptMutation.mutate(file),
+    relink: (file: OriginalAtRisk) => relinkOriginalMutation.mutate(file),
+    acceptNewVersion: (file: OriginalAtRisk) => acceptOriginalVersionMutation.mutate(file),
   };
 }

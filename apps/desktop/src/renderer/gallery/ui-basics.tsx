@@ -32,7 +32,7 @@ const COMMANDS = defineCommands("gallery", {
   next: { label: { id: "gallery.next", message: "Weiter zur Zeitachse" }, keys: [] },
 });
 
-// long-function: a list of example states, one row per kind; it reads best in one piece
+// long-function: example markup only, one row per kind of button; split, the gallery file would pass 300 lines
 function Buttons() {
   useCommand(COMMANDS.undo, () => {});
   useCommand(COMMANDS.next, () => {});
@@ -244,7 +244,7 @@ function SegmentedRows() {
           label="Auflösung"
           value={resolution}
           onChange={setResolution}
-          options={["360p", "540p", "720p", "1080p"].map((value) => ({ value, label: value }))}
+          options={["360p", "540p", "720p", "1080p"].map((resolution) => ({ value: resolution, label: resolution }))}
         />
       </Row>
       <Row label="With counts">

@@ -14,11 +14,11 @@
     color: var(--rail-muted);
   }
 
-  .switch {
+  .projectSwitch {
     inline-size: 100%;
   }
 
-  .stays {
+  .stillOpenSentence {
     margin-block-start: var(--space-3);
     color: var(--ink-2);
   }

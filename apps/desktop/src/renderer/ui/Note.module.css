@@ -7,12 +7,12 @@
     /* How far the icon moves down to stand on the first line of the text. */
     --icon-drop: 3px;
 
-    --tone: var(--accent);
+    --tone-color: var(--accent);
 
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);
-    border: var(--hairline) solid color-mix(in oklab, var(--tone) 35%, transparent);
+    border: var(--hairline) solid color-mix(in oklab, var(--tone-color) 35%, transparent);
     border-radius: var(--radius-control);
     padding: var(--space-2) var(--space-3);
     background-color: var(--accent-soft);
@@ -21,23 +21,23 @@
     /* The icon: on the first line of the text, in the colour of the tone. */
     & > svg {
       margin-block-start: var(--icon-drop);
-      color: var(--tone);
+      color: var(--tone-color);
     }
 
     &.warn {
-      --tone: var(--warn);
+      --tone-color: var(--warn);
 
       background-color: var(--warn-soft);
     }
 
     &.bad {
-      --tone: var(--bad);
+      --tone-color: var(--bad);
 
       background-color: var(--bad-soft);
     }
 
     &.good {
-      --tone: var(--good);
+      --tone-color: var(--good);
 
       background-color: var(--good-soft);
     }

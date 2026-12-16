@@ -23,8 +23,8 @@ export function TimelineItemGhost({ ghost, ghostPlacement }: TimelineItemGhostPr
       data-ghost-placement={ghostPlacement}
       aria-hidden="true"
       style={toCSSVars({
-        start: formatPercent(ghost.startAxisFraction),
-        length: ghost.lengthAxisFraction === null ? undefined : formatPercent(ghost.lengthAxisFraction),
+        "start-axis-fraction": formatPercent(ghost.startAxisFraction),
+        "length-axis-fraction": ghost.lengthAxisFraction === null ? undefined : formatPercent(ghost.lengthAxisFraction),
       })}
     />
   );

@@ -21,8 +21,8 @@ export function KeySheet(props: { open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   const { room: roomId } = useParams({ strict: false });
   const room = roomId ? findRoom(roomId) : undefined;
-  const sections = getKeySections(ALL_COMMANDS, room?.id);
-  const roomName = room && sections.some((section) => section.id === "room") ? t(room.label) : null;
+  const keySections = getKeySections(ALL_COMMANDS, room?.id);
+  const roomName = room && keySections.some((keySection) => keySection.id === "room") ? t(room.label) : null;
   return (
     <Dialog
       open={props.open}
@@ -38,10 +38,10 @@ export function KeySheet(props: { open: boolean; onClose: () => void }) {
       }
     >
       <div className={styles.keySheet}>
-        {sections.map((section) => (
-          <Section key={section.id} section={section} />
+        {keySections.map((keySection) => (
+          <KeySectionGroup key={keySection.id} keySection={keySection} />
         ))}
-        <p className={styles.foot}>
+        <p className={styles.footer}>
           <Trans comment="Foot of the sheet with all keyboard shortcuts; names of keys as printed on the keyboard">
             Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch alle Bedienelemente.
           </Trans>
@@ -52,19 +52,19 @@ export function KeySheet(props: { open: boolean; onClose: () => void }) {
 }
 
 /** One group of commands under its heading. */
-function Section(props: { section: KeySection }) {
+function KeySectionGroup(props: { keySection: KeySection }) {
   const { t } = useLingui();
-  const title =
-    props.section.id === "room"
+  const sectionHeading =
+    props.keySection.id === "room"
       ? t({ comment: "Heading on the sheet with all keys: keys of the open room", message: "In diesem Raum" })
       : t({ comment: "Heading on the sheet with all keys: keys that work everywhere in the app", message: "Überall" });
   return (
-    <section aria-label={title}>
+    <section aria-label={sectionHeading}>
       <Caption as="h2" className={styles.heading}>
-        {title}
+        {sectionHeading}
       </Caption>
       <dl>
-        {props.section.commands.map((command) => (
+        {props.keySection.commands.map((command) => (
           <KeyRow key={command.id} command={command} />
         ))}
       </dl>
@@ -75,12 +75,12 @@ function Section(props: { section: KeySection }) {
 /** One command: its keys on this system, then what it does. */
 function KeyRow(props: { command: Command }) {
   const { t } = useLingui();
-  const keys = useKeyLabels(props.command);
+  const keyLabels = useKeyLabels(props.command);
   return (
-    <div className={styles.row}>
+    <div className={styles.keyRow}>
       <dt>
-        {keys.map((key) => (
-          <Kbd key={key}>{key}</Kbd>
+        {keyLabels.map((keyLabel) => (
+          <Kbd key={keyLabel}>{keyLabel}</Kbd>
         ))}
       </dt>
       <dd>{t(props.command.label)}</dd>

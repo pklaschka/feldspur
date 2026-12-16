@@ -12,6 +12,9 @@ import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
+/** The row of the phone in the table of clocks, whose suggestion waits. */
+const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
+
 /** The sidebar, for the steps that act in it. */
 const INSPECTOR = 'aside[aria-label="Ausgewählte Datei"]';
 
@@ -94,9 +97,22 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     id: "timeline-file-inspector",
     design: "zeitachse-datei",
     group: "rooms/timeline",
-    title: "Time axis with the sidebar of the selected video: where it lies, why, and its time evidence",
+    title:
+      "Time axis with the sidebar of the selected video: where it lies, why, and its time evidence; beside it the narrow table of clocks with only marks and each row's main button",
     render: withPicturesAndPlayableRecordings(
       showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+    ),
+  },
+  {
+    id: "timeline-file-inspector-clock-menu",
+    group: "rooms/timeline",
+    title:
+      "Narrow table of clocks beside the sidebar with the menu of the phone open: it offers what the row's hidden buttons do",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [{ click: `${PHONE_ROW_SELECTOR} button[aria-haspopup="menu"]` }],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
     ),
   },
   {

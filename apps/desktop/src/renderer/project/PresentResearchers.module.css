@@ -10,14 +10,14 @@
     gap: var(--space-1) var(--space-2);
   }
 
-  .people {
+  .presentResearcherChips {
     display: contents;
   }
 
   /* One researcher: “TA · Testperson A” and the cross that takes them off, as the tags of a tag field. */
-  .person {
+  .presentResearcherChip {
     /* A chip is one line this high; its cross is a square of the same size. */
-    --chip-line: 24px;
+    --chip-line-height: 24px;
 
     display: inline-flex;
     align-items: center;
@@ -26,13 +26,13 @@
     padding-inline-start: var(--space-2);
     background-color: var(--panel-2);
     font-size: var(--text-small);
-    line-height: var(--chip-line);
+    line-height: var(--chip-line-height);
 
     & > button {
       display: grid;
       place-items: center;
-      inline-size: var(--chip-line);
-      block-size: var(--chip-line);
+      inline-size: var(--chip-line-height);
+      block-size: var(--chip-line-height);
       border-radius: var(--radius-round);
       color: var(--muted);
 

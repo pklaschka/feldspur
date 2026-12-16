@@ -101,16 +101,18 @@ function DeviceClockOffset({ deviceClockState }: { deviceClockState: DeviceClock
   const { i18n } = useLingui();
   const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;
   if (deviceClockState.kind !== "synced") return <span className={styles.none}>–</span>;
-  const offset = <b className={styles.offset}>{formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale)}</b>;
+  const clockOffsetDigits = (
+    <b className={styles.offset}>{formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale)}</b>
+  );
   if (aheadOfReferenceMs === 0)
     return <Trans comment="A device's clock shows the same time as the reference clock">geht richtig</Trans>;
   return aheadOfReferenceMs < 0 ? (
-    <Trans comment="A device's clock runs behind the reference clock by {offset} (m:ss, with whole days in front)">
-      geht {offset} nach
+    <Trans comment="A device's clock runs behind the reference clock by {clockOffsetDigits} (m:ss, with whole days in front)">
+      geht {clockOffsetDigits} nach
     </Trans>
   ) : (
-    <Trans comment="A device's clock runs ahead of the reference clock by {offset} (m:ss, with whole days in front)">
-      geht {offset} vor
+    <Trans comment="A device's clock runs ahead of the reference clock by {clockOffsetDigits} (m:ss, with whole days in front)">
+      geht {clockOffsetDigits} vor
     </Trans>
   );
 }

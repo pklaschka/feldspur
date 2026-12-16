@@ -25,13 +25,13 @@ const NO_FILES = { ...VIEW, sources: [], allDevices: [], devices: [] };
 /** A long day: 480 files, as many as a busy field day with several cameras brings (for “Harden”: long lists). */
 const MANY_FILES = {
   ...VIEW,
-  sources: Array.from({ length: 480 }, (_, index) => {
-    const source = VIEW.sources[index % VIEW.sources.length]!;
+  sources: Array.from({ length: 480 }, (_, copyIndex) => {
+    const source = VIEW.sources[copyIndex % VIEW.sources.length]!;
     return {
       ...source,
-      id: `${source.id}-${index}`,
-      label: `${source.label}-${index}`,
-      fileName: `${index}-${source.fileName}`,
+      id: `${source.id}-${copyIndex}`,
+      label: `${source.label}-${copyIndex}`,
+      fileName: `${copyIndex}-${source.fileName}`,
     };
   }),
 };

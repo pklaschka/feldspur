@@ -48,27 +48,27 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
   const { source } = item;
   const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs ?? 0);
   const endPlainTimeString = toPlainTimeString(source.endPlainDateTimeMs ?? source.startPlainDateTimeMs ?? 0);
-  const label = source.label;
+  const fileLabel = source.label;
   const fileName = source.fileName;
   let accessibleName: string;
-  let visibleLabel: string | null = label;
+  let visibleLabel: string | null = fileLabel;
   if (item.kind === "recording") {
     accessibleName = t({
       comment:
-        "Read out for a recording on the time axis; {label}: short label like V-01; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss",
-      message: `${label}, ${fileName}, ${startPlainTimeString} bis ${endPlainTimeString}`,
+        "Read out for a recording on the time axis; {fileLabel}: short label like V-01; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss",
+      message: `${fileLabel}, ${fileName}, ${startPlainTimeString} bis ${endPlainTimeString}`,
     });
   } else if (item.kind === "moment") {
     visibleLabel = null;
     accessibleName = t({
       comment:
-        "Read out for a photo on the time axis; {label}: short label like F-01; {startPlainTimeString}: time, hh:mm:ss",
-      message: `${label}, ${fileName}, ${startPlainTimeString}`,
+        "Read out for a photo on the time axis; {fileLabel}: short label like F-01; {startPlainTimeString}: time, hh:mm:ss",
+      message: `${fileLabel}, ${fileName}, ${startPlainTimeString}`,
     });
   } else {
     // An entry lies on the axis only with a noted-at time, so it is there.
     const notedAtPlainTimeString = item.diaryEntry.notedAtPlainTimeString ?? "";
-    const entryLabel = `${label} · ${item.diaryEntry.number}`;
+    const entryLabel = `${fileLabel} · ${item.diaryEntry.number}`;
     visibleLabel = entryLabel;
     // The name starts with what is written on the item, so that speech control finds it by what one reads.
     accessibleName = t({
@@ -89,9 +89,9 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
       aria-current={props.isSelected || undefined}
       tabIndex={props.isTabStop ? 0 : -1}
       style={toCSSVars({
-        start: formatPercent(item.startAxisFraction),
-        length: item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
-        "previous-start":
+        "start-axis-fraction": formatPercent(item.startAxisFraction),
+        "length-axis-fraction": item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
+        "previous-start-axis-fraction":
           previousStartAxisFraction === undefined ? undefined : formatPercent(previousStartAxisFraction),
       })}
       onClick={() => props.onSelect(item)}

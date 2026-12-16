@@ -12,7 +12,7 @@ import type { RoomId } from "./rooms.ts";
 import { getRoom, type SpotSearch } from "./spot.ts";
 
 /** The names of the steps after which a message with “Rückgängig” appears, as the main process assigns them. */
-const NOTIFY: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
+const NOTIFYING_STEP_NAMES: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
 
 /**
  * Whether a new step with this label shows a message.
@@ -20,7 +20,7 @@ const NOTIFY: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
  * @param label Label of the step; often with an addition after a colon (“Lage bestätigt: F-003”), which does not count.
  */
 export function showsUndoMessage(label: string): boolean {
-  return NOTIFY.has(getStepName(label));
+  return NOTIFYING_STEP_NAMES.has(getStepName(label));
 }
 
 /**
@@ -44,7 +44,7 @@ export interface ShownPlace {
  * @param sessionView The open session's view after the step; `null` when no session is open.
  * @returns The place, or `null` if the spot is not in the open session (the history spans the whole project).
  */
-export function placeOfTarget(target: HistoryTarget | null, sessionView: SessionView | null): ShownPlace | null {
+export function findShownPlace(target: HistoryTarget | null, sessionView: SessionView | null): ShownPlace | null {
   if (!target || !sessionView?.sources.some((source) => source.id === target.sourceId)) return null;
   const room = getRoom(target.kind);
   // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`).

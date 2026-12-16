@@ -5,7 +5,7 @@ import styles from "./DeviceClockName.module.css";
 
 /**
  * The first cell of a device's row in the table of clocks: the icon of its kind on a round ground, as in the head of
- * its track, and its name. The heading of the row.
+ * its track, and its name on one line. The heading of the row.
  */
 export function DeviceClockName({ device }: { device: DeviceView }) {
   return (
@@ -14,7 +14,7 @@ export function DeviceClockName({ device }: { device: DeviceView }) {
         <span className={styles.kindIcon} data-kind={device.kind}>
           <Icon name={KIND_ICON[device.kind]} />
         </span>
-        {device.label}
+        <span className={styles.label}>{device.label}</span>
       </span>
     </th>
   );

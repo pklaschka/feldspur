@@ -22,19 +22,19 @@ const PLACEMENT_REASON_TEXT = {
   checked: () => msg`Du hast die Lage geprüft.`,
   diary: () => msg`Die Uhrzeit steht als Randnotiz im Tagebuch.`,
   // lingui-reset
-  follows: (other) =>
+  follows: (linkedFileLabel) =>
     msg({
       comment:
-        "Sidebar of a file on the time axis: why the file lies there; {other}: short label of the recording it continues, like V-01",
-      message: `Die Aufnahme schließt an ${other} an und übernimmt deren Uhrzeit.`,
+        "Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the recording it continues, like V-01",
+      message: `Die Aufnahme schließt an ${linkedFileLabel} an und übernimmt deren Uhrzeit.`,
     }),
-  part: (other) =>
+  part: (linkedFileLabel) =>
     msg({
       comment:
-        "Sidebar of a file on the time axis: why the file lies there; {other}: short label of the image of the same page",
-      message: `Das Bild zeigt dieselbe Seite wie ${other} und liegt mit ihm.`,
+        "Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the image of the same page",
+      message: `Das Bild zeigt dieselbe Seite wie ${linkedFileLabel} und liegt mit ihm.`,
     }),
-} as const satisfies Record<NonNullable<SourceView["basisKind"]>, (other: string) => MessageDescriptor>;
+} as const satisfies Record<NonNullable<SourceView["basisKind"]>, (linkedFileLabel: string) => MessageDescriptor>;
 
 /**
  * “Lage” in the sidebar of a file: from when to when it lies on the time axis (a photo: when), how sure that is
@@ -66,13 +66,13 @@ export function FilePlacement({ source, sources }: { source: SourceView; sources
   const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs);
   const hasLength = source.endPlainDateTimeMs !== null && source.endPlainDateTimeMs > source.startPlainDateTimeMs;
   const endPlainTimeString = hasLength ? toPlainTimeString(source.endPlainDateTimeMs!) : null;
-  const tolerance = source.uncertaintyMs === null ? null : formatDurationShort(source.uncertaintyMs, i18n.locale);
+  const toleranceText = source.uncertaintyMs === null ? null : formatDurationShort(source.uncertaintyMs, i18n.locale);
   const basisFileLabel = findBasisFile(source, sources)?.label ?? "";
   return (
     <div className={styles.filePlacement}>
       <p className={styles.times}>
         <strong>{endPlainTimeString ? `${startPlainTimeString} – ${endPlainTimeString}` : startPlainTimeString}</strong>
-        <CertaintyBadge isCertain={source.status === "ok"} tolerance={tolerance} />
+        <CertaintyBadge isCertain={source.status === "ok"} toleranceText={toleranceText} />
       </p>
       {source.basisKind && (
         <p className={styles.reason}>{i18n._(PLACEMENT_REASON_TEXT[source.basisKind](basisFileLabel))}</p>
@@ -82,15 +82,15 @@ export function FilePlacement({ source, sources }: { source: SourceView; sources
 }
 
 /** “sicher · ± 1 Sek.” or “Lage unsicher · ± 5 Min.”; without the tolerance when the view names none. */
-function CertaintyBadge({ isCertain, tolerance }: { isCertain: boolean; tolerance: string | null }) {
+function CertaintyBadge({ isCertain, toleranceText }: { isCertain: boolean; toleranceText: string | null }) {
   if (isCertain) {
     return (
       <Badge tone="good">
-        {tolerance === null ? (
+        {toleranceText === null ? (
           <Trans comment="Badge in the sidebar of a file on the time axis: its place is certain">sicher</Trans>
         ) : (
-          <Trans comment="Badge in the sidebar of a file on the time axis: its place is certain; {tolerance}: like “1 Sek.”">
-            sicher · ± {tolerance}
+          <Trans comment="Badge in the sidebar of a file on the time axis: its place is certain; {toleranceText}: like “1 Sek.”">
+            sicher · ± {toleranceText}
           </Trans>
         )}
       </Badge>
@@ -98,13 +98,13 @@ function CertaintyBadge({ isCertain, tolerance }: { isCertain: boolean; toleranc
   }
   return (
     <Badge tone="warn">
-      {tolerance === null ? (
+      {toleranceText === null ? (
         <Trans comment="Badge in the sidebar of a file on the time axis: Feldspur only assumes its place">
           Lage unsicher
         </Trans>
       ) : (
-        <Trans comment="Badge in the sidebar of a file on the time axis: Feldspur only assumes its place; {tolerance}: like “5 Min.”">
-          Lage unsicher · ± {tolerance}
+        <Trans comment="Badge in the sidebar of a file on the time axis: Feldspur only assumes its place; {toleranceText}: like “5 Min.”">
+          Lage unsicher · ± {toleranceText}
         </Trans>
       )}
     </Badge>
