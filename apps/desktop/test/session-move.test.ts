@@ -78,7 +78,7 @@ describe("otherDays", () => {
     const { session, a1, b1, b2 } = seed();
     const sources = getSessionView(store, session.id).sources;
     expect(findOtherDays(sources, new Set([a1.id, b1.id, b2.id]), session.date)).toEqual([
-      { date: "2026-09-15", sourceIds: [b1.id, b2.id] },
+      { plainDateString: "2026-09-15", sourceIds: [b1.id, b2.id] },
     ]);
   });
 

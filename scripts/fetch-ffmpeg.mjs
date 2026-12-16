@@ -77,15 +77,15 @@ const asset = `ffmpeg-n${line}-latest-${target}-lgpl-${line}.${ext}`;
 const base = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest";
 
 const get = async (url) => {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  return Buffer.from(await r.arrayBuffer());
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return Buffer.from(await response.arrayBuffer());
 };
 
 const sums = (await get(`${base}/checksums.sha256`)).toString("utf8");
 const expected = sums
   .split("\n")
-  .map((l) => l.trim().split(/\s+/))
+  .map((line) => line.trim().split(/\s+/))
   .find(([, name]) => name === asset)?.[0];
 if (!expected) throw new Error(`${asset} is not in checksums.sha256`);
 
@@ -103,14 +103,14 @@ try {
   const tar = platform === "win32" ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
   execFileSync(tar, ["-xf", archive, "-C", work], { stdio: "inherit" });
   const dir = readdirSync(work)
-    .map((n) => join(work, n))
-    .find((p) => statSync(p).isDirectory());
+    .map((name) => join(work, name))
+    .find((path) => statSync(path).isDirectory());
   if (!dir) throw new Error("Archive without folder");
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const exe = platform === "win32" ? ".exe" : "";
   for (const tool of ["ffmpeg", "ffprobe"]) cpSync(join(dir, "bin", `${tool}${exe}`), join(out, `${tool}${exe}`));
-  const license = ["LICENSE.txt", "LICENSE"].map((n) => join(dir, n)).find((p) => existsSync(p));
+  const license = ["LICENSE.txt", "LICENSE"].map((name) => join(dir, name)).find((path) => existsSync(path));
   if (license) cpSync(license, join(out, "LICENSE.txt"));
   const version = execFileSync(join(out, `ffmpeg${exe}`), ["-hide_banner", "-version"]).toString("utf8");
   if (/--enable-gpl|--enable-nonfree/.test(version)) throw new Error("This build is not LGPL");

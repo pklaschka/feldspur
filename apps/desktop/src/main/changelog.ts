@@ -211,14 +211,16 @@ export function getBackupLatestChanges(history: History, backups: readonly Backu
     .getLoggedStepTimes()
     .map((stepTime) => ({ step: stepTime.step, epochMs: getEpochMs(stepTime.at) }));
   /** The numbers of the steps that began at or before a moment, oldest first. */
-  const getStepsUntil = (iso: string) =>
-    steps.filter((step) => step.epochMs <= getEpochMs(iso)).map((step) => step.step);
+  const getStepNumbersUntil = (iso: string) => {
+    const untilEpochMs = getEpochMs(iso);
+    return steps.filter((step) => step.epochMs <= untilEpochMs).map((step) => step.step);
+  };
   return backups.map((backup, index) => {
-    const held = getStepsUntil(backup.createdAt);
-    const older = backups[index + 1];
-    const newestStepNumber = held.at(-1);
+    const heldStepNumbers = getStepNumbersUntil(backup.createdAt);
+    const olderBackup = backups[index + 1];
+    const newestStepNumber = heldStepNumbers.at(-1);
     return {
-      stepCount: older ? held.length - getStepsUntil(older.createdAt).length : null,
+      stepCount: olderBackup ? heldStepNumbers.length - getStepNumbersUntil(olderBackup.createdAt).length : null,
       newestStep:
         newestStepNumber === undefined
           ? null

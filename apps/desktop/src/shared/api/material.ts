@@ -46,8 +46,6 @@ export interface SourceView {
   parts: string[];
   /** Follow-up recording: id of the recording this one continues; null = none. */
   continuesSourceId: string | null;
-  /** Id of the follow-up recording that continues this one; null = none. */
-  continuedBySourceId: string | null;
   fileName: string;
   deviceId: string | null;
   deviceLabel: string;
@@ -77,10 +75,6 @@ export interface SourceView {
    * device's clock, so it cannot sync it.
    */
   deviceClockStartPlainDateTimeMs: number | null;
-  /** Diary pages only: noted-at time "hh:mm" of the first entry. */
-  diaryNote: string | null;
-  /** Diary pages only: reference period (start, time noted). */
-  diaryWindow: { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null;
   durationMs: number | null;
   sizeBytes: number;
   sha256: string;
@@ -108,11 +102,8 @@ export interface SourceView {
   status: SourceStatus;
   /** Role of the source itself (diary pages: always “timeline”; they become context through their entries). */
   role: "timeline" | "context";
-  /** Diary pages: this many of the page's entries are context (“2 Einträge, davon 1 Kontext”). */
-  contextEntries: number;
   /** Diary pages: this many entries the page has in total. */
   entryCount: number;
-  notes: string[];
   /** Conflicts between the time evidence and whether they are resolved. */
   conflict: ConflictSummary;
   /** Decision (“geprüft”, checked, evidence) if the position rests on it. */
@@ -130,8 +121,6 @@ interface DecisionView {
   reason: string;
   basisKind: string;
   basisId: string | null;
-  /** The readable sentence as it appears in the log. */
-  detail: string;
 }
 
 /** Similar conflicts of several files of one device (e.g. a whole camera set wrong). */
@@ -176,8 +165,6 @@ export interface EvidenceView {
   id: string;
   /** Kind: “metadata”, “filename”, “spoken”, “anchor”, “manual” or “checked” (= „geprüft“). */
   kind: string;
-  /** Readable statement of where the time comes from. */
-  detail: string;
   /** Raw value as read or entered. */
   raw: string;
   /** The position rests on this evidence. */
@@ -200,7 +187,7 @@ export interface AnchorView {
   id: string;
   kind: "clap" | "audio-correlation" | "manual";
   note: string;
-  /** Widerspricht anderen Belegen um so viel; null = passt. */
+  /** How far the anchor contradicts the other time evidence; null = it agrees. */
   conflictDifferenceMs: number | null;
   /**
    * How far the clock of the device the anchor sets is off by this anchor alone: what that clock showed at its point
@@ -367,7 +354,6 @@ export interface DeviceView {
  */
 export interface ProposalView {
   anchorId: string;
-  sourceLabel: string;
   fileName: string;
   refLabel: string;
   note: string;

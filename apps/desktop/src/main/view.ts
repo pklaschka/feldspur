@@ -3,11 +3,11 @@
  *
  * Everything meets here: the session is loaded from the project file, the position of all sources is computed from the
  * time evidence (`resolveTimeline`, `packages/core/src/resolve.ts`; it is never stored) and translated into ready-made
- * views for every step of the UI, with German texts. Almost every IPC call in `ipc/` replies with this view so the UI
+ * views for every step of the UI, as values the UI words (kinds, numbers, names, ids), not as sentences. Almost every
+ * IPC call in `ipc/` replies with this view so the UI
  * does not have to recompute anything after a change. Writes nothing.
  */
 import {
-  getDiaryPageLabel,
   getRegionPageNo,
   findDeviceClockEvidence,
   getDeviceClockStartPlainDateTimeMs,
@@ -148,7 +148,7 @@ export function getSessionView(
   store: ProjectStore,
   sessionId: string,
   /** Where the session's files lay before the change the view answers, by source id (`handleSessionChange`). */
-  previousStartBySourceId: ReadonlyMap<Id, PlainDateTimeMs> = new Map(),
+  previousStartPlainDateTimeMsBySourceId: ReadonlyMap<Id, PlainDateTimeMs> = new Map(),
 ): SessionView {
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
@@ -167,10 +167,6 @@ export function getSessionView(
   }
 
   const getPageOf = (id: string) => sourceById.get(id)?.partOf ?? id;
-  const getPageRegionLabel = (id: string, region: { page: number; x: number; width: number }) => {
-    const source = sourceById.get(id);
-    return source ? getDiaryPageLabel(source, region) : "?";
-  };
   const files = readQuickStates(input.sources);
   /** What the device's clock showed at the start of a file, as syncing its clock measures it; null without such evidence. */
   const getDeviceClockStartOf = (source: Source): PlainDateTimeMs | null => {
@@ -187,29 +183,24 @@ export function getSessionView(
       entriesOfPage.set(pageId, [...(entriesOfPage.get(pageId) ?? []), entry]);
   const getRoleOf = (source: Source) =>
     source.partOf ? (sourceById.get(source.partOf)?.role ?? source.role) : source.role;
-  // One `SourceView` per source. `p` is missing as long as the source has no position (without time); then the time
-  // fields are null.
+  // One `SourceView` per source. `placement` is missing as long as the source has no position (without time); then
+  // the time fields are null.
   const sources: SourceView[] = input.sources.map((source) => {
     const placement = resolvedTimeline.placements.get(source.id);
     const file = files.get(source.id)!;
     const page = getPageOf(source.id);
     const onPage = entriesOfPage.get(page) ?? [];
-    const entry = onPage.find(
-      (entryOnPage) => entryOnPage.notedAtPlainDateTimeMs !== null && entryOnPage.role !== "context",
-    );
-    const contextEntries = onPage.filter((entryOnPage) => entryOnPage.role === "context").length;
+    const contextEntryCount = onPage.filter((entryOnPage) => entryOnPage.role === "context").length;
     const isContext =
       source.kind === "diary"
-        ? contextEntries > 0 && contextEntries === onPage.length
+        ? contextEntryCount > 0 && contextEntryCount === onPage.length
         : getRoleOf(source) === "context";
-    const diaryEntryWindow = entry ? resolvedTimeline.diary.get(entry.id) : undefined;
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
     const analysis = analysisBySource.get(source.id);
     const sourceEvidence = (evidenceBySource.get(source.id) ?? [])
       .map((evidence) => ({
         id: evidence.id,
         kind: evidence.kind,
-        detail: evidence.detail,
         raw: evidence.raw,
         chosen: placement?.basis.evidenceId === evidence.id,
         enabled: evidence.enabled,
@@ -224,12 +215,6 @@ export function getSessionView(
         ? input.evidence.find((checkedEvidence) => checkedEvidence.id === placement.basis.evidenceId)
         : undefined;
     return {
-      diaryWindow: diaryEntryWindow
-        ? {
-            fromPlainDateTimeMs: diaryEntryWindow.fromPlainDateTimeMs,
-            toPlainDateTimeMs: diaryEntryWindow.toPlainDateTimeMs,
-          }
-        : null,
       durationMs: source.durationMs,
       sizeBytes: source.sizeBytes,
       sha256: source.sha256,
@@ -261,7 +246,6 @@ export function getSessionView(
       partOf: source.partOf,
       parts: input.sources.filter((part) => part.partOf === source.id).map((part) => part.id),
       continuesSourceId: source.continuesSourceId,
-      continuedBySourceId: input.sources.find((continuing) => continuing.continuesSourceId === source.id)?.id ?? null,
       fileName: source.fileName,
       deviceId: source.deviceId,
       deviceLabel: device?.label ?? "",
@@ -271,15 +255,9 @@ export function getSessionView(
       endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
       correctionMs: placement?.deviceCorrectionMs ?? 0,
       placementClock: placement?.clock ?? null,
-      diaryNote:
-        source.kind === "diary" && entry?.notedAtPlainDateTimeMs != null
-          ? toPlainTimeString(entry.notedAtPlainDateTimeMs).slice(0, 5)
-          : null,
       status: isContext ? "context" : (placement?.status ?? "unplaced"),
       role: source.kind === "diary" ? "timeline" : getRoleOf(source),
-      contextEntries,
       entryCount: onPage.length,
-      notes: placement?.notes ?? [],
       conflict: placement?.conflict ?? {
         state: "none",
         severity: null,
@@ -294,7 +272,6 @@ export function getSessionView(
             reason: checkedEv.decision?.reason ?? "",
             basisKind: checkedEv.decision?.basisKind ?? "",
             basisId: checkedEv.decision?.basisId ?? null,
-            detail: checkedEv.detail,
           }
         : null,
       volume: source.kind === "audio" || source.kind === "video" ? getVolumeView(source, volumeLevels) : null,
@@ -353,11 +330,13 @@ export function getSessionView(
   const getAnchorOffsetMs = (anchor: { a: SyncAnchor["a"]; b: SyncAnchor["b"] }): number | null => {
     const bDevice = devices.get(sourceById.get(anchor.b.sourceId)?.deviceId ?? "");
     const [referenceEnd, deviceClockEnd] = bDevice?.isReference ? [anchor.b, anchor.a] : [anchor.a, anchor.b];
-    const referenceStart = resolvedTimeline.placements.get(referenceEnd.sourceId)?.startPlainDateTimeMs;
+    const referenceStartPlainDateTimeMs = resolvedTimeline.placements.get(referenceEnd.sourceId)?.startPlainDateTimeMs;
     const deviceClockSource = sourceById.get(deviceClockEnd.sourceId);
     const deviceClockStartPlainDateTimeMs = deviceClockSource ? getDeviceClockStartOf(deviceClockSource) : null;
-    return referenceStart !== undefined && deviceClockStartPlainDateTimeMs !== null
-      ? deviceClockStartPlainDateTimeMs + deviceClockEnd.atMediaMs - (referenceStart + referenceEnd.atMediaMs)
+    return referenceStartPlainDateTimeMs !== undefined && deviceClockStartPlainDateTimeMs !== null
+      ? deviceClockStartPlainDateTimeMs +
+          deviceClockEnd.atMediaMs -
+          (referenceStartPlainDateTimeMs + referenceEnd.atMediaMs)
       : null;
   };
 
@@ -368,18 +347,16 @@ export function getSessionView(
       const ref = sourceById.get(anchor.a.sourceId);
       const clip = sourceById.get(anchor.b.sourceId);
       const device = clip?.deviceId ? devices.get(clip.deviceId) : undefined;
-      // Offset that would follow from this anchor: device clock at the anchor point minus real time.
-      const implied = getAnchorOffsetMs(anchor);
       return {
         anchorId: anchor.id,
         a: { sourceId: anchor.a.sourceId, atMediaMs: anchor.a.atMediaMs },
         b: { sourceId: anchor.b.sourceId, atMediaMs: anchor.b.atMediaMs },
-        sourceLabel: clip?.label ?? "?",
         fileName: clip?.fileName ?? "",
         refLabel: ref?.label ?? "?",
         note: anchor.note,
         confidence: anchor.confidence,
-        impliedOffsetMs: implied,
+        // Offset that would follow from this anchor: device clock at the anchor point minus real time.
+        impliedOffsetMs: getAnchorOffsetMs(anchor),
         deviceId: device?.id ?? null,
         deviceLabel: device?.label ?? "",
       };
@@ -480,7 +457,6 @@ export function getSessionView(
           const source = sourceById.get(region.sourceId);
           return {
             ...region,
-            pageLabel: getPageRegionLabel(region.sourceId, region),
             pageNo: source ? getRegionPageNo(source, region) : (region.pageNo ?? null),
             pageNoOwn: region.pageNo != null,
           };
@@ -492,12 +468,6 @@ export function getSessionView(
   const context: ContextView[] = getLabelledContextItems(input, resolvedTimeline, persons).map((labelledItem) => {
     const first = labelledItem.entry?.regions[0];
     const thumbSrc = labelledItem.source ?? (first ? sourceById.get(first.sourceId) : undefined);
-    const wouldBasis = labelledItem.source
-      ? (input.evidence.find((evidence) => evidence.sourceId === labelledItem.source!.id && evidence.enabled)?.detail ??
-        "")
-      : labelledItem.entry?.notedAtPlainDateTimeMs != null
-        ? "Notierzeit"
-        : "";
     return {
       key: labelledItem.item.key,
       position: labelledItem.item.position,
@@ -505,8 +475,6 @@ export function getSessionView(
       sourceId: labelledItem.source?.id ?? null,
       kind: labelledItem.kind,
       title: labelledItem.title,
-      name: labelledItem.name,
-      find: labelledItem.find,
       personName: labelledItem.person,
       mode: labelledItem.mode,
       text: labelledItem.text,
@@ -514,7 +482,6 @@ export function getSessionView(
       made: labelledItem.made,
       notedAt: labelledItem.notedAt,
       wouldStartPlainDateTimeMs: labelledItem.item.wouldStartPlainDateTimeMs,
-      wouldStartBasis: wouldBasis,
       canReturn: !labelledItem.entry || labelledItem.entry.regions.length > 0,
       mentionedBy: labelledItem.item.mentionedBy.map((mentioningEntry) => {
         const diaryEntry = input.diaryEntries.find((candidate) => candidate.id === mentioningEntry.entryId);
@@ -562,7 +529,7 @@ export function getSessionView(
   }));
 
   const placementsBeforeChange = sources.flatMap((source) => {
-    const previousStartPlainDateTimeMs = previousStartBySourceId.get(source.id);
+    const previousStartPlainDateTimeMs = previousStartPlainDateTimeMsBySourceId.get(source.id);
     const hasMoved =
       previousStartPlainDateTimeMs !== undefined &&
       source.startPlainDateTimeMs !== null &&

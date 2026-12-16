@@ -94,24 +94,25 @@ export function boundaryProblem(file, source) {
 
 /** Lines with content between two line numbers (1-based, inclusive): without empty lines and comments. */
 function countLines(sourceCode, from, to) {
-  const comment = new Set();
-  for (const c of sourceCode.getAllComments()) {
-    for (let l = c.loc.start.line; l <= c.loc.end.line; l++) {
-      const text = sourceCode.lines[l - 1] ?? "";
-      const before = l === c.loc.start.line ? text.slice(0, c.loc.start.column) : "";
-      const after = l === c.loc.end.line ? text.slice(c.loc.end.column) : "";
-      if (!before.trim() && !after.trim()) comment.add(l);
+  const commentLines = new Set();
+  for (const comment of sourceCode.getAllComments()) {
+    for (let line = comment.loc.start.line; line <= comment.loc.end.line; line++) {
+      const text = sourceCode.lines[line - 1] ?? "";
+      const before = line === comment.loc.start.line ? text.slice(0, comment.loc.start.column) : "";
+      const after = line === comment.loc.end.line ? text.slice(comment.loc.end.column) : "";
+      if (!before.trim() && !after.trim()) commentLines.add(line);
     }
   }
-  let n = 0;
-  for (let l = from; l <= to; l++) if ((sourceCode.lines[l - 1] ?? "").trim() && !comment.has(l)) n++;
-  return n;
+  let lineCount = 0;
+  for (let line = from; line <= to; line++)
+    if ((sourceCode.lines[line - 1] ?? "").trim() && !commentLines.has(line)) lineCount++;
+  return lineCount;
 }
 
 /** Justification after a marker (`long-file: …`); empty does not count. */
 function reason(comment, word) {
-  const m = new RegExp(`${word}:\\s*(\\S.*)`).exec(comment.value);
-  return m ? m[1].trim() : null;
+  const reasonMatch = new RegExp(`${word}:\\s*(\\S.*)`).exec(comment.value);
+  return reasonMatch ? reasonMatch[1].trim() : null;
 }
 
 const inRenderer = (context) => context.filename.replaceAll("\\", "/").includes(RENDERER);
@@ -169,14 +170,14 @@ const rules = {
       const max = context.options[0] ?? 300;
       return {
         Program(node) {
-          const sc = context.sourceCode;
-          const n = countLines(sc, 1, sc.lines.length);
-          if (n <= max) return;
-          if (sc.getAllComments().some((c) => reason(c, "long-file"))) return;
+          const { sourceCode } = context;
+          const lineCount = countLines(sourceCode, 1, sourceCode.lines.length);
+          if (lineCount <= max) return;
+          if (sourceCode.getAllComments().some((comment) => reason(comment, "long-file"))) return;
           context.report({
             node,
             loc: { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } },
-            message: `The file has ${n} lines (guideline ${max}, without empty lines and comments). Long files usually contain more than one task and are hard to survey and review. Split where a task can stand on its own. If the file reads better in one piece, say so with a justification: \`// long-file: <why>\`.`,
+            message: `The file has ${lineCount} lines (guideline ${max}, without empty lines and comments). Long files usually contain more than one task and are hard to survey and review. Split where a task can stand on its own. If the file reads better in one piece, say so with a justification: \`// long-file: <why>\`.`,
           });
         },
       };
@@ -188,9 +189,9 @@ const rules = {
     create(context) {
       const max = context.options[0] ?? 60;
       const check = (node) => {
-        const sc = context.sourceCode;
-        const n = countLines(sc, node.loc.start.line, node.loc.end.line);
-        if (n <= max) return;
+        const { sourceCode } = context;
+        const lineCount = countLines(sourceCode, node.loc.start.line, node.loc.end.line);
+        if (lineCount <= max) return;
         // The justification stands directly above the function: before the function itself or before the statement it
         // is in.
         let anchor = node;
@@ -201,13 +202,13 @@ const rules = {
         ) {
           anchor = anchor.parent;
         }
-        const before = [...sc.getCommentsBefore(anchor), ...sc.getCommentsBefore(node)];
-        if (before.some((c) => reason(c, "long-function"))) return;
+        const before = [...sourceCode.getCommentsBefore(anchor), ...sourceCode.getCommentsBefore(node)];
+        if (before.some((comment) => reason(comment, "long-function"))) return;
         const name = node.id?.name ?? node.parent?.id?.name ?? node.parent?.key?.name ?? "Die Funktion";
         context.report({
           node,
           loc: { start: node.loc.start, end: { line: node.loc.start.line, column: node.loc.start.column + 8 } },
-          message: `${name} has ${n} lines (guideline ${max}, without empty lines and comments). A long function or component usually does several things; named parts read more easily and can be tested individually. If it reads better in one piece, say so directly above it with a justification: \`// long-function: <why>\`.`,
+          message: `${name} has ${lineCount} lines (guideline ${max}, without empty lines and comments). A long function or component usually does several things; named parts read more easily and can be tested individually. If it reads better in one piece, say so directly above it with a justification: \`// long-function: <why>\`.`,
         });
       };
       return { FunctionDeclaration: check, FunctionExpression: check, ArrowFunctionExpression: check };
@@ -261,7 +262,7 @@ const rules = {
     meta: { type: "problem", schema: [] },
     create(context) {
       if (!inRenderer(context)) return {};
-      const sc = context.sourceCode ?? context.getSourceCode();
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
       return {
         TSTypeAliasDeclaration(node) {
           const type = node.typeAnnotation;
@@ -274,7 +275,7 @@ const rules = {
             type.objectType?.type === "TSTypeQuery";
           if (!byHand && !fromArray) return;
           const anchor = node.parent?.type === "ExportNamedDeclaration" ? node.parent : node;
-          if (sc.getCommentsBefore(anchor).some((c) => reason(c, "union"))) return;
+          if (sourceCode.getCommentsBefore(anchor).some((comment) => reason(comment, "union"))) return;
           const name = node.id.name;
           const what = byHand ? "lists its values by hand" : "takes its values from an array";
           context.report({
@@ -504,10 +505,10 @@ const rules = {
           if (!node.declaration) return;
           const documented = context.sourceCode
             .getCommentsBefore(node)
-            .some((c) => c.type === "Block" && c.value.startsWith("*"));
+            .some((comment) => comment.type === "Block" && comment.value.startsWith("*"));
           if (documented) return;
-          const d = node.declaration;
-          const name = d.id?.name ?? d.declarations?.[0]?.id?.name ?? "The export";
+          const { declaration } = node;
+          const name = declaration.id?.name ?? declaration.declarations?.[0]?.id?.name ?? "The export";
           context.report({
             node,
             loc: { start: node.loc.start, end: { line: node.loc.start.line, column: node.loc.start.column + 6 } },
@@ -525,18 +526,19 @@ const rules = {
         "Code is in English (AGENTS.md, “Sprache”): names, comments, test names. The UI stays German, in Lingui macros; a German term may be explained in parentheses.";
       return {
         Program() {
-          for (const c of context.sourceCode.getAllComments())
-            if (GERMAN_MARKER.test(c.value))
+          for (const comment of context.sourceCode.getAllComments())
+            if (GERMAN_MARKER.test(comment.value))
               context.report({
-                loc: c.loc,
+                loc: comment.loc,
                 message: `Test structure in German. Write \`// Given:\`, \`// When:\`, \`// Then:\`, \`// And:\`. ${why}`,
               });
         },
         Identifier(node) {
           // Keys of data that leaves the app (e.g. German column names in the .xlsx) are values, not names.
-          const p = node.parent;
+          const { parent } = node;
           const isKey =
-            (p?.type === "Property" && p.key === node) || (p?.type === "MemberExpression" && p.property === node);
+            (parent?.type === "Property" && parent.key === node) ||
+            (parent?.type === "MemberExpression" && parent.property === node);
           if (UMLAUT.test(node.name) && !isKey)
             context.report({ node, message: `“${node.name}” is not an English name. ${why}` });
         },
@@ -553,8 +555,8 @@ const rules = {
         "Fixed text in the UI. Every text stands in a Lingui macro (`<Trans>…</Trans>`, `t`…``, `msg`…``), so it lands in the catalog and can be translated. Names that are never translated come in as a constant (e.g. `APP_NAME` from i18n/index.ts).";
       const hasWords = (text) => typeof text === "string" && /\p{L}{2}/u.test(text);
       const inMacro = (node) => {
-        for (let n = node.parent; n; n = n.parent) {
-          if (n.type === "JSXElement" && MACRO_ELEMENTS.has(n.openingElement.name.name)) return true;
+        for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) {
+          if (ancestor.type === "JSXElement" && MACRO_ELEMENTS.has(ancestor.openingElement.name.name)) return true;
         }
         return false;
       };

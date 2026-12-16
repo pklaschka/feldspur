@@ -85,4 +85,17 @@ describe("where work stopped", () => {
     );
     expect(getRecentProjects()).toEqual([expect.objectContaining({ path: "/a.feldspur", lastPlace: null })]);
   });
+
+  it("is dropped with a damaged list, which reads as empty and is written anew on the next open", () => {
+    // Given: a list that is no JSON
+    writeFileSync(join(userData, "zuletzt-geoeffnet.json"), "{ kaputt");
+
+    // When
+    const recentProjects = getRecentProjects();
+    rememberProject(store.path, "Zoo");
+
+    // Then
+    expect(recentProjects).toEqual([]);
+    expect(getRecentProjects()).toEqual([expect.objectContaining({ path: store.path, lastPlace: null })]);
+  });
 });

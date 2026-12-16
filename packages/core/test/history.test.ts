@@ -183,14 +183,17 @@ describe("reading the project as it stood before the last step", () => {
     // When: the project is read as it stood before the step
     const before = store.history.readBeforeLastStep(() => ({
       label: store.getDevice(device.id).label,
-      sourceIds: store.listSources(device.sessionId).map((s) => s.id),
+      sourceIds: store.listSources(device.sessionId).map((listedSource) => listedSource.id),
     }));
 
     // Then: the old name, and only the first recording
     expect(before).toEqual({ label: "Rekorder", sourceIds: [source.id] });
     // And: the project, the history and the change log are as after the step
     expect(store.getDevice(device.id).label).toBe("Diktiergerät");
-    expect(store.listSources(device.sessionId).map((s) => s.id)).toEqual([source.id, secondSource.id]);
+    expect(store.listSources(device.sessionId).map((listedSource) => listedSource.id)).toEqual([
+      source.id,
+      secondSource.id,
+    ]);
     expect(store.history.state()).toMatchObject({ undo: "Umgebaut", redo: null });
     expect(store.history.changeLog()).toEqual(changeLogBefore);
     // And: undo still brings back exactly the state before the step
@@ -201,6 +204,53 @@ describe("reading the project as it stood before the last step", () => {
   it("has nothing to read without a step", () => {
     const { store } = setup();
     expect(store.history.readBeforeLastStep(() => "read")).toBeNull();
+  });
+
+  it("keeps nothing that the reading itself writes", () => {
+    // Given
+    const { store, device } = setup();
+    store.history.record("Gerät umbenannt", () => store.updateDevice(device.id, { label: "Diktiergerät" }));
+    const changeLogBefore = store.history.changeLog();
+
+    // When: the reading renames the device once more
+    store.history.readBeforeLastStep(() => store.updateDevice(device.id, { label: "Kamera" }));
+
+    // Then: the name, the history and the change log are as after the step
+    expect(store.getDevice(device.id).label).toBe("Diktiergerät");
+    expect(store.history.state()).toMatchObject({ undo: "Gerät umbenannt", redo: null });
+    expect(store.history.changeLog()).toEqual(changeLogBefore);
+  });
+
+  it("leaves what redo would bring back", () => {
+    // Given: two renames, the second one undone
+    const { store, device } = setup();
+    store.history.record("Erster Name", () => store.updateDevice(device.id, { label: "Diktiergerät" }));
+    store.history.record("Zweiter Name", () => store.updateDevice(device.id, { label: "Kamera" }));
+    store.history.undo();
+
+    // When: the project is read as it stood before the first rename, the last step left to undo
+    const labelBefore = store.history.readBeforeLastStep(() => store.getDevice(device.id).label);
+
+    // Then
+    expect(labelBefore).toBe("Rekorder");
+    // And: the second rename can still be redone
+    expect(store.history.state()).toMatchObject({ undo: "Erster Name", redo: "Zweiter Name" });
+    store.history.redo();
+    expect(store.getDevice(device.id).label).toBe("Kamera");
+  });
+
+  it("has nothing to read once a change outside a step has cleared the history", () => {
+    // Given: a step, then a change outside of any step (as when collecting)
+    const { store, device } = setup();
+    store.history.record("Gerät umbenannt", () => store.updateDevice(device.id, { label: "Diktiergerät" }));
+    store.updateDevice(device.id, { label: "Kamera" });
+
+    // When
+    const labelBefore = store.history.readBeforeLastStep(() => store.getDevice(device.id).label);
+
+    // Then: no step whose statements would undo more than it recorded
+    expect(labelBefore).toBeNull();
+    expect(store.getDevice(device.id).label).toBe("Kamera");
   });
 });
 

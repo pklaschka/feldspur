@@ -82,6 +82,6 @@ export function setCollected(client: QueryClient, sessionId: string, collected: 
 export function keepOtherDay(client: QueryClient, sessionId: string, plainDateString: string): void {
   const collected = client.getQueryData(getCollectedQuery(sessionId).queryKey);
   if (collected?.kind !== "done") return;
-  const otherDays = collected.otherDays.filter((day) => day.date !== plainDateString);
+  const otherDays = collected.otherDays.filter((day) => day.plainDateString !== plainDateString);
   setCollected(client, sessionId, { ...collected, otherDays });
 }

@@ -137,6 +137,23 @@ describe("the reply to a change of the session", () => {
     expect(sessionView.placementsBeforeChange).toEqual([]);
   });
 
+  it("names none when the change wrote nothing, even right after a step in another session", async () => {
+    // Given: the last step set a device clock in another session
+    const store = requireStore();
+    const otherSessionId = store.addSession({ title: "Hafen", date: "2026-09-15", place: "", extra: {} }).id;
+    const otherDeviceId = store.addDevice({ sessionId: otherSessionId, label: "Handy" }).id;
+    store.history.record("Uhrabweichung geändert", () =>
+      store.updateDevice(otherDeviceId, { clockOffsetMs: 5_000, offsetBasis: "manual" }),
+    );
+
+    // When: no suggestion is accepted, so nothing is written
+    const sessionView = await call<SessionView>(IPC.confirmAnchors, sessionId, []);
+
+    // Then: the older step is not read as this change
+    expect(sessionView.placementsBeforeChange).toEqual([]);
+    expect(store.history.state()).toMatchObject({ undo: "Uhrabweichung geändert", redo: null });
+  });
+
   it("leaves data and history as the change left them", async () => {
     // When
     await setCameraOffset(12_000);

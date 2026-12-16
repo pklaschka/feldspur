@@ -4,10 +4,10 @@
  * writes to the project. Like `handle`, both are typed by their channel against `FeldspurApi`.
  */
 import { resolveTimeline, type Id, type PlainDateTimeMs, type ProjectStore } from "@feldspur/core";
-import { handle, type CallArgs, type CallChannel, type CallReply } from "./handle.ts";
+import { handle } from "./handle.ts";
 import { requireStore } from "../state.ts";
 import { getSessionView } from "../view.ts";
-import type { SessionView } from "../../shared/api.ts";
+import type { CallArgs, CallChannel, CallReply, SessionView } from "../../shared/api.ts";
 
 /**
  * Register an IPC call that changes data, as one undo step with the label `label`. Whatever `handler` returns goes back
@@ -30,7 +30,7 @@ export function handleUndoableChange<C extends CallChannel>(
 type SessionChangeChannel = { [C in CallChannel]: SessionView extends CallReply<C> ? C : never }[CallChannel];
 
 /** Where the session's files lie, by source id; files without a place are missing. */
-function readStartBySourceId(store: ProjectStore, sessionId: string): Map<Id, PlainDateTimeMs> {
+function getStartPlainDateTimeMsBySourceId(store: ProjectStore, sessionId: string): Map<Id, PlainDateTimeMs> {
   // A step can create the session it answers; before it, there was nothing to lie anywhere.
   if (!store.listSessions().some((session) => session.id === sessionId)) return new Map();
   const { placements } = resolveTimeline(store.loadResolveInput(sessionId));
@@ -56,11 +56,11 @@ export function handleSessionChange<C extends SessionChangeChannel>(
     const sessionId = store.history.record(text, () => change(store, ...args));
     // Only a step that changed something is the last step; else the last step is an older one.
     const hasRecordedStep = store.history.state().serial !== serial;
-    const previousStartBySourceId = hasRecordedStep
-      ? (store.history.readBeforeLastStep(() => readStartBySourceId(store, sessionId)) ?? undefined)
+    const previousStartPlainDateTimeMsBySourceId = hasRecordedStep
+      ? (store.history.readBeforeLastStep(() => getStartPlainDateTimeMsBySourceId(store, sessionId)) ?? undefined)
       : undefined;
     // `SessionChangeChannel` only admits channels whose reply takes a `SessionView`; TypeScript cannot see that
     // through the generic `C`, hence the assertion.
-    return getSessionView(store, sessionId, previousStartBySourceId) as CallReply<C>;
+    return getSessionView(store, sessionId, previousStartPlainDateTimeMsBySourceId) as CallReply<C>;
   });
 }

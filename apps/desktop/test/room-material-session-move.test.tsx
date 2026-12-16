@@ -125,7 +125,7 @@ describe("files of another day after collecting", () => {
     warnings: [],
     skipped: null,
     skippedPaths: [],
-    otherDays: [{ date: "2026-09-15", sourceIds }],
+    otherDays: [{ plainDateString: "2026-09-15", sourceIds }],
     sessionView,
   });
   const collect = async (result: ImportResult, calls: Parameters<typeof openApp>[2] = {}) => {

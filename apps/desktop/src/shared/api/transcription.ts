@@ -85,8 +85,11 @@ export interface DiaryEntryView {
   mode: DiaryMode;
   shortText: string;
   fullText: string;
-  /** pageNo = notebook page number (by hand or from the scan's numbering), null = unknown. */
-  regions: (Region & { sourceId: string; pageLabel: string; pageNo: number | null; pageNoOwn: boolean })[];
+  /**
+   * The frames, each on its scan. pageNo = notebook page number (by hand or from the scan's numbering), null = unknown;
+   * the UI writes the label of the place (`getDiaryPageLabel` in `packages/core/src/pages.ts`).
+   */
+  regions: (Region & { sourceId: string; pageNo: number | null; pageNoOwn: boolean })[];
   /** Chronology or context (issue #108). */
   role: "timeline" | "context";
   /** Title as a context item; empty = location. */
@@ -111,10 +114,6 @@ export interface ContextView {
   kind: SourceKind;
   /** Own title; empty = none. */
   title: string;
-  /** Title or, without a title, the location. */
-  name: string;
-  /** “Tagebuch T-01 · S. 3”, “Foto F-005, IMG_0007.jpg”, “Text ohne Scan”. */
-  find: string;
   personName: string;
   /** Form of the text: scan only, short form, full text; for photos “scan”, for note files “full”. */
   mode: DiaryMode;
@@ -128,8 +127,6 @@ export interface ContextView {
   notedAt: string | null;
   /** Where the item would land back in the chronology; null = then “without a time of day”. */
   wouldStartPlainDateTimeMs: number | null;
-  /** What this position would come from (“Metadaten”, “Randnotiz”). */
-  wouldStartBasis: string;
   /** Can be brought back into the chronology (not for text without a scan). */
   canReturn: boolean;
   /** Dated entries that refer here. */

@@ -16,7 +16,7 @@ import {
 } from "@feldspur/core";
 import { busy, defineErrors, type ErrorsOf, input, outside } from "@feldspur/core/errors";
 import { getNowIso } from "@feldspur/core/time";
-import { IPC, type BackupCopyRequest } from "../../shared/api.ts";
+import { IPC, type BackupCopyRequest, type ProjectInfo } from "../../shared/api.ts";
 import { getBackupCopyPath } from "../backup.ts";
 import { exportRunning } from "../export.ts";
 import {
@@ -100,7 +100,7 @@ function requireReadableBackup(backupPath: string): void {
 }
 
 /** Copies a backup to the given place and opens the copy as the project, noting where it came from. */
-function openBackupCopy(request: BackupCopyRequest) {
+function openBackupCopy(request: BackupCopyRequest): ProjectInfo {
   const { backupPath } = request;
   const copyPath = toProjectFilePath(request.copyPath);
   requireReadableBackup(backupPath);
@@ -112,7 +112,7 @@ function openBackupCopy(request: BackupCopyRequest) {
   if (exportRunning()) throw E.openDuringExport();
   copyProjectFile(backupPath, copyPath, getBindingOptions());
   // `fresh`: the copy is its own state; an automatic backup right on opening would be pointless.
-  const info = openStore(copyPath, false, true);
+  const projectInfo = openStore(copyPath, false, true);
   // Where the copy came from is stored in the project file and as a step in the change log.
   const store = requireStore();
   store.history.record("Aus Sicherung wiederhergestellt", () => {
@@ -120,7 +120,7 @@ function openBackupCopy(request: BackupCopyRequest) {
     store.setMeta("restored_at", getNowIso());
   });
   store.history.clear();
-  return info;
+  return projectInfo;
 }
 
 /** Registers the calls for backups. */

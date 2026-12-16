@@ -3,9 +3,9 @@
  * a double page; the page number in the notebook starts where it is entered. Frames on
  * a double page belong to the left, the right or both pages depending on their position.
  *
- * Part of the diary: the UI counts and labels with it (`apps/desktop/src/renderer/PageNumbering.tsx`,
- * `DiaryEditor.tsx`), the main process and the export write the same labels into view, source citation and session
- * transcript (`apps/desktop/src/main/view.ts`, `packages/media/src/session-transcript.ts`). Only `Source.firstPage`,
+ * Part of the diary: the main process sorts and numbers the entries of the view with it (`apps/desktop/src/main/view.ts`),
+ * the export writes the labels into source citation and session transcript (`packages/media/src/session-transcript.ts`),
+ * and the UI writes the same labels from the values of the view. Only `Source.firstPage`,
  * `Source.pageSpread` and the page number on the frame (`DiaryEntry.regions[].pageNo`) are stored; everything else is
  * computed here. Without Node.
  */

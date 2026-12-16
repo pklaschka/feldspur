@@ -207,7 +207,7 @@ export async function measureSessionLevels(
   const sources = store.listSources(sessionId).filter((s) => s.kind === "audio" || s.kind === "video");
   const measured = getVolumeLevels(store, sessionId);
   if (options.measureMissing) {
-    const missing = sources.filter((s) => getVolumeSetting(s).mode === "auto" && !measured.has(s.id));
+    const missing = sources.filter((source) => getVolumeSetting(source).mode === "auto" && !measured.has(source.id));
     for (const [i, source] of missing.entries()) {
       options.signal?.throwIfAborted();
       options.onProgress?.(i, missing.length);
@@ -220,7 +220,9 @@ export async function measureSessionLevels(
     }
     if (missing.length) options.onProgress?.(missing.length, missing.length);
   }
-  return new Map(sources.map((s) => [s.id, getAppliedVolume(getVolumeSetting(s), measured.get(s.id) ?? null)]));
+  return new Map(
+    sources.map((source) => [source.id, getAppliedVolume(getVolumeSetting(source), measured.get(source.id) ?? null)]),
+  );
 }
 
 /** “+12,0 dB, Kompressor” for companion log and UI. */

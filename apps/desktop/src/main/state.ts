@@ -151,7 +151,7 @@ export function closeStore(): void {
  * Open or create a project. An existing file is checked first (complete, not damaged, a Feldspur project); if that
  * fails, the previous project stays open. `fresh`: do not back up automatically.
  */
-export function openStore(path: string, create: boolean, fresh = create): ProjectInfo | null {
+export function openStore(path: string, create: boolean, fresh = create): ProjectInfo {
   if (exportRunning()) throw E.openDuringExport();
   const options = getBindingOptions();
   if (!create) {

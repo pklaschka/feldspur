@@ -60,5 +60,5 @@ export const WITH_OTHER_DAY: ImportResult = {
   warnings: [],
   skipped: null,
   skippedPaths: [],
-  otherDays: [{ date: "2026-09-15", sourceIds: ["f9", "f14", "f10"] }],
+  otherDays: [{ plainDateString: "2026-09-15", sourceIds: ["f9", "f14", "f10"] }],
 };

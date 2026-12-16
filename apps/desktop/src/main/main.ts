@@ -16,7 +16,7 @@ import { createFileResponse } from "./media-response.ts";
 import { resolveToolPaths } from "./tools.ts";
 import { AUTO_BACKUP_CHECK_MS } from "./backup.ts";
 import { registerIpc } from "./ipc/index.ts";
-import { getNativeText, whenNativeTextsChange } from "./native-texts.ts";
+import { getNativeText, setNativeTextsListener } from "./native-texts.ts";
 import { loadReactDevtools } from "./react-devtools.ts";
 import {
   autoBackup,
@@ -135,7 +135,7 @@ const setAboutPanel = () =>
     iconPath: findAppIcon(),
   });
 setAboutPanel();
-whenNativeTextsChange(setAboutPanel);
+setNativeTextsListener(setAboutPanel);
 
 // Windows and Linux: double-clicking a project file starts the program again, with the path as an argument. If Feldspur
 // is already running, the running window takes over the file instead of opening a second one. In tests (own user data

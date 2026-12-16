@@ -24,7 +24,6 @@ function createEvidence(
   const uncertaintyMs = given.kind === "metadata" ? 1000 : 60_000;
   return {
     ...given,
-    detail: "",
     raw: "",
     own: given.kind === "spoken",
     derived: false,
