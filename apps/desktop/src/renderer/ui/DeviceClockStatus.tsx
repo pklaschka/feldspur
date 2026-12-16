@@ -21,7 +21,7 @@ export interface DeviceClockStatusProps {
  */
 export function DeviceClockStatus({ deviceClockState, showAnchorIcon = false }: DeviceClockStatusProps) {
   const { i18n } = useLingui();
-  const { kind, anchors: anchorCount } = deviceClockState;
+  const { kind, anchorCount } = deviceClockState;
   const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;
   const clockOffsetDigits = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
   if (kind === "none") return null;

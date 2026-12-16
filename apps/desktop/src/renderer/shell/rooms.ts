@@ -40,6 +40,7 @@ export interface RoomEntry {
    * next room is the header's main button. A room without it never makes the way on stand out.
    */
   isWorkDone?: (sessionView: SessionView) => boolean;
+  /** The room's page, below the session's header; it loads the session's view itself. */
   Component: ComponentType<{ sessionId: string }>;
 }
 

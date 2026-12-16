@@ -29,7 +29,7 @@ export interface DeviceClockOffsetRowProps {
  */
 function getAheadOfReferenceMs(device: DeviceView): number | null {
   if (device.offsetMs === null && device.dateShiftDays === 0) return null;
-  return (device.offsetMs ?? 0) - toMilliseconds({ hours: 24 * device.dateShiftDays });
+  return (device.offsetMs ?? 0) - toMilliseconds({ days: device.dateShiftDays });
 }
 
 /**
