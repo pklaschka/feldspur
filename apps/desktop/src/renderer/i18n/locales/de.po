@@ -795,7 +795,7 @@ msgstr "5 s"
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Abbrechen"
 msgstr "Abbrechen"
 
@@ -1266,7 +1266,7 @@ msgid "Auf der Seite stehen datierte Einträge."
 msgstr "Auf der Seite stehen datierte Einträge."
 
 #. Button: opens the page of this version on zenodo.org in the system's browser
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Auf Zenodo ansehen"
 msgstr "Auf Zenodo ansehen"
 
@@ -1659,7 +1659,7 @@ msgstr "Das Projekt wurde während des Einsammelns gewechselt."
 msgid "Das Stück ist gerade kein Kontext."
 msgstr "Das Stück ist gerade kein Kontext."
 
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
 msgstr "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
 
@@ -2168,12 +2168,12 @@ msgid "Dieses Format kennt Feldspur nicht."
 msgstr "Dieses Format kennt Feldspur nicht."
 
 #. Button: asks zenodo.org for the DOI of exactly this version of the app
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "DOI dieser Version nachschlagen"
 msgstr "DOI dieser Version nachschlagen"
 
 #. Citation: the DOI of this version was filled in; {versionNumber}: such as 0.6.0
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "DOI von Version {versionNumber} eingesetzt."
 msgstr "DOI von Version {versionNumber} eingesetzt."
 
@@ -2552,7 +2552,7 @@ msgid "erledigt"
 msgstr "erledigt"
 
 #. Button: asks Zenodo once more for the DOI of this version
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Erneut nachschlagen"
 msgstr "Erneut nachschlagen"
 
@@ -2729,7 +2729,7 @@ msgstr "Feldspur prüft oder sucht gerade schon Originale."
 msgid "Feldspur sammelt gerade schon ein."
 msgstr "Feldspur sammelt gerade schon ein."
 
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Feldspur schlägt bei Zenodo nach …"
 msgstr "Feldspur schlägt bei Zenodo nach …"
 
@@ -2966,7 +2966,7 @@ msgid "gelöschter Einsatz"
 msgstr "gelöschter Einsatz"
 
 #. Citation: offer to look up the DOI of this version; {versionNumber}: such as 0.6.0
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Genauer ist die DOI von Version {versionNumber}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
 msgstr "Genauer ist die DOI von Version {versionNumber}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
 
@@ -3250,7 +3250,7 @@ msgstr "im rechten Ohr"
 msgid "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
 msgstr "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
 
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Im Zitat steht die DOI für alle Versionen."
 msgstr "Im Zitat steht die DOI für alle Versionen."
 
@@ -3779,7 +3779,7 @@ msgstr "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgid "Mustertext im Handbuch"
 msgstr "Mustertext im Handbuch"
 
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Nach dem Erscheinen einer Version dauert das einige Minuten."
 msgstr "Nach dem Erscheinen einer Version dauert das einige Minuten."
 
@@ -3794,7 +3794,7 @@ msgid "Nach Ort gruppieren"
 msgstr "Nach Ort gruppieren"
 
 #. {checkedDayText}: a calendar day, already formatted
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
 msgstr "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
 
@@ -4382,7 +4382,7 @@ msgstr "Projekt und Datensatz"
 msgid "Projekt, Studie oder Sammlung, gern mit DOI."
 msgstr "Projekt, Studie oder Sammlung, gern mit DOI."
 
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Prüfe die Internetverbindung oder versuche es später noch einmal."
 msgstr "Prüfe die Internetverbindung oder versuche es später noch einmal."
 
@@ -5095,7 +5095,7 @@ msgid "Version"
 msgstr "Version"
 
 #. Citation: Zenodo has no record of this version yet; {versionNumber}: such as 0.6.0
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Version {versionNumber} steht noch nicht auf Zenodo."
 msgstr "Version {versionNumber} steht noch nicht auf Zenodo."
 
@@ -5576,7 +5576,7 @@ msgstr "Zenodo hat nicht wie erwartet geantwortet (Status {httpStatus})."
 msgid "Zenodo hat nicht wie erwartet geantwortet."
 msgstr "Zenodo hat nicht wie erwartet geantwortet."
 
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Zenodo ist nicht erreichbar."
 msgstr "Zenodo ist nicht erreichbar."
 
