@@ -129,7 +129,7 @@ describe("all keys", () => {
     const field = document.createElement("input");
     document.body.append(field);
     field.focus();
-    // When:
+    // When: F1 is pressed in the text field
     await press({ key: "F1", code: "F1" });
     // Then: every command with a key that applies everywhere has a row, and no other (no room is open)
     const sheet = openDialog();
@@ -208,7 +208,7 @@ describe("cite Feldspur", () => {
     const bibtex = [...(openDialog()?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? [])][1];
     await click(bibtex);
     await click(getButton("Zitat kopieren"));
-    // Then:
+    // Then: the citation goes to the clipboard as BibTeX, and the dialog says it was copied
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining("@software{klaschka_feldspur_2026,"));
     expect(openDialog()?.querySelector('[role="status"]')?.textContent).toBe("Kopiert");
     // And: another format takes the confirmation back, because that text has not been copied
@@ -221,7 +221,7 @@ describe("cite Feldspur", () => {
     const lookupCitationDoi = vi.fn(async () => FOUND);
     await openApp("/overview", PROJECT, { lookupCitationDoi });
     await click(getHelpItem("Feldspur zitieren"));
-    // When:
+    // When: the DOI of this version is looked up
     await click(getButton("DOI dieser Version nachschlagen"));
     // Then: the citation carries it, the note says so, and focus is on the next step
     expect(getCitation()).toContain("https://doi.org/10.5281/zenodo.99999");
@@ -257,7 +257,7 @@ describe("cite Feldspur", () => {
     expect(openDialog()?.textContent).toContain("Feldspur schlägt bei Zenodo nach …");
     // And: is cancelled
     await click(getButton("Abbrechen"));
-    // Then:
+    // Then: the citation keeps the DOI for all versions
     expect(openDialog()?.textContent).toContain("Im Zitat steht die DOI für alle Versionen.");
     // When: a second lookup runs and the dialog is left with Esc
     cancelCitationLookup.mockClear();
@@ -267,7 +267,7 @@ describe("cite Feldspur", () => {
       openDialog()?.close();
       await settle();
     });
-    // Then:
+    // Then: the lookup is cancelled once, and the dialog is closed
     expect(cancelCitationLookup).toHaveBeenCalledTimes(1);
     expect(openDialog()).toBeNull();
   });
