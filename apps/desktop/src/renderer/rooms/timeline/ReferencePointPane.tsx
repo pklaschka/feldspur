@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
-import { Field, FieldGroup, PlainTimeInput, Segmented, Select } from "../../ui/index.ts";
+import { Field, PlainTimeInput, Segmented, Select } from "../../ui/index.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
 import {
   getReferencePlainDateTimeMs,
@@ -10,7 +10,7 @@ import {
   type ReferenceTimeOrigin,
 } from "./anchorPoints.ts";
 import { FramePicker } from "./FramePicker.tsx";
-import styles from "./ReferencePointPane.module.css";
+import { ObservedTimeSenseChoice } from "./ObservedTimeSenseChoice.tsx";
 
 /** Properties of `ReferencePointPane`. */
 export interface ReferencePointPaneProps {
@@ -121,41 +121,6 @@ function ReferenceTimeOriginChoice(props: {
         ] satisfies { value: ReferenceTimeOrigin; label: string }[]
       }
     />
-  );
-}
-
-/**
- * The choice for a video whether the time is seen at the point (a clock in the picture) or heard (said aloud): the
- * main process records the one as read off a clock, the other as announced.
- */
-function ObservedTimeSenseChoice(props: {
-  chosenObservedTimeSense: ObservedTimeSense;
-  onChange: (chosenObservedTimeSense: ObservedTimeSense) => void;
-}) {
-  const { t } = useLingui();
-  const question = t({
-    comment:
-      "Question in “Anker setzen” below the field for the time at the point of a video; the answers are “Zu sehen” (a clock in the picture) and “Zu hören” (said aloud)",
-    message: "Zu sehen oder zu hören?",
-  });
-  return (
-    <FieldGroup label={question} className={styles.observedTimeSense}>
-      <Segmented
-        size="sm"
-        className={styles.choice}
-        label={question}
-        value={props.chosenObservedTimeSense}
-        onChange={props.onChange}
-        options={
-          [
-            /* lingui-set comment="Choice in “Anker setzen” for a video: the time is seen (a clock in the picture) or heard (said aloud) at the point" */
-            { value: "seen", label: t`Zu sehen` },
-            { value: "heard", label: t`Zu hören` },
-            /* lingui-reset */
-          ] satisfies { value: ObservedTimeSense; label: string }[]
-        }
-      />
-    </FieldGroup>
   );
 }
 

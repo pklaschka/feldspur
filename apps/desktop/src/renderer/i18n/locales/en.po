@@ -5610,17 +5610,17 @@ msgid "Zu entscheiden"
 msgstr "To decide"
 
 #. Choice in “Anker setzen” for a video: the time is seen (a clock in the picture) or heard (said aloud) at the point
-#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ObservedTimeSenseChoice.tsx
 msgid "Zu hören"
 msgstr "Heard"
 
 #. Choice in “Anker setzen” for a video: the time is seen (a clock in the picture) or heard (said aloud) at the point
-#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ObservedTimeSenseChoice.tsx
 msgid "Zu sehen"
 msgstr "Seen"
 
 #. Question in “Anker setzen” below the field for the time at the point of a video; the answers are “Zu sehen” (a clock in the picture) and “Zu hören” (said aloud)
-#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ObservedTimeSenseChoice.tsx
 msgid "Zu sehen oder zu hören?"
 msgstr "Seen or heard?"
 

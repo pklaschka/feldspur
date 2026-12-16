@@ -24,7 +24,7 @@
 
   /* “aus den Tonspuren”: left out where the task panel is narrow, so the button reads “Vorschläge suchen”. */
   .detail {
-    @container (inline-size < 46rem) {
+    @container (inline-size < 52rem) {
       display: none;
     }
   }

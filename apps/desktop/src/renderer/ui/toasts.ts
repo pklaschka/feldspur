@@ -16,7 +16,7 @@ export const TOAST_TONE_ICONS = {
 } as const satisfies Record<string, IconName>;
 
 /** What a message tells. */
-export type ToastTone = keyof typeof TOAST_TONE_ICONS;
+type ToastTone = keyof typeof TOAST_TONE_ICONS;
 
 /** A message after an action. */
 export interface ToastInput {
