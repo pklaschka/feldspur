@@ -7,17 +7,18 @@
  * (`apps/desktop/src/renderer/rooms/timeline/deviceClockOffset.ts` for the clock's offset), the main process
  * reads the point with it (`parseMediaPosition`, `apps/desktop/src/main/typed-times.ts`).
  */
+import { toMilliseconds } from "@feldspur/core/time";
 
 /** Digits only: milliseconds. Anything else: undefined (then the notation with a colon applies). Impossible: null. */
 export function parseDigitsDurationMs(text: string): number | null | undefined {
   const digits = text.trim();
   if (!/^\d+$/.test(digits)) return undefined;
-  if (digits.length <= 2) return Number(digits) * 1000;
+  if (digits.length <= 2) return toMilliseconds({ seconds: Number(digits) });
   const seconds = Number(digits.slice(-2));
   const minutes = Number(digits.slice(-4, -2));
   const hours = digits.length > 4 ? Number(digits.slice(0, -4)) : 0;
   if (seconds > 59 || (digits.length > 4 && minutes > 59)) return null;
-  return ((hours * 60 + minutes) * 60 + seconds) * 1000;
+  return toMilliseconds({ hours, minutes, seconds });
 }
 
 /** Write digits only as “m:ss” or “h:mm:ss” (“320” → “3:20”); otherwise unchanged. */

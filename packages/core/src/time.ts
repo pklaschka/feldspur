@@ -302,13 +302,10 @@ export function toPlainTimeString(
 /** Duration in ms → "−2:47" / "+0:04" / "1:02:03". */
 export function formatDuration(durationMs: number, options: { sign?: boolean } = {}): string {
   const sign = durationMs < 0 ? "−" : options.sign ? "+" : "";
-  let seconds = Math.round(Math.abs(durationMs) / 1000);
-  const days = Math.floor(seconds / 86_400);
-  seconds -= days * 86_400;
-  const hours = Math.floor(seconds / 3600);
-  seconds -= hours * 3600;
-  const minutes = Math.floor(seconds / 60);
-  seconds -= minutes * 60;
+  const { days, hours, minutes, seconds } = Temporal.Duration.from({ milliseconds: Math.abs(durationMs) }).round({
+    largestUnit: "day",
+    smallestUnit: "second",
+  });
   // From one day on (wrongly set clocks): „+3 Tage 2:00:00“.
   if (days) return `${sign}${days} ${days === 1 ? "Tag" : "Tage"} ${hours}:${pad(minutes)}:${pad(seconds)}`;
   return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds)}` : `${sign}${minutes}:${pad(seconds)}`;
