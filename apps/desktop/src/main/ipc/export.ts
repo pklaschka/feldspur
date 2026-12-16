@@ -12,16 +12,8 @@ import { dialog, shell, type WebContents } from "electron";
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { IPC, type ExportRequest, type FeldspurApi, type ProjectExportRequest } from "../../shared/api.ts";
-import {
-  abortExport,
-  cancelExport,
-  exportCard,
-  exportStatus,
-  watchPreview,
-  previewExport,
-  registerOverlayBridge,
-  runExport,
-} from "../export.ts";
+import { abortExport, cancelExport, exportStatus, registerOverlayBridge, runExport, throttle } from "../export.ts";
+import { exportCard, previewExport, watchPreview } from "../export-preview.ts";
 import { findFolderContainingLastProjectFolder, resolveProjectDir, runProjectExport } from "../project-export.ts";
 import { setProjectFormat } from "../montage-format.ts";
 import { handleSessionChange } from "./undoable.ts";
@@ -156,9 +148,6 @@ function registerProjectExportIpc(): void {
   });
 }
 
-/** At most one progress message of a folder check in this time, besides the first and the last. */
-const FOLDER_CHECK_PROGRESS_INTERVAL_MS = 100;
-
 /** “Ordner prüfen…” (check folder, issue #208): needs no open project, read-only. */
 function registerFolderCheckIpc(): void {
   let folderCheck: AbortController | null = null;
@@ -174,16 +163,12 @@ function registerFolderCheckIpc(): void {
     folderCheck?.abort();
     const controller = new AbortController();
     folderCheck = controller;
-    let lastReportedAt = 0;
     try {
       return await verifyFolder(chosenDir, {
         signal: controller.signal,
-        onProgress: (done, total) => {
-          const now = Date.now();
-          if (done !== 0 && done !== total && now - lastReportedAt < FOLDER_CHECK_PROGRESS_INTERVAL_MS) return;
-          lastReportedAt = now;
+        onProgress: throttle((done, total) => {
           if (!event.sender.isDestroyed()) event.sender.send(IPC.folderCheckProgress, { done, total });
-        },
+        }),
       });
     } catch (error) {
       if (controller.signal.aborted) return null;

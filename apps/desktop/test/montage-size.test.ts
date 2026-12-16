@@ -18,7 +18,7 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
 const { learnMontageSize, getSizeFactor } = await import("../src/main/montage-size.ts");
-const { previewExport } = await import("../src/main/export.ts");
+const { previewExport } = await import("../src/main/export-preview.ts");
 
 describe("size estimate learns from the last exports", () => {
   it("stays with the estimate without exports", () => {

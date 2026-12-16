@@ -18,7 +18,8 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
 const { getProjectFormat, setProjectFormat } = await import("../src/main/montage-format.ts");
-const { exportSettings, previewExport } = await import("../src/main/export.ts");
+const { exportSettings } = await import("../src/main/export.ts");
+const { previewExport } = await import("../src/main/export-preview.ts");
 const { getSessionView: buildSessionView } = await import("../src/main/view.ts");
 
 describe("montage video format per project", () => {
