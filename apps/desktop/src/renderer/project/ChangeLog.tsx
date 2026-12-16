@@ -192,8 +192,8 @@ function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly
   const { i18n, t } = useLingui();
   if (props.sessionIds.length === 0)
     return <Trans comment="Change log: the step concerns the whole project, not one session">Projekt</Trans>;
-  const names = props.sessionIds.map((id) => {
-    const session = props.sessions.find((candidate) => candidate.id === id);
+  const names = props.sessionIds.map((sessionId) => {
+    const session = props.sessions.find((candidate) => candidate.id === sessionId);
     if (!session)
       return t({ comment: "Change log: the step concerns a session deleted since", message: "gelöschter Einsatz" });
     return `${formatDay(session.date, i18n.locale)} ${session.title}`;
@@ -230,9 +230,9 @@ function StepRow(props: { step: ChangeLogStep; sessions: readonly ProjectSession
             />
           </summary>
           <ul className={styles.changes}>
-            {step.changes.map((change, index) => (
+            {step.changes.map((change, changeIndex) => (
               // A step may change the same row twice; the position tells the entries apart.
-              <ChangeItem key={index} change={change} />
+              <ChangeItem key={changeIndex} change={change} />
             ))}
           </ul>
         </details>

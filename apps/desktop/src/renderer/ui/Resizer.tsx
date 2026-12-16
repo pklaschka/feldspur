@@ -46,11 +46,11 @@ export interface ResizerProps {
 /** The handle on the edge of a side panel. Lay it out between the panel and its neighbour; it takes no width. */
 export function Resizer(props: ResizerProps) {
   const { value, min, max } = props;
-  const [drag, setDrag] = useState<{ x: number; width: number } | null>(null);
+  const [dragStart, setDragStart] = useState<{ x: number; width: number } | null>(null);
   const direction = PANEL_SIDE_DIRECTIONS[props.panel];
-  const set = (width: number) => {
-    const next = Math.round(Math.max(min, Math.min(max, width)));
-    if (next !== value) props.onChange(next);
+  const setWidth = (width: number) => {
+    const clampedWidth = Math.round(Math.max(min, Math.min(max, width)));
+    if (clampedWidth !== value) props.onChange(clampedWidth);
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -59,14 +59,14 @@ export function Resizer(props: ResizerProps) {
     event.preventDefault();
     event.currentTarget.focus();
     event.currentTarget.setPointerCapture(event.pointerId);
-    setDrag({ x: event.clientX, width: value });
+    setDragStart({ x: event.clientX, width: value });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.shiftKey ? LARGE_STEP : STEP;
-    if (event.key === "ArrowLeft") set(value - direction * step);
-    else if (event.key === "ArrowRight") set(value + direction * step);
-    else if (event.key === "Home") set(min);
-    else if (event.key === "End") set(max);
+    if (event.key === "ArrowLeft") setWidth(value - direction * step);
+    else if (event.key === "ArrowRight") setWidth(value + direction * step);
+    else if (event.key === "Home") setWidth(min);
+    else if (event.key === "End") setWidth(max);
     else return;
     event.preventDefault();
   };
@@ -81,15 +81,15 @@ export function Resizer(props: ResizerProps) {
         aria-valuemin={min}
         aria-valuemax={max}
         tabIndex={0}
-        data-dragging={drag !== null || undefined}
+        data-dragging={dragStart !== null || undefined}
         className={styles.handle}
         onPointerDown={onPointerDown}
-        onPointerMove={(event) => drag && set(drag.width + direction * (event.clientX - drag.x))}
-        onPointerUp={() => setDrag(null)}
-        onPointerCancel={() => setDrag(null)}
+        onPointerMove={(event) => dragStart && setWidth(dragStart.width + direction * (event.clientX - dragStart.x))}
+        onPointerUp={() => setDragStart(null)}
+        onPointerCancel={() => setDragStart(null)}
         // Capture can also end without a release, such as when the window loses the pointer.
-        onLostPointerCapture={() => setDrag(null)}
-        onDoubleClick={() => set(props.initial)}
+        onLostPointerCapture={() => setDragStart(null)}
+        onDoubleClick={() => setWidth(props.initial)}
         onKeyDown={onKeyDown}
       />
     </div>

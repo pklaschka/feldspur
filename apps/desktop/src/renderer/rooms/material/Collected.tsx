@@ -142,7 +142,7 @@ function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warning
 /** The other days with only the files that are still in the session; days without any drop out. */
 function keepPresent(otherDays: readonly OtherDay[], presentIds: ReadonlySet<string>): OtherDay[] {
   return otherDays
-    .map((day) => ({ ...day, sourceIds: day.sourceIds.filter((id) => presentIds.has(id)) }))
+    .map((day) => ({ ...day, sourceIds: day.sourceIds.filter((sourceId) => presentIds.has(sourceId)) }))
     .filter((day) => day.sourceIds.length > 0);
 }
 
@@ -159,8 +159,8 @@ function SkippedFiles(props: {
   return (
     <ErrorNote
       error={error}
-      renderPartAction={(_code, index) => {
-        const path = props.paths[index];
+      renderPartAction={(_code, partIndex) => {
+        const path = props.paths[partIndex];
         return path === undefined ? null : (
           <LinkButton onClick={() => props.onRetry([path])}>
             <Trans comment="Link behind a skipped file: collects this file again">Erneut versuchen</Trans>

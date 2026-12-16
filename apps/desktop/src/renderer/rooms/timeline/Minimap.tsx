@@ -217,15 +217,16 @@ const MinimapMarks = memo(function MinimapMarks({
         </span>
       ))}
       {tracks.flatMap((track) =>
-        track.timelineItems.map((item) =>
-          item.kind === "diaryEntry" ? null : (
+        track.timelineItems.map((timelineItem) =>
+          timelineItem.kind === "diaryEntry" ? null : (
             <span
-              key={item.id}
-              className={item.kind === "recording" ? styles.recordingMark : styles.momentMark}
-              data-kind={item.source.kind}
+              key={timelineItem.id}
+              className={timelineItem.kind === "recording" ? styles.recordingMark : styles.momentMark}
+              data-kind={timelineItem.source.kind}
               style={toCSSVars({
-                "axis-fraction": formatPercent(item.startAxisFraction),
-                "length-axis-fraction": item.kind === "recording" ? formatPercent(item.lengthAxisFraction) : undefined,
+                "axis-fraction": formatPercent(timelineItem.startAxisFraction),
+                "length-axis-fraction":
+                  timelineItem.kind === "recording" ? formatPercent(timelineItem.lengthAxisFraction) : undefined,
               })}
             />
           ),

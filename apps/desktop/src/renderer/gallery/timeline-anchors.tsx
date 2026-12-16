@@ -23,8 +23,8 @@ const CAMERA_ROW_SELECTOR = "main tbody tr:nth-child(4)";
 /** The row of the phone, which offers “Anker setzen” once no suggestion waits for it. */
 const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
 
-const [TRIPOD_FIRST_VIDEO, TRIPOD_SECOND_VIDEO] = ["v1", "v2"].map((id) =>
-  VIEW.sources.find((source) => source.id === id)!,
+const [TRIPOD_FIRST_VIDEO, TRIPOD_SECOND_VIDEO] = ["v1", "v2"].map((sourceId) =>
+  VIEW.sources.find((source) => source.id === sourceId)!,
 );
 /** The session with a second anchor that ties the start of the tripod camera's second video to its first one. */
 const VIEW_WITH_ANCHOR_ON_ONE_TRACK: SessionView = {

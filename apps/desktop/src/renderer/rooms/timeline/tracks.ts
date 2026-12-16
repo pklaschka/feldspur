@@ -231,8 +231,12 @@ const findItemAlongTrack = ({ timelineItems, itemIndex }: ItemPlace, itemStep: 1
  */
 function findItemOnNextTrack({ tracks, trackIndex, timelineItems, itemIndex }: ItemPlace, trackStep: 1 | -1) {
   const fromAxisFraction = timelineItems[itemIndex]!.startAxisFraction;
-  for (let index = trackIndex + trackStep; index >= 0 && index < tracks.length; index += trackStep) {
-    const nearest = tracks[index]!.timelineItems.toSorted(
+  for (
+    let otherTrackIndex = trackIndex + trackStep;
+    otherTrackIndex >= 0 && otherTrackIndex < tracks.length;
+    otherTrackIndex += trackStep
+  ) {
+    const nearest = tracks[otherTrackIndex]!.timelineItems.toSorted(
       (a, b) => Math.abs(a.startAxisFraction - fromAxisFraction) - Math.abs(b.startAxisFraction - fromAxisFraction),
     )[0];
     if (nearest) return nearest.id;
@@ -274,9 +278,11 @@ export const isItemMoveKey = (key: string): key is ItemMoveKey =>
  * @returns The id of the item to focus; `null` when there is nowhere to go.
  */
 export function findItemIdForKey(tracks: readonly Track[], fromItemId: string, key: ItemMoveKey): string | null {
-  const trackIndex = tracks.findIndex((track) => track.timelineItems.some((item) => item.id === fromItemId));
+  const trackIndex = tracks.findIndex((track) =>
+    track.timelineItems.some((timelineItem) => timelineItem.id === fromItemId),
+  );
   const timelineItems = tracks[trackIndex]?.timelineItems;
   if (!timelineItems) return null;
-  const itemIndex = timelineItems.findIndex((item) => item.id === fromItemId);
+  const itemIndex = timelineItems.findIndex((timelineItem) => timelineItem.id === fromItemId);
   return ITEM_MOVES[key]({ tracks, trackIndex, timelineItems, itemIndex });
 }

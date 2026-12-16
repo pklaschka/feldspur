@@ -170,7 +170,7 @@ export function indexSession(sessionView: SessionView, searchWords: SearchWords)
     start: new Map(sessionView.sources.map((source) => [source.id, source.startPlainDateTimeMs])),
     words: searchWords,
   };
-  const index = Object.values(FIND)
+  const searchIndex = Object.values(FIND)
     .flatMap((find): Hit[] => find(sessionView, lookup))
     .sort((a, b) => (a.plainDateTimeMs ?? Infinity) - (b.plainDateTimeMs ?? Infinity))
     .map((hit) => {
@@ -186,8 +186,8 @@ export function indexSession(sessionView: SessionView, searchWords: SearchWords)
         endPlainTimeString,
       };
     });
-  BUILT.set(sessionView, { language: searchWords.language, index });
-  return index;
+  BUILT.set(sessionView, { language: searchWords.language, index: searchIndex });
+  return searchIndex;
 }
 
 /**

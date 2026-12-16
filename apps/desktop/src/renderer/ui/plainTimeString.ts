@@ -108,13 +108,17 @@ export function maskPlainTimeString(
     paddedCount = 1;
   }
   digits = digits.slice(0, 2 * parts);
-  let value = (digits.match(/\d{1,2}/g) ?? []).join(":");
+  let plainTimeString = (digits.match(/\d{1,2}/g) ?? []).join(":");
   // A typed separator after a full part stays, so one sees “10:” before the minutes come.
   const partFull = digits.length > 0 && digits.length % 2 === 0 && digits.length < 2 * parts;
-  if (partFull && SEPARATOR.test(input.at(-1) ?? "")) value += ":";
-  const digit = Math.min(before + paddedCount, digits.length);
-  const at = atEnd ? value.length : digit > 0 ? digit + Math.floor((digit - 1) / 2) : 0;
-  return { value, caret: at };
+  if (partFull && SEPARATOR.test(input.at(-1) ?? "")) plainTimeString += ":";
+  const digitsBeforeCaret = Math.min(before + paddedCount, digits.length);
+  const caretIndex = atEnd
+    ? plainTimeString.length
+    : digitsBeforeCaret > 0
+      ? digitsBeforeCaret + Math.floor((digitsBeforeCaret - 1) / 2)
+      : 0;
+  return { value: plainTimeString, caret: caretIndex };
 }
 
 /**

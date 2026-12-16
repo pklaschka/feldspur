@@ -20,7 +20,7 @@ export function useScrollToNewFile(
     const previous = previousList.current;
     previousList.current = { sessionId, ids: new Set(allSources.map((source) => source.id)) };
     if (previous?.sessionId !== sessionId) return;
-    const newId = shownIds.find((id) => !previous.ids.has(id));
+    const newId = shownIds.find((sourceId) => !previous.ids.has(sourceId));
     if (newId) document.getElementById(getFileRowId(newId))?.scrollIntoView({ block: "nearest" });
   }, [sessionId, shownIds, allSources]);
 }

@@ -121,8 +121,8 @@ const EPISODE_TIMES = [
   [11, 40, 12, 31],
   [13, 5, 13, 40],
 ] as const;
-const EPISODES = EPISODE_TIMES.map(([startHour, startMinute, endHour, endMinute], index) => ({
-  index: index + 1,
+const EPISODES = EPISODE_TIMES.map(([startHour, startMinute, endHour, endMinute], episodeIndex) => ({
+  index: episodeIndex + 1,
   startPlainDateTimeMs: getSessionPlainDateTimeMs(startHour, startMinute),
   endPlainDateTimeMs: getSessionPlainDateTimeMs(endHour, endMinute),
   sourceLabels: ["A-01"],
@@ -136,8 +136,8 @@ const VIEW_WITH_EPISODES: SessionView = {
   ...VIEW,
   session: { ...VIEW.session, episodes: true },
   episodes: EPISODES,
-  gaps: EPISODES.slice(1).map((episode, index) => {
-    const startPlainDateTimeMs = EPISODES[index]!.endPlainDateTimeMs;
+  gaps: EPISODES.slice(1).map((episode, previousEpisodeIndex) => {
+    const startPlainDateTimeMs = EPISODES[previousEpisodeIndex]!.endPlainDateTimeMs;
     const endPlainDateTimeMs = episode.startPlainDateTimeMs;
     return {
       startPlainDateTimeMs,
@@ -164,12 +164,12 @@ function createManySources(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] 
   const templateSource = VIEW.sources.find((source) => source.kind === kind)!;
   const { count, deviceId } = MANY_FILES_BY_KIND[kind];
   const stepDurationMs = MANY_FILES_DURATION_MS / count;
-  return Array.from({ length: count }, (_, index) => {
-    const startPlainDateTimeMs = getSessionPlainDateTimeMs(8, 0) + index * stepDurationMs;
+  return Array.from({ length: count }, (_, sourceIndex) => {
+    const startPlainDateTimeMs = getSessionPlainDateTimeMs(8, 0) + sourceIndex * stepDurationMs;
     return {
       ...templateSource,
-      id: `${kind}-${index}`,
-      label: `${templateSource.label.slice(0, 1)}-${index + 1}`,
+      id: `${kind}-${sourceIndex}`,
+      label: `${templateSource.label.slice(0, 1)}-${sourceIndex + 1}`,
       deviceId,
       startPlainDateTimeMs,
       endPlainDateTimeMs: kind === "photo" ? startPlainDateTimeMs : startPlainDateTimeMs + stepDurationMs * 0.8,

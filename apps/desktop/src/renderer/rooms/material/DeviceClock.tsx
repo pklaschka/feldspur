@@ -131,7 +131,7 @@ function UtcChoice(props: { stampsAreUtc: boolean; onChange: (stampsAreUtc: bool
         message: "Zeitstempel in UTC (Metadaten, Dateiname)",
       })}
       value={props.stampsAreUtc ? "utc" : "local"}
-      onChange={(value) => props.onChange(value === "utc")}
+      onChange={(chosenZoneMeaning) => props.onChange(chosenZoneMeaning === "utc")}
       options={[
         {
           value: "utc",
@@ -179,7 +179,7 @@ function StampMeaningChoice(props: {
         message: "Zeitstempel der Aufnahmen meinen",
       })}
       value={props.chosen}
-      onChange={(value) => props.onChange(value as StampMeaning)}
+      onChange={(chosenStampMeaning) => props.onChange(chosenStampMeaning as StampMeaning)}
       options={[
         {
           value: "auto",

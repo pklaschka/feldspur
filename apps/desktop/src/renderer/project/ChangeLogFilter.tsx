@@ -56,7 +56,9 @@ export function ChangeLogFilter(props: { search: ChangeLogSearch; sessions: read
         className={styles.sessions}
         label={t({ comment: "Change log: name of the choice of session whose steps are shown", message: "Einsatz" })}
         value={props.search.session ?? ALL_SESSIONS}
-        onChange={(value) => setSearch({ session: value === ALL_SESSIONS ? undefined : value })}
+        onChange={(chosenSessionKey) =>
+          setSearch({ session: chosenSessionKey === ALL_SESSIONS ? undefined : chosenSessionKey })
+        }
         chips={[
           {
             value: ALL_SESSIONS,

@@ -244,7 +244,7 @@ function SegmentedRows() {
           label="Auflösung"
           value={resolution}
           onChange={setResolution}
-          options={["360p", "540p", "720p", "1080p"].map((value) => ({ value, label: value }))}
+          options={["360p", "540p", "720p", "1080p"].map((resolution) => ({ value: resolution, label: resolution }))}
         />
       </Row>
       <Row label="With counts">

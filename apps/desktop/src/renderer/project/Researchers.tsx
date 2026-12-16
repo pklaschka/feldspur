@@ -56,7 +56,7 @@ export function Researchers() {
             <ResearcherList
               researchers={researchers}
               onEdit={(researcher) => setEditing({ researcher })}
-              onRemove={(id) => removeMutation.mutate(id)}
+              onRemove={(researcherId) => removeMutation.mutate(researcherId)}
             />
           )}
           <p className={styles.how}>

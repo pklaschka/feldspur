@@ -198,7 +198,7 @@ export type MenuAction = { run: Command } | { edit: TextEdit };
  * @returns `null` for an id that is no registered command.
  */
 export function getMenuAction(id: string, focused: Element | null): MenuAction | null {
-  const command = ALL_COMMANDS.find((item) => item.id === id);
+  const command = ALL_COMMANDS.find((candidateCommand) => candidateCommand.id === id);
   if (!command) return null;
   const typing = focused instanceof HTMLElement && (focused.matches("input, textarea") || focused.isContentEditable);
   const textEdit = getTextEdit(id);

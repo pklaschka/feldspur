@@ -56,9 +56,9 @@ export function ProjectSettings() {
         aria-label={t({ comment: "Name of the navigation between the parts of the page", message: "Teile der Seite" })}
         className={styles.parts}
       >
-        {PARTS.map((id) => (
-          <Link key={id} to={`/project/${id}` as const} className={styles.partLink}>
-            {i18n._(PART_LABEL[id])}
+        {PARTS.map((partId) => (
+          <Link key={partId} to={`/project/${partId}` as const} className={styles.partLink}>
+            {i18n._(PART_LABEL[partId])}
           </Link>
         ))}
       </nav>

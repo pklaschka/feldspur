@@ -101,19 +101,21 @@ export function step(state: MaterialState, event: MaterialEvent): void {
       state.shownFileDialog = null;
       return;
     case "setUnfolded": {
-      const rest = state.unfoldedDeviceIds.filter((id) => id !== event.deviceId);
+      const rest = state.unfoldedDeviceIds.filter((deviceId) => deviceId !== event.deviceId);
       state.unfoldedDeviceIds = event.unfolded ? [...rest, event.deviceId] : rest;
       return;
     }
     case "toggleChosen": {
       const wasChosen = state.chosenIds.includes(event.id);
-      state.chosenIds = wasChosen ? state.chosenIds.filter((id) => id !== event.id) : [...state.chosenIds, event.id];
+      state.chosenIds = wasChosen
+        ? state.chosenIds.filter((sourceId) => sourceId !== event.id)
+        : [...state.chosenIds, event.id];
       state.rangeAnchorId = wasChosen ? null : event.id;
       return;
     }
     case "chooseRangeTo": {
       const inRange = getIdsInRange(event.order, state.rangeAnchorId, event.id);
-      state.chosenIds = [...state.chosenIds, ...inRange.filter((id) => !state.chosenIds.includes(id))];
+      state.chosenIds = [...state.chosenIds, ...inRange.filter((sourceId) => !state.chosenIds.includes(sourceId))];
       return;
     }
     case "chooseOnly":
@@ -121,7 +123,7 @@ export function step(state: MaterialState, event: MaterialEvent): void {
       state.rangeAnchorId = event.id;
       return;
     case "chooseAll": {
-      const rest = state.chosenIds.filter((id) => !event.ids.includes(id));
+      const rest = state.chosenIds.filter((sourceId) => !event.ids.includes(sourceId));
       state.chosenIds = event.chosen ? [...rest, ...event.ids] : rest;
       return;
     }

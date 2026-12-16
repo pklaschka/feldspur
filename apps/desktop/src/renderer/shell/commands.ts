@@ -28,9 +28,9 @@ export const EDIT_COMMANDS = defineCommands("app", {
 export const ROOM_COMMANDS: Readonly<Record<string, Command>> = defineCommands(
   "app",
   Object.fromEntries(
-    ROOMS.map((room, index) => [
+    ROOMS.map((room, roomIndex) => [
       `room.${room.id}`,
-      { label: room.label, keys: [`Mod+[Digit${index + 1}]`], inInputs: true },
+      { label: room.label, keys: [`Mod+[Digit${roomIndex + 1}]`], inInputs: true },
     ]),
   ),
 );

@@ -109,9 +109,9 @@ function Sessions(props: { ids: string[] }) {
       </>
     );
   }
-  return sessions.map((session, index) => (
+  return sessions.map((session, sessionIndex) => (
     <Fragment key={session.id}>
-      {index > 0 && ", "}
+      {sessionIndex > 0 && ", "}
       {formatDayElement(session.date)}
     </Fragment>
   ));

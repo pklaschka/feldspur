@@ -36,8 +36,8 @@ export function NativeMenu() {
   }, [platform, i18n, locale, showErrorToast]);
   useEffect(
     () =>
-      platform.onMenuCommand((id) => {
-        const action = getMenuAction(id, document.activeElement);
+      platform.onMenuCommand((commandId) => {
+        const action = getMenuAction(commandId, document.activeElement);
         if (!action) return;
         if ("edit" in action) platform.editText(action.edit).catch(showErrorToast);
         else runCommand(action.run);

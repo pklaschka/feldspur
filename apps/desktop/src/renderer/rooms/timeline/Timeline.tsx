@@ -27,6 +27,10 @@ import { useOpenAnchorId } from "./useOpenAnchor.ts";
 import { useGetPlacementPreview } from "./useGetPlacementPreview.ts";
 import styles from "./Timeline.module.css";
 
+/** Whether the item with this id lies on the track; `null` lies on none. */
+const isItemOnTrack = (track: Track, itemId: string | null) =>
+  track.timelineItems.some((timelineItem) => timelineItem.id === itemId);
+
 /** Properties of `Timeline`. */
 export interface TimelineProps {
   tracks: readonly Track[];
@@ -118,14 +122,13 @@ export function Timeline(props: TimelineProps) {
         )}
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
-            const isOnTrack = (itemId: string | null) => track.timelineItems.some((item) => item.id === itemId);
             const hasOpenAnchor = track.anchorPointPlacements.some(({ anchor }) => anchor.id === openAnchorId);
             return (
               <TimelineTrack
                 key={track.device?.id ?? "withoutDevice"}
                 track={track}
-                selectedItemId={isOnTrack(selectedItemId) ? selectedItemId : null}
-                tabStopItemId={isOnTrack(itemFocus.tabStopItemId) ? itemFocus.tabStopItemId : null}
+                selectedItemId={isItemOnTrack(track, selectedItemId) ? selectedItemId : null}
+                tabStopItemId={isItemOnTrack(track, itemFocus.tabStopItemId) ? itemFocus.tabStopItemId : null}
                 onSelect={selectItem}
                 onOpen={openItem}
                 envelopes={props.envelopes}

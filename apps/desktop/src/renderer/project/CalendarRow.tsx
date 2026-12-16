@@ -156,7 +156,7 @@ function Track(props: RowProps & { sessionLabel: string }) {
  */
 function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   const { session, axis } = props;
-  return session.marks.map((calendarMark, index) => {
+  return session.marks.map((calendarMark, markIndex) => {
     const startAxisPercent = getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.fromPlainDateTimeMs));
     const isRecording = calendarMark.kind === "audio" || calendarMark.kind === "video";
     const endAxisPercent = isRecording
@@ -165,7 +165,7 @@ function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
     // Marks have no identity of their own; the list is drawn anew as a whole.
     return (
       <CalendarMarkSign
-        key={index}
+        key={markIndex}
         kind={calendarMark.kind}
         startAxisPercent={startAxisPercent}
         endAxisPercent={endAxisPercent}

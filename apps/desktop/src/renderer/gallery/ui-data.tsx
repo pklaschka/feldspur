@@ -61,11 +61,11 @@ function Tables() {
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: 14 }, (_, index) => (
-              <tr key={index}>
-                <th scope="row">ZOOM{String(index + 1).padStart(4, "0")}.WAV</th>
-                <td data-align="end">{`10:${String(index * 4 + 2).padStart(2, "0")}:15`}</td>
-                <td data-align="end">{`03:${String((index * 7) % 60).padStart(2, "0")}`}</td>
+            {Array.from({ length: 14 }, (_, rowIndex) => (
+              <tr key={rowIndex}>
+                <th scope="row">ZOOM{String(rowIndex + 1).padStart(4, "0")}.WAV</th>
+                <td data-align="end">{`10:${String(rowIndex * 4 + 2).padStart(2, "0")}:15`}</td>
+                <td data-align="end">{`03:${String((rowIndex * 7) % 60).padStart(2, "0")}`}</td>
               </tr>
             ))}
           </tbody>
@@ -76,7 +76,7 @@ function Tables() {
 }
 
 function Lists() {
-  const files = Array.from({ length: 24 }, (_, index) => `PXL_20260914_10${String(index + 10)}07.mp4`);
+  const files = Array.from({ length: 24 }, (_, fileIndex) => `PXL_20260914_10${String(fileIndex + 10)}07.mp4`);
   return (
     <Stage title="Rollende Liste">
       <Row label="More follows: the lower edge fades" column>

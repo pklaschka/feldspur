@@ -25,47 +25,48 @@ import {
  */
 export function useFileCheck(sessionId: string) {
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   const { data: currentRun = null } = useQuery(getFileCheckRunQuery(platform));
   const { data: outcome } = useQuery(getFileCheckOutcomeQuery(sessionId));
   // On the mutations, not on the calls: they also run when the room has been left meanwhile.
-  const rememberFailure = (error: unknown, id: string) => setFileCheckOutcome(client, id, { kind: "failed", error });
-  const forgetOutcome = (id: string) => setFileCheckOutcome(client, id, null);
+  const rememberFailure = (error: unknown, sessionId: string) =>
+    setFileCheckOutcome(queryClient, sessionId, { kind: "failed", error });
+  const forgetOutcome = (sessionId: string) => setFileCheckOutcome(queryClient, sessionId, null);
   const checkMutation = useMutation({
     mutationKey: FILE_CHECK_MUTATION_KEY,
     // The check only answers with its findings; the state of every file comes with the view asked for afterwards.
-    mutationFn: async (id: string) => {
-      await platform.checkOriginals(id, false);
-      return platform.getSession(id);
+    mutationFn: async (sessionId: string) => {
+      await platform.checkOriginals(sessionId, false);
+      return platform.getSession(sessionId);
     },
     onMutate: forgetOutcome,
-    onSuccess: (sessionView, id) => {
-      setSessionView(client, id, sessionView);
-      invalidateProjectOriginals(client);
-      setFileCheckOutcome(client, id, { kind: "checked" });
+    onSuccess: (sessionView, sessionId) => {
+      setSessionView(queryClient, sessionId, sessionView);
+      invalidateProjectOriginals(queryClient);
+      setFileCheckOutcome(queryClient, sessionId, { kind: "checked" });
     },
     onError: rememberFailure,
   });
   const searchMutation = useMutation({
     mutationKey: FILE_CHECK_MUTATION_KEY,
-    mutationFn: (id: string) => platform.searchOriginals(id),
+    mutationFn: (sessionId: string) => platform.searchOriginals(sessionId),
     onMutate: forgetOutcome,
-    onSuccess: (reply, id) => {
-      if (!reply) return; // the folder dialog was cancelled
-      setSessionView(client, id, reply.sessionView);
-      invalidateProjectOriginals(client);
-      setFileCheckOutcome(client, id, { kind: "searched", result: reply.result });
+    onSuccess: (originalsSearch, sessionId) => {
+      if (!originalsSearch) return; // the folder dialog was cancelled
+      setSessionView(queryClient, sessionId, originalsSearch.sessionView);
+      invalidateProjectOriginals(queryClient);
+      setFileCheckOutcome(queryClient, sessionId, { kind: "searched", result: originalsSearch.result });
     },
     onError: rememberFailure,
   });
   // Asked from the mutation cache too: two presses in a row come before the main process has said that one runs.
-  const isBusyNow = () => currentRun !== null || client.isMutating({ mutationKey: FILE_CHECK_MUTATION_KEY }) > 0;
+  const isBusyNow = () => currentRun !== null || queryClient.isMutating({ mutationKey: FILE_CHECK_MUTATION_KEY }) > 0;
   return {
     activeRun: currentRun?.sessionId === sessionId ? currentRun : null,
     isBusy: currentRun !== null || checkMutation.isPending || searchMutation.isPending,
     outcome,
     startCheck: () => !isBusyNow() && checkMutation.mutate(sessionId),
     startSearch: () => !isBusyNow() && searchMutation.mutate(sessionId),
-    dismissOutcome: () => setFileCheckOutcome(client, sessionId, null),
+    dismissOutcome: () => setFileCheckOutcome(queryClient, sessionId, null),
   };
 }

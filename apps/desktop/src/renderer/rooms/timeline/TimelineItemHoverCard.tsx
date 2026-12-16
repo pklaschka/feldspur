@@ -56,10 +56,10 @@ export function TimelineItemHoverCard({ id, tracks, container }: TimelineItemHov
     element.addEventListener("focusin", showItemOf, { signal: listening.signal });
     return () => listening.abort();
   }, [container]);
-  const item = tracks.flatMap((track) => track.timelineItems).find((candidate) => candidate.id === itemId);
+  const hoveredItem = tracks.flatMap((track) => track.timelineItems).find((candidate) => candidate.id === itemId);
   return (
     <Tooltip id={id} describes>
-      {item && <ItemSummary item={item} />}
+      {hoveredItem && <ItemSummary item={hoveredItem} />}
     </Tooltip>
   );
 }

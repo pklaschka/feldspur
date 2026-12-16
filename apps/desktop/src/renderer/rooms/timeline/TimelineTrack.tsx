@@ -59,17 +59,17 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
     >
       <TimelineTrackHeader track={track} />
       <div className={styles.trackLane}>
-        {track.timelineItems.map((item) => (
+        {track.timelineItems.map((timelineItem) => (
           <TimelineItemButton
-            key={item.id}
-            item={item}
-            isSelected={item.id === props.selectedItemId}
-            isTabStop={item.id === props.tabStopItemId}
+            key={timelineItem.id}
+            item={timelineItem}
+            isSelected={timelineItem.id === props.selectedItemId}
+            isTabStop={timelineItem.id === props.tabStopItemId}
             onSelect={props.onSelect}
             onOpen={props.onOpen}
-            envelope={item.kind === "recording" ? props.envelopes[item.id] : undefined}
+            envelope={timelineItem.kind === "recording" ? props.envelopes[timelineItem.id] : undefined}
             hoverCardId={props.hoverCardId}
-            previousStartAxisFraction={previousStartByItemId.get(item.id)}
+            previousStartAxisFraction={previousStartByItemId.get(timelineItem.id)}
           />
         ))}
         {placementPreview && <PlacementPreview placementPreview={placementPreview} />}
@@ -94,7 +94,7 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
 function TimelineTrackHeader({ track }: { track: Track }) {
   const { device, deviceClockState } = track;
   const kind = device?.kind ?? "other";
-  const entryCount = track.timelineItems.filter((item) => item.kind === "diaryEntry").length;
+  const entryCount = track.timelineItems.filter((timelineItem) => timelineItem.kind === "diaryEntry").length;
   return (
     <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
       <span className={styles.kindIcon} data-kind={kind}>

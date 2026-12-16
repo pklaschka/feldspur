@@ -42,7 +42,7 @@ const FILTER_IDS = Object.keys(FILTERS) as FilterId[];
  */
 export function filterCounts(sources: readonly SourceView[]): Record<FilterId, number> {
   const countFor = (id: FilterId) => sources.filter(FILTERS[id]).length;
-  return Object.fromEntries(FILTER_IDS.map((id) => [id, countFor(id)])) as Record<FilterId, number>;
+  return Object.fromEntries(FILTER_IDS.map((filterId) => [filterId, countFor(filterId)])) as Record<FilterId, number>;
 }
 
 /**
@@ -53,5 +53,5 @@ export function filterCounts(sources: readonly SourceView[]): Record<FilterId, n
  * @param chosen The filter in use.
  */
 export function getOfferedFilters(counts: Record<FilterId, number>, chosen: FilterId): FilterId[] {
-  return FILTER_IDS.filter((id) => id === "all" || id === chosen || counts[id] > 0);
+  return FILTER_IDS.filter((filterId) => filterId === "all" || filterId === chosen || counts[filterId] > 0);
 }

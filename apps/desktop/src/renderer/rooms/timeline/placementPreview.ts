@@ -50,7 +50,7 @@ export interface TrackPlacementPreview {
 }
 
 /** The files of a track that lie on the axis as bars or diamonds; diary entries follow no device clock. */
-const getFileItems = (track: Track) => track.timelineItems.filter((item) => item.kind !== "diaryEntry");
+const getFileItems = (track: Track) => track.timelineItems.filter((timelineItem) => timelineItem.kind !== "diaryEntry");
 
 /**
  * Whether a file's place follows its device's clock, so that an anchor for the clock moves it, as the main process
@@ -106,11 +106,12 @@ export function getPendingAnchorPlacementPreview(
     anchorOffsetMs === null
       ? []
       : getFileItems(track).filter(
-          (item) =>
-            followsDeviceClock(item.source) && Math.abs(getShiftDurationMs(item)) >= SMALLEST_SHOWN_ANCHOR_OFFSET_MS,
+          (timelineItem) =>
+            followsDeviceClock(timelineItem.source) &&
+            Math.abs(getShiftDurationMs(timelineItem)) >= SMALLEST_SHOWN_ANCHOR_OFFSET_MS,
         );
-  const ghosts = movedItems.map((item) =>
-    toGhost(item, item.source.startPlainDateTimeMs! + getShiftDurationMs(item), axisRange),
+  const ghosts = movedItems.map((timelineItem) =>
+    toGhost(timelineItem, timelineItem.source.startPlainDateTimeMs! + getShiftDurationMs(timelineItem), axisRange),
   );
   const firstMovedItem = movedItems[0];
   return {
@@ -139,11 +140,12 @@ export function getJustSyncedPlacementPreview(
 ): TrackPlacementPreview | null {
   const { device } = track;
   if (!device || device.offsetMs === null || !justSyncedDeviceIds.includes(device.id)) return null;
-  const ghosts = getFileItems(track).flatMap((item) => {
-    const previousStartPlainDateTimeMs = previousStartBySourceId.get(item.source.id);
+  const ghosts = getFileItems(track).flatMap((timelineItem) => {
+    const previousStartPlainDateTimeMs = previousStartBySourceId.get(timelineItem.source.id);
     const hasMoved =
-      previousStartPlainDateTimeMs !== undefined && previousStartPlainDateTimeMs !== item.source.startPlainDateTimeMs;
-    return hasMoved ? [toGhost(item, previousStartPlainDateTimeMs, axisRange)] : [];
+      previousStartPlainDateTimeMs !== undefined &&
+      previousStartPlainDateTimeMs !== timelineItem.source.startPlainDateTimeMs;
+    return hasMoved ? [toGhost(timelineItem, previousStartPlainDateTimeMs, axisRange)] : [];
   });
   if (ghosts.length === 0) return null;
   return { ghostPlacement: "before", ghosts, pendingAnchorPoint: null, placementChange: null };

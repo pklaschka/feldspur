@@ -110,8 +110,8 @@ export function findRoomPlaceLabel(roomId: string, sourceLabel: string | undefin
   return { ...room.labelWithFile, values: { fileLabel: sourceLabel } };
 }
 
-/** The room that follows `id` in the order of work; `undefined` after the last one and for unknown ids. */
-export function findRoomAfter(id: string): RoomEntry | undefined {
-  const index = ROOMS.findIndex((room) => room.id === id);
-  return index < 0 ? undefined : ROOMS[index + 1];
+/** The room that follows `roomId` in the order of work; `undefined` after the last one and for unknown ids. */
+export function findRoomAfter(roomId: string): RoomEntry | undefined {
+  const roomIndex = ROOMS.findIndex((room) => room.id === roomId);
+  return roomIndex < 0 ? undefined : ROOMS[roomIndex + 1];
 }

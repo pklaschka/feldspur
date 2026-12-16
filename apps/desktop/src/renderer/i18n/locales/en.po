@@ -37,7 +37,7 @@ msgstr "Take “{projectName}” off the list"
 msgid "„{projectName}“ bleibt geöffnet."
 msgstr "“{projectName}” stays open."
 
-#. Announced after a project was taken off the recent list; {projectName}: name of the project
+#. Announced after a project was taken off the recent recentListRef; {projectName}: name of the project
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "„{projectName}“ steht nicht mehr in der Liste. Die Datei bleibt."
 msgstr "“{projectName}” is no longer on the list. The file stays."
@@ -5660,7 +5660,7 @@ msgstr "Access"
 msgid "Zuletzt automatisch gesichert: {lastBackupDateTime}"
 msgstr "Last automatic backup: {lastBackupDateTime}"
 
-#. Heading above the list of recently opened projects
+#. Heading above the recentListRef of recently opened projects
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "Zuletzt geöffnet"
 msgstr "Recently opened"

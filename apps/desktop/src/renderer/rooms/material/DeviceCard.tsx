@@ -217,7 +217,7 @@ function Files(props: FilesProps) {
   const { deviceLabel } = props;
   const getLabel = (id: string | null) => props.sessionView.sources.find((source) => source.id === id)?.label ?? "";
   const ids = props.group.shown.map(({ source }) => source.id);
-  const chosenCount = ids.filter((id) => props.chosenIds.has(id)).length;
+  const chosenCount = ids.filter((sourceId) => props.chosenIds.has(sourceId)).length;
   return (
     <Table
       className={styles.files}

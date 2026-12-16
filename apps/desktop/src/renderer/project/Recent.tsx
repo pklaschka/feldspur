@@ -53,17 +53,18 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
   const { t } = useLingui();
   const showErrorToast = useErrorToast();
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   const { data: recentProjects } = useSuspenseQuery(getRecentProjectsQuery(platform));
-  const list = useRef<HTMLUListElement>(null);
+  const recentListRef = useRef<HTMLUListElement>(null);
   const forgetMutation = useMutation({
-    mutationFn: (entry: RecentProject) => platform.forgetRecent(entry.path),
-    onSuccess: (rest, entry) => {
-      client.setQueryData(getRecentProjectsQuery(platform).queryKey, rest);
-      const projectName = entry.name;
+    mutationFn: (recentProject: RecentProject) => platform.forgetRecent(recentProject.path),
+    onSuccess: (remainingProjects, recentProject) => {
+      queryClient.setQueryData(getRecentProjectsQuery(platform).queryKey, remainingProjects);
+      const projectName = recentProject.name;
       announce(
         t({
-          comment: "Announced after a project was taken off the recent list; {projectName}: name of the project",
+          comment:
+            "Announced after a project was taken off the recent recentListRef; {projectName}: name of the project",
           message: `„${projectName}“ steht nicht mehr in der Liste. Die Datei bleibt.`,
         }),
       );
@@ -71,13 +72,16 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
     // The row stays; without a message the click would seem to have done nothing.
     onError: showErrorToast,
   });
-  const onForget = (entry: RecentProject, index: number) => {
+  const onForget = (recentProject: RecentProject, projectIndex: number) => {
     // The row's button goes with the row; focus moves to a neighbour first, so it does not fall back to the page.
-    const rows = [...(list.current?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? [])];
-    (rows[index + 1] ?? rows[index - 1] ?? list.current)?.focus();
-    forgetMutation.mutate(entry);
+    const projectRows = [...(recentListRef.current?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? [])];
+    (projectRows[projectIndex + 1] ?? projectRows[projectIndex - 1] ?? recentListRef.current)?.focus();
+    forgetMutation.mutate(recentProject);
   };
-  const heading = t({ comment: "Heading above the list of recently opened projects", message: "Zuletzt geöffnet" });
+  const heading = t({
+    comment: "Heading above the recentListRef of recently opened projects",
+    message: "Zuletzt geöffnet",
+  });
   if (recentProjects.length === 0) {
     return (
       <Sheet heading={t`Noch kein Projekt geöffnet.`}>
@@ -89,14 +93,14 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
   }
   return (
     <Sheet heading={heading} className={styles.recent}>
-      <ul ref={list} tabIndex={-1} aria-label={heading} className={styles.list}>
-        {recentProjects.map((entry, index) => (
-          <Row
-            key={entry.path}
-            entry={entry}
-            onOpen={() => props.onOpen(entry.path)}
+      <ul ref={recentListRef} tabIndex={-1} aria-label={heading} className={styles.list}>
+        {recentProjects.map((recentProject, projectIndex) => (
+          <RecentProjectRow
+            key={recentProject.path}
+            recentProject={recentProject}
+            onOpen={() => props.onOpen(recentProject.path)}
             findRoomPlaceLabel={props.findRoomPlaceLabel}
-            onForget={() => onForget(entry, index)}
+            onForget={() => onForget(recentProject, projectIndex)}
           />
         ))}
       </ul>
@@ -108,14 +112,14 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
  * One project: name, folder, where work stopped and when it was last opened; at the end the button that takes it off
  * the list.
  */
-function Row(props: {
-  entry: RecentProject;
+function RecentProjectRow(props: {
+  recentProject: RecentProject;
   onOpen: () => void;
   onForget: () => void;
   findRoomPlaceLabel: FindRoomPlaceLabel;
 }) {
   const { t } = useLingui();
-  const { name: projectName, folder, missing, openedAt, lastPlace } = props.entry;
+  const { name: projectName, folder, missing, openedAt, lastPlace } = props.recentProject;
   const body = (
     <>
       <Icon name="file" />

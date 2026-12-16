@@ -27,19 +27,19 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
   const { i18n, t } = useLingui();
   const navigate = useNavigate();
   const { session } = props;
-  const next = findRoomAfter(props.room);
+  const nextRoom = findRoomAfter(props.room);
   // Right after creating, the name holds fields for name, date and place; the plain date and place wait till then.
-  const naming = useSessionActions().newSessionId === session.id;
+  const isNaming = useSessionActions().newSessionId === session.id;
   return (
     <header className={styles.sessionHead}>
       <div className={styles.line}>
         {/* Date, name, place and “Einsatzdaten …” stand on one baseline of text, whatever their sizes
             (Zuri, 15 Dec). */}
         <div className={styles.identity}>
-          {!naming && <p className={styles.date}>{formatDate(session.date, i18n.locale)}</p>}
+          {!isNaming && <p className={styles.date}>{formatDate(session.date, i18n.locale)}</p>}
           <SessionName session={session} />
-          {!naming && session.place && <p className={styles.place}>{session.place}</p>}
-          {!naming && (
+          {!isNaming && session.place && <p className={styles.place}>{session.place}</p>}
+          {!isNaming && (
             <CommandButton
               variant="ghost"
               size="sm"
@@ -60,15 +60,15 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
             <RoomTab key={room.id} sessionId={session.id} room={room.id} command={ROOM_COMMANDS[`room.${room.id}`]!} />
           ))}
         </nav>
-        {next?.onward && (
+        {nextRoom?.onward && (
           <Button
             className={styles.onward}
             iconEnd="arrow"
             onClick={() =>
-              void navigate({ to: "/session/$sessionId/$room", params: { sessionId: session.id, room: next.id } })
+              void navigate({ to: "/session/$sessionId/$room", params: { sessionId: session.id, room: nextRoom.id } })
             }
           >
-            {i18n._(next.onward)}
+            {i18n._(nextRoom.onward)}
           </Button>
         )}
       </div>
@@ -80,23 +80,26 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
 function RoomTab(props: { sessionId: string; room: string; command: Command }) {
   const navigate = useNavigate();
   const tooltipId = useId();
-  const target = { to: "/session/$sessionId/$room", params: { sessionId: props.sessionId, room: props.room } } as const;
-  useCommand(props.command, () => void navigate(target));
-  const info = useCommandInfo(props.command);
+  const roomLinkTarget = {
+    to: "/session/$sessionId/$room",
+    params: { sessionId: props.sessionId, room: props.room },
+  } as const;
+  useCommand(props.command, () => void navigate(roomLinkTarget));
+  const commandInfo = useCommandInfo(props.command);
   return (
     <>
       <Link
-        {...target}
-        {...(info.keys ? getTooltipProps(tooltipId) : undefined)}
-        aria-keyshortcuts={info.ariaKeys}
-        data-label={info.label}
+        {...roomLinkTarget}
+        {...(commandInfo.keys ? getTooltipProps(tooltipId) : undefined)}
+        aria-keyshortcuts={commandInfo.ariaKeys}
+        data-label={commandInfo.label}
         className={styles.tab}
       >
-        <span>{info.label}</span>
+        <span>{commandInfo.label}</span>
       </Link>
-      {info.keys && (
+      {commandInfo.keys && (
         <Tooltip id={tooltipId}>
-          <Kbd>{info.keys}</Kbd>
+          <Kbd>{commandInfo.keys}</Kbd>
         </Tooltip>
       )}
     </>

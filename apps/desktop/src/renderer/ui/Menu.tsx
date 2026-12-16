@@ -213,10 +213,16 @@ export function MenuItem(props: MenuItemProps) {
 
 /** A menu entry for a command: name, key and whether it currently applies come from `commands`. */
 export function CommandMenuItem(props: { command: Command; icon?: IconName }) {
-  const info = useCommandInfo(props.command);
+  const commandInfo = useCommandInfo(props.command);
   return (
-    <MenuItem icon={props.icon} keys={info.keys} ariaKeys={info.ariaKeys} disabled={!info.active} onSelect={info.run}>
-      {info.label}
+    <MenuItem
+      icon={props.icon}
+      keys={commandInfo.keys}
+      ariaKeys={commandInfo.ariaKeys}
+      disabled={!commandInfo.active}
+      onSelect={commandInfo.run}
+    >
+      {commandInfo.label}
     </MenuItem>
   );
 }
