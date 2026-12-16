@@ -4,7 +4,7 @@
  * points are handed to the main process. The time of the moment may also be read or heard in the device's own file
  * (“Uhrzeit ist zu sehen oder zu hören”): then the typed time takes the place of the second point.
  */
-import { addDays, toMilliseconds, toPlainDateTime, toPlainDateTimeMs } from "@feldspur/core/time";
+import { getPlainDateTimeMsNear, toMilliseconds } from "@feldspur/core/time";
 import {
   PRECISION_MS,
   type AnchorInput,
@@ -58,12 +58,15 @@ export function isRecording(source: SourceView): boolean {
 }
 
 /**
- * The files of a device in which the first point can be shown: those that lie on the axis by the device's clock, in the
- * order of the axis. Further images of a page do not count.
+ * The files of a device in which the first point can be shown: those on the axis that carry a time of the device's
+ * clock (whatever their place rests on), in the order of the axis. Further images of a page do not count.
  */
 export function findDeviceClockFiles(sessionView: Pick<SessionView, "sources">, deviceId: string): SourceView[] {
   return sessionView.sources
-    .filter((source) => source.deviceId === deviceId && source.hasDeviceClock && source.partOf === null)
+    .filter(
+      (source) =>
+        source.deviceId === deviceId && source.deviceClockStartPlainDateTimeMs !== null && source.partOf === null,
+    )
     .filter((source) => source.startPlainDateTimeMs !== null)
     .sort((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0));
 }
@@ -87,13 +90,13 @@ export function findReferenceRecordings(
     .sort((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0));
 }
 
-/** What the device's clock showed at a point in one of its files: where the file lies, without the clock's correction. */
+/**
+ * What the device's clock showed at a point in one of its files, as the main process measures the clock
+ * (`SourceView.deviceClockStartPlainDateTimeMs`), also when the file lies by another time, such as one entered by hand.
+ * The point's file is one of `findDeviceClockFiles`, so it carries a time of the device's clock.
+ */
 export function getDeviceClockPlainDateTimeMs(deviceClockPoint: AnchorPoint): number {
-  return (
-    (deviceClockPoint.source.startPlainDateTimeMs ?? 0) -
-    deviceClockPoint.source.correctionMs +
-    deviceClockPoint.atMediaMs
-  );
+  return (deviceClockPoint.source.deviceClockStartPlainDateTimeMs ?? 0) + deviceClockPoint.atMediaMs;
 }
 
 /** The time of a point in a recording whose clock is known. */
@@ -175,6 +178,30 @@ const TRUE_TIME_ORIGINS = {
 export type ReferenceTimeOrigin = keyof typeof TRUE_TIME_ORIGINS;
 
 /**
+ * How the time is there at the point in the device's own file, as the main process records it. A photo can only show
+ * it and a sound recording only say it; a video can do both, so there the flow asks.
+ */
+const OBSERVED_TIME_SENSES = {
+  /** A clock in the picture: recorded as a time read off a clock that sets the device's clock (“abgelesen”). */
+  seen: true,
+  /** A time said aloud: recorded as an announced time at the point (“Angesagt”). */
+  heard: true,
+} as const satisfies Record<string, true>;
+
+/** How the time is there at the point: the keys of `OBSERVED_TIME_SENSES`. */
+export type ObservedTimeSense = keyof typeof OBSERVED_TIME_SENSES;
+
+/**
+ * How the time is there at the point of a file: a photo shows it, a sound recording says it.
+ *
+ * @returns `null` for a video, where either can be true and the flow asks (`chosenObservedTimeSense`).
+ */
+export function findObservedTimeSenseOfFile(source: SourceView): ObservedTimeSense | null {
+  if (source.kind === "video") return null;
+  return isRecording(source) ? "heard" : "seen";
+}
+
+/**
  * How exactly a time that is read or heard can be typed: ± in ms per level the flow offers, the most exact first.
  * The levels are those of every time typed by hand (`PRECISION_MS`), without the roughest.
  */
@@ -202,49 +229,56 @@ export const isCompletePlainTimeString = (plainTimeString: string): boolean =>
   COMPLETE_PLAIN_TIME_STRING_PATTERN.test(plainTimeString.trim());
 
 /**
- * The date and time a typed time of day means, on the day that brings it closest to a known point: a time read off
- * shortly after midnight belongs to the next day when the device's clock still showed the evening before.
+ * The time of day a typed text names, as the main process reads it.
  *
  * @param plainTimeString “10:15” or “10:15:30”, as `PlainTimeInput` reports a complete time.
  * @returns `null` for a text that is no complete time of day (half typed, or past 23:59:59).
  */
-function findNearestPlainDateTimeMs(plainTimeString: string, nearPlainDateTimeMs: number): number | null {
+function parseCompletePlainTimeString(plainTimeString: string): Temporal.PlainTimeLike | null {
   const match = COMPLETE_PLAIN_TIME_STRING_PATTERN.exec(plainTimeString.trim());
   if (!match) return null;
   const [hour, minute, second] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
-  if (hour > 23 || minute > 59 || second > 59) return null;
-  const sameDayPlainDateTimeMs = toPlainDateTimeMs(
-    toPlainDateTime(nearPlainDateTimeMs).withPlainTime({ hour, minute, second }),
-  );
-  const candidatePlainDateTimeMs = [-1, 0, 1].map((days) => addDays(sameDayPlainDateTimeMs, days));
-  return candidatePlainDateTimeMs.reduce((closest, candidate) =>
-    Math.abs(candidate - nearPlainDateTimeMs) < Math.abs(closest - nearPlainDateTimeMs) ? candidate : closest,
-  );
+  return hour > 23 || minute > 59 || second > 59 ? null : { hour, minute, second };
 }
 
 /**
  * How far the device's clock is off if the typed time was to be read or heard at the point: what the clock showed
- * minus the time it was. Positive: the clock runs ahead.
+ * minus the time it was. Positive: the clock runs ahead. The typed time means the day the main process gives it
+ * (`getPlainDateTimeMsNear`, near where the point lies now), so the offset shown is the one that is stored, also when
+ * the device's clock is days off or the file lies by a time of its own.
  *
+ * @param sessionPlainDateString The session's date, “2026-09-14”.
  * @param observedPlainTimeString The time as typed into `PlainTimeInput`.
  * @returns `null` while the text is no complete time of day (empty, half typed, or past 23:59:59).
  */
 export function getAnchorOffsetMsFromObservedTime(
   deviceClockPoint: AnchorPoint,
+  sessionPlainDateString: string,
   observedPlainTimeString: string,
 ): number | null {
-  const deviceClockPlainDateTimeMs = getDeviceClockPlainDateTimeMs(deviceClockPoint);
-  const observedPlainDateTimeMs = findNearestPlainDateTimeMs(observedPlainTimeString, deviceClockPlainDateTimeMs);
-  return observedPlainDateTimeMs === null ? null : deviceClockPlainDateTimeMs - observedPlainDateTimeMs;
+  const observedPlainTime = parseCompletePlainTimeString(observedPlainTimeString);
+  if (!observedPlainTime) return null;
+  const { source, atMediaMs } = deviceClockPoint;
+  // A file with a reading of its device's clock always has a place; the fallback is only for the type.
+  const pointPlainDateTimeMs = source.startPlainDateTimeMs === null ? null : source.startPlainDateTimeMs + atMediaMs;
+  const near =
+    pointPlainDateTimeMs === null
+      ? null
+      : { fromPlainDateTimeMs: pointPlainDateTimeMs, toPlainDateTimeMs: pointPlainDateTimeMs };
+  const observedPlainDateTimeMs = getPlainDateTimeMsNear(sessionPlainDateString, observedPlainTime, near);
+  return getDeviceClockPlainDateTimeMs(deviceClockPoint) - observedPlainDateTimeMs;
 }
 
 /**
- * The time that is read or heard at the point, as the main process takes it. In a recording it is a time said or
- * shown at that point (`spoken`); a photo has no point in time of its own, so its time is entered as read off a
- * clock, and the device's clock is set by it.
+ * The time that is read or heard at the point, as the main process takes it. A time heard in a recording is an
+ * announced time at that point (`spoken`); a time seen (a clock in a photo or in the picture of a video) is entered as
+ * read off a clock at that point, and the device's clock is set by it (`manual`, `origin: "read"`, `syncDevice`).
+ *
+ * @param chosenObservedTimeSense What the flow asked for a video; a photo and a sound recording decide by themselves.
  */
 export function createObservedTimeEvidenceInput(
   deviceClockPoint: AnchorPoint,
+  chosenObservedTimeSense: ObservedTimeSense,
   observedPlainTimeString: string,
   observedTimePrecision: ObservedTimePrecision,
   note: string,
@@ -255,8 +289,11 @@ export function createObservedTimeEvidenceInput(
     plainTimeString: observedPlainTimeString.trim(),
     precision: observedTimePrecision,
     note,
+    // A photo has no point in time of its own.
+    atMedia: isRecording(source) ? toMediaPosition(atMediaMs) : "",
   };
-  return isRecording(source)
-    ? { ...typedTime, kind: "spoken", atMedia: toMediaPosition(atMediaMs) }
-    : { ...typedTime, kind: "manual", atMedia: "", origin: "read", syncDevice: true };
+  const observedTimeSense = findObservedTimeSenseOfFile(source) ?? chosenObservedTimeSense;
+  return observedTimeSense === "heard"
+    ? { ...typedTime, kind: "spoken" }
+    : { ...typedTime, kind: "manual", origin: "read", syncDevice: true };
 }

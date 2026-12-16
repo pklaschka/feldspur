@@ -1,7 +1,8 @@
 /**
  * The sentences for the message after a clock was synced (a suggestion accepted, an anchor set): how far the
- * device's clock is off now, and which of its files moved how far. Read from the session's view before and after
- * the change, so the message says what happened and not what was expected. Pure functions; the catalog is passed in.
+ * device's clock is off now, and which of its files moved how far. Read from the view the change answered, which
+ * says where the moved files lay before (`SessionView.placementsBeforeChange`), so the message says what happened
+ * and not what was expected. Pure functions; the catalog is passed in.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
@@ -37,14 +38,12 @@ const DAY_DURATION_MS = toMilliseconds({ days: 1 });
  * What to say after the clock of a device was synced.
  *
  * @param stepName The name of the step that synced it, as the main process labels it (a value of `NOTIFYING_STEP`).
- * @param previousView The session before the change.
- * @param sessionView The session after it.
+ * @param sessionView The session after the change, as the change answered it.
  * @returns `null` when the device is gone or its clock is not synced after all: then the step's name says enough.
  */
 export function getSyncedClockUndoMessageText(
   stepName: string,
   deviceId: string,
-  previousView: Pick<SessionView, "sources">,
   sessionView: SessionView,
   i18n: I18n,
 ): UndoMessageText | null {
@@ -55,7 +54,7 @@ export function getSyncedClockUndoMessageText(
   return {
     stepName,
     lead: formatClockSentence(device.label, aheadOfReferenceMs, i18n),
-    text: formatMovedFilesSentence(findMovedFiles(deviceId, previousView.sources, sessionView.sources), i18n),
+    text: formatMovedFilesSentence(findMovedFiles(deviceId, sessionView), i18n),
   };
 }
 
@@ -67,11 +66,10 @@ export function getSyncedClockUndoMessageText(
 export function setSyncedClockUndoMessageText(
   stepName: string,
   deviceId: string,
-  previousView: Pick<SessionView, "sources">,
   sessionView: SessionView,
   i18n: I18n,
 ): void {
-  const undoMessageText = getSyncedClockUndoMessageText(stepName, deviceId, previousView, sessionView, i18n);
+  const undoMessageText = getSyncedClockUndoMessageText(stepName, deviceId, sessionView, i18n);
   if (undoMessageText) setPendingUndoMessageText(undoMessageText);
 }
 
@@ -96,18 +94,18 @@ interface MovedFiles {
  * The files of the device whose place on the axis changed. They all move by the same span, the change of the
  * device's clock; the span is read from the first of them.
  */
-function findMovedFiles(
-  deviceId: string,
-  previousSources: readonly SourceView[],
-  sources: readonly SourceView[],
-): MovedFiles {
-  const previousStartBySourceId = new Map(previousSources.map((source) => [source.id, source.startPlainDateTimeMs]));
+function findMovedFiles(deviceId: string, sessionView: SessionView): MovedFiles {
+  const previousStartBySourceId = new Map(
+    sessionView.placementsBeforeChange.map((placement) => [placement.sourceId, placement.startPlainDateTimeMs]),
+  );
   const getPlacementChangeDurationMs = (source: SourceView) => {
-    const previousStartPlainDateTimeMs = previousStartBySourceId.get(source.id) ?? null;
-    if (previousStartPlainDateTimeMs === null || source.startPlainDateTimeMs === null) return 0;
+    const previousStartPlainDateTimeMs = previousStartBySourceId.get(source.id);
+    if (previousStartPlainDateTimeMs === undefined || source.startPlainDateTimeMs === null) return 0;
     return source.startPlainDateTimeMs - previousStartPlainDateTimeMs;
   };
-  const files = sources.filter((source) => source.deviceId === deviceId && getPlacementChangeDurationMs(source) !== 0);
+  const files = sessionView.sources.filter(
+    (source) => source.deviceId === deviceId && getPlacementChangeDurationMs(source) !== 0,
+  );
   return { files, placementChangeDurationMs: files[0] ? getPlacementChangeDurationMs(files[0]) : 0 };
 }
 

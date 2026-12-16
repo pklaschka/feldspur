@@ -9,7 +9,8 @@
 import {
   getDiaryPageLabel,
   getRegionPageNo,
-  getEffectivePlainDateTimeMs,
+  findDeviceClockEvidence,
+  getDeviceClockStartPlainDateTimeMs,
   getPageSideSortKey,
   formatDuration,
   toPlainTimeString,
@@ -17,9 +18,11 @@ import {
   type EvidenceComparison,
   type Id,
   type Placement,
+  type PlainDateTimeMs,
   type ProjectStore,
   type Source,
   type SourceKind,
+  type SyncAnchor,
   type TimeEvidence,
   getAppliedGainDb,
   getVolumeSetting,
@@ -139,7 +142,12 @@ export function findDominantKind(kinds: readonly SourceKind[]): SourceKind {
 }
 
 /** Load a session, compute the time resolution and prepare it as views for the UI. */
-export function getSessionView(store: ProjectStore, sessionId: string): SessionView {
+export function getSessionView(
+  store: ProjectStore,
+  sessionId: string,
+  /** Where the session's files lay before the change the view answers, by source id (`handleSessionChange`). */
+  previousStartBySourceId: ReadonlyMap<Id, PlainDateTimeMs> = new Map(),
+): SessionView {
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
   const people = store.listPersons();
@@ -162,6 +170,14 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     return source ? getDiaryPageLabel(source, region) : "?";
   };
   const files = readQuickStates(input.sources);
+  /** What the device's clock showed at the start of a file, as syncing its clock measures it; null without such evidence. */
+  const getDeviceClockStartOf = (source: Source): PlainDateTimeMs | null => {
+    const deviceClockEvidence = findDeviceClockEvidence(evidenceBySource.get(source.id) ?? []);
+    const device = source.deviceId ? devices.get(source.deviceId) : undefined;
+    return deviceClockEvidence
+      ? getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, input.session.timeZone)
+      : null;
+  };
   // Context (issue #108): entries per page, to show pages with only context as “Kontext”.
   const entriesOfPage = new Map<Id, typeof input.diaryEntries>();
   for (const entry of input.diaryEntries)
@@ -216,7 +232,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       uncertaintyMs: placement?.uncertaintyMs ?? null,
       evidence: sourceEvidence,
       hasAudioAnalysis: analysis !== undefined,
-      hasDeviceClock: (evidenceBySource.get(source.id) ?? []).some((e) => e.enabled && e.clock === "device"),
+      deviceClockStartPlainDateTimeMs: getDeviceClockStartOf(source),
       idle:
         placement && analysis
           ? analysis.idle.map((i) => ({
@@ -246,6 +262,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
       endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
       correctionMs: placement?.deviceCorrectionMs ?? 0,
+      placementClock: placement?.clock ?? null,
       diaryNote:
         source.kind === "diary" && entry?.notedAtPlainDateTimeMs != null
           ? toPlainTimeString(entry.notedAtPlainDateTimeMs).slice(0, 5)
@@ -262,7 +279,6 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
         count: 0,
         staleBecause: [],
       },
-      basisReason: placement?.basis.reason ?? "",
       decision: checkedEv
         ? {
             evidenceId: checkedEv.id,
@@ -317,6 +333,22 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
   };
   const devicesWithClock = allDevices.filter((d) => d.kind !== "diary" && d.kind !== "note" && !holdsOnlyContext(d.id));
 
+  /**
+   * How far the clock of the device an anchor sets is off by this anchor alone: its clock at its point minus the time
+   * of the other point. The device is the one of `b`, unless that is the reference clock (as the UI reads it,
+   * `findAnchoredDevice`); a suggestion has its recording with the known time at `a`.
+   */
+  const getAnchorOffsetMs = (anchor: { a: SyncAnchor["a"]; b: SyncAnchor["b"] }): number | null => {
+    const bDevice = devices.get(sourceById.get(anchor.b.sourceId)?.deviceId ?? "");
+    const [referenceEnd, deviceClockEnd] = bDevice?.isReference ? [anchor.b, anchor.a] : [anchor.a, anchor.b];
+    const referenceStart = resolvedTimeline.placements.get(referenceEnd.sourceId)?.startPlainDateTimeMs;
+    const deviceClockSource = sourceById.get(deviceClockEnd.sourceId);
+    const deviceClockStartPlainDateTimeMs = deviceClockSource ? getDeviceClockStartOf(deviceClockSource) : null;
+    return referenceStart !== undefined && deviceClockStartPlainDateTimeMs !== null
+      ? deviceClockStartPlainDateTimeMs + deviceClockEnd.atMediaMs - (referenceStart + referenceEnd.atMediaMs)
+      : null;
+  };
+
   // Suggestions from the audio analysis.
   const proposals: ProposalView[] = input.anchors
     .filter((a) => a.proposed)
@@ -325,15 +357,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       const clip = sourceById.get(anchor.b.sourceId);
       const device = clip?.deviceId ? devices.get(clip.deviceId) : undefined;
       // Offset that would follow from this anchor: device clock at the anchor point minus real time.
-      const refStart = ref ? resolvedTimeline.placements.get(ref.id)?.startPlainDateTimeMs : undefined;
-      const devEv = input.evidence.find((e) => e.sourceId === clip?.id && e.enabled && e.clock === "device");
-      const implied =
-        refStart !== undefined && devEv
-          ? getEffectivePlainDateTimeMs(devEv, device, input.session.timeZone) -
-            devEv.atMediaMs +
-            anchor.b.atMediaMs -
-            (refStart + anchor.a.atMediaMs)
-          : null;
+      const implied = getAnchorOffsetMs(anchor);
       const what = anchor.kind === "clap" ? "Klatschen" : "Gleicher Ton";
       return {
         anchorId: anchor.id,
@@ -398,6 +422,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
         description: `${labelA} bei ${formatDuration(anchor.a.atMediaMs)} = ${labelB} bei ${formatDuration(anchor.b.atMediaMs)}`,
         note: anchor.note,
         conflictDifferenceMs: conflictBy.get(anchor.id) ?? null,
+        anchorOffsetMs: getAnchorOffsetMs(anchor),
         a: { sourceId: anchor.a.sourceId, atMediaMs: anchor.a.atMediaMs },
         b: { sourceId: anchor.b.sourceId, atMediaMs: anchor.b.atMediaMs },
       };
@@ -526,12 +551,22 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     done: note.done,
   }));
 
+  const placementsBeforeChange = sources.flatMap((source) => {
+    const previousStartPlainDateTimeMs = previousStartBySourceId.get(source.id);
+    const hasMoved =
+      previousStartPlainDateTimeMs !== undefined &&
+      source.startPlainDateTimeMs !== null &&
+      previousStartPlainDateTimeMs !== source.startPlainDateTimeMs;
+    return hasMoved ? [{ sourceId: source.id, startPlainDateTimeMs: previousStartPlainDateTimeMs }] : [];
+  });
+
   return {
     session: input.session,
     transcript,
     notes,
     sources,
     anchors,
+    placementsBeforeChange,
     diary,
     context,
     diaryLookbackMin: input.session.diaryLookbackMs / 60_000,

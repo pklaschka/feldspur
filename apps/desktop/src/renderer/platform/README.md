@@ -13,6 +13,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   `setProject()` wirft bei einem anderen Projekt alles weg, was zum alten gehörte.
 - `getHistoryQuery()`: die Schritte, die Rückgängig und Wiederholen als Nächstes träfen. Wird als Einziges nach jeder
   Mutation neu gefragt, weil keine Antwort es mitbringt. `getSessionViewQuery()` holt die Ansicht eines Einsatzes, `setSessionView()` setzt sie ein.
+  Die Ansicht ist immer die letzte Antwort: was sich an ihr gegenüber früher geändert hat (`placementsBeforeChange`),
+  sagt der Hauptprozess selbst; niemand vergleicht dafür mit einer älteren Ansicht aus dem Zwischenspeicher.
 - `invalidateOtherSessionViews()`: nach einem Schritt, der über den offenen Einsatz hinausreicht (Dateien in einen anderen
   Einsatz, Rückgängig), gelten die Ansichten der anderen Einsätze als veraltet.
 - `getCollectingQuery()`: das laufende Einsammeln (Fortschritt, „bricht ab“), wie der Hauptprozess es ansagt; einmal

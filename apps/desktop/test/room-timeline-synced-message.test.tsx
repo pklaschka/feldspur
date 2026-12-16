@@ -6,7 +6,7 @@
 import { i18n } from "@lingui/core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { NOTIFYING_STEP } from "../src/shared/steps.ts";
-import type { SessionView } from "../src/shared/api.ts";
+import type { SessionView, SourceView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import {
   resetRoomStores,
@@ -21,6 +21,18 @@ const PROPOSAL = VIEW.proposals[0]!;
 const PHONE_FILES = VIEW.sources.filter(
   (source) => source.deviceId === "phone" && source.startPlainDateTimeMs !== null,
 );
+/**
+ * Where the files lay before a change, as the main process answers it (`placementsBeforeChange`): each file of
+ * `previousSources` that lies elsewhere in `sources`.
+ */
+const getPlacementsBeforeChange = (previousSources: readonly SourceView[], sources: readonly SourceView[]) =>
+  previousSources.flatMap((previous) => {
+    const current = sources.find((source) => source.id === previous.id);
+    const hasMoved =
+      previous.startPlainDateTimeMs !== null && current?.startPlainDateTimeMs !== previous.startPlainDateTimeMs;
+    return hasMoved ? [{ sourceId: previous.id, startPlainDateTimeMs: previous.startPlainDateTimeMs! }] : [];
+  });
+
 /** The session once the phone's suggestion is accepted: its clock goes 0:12 ahead, so its files lie 0:12 earlier. */
 const VIEW_WITH_SYNCED_PHONE: SessionView = {
   ...VIEW,
@@ -35,8 +47,16 @@ const VIEW_WITH_SYNCED_PHONE: SessionView = {
   anchors: [...VIEW.anchors, { ...VIEW.anchors[0]!, id: PROPOSAL.anchorId, a: PROPOSAL.a, b: PROPOSAL.b }],
   proposals: [],
 };
+VIEW_WITH_SYNCED_PHONE.placementsBeforeChange = getPlacementsBeforeChange(VIEW.sources, VIEW_WITH_SYNCED_PHONE.sources);
+
+/** The message after the change from `previousView` to `sessionView`, which the change answered. */
 const getMessage = (previousView: SessionView, sessionView: SessionView) =>
-  getSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, "phone", previousView, sessionView, i18n);
+  getSyncedClockUndoMessageText(
+    NOTIFYING_STEP.proposalConfirmed,
+    "phone",
+    { ...sessionView, placementsBeforeChange: getPlacementsBeforeChange(previousView.sources, sessionView.sources) },
+    i18n,
+  );
 
 describe("the sentences after a clock was synced", () => {
   it("say how far the clock is off and which files moved how far", () => {
@@ -102,6 +122,17 @@ describe("the sentences after a clock was synced", () => {
 
     // Then
     expect(message.text).toBe("1 Tagebuchscan und 2 Dateien liegen jetzt 0:12 Min. früher.");
+  });
+
+  it("go by what the change answered, not by the view the room showed before", () => {
+    // Given: an answer that moved no file, although the room still shows the files elsewhere
+    const answeredView = { ...VIEW_WITH_SYNCED_PHONE, placementsBeforeChange: [] };
+
+    // When
+    const message = getSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, "phone", answeredView, i18n)!;
+
+    // Then
+    expect(message.text).toBe("");
   });
 
   it("say only how the clock goes when no file moved", () => {

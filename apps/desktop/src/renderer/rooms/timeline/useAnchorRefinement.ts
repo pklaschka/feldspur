@@ -25,11 +25,9 @@ export function useAnchorRefinement(sessionView: SessionView): AnchorRefinement 
 /** A set anchor by its id, or the suggestion of that id, as fine alignment sees it. */
 function findRefinementById(sessionView: SessionView, anchorId: string): AnchorRefinement | null {
   const anchor = sessionView.anchors.find((candidate) => candidate.id === anchorId);
-  if (anchor) {
-    const refinement = findAnchorRefinement(anchor, sessionView, null);
-    // A set anchor has already moved the clock: the device says how far it is off.
-    return refinement && { ...refinement, previousAnchorOffsetMs: refinement.device.offsetMs };
-  }
+  // How far the clock is off by this anchor alone, as the main process says; with several anchors for one device
+  // the device's offset follows only one of them.
+  if (anchor) return findAnchorRefinement(anchor, sessionView, anchor.anchorOffsetMs);
   const proposal = sessionView.proposals.find((candidate) => candidate.anchorId === anchorId);
   return proposal
     ? findAnchorRefinement({ ...proposal, id: proposal.anchorId }, sessionView, proposal.impliedOffsetMs)

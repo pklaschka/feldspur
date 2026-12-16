@@ -1,42 +1,66 @@
 /**
  * Registering IPC calls that change data: every call is an undo step and a row in the change log
  * (`packages/core/src/db/history.ts`). The files in this folder use this instead of `ipcMain.handle` as soon as a call
- * writes to the project.
+ * writes to the project. Like `handle`, both are typed by their channel against `FeldspurApi`.
  */
-import type { ProjectStore } from "@feldspur/core";
-import { handle } from "./handle.ts";
+import { resolveTimeline, type Id, type PlainDateTimeMs, type ProjectStore } from "@feldspur/core";
+import { handle, type CallArgs, type CallChannel, type CallReply } from "./handle.ts";
 import { requireStore } from "../state.ts";
 import { getSessionView } from "../view.ts";
+import type { SessionView } from "../../shared/api.ts";
 
 /**
  * Register an IPC call that changes data, as one undo step with the label `label`. Whatever `handler` returns goes back
  * to the UI; if it builds a view as well, that happens in the same step, which does no harm because it writes nothing.
  */
-export function handleUndoableChange<A extends unknown[], R>(
-  channel: string,
+export function handleUndoableChange<C extends CallChannel>(
+  channel: C,
   /** Label in the history; a function if it should name the affected source (read before the change). */
-  label: string | ((store: ProjectStore, ...args: A) => string),
-  handler: (event: Electron.IpcMainInvokeEvent, ...args: A) => R,
+  label: string | ((store: ProjectStore, ...args: CallArgs<C>) => string),
+  handler: (event: Electron.IpcMainInvokeEvent, ...args: CallArgs<C>) => CallReply<C>,
 ): void {
   handle(channel, (event, ...args) => {
     const store = requireStore();
-    const text = typeof label === "string" ? label : label(store, ...(args as A));
-    return store.history.record(text, () => handler(event, ...(args as A)));
+    const text = typeof label === "string" ? label : label(store, ...args);
+    return store.history.record(text, () => handler(event, ...args));
   });
+}
+
+/** A channel whose call replies with the new view of the changed session: its reply type takes a `SessionView`. */
+type SessionChangeChannel = { [C in CallChannel]: SessionView extends CallReply<C> ? C : never }[CallChannel];
+
+/** Where the session's files lie, by source id; files without a place are missing. */
+function readStartBySourceId(store: ProjectStore, sessionId: string): Map<Id, PlainDateTimeMs> {
+  // A step can create the session it answers; before it, there was nothing to lie anywhere.
+  if (!store.listSessions().some((session) => session.id === sessionId)) return new Map();
+  const { placements } = resolveTimeline(store.loadResolveInput(sessionId));
+  return new Map([...placements].map(([sourceId, placement]) => [sourceId, placement.startPlainDateTimeMs]));
 }
 
 /**
  * Register an IPC call that changes one session, as one undo step: `change` returns the id of the changed session, and
- * the UI gets that session's new view as the reply (what `useSessionChangeMutation` in the renderer expects). The most common
- * form of `handleUndoableChange`.
+ * the UI gets that session's new view as the reply (what `useSessionChangeMutation` in the renderer expects). The most
+ * common form of `handleUndoableChange`. The view says which files the step moved and where they lay before
+ * (`SessionView.placementsBeforeChange`), read from the project as it stood before the step
+ * (`History.readBeforeLastStep`), so the UI need not remember an older view.
  */
-export function handleSessionChange<A extends unknown[]>(
-  channel: string,
-  label: string | ((store: ProjectStore, ...args: A) => string),
-  change: (store: ProjectStore, ...args: A) => string,
+export function handleSessionChange<C extends SessionChangeChannel>(
+  channel: C,
+  label: string | ((store: ProjectStore, ...args: CallArgs<C>) => string),
+  change: (store: ProjectStore, ...args: CallArgs<C>) => string,
 ): void {
-  handleUndoableChange(channel, label, (_event, ...args: A) => {
+  handle(channel, (_event, ...args) => {
     const store = requireStore();
-    return getSessionView(store, change(store, ...args));
+    const text = typeof label === "string" ? label : label(store, ...args);
+    const { serial } = store.history.state();
+    const sessionId = store.history.record(text, () => change(store, ...args));
+    // Only a step that changed something is the last step; else the last step is an older one.
+    const hasRecordedStep = store.history.state().serial !== serial;
+    const previousStartBySourceId = hasRecordedStep
+      ? (store.history.readBeforeLastStep(() => readStartBySourceId(store, sessionId)) ?? undefined)
+      : undefined;
+    // `SessionChangeChannel` only admits channels whose reply takes a `SessionView`; TypeScript cannot see that
+    // through the generic `C`, hence the assertion.
+    return getSessionView(store, sessionId, previousStartBySourceId) as CallReply<C>;
   });
 }

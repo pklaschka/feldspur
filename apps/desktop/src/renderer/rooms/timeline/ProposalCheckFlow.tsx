@@ -39,13 +39,7 @@ export function ProposalCheckFlow({ sessionView, proposal, pair, onClose }: Prop
       {
         onSuccess: (settledView) => {
           if (outcome === "accepted" && proposal.deviceId) {
-            setSyncedClockUndoMessageText(
-              NOTIFYING_STEP.proposalConfirmed,
-              proposal.deviceId,
-              sessionView,
-              settledView,
-              i18n,
-            );
+            setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, proposal.deviceId, settledView, i18n);
           }
           onClose(outcome);
         },

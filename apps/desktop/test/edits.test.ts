@@ -31,6 +31,10 @@ import { createEntry, patchEntry } from "../src/main/diary.ts";
 import { updateSessionDetails } from "../src/main/session.ts";
 import { getSessionView } from "../src/main/view.ts";
 import { addDays } from "@feldspur/core/time";
+import {
+  createObservedTimeEvidenceInput,
+  getAnchorOffsetMsFromObservedTime,
+} from "../src/renderer/rooms/timeline/anchorPoints.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -372,6 +376,23 @@ describe("Times by hand", () => {
     // When: it is deleted, the photo no longer has a position
     removeEvidence(store, evidence.id);
     expect(getSourceView(session.id, photo.id).status).toBe("unplaced");
+  });
+
+  it("says for each anchor how far the clock is off by it alone, when a device has two", () => {
+    const { session, audio, video, cam } = seed();
+    // Given: two anchors for the camera that disagree by half a second
+    const anchorInputs = [
+      { aSourceId: audio.id, aAt: "1:20", bSourceId: video.id, bAt: "0:20", precision: "exact" as const, note: "" },
+      { aSourceId: audio.id, aAt: "1:40", bSourceId: video.id, bAt: "40.5", precision: "exact" as const, note: "" },
+    ];
+    for (const anchorInput of anchorInputs) addManualAnchor(store, anchorInput);
+
+    // When
+    const sessionView = getSessionView(store, session.id);
+
+    // Then: the clock follows the first; each anchor says its own offset
+    expect(sessionView.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000);
+    expect(sessionView.anchors.map((anchor) => anchor.anchorOffsetMs)).toEqual([167_000, 167_500]);
   });
 
   it("a manual anchor connects recorder and camera", () => {
@@ -855,4 +876,137 @@ describe("session past midnight (issue #152)", () => {
     expect(placed.startPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 3));
     expect(placed.conflicts).toEqual([]);
   });
+});
+
+describe("what the view says about the clock of a position", () => {
+  const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+
+  it("a file that lies by its device's clock says so, and what the clock showed", () => {
+    const { session, video } = seed();
+    // Then: the camera's video lies by the camera's clock, which showed 10:18:47 at its start
+    expect(getSourceView(session.id, video.id)).toMatchObject({
+      placementClock: "device",
+      deviceClockStartPlainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
+    });
+  });
+
+  it("a file placed by a time typed by hand lies by true time and still says what its device's clock showed", () => {
+    // Given: the video gets 10:30 by hand, for itself alone
+    const { session, video } = seed();
+    addTimeEvidence(store, {
+      sourceId: video.id,
+      kind: "manual",
+      plainTimeString: "10:30",
+      atMedia: "",
+      precision: "exact",
+      note: "",
+    });
+    // Then: it lies at 10:30 by true time, while the camera's clock showed 10:18:47
+    expect(getSourceView(session.id, video.id)).toMatchObject({
+      startPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
+      placementClock: "true",
+      deviceClockStartPlainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
+    });
+  });
+
+  it("a file without any time has neither", () => {
+    const { session, photo } = seed();
+    expect(getSourceView(session.id, photo.id)).toMatchObject({
+      placementClock: null,
+      deviceClockStartPlainDateTimeMs: null,
+    });
+  });
+});
+
+describe("the offset the UI shows while a time is typed for an anchor", () => {
+  /** A camera (not the reference) with one file whose own clock showed `deviceClockPlainDateTimeMs` at its start. */
+  function seedCameraFile(kind: "photo" | "video", deviceClockPlainDateTimeMs: number, ownPlainTimeString: string) {
+    const session = store.addSession({ title: "Nachtmarkt", date: "2026-09-14", place: "", extra: {} });
+    const camera = store.addDevice({ sessionId: session.id, label: "Kamera" });
+    const file = store.addSource({
+      sessionId: session.id,
+      deviceId: camera.id,
+      originalPath: "/x",
+      sizeBytes: 1,
+      metadata: {},
+      kind,
+      fileName: kind === "photo" ? "IMG.jpg" : "C1.MP4",
+      sha256: fakeSha256(7),
+      durationMs: kind === "photo" ? null : 60_000,
+    });
+    store.addEvidence({
+      sourceId: file.id,
+      kind: "metadata",
+      clock: "device",
+      plainDateTimeMs: deviceClockPlainDateTimeMs,
+      uncertaintyMs: 1000,
+      detail: "Metadaten",
+    });
+    // A time typed by hand earlier places the file by itself, away from what its device's clock showed.
+    if (ownPlainTimeString)
+      addTimeEvidence(store, {
+        sourceId: file.id,
+        kind: "manual",
+        plainTimeString: ownPlainTimeString,
+        atMedia: "",
+        precision: "exact",
+        note: "",
+      });
+    return { session, camera, file };
+  }
+
+  const getPlainDateTimeMsOn = (day: number, h: number, m: number, s = 0) => Date.UTC(2026, 8, day, h, m, s);
+
+  it.each`
+    kind       | deviceClockPlainDateTimeMs              | ownPlainTimeString | observedPlainTimeString | case
+    ${"photo"} | ${getPlainDateTimeMsOn(12, 10, 19, 44)} | ${""}              | ${"10:20:47"}           | ${"a clock two days behind"}
+    ${"video"} | ${getPlainDateTimeMsOn(12, 10, 19, 44)} | ${""}              | ${"10:20:47"}           | ${"a recording of a clock two days behind"}
+    ${"photo"} | ${getPlainDateTimeMsOn(14, 23, 50)}     | ${"00:10"}         | ${"23:55"}              | ${"a file placed after midnight by a time of its own"}
+    ${"photo"} | ${getPlainDateTimeMsOn(14, 11, 0)}      | ${"23:30"}         | ${"11:05"}              | ${"a file placed half a day away by a time of its own"}
+  `(
+    "is the one the view shows after setting, for $case",
+    ({ kind, observedTimeSense, deviceClockPlainDateTimeMs, ownPlainTimeString, observedPlainTimeString }) => {
+      // Given
+      const { session, camera, file } = seedCameraFile(kind, deviceClockPlainDateTimeMs, ownPlainTimeString);
+      const deviceClockPoint = { source: getSourceView(session.id, file.id), atMediaMs: 0 };
+
+      // When: the UI works out the offset while the time is typed, then sets it
+      const shownOffsetMs = getAnchorOffsetMsFromObservedTime(deviceClockPoint, session.date, observedPlainTimeString);
+      const timeEvidenceInput = createObservedTimeEvidenceInput(
+        deviceClockPoint,
+        observedTimeSense,
+        observedPlainTimeString,
+        "exact",
+        "",
+      );
+      addTimeEvidence(store, timeEvidenceInput);
+
+      // Then: the device's clock is off by exactly that
+      const device = getSessionView(store, session.id).allDevices.find((d) => d.id === camera.id)!;
+      expect(device.offsetMs).toBe(shownOffsetMs);
+    },
+  );
+
+  it.each`
+    observedTimeSense | expectedKind | expectedDetail
+    ${"seen"}         | ${"manual"}  | ${"Von Hand bei 12.000, abgelesen"}
+    ${"heard"}        | ${"spoken"}  | ${"Angesagt bei 12.000"}
+  `(
+    "records a time $observedTimeSense in a video as $expectedKind",
+    ({ observedTimeSense, expectedKind, expectedDetail }) => {
+      // Given
+      const { session, file } = seedCameraFile("video", Date.UTC(2026, 8, 14, 10, 19, 44), "");
+      const deviceClockPoint = { source: getSourceView(session.id, file.id), atMediaMs: 12_000 };
+
+      // When
+      addTimeEvidence(
+        store,
+        createObservedTimeEvidenceInput(deviceClockPoint, observedTimeSense, "10:20", "exact", ""),
+      );
+
+      // Then: the file's evidence says what the time was
+      const evidence = store.listEvidence(session.id).find((e) => e.sourceId === file.id && e.kind !== "metadata")!;
+      expect(evidence).toMatchObject({ kind: expectedKind, atMediaMs: 12_000, detail: expectedDetail });
+    },
+  );
 });

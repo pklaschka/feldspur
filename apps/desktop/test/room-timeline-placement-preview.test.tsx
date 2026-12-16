@@ -42,6 +42,12 @@ const AFTER_ACCEPTING: SessionView = {
         }
       : source,
   ),
+  // As the main process answers the change: where the phone's files lay before.
+  placementsBeforeChange: VIEW.sources.flatMap((source) =>
+    source.deviceId === "phone" && source.startPlainDateTimeMs !== null
+      ? [{ sourceId: source.id, startPlainDateTimeMs: source.startPlainDateTimeMs }]
+      : [],
+  ),
   proposals: [],
 };
 
@@ -102,39 +108,37 @@ describe("what a track shows of the anchor that is being set", () => {
     });
   });
 
-  it("leaves a file where it lies when its time was typed by hand", () => {
-    // Given: the first photo lies at a time typed by hand, which the anchor for the clock does not change
-    const handTimedEvidence = {
-      id: "ev-hand",
-      kind: "manual",
-      detail: "Von Hand",
-      raw: "10:20",
-      chosen: true,
-      enabled: true,
-      own: true,
-      derived: false,
-      uncertaintyMs: 1000,
-      compare: null,
-    };
-    const viewWithHandTime: SessionView = {
-      ...VIEW,
-      sources: VIEW.sources.map((source) =>
-        source.id === FIRST_PHOTO.source.id ? { ...source, evidence: [handTimedEvidence] } : source,
-      ),
-    };
-    const photoTrack = getTracks(viewWithHandTime, RANGE).find((track) => track.device?.id === "camera")!;
+  it.each`
+    place                                                            | basisKind    | placementClock | isMoved
+    ${"rests on a time typed by hand"}                               | ${"manual"}  | ${"true"}      | ${false}
+    ${"was confirmed and the confirmation follows the device clock"} | ${"checked"} | ${"device"}    | ${true}
+    ${"was confirmed as it lay by a time that is true already"}      | ${"checked"} | ${"true"}      | ${false}
+  `(
+    "moves the first photo along (isMoved: $isMoved) when its place $place, as the main process says",
+    ({ basisKind, placementClock, isMoved }) => {
+      // Given: the main process says which clock the first photo's place follows
+      const viewWithFirstPhoto: SessionView = {
+        ...VIEW,
+        sources: VIEW.sources.map((source) =>
+          source.id === FIRST_PHOTO.source.id ? { ...source, basisKind, placementClock } : source,
+        ),
+      };
+      const photoTrack = getTracks(viewWithFirstPhoto, RANGE).find((track) => track.device?.id === "camera")!;
 
-    // When
-    const placementPreview = getPendingAnchorPlacementPreview(photoTrack, RANGE, {
-      ...pendingAnchor,
-      anchorOffsetMs: -63_000,
-    })!;
+      // When
+      const placementPreview = getPendingAnchorPlacementPreview(photoTrack, RANGE, {
+        ...pendingAnchor,
+        anchorOffsetMs: -63_000,
+      })!;
 
-    // Then
-    expect(placementPreview.ghosts.map((ghost) => ghost.itemId)).toEqual(
-      PHOTO_TRACK.timelineItems.slice(1).map((item) => item.id),
-    );
-  });
+      // Then: the other photos move in any case
+      const ghostItemIds = placementPreview.ghosts.map((ghost) => ghost.itemId);
+      expect(ghostItemIds.includes(FIRST_PHOTO.id)).toBe(isMoved);
+      expect(ghostItemIds.filter((itemId) => itemId !== FIRST_PHOTO.id)).toEqual(
+        PHOTO_TRACK.timelineItems.slice(1).map((item) => item.id),
+      );
+    },
+  );
 
   it("shows no ghost for a move of less than half a second, which would read “rückt 0:00 Min.”", () => {
     // When
@@ -266,5 +270,42 @@ describe("the time axis while a clock changes", () => {
     // Then
     expect(getGhosts("Handy Testperson A").length).toBeGreaterThan(0);
     expect(getGhosts("Handy Testperson A")[0]!.getAttribute("data-side")).toBe("before");
+  });
+
+  it("draws no outlines after “Rückgängig”, though the files lie elsewhere than before", async () => {
+    // Given: undoing brings back an older anchor of the phone, whose files lay elsewhere still; as every answer to
+    // undo, it names no file as moved
+    const viewWithOlderAnchor: SessionView = {
+      ...AFTER_ACCEPTING,
+      sources: AFTER_ACCEPTING.sources.map((source) =>
+        source.deviceId === "phone" && source.startPlainDateTimeMs !== null
+          ? { ...source, startPlainDateTimeMs: source.startPlainDateTimeMs + 5_000 }
+          : source,
+      ),
+      placementsBeforeChange: [],
+    };
+    let isAccepted = false;
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW,
+      confirmAnchor: async () => {
+        isAccepted = true;
+        return AFTER_ACCEPTING;
+      },
+      historyState: async () =>
+        isAccepted
+          ? { undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: 1 }
+          : { undo: null, redo: null, serial: 0 },
+      undo: async () => ({ label: "Anker gesetzt", project: PROJECT, sessionView: viewWithOlderAnchor, target: null }),
+    });
+    await click(getButton(getClockRow("Handy Testperson A"), "Übernehmen"));
+    expect(getGhosts("Handy Testperson A")).toHaveLength(AFTER_ACCEPTING.placementsBeforeChange.length);
+
+    // When
+    await click(
+      [...document.querySelectorAll("[data-toast] button")].find((button) => button.textContent === "Rückgängig"),
+    );
+
+    // Then
+    expect(getGhosts("Handy Testperson A")).toHaveLength(0);
   });
 });

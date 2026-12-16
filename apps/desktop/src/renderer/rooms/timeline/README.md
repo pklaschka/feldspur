@@ -33,7 +33,7 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `anchorRefinement.ts`, `useAnchorRefinement.ts`, `AnchorRefinementFlow.tsx`, `AnchorRefinementWaveforms.tsx`, `WaveformStrip.tsx`, `AnchorRefinementControls.tsx`, `AnchorRefinementResult.tsx`                              | Feinabgleich eines Ankers im Arbeitsbereich: zwei Wellen, die untere wird gezogen; automatisch ausrichten, anhören, übernehmen.            |
 | `EmptyTimelineMessage.tsx`                                                                                                                                                                                                   | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                                                |
 | `store.ts`                                                                                                                                                                                                                   | was der Raum sich merkt: Zoom und Rollstand beim Verlassen, offener Ablauf, Anker im Entstehen, eben abgeglichene Uhren                    |
-| `placementPreview.ts`, `useGetPlacementPreview.ts`, `usePreviousPlacements.ts`, `usePendingAnchorOnAxis.ts`, `TimelineItemGhost.tsx`, `PendingAnchorMark.tsx`, `PlacementChangeLabel.tsx`                                    | Vorschau auf der Achse, wenn sich eine Uhr ändert: erste Stelle, Umrisse vorher oder nachher, „rückt … Min. später“                        |
+| `placementPreview.ts`, `useGetPlacementPreview.ts`, `usePendingAnchorOnAxis.ts`, `TimelineItemGhost.tsx`, `PendingAnchorMark.tsx`, `PlacementChangeLabel.tsx`                                                                | Vorschau auf der Achse, wenn sich eine Uhr ändert: erste Stelle, Umrisse vorher oder nachher, „rückt … Min. später“                        |
 
 ## Teile des Raums und ihre Namen
 
@@ -235,17 +235,23 @@ und Aufgabe. Links wählt man eine Stelle in einer Datei des Geräts (`deviceClo
 Aufnahme), daneben denselben Moment in einer Aufnahme, deren Uhr schon abgeglichen ist (`referencePoint`). Bis man
 dort selbst wählt, folgt die zweite Stelle der ersten: die Aufnahme, die zu dieser Uhrzeit lief. Aus beiden folgt
 `anchorOffsetMs` (Uhr des Geräts minus wahre Zeit, positiv = geht vor); die rechte Spalte sagt es als Satz und
-nimmt Genauigkeit und Notiz. Gesetzt wird mit `platform.addAnchor` (a = Aufnahme mit bekannter Uhrzeit, b = Datei
-des Geräts; Positionen als Sekunden mit Dezimalpunkt, weil der Hauptprozess bloße Ziffern als m:ss liest). Der
+nimmt Genauigkeit und Notiz. Was die Uhr des Geräts an der ersten Stelle zeigte, sagt der Hauptprozess
+(`SourceView.deviceClockStartPlainDateTimeMs`), auch für eine Datei, die nach einer eingetragenen Uhrzeit liegt; zur
+Wahl stehen alle Dateien des Geräts auf der Achse mit einer Uhrzeit seiner Uhr. Gesetzt wird mit `platform.addAnchor`
+(a = Aufnahme mit bekannter Uhrzeit, b = Datei des Geräts; Positionen als Sekunden mit Dezimalpunkt, weil der Hauptprozess bloße Ziffern als m:ss liest). Der
 Schritt meldet sich selbst mit Toast und „Rückgängig“. Solange ein Ablauf offen ist, schweigt die gemeinsame
 Wiedergabe der Achse. Das Verlassen des Raums beendet jeden Ablauf (`TaskPanel`).
 
 Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu hören sein (`ReferenceTimeOrigin`
 `observedTime`: eine Uhr im Bild, eine angesagte Uhrzeit). Dann tritt ein Feld an die Stelle der zweiten Aufnahme, und
-gesetzt wird mit `platform.addTimeEvidence` (`createObservedTimeEvidenceInput`): in einer Aufnahme als angesagte Uhrzeit an dieser Stelle
-(`spoken`), bei einem Foto als abgelesene Uhrzeit, die die Uhr des Geräts stellt (`manual`, `origin: "read"`,
-`syncDevice`), weil der Hauptprozess `spoken` nur für Aufnahmen mit Ton annimmt. Die getippte Uhrzeit gilt für den
-Tag, der sie der Geräteuhr am nächsten bringt (`findNearestPlainDateTimeMs`); erst eine vollständige Uhrzeit, wie der
+gesetzt wird mit `platform.addTimeEvidence` (`createObservedTimeEvidenceInput`), je nachdem, wie die Uhrzeit an der
+Stelle vorkommt (`ObservedTimeSense`): gehört als angesagte Uhrzeit an dieser Stelle (`spoken`), gesehen als
+abgelesene Uhrzeit an dieser Stelle, die die Uhr des Geräts stellt (`manual`, `origin: "read"`, `syncDevice`). Ein
+Foto zeigt sie immer, eine Tonaufnahme sagt sie immer (`findObservedTimeSenseOfFile`); nur bei einem Video fragt der
+Ablauf an der Stelle der Aufnahmeliste „Zu sehen“ oder „Zu hören“ (vorgewählt „Zu sehen“). Die getippte Uhrzeit gilt für den
+Tag, den auch der Hauptprozess ihr gibt: den, der sie der Stelle am nächsten bringt, wo sie jetzt auf der Achse liegt
+(`getPlainDateTimeMsNear` aus `@feldspur/core/time`). So ist die gezeigte Abweichung die gespeicherte, auch wenn die
+Uhr des Geräts Tage falsch geht oder die Datei nach einer eigenen Uhrzeit liegt; erst eine vollständige Uhrzeit, wie der
 Hauptprozess sie liest („10:20“, „10:20:47“), ergibt eine Abweichung, eine halb getippte („10:2“) noch nicht. Die
 Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`OBSERVED_TIME_PRECISION_MS`: 1 s, 1 Min.,
 5 Min.).
@@ -255,7 +261,9 @@ Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`OBSERVED
 Jeder gesetzte Anker (`SessionView.anchors`) hat zwei Punkte, je einen in einer Datei. `getTracks` legt jeden Punkt
 als `AnchorPointPlacement` auf die Spur des Geräts, dem die Datei gehört, an den Moment des Ankers. Stimmen die Uhren, liegen
 beide Punkte an derselben Stelle der Achse; der untere Punkt zeichnet die gestrichelte Linie zum oberen (`AnchorLink`),
-so lang wie die Spuren dazwischen hoch sind; zwei Punkte auf derselben Spur bekommen keine Linie. Ein Punkt, dessen
+so lang wie die Spuren dazwischen hoch sind; zwei Punkte auf derselben Spur bekommen keine Linie, und liegen sie
+dort im selben Moment (weniger als eine halbe Sekunde auseinander, wie bei einem Anker zwischen zwei Dateien eines
+Geräts, der zu seiner Uhr passt), zeichnet die Spur nur eine Marke statt zwei übereinander (`isOnePlace`). Ein Punkt, dessen
 Datei keine Lage hat, bekommt keine Marke; hat keine der beiden Dateien eine, nennt die Karte den Moment ohne Uhrzeit.
 Den Namen der Marke („Anker: A-01 = V-01 bei 10:08:10“) schreibt die Oberfläche aus Kürzeln und Uhrzeit, nicht aus dem
 deutschen `AnchorView.description`.
@@ -278,18 +286,21 @@ weiterer Anker dieselbe Uhr, sagt der Hinweis unter „Anker löschen“, dass s
 Was Feldspur nur vermutet, liegt gestrichelt auf der Achse (`isPlacementUncertain`, Fotos hohl). Während ein Anker
 gesetzt wird, sagt `AnchorFlow` dem Speicher des Raums, was die Achse davon zeigen soll (`pendingAnchor`,
 `usePendingAnchorOnAxis`): die erste Stelle als `PendingAnchorMark` in der Spur des Geräts (die Spur ist dabei hervorgehoben), die zweite in der Spur der Aufnahme, in der sie gezeigt wurde, und, sobald die Abweichung
-feststeht, jede Datei als Umriss dort, wohin sie rücken würde (`TimelineItemGhost`), mit `PlacementChangeLabel`
+feststeht, jede Datei, die nach der Uhr des Geräts liegt (`SourceView.placementClock`, auch eine geprüfte Lage, die
+einem Beleg der Geräteuhr folgt), als Umriss dort, wohin sie rücken würde (`TimelineItemGhost`), mit `PlacementChangeLabel`
 („rückt 1:03 Min. später“) am ersten Umriss. Gleich nach einem Abgleich (`justSyncedDeviceIds` im Speicher) zeigt
-derselbe Umriss, wo die Dateien vorher lagen; `usePreviousPlacements` merkt sich dafür die Lagen vor der letzten
-Änderung des Einsatzes, mit der nächsten Änderung sind die Umrisse wieder weg. Beides rechnet `placementPreview.ts`
+derselbe Umriss, wo die Dateien vorher lagen. Das sagt der Hauptprozess mit der Antwort auf die Änderung
+(`SessionView.placementsBeforeChange`, gelesen aus dem Projekt vor dem Schritt); die Oberfläche merkt sich keine
+ältere Ansicht. Jede andere Antwort (Lesen, Rückgängig, Wiederholen) nennt keine Datei, mit ihr sind die Umrisse weg.
+Ebenso liest die Meldung nach dem Abgleich (`syncedClockMessage.ts`), welche Dateien wie weit rückten. Beides rechnet `placementPreview.ts`
 je Spur aus (`TrackPlacementPreview`), `useGetPlacementPreview` reicht es an die eine betroffene Spur.
 
 ## Seitenleiste einer Datei
 
 Die Datei, die die Adresse als ausgewählt nennt (`?source=`, `useInspectedFile`), bekommt rechts neben der Zeitachse
 ihre Seitenleiste (`FileInspector`): Kurzname und Dateiname, Gerät und Länge, ihr Bild, darunter die Handlungen
-(`FileActions`), dann „Lage“ (`FilePlacement`: von wann bis wann, wie sicher, und in einem Satz, warum sie dort
-liegt), „Zeitbelege“ (`EvidenceList` mit je einem `EvidenceListItem`: die Marke ist gefüllt, wo die Lage auf dem
+(`FileActions`), dann „Lage“ (`FilePlacement`: von wann bis wann, wie sicher nach `SourceView.status`, und in einem Satz, warum sie
+dort liegt; eine Kontext-Datei sagt stattdessen, dass sie für den ganzen Tag gilt), „Zeitbelege“ (`EvidenceList` mit je einem `EvidenceListItem`: die Marke ist gefüllt, wo die Lage auf dem
 Beleg ruht; der Schalter nimmt den Beleg in die Rechnung oder heraus, `platform.setEvidenceEnabled`, rückgängig zu
 machen) mit dem Link für eine Uhrzeit (`SpokenTimeEntry`), und eingeklappt (`ui/Disclosure`) „Lautstärke im
 Montagevideo“ (`VolumeControl`, nur für Aufnahmen) und „Datei und Prüfsumme“. Die Sätze schreibt der Raum aus den
@@ -329,7 +340,9 @@ Anker stellt). Nur zwischen zwei Aufnahmen; sonst gibt es den Eintrag nicht.
 
 Der einzige Zustand ist `refinementOffsetMs`: um wie viel der Punkt in der Aufnahme des Geräts gegenüber dem Anker
 verschoben ist. Ein späterer Punkt am selben wahren Moment heißt, die Uhr geht um so viel weiter vor
-(`getRefinedAnchorOffsetMs`). Ziehen nach rechts holt einen früheren Punkt unter den Strich, die Pfeiltasten schieben die
+(`getRefinedAnchorOffsetMs`). Ausgangspunkt („bisher“) ist, was der Anker allein aus der Uhr macht
+(`AnchorView.anchorOffsetMs` vom Hauptprozess, bei einem Vorschlag `impliedOffsetMs`), nicht die Abweichung des Geräts:
+Hat ein Gerät mehrere Anker, folgt seine Uhr nur einem davon. Ziehen nach rechts holt einen früheren Punkt unter den Strich, die Pfeiltasten schieben die
 Welle in ihre Richtung (ein Fünfhundertstel des Ausschnitts, mit Umschalt das Zehnfache). Der Regler zählt darum, wie
 weit die Welle nach rechts gerückt ist (`-refinementOffsetMs`), so dass → ihn erhöht wie jeden Regler. Die Welle bleibt
 in ihrer Aufnahme (`clampRefinementOffsetMs`); ein Fund von „Automatisch ausrichten“, der erst nach einem Zug von Hand

@@ -12,7 +12,7 @@ import type { OtherDay, ScanTally, SourceView } from "../shared/api.ts";
 const DEVICE_KINDS = new Set<SourceKind>(["video", "audio", "photo", "gps"]);
 
 /** Summary of the sources `ids` (only the newly added ones) from the rows of the view. */
-export function tallySources(sources: readonly SourceView[], ids: ReadonlySet<string>): ScanTally {
+export function getScanTally(sources: readonly SourceView[], ids: ReadonlySet<string>): ScanTally {
   const kinds: Partial<Record<SourceKind, number>> = {};
   const devices = new Set<string>();
   let fromPlainDateTimeMs: number | null = null;

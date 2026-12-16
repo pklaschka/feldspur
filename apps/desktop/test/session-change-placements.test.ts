@@ -1,0 +1,170 @@
+/**
+ * Where files lay before a change, as the main process answers the change (`handleSessionChange` in
+ * `main/ipc/undoable.ts`, `SessionView.placementsBeforeChange`): the reply to a step names the files it moved, with
+ * where they lay before; a reply that answers no such step (reading, undo, redo, a change that moved nothing) names
+ * none.
+ */
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { restoreFromWire } from "@feldspur/core/errors";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { IPC, type HistoryResult, type IpcReply, type SessionView } from "../src/shared/api.ts";
+import { fakeWebContents } from "./fake-webcontents.ts";
+
+const dir = mkdtempSync(join(tmpdir(), "feldspur-placements-"));
+const electron = vi.hoisted(() => ({ handlers: new Map<string, (...args: unknown[]) => unknown>() }));
+vi.mock("electron", () => ({
+  app: {
+    getPath: () => dir,
+    getVersion: () => "0.0.0",
+    isPackaged: false,
+    getAppPath: () => dir,
+    addRecentDocument: () => {},
+  },
+  ipcMain: {
+    on: () => {},
+    handle: (channel: string, fn: (...args: unknown[]) => unknown) => electron.handlers.set(channel, fn),
+  },
+  dialog: {},
+  clipboard: {},
+  ClipboardItem: class {},
+  shell: {},
+  powerSaveBlocker: { start: () => 0, stop: () => {}, isStarted: () => false },
+}));
+const { registerIpc } = await import("../src/main/ipc/index.ts");
+const { closeStore, openStore, requireStore } = await import("../src/main/state.ts");
+registerIpc();
+
+/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
+const call = async <T>(channel: string, ...args: unknown[]): Promise<T> => {
+  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<T>;
+  if (reply.ok) return reply.value;
+  throw restoreFromWire(reply.error);
+};
+
+const fakeSha256 = (n: number) => n.toString(16).padStart(64, "0");
+const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
+  Date.UTC(2026, 8, 14, hours, minutes, seconds);
+/** What the camera's clock said at the start of its video. */
+const VIDEO_START_PLAIN_DATE_TIME_MS = getPlainDateTimeMsAt(10, 18, 47);
+
+let projectCount = 0;
+let sessionId = "";
+let cameraId = "";
+let videoId = "";
+let audioId = "";
+/** A session with a recorder as the reference clock and a camera whose clock is not synced, one file each. */
+beforeEach(() => {
+  closeStore();
+  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), true);
+  const store = requireStore();
+  sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id;
+  const recorder = store.addDevice({ sessionId, label: "Rekorder", isReference: true, offsetBasis: "reference" });
+  cameraId = store.addDevice({ sessionId, label: "Kamera" }).id;
+  const base = { sessionId, originalPath: "/x", sizeBytes: 1, metadata: {} };
+  audioId = store.addSource({
+    ...base,
+    deviceId: recorder.id,
+    kind: "audio",
+    fileName: "REC.m4a",
+    sha256: fakeSha256(1),
+    durationMs: 600_000,
+  }).id;
+  videoId = store.addSource({
+    ...base,
+    deviceId: cameraId,
+    kind: "video",
+    fileName: "C1.MP4",
+    sha256: fakeSha256(2),
+    durationMs: 60_000,
+  }).id;
+  for (const [sourceId, plainDateTimeMs] of [
+    [audioId, getPlainDateTimeMsAt(10, 15)],
+    [videoId, VIDEO_START_PLAIN_DATE_TIME_MS],
+  ] as const) {
+    store.addEvidence({
+      sourceId,
+      kind: "metadata",
+      clock: "device",
+      plainDateTimeMs,
+      uncertaintyMs: 1000,
+      detail: "",
+    });
+  }
+});
+afterAll(() => {
+  closeStore();
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+});
+
+const setCameraOffset = (offsetMs: number) => call<SessionView>(IPC.setDeviceOffset, cameraId, offsetMs);
+
+describe("the reply to a change of the session", () => {
+  it("names the files the change moved, with where they lay before", async () => {
+    // When: the camera's clock is set to go twelve seconds ahead
+    const sessionView = await setCameraOffset(12_000);
+
+    // Then: only the video moved, and the reply says where it lay
+    expect(sessionView.placementsBeforeChange).toEqual([
+      { sourceId: videoId, startPlainDateTimeMs: VIDEO_START_PLAIN_DATE_TIME_MS },
+    ]);
+    const video = sessionView.sources.find((source) => source.id === videoId)!;
+    expect(video.startPlainDateTimeMs).toBe(VIDEO_START_PLAIN_DATE_TIME_MS - 12_000);
+  });
+
+  it("names where the files lay just before, not before an older change", async () => {
+    // Given: the camera's clock was set once
+    await setCameraOffset(12_000);
+
+    // When: it is set again
+    const sessionView = await setCameraOffset(20_000);
+
+    // Then
+    expect(sessionView.placementsBeforeChange).toEqual([
+      { sourceId: videoId, startPlainDateTimeMs: VIDEO_START_PLAIN_DATE_TIME_MS - 12_000 },
+    ]);
+  });
+
+  it("names none when the change moved no file", async () => {
+    // Given
+    await setCameraOffset(12_000);
+
+    // When: the same offset once more
+    const sessionView = await setCameraOffset(12_000);
+
+    // Then: no outline of the step before comes back
+    expect(sessionView.placementsBeforeChange).toEqual([]);
+  });
+
+  it("leaves data and history as the change left them", async () => {
+    // When
+    await setCameraOffset(12_000);
+
+    // Then: one step, and undoing it brings the video back
+    expect(requireStore().history.state()).toMatchObject({ undo: "Uhrabweichung geändert", redo: null });
+    await call<HistoryResult>(IPC.undo, sessionId);
+    const sessionView = await call<SessionView>(IPC.getSession, sessionId);
+    expect(sessionView.sources.find((source) => source.id === videoId)!.startPlainDateTimeMs).toBe(
+      VIDEO_START_PLAIN_DATE_TIME_MS,
+    );
+  });
+});
+
+describe("a reply that answers no change", () => {
+  it.each([
+    ["reading the session", () => call<SessionView>(IPC.getSession, sessionId)],
+    ["undo", async () => (await call<HistoryResult>(IPC.undo, sessionId)).sessionView!],
+    ["redo", async () => (await call<HistoryResult>(IPC.redo, sessionId)).sessionView!],
+  ])("names no file for %s", async (replyName, readSessionView) => {
+    // Given: the camera's clock was set, and redo has something to do after undo
+    await setCameraOffset(12_000);
+    if (replyName === "redo") await call<HistoryResult>(IPC.undo, sessionId);
+
+    // When
+    const sessionView = await readSessionView();
+
+    // Then: the files moved, but the reply names none, so the time axis draws no outlines
+    expect(sessionView.placementsBeforeChange).toEqual([]);
+  });
+});

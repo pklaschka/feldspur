@@ -1,7 +1,7 @@
 /** Numbers for the message after collecting (issue #197, `apps/desktop/src/main/import-tally.ts`). */
 import { describe, expect, it } from "vite-plus/test";
 import { toPlainDateTimeMs } from "@feldspur/core/time";
-import { tallySources } from "../src/main/import-tally.ts";
+import { getScanTally } from "../src/main/import-tally.ts";
 import type { SourceView } from "../src/shared/api.ts";
 
 const getPlainDateTimeMsAt = (plainTimeString: string) =>
@@ -48,7 +48,7 @@ describe("message after collecting", () => {
   ];
 
   it("counts only the newly added sources, devices without the diary, span and length as on the timeline", () => {
-    expect(tallySources(sources, new Set(["v", "a", "s"]))).toEqual({
+    expect(getScanTally(sources, new Set(["v", "a", "s"]))).toEqual({
       kinds: { video: 1, audio: 1, diary: 1 },
       devices: 2,
       fromPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
@@ -58,7 +58,7 @@ describe("message after collecting", () => {
   });
 
   it("is empty if nothing new was added", () => {
-    expect(tallySources(sources, new Set())).toEqual({
+    expect(getScanTally(sources, new Set())).toEqual({
       kinds: {},
       devices: 0,
       fromPlainDateTimeMs: null,

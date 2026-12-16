@@ -81,6 +81,12 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     ),
   },
   {
+    id: "timeline-file-inspector-context",
+    group: "rooms/timeline",
+    title: "Sidebar of a diary kept as context: it belongs to the whole day instead of having a place",
+    render: withPicturesAndPlayableRecordings(showApp(`${ROOM}?source=t2`, { getSession: async () => VIEW })),
+  },
+  {
     id: "timeline-file-time-entry",
     group: "rooms/timeline",
     title: "Sidebar of a video with the form for a time of day that is said or shown at the point under the playhead",

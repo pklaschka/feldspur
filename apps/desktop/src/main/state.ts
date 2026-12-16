@@ -59,8 +59,17 @@ function findNativeBinding(): string | undefined {
 
 /** The open project as the UI needs it: path, name and the list of sessions (tabs). */
 export function getProjectInfo(): ProjectInfo | null {
-  if (!store) return null;
-  return { path: store.path, name: store.getMeta("name") ?? basename(store.path), sessions: store.listSessions() };
+  return store ? requireProjectInfo() : null;
+}
+
+/** The open project as the UI needs it, for an IPC call that requires one; otherwise the same error as `requireStore`. */
+export function requireProjectInfo(): ProjectInfo {
+  const projectStore = requireStore();
+  return {
+    path: projectStore.path,
+    name: projectStore.getMeta("name") ?? basename(projectStore.path),
+    sessions: projectStore.listSessions(),
+  };
 }
 
 /** The open project for an IPC call that requires one; otherwise an error with a message for the UI. */
@@ -134,7 +143,7 @@ export function openStore(path: string, create: boolean, fresh = create): Projec
   store = next;
   failedPath = null;
   autoBackup.attach(store, { fresh });
-  const info = getProjectInfo()!;
+  const info = requireProjectInfo();
   window?.setTitle(`Feldspur · ${info.name}`);
   rememberProject(info.path, info.name);
   return info;

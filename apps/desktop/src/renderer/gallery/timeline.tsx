@@ -81,6 +81,7 @@ const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
       description: proposal.description,
       note: "",
       conflictDifferenceMs: null,
+      anchorOffsetMs: proposal.impliedOffsetMs,
       a: proposal.a,
       b: proposal.b,
     })),
@@ -94,6 +95,12 @@ const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
           endPlainDateTimeMs: source.endPlainDateTimeMs - 12_000,
         }
       : source,
+  ),
+  // The main process says where they lay before (`placementsBeforeChange`); the axis draws them there as outlines.
+  placementsBeforeChange: VIEW.sources.flatMap((source) =>
+    source.deviceId === "phone" && source.startPlainDateTimeMs !== null
+      ? [{ sourceId: source.id, startPlainDateTimeMs: source.startPlainDateTimeMs }]
+      : [],
   ),
   proposals: [],
 };

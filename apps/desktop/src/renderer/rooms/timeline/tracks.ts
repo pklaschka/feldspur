@@ -11,7 +11,7 @@ import type {
   SessionView,
   SourceView,
 } from "../../../shared/api.ts";
-import type { PlainDateTimeMs } from "@feldspur/core/time";
+import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 import { getDeviceClockState } from "../../platform/index.ts";
 import { getAxisFraction, type AxisRange } from "./axis.ts";
 
@@ -148,9 +148,28 @@ export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track
   return getTracksWithAnchorPointPlacements(tracks, sessionView, axisRange);
 }
 
+/** Below this, two points of an anchor are the same moment as the axis writes it (hh:mm:ss, rounded). */
+const SAME_MOMENT_TOLERANCE_MS = toMilliseconds({ milliseconds: 500 });
+
+/**
+ * Whether both points of an anchor lie on the same track at the same moment, as when it ties two files of one device
+ * and agrees with its clock: two marks would lie on top of each other, so the track shows one. Apart, each keeps its
+ * mark, as where the anchor disagrees with the clock.
+ */
+function isOnePlace(points: readonly { trackIndex: number; momentPlainDateTimeMs: PlainDateTimeMs }[]): boolean {
+  const [firstPoint, secondPoint] = points;
+  return (
+    !!firstPoint &&
+    !!secondPoint &&
+    firstPoint.trackIndex === secondPoint.trackIndex &&
+    Math.abs(firstPoint.momentPlainDateTimeMs - secondPoint.momentPlainDateTimeMs) < SAME_MOMENT_TOLERANCE_MS
+  );
+}
+
 /**
  * The tracks with the points of the set anchors on them. A point whose file has no position, or is on no track, gets no
- * mark; the other point then stands alone. Two points on the same track get no line between them.
+ * mark; the other point then stands alone. Two points on the same track get no line between them, and at the same
+ * moment only one mark (`isOnePlace`).
  */
 function getTracksWithAnchorPointPlacements(
   tracks: readonly Track[],
@@ -173,9 +192,10 @@ function getTracksWithAnchorPointPlacements(
   const anchorPointPlacementsByTrack: AnchorPointPlacement[][] = tracks.map(() => []);
   for (const anchor of sessionView.anchors) {
     const fileLabels = [findFileLabel(anchor.a.sourceId), findFileLabel(anchor.b.sourceId)] as const;
-    const points = [findAnchorPointOnTracks(anchor, "a"), findAnchorPointOnTracks(anchor, "b")].flatMap(
+    const foundPoints = [findAnchorPointOnTracks(anchor, "a"), findAnchorPointOnTracks(anchor, "b")].flatMap(
       (point) => point ?? [],
     );
+    const points = isOnePlace(foundPoints) ? foundPoints.slice(0, 1) : foundPoints;
     for (const point of points) {
       const otherPoint = points.find((candidate) => candidate !== point);
       anchorPointPlacementsByTrack[point.trackIndex]!.push({

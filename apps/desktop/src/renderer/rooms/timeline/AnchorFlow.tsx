@@ -13,10 +13,12 @@ import {
   getAnchorOffsetMsFromObservedTime,
   toAnchorInput,
   createObservedTimeEvidenceInput,
+  findObservedTimeSenseOfFile,
   type AnchorPoint,
   type AnchorPrecision,
   type ReferenceTimeOrigin,
   type ObservedTimePrecision,
+  type ObservedTimeSense,
 } from "./anchorPoints.ts";
 import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
@@ -75,7 +77,7 @@ export function AnchorFlow({ sessionView, device, onClose }: AnchorFlowProps) {
         onSetAnchor={(change) =>
           sessionChangeMutation.mutate(change, {
             onSuccess: (anchoredView) => {
-              setSyncedClockUndoMessageText(NOTIFYING_STEP.anchorSet, device.id, sessionView, anchoredView, i18n);
+              setSyncedClockUndoMessageText(NOTIFYING_STEP.anchorSet, device.id, anchoredView, i18n);
               onClose(true);
             },
             onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
@@ -115,6 +117,8 @@ function AnchorFlowBody(props: {
   // Until a point is picked in the second pane, it follows the first: the recording that ran at that time.
   const referencePoint = chosenReferencePoint ?? findLikelyReferencePoint(deviceClockPoint, recordings);
   const [observedPlainTimeString, setObservedPlainTimeString] = useState("");
+  // Asked only for a video, which can show a clock or have a time said; the picture comes first, as in the hint.
+  const [chosenObservedTimeSense, setChosenObservedTimeSense] = useState<ObservedTimeSense>("seen");
   const [anchorPrecision, setAnchorPrecision] = useState<AnchorPrecision>("second");
   const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
   const anchorPrecisionOptions = useAnchorPrecisionOptions();
@@ -123,7 +127,7 @@ function AnchorFlowBody(props: {
   // Nothing follows before the moment was shown in the second pane: where the recording starts is only a guess.
   const anchorOffsetMs = isFromRecording
     ? chosenReferencePoint && getAnchorOffsetMs(deviceClockPoint, chosenReferencePoint)
-    : getAnchorOffsetMsFromObservedTime(deviceClockPoint, observedPlainTimeString);
+    : getAnchorOffsetMsFromObservedTime(deviceClockPoint, sessionView.session.date, observedPlainTimeString);
   usePendingAnchorOnAxis(deviceClockPoint, isFromRecording ? chosenReferencePoint : null, anchorOffsetMs);
   const setAnchor = () => {
     if (isFromRecording && chosenReferencePoint) {
@@ -132,6 +136,7 @@ function AnchorFlowBody(props: {
     } else if (!isFromRecording) {
       const timeEvidenceInput = createObservedTimeEvidenceInput(
         deviceClockPoint,
+        chosenObservedTimeSense,
         observedPlainTimeString,
         observedTimePrecision,
         note,
@@ -168,6 +173,10 @@ function AnchorFlowBody(props: {
         onChange={setChosenReferencePoint}
         observedPlainTimeString={observedPlainTimeString}
         onObservedPlainTimeStringChange={setObservedPlainTimeString}
+        chosenObservedTimeSense={
+          findObservedTimeSenseOfFile(deviceClockPoint.source) === null ? chosenObservedTimeSense : null
+        }
+        onChosenObservedTimeSenseChange={setChosenObservedTimeSense}
       />
       {/* Both ways stand in the same place without a key, so React keeps the one result and its live region. */}
       {isFromRecording ? (

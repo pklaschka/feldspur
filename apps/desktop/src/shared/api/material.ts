@@ -20,7 +20,7 @@ import type {
   PlacementStatus,
   SourceKind,
 } from "@feldspur/core";
-import type { StampMeaning } from "@feldspur/core/model";
+import type { EvidenceClock, StampMeaning } from "@feldspur/core/model";
 import type { FileCheck, FileState, Mismatch, ScanProgress } from "@feldspur/media";
 import { toMilliseconds } from "@feldspur/core/time";
 
@@ -62,6 +62,20 @@ export interface SourceView {
   endPlainDateTimeMs: number | null;
   /** Applied correction of the device clock: the negative of the device's offset; 0 without correction. */
   correctionMs: number;
+  /**
+   * Which clock the position's time comes from (`Placement.clock`, `packages/core/src/resolve.ts`): "device" = what the
+   * device's clock showed, corrected by its offset, so the file moves when the clock is synced anew; "true" = a time
+   * that already is reference time (entered, announced, from an anchor, a diary note), which a new offset leaves
+   * where it is. null = no position yet.
+   */
+  placementClock: EvidenceClock | null;
+  /**
+   * What the device's clock showed at the start of the file, by its best switched-on evidence from that clock
+   * (`findDeviceClockEvidence`; reading, time zone and date correction applied, offset not), whatever the position
+   * rests on. Syncing the clock measures against this same value. null = the file carries no switched-on time of its
+   * device's clock, so it cannot sync it.
+   */
+  deviceClockStartPlainDateTimeMs: number | null;
   /** Diary pages only: noted-at time "hh:mm" of the first entry. */
   diaryNote: string | null;
   /** Diary pages only: reference period (start, time noted). */
@@ -76,8 +90,6 @@ export interface SourceView {
   uncertaintyMs: number | null;
   /** All time evidence, the chosen one first. */
   evidence: EvidenceView[];
-  /** Does the source have evidence from the device clock? Only then can the device's clock be synced with it. */
-  hasDeviceClock: boolean;
   /** Was the source's audio track analysed (“Vorschläge aus den Tonspuren suchen”)? Always false without sound. */
   hasAudioAnalysis: boolean;
   /** Idle gaps in real time (audio/video only, after analysis). */
@@ -102,8 +114,6 @@ export interface SourceView {
   notes: string[];
   /** Conflicts between the time evidence and whether they are resolved. */
   conflict: ConflictSummary;
-  /** Why the evidence used applies (“genaueste Angabe …”, most precise value); empty without time evidence. */
-  basisReason: string;
   /** Decision (“geprüft”, checked, evidence) if the position rests on it. */
   decision: DecisionView | null;
   /** Volume: setting, measurement and applied gain (audio/video only). */
@@ -193,6 +203,13 @@ export interface AnchorView {
   note: string;
   /** Widerspricht anderen Belegen um so viel; null = passt. */
   conflictDifferenceMs: number | null;
+  /**
+   * How far the clock of the device the anchor sets is off by this anchor alone: what that clock showed at its point
+   * minus the time of the other point. With several anchors for one device this differs from the device's
+   * `offsetMs`, which only one of them sets. `null` when the other point has no place or the device's file shows no
+   * time of its clock.
+   */
+  anchorOffsetMs: number | null;
   /** The two points, for fine alignment. */
   a: AnchorEnd;
   b: AnchorEnd;

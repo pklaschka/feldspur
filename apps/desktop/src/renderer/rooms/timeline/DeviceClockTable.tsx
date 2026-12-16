@@ -50,7 +50,7 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate((platform) => platform.confirmAnchor(proposal.anchorId), {
       onSuccess: (acceptedView) => {
-        setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, deviceId, sessionView, acceptedView, i18n);
+        setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, deviceId, acceptedView, i18n);
         onProposalsAccepted([deviceId]);
         setRowFocusRequest({ deviceId });
       },

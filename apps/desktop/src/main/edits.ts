@@ -8,7 +8,8 @@
  */
 import {
   combineUncertainty,
-  getEffectivePlainDateTimeMs,
+  findDeviceClockEvidence,
+  getDeviceClockStartPlainDateTimeMs,
   toPlainTimeString,
   formatDuration,
   VOLUME_MANUAL_RANGE_DB,
@@ -29,7 +30,7 @@ import {
   type TimeEvidenceInput,
   type TimeOrigin,
 } from "../shared/api.ts";
-import { addDays, getNowIso, toPlainDateString, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
+import { getNowIso, getPlainDateTimeMsNear, type PlainDateTimeMs, type PlainDateTimeRange } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/edits", {
@@ -92,49 +93,24 @@ export function parsePlainTimeStringOnDate(
   return createPlainDateTimeMs(year, month, day, plainTime.hour, plainTime.minute, plainTime.second);
 }
 
-/** This far beyond the edge of the recordings, the neighbouring day is still a candidate (issue #152). */
-const NEAR_DAY_MARGIN_MS = toMilliseconds({ hours: 3 });
-
 /**
- * Assign a time of day without a date to the matching day: if a session runs past midnight, “00:02” usually means the
- * next day. Among the previous day, the session day and the next day, the day is chosen on which the time is closest to
- * `near` (a point or span of the recordings). Only days that `near` touches (with a three-hour margin) are candidates;
- * on a tie and without `near`, the session day is kept.
+ * Assign a time of day without a date to the matching day (`getPlainDateTimeMsNear`, the rule the UI follows too):
+ * if a session runs past midnight, “00:02” usually means the next day.
  */
 export function parsePlainTimeStringNear(
   plainDateString: string,
   plainTimeString: string,
-  near: { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null,
+  near: PlainDateTimeRange | null,
   options: { seconds?: boolean } = {},
 ): number {
-  const base = parsePlainTimeStringOnDate(plainDateString, plainTimeString, options);
-  if (!near) return base;
-  // Calendar days as "2026-09-14" compare in order as text.
-  const firstDay = toPlainDateString(near.fromPlainDateTimeMs - NEAR_DAY_MARGIN_MS);
-  const lastDay = toPlainDateString(near.toPlainDateTimeMs + NEAR_DAY_MARGIN_MS);
-  const measureDistance = (candidatePlainDateTimeMs: number) =>
-    candidatePlainDateTimeMs < near.fromPlainDateTimeMs
-      ? near.fromPlainDateTimeMs - candidatePlainDateTimeMs
-      : candidatePlainDateTimeMs > near.toPlainDateTimeMs
-        ? candidatePlainDateTimeMs - near.toPlainDateTimeMs
-        : 0;
-  let best = base;
-  for (const candidatePlainDateTimeMs of [addDays(base, -1), addDays(base, 1)]) {
-    const candidateDay = toPlainDateString(candidatePlainDateTimeMs);
-    if (candidateDay < firstDay || candidateDay > lastDay) continue;
-    if (measureDistance(candidatePlainDateTimeMs) < measureDistance(best)) best = candidatePlainDateTimeMs;
-  }
-  return best;
+  return getPlainDateTimeMsNear(plainDateString, parsePlainTimeString(plainTimeString, options), near);
 }
 
 /**
  * Span of a session's recordings (audio, video, photos) by their current position; diary pages do not count because
  * their position depends on times entered by hand. `null` as long as nothing is placed.
  */
-export function getSessionTimeRange(
-  store: ProjectStore,
-  sessionId: Id,
-): { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null {
+export function getSessionTimeRange(store: ProjectStore, sessionId: Id): PlainDateTimeRange | null {
   const input = store.loadResolveInput(sessionId);
   const kinds = new Map(input.sources.map((x) => [x.id, x.kind]));
   let fromPlainDateTimeMs = Infinity;
@@ -178,16 +154,15 @@ function syncDeviceClock(
   if (!device) throw E.fileWithoutDevice();
   if (device.isReference) throw E.referenceHasNoOffset();
   const timeZone = store.getSession(source.sessionId).timeZone;
-  const best = store
-    .listEvidence(source.sessionId)
-    .filter((e) => e.sourceId === sourceId && e.enabled && e.clock === "device")
-    .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
-  if (!best) throw E.noDeviceTime();
-  const deviceShows = getEffectivePlainDateTimeMs(best, device, timeZone) - best.atMediaMs + atMediaMs;
+  const deviceClockEvidence = findDeviceClockEvidence(
+    store.listEvidence(source.sessionId).filter((e) => e.sourceId === sourceId),
+  );
+  if (!deviceClockEvidence) throw E.noDeviceTime();
+  const deviceShows = getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, timeZone) + atMediaMs;
   store.updateDevice(device.id, {
     offsetBasis: "manual",
     clockOffsetMs: Math.round(deviceShows - plainDateTimeMs),
-    clockOffsetUncertaintyMs: combineUncertainty(uncertaintyMs, best.uncertaintyMs),
+    clockOffsetUncertaintyMs: combineUncertainty(uncertaintyMs, deviceClockEvidence.uncertaintyMs),
   });
 }
 

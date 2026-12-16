@@ -101,6 +101,20 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider().getAttribute("aria-valuenow")).toBe("-10");
   });
 
+  it("says what this anchor alone made of the clock, also when the device's clock follows another anchor", async () => {
+    // Given: the tripod camera's clock follows its first anchor (2:47 ahead); the one aligned here says 2:50
+    const otherAnchor = createAnchor({ id: "anchor-0" });
+    const alignedAnchor = { ...INNER_ANCHOR, anchorOffsetMs: 170_000 };
+    await openRefinement({ getSession: async () => ({ ...VIEW, anchors: [alignedAnchor, otherAnchor] }) });
+
+    // When
+    await pressOnSlider("ArrowLeft", true);
+
+    // Then: before and after are this anchor's, exact to the tenth
+    expect(getTaskPanel().textContent).toContain("geht 2:50,1 vor");
+    expect(getTaskPanel().textContent).toContain("bisher 2:50,0");
+  });
+
   it("names how far the waveform can go: as far as the device's recording reaches under the line", async () => {
     // When
     await openRefinement();

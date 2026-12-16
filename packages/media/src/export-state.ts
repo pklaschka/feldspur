@@ -70,7 +70,14 @@ function getContentHash(store: ProjectStore, sessionId: Id, transcript: SessionT
       ...(transcript.context.length ? { context: transcript.context } : {}),
       segments: transcript.plan.segments,
       durationMs: transcript.plan.durationMs,
-      placements: transcript.resolvedTimeline.placements,
+      // Without the clock a position follows (`Placement.clock`): it says nothing about what is exported, and leaving
+      // it out keeps the fingerprint of exports from before the field.
+      placements: new Map(
+        [...transcript.resolvedTimeline.placements].map(([sourceId, { clock: _clock, ...placement }]) => [
+          sourceId,
+          placement,
+        ]),
+      ),
       // Without the sources' context fields (issue #108): they change the fingerprint only via `context`.
       sources: transcript.input.sources.map(({ role: _r, contextOrder: _o, contextMade: _m, ...rest }) => rest),
       devices: transcript.input.devices,
