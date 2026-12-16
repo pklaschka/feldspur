@@ -54,7 +54,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
     // When: exporting with video into the same folder and cancelling during the video
     const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === "Montagevideo") cancelExport(sessionId);
+      if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(sessionId);
     });
     const result = await runExport(store, wc, sessionId, out, { video: true });
     expect(result).toEqual({ cancelled: true });
@@ -73,7 +73,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // When: exporting again with video into the same folder and the app is closed during the video
     let duringVideo: unknown = "not reached";
     const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel !== IPC.exportProgress || progress.step !== "Montagevideo" || duringVideo !== "not reached") return;
+      if (channel !== IPC.exportProgress || progress.step !== "montageVideo" || duringVideo !== "not reached") return;
       duringVideo = store.getExportRecord(sessionId);
       abortExport();
     });
@@ -102,7 +102,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
   it("releases the computer also after a cancellation", async () => {
     const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === "Montagevideo") cancelExport(sessionId);
+      if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(sessionId);
     });
     // When: cancelled during the video, the computer is released afterwards
     expect(await runExport(store, wc, sessionId, join(dir, "wach-abbruch"), { video: true })).toEqual({

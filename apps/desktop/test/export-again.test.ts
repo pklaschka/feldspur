@@ -100,7 +100,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     const out = join(dir, "abbruch");
     const first = await exportTo(id, out, ALL);
     const stop = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === "Montagevideo") cancelExport(id);
+      if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(id);
     });
     expect(await runExport(store, stop, id, out, { ...ALL, video: true })).toEqual({ cancelled: true });
     expect(store.getExportRecord(id)).toBeNull();

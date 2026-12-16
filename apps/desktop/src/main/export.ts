@@ -17,10 +17,11 @@ import {
   getSessionDataset,
   measureSessionLevels,
   type ExportFileProgress,
+  type ExportStep,
   type MontagePosition,
 } from "@feldspur/media";
 import { getNowIso } from "@feldspur/core/time";
-import { EXPORT_CHECK_STEP, EXPORT_LEVELS_STEP, IPC, type ExportRunResult, type ExportChoices } from "../shared/api.ts";
+import { IPC, type ExportRunResult, type ExportChoices } from "../shared/api.ts";
 import { checkOriginals } from "./originals.ts";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
 import { learnMontageSize } from "./montage-size.ts";
@@ -170,7 +171,7 @@ type RunExportOptions = ExportChoices & {
  * position in the montage (issue #199), so the UI can read the whole state from the last message.
  */
 function createExportProgress(webContents: WebContents, sessionId: string) {
-  let lastStep = { step: EXPORT_CHECK_STEP, done: 0, total: 1 };
+  let lastStep: { step: ExportStep; done: number; total: number } = { step: "originalsCheck", done: 0, total: 1 };
   let fileList: ExportFileProgress[] | undefined;
   let montagePosition: MontagePosition | undefined;
   const sendState = () =>
@@ -178,10 +179,10 @@ function createExportProgress(webContents: WebContents, sessionId: string) {
       sessionId,
       ...lastStep,
       files: fileList,
-      montage: lastStep.step === "Montagevideo" ? montagePosition : undefined,
+      montage: lastStep.step === "montageVideo" ? montagePosition : undefined,
     });
   return {
-    reportStep: (step: string, done: number, total: number) => {
+    reportStep: (step: ExportStep, done: number, total: number) => {
       lastStep = { step, done, total };
       sendState();
     },
@@ -290,7 +291,7 @@ async function prepareExport(
   // For large sessions this takes minutes; the app remembers files already checked. If the check finds something,
   // the person decides; the chosen folder comes back too, so that “Trotzdem ausgeben” (export anyway) does not ask
   // again.
-  const reportCheckedBytes = throttle((done, total) => progress.reportStep(EXPORT_CHECK_STEP, done, total));
+  const reportCheckedBytes = throttle((done, total) => progress.reportStep("originalsCheck", done, total));
   const originalsCheck = await runUnlessCancelled(
     signal,
     checkOriginals(store, sessionId, { video: options.video, signal, onBytes: reportCheckedBytes }),
@@ -305,7 +306,7 @@ async function prepareExport(
     measureSessionLevels(store, sessionId, {
       measureMissing: options.video,
       signal,
-      onProgress: (done, total) => progress.reportStep(EXPORT_LEVELS_STEP, done, total),
+      onProgress: (done, total) => progress.reportStep("volumeLevelMeasurement", done, total),
     }).then(() => true),
   );
   return levelsMeasured ? null : { cancelled: true };

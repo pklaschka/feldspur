@@ -242,7 +242,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       // Cancel as soon as the first segment is done in the cache (the others are then still rendering).
       onProgress: (step) => {
         if (
-          step === "Montagevideo" &&
+          step === "montageVideo" &&
           existsSync(cacheDir) &&
           readdirSync(cacheDir).some((fileName) => chunk.test(fileName))
         )

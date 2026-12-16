@@ -9,6 +9,7 @@ import type { WireError } from "@feldspur/core/errors";
 import type {
   EntryOrigin,
   ExportFileProgress,
+  ExportStep,
   ImageRef,
   MontagePosition,
   MontagePreview,
@@ -161,23 +162,13 @@ export type ExportChoices = Pick<ExportRequestOptions, "video"> &
 /** Request from the UI: the selection including target folder and handling of the check. */
 export type ExportRequest = ExportChoices & Pick<ExportRequestOptions, "reuseDir" | "dir" | "acceptOriginals">;
 
-export type { ExportStatus } from "@feldspur/media";
-
-/** First step of every export, after choosing the folder: check originals with a checksum (done/total in bytes). */
-export const EXPORT_CHECK_STEP = "Originale prüfen";
-
-/**
- * Second step of an export with montage video, only if volume levels are missing (done/total in sources). The `media`
- * package reports the same name again before the video if a level is still missing then
- * (`packages/media/src/export.ts`).
- */
-export const EXPORT_LEVELS_STEP = "Lautstärke messen";
+export type { ExportStatus, ExportStep } from "@feldspur/media";
 
 /** Progress of the running export (`onExportProgress`). */
 export interface ExportProgress {
   sessionId: string;
-  /** Name of the work step as displayed (e.g. `EXPORT_CHECK_STEP`). */
-  step: string;
+  /** The running work step; the UI writes its name. What `done` and `total` count depends on it (`EXPORT_STEPS`). */
+  step: ExportStep;
   done: number;
   total: number;
   /**
@@ -185,7 +176,7 @@ export interface ExportProgress {
    * written.
    */
   files?: ExportFileProgress[];
-  /** Only in the “Montagevideo” step: segment and time of day of the field day where the montage currently is. */
+  /** Only in the step `montageVideo`: segment and time of day of the field day where the montage currently is. */
   montage?: MontagePosition;
 }
 

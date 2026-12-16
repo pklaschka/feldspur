@@ -2440,6 +2440,11 @@ msgstr "Einsätze"
 msgid "Einsätze mit Häkchen gehen in Kennwerte und Grafik ein."
 msgstr "Einsätze mit Häkchen gehen in Kennwerte und Grafik ein."
 
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Einsatztranskript"
+msgstr "Einsatztranskript"
+
 #. Half a sentence after a room's name on what happens there
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Einsatztranskript und Montagevideo erstellen"
@@ -2790,7 +2795,9 @@ msgstr "Fenster schließen"
 
 #. Button in the pane “Zur Kontrolle anhören” for a set anchor: leads back to the table of clocks
 #. Button that closes a dialog whose changes are already saved
+#. Progress of an export: name of the work step running right now
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCheckFlow.tsx
 msgid "Fertig"
 msgstr "Fertig"
@@ -3767,6 +3774,11 @@ msgstr "Mitwirkende"
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Montagevideo"
+msgstr "Montagevideo"
+
 #. Link below the key figures: opens the handbook's sample text for a methods section in the browser
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Mustertext im Handbuch"
@@ -4239,13 +4251,20 @@ msgstr "Originaldateien"
 msgid "Originale"
 msgstr "Originale"
 
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Originale kopieren"
+msgstr "Originale kopieren"
+
 #. Heading of a box beside the originals
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "Originale mitgeben"
 msgstr "Originale mitgeben"
 
 #. Command and button in the room “Material”: reads every original file of the session again and compares size and checksum with collecting
+#. Progress of an export: name of the work step running right now
 #: apps/desktop/src/renderer/rooms/material/commands.ts
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 msgid "Originale prüfen"
 msgstr "Originale prüfen"
 
@@ -4278,6 +4297,8 @@ msgid "Pegel gemessen."
 msgstr "Pegel gemessen."
 
 #. Button in “Lautstärke im Montagevideo”: measures how loud the recording is (any sound, not only speech), so “automatisch” can match it to the others
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Pegel messen"
 msgstr "Pegel messen"
@@ -4387,6 +4408,11 @@ msgstr "Prüfen lässt sich ein Ausgabeordner, der mit Prüfsummenliste ausgegeb
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "Prüfsumme weicht ab."
 msgstr "Prüfsumme weicht ab."
+
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Prüfsummenliste"
+msgstr "Prüfsummenliste"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist."
@@ -4688,6 +4714,11 @@ msgstr "Stand die Uhr von {label} auf einem falschen Tag, etwa nach einem Batter
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Stand vom"
 msgstr "Stand vom"
+
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Standbilder"
+msgstr "Standbilder"
 
 #. Name of the mark on the time axis that shows the first point of the anchor that is being set
 #: apps/desktop/src/renderer/rooms/timeline/PendingAnchorMark.tsx
@@ -5117,6 +5148,11 @@ msgstr "Video"
 #: apps/desktop/src/renderer/rooms/material/Empty.tsx
 msgid "Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als ganze Ordner. {app} liest die Dateien nur und lässt sie, wo sie sind."
 msgstr "Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als ganze Ordner. {app} liest die Dateien nur und lässt sie, wo sie sind."
+
+#. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/rooms/output/exportStepText.ts
+msgid "Viewer"
+msgstr "Viewer"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts

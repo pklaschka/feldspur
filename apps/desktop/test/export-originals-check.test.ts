@@ -9,7 +9,7 @@ import { ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
-import { EXPORT_CHECK_STEP, IPC, type ExportProgress } from "../src/shared/api.ts";
+import { IPC, type ExportProgress } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
@@ -59,13 +59,13 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     const result = await runExport(store, wc, sessionId, join(dir, "ok"), { video: false });
     expect("files" in result).toBe(true);
     // Then: the check is the first step and counts the file's bytes
-    expect(steps[0]?.step).toBe(EXPORT_CHECK_STEP);
-    const checks = steps.filter((step) => step.step === EXPORT_CHECK_STEP);
+    expect(steps[0]?.step).toBe("originalsCheck");
+    const checks = steps.filter((step) => step.step === "originalsCheck");
     expect(checks.at(-1)).toMatchObject({ done: checks.at(-1)!.total });
     expect(checks.at(-1)!.total).toBe(store.listSources(sessionId)[0]!.sizeBytes);
     // Then: all check steps come before the first step that writes
-    const firstOther = steps.findIndex((step) => step.step !== EXPORT_CHECK_STEP);
-    expect(steps.slice(firstOther).some((step) => step.step === EXPORT_CHECK_STEP)).toBe(false);
+    const firstOther = steps.findIndex((step) => step.step !== "originalsCheck");
+    expect(steps.slice(firstOther).some((step) => step.step === "originalsCheck")).toBe(false);
   });
 
   it("stops on a changed original without writing, and names the chosen folder", async () => {
@@ -114,7 +114,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     closeSync(fd);
     // When: cancelled during the check
     const wc = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === EXPORT_CHECK_STEP) cancelExport(sessionId);
+      if (channel === IPC.exportProgress && progress.step === "originalsCheck") cancelExport(sessionId);
     });
     const result = await runExport(store, wc, sessionId, join(dir, "abbruch"), { video: false });
     // Then: the app reports the cancellation and has written nothing
