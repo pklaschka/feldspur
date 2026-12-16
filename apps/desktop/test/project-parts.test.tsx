@@ -72,13 +72,14 @@ describe("backups", () => {
     openApp("/project/backups", PROJECT, { backups: async () => BACKUPS, ...calls });
   const getRows = () => [...getMain().querySelectorAll("tbody tr")].map((row) => row.textContent);
 
-  it("lists them newest first with reason and size, and says how Feldspur backs up", async () => {
+  it("lists them newest first with reason, newest changes and size, and says how Feldspur backs up", async () => {
     await openPage();
-    expect(getRows().slice(0, 4)).toEqual([
-      "30.11.2026, 14:02automatisch4,2 MBAls Kopie öffnen…",
-      "30.11.2026, 13:31automatisch4,2 MBAls Kopie öffnen…",
-      "29.11.2026, 18:40von Hand4,1 MBAls Kopie öffnen…",
-      "29.11.2026, 09:12vor neuer Version3,9 MBAls Kopie öffnen…",
+    expect(getRows()).toEqual([
+      "30.11.2026, 14:02automatischAngaben zum Datensatz geändert und 11 weitere Änderungen4,2 MBAls Kopie öffnen…",
+      "30.11.2026, 13:31automatischZeitbeleg gewählt4,2 MBAls Kopie öffnen…",
+      "29.11.2026, 18:40von HandDateien eingesammelt und 37 weitere Änderungen4,1 MBAls Kopie öffnen…",
+      "29.11.2026, 09:12vor neuer Versionkeine Änderung seit der Sicherung davor3,9 MBAls Kopie öffnen…",
+      "28.11.2026, 17:55automatischälter als das Änderungsprotokoll880 kBAls Kopie öffnen…",
     ]);
     expect(getMain().querySelector("aside")?.textContent).toContain("Die letzten 10 automatischen Sicherungen bleiben");
     expect(getMain().querySelector("aside")?.textContent).toContain("Zuletzt automatisch gesichert: 30.11.2026, 14:02");
@@ -114,7 +115,9 @@ describe("backups", () => {
     await openPage({ backups: async () => list, createBackup });
     await click(getButton("Sicherung erstellen…"));
     expect(getStatuses()).toEqual(["Gesichert: /Beispiel/neu.feldspur"]);
-    expect(getRows()[0]).toBe("01.12.2026, 09:00von Hand4,1 MBAls Kopie öffnen…");
+    expect(getRows()[0]).toBe(
+      "01.12.2026, 09:00von HandDateien eingesammelt und 37 weitere Änderungen4,1 MBAls Kopie öffnen…",
+    );
   });
 
   it("says so when there are none, and shows why the last automatic backup failed", async () => {

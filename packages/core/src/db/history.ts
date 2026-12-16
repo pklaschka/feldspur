@@ -227,6 +227,18 @@ export class History {
   }
 
   /**
+   * Number and time (ISO, UTC, of its first change) of every step in the permanent log, oldest first, without labels
+   * and changes: for placing steps between two moments. One query that reads every log row but parses none.
+   */
+  getLoggedStepTimes(): { step: number; at: string }[] {
+    if (!this.logging) return [];
+    this.settle();
+    return this.sqlite
+      .prepare(`SELECT step, min(at) AS at FROM main.${LOG_TABLE} WHERE step IS NOT NULL GROUP BY step ORDER BY step`)
+      .all() as { step: number; at: string }[];
+  }
+
+  /**
    * Every logged change to one table, oldest first, without their steps: for questions about rows across the whole
    * log, such as which session a source belonged to before it was deleted. One query over the log; the changes of
    * other tables are not read.

@@ -6,7 +6,7 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
-import type { BackupInfo, DatasetInfo, FieldSession, SourceKind } from "@feldspur/core";
+import type { BackupInfo, ChangeStep, DatasetInfo, FieldSession, SourceKind } from "@feldspur/core";
 import type { MethodsSessionSummary } from "@feldspur/media";
 
 /** Backups of the open project (“Sicherungen” dialog). */
@@ -14,12 +14,35 @@ export interface BackupOverview {
   /** Folder next to the project file. */
   dir: string;
   /** Neueste zuerst. */
-  backups: BackupInfo[];
+  backups: ListedBackup[];
   /** So viele automatische Sicherungen bleiben liegen. */
   keepAutomatic: number;
   lastAutomaticAt: string | null;
   /** Error of the last automatic backup if it failed; the UI shows it like any error. */
   lastError: WireError | null;
+}
+
+/** A backup in the list of “Sicherungen”, with what it holds that the backup before it does not. */
+export interface ListedBackup extends BackupInfo {
+  /** The column “Letzte Änderungen in diesem Stand”, from the change log of the open project. */
+  latestChanges: BackupLatestChanges;
+}
+
+/**
+ * The newest changes a backup holds, read from the change log of the open project by time (`getBackupLatestChanges`
+ * in `apps/desktop/src/main/changelog.ts`), not from the backup file.
+ */
+export interface BackupLatestChanges {
+  /**
+   * Steps between the backup listed before it (the next older one) and this one; null for the oldest listed backup,
+   * because the one before it may have been tidied away.
+   */
+  stepCount: number | null;
+  /**
+   * The newest step the backup holds, with its changes, so the UI can name it (`formatStepLabel`); null if the change
+   * log has no step before the backup.
+   */
+  newestStep: ChangeStep | null;
 }
 
 /** An entry of the “Zuletzt geöffnet” (recent) list on the start page (`apps/desktop/src/main/recent.ts`). */

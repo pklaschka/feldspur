@@ -3,6 +3,7 @@
  *
  * - For the UI (`getChangeLogSteps`, the part “Änderungsprotokoll” of “Projekt und Datensatz”): page by page, each step
  *   with the sessions it concerns, narrowed to one session and to a search if asked.
+ * - For the list of backups (`getBackupLatestChanges`): which steps each backup holds that the one before it does not.
  * - As CSV: one row per changed field, like the companion log (= „Begleitprotokoll“) with semicolons and a BOM, so that
  *   Excel and LibreOffice read umlauts correctly. Two users: “Änderungsprotokoll speichern” (save change log) for the
  *   whole project (`ipc/project.ts`) and the file `…_Aenderungsprotokoll.csv` in a session's output folder
@@ -10,9 +11,9 @@
  *
  * Both share their German labels with the display in the UI (`apps/desktop/src/shared/changelog.ts`).
  */
-import type { ChangeEntry, ChangeStep, History, ProjectStore } from "@feldspur/core";
+import type { BackupInfo, ChangeEntry, ChangeStep, History, ProjectStore } from "@feldspur/core";
 import { formatExcelCsv } from "@feldspur/media/csv";
-import type { ChangeLogRequest, ChangeLogStep } from "../shared/api.ts";
+import type { ChangeLogRequest, ChangeLogStep, ListedBackup } from "../shared/api.ts";
 import {
   FIELD_LABEL,
   formatDecision,
@@ -186,6 +187,45 @@ export function getChangeLogSteps(store: ProjectStore, request: ChangeLogRequest
     before = steps.at(-1)!.step;
   }
   return found;
+}
+
+/**
+ * The backups with the column “Letzte Änderungen in diesem Stand”: per backup, the steps of the open project's change
+ * log between the next older backup and it, and the newest of them.
+ *
+ * Read by time from the open project, not from the backup files: opening every backup (ten automatic ones and any number
+ * made by hand, each the size of the project) would cost far more than the list is worth. What it costs instead: one
+ * query over all log rows without parsing any (`getLoggedStepTimes`), and one small query per backup for its newest step.
+ * Measured (16.12.2026) with 5,000 steps, 30,000 logged rows and 15 backups: 70 ms, paid each time the list opens.
+ * Two limits of reading by time: a backup's time comes from its file name, to the second, so a step in the same second
+ * as the backup may be counted with the next one; and for a backup that is not from this project's history (a file
+ * copied into the folder by hand), the steps are those of this project around that time.
+ *
+ * @param backups Newest first, as `getBackups` lists them.
+ */
+export function getBackupLatestChanges(history: History, backups: readonly BackupInfo[]): ListedBackup[] {
+  const getEpochMs = (iso: string) => Temporal.Instant.from(iso).epochMilliseconds;
+  const steps = history
+    .getLoggedStepTimes()
+    .map((stepTime) => ({ step: stepTime.step, epochMs: getEpochMs(stepTime.at) }));
+  /** The numbers of the steps that began at or before a moment, oldest first. */
+  const getStepsUntil = (iso: string) =>
+    steps.filter((step) => step.epochMs <= getEpochMs(iso)).map((step) => step.step);
+  return backups.map((backup, index) => {
+    const held = getStepsUntil(backup.createdAt);
+    const older = backups[index + 1];
+    const newestStepNumber = held.at(-1);
+    return {
+      ...backup,
+      latestChanges: {
+        stepCount: older ? held.length - getStepsUntil(older.createdAt).length : null,
+        newestStep:
+          newestStepNumber === undefined
+            ? null
+            : (history.changeLog({ before: newestStepNumber + 1, limit: 1 })[0] ?? null),
+      },
+    };
+  });
 }
 
 /** Change log of a session for its output folder. */

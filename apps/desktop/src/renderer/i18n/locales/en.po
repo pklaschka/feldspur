@@ -572,6 +572,11 @@ msgstr "{missingCount, plural, one {Feldspur cannot find # original file.} other
 msgid "{missingCount, plural, one {Sie gehört zum Einsatz {sessionsText}.} =2 {Beide gehören zum Einsatz {sessionsText}.} other {Sie gehören alle zum Einsatz {sessionsText}.}}"
 msgstr "{missingCount, plural, one {It belongs to the field session {sessionsText}.} =2 {Both belong to the field session {sessionsText}.} other {They all belong to the field session {sessionsText}.}}"
 
+#. Backups: the newest change a backup holds ({stepLabel}, as the change log names it) and how many more
+#: apps/desktop/src/renderer/project/BackupLatestChanges.tsx
+msgid "{moreCount, plural, one {{stepLabel} und # weitere Änderung} other {{stepLabel} und # weitere Änderungen}}"
+msgstr "{moreCount, plural, one {{stepLabel} and # more change} other {{stepLabel} and # more changes}}"
+
 #. Value of the slider that moves the lower waveform of fine alignment; {moveSeconds}: seconds the waveform is moved, with two decimals, + to the right, − to the left
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "{moveSeconds} s"
@@ -1030,6 +1035,11 @@ msgstr "As a further image of a page…"
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Alt Enter"
 msgstr "Alt Enter"
+
+#. Backups: the backup is older than the first step in the change log
+#: apps/desktop/src/renderer/project/BackupLatestChanges.tsx
+msgid "älter als das Änderungsprotokoll"
+msgstr "older than the change log"
 
 #. Entering a time by hand, beside the time field: the day of the session; {date}: a date
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
@@ -3256,6 +3266,11 @@ msgstr "No sound, so no suggestion"
 msgid "kein Vorschlag"
 msgstr "no suggestion"
 
+#. Backups: the backup holds no change that the backup before it does not hold
+#: apps/desktop/src/renderer/project/BackupLatestChanges.tsx
+msgid "keine Änderung seit der Sicherung davor"
+msgstr "no change since the backup before"
+
 #: apps/desktop/src/renderer/rooms/timeline/EmptyTimelineMessage.tsx
 msgid "Keine Datei dieses Einsatzes hat bisher eine Uhrzeit. Im Material trägst du Uhrzeiten von Hand ein."
 msgstr "No file of this session has a time of day yet. In Material you can enter times by hand."
@@ -3425,6 +3440,11 @@ msgstr "Puts video, audio, photos and field diary of a field session on one shar
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Leise Stellen anheben"
 msgstr "Raise quiet passages"
+
+#. Backups: column with the newest changes a backup holds, since the backup before it
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Letzte Änderungen in diesem Stand"
+msgstr "Latest changes in this backup"
 
 #. Entering a time by hand: keeps the file without a time of day beside the chronology
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx

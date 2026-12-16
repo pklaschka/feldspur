@@ -60,7 +60,9 @@ allein führt zu den Angaben zum Datensatz.
   Zwischenspeicher (`platform/file-check.ts`) und überdauert das Verlassen der Seite.
 
 - **Sicherungen** (`Backups.tsx`): neueste oben, jede öffnet sich als eigenständige Kopie. Die Liste wird bei jedem
-  Öffnen neu gefragt, weil Feldspur von selbst sichert.
+  Öffnen neu gefragt, weil Feldspur von selbst sichert. Die Spalte „Letzte Änderungen in diesem Stand“
+  (`BackupLatestChanges.tsx`) liest der Hauptprozess nach der Zeit aus dem Änderungsprotokoll des offenen Projekts,
+  ohne die Sicherungen zu öffnen (`getBackupLatestChanges` in `main/changelog.ts`, Kosten dort).
 - **Änderungsprotokoll** (`ChangeLog.tsx`): jeder Schritt mit den Werten vorher und nachher, seitenweise geladen, als
   CSV speicherbar. Jeder Schritt nennt seine Einsätze, die der Hauptprozess aus `session_id` oder `source_id` der
   geänderten Zeilen bestimmt (`getChangeLogSteps` in `main/changelog.ts`); Einsatz und Suche stehen als

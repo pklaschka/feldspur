@@ -10,11 +10,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { BackupInfo } from "@feldspur/core";
 import { restoreFromWire } from "@feldspur/core/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { BackupOverview } from "../../shared/api.ts";
+import type { BackupOverview, ListedBackup } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatBytes, formatDateTime } from "../i18n/index.ts";
 import { getBackupsQuery, getRecentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
 import { Badge, Button, Sheet, Table } from "../ui/index.ts";
+import { BackupLatestChangesSentence } from "./BackupLatestChanges.tsx";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./Backups.module.css";
 
@@ -121,6 +122,11 @@ function BackupList(props: { overview: BackupOverview; onOpen: (path: string) =>
           <th>
             <Trans comment="Backups: column with the reason of the backup">Anlass</Trans>
           </th>
+          <th>
+            <Trans comment="Backups: column with the newest changes a backup holds, since the backup before it">
+              Letzte Änderungen in diesem Stand
+            </Trans>
+          </th>
           <th data-align="end">
             <Trans comment="Backups: column with the size of the file">Größe</Trans>
           </th>
@@ -153,8 +159,8 @@ const BACKUP_REASON = {
   manual: msg({ comment: "Backups: reason of a backup the user asked for", message: "von Hand" }),
 } as const satisfies Record<BackupInfo["kind"], MessageDescriptor>;
 
-/** One backup: when, why, how large, and the button that opens it as a copy. */
-function BackupRow(props: { backup: BackupInfo; onOpen: () => void }) {
+/** One backup: when, why, its newest changes, how large, and the button that opens it as a copy. */
+function BackupRow(props: { backup: ListedBackup; onOpen: () => void }) {
   const { t, i18n } = useLingui();
   const { backup } = props;
   const when = formatDateTime(backup.createdAt, i18n.locale);
@@ -165,6 +171,9 @@ function BackupRow(props: { backup: BackupInfo; onOpen: () => void }) {
       </th>
       <td>
         <Badge tone={backup.kind === "manual" ? "good" : "plain"}>{i18n._(BACKUP_REASON[backup.kind])}</Badge>
+      </td>
+      <td className={styles.latestChanges}>
+        <BackupLatestChangesSentence latestChanges={backup.latestChanges} />
       </td>
       <td data-align="end">{formatBytes(backup.size, i18n.locale)}</td>
       <td data-align="end">

@@ -23,6 +23,7 @@ import {
   type ProjectStore,
 } from "@feldspur/core";
 import type { BackupOverview } from "../shared/api.ts";
+import { getBackupLatestChanges } from "./changelog.ts";
 import { log } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, outside, toWire, type WireError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
@@ -77,7 +78,7 @@ export class AutoBackup {
     if (!store) return null;
     return {
       dir: getBackupDir(store.path),
-      backups: getBackups(store.path),
+      backups: getBackupLatestChanges(store.history, getBackups(store.path)),
       keepAutomatic: BACKUP_KEEP.automatic ?? 0,
       lastAutomaticAt: this.lastAt
         ? Temporal.Instant.fromEpochMilliseconds(this.lastAt).toString({ fractionalSecondDigits: 3 })
