@@ -9,16 +9,17 @@ import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../s
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createFakePlatform, type Platform } from "../src/renderer/platform/index.ts";
 import { showToast } from "../src/renderer/ui/index.ts";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { closeApps, openApp, press, settle } from "./shell-app.tsx";
 
-const project = {
+const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
   sessions: [
-    { id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" },
-    { id: "s2", title: "Zoo, zweiter Tag", date: "2026-09-15", place: "" },
+    createProjectSession("s1", "Zoo, erster Tag", "2026-09-14"),
+    { ...createProjectSession("s2", "Zoo, zweiter Tag", "2026-09-15"), place: "" },
   ],
-} as ProjectInfo;
+};
 
 /** Opens the app with the sample project unless the test names another. */
 const openShell = (at: string, current: ProjectInfo | null = project, calls: Partial<Platform> = {}) =>
@@ -232,7 +233,7 @@ describe("UI shell", () => {
   });
 
   it("offers the other recent projects in the project menu and switches to the one picked", async () => {
-    const other = { path: "/tmp/Otter.feldspur", name: "Otter-Test", sessions: [] } as ProjectInfo;
+    const other: ProjectInfo = { path: "/tmp/Otter.feldspur", name: "Otter-Test", sessions: [] };
     const createRecentProject = (path: string, name: string, missing = false) => ({
       path,
       name,

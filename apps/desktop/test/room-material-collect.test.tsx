@@ -14,7 +14,7 @@ import { getReadingFraction, getFileName } from "../src/renderer/rooms/material/
 import { formatCollectedText } from "../src/renderer/rooms/material/collectText.ts";
 import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 
-const sessionView = VIEW as SessionView;
+const sessionView = VIEW;
 const NO_FILES: SessionView = { ...sessionView, sources: [], allDevices: [], devices: [] };
 const ROOM = `/session/${SESSION_ID}/material`;
 const TALLY = {

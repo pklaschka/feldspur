@@ -23,37 +23,30 @@ import {
   setCollected,
   setFileCheckOutcome,
   setSessionView,
-  type Collected,
-  type FileCheckOutcome,
 } from "../src/renderer/platform/index.ts";
 import { mount, interact } from "./ui-render.tsx";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
-import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
+import type { ProjectInfo, ProjectSession } from "../src/shared/api.ts";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
-import { click, closeApps, leave, openApp, press, settle, getToasts, type } from "./shell-app.tsx";
+import { click, closeApps, createSessionView, leave, openApp, press, settle, getToasts, type } from "./shell-app.tsx";
 
-const createProjectSession = (id: string, title: string, date: string, place = "") => ({
-  id,
-  title,
-  date,
+/** A session of the sample project, at the given place (none unless given). */
+const createSessionAt = (id: string, title: string, date: string, place = ""): ProjectSession => ({
+  ...createProjectSession(id, title, date),
   place,
-  timeZone: "Europe/Berlin",
-  extra: {},
-  dataset: {},
 });
-const createProjectWith = (...sessions: ReturnType<typeof createProjectSession>[]) =>
-  ({ path: "/tmp/zoo.feldspur", name: "Zoobesuche", sessions }) as unknown as ProjectInfo;
-const S1 = createProjectSession("s1", "Zoo, erster Tag", "2026-09-14", "Zoo");
-const S2 = createProjectSession("s2", "Zoo, zweiter Tag", "2026-09-21");
+const createProjectWith = (...sessions: ProjectSession[]): ProjectInfo => ({
+  path: "/tmp/zoo.feldspur",
+  name: "Zoobesuche",
+  sessions,
+});
+const S1 = createSessionAt("s1", "Zoo, erster Tag", "2026-09-14", "Zoo");
+const S2 = createSessionAt("s2", "Zoo, zweiter Tag", "2026-09-21");
 const PROJECT = createProjectWith(S1, S2);
-const createView = (of: ReturnType<typeof createProjectSession>, extra: Record<string, string> = {}) =>
-  ({
-    session: { ...of, extra },
-    sources: [],
-    diary: [],
-    diaryLookbackMin: 30,
-    projectDataset: {},
-  }) as unknown as SessionView;
+/** The view of a session in which nothing has been collected, with these extra fields. */
+const createView = (of: ProjectSession, extra: Record<string, string> = {}) =>
+  createSessionView(of.id, { session: { ...of, extra }, diaryLookbackMin: 30 });
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
@@ -153,7 +146,7 @@ describe("new session", () => {
     expect(findAddedSession(PROJECT, PROJECT)).toBeUndefined();
   });
 
-  const S3 = createProjectSession("s3", "Neuer Einsatz", getToday());
+  const S3 = createSessionAt("s3", "Neuer Einsatz", getToday());
   const getHeaderField = (name: string) => document.querySelector<HTMLInputElement>(`header input[name="${name}"]`)!;
   /** Creates a session with the key and opens it, as the project with the new session `S3`. */
   async function createWithKey(calls: Parameters<typeof openApp>[2] = {}) {
@@ -333,9 +326,8 @@ describe("session details", () => {
     expect(getField("Datum").value).toBe("2026-09-14");
     expect(getField("Ort").value).toBe("Zoo");
     expect(getField("Zeitzone").value).toBe("Europe/Berlin");
-    expect((getField("Zeitzone") as unknown as HTMLSelectElement).selectedOptions[0]?.textContent).toBe(
-      "Europe/Berlin · UTC+2",
-    );
+    const timeZoneSelect = [...document.querySelectorAll("select")].find(({ id }) => id === getField("Zeitzone").id);
+    expect(timeZoneSelect?.selectedOptions[0]?.textContent).toBe("Europe/Berlin · UTC+2");
     expect(getField("Tagebuch reicht zurück").value).toBe("30");
     const extra = [...openDialog()!.querySelectorAll("fieldset")].find((group) => group.querySelector("input"))!;
     expect([...extra.querySelectorAll("input")].map((i) => [i.getAttribute("aria-label"), i.value])).toEqual([
@@ -503,9 +495,9 @@ describe("the cache after a session is deleted", () => {
     ] as const) {
       setSessionView(client, sessionId, createView(of));
       client.setQueryData(getEnvelopesQuery(platform, sessionId, 1).queryKey, {});
-      setCollected(client, sessionId, {} as Collected);
+      setCollected(client, sessionId, { kind: "done", warnings: [], skipped: null, skippedPaths: [], otherDays: [] });
       setAnalysisError(client, sessionId, new Error("Testfehler"));
-      setFileCheckOutcome(client, sessionId, {} as FileCheckOutcome);
+      setFileCheckOutcome(client, sessionId, { kind: "checked" });
     }
     let sessions: ReturnType<typeof useSessions> | null = null;
     const SessionsProbe = () => {

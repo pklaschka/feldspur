@@ -14,7 +14,7 @@ import { getOtherBasisKinds } from "../src/renderer/rooms/material/basisText.ts"
 import { step, type MaterialState } from "../src/renderer/rooms/material/store.ts";
 import { click, closeApps, openApp } from "./shell-app.tsx";
 
-const sessionView = VIEW as SessionView;
+const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 const getDevice = (label: string) => sessionView.allDevices.find((d) => d.label === label)!;
 const getLabels = (group: { shown: { source: { label: string } }[] }) => group.shown.map((file) => file.source.label);
@@ -245,7 +245,7 @@ describe("the room in the app", () => {
   });
 
   it("counts the further time evidence of a file after the one it rests on, and names them in a tooltip", async () => {
-    await openApp(`/session/${SESSION_ID}/material`, PROJECT, { getSession: async () => VIEW as SessionView });
+    await openApp(`/session/${SESSION_ID}/material`, PROJECT, { getSession: async () => VIEW });
     const cell = document.querySelector("main #file-v5 td:nth-of-type(5)")!;
     expect(cell.querySelector("button")?.textContent).toBe("+22 weitere Zeitbelege");
     expect(cell.querySelector('[role="tooltip"]')?.textContent).toBe("Angesagte UhrzeitMetadaten der Datei");

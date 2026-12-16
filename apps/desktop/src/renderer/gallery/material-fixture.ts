@@ -20,7 +20,7 @@ const NO_CONFLICT: SourceView["conflict"] = {
 };
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
-function createSourceView(
+export function createSourceView(
   given: Partial<SourceView> & Pick<SourceView, "id" | "label" | "kind" | "fileName">,
 ): SourceView {
   const timed = given.startPlainDateTimeMs !== undefined && given.startPlainDateTimeMs !== null;

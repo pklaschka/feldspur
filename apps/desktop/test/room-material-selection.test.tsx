@@ -4,14 +4,13 @@
  * boxes in the rows and above a device's files, the bar that appears, and what it does to all chosen files at once.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getChosenSources, getKindToSwitchAllTo } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, fire, openApp, press, settle, settleAfter, type } from "./shell-app.tsx";
 
-const sessionView = VIEW as SessionView;
+const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 const getSources = (...ids: string[]) => getChosenSources(sessionView, ids);
 

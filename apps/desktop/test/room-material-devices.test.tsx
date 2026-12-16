@@ -4,14 +4,13 @@
  * in place, the dialogs for person, time zone and merging, and the entries that act at once.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, fire, openApp, settle, getToasts, type } from "./shell-app.tsx";
 
-const sessionView = VIEW as SessionView;
+const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 /** The phone: its files carry UTC timestamps, and one of them is confirmed. */
 const PHONE = sessionView.allDevices.find((device) => device.id === "phone")!;
