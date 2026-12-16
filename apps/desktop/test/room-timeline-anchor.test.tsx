@@ -685,11 +685,15 @@ describe("the space bar in “Anker setzen”", () => {
     vi.restoreAllMocks();
   });
 
-  /** The phone's first file on the axis is a video, so both panes show a recording. */
+  /**
+   * The phone's photos carry no reading of its clock, so the flow starts on its video and both panes show a recording.
+   */
   const VIEW_WITH_PHONE_VIDEO: SessionView = {
     ...VIEW,
     sources: VIEW.sources.map((source) =>
-      source.deviceId === "phone" && source.kind === "photo" ? { ...source, hasDeviceClock: false } : source,
+      source.deviceId === "phone" && source.kind === "photo"
+        ? { ...source, deviceClockStartPlainDateTimeMs: null }
+        : source,
     ),
     proposals: [],
   };

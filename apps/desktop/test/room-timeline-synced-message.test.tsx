@@ -293,6 +293,7 @@ describe("the message after the other ways that sync a clock", () => {
           : source,
       ),
     };
+    viewWithSyncedCamera.placementsBeforeChange = getPlacementsBeforeChange(VIEW.sources, viewWithSyncedCamera.sources);
     const history = getCallsWithHistory(NOTIFYING_STEP.anchorSet);
     await openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
