@@ -35,7 +35,7 @@ const REPLIES: Partial<Platform> = {
 export function createSessionView(sessionId: string, more: Partial<SessionView> = {}): SessionView {
   return {
     session: { id: sessionId, extra: {} },
-    rows: [],
+    sources: [],
     allDevices: [],
     devices: [],
     anchors: [],

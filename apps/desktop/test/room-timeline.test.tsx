@@ -78,10 +78,10 @@ describe("range of the axis", () => {
 
   it("is missing while nothing has a position", () => {
     // Given
-    const rows = view.rows.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null }));
+    const rows = view.sources.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null }));
 
     // Then
-    expect(getAxisRange({ rows, diary: [] })).toBeNull();
+    expect(getAxisRange({ sources: rows, diary: [] })).toBeNull();
   });
 
   it("turns a moment into a fraction of the axis and back", () => {
@@ -197,7 +197,7 @@ describe("tracks of the axis", () => {
 
   it("leaves files without a time off the axis but keeps them with the track of their device", () => {
     // Given
-    const untimedRow = view.rows.find((row) => row.startPlainDateTimeMs === null && row.kind !== "diary")!;
+    const untimedRow = view.sources.find((row) => row.startPlainDateTimeMs === null && row.kind !== "diary")!;
     const track = tracks.find((candidate) => candidate.sources.includes(untimedRow))!;
 
     // Then
@@ -295,7 +295,9 @@ describe("sounds under the playhead", () => {
 
   it("takes audio and video with a length, and nothing else", () => {
     // Then
-    const kinds = new Set(recordings.map((recording) => view.rows.find((row) => row.id === recording.sourceId)!.kind));
+    const kinds = new Set(
+      recordings.map((recording) => view.sources.find((row) => row.id === recording.sourceId)!.kind),
+    );
     expect([...kinds].toSorted()).toEqual(["audio", "video"]);
     expect(findRecordingsAt(recordings, recorder.startPlainDateTimeMs - 1)).not.toContain(recorder);
     expect(findRecordingsAt(recordings, recorder.startPlainDateTimeMs)).toContain(recorder);
@@ -837,10 +839,10 @@ describe("room “Zeitachse”", () => {
 
   it("says so when nothing has a position yet, and leads to “Material”", async () => {
     // Given
-    const rows = view.rows.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null }));
+    const rows = view.sources.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null }));
 
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...view, rows, diary: [] }) });
+    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...view, sources: rows, diary: [] }) });
 
     // Then
     const main = document.querySelector("main")!;

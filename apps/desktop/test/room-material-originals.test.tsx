@@ -16,11 +16,11 @@ import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const createViewWithFile = (id: string, file: SessionView["rows"][number]["file"]): SessionView => ({
+const createViewWithFile = (id: string, file: SessionView["sources"][number]["file"]): SessionView => ({
   ...view,
-  rows: view.rows.map((row) => (row.id === id ? { ...row, file } : row)),
+  sources: view.sources.map((row) => (row.id === id ? { ...row, file } : row)),
 });
-const ALL_THERE: SessionView = { ...view, rows: view.rows.map((row) => ({ ...row, file: "ok" })) };
+const ALL_THERE: SessionView = { ...view, sources: view.sources.map((row) => ({ ...row, file: "ok" })) };
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {

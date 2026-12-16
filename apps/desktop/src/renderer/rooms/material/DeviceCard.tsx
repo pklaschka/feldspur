@@ -57,7 +57,7 @@ export function DeviceCard(props: DeviceCardProps) {
   const { i18n, t } = useLingui();
   const { group, view } = props;
   const { device } = group;
-  const ownRows = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
+  const ownRows = view.sources.filter((row) => row.deviceId === (device?.id ?? null));
   const name =
     device?.label ?? t({ comment: "Heading of the group of files that belong to no device", message: "Ohne Gerät" });
   const [renaming, setRenaming] = useState(false);
@@ -211,7 +211,7 @@ interface FilesProps extends ChoiceProps {
 function Files(props: FilesProps) {
   const { t } = useLingui();
   const { name } = props;
-  const getLabel = (id: string | null) => props.view.rows.find((row) => row.id === id)?.label ?? "";
+  const getLabel = (id: string | null) => props.view.sources.find((row) => row.id === id)?.label ?? "";
   const ids = props.group.shown.map(({ row }) => row.id);
   const chosenCount = ids.filter((id) => props.chosenIds.has(id)).length;
   return (

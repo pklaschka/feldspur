@@ -13,7 +13,7 @@ import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getRow = (id: string) => view.rows.find((candidate) => candidate.id === id)!;
+const getRow = (id: string) => view.sources.find((candidate) => candidate.id === id)!;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -100,7 +100,10 @@ describe("the menu of a file", () => {
 
 describe("entries of a file that act at once", () => {
   it("takes the file out of the session", async () => {
-    const removeSource = vi.fn(async (_id: string) => ({ ...view, rows: view.rows.filter((r) => r.id !== "f14") }));
+    const removeSource = vi.fn(async (_id: string) => ({
+      ...view,
+      sources: view.sources.filter((r) => r.id !== "f14"),
+    }));
     await openRoom({ removeSource });
     await choose("f14", "Aus dem Einsatz nehmen");
     await settle();

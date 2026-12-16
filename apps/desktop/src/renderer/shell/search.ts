@@ -126,7 +126,7 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
   // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per
   // language.
   source: (view) =>
-    view.rows.map((row) => ({
+    view.sources.map((row) => ({
       kind: "source",
       source: row.id,
       plainDateTimeMs: row.startPlainDateTimeMs,
@@ -166,8 +166,8 @@ export function indexSession(view: SessionView, searchWords: SearchWords): Searc
   const built = BUILT.get(view);
   if (built?.language === searchWords.language) return built.index;
   const lookup: Lookup = {
-    label: new Map(view.rows.map((row) => [row.id, row.label])),
-    start: new Map(view.rows.map((row) => [row.id, row.startPlainDateTimeMs])),
+    label: new Map(view.sources.map((row) => [row.id, row.label])),
+    start: new Map(view.sources.map((row) => [row.id, row.startPlainDateTimeMs])),
     words: searchWords,
   };
   const index = Object.values(FIND)

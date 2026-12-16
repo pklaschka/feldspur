@@ -530,7 +530,7 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     session: input.session,
     transcript,
     notes,
-    rows,
+    sources: rows,
     anchors,
     diary,
     context,

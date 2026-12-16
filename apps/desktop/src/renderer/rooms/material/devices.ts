@@ -77,7 +77,7 @@ function fold(files: readonly ListedFile[]): ListedFile[] {
  * @param unfolded Ids of the devices whose folded files are shown.
  */
 export function getDeviceGroups(view: SessionView, filter: FilterId, unfolded: readonly string[]): DeviceGroup[] {
-  const matching = view.rows.filter(FILTERS[filter]);
+  const matching = view.sources.filter(FILTERS[filter]);
   const group = (device: DeviceView | null): DeviceGroup => {
     const files = addParts(matching.filter((row) => row.deviceId === (device?.id ?? null)));
     const folded = filter === "all" ? fold(files) : files;

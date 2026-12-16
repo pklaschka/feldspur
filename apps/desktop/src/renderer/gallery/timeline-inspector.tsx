@@ -48,7 +48,7 @@ function createEvidence(
 /** The session with a video whose place rests on its metadata, with an announced time switched off beside it. */
 export const VIEW_WITH_EVIDENCE: SessionView = {
   ...VIEW,
-  rows: VIEW.rows.map((source) =>
+  sources: VIEW.sources.map((source) =>
     source.id === "v2"
       ? {
           ...source,

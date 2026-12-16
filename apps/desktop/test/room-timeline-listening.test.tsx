@@ -43,7 +43,7 @@ describe("the two recordings of a suggestion", () => {
 
   it("are none when a file has left the session", () => {
     expect(
-      getStereoPair(toStereoPairPoints(PROPOSAL), { rows: VIEW.rows.filter((row) => row.id !== "v3") }),
+      getStereoPair(toStereoPairPoints(PROPOSAL), { sources: VIEW.sources.filter((row) => row.id !== "v3") }),
     ).toBeNull();
   });
 });
@@ -149,7 +149,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     expect(leftPlayer.crossOrigin).toBe("anonymous");
     expect(rightPlayer.crossOrigin).toBe("anonymous");
     // And: the red line stands where the reference starts
-    const { startPlainDateTimeMs } = VIEW.rows.find((row) => row.id === "a1")!;
+    const { startPlainDateTimeMs } = VIEW.sources.find((row) => row.id === "a1")!;
     expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs! + 1_335_000);
   });
 
@@ -462,7 +462,7 @@ describe("listening to a set anchor", () => {
 
   it("is not offered for an anchor that does not tie two recordings", async () => {
     // Given: the photo camera's clock is set by an anchor between a recording and a photo
-    const photo = VIEW.rows.find((row) => row.deviceId === "camera")!;
+    const photo = VIEW.sources.find((row) => row.deviceId === "camera")!;
     const view = { ...VIEW, anchors: [{ ...ANCHOR, b: { sourceId: photo.id, atMediaMs: 0 } }] };
 
     // When

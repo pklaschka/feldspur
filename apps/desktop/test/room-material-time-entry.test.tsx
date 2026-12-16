@@ -13,7 +13,7 @@ import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getRow = (id: string) => view.rows.find((candidate) => candidate.id === id)!;
+const getRow = (id: string) => view.sources.find((candidate) => candidate.id === id)!;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {

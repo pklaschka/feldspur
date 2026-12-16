@@ -137,7 +137,7 @@ describe("choosing files in the list", () => {
 
   it("rolls a file into view that has just come into the list", async () => {
     // Given: a session that shows every file but one
-    const before = { ...view, rows: view.rows.filter((row) => row.id !== "v2") };
+    const before = { ...view, sources: view.sources.filter((row) => row.id !== "v2") };
     const scrolled: string[] = [];
     Element.prototype.scrollIntoView = function (this: Element) {
       scrolled.push(this.id);

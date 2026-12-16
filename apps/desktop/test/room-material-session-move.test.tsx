@@ -38,7 +38,7 @@ const getOtherDayNote = () =>
 
 /** The reply of the main process: the files are gone from this session. */
 const createSessionMoved = (ids: string[]): SessionMoved => ({
-  view: { ...view, rows: view.rows.filter((row) => !ids.includes(row.id)) },
+  view: { ...view, sources: view.sources.filter((row) => !ids.includes(row.id)) },
   project: PROJECT,
   sessionId: "session-2",
 });

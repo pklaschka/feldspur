@@ -25,7 +25,7 @@ import type { ContextView, DiaryEntryView, SourceNoteView, TranscriptView } from
 export interface SessionView {
   session: FieldSession;
   /** All sources, sorted by position on the timeline (without time last). */
-  rows: SourceView[];
+  sources: SourceView[];
   /** All devices, including those without a clock of their own (diary). */
   allDevices: DeviceView[];
   /** Devices with a clock that need to be synced. */

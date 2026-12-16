@@ -37,7 +37,7 @@ export function TimelineRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
   const { data: view } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
   const axisRange = getAxisRange(view);
-  if (!axisRange) return <EmptyTimelineMessage sessionId={sessionId} hasFiles={view.rows.length > 0} />;
+  if (!axisRange) return <EmptyTimelineMessage sessionId={sessionId} hasFiles={view.sources.length > 0} />;
   // A new session starts with its own zoom and scroll position.
   return <TimelineRoomContent key={sessionId} view={view} axisRange={axisRange} />;
 }

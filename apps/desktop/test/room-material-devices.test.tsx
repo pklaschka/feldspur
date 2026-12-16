@@ -80,7 +80,10 @@ describe("the menu of a device", () => {
   });
 
   it("has no menu for the files that belong to no device", async () => {
-    const loose = { ...view, rows: view.rows.map((row) => (row.id === "f12" ? { ...row, deviceId: null } : row)) };
+    const loose = {
+      ...view,
+      sources: view.sources.map((row) => (row.id === "f12" ? { ...row, deviceId: null } : row)),
+    };
     await openRoom({ getSession: async () => loose });
     const last = [...document.querySelectorAll("main section")].at(-1)!;
     expect(last.querySelector("h2")?.textContent).toBe("Ohne Gerät");
@@ -109,7 +112,10 @@ describe("renaming a device", () => {
     // Given: the address points at a file, which was scrolled into view once
     const scrolled = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
     // The marked file's row changes with the step; equal rows the cache would keep as they were.
-    const renamed = { ...view, rows: view.rows.map((row) => (row.id === "f12" ? { ...row, label: "F-012a" } : row)) };
+    const renamed = {
+      ...view,
+      sources: view.sources.map((row) => (row.id === "f12" ? { ...row, label: "F-012a" } : row)),
+    };
     await openApp(`${ROOM}?source=f12`, PROJECT, {
       getSession: async () => view,
       researchers: async () => RESEARCHERS,
@@ -276,7 +282,7 @@ describe("a clock that stood on a wrong day", () => {
   it("is not offered for a device none of whose files has a time", async () => {
     const untimed = {
       ...view,
-      rows: view.rows.map((row) => (row.deviceId === "phone" ? { ...row, startPlainDateTimeMs: null } : row)),
+      sources: view.sources.map((row) => (row.deviceId === "phone" ? { ...row, startPlainDateTimeMs: null } : row)),
     };
     await openRoom({ getSession: async () => untimed });
     await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));
@@ -290,7 +296,7 @@ describe("entries that act at once", () => {
     const removeDevice = vi.fn(async (_id: string) => ({
       ...view,
       allDevices: view.allDevices.filter((device) => device.id !== "phone"),
-      rows: view.rows.filter((row) => row.deviceId !== "phone"),
+      sources: view.sources.filter((row) => row.deviceId !== "phone"),
     }));
     await openRoom({ removeDevice });
     await choose("Gerät aus dem Einsatz nehmen");

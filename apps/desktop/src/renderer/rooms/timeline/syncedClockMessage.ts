@@ -44,7 +44,7 @@ const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 export function getSyncedClockUndoMessageText(
   stepName: string,
   deviceId: string,
-  previousView: Pick<SessionView, "rows">,
+  previousView: Pick<SessionView, "sources">,
   view: SessionView,
   i18n: I18n,
 ): UndoMessageText | null {
@@ -55,7 +55,7 @@ export function getSyncedClockUndoMessageText(
   return {
     stepName,
     lead: formatClockSentence(device.label, aheadOfReferenceMs, i18n),
-    text: formatMovedFilesSentence(findMovedFiles(deviceId, previousView.rows, view.rows), i18n),
+    text: formatMovedFilesSentence(findMovedFiles(deviceId, previousView.sources, view.sources), i18n),
   };
 }
 
@@ -67,7 +67,7 @@ export function getSyncedClockUndoMessageText(
 export function setSyncedClockUndoMessageText(
   stepName: string,
   deviceId: string,
-  previousView: Pick<SessionView, "rows">,
+  previousView: Pick<SessionView, "sources">,
   view: SessionView,
   i18n: I18n,
 ): void {

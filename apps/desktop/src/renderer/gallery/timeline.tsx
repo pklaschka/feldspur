@@ -26,14 +26,14 @@ const PLAYBACK_BUTTON_SELECTOR = 'main button[aria-keyshortcuts="Space"]';
 
 const VIEW_WITHOUT_POSITIONS: SessionView = {
   ...VIEW,
-  rows: VIEW.rows.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
+  sources: VIEW.sources.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
   diary: [],
 };
 
 /** The audio tracks were compared and the phone's matched no other recording. */
 const VIEW_WITHOUT_PROPOSAL: SessionView = {
   ...VIEW,
-  rows: VIEW.rows.map((row) => ({ ...row, hasAudioAnalysis: row.kind === "audio" || row.kind === "video" })),
+  sources: VIEW.sources.map((row) => ({ ...row, hasAudioAnalysis: row.kind === "audio" || row.kind === "video" })),
   proposals: [],
 };
 
@@ -83,7 +83,7 @@ const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
     })),
   ],
   // Its clock goes twelve seconds ahead, so its files lie twelve seconds earlier than before.
-  rows: VIEW.rows.map((row) =>
+  sources: VIEW.sources.map((row) =>
     row.deviceId === "phone" && row.startPlainDateTimeMs !== null && row.endPlainDateTimeMs !== null
       ? {
           ...row,
@@ -148,7 +148,7 @@ const MANY_FILES_DURATION_MS = toMilliseconds({ hours: 8 });
 
 /** The files of one kind for the long day, one after the other from 08:00 on. */
 function createManyFileRows(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] {
-  const templateRow = VIEW.rows.find((row) => row.kind === kind)!;
+  const templateRow = VIEW.sources.find((row) => row.kind === kind)!;
   const { count, deviceId } = MANY_FILES_BY_KIND[kind];
   const stepDurationMs = MANY_FILES_DURATION_MS / count;
   return Array.from({ length: count }, (_, index) => {
@@ -167,7 +167,7 @@ function createManyFileRows(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[]
 /** A long day: 708 files, as the large test project holds them (for measuring and for “Harden”). */
 const VIEW_WITH_MANY_FILES: SessionView = {
   ...VIEW,
-  rows: [...createManyFileRows("video"), ...createManyFileRows("photo"), ...createManyFileRows("audio")],
+  sources: [...createManyFileRows("video"), ...createManyFileRows("photo"), ...createManyFileRows("audio")],
 };
 
 /** The states of the room “Zeitachse”. */

@@ -79,7 +79,7 @@ function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryRes
 
 /** The first changed row that can be shown in the UI (transcript, note, diary, source). */
 function findHistoryTarget(rows: TouchedRow[], view: SessionView): HistoryTarget | null {
-  const known = new Set(view.rows.map((r) => r.id));
+  const known = new Set(view.sources.map((r) => r.id));
   const toStringOrNull = (value: unknown) => (typeof value === "string" ? value : null);
   for (const { table, row } of rows) {
     const sourceId = toStringOrNull(row.source_id);

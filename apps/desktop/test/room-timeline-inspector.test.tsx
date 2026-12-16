@@ -21,7 +21,7 @@ import { findMediaMsAtPlayhead, getTranscriptionOpenTarget } from "../src/render
 import { click, closeApps, fire, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const VIDEO = VIEW_WITH_EVIDENCE.rows.find((source) => source.id === "v2")!;
+const VIDEO = VIEW_WITH_EVIDENCE.sources.find((source) => source.id === "v2")!;
 const [METADATA, SPOKEN] = VIDEO.evidence as [SourceView["evidence"][number], SourceView["evidence"][number]];
 
 describe("what the sidebar says about a file", () => {
@@ -53,8 +53,8 @@ describe("what the sidebar says about a file", () => {
     const followUp: SourceView = { ...VIDEO, basisKind: "follows", continuesSourceId: "v1" };
 
     // Then: it hangs on that video; a recording with its own time hangs on none
-    expect(findBasisFile(followUp, VIEW.rows)?.id).toBe("v1");
-    expect(findBasisFile(VIDEO, VIEW.rows)).toBeNull();
+    expect(findBasisFile(followUp, VIEW.sources)?.id).toBe("v1");
+    expect(findBasisFile(VIDEO, VIEW.sources)).toBeNull();
   });
 });
 
@@ -221,7 +221,10 @@ describe("the sidebar of the selected file", () => {
 
   it("takes the file out of the session from “⋯”, after which the sidebar is gone", async () => {
     // Given: taking out answers with the session without the video
-    const without = { ...VIEW_WITH_EVIDENCE, rows: VIEW_WITH_EVIDENCE.rows.filter((source) => source.id !== "v2") };
+    const without = {
+      ...VIEW_WITH_EVIDENCE,
+      sources: VIEW_WITH_EVIDENCE.sources.filter((source) => source.id !== "v2"),
+    };
     const removeSource = vi.fn().mockResolvedValue(without);
     const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession, removeSource });
 
@@ -241,7 +244,7 @@ describe("the sidebar of the selected file", () => {
 
   it("offers no “Mitschreiben” for a photo", async () => {
     // Given: a photo of the session
-    const photo = VIEW.rows.find((source) => source.kind === "photo")!;
+    const photo = VIEW.sources.find((source) => source.kind === "photo")!;
 
     // When: the address selects it
     await openApp(`${ROOM}?source=${photo.id}`, PROJECT, { getSession: async () => VIEW });
@@ -350,7 +353,7 @@ describe("the sidebar of the selected file", () => {
     // Given: the volume of the video is set by hand, at 0 dB
     const manualView = {
       ...VIEW_WITH_EVIDENCE,
-      rows: VIEW_WITH_EVIDENCE.rows.map((source) =>
+      sources: VIEW_WITH_EVIDENCE.sources.map((source) =>
         source.id === "v2"
           ? {
               ...source,

@@ -54,9 +54,12 @@ export interface StereoPairPoints {
  *
  * @returns `null` when one of the two files is not in the session any more.
  */
-export function getStereoPair({ left, right }: StereoPairPoints, view: Pick<SessionView, "rows">): StereoPair | null {
-  const leftRow = view.rows.find((row) => row.id === left.sourceId);
-  const rightRow = view.rows.find((row) => row.id === right.sourceId);
+export function getStereoPair(
+  { left, right }: StereoPairPoints,
+  view: Pick<SessionView, "sources">,
+): StereoPair | null {
+  const leftRow = view.sources.find((row) => row.id === left.sourceId);
+  const rightRow = view.sources.find((row) => row.id === right.sourceId);
   if (!leftRow || !rightRow) return null;
   const leadInDurationMs = Math.min(LEAD_IN_DURATION_MS, left.atMediaMs, right.atMediaMs);
   return {

@@ -21,12 +21,12 @@ const filter = (position: number) => `main [role="radiogroup"] label:nth-of-type
 const COLLECT_SELECTOR = "[data-dropzone] button";
 /** “Ordner einsammeln…” above the list, after “Originale prüfen”. */
 const COLLECT_MORE_SELECTOR = "[data-dropzone] span > button:nth-of-type(2)";
-const NO_FILES = { ...VIEW, rows: [], allDevices: [], devices: [] };
+const NO_FILES = { ...VIEW, sources: [], allDevices: [], devices: [] };
 /** A long day: 480 files, as many as a busy field day with several cameras brings (for “Harden”: long lists). */
 const MANY_FILES = {
   ...VIEW,
-  rows: Array.from({ length: 480 }, (_, index) => {
-    const row = VIEW.rows[index % VIEW.rows.length]!;
+  sources: Array.from({ length: 480 }, (_, index) => {
+    const row = VIEW.sources[index % VIEW.sources.length]!;
     return { ...row, id: `${row.id}-${index}`, label: `${row.label}-${index}`, fileName: `${index}-${row.fileName}` };
   }),
 };

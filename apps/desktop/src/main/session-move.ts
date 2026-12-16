@@ -40,7 +40,7 @@ function findEarliestDay(
   movedIds: ReadonlySet<string>,
   fallback: string,
 ): string {
-  const starts = getSessionView(store, sessionId).rows.flatMap((row) =>
+  const starts = getSessionView(store, sessionId).sources.flatMap((row) =>
     movedIds.has(row.id) && row.startPlainDateTimeMs !== null ? [row.startPlainDateTimeMs] : [],
   );
   return starts.length > 0 ? toPlainDateString(Math.min(...starts)) : fallback;

@@ -61,8 +61,8 @@ export function isRecording(source: SourceView): boolean {
  * The files of a device in which the first point can be shown: those that lie on the axis by the device's clock, in the
  * order of the axis. Further images of a page do not count.
  */
-export function findDeviceClockFiles(view: Pick<SessionView, "rows">, deviceId: string): SourceView[] {
-  return view.rows
+export function findDeviceClockFiles(view: Pick<SessionView, "sources">, deviceId: string): SourceView[] {
+  return view.sources
     .filter((source) => source.deviceId === deviceId && source.hasDeviceClock && source.partOf === null)
     .filter((source) => source.startPlainDateTimeMs !== null)
     .sort((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0));
@@ -72,13 +72,16 @@ export function findDeviceClockFiles(view: Pick<SessionView, "rows">, deviceId: 
  * The recordings in which the same moment can be found with a known time: those of other devices whose clock is the
  * reference or already synced, in the order of the axis.
  */
-export function findReferenceRecordings(view: Pick<SessionView, "rows" | "devices">, deviceId: string): SourceView[] {
+export function findReferenceRecordings(
+  view: Pick<SessionView, "sources" | "devices">,
+  deviceId: string,
+): SourceView[] {
   const syncedDeviceIds = new Set(
     view.devices
       .filter((device) => device.id !== deviceId && (device.isReference || device.offsetMs !== null))
       .map((device) => device.id),
   );
-  return view.rows
+  return view.sources
     .filter((source) => isRecording(source) && source.deviceId !== null && syncedDeviceIds.has(source.deviceId))
     .filter((source) => source.startPlainDateTimeMs !== null)
     .sort((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0));

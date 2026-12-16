@@ -45,7 +45,7 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
   if (deviceClockState.kind === "proposed")
     return <ProposedBasis deviceClockState={deviceClockState} proposal={proposal} />;
   if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} view={view} />;
-  const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
+  const ownSourceIds = new Set(view.sources.filter((row) => row.deviceId === device.id).map((row) => row.id));
   const anchors = view.anchors.filter(
     (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
   );
@@ -181,9 +181,9 @@ function NoProposal() {
  * each file with its point (“A-01 bei 6:10 = V-02 bei 0:00”).
  */
 function AnchorSentence({ anchor, view }: { anchor: AnchorView; view: SessionView }) {
-  const rowA = view.rows.find((row) => row.id === anchor.a.sourceId);
+  const rowA = view.sources.find((row) => row.id === anchor.a.sourceId);
   const labelA = rowA?.label ?? "?";
-  const labelB = view.rows.find((row) => row.id === anchor.b.sourceId)?.label ?? "?";
+  const labelB = view.sources.find((row) => row.id === anchor.b.sourceId)?.label ?? "?";
   if (rowA?.startPlainDateTimeMs != null) {
     const plainTimeString = toPlainTimeString(rowA.startPlainDateTimeMs + anchor.a.atMediaMs);
     return (

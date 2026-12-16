@@ -21,7 +21,7 @@ const WORDS = {
 
 // Made-up example, no research data.
 const view = {
-  rows: [
+  sources: [
     {
       id: "a1",
       label: "A-01",

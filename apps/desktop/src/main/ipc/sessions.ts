@@ -140,8 +140,8 @@ export function registerSessionsIpc(): void {
       added: importResult.sources.length,
       // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
       // has.
-      found: tallyRows(view.rows, addedIds),
-      otherDays: findOtherDays(view.rows, addedIds, view.session.date),
+      found: tallyRows(view.sources, addedIds),
+      otherDays: findOtherDays(view.sources, addedIds, view.session.date),
       duplicates: importResult.duplicates.length - relinked,
       relinked,
       warnings: plan.flatMap((c) => c.warnings.map((kind) => ({ fileName: c.fileName, kind }))),

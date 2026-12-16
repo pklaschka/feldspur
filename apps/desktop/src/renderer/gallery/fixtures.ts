@@ -64,7 +64,7 @@ export const VIEW = {
   session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
   diaryLookbackMin: 15,
   analyzedCount: SOURCES.filter((row) => row.kind === "audio" || row.kind === "video").length,
-  rows: SOURCES,
+  sources: SOURCES,
   allDevices: DEVICES,
   devices: DEVICES.filter((device) => device.kind !== "diary"),
   anchors: ANCHORS,

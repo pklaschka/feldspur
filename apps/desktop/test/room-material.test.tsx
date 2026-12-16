@@ -22,7 +22,7 @@ const getLabels = (group: { shown: { row: { label: string } }[] }) => group.show
 describe("filters of the list", () => {
   it("count the files each filter lets through", () => {
     // When
-    const counts = filterCounts(view.rows);
+    const counts = filterCounts(view.sources);
 
     // Then
     expect(counts).toMatchObject({ all: 24, video: 5, audio: 2, photo: 14, diary: 3, untimed: 1, originalMissing: 2 });
@@ -30,7 +30,7 @@ describe("filters of the list", () => {
 
   it("offer only filters that have a file, and the chosen one even when it ran empty", () => {
     // Given
-    const counts = filterCounts(view.rows);
+    const counts = filterCounts(view.sources);
 
     // Then
     expect(getOfferedFilters(counts, "all")).not.toContain("originalChanged");
@@ -86,7 +86,10 @@ describe("devices of the list", () => {
 
   it("gathers files that belong to no device in a last group", () => {
     // Given
-    const loose = { ...view, rows: view.rows.map((row) => (row.label === "A-02" ? { ...row, deviceId: null } : row)) };
+    const loose = {
+      ...view,
+      sources: view.sources.map((row) => (row.label === "A-02" ? { ...row, deviceId: null } : row)),
+    };
 
     // When
     const last = getDeviceGroups(loose, "all", []).at(-1)!;
@@ -110,7 +113,7 @@ describe("a device's head", () => {
 
   it("counts the device's files per kind and sums the length of its recordings", () => {
     // Given
-    const phone = view.rows.filter((row) => row.deviceId === getDevice("Handy Testperson A").id);
+    const phone = view.sources.filter((row) => row.deviceId === getDevice("Handy Testperson A").id);
 
     // When
     const tally = getDeviceTally(phone);
@@ -125,7 +128,7 @@ describe("a device's head", () => {
 });
 
 describe("the further time evidence of a file", () => {
-  const row = VIEW.rows.find((source) => source.id === "v5")!;
+  const row = VIEW.sources.find((source) => source.id === "v5")!;
   const getEvidence = (kind: string, chosen = false, enabled = true) => ({
     ...row.evidence[0]!,
     kind,

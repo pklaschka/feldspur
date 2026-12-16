@@ -29,7 +29,7 @@ export function FileDialogs(props: { view: SessionView }) {
   const shownDialog = material.useValue((state) => state.shownFileDialog);
   const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   // A file that is gone (undo in another window, a removed device) closes its dialog by not being found.
-  const rows = view.rows.filter((candidate) => shownDialog?.sourceIds.includes(candidate.id));
+  const rows = view.sources.filter((candidate) => shownDialog?.sourceIds.includes(candidate.id));
   const row = rows[0];
   const dialogKind = row ? shownDialog?.kind : undefined;
   const fileLabel = row?.label ?? "";

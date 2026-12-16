@@ -18,14 +18,14 @@ import { click, closeApps, getToasts, openApp } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const PROPOSAL = VIEW.proposals[0]!;
-const PHONE_FILES = VIEW.rows.filter((row) => row.deviceId === "phone" && row.startPlainDateTimeMs !== null);
+const PHONE_FILES = VIEW.sources.filter((row) => row.deviceId === "phone" && row.startPlainDateTimeMs !== null);
 /** The session once the phone's suggestion is accepted: its clock goes 0:12 ahead, so its files lie 0:12 earlier. */
 const VIEW_WITH_SYNCED_PHONE: SessionView = {
   ...VIEW,
   devices: VIEW.devices.map((device) =>
     device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device,
   ),
-  rows: VIEW.rows.map((row) =>
+  sources: VIEW.sources.map((row) =>
     row.deviceId === "phone" && row.startPlainDateTimeMs !== null
       ? { ...row, startPlainDateTimeMs: row.startPlainDateTimeMs - 12_000 }
       : row,
@@ -58,7 +58,7 @@ describe("the sentences after a clock was synced", () => {
     const moved = rows.map((row) => ({ ...row, startPlainDateTimeMs: row.startPlainDateTimeMs! + 63_000 }));
 
     // When
-    const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
+    const message = getMessage({ ...VIEW, sources: rows }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
 
     // Then
     expect(message.text).toBe("1 Video und 2 Fotos liegen jetzt 1:03 Min. später.");
@@ -79,7 +79,7 @@ describe("the sentences after a clock was synced", () => {
     }));
 
     // When
-    const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
+    const message = getMessage({ ...VIEW, sources: rows }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
 
     // Then
     expect(message.text).toBe(expectedText);
@@ -96,7 +96,7 @@ describe("the sentences after a clock was synced", () => {
     const moved = rows.map((row) => ({ ...row, startPlainDateTimeMs: row.startPlainDateTimeMs! - 12_000 }));
 
     // When
-    const message = getMessage({ ...VIEW, rows }, { ...VIEW_WITH_SYNCED_PHONE, rows: moved })!;
+    const message = getMessage({ ...VIEW, sources: rows }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
 
     // Then
     expect(message.text).toBe("1 Tagebuchscan und 2 Dateien liegen jetzt 0:12 Min. früher.");

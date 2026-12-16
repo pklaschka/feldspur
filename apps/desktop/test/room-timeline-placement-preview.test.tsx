@@ -31,7 +31,7 @@ const AFTER_ACCEPTING: SessionView = {
   ...VIEW,
   devices: VIEW.devices.map(withSyncedPhone),
   allDevices: VIEW.allDevices.map(withSyncedPhone),
-  rows: VIEW.rows.map((row) =>
+  sources: VIEW.sources.map((row) =>
     row.deviceId === "phone" && row.startPlainDateTimeMs !== null
       ? {
           ...row,
@@ -118,7 +118,7 @@ describe("what a track shows of the anchor that is being set", () => {
     };
     const viewWithHandTime: SessionView = {
       ...VIEW,
-      rows: VIEW.rows.map((row) =>
+      sources: VIEW.sources.map((row) =>
         row.id === FIRST_PHOTO.source.id ? { ...row, evidence: [handTimedEvidence] } : row,
       ),
     };
@@ -163,7 +163,7 @@ describe("what a track shows of the anchor that is being set", () => {
 
 describe("what a track shows right after its clock was synced", () => {
   const previousStartBySourceId = new Map(
-    VIEW.rows.flatMap((row) => (row.startPlainDateTimeMs === null ? [] : [[row.id, row.startPlainDateTimeMs]])),
+    VIEW.sources.flatMap((row) => (row.startPlainDateTimeMs === null ? [] : [[row.id, row.startPlainDateTimeMs]])),
   );
   const tracksAfterAccepting = getTracks(AFTER_ACCEPTING, RANGE);
   const phoneTrackAfterAccepting = tracksAfterAccepting.find((track) => track.device?.id === "phone")!;
@@ -189,7 +189,7 @@ describe("what a track shows right after its clock was synced", () => {
     expect(getJustSyncedPlacementPreview(phoneTrackAfterAccepting, RANGE, [], previousStartBySourceId)).toBeNull();
     expect(getJustSyncedPlacementPreview(PHONE_TRACK, RANGE, ["phone"], previousStartBySourceId)).toBeNull();
     const startAfterAcceptingBySourceId = new Map(
-      AFTER_ACCEPTING.rows.flatMap((row) =>
+      AFTER_ACCEPTING.sources.flatMap((row) =>
         row.startPlainDateTimeMs === null ? [] : [[row.id, row.startPlainDateTimeMs]],
       ),
     );

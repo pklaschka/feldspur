@@ -287,7 +287,7 @@ describe("fine alignment in the task panel", () => {
 
   it("offers fine alignment in the menu of a clock only for an anchor between two recordings", async () => {
     // Given: the photo camera's clock is set by an anchor between a recording and a photo
-    const photo = VIEW.rows.find((row) => row.deviceId === "camera")!;
+    const photo = VIEW.sources.find((row) => row.deviceId === "camera")!;
     const photoAnchor = createAnchor({ b: { sourceId: photo.id, atMediaMs: 0 } });
 
     // When

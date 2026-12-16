@@ -42,7 +42,7 @@ export interface ShownPlace {
  * @returns The place, or `null` if the spot is not in the open session (the history spans the whole project).
  */
 export function placeOfTarget(target: HistoryTarget | null, view: SessionView | null): ShownPlace | null {
-  if (!target || !view?.rows.some((row) => row.id === target.sourceId)) return null;
+  if (!target || !view?.sources.some((row) => row.id === target.sourceId)) return null;
   const room = getRoom(target.kind);
   // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`).
   if (target.kind === "diary") return { room, search: { entry: target.entryId } };

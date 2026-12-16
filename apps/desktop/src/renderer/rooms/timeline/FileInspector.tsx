@@ -78,7 +78,7 @@ export function FileInspector({ source, view, onClose, onRemoved }: FileInspecto
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>
       </Caption>
-      <FilePlacement source={source} sources={view.rows} />
+      <FilePlacement source={source} sources={view.sources} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: everything that names a time for the file">Zeitbelege</Trans>
       </Caption>

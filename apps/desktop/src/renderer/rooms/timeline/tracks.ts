@@ -132,7 +132,7 @@ export function getTracks(view: SessionView, axisRange: AxisRange): Track[] {
     (a, b) => Number(b.isReference) - Number(a.isReference) || TRACK_RANK_BY_KIND[a.kind] - TRACK_RANK_BY_KIND[b.kind],
   );
   const getTrack = (device: DeviceView | null): Track => {
-    const sources = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
+    const sources = view.sources.filter((row) => row.deviceId === (device?.id ?? null));
     const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
     const timelineItems = [...fileItems, ...getDiaryItems(sources, view.diary, axisRange)];
     return {
@@ -154,10 +154,10 @@ export function getTracks(view: SessionView, axisRange: AxisRange): Track[] {
  */
 function getTracksWithAnchorPointPlacements(
   tracks: readonly Track[],
-  view: Pick<SessionView, "rows" | "anchors">,
+  view: Pick<SessionView, "sources" | "anchors">,
   axisRange: AxisRange,
 ): Track[] {
-  const findFileLabel = (sourceId: string) => view.rows.find((row) => row.id === sourceId)?.label ?? "?";
+  const findFileLabel = (sourceId: string) => view.sources.find((row) => row.id === sourceId)?.label ?? "?";
   const findAnchorPointOnTracks = (anchor: AnchorView, pointName: "a" | "b") => {
     const point = anchor[pointName];
     for (const [trackIndex, track] of tracks.entries()) {

@@ -39,7 +39,7 @@ const AUDIO_TRACK_KINDS: ReadonlySet<SourceView["kind"]> = new Set(["audio", "vi
  * Vorschlag”: before the search, or while some of its recordings wait for it, nothing is known yet.
  */
 export function hasFruitlessAnalysis(device: DeviceView, view: SessionView): boolean {
-  const audioTrackSources = view.rows.filter(
+  const audioTrackSources = view.sources.filter(
     (source) => source.deviceId === device.id && AUDIO_TRACK_KINDS.has(source.kind),
   );
   return audioTrackSources.length > 0 && audioTrackSources.every((source) => source.hasAudioAnalysis);

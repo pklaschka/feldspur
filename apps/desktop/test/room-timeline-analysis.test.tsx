@@ -20,7 +20,7 @@ const BEFORE_SEARCH: SessionView = { ...VIEW, proposals: [] };
 /** The session after a search that matched nothing: every audio track is compared. */
 const WITHOUT_MATCH: SessionView = {
   ...BEFORE_SEARCH,
-  rows: VIEW.rows.map((row) => ({ ...row, hasAudioAnalysis: row.kind === "audio" || row.kind === "video" })),
+  sources: VIEW.sources.map((row) => ({ ...row, hasAudioAnalysis: row.kind === "audio" || row.kind === "video" })),
 };
 
 /** An app whose main process compares audio tracks until the test lets the search end. */

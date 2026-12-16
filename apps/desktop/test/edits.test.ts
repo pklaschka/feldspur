@@ -101,7 +101,7 @@ function seed() {
   return { session, cam, audio, video, photo };
 }
 
-const getRow = (sessionId: string, id: string) => getSessionView(store, sessionId).rows.find((r) => r.id === id)!;
+const getRow = (sessionId: string, id: string) => getSessionView(store, sessionId).sources.find((r) => r.id === id)!;
 
 describe("checking positions", () => {
   it("remove a device's confirmations all at once", () => {
@@ -265,7 +265,7 @@ describe("Times by hand", () => {
     const deviceRow = view.devices.find((x) => x.id === cam.id)!;
     expect(deviceRow.offsetBasis).toBe("spoken");
     expect(deviceRow.offsetMs).toBe(167_000);
-    expect(toPlainTimeString(view.rows.find((r) => r.id === video.id)!.startPlainDateTimeMs!)).toBe("10:16:00");
+    expect(toPlainTimeString(view.sources.find((r) => r.id === video.id)!.startPlainDateTimeMs!)).toBe("10:16:00");
   });
 
   it("a time by hand in one clip sets the device's clock, the other clips follow", () => {
@@ -306,7 +306,7 @@ describe("Times by hand", () => {
     const view = getSessionView(store, session.id);
     const deviceRow = view.devices.find((x) => x.id === cam.id)!;
     expect(deviceRow).toMatchObject({ offsetBasis: "manual", offsetMs: 167_000 });
-    expect(toPlainTimeString(view.rows.find((r) => r.id === second.id)!.startPlainDateTimeMs!)).toBe("10:40:10");
+    expect(toPlainTimeString(view.sources.find((r) => r.id === second.id)!.startPlainDateTimeMs!)).toBe("10:40:10");
   });
 
   it("device sync by hand only with a device clock and not on the reference device", () => {

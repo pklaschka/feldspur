@@ -61,7 +61,8 @@ function seed() {
   return { session, device: device! };
 }
 
-const getStarts = (sessionId: string) => getSessionView(store, sessionId).rows.map((row) => row.startPlainDateTimeMs!);
+const getStarts = (sessionId: string) =>
+  getSessionView(store, sessionId).sources.map((row) => row.startPlainDateTimeMs!);
 const getStamps = (sessionId: string) =>
   store.listEvidence(sessionId).filter((e) => e.raw.startsWith("creation_time="));
 
@@ -95,7 +96,9 @@ describe("setDeviceDateShift", () => {
       detail: "",
     });
     setDeviceDateShift(store, device.id, 5);
-    expect(getSessionView(store, session.id).rows.find((row) => row.id === source!.id)!.startPlainDateTimeMs).toBe(at);
+    expect(getSessionView(store, session.id).sources.find((row) => row.id === source!.id)!.startPlainDateTimeMs).toBe(
+      at,
+    );
   });
 
   it("refuses half days and more than a century", () => {

@@ -69,7 +69,7 @@ describe("Typing up the diary", () => {
     expect(toPlainTimeString(second!.window!.fromPlainDateTimeMs)).toBe("14:08:00"); // 15 Min. Standard
     expect(second!.shortText).toBe("Streit am Käsestand");
     // Then: the page stands from the first to the last noted-at time
-    const page = view.rows.find((r) => r.id === p1.id)!;
+    const page = view.sources.find((r) => r.id === p1.id)!;
     expect(toPlainTimeString(page.startPlainDateTimeMs!)).toBe("14:05:00");
     expect(toPlainTimeString(page.endPlainDateTimeMs!)).toBe("14:23:00");
   });
@@ -83,7 +83,7 @@ describe("Typing up the diary", () => {
     // Then: it names both pages, and page 2 also lies on the axis
     const view = getSessionView(store, session.id);
     expect(view.diary[0]!.regions.map((r) => r.pageLabel)).toEqual(["T-01", "T-02"]);
-    expect(view.rows.find((r) => r.id === p2.id)!.startPlainDateTimeMs).not.toBeNull();
+    expect(view.sources.find((r) => r.id === p2.id)!.startPlainDateTimeMs).not.toBeNull();
     // When: a frame is removed, one remains; if that is gone too, then the whole entry
     removeRegion(store, entry.id, 1);
     expect(getSessionView(store, session.id).diary[0]!.regions).toHaveLength(1);
@@ -109,7 +109,7 @@ describe("Typing up the diary", () => {
       [right.id, "T-01 · S. 12"],
       [next.id, "T-02 · S. 13"],
     ]);
-    expect(view.rows.find((r) => r.id === p1.id)).toMatchObject({ firstPage: 11, pageSpread: true });
+    expect(view.sources.find((r) => r.id === p1.id)).toMatchObject({ firstPage: 11, pageSpread: true });
     // When: the numbering is removed, short label and half remain
     setPageNumbering(store, [{ sourceId: p1.id, firstPage: null, spread: true }]);
     expect(getSessionView(store, session.id).diary[1]!.regions[0]!.pageLabel).toBe("T-01 rechts");

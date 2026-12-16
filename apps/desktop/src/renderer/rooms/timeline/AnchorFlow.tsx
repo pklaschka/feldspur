@@ -98,7 +98,7 @@ type AnchorChange = (platform: Platform) => Promise<SessionView>;
 function AnchorFlowBody(props: {
   view: SessionView;
   device: DeviceView;
-  files: readonly SessionView["rows"][number][];
+  files: readonly SessionView["sources"][number][];
   deviceClockPoint: AnchorPoint;
   onDeviceClockPointChange: (deviceClockPoint: AnchorPoint) => void;
   note: string;

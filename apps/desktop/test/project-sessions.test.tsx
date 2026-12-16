@@ -30,7 +30,7 @@ const PROJECT = createProjectWith(S1, S2);
 const createView = (of: ReturnType<typeof createProjectSession>, extra: Record<string, string> = {}) =>
   ({
     session: { ...of, extra },
-    rows: [],
+    sources: [],
     diary: [],
     diaryLookbackMin: 30,
     projectDataset: {},

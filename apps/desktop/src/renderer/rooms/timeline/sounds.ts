@@ -30,8 +30,8 @@ export interface Sound {
 const MAX_DRIFT_SECONDS = 0.25;
 
 /** The session's recordings that can sound: audio and video with a start and an end on the axis. */
-export function getPlayableRecordings(view: Pick<SessionView, "rows">): PlayableRecording[] {
-  return view.rows.flatMap((row) => {
+export function getPlayableRecordings(view: Pick<SessionView, "sources">): PlayableRecording[] {
+  return view.sources.flatMap((row) => {
     const isRecording = row.kind === "audio" || row.kind === "video";
     if (!isRecording || row.startPlainDateTimeMs === null || row.endPlainDateTimeMs === null) return [];
     const { startPlainDateTimeMs, endPlainDateTimeMs } = row;

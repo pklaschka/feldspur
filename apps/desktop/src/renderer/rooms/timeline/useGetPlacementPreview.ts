@@ -18,7 +18,7 @@ import { usePreviousPlacements } from "./usePreviousPlacements.ts";
 export function useGetPlacementPreview(view: SessionView, axisRange: AxisRange) {
   const pendingAnchor = timeline.useValue((state) => state.pendingAnchor);
   const justSyncedDeviceIds = timeline.useValue((state) => state.justSyncedDeviceIds);
-  const previousStartBySourceId = usePreviousPlacements(view.rows);
+  const previousStartBySourceId = usePreviousPlacements(view.sources);
   return (track: Track): TrackPlacementPreview | null =>
     getPendingAnchorPlacementPreview(track, axisRange, pendingAnchor) ??
     getJustSyncedPlacementPreview(track, axisRange, justSyncedDeviceIds, previousStartBySourceId);

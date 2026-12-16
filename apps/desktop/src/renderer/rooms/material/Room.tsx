@@ -63,7 +63,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   useCommand(MATERIAL_COMMANDS.checkOriginals, fileCheck.startCheck, !fileCheck.isBusy);
   useCommand(MATERIAL_COMMANDS.searchOriginals, fileCheck.startSearch, !fileCheck.isBusy);
   const runningHere = running?.sessionId === sessionId ? running : null;
-  const isEmpty = view.rows.length === 0;
+  const isEmpty = view.sources.length === 0;
   // Files that left the session in the meantime (undo, another step) are no longer chosen.
   const chosenIds = material.useValue((state) => state.chosenIds);
   const chosenFiles = getChosenRows(view, chosenIds);
@@ -76,13 +76,13 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
             <SelectionBar rows={chosenFiles} view={view} />
           </div>
         )}
-        {!isEmpty && <ListToolbar rows={view.rows} isCovered={isChoosing} />}
+        {!isEmpty && <ListToolbar rows={view.sources} isCovered={isChoosing} />}
         {runningHere && <Collecting running={runningHere} onCancel={cancel} />}
         {collected && (
           <Collected
             collected={collected}
             sessionDate={view.session.date}
-            presentIds={new Set(view.rows.map((row) => row.id))}
+            presentIds={new Set(view.sources.map((row) => row.id))}
             onClose={() => setCollected(client, sessionId, null)}
             onKeepDay={(day) => keepOtherDay(client, sessionId, day.date)}
             onRetry={(paths) => start(sessionId, paths)}
@@ -97,7 +97,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
         {fileCheck.activeRun && <RunningFileCheck activeRun={fileCheck.activeRun} />}
         {!isEmpty && (
           <FileCheckNote
-            rows={view.rows}
+            rows={view.sources}
             outcome={fileCheck.outcome}
             onDismiss={fileCheck.dismissOutcome}
             busy={fileCheck.isBusy}
@@ -114,7 +114,7 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
  * the bar of chosen files lies over it (`isCovered`); it keeps its place, unseen and out of reach, so the list below
  * does not move (`Room.module.css`).
  */
-function ListToolbar(props: { rows: SessionView["rows"]; isCovered: boolean }) {
+function ListToolbar(props: { rows: SessionView["sources"]; isCovered: boolean }) {
   return (
     <div className={styles.tools} data-covered={props.isCovered || undefined} inert={props.isCovered}>
       <Filters counts={filterCounts(props.rows)} />
@@ -133,7 +133,7 @@ function Devices({ view }: { view: SessionView }) {
   const filter = material.useValue((state) => state.filter);
   const unfoldedDeviceIds = material.useValue((state) => state.unfoldedDeviceIds);
   const { source } = useSearch({ strict: false });
-  const pointedAt = view.rows.find((row) => row.id === source);
+  const pointedAt = view.sources.find((row) => row.id === source);
   // The file the address points at must not be folded away.
   const shownDeviceIds = pointedAt?.deviceId ? [...unfoldedDeviceIds, pointedAt.deviceId] : unfoldedDeviceIds;
   const groups = getDeviceGroups(view, pointedAt ? "all" : filter, shownDeviceIds);
@@ -150,7 +150,7 @@ function Devices({ view }: { view: SessionView }) {
       onSuccess: () => material.send({ type: "chooseNone" }),
       onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
     });
-  useScrollToNewFile(view.session.id, shownOrder, view.rows);
+  useScrollToNewFile(view.session.id, shownOrder, view.sources);
   useScrollToPointedFile(pointedAt?.id);
   return (
     <>

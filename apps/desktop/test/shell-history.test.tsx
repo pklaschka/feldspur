@@ -16,7 +16,7 @@ const project = {
   name: "Feldforschung",
   sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
 } as ProjectInfo;
-const view = createSessionView("s1", { rows: [{ id: "a1" }] as SessionView["rows"] });
+const view = createSessionView("s1", { sources: [{ id: "a1" }] as SessionView["sources"] });
 const createState = (undo: string | null, redo: string | null = null, serial = 1) => ({ undo, redo, serial });
 const createHistoryResult = (label: string | null, more: Partial<HistoryResult> = {}): HistoryResult => ({
   label,

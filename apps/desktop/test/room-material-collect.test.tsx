@@ -15,7 +15,7 @@ import { formatCollectedText } from "../src/renderer/rooms/material/collectText.
 import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
-const NO_FILES: SessionView = { ...view, rows: [], allDevices: [], devices: [] };
+const NO_FILES: SessionView = { ...view, sources: [], allDevices: [], devices: [] };
 const ROOM = `/session/${SESSION_ID}/material`;
 const TALLY = {
   kinds: { video: 1, photo: 4 },

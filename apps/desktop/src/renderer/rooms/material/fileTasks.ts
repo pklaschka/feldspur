@@ -16,7 +16,7 @@ export const isRecording = (row: SourceView) => RECORDING.has(row.kind);
 
 /** The pages an image can be a further image of: other images that are not themselves a further image. */
 export function getPages(row: SourceView, view: SessionView): SourceView[] {
-  return view.rows.filter((other) => other.id !== row.id && isImage(other) && !other.partOf);
+  return view.sources.filter((other) => other.id !== row.id && isImage(other) && !other.partOf);
 }
 
 /**
@@ -24,8 +24,8 @@ export function getPages(row: SourceView, view: SessionView): SourceView[] {
  * device first (a recorder splits its own files).
  */
 export function getPredecessors(row: SourceView, view: SessionView): SourceView[] {
-  const taken = new Set(view.rows.map((other) => other.continuesSourceId));
-  return view.rows
+  const taken = new Set(view.sources.map((other) => other.continuesSourceId));
+  return view.sources
     .filter((other) => other.id !== row.id && isRecording(other) && other.durationMs !== null && !taken.has(other.id))
     .toSorted((a, b) => Number(b.deviceId === row.deviceId) - Number(a.deviceId === row.deviceId));
 }
@@ -74,7 +74,7 @@ export function getTimedNeighbours(
   view: SessionView,
 ): { before: SourceView | null; after: SourceView | null } {
   const hasTime = (other: SourceView) => other.startPlainDateTimeMs !== null && other.status !== "context";
-  const sameDeviceFiles = view.rows
+  const sameDeviceFiles = view.sources
     .filter((other) => other.deviceId === row.deviceId && (other.id === row.id || hasTime(other)))
     .toSorted((a, b) => BY_NAME.compare(a.fileName, b.fileName));
   const ownIndex = sameDeviceFiles.findIndex((other) => other.id === row.id);
@@ -84,7 +84,7 @@ export function getTimedNeighbours(
 /** The chosen files that are still in the session, in the order of the list. */
 export function getChosenRows(view: SessionView, chosen: readonly string[]): SourceView[] {
   const ids = new Set(chosen);
-  return view.rows.filter((row) => ids.has(row.id));
+  return view.sources.filter((row) => ids.has(row.id));
 }
 
 /**
