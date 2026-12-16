@@ -42,12 +42,12 @@ const createViewWithVolume = (sourceId: string, volume: VolumeView): SessionView
 });
 
 /** A measurement that ends when the test says so. */
-function holdMeasurement(): { promise: Promise<SessionView>; resolve: (view: SessionView) => void } {
-  let resolve: (view: SessionView) => void = () => {};
+function holdMeasurement(): { promise: Promise<SessionView>; resolve: (sessionView: SessionView) => void } {
+  let resolve: (sessionView: SessionView) => void = () => {};
   const promise = new Promise<SessionView>((resolvePromise) => {
     resolve = resolvePromise;
   });
-  return { promise, resolve: (view) => resolve(view) };
+  return { promise, resolve: (sessionView) => resolve(sessionView) };
 }
 
 describe("the volume a recording sounds with in the app", () => {
