@@ -5,11 +5,13 @@
  * Used when entering times by hand and setting anchors (`edits.ts`, `anchors.ts`) and by the diary (`diary.ts`,
  * `ipc/review.ts`).
  */
-import { createPlainDateTimeMs, resolveTimeline, type Id, type ProjectStore } from "@feldspur/core";
+import { resolveTimeline, type Id, type ProjectStore } from "@feldspur/core";
 import {
   getPlainDateTimeMsNear,
   getRecordingsPlainDateTimeRange,
+  toMilliseconds,
   type PlacedFile,
+  type PlainDateTimeMs,
   type PlainDateTimeRange,
 } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
@@ -37,17 +39,6 @@ export function parsePlainTimeString(plainTimeString: string, options: { seconds
   return Temporal.PlainTime.from({ hour, minute, second });
 }
 
-/** "10:15", "10:15:30", "10.15" → date and time at the session's place on the session's day (`PlainDateTimeMs`). */
-export function parsePlainTimeStringOnDate(
-  plainDateString: string,
-  plainTimeString: string,
-  options: { seconds?: boolean } = {},
-): number {
-  const plainTime = parsePlainTimeString(plainTimeString, options);
-  const [year, month, day] = plainDateString.split("-").map(Number) as [number, number, number];
-  return createPlainDateTimeMs(year, month, day, plainTime.hour, plainTime.minute, plainTime.second);
-}
-
 /**
  * Assign a time of day without a date to the matching day (`getPlainDateTimeMsNear`, the rule the UI follows too):
  * if a session runs past midnight, “00:02” usually means the next day.
@@ -55,17 +46,21 @@ export function parsePlainTimeStringOnDate(
 export function parsePlainTimeStringNear(
   plainDateString: string,
   plainTimeString: string,
-  near: PlainDateTimeRange | null,
+  nearPlainDateTimeRange: PlainDateTimeRange | null,
   options: { seconds?: boolean } = {},
-): number {
-  return getPlainDateTimeMsNear(plainDateString, parsePlainTimeString(plainTimeString, options), near);
+): PlainDateTimeMs {
+  return getPlainDateTimeMsNear(
+    plainDateString,
+    parsePlainTimeString(plainTimeString, options),
+    nearPlainDateTimeRange,
+  );
 }
 
 /**
  * Span of a session's recordings (audio, video, photos) by their current position; diary pages do not count because
  * their position depends on times entered by hand. `null` as long as nothing is placed.
  */
-export function getSessionTimeRange(store: ProjectStore, sessionId: Id): PlainDateTimeRange | null {
+export function getSessionPlainDateTimeRange(store: ProjectStore, sessionId: Id): PlainDateTimeRange | null {
   return getRecordingsPlainDateTimeRange(getPlacedFiles(store, sessionId));
 }
 
@@ -84,16 +79,24 @@ export function getPlacedFiles(store: ProjectStore, sessionId: Id): (PlacedFile 
   });
 }
 
-/** Point in a recording: "3:20", "1:03:20", "320" (= 3:20), "45" (seconds), "12,5", empty = start. */
-export function parseMediaPos(text: string): number {
-  const normalized = text.trim().replace(",", ".");
+/** One second, to turn the seconds of a typed point (with a fraction) into milliseconds. */
+const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
+
+/**
+ * A point in a recording as typed: "3:20", "1:03:20", "320" (= 3:20), "45" (seconds), "12,5", empty = start.
+ *
+ * @returns The point in ms from the start of the file (`…MediaMs`).
+ */
+export function parseMediaPosition(mediaPosition: string): number {
+  const normalized = mediaPosition.trim().replace(",", ".");
   if (!normalized) return 0;
-  const digits = parseDigitsDurationMs(normalized);
-  if (digits === null) throw E.positionSeconds({ given: text });
-  if (digits !== undefined) return digits;
+  const digitsAtMediaMs = parseDigitsDurationMs(normalized);
+  if (digitsAtMediaMs === null) throw E.positionSeconds({ given: mediaPosition });
+  if (digitsAtMediaMs !== undefined) return digitsAtMediaMs;
   const match = /^(?:(\d+):)?(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(normalized);
-  if (!match) throw E.positionFormat({ given: text });
-  const parts = [match[1], match[2], match[3]].filter((part) => part !== undefined).map(Number);
-  const seconds = parts.reduce((secondsSoFar, part) => secondsSoFar * 60 + part, 0);
-  return Math.round(seconds * 1000);
+  if (!match) throw E.positionFormat({ given: mediaPosition });
+  const [seconds = 0, minutes = 0, hours = 0] = [match[3], match[2], match[1]]
+    .filter((part) => part !== undefined)
+    .map(Number);
+  return toMilliseconds({ hours, minutes }) + Math.round(seconds * SECOND_DURATION_MS);
 }

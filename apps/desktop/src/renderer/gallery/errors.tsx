@@ -95,7 +95,7 @@ function note(code: string, kind: ErrorKind, error: () => unknown = () => create
 const KINDS: readonly GalleryState[] = [
   ["input", "Input does not fit (input)", "main/session.dateFormat", "input"] as const,
   ["busy", "Something else is running (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
-  ["state", "Does not fit the current state (state)", "main/edits.placementChanged", "state"] as const,
+  ["state", "Does not fit the current state (state)", "main/decisions.placementChanged", "state"] as const,
   ["missing", "No longer there (missing)", "core/db.notFound", "missing"] as const,
   ["outside", "Environment does not cooperate (outside)", "main/state.cannotOpen", "outside"] as const,
   ["bug", "Unexpected (bug)", "unexpected", "bug"] as const,

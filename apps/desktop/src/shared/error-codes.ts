@@ -2,7 +2,7 @@
  * All errors of the app as a type: code and values. The UI uses it to require a text for every code
  * (`apps/desktop/src/renderer/errors/texts.ts`). When a module registers new errors (`defineErrors`,
  * `packages/core/src/errors.ts`), its type is added here or to its package's list;
- * `apps/desktop/test/error-texts.test.ts` checks that none is missing.
+ * `apps/desktop/test/error-texts.test.tsx` checks that none is missing.
  *
  * Types only: the UI also imports this file.
  */
@@ -12,6 +12,7 @@ import type { AnchorsErrors } from "../main/anchors.ts";
 import type { BackupErrors } from "../main/backup.ts";
 import type { CitationErrors } from "../main/citation.ts";
 import type { ContextErrors } from "../main/context.ts";
+import type { DecisionsErrors } from "../main/decisions.ts";
 import type { DiaryErrors } from "../main/diary.ts";
 import type { EditsErrors } from "../main/edits.ts";
 import type { EpisodesErrors } from "../main/episodes.ts";
@@ -42,6 +43,7 @@ export type MainErrors = AnchorsErrors &
   BackupErrors &
   CitationErrors &
   ContextErrors &
+  DecisionsErrors &
   DiaryErrors &
   EditsErrors &
   EpisodesErrors &

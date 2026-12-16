@@ -1,6 +1,6 @@
 /**
  * Changes to a session as triggered by the “Abgleichen” (sync) and “Durchsehen” (review) steps
- * (`apps/desktop/src/main/edits.ts`): confirm positions, times by hand, fine alignment, volume, resolve conflicts,
+ * (`apps/desktop/src/main/edits.ts`, `decisions.ts`): confirm positions, times by hand, fine alignment, volume, resolve conflicts,
  * accept suggestions. Checked against the main process without UI; the expectation is mostly the session's new view
  * (`SessionView`).
  */
@@ -9,22 +9,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { toPlainTimeString, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import {
-  addTimeEvidence,
-  clearDeviceChecks,
-  confirmPlacement,
-  decideMany,
-  decidePlacement,
-  removeEvidence,
-  setVolumeSetting,
-  toggleEvidence,
-} from "../src/main/edits.ts";
-import {
-  parseMediaPos,
-  parsePlainTimeString,
-  parsePlainTimeStringNear,
-  parsePlainTimeStringOnDate,
-} from "../src/main/typed-times.ts";
+import { addTimeEvidence, removeEvidence, setVolumeSetting, toggleEvidence } from "../src/main/edits.ts";
+import { clearDeviceChecks, confirmPlacement, decideMany, decidePlacement } from "../src/main/decisions.ts";
+import { parseMediaPosition, parsePlainTimeString, parsePlainTimeStringNear } from "../src/main/typed-times.ts";
 import { addManualAnchor, confirmAnchors, pickBestPerDevice, replaceAnchor } from "../src/main/anchors.ts";
 import { createEntry, patchEntry } from "../src/main/diary.ts";
 import { updateSessionDetails } from "../src/main/session.ts";
@@ -144,7 +131,7 @@ describe("checking positions", () => {
       sourceId: video.id,
       kind: "manual",
       plainTimeString: "10:30",
-      atMedia: "",
+      atMediaPosition: "",
       precision: "exact",
       note: "",
     });
@@ -162,7 +149,7 @@ describe("checking positions", () => {
       sourceId: photo.id,
       kind: "manual",
       plainTimeString: "11:05",
-      atMedia: "",
+      atMediaPosition: "",
       precision: "near",
       origin: "estimated",
       note: "",
@@ -180,7 +167,7 @@ describe("checking positions", () => {
     const { session, video } = seed();
     const result = getSourceView(session.id, video.id);
     expect(() => confirmPlacement(store, video.id, result.startPlainDateTimeMs! + 1000)).toThrow(
-      "main/edits.placementChanged",
+      "main/decisions.placementChanged",
     );
   });
 });
@@ -195,7 +182,7 @@ describe("changing the session date", () => {
       sourceId: photo.id,
       kind: "manual",
       plainTimeString: "10:40",
-      atMedia: "",
+      atMediaPosition: "",
       precision: "approx",
       note: "",
     });
@@ -226,7 +213,7 @@ describe("Times by hand", () => {
     ${"10320"}   | ${3_800_000} | ${"digits with hours"}
     ${"45"}      | ${45_000}    | ${"seconds only"}
   `("point “$input” in a recording is $ms ms: $scenario", ({ input, ms }) => {
-    expect(parseMediaPos(input)).toBe(ms);
+    expect(parseMediaPosition(input)).toBe(ms);
   });
 
   it.each`
@@ -234,7 +221,7 @@ describe("Times by hand", () => {
     ${"390"}  | ${"main/typed-times.positionSeconds"} | ${"90 seconds do not exist"}
     ${"drei"} | ${"main/typed-times.positionFormat"}  | ${"words"}
   `("point “$input” is rejected: $scenario", ({ input, error }) => {
-    expect(() => parseMediaPos(input)).toThrow(error);
+    expect(() => parseMediaPosition(input)).toThrow(error);
   });
 
   it("photo without time gets a time of day by hand", () => {
@@ -245,7 +232,7 @@ describe("Times by hand", () => {
       sourceId: photo.id,
       kind: "manual",
       plainTimeString: "10:40",
-      atMedia: "",
+      atMediaPosition: "",
       precision: "approx",
       note: "",
     });
@@ -262,7 +249,7 @@ describe("Times by hand", () => {
       sourceId: video.id,
       kind: "spoken",
       plainTimeString: "10:16:20",
-      atMedia: "0:20",
+      atMediaPosition: "0:20",
       precision: "exact",
       note: "",
     });
@@ -303,7 +290,7 @@ describe("Times by hand", () => {
       plainTimeString: "10:16:20",
       precision: "exact" as const,
       note: "",
-      atMedia: "0:20",
+      atMediaPosition: "0:20",
       kind: "manual" as const,
     };
     addTimeEvidence(store, { ...timeEntry, sourceId: video.id });
@@ -327,7 +314,7 @@ describe("Times by hand", () => {
       plainTimeString: "10:00",
       precision: "exact" as const,
       note: "",
-      atMedia: "",
+      atMediaPosition: "",
       kind: "manual" as const,
     };
     // When: the sync is attempted on the reference device or on a source without a device clock, the app rejects it
@@ -343,18 +330,18 @@ describe("Times by hand", () => {
     const { photo, video } = seed();
     const timeEntry = { plainTimeString: "10:00", precision: "exact" as const, note: "" };
     // When: a photo is to get an announced time, a point beyond the end or 25 o'clock, the app rejects it
-    expect(() => addTimeEvidence(store, { ...timeEntry, sourceId: photo.id, kind: "spoken", atMedia: "" })).toThrow(
-      "main/edits.spokenTimeNeedsSound",
-    );
-    expect(() => addTimeEvidence(store, { ...timeEntry, sourceId: video.id, kind: "manual", atMedia: "5:00" })).toThrow(
-      "main/edits.positionPastEnd",
-    );
+    expect(() =>
+      addTimeEvidence(store, { ...timeEntry, sourceId: photo.id, kind: "spoken", atMediaPosition: "" }),
+    ).toThrow("main/edits.spokenTimeNeedsSound");
+    expect(() =>
+      addTimeEvidence(store, { ...timeEntry, sourceId: video.id, kind: "manual", atMediaPosition: "5:00" }),
+    ).toThrow("main/edits.positionPastEnd");
     expect(() =>
       addTimeEvidence(store, {
         ...timeEntry,
         sourceId: video.id,
         kind: "manual",
-        atMedia: "",
+        atMediaPosition: "",
         plainTimeString: "25:00",
       }),
     ).toThrow();
@@ -380,7 +367,7 @@ describe("Times by hand", () => {
       sourceId: photo.id,
       kind: "manual",
       plainTimeString: "10:40",
-      atMedia: "",
+      atMediaPosition: "",
       precision: "rough",
       note: "geschätzt",
     });
@@ -395,8 +382,22 @@ describe("Times by hand", () => {
     const { session, audio, video, cam } = seed();
     // Given: two anchors for the camera that disagree by half a second
     const anchorInputs = [
-      { aSourceId: audio.id, aAt: "1:20", bSourceId: video.id, bAt: "0:20", precision: "exact" as const, note: "" },
-      { aSourceId: audio.id, aAt: "1:40", bSourceId: video.id, bAt: "40.5", precision: "exact" as const, note: "" },
+      {
+        aSourceId: audio.id,
+        aAtMediaPosition: "1:20",
+        bSourceId: video.id,
+        bAtMediaPosition: "0:20",
+        precision: "exact" as const,
+        note: "",
+      },
+      {
+        aSourceId: audio.id,
+        aAtMediaPosition: "1:40",
+        bSourceId: video.id,
+        bAtMediaPosition: "40.5",
+        precision: "exact" as const,
+        note: "",
+      },
     ];
     for (const anchorInput of anchorInputs) addManualAnchor(store, anchorInput);
 
@@ -413,9 +414,9 @@ describe("Times by hand", () => {
     // When: 1:20 in the audio and 0:20 in the video are set as the same moment
     addManualAnchor(store, {
       aSourceId: audio.id,
-      aAt: "1:20",
+      aAtMediaPosition: "1:20",
       bSourceId: video.id,
-      bAt: "0:20",
+      bAtMediaPosition: "0:20",
       precision: "exact",
       note: "Tür knallt",
     });
@@ -435,9 +436,9 @@ describe("Times by hand", () => {
     expect(() =>
       addManualAnchor(store, {
         aSourceId: audio.id,
-        aAt: "0",
+        aAtMediaPosition: "0",
         bSourceId: audio.id,
-        bAt: "1",
+        bAtMediaPosition: "1",
         precision: "exact",
         note: "",
       }),
@@ -451,9 +452,9 @@ describe("Fine alignment", () => {
     // Given: a manual anchor on whole seconds
     addManualAnchor(store, {
       aSourceId: audio.id,
-      aAt: "1:20",
+      aAtMediaPosition: "1:20",
       bSourceId: video.id,
-      bAt: "0:20",
+      bAtMediaPosition: "0:20",
       precision: "exact",
       note: "",
     });
@@ -462,9 +463,9 @@ describe("Fine alignment", () => {
     // When: it is replaced by one finely adjusted to milliseconds
     replaceAnchor(store, old.id, {
       aSourceId: audio.id,
-      aAt: "80.000",
+      aAtMediaPosition: "80.000",
       bSourceId: video.id,
-      bAt: "20.347",
+      bAtMediaPosition: "20.347",
       precision: "exact",
       uncertaintyMs: 20,
       note: "Feinabgleich",
@@ -502,9 +503,9 @@ describe("Fine alignment", () => {
     // When: the first one is accepted finely adjusted
     replaceAnchor(store, firstProposal!.anchorId, {
       aSourceId: audio.id,
-      aAt: "80",
+      aAtMediaPosition: "80",
       bSourceId: video.id,
-      bAt: "20.010",
+      bAtMediaPosition: "20.010",
       precision: "exact",
       uncertaintyMs: 20,
       note: "",
@@ -689,7 +690,7 @@ describe("Deciding a contradiction", () => {
         expectedStartPlainDateTimeMs: start + 1,
         reason: "",
       }),
-    ).toThrow("main/edits.placementChanged");
+    ).toThrow("main/decisions.placementChanged");
     expect(getSourceView(session.id, src.id).decision).toBeNull();
   });
 
@@ -748,7 +749,7 @@ describe("checking times of day", () => {
         params: { given: "10:15:30", format: "hh:mm" },
       }),
     );
-    expect(() => parsePlainTimeStringOnDate("2024-05-01", "99:99", { seconds: false })).toThrow(
+    expect(() => parsePlainTimeString("99:99", { seconds: false })).toThrow(
       expect.objectContaining({
         code: "main/typed-times.plainTimeInvalid",
         params: { given: "99:99", format: "hh:mm" },
@@ -887,7 +888,7 @@ describe("session past midnight (issue #152)", () => {
       sourceId: video.id,
       kind: "spoken",
       plainTimeString: "00:03:10",
-      atMedia: "0:10",
+      atMediaPosition: "0:10",
       precision: "exact",
       note: "",
     });
@@ -919,7 +920,7 @@ describe("what the view says about the clock of a position", () => {
       sourceId: video.id,
       kind: "manual",
       plainTimeString: "10:30",
-      atMedia: "",
+      atMediaPosition: "",
       precision: "exact",
       note: "",
     });
@@ -970,7 +971,7 @@ describe("the offset the UI shows while a time is typed for an anchor", () => {
         sourceId: file.id,
         kind: "manual",
         plainTimeString: ownPlainTimeString,
-        atMedia: "",
+        atMediaPosition: "",
         precision: "exact",
         note: "",
       });

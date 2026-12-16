@@ -286,7 +286,7 @@ export interface TimeEvidenceInput {
   /** "10:15" or "10:15:30" */
   plainTimeString: string;
   /** Point in the recording, "3:20"; empty = start. */
-  atMedia: string;
+  atMediaPosition: string;
   precision: Precision;
   /** Only for "manual": where the person knows the time from. Without it the log says only “Von Hand”. */
   origin?: TimeOrigin;
@@ -298,14 +298,14 @@ export interface TimeEvidenceInput {
   syncDevice?: boolean;
 }
 
-/** Manual anchor: point `aAt` in A is the same moment as `bAt` in B (points as text, e.g. “3:20”). */
+/** Manual anchor: point `aAtMediaPosition` in A is the same moment as `bAtMediaPosition` in B (points as text, e.g. “3:20”). */
 export interface AnchorInput {
   /** Precision in ms instead of the level (fine alignment: a few ms). */
   uncertaintyMs?: number;
   aSourceId: string;
-  aAt: string;
+  aAtMediaPosition: string;
   bSourceId: string;
-  bAt: string;
+  bAtMediaPosition: string;
   precision: Precision;
   note: string;
 }

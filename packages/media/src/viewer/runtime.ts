@@ -9,8 +9,8 @@
  * The DOM types apply to the whole package through the reference above; please do not use them in Node code anyway.
  *
  * Context: part of the viewer from the “Ausgeben” (export) step. `viewerScript` (`packages/media/src/viewer/html.ts`)
- * embeds the function. In the app the same function runs in the “Vorschau” (preview) step (issue #131): there
- * `apps/desktop/src/renderer/watch/frame.ts` calls it in a frame of its own and gives it, with `ViewerHost`, a
+ * embeds the function. In the app the same function runs in the room “Vorschau” (preview, issue #131, built in stage 7
+ * of #251): there the UI calls it in a frame of its own and gives it, with `ViewerHost`, a
  * playback from the originals instead of the montage video. The HTML skeleton with all IDs and the data (`viewerData`,
  * type `ViewerData`) come from `html.ts`, the look from `style.ts`. Structure below: helpers, state (`state`), lines,
  * context, images, timeline, video, audio tracks, search, view, keyboard shortcuts, start. There is no framework: the script

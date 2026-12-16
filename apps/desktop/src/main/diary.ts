@@ -2,14 +2,15 @@
  * Type up diary (= „Tagebuch abtippen“): entries as frames on scanned pages, with noted-at time, short form and full
  * text. An entry can run across several pages.
  *
- * Called from `ipc/review.ts` (channels `diary:…`), operated in `src/renderer/DiaryEditor.tsx`. Frames (`Region`) are
- * stored relative to the page (0 … 1) so they do not depend on the image size. An entry's noted-at time determines, via
+ * Called from `ipc/review.ts` (channels `diary:…`), operated in the room “Transkription” (`src/renderer/rooms/transcription/`,
+ * built in stage 6 of #251). Frames (`Region`) are stored relative to the page (0 … 1) so they do not depend on the
+ * image size. An entry's noted-at time determines, via
  * the lookback, where it stands in the chronology (`packages/core/src/resolve.ts`).
  */
 import { contextKey, type DiaryEntry, type Id, type ProjectStore } from "@feldspur/core";
 import type { DiaryPatch, Region } from "../shared/api.ts";
 import { dropRefsTo } from "./context.ts";
-import { parsePlainTimeStringNear, getSessionTimeRange } from "./typed-times.ts";
+import { parsePlainTimeStringNear, getSessionPlainDateTimeRange } from "./typed-times.ts";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 import { getLookbackDurationMs } from "./lookback.ts";
 
@@ -135,7 +136,11 @@ export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch):
   const next: Partial<DiaryEntry> = {};
   if (patch.notedAtPlainTimeString !== undefined) {
     next.notedAtPlainDateTimeMs = patch.notedAtPlainTimeString.trim()
-      ? parsePlainTimeStringNear(session.date, patch.notedAtPlainTimeString, getSessionTimeRange(store, session.id))
+      ? parsePlainTimeStringNear(
+          session.date,
+          patch.notedAtPlainTimeString,
+          getSessionPlainDateTimeRange(store, session.id),
+        )
       : null;
   }
   if (patch.lookbackMinutes !== undefined) {

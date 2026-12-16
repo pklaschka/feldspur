@@ -25,7 +25,7 @@ import { getProjectFormat } from "./montage-format.ts";
 import { estimateMontageSize } from "./montage-size.ts";
 
 /**
- * The montage for viewing in the “Vorschau” (preview) step (issue #131, `Watch.tsx` in the UI): the viewer page in its
+ * The montage for viewing in the room “Vorschau” (preview, issue #131, `rooms/preview/` in the UI): the viewer page in its
  * app version and the playlist for playing from the originals. No video is rendered and no file is read; the waveforms
  * come from the audio analysis, as far as it is available.
  */

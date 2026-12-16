@@ -3,7 +3,7 @@
  * recordings.
  *
  * Part of tidying up after collecting: called from `ipc/sessions.ts` (channels `source:…`, `device:merge`), operated
- * via the menu on a source (`src/renderer/SourceMenu.tsx`). The device matters because every device has its own clock
+ * via the menu on a file in the room “Material” (`src/renderer/rooms/material/FileMenu.tsx`). The device matters because every device has its own clock
  * with its own offset: reassigning a source changes which offset applies to it.
  */
 import { contextKey, getEffectivePlainDateTimeMs, type Device, type ProjectStore, type Source } from "@feldspur/core";

@@ -138,7 +138,7 @@ export function findLikelyReferencePoint(
 }
 
 /**
- * A point in a file as the main process reads it back (`parseMediaPos`): seconds with thousandths. Whole digits alone
+ * A point in a file as the main process reads it back (`parseMediaPosition`): seconds with thousandths. Whole digits alone
  * would be read as m:ss there (“320” is 3:20), so the point always carries its decimal point.
  */
 export function toMediaPosition(atMediaMs: number): string {
@@ -157,9 +157,9 @@ export function toAnchorInput(
 ): AnchorInput {
   return {
     aSourceId: referencePoint.source.id,
-    aAt: toMediaPosition(referencePoint.atMediaMs),
+    aAtMediaPosition: toMediaPosition(referencePoint.atMediaMs),
     bSourceId: deviceClockPoint.source.id,
-    bAt: toMediaPosition(deviceClockPoint.atMediaMs),
+    bAtMediaPosition: toMediaPosition(deviceClockPoint.atMediaMs),
     precision: "exact",
     uncertaintyMs: ANCHOR_PRECISION_MS[anchorPrecision],
     note,
@@ -291,7 +291,7 @@ export function createObservedTimeEvidenceInput(
     precision: observedTimePrecision,
     note,
     // A photo has no point in time of its own.
-    atMedia: isRecording(source) ? toMediaPosition(atMediaMs) : "",
+    atMediaPosition: isRecording(source) ? toMediaPosition(atMediaMs) : "",
   };
   const observedTimeSense = findObservedTimeSenseOfFile(source) ?? chosenObservedTimeSense;
   return { ...typedTime, ...OBSERVED_TIME_SENSES[observedTimeSense] };

@@ -188,9 +188,9 @@ export function toRefinedAnchorInput(refinement: AnchorRefinement, refinementOff
     deviceClockEndName === "a" ? [refinedPoint, referencePoint] : [referencePoint, refinedPoint];
   return {
     aSourceId: firstPoint.source.id,
-    aAt: toMediaPosition(firstPoint.atMediaMs),
+    aAtMediaPosition: toMediaPosition(firstPoint.atMediaMs),
     bSourceId: secondPoint.source.id,
-    bAt: toMediaPosition(secondPoint.atMediaMs),
+    bAtMediaPosition: toMediaPosition(secondPoint.atMediaMs),
     precision: "exact",
     uncertaintyMs: REFINED_UNCERTAINTY_MS,
     note: refinement.note,

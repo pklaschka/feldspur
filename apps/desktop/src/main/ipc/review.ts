@@ -1,9 +1,9 @@
 /**
  * IPC calls for reviewing and transcribing: episodes, transcript, notes, diary and context.
  *
- * Counterparts in the UI (`apps/desktop/src/renderer/`): “Durchsehen” (review) step (`Review.tsx`, `review/`),
- * transcribing (`Transcriber.tsx`, `Waveform.tsx`), work notes (`Notes.tsx`), “Tagebuch abtippen” (type up diary,
- * `DiaryEditor.tsx`, `PageNumbering.tsx`) and context (`context/`). The rules live in `../episodes.ts`,
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): episodes and waveforms in the room “Zeitachse”
+ * (`rooms/timeline/EpisodeTrack.tsx`, `WaveformStrip.tsx`); transcript, work notes, diary and context in the room
+ * “Transkription” (`rooms/transcription/`, built in stage 6 of #251). The rules live in `../episodes.ts`,
  * `../transcript.ts`, `../notes.ts`, `../diary.ts` and `../context.ts`.
  */
 import { readFile } from "node:fs/promises";
@@ -38,7 +38,7 @@ import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { addRegion, createEntry, deleteEntry, moveRegion, patchEntry, removeRegion, setRegionPage } from "../diary.ts";
 import { setPageNumbering } from "../edits.ts";
-import { parsePlainTimeStringNear, getSessionTimeRange } from "../typed-times.ts";
+import { parsePlainTimeStringNear, getSessionPlainDateTimeRange } from "../typed-times.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
 import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
 import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";
@@ -67,7 +67,7 @@ function setDiaryNote(store: ProjectStore, sourceId: string, notePlainTimeString
     .listDiaryEntries(session.id)
     .filter((diaryEntry) => diaryEntry.regions.some((region) => region.sourceId === sourceId));
   const notedAtPlainDateTimeMs = notePlainTimeString.trim()
-    ? parsePlainTimeStringNear(session.date, notePlainTimeString, getSessionTimeRange(store, session.id), {
+    ? parsePlainTimeStringNear(session.date, notePlainTimeString, getSessionPlainDateTimeRange(store, session.id), {
         seconds: false,
       })
     : null;

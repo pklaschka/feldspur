@@ -28,8 +28,8 @@
  * finished session transcript (`SessionTranscript`). The path inside: `planShots` splits the montage into shots
  * (`MontageShot`), `chunks` splits long shots into segments of at most one minute, each segment is rendered individually and
  * stored in the cache, at the end one ffmpeg run joins image, audio and chapters. The `OverlayRenderer` is provided by
- * the main process (`askRendererForOverlays` in `apps/desktop/src/main/export.ts`); drawing happens in
- * `apps/desktop/src/renderer/overlay.ts`. `planShots` is also the basis for the preview (`montage-preview.ts`), the
+ * the main process (`askRendererForOverlays` in `apps/desktop/src/main/export-renderer-bridge.ts`); the UI draws them
+ * (room “Ausgabe”, built in stage 8 of #251). `planShots` is also the basis for the preview (`montage-preview.ts`), the
  * Resolve edit list (`fcpxml.ts`) and the viewer (`viewer/html.ts`).
  */
 import { createHash } from "node:crypto";

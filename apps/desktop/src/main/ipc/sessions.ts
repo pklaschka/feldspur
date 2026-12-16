@@ -2,9 +2,9 @@
  * IPC calls for sessions (`FieldSession`): create, change and delete, collecting, arranging sources (`sources`) and
  * devices.
  *
- * Counterparts in the UI (`apps/desktop/src/renderer/`): “Einsammeln” (collect) step (`Collect.tsx`, `importState.ts`),
- * session details (`SessionDetails.tsx`), the menu on a source (`SourceMenu.tsx`); almost everything runs through
- * `app/SessionPane.tsx`. The actual work is done by `scanPaths`/`applyImport` from `packages/media` and
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): collecting in the room “Material” (`rooms/material/collect.ts`),
+ * the menu on a file there (`rooms/material/FileMenu.tsx`) and the sessions of the project (`project/useSessions.ts`,
+ * `project/SessionDetails.tsx`). The actual work is done by `scanPaths`/`applyImport` from `packages/media` and
  * `../sources.ts`, `../session.ts`.
  */
 import { dialog } from "electron";

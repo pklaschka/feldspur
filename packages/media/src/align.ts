@@ -4,8 +4,8 @@
  * both recordings match best. Resolution 2 ms, so much finer than the envelope
  * of the audio analysis (10 ms).
  *
- * Context: “Abgleichen” (sync) step, when setting an anchor (`SyncAnchor`) by hand. The UI
- * (`apps/desktop/src/renderer/FineAlign.tsx`) calls the main process via IPC `alignRefine`
+ * Context: room “Zeitachse” (time axis), when setting an anchor (`SyncAnchor`) by hand. The UI
+ * (`apps/desktop/src/renderer/rooms/timeline/AnchorRefinementFlow.tsx`) calls the main process via IPC `alignRefine`
  * (`apps/desktop/src/main/ipc/sync.ts`), which calls `refineAlignment`. Reading happens directly from the original
  * files (`readPeaks`, `packages/media/src/waveform.ts`), not from the stored envelope.
  */

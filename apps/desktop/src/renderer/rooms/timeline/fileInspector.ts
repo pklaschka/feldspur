@@ -52,8 +52,8 @@ export function createTimeEvidenceInput(
 ): TimeEvidenceInput {
   const typedTime = { sourceId: source.id, plainTimeString: observedPlainTimeString.trim(), precision, note: "" };
   return isRecording(source)
-    ? { ...typedTime, kind: "spoken", atMedia: toMediaPosition(atMediaMs) }
-    : { ...typedTime, kind: "manual", atMedia: "", origin: "read", syncDevice: false };
+    ? { ...typedTime, kind: "spoken", atMediaPosition: toMediaPosition(atMediaMs) }
+    : { ...typedTime, kind: "manual", atMediaPosition: "", origin: "read", syncDevice: false };
 }
 
 /** Whether a file takes a time of day as evidence: not a diary page, whose time is its margin note. */

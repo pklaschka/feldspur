@@ -5,7 +5,7 @@
  *
  * Shared so that input field and validation understand the same thing: the UI uses it in its input fields
  * (`apps/desktop/src/renderer/rooms/timeline/deviceClockOffset.ts` for the clock's offset), the main process
- * reads the point with it (`parseMediaPos`, `apps/desktop/src/main/typed-times.ts`).
+ * reads the point with it (`parseMediaPosition`, `apps/desktop/src/main/typed-times.ts`).
  */
 
 /** Digits only: milliseconds. Anything else: undefined (then the notation with a colon applies). Impossible: null. */

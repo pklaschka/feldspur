@@ -544,8 +544,8 @@ ${getViewerScript()}
 }
 
 /**
- * The page in parts. The HTML file joins them with the script; the app (`opts.app`) loads them into its
- * “Vorschau” (preview) step and calls `runViewer` itself (`apps/desktop/src/renderer/watch/frame.ts`).
+ * The page in parts. The HTML file joins them with the script; the app (`options.app`) loads them into its room
+ * “Vorschau” (preview, built in stage 7 of #251) and calls `runViewer` itself.
  */
 export function getViewerParts(transcript: SessionTranscript, options: ViewerOptions): ViewerParts {
   const header = transcript.header;

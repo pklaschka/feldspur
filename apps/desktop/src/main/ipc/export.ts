@@ -1,8 +1,8 @@
 /**
  * IPC calls for exporting: preview, state, export, checking and relocating originals.
  *
- * Counterparts in the UI (`apps/desktop/src/renderer/`): “Ausgeben” (export) step (`ExportStep.tsx`, `exportState.tsx`,
- * `export/`), the montage preview (“Vorschau” step, `Watch.tsx`) and the originals check (`Originals.tsx`). The export
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): the rooms “Ausgabe” (`rooms/output/`, built in stage 8 of
+ * #251) and “Vorschau” (`rooms/preview/`, stage 7) and the originals check (`project/Originals.tsx`). The export
  * is not an undo step: it does not change research data, only the record of the last export. Newly linked originals, on
  * the other hand, enter themselves into the history (`../originals.ts`). The export's work is in `../export.ts`.
  */

@@ -1,6 +1,7 @@
 /**
  * Create, change, delete work notes on files; for the whole file or for a point or stretch in it. Called from
- * `ipc/review.ts` (channels `note:…`), operated in `src/renderer/Notes.tsx`.
+ * `ipc/review.ts` (channels `note:…`), operated in the room “Transkription” (`src/renderer/rooms/transcription/`, built
+ * in stage 6 of #251).
  */
 import type { ProjectStore, SourceNote } from "@feldspur/core";
 import type { SourceNoteInput } from "../shared/api.ts";

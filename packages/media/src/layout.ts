@@ -7,10 +7,9 @@
  * the running audio sources. Photos and diary are in the session transcript, not in the video.
  *
  * Context: “Ausgeben” (export) step. Used by `packages/media/src/montage-video.ts` (ffmpeg),
- * `packages/media/src/fcpxml.ts` (Resolve edit list) and, via `@feldspur/media/layout`, by the UI:
- * `apps/desktop/src/renderer/overlay.ts` (overlays) and `apps/desktop/src/renderer/watch/player.ts` (preview in the
- * “Vorschau” step).
- * Whoever changes dimensions here changes all four at once.
+ * `packages/media/src/fcpxml.ts` (Resolve edit list) and, via `@feldspur/media/layout`, by the UI for the overlays and
+ * the preview (rooms “Ausgabe” and “Vorschau”, built in stages 8 and 7 of #251).
+ * Whoever changes dimensions here changes all of them at once.
  *
  * Resolution and frame rate are selectable (issue #250, `MontageFormat`): all dimensions derive from `getMontageLayout`.
  */

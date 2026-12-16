@@ -1,6 +1,7 @@
 /**
  * Transcript (= „Mitschrift“): create, change, delete lines for audio and video sources. Called from `ipc/review.ts`
- * (channels `transcript:…`), operated in `src/renderer/Transcriber.tsx`.
+ * (channels `transcript:…`), operated in the room “Transkription” (`src/renderer/rooms/transcription/`, built in stage 6
+ * of #251).
  *
  * A line is attached to a point in the recording (ms from the start of the file), never to a time of day: the time of
  * day only follows from the source's position and moves along when the sync changes.

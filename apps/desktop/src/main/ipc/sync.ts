@@ -2,10 +2,11 @@
  * IPC calls for syncing: analysing audio tracks, anchors (`SyncAnchor`), time evidence (`TimeEvidence`),
  * position and volume. The calls for device clocks are in `device-clock.ts`.
  *
- * Counterparts in the UI (`apps/desktop/src/renderer/`): “Abgleichen” (sync) step (`Sync.tsx`), fine alignment
- * (`FineAlign.tsx`) and the sidebar for a source (`Inspector.tsx`, `inspector/`), which also resolves conflicts in
- * “Durchsehen” (review). The rules live in `../edits.ts`; a position is never stored here, only evidence and anchors
- * from which `packages/core/src/resolve.ts` recomputes it.
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): the room “Zeitachse” (`rooms/timeline/`): suggestions and
+ * anchors, fine alignment (`AnchorRefinementFlow.tsx`) and the sidebar for a file (`FileInspector.tsx`), which also
+ * resolves conflicts; times by hand also in the room “Material” (`rooms/material/TimeEntry.tsx`). The rules live in
+ * `../edits.ts`, `../decisions.ts` and `../anchors.ts`; a position is never stored here, only evidence and anchors from
+ * which `packages/core/src/resolve.ts` recomputes it.
  */
 import type { ProjectStore, VolumeSetting } from "@feldspur/core";
 import { analyzeSession, measureSource, refineAlignment } from "@feldspur/media";
@@ -15,19 +16,12 @@ import {
   IPC,
   type AlignRefineInput,
   type AnchorInput,
+  type DecideInput,
   type DecideManyInput,
   type TimeEvidenceInput,
 } from "../../shared/api.ts";
-import {
-  addTimeEvidence,
-  confirmPlacement,
-  decideMany,
-  decidePlacement,
-  type DecideInput,
-  removeEvidence,
-  setVolumeSetting,
-  toggleEvidence,
-} from "../edits.ts";
+import { addTimeEvidence, removeEvidence, setVolumeSetting, toggleEvidence } from "../edits.ts";
+import { confirmPlacement, decideMany, decidePlacement } from "../decisions.ts";
 import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../anchors.ts";
 import { getSessionView } from "../view.ts";
 import { findUnreachableSourcesForAnalysis } from "../originals.ts";

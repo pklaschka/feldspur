@@ -2,9 +2,10 @@
  * IPC calls for the project: open and create, undo and history, project overview, citing, clipboard. Backups:
  * `backups.ts`.
  *
- * Counterparts in the UI (`apps/desktop/src/renderer/`): start page and project switch (`App.tsx`, `Recent.tsx`), undo
- * (`app/history.tsx`), change log (`ChangeLog.tsx`), overview (`Overview.tsx`, `overview/`), the dialogs “Sicherungen”
- * (backups, `Backups.tsx`) and “Feldspur zitieren” (cite Feldspur, `CitationDialog.tsx`).
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): start page and project switch (`shell/App.tsx`,
+ * `project/Recent.tsx`), undo (`shell/history.ts`, `shell/History.tsx`), change log (`project/ChangeLog.tsx`), overview
+ * (`project/Overview.tsx`), backups (`project/Backups.tsx`) and “Feldspur zitieren” (cite Feldspur,
+ * `shell/Citation.tsx`).
  */
 import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";

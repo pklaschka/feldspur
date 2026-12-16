@@ -138,7 +138,7 @@ describe("fine alignment in the task panel", () => {
     // Then
     expect(replaceAnchor).toHaveBeenCalledExactlyOnceWith(
       INNER_ANCHOR.id,
-      expect.objectContaining({ aAt: "370.000", bAt: "60.010", uncertaintyMs: 20 }),
+      expect.objectContaining({ aAtMediaPosition: "370.000", bAtMediaPosition: "60.010", uncertaintyMs: 20 }),
     );
     expect(getTaskPanel().querySelector("table")).not.toBeNull();
     expect(getSlider()).toBeNull();
@@ -425,7 +425,12 @@ describe("fine alignment in the task panel", () => {
     // Then: the suggestion is replaced, its ends in their order
     expect(replaceAnchor).toHaveBeenCalledExactlyOnceWith(
       "proposal-1",
-      expect.objectContaining({ aSourceId: "a1", aAt: "1340.000", bSourceId: "v3", bAt: "20.002" }),
+      expect.objectContaining({
+        aSourceId: "a1",
+        aAtMediaPosition: "1340.000",
+        bSourceId: "v3",
+        bAtMediaPosition: "20.002",
+      }),
     );
   });
 
