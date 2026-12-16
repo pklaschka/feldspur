@@ -167,15 +167,15 @@ export function toAnchorInput(
 }
 
 /** Where the time of the moment is known from. */
-const TRUE_TIME_ORIGINS = {
+const REFERENCE_TIME_ORIGINS = {
   /** The same moment is shown in a recording of another device whose clock is synced. */
   recording: true,
   /** The time can be read or heard at the point in the device's own file: a clock in the picture, a time said aloud. */
   observedTime: true,
 } as const satisfies Record<string, true>;
 
-/** Where the time of the moment is known from: the keys of `TRUE_TIME_ORIGINS`. */
-export type ReferenceTimeOrigin = keyof typeof TRUE_TIME_ORIGINS;
+/** Where the time of the moment is known from: the keys of `REFERENCE_TIME_ORIGINS`. */
+export type ReferenceTimeOrigin = keyof typeof REFERENCE_TIME_ORIGINS;
 
 /**
  * How the time is there at the point in the device's own file, as the main process records it. A photo can only show
