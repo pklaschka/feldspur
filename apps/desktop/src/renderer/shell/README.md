@@ -24,6 +24,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `Search.tsx`             | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                                                                                    |
 | `SearchResults.tsx`      | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                                                                               |
 | `search.ts`              | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                                                                               |
+| `searchQuery.ts`         | Die Anfrage selbst: Wörter in der Form zum Vergleichen, Uhrzeiten, markierte Stellen eines Treffers                                                        |
 | `spot.ts`                | Eine Stelle in einem Einsatz als Teil der Adresse: Raum und `?source=…&at=…`                                                                               |
 | `HelpMenu.tsx`           | Das „?“ im Kopf: Handbuch, Alle Tasten, Sprache, Feldspur zitieren                                                                                         |
 | `Help.tsx`               | Hängt die Hilfe-Befehle an und zeichnet den offenen Dialog (einmal im Rahmen)                                                                              |

@@ -19,15 +19,16 @@
  * the hours above in line with every track. Below 50rem track and facts stand under the day.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { getFromDayStartMs } from "@feldspur/media/field-calendar";
 import type { MouseEvent, ReactNode } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
-import { Badge, Checkbox, toCSSVars } from "../ui/index.ts";
+import { Checkbox, toCSSVars } from "../ui/index.ts";
 import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { getPlainDateTimeMsAt, getAxisPercent, type Axis } from "./calendar.ts";
+import { CalendarSessionFacts } from "./CalendarSessionFacts.tsx";
 import styles from "./CalendarRow.module.css";
 
 /**
@@ -62,9 +63,7 @@ export function CalendarRow(props: CalendarRowProps) {
         </span>
       </Link>
       <CalendarTrack {...props} sessionLabel={sessionLabel} />
-      <div className={styles.sessionFacts}>
-        <SessionFacts session={session} />
-      </div>
+      <CalendarSessionFacts session={session} />
     </li>
   );
 }
@@ -172,130 +171,4 @@ function CalendarMarks(props: { session: OverviewSession; axis: Axis }): ReactNo
       />
     );
   });
-}
-
-/** Where a link to one of the session's rooms leads. */
-const getRoomLinkTarget = (sessionId: string, room: string) =>
-  ({ to: "/session/$sessionId/$room", params: { sessionId, room } }) as const;
-
-/**
- * The facts of a session: how many sources and lines of output it has, then badges for what needs attention (clocks
- * not synced, sources far from the date) and for the state of the last export, each followed by a link to the room
- * that deals with it. A session without material only says so and links to collecting.
- */
-function SessionFacts(props: { session: OverviewSession }) {
-  const { session } = props;
-  if (session.sources === 0) {
-    return (
-      <>
-        <p className={styles.countedFacts}>
-          <Trans>Noch kein Material</Trans>
-        </p>
-        <p>
-          <Link {...getRoomLinkTarget(session.sessionId, "material")}>
-            <Trans>Material einsammeln</Trans>
-          </Link>
-        </p>
-      </>
-    );
-  }
-  const sourceCount = session.sources;
-  const lineCount = session.output.lines;
-  return (
-    <>
-      <p className={styles.countedFacts}>
-        <Plural
-          comment="Field calendar, facts of a session: how many sources it has"
-          value={sourceCount}
-          one="# Quelle"
-          other="# Quellen"
-        />
-        {" · "}
-        <Plural
-          comment="Field calendar, facts of a session: how many lines its session transcript has"
-          value={lineCount}
-          one="# Zeile"
-          other="# Zeilen"
-        />
-      </p>
-      <div className={styles.sessionBadges}>
-        <AttentionBadges session={session} />
-        <ExportStateBadge session={session} />
-        {session.exported !== "current" && session.output.durationMs > 0 && (
-          <Link {...getRoomLinkTarget(session.sessionId, "output")}>
-            <Trans>Zur Ausgabe</Trans>
-          </Link>
-        )}
-      </div>
-    </>
-  );
-}
-
-/**
- * What in a session needs a look on its time axis, as badges (clocks not synced, sources far from the date), followed
- * by the link to the time axis; nothing when all is well.
- */
-function AttentionBadges(props: { session: OverviewSession }) {
-  const { session } = props;
-  const unsyncedCount = session.unsynced;
-  const farFromDateCount = session.output.farFromDate;
-  if (unsyncedCount === 0 && farFromDateCount === 0) return null;
-  return (
-    <>
-      {unsyncedCount > 0 && (
-        <Badge tone="warn">
-          <Plural
-            comment="Field calendar, badge of a session: how many device clocks are not synced yet"
-            value={unsyncedCount}
-            one="# Uhr ohne Abgleich"
-            other="# Uhren ohne Abgleich"
-          />
-        </Badge>
-      )}
-      {/* What lies far from the date is not in the calendar (#226); here one sees that it is missing. */}
-      {farFromDateCount > 0 && (
-        <Badge tone="warn">
-          <Plural
-            comment="Field calendar, badge of a session: how many sources lie far from the session's date"
-            value={farFromDateCount}
-            one="# Quelle weit vom Datum"
-            other="# Quellen weit vom Datum"
-          />
-        </Badge>
-      )}
-      <Link {...getRoomLinkTarget(session.sessionId, "timeline")}>
-        <Trans>Zur Zeitachse</Trans>
-      </Link>
-    </>
-  );
-}
-
-/** State of the last export as a badge: current, stale (changed since), missing from its folder, or never exported. */
-function ExportStateBadge(props: { session: OverviewSession }) {
-  switch (props.session.exported) {
-    case "current":
-      return (
-        <Badge tone="good" icon="check">
-          <Trans>Ausgabe aktuell</Trans>
-        </Badge>
-      );
-    case "stale":
-      return (
-        <Badge tone="warn">
-          <Trans>Ausgabe veraltet</Trans>
-        </Badge>
-      );
-    case "missing":
-      return (
-        <Badge tone="warn">
-          <Trans>Ausgabe fehlt im Ordner</Trans>
-        </Badge>
-      );
-    case "none":
-      return (
-        <Badge>
-          <Trans>noch nicht ausgegeben</Trans>
-        </Badge>
-      );
-  }
 }

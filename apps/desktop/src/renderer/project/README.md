@@ -42,7 +42,7 @@ Projekt ohne Einsatz.
 
 **Übersicht** (`Overview.tsx`): Die Zahlen zählt der Hauptprozess bei jedem Öffnen neu (`getProjectOverviewQuery`).
 
-- **Feldkalender** (`FieldCalendar.tsx`, `CalendarRow.tsx`, `CalendarMarkSign.tsx`, `calendar.ts`): alle Einsätze untereinander auf einer
+- **Feldkalender** (`FieldCalendar.tsx`, `CalendarRow.tsx`, `CalendarSessionFacts.tsx`, `CalendarMarkSign.tsx`, `FieldCalendarLegend.tsx`, `calendar.ts`): alle Einsätze untereinander auf einer
   Uhrzeit-Achse, auf Wunsch nach Ort gruppiert (gemerkt). Ein Klick in eine Spur öffnet die Zeitachse an dieser Uhrzeit
   (`?plainDateTimeMs=` in der Adresse), mit der Tastatur an der ersten Marke. Das Häkchen entscheidet, was in Kennwerte und
   gespeicherte Grafik eingeht. Die Arten unterscheiden sich in der Form (Balken, Raute, Strich), nicht nur in der Farbe.

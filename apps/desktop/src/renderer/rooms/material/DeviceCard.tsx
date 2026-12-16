@@ -5,13 +5,14 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { formatDurationShort, KIND_COUNT } from "../../i18n/index.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { Checkbox, DeviceClockStatus, Icon, LinkButton, Sheet, Table } from "../../ui/index.ts";
-import { getDeviceTally, type DeviceGroup } from "./devices.ts";
+import type { DeviceGroup } from "./devices.ts";
 import { DeviceMenu } from "./DeviceMenu.tsx";
 import { DeviceName } from "./DeviceName.tsx";
+import { DeviceTally } from "./DeviceTally.tsx";
 import { FileRow } from "./FileRow.tsx";
+import { FoldLabel } from "./FoldLabel.tsx";
 import { getDeviceClockState, KIND_ICON } from "../../platform/index.ts";
 import { material } from "./store.ts";
 import { useDropTarget } from "./useDropTarget.ts";
@@ -259,43 +260,5 @@ function FileTable(props: FileTableProps) {
         ))}
       </tbody>
     </Table>
-  );
-}
-
-/** What a device holds: its files per kind and the summed length of its recordings. */
-function DeviceTally(props: { sources: readonly SourceView[] }) {
-  const { i18n } = useLingui();
-  const { kinds, durationMs } = getDeviceTally(props.sources);
-  return (
-    <>
-      {kinds.map(({ kind, count }) => (
-        <span key={kind}>{i18n._(KIND_COUNT[kind](count))}</span>
-      ))}
-      {durationMs > 0 && <span>{formatDurationShort(durationMs, i18n.locale)}</span>}
-    </>
-  );
-}
-
-/** The link below a folded table: how many files it would show, or that it folds them again. */
-function FoldLabel(props: { group: DeviceGroup }) {
-  const { files, foldedCount, isUnfolded } = props.group;
-  if (isUnfolded)
-    return <Trans comment="Link below a device's table: folds the long row of photos again">Weniger zeigen</Trans>;
-  // Everything left out is a photo; when the table shows none of them, the link can say so.
-  const photoCount = files.filter((file) => file.source.kind === "photo").length;
-  return foldedCount === photoCount ? (
-    <Plural
-      comment="Link below a device's table: shows the device's photos, which the list leaves out by default"
-      value={foldedCount}
-      one="# Foto zeigen"
-      other="# Fotos zeigen"
-    />
-  ) : (
-    <Plural
-      comment="Link below a device's table: shows the files the list leaves out by default"
-      value={foldedCount}
-      one="# weitere zeigen"
-      other="# weitere zeigen"
-    />
   );
 }

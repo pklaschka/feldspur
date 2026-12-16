@@ -95,23 +95,4 @@
     background-color: var(--ink);
     pointer-events: none;
   }
-
-  .sessionFacts {
-    display: grid;
-    grid-column: facts;
-    gap: var(--space-1);
-    font-size: var(--text-small);
-  }
-
-  .countedFacts {
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sessionBadges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-2);
-  }
 }

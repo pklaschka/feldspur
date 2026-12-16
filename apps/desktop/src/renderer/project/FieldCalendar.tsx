@@ -18,9 +18,7 @@
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
-import { CALENDAR_KINDS, getCalendarAxis, formatHourLabel, type CalendarKind } from "@feldspur/media/field-calendar";
-import type { MessageDescriptor } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { getCalendarAxis, formatHourLabel } from "@feldspur/media/field-calendar";
 import { useRef, useState, type RefObject } from "react";
 import type { OverviewSession } from "../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../errors/index.ts";
@@ -33,22 +31,12 @@ import {
   getAxisPercent,
   type Axis,
 } from "./calendar.ts";
-import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import { CalendarRow } from "./CalendarRow.tsx";
+import { FieldCalendarLegend } from "./FieldCalendarLegend.tsx";
 import styles from "./FieldCalendar.module.css";
 
 /** Where this computer remembers whether the calendar is grouped by place (`"1"` or `"0"`). */
 const BY_PLACE_KEY = "feldspur.overview-by-place";
-
-/** Names of the kinds in the legend, next to their signs (`CalendarMarkSign`). */
-const KIND_LABEL = {
-  // lingui-set comment="Field calendar, legend: a kind of material"
-  audio: msg`Ton`,
-  video: msg`Video`,
-  photo: msg`Fotos`,
-  diary: msg`Tagebuch`,
-  // lingui-reset
-} as const satisfies Record<CalendarKind, MessageDescriptor>;
 
 /**
  * The sheet “Feldkalender”: the switch “Nach Ort gruppieren”, the button that saves the graphic, the list of rows on
@@ -205,24 +193,6 @@ function FieldCalendarTools(props: {
         <Trans comment="Field calendar: saves the calendar as an SVG file">Als Grafik speichern…</Trans>
       </Button>
     </div>
-  );
-}
-
-/** The legend below the rows: the sign of each kind with its name, and what a tick means. */
-function FieldCalendarLegend() {
-  const { i18n } = useLingui();
-  return (
-    <p className={styles.calendarLegend}>
-      {CALENDAR_KINDS.map((kind) => (
-        <span key={kind} className={styles.legendKind}>
-          <CalendarMarkSign kind={kind} isInLegend />
-          {i18n._(KIND_LABEL[kind])}
-        </span>
-      ))}
-      <span className={styles.legendTickRule}>
-        <Trans>Einsätze mit Häkchen gehen in Kennwerte und Grafik ein.</Trans>
-      </span>
-    </p>
   );
 }
 
