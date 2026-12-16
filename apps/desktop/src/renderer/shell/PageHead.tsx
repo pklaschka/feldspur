@@ -15,8 +15,8 @@ import { HelpMenu } from "./HelpMenu.tsx";
 import styles from "./PageHead.module.css";
 
 /**
- * The tools at the right end of every header, in the same order everywhere. Undo and redo name in their tooltip the
- * step they would take back or do again; what they do is attached in `History.tsx`, the search in `Frame.tsx`.
+ * The tools at the right end of every header, in the order of the design everywhere: undo, redo, search, help. Undo
+ * and redo name in their tooltip the step they would take back or do again; what they do is attached in `History.tsx`, the search in `Frame.tsx`.
  * Inside a session the search button is just “Suchen”; outside one it says that it searches all sessions.
  */
 export function HeadTools() {
@@ -28,6 +28,8 @@ export function HeadTools() {
   const search = useCommandInfo(NAV_COMMANDS.search);
   return (
     <div className={styles.tools}>
+      <CommandIconButton command={EDIT_COMMANDS.undo} icon="undo" detail={history?.undo ?? undefined} />
+      <CommandIconButton command={EDIT_COMMANDS.redo} icon="redo" detail={history?.redo ?? undefined} />
       {/* The key is part of the button, not a tooltip: the search is the one tool people look for by its key. */}
       <Button
         size="sm"
@@ -44,8 +46,6 @@ export function HeadTools() {
             })}
         {search.keys && <Kbd>{search.keys}</Kbd>}
       </Button>
-      <CommandIconButton command={EDIT_COMMANDS.undo} icon="undo" detail={history?.undo ?? undefined} />
-      <CommandIconButton command={EDIT_COMMANDS.redo} icon="redo" detail={history?.redo ?? undefined} />
       <HelpMenu />
     </div>
   );

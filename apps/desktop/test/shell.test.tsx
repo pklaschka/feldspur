@@ -105,6 +105,19 @@ describe("UI shell", () => {
   });
 
   it.each`
+    address
+    ${"/session/s1/material"}
+    ${"/overview"}
+  `("offers undo and redo before the search and the help at the end of the header of $address", async ({ address }) => {
+    const { host } = await openShell(address);
+    // Buttons with an icon alone are named by `aria-label`; the search carries its name and key as text.
+    const tools = [...getHead(host)!.querySelectorAll("button:not([role='menuitem'], [role='menuitemradio'])")]
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent)
+      .filter((name) => /Rückgängig|Wiederholen|uchen|Hilfe/.test(name));
+    expect(tools).toEqual(["Rückgängig", "Wiederholen", expect.stringContaining("uchen"), "Hilfe"]);
+  });
+
+  it.each`
     room               | title              | onward
     ${"material"}      | ${"Material"}      | ${"Weiter zur Zeitachse"}
     ${"timeline"}      | ${"Zeitachse"}     | ${"Weiter zur Transkription"}

@@ -1,6 +1,6 @@
 /*
  * Header of a page (`PageHead.tsx`): its title, a detail beside it, and at the right the tools every page has
- * (`.tools`: search, undo, redo, help).
+ * (`.tools`: undo, redo, search, help).
  */
 @layer app {
   .pageHead {
@@ -53,7 +53,7 @@
   }
 
   .search {
-    margin-inline-end: var(--space-1);
+    margin-inline: var(--space-1);
 
     & > kbd {
       margin-inline-start: var(--space-1);
