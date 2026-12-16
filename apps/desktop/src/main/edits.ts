@@ -110,7 +110,7 @@ export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): 
   store.addEvidence({
     sourceId: source.id,
     kind: input.kind,
-    clock: "true",
+    clock: "reference",
     atMediaMs,
     plainDateTimeMs,
     uncertaintyMs,

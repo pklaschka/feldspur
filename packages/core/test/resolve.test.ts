@@ -107,7 +107,7 @@ describe("time resolution: special cases", () => {
       id: "man",
       sourceId: "IMG_0231.jpg",
       kind: "manual",
-      clock: "true",
+      clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 20),
       epochMs: null,
@@ -134,7 +134,7 @@ describe("time resolution: special cases", () => {
       id: "ansage",
       sourceId: "C0013.MP4",
       kind: "spoken",
-      clock: "true",
+      clock: "reference",
       atMediaMs: 30_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 40),
       epochMs: null,
@@ -162,7 +162,7 @@ describe("time resolution: special cases", () => {
       id: "ansage",
       sourceId: "C0013.MP4",
       kind: "spoken",
-      clock: "true",
+      clock: "reference",
       atMediaMs: 30_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 20),
       epochMs: null,
@@ -190,7 +190,7 @@ describe("time resolution: special cases", () => {
         id: "ansage",
         sourceId: "C0013.MP4",
         kind: "spoken",
-        clock: "true",
+        clock: "reference",
         atMediaMs: 30_000,
         plainDateTimeMs: getPlainDateTimeMsAt(10, 40, 20),
         epochMs: null,
@@ -205,7 +205,7 @@ describe("time resolution: special cases", () => {
         id: "chk",
         sourceId: "C0012.MP4",
         kind: "checked",
-        clock: "true",
+        clock: "reference",
         atMediaMs: 0,
         plainDateTimeMs: getPlainDateTimeMsAt(10, 16),
         epochMs: null,
@@ -254,7 +254,7 @@ describe("time resolution: special cases", () => {
       id: "ansage",
       sourceId: "C0012.MP4",
       kind: "spoken",
-      clock: "true",
+      clock: "reference",
       atMediaMs: 10_000,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 16, 10),
       epochMs: null,
@@ -385,7 +385,7 @@ describe("time resolution: special cases", () => {
     input.devices.find((device) => device.id === "phoneB")!.timeZone = "America/New_York";
     const evidence = input.evidence.find((sourceEvidence) => sourceEvidence.sourceId === "IMG_20260914_104050.jpg")!;
     evidence.kind = "manual";
-    evidence.clock = "true";
+    evidence.clock = "reference";
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
     // Then: the manual entry stays unchanged
@@ -491,7 +491,7 @@ describe("follow-up recordings and pages from several images", () => {
       id: "ev:Z2",
       sourceId: "Z2",
       kind: "manual",
-      clock: "true",
+      clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: getPlainDateTimeMsAt(11, 0),
       epochMs: null,
@@ -522,7 +522,7 @@ describe("follow-up recordings and pages from several images", () => {
       id: "ev:Z2",
       sourceId: "Z2",
       kind: "spoken",
-      clock: "true",
+      clock: "reference",
       atMediaMs: 0,
       plainDateTimeMs: getPlainDateTimeMsAt(10, 42),
       epochMs: null,
@@ -596,28 +596,28 @@ describe("which clock a position follows", () => {
     ${"ZOOM0004.m4a"}     | ${"device"}
     ${"C0012.MP4"}        | ${"device"}
     ${"IMG_0231.jpg"}     | ${"device"}
-    ${"Tagebuch_S01.jpg"} | ${"true"}
+    ${"Tagebuch_S01.jpg"} | ${"reference"}
   `("$file lies by the $clock clock at the test market", ({ file, clock }) => {
     expect(resolveTimeline(createTestMarket()).placements.get(file)!.clock).toBe(clock);
   });
 
-  it("a time entered by hand is true time: a new offset of the device does not move the file", () => {
+  it("a time entered by hand is reference time: a new offset of the device does not move the file", () => {
     // Given: the photo of phone A gets a time by hand
     const input = createTestMarket();
-    input.evidence.push(createPhotoEvidence({ id: "man", kind: "manual", clock: "true" }));
+    input.evidence.push(createPhotoEvidence({ id: "man", kind: "manual", clock: "reference" }));
     // Then: its position follows no device clock
-    expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.clock).toBe("true");
+    expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.clock).toBe("reference");
   });
 
   it.each`
     case                                     | basisId                       | clock
     ${"follows the metadata of the device"}  | ${"ev:IMG_0231.jpg:metadata"} | ${"device"}
-    ${"confirms the position without basis"} | ${null}                       | ${"true"}
+    ${"confirms the position without basis"} | ${null}                       | ${"reference"}
   `("a confirmation that $case lies by the $clock clock", ({ basisId, clock }) => {
     // Given: the photo of phone A is confirmed
     const input = createTestMarket();
     const decision = { at: "2026-11-18T16:00:00.000Z", basisId, basisKind: "metadata", reason: "", seen: [] };
-    input.evidence.push(createPhotoEvidence({ id: "chk", kind: "checked", clock: "true", decision }));
+    input.evidence.push(createPhotoEvidence({ id: "chk", kind: "checked", clock: "reference", decision }));
     // When: Feldspur computes the timeline
     const placement = resolveTimeline(input).placements.get("IMG_0231.jpg")!;
     // Then: the position rests on the confirmation and follows the clock of what it confirmed
@@ -658,7 +658,7 @@ describe("what a device's clock showed for a file", () => {
       createClipEvidence({ id: "rough", kind: "filename", uncertaintyMs: 30_000 }),
       createClipEvidence({ id: "name", kind: "filename" }),
       createClipEvidence({ id: "meta", kind: "metadata" }),
-      createClipEvidence({ id: "spoken", kind: "spoken", clock: "true", uncertaintyMs: 1 }),
+      createClipEvidence({ id: "spoken", kind: "spoken", clock: "reference", uncertaintyMs: 1 }),
     ];
     // Then: the metadata says what the clock showed
     expect(findDeviceClockEvidence(evidence)?.id).toBe("meta");

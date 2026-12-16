@@ -393,4 +393,16 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX session_persons_person ON session_persons(person_id);
   `,
+  // 22: the clock of a time that already is reference time is called “reference”, as in the code, instead of “true”
+  // (“true time”). Only the value changes; the change log gets it too, so undoing a step writes back the new value.
+  // Neither the montage ID nor the export fingerprint contains this value, so both stay the same.
+  `
+  UPDATE time_evidence SET clock = 'reference' WHERE clock = 'true';
+  UPDATE change_log SET before = json_set(before, '$.clock', 'reference')
+    WHERE table_name = 'time_evidence' AND json_valid(before) AND json_type(before, '$.clock') = 'text'
+      AND json_extract(before, '$.clock') = 'true';
+  UPDATE change_log SET after = json_set(after, '$.clock', 'reference')
+    WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.clock') = 'text'
+      AND json_extract(after, '$.clock') = 'true';
+  `,
 ];

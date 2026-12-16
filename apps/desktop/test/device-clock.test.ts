@@ -90,7 +90,7 @@ describe("setDeviceDateShift", () => {
     store.addEvidence({
       sourceId: source!.id,
       kind: "manual",
-      clock: "true",
+      clock: "reference",
       plainDateTimeMs: at,
       uncertaintyMs: 0,
       detail: "",

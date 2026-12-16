@@ -276,7 +276,7 @@ describe("“Anker setzen” in the task panel", () => {
           ? {
               ...source,
               basisKind: "manual",
-              placementClock: "true",
+              placementClock: "reference",
               startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
               endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
             }

@@ -105,7 +105,7 @@ export function createTestMarket() {
     id: `ev:${sourceId}:${kind}`,
     sourceId,
     kind,
-    clock: kind === "manual" || kind === "spoken" ? "true" : "device",
+    clock: kind === "manual" || kind === "spoken" ? "reference" : "device",
     atMediaMs: 0,
     plainDateTimeMs,
     epochMs: null,

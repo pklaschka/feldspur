@@ -64,7 +64,7 @@ export interface SourceView {
   correctionMs: number;
   /**
    * Which clock the position's time comes from (`Placement.clock`, `packages/core/src/resolve.ts`): "device" = what the
-   * device's clock showed, corrected by its offset, so the file moves when the clock is synced anew; "true" = a time
+   * device's clock showed, corrected by its offset, so the file moves when the clock is synced anew; "reference" = a time
    * that already is reference time (entered, announced, from an anchor, a diary note), which a new offset leaves
    * where it is. null = no position yet.
    */

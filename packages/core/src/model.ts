@@ -264,13 +264,11 @@ export const EvidenceClock = z.enum([
   /** The device's own clock, corrected by its offset; a position from it moves when the clock is synced anew. */
   "device",
   /**
-   * The string `"true"`, not a boolean: “true time”, the older name of what the code now calls reference time, the
-   * session's time against which device clocks are synced. Such a time needs no clock offset (announcement, entered by
-   * hand, anchor, diary note); a new offset leaves a position from it where it is. The anchor flow and the views name
-   * it `reference…` (`referenceStartPlainDateTimeMs`, `ReferenceTimeOrigin` in the UI); the stored value keeps
-   * `"true"`, because a new one would need a migration.
+   * Reference time: the session's time against which device clocks are synced. Such a time needs no clock offset
+   * (announcement, entered by hand, anchor, diary note); a new offset leaves a position from it where it is. Project
+   * files before migration 22 stored it as `"true"` (“true time”).
    */
-  "true",
+  "reference",
 ]);
 export type EvidenceClock = z.infer<typeof EvidenceClock>;
 

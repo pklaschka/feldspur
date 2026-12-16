@@ -36,7 +36,9 @@ function createPhoto(
     input.evidence.push({
       sourceId: "P.jpg",
       clock:
-        evidence.kind === "manual" || evidence.kind === "spoken" || evidence.kind === "checked" ? "true" : "device",
+        evidence.kind === "manual" || evidence.kind === "spoken" || evidence.kind === "checked"
+          ? "reference"
+          : "device",
       atMediaMs: 0,
       epochMs: null,
       uncertaintyMs: 1_000,

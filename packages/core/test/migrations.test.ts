@@ -50,7 +50,7 @@ describe("migrations of the project file", () => {
   it("do not change a stage that is already published, and only append new ones", () => {
     const now = MIGRATIONS.map(getFingerprint);
     expect(now.slice(0, FROZEN.length)).toEqual(FROZEN);
-    // Neue Stufe? Ihren Fingerabdruck oben nachtragen, sobald sie in einem Release steckt.
+    // A new stage? Add its fingerprint above once it is part of a release.
     expect(now.length).toBeGreaterThanOrEqual(FROZEN.length);
   });
 
@@ -311,6 +311,66 @@ describe("migrations of the project file", () => {
       // And: new changes are logged under the new names
       store.history.record("Lautstärke geändert", () => store.updateSource("q1", { volumeMode: "off" }));
       expect(store.history.getChangeLog()[0]!.changes[0]!.after).toMatchObject({ volume_mode: "off" });
+    } finally {
+      store.close();
+    }
+  });
+
+  it("carry reference times over when their clock is named “reference” instead of “true” (stage 22)", () => {
+    // Given: a project file at stage 21 with a time entered by hand, one read off the device, and both in the change log
+    const db = new Database(file);
+    for (let stage = 0; stage < 21; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 21");
+    const plainDateTimeMs = createPlainDateTimeMs(2026, 9, 14, 8, 0, 0);
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Rekorder');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          duration_ms, imported_at)
+        VALUES ('q1', 's1', 'd1', 'A-01', 'audio', '/raw/1.WAV', '1.WAV', 1, '${"1".repeat(64)}', 600000,
+          '2026-09-14T12:00:00.000Z');
+      INSERT INTO time_evidence (id, source_id, kind, clock, plain_date_time_ms, uncertainty_ms, detail)
+        VALUES ('typed', 'q1', 'manual', 'true', ${plainDateTimeMs}, 1000, 'Von Hand'),
+          ('read', 'q1', 'metadata', 'device', ${plainDateTimeMs}, 1000, 'Aufnahmebeginn');
+    `);
+    const insertLog = db.prepare(
+      "INSERT INTO change_log (at, step, label, table_name, op, row_key, before, after) VALUES (?, 1, 'Test', ?, ?, ?, ?, ?)",
+    );
+    insertLog.run(
+      "2026-09-14T12:00:00.000Z",
+      "time_evidence",
+      "insert",
+      "typed",
+      null,
+      '{"clock":"true","raw":"10:00"}',
+    );
+    insertLog.run("2026-09-14T12:00:01.000Z", "time_evidence", "delete", "old", '{"clock":"true"}', null);
+    insertLog.run("2026-09-14T12:00:02.000Z", "time_evidence", "insert", "read", null, '{"clock":"device"}');
+    // A key named like it in another table stays as it is.
+    insertLog.run("2026-09-14T12:00:03.000Z", "devices", "update", "d1", '{"clock":"true"}', '{"clock":"true"}');
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: the time entered by hand is reference time, the one read off the device stays on the device clock
+      expect(store.listEvidence("s1").map(({ id, clock }) => ({ id, clock }))).toEqual([
+        { id: "typed", clock: "reference" },
+        { id: "read", clock: "device" },
+      ]);
+      // And: the change log has the new value for time evidence only, so undoing writes back a value that is valid
+      const changes = store.history
+        .getChangeLog()
+        .flatMap((step) => step.changes)
+        .filter((change) => change.table !== "project_meta");
+      expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
+        { table: "time_evidence", before: null, after: { clock: "reference", raw: "10:00" } },
+        { table: "time_evidence", before: { clock: "reference" }, after: null },
+        { table: "time_evidence", before: null, after: { clock: "device" } },
+        { table: "devices", before: { clock: "true" }, after: { clock: "true" } },
+      ]);
     } finally {
       store.close();
     }
