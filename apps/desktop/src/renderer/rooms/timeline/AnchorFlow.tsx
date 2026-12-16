@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
-import { getPrecisionChoices } from "../../i18n/index.ts";
+import { getPrecisionChoices, PRECISION_QUESTION } from "../../i18n/index.ts";
 import {
   ANCHOR_PRECISION_UNCERTAINTY_MS,
   findDeviceClockFiles,
@@ -191,10 +191,7 @@ function AnchorFlowResultOfReference({
       anchorOffsetMs={reference.anchorOffsetMs}
       onSetAnchor={setAnchor}
       // As where a time is typed in the sidebar of a file, with the same levels (design “uhrzeit-eintragen”).
-      precisionQuestion={t({
-        comment: "Label of the choice of how exactly a typed time of day is known",
-        message: "Wie genau?",
-      })}
+      precisionQuestion={i18n._(PRECISION_QUESTION)}
       precision={reference.observedTimePrecision}
       precisionOptions={observedTimePrecisionOptions}
       onPrecisionChange={reference.setObservedTimePrecision}

@@ -5452,12 +5452,8 @@ msgstr "How does this work?"
 msgid "Wie genau triffst du den Moment?"
 msgstr "How precisely do you hit the moment?"
 
-#. Entering a time by hand: question above three choices
-#. Label of the choice of how exactly a typed time of day is known
-#. Label of the choice of how exactly a typed time of day is known
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
-#: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
+#. Label above the choices of how exactly a typed time of day is known (“auf 1 Min.”, “auf 5 Min.”)
+#: apps/desktop/src/renderer/i18n/uncertainty.ts
 msgid "Wie genau?"
 msgstr "How precise?"
 

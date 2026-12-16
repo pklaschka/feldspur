@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
-import { formatDurationWithUnit, getPrecisionChoices } from "../../i18n/index.ts";
+import { formatDurationWithUnit, getPrecisionChoices, PRECISION_QUESTION } from "../../i18n/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
 import { Button, Field, FieldGroup, Icon, LinkButton, PlainTimeInput, Segmented } from "../../ui/index.ts";
 import {
@@ -77,7 +77,7 @@ interface SpokenTimeEntryFormProps {
  * from the playhead at the moment the time is entered. Esc in the form gives the entry up, like “Abbrechen”.
  */
 function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenTimeEntryFormProps) {
-  const { i18n, t } = useLingui();
+  const { i18n } = useLingui();
   const showErrorToast = useErrorToast();
   const [plainTimeString, setPlainTimeString] = useState("");
   const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
@@ -103,10 +103,7 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
     event.stopPropagation();
     onClose();
   };
-  const precisionQuestion = t({
-    comment: "Label of the choice of how exactly a typed time of day is known",
-    message: "Wie genau?",
-  });
+  const precisionQuestion = i18n._(PRECISION_QUESTION);
   return (
     <form
       ref={form}

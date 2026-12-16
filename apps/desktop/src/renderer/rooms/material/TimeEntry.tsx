@@ -15,7 +15,7 @@ import {
   type TimeOrigin,
 } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
-import { formatDate, formatPrecisionChoice, formatUncertainty } from "../../i18n/index.ts";
+import { formatDate, formatPrecisionChoice, formatUncertainty, PRECISION_QUESTION } from "../../i18n/index.ts";
 import {
   Button,
   PlainTimeInput,
@@ -194,10 +194,7 @@ function OriginAndPrecisionChoices(props: {
     comment: "Entering a time by hand: question above three choices",
     message: "Woher weißt du sie?",
   });
-  const precisionQuestion = t({
-    comment: "Entering a time by hand: question above three choices",
-    message: "Wie genau?",
-  });
+  const precisionQuestion = i18n._(PRECISION_QUESTION);
   return (
     <>
       <FieldGroup layout="row" label={originQuestion}>
