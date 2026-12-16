@@ -82,6 +82,21 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
     ),
   },
   {
+    id: "timeline-fine-alignment-unplayable",
+    group: "rooms/timeline",
+    title: "Fine alignment whose recordings cannot be played (missing originals): it says so, and “Anhören” rests",
+    render: showAfterSteps(
+      [
+        { click: `${TRIPOD_ROW_SELECTOR} button[aria-haspopup="menu"]` },
+        { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(2)` },
+      ],
+      showApp(ROOM, {
+        waveformPeaks: async (sourceId, fromMediaMs, toMediaMs, bucketCount) =>
+          createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, sourceId === "a1" ? 370_000 : 300),
+      }),
+    ),
+  },
+  {
     id: "timeline-anchor-visible-time",
     group: "rooms/timeline",
     title: "Anchor flow with a time that is read in the photo instead of a second recording",

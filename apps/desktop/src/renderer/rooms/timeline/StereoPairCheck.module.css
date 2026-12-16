@@ -77,11 +77,6 @@
   }
 
   /* Which file cannot be played; empty while both can, but always there, so screen readers announce it. */
-  .problem {
-    color: var(--bad);
-    font-size: var(--text-small);
-  }
-
   .actions {
     display: flex;
     flex-wrap: wrap;

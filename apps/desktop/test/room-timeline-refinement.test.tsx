@@ -50,7 +50,7 @@ describe("fine alignment in the task panel", () => {
   const getMenuItem = (text: string) =>
     [...getRoom().querySelectorAll('[role="menuitem"]')].find((item) => item.textContent.includes(text));
   const getSlider = () => getTaskPanel().querySelector<HTMLElement>('[role="slider"][aria-valuetext]')!;
-  const getOutcome = () => getTaskPanel().querySelector('[role="status"]')!.textContent;
+  const getOutcome = () => getTaskPanel().querySelector(':scope section [role="status"]')!.textContent;
   const pressOnSlider = (key: string, shiftKey = false) =>
     fire(getSlider(), new KeyboardEvent("keydown", { key, shiftKey, bubbles: true }));
   const openRefinement = async (calls: Parameters<typeof openApp>[2] = {}) => {
@@ -312,6 +312,23 @@ describe("fine alignment in the task panel", () => {
     expect(players.isPlaying(rightPlayer!)).toBe(true);
     expect(leftPlayer!.currentTime).toBeCloseTo(368.5);
     expect(rightPlayer!.currentTime).toBeCloseTo(58.5);
+  });
+
+  it("says which file cannot be played, as when listening for a check, and lets “Anhören” rest", async () => {
+    // Given
+    await openRefinement();
+    const status = getTaskPanel().querySelector('[role="status"]:not([data-toast] *)');
+    const [, rightPlayer] = [...getTaskPanel().querySelectorAll("audio")];
+
+    // When: the original of the dragged recording is missing
+    await fire(rightPlayer!, new Event("error"));
+
+    // Then: the same live region names it and what follows
+    expect(status!.textContent).toBe(
+      "V-01 lässt sich nicht abspielen. Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du trotzdem übereinanderlegen.",
+    );
+    expect(getTaskPanel().querySelector('[role="status"]:not([data-toast] *)')).toBe(status);
+    expect(getButton("Anhören: A-01 linkes Ohr, V-01 rechtes")!.disabled).toBe(true);
   });
 
   it("stops by itself three seconds after the start of a listen, and starts over on the space bar", async () => {

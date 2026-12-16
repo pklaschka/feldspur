@@ -588,8 +588,8 @@ msgstr "{proposalCount, plural, =0 {Audio tracks compared: no suggestion.} one {
 msgid "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 msgstr "{readCount} of {totalCount} files had been read. On the next attempt Feldspur will not read them again."
 
-#. In the pane “Zur Kontrolle anhören” when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
-#: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
+#. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
+#: apps/desktop/src/renderer/rooms/timeline/UnplayableRecordingStatus.tsx
 msgid "{recordingLabel} lässt sich nicht abspielen."
 msgstr "{recordingLabel} cannot be played."
 
@@ -3863,6 +3863,11 @@ msgstr "Without both recordings, the anchor cannot be listened to."
 #: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
 msgid "Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
 msgstr "Without both recordings, the suggestion cannot be listened to."
+
+#. In fine alignment, after the sentence “… lässt sich nicht abspielen.”
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
+msgid "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du trotzdem übereinanderlegen."
+msgstr "Without both recordings there is nothing to listen to. You can still lay the waveforms over each other."
 
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."

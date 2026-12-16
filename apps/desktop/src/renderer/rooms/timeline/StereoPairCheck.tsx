@@ -4,6 +4,7 @@ import { useMediaAddress } from "../../platform/index.ts";
 import { Button } from "../../ui/index.ts";
 import type { StereoPair, StereoPairSide } from "./stereoPair.ts";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
+import { UnplayableRecordingStatus } from "./UnplayableRecordingStatus.tsx";
 import type { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import styles from "./StereoPairCheck.module.css";
 
@@ -54,13 +55,10 @@ export function StereoPairCheck(props: StereoPairCheckProps) {
           <EarLine recording={pair.left} ear="left" />
           <EarLine recording={pair.right} ear="right" />
         </ul>
-        <p role="status" className={styles.problem}>
-          {pairPlayer.unplayableRecording && (
-            <>
-              <UnplayableSentence recording={pairPlayer.unplayableRecording} /> {unplayableConsequenceSentence}
-            </>
-          )}
-        </p>
+        <UnplayableRecordingStatus
+          unplayableRecording={pairPlayer.unplayableRecording}
+          consequenceSentence={unplayableConsequenceSentence}
+        />
         <div className={styles.actions}>{props.children}</div>
       </div>
     </div>
@@ -117,16 +115,6 @@ function StereoPairCheckPlayers(props: {
         <audio {...rightPlayerProps} src={rightAddress} crossOrigin="anonymous" preload="auto" />
       )}
     </>
-  );
-}
-
-/** Which recording cannot be played. */
-function UnplayableSentence({ recording }: { recording: StereoPairSide }) {
-  const recordingLabel = recording.label;
-  return (
-    <Trans comment="In the pane “Zur Kontrolle anhören” when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.">
-      {recordingLabel} lässt sich nicht abspielen.
-    </Trans>
   );
 }
 
