@@ -19,18 +19,12 @@ import {
   type ProjectStore,
   type ResolveInput,
   type ResolveResult,
-  getVolumeLevelDb,
-} from "@feldspur/core";
-import {
-  getAppliedVolume,
-  computeEnvelope,
-  detectIdle,
-  packEnvelope,
-  unpackEnvelope,
   type AppliedVolume,
-  type Envelope,
-  type IdleOptions,
-} from "./audio.ts";
+  getAppliedVolume,
+  getVolumeLevelDb,
+  getVolumeSetting,
+} from "@feldspur/core";
+import { computeEnvelope, detectIdle, packEnvelope, unpackEnvelope, type Envelope, type IdleOptions } from "./audio.ts";
 import { proposeAnchors, type AnchorProposal } from "./sync.ts";
 import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, type FeldspurError, outside } from "@feldspur/core/errors";
@@ -213,7 +207,7 @@ export async function measureSessionLevels(
   const sources = store.listSources(sessionId).filter((s) => s.kind === "audio" || s.kind === "video");
   const measured = getVolumeLevels(store, sessionId);
   if (options.measureMissing) {
-    const missing = sources.filter((s) => s.volumeMode === "auto" && !measured.has(s.id));
+    const missing = sources.filter((s) => getVolumeSetting(s).mode === "auto" && !measured.has(s.id));
     for (const [i, source] of missing.entries()) {
       options.signal?.throwIfAborted();
       options.onProgress?.(i, missing.length);
@@ -226,7 +220,7 @@ export async function measureSessionLevels(
     }
     if (missing.length) options.onProgress?.(missing.length, missing.length);
   }
-  return new Map(sources.map((s) => [s.id, getAppliedVolume(s, measured.get(s.id) ?? null)]));
+  return new Map(sources.map((s) => [s.id, getAppliedVolume(getVolumeSetting(s), measured.get(s.id) ?? null)]));
 }
 
 /** “+12,0 dB, Kompressor” for companion log and UI. */

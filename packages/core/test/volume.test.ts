@@ -3,7 +3,7 @@
  * per source from it.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { COMPRESSOR, getAppliedGainDb, VOLUME_TARGET_DB, isVolumeApplied, getVolumeLevelDb } from "../src/volume.ts";
+import { COMPRESSOR, getAppliedGainDb, VOLUME_TARGET_DB, getAppliedVolume, getVolumeLevelDb } from "../src/volume.ts";
 
 const createSetting = (patch: Partial<Parameters<typeof getAppliedGainDb>[0]> = {}) => ({
   mode: "auto" as const,
@@ -50,9 +50,11 @@ describe("gain", () => {
   });
 
   it("the setting takes effect as soon as it is on and amplifies or compresses", () => {
-    expect(isVolumeApplied(createSetting({ mode: "off" }), 0)).toBe(false);
-    expect(isVolumeApplied(createSetting({ compress: false }), 0)).toBe(false);
-    expect(isVolumeApplied(createSetting(), 0)).toBe(true);
+    // -20 dBFS is the level “automatisch” matches to: no gain there, so only the compressor can be left to apply.
+    expect(getAppliedVolume(createSetting({ mode: "off" }), -40)).toBeNull();
+    expect(getAppliedVolume(createSetting({ compress: false }), VOLUME_TARGET_DB)).toBeNull();
+    expect(getAppliedVolume(createSetting(), VOLUME_TARGET_DB)).toEqual({ gainDb: 0, compress: true });
+    expect(getAppliedVolume(createSetting({ compress: false }), -40)).toEqual({ gainDb: 20, compress: false });
   });
 
   it("makeup gain as in Web Audio: (1 / gain at 0 dBFS)^0.6", () => {
