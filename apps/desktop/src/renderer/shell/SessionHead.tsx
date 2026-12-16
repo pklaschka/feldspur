@@ -18,7 +18,7 @@ import styles from "./SessionHead.module.css";
 
 /**
  * The header of a session's pages: the session's date, name and place with the button for its details, the tools that
- * are the same everywhere (search, undo, redo, help), and below them the five rooms as tabs with the button that
+ * are the same everywhere (undo, redo, search, help), and below them the five rooms as tabs with the button that
  * leads on to the next room (“Weiter zu …”). The tabs are links, because every room has its own address.
  *
  * @param props.room Id of the open room; an id that names no room marks no tab and offers no way on.
@@ -33,10 +33,21 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
   return (
     <header className={styles.sessionHead}>
       <div className={styles.line}>
-        {!naming && <p className={styles.date}>{formatDate(session.date, i18n.locale)}</p>}
-        <SessionName session={session} />
-        {!naming && session.place && <p className={styles.place}>{session.place}</p>}
-        {!naming && <CommandButton variant="ghost" size="sm" icon="pen" command={SESSION_COMMANDS.sessionDetails} />}
+        {/* Date, name, place and “Einsatzdaten …” stand on one baseline of text, whatever their sizes (Zuri, 15 Dec). */}
+        <div className={styles.identity}>
+          {!naming && <p className={styles.date}>{formatDate(session.date, i18n.locale)}</p>}
+          <SessionName session={session} />
+          {!naming && session.place && <p className={styles.place}>{session.place}</p>}
+          {!naming && (
+            <CommandButton
+              variant="ghost"
+              size="sm"
+              icon="pen"
+              className={styles.details}
+              command={SESSION_COMMANDS.sessionDetails}
+            />
+          )}
+        </div>
         <HeadTools />
       </div>
       <div className={styles.rooms}>

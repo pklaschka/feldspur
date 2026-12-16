@@ -17,6 +17,16 @@
     min-block-size: var(--head-line);
   }
 
+  /* What says which session this is. Its parts differ in size and typeface, so they share the baseline of their text
+     instead of their middle; the tools beside them stay centred on the line. */
+  .identity {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
   .date {
     flex: none;
     color: var(--muted);
@@ -32,6 +42,21 @@
     color: var(--muted);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /*
+   * “Einsatzdaten …”: a button gives its icon's lower edge as its baseline, because the icon comes first. Here the
+   * word has to sit on the line of the name, so the button's one row of content is centred as a row
+   * (`align-content`, which needs `wrap`) and the word gives the baseline inside it.
+   */
+  .details {
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: baseline;
+
+    & > svg {
+      align-self: center;
+    }
   }
 
   .rooms {
