@@ -896,6 +896,11 @@ msgstr "alle Einsätze"
 msgid "Alle Einsätze"
 msgstr "Alle Einsätze"
 
+#. People of a dataset: menu entry when every researcher is already in the list
+#: apps/desktop/src/renderer/project/AddPersonMenu.tsx
+msgid "Alle Forschenden stehen schon da"
+msgstr "Alle Forschenden stehen schon da"
+
 #. Note after checking every original again, when all are in order
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Alle Originale sind da und unverändert."
@@ -1014,11 +1019,6 @@ msgstr "Alt Enter"
 msgid "am {date}"
 msgstr "am {date}"
 
-#. People of a dataset: in front of the suggested names
-#: apps/desktop/src/renderer/project/PeopleField.tsx
-msgid "An den Geräten:"
-msgstr "An den Geräten:"
-
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "An dieser Stelle läuft keine Aufnahme."
 msgstr "An dieser Stelle läuft keine Aufnahme."
@@ -1032,6 +1032,11 @@ msgstr "Andere ausblenden"
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Andere Datei als Kopie öffnen…"
 msgstr "Andere Datei als Kopie öffnen…"
+
+#. People of a dataset: menu entry that adds an empty row to type in someone else
+#: apps/desktop/src/renderer/project/AddPersonMenu.tsx
+msgid "Andere Person eintragen"
+msgstr "Andere Person eintragen"
 
 #. Button in the bar of chosen files: opens the dialog that moves them into another session
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
@@ -2676,11 +2681,6 @@ msgstr "Format des Zitats"
 msgid "Forschende"
 msgstr "Forschende"
 
-#. People of a dataset: name of the group of suggested names
-#: apps/desktop/src/renderer/project/PeopleField.tsx
-msgid "Forschende an den Geräten"
-msgstr "Forschende an den Geräten"
-
 #. Researchers: name of the table for screen readers
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Forschende des Projekts"
@@ -3712,6 +3712,11 @@ msgstr "Nichts Neues eingesammelt."
 msgid "Niemand"
 msgstr "Niemand"
 
+#. People of a dataset: placeholder of the empty name field
+#: apps/desktop/src/renderer/project/PeopleField.tsx
+msgid "niemand eingetragen"
+msgstr "niemand eingetragen"
+
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
 msgstr "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
@@ -3750,6 +3755,11 @@ msgstr "Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier."
 #: apps/desktop/src/renderer/project/DatasetPreview.tsx
 msgid "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
 msgstr "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
+
+#. People of a dataset: menu entry when the project has no researchers yet
+#: apps/desktop/src/renderer/project/AddPersonMenu.tsx
+msgid "Noch keine Forschenden im Projekt"
+msgstr "Noch keine Forschenden im Projekt"
 
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "Noch keine Originale. Feldspur merkt sich ihren Ort, sobald du im Raum „Material“ Dateien einsammelst."
@@ -4037,6 +4047,11 @@ msgstr "Person {number}: Name"
 msgid "Person {number}: ORCID iD"
 msgstr "Person {number}: ORCID iD"
 
+#. People of a dataset: button that opens the list of the project's researchers to add one
+#: apps/desktop/src/renderer/project/AddPersonMenu.tsx
+msgid "Person aus „Forschende“ hinzufügen"
+msgstr "Person aus „Forschende“ hinzufügen"
+
 #. Heading of the dialog that changes a researcher
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 msgid "Person bearbeiten"
@@ -4044,8 +4059,6 @@ msgstr "Person bearbeiten"
 
 #. Button that opens the dialog to add a researcher
 #. Heading of the dialog that adds a researcher
-#. People of a dataset: button that adds an empty row
-#: apps/desktop/src/renderer/project/PeopleField.tsx
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Person hinzufügen"

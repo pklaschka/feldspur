@@ -20,7 +20,7 @@ import {
   type TouchedRow,
 } from "@feldspur/core";
 import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
-import type { DatasetInfo, ProjectStore } from "@feldspur/core";
+import type { DatasetInfo } from "@feldspur/core";
 import { handle } from "./handle.ts";
 import {
   IPC,
@@ -168,7 +168,6 @@ export function registerProjectIpc(): void {
       sessions: getProjectOverview(store),
       citation: getCitationInfo(),
       dataset: getProjectDataset(store),
-      researchers: getProjectResearchers(store),
     };
   });
   // Apply to the whole project and are stored in the project file: an undo step (issue #206).
@@ -281,10 +280,4 @@ export function registerProjectIpc(): void {
     mkdirSync(dir, { recursive: true });
     await shell.openPath(dir);
   });
-}
-
-/** Researchers at the devices of all sessions, in the order of the persons: default for “Urheber*innen” (creators). */
-function getProjectResearchers(store: ProjectStore): string[] {
-  const used = new Set(store.listSessions().flatMap((x) => store.listDevices(x.id).map((d) => d.personId)));
-  return store.listPersons().flatMap((p) => (used.has(p.id) ? [p.name] : []));
 }

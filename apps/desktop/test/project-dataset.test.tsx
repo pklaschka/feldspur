@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { DATASET, OVERVIEW } from "../src/renderer/gallery/overview-fixture.ts";
+import { RESEARCHERS } from "../src/renderer/gallery/researchers.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { isSameDataset } from "../src/renderer/project/DatasetFields.tsx";
 import type { ProjectOverview } from "../src/shared/api.ts";
@@ -23,6 +24,11 @@ const getField = (label: string) => {
 const getNamedInput = (name: string) => getScope().querySelector<HTMLInputElement>(`[aria-label="${name}"]`)!;
 const getButton = (name: string) =>
   [...getScope().querySelectorAll("button")].find((b) => b.textContent.trim() === name);
+/** An entry of the menu “Person aus „Forschende“ hinzufügen”, by its name (the short label stands after it). */
+const getMenuItem = (name: string) =>
+  [...getScope().querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) =>
+    item.textContent.startsWith(name),
+  );
 const preview = () =>
   [...getScope().querySelectorAll("dl > div")].map(
     (line) => `${line.querySelector("dt")?.textContent}: ${line.querySelector("dd")?.textContent}`,
@@ -42,6 +48,7 @@ describe("“Projekt und Datensatz”", () => {
     const setProjectDataset = vi.fn(async (next: Dataset) => (stored = next));
     await openApp("/project", PROJECT, {
       projectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
+      researchers: async () => RESEARCHERS,
       setProjectDataset,
     });
     return setProjectDataset;
@@ -76,14 +83,31 @@ describe("“Projekt und Datensatz”", () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
-  it("offers the project's name as the title and the researchers at the devices as creators", async () => {
+  it("offers the project's name as the title", async () => {
     const save = await openPage();
     await click(getButton("Zoobesuche"));
     expect(save).toHaveBeenLastCalledWith({ title: "Zoobesuche" });
-    await click(getButton("Testperson B"));
-    expect(save).toHaveBeenLastCalledWith({ title: "Zoobesuche", creators: "Testperson B" });
-    expect(getButton("Testperson B")).toBeUndefined();
-    expect(getButton("Testperson A")).toBeDefined();
+  });
+
+  it("takes creators from “Forschende” with their ORCID iD, and offers each researcher once", async () => {
+    // Given
+    const save = await openPage();
+    expect(getNamedInput("Person 1: Name").placeholder).toBe("niemand eingetragen");
+
+    // When: Testperson A is chosen from the researchers
+    await click(getMenuItem("Testperson A")!);
+
+    // Then: name and ORCID iD are in the row and saved
+    expect(getNamedInput("Person 1: Name").value).toBe("Testperson A");
+    expect(getNamedInput("Person 1: ORCID iD").value).toBe("0000-0002-1825-0097");
+    expect(save).toHaveBeenLastCalledWith({ creators: "Testperson A, 0000-0002-1825-0097" });
+    // And: the menu offers only who is not listed yet, for the creators as for the contributors
+    expect(getMenuItem("Testperson A")?.closest("fieldset")?.textContent).toContain("Mitwirkende");
+    expect(
+      [...getScope().querySelectorAll('[role="menuitem"]')].filter((item) =>
+        item.textContent.startsWith("Testperson A"),
+      ),
+    ).toHaveLength(1);
   });
 
   it("enters a licence with one click and takes it out with a second one", async () => {
@@ -110,7 +134,7 @@ describe("“Projekt und Datensatz”", () => {
     await leave(getNamedInput("Person 1: ORCID iD"));
     expect(getNamedInput("Person 1: ORCID iD").value).toBe("0000-0002-1825-0097");
     expect(save).toHaveBeenLastCalledWith({ creators: "Jo Muster, 0000-0002-1825-0097" });
-    await click(getButton("Person hinzufügen"));
+    await click(getMenuItem("Andere Person eintragen")!);
     expect(getNamedInput("Person 2: Name")).toBe(document.activeElement);
     await type(getNamedInput("Person 2: Name"), "Kim Beispiel");
     await leave(getNamedInput("Person 2: Name"));

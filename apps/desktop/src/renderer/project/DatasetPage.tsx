@@ -22,10 +22,10 @@ import { WithAside } from "./WithAside.tsx";
  */
 export function DatasetPart() {
   const { project } = useProject();
-  const { dataset, researchers, error } = useProjectDataset();
+  const { dataset, error } = useProjectDataset();
   if (error) return <ErrorNote error={error} />;
   if (!dataset || !project) return null;
-  return <DatasetPage saved={dataset} researchers={researchers ?? []} projectName={project.name} />;
+  return <DatasetPage saved={dataset} projectName={project.name} />;
 }
 
 /**
@@ -34,7 +34,7 @@ export function DatasetPart() {
  * @param props.saved The details as the project has them.
  */
 // long-function: draft, saving and what came from outside belong to one form; the sheet and the preview read all three
-function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]; projectName: string }) {
+function DatasetPage(props: { saved: DatasetInfo; projectName: string }) {
   const { t } = useLingui();
   const { saveMutation } = useProjectDataset();
   const { saved } = props;
@@ -96,7 +96,6 @@ function DatasetPage(props: { saved: DatasetInfo; researchers: readonly string[]
               setDraft(next);
               if (complete) store(next);
             }}
-            researchers={props.researchers}
             titleSuggestion={props.projectName}
           />
         </div>

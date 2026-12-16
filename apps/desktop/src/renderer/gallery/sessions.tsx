@@ -7,6 +7,7 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
 import { BACKUPS, CHANGE_LOG } from "./project-fixture.ts";
+import { RESEARCHERS } from "./researchers.tsx";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -36,13 +37,23 @@ const DATASET_STATES: readonly GalleryState[] = [
     design: "projekt",
     group: "project",
     title: "“Projekt und Datensatz”: dataset details",
-    render: showApp("/project/dataset"),
+    render: showApp("/project/dataset", { researchers: async () => RESEARCHERS }),
   },
   {
     id: "project-settings-empty",
     group: "project",
-    title: "“Projekt und Datensatz”: nothing entered yet, with suggestions",
+    title: "“Projekt und Datensatz”: nothing entered yet",
     render: showApp("/project/dataset", { projectOverview: async () => ({ ...OVERVIEW, dataset: {} }) }),
+  },
+  {
+    id: "project-settings-researchers",
+    design: "projekt",
+    group: "project",
+    title: "“Projekt und Datensatz”: creators chosen from “Forschende”, the menu open",
+    render: showAfterSteps(
+      [{ click: 'main [data-add] button[aria-haspopup="menu"]' }],
+      showApp("/project/dataset", { researchers: async () => RESEARCHERS }),
+    ),
   },
   {
     id: "project-settings-saved",

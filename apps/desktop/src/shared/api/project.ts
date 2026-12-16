@@ -115,8 +115,6 @@ export interface ProjectOverview {
   citation: CitationInfo;
   /** Dataset details for the whole project (issue #206). */
   dataset: DatasetInfo;
-  /** Researchers at the devices of all sessions: in the overview, the suggestions for “Urheber*innen” (creators). */
-  researchers: string[];
 }
 
 /**
