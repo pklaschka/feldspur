@@ -582,6 +582,11 @@ msgstr "{moveSeconds} s"
 msgid "{name} austragen"
 msgstr "Remove {name}"
 
+#. Backups: button below the list that shows the older backups; # is how many there are
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "{olderCount, plural, one {# ältere Sicherung zeigen} other {# ältere Sicherungen zeigen}}"
+msgstr "{olderCount, plural, one {Show # older backup} other {Show # older backups}}"
+
 #. {path}: the file that is already there; the user can choose another place for the copy
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{path} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen."
@@ -912,12 +917,7 @@ msgstr "all field sessions"
 msgid "Alle Einsätze"
 msgstr "All field sessions"
 
-#. Session details: menu entry when every researcher is already noted as present
-#: apps/desktop/src/renderer/project/PresentResearchers.tsx
-msgid "Alle Forschenden sind eingetragen"
-msgstr "All researchers are noted"
-
-#. People of a dataset: menu entry when every researcher is already in the list
+#. Menu of the project's researchers: entry when every researcher is already chosen
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
 msgid "Alle Forschenden stehen schon da"
 msgstr "All researchers are already listed"
@@ -1054,11 +1054,6 @@ msgstr "No recording is running at this point."
 msgid "Andere ausblenden"
 msgstr "Hide Others"
 
-#. Button: a file dialog asks for a backup file that is not in the list
-#: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Andere Datei als Kopie öffnen…"
-msgstr "Open another file as copy…"
-
 #. People of a dataset: menu entry that adds an empty row to type in someone else
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
 msgid "Andere Person eintragen"
@@ -1081,6 +1076,11 @@ msgstr "Other device"
 msgid "Anderes Gerät…"
 msgstr "Other device…"
 
+#. Change log: column with the changed values of a step, folded
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Änderung"
+msgstr "Change"
+
 #. Button: restores the details as they were when the dialog was opened
 #: apps/desktop/src/renderer/project/SessionDetails.tsx
 msgid "Änderungen verwerfen"
@@ -1097,6 +1097,11 @@ msgstr "Change log"
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Änderungsprotokoll speichern"
 msgstr "Save change log"
+
+#. Change log: name of the table for screen readers
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Änderungsprotokoll, neueste zuerst"
+msgstr "Change log, newest first"
 
 #. Name of the grip at the start of an episode on the time axis; {index}: the episode's number
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeTrackItem.tsx
@@ -2390,8 +2395,10 @@ msgstr "Collecting cancelled, nothing taken over."
 msgid "Einsammeln läuft"
 msgstr "Collecting"
 
+#. Change log: column with the sessions a step concerns
 #. Change log: name of the choice of session whose steps are shown
 #. Table of folders with originals: column with the sessions whose files lie there
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
 #: apps/desktop/src/renderer/project/ChangeLogFilter.tsx
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "Einsatz"
@@ -3009,10 +3016,10 @@ msgstr "Devices in this project"
 msgid "Geschätzt"
 msgstr "Estimated"
 
-#. Status after a backup was written; {created}: path of the file
+#. Message after a backup was written by hand; {backupPath}: path of the file
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Gesichert: {created}"
-msgstr "Backed up: {created}"
+msgid "Gesichert: {backupPath}"
+msgstr "Backed up: {backupPath}"
 
 #. Status after a form saved by itself; shown next to it and announced
 #: apps/desktop/src/renderer/project/SavedMark.tsx
@@ -3024,7 +3031,7 @@ msgstr "Saved"
 msgid "Gespeichert als {file}"
 msgstr "Saved as {file}"
 
-#. Status after the change log was saved; {path}: path of the file
+#. Message after the change log was saved; {path}: path of the file
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Gespeichert: {path}"
 msgstr "Saved: {path}"
@@ -3355,6 +3362,11 @@ msgstr "Every device has its own clock, and none is exact. One counts as the <0>
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "Jetzt prüfen"
 msgstr "Check now"
+
+#. Button that writes a backup by hand right away, into the backup folder
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Jetzt sichern"
+msgstr "Back up now"
 
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
@@ -3963,10 +3975,8 @@ msgstr "No changes yet. Your first step in the project will show up here."
 msgid "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
 msgstr "No details yet. This will show how they appear in the header of the session transcript and the viewer."
 
-#. People of a dataset: menu entry when the project has no researchers yet
-#. Session details: menu entry when the project has no researchers yet
+#. Menu of the project's researchers: entry when the project has no researchers yet
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
-#: apps/desktop/src/renderer/project/PresentResearchers.tsx
 msgid "Noch keine Forschenden im Projekt"
 msgstr "No researchers in the project yet"
 
@@ -4137,6 +4147,11 @@ msgstr "ORCID iD"
 msgid "Ordner"
 msgstr "Folder"
 
+#. Backups: said before the path of the folder with the backups, for screen readers
+#: apps/desktop/src/renderer/project/Backups.tsx
+msgid "Ordner der Sicherungen:"
+msgstr "Backup folder:"
+
 #. Title of the system's open dialog that collects whole folders into the session
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Ordner einsammeln"
@@ -4294,7 +4309,7 @@ msgid "Person {number}: ORCID iD"
 msgstr "Person {number}: ORCID iD"
 
 #. People of a dataset: button that opens the list of the project's researchers to add one
-#: apps/desktop/src/renderer/project/AddPersonMenu.tsx
+#: apps/desktop/src/renderer/project/PeopleField.tsx
 msgid "Person aus „Forschende“ hinzufügen"
 msgstr "Add a person from “Researchers”"
 
@@ -4537,20 +4552,10 @@ msgstr "Open a backup as a copy"
 msgid "Sicherung als Kopie öffnen…"
 msgstr "Open a backup as a copy…"
 
-#. Title of the system's save dialog for a backup made by hand
-#: apps/desktop/src/renderer/shell/nativeTexts.ts
-msgid "Sicherung erstellen"
-msgstr "Create backup"
-
-#. Button that writes a backup now; a file dialog asks where
-#: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Sicherung erstellen…"
-msgstr "Create backup…"
-
-#. Backups: name of the button of one row; {when}: date and time of the backup
+#. Backups: name of the button of one row; {when}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
 msgid "Sicherung vom {when} als Kopie öffnen"
-msgstr "Open backup of {when} as copy"
+msgstr "Open as copy: backup of {when}"
 
 #. Backups: heading of the sheet that opens a backup as a copy; {when}: date and time of the backup
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
@@ -4856,6 +4861,11 @@ msgstr "Import transcript"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Transkription"
 msgstr "Transcription"
+
+#. Start page, where work stopped: the room “Transkription” with the file being transcribed; {fileLabel}: its short label, like V-02
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Transkription von {fileLabel}"
+msgstr "Transcription of {fileLabel}"
 
 #. Name of the list of search results
 #: apps/desktop/src/renderer/shell/Search.tsx
@@ -5260,6 +5270,16 @@ msgstr "select"
 msgid "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
 msgstr "No other project can be opened during an output."
 
+#. Change log: column with the moment of a step
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Wann"
+msgstr "When"
+
+#. Change log: column with what was done in a step
+#: apps/desktop/src/renderer/project/ChangeLog.tsx
+msgid "Was"
+msgstr "What"
+
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Was zu sehen und zu hören ist, wo und wozu es entstand."
 msgstr "What can be seen and heard, where and why it was made."
@@ -5654,7 +5674,7 @@ msgstr "Last fully checked: <0>{checkedAtText}</0>"
 msgid "zuletzt: {day} {sessionTitle}"
 msgstr "last: {day} {sessionTitle}"
 
-#. Recent projects: work last stopped in a session; {day}: its day like 14.09.; {roomName}: such as “Zeitachse”
+#. Recent projects: work last stopped in a session; {day}: its day like 14.09.; {roomName}: the room, such as “Zeitachse” or “Transkription von V-02”
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
 msgid "zuletzt: {day} {sessionTitle} · {roomName}"
 msgstr "last: {day} {sessionTitle} · {roomName}"

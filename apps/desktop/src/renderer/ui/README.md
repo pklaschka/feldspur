@@ -31,6 +31,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | „Setzt sich“            | `useSettle`                                                  | Die Stelle liegt kurz salbeigrün, wenn etwas seinen Platz gefunden hat              |
 | Feld                    | `Field`, `FieldGroup`, `TextInput`, `TextArea`, `Select`     | Beschriftung, Hilfe und Fehlerzeile um ein Eingabeelement                           |
 | Auswahl                 | `Checkbox`, `RadioGroup`                                     | Mehrere aus einigen; eine aus wenigen, die untereinander stehen                     |
+| Filter (Chips)          | `FilterChips`                                                | Eine Wahl, die eine Liste eingrenzt, aus beliebig vielen; die Reihe bricht um       |
 | Uhrzeitfeld             | `PlainTimeInput`                                             | Uhrzeit als Maske: Ziffern tippen, die Doppelpunkte kommen von selbst               |
 | Schlagwortfeld          | `TagInput`                                                   | Schlagworte als Marken; Komma oder Eingabetaste schließt eines ab                   |
 | Regler                  | `Slider`                                                     | Ein Wert auf einer Strecke, mit Zeiger oder Pfeiltasten: Zoom, Stelle, Lautstärke   |

@@ -6,7 +6,7 @@
  * (`src/renderer/project/Recent.tsx`) reads and maintains it via `ipc/project.ts`.
  *
  * Each entry also keeps the place where work stopped in the project (`lastPlace`, “zuletzt: 14.09. Wochenmarkt ·
- * Zeitachse”). It lives here, not in the project file and not in the UI's storage: the start page names it for projects
+ * Transkription von V-02”). It lives here, not in the project file and not in the UI's storage: the start page names it for projects
  * that are not open, which only this list can do without opening every project file (a file on a missing drive, a
  * project open on another machine); and it goes with the entry when the entry is taken off the list. The UI reports
  * each new place (`rememberLastPlace`); the session's name and day come from the open project and are refreshed when
@@ -87,11 +87,11 @@ function isLastPlace(value: unknown): value is LastPlace {
   if (typeof value !== "object" || value === null || !("kind" in value)) return false;
   if (value.kind === "overview") return true;
   if (value.kind === "project") return "part" in value && typeof value.part === "string";
+  const fields = value as Record<string, unknown>;
   return (
     value.kind === "session" &&
-    ["sessionId", "room", "sessionTitle", "sessionPlainDateString"].every(
-      (key) => typeof (value as Record<string, unknown>)[key] === "string",
-    )
+    ["sessionId", "room", "sessionTitle", "sessionPlainDateString"].every((key) => typeof fields[key] === "string") &&
+    ["sourceId", "sourceLabel"].every((key) => fields[key] === undefined || typeof fields[key] === "string")
   );
 }
 
@@ -107,12 +107,18 @@ function toLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | nu
   const session = store.listSessions().find((candidate) => candidate.id === place.sessionId);
   if (!session) return null;
   const { room } = place;
+  // A file deleted or moved to another session since is left out; the room stays.
+  const source =
+    typeof place.sourceId === "string"
+      ? store.listSources(session.id).find((candidate) => candidate.id === place.sourceId)
+      : undefined;
   return {
     kind: "session",
     sessionId: session.id,
     room,
     sessionTitle: session.title,
     sessionPlainDateString: session.date,
+    ...(source && { sourceId: source.id, sourceLabel: source.label }),
   };
 }
 
@@ -136,8 +142,8 @@ export function rememberLastPlace(store: ProjectStore, place: PlaceInProject): R
 }
 
 /**
- * Before the project closes: names its last place's session as it is now (renamed, moved to another day), or forgets
- * the place if the session was deleted.
+ * Before the project closes: names its last place's session and file as they are now (renamed, moved to another day),
+ * or forgets the place if the session was deleted.
  */
 export function refreshLastPlace(store: ProjectStore): void {
   const lastPlace = getStoredRecentProjects().find((entry) => entry.path === store.path)?.lastPlace;

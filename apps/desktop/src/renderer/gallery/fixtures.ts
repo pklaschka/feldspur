@@ -57,6 +57,8 @@ export const RECENT: readonly RecentProject[] = [
       room: "transcription",
       sessionTitle: "Zoo, erster Tag",
       sessionPlainDateString: "2026-09-14",
+      sourceId: "v1",
+      sourceLabel: "V-01",
     },
   },
   { ...createRecentProject("Otter-Test"), lastPlace: { kind: "project", part: "log" } },

@@ -69,21 +69,27 @@ export interface RecentProject {
 
 /**
  * A place inside the open project as the UI reports it (`rememberPlace`): the overview, a part of “Projekt und
- * Datensatz” (`part`, such as `log`) or a room of a session (`room`, such as `timeline`). Part and room are the UI's
+ * Datensatz” (`part`, such as `log`) or a room of a session (`room`, such as `timeline`), in a room that works on one
+ * file at a time also that file (`sourceId`, the `?source=` of the transcription room). Part and room are the UI's
  * ids; the main process keeps them as they come.
  */
 export type PlaceInProject =
   | { kind: "overview" }
   | { kind: "project"; part: string }
-  | { kind: "session"; sessionId: string; room: string };
+  | { kind: "session"; sessionId: string; room: string; sourceId?: string };
 
 /**
  * The place last open in a project, as the start page names it without opening the project: a session's place also
- * carries the session's name and day, taken from the project by the main process.
+ * carries the session's name and day, and the short label of its file (“V-02”) if it names one, all taken from the
+ * project by the main process. `sourceLabel` is missing without a file and in entries kept by older versions.
  */
 export type LastPlace =
   | Exclude<PlaceInProject, { kind: "session" }>
-  | (Extract<PlaceInProject, { kind: "session" }> & { sessionTitle: string; sessionPlainDateString: string });
+  | (Extract<PlaceInProject, { kind: "session" }> & {
+      sessionTitle: string;
+      sessionPlainDateString: string;
+      sourceLabel?: string;
+    });
 
 /** One session of the open project, as the bar, the header and the dialogs about a session show it. */
 export type ProjectSession = FieldSession;

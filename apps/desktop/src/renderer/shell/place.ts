@@ -8,20 +8,35 @@ import { readStored, writeStored } from "../platform/index.ts";
 import { isProjectPart, type ProjectPart } from "../project/index.ts";
 import { findRoom } from "./rooms.ts";
 
-/** A place inside an open project, in the shape the router's `navigate` and `Link` take. */
+/**
+ * A place inside an open project, in the shape the router's `navigate` and `Link` take. A room that works on one file
+ * at a time (`RoomEntry.labelWithFile`) keeps that file as part of the place (`search.source`).
+ */
 export type Place =
   | { to: "/overview" }
   | { to: `/project/${ProjectPart}` }
-  | { to: "/session/$sessionId/$room"; params: { sessionId: string; room: string } };
+  | {
+      to: "/session/$sessionId/$room";
+      params: { sessionId: string; room: string };
+      search: { source?: string };
+    };
+
+/** An address inside the frame as the router has it: the path and the values after the `?`. */
+interface AddressInFrame {
+  /** Path of the address, such as `/session/s1/timeline` or `/project/log`. */
+  pathname: string;
+  /** The values after the `?`, as the router read them. */
+  search: Record<string, unknown>;
+}
 
 /**
- * Reads the place out of an address inside the frame.
+ * Finds the place an address inside the frame names.
  *
- * @param pathname Path of the address, such as `/session/s1/timeline` or `/project/log`.
  * @param project The open project; a session that is not (or no longer) in it gives no place.
  * @returns The place, or `null` if the address names none that exists.
  */
-export function placeOf(pathname: string, project: ProjectInfo): Place | null {
+export function findPlace(address: AddressInFrame, project: ProjectInfo): Place | null {
+  const { pathname, search } = address;
   if (pathname === "/overview") return { to: "/overview" };
   const segments = pathname.split("/").slice(1);
   if (segments[0] === "project") {
@@ -32,22 +47,35 @@ export function placeOf(pathname: string, project: ProjectInfo): Place | null {
   }
   const [section, sessionId, room] = segments;
   if (section !== "session" || !sessionId || !room) return null;
-  if (!project.sessions.some((session) => session.id === sessionId) || !findRoom(room)) return null;
-  return { to: "/session/$sessionId/$room", params: { sessionId, room } };
+  const roomEntry = findRoom(room);
+  if (!project.sessions.some((session) => session.id === sessionId) || !roomEntry) return null;
+  // Only a room that works on one file keeps it; elsewhere `?source=` marks something inside the place.
+  const keptSource = roomEntry.labelWithFile && typeof search.source === "string" ? search.source : undefined;
+  return {
+    to: "/session/$sessionId/$room",
+    params: { sessionId, room },
+    search: keptSource === undefined ? {} : { source: keptSource },
+  };
 }
 
 /** The place as the main process keeps it (`rememberPlace`). */
 export function toPlaceInProject(place: Place): PlaceInProject {
   if (place.to === "/overview") return { kind: "overview" };
-  if (place.to === "/session/$sessionId/$room") return { kind: "session", ...place.params };
+  if (place.to === "/session/$sessionId/$room") {
+    const { source } = place.search;
+    return { kind: "session", ...place.params, ...(source !== undefined && { sourceId: source }) };
+  }
   return { kind: "project", part: place.to.slice("/project/".length) };
 }
 
-/** The address of a place the main process kept, such as `/session/s1/timeline`. */
-function getLastPlacePath(lastPlace: LastPlace): string {
-  if (lastPlace.kind === "overview") return "/overview";
-  if (lastPlace.kind === "project") return `/project/${lastPlace.part}`;
-  return `/session/${lastPlace.sessionId}/${lastPlace.room}`;
+/** The address of a place the main process kept, such as `/session/s1/transcription?source=v2`. */
+function getLastPlaceAddress(lastPlace: LastPlace): AddressInFrame {
+  if (lastPlace.kind === "overview") return { pathname: "/overview", search: {} };
+  if (lastPlace.kind === "project") return { pathname: `/project/${lastPlace.part}`, search: {} };
+  return {
+    pathname: `/session/${lastPlace.sessionId}/${lastPlace.room}`,
+    search: lastPlace.sourceId === undefined ? {} : { source: lastPlace.sourceId },
+  };
 }
 
 /**
@@ -57,7 +85,7 @@ function getLastPlacePath(lastPlace: LastPlace): string {
  */
 export function getStartPlace(project: ProjectInfo, recentProjects: readonly RecentProject[]): Place {
   const lastPlace = recentProjects.find((entry) => entry.path === project.path)?.lastPlace;
-  return (lastPlace && placeOf(getLastPlacePath(lastPlace), project)) ?? { to: "/overview" };
+  return (lastPlace && findPlace(getLastPlaceAddress(lastPlace), project)) ?? { to: "/overview" };
 }
 
 /** Width of the bar in CSS pixels: narrowest, widest and the one it starts with (as in the design). */

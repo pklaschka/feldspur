@@ -14,7 +14,7 @@ import { i18n } from "../src/renderer/i18n/locale.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, settle, getToasts } from "./shell-app.tsx";
 
-const sessionView = VIEW as SessionView;
+const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 const createViewWithFile = (id: string, file: SessionView["sources"][number]["file"]): SessionView => ({
   ...sessionView,

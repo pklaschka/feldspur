@@ -7,7 +7,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { createContext, use, useState, type ReactNode } from "react";
 import { createBugError } from "@feldspur/core/errors";
-import type { ProjectInfo } from "../../shared/api.ts";
+import type { ProjectInfo, SessionPatch } from "../../shared/api.ts";
 import { useCommand } from "../commands/index.ts";
 import { SESSION_COMMANDS } from "./commands.ts";
 import { formatErrorLine } from "../errors/index.ts";
@@ -31,8 +31,12 @@ export interface SessionActions {
   stopRenaming: () => void;
   /** Id of the session just created whose header asks for its name, date and place (`NewSessionFields`), or `null`. */
   newSessionId: string | null;
-  /** Turns the header of the session just created back into its plain form. */
-  finishNewSession: () => void;
+  /**
+   * Saves what was changed in the header of the session just created, as one step (nothing for an empty patch, as
+   * after Esc), and turns the header back into its plain form. Says so in a message if saving fails, since the fields
+   * are gone by then.
+   */
+  finishNewSession: (patch: SessionPatch) => void;
 }
 
 const SessionActionsContext = createContext<SessionActions | null>(null);
@@ -69,12 +73,12 @@ function useOpenSessionInSameRoom(): (sessionId: string) => void {
  * the whole session back.
  *
  * @returns `createNewSession` for the command, the id of the session whose header asks (`newSessionId`) and
- *   `finishNewSession`, which ends asking.
+ *   `finishNewSession`, which saves what the header's fields changed and ends asking.
  */
 function useNewSessionInHeader(project: ProjectInfo) {
   const { i18n, t } = useLingui();
   const navigate = useNavigate();
-  const { createMutation } = useSessions();
+  const { createMutation, updateMutation } = useSessions();
   const [newSessionId, setNewSessionId] = useState<string | null>(null);
   const createNewSession = () => {
     // A second press while the first is on its way would create two sessions.
@@ -97,7 +101,16 @@ function useNewSessionInHeader(project: ProjectInfo) {
       },
     );
   };
-  return { createNewSession, newSessionId, finishNewSession: () => setNewSessionId(null) };
+  // Here, not in the header's fields: they are gone before the answer comes, and with them a mutation's callbacks.
+  const finishNewSession = (patch: SessionPatch) => {
+    if (newSessionId && Object.keys(patch).length > 0)
+      updateMutation.mutate(
+        { sessionId: newSessionId, patch },
+        { onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }) },
+      );
+    setNewSessionId(null);
+  };
+  return { createNewSession, newSessionId, finishNewSession };
 }
 
 /**

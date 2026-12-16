@@ -11,7 +11,8 @@ dem Fehler des letzten Versuchs.
 **Start** (`Start.tsx`, `Recent.tsx`): wofür Feldspur da ist, die zwei Wege hinein und „Zuletzt geöffnet“. Ein Eintrag
 lässt sich aus der Liste nehmen (die Datei bleibt, der Fokus geht zum Nachbarn, die Ansage sagt es); ein Projekt,
 dessen Datei fehlt, bleibt stehen und sagt das. Unter dem Namen steht, wo die Arbeit stehen blieb („zuletzt: 14.09.
-Wochenmarkt · Zeitachse“, `LastPlaceSentence.tsx`), aus Werten des Hauptprozesses. Scheitert das Öffnen, steht der Grund auf der Seite, darunter der
+Wochenmarkt · Transkription von V-02“, `LastPlaceSentence.tsx`), aus Werten des Hauptprozesses: Raum, Name und Tag
+des Einsatzes und, wo ein Raum an einer Datei arbeitet, ihr Kürzel. Scheitert das Öffnen, steht der Grund auf der Seite, darunter der
 Ausweg „Sicherung als Kopie öffnen…“. Die Befehle hängt an, wer Ergebnis und Fehler zeigt: ohne Projekt die
 Startseite, mit Projekt das Projektmenü der Leiste (`shell/ProjectMenu.tsx`).
 
@@ -47,9 +48,10 @@ Projekt ohne Einsatz.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
 
-**Projekt und Datensatz** (`ProjectSettings.tsx`): fünf Teile mit eigener Adresse unter `/project`
+**Projekt und Datensatz** (`ProjectSettings.tsx`, Entwurf `projekt`): fünf Teile mit eigener Adresse unter `/project`
 (`/project/dataset`, `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`); `/project`
-allein führt zu den Angaben zum Datensatz.
+allein führt zu den Angaben zum Datensatz. Die Teile stehen wie im Entwurf links in einer Spalte; die Zeichen des
+Entwurfs vor den Einträgen fehlen, weil `ui` sie nicht hat (Abweichung).
 
 - **Forschende** (`Researchers.tsx`, `ResearcherDialog.tsx`, `useResearchers.ts`): wer im Feld war, mit Kürzel, ORCID iD
   und den geführten Geräten. Ein Gerät gibt es je Einsatz neu; gleiche Geräte (Name und Art) fasst der Hauptprozess zu
@@ -64,16 +66,19 @@ allein führt zu den Angaben zum Datensatz.
   ist ein Schritt für Rückgängig. Die Werte rechnet `main/project-originals.ts`; der laufende Vorgang liegt im
   Zwischenspeicher (`platform/file-check.ts`) und überdauert das Verlassen der Seite.
 
-- **Sicherungen** (`Backups.tsx`): neueste oben, jede öffnet sich als eigenständige Kopie: „Als Kopie öffnen“ zeigt
+- **Sicherungen** (`Backups.tsx`, Entwurf `projekt-sicherungen`): neueste oben, die ersten sechs, darunter „4 ältere
+  Sicherungen zeigen“. Im Kopf „Ordner zeigen“ und „Jetzt sichern“; das schreibt ohne Rückfrage eine Sicherung von
+  Hand in den Sicherungsordner und meldet den Pfad. Jede Sicherung öffnet sich als eigenständige Kopie: „Als Kopie öffnen“ zeigt
   unter der Zeile ein Blatt (`BackupCopy.tsx`, Entwurf `projekt-sicherung-kopie`) mit dem vorgeschlagenen Ort der
   Kopie (`copyPath` aus dem Hauptprozess), „Speicherort ändern…“ fragt den Dialog des Systems. Die Liste wird bei jedem
   Öffnen neu gefragt, weil Feldspur von selbst sichert. Die Spalte „Letzte Änderungen in diesem Stand“
   (`BackupLatestChanges.tsx`) liest der Hauptprozess nach der Zeit aus dem Änderungsprotokoll des offenen Projekts,
   ohne die Sicherungen zu öffnen (`getBackupLatestChanges` in `main/changelog.ts`, Kosten dort).
-- **Änderungsprotokoll** (`ChangeLog.tsx`): jeder Schritt mit den Werten vorher und nachher, seitenweise geladen, als
-  CSV speicherbar. Jeder Schritt nennt seine Einsätze, die der Hauptprozess aus `session_id` oder `source_id` der
+- **Änderungsprotokoll** (`ChangeLog.tsx`, Entwurf `projekt-protokoll`): eine Tabelle mit Wann, Einsatz, Was und
+  Änderung; die letzte Zelle klappt die Werte vorher und nachher auf. Seitenweise geladen, als CSV speicherbar. Jeder Schritt nennt seine Einsätze, die der Hauptprozess aus `session_id` oder `source_id` der
   geänderten Zeilen bestimmt (`getChangeLogSteps` in `main/changelog.ts`); Einsatz und Suche stehen als
-  `?session=…&query=…` in der Adresse und werden im Hauptprozess angewandt (`ChangeLogFilter.tsx`). Sein Schlüssel im
+  `?session=…&query=…` in der Adresse und werden im Hauptprozess angewandt (`ChangeLogFilter.tsx`, Einsätze als
+  `FilterChips` aus `ui`). Sein Schlüssel im
   Zwischenspeicher liegt unter dem des Verlaufs, also ist es nach jeder Änderung aktuell. Die Namen für Bereiche und Felder kommen aus `shared/changelog.ts` und bleiben deutsch bis zur Stufe
   „Englisch“.
 - **Angaben zum Datensatz** (`DatasetPage.tsx`, #206): fürs ganze Projekt, daneben die Vorschau, wie sie im Kopf jeder

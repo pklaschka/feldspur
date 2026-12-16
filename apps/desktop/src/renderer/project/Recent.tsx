@@ -3,7 +3,6 @@
  * can be taken off the list (the file stays). A project whose file is gone stays listed and says so, so nobody wonders
  * where it went. The list itself is kept by the main process (`apps/desktop/src/main/recent.ts`).
  */
-import type { MessageDescriptor } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRef } from "react";
@@ -12,7 +11,7 @@ import { formatErrorLine } from "../errors/index.ts";
 import { formatDate, toIntlLocale } from "../i18n/index.ts";
 import { getRecentProjectsQuery, usePlatform } from "../platform/index.ts";
 import { announce, Icon, IconButton, Sheet, showToast } from "../ui/index.ts";
-import { LastPlaceSentence } from "./LastPlaceSentence.tsx";
+import { type FindRoomPlaceLabel, LastPlaceSentence } from "./LastPlaceSentence.tsx";
 import styles from "./Recent.module.css";
 
 /** Each row's main element (button, or the row itself when the file is gone); focus moves between them. */
@@ -48,12 +47,9 @@ export function formatTimeOrDay(iso: string, locale: string, zone = Temporal.Now
  * a project and a session are.
  *
  * @param props.onOpen Opens the project at this path.
- * @param props.findRoomLabel The name of a session's room by its id, for where work stopped (“zuletzt: …”).
+ * @param props.findRoomPlaceLabel The name of a session's room as a place, for where work stopped (“zuletzt: …”).
  */
-export function Recent(props: {
-  onOpen: (path: string) => void;
-  findRoomLabel: (roomId: string) => MessageDescriptor | undefined;
-}) {
+export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLabel: FindRoomPlaceLabel }) {
   const { i18n, t } = useLingui();
   const platform = usePlatform();
   const client = useQueryClient();
@@ -98,7 +94,7 @@ export function Recent(props: {
             key={entry.path}
             entry={entry}
             onOpen={() => props.onOpen(entry.path)}
-            findRoomLabel={props.findRoomLabel}
+            findRoomPlaceLabel={props.findRoomPlaceLabel}
             onForget={() => onForget(entry, index)}
           />
         ))}
@@ -115,7 +111,7 @@ function Row(props: {
   entry: RecentProject;
   onOpen: () => void;
   onForget: () => void;
-  findRoomLabel: (roomId: string) => MessageDescriptor | undefined;
+  findRoomPlaceLabel: FindRoomPlaceLabel;
 }) {
   const { i18n, t } = useLingui();
   const { name, folder, missing, openedAt, lastPlace } = props.entry;
@@ -139,7 +135,7 @@ function Row(props: {
         </span>
         {lastPlace && (
           <span className={styles.lastPlace}>
-            <LastPlaceSentence lastPlace={lastPlace} findRoomLabel={props.findRoomLabel} />
+            <LastPlaceSentence lastPlace={lastPlace} findRoomPlaceLabel={props.findRoomPlaceLabel} />
           </span>
         )}
       </span>

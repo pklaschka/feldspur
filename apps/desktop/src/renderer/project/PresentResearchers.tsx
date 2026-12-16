@@ -5,9 +5,9 @@
  * (`ResearcherView.presentSessionIds`), so “Forschende” and the session see the same.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ResearcherView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
-import { FieldGroup, Icon, MenuButton, MenuItem } from "../ui/index.ts";
+import { FieldGroup, Icon } from "../ui/index.ts";
+import { AddPersonMenu } from "./AddPersonMenu.tsx";
 import { useResearchers } from "./useResearchers.ts";
 import styles from "./PresentResearchers.module.css";
 
@@ -47,11 +47,15 @@ export function PresentResearchers(props: { sessionId: string }) {
             ))}
           </ul>
         )}
-        <AddPresentMenu
-          absent={absent}
+        <AddPersonMenu
+          label={t({
+            comment: "Session details: button that opens the list of the project's researchers to note one as present",
+            message: "Person hinzufügen",
+          })}
+          researchers={absent}
           anyResearcher={researchers.length > 0}
           disabled={presenceMutation.isPending}
-          onAdd={(researcherId) => setPresent(researcherId, true)}
+          onChoose={(researcher) => setPresent(researcher.id, true)}
         />
       </div>
       {presenceMutation.error && <ErrorNote error={presenceMutation.error} />}
@@ -82,47 +86,5 @@ function PresentResearcher(props: { name: string; short: string; disabled: boole
         <Icon name="close" />
       </button>
     </li>
-  );
-}
-
-/** “Person hinzufügen”: a menu with the researchers not yet noted as present; says why when nobody is left. */
-function AddPresentMenu(props: {
-  absent: readonly Pick<ResearcherView, "id" | "name" | "short">[];
-  /** Whether the project has researchers at all. */
-  anyResearcher: boolean;
-  disabled: boolean;
-  onAdd: (researcherId: string) => void;
-}) {
-  const { t } = useLingui();
-  return (
-    <MenuButton
-      size="sm"
-      variant="ghost"
-      icon="plus"
-      disabled={props.disabled}
-      label={t({
-        comment: "Session details: button that opens the list of the project's researchers to note one as present",
-        message: "Person hinzufügen",
-      })}
-    >
-      {props.absent.map(({ id, name, short }) => (
-        <MenuItem key={id} detail={short} onSelect={() => props.onAdd(id)}>
-          {name}
-        </MenuItem>
-      ))}
-      {props.absent.length === 0 && (
-        <MenuItem disabled onSelect={() => {}}>
-          {props.anyResearcher ? (
-            <Trans comment="Session details: menu entry when every researcher is already noted as present">
-              Alle Forschenden sind eingetragen
-            </Trans>
-          ) : (
-            <Trans comment="Session details: menu entry when the project has no researchers yet">
-              Noch keine Forschenden im Projekt
-            </Trans>
-          )}
-        </MenuItem>
-      )}
-    </MenuButton>
   );
 }

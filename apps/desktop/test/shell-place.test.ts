@@ -5,15 +5,22 @@
  */
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { formatDate } from "../src/renderer/i18n/index.ts";
-import { placeOf, getStartPlace, getStoredRailWidth, toPlaceInProject } from "../src/renderer/shell/place.ts";
+import { findPlace, getStartPlace, getStoredRailWidth, toPlaceInProject } from "../src/renderer/shell/place.ts";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import type { LastPlace, ProjectInfo, RecentProject } from "../src/shared/api.ts";
 
-const project = {
+const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
-  sessions: [{ id: "s1", title: "Zoo", date: "2026-09-14", place: "" }],
-} as ProjectInfo;
-const createSessionTarget = (room: string) => ({ to: "/session/$sessionId/$room", params: { sessionId: "s1", room } });
+  sessions: [createProjectSession("s1", "Zoo", "2026-09-14")],
+};
+const createSessionTarget = (room: string, search = {}) => ({
+  to: "/session/$sessionId/$room",
+  params: { sessionId: "s1", room },
+  search,
+});
+/** An address inside the frame, with the values after its `?`. */
+const getAddress = (pathname: string, search = {}) => ({ pathname, search });
 
 describe("place remembered per project", () => {
   beforeEach(() => localStorage.clear());
@@ -31,7 +38,15 @@ describe("place remembered per project", () => {
     ${"/session/s1"}          | ${null}                            | ${"a session without a room"}
     ${"/"}                    | ${null}                            | ${"the start"}
   `("reads “$address” as $scenario", ({ address, place }) => {
-    expect(placeOf(address, project)).toEqual(place);
+    expect(findPlace(getAddress(address), project)).toEqual(place);
+  });
+
+  it.each`
+    room               | place                                                     | scenario
+    ${"transcription"} | ${createSessionTarget("transcription", { source: "v2" })} | ${"keeps the file it works on"}
+    ${"timeline"}      | ${createSessionTarget("timeline")}                        | ${"leaves out the file marked inside it"}
+  `("reads the room $room with “?source=” as a place that $scenario", ({ room, place }) => {
+    expect(findPlace(getAddress(`/session/s1/${room}`, { source: "v2", at: 5000 }), project)).toEqual(place);
   });
 
   /** The recent list with the project's entry holding a place. */
@@ -79,7 +94,19 @@ describe("place remembered per project", () => {
     ${"/project/log"}         | ${{ kind: "project", part: "log" }}
     ${"/session/s1/timeline"} | ${{ kind: "session", sessionId: "s1", room: "timeline" }}
   `("reports “$address” to the main process as $place.kind", ({ address, place }) => {
-    expect(toPlaceInProject(placeOf(address, project)!)).toEqual(place);
+    expect(toPlaceInProject(findPlace(getAddress(address), project)!)).toEqual(place);
+  });
+
+  it("reports the file the transcription works on, and opens the project there again", () => {
+    // When
+    const place = toPlaceInProject(findPlace(getAddress("/session/s1/transcription", { source: "v2" }), project)!);
+    // Then
+    expect(place).toEqual({ kind: "session", sessionId: "s1", room: "transcription", sourceId: "v2" });
+    // When: the main process kept it with the file's label
+    const keptPlace = { ...SESSION_PLACE, room: "transcription", sourceId: "v2", sourceLabel: "V-02" };
+    const start = getStartPlace(project, getRecentWith(keptPlace));
+    // Then
+    expect(start).toEqual(createSessionTarget("transcription", { source: "v2" }));
   });
 });
 

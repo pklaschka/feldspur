@@ -201,6 +201,10 @@ export function PeopleField(props: PeopleFieldProps) {
         ))}
         <div className={styles.add} data-add>
           <AddPersonMenu
+            label={t({
+              comment: "People of a dataset: button that opens the list of the project's researchers to add one",
+              message: "Person aus „Forschende“ hinzufügen",
+            })}
             researchers={props.researchers.filter((researcher) => !listedNames.has(researcher.name))}
             anyResearcher={props.researchers.length > 0}
             onChoose={(researcher) => add({ name: researcher.name, orcid: researcher.orcid })}

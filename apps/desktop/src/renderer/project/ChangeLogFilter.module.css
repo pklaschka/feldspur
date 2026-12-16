@@ -1,6 +1,6 @@
 /*
- * Above the change log (`ChangeLogFilter.tsx`): the choice of session at the start of the line, the search field at its
- * end; on a narrow page the field goes below.
+ * Above the change log (`ChangeLogFilter.tsx`): the chips of the sessions at the start of the line, the search field
+ * at its end; many chips wrap, and on a narrow page the field goes below.
  */
 @layer app {
   .changeLogFilter {
@@ -10,20 +10,12 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-2) var(--space-4);
   }
 
-  /* Many sessions wrap onto further lines instead of widening the page. */
+  /* The chips take the room the field leaves and wrap inside it. */
   .sessions {
-    flex: 0 1 auto;
-    flex-wrap: wrap;
-    min-inline-size: 0;
-    block-size: auto;
-
-    & > label {
-      block-size: var(--control-height);
-    }
+    flex: 1 1 0;
   }
 
   /* The icon stands inside the field, at its start. */

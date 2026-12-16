@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { highlight, indexSession, search, searchSessions, toSpot } from "../src/renderer/shell/search.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
 
 const toPlainDateTimeMs = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
@@ -20,27 +22,30 @@ const WORDS = {
 };
 
 // Made-up example, no research data.
-const sessionView = {
+const sessionView = createSessionView("s2", {
   sources: [
-    {
+    createSourceView({
       id: "a1",
       label: "A-01",
+      kind: "audio",
       deviceLabel: "Rekorder",
       fileName: "Marktplatz.wav",
       personName: "Kim",
       startPlainDateTimeMs: toPlainDateTimeMs(10, 0),
-    },
-    {
+    }),
+    createSourceView({
       id: "t1",
       label: "T-01",
+      kind: "diary",
       deviceLabel: "Tagebuch",
       fileName: "Heft.pdf",
       personName: "",
       startPlainDateTimeMs: null,
-    },
+    }),
   ],
   transcript: [
     {
+      id: "l1",
       sourceId: "a1",
       atMediaMs: 5_000,
       plainDateTimeMs: toPlainDateTimeMs(10, 0) + 5_000,
@@ -48,6 +53,7 @@ const sessionView = {
       text: "Wir treffen uns am Brunnen.",
     },
     {
+      id: "l2",
       sourceId: "a1",
       atMediaMs: 65_000,
       plainDateTimeMs: toPlainDateTimeMs(10, 1) + 5_000,
@@ -64,7 +70,14 @@ const sessionView = {
       fullText: "",
       notedAt: "10:30",
       window: { fromPlainDateTimeMs: toPlainDateTimeMs(10, 15), toPlainDateTimeMs: toPlainDateTimeMs(10, 30) },
-      regions: [{ sourceId: "t1" }],
+      lookbackMin: null,
+      mode: "short",
+      regions: [{ sourceId: "t1", pageNo: 1, pageNoOwn: false, x: 0, y: 0, width: 1, height: 1 }],
+      role: "timeline",
+      title: "",
+      contextMade: "",
+      refs: [],
+      contextPosition: null,
     },
   ],
   episodes: [
@@ -75,7 +88,7 @@ const sessionView = {
       sourceLabels: ["A-01"],
     },
   ],
-} as unknown as SessionView;
+});
 
 /** The index of a session whose transcript has exactly these lines. */
 const indexLines = (...texts: string[]) =>
@@ -196,16 +209,17 @@ describe("what a search finds", () => {
   });
 });
 
-const project = {
+const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
   sessions: [
-    { id: "s1", title: "Markt, erster Tag", date: "2026-09-07", place: "" },
-    { id: "s2", title: "Markt, zweiter Tag", date: "2026-09-14", place: "" },
+    createProjectSession("s1", "Markt, erster Tag", "2026-09-07"),
+    createProjectSession("s2", "Markt, zweiter Tag", "2026-09-14"),
   ],
-} as ProjectInfo;
-const other = {
+};
+const otherSessionView: SessionView = {
   ...sessionView,
+  session: { ...sessionView.session, id: "s1" },
   transcript: [{ ...sessionView.transcript[0]!, text: "Der Brunnen war letzte Woche trocken." }],
 };
 
@@ -215,7 +229,7 @@ describe("search dialog", () => {
 
   const openSearch = async (at: string) => {
     const app = await openApp(at, project, {
-      getSession: async (id) => createSessionView(id, id === "s2" ? sessionView : (other as SessionView)),
+      getSession: async (id) => (id === "s2" ? sessionView : otherSessionView),
     });
     await press({ key: "k", code: "KeyK", ctrlKey: true });
     const dialog = app.host.querySelector<HTMLDialogElement>("dialog[data-bare]")!;

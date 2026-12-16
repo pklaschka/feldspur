@@ -4,7 +4,7 @@ import { Navigate } from "@tanstack/react-router";
 import { getRecentProjectsQuery, usePlatform } from "../../platform/index.ts";
 import { Start, useProject } from "../../project/index.ts";
 import { getStartPlace } from "../place.ts";
-import { findRoomLabel } from "../rooms.ts";
+import { findRoomPlaceLabel } from "../rooms.ts";
 
 /** The start, or the way on into the open project. */
 export function StartPage() {
@@ -15,7 +15,7 @@ export function StartPage() {
   if (project) return <Navigate {...getStartPlace(project, recentProjects)} replace />;
   return (
     <main>
-      <Start findRoomLabel={findRoomLabel} />
+      <Start findRoomPlaceLabel={findRoomPlaceLabel} />
     </main>
   );
 }

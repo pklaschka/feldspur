@@ -146,8 +146,9 @@ describe("“Projekt und Datensatz”", () => {
   it("says what is wrong with an ORCID iD once its row is left, and keeps a misformed one out", async () => {
     const save = await openPage();
     const notify = vi.fn((_text: string) => {});
-    (document as unknown as { ariaNotify?: unknown }).ariaNotify = notify;
-    onTestFinished(() => void delete (document as unknown as { ariaNotify?: unknown }).ariaNotify);
+    // happy-dom has no `ariaNotify`; the stand-in is defined on the document for this test only.
+    Object.defineProperty(document, "ariaNotify", { value: notify, configurable: true });
+    onTestFinished(() => void Reflect.deleteProperty(document, "ariaNotify"));
     await type(getNamedInput("Person 1: Name"), "Jo Muster");
     await type(getNamedInput("Person 1: ORCID iD"), "0000-0002");
     expect(getScope().querySelector('[data-problem]:not([data-problem="checksum"])')).toBeNull();

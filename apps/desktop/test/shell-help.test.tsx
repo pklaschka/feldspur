@@ -11,13 +11,14 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import { ALL_COMMANDS } from "../src/renderer/shell/commands.ts";
 import { getKeySections, getHandbookUrl } from "../src/renderer/shell/help.ts";
 import type { CitationLookup, ProjectInfo } from "../src/shared/api.ts";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 
 const PROJECT: ProjectInfo = {
   path: "/tmp/zoo.feldspur",
   name: "Zoobesuche",
-  sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
-} as unknown as ProjectInfo;
+  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+};
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);

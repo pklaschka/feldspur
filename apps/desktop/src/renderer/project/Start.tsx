@@ -2,7 +2,6 @@
  * Start of the app while no project is open: what Feldspur is for, the ways into a project and the projects opened
  * recently. If a project cannot be opened, the page says why and offers the way out (a backup, opened as a copy).
  */
-import type { MessageDescriptor } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import iconUrl from "../../../../../packaging/icon.svg?url";
 import { getHandbookSectionUrl } from "../../shared/handbook.ts";
@@ -12,6 +11,7 @@ import { APP_NAME } from "../i18n/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { CommandButton, LinkButton } from "../ui/index.ts";
 import { PROJECT_COMMANDS } from "./commands.ts";
+import type { FindRoomPlaceLabel } from "./LastPlaceSentence.tsx";
 import { Recent } from "./Recent.tsx";
 import { useProject } from "./useProject.ts";
 import styles from "./Start.module.css";
@@ -24,10 +24,10 @@ const HANDBOOK_FIRST_STEPS = getHandbookSectionUrl("sec-erste-schritte");
  * Projekt…” and “Projekt öffnen…”), the recently opened projects and, at the foot, the way out when a project does
  * not open (“Sicherung als Kopie öffnen…”, the handbook). If opening a project just failed, the page says why.
  *
- * @param props.findRoomLabel The name of a session's room by its id, for where work stopped in a recent project
- *   (“zuletzt: 14.09. Wochenmarkt · Zeitachse”); the rooms belong to the shell, which passes it in.
+ * @param props.findRoomPlaceLabel The name of a session's room as a place, for where work stopped in a recent project
+ *   (“zuletzt: 14.09. Wochenmarkt · Transkription von V-02”); the rooms belong to the shell, which passes it in.
  */
-export function Start(props: { findRoomLabel: (roomId: string) => MessageDescriptor | undefined }) {
+export function Start(props: { findRoomPlaceLabel: FindRoomPlaceLabel }) {
   const { t } = useLingui();
   const platform = usePlatform();
   const { open, create, openRecent, openBackup, error } = useProject();
@@ -51,7 +51,7 @@ export function Start(props: { findRoomLabel: (roomId: string) => MessageDescrip
           <CommandButton command={PROJECT_COMMANDS.openProject} className={styles.way} />
         </div>
         {error && <ErrorNote error={error} />}
-        <Recent onOpen={openRecent} findRoomLabel={props.findRoomLabel} />
+        <Recent onOpen={openRecent} findRoomPlaceLabel={props.findRoomPlaceLabel} />
         <p className={styles.help}>
           <Trans comment="Start page, followed by the links “Sicherung als Kopie öffnen…” and “Handbuch”">
             Lässt sich ein Projekt nicht öffnen?

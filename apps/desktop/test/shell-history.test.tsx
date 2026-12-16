@@ -8,15 +8,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import type { Platform } from "../src/renderer/platform/index.ts";
 import { showsUndoMessage, placeOfTarget } from "../src/renderer/shell/history.ts";
-import type { HistoryResult, ProjectInfo, SessionView } from "../src/shared/api.ts";
+import type { HistoryResult, ProjectInfo } from "../src/shared/api.ts";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, getToasts } from "./shell-app.tsx";
 
-const project = {
+const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
-  sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
-} as ProjectInfo;
-const sessionView = createSessionView("s1", { sources: [{ id: "a1" }] as SessionView["sources"] });
+  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+};
+const sessionView = createSessionView("s1", {
+  sources: [createSourceView({ id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV" })],
+});
 const createState = (undo: string | null, redo: string | null = null, serial = 1) => ({ undo, redo, serial });
 const createHistoryResult = (label: string | null, more: Partial<HistoryResult> = {}): HistoryResult => ({
   label,

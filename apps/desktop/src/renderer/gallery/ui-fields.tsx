@@ -7,6 +7,7 @@ import {
   Checkbox,
   PlainTimeInput,
   Field,
+  FilterChips,
   RadioGroup,
   Select,
   Sheet,
@@ -83,8 +84,24 @@ function Choices() {
   const [viewer, setViewer] = useState(true);
   const [crate, setCrate] = useState(false);
   const [cut, setCut] = useState<"realtime" | "episodes">("realtime");
+  const [session, setSession] = useState("all");
   return (
     <Stage title="Kästchen und Auswahl">
+      <Row label="Filter chips: one chosen, wrapping in a narrow column" column>
+        <Column width="narrow">
+          <FilterChips
+            label="Einsatz"
+            value={session}
+            onChange={setSession}
+            chips={[
+              { value: "all", label: "Alle Einsätze" },
+              { value: "s1", label: "14.09. Wochenmarkt" },
+              { value: "s2", label: "10.09. Vorstandssitzung" },
+              { value: "s3", label: "21.09. Nachgespräch im Elefantenhaus" },
+            ]}
+          />
+        </Column>
+      </Row>
       <Row label="Checkbox: on, off, always on, not available" column>
         <Checkbox checked={viewer} onChange={setViewer}>
           Viewer
@@ -150,7 +167,7 @@ function PlainTimeAndTags() {
 /** The states of the form controls, in the order of the overview. */
 export const UI_FIELDS: readonly GalleryState[] = [
   { id: "ui-field", group: "ui", title: "Field: text, select, hint, error", render: () => <TextFields /> },
-  { id: "ui-choice", group: "ui", title: "Checkbox and radio group", render: () => <Choices /> },
+  { id: "ui-choice", group: "ui", title: "Checkbox, radio group and filter chips", render: () => <Choices /> },
   { id: "ui-slider", group: "ui", title: "Slider: one value on a stretch", render: () => <Sliders /> },
   { id: "ui-plain-time-tags", group: "ui", title: "Time field and tag field", render: () => <PlainTimeAndTags /> },
 ];

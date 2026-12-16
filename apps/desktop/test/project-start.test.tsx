@@ -5,17 +5,18 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { formatTimeOrDay } from "../src/renderer/project/Recent.tsx";
 import { guardStrayDrops } from "../src/renderer/shell/StrayDrop.tsx";
 import type { ProjectInfo, RecentProject } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settle, getToasts } from "./shell-app.tsx";
 
-const PROJECT = {
+const PROJECT: ProjectInfo = {
   path: "/tmp/zoo.feldspur",
   name: "Zoobesuche",
-  sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
-} as unknown as ProjectInfo;
+  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+};
 
 const createRecentProject = (name: string, missing = false): RecentProject => ({
   path: `/Beispiel/${name}.feldspur`,
@@ -53,11 +54,12 @@ describe("start page", () => {
   });
 
   it.each`
-    lastPlace                                                                                                                        | sentence
-    ${{ kind: "session", sessionId: "s1", room: "timeline", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }} | ${"zuletzt: 14.09. Zoo, erster Tag · Zeitachse"}
-    ${{ kind: "session", sessionId: "s1", room: "attic", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}    | ${"zuletzt: 14.09. Zoo, erster Tag"}
-    ${{ kind: "project", part: "backups" }}                                                                                          | ${"zuletzt: Projekt und Datensatz · Sicherungen"}
-    ${{ kind: "overview" }}                                                                                                          | ${"zuletzt: Übersicht"}
+    lastPlace                                                                                                                                                                  | sentence
+    ${{ kind: "session", sessionId: "s1", room: "timeline", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}                                           | ${"zuletzt: 14.09. Zoo, erster Tag · Zeitachse"}
+    ${{ kind: "session", sessionId: "s1", room: "transcription", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14", sourceId: "v2", sourceLabel: "V-02" }} | ${"zuletzt: 14.09. Zoo, erster Tag · Transkription von V-02"}
+    ${{ kind: "session", sessionId: "s1", room: "attic", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}                                              | ${"zuletzt: 14.09. Zoo, erster Tag"}
+    ${{ kind: "project", part: "backups" }}                                                                                                                                    | ${"zuletzt: Projekt und Datensatz · Sicherungen"}
+    ${{ kind: "overview" }}                                                                                                                                                    | ${"zuletzt: Übersicht"}
   `("says where work stopped in a recent project: “$sentence”", async ({ lastPlace, sentence }) => {
     await openApp("/", null, { recentProjects: async () => [{ ...createRecentProject("Zoo"), lastPlace }] });
     expect(getRows()[0]?.textContent).toBe(`Zoo~/Forschung${sentence}21.09.2026`);

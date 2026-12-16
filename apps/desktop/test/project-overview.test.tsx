@@ -16,7 +16,7 @@ import {
   placeGroups,
   getAxisPercent,
 } from "../src/renderer/project/calendar.ts";
-import { click, closeApps, openApp, settle } from "./shell-app.tsx";
+import { click, closeApps, createSessionView, openApp, settle } from "./shell-app.tsx";
 
 const HOUR = 3_600_000;
 const [FIRST, SECOND, THIRD] = OVERVIEW.sessions as [
@@ -106,7 +106,7 @@ describe("field calendar", () => {
   });
 
   it("opens the session's timeline at the first mark when the track is chosen with the keyboard", async () => {
-    const { history } = await openPage({ getSession: async () => ({ sources: [], diary: [] }) as never });
+    const { history } = await openPage({ getSession: async (sessionId) => createSessionView(sessionId) });
     await click(getRows()[0]!.querySelector("button"));
     expect(history.location.pathname).toBe("/session/session-1/timeline");
     expect(history.location.search).toBe(`?plainDateTimeMs=${getDayStart("2026-09-14") + 10 * HOUR}`);
