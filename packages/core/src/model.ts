@@ -257,11 +257,19 @@ export const Decision = z.object({
 export type Decision = z.infer<typeof Decision>;
 
 /**
- * Which clock a time was read from. "device": the device's own clock, corrected by its offset; a position from it moves
- * when the clock is synced anew. "true": a time that already is reference time (announcement, entered by hand,
- * anchor, diary note). Also says what a position rests on (`Placement.clock` in `packages/core/src/resolve.ts`).
+ * Which clock a time was read from; also says what a position rests on (`Placement.clock` in
+ * `packages/core/src/resolve.ts`). The values are stored in the project file (`time_evidence.clock`).
  */
-export const EvidenceClock = z.enum(["device", "true"]);
+export const EvidenceClock = z.enum([
+  /** The device's own clock, corrected by its offset; a position from it moves when the clock is synced anew. */
+  "device",
+  /**
+   * A time that already is reference time (announcement, entered by hand, anchor, diary note); a new offset leaves a
+   * position from it where it is. Elsewhere this is called reference time (`referenceStartPlainDateTimeMs`); the stored
+   * value keeps its older name, a new one would need a migration.
+   */
+  "true",
+]);
 export type EvidenceClock = z.infer<typeof EvidenceClock>;
 
 /**

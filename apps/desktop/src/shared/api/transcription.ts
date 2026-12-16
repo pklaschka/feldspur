@@ -10,6 +10,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
+import type { DiaryMode, Role } from "@feldspur/core/model";
 
 /** Frame on a scanned page, relative 0 … 1. */
 export interface Region {
@@ -23,9 +24,9 @@ export interface Region {
 
 /**
  * Form of a diary entry in the session transcript: “Nur Scan” (scan only), “Kurzform” (short form) or “Volltext” (full
- * text).
+ * text); the list is `DiaryMode` in `packages/core/src/model.ts`.
  */
-export type DiaryMode = "scan" | "short" | "full";
+export type { DiaryMode } from "@feldspur/core/model";
 
 /** Page numbering of a diary scan (`setPageNumbering`). */
 export interface PageNumberingInput {
@@ -91,7 +92,7 @@ export interface DiaryEntryView {
    */
   regions: (Region & { sourceId: string; pageNo: number | null; pageNoOwn: boolean })[];
   /** Chronology or context (issue #108). */
-  role: "timeline" | "context";
+  role: Role;
   /** Title as a context item; empty = location. */
   title: string;
   /** Free-form “Entstanden” (created) as a context item. */
@@ -121,7 +122,7 @@ export interface ContextView {
   text: string;
   /** Text can be edited here (text without a scan). */
   textEditable: boolean;
-  /** „Entstanden“, freie Angabe. */
+  /** Free-form “Entstanden” (created). */
   made: string;
   /** Noted-at time of a context entry, “13:05”; null = none. */
   notedAt: string | null;
