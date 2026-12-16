@@ -10,6 +10,7 @@ import { contextKey, getEffectivePlainDateTimeMs, type Device, type ProjectStore
 import { dropRefsTo } from "./context.ts";
 import { guessDevice, getEvidenceFromExif, getEvidenceFromFilename, type ImageExif } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
+import { toMilliseconds } from "@feldspur/core/time";
 import { IMAGE_KINDS, type ImageKind } from "../shared/api.ts";
 
 /** Whether `source` is an image, which can be switched between photo and diary page. */
@@ -328,8 +329,8 @@ export function setFollows(store: ProjectStore, sourceId: string, prevId: string
   return source.sessionId;
 }
 
-/** Up to this gap (ms) between end and next start, a file counts as a continuation. */
-const FOLLOW_GAP_MS = 3_000;
+/** Up to this gap between end and next start, a file counts as a continuation. */
+const FOLLOW_GAP_DURATION_MS = toMilliseconds({ seconds: 3 });
 
 /**
  * Detect follow-up recordings after collecting: same device, same kind, and
@@ -375,7 +376,9 @@ export function linkFollowUps(store: ProjectStore, sessionId: string): number {
           peer.durationMs === null
         )
           return false;
-        return Math.abs(peerStartPlainDateTimeMs + peer.durationMs - candidateStartPlainDateTimeMs) <= FOLLOW_GAP_MS;
+        return (
+          Math.abs(peerStartPlainDateTimeMs + peer.durationMs - candidateStartPlainDateTimeMs) <= FOLLOW_GAP_DURATION_MS
+        );
       });
     if (!previous || followed.has(previous.id) || previous.continuesSourceId === candidate.id) continue;
     store.updateSource(candidate.id, { continuesSourceId: previous.id });

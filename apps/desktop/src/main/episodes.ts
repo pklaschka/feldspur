@@ -117,7 +117,7 @@ export function getTimelineEnvelopes(
   store: ProjectStore,
   sessionId: Id,
 ): Record<string, { rate: number; loudnessValues: Uint8Array }> {
-  const out: Record<string, { rate: number; loudnessValues: Uint8Array }> = {};
+  const envelopeBySourceId: Record<string, { rate: number; loudnessValues: Uint8Array }> = {};
   for (const analysis of store.listAudioAnalyses(sessionId)) {
     const step = Math.max(1, Math.round(analysis.envelopeRate / 4));
     const bytes = analysis.envelope;
@@ -129,7 +129,7 @@ export function getTimelineEnvelopes(
         if (bytes[byteIndex]! > peak) peak = bytes[byteIndex]!;
       loudnessValues[valueIndex] = peak;
     }
-    out[analysis.sourceId] = { rate: analysis.envelopeRate / step, loudnessValues };
+    envelopeBySourceId[analysis.sourceId] = { rate: analysis.envelopeRate / step, loudnessValues };
   }
-  return out;
+  return envelopeBySourceId;
 }

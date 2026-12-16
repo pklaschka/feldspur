@@ -463,7 +463,7 @@ export interface OriginalAtRisk {
   label: string;
   fileName: string;
   /** `missing` also covers files Feldspur may not read: either way it does not get at them. */
-  state: "missing" | "changed";
+  state: Extract<FileState, "missing" | "changed">;
   /** Why, as far as known; the quick check only knows a different size, the full one also the checksum. */
   mismatch: Mismatch | null;
 }
@@ -535,13 +535,21 @@ export interface FileCheckRun {
   cancelling: boolean;
 }
 
+/** What a check or search of the originals is doing right now (`FileCheckProgress.phase`). */
+const FILE_CHECK_PHASES = {
+  /** Reading files in full and comparing their checksums. */
+  checking: true,
+  /** Looking through a chosen folder for candidates; a search then reads them (`checking`). */
+  searching: true,
+} as const satisfies Record<string, true>;
+
+/** A key of `FILE_CHECK_PHASES`. */
+export type FileCheckPhase = keyof typeof FILE_CHECK_PHASES;
+
 /** How far a check or search of the originals has come (`FileCheckRun.progress`). */
 export interface FileCheckProgress {
-  /**
-   * `checking` reads files in full; a search first looks through the folder (`showSearch`), then reads candidates
-   * (`checking`).
-   */
-  phase: "checking" | "searching";
+  /** A check only reads (`checking`); a search first looks through the folder (`showSearch`), then reads. */
+  phase: FileCheckPhase;
   done: number;
   /** 0 = unknown (when searching a folder). */
   total: number;
