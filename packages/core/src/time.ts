@@ -278,10 +278,19 @@ export function formatPlainDateTimeMs(
   });
 }
 
-/** PlainDateTimeMs → "10:15:00". */
-export function toPlainTimeString(plainDateTimeMs: PlainDateTimeMs): string {
-  if (!Number.isFinite(plainDateTimeMs)) return NO_PLAIN_TIME_STRING;
-  return toPlainDateTime(plainDateTimeMs).toPlainTime().toString({ fractionalSecondDigits: 0 });
+/**
+ * PlainDateTimeMs → "10:15:00", or "10:15" with `{ smallestUnit: "minute" }` (cut off like a clock shows it, not
+ * rounded).
+ */
+export function toPlainTimeString(
+  plainDateTimeMs: PlainDateTimeMs,
+  // union: the units of Temporal's own `toString({ smallestUnit })` that a plain time string ends in
+  options: { smallestUnit?: "minute" | "second" } = {},
+): string {
+  const smallestUnit = options.smallestUnit ?? "second";
+  if (!Number.isFinite(plainDateTimeMs))
+    return smallestUnit === "minute" ? NO_PLAIN_TIME_STRING.slice(0, 5) : NO_PLAIN_TIME_STRING;
+  return toPlainDateTime(plainDateTimeMs).toPlainTime().toString({ smallestUnit });
 }
 
 /** Duration in ms → "−2:47" / "+0:04" / "1:02:03". */

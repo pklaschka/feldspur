@@ -9,7 +9,7 @@ import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 import { normalizeOrcid, isOrcidChecksumValid, parsePeople, getProjectDataset } from "@feldspur/media/dataset";
 import type { ResearcherInput, ResearcherView } from "../shared/api.ts";
 import { clipShort, getInitials, getPersonShort } from "./short.ts";
-import { findDominantKind } from "./view.ts";
+import { findDominantKind } from "./view-devices.ts";
 
 const E = defineErrors("main/researchers", {
   nameMissing: input(),

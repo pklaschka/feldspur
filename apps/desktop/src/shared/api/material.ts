@@ -113,7 +113,7 @@ export interface SourceView {
 }
 
 /** A deliberate decision or confirmation of the position, as shown in the sidebar. */
-interface DecisionView {
+export interface DecisionView {
   /** Id of the “geprüft” (checked) evidence (for withdrawing). */
   evidenceId: string;
   /** null for older confirmations without a stored state. */

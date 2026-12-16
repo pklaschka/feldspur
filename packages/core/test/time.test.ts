@@ -34,6 +34,10 @@ describe("Plain date and time", () => {
     expect(toPlainTimeString(t)).toBe("10:15:00");
   });
 
+  it("writes a plain time to the minute by cutting off the seconds, as a clock shows it", () => {
+    expect(toPlainTimeString(parsePlainDateTimeMs("2026-09-14T10:15:59"), { smallestUnit: "minute" })).toBe("10:15");
+  });
+
   it("rejects impossible dates", () => {
     expect(() => parsePlainDateTimeMs("2026-02-30T10:00:00")).toThrow(/Invalid plain date and time/);
     expect(() => parsePlainDateTimeMs("gestern")).toThrow();
