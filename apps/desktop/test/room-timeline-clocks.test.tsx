@@ -110,6 +110,7 @@ describe("what the room remembers about the task panel", () => {
       isTaskPanelCollapsed: false,
       taskPanelFlow: null,
       pendingAnchor: null,
+      anchorFlowPlayedFileId: null,
       justSyncedDeviceIds: [],
     };
 

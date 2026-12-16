@@ -56,6 +56,7 @@ describe("what the room remembers about listening", () => {
       isTaskPanelCollapsed: true,
       taskPanelFlow: null,
       pendingAnchor: null,
+      anchorFlowPlayedFileId: null,
       justSyncedDeviceIds: [],
     };
 

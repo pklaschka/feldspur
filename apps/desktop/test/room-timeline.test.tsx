@@ -487,6 +487,7 @@ describe("what the room remembers", () => {
       isTaskPanelCollapsed: false,
       taskPanelFlow: null,
       pendingAnchor: null,
+      anchorFlowPlayedFileId: null,
       justSyncedDeviceIds: [],
     };
     const rememberedViewport = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
