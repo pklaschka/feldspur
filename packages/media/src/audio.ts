@@ -446,7 +446,7 @@ export function getAppliedVolumeFFmpegFilter(appliedVolume: AppliedVolume | null
     const compressor = COMPRESSOR;
     parts.push(
       `acompressor=threshold=${toGain(compressor.thresholdDb).toFixed(5)}:ratio=${compressor.ratio}:knee=${toGain(compressor.kneeDb).toFixed(3)}` +
-        `:attack=${compressor.attackMs}:release=${compressor.releaseMs}:makeup=${toGain(compressor.makeupDb).toFixed(3)}`,
+        `:attack=${compressor.attackDurationMs}:release=${compressor.releaseDurationMs}:makeup=${toGain(compressor.makeupDb).toFixed(3)}`,
     );
   }
   // level=disabled: otherwise alimiter raises the level itself.

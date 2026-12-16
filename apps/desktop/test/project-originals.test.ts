@@ -164,7 +164,7 @@ describe("taking a changed file as the new original", () => {
       sha256: computeSha256("ton-c, neu geschnitten"),
     });
     expect(getProjectOriginals(store).atRisk).toEqual([]);
-    expect(store.history.changeLog({ limit: 1 })[0]!.label).toBe("Neue Fassung einer Originaldatei übernommen");
+    expect(store.history.getChangeLog({ limit: 1 })[0]!.label).toBe("Neue Fassung einer Originaldatei übernommen");
 
     // When: undone, then the file counts as changed again
     store.history.undo();

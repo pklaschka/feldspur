@@ -42,14 +42,14 @@ describe("undo and redo", () => {
   it("undoes a change and redoes it", () => {
     // Given: a project with the device “Rekorder”, no history yet
     const { store, device } = setup();
-    expect(store.history.state()).toMatchObject({ undo: null, redo: null });
+    expect(store.history.getState()).toMatchObject({ undo: null, redo: null });
     // When: the device is renamed, the step is ready to be undone
     store.history.record("Gerät umbenannt", () => store.updateDevice(device.id, { label: "Diktiergerät" }));
-    expect(store.history.state().undo).toBe("Gerät umbenannt");
+    expect(store.history.getState().undo).toBe("Gerät umbenannt");
     // When: undone, the old name, and the step is ready to be redone
     expect(store.history.undo()).toBe("Gerät umbenannt");
     expect(store.getDevice(device.id).label).toBe("Rekorder");
-    expect(store.history.state()).toMatchObject({ undo: null, redo: "Gerät umbenannt" });
+    expect(store.history.getState()).toMatchObject({ undo: null, redo: "Gerät umbenannt" });
     // When: redone, the new name again
     expect(store.history.redo()).toBe("Gerät umbenannt");
     expect(store.getDevice(device.id).label).toBe("Diktiergerät");
@@ -81,7 +81,7 @@ describe("undo and redo", () => {
     // When: undone
     store.history.undo();
     // On undo the line disappears; it is named anyway, with its old values.
-    expect(store.history.lastTouched()).toEqual([
+    expect(store.history.getLastTouchedRows()).toEqual([
       {
         table: "transcript_lines",
         row: expect.objectContaining({ id: line.id, source_id: source.id, at_media_ms: 12_000 }),
@@ -89,7 +89,7 @@ describe("undo and redo", () => {
     ]);
     // When: redone, the line is named again
     store.history.redo();
-    expect(store.history.lastTouched()[0]).toMatchObject({ table: "transcript_lines", row: { id: line.id } });
+    expect(store.history.getLastTouchedRows()[0]).toMatchObject({ table: "transcript_lines", row: { id: line.id } });
   });
 
   it("several steps in a row, a new action discards redo", () => {
@@ -102,7 +102,7 @@ describe("undo and redo", () => {
     expect(store.getDevice(device.id).label).toBe("A");
     // When: a new rename C follows, B can no longer be redone
     store.history.record("C", () => store.updateDevice(device.id, { label: "C" }));
-    expect(store.history.state()).toMatchObject({ undo: "C", redo: null });
+    expect(store.history.getState()).toMatchObject({ undo: "C", redo: null });
     // When: undone twice, the original name
     store.history.undo();
     store.history.undo();
@@ -112,7 +112,7 @@ describe("undo and redo", () => {
   it("actions without a change create no step", () => {
     const { store } = setup();
     store.history.record("nichts", () => 1);
-    expect(store.history.state().undo).toBeNull();
+    expect(store.history.getState().undo).toBeNull();
   });
 
   it("changes outside a step clear the history", () => {
@@ -122,7 +122,7 @@ describe("undo and redo", () => {
     // When: something writes into the project file outside a step
     store.updateDevice(device.id, { label: "von woanders" });
     // Then: the history is empty, nothing is rolled back
-    expect(store.history.state()).toMatchObject({ undo: null, redo: null });
+    expect(store.history.getState()).toMatchObject({ undo: null, redo: null });
     expect(store.history.undo()).toBeNull();
     expect(store.getDevice(device.id).label).toBe("von woanders");
   });
@@ -131,7 +131,7 @@ describe("undo and redo", () => {
     // Given: a step A in the history
     const { store, device, session } = setup();
     store.history.record("A", () => store.updateDevice(device.id, { label: "A" }));
-    const before = store.history.changeLog().length;
+    const before = store.history.getChangeLog().length;
     // When: the state of the last export is stored
     store.saveExportRecord({
       sessionId: session.id,
@@ -143,8 +143,8 @@ describe("undo and redo", () => {
       fingerprint: { version: 1, content: "x", originals: {} },
     });
     // Then: A can still be undone, without a new entry in the log, and the export state stays
-    expect(store.history.state().undo).toBe("A");
-    expect(store.history.changeLog()).toHaveLength(before);
+    expect(store.history.getState().undo).toBe("A");
+    expect(store.history.getChangeLog()).toHaveLength(before);
     expect(store.history.undo()).toBe("A");
     expect(store.getExportRecord(session.id)?.files).toEqual(["a.docx"]);
   });
@@ -160,7 +160,7 @@ describe("undo and redo", () => {
     ).toThrow("does not work");
     // Then: nothing has changed and no step was created
     expect(store.getDevice(device.id).label).toBe("Rekorder");
-    expect(store.history.state().undo).toBeNull();
+    expect(store.history.getState().undo).toBeNull();
   });
 });
 
@@ -178,7 +178,7 @@ describe("reading the project as it stood before the last step", () => {
         sha256: fakeSha256(2),
       });
     });
-    const changeLogBefore = store.history.changeLog();
+    const changeLogBefore = store.history.getChangeLog();
 
     // When: the project is read as it stood before the step
     const before = store.history.readBeforeLastStep(() => ({
@@ -194,8 +194,8 @@ describe("reading the project as it stood before the last step", () => {
       source.id,
       secondSource.id,
     ]);
-    expect(store.history.state()).toMatchObject({ undo: "Umgebaut", redo: null });
-    expect(store.history.changeLog()).toEqual(changeLogBefore);
+    expect(store.history.getState()).toMatchObject({ undo: "Umgebaut", redo: null });
+    expect(store.history.getChangeLog()).toEqual(changeLogBefore);
     // And: undo still brings back exactly the state before the step
     store.history.undo();
     expect(store.getDevice(device.id).label).toBe("Rekorder");
@@ -210,15 +210,15 @@ describe("reading the project as it stood before the last step", () => {
     // Given
     const { store, device } = setup();
     store.history.record("Gerät umbenannt", () => store.updateDevice(device.id, { label: "Diktiergerät" }));
-    const changeLogBefore = store.history.changeLog();
+    const changeLogBefore = store.history.getChangeLog();
 
     // When: the reading renames the device once more
     store.history.readBeforeLastStep(() => store.updateDevice(device.id, { label: "Kamera" }));
 
     // Then: the name, the history and the change log are as after the step
     expect(store.getDevice(device.id).label).toBe("Diktiergerät");
-    expect(store.history.state()).toMatchObject({ undo: "Gerät umbenannt", redo: null });
-    expect(store.history.changeLog()).toEqual(changeLogBefore);
+    expect(store.history.getState()).toMatchObject({ undo: "Gerät umbenannt", redo: null });
+    expect(store.history.getChangeLog()).toEqual(changeLogBefore);
   });
 
   it("leaves what redo would bring back", () => {
@@ -234,7 +234,7 @@ describe("reading the project as it stood before the last step", () => {
     // Then
     expect(labelBefore).toBe("Rekorder");
     // And: the second rename can still be redone
-    expect(store.history.state()).toMatchObject({ undo: "Erster Name", redo: "Zweiter Name" });
+    expect(store.history.getState()).toMatchObject({ undo: "Erster Name", redo: "Zweiter Name" });
     store.history.redo();
     expect(store.getDevice(device.id).label).toBe("Kamera");
   });
@@ -260,7 +260,7 @@ describe("permanent change log", () => {
     // When: the device is renamed
     store.history.record("Gerät umbenannt", () => store.updateDevice(device.id, { label: "Diktiergerät" }));
     // Then: the step with the name before and after is in the log
-    const [step] = store.history.changeLog();
+    const [step] = store.history.getChangeLog();
     expect(step).toMatchObject({ label: "Gerät umbenannt" });
     // updateDevice first resets the reference clock, then everything: two rows, the last one with the new name.
     expect(step!.changes.at(-1)).toEqual({
@@ -281,12 +281,12 @@ describe("permanent change log", () => {
     // Then: three entries, undo with the inverted values
     expect(
       store.history
-        .changeLog()
+        .getChangeLog()
         .map((step) => step.label)
         .slice(0, 3),
     ).toEqual(["Wiederholt: Gerät umbenannt", "Rückgängig: Gerät umbenannt", "Gerät umbenannt"]);
     expect(
-      store.history.changeLog()[1]!.changes.find((change) => change.before?.label !== change.after?.label),
+      store.history.getChangeLog()[1]!.changes.find((change) => change.before?.label !== change.after?.label),
     ).toMatchObject({
       before: { label: "Diktiergerät" },
       after: { label: "Rekorder" },
@@ -302,7 +302,7 @@ describe("permanent change log", () => {
       const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
       store.addDevice({ sessionId: session.id, label: "A", isReference: true });
       // Then: one entry without a label with all three rows
-      const log = store.history.changeLog();
+      const log = store.history.getChangeLog();
       expect(log).toHaveLength(1);
       expect(log[0]).toMatchObject({ label: null });
       expect(log[0]!.changes.map((change) => `${change.table}:${change.op}`)).toEqual([
@@ -313,7 +313,7 @@ describe("permanent change log", () => {
       // When: the project is closed and reopened, the entry is still there
       store.close();
       const again = ProjectStore.open(file);
-      expect(again.history.changeLog()).toHaveLength(1);
+      expect(again.history.getChangeLog()).toHaveLength(1);
       again.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -326,10 +326,10 @@ describe("permanent change log", () => {
     for (const line of ["B", "C", "D"])
       store.history.record(`→ ${line}`, () => store.updateDevice(device.id, { label: line }));
     // When: two entries are fetched, the newest ones
-    const first = store.history.changeLog({ limit: 2 });
+    const first = store.history.getChangeLog({ limit: 2 });
     expect(first.map((step) => step.label)).toEqual(["→ D", "→ C"]);
     // When: paging on from the oldest of them, the next ones
-    const more = store.history.changeLog({ limit: 2, before: first.at(-1)!.step });
+    const more = store.history.getChangeLog({ limit: 2, before: first.at(-1)!.step });
     // At the very beginning: the creation without a label.
     expect(more.map((step) => step.label)).toEqual(["→ B", null]);
   });
@@ -460,7 +460,7 @@ describe("deleting a session", () => {
     // When: the session is deleted
     store.history.record("Einsatz gelöscht", () => store.deleteSession(session.id));
     // Then: the log entry names every affected table
-    const step = store.history.changeLog({ limit: 1 })[0]!;
+    const step = store.history.getChangeLog({ limit: 1 })[0]!;
     expect(step.label).toBe("Einsatz gelöscht");
     expect(new Set(step.changes.map((change) => change.table))).toEqual(
       new Set([

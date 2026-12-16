@@ -53,8 +53,8 @@ export function createVolumeRouting(audioContext: AudioContext, appliedVolume: A
     threshold: COMPRESSOR.thresholdDb,
     ratio: COMPRESSOR.ratio,
     knee: COMPRESSOR.kneeDb,
-    attack: COMPRESSOR.attackMs / 1000,
-    release: COMPRESSOR.releaseMs / 1000,
+    attack: COMPRESSOR.attackDurationMs / 1000,
+    release: COMPRESSOR.releaseDurationMs / 1000,
   });
   const limiter = new DynamicsCompressorNode(audioContext, {
     threshold: LIMIT_DB,

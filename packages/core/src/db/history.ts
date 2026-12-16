@@ -73,14 +73,18 @@ export interface TouchedRow {
   row: Record<string, unknown>;
 }
 
-// Read table and rowid back from a logged inverse statement, to be able to show the affected row (`lastTouched`). The
-// statements have exactly the form the triggers below produce.
+// Read table and rowid back from a logged inverse statement, to be able to show the affected row
+// (`getLastTouchedRows`). The statements have exactly the form the triggers below produce.
 const STMT = /^(?:DELETE FROM|UPDATE|INSERT INTO) main\."((?:[^"]|"")+)"/;
 const ROWID = /(?:rowid=(\d+)$|VALUES\((\d+),)/;
 
 // Quote a name as an SQL identifier, or a text as an SQL string literal, safely.
 const toSqlIdentifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const toSqlStringLiteral = (text: string) => `'${text.replace(/'/g, "''")}'`;
+
+/** A row as the change log stores it (`before`, `after`: JSON of its columns); null where the row did not exist. */
+const parseLoggedRow = (json: string | null): Record<string, unknown> | null =>
+  json === null ? null : (JSON.parse(json) as Record<string, unknown>);
 
 /**
  * History of an open project file. The constructor creates temporary triggers for every table; new tables are therefore
@@ -192,7 +196,7 @@ export class History {
   }
 
   /** Permanent log, newest steps first. `before`: only steps before it (for paging). */
-  changeLog(options: { limit?: number; before?: number } = {}): ChangeStep[] {
+  getChangeLog(options: { limit?: number; before?: number } = {}): ChangeStep[] {
     if (!this.logging) return [];
     this.settle();
     const steps = this.sqlite
@@ -219,14 +223,13 @@ export class History {
       after: string | null;
     }[];
     const stepByNumber = new Map(steps.map((step) => [step.step, { ...step, changes: [] as ChangeEntry[] }]));
-    const parse = (json: string | null) => (json === null ? null : (JSON.parse(json) as Record<string, unknown>));
     for (const row of rows)
       stepByNumber.get(row.step)?.changes.push({
         table: row.table_name,
         op: row.op,
         rowKey: row.row_key,
-        before: parse(row.before),
-        after: parse(row.after),
+        before: parseLoggedRow(row.before),
+        after: parseLoggedRow(row.after),
       });
     return [...stepByNumber.values()];
   }
@@ -254,13 +257,12 @@ export class History {
     const rows = this.sqlite
       .prepare(`SELECT op, row_key, before, after FROM main.${LOG_TABLE} WHERE table_name = ? ORDER BY id`)
       .all(table) as { op: ChangeEntry["op"]; row_key: string; before: string | null; after: string | null }[];
-    const parse = (json: string | null) => (json === null ? null : (JSON.parse(json) as Record<string, unknown>));
     return rows.map((row) => ({
       table,
       op: row.op,
       rowKey: row.row_key,
-      before: parse(row.before),
-      after: parse(row.after),
+      before: parseLoggedRow(row.before),
+      after: parseLoggedRow(row.after),
     }));
   }
 
@@ -329,7 +331,7 @@ export class History {
   }
 
   /** State for the UI. Checks along the way whether changes from outside have invalidated the history. */
-  state(): HistoryState {
+  getState(): HistoryState {
     this.settle();
     return {
       undo: this.undoStack.at(-1)?.label ?? null,
@@ -350,7 +352,7 @@ export class History {
     this.settle();
     const step = this.undoStack.at(-1);
     if (!step) return null;
-    const rollback = Symbol("rollback");
+    const rollbackSignal = Symbol("rollback");
     let result: T | null = null;
     try {
       this.sqlite.transaction(() => {
@@ -361,16 +363,16 @@ export class History {
           .all(step.from, step.to) as string[];
         for (const statement of statements) this.sqlite.exec(statement);
         result = read();
-        throw rollback;
+        throw rollbackSignal;
       })();
     } catch (thrown) {
-      if (thrown !== rollback) throw thrown;
+      if (thrown !== rollbackSignal) throw thrown;
     }
     return result;
   }
 
   /** Rows the last undo or redo changed (in the order of the action). */
-  lastTouched(): TouchedRow[] {
+  getLastTouchedRows(): TouchedRow[] {
     return this.touched;
   }
 

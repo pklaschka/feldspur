@@ -197,7 +197,7 @@ describe("accepting suggestions in the main process", () => {
     await call(IPC.confirmAnchor, proposal!.id);
 
     // Then
-    expect(requireStore().history.state().undo).toBe("Vorschlag übernommen: Kamera Stativ");
+    expect(requireStore().history.getState().undo).toBe("Vorschlag übernommen: Kamera Stativ");
   });
 
   it("names the count in the step of accepting several at once", async () => {
@@ -212,6 +212,6 @@ describe("accepting suggestions in the main process", () => {
     );
 
     // Then
-    expect(requireStore().history.state().undo).toBe("Vorschläge übernommen: 2");
+    expect(requireStore().history.getState().undo).toBe("Vorschläge übernommen: 2");
   });
 });

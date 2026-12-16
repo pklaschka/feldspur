@@ -62,7 +62,7 @@ const STEPS_PER_QUERY = 500;
 function getAllSteps(history: History): ChangeStep[] {
   const steps: ChangeStep[] = [];
   for (let before: number | undefined; ;) {
-    const page = history.changeLog({ limit: STEPS_PER_QUERY, before });
+    const page = history.getChangeLog({ limit: STEPS_PER_QUERY, before });
     if (!page.length) break;
     steps.push(...page);
     before = page.at(-1)!.step;
@@ -179,7 +179,7 @@ export function getChangeLogSteps(store: ProjectStore, request: ChangeLogRequest
   const query = request.query?.trim().toLocaleLowerCase();
   const matchingSteps: ChangeLogStep[] = [];
   for (let before = request.before; matchingSteps.length < request.limit;) {
-    const steps = store.history.changeLog({ limit: STEPS_PER_ROUND, before });
+    const steps = store.history.getChangeLog({ limit: STEPS_PER_ROUND, before });
     for (const step of steps) {
       const sessionIds = new Set(
         step.changes.flatMap((change) => [...getChangeSessionIds(change, sessionIdsBySource)]),
@@ -229,7 +229,7 @@ export function getBackupLatestChanges(history: History, backups: readonly Backu
       newestStep:
         newestStepNumber === undefined
           ? null
-          : (history.changeLog({ before: newestStepNumber + 1, limit: 1 })[0] ?? null),
+          : (history.getChangeLog({ before: newestStepNumber + 1, limit: 1 })[0] ?? null),
     };
   });
 }

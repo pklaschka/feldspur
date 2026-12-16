@@ -204,7 +204,7 @@ describe("migrations of the project file", () => {
       ]);
       // And: the change log uses the same names, with the same values
       const changes = store.history
-        .changeLog()
+        .getChangeLog()
         .flatMap((step) => step.changes)
         .filter((change) => change.table !== "project_meta");
       expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
@@ -234,7 +234,7 @@ describe("migrations of the project file", () => {
       ]);
       // And: new changes are logged under the new names
       store.history.record("Zeit geändert", () => store.updateEvidenceTime("e1", evidencePlainDateTimeMs + 1000));
-      expect(store.history.changeLog()[0]!.changes[0]!.after).toMatchObject({
+      expect(store.history.getChangeLog()[0]!.changes[0]!.after).toMatchObject({
         plain_date_time_ms: evidencePlainDateTimeMs + 1000,
       });
     } finally {
@@ -292,7 +292,7 @@ describe("migrations of the project file", () => {
       });
       // And: the change log uses the same names, with the same values
       const changes = store.history
-        .changeLog()
+        .getChangeLog()
         .flatMap((step) => step.changes)
         .filter((change) => change.table !== "project_meta");
       expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
@@ -310,7 +310,7 @@ describe("migrations of the project file", () => {
       ]);
       // And: new changes are logged under the new names
       store.history.record("Lautstärke geändert", () => store.updateSource("q1", { volumeMode: "off" }));
-      expect(store.history.changeLog()[0]!.changes[0]!.after).toMatchObject({ volume_mode: "off" });
+      expect(store.history.getChangeLog()[0]!.changes[0]!.after).toMatchObject({ volume_mode: "off" });
     } finally {
       store.close();
     }

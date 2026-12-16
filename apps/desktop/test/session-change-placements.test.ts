@@ -151,7 +151,7 @@ describe("the reply to a change of the session", () => {
 
     // Then: the older step is not read as this change
     expect(sessionView.placementsBeforeChange).toEqual([]);
-    expect(store.history.state()).toMatchObject({ undo: "Uhrabweichung geändert", redo: null });
+    expect(store.history.getState()).toMatchObject({ undo: "Uhrabweichung geändert", redo: null });
   });
 
   it("leaves data and history as the change left them", async () => {
@@ -159,7 +159,7 @@ describe("the reply to a change of the session", () => {
     await setCameraOffset(12_000);
 
     // Then: one step, and undoing it brings the video back
-    expect(requireStore().history.state()).toMatchObject({ undo: "Uhrabweichung geändert", redo: null });
+    expect(requireStore().history.getState()).toMatchObject({ undo: "Uhrabweichung geändert", redo: null });
     await call<HistoryResult>(IPC.undo, sessionId);
     const sessionView = await call<SessionView>(IPC.getSession, sessionId);
     expect(sessionView.sources.find((source) => source.id === videoId)!.startPlainDateTimeMs).toBe(

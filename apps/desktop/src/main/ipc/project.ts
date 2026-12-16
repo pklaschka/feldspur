@@ -68,7 +68,7 @@ function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryRes
     label,
     project: requireProjectInfo(),
     sessionView,
-    target: label && sessionView ? findHistoryTarget(store.history.lastTouched(), sessionView) : null,
+    target: label && sessionView ? findHistoryTarget(store.history.getLastTouchedRows(), sessionView) : null,
   };
 }
 
@@ -117,7 +117,7 @@ function registerHistoryIpc(): void {
   handle(IPC.undo, (_event, sessionId: string | null) => stepThroughHistory(false, sessionId));
   handle(IPC.redo, (_event, sessionId: string | null) => stepThroughHistory(true, sessionId));
 
-  handle(IPC.historyState, () => getCurrentStore()?.history.state() ?? { undo: null, redo: null, serial: 0 });
+  handle(IPC.historyState, () => getCurrentStore()?.history.getState() ?? { undo: null, redo: null, serial: 0 });
   handle(IPC.changeLog, (_event, request: ChangeLogRequest) => {
     const store = getCurrentStore();
     return store ? getChangeLogSteps(store, request) : [];

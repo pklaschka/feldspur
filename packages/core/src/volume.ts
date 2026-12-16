@@ -1,7 +1,7 @@
 /**
- * Volume of a recording: field recordings differ a lot in loudness (lavalier mic right at the mouth,
- * camera three metres away). Every audio and video source gets a gain so that all of them sound
- * about equally loud, whether it is speech, music or animals, and on request a compressor that brings quiet passages closer to loud ones.
+ * Volume of a recording: field recordings differ a lot in loudness (lavalier mic right at the mouth, camera three
+ * metres away). Every audio and video source gets a gain so that all of them sound about equally loud, whether it is
+ * speech, music or animals, and on request a compressor that brings quiet passages closer to loud ones.
  *
  * Applies with the same values when listening in the app (Web Audio) and in the montage video (FFmpeg). The
  * original files stay unchanged. Without Node, so the UI can use it directly.
@@ -25,29 +25,36 @@ export const VOLUME_MAX_CUT_DB = -20;
 /** Limits for “von Hand” (by hand). */
 export const VOLUME_MANUAL_RANGE_DB = [-30, 40] as const;
 
+/** Level above which the compressor attenuates (`COMPRESSOR.thresholdDb`). */
+const COMPRESSOR_THRESHOLD_DB = -32;
+/** How strongly the compressor attenuates above the threshold, 1:ratio (`COMPRESSOR.ratio`). */
+const COMPRESSOR_RATIO = 4;
+
 /**
  * Compressor “leise Stellen anheben” (raise quiet passages). Values chosen the same for Web Audio
- * (DynamicsCompressorNode) and FFmpeg
- * (acompressor). Above the threshold the level is attenuated at a ratio of 1:ratio, the
- * makeup gain then raises everything again: quiet speakers move closer to loud ones.
+ * (DynamicsCompressorNode) and FFmpeg (acompressor). Above the threshold the level is attenuated at a ratio of
+ * 1:ratio, the makeup gain then raises everything again: quiet speakers move closer to loud ones.
  *
- * The makeup gain follows the formula Web Audio has built in (specification:
- * (1 / gain at 0 dBFS)^0.6). FFmpeg gets it explicitly so both sound the same.
+ * The makeup gain follows the formula Web Audio has built in (specification: (1 / gain at 0 dBFS)^0.6). FFmpeg gets
+ * it explicitly so both sound the same.
  */
 export const COMPRESSOR = {
-  thresholdDb: -32,
-  ratio: 4,
+  thresholdDb: COMPRESSOR_THRESHOLD_DB,
+  ratio: COMPRESSOR_RATIO,
   kneeDb: 8,
-  attackMs: 5,
-  releaseMs: 250,
-  /** 0.6 · |threshold| · (1 − 1/ratio), as Web Audio applies it itself. */
-  makeupDb: Math.round(0.6 * 32 * (1 - 1 / 4) * 10) / 10,
+  attackDurationMs: 5,
+  releaseDurationMs: 250,
+  /** 0.6 · |threshold| · (1 − 1/ratio), as Web Audio applies it itself; to a tenth of a dB. */
+  makeupDb: Math.round(0.6 * Math.abs(COMPRESSOR_THRESHOLD_DB) * (1 - 1 / COMPRESSOR_RATIO) * 10) / 10,
 } as const;
 /** Limiter at the end, so amplified peaks do not clip. */
 export const LIMIT_DB = -1;
 
-/** “auto” = match to the common volume level, “manual” = by hand, “off” = audio unchanged. */
-export type VolumeMode = "auto" | "manual" | "off";
+/**
+ * “auto” = match to the common volume level, “manual” = by hand, “off” = audio unchanged; the list is the stored
+ * `Source.volumeMode` (`packages/core/src/model.ts`).
+ */
+export type VolumeMode = Source["volumeMode"];
 
 /** How loud a source plays: the setting the person makes per recording. */
 export interface VolumeSetting {
@@ -65,36 +72,38 @@ export function getVolumeSetting(
   return { mode: source.volumeMode, manualGainDb: source.volumeManualGainDb, compress: source.volumeCompress };
 }
 
-/**
- * Volume level from the envelope (dBFS per 10 ms): based on EBU R 128 with two thresholds. First
- * silence and noise drop out (below −60 dBFS), then everything more than 15 dB below the mean of the
- * rest. The mean power that remains is the level of what is audible, speech or any other sound. Long
- * pauses therefore barely change it. null if nothing is audible.
- */
-export function getVolumeLevelDb(db: ArrayLike<number>): number | null {
-  const absGate = -60;
+/** Below this level (dBFS) the envelope is silence or noise and does not count for the volume level. */
+const SILENCE_GATE_DB = -60;
+/** What lies this many dB below the mean of the audible rest does not count either (pauses, distant sound). */
+const RELATIVE_GATE_DB = 15;
+
+/** The mean power of the levels above `gateDb`, back in dB; null if none lies above it. */
+function getMeanPowerDb(envelopeDb: ArrayLike<number>, gateDb: number): number | null {
   // The power (10^(dB/10)) is averaged, not the dB value.
-  let sum = 0;
-  let count = 0;
-  for (let index = 0; index < db.length; index++) {
-    const levelDb = db[index]!;
-    if (levelDb > absGate) {
-      sum += 10 ** (levelDb / 10);
-      count++;
+  let powerSum = 0;
+  let gatedCount = 0;
+  for (let index = 0; index < envelopeDb.length; index++) {
+    const levelDb = envelopeDb[index]!;
+    if (levelDb > gateDb) {
+      powerSum += 10 ** (levelDb / 10);
+      gatedCount++;
     }
   }
-  if (!count) return null;
-  const relGate = 10 * Math.log10(sum / count) - 15;
-  let sum2 = 0;
-  let quietCount = 0;
-  for (let index = 0; index < db.length; index++) {
-    const levelDb = db[index]!;
-    if (levelDb > absGate && levelDb > relGate) {
-      sum2 += 10 ** (levelDb / 10);
-      quietCount++;
-    }
-  }
-  return Math.round(10 * Math.log10(sum2 / quietCount) * 10) / 10;
+  return gatedCount ? 10 * Math.log10(powerSum / gatedCount) : null;
+}
+
+/**
+ * Volume level from the envelope (dBFS per 10 ms): based on EBU R 128 with two thresholds. First silence and noise
+ * drop out (below `SILENCE_GATE_DB`), then everything more than `RELATIVE_GATE_DB` below the mean of the rest. The
+ * mean power that remains is the level of what is audible, speech or any other sound. Long pauses therefore barely
+ * change it. null if nothing is audible.
+ */
+export function getVolumeLevelDb(envelopeDb: ArrayLike<number>): number | null {
+  const audibleMeanDb = getMeanPowerDb(envelopeDb, SILENCE_GATE_DB);
+  if (audibleMeanDb === null) return null;
+  const volumeLevelDb = getMeanPowerDb(envelopeDb, Math.max(SILENCE_GATE_DB, audibleMeanDb - RELATIVE_GATE_DB));
+  // Rounded to a tenth of a dB, finer than anyone can hear.
+  return volumeLevelDb === null ? null : Math.round(volumeLevelDb * 10) / 10;
 }
 
 /**

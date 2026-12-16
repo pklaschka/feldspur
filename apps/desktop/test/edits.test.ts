@@ -784,7 +784,7 @@ describe("accept all unambiguous suggestions", () => {
       createProposal(video.id, 0.6),
       createProposal(video2.id, 0.9),
     ]);
-    const before = store.history.state().serial;
+    const before = store.history.getState().serial;
 
     // When: all are accepted, plus one that does not exist
     const recordedCount = store.history.record("2 Vorschläge übernommen", () =>
@@ -795,7 +795,7 @@ describe("accept all unambiguous suggestions", () => {
     expect(recordedCount).toBe(1);
     const anchors = store.listAnchors(session.id);
     expect(anchors.map((anchor) => [anchor.id, anchor.proposed])).toEqual([[strong!.id, false]]);
-    expect(store.history.state().serial).toBe(before + 1);
+    expect(store.history.getState().serial).toBe(before + 1);
     // When: undone, both are suggestions again
     expect(store.history.undo()).toBe("2 Vorschläge übernommen");
     expect(store.listAnchors(session.id).filter((anchor) => anchor.proposed)).toHaveLength(2);
