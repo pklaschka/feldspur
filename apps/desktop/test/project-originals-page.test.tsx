@@ -24,8 +24,10 @@ const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp("/project/originals", PROJECT, { getProjectOriginals: async () => AT_RISK, ...calls });
 
 describe("the folders and the originals at risk", () => {
-  it("has a tab of its own after the change log", async () => {
+  it("has a part of its own in the column of parts, after the change log", async () => {
     await openPage();
+    const partNames = [...getMain().querySelectorAll("nav a")].map((link) => link.textContent);
+    expect(partNames.slice(-2)).toEqual(["Änderungsprotokoll", "Originaldateien"]);
     expect(getMain().querySelector('nav a[aria-current="page"]')?.textContent).toBe("Originaldateien");
   });
 

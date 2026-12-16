@@ -28,10 +28,10 @@ const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp("/project/researchers", PROJECT, { researchers: async () => RESEARCHERS, ...calls });
 
 describe("the list of researchers", () => {
-  it("has a tab of its own after the dataset details", async () => {
+  it("has a part of its own in the column of parts, after the dataset details", async () => {
     await openPage();
-    const tabs = [...getMain().querySelectorAll("nav a")].map((link) => link.textContent);
-    expect(tabs.slice(0, 2)).toEqual(["Angaben zum Datensatz", "Forschende"]);
+    const partNames = [...getMain().querySelectorAll("nav a")].map((link) => link.textContent);
+    expect(partNames.slice(0, 2)).toEqual(["Angaben zum Datensatz", "Forschende"]);
     expect(getMain().querySelector('nav a[aria-current="page"]')?.textContent).toBe("Forschende");
   });
 
