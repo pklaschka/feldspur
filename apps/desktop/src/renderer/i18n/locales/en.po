@@ -956,6 +956,11 @@ msgstr "All shortcuts: {roomName}"
 msgid "Alles auswählen"
 msgstr "Select All"
 
+#. Tooltip of “Weiter zur Zeitachse” in the header, before the key that opens the room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Alles da? Dann die Uhren abgleichen"
+msgstr "Everything here? Then sync the clocks"
+
 #. Screen reader: answer to the key that jumps to the messages
 #: apps/desktop/src/renderer/shell/Messages.tsx
 msgid "Alles ruhig, keine Meldungen."
@@ -1226,6 +1231,11 @@ msgstr "Remark"
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
 msgid "Anpassungen zurücksetzen"
 msgstr "Reset adjustments"
+
+#. Tooltip of “Weiter zur Vorschau” in the header, before the key that opens the room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Ansehen, wie alles zusammenkommt"
+msgstr "See how everything comes together"
 
 #. Title of a menu in the application menu (menu bar)
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -1584,7 +1594,7 @@ msgstr "The window was reloaded or closed during the output."
 #. Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 msgid "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
-msgstr"The photo will then sit at <0>{plainTimeString}</0> on the timeline, as “by hand, ± {uncertainty}”. The accompanying log says the same."
+msgstr "The photo will then sit at <0>{plainTimeString}</0> on the timeline, as “by hand, ± {uncertainty}”. The accompanying log says the same."
 
 #. In “Anker setzen” above the time the device's clock showed when a photo was taken
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
@@ -1892,7 +1902,7 @@ msgstr "The images belong to different field sessions."
 #. Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 msgid "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
-msgstr"The file will then start at <0>{plainTimeString}</0> on the timeline, as “by hand, ± {uncertainty}”. The accompanying log says the same."
+msgstr "The file will then start at <0>{plainTimeString}</0> on the timeline, as “by hand, ± {uncertainty}”. The accompanying log says the same."
 
 #. {backupFailureReason}: finished sentence or system message, not translated; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/core.ts
@@ -3069,7 +3079,7 @@ msgstr "Export it again so the project folder holds its current state."
 #. Badge at the end of a line of time evidence: the file's place rests on this one; {uncertainty}: how exact, like “1 s”
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
 msgid "gilt ± {uncertainty}"
-msgstr"applies ± {uncertainty}"
+msgstr "applies ± {uncertainty}"
 
 #. Under the volume setting “von Hand”
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
@@ -3528,7 +3538,7 @@ msgstr "Position uncertain"
 #. Badge in the sidebar of a file on the time axis: Feldspur only assumes its place; {uncertainty}: like “5 Min.”
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
 msgid "Lage unsicher · ± {uncertainty}"
-msgstr"Position uncertain · ± {uncertainty}"
+msgstr "Position uncertain · ± {uncertainty}"
 
 #. Tooltip and name of the small mark on the lower waveform of fine alignment that shows where the waveform lay before
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
@@ -3766,6 +3776,11 @@ msgstr "With another day, times entered by hand and the noted times in the diary
 #: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
 msgid "Mitschreiben"
 msgstr "Transcribe"
+
+#. Tooltip of “Weiter zur Transkription” in the header, before the key that opens the room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Mitschreiben und Tagebuch abtippen"
+msgstr "Transcribe and type up the diary"
 
 #. Dataset details: label of the contributors
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -4562,7 +4577,7 @@ msgstr "certain"
 #. Badge in the sidebar of a file on the time axis: its place is certain; {uncertainty}: like “1 s”
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
 msgid "sicher · ± {uncertainty}"
-msgstr"certain · ± {uncertainty}"
+msgstr "certain · ± {uncertainty}"
 
 #. Title of the system's open dialog for a backup file that opens as a copy
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
@@ -4741,6 +4756,11 @@ msgstr "Please give the position as m:ss or h:mm:ss, not “{typedPosition}”."
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
 msgid "Stelle in {recordingLabel}"
 msgstr "Position in {recordingLabel}"
+
+#. Tooltip of “Weiter zur Ausgabe” in the header, before the key that opens the room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Stimmt es so? Dann ausgeben"
+msgstr "Looks right? Then create the output"
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts

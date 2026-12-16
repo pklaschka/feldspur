@@ -956,6 +956,11 @@ msgstr "Alle Tasten: {roomName}"
 msgid "Alles auswählen"
 msgstr "Alles auswählen"
 
+#. Tooltip of “Weiter zur Zeitachse” in the header, before the key that opens the room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Alles da? Dann die Uhren abgleichen"
+msgstr "Alles da? Dann die Uhren abgleichen"
+
 #. Screen reader: answer to the key that jumps to the messages
 #: apps/desktop/src/renderer/shell/Messages.tsx
 msgid "Alles ruhig, keine Meldungen."
@@ -1226,6 +1231,11 @@ msgstr "Anmerkung"
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
 msgid "Anpassungen zurücksetzen"
 msgstr "Anpassungen zurücksetzen"
+
+#. Tooltip of “Weiter zur Vorschau” in the header, before the key that opens the room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Ansehen, wie alles zusammenkommt"
+msgstr "Ansehen, wie alles zusammenkommt"
 
 #. Title of a menu in the application menu (menu bar)
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -3767,6 +3777,11 @@ msgstr "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die No
 msgid "Mitschreiben"
 msgstr "Mitschreiben"
 
+#. Tooltip of “Weiter zur Transkription” in the header, before the key that opens the room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Mitschreiben und Tagebuch abtippen"
+msgstr "Mitschreiben und Tagebuch abtippen"
+
 #. Dataset details: label of the contributors
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Mitwirkende"
@@ -4741,6 +4756,11 @@ msgstr "Stelle bitte als m:ss oder h:mm:ss, nicht „{typedPosition}“."
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
 msgid "Stelle in {recordingLabel}"
 msgstr "Stelle in {recordingLabel}"
+
+#. Tooltip of “Weiter zur Ausgabe” in the header, before the key that opens the room
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Stimmt es so? Dann ausgeben"
+msgstr "Stimmt es so? Dann ausgeben"
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts

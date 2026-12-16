@@ -12,14 +12,22 @@ import { PreviewRoom } from "../rooms/preview/index.ts";
 import { isEveryDeviceClockSynced, TimelineRoom } from "../rooms/timeline/index.ts";
 import { TranscriptionRoom } from "../rooms/transcription/index.ts";
 
+/** The words of the button in the header that leads on to a room (“Weiter zur Zeitachse”); translated when shown. */
+export interface OnwardButtonText {
+  /** The button's text. */
+  label: MessageDescriptor;
+  /** Its tooltip: what is done in the room it leads to, before the key that opens that room (design, header). */
+  tooltip: MessageDescriptor;
+}
+
 /** A room of a session: id in the address, name in the header and its component. */
 export interface RoomEntry {
   /** The room in the address (`/session/$sessionId/<id>`) and in the scope of its commands (`rooms/<id>`). */
   id: string;
   /** Name on the room's tab; translated when displayed (`t(room.label)`). */
   label: MessageDescriptor;
-  /** Text of the button in the room before, which leads on to this one; the first room has none. */
-  onward?: MessageDescriptor;
+  /** The button in the room before, which leads on to this one; the first room has none. */
+  onward?: OnwardButtonText;
   /**
    * The room as the place where work stopped, with the one file it works on (“Transkription von {fileLabel}”); only a
    * room that works on one file at a time has it, and only such a room keeps the file in the place (`place.ts`).
@@ -50,7 +58,13 @@ export const ROOMS = [
   {
     id: "timeline",
     label: msg`Zeitachse`,
-    onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Zeitachse" }),
+    onward: {
+      label: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Zeitachse" }),
+      tooltip: msg({
+        comment: "Tooltip of “Weiter zur Zeitachse” in the header, before the key that opens the room",
+        message: "Alles da? Dann die Uhren abgleichen",
+      }),
+    },
     workSummary: msg({
       comment: "Half a sentence after a room's name on what happens there",
       message: "Geräte auf eine gemeinsame Zeit bringen",
@@ -61,7 +75,13 @@ export const ROOMS = [
   {
     id: "transcription",
     label: msg`Transkription`,
-    onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Transkription" }),
+    onward: {
+      label: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Transkription" }),
+      tooltip: msg({
+        comment: "Tooltip of “Weiter zur Transkription” in the header, before the key that opens the room",
+        message: "Mitschreiben und Tagebuch abtippen",
+      }),
+    },
     labelWithFile: msg({
       comment:
         "Start page, where work stopped: the room “Transkription” with the file being transcribed; {fileLabel}: its short label, like V-02",
@@ -76,7 +96,13 @@ export const ROOMS = [
   {
     id: "preview",
     label: msg`Vorschau`,
-    onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Vorschau" }),
+    onward: {
+      label: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Vorschau" }),
+      tooltip: msg({
+        comment: "Tooltip of “Weiter zur Vorschau” in the header, before the key that opens the room",
+        message: "Ansehen, wie alles zusammenkommt",
+      }),
+    },
     workSummary: msg({
       comment: "Half a sentence after a room's name on what happens there",
       message: "das Ergebnis abspielen, bevor es ausgegeben wird",
@@ -86,7 +112,13 @@ export const ROOMS = [
   {
     id: "output",
     label: msg`Ausgabe`,
-    onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Ausgabe" }),
+    onward: {
+      label: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Ausgabe" }),
+      tooltip: msg({
+        comment: "Tooltip of “Weiter zur Ausgabe” in the header, before the key that opens the room",
+        message: "Stimmt es so? Dann ausgeben",
+      }),
+    },
     workSummary: msg({
       comment: "Half a sentence after a room's name on what happens there",
       message: "Einsatztranskript und Montagevideo erstellen",
