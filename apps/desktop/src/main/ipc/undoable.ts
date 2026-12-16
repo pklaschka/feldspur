@@ -6,6 +6,7 @@
 import { resolveTimeline, type Id, type PlainDateTimeMs, type ProjectStore } from "@feldspur/core";
 import { handle } from "./handle.ts";
 import { requireStore } from "../state.ts";
+import { updateSessionDateFromMaterial } from "../material-date.ts";
 import { getSessionView } from "../view.ts";
 import type { CallArgs, CallChannel, CallReply, SessionView } from "../../shared/api.ts";
 
@@ -42,7 +43,8 @@ function getStartPlainDateTimeMsBySourceId(store: ProjectStore, sessionId: strin
  * the UI gets that session's new view as the reply (what `useSessionChangeMutation` in the renderer expects). The most
  * common form of `handleUndoableChange`. The view says which files the step moved and where they lay before
  * (`SessionView.placementsBeforeChange`), read from the project as it stood before the step
- * (`History.readBeforeLastStep`), so the UI need not remember an older view.
+ * (`History.readBeforeLastStep`), so the UI need not remember an older view. A session whose date follows its
+ * material gets the day of its earliest recording in the same step (`updateSessionDateFromMaterial`).
  */
 export function handleSessionChange<C extends SessionChangeChannel>(
   channel: C,
@@ -53,7 +55,12 @@ export function handleSessionChange<C extends SessionChangeChannel>(
     const store = requireStore();
     const text = typeof label === "string" ? label : label(store, ...args);
     const { serial } = store.history.getState();
-    const sessionId = store.history.record(text, () => change(store, ...args));
+    // A change can place a recording anew; a date that follows the material moves within the same step.
+    const sessionId = store.history.record(text, () => {
+      const changedSessionId = change(store, ...args);
+      updateSessionDateFromMaterial(store, changedSessionId);
+      return changedSessionId;
+    });
     // Only a step that changed something is the last step; else the last step is an older one.
     const hasRecordedStep = store.history.getState().serial !== serial;
     const previousStartPlainDateTimeMsBySourceId = hasRecordedStep
