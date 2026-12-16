@@ -1315,6 +1315,11 @@ msgstr "Art"
 msgid "auf {uncertainty}"
 msgstr "auf {uncertainty}"
 
+#. Why a change was not saved and what to do; follows “Die Änderung … wurde nicht gespeichert.”
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Auf dem Laufwerk mit der Projektdatei ist kein Platz mehr. Mach dort Platz frei und versuch es dann erneut."
+msgstr "Auf dem Laufwerk mit der Projektdatei ist kein Platz mehr. Mach dort Platz frei und versuch es dann erneut."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Auf der Seite stehen datierte Einträge."
 msgstr "Auf der Seite stehen datierte Einträge."
@@ -1696,6 +1701,11 @@ msgstr "Das Kontextstück gehört zu einem anderen Einsatz."
 msgid "Das Kürzel steht im Raum „Material“ an jedem Gerät, das die Person geführt hat."
 msgstr "Das Kürzel steht im Raum „Material“ an jedem Gerät, das die Person geführt hat."
 
+#. Why a change was not saved and what to do; follows “Die Änderung … wurde nicht gespeichert.”
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Das Laufwerk mit der Projektdatei ist nicht erreichbar. Sobald es wieder da ist, versuch es erneut."
+msgstr "Das Laufwerk mit der Projektdatei ist nicht erreichbar. Sobald es wieder da ist, versuch es erneut."
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
 msgstr "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
@@ -1944,6 +1954,11 @@ msgstr "Die {manifestFileName} in diesem Ordner enthält keine Prüfsummen."
 msgid "Die anderen Anker halten die Uhr abgeglichen. Löschen lässt sich rückgängig machen."
 msgstr "Die anderen Anker halten die Uhr abgeglichen. Löschen lässt sich rückgängig machen."
 
+#. {stepLabel}: name of the change as the history names it, in German (“Gerät umbenannt”), as in “Rückgängig gemacht: …”
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Die Änderung „{stepLabel}“ wurde nicht gespeichert."
+msgstr "Die Änderung „{stepLabel}“ wurde nicht gespeichert."
+
 #. In “Anker setzen” above the time the device's clock showed at the point of a recording
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
 msgid "Die Aufnahme sagt"
@@ -2080,6 +2095,11 @@ msgstr "Die Projektdatei ist beschädigt."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Projektdatei ist gerade von einem anderen Programm gesperrt."
 msgstr "Die Projektdatei ist gerade von einem anderen Programm gesperrt."
+
+#. Why a change was not saved and what to do; follows “Die Änderung … wurde nicht gespeichert.”
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Die Projektdatei ist schreibgeschützt. Heb den Schreibschutz auf und versuch es dann erneut."
+msgstr "Die Projektdatei ist schreibgeschützt. Heb den Schreibschutz auf und versuch es dann erneut."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -2315,6 +2335,11 @@ msgstr "eben übernommen"
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Ein Abschnitt, in dem etwas läuft. Die Enden lassen sich ziehen. Die Zwischenzeiten kann das Montagevideo überspringen."
 msgstr "Ein Abschnitt, in dem etwas läuft. Die Enden lassen sich ziehen. Die Zwischenzeiten kann das Montagevideo überspringen."
+
+#. Why a change was not saved and what to do; follows “Die Änderung … wurde nicht gespeichert.”
+#: apps/desktop/src/renderer/errors/texts/core.ts
+msgid "Ein anderes Programm sperrt die Projektdatei gerade. Versuch es gleich noch einmal."
+msgstr "Ein anderes Programm sperrt die Projektdatei gerade. Versuch es gleich noch einmal."
 
 #. Sidebar of a file on the time axis, below its time: why the file lies there
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx

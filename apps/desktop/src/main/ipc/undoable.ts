@@ -52,10 +52,12 @@ export function handleSessionChange<C extends SessionChangeChannel>(
   handle(channel, (_event, ...args) => {
     const store = requireStore();
     const text = typeof label === "string" ? label : label(store, ...args);
-    const { serial } = store.history.getState();
+    // Counted without reading the project file, so a file that cannot be written fails in the step itself, which names
+    // it (`core/db/save.changeNotSaved`).
+    const recordedStepCount = store.history.getRecordedStepCount();
     const sessionId = store.history.record(text, () => change(store, ...args));
     // Only a step that changed something is the last step; else the last step is an older one.
-    const hasRecordedStep = store.history.getState().serial !== serial;
+    const hasRecordedStep = store.history.getRecordedStepCount() !== recordedStepCount;
     const previousStartPlainDateTimeMsBySourceId = hasRecordedStep
       ? (store.history.readBeforeLastStep(() => getStartPlainDateTimeMsBySourceId(store, sessionId)) ?? undefined)
       : undefined;
