@@ -52,117 +52,138 @@ const TEXT_EDIT = {
 
 /** What the command with this id does to the typing in a text field; `undefined` for every other command. */
 function getTextEdit(id: string): TextEdit | undefined {
-  const table: Readonly<Record<string, TextEdit>> = TEXT_EDIT;
-  return Object.hasOwn(table, id) ? table[id] : undefined;
+  const textEditTable: Readonly<Record<string, TextEdit>> = TEXT_EDIT;
+  return Object.hasOwn(textEditTable, id) ? textEditTable[id] : undefined;
 }
 
-const LINE: MenuEntry = { kind: "separator" };
+/** A line between groups of entries. */
+const SEPARATOR: MenuEntry = { kind: "separator" };
+
+/** Makes the entries of the menu bar: a role of the system, or a command with its first key and whether it applies. */
+interface MenuEntryMaker {
+  toRoleEntry: (menuRole: MenuRole) => MenuEntry;
+  toCommandEntry: (command: Command) => MenuEntry;
+}
 
 /**
- * Builds the application menu in the UI language.
+ * Builds the application menu in the UI language: one function per menu, read top to bottom like the menu bar.
  *
  * @param i18n Translates the names.
  * @param platform The system; the Mac has the app's own menu in front, which also holds “Beenden” (quit).
  * @param active Ids of the commands that currently apply; the others are greyed out.
  */
-// long-function: one list per menu, read top to bottom like the menu bar itself
 export function getAppMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlySet<string>): AppMenu[] {
-  const toRoleEntry = (name: MenuRole): MenuEntry => ({ kind: "role", role: name, label: i18n._(ROLE[name]) });
-  const toCommandEntry = (item: Command): MenuEntry => {
-    const key = getKeysOn(item, platform)[0];
-    return {
-      kind: "command",
-      id: item.id,
-      label: i18n._(item.label),
-      accelerator: key ? toAccelerator(key) : undefined,
-      // Undo and redo always have the typing in a text field to act on.
-      enabled: active.has(item.id) || getTextEdit(item.id) !== undefined,
-    };
+  const entryMaker: MenuEntryMaker = {
+    toRoleEntry: (menuRole) => ({ kind: "role", role: menuRole, label: i18n._(ROLE[menuRole]) }),
+    toCommandEntry: (command) => {
+      const firstKey = getKeysOn(command, platform)[0];
+      return {
+        kind: "command",
+        id: command.id,
+        label: i18n._(command.label),
+        accelerator: firstKey ? toAccelerator(firstKey) : undefined,
+        // Undo and redo always have the typing in a text field to act on.
+        enabled: active.has(command.id) || getTextEdit(command.id) !== undefined,
+      };
+    },
   };
   const isMac = platform === "mac";
-  const file = [
+  const { toRoleEntry } = entryMaker;
+  return [
+    ...(isMac ? [getMacAppMenu(entryMaker)] : []),
+    // On the Mac, quitting belongs to the app's own menu.
+    {
+      label: i18n._(TITLE.file),
+      entries: isMac ? getFileEntries(entryMaker) : [...getFileEntries(entryMaker), SEPARATOR, toRoleEntry("quit")],
+    },
+    { label: i18n._(TITLE.edit), role: "editMenu", entries: getEditEntries(entryMaker) },
+    { label: i18n._(TITLE.view), entries: getViewEntries(entryMaker) },
+    { label: i18n._(TITLE.window), role: "windowMenu", entries: [toRoleEntry("minimize"), toRoleEntry("close")] },
+    { label: i18n._(TITLE.help), role: "help", entries: getHelpEntries(entryMaker, isMac) },
+  ];
+}
+
+/** The Mac's own menu of the app, in front of all others: about, hiding, and quitting. */
+function getMacAppMenu({ toRoleEntry }: MenuEntryMaker): AppMenu {
+  return {
+    label: "Feldspur",
+    role: "appMenu",
+    entries: [
+      toRoleEntry("about"),
+      SEPARATOR,
+      toRoleEntry("hide"),
+      toRoleEntry("hideOthers"),
+      toRoleEntry("unhide"),
+      SEPARATOR,
+      toRoleEntry("quit"),
+    ],
+  };
+}
+
+/** The menu “Datei”: projects, sessions, collecting and the originals, backups. */
+function getFileEntries({ toCommandEntry }: MenuEntryMaker): MenuEntry[] {
+  return [
     toCommandEntry(PROJECT_COMMANDS.newProject),
     toCommandEntry(PROJECT_COMMANDS.openProject),
-    LINE,
+    SEPARATOR,
     toCommandEntry(SESSION_COMMANDS.newSession),
     toCommandEntry(SESSION_COMMANDS.sessionDetails),
     toCommandEntry(SESSION_COMMANDS.renameSession),
     toCommandEntry(SESSION_COMMANDS.deleteSession),
-    LINE,
+    SEPARATOR,
     toCommandEntry(MATERIAL_COMMANDS.collectFiles),
     toCommandEntry(MATERIAL_COMMANDS.collectFolders),
     toCommandEntry(MATERIAL_COMMANDS.checkOriginals),
     toCommandEntry(MATERIAL_COMMANDS.searchOriginals),
-    LINE,
+    SEPARATOR,
     toCommandEntry(PROJECT_COMMANDS.openBackup),
   ];
+}
+
+/** The menu “Bearbeiten”: undo and redo, the clipboard, choosing nothing, removing an anchor, and the search. */
+function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   return [
-    ...(isMac
-      ? [
-          {
-            label: "Feldspur",
-            role: "appMenu" as const,
-            entries: [
-              toRoleEntry("about"),
-              LINE,
-              toRoleEntry("hide"),
-              toRoleEntry("hideOthers"),
-              toRoleEntry("unhide"),
-              LINE,
-              toRoleEntry("quit"),
-            ],
-          },
-        ]
-      : []),
-    // On the Mac, quitting belongs to the app's own menu.
-    { label: i18n._(TITLE.file), entries: isMac ? file : [...file, LINE, toRoleEntry("quit")] },
-    {
-      label: i18n._(TITLE.edit),
-      role: "editMenu",
-      entries: [
-        toCommandEntry(EDIT_COMMANDS.undo),
-        toCommandEntry(EDIT_COMMANDS.redo),
-        LINE,
-        toRoleEntry("cut"),
-        toRoleEntry("copy"),
-        toRoleEntry("paste"),
-        toRoleEntry("selectAll"),
-        toCommandEntry(MATERIAL_COMMANDS.chooseNone),
-        toCommandEntry(TIMELINE_COMMANDS.removeAnchor),
-        LINE,
-        toCommandEntry(NAV_COMMANDS.search),
-      ],
-    },
-    {
-      label: i18n._(TITLE.view),
-      entries: [
-        toCommandEntry(NAV_COMMANDS.overview),
-        ...Object.values(ROOM_COMMANDS).map(toCommandEntry),
-        LINE,
-        toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
-        toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
-        LINE,
-        toCommandEntry(NAV_COMMANDS.messages),
-        LINE,
-        toRoleEntry("zoomIn"),
-        toRoleEntry("zoomOut"),
-        toRoleEntry("resetZoom"),
-        toRoleEntry("togglefullscreen"),
-      ],
-    },
-    { label: i18n._(TITLE.window), role: "windowMenu", entries: [toRoleEntry("minimize"), toRoleEntry("close")] },
-    {
-      label: i18n._(TITLE.help),
-      role: "help",
-      entries: [
-        toCommandEntry(HELP_COMMANDS.handbook),
-        toCommandEntry(HELP_COMMANDS.keys),
-        toCommandEntry(TIMELINE_COMMANDS.showLegend),
-        LINE,
-        toCommandEntry(HELP_COMMANDS.cite),
-        ...(isMac ? [] : [LINE, toRoleEntry("about")]),
-      ],
-    },
+    toCommandEntry(EDIT_COMMANDS.undo),
+    toCommandEntry(EDIT_COMMANDS.redo),
+    SEPARATOR,
+    toRoleEntry("cut"),
+    toRoleEntry("copy"),
+    toRoleEntry("paste"),
+    toRoleEntry("selectAll"),
+    toCommandEntry(MATERIAL_COMMANDS.chooseNone),
+    toCommandEntry(TIMELINE_COMMANDS.removeAnchor),
+    SEPARATOR,
+    toCommandEntry(NAV_COMMANDS.search),
+  ];
+}
+
+/** The menu “Ansicht”: the overview and the rooms, playback, the messages, and the size of the window's content. */
+function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
+  return [
+    toCommandEntry(NAV_COMMANDS.overview),
+    ...Object.values(ROOM_COMMANDS).map(toCommandEntry),
+    SEPARATOR,
+    toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
+    toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
+    SEPARATOR,
+    toCommandEntry(NAV_COMMANDS.messages),
+    SEPARATOR,
+    toRoleEntry("zoomIn"),
+    toRoleEntry("zoomOut"),
+    toRoleEntry("resetZoom"),
+    toRoleEntry("togglefullscreen"),
+  ];
+}
+
+/** The menu “Hilfe”; outside the Mac it also holds “Über Feldspur”, which the Mac keeps in the app's own menu. */
+function getHelpEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker, isMac: boolean): MenuEntry[] {
+  return [
+    toCommandEntry(HELP_COMMANDS.handbook),
+    toCommandEntry(HELP_COMMANDS.keys),
+    toCommandEntry(TIMELINE_COMMANDS.showLegend),
+    SEPARATOR,
+    toCommandEntry(HELP_COMMANDS.cite),
+    ...(isMac ? [] : [SEPARATOR, toRoleEntry("about")]),
   ];
 }
 
