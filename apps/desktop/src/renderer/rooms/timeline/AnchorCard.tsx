@@ -8,7 +8,7 @@ import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { getDeviceClockState } from "../../platform/index.ts";
 import { Button, Icon, IconButton, Kbd } from "../../ui/index.ts";
 import { findAnchorRefinement } from "./anchorRefinement.ts";
-import { timeline } from "./store.ts";
+import { timeline, type TaskPanelFlow } from "./store.ts";
 import { findAnchoredDevice, findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { useOpenAnchor } from "./useOpenAnchor.ts";
@@ -126,18 +126,18 @@ function AnchorCardBody(props: {
  * its flow in the task panel (`AnchorCheckFlow`, `AnchorRefinementFlow`).
  */
 function AnchorFlowButtons({ anchorId, onClose }: { anchorId: string; onClose: () => void }) {
-  const startFlow = (kind: "anchorCheck" | "anchorRefinement") => {
+  const startFlow = (flow: TaskPanelFlow) => {
     onClose();
-    timeline.send({ type: "startFlow", flow: { kind, anchorId } });
+    timeline.send({ type: "startFlow", flow });
   };
   return (
     <>
-      <Button size="sm" icon="headphones" onClick={() => startFlow("anchorCheck")}>
+      <Button size="sm" icon="headphones" onClick={() => startFlow({ kind: "anchorCheck", anchorId })}>
         <Trans comment="Button on the card of an anchor between two recordings: lets the two sound together in the task panel, as the anchor lays them">
           Anhören
         </Trans>
       </Button>
-      <Button size="sm" onClick={() => startFlow("anchorRefinement")}>
+      <Button size="sm" onClick={() => startFlow({ kind: "anchorRefinement", anchorId })}>
         <Trans comment="Button on the card of an anchor between two recordings: opens its fine alignment in the task panel">
           Fein abgleichen
         </Trans>

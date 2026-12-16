@@ -90,21 +90,25 @@ function AnchorMenuItems(props: { anchor: AnchorView; referenceRecordingLabel: s
   const { anchor, referenceRecordingLabel } = props;
   const { t } = useLingui();
   const navigate = useNavigate();
-  const startFlow = (kind: "anchorCheck" | "anchorRefinement") =>
-    timeline.send({ type: "startFlow", flow: { kind, anchorId: anchor.id } });
   return (
     <>
       {/* lingui-set comment="Entry in a device's menu in the table of clocks in the room “Zeitachse”" */}
       {referenceRecordingLabel !== null && (
         <>
-          <MenuItem onSelect={() => startFlow("anchorCheck")}>
+          <MenuItem
+            onSelect={() => timeline.send({ type: "startFlow", flow: { kind: "anchorCheck", anchorId: anchor.id } })}
+          >
             {t({
               comment:
                 "Entry in a device's menu in the table of clocks: lets the device's recording sound together with the recording its anchor ties it to; {referenceRecordingLabel}: short label of that recording, like A-01",
               message: `Mit ${referenceRecordingLabel} anhören`,
             })}
           </MenuItem>
-          <MenuItem onSelect={() => startFlow("anchorRefinement")}>{t`Fein abgleichen…`}</MenuItem>
+          <MenuItem
+            onSelect={() =>
+              timeline.send({ type: "startFlow", flow: { kind: "anchorRefinement", anchorId: anchor.id } })
+            }
+          >{t`Fein abgleichen…`}</MenuItem>
         </>
       )}
       <MenuItem

@@ -4,6 +4,8 @@
  * button press, and the main process remembers it (`apps/desktop/src/main/citation.ts`). The text of the citation comes
  * from `apps/desktop/src/shared/citation.ts`.
  */
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -23,6 +25,17 @@ import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { Button, Caption, Dialog, Note, Segmented } from "../ui/index.ts";
 import styles from "./Citation.module.css";
 
+/** How copying the citation can end, each with the words that say it beside the button. */
+const COPY_OUTCOME_TEXTS = {
+  /** The citation is in the clipboard. */
+  copied: msg({ comment: "Said after the citation went to the clipboard", message: "Kopiert" }),
+  /** The clipboard refused it. */
+  failed: msg`Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand.`,
+} as const satisfies Record<string, MessageDescriptor>;
+
+/** How copying the citation ended. */
+type CopyOutcome = keyof typeof COPY_OUTCOME_TEXTS;
+
 type LookupMutation = UseMutationResult<CitationLookup, Error, void>;
 
 /** The citation dialog; the caller holds whether it is open. */
@@ -33,7 +46,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
   const client = useQueryClient();
   const { data: info } = useQuery(getCitationQuery(platform));
   const [format, setFormat] = useState<CitationFormat>("apa");
-  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
+  const [copyOutcome, setCopyOutcome] = useState<CopyOutcome | null>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
   const lookupMutation = useMutation({
     mutationFn: () => platform.lookupCitationDoi(),
@@ -44,7 +57,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
         (old) => old && { ...old, versionDoi: result.versionDoi },
       );
       // What was copied before still carries the DOI for all versions.
-      setCopied(null);
+      setCopyOutcome(null);
       // The button that started the lookup is gone; the next step is to copy.
       copyButton.current?.focus();
     },
@@ -53,7 +66,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
     // Leaving cancels a lookup that is still running.
     if (lookupMutation.isPending) void platform.cancelCitationLookup();
     lookupMutation.reset();
-    setCopied(null);
+    setCopyOutcome(null);
     props.onClose();
   };
   // Until the DOI of this version is known, the citation carries the one for all versions.
@@ -65,8 +78,8 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
   const copy = () => {
     if (!input) return;
     platform.copyText(formatCitation(format, input)).then(
-      () => setCopied("ok"),
-      () => setCopied("failed"),
+      () => setCopyOutcome("copied"),
+      () => setCopyOutcome("failed"),
     );
   };
   return (
@@ -79,9 +92,8 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
       actions={
         <>
           {/* Always there, so screen readers announce the message; only the text changes. */}
-          <span role="status" data-failed={copied === "failed" || undefined} className={styles.copied}>
-            {copied === "ok" && t({ comment: "Said after the citation went to the clipboard", message: "Kopiert" })}
-            {copied === "failed" && t`Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand.`}
+          <span role="status" data-failed={copyOutcome === "failed" || undefined} className={styles.copied}>
+            {copyOutcome && t(COPY_OUTCOME_TEXTS[copyOutcome])}
           </span>
           <Button ref={copyButton} data-autofocus variant="primary" icon="copy" disabled={!input} onClick={copy}>
             {t({ comment: "Button: copies the citation shown above to the clipboard", message: "Zitat kopieren" })}
@@ -99,7 +111,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
             value={format}
             onChange={(next) => {
               setFormat(next);
-              setCopied(null);
+              setCopyOutcome(null);
             }}
             options={[
               { value: "apa", label: t({ comment: "Citation format; a proper name", message: "APA" }) },

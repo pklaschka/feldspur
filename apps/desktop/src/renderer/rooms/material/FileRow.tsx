@@ -10,7 +10,7 @@ import { memo } from "react";
 import { flushSync } from "react-dom";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
-import { Badge, Checkbox, Icon, LinkButton } from "../../ui/index.ts";
+import { Badge, Checkbox, Icon, LinkButton, type BadgeTone } from "../../ui/index.ts";
 import { BASIS_TEXT } from "./basisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
@@ -37,7 +37,7 @@ const FILE_STATE = {
   /** At its place, but Feldspur may not read it. */
   unreadable: { text: msg`nicht lesbar`, tone: "bad" },
   // lingui-reset
-} as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: "warn" | "bad" | undefined }>;
+} as const satisfies Record<SourceView["file"], { text: MessageDescriptor; tone: BadgeTone | undefined }>;
 
 /** Properties of `FileRow`. */
 export interface FileRowProps {
@@ -216,12 +216,7 @@ function Placement(props: { source: SourceView }) {
  * The state of an original that is not at its place, and beside it the way to choose the file. Only such rows draw it,
  * so only they carry the call.
  */
-function RelinkableState(props: {
-  source: SourceView;
-  sessionId: string;
-  text: string;
-  tone: "warn" | "bad" | undefined;
-}) {
+function RelinkableState(props: { source: SourceView; sessionId: string; text: string; tone: BadgeTone | undefined }) {
   const { t } = useLingui();
   const { relink, isPending } = useRelink(props.sessionId);
   const fileLabel = props.source.label;

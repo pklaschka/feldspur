@@ -7,21 +7,44 @@
  * themselves (an input, something still running, a state that changed) is a warning; what failed is an error.
  */
 import type { ErrorKind } from "@feldspur/core/errors";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { usePlatform } from "../platform/index.ts";
-import { announce, Button, Note } from "../ui/index.ts";
+import { announce, Button, Note, type AnnouncePriority, type NoteProps } from "../ui/index.ts";
 import { getShownError } from "./describe.ts";
 import styles from "./ErrorNote.module.css";
 
-const TONE: Record<ErrorKind, "warn" | "bad"> = {
+/** The tone of the note per kind of error: what the person can settle themselves warns, what failed is an error. */
+const TONE = {
   input: "warn",
   busy: "warn",
   state: "warn",
   missing: "bad",
   outside: "bad",
   bug: "bad",
-};
+} as const satisfies Record<ErrorKind, NoteProps["tone"]>;
+
+/**
+ * How copying the details can end, each with the words shown beside the button and said to screen readers, and how
+ * urgently they are said.
+ */
+const COPY_OUTCOMES = {
+  /** The details are in the clipboard. */
+  copied: {
+    text: msg({
+      comment: "Confirmation next to the “Einzelheiten kopieren” (copy details) button",
+      message: "Kopiert",
+    }),
+    priority: "normal",
+  },
+  /** The clipboard refused them. */
+  failed: { text: msg`Kopieren hat nicht geklappt`, priority: "high" },
+} as const satisfies Record<string, { text: MessageDescriptor; priority: AnnouncePriority }>;
+
+/** How copying the details ended. */
+type CopyOutcome = keyof typeof COPY_OUTCOMES;
 
 /**
  * Shows the sentence, hint and, where it helps, details to copy for a caught error.
@@ -67,20 +90,19 @@ function Parts(props: {
   );
 }
 
+/** The details for development, folded, with a button that copies them and says how that went. */
 function Details(props: { text: string }) {
-  const { t } = useLingui();
+  const { i18n } = useLingui();
   const platform = usePlatform();
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
+  const [copyOutcome, setCopyOutcome] = useState<CopyOutcome | null>(null);
+  const showCopyOutcome = (outcome: CopyOutcome) => {
+    setCopyOutcome(outcome);
+    announce(i18n._(COPY_OUTCOMES[outcome].text), COPY_OUTCOMES[outcome].priority);
+  };
   const copy = () =>
     platform.copyText(props.text).then(
-      () => {
-        setCopied("yes");
-        announce(t({ comment: "Screen reader: the details of an error are now in the clipboard", message: "Kopiert" }));
-      },
-      () => {
-        setCopied("failed");
-        announce(t`Kopieren hat nicht geklappt`, "high");
-      },
+      () => showCopyOutcome("copied"),
+      () => showCopyOutcome("failed"),
     );
   return (
     <details className={styles.details}>
@@ -94,10 +116,7 @@ function Details(props: { text: string }) {
             Einzelheiten kopieren
           </Trans>
         </Button>
-        {copied === "yes" && (
-          <Trans comment="Confirmation next to the “Einzelheiten kopieren” (copy details) button">Kopiert</Trans>
-        )}
-        {copied === "failed" && <Trans>Kopieren hat nicht geklappt</Trans>}
+        {copyOutcome && i18n._(COPY_OUTCOMES[copyOutcome].text)}
       </div>
     </details>
   );

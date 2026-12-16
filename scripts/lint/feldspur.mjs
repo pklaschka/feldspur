@@ -263,25 +263,54 @@ const rules = {
     create(context) {
       if (!inRenderer(context)) return {};
       const sourceCode = context.sourceCode ?? context.getSourceCode();
+      const isText = (part) => part.type === "TSLiteralType" && typeof part.literal?.value === "string";
+      const isNothing = (part) => part.type === "TSNullKeyword" || part.type === "TSUndefinedKeyword";
+      const isKeyof = (part) => part.type === "TSTypeOperator" && part.operator === "keyof";
+      // Two or more texts, perhaps with `null` or `undefined` beside them, or texts added to the keys of a table
+      // (`keyof typeof MOVES | "Home"`): the values, or some of them, are listed by hand.
+      const isByHand = (type) => {
+        if (type?.type !== "TSUnionType") return false;
+        const textCount = type.types.filter(isText).length;
+        const others = type.types.filter((part) => !isText(part) && !isNothing(part));
+        if (textCount > 1 && others.length === 0) return true;
+        return textCount > 0 && others.length > 0 && others.every(isKeyof);
+      };
+      // `// union: <why>` above the declaration, the member or the statement that holds the type.
+      const isExplained = (node) => {
+        for (let ancestor = node; ancestor && ancestor.type !== "Program"; ancestor = ancestor.parent) {
+          if (sourceCode.getCommentsBefore(ancestor).some((comment) => reason(comment, "union"))) return true;
+        }
+        return false;
+      };
+      // `Pick<T, "a" | "b">`, `Omit<…>`: names of properties of an existing type, not a new enumeration.
+      const isKeysOfType = (node) => {
+        const reference = node.parent?.parent;
+        const name = reference?.typeName?.name ?? reference?.expression?.name;
+        return node.parent?.type === "TSTypeParameterInstantiation" && ["Pick", "Omit"].includes(name);
+      };
+      const report = (node, name, what) =>
+        context.report({
+          node,
+          message: `${name} ${what}. An enumeration comes from a table of values (\`{ … } as const satisfies Record<string, …>\`, type \`keyof typeof TABLE\`), whose value is what the code needs per entry (the attribute it sets, its name, how it joins keys). If a table with exactly these keys exists already, it is the list. Each value carries its own comment, and a new one is added in one place. If the type only mirrors values defined elsewhere, say so above it: \`// union: <why>\`.`,
+        });
       return {
         TSTypeAliasDeclaration(node) {
           const type = node.typeAnnotation;
-          const text = (part) => part.type === "TSLiteralType" && typeof part.literal?.value === "string";
-          const byHand = type?.type === "TSUnionType" && type.types.length > 1 && type.types.every(text);
+          const byHand = isByHand(type);
           // `(typeof LIST)[number]`: the values sit in an array, which says nothing about them but their names.
           const fromArray =
             type?.type === "TSIndexedAccessType" &&
             type.indexType?.type === "TSNumberKeyword" &&
             type.objectType?.type === "TSTypeQuery";
-          if (!byHand && !fromArray) return;
-          const anchor = node.parent?.type === "ExportNamedDeclaration" ? node.parent : node;
-          if (sourceCode.getCommentsBefore(anchor).some((comment) => reason(comment, "union"))) return;
-          const name = node.id.name;
-          const what = byHand ? "lists its values by hand" : "takes its values from an array";
-          context.report({
-            node: node.id,
-            message: `${name} ${what}. An enumeration comes from a table of values (\`{ … } as const satisfies Record<string, …>\`, type \`keyof typeof TABLE\`), whose value is what the code needs per entry (the attribute it sets, its name, how it joins keys). If a table with exactly these keys exists already, it is the list. Each value carries its own comment, and a new one is added in one place. If the type only mirrors values defined elsewhere, say so above it: \`// union: <why>\`.`,
-          });
+          if ((!byHand && !fromArray) || isExplained(node)) return;
+          report(node.id, node.id.name, byHand ? "lists its values by hand" : "takes its values from an array");
+        },
+        // The same list written in place: a property, a parameter, a type argument (`useState<"a" | "b">`).
+        TSUnionType(node) {
+          if (node.parent?.type === "TSTypeAliasDeclaration" || node.parent?.type === "TSUnionType") return;
+          if (isKeysOfType(node)) return;
+          if (!isByHand(node) || isExplained(node)) return;
+          report(node, "This type", "lists its values by hand in place");
         },
       };
     },

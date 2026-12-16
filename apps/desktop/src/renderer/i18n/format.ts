@@ -110,6 +110,7 @@ export interface DurationFractionOptions {
  * @param durationMs The duration in milliseconds.
  * @param largestUnit The largest unit that counts on: hours keep counting past 24 with `"hour"`.
  */
+// union: the two largest units of `Temporal.Duration.round` the formats here count up to
 const toDurationParts = (durationMs: number, largestUnit: "day" | "hour") =>
   Temporal.Duration.from({ milliseconds: Math.abs(durationMs) }).round({ largestUnit, smallestUnit: "second" });
 

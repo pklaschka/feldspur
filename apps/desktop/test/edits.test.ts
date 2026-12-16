@@ -957,11 +957,11 @@ describe("the offset the UI shows while a time is typed for an anchor", () => {
   const getPlainDateTimeMsOn = (day: number, h: number, m: number, s = 0) => Date.UTC(2026, 8, day, h, m, s);
 
   it.each`
-    kind       | deviceClockPlainDateTimeMs              | ownPlainTimeString | observedPlainTimeString | case
-    ${"photo"} | ${getPlainDateTimeMsOn(12, 10, 19, 44)} | ${""}              | ${"10:20:47"}           | ${"a clock two days behind"}
-    ${"video"} | ${getPlainDateTimeMsOn(12, 10, 19, 44)} | ${""}              | ${"10:20:47"}           | ${"a recording of a clock two days behind"}
-    ${"photo"} | ${getPlainDateTimeMsOn(14, 23, 50)}     | ${"00:10"}         | ${"23:55"}              | ${"a file placed after midnight by a time of its own"}
-    ${"photo"} | ${getPlainDateTimeMsOn(14, 11, 0)}      | ${"23:30"}         | ${"11:05"}              | ${"a file placed half a day away by a time of its own"}
+    kind       | observedTimeSense | deviceClockPlainDateTimeMs              | ownPlainTimeString | observedPlainTimeString | case
+    ${"photo"} | ${"seen"}         | ${getPlainDateTimeMsOn(12, 10, 19, 44)} | ${""}              | ${"10:20:47"}           | ${"a clock two days behind"}
+    ${"video"} | ${"seen"}         | ${getPlainDateTimeMsOn(12, 10, 19, 44)} | ${""}              | ${"10:20:47"}           | ${"a recording of a clock two days behind"}
+    ${"photo"} | ${"seen"}         | ${getPlainDateTimeMsOn(14, 23, 50)}     | ${"00:10"}         | ${"23:55"}              | ${"a file placed after midnight by a time of its own"}
+    ${"photo"} | ${"seen"}         | ${getPlainDateTimeMsOn(14, 11, 0)}      | ${"23:30"}         | ${"11:05"}              | ${"a file placed half a day away by a time of its own"}
   `(
     "is the one the view shows after setting, for $case",
     ({ kind, observedTimeSense, deviceClockPlainDateTimeMs, ownPlainTimeString, observedPlainTimeString }) => {

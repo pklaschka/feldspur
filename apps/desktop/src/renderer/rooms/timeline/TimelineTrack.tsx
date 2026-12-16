@@ -126,7 +126,7 @@ function PlacementPreview({ placementPreview }: { placementPreview: TrackPlaceme
   return (
     <>
       {ghosts.map((ghost) => (
-        <TimelineItemGhost key={ghost.itemId} ghost={ghost} side={ghostPlacement} />
+        <TimelineItemGhost key={ghost.itemId} ghost={ghost} ghostPlacement={ghostPlacement} />
       ))}
       {pendingAnchorPoint && <PendingAnchorMark {...pendingAnchorPoint} />}
       {placementChange && <PlacementChangeLabel {...placementChange} />}

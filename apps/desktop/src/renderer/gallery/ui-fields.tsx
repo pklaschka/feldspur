@@ -83,7 +83,7 @@ function Sliders() {
 function Choices() {
   const [viewer, setViewer] = useState(true);
   const [crate, setCrate] = useState(false);
-  const [cut, setCut] = useState<"realtime" | "episodes">("realtime");
+  const [cut, setCut] = useState("realtime");
   const [session, setSession] = useState("all");
   return (
     <Stage title="Kästchen und Auswahl">

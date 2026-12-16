@@ -6,6 +6,18 @@ import type { ReactNode } from "react";
 import styles from "./Caption.module.css";
 import { cx } from "./cx.ts";
 
+/** Where a caption stands, each with the element it is. */
+const CAPTION_ELEMENTS = {
+  /** It opens a section of the page. */
+  h2: "h2",
+  /** It opens a section within a section. */
+  h3: "h3",
+  /** It names a fact in a list of facts (`<dl>`). */
+  dt: "dt",
+  /** Anywhere else: a plain line. */
+  span: "span",
+} as const satisfies Record<string, string>;
+
 /**
  * A small line in capitals that names the group below it.
  *
@@ -13,12 +25,12 @@ import { cx } from "./cx.ts";
  *   plain `span`.
  */
 export function Caption(props: {
-  as?: "h2" | "h3" | "dt" | "span";
+  as?: keyof typeof CAPTION_ELEMENTS;
   id?: string;
   className?: string;
   children: ReactNode;
 }) {
-  const Element = props.as ?? "span";
+  const Element = CAPTION_ELEMENTS[props.as ?? "span"];
   return (
     <Element id={props.id} className={cx(styles.caption, props.className)}>
       {props.children}

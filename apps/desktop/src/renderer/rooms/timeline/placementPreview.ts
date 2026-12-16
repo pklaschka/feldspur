@@ -21,10 +21,21 @@ export interface TrackItemGhost {
   lengthAxisFraction: number | null;
 }
 
+/** The keys of where the ghosts of a track show its files; `TimelineItemGhost` draws each in its own colour. */
+const GHOST_PLACEMENTS = {
+  /** Where the files lay before their device's clock was synced: muted. */
+  before: "before",
+  /** Where they would move with the anchor that is being set: in the accent colour. */
+  after: "after",
+} as const satisfies Record<string, string>;
+
+/** Where the ghosts of a track show its files: where they lay before, or where they would move. */
+export type GhostPlacement = keyof typeof GHOST_PLACEMENTS;
+
 /** What a track shows besides its items and anchors while its device's clock changes or just changed. */
 export interface TrackPlacementPreview {
   /** `before`: the ghosts show where the files lay; `after`: where they would move. */
-  ghostPlacement: "before" | "after";
+  ghostPlacement: GhostPlacement;
   ghosts: TrackItemGhost[];
   /**
    * A point of the anchor that is being set, if it lies in a file of this track: where on the axis, and whether it

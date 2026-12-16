@@ -52,7 +52,19 @@ export function useSessionActions(): SessionActions {
   return sessionActions;
 }
 
-type ShownSessionDialog = { kind: "sessionDetailsDialog" | "deleteSessionDialog"; sessionId: string } | null;
+/** The keys of the dialogs about one session, one per dialog; at most one is open. */
+const SESSION_DIALOG_KEYS = {
+  /** “Einsatzdetails”: name, date, place and who was there. */
+  sessionDetailsDialog: "sessionDetailsDialog",
+  /** The question before a session is deleted. */
+  deleteSessionDialog: "deleteSessionDialog",
+} as const satisfies Record<string, string>;
+
+/** The dialog that is open and the session it is about. */
+interface ShownSessionDialog {
+  kind: keyof typeof SESSION_DIALOG_KEYS;
+  sessionId: string;
+}
 
 /** Opens another session in the room that is open; from outside a session, the router opens the first room. */
 function useOpenSessionInSameRoom(): (sessionId: string) => void {
@@ -120,13 +132,13 @@ export function SessionActionsProvider(props: { project: ProjectInfo; children: 
   const navigate = useNavigate();
   const { sessionId: addressedSessionId } = useParams({ strict: false });
   const openSessionInSameRoom = useOpenSessionInSameRoom();
-  const [shownDialog, setShownDialog] = useState<ShownSessionDialog>(null);
+  const [shownDialog, setShownDialog] = useState<ShownSessionDialog | null>(null);
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const { createNewSession, newSessionId, finishNewSession } = useNewSessionInHeader(props.project);
   const closeDialog = () => setShownDialog(null);
   // The session a dialog is about; it may have gone meanwhile (deleted, or undone in another step).
   const findSession = (id: string | undefined) => props.project.sessions.find((session) => session.id === id);
-  const dialogSession = findSession(shownDialog && "sessionId" in shownDialog ? shownDialog.sessionId : undefined);
+  const dialogSession = findSession(shownDialog?.sessionId);
   // Only a session that exists: the address may name one that was deleted.
   const currentSessionId = findSession(addressedSessionId)?.id;
 

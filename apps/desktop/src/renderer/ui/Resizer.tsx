@@ -10,6 +10,20 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cx } from "./cx.ts";
 import styles from "./Resizer.module.css";
 
+/**
+ * The sides of the handle a panel can lie on, each with the direction of the pointer (along the x axis) that widens
+ * the panel.
+ */
+const PANEL_SIDE_DIRECTIONS = {
+  /** The panel lies before the handle (left): dragging right widens it. */
+  start: 1,
+  /** The panel lies after the handle (right): dragging left widens it. */
+  end: -1,
+} as const satisfies Record<string, number>;
+
+/** The side of the handle the panel lies on. */
+type PanelSide = keyof typeof PANEL_SIDE_DIRECTIONS;
+
 const STEP = 16;
 const LARGE_STEP = 64;
 
@@ -25,7 +39,7 @@ export interface ResizerProps {
   initial: number;
   onChange: (width: number) => void;
   /** Side of the handle the panel lies on: with `end`, dragging to the left widens it. */
-  panel: "start" | "end";
+  panel: PanelSide;
   className?: string;
 }
 
@@ -33,7 +47,7 @@ export interface ResizerProps {
 export function Resizer(props: ResizerProps) {
   const { value, min, max } = props;
   const [drag, setDrag] = useState<{ x: number; width: number } | null>(null);
-  const direction = props.panel === "start" ? 1 : -1;
+  const direction = PANEL_SIDE_DIRECTIONS[props.panel];
   const set = (width: number) => {
     const next = Math.round(Math.max(min, Math.min(max, width)));
     if (next !== value) props.onChange(next);

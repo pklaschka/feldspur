@@ -18,6 +18,7 @@ const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 export interface WaveformStripProps {
   sourceId: string;
   /** Decides the colour of the waveform, as on the time axis. */
+  // union: the kinds of sources (`SourceKind` of `@feldspur/core`) that are recordings and so have a waveform
   kind: "audio" | "video";
   /** The point of the recording under the middle of the strip, in ms from the start of the file. */
   pointMediaMs: number;

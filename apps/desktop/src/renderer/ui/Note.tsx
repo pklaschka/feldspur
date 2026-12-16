@@ -28,6 +28,17 @@ const TONES = {
 
 type NoteTone = keyof typeof TONES;
 
+/** How a note that appears later is announced, each with the value of the attribute `role` it sets. */
+const NOTE_ROLES = {
+  /** It appears after an action: read out when the screen reader is done with what it reads. */
+  status: "status",
+  /** It reports an error: read out at once. */
+  alert: "alert",
+} as const satisfies Record<string, string>;
+
+/** How a note that appears later is announced. */
+type NoteRole = keyof typeof NOTE_ROLES;
+
 /** Properties of `Note`. */
 export interface NoteProps {
   tone?: NoteTone;
@@ -36,7 +47,7 @@ export interface NoteProps {
   /** Buttons or links on the right: the next step. */
   actions?: ReactNode;
   /** `status` when the note appears after an action, `alert` when it reports an error. */
-  role?: "status" | "alert";
+  role?: NoteRole;
   className?: string;
   children?: ReactNode;
 }
@@ -45,7 +56,7 @@ export interface NoteProps {
 export function Note(props: NoteProps) {
   const tone = TONES[props.tone ?? "info"];
   return (
-    <div role={props.role} className={cx(styles.note, tone.look, props.className)}>
+    <div role={props.role && NOTE_ROLES[props.role]} className={cx(styles.note, tone.look, props.className)}>
       <Icon name={tone.icon} />
       <div className={styles.text}>
         {props.title && <p className={styles.title}>{props.title}</p>}

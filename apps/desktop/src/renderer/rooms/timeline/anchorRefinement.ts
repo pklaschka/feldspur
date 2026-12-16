@@ -6,8 +6,8 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import { getPeakLevel, type Peaks, type WaveformScale } from "@feldspur/core/waveform";
 import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
-import { findAnchoredDevice } from "./anchors.ts";
-import { isRecording, type AnchorPoint } from "./anchorPoints.ts";
+import { findAnchoredDevice, type AnchorEndName } from "./anchors.ts";
+import { isRecording, toMediaPosition, type AnchorPoint } from "./anchorPoints.ts";
 import { getStereoPairSide, type StereoPair } from "./stereoPair.ts";
 
 /** How much time the waveforms show from edge to edge, per choice of “Ausschnitt”, the closest first. */
@@ -46,7 +46,7 @@ export interface AnchorRefinement {
   /** The point in the recording of the device whose clock the anchor sets: its waveform is moved. */
   deviceClockPoint: AnchorPoint;
   /** Which of the anchor's two ends the device's point is; the refined anchor keeps the order of the ends. */
-  deviceClockEndName: "a" | "b";
+  deviceClockEndName: AnchorEndName;
   /** The device whose clock the anchor sets. */
   device: DeviceView;
   /** How far the device's clock is off as the anchor stands, before any move; `null` if that is not known. */
@@ -71,7 +71,7 @@ export function findAnchorRefinement(
   if (!device || !firstSource || !secondSource || !isRecording(firstSource) || !isRecording(secondSource)) return null;
   const firstPoint = { source: firstSource, atMediaMs: anchor.a.atMediaMs };
   const secondPoint = { source: secondSource, atMediaMs: anchor.b.atMediaMs };
-  const deviceClockEndName = firstSource.deviceId === device.id ? "a" : "b";
+  const deviceClockEndName: AnchorEndName = firstSource.deviceId === device.id ? "a" : "b";
   return {
     anchorId: anchor.id,
     referencePoint: deviceClockEndName === "a" ? secondPoint : firstPoint,
@@ -172,9 +172,6 @@ export function clampRefinementOffsetMs(refinement: AnchorRefinement, refinement
   return maxRefinementOffsetMs === null ? atLeastMinimum : Math.min(maxRefinementOffsetMs, atLeastMinimum);
 }
 
-/** A point of a file as the main process reads it: seconds with a decimal point, to the millisecond. */
-const toMediaSeconds = (mediaMs: number) => (mediaMs / 1000).toFixed(3);
-
 /**
  * The refined anchor as the main process takes it (`platform.replaceAnchor`): the same two files in the same order,
  * the device's point moved, exact to two hundredths of a second.
@@ -189,9 +186,9 @@ export function toRefinedAnchorInput(refinement: AnchorRefinement, refinementOff
     deviceClockEndName === "a" ? [refinedPoint, referencePoint] : [referencePoint, refinedPoint];
   return {
     aSourceId: firstPoint.source.id,
-    aAt: toMediaSeconds(firstPoint.atMediaMs),
+    aAt: toMediaPosition(firstPoint.atMediaMs),
     bSourceId: secondPoint.source.id,
-    bAt: toMediaSeconds(secondPoint.atMediaMs),
+    bAt: toMediaPosition(secondPoint.atMediaMs),
     precision: "exact",
     uncertaintyMs: REFINED_UNCERTAINTY_MS,
     note: refinement.note,

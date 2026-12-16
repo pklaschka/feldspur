@@ -3468,7 +3468,6 @@ msgstr "Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von H
 
 #. Confirmation next to the “Einzelheiten kopieren” (copy details) button
 #. Said after the citation went to the clipboard
-#. Screen reader: the details of an error are now in the clipboard
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Kopiert"

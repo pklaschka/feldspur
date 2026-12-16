@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SourceView } from "../../../shared/api.ts";
-import { playback, useMediaAddress, usePlayback } from "../../platform/index.ts";
+import { KIND_ICON, playback, useMediaAddress, usePlayback } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
 import { setPlayerTime } from "./stereoPair.ts";
@@ -44,7 +44,7 @@ function PhotoFrame({ source }: { source: SourceView }) {
       {source.previewable ? (
         <img className={styles.picture} src={getMediaAddress(source.id)} alt="" />
       ) : (
-        <NoPicture icon="camera" />
+        <NoPicture kind={source.kind} />
       )}
       <Caption source={source} />
     </figure>
@@ -101,7 +101,7 @@ function RecordingFramePicker(props: FramePickerProps) {
         ) : (
           <>
             <audio {...playerProps} />
-            <NoPicture icon="mic" />
+            <NoPicture kind={source.kind} />
           </>
         )}
         <Caption source={source} />
@@ -119,11 +119,11 @@ function RecordingFramePicker(props: FramePickerProps) {
   );
 }
 
-/** The frame of a file that has no picture to show: a sign for what it is. */
-function NoPicture({ icon }: { icon: "camera" | "mic" }) {
+/** The frame of a file that has no picture to show: the sign of its kind. */
+function NoPicture({ kind }: { kind: SourceView["kind"] }) {
   return (
     <span className={styles.noPicture}>
-      <Icon name={icon} />
+      <Icon name={KIND_ICON[kind]} />
     </span>
   );
 }

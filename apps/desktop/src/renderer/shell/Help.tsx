@@ -5,11 +5,22 @@
  */
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
-import { useCommand, HELP_COMMANDS } from "../commands/index.ts";
+import { useCommand, HELP_COMMANDS, type Command } from "../commands/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { Citation } from "./Citation.tsx";
 import { getHandbookUrl } from "./help.ts";
 import { KeySheet } from "./KeySheet.tsx";
+
+/** The dialogs of the help, each with the command that opens it. */
+const HELP_DIALOG_COMMANDS = {
+  /** “Alle Tasten” (F1): every key of the open room and of the app. */
+  keySheetDialog: HELP_COMMANDS.keys,
+  /** “Feldspur zitieren”: how to cite the app. */
+  citationDialog: HELP_COMMANDS.cite,
+} as const satisfies Record<string, Command>;
+
+/** A dialog of the help. */
+type HelpDialog = keyof typeof HELP_DIALOG_COMMANDS;
 
 /**
  * Makes the three help commands work everywhere in the app: “Handbuch im Browser öffnen” (at the section of the open
@@ -20,15 +31,15 @@ import { KeySheet } from "./KeySheet.tsx";
 export function Help() {
   const platform = usePlatform();
   const { room } = useParams({ strict: false });
-  const [open, setOpen] = useState<"keys" | "cite" | null>(null);
-  useCommand(HELP_COMMANDS.keys, () => setOpen("keys"));
-  useCommand(HELP_COMMANDS.cite, () => setOpen("cite"));
+  const [openDialog, setOpenDialog] = useState<HelpDialog | null>(null);
+  useCommand(HELP_DIALOG_COMMANDS.keySheetDialog, () => setOpenDialog("keySheetDialog"));
+  useCommand(HELP_DIALOG_COMMANDS.citationDialog, () => setOpenDialog("citationDialog"));
   // The main process only opens addresses of the handbook, of doi.org and of Zenodo.
   useCommand(HELP_COMMANDS.handbook, () => void platform.openCitationLink(getHandbookUrl(room)));
   return (
     <>
-      <KeySheet open={open === "keys"} onClose={() => setOpen(null)} />
-      <Citation open={open === "cite"} onClose={() => setOpen(null)} />
+      <KeySheet open={openDialog === "keySheetDialog"} onClose={() => setOpenDialog(null)} />
+      <Citation open={openDialog === "citationDialog"} onClose={() => setOpenDialog(null)} />
     </>
   );
 }
