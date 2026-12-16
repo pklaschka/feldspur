@@ -47,6 +47,14 @@ durch und schlägt fehl, wenn einer unerreichbar ist oder zwei auf derselben Tas
 Angezeigt wird, was auf der Tastatur der Person steht (`formatKeyLabel`): Namen wie „Strg“ in der Sprache der
 Oberfläche, das Zeichen aus dem Layout des Systems.
 
+## Wo Tasten nicht gelten
+
+Eine Taste gehört zuerst dem Bedienelement, in dem der Fokus steht: Getipptes und Enter dem Textfeld (außer bei
+Befehlen mit `inInputs`), Leertaste und Enter dem Knopf, die Pfeiltasten dem Menü, der Liste oder den Reitern (das
+erledigt TanStack Hotkeys mit `ignoreInputs`). Solange ein Dialog offen ist oder ein Menü den Fokus hat, warten die
+Tasten aller Befehle ganz (`binding.ts`): die Seite dahinter ist nicht erreichbar. Knöpfe und das Anwendungsmenü
+rufen den Befehl weiter direkt.
+
 ## Esc
 
 Esc gehört zuerst dem, was oben liegt (Dialog, Menü, Popover, Tooltip): Ein Druck schließt eine Sache. Ein Befehl

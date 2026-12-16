@@ -7,10 +7,11 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../src/shared/api.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { createFakePlatform, type Platform } from "../src/renderer/platform/index.ts";
+import { createFakePlatform, playback, type Platform } from "../src/renderer/platform/index.ts";
 import { showToast } from "../src/renderer/ui/index.ts";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
-import { closeApps, openApp, press, settle } from "./shell-app.tsx";
+import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
+import { closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
 
 const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
@@ -82,7 +83,7 @@ describe("UI shell", () => {
     expect(history.location.pathname).toBe("/session/s2/timeline");
   });
 
-  it("lists overview, sessions and the project's settings in the bar and marks the open session", async () => {
+  it("lists overview, sessions, the project's settings and the handbook in the bar and marks the open session", async () => {
     const { host } = await openShell("/session/s1/material");
     const bar = host.querySelector('nav[aria-label="Projekt"]')!;
     expect(getTexts(bar, "a")).toEqual([
@@ -90,6 +91,7 @@ describe("UI shell", () => {
       "14.09.2026Zoo, erster Tag",
       "15.09.2026Zoo, zweiter Tag",
       "Projekt und Datensatz",
+      "Handbuch",
     ]);
     expect(bar.querySelector('[aria-current="page"]')?.textContent).toContain("Zoo, erster Tag");
     expect(bar.textContent).toContain("Feldspur 0.6.0");
@@ -301,5 +303,37 @@ describe("UI shell", () => {
 
   it("reports a call the stand-in does not provide, with its name", () => {
     expect(() => createFakePlatform().openProject()).toThrow(/openProject/);
+  });
+});
+
+describe("the spot in the address and the shared playback", () => {
+  beforeEach(() => setLocale("de"));
+  afterEach(closeApps);
+
+  const recording = createSourceView({
+    id: "a1",
+    label: "A-01",
+    kind: "audio",
+    fileName: "A-01.wav",
+    startPlainDateTimeMs: 36_000_000,
+  });
+  const sessionView = createSessionView("s1", {
+    sources: [
+      recording,
+      createSourceView({ id: "p1", label: "F-01", kind: "photo", fileName: "F-01.jpg", startPlainDateTimeMs: null }),
+    ],
+    episodes: [{ index: 2, startPlainDateTimeMs: 37_800_000, endPlainDateTimeMs: 38_400_000, sourceLabels: ["A-01"] }],
+  });
+
+  it.each`
+    spot                           | positionPlainDateTimeMs | scenario
+    ${"?source=a1&at=5000"}        | ${36_005_000}           | ${"a point in a recording, counted from where the file starts"}
+    ${"?plainDateTimeMs=36600000"} | ${36_600_000}           | ${"a point on the timeline, as the field calendar names it"}
+    ${"?episode=2"}                | ${37_800_000}           | ${"an episode, at its start"}
+    ${"?source=p1&at=5000"}        | ${null}                 | ${"nothing for a file without a place"}
+    ${"?source=a1"}                | ${null}                 | ${"nothing for a file without a point"}
+  `("moves the playback to $scenario", async ({ spot, positionPlainDateTimeMs }) => {
+    await openShell(`/session/s1/material${spot}`, project, { getSession: async () => sessionView });
+    expect(playback.get().positionPlainDateTimeMs).toBe(positionPlainDateTimeMs);
   });
 });

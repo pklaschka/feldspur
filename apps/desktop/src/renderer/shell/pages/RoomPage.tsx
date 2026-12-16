@@ -6,12 +6,17 @@ import { useParams } from "@tanstack/react-router";
 import { ErrorNote } from "../../errors/index.ts";
 import { MessagePage } from "../../ui/index.ts";
 import { findRoom } from "../rooms.ts";
+import { useSeekToSpot } from "../useSeekToSpot.ts";
 import { NotFound } from "./NotFound.tsx";
 
-/** The room the address names, or the message that there is no such room. */
+/**
+ * The room the address names, or the message that there is no such room. A spot in the address (`?source=…&at=…`,
+ * `?plainDateTimeMs=…`, `?episode=…`) moves the shared playback there.
+ */
 export function RoomPage() {
   const { sessionId = "", room = "" } = useParams({ strict: false });
   const Component = findRoom(room)?.Component;
+  useSeekToSpot(sessionId, Component !== undefined);
   return Component ? <Component sessionId={sessionId} /> : <NotFound inFrame />;
 }
 

@@ -1,0 +1,58 @@
+/*
+ * One row of a list of people (`PersonRow.tsx`): the fields for name and ORCID iD side by side with the button that
+ * removes the row, and below them what is wrong with the row.
+ */
+@layer app {
+  .personRow {
+    min-inline-size: 0;
+  }
+
+  .personFields {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .personNameInput {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  /* Wide enough for the sixteen digits with their hyphens; digits of equal width, so the groups line up. */
+  .orcidInput {
+    --width: 11.5rem;
+
+    flex: none;
+    inline-size: var(--width);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Stands where the button to remove would be, so the one row of an empty list is as wide as the others. */
+  .removeButtonGap {
+    flex: none;
+    inline-size: var(--control-height-small); /* the small square button it stands in for */
+  }
+
+  .personProblem {
+    /* How far the icon moves down to stand on the first line of the text. */
+    --icon-drop: 3px;
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin-block-start: var(--space-1);
+    color: var(--bad);
+    font-size: var(--text-small);
+
+    /* A check digit that does not fit is a hint, not an error: the iD is still taken over. */
+    &[data-problem="checksum"] {
+      color: var(--warn);
+    }
+
+    /* The icon: on the first line of the text. */
+    & > svg {
+      margin-block-start: var(--icon-drop);
+    }
+  }
+}

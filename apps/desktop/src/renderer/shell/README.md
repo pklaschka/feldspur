@@ -15,7 +15,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `router.tsx`             | Nur die Adressen: welche Seite hinter welcher steht und was vorher geladen wird                                                                            |
 | `pages/`                 | Je Adresse eine Seite: Start, Rahmen, Übersicht, Projekt, Einsatz mit Raum, nicht gefunden                                                                 |
 | `Frame.tsx`              | `Frame`: Leiste, Griff, daneben die Seite. `Page`: Kopf und Hauptbereich einer Seite                                                                       |
-| `Rail.tsx`               | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“ und die Version                                                                    |
+| `Rail.tsx`               | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“, „Handbuch“, die Version und „Zitieren“                                            |
 | `ProjectMenu.tsx`        | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog                                                             |
 | `SessionHead.tsx`        | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                                                                                   |
 | `PageHead.tsx`           | Schlichter Kopf (Übersicht, Projekt) und `HeaderTools`: Rückgängig, Wiederholen, Suche, Hilfe                                                              |
@@ -24,7 +24,9 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `Search.tsx`             | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                                                                                    |
 | `SearchResults.tsx`      | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                                                                               |
 | `search.ts`              | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                                                                               |
+| `searchQuery.ts`         | Die Anfrage selbst: Wörter in der Form zum Vergleichen, Uhrzeiten, markierte Stellen eines Treffers                                                        |
 | `spot.ts`                | Eine Stelle in einem Einsatz als Teil der Adresse: Raum und `?source=…&at=…`                                                                               |
+| `useSeekToSpot.ts`       | Die Stelle in der Adresse setzt den gemeinsamen Abspielstand dorthin, in jedem Raum (Suche, Feldkalender, „Zeigen“)                                        |
 | `HelpMenu.tsx`           | Das „?“ im Kopf: Handbuch, Alle Tasten, Sprache, Feldspur zitieren                                                                                         |
 | `Help.tsx`               | Hängt die Hilfe-Befehle an und zeichnet den offenen Dialog (einmal im Rahmen)                                                                              |
 | `KeySheet.tsx`           | Blatt „Alle Tasten“ (F1), gelesen aus dem Befehlsregister                                                                                                  |

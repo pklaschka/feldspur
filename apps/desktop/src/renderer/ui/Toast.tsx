@@ -15,7 +15,7 @@ import { getCurrentToasts, dismissToast, subscribeToasts, TOAST_TONE_ICONS, type
 import styles from "./Toast.module.css";
 
 /** How long a message stays when nobody touches it. Long enough to read a sentence and reach for “Rückgängig”. */
-const STAY_MS = 8000;
+const STAY_DURATION_MS = 8_000;
 
 /** Whether a dialog is open, so messages hold back. A dialog tells of opening and closing with `toggle`. */
 function subscribeDialogs(listener: () => void): () => void {
@@ -107,7 +107,7 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
   const [held, setHeld] = useState(false);
   useEffect(() => {
     if (held || toast.persistent) return;
-    const timer = setTimeout(() => dismissToast(toast.id), STAY_MS);
+    const timer = setTimeout(() => dismissToast(toast.id), STAY_DURATION_MS);
     return () => clearTimeout(timer);
   }, [held, toast.id, toast.persistent]);
 

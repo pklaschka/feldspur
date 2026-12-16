@@ -234,7 +234,7 @@ msgid "{failedCount, plural, one {Eine} other {#}} von {recordingCount} Tonspure
 msgstr "{failedCount, plural, one {One} other {#}} of {recordingCount} audio tracks could not be analyzed."
 
 #. Field calendar, badge of a session: how many sources lie far from the session's date
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "{farFromDateCount, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDateCount, plural, one {# source far from the date} other {# sources far from the date}}"
 
@@ -430,12 +430,12 @@ msgid "{firstFileLabel} bei {firstAtMediaDigits} = {secondFileLabel} bei {second
 msgstr "{firstFileLabel} at {firstAtMediaDigits} = {secondFileLabel} at {secondAtMediaDigits}"
 
 #. Link below a device's table: shows the device's photos, which the list leaves out by default
-#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+#: apps/desktop/src/renderer/rooms/material/FoldLabel.tsx
 msgid "{foldedCount, plural, one {# Foto zeigen} other {# Fotos zeigen}}"
 msgstr "{foldedCount, plural, one {Show # photo} other {Show # photos}}"
 
 #. Link below a device's table: shows the files the list leaves out by default
-#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+#: apps/desktop/src/renderer/rooms/material/FoldLabel.tsx
 msgid "{foldedCount, plural, one {# weitere zeigen} other {# weitere zeigen}}"
 msgstr "{foldedCount, plural, one {Show # more} other {Show # more}}"
 
@@ -470,7 +470,7 @@ msgid "{hitCount, plural, one {# Treffer.} other {# Treffer.}}"
 msgstr "{hitCount, plural, one {# hit.} other {# hits.}}"
 
 #. Field calendar, facts of a session: how many lines its session transcript has
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{lineCount, plural, one {# line} other {# lines}}"
 
@@ -515,7 +515,7 @@ msgid "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeit
 msgstr "{otherKindCount, plural, one {# more piece of time evidence} other {# more pieces of time evidence}}"
 
 #. People of a dataset: button; {personLabel}: the person's name, or “Person 2” before one is typed
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/PersonRow.tsx
 msgid "{personLabel} entfernen"
 msgstr "Remove {personLabel}"
 
@@ -619,7 +619,7 @@ msgid "{skippedCount, plural, one {Eine} other {#}} von {fileCount} Dateien {ski
 msgstr "{skippedCount, plural, one {One} other {#}} of {fileCount} files could not be collected."
 
 #. Field calendar, facts of a session: how many sources it has
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "{sourceCount, plural, one {# Quelle} other {# Quellen}}"
 msgstr "{sourceCount, plural, one {# source} other {# sources}}"
 
@@ -704,7 +704,7 @@ msgid "{typedTag} hinzugefügt"
 msgstr "{typedTag} added"
 
 #. Field calendar, badge of a session: how many device clocks are not synced yet
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "{unsyncedCount, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
 msgstr "{unsyncedCount, plural, one {# clock not synced} other {# clocks not synced}}"
 
@@ -1341,15 +1341,15 @@ msgstr "Hide"
 msgid "Ausgabe"
 msgstr "Output"
 
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Ausgabe aktuell"
 msgstr "Output up to date"
 
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Ausgabe fehlt im Ordner"
 msgstr "Output missing from folder"
 
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Ausgabe veraltet"
 msgstr "Output out of date"
 
@@ -2392,6 +2392,11 @@ msgstr "Collecting"
 msgid "Einsatz"
 msgstr "Field session"
 
+#. Message after deleting a session; {sessionTitle}: its name
+#: apps/desktop/src/renderer/project/useSessionMutations.ts
+msgid "Einsatz „{sessionTitle}“ gelöscht."
+msgstr "Field session “{sessionTitle}” deleted."
+
 #. Heading of the question before deleting a session; {sessionTitle}: its name
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 msgid "Einsatz „{sessionTitle}“ löschen?"
@@ -2434,7 +2439,7 @@ msgstr "Session details…"
 msgid "Einsätze"
 msgstr "Field sessions"
 
-#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+#: apps/desktop/src/renderer/project/FieldCalendarLegend.tsx
 msgid "Einsätze mit Häkchen gehen in Kennwerte und Grafik ein."
 msgstr "Ticked field sessions count in the key figures and the graphic."
 
@@ -2526,6 +2531,11 @@ msgstr "Episodes appear once the audio tracks have been analyzed."
 #: apps/desktop/src/renderer/rooms/timeline/TimelineToolbar.tsx
 msgid "Episoden zeigen"
 msgstr "Show episodes"
+
+#. Message after deleting a session, after its name: the session had no files
+#: apps/desktop/src/renderer/project/useSessionMutations.ts
+msgid "Er hatte noch kein Material."
+msgstr "It had no material yet."
 
 #. {backupFolderPath}: the folder of the backups
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -2828,7 +2838,7 @@ msgstr "Photo"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
-#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+#: apps/desktop/src/renderer/project/FieldCalendarLegend.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Fotos"
 msgstr "Photos"
@@ -3098,6 +3108,11 @@ msgstr "Green is audio, blue is video. The length is the duration."
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockHelp.tsx
 msgid "Haben beide Geräte Ton, schlägt Feldspur den Anker vor und du hörst nach. Ohne Ton zeigst du den Moment selbst. Fertig ist die Aufgabe, wenn bei jedem Gerät eine Abweichung steht oder „Uhr stimmt“."
 msgstr "If both devices have sound, Feldspur suggests the anchor and you listen to check. Without sound, you show the moment yourself. The task is done when every device has an offset or “Clock is right”."
+
+#. Entry at the foot of the bar: opens the handbook (the user guide, a web page) in the browser
+#: apps/desktop/src/renderer/shell/Rail.tsx
+msgid "Handbuch"
+msgstr "Handbook"
 
 #. Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser
 #. Link on the start page: opens the handbook at “Erste Schritte” in the system's browser
@@ -3602,7 +3617,7 @@ msgid "linear"
 msgstr "linear"
 
 #. Session details: button that copies the project's people into the session
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/AddPersonArea.tsx
 msgid "Liste des Projekts übernehmen"
 msgstr "Copy the project's list"
 
@@ -3638,7 +3653,7 @@ msgstr "The point under the playhead is marked, {positionInRecording} after the 
 msgid "Material"
 msgstr "Material"
 
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Material einsammeln"
 msgstr "Collect material"
 
@@ -3954,7 +3969,7 @@ msgstr "No field session yet"
 msgid "Noch kein Einsatz."
 msgstr "No field session yet."
 
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Noch kein Material"
 msgstr "No material yet"
 
@@ -3988,7 +4003,7 @@ msgstr "No backups yet. The first one is written on the next closing or after 30
 msgid "Noch liegt nichts auf der Zeitachse."
 msgstr "Nothing lies on the timeline yet."
 
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "noch nicht ausgegeben"
 msgstr "not exported yet"
 
@@ -4298,22 +4313,22 @@ msgid "Pegel wird gemessen …"
 msgstr "Measuring level …"
 
 #. People of a dataset: stands for a person without a name yet; {personNumber}: the person's place in the list, from 1
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/PersonRow.tsx
 msgid "Person {personNumber}"
 msgstr "Person {personNumber}"
 
 #. People of a dataset: name of the input
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/PersonRow.tsx
 msgid "Person {personNumber}: Name"
 msgstr "Person {personNumber}: name"
 
 #. People of a dataset: name of the input for the ORCID iD
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/PersonRow.tsx
 msgid "Person {personNumber}: ORCID iD"
 msgstr "Person {personNumber}: ORCID iD"
 
 #. People of a dataset: button that opens the list of the project's researchers to add one
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/AddPersonArea.tsx
 msgid "Person aus „Forschende“ hinzufügen"
 msgstr "Add a person from “Researchers”"
 
@@ -4771,7 +4786,7 @@ msgstr "SVG image"
 #. Filter above the list of a session's files; a count follows the word
 #. Search: short name of a diary entry whose page is unknown
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
-#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+#: apps/desktop/src/renderer/project/FieldCalendarLegend.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
@@ -4804,7 +4819,7 @@ msgstr "Title of the dataset"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
-#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+#: apps/desktop/src/renderer/project/FieldCalendarLegend.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Ton"
 msgstr "Audio"
@@ -5130,7 +5145,7 @@ msgstr "Discard"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
-#: apps/desktop/src/renderer/project/FieldCalendar.tsx
+#: apps/desktop/src/renderer/project/FieldCalendarLegend.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Video"
 msgstr "Video"
@@ -5371,7 +5386,7 @@ msgid "Welle von {deviceClockLabel} verschieben"
 msgstr "Move the wave of {deviceClockLabel}"
 
 #. Link below a device's table: folds the long row of photos again
-#: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
+#: apps/desktop/src/renderer/rooms/material/FoldLabel.tsx
 msgid "Weniger zeigen"
 msgstr "Show fewer"
 
@@ -5636,6 +5651,11 @@ msgstr "Target device"
 msgid "Zitat kopieren"
 msgstr "Copy citation"
 
+#. Link at the foot of the bar, next to the version: opens the dialog that says how to cite Feldspur
+#: apps/desktop/src/renderer/shell/Rail.tsx
+msgid "Zitieren"
+msgstr "Cite"
+
 #. Key figures: how many sessions are ticked; {chosenCount} of {sessionCount}
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "zu {chosenCount} von {sessionCount} Einsätzen mit Häkchen"
@@ -5742,7 +5762,7 @@ msgstr "Go to the start"
 msgid "Zuordnen"
 msgstr "Assign"
 
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Zur Ausgabe"
 msgstr "Go to Output"
 
@@ -5756,7 +5776,7 @@ msgstr "Listen to check"
 msgid "Zur Übersicht"
 msgstr "Go to the overview"
 
-#: apps/desktop/src/renderer/project/CalendarRow.tsx
+#: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Zur Zeitachse"
 msgstr "Go to Timeline"
 

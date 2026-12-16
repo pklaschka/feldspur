@@ -3,6 +3,7 @@
  * The search and “Zeigen” after undo both lead to a spot; the rooms read it from the address.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
+import type { SessionView } from "../../shared/api.ts";
 import type { RoomId } from "./rooms.ts";
 
 /** The part of a room's address after the `?`. All optional: a room without a spot simply opens. */
@@ -59,4 +60,26 @@ export function readSpot(search: Record<string, unknown>): SpotSearch {
     ...(typeof search.episode === "number" ? { episode: search.episode } : undefined),
     ...(typeof search.anchor === "string" ? { anchor: search.anchor } : undefined),
   };
+}
+
+/**
+ * The point on the timeline a spot names, for the playback all rooms share: a point given as such, a point in a
+ * recording counted from the file's start on the timeline, or the start of an episode.
+ *
+ * @param spot The spot from the address.
+ * @param sessionView The view of the open session, which says where its files and episodes lie.
+ * @returns The point (`PlainDateTimeMs`), or `null` when the spot names none: no point at all, a source without a place
+ *   on the timeline, or an episode that is not there.
+ */
+export function findSpotPlainDateTimeMs(spot: SpotSearch, sessionView: SessionView): PlainDateTimeMs | null {
+  if (spot.plainDateTimeMs !== undefined) return spot.plainDateTimeMs;
+  if (spot.source !== undefined && spot.at !== undefined) {
+    const fileStartPlainDateTimeMs = sessionView.sources.find(
+      (source) => source.id === spot.source,
+    )?.startPlainDateTimeMs;
+    return fileStartPlainDateTimeMs == null ? null : fileStartPlainDateTimeMs + spot.at;
+  }
+  if (spot.episode !== undefined)
+    return sessionView.episodes?.find((episode) => episode.index === spot.episode)?.startPlainDateTimeMs ?? null;
+  return null;
 }

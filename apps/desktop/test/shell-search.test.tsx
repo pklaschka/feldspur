@@ -4,15 +4,19 @@
  * dialog that searches one session or all of them and leads to the spot of a hit.
  */
 import { act } from "react";
+import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { highlight, indexSession, search, searchSessions, toSpot } from "../src/renderer/shell/search.ts";
+import { indexSession, search, searchSessions, toSpot } from "../src/renderer/shell/search.ts";
+import { highlight } from "../src/renderer/shell/searchQuery.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
 
-const toPlainDateTimeMs = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
+/** A point in time on the made-up session day (1970-01-01, the day of `PlainDateTimeMs` 0). */
+const getPlainDateTimeMsAt = (hour: number, minute: number, second = 0) =>
+  createPlainDateTimeMs(1970, 1, 1, hour, minute, second);
 const WORDS = {
   language: "de",
   untyped: "(noch nicht abgetippt)",
@@ -31,7 +35,7 @@ const sessionView = createSessionView("s2", {
       deviceLabel: "Rekorder",
       fileName: "Marktplatz.wav",
       personName: "Kim",
-      startPlainDateTimeMs: toPlainDateTimeMs(10, 0),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(10, 0),
     }),
     createSourceView({
       id: "t1",
@@ -48,7 +52,7 @@ const sessionView = createSessionView("s2", {
       id: "l1",
       sourceId: "a1",
       atMediaMs: 5_000,
-      plainDateTimeMs: toPlainDateTimeMs(10, 0) + 5_000,
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 0, 5),
       speaker: "S1",
       text: "Wir treffen uns am Brunnen.",
     },
@@ -56,7 +60,7 @@ const sessionView = createSessionView("s2", {
       id: "l2",
       sourceId: "a1",
       atMediaMs: 65_000,
-      plainDateTimeMs: toPlainDateTimeMs(10, 1) + 5_000,
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 1, 5),
       speaker: "S2",
       text: "Die Straße ist gesperrt.",
     },
@@ -69,7 +73,10 @@ const sessionView = createSessionView("s2", {
       shortText: "Gespräch über Brunnenfest",
       fullText: "",
       notedAtPlainTimeString: "10:30",
-      lookbackRange: { startPlainDateTimeMs: toPlainDateTimeMs(10, 15), endPlainDateTimeMs: toPlainDateTimeMs(10, 30) },
+      lookbackRange: {
+        startPlainDateTimeMs: getPlainDateTimeMsAt(10, 15),
+        endPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
+      },
       lookbackMinutes: null,
       mode: "short",
       regions: [{ sourceId: "t1", pageNo: 1, pageNoOwn: false, x: 0, y: 0, width: 1, height: 1 }],
@@ -83,8 +90,8 @@ const sessionView = createSessionView("s2", {
   episodes: [
     {
       index: 1,
-      startPlainDateTimeMs: toPlainDateTimeMs(10, 0),
-      endPlainDateTimeMs: toPlainDateTimeMs(10, 30),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(10, 0),
+      endPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
       sourceLabels: ["A-01"],
     },
   ],
@@ -153,7 +160,7 @@ describe("what a search finds", () => {
         notes: [],
         diary: [],
         episodes: [],
-        transcript: [{ ...sessionView.transcript[0]!, plainDateTimeMs: toPlainDateTimeMs(hh, mm) + ss * 1000 }],
+        transcript: [{ ...sessionView.transcript[0]!, plainDateTimeMs: getPlainDateTimeMsAt(hh, mm, ss) }],
       },
       WORDS,
     );
@@ -167,7 +174,7 @@ describe("what a search finds", () => {
 
   it("finds notes at their point in the recording and episodes by their number", () => {
     const [note] = search(items, "abtippen", 60).hits;
-    expect(note).toMatchObject({ kind: "note", plainDateTimeMs: toPlainDateTimeMs(10, 2) });
+    expect(note).toMatchObject({ kind: "note", plainDateTimeMs: getPlainDateTimeMsAt(10, 2) });
     expect(toSpot(note!)).toEqual({ source: "a1", at: 120_000 });
     expect(toSpot(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
   });

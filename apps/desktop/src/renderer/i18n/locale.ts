@@ -4,6 +4,7 @@
  * machine. The language of the export is a separate question: it belongs to the project, not to the UI.
  */
 import { i18n } from "@lingui/core";
+import { DEFAULT_UI_LOCALE } from "../../shared/ui-locale.ts";
 import { messages as de } from "./locales/de.po";
 import { messages as en } from "./locales/en.po";
 
@@ -38,7 +39,7 @@ function getInitialLocale(): Locale {
   } catch {
     // blocked storage: start in German
   }
-  return "de";
+  return DEFAULT_UI_LOCALE;
 }
 
 i18n.load({ de, en });

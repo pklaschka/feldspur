@@ -1,8 +1,8 @@
 /**
  * States of the basic building blocks from `ui` (stage 1 of the implementation plan, #251): button, key, tooltip, badge,
- * sheet, note, switch and segmented choice. Sample texts are made up, in the words of the design mock.
+ * sheet, note and icons; switch and segmented choice are in `ui-choices.tsx`. Sample texts are made up, in the words of the design mock.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { defineCommands, useCommand } from "../commands/index.ts";
 import {
   Badge,
@@ -16,9 +16,7 @@ import {
   IconButton,
   Kbd,
   Note,
-  Segmented,
   Sheet,
-  Switch,
   Tooltip,
   getTooltipProps,
 } from "../ui/index.ts";
@@ -32,7 +30,7 @@ const COMMANDS = defineCommands("gallery", {
   next: { label: { id: "gallery.next", message: "Weiter zur Zeitachse" }, keys: [] },
 });
 
-// long-function: example markup only, one row per kind of button; split, the gallery file would pass 300 lines
+// long-function: example markup only, one row per kind of button, read best as one picture of all buttons
 function Buttons() {
   useCommand(COMMANDS.undo, () => {});
   useCommand(COMMANDS.next, () => {});
@@ -209,88 +207,6 @@ function Notes() {
   );
 }
 
-function Switches() {
-  const [tracks, setTracks] = useState(true);
-  const [episodes, setEpisodes] = useState(false);
-  return (
-    <Stage title="Umschalter">
-      <Row label="Switch: on, off, locked" column>
-        <Switch checked={tracks} onChange={setTracks}>
-          Zusätzlich eine Tonspur je Gerät
-        </Switch>
-        <Switch checked={episodes} onChange={setEpisodes}>
-          Nach Episoden schneiden, Zwischenzeiten weglassen
-        </Switch>
-        <Switch checked onChange={() => {}} disabled>
-          Episoden zeigen
-        </Switch>
-        <Switch checked={false} onChange={() => {}} disabled>
-          Kontext daneben
-        </Switch>
-      </Row>
-      <SegmentedRows />
-    </Stage>
-  );
-}
-
-function SegmentedRows() {
-  const [resolution, setResolution] = useState("720p");
-  const [task, setTask] = useState("clocks");
-  const [side, setSide] = useState("both");
-  return (
-    <>
-      <Row label="Segmented choice">
-        <Segmented
-          label="Auflösung"
-          value={resolution}
-          onChange={setResolution}
-          options={["360p", "540p", "720p", "1080p"].map((resolution) => ({ value: resolution, label: resolution }))}
-        />
-      </Row>
-      <Row label="With counts">
-        <Segmented
-          label="Aufgabe"
-          value={task}
-          onChange={setTask}
-          options={[
-            { value: "clocks", label: "Uhren", count: 2 },
-            { value: "diary", label: "Tagebuch", count: 3 },
-            { value: "decide", label: "Zu entscheiden", count: 2 },
-          ]}
-        />
-      </Row>
-      <Row label="Small, with a choice that is not available">
-        <Segmented
-          size="sm"
-          label="Seiten"
-          value={side}
-          onChange={setSide}
-          options={[
-            { value: "both", label: "Beide Seiten" },
-            { value: "left", label: "Links" },
-            { value: "right", label: "Rechts", disabled: true },
-          ]}
-        />
-      </Row>
-      <Row label="Full width" column>
-        <Column width="small">
-          <Segmented
-            fill
-            label="Qualität"
-            value="balanced"
-            onChange={() => {}}
-            options={[
-              { value: "small", label: "Klein" },
-              { value: "balanced", label: "Ausgewogen" },
-              { value: "high", label: "Hoch" },
-            ]}
-          />
-        </Column>
-      </Row>
-    </>
-  );
-}
-
 function Icons() {
   return (
     <Stage title="Zeichen">
@@ -312,6 +228,5 @@ export const UI_BASICS: readonly GalleryState[] = [
   { id: "ui-badge", group: "ui", title: "Badge, key and caption", render: () => <Badges /> },
   { id: "ui-sheet", group: "ui", title: "Sheet", render: () => <Sheets /> },
   { id: "ui-note", group: "ui", title: "Note in place", render: () => <Notes /> },
-  { id: "ui-switch", group: "ui", title: "Switch and segmented choice", render: () => <Switches /> },
   { id: "ui-icon", group: "ui", title: "Icons", render: () => <Icons /> },
 ];

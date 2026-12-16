@@ -15,6 +15,7 @@ import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
 import { UI_BASICS } from "./ui-basics.tsx";
+import { UI_CHOICES } from "./ui-choices.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
 import { UI_DATA } from "./ui-data.tsx";
 import { UI_OVERLAYS } from "./ui-overlays.tsx";
@@ -86,6 +87,7 @@ export const STATES: readonly GalleryState[] = [
     ),
   },
   ...UI_BASICS,
+  ...UI_CHOICES,
   ...UI_FIELDS,
   ...UI_OVERLAYS,
   ...UI_DATA,

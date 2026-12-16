@@ -8,13 +8,14 @@ import { Link, useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import iconUrl from "../../../../../packaging/icon.svg?url";
 import type { ProjectInfo } from "../../shared/api.ts";
-import { useCommand, useCommandInfo } from "../commands/index.ts";
+import { HELP_COMMANDS, useCommand, useCommandInfo } from "../commands/index.ts";
 import { APP_NAME, formatDate } from "../i18n/index.ts";
 import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
 import { CollectingCard } from "../rooms/material/index.ts";
-import { Caption, toCSSVars, Icon } from "../ui/index.ts";
+import { Caption, toCSSVars, Icon, LinkButton } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
+import { getHandbookUrl } from "./help.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
 import { FIRST_ROOM, findRoom } from "./rooms.ts";
 import styles from "./Rail.module.css";
@@ -22,7 +23,8 @@ import styles from "./Rail.module.css";
 /**
  * The bar on the left of an open project, the same on every page: the project menu, the link to the overview, the
  * list of sessions (each with its date, name and menu) with “Neuer Einsatz”, and at the foot a card while files are
- * being collected, the link to “Projekt und Datensatz” and the version. Switching between sessions keeps the room.
+ * being collected, the link to “Projekt und Datensatz”, the handbook, the version and “Zitieren” (cite Feldspur).
+ * Switching between sessions keeps the room.
  *
  * @param props.width Width in CSS pixels; whoever lays out the frame keeps it.
  * @param props.edge The handle at the bar's right edge that resizes it; it belongs to the bar's landmark.
@@ -64,7 +66,8 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
               Projekt und Datensatz
             </Trans>
           </Link>
-          <Version />
+          <HandbookLink />
+          <VersionLine />
         </div>
       </div>
       {props.edge}
@@ -109,14 +112,47 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
   );
 }
 
-/** Name and version of the app at the very foot; appears once the main process has answered. */
-function Version(): ReactNode {
+/**
+ * “Handbuch”: the handbook in the system's browser, at the section of the open room, as in the help menu. A link,
+ * since it leads to a page; the window opens no pages itself, so the click runs the help command.
+ */
+function HandbookLink() {
+  const handbookCommand = useCommandInfo(HELP_COMMANDS.handbook);
+  const { room } = useParams({ strict: false });
+  return (
+    <a
+      href={getHandbookUrl(room)}
+      className={styles.entry}
+      onClick={(event) => {
+        event.preventDefault();
+        handbookCommand.run();
+      }}
+    >
+      <Icon name="help" />
+      <Trans comment="Entry at the foot of the bar: opens the handbook (the user guide, a web page) in the browser">
+        Handbuch
+      </Trans>
+    </a>
+  );
+}
+
+/**
+ * Name and version of the app at the very foot, the version once the main process has answered, and next to it
+ * “Zitieren”, which opens the dialog “Feldspur zitieren” as the help menu does.
+ */
+function VersionLine(): ReactNode {
   const platform = usePlatform();
   const { data } = useQuery(getCitationQuery(platform));
-  if (!data) return null;
+  const citeCommand = useCommandInfo(HELP_COMMANDS.cite);
+  const version = data?.version;
   return (
     <p className={styles.version}>
-      {APP_NAME} {data.version}
+      <span>{version && `${APP_NAME} ${version}`}</span>
+      <LinkButton className={styles.cite} onClick={citeCommand.run}>
+        <Trans comment="Link at the foot of the bar, next to the version: opens the dialog that says how to cite Feldspur">
+          Zitieren
+        </Trans>
+      </LinkButton>
     </p>
   );
 }
