@@ -13,6 +13,7 @@ import { TranscriptionRoom } from "../rooms/transcription/index.ts";
 
 /** A room of a session: id in the address, name in the header and its component. */
 export interface RoomEntry {
+  /** The room in the address (`/session/$sessionId/<id>`) and in the scope of its commands (`rooms/<id>`). */
   id: string;
   /** Name on the room's tab; translated when displayed (`t(room.label)`). */
   label: MessageDescriptor;
@@ -24,7 +25,7 @@ export interface RoomEntry {
    */
   labelWithFile?: MessageDescriptor;
   /** Half a sentence on what happens in the room; the outlook of an empty project lists the five. */
-  what: MessageDescriptor;
+  workSummary: MessageDescriptor;
   Component: ComponentType<{ sessionId: string }>;
 }
 
@@ -34,7 +35,7 @@ export const ROOMS = [
   {
     id: "material",
     label: msg`Material`,
-    what: msg({
+    workSummary: msg({
       comment: "Half a sentence after a room's name on what happens there",
       message: "Dateien des Tages einsammeln",
     }),
@@ -44,7 +45,7 @@ export const ROOMS = [
     id: "timeline",
     label: msg`Zeitachse`,
     onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Zeitachse" }),
-    what: msg({
+    workSummary: msg({
       comment: "Half a sentence after a room's name on what happens there",
       message: "Geräte auf eine gemeinsame Zeit bringen",
     }),
@@ -59,14 +60,17 @@ export const ROOMS = [
         "Start page, where work stopped: the room “Transkription” with the file being transcribed; {fileLabel}: its short label, like V-02",
       message: "Transkription von {fileLabel}",
     }),
-    what: msg({ comment: "Half a sentence after a room's name on what happens there", message: "Aufnahmen abtippen" }),
+    workSummary: msg({
+      comment: "Half a sentence after a room's name on what happens there",
+      message: "Aufnahmen abtippen",
+    }),
     Component: TranscriptionRoom,
   },
   {
     id: "preview",
     label: msg`Vorschau`,
     onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Vorschau" }),
-    what: msg({
+    workSummary: msg({
       comment: "Half a sentence after a room's name on what happens there",
       message: "das Ergebnis abspielen, bevor es ausgegeben wird",
     }),
@@ -76,7 +80,7 @@ export const ROOMS = [
     id: "output",
     label: msg`Ausgabe`,
     onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Ausgabe" }),
-    what: msg({
+    workSummary: msg({
       comment: "Half a sentence after a room's name on what happens there",
       message: "Einsatztranskript und Montagevideo erstellen",
     }),
@@ -92,8 +96,8 @@ export type RoomId = (typeof ROOMS)[number]["id"];
 export const FIRST_ROOM: RoomId = ROOMS[0].id;
 
 /** The room for an id from the address; unknown ids give `undefined`. */
-export function findRoom(id: string): RoomEntry | undefined {
-  return ROOMS.find((room) => room.id === id);
+export function findRoom(roomId: string): RoomEntry | undefined {
+  return ROOMS.find((room) => room.id === roomId);
 }
 
 /**

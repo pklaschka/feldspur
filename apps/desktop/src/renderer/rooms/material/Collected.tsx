@@ -16,7 +16,7 @@ import styles from "./Collected.module.css";
  * and were skipped (each with its reason), files that were taken over although something about them stayed unknown
  * (no time of day, no length) or that the app window cannot show, files of another day than the session's (with the question whether they belong into a
  * session of their own), that collecting was cancelled, or that it failed as a whole. A collecting run that went
- * through without remarks shows nothing here; its message appears at the lower edge. Stays until closed or until
+ * through without remarks shows nothing here; its message appears at the upper edge. Stays until closed or until
  * the next collecting run starts.
  *
  * @param props.sessionDate The session's calendar day, “2026-09-14”.

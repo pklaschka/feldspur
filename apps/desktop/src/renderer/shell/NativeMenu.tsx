@@ -25,22 +25,24 @@ export function NativeMenu() {
   const platform = usePlatform();
   // Nobody waits for these calls; if one fails, the message says so instead of a menu that silently stays old.
   const showErrorToast = useErrorToast();
-  const active = useActiveIds(ALL_COMMANDS);
+  const activeCommandIds = useActiveIds(ALL_COMMANDS);
   const { locale } = i18n;
   // `locale` is named so the menu is sent again when the language changes; `i18n` itself stays the same object.
   useEffect(() => {
-    platform.setMenu(getAppMenus(i18n, getCurrentPlatform(), new Set(active.split("|")))).catch(showErrorToast);
-  }, [platform, i18n, locale, active, showErrorToast]);
+    platform
+      .setMenu(getAppMenus(i18n, getCurrentPlatform(), new Set(activeCommandIds.split("|"))))
+      .catch(showErrorToast);
+  }, [platform, i18n, locale, activeCommandIds, showErrorToast]);
   useEffect(() => {
     platform.setNativeTexts(getNativeTexts(i18n)).catch(showErrorToast);
   }, [platform, i18n, locale, showErrorToast]);
   useEffect(
     () =>
       platform.onMenuCommand((commandId) => {
-        const action = getMenuAction(commandId, document.activeElement);
-        if (!action) return;
-        if ("edit" in action) platform.editText(action.edit).catch(showErrorToast);
-        else runCommand(action.run);
+        const menuAction = getMenuAction(commandId, document.activeElement);
+        if (!menuAction) return;
+        if ("edit" in menuAction) platform.editText(menuAction.edit).catch(showErrorToast);
+        else runCommand(menuAction.run);
       }),
     [platform, showErrorToast],
   );

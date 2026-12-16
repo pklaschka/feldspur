@@ -16,7 +16,7 @@ export const needsRelink = (source: SourceView) => FILTERS.originalMissing(sourc
 /**
  * The two ways out for one source whose original is not at its place: choosing the file in the system's file dialog
  * (it only counts with a matching checksum; otherwise the message says why not), or, for a changed file, taking it as
- * it is now as the new original. Both are steps of the history and answer with a message at the lower edge. Only the
+ * it is now as the new original. Both are steps of the history and answer with a message at the upper edge. Only the
  * rows that need it use this, so the other rows carry no mutation.
  *
  * @param sessionId The session whose view the reply replaces.

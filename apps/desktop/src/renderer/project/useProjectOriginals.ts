@@ -26,7 +26,7 @@ import { showToast } from "../ui/index.ts";
  *   going on or was just asked for, here or in a room; `startCheck` and `startSearch` (a search takes the folder a
  *   table row stands for, or nothing for all originals), with `checkError` and `searchError` of their last call;
  *   `searchResult` holds what the last search came to until `dismissSearchResult`; `cancelRun` asks a running check to
- *   stop; `relink` and `acceptNewVersion` take a file at risk and answer with a message at the lower edge.
+ *   stop; `relink` and `acceptNewVersion` take a file at risk and answer with a message at the upper edge.
  */
 export function useProjectOriginals() {
   const platform = usePlatform();

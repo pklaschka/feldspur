@@ -53,7 +53,7 @@ export const NAV_COMMANDS = defineCommands("app", {
   // With Shift so the letter arrives as itself on every system (on the Mac, Option and a letter types a symbol).
   messages: {
     label: msg({
-      comment: "Command: moves keyboard focus to the short messages at the lower edge (toasts)",
+      comment: "Command: moves keyboard focus to the short messages at the upper edge (toasts)",
       message: "Zu den Meldungen springen",
     }),
     keys: ["Mod+Shift+M"],

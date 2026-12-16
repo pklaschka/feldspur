@@ -17,12 +17,12 @@ import { findPlace, toPlaceInProject } from "./place.ts";
 export function useReportedPlace(project: ProjectInfo): void {
   const router = useRouter();
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   // A failed report is not shown: the place is a convenience, and the next navigation reports again.
   const { mutate: reportPlace } = useMutation({
     // With the project's path: a report still on its way when the project switches must not land in the new one.
     mutationFn: (place: PlaceInProject) => platform.rememberPlace(project.path, place),
-    onSuccess: (recentProjects) => client.setQueryData(getRecentProjectsQuery(platform).queryKey, recentProjects),
+    onSuccess: (recentProjects) => queryClient.setQueryData(getRecentProjectsQuery(platform).queryKey, recentProjects),
   });
   useEffect(() => {
     let reportedPlaceKey = "";

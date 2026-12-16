@@ -19,11 +19,12 @@ import {
   invalidateOtherSessionViews,
   takePendingUndoMessageText,
   usePlatform,
+  type Platform,
   type UndoMessageText,
 } from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
-import { getStepName, showsUndoMessage, placeOfTarget } from "./history.ts";
+import { getStepName, showsUndoMessage, findShownPlace } from "./history.ts";
 
 /** The message after a step was taken back (`undo`) or done again (`redo`), with what the step did. */
 const STEP_DONE_TEXT = {
@@ -54,34 +55,34 @@ export function History() {
   const { i18n, t } = useLingui();
   const showErrorToast = useErrorToast();
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { sessionId = null } = useParams({ strict: false });
   const { data: history } = useQuery(getHistoryQuery(platform));
   const undoLabel = t({ comment: "Button in a message: takes the step back", message: "Rückgängig" });
   const redoLabel = t({ comment: "Button in a message: does the undone step again", message: "Wiederholen" });
 
-  const stepMutation = useMutation({
-    mutationFn: (redo: boolean) => (redo ? platform.redo(sessionId) : platform.undo(sessionId)),
-    onSuccess: (historyStep, redo) => {
-      setProject(client, historyStep.project);
-      if (sessionId && historyStep.sessionView) setSessionView(client, sessionId, historyStep.sessionView);
+  const historyStepMutation = useMutation({
+    mutationFn: (isRedo: boolean) => (isRedo ? platform.redo(sessionId) : platform.undo(sessionId)),
+    onSuccess: (historyStep, isRedo) => {
+      setProject(queryClient, historyStep.project);
+      if (sessionId && historyStep.sessionView) setSessionView(queryClient, sessionId, historyStep.sessionView);
       // The history spans the project: a step may have changed sessions that are not open.
-      invalidateOtherSessionViews(client, sessionId);
+      invalidateOtherSessionViews(queryClient, sessionId);
       if (!historyStep.label) return;
       const stepLabel = historyStep.label;
-      const place = sessionId ? placeOfTarget(historyStep.target, historyStep.sessionView) : null;
+      const shownPlace = sessionId ? findShownPlace(historyStep.target, historyStep.sessionView) : null;
       showToast({
-        text: i18n._(STEP_DONE_TEXT[redo ? "redo" : "undo"](stepLabel)),
-        action: { label: redo ? undoLabel : redoLabel, run: () => stepMutation.mutate(!redo) },
-        secondary: place
+        text: i18n._(STEP_DONE_TEXT[isRedo ? "redo" : "undo"](stepLabel)),
+        action: { label: isRedo ? undoLabel : redoLabel, run: () => historyStepMutation.mutate(!isRedo) },
+        secondary: shownPlace
           ? {
               label: t({ comment: "Button in a message: leads to the spot that changed", message: "Zeigen" }),
               run: () =>
                 void navigate({
                   to: "/session/$sessionId/$room",
-                  params: { sessionId: sessionId!, room: place.room },
-                  search: place.search,
+                  params: { sessionId: sessionId!, room: shownPlace.room },
+                  search: shownPlace.search,
                 }),
             }
           : undefined,
@@ -89,23 +90,45 @@ export function History() {
     },
     onError: showErrorToast,
   });
-  useCommand(EDIT_COMMANDS.undo, () => stepMutation.mutate(false), Boolean(history?.undo) && !stepMutation.isPending);
-  useCommand(EDIT_COMMANDS.redo, () => stepMutation.mutate(true), Boolean(history?.redo) && !stepMutation.isPending);
+  useCommand(
+    EDIT_COMMANDS.undo,
+    () => historyStepMutation.mutate(false),
+    Boolean(history?.undo) && !historyStepMutation.isPending,
+  );
+  useCommand(
+    EDIT_COMMANDS.redo,
+    () => historyStepMutation.mutate(true),
+    Boolean(history?.redo) && !historyStepMutation.isPending,
+  );
+  useNewStepAnnouncement(history, undoLabel, () => historyStepMutation.mutate(false));
+  return null;
+}
 
-  // A new step that replaces asking beforehand says so, with the way back. Undo and redo raise no counter, so their
-  // own message is not followed by this one.
-  const seen = useRef<number | null>(null);
-  const announceStep = useEffectEvent((label: string, undoMessageText: UndoMessageText | null) => {
+/**
+ * A new step that replaces asking beforehand says so, with the way back. Undo and redo raise no counter, so their own
+ * message is not followed by this one.
+ *
+ * @param history The project's history as the main process last said it; `undefined` until it has.
+ * @param undoLabel Text of the button that takes the step back.
+ * @param undo Takes the newest step back.
+ */
+function useNewStepAnnouncement(
+  history: Awaited<ReturnType<Platform["historyState"]>> | undefined,
+  undoLabel: string,
+  undo: () => void,
+) {
+  const lastSeenSerialRef = useRef<number | null>(null);
+  const announceStep = useEffectEvent((stepLabel: string, undoMessageText: UndoMessageText | null) => {
     showToast({
-      ...(undoMessageText ? { lead: undoMessageText.lead, text: undoMessageText.text } : { text: label }),
-      action: { label: undoLabel, run: () => stepMutation.mutate(false) },
+      ...(undoMessageText ? { lead: undoMessageText.lead, text: undoMessageText.text } : { text: stepLabel }),
+      action: { label: undoLabel, run: undo },
     });
   });
   useEffect(() => {
     if (!history) return;
-    const before = seen.current;
-    seen.current = history.serial;
-    if (before === null || history.serial <= before) return;
+    const lastSeenSerial = lastSeenSerialRef.current;
+    lastSeenSerialRef.current = history.serial;
+    if (lastSeenSerial === null || history.serial <= lastSeenSerial) return;
     // The room that made the step may have left sentences that say more than the step's name. They are taken with
     // every new step, also one that shows nothing, so they cannot turn up after a later step. A step of
     // `ROOM_ANNOUNCED_STEP` shows the room's sentences only.
@@ -113,5 +136,4 @@ export function History() {
     if (history.undo && (showsUndoMessage(history.undo) || undoMessageText))
       announceStep(history.undo, undoMessageText);
   }, [history]);
-  return null;
 }

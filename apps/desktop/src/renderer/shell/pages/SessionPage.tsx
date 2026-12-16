@@ -27,14 +27,14 @@ export function SessionPage() {
   });
   if (!session) {
     return (
-      <Page label={notFound} head={<PageHead title={notFound} />}>
+      <Page label={notFound} header={<PageHead title={notFound} />}>
         <NotFound inFrame />
       </Page>
     );
   }
   const openRoom = findRoom(room);
   return (
-    <Page label={openRoom ? i18n._(openRoom.label) : notFound} head={<SessionHead session={session} room={room} />}>
+    <Page label={openRoom ? i18n._(openRoom.label) : notFound} header={<SessionHead session={session} room={room} />}>
       <Outlet />
     </Page>
   );

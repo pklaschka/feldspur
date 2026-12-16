@@ -11,7 +11,7 @@
   }
 
   /* First stop of the Tab key; seen only while it has focus. */
-  .skip {
+  .skipLink {
     /* The link is a little lower than a button: it floats over the bar and must not cover its first entry. */
     --padding-block: 6px;
 
@@ -48,7 +48,7 @@
   }
 
   /* The short messages appear at its upper edge (`ui/Toast.module.css`). */
-  .main {
+  .mainArea {
     flex: 1;
     anchor-name: --toast-place;
     min-block-size: 0;

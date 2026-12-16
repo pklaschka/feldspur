@@ -17,6 +17,9 @@ import { Rail } from "./Rail.tsx";
 import { Search } from "./Search.tsx";
 import styles from "./Frame.module.css";
 
+/** The id of the main area, where the skip link moves focus. */
+const MAIN_AREA_ID = "shell-main";
+
 /**
  * The frame around every page of an open project: the bar on the left with the project and its sessions (`Rail`), the
  * handle that resizes it, and next to it the page the address names. It also holds what belongs to the whole project
@@ -27,14 +30,18 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   const { t } = useLingui();
   const navigate = useNavigate();
   const [railWidth, setRailWidth] = useState(getStoredRailWidth);
-  const [searching, setSearching] = useState(false);
-  useCommand(NAV_COMMANDS.search, () => setSearching(true));
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  useCommand(NAV_COMMANDS.search, () => setIsSearchOpen(true));
   // Reopening the project leads back to where work stopped.
   useReportedPlace(props.project);
   return (
     <SessionActionsProvider project={props.project}>
       <div className={styles.frame}>
-        <button type="button" className={styles.skip} onClick={() => document.getElementById(MAIN_ID)?.focus()}>
+        <button
+          type="button"
+          className={styles.skipLink}
+          onClick={() => document.getElementById(MAIN_AREA_ID)?.focus()}
+        >
           {t({
             comment: "First stop of the Tab key: skips the bar and the header and moves focus to the page's content",
             message: "Zum Inhalt springen",
@@ -55,41 +62,39 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
               min={RAIL_WIDTH.min}
               max={RAIL_WIDTH.max}
               initial={RAIL_WIDTH.initial}
-              onChange={(width) => {
-                setRailWidth(width);
-                storeRailWidth(width);
+              onChange={(changedRailWidth) => {
+                setRailWidth(changedRailWidth);
+                storeRailWidth(changedRailWidth);
               }}
             />
           }
         />
         <div className={styles.page}>{props.children}</div>
         <History />
-        <Search project={props.project} open={searching} onClose={() => setSearching(false)} />
+        <Search project={props.project} open={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
       </div>
     </SessionActionsProvider>
   );
 }
 
-const MAIN_ID = "shell-main";
-
 /**
  * A page inside the frame: its header and below it the main area, which scrolls on its own.
  *
- * @param props.head The page's header (`SessionHead` or `PageHead`); it carries the page's `h1`.
+ * @param props.header The page's header (`SessionHead` or `PageHead`); it carries the page's `h1`.
  * @param props.label Name of the main area for screen readers, such as the open room.
  */
-export function Page(props: { head: ReactNode; label: string; children: ReactNode }) {
-  const main = useRef<HTMLElement>(null);
+export function Page(props: { header: ReactNode; label: string; children: ReactNode }) {
+  const mainAreaRef = useRef<HTMLElement>(null);
   const pathname = useLocation({ select: (location) => location.pathname });
   // A change of place has one fixed landing spot: if focus was inside what just went away (a room left with its key),
   // it moves to the main area instead of falling back to the top of the window.
   useEffect(() => {
-    if (!document.activeElement || document.activeElement === document.body) main.current?.focus();
+    if (!document.activeElement || document.activeElement === document.body) mainAreaRef.current?.focus();
   }, [pathname]);
   return (
     <>
-      {props.head}
-      <main ref={main} id={MAIN_ID} tabIndex={-1} aria-label={props.label} className={styles.main}>
+      {props.header}
+      <main ref={mainAreaRef} id={MAIN_AREA_ID} tabIndex={-1} aria-label={props.label} className={styles.mainArea}>
         {props.children}
       </main>
     </>

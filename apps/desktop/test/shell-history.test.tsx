@@ -7,7 +7,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import type { Platform } from "../src/renderer/platform/index.ts";
-import { showsUndoMessage, placeOfTarget } from "../src/renderer/shell/history.ts";
+import { showsUndoMessage, findShownPlace } from "../src/renderer/shell/history.ts";
 import type { HistoryResult, ProjectInfo } from "../src/shared/api.ts";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
@@ -186,19 +186,19 @@ describe("history without React", () => {
     ${"note"}   | ${"transcription"}
     ${"source"} | ${"material"}
   `("shows a change of kind “$kind” in the room “$room”", ({ kind, room }) => {
-    expect(placeOfTarget({ kind, sourceId: "a1" }, sessionView)).toEqual({ room, search: { source: "a1" } });
+    expect(findShownPlace({ kind, sourceId: "a1" }, sessionView)).toEqual({ room, search: { source: "a1" } });
   });
 
   it("shows a changed diary entry in the transcription, named in the address as the search names it", () => {
-    expect(placeOfTarget({ kind: "diary", entryId: "e1", sourceId: "a1" }, sessionView)).toEqual({
+    expect(findShownPlace({ kind: "diary", entryId: "e1", sourceId: "a1" }, sessionView)).toEqual({
       room: "transcription",
       search: { entry: "e1" },
     });
   });
 
   it("gives no place without a target, without an open session or for a source elsewhere", () => {
-    expect(placeOfTarget(null, sessionView)).toBeNull();
-    expect(placeOfTarget({ kind: "source", sourceId: "a1" }, null)).toBeNull();
-    expect(placeOfTarget({ kind: "source", sourceId: "b7" }, sessionView)).toBeNull();
+    expect(findShownPlace(null, sessionView)).toBeNull();
+    expect(findShownPlace({ kind: "source", sourceId: "a1" }, null)).toBeNull();
+    expect(findShownPlace({ kind: "source", sourceId: "b7" }, sessionView)).toBeNull();
   });
 });

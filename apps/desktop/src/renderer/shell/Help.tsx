@@ -33,15 +33,15 @@ export function Help() {
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
   const { room } = useParams({ strict: false });
-  const [openDialog, setOpenDialog] = useState<HelpDialog | null>(null);
-  useCommand(HELP_DIALOG_COMMANDS.keySheetDialog, () => setOpenDialog("keySheetDialog"));
-  useCommand(HELP_DIALOG_COMMANDS.citationDialog, () => setOpenDialog("citationDialog"));
+  const [openHelpDialog, setOpenHelpDialog] = useState<HelpDialog | null>(null);
+  useCommand(HELP_DIALOG_COMMANDS.keySheetDialog, () => setOpenHelpDialog("keySheetDialog"));
+  useCommand(HELP_DIALOG_COMMANDS.citationDialog, () => setOpenHelpDialog("citationDialog"));
   // The main process only opens addresses of the handbook, of doi.org and of Zenodo.
   useCommand(HELP_COMMANDS.handbook, () => platform.openCitationLink(getHandbookUrl(room)).catch(showErrorToast));
   return (
     <>
-      <KeySheet open={openDialog === "keySheetDialog"} onClose={() => setOpenDialog(null)} />
-      <Citation open={openDialog === "citationDialog"} onClose={() => setOpenDialog(null)} />
+      <KeySheet open={openHelpDialog === "keySheetDialog"} onClose={() => setOpenHelpDialog(null)} />
+      <Citation open={openHelpDialog === "citationDialog"} onClose={() => setOpenHelpDialog(null)} />
     </>
   );
 }

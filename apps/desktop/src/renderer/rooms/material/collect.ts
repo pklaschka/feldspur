@@ -34,7 +34,7 @@ const COLLECT_KEY = ["rooms/material", "collect"] as const;
  *
  * @returns `running`: the collecting run (`null`: none); `start`: reads files and folders into a session, a
  *   call while one runs does nothing; `pick`: asks for files or folders in the system's dialog and starts with them (a
- *   failing dialog says so at the lower edge); `cancel`: asks the main process to stop, after which nothing is taken
+ *   failing dialog says so at the upper edge); `cancel`: asks the main process to stop, after which nothing is taken
  *   over.
  */
 export function useCollect() {

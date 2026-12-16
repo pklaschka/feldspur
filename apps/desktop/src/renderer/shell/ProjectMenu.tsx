@@ -13,7 +13,7 @@ import { Button, Caption, CommandMenuItem, Dialog, MenuButton, MenuItem, MenuSep
 import styles from "./ProjectMenu.module.css";
 
 /** More recent projects than this make the menu a list to read through; the start page shows all of them. */
-const MOST_RECENT = 5;
+const RECENT_PROJECTS_SHOWN = 5;
 
 /**
  * The button at the top of the bar with the name of the open project, and its menu: switch to a recently opened
@@ -28,21 +28,21 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
   const projectName = props.project.name;
   useCommand(PROJECT_COMMANDS.openProject, open);
   useCommand(PROJECT_COMMANDS.newProject, create);
-  const others = recentProjects
+  const otherRecentProjects = recentProjects
     .filter((recentProject) => recentProject.path !== props.project.path && !recentProject.missing)
-    .slice(0, MOST_RECENT);
+    .slice(0, RECENT_PROJECTS_SHOWN);
   return (
     <div className={styles.projectMenu}>
       <Caption className={styles.caption}>
         <Trans comment="Caption above the name of the open project in the bar on the left">Projekt</Trans>
       </Caption>
-      <MenuButton variant="rail" className={styles.switch} label={projectName}>
-        {others.map((recent) => (
-          <MenuItem key={recent.path} icon="file" onSelect={() => openRecent(recent.path)}>
-            {recent.name}
+      <MenuButton variant="rail" className={styles.projectSwitch} label={projectName}>
+        {otherRecentProjects.map((recentProject) => (
+          <MenuItem key={recentProject.path} icon="file" onSelect={() => openRecent(recentProject.path)}>
+            {recentProject.name}
           </MenuItem>
         ))}
-        {others.length > 0 && <MenuSeparator />}
+        {otherRecentProjects.length > 0 && <MenuSeparator />}
         <CommandMenuItem icon="folder" command={PROJECT_COMMANDS.openProject} />
         <CommandMenuItem icon="plus" command={PROJECT_COMMANDS.newProject} />
       </MenuButton>
@@ -61,7 +61,7 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
         }
       >
         {error && <ErrorNote error={error} />}
-        <p className={styles.stays}>
+        <p className={styles.stillOpenSentence}>
           <Trans comment="After a project failed to open; {projectName}: the project that stays open">
             „{projectName}“ bleibt geöffnet.
           </Trans>

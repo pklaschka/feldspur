@@ -5629,7 +5629,7 @@ msgstr "Copy citation"
 msgid "zu {chosenCount} von {sessionCount} Einsätzen mit Häkchen"
 msgstr "for {chosenCount} of {sessionCount} field sessions that are ticked"
 
-#. Command: moves keyboard focus to the short messages at the lower edge (toasts)
+#. Command: moves keyboard focus to the short messages at the upper edge (toasts)
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Zu den Meldungen springen"
 msgstr "Jump to messages"

@@ -12,7 +12,7 @@ import { formatDate } from "../i18n/index.ts";
 import { SESSION_COMMANDS, SessionName, useSessionActions } from "../project/index.ts";
 import { Button, CommandButton, Kbd, Tooltip, getTooltipProps } from "../ui/index.ts";
 import { ROOM_COMMANDS } from "./commands.ts";
-import { HeadTools } from "./PageHead.tsx";
+import { HeaderTools } from "./PageHead.tsx";
 import { findRoomAfter, ROOMS } from "./rooms.ts";
 import styles from "./SessionHead.module.css";
 
@@ -32,37 +32,42 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
   const isNaming = useSessionActions().newSessionId === session.id;
   return (
     <header className={styles.sessionHead}>
-      <div className={styles.line}>
+      <div className={styles.headerLine}>
         {/* Date, name, place and “Einsatzdaten …” stand on one baseline of text, whatever their sizes
             (Zuri, 15 Dec). */}
-        <div className={styles.identity}>
-          {!isNaming && <p className={styles.date}>{formatDate(session.date, i18n.locale)}</p>}
+        <div className={styles.sessionIdentity}>
+          {!isNaming && <p className={styles.sessionDate}>{formatDate(session.date, i18n.locale)}</p>}
           <SessionName session={session} />
-          {!isNaming && session.place && <p className={styles.place}>{session.place}</p>}
+          {!isNaming && session.place && <p className={styles.sessionPlace}>{session.place}</p>}
           {!isNaming && (
             <CommandButton
               variant="ghost"
               size="sm"
               icon="pen"
-              className={styles.details}
+              className={styles.detailsButton}
               command={SESSION_COMMANDS.sessionDetails}
             />
           )}
         </div>
-        <HeadTools />
+        <HeaderTools />
       </div>
-      <div className={styles.rooms}>
+      <div className={styles.roomBar}>
         <nav
           aria-label={t({ comment: "Name of the row of tabs with the five rooms of a session", message: "Räume" })}
-          className={styles.tabs}
+          className={styles.roomTabs}
         >
           {ROOMS.map((room) => (
-            <RoomTab key={room.id} sessionId={session.id} room={room.id} command={ROOM_COMMANDS[`room.${room.id}`]!} />
+            <RoomTab
+              key={room.id}
+              sessionId={session.id}
+              roomId={room.id}
+              command={ROOM_COMMANDS[`room.${room.id}`]!}
+            />
           ))}
         </nav>
         {nextRoom?.onward && (
           <Button
-            className={styles.onward}
+            className={styles.onwardButton}
             iconEnd="arrow"
             onClick={() =>
               void navigate({ to: "/session/$sessionId/$room", params: { sessionId: session.id, room: nextRoom.id } })
@@ -77,12 +82,12 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
 }
 
 /** A room's tab. Click and key go through the same command; the key appears as a tooltip. */
-function RoomTab(props: { sessionId: string; room: string; command: Command }) {
+function RoomTab(props: { sessionId: string; roomId: string; command: Command }) {
   const navigate = useNavigate();
   const tooltipId = useId();
   const roomLinkTarget = {
     to: "/session/$sessionId/$room",
-    params: { sessionId: props.sessionId, room: props.room },
+    params: { sessionId: props.sessionId, room: props.roomId },
   } as const;
   useCommand(props.command, () => void navigate(roomLinkTarget));
   const commandInfo = useCommandInfo(props.command);
@@ -93,7 +98,7 @@ function RoomTab(props: { sessionId: string; room: string; command: Command }) {
         {...(commandInfo.keys ? getTooltipProps(tooltipId) : undefined)}
         aria-keyshortcuts={commandInfo.ariaKeys}
         data-label={commandInfo.label}
-        className={styles.tab}
+        className={styles.roomTab}
       >
         <span>{commandInfo.label}</span>
       </Link>

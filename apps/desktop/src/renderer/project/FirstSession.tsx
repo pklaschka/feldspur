@@ -13,7 +13,7 @@ import styles from "./FirstSession.module.css";
 export interface RoomOutlook {
   name: string;
   /** Half a sentence on what happens there. */
-  what: string;
+  workSummary: string;
 }
 
 /**
@@ -85,7 +85,7 @@ function HeadPreview(props: { draft: NewSessionInput; rooms: readonly RoomOutloo
             <span className={styles.number}>{index + 1}</span>
             <span>
               <span className={styles.room}>{room.name}</span>
-              <span className={styles.what}> · {room.what}</span>
+              <span className={styles.what}> · {room.workSummary}</span>
             </span>
           </li>
         ))}

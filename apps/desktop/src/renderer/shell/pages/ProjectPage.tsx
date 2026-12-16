@@ -17,7 +17,7 @@ export function ProjectPage() {
     message: "Projekt und Datensatz",
   });
   return (
-    <Page label={title} head={<PageHead title={title} detail={project?.path} />}>
+    <Page label={title} header={<PageHead title={title} detail={project?.path} />}>
       <ProjectSettings />
     </Page>
   );
