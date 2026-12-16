@@ -170,7 +170,7 @@ function Ruler({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewp
             <span
               key={tickPlainDateTimeMs}
               className={styles.time}
-              style={toCSSVars({ at: formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
+              style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
             >
               {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
             </span>
@@ -182,7 +182,7 @@ function Ruler({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewp
           <span
             key={tickPlainDateTimeMs}
             className={styles.gridLine}
-            style={toCSSVars({ at: formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
+            style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
           />
         ))}
       </div>

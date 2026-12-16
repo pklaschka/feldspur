@@ -5,8 +5,8 @@
 @layer ui {
   .resizer {
     /* The handle is wider than the line it shows, so it is easy to grab; the line sits in its middle. */
-    --grab: 12px;
-    --line: 2px;
+    --grab-width: 12px;
+    --line-width: 2px;
 
     position: relative;
     flex: none;
@@ -17,9 +17,9 @@
   .handle {
     position: absolute;
     inset-block: 0;
-    inset-inline-start: calc(-0.5 * var(--grab));
+    inset-inline-start: calc(-0.5 * var(--grab-width));
     z-index: 2;
-    inline-size: var(--grab);
+    inline-size: var(--grab-width);
     cursor: col-resize;
     touch-action: none;
     outline: none;
@@ -29,8 +29,8 @@
       content: "";
       position: absolute;
       inset-block: 0;
-      inset-inline-start: calc((var(--grab) - var(--line)) / 2);
-      inline-size: var(--line);
+      inset-inline-start: calc((var(--grab-width) - var(--line-width)) / 2);
+      inline-size: var(--line-width);
       transition: background-color var(--motion-fast) var(--ease-out);
     }
 

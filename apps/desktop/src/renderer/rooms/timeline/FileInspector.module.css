@@ -6,10 +6,10 @@
     --inspector-width: calc(90 * var(--grid));
     /* In a narrow window the sidebar gives way, down to the width at which its lines still read. */
     --inspector-min-width: calc(68 * var(--grid));
-    --inspector-share: 42cqi;
+    --inspector-preferred-width: 42cqi;
 
     flex: none;
-    inline-size: clamp(var(--inspector-min-width), var(--inspector-share), var(--inspector-width));
+    inline-size: clamp(var(--inspector-min-width), var(--inspector-preferred-width), var(--inspector-width));
     overflow-y: auto;
     border-inline-start: var(--hairline) solid var(--line);
     padding: var(--space-4) var(--space-5);

@@ -59,11 +59,11 @@
 
       /* Out of sight, as `[data-visually-hidden]` in base.css. */
       & thead {
-        --speck: 1px;
+        --speck-size: 1px;
 
         position: absolute;
-        inline-size: var(--speck);
-        block-size: var(--speck);
+        inline-size: var(--speck-size);
+        block-size: var(--speck-size);
         overflow: hidden;
         clip-path: inset(50%);
       }

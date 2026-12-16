@@ -30,8 +30,8 @@
 
   /* On the dark bar the track is the bar's own lightest tone and the fill its ink. */
   .bar {
-    --track: var(--rail-active);
-    --fill: var(--rail-ink);
+    --track-color: var(--rail-active);
+    --fill-color: var(--rail-ink);
 
     margin-block-start: var(--space-1);
   }

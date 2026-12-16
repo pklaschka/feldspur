@@ -89,9 +89,9 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
       aria-current={props.isSelected || undefined}
       tabIndex={props.isTabStop ? 0 : -1}
       style={toCSSVars({
-        start: formatPercent(item.startAxisFraction),
-        length: item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
-        "previous-start":
+        "start-axis-fraction": formatPercent(item.startAxisFraction),
+        "length-axis-fraction": item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
+        "previous-start-axis-fraction":
           previousStartAxisFraction === undefined ? undefined : formatPercent(previousStartAxisFraction),
       })}
       onClick={() => props.onSelect(item)}

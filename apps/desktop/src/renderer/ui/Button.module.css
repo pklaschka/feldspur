@@ -28,9 +28,9 @@
 
     /* Pressed down by a pixel: the button answers before anything else happens. */
     &:active:not(:disabled, [aria-disabled="true"]) {
-      --press: 1px;
+      --press-shift: 1px;
 
-      translate: 0 var(--press);
+      translate: 0 var(--press-shift);
     }
 
     /* ---- Height ---- */

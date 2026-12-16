@@ -12,7 +12,7 @@
  * set or removed, so the rows stay where they are. Places on it are percentages of its width (`position`).
  *
  * **The pointer line:** moving the pointer over any track shows one line through all rows and the clock time above
- * it. The list holds both as a CSS variable (`--at`, a percentage) and a data attribute (`data-hover`), set directly
+ * it. The list holds both as a CSS variable (`--pointer-axis-percent`) and a data attribute (`data-hover`), set directly
  * on the element (`showHoverAt`), so moving the pointer redraws no row.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
@@ -74,18 +74,19 @@ export function FieldCalendar(props: {
     mutationFn: () => platform.saveFieldCalendar(getCalendarDays(shown)),
   });
   // The clock time under the pointer: one line through all days. Set as a variable on the list, so moving the pointer
-  // redraws no row. `share` is the place on the axis from 0 (left edge) to 1 (right edge), as `CalendarRow` reports it.
+  // redraws no row. `axisFraction` is the place on the axis from 0 (left edge) to 1 (right edge), as `CalendarRow`
+  // reports it.
   const days = useRef<HTMLUListElement>(null);
-  const showHoverAt = (share: number | null) => {
+  const showHoverAt = (axisFraction: number | null) => {
     const list = days.current;
     if (!list) return;
-    if (share === null) return void delete list.dataset.hover;
+    if (axisFraction === null) return void delete list.dataset.hover;
     list.dataset.hover = "";
-    list.style.setProperty("--at", `${share * 100}%`);
+    list.style.setProperty("--pointer-axis-percent", `${axisFraction * 100}%`);
     const pointerLabelElement = list.querySelector("[data-pointer-label]");
     if (pointerLabelElement)
       pointerLabelElement.textContent = formatFromDayStartMsLabel(
-        axis.startFromDayStartMs + share * (axis.endFromDayStartMs - axis.startFromDayStartMs),
+        axis.startFromDayStartMs + axisFraction * (axis.endFromDayStartMs - axis.startFromDayStartMs),
       );
   };
   return (
@@ -129,7 +130,7 @@ export function FieldCalendar(props: {
               axis={axis}
               chosen={!skipped.has(session.sessionId)}
               onToggle={(chosen) => props.onToggle(session.sessionId, chosen)}
-              onOpenAt={(at) => props.onOpenAt(session.sessionId, at)}
+              onOpenAt={(plainDateTimeMs) => props.onOpenAt(session.sessionId, plainDateTimeMs)}
               onHover={showHoverAt}
             />
           )),
@@ -153,7 +154,7 @@ export function FieldCalendar(props: {
 /**
  * The row of hours above the tracks: a label for every hour of `axis.ticks` at its percentage, in the tracks' column.
  * Past midnight the label counts on (“+1 02:00”). The dark label with the clock time under the pointer sits here too,
- * hidden until the list says the pointer is over a track; `showHoverAt` writes its text, `--at` its place.
+ * hidden until the list says the pointer is over a track; `showHoverAt` writes its text, `--pointer-axis-percent` its place.
  * Hidden from screen readers: the tracks name their session, and the hours carry no information of their own.
  */
 function AxisRow(props: { axis: Axis }) {
@@ -162,11 +163,16 @@ function AxisRow(props: { axis: Axis }) {
     <li aria-hidden="true" className={styles.axis}>
       <div className={styles.hours}>
         {axis.ticks.map((tick) => {
-          const at = getAxisPercent(axis, tick);
+          const hourAxisPercent = getAxisPercent(axis, tick);
           // At the edges flush with the track, so the hour does not stick out of the sheet.
-          const edge = at <= 0 ? "start" : at >= 100 ? "end" : undefined;
+          const edge = hourAxisPercent <= 0 ? "start" : hourAxisPercent >= 100 ? "end" : undefined;
           return (
-            <span key={tick} className={styles.hour} data-edge={edge} style={toCSSVars({ tick: `${at}%` })}>
+            <span
+              key={tick}
+              className={styles.hour}
+              data-edge={edge}
+              style={toCSSVars({ "hour-axis-percent": `${hourAxisPercent}%` })}
+            >
               {formatHourLabel(tick)}:00
             </span>
           );

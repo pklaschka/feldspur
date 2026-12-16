@@ -3,7 +3,7 @@
   .kbd {
     /* The key is one line this high: a little lower than the text around it, so a row of keys does not push lines
        apart. */
-    --line: 17px;
+    --key-line-height: 17px;
 
     display: inline-block;
     border: var(--hairline) solid var(--line-2);
@@ -13,7 +13,7 @@
     color: var(--muted);
     font-family: var(--font-ui);
     font-size: var(--text-label);
-    line-height: var(--line);
+    line-height: var(--key-line-height);
     white-space: nowrap;
   }
 }

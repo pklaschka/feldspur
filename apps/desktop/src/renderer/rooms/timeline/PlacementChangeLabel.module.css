@@ -1,15 +1,15 @@
 /*
  * How far a device's files would move (`PlacementChangeLabel.tsx`): a small pill in the accent colour just after the
- * place `--at`, in the middle of the track's height.
+ * place `--axis-fraction`, in the middle of the track's height.
  */
 @layer app {
   .placementChangeLabel {
-    --at: 0%;
+    --axis-fraction: 0%;
     --pill-height: calc(5 * var(--grid));
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--at);
+    inset-inline-start: var(--axis-fraction);
     z-index: 1;
     block-size: var(--pill-height);
     margin-block: auto;

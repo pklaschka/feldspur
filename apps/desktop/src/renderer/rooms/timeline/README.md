@@ -88,8 +88,8 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 ## Die Achse ist HTML
 
 Aufnahmen, Fotos und Tagebucheinträge sind Knöpfe mit Namen und Tastatur, keine Zeichnung auf einem Canvas (nur
-Wellenformen und Hüllkurven werden gemalt). Jedes Ding liegt an seinem **Anteil** der Achse (`--start`, `--length` in
-Prozent). Der Zoom ist **eine** CSS-Variable (`--axis-width`) am rollenden Element; `timelineViewport.ts` schreibt sie, der
+Wellenformen und Hüllkurven werden gemalt). Jedes Ding liegt an seinem **Anteil** der Achse (`--start-axis-fraction`, `--length-axis-fraction` in
+Prozent; ein Punkt in `--axis-fraction`). Der Zoom ist **eine** CSS-Variable (`--axis-width`) am rollenden Element; `timelineViewport.ts` schreibt sie, der
 Browser rückt alles nach. React zeichnet beim Zoomen nur das Lineal neu, und nur, wenn sich dessen Schritt ändert.
 Minimap und Zoom-Regler hören dem `TimelineViewport` zu und schreiben in ihr eigenes Element.
 
@@ -428,6 +428,6 @@ Zeiträume sagen, wovon“):
 | Bildschirm   | `…Px`              | CSS-Pixel                                                                                                          | `axisWidthPx`, `getScrollLeftPx()`, `visibleWidthPx`           |
 | Zoom         | `pxPerMinute`      | wie viele Pixel eine Minute breit ist                                                                              | `getFitPxPerMinute()`, `MAX_PX_PER_MINUTE`                     |
 
-Ins Stylesheet kommt ein Achsenanteil als Prozent (`formatPercent()`, „12.5%“) in `--start` und `--length`; erst dort
+Ins Stylesheet kommt ein Achsenanteil als Prozent (`formatPercent()`, „12.5%“) in `--start-axis-fraction` und `--length-axis-fraction`, ein einzelner Punkt (Marke, Abspielkopf, Strich des Lineals) in `--axis-fraction`; erst dort
 wird er über `--axis-width` zu Pixeln. Text fürs Stylesheet oder für Menschen liefert `format…`, `to…` nur eine
 zurücklesbare Umwandlung.

@@ -2,13 +2,13 @@
 @layer app {
   .choiceDialog {
     /* A session can hold many pages or recordings; the list scrolls, the buttons stay. */
-    --tallest: 50vh;
+    --max-height: 50vh;
 
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     margin-block-start: var(--space-3);
-    max-block-size: var(--tallest);
+    max-block-size: var(--max-height);
     overflow-y: auto;
   }
 

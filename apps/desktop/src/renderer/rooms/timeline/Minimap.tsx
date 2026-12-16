@@ -94,8 +94,11 @@ function MinimapLine(props: Pick<MinimapProps, "axisRange" | "viewport" | "timel
       const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
       const element = frame.current;
       if (!element) return;
-      element.style.setProperty("--viewport-start", formatPercent(viewportStartAxisFraction));
-      element.style.setProperty("--viewport-length", formatPercent(Math.min(1, viewportLengthAxisFraction)));
+      element.style.setProperty("--viewport-start-axis-fraction", formatPercent(viewportStartAxisFraction));
+      element.style.setProperty(
+        "--viewport-length-axis-fraction",
+        formatPercent(Math.min(1, viewportLengthAxisFraction)),
+      );
       const hiddenAxisFraction = 1 - viewportLengthAxisFraction;
       const scrollbarValueNow =
         hiddenAxisFraction <= 0 ? 0 : Math.round((viewportStartAxisFraction / hiddenAxisFraction) * 100);
@@ -189,7 +192,7 @@ const MinimapMarks = memo(function MinimapMarks({
         <span
           key={tickPlainDateTimeMs}
           className={styles.tick}
-          style={toCSSVars({ at: formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
+          style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
         >
           {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
         </span>
@@ -202,8 +205,8 @@ const MinimapMarks = memo(function MinimapMarks({
               className={item.kind === "recording" ? styles.recordingMark : styles.momentMark}
               data-kind={item.source.kind}
               style={toCSSVars({
-                at: formatPercent(item.startAxisFraction),
-                length: item.kind === "recording" ? formatPercent(item.lengthAxisFraction) : undefined,
+                "axis-fraction": formatPercent(item.startAxisFraction),
+                "length-axis-fraction": item.kind === "recording" ? formatPercent(item.lengthAxisFraction) : undefined,
               })}
             />
           ),

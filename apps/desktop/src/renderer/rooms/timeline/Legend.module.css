@@ -95,18 +95,18 @@
   }
 
   .barSample {
-    --kind: var(--kind-audio);
-    --kind-soft: var(--kind-audio-soft);
+    --kind-color: var(--kind-audio);
+    --kind-soft-color: var(--kind-audio-soft);
 
     inline-size: var(--sample-width);
     block-size: var(--sample-height);
-    border: var(--hairline) solid color-mix(in oklch, var(--kind) 45%, transparent);
+    border: var(--hairline) solid color-mix(in oklch, var(--kind-color) 45%, transparent);
     border-radius: var(--radius-row);
-    background-color: var(--kind-soft);
+    background-color: var(--kind-soft-color);
 
     &[data-kind="video"] {
-      --kind: var(--kind-video);
-      --kind-soft: var(--kind-video-soft);
+      --kind-color: var(--kind-video);
+      --kind-soft-color: var(--kind-video-soft);
     }
 
     &[data-uncertain] {

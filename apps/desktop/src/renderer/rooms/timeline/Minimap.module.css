@@ -11,9 +11,9 @@
     /* The line of the frame, a little stronger than a hairline so it reads over the marks. */
     --frame-line-width: 1.5px;
     /* Where the rows of marks sit, from the top of the line: sound, then video, then the diamonds of photos. */
-    --audio-row: calc(4 * var(--grid));
-    --video-row: calc(6 * var(--grid));
-    --moment-row: calc(8 * var(--grid));
+    --audio-row-top: calc(4 * var(--grid));
+    --video-row-top: calc(6 * var(--grid));
+    --moment-row-top: calc(8 * var(--grid));
     /* The times in front of the strip take the room of this many characters. */
     --session-times-width: 8.25rem;
 
@@ -55,13 +55,13 @@
     border-radius: inherit;
   }
 
-  /* A time with its line; `--at` is its fraction of the strip. */
+  /* A time with its line; `--axis-fraction` is its fraction of the strip. */
   .tick {
-    --at: 0%;
+    --axis-fraction: 0%;
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--at);
+    inset-inline-start: var(--axis-fraction);
     border-inline-start: var(--hairline) solid var(--line);
     padding-inline-start: var(--space-1);
     color: var(--muted);
@@ -72,37 +72,37 @@
 
   /* A recording as a thin bar in the colour of its kind. */
   .recordingMark {
-    --at: 0%;
-    --length: 0%;
-    --kind: var(--kind-other);
+    --axis-fraction: 0%;
+    --length-axis-fraction: 0%;
+    --kind-color: var(--kind-other);
 
     position: absolute;
-    inset-block-start: var(--audio-row);
-    inset-inline-start: var(--at);
-    inline-size: var(--length);
+    inset-block-start: var(--audio-row-top);
+    inset-inline-start: var(--axis-fraction);
+    inline-size: var(--length-axis-fraction);
     min-inline-size: var(--hairline);
     block-size: var(--recording-mark-height);
     border-radius: var(--radius-round);
-    background-color: var(--kind);
+    background-color: var(--kind-color);
 
     &[data-kind="audio"] {
-      --kind: var(--kind-audio);
+      --kind-color: var(--kind-audio);
     }
 
     &[data-kind="video"] {
-      --kind: var(--kind-video);
+      --kind-color: var(--kind-video);
 
-      inset-block-start: var(--video-row);
+      inset-block-start: var(--video-row-top);
     }
   }
 
   /* A photo (or any file at one moment) as a small diamond. */
   .momentMark {
-    --at: 0%;
+    --axis-fraction: 0%;
 
     position: absolute;
-    inset-block-start: var(--moment-row);
-    inset-inline-start: var(--at);
+    inset-block-start: var(--moment-row-top);
+    inset-inline-start: var(--axis-fraction);
     inline-size: var(--moment-mark-size);
     block-size: var(--moment-mark-size);
     background-color: var(--kind-photo);
@@ -110,15 +110,15 @@
     translate: -50% 0;
   }
 
-  /* The frame around the part the tracks show; the controller writes `--viewport-start` and `--viewport-length`. */
+  /* The frame around the part the tracks show; the controller writes `--viewport-start-axis-fraction` and `--viewport-length-axis-fraction`. */
   .frame {
-    --viewport-start: 0%;
-    --viewport-length: 100%;
+    --viewport-start-axis-fraction: 0%;
+    --viewport-length-axis-fraction: 100%;
 
     position: absolute;
     inset-block: calc(-1 * var(--hairline));
-    inset-inline-start: var(--viewport-start);
-    inline-size: var(--viewport-length);
+    inset-inline-start: var(--viewport-start-axis-fraction);
+    inline-size: var(--viewport-length-axis-fraction);
     border: var(--frame-line-width) solid var(--ink-2);
     border-radius: var(--radius-row);
     background-color: color-mix(in oklch, var(--ink) 5%, transparent);

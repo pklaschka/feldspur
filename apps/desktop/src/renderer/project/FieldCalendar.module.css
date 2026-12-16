@@ -26,8 +26,8 @@
     --day-width: 13rem;
     --facts-width: 15rem;
 
-    /* Where the pointer is, as a share of the axis; set by the script while a track is hovered (`data-hover`). */
-    --at: 0%;
+    /* Where the pointer is, as a percentage of the axis; set by the script while a track is hovered (`data-hover`). */
+    --pointer-axis-percent: 0%;
 
     display: grid;
     grid-template-columns: [tick] auto [day track facts] minmax(0, 1fr);
@@ -61,11 +61,11 @@
 
   /* Centred on its place; at the edges flush with the track, so the hour does not stick out of the sheet. */
   .hour {
-    /* Where the hour stands, as a share of the axis; set by the script. */
-    --tick: 0%;
+    /* Where the hour stands, as a percentage of the axis; set by the script. */
+    --hour-axis-percent: 0%;
 
     position: absolute;
-    inset-inline-start: var(--tick);
+    inset-inline-start: var(--hour-axis-percent);
     color: var(--muted);
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
@@ -83,13 +83,13 @@
   /* The clock time under the pointer; its text is set by the script. */
   .pointerLabel {
     /* The label is one line this high and stands a little above the hours, over their labels. */
-    --line: 20px;
-    --lift: 2px;
+    --label-line-height: 20px;
+    --label-lift: 2px;
 
     display: none;
     position: absolute;
-    inset-block-start: calc(-1 * var(--lift));
-    inset-inline-start: var(--at);
+    inset-block-start: calc(-1 * var(--label-lift));
+    inset-inline-start: var(--pointer-axis-percent);
     border-radius: var(--radius-row);
     padding-inline: var(--space-1);
     background-color: var(--ink);
@@ -97,7 +97,7 @@
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
     font-weight: var(--weight-strong);
-    line-height: var(--line);
+    line-height: var(--label-line-height);
     translate: -50%;
 
     .days[data-hover] & {
@@ -107,7 +107,7 @@
 
   /* The line under the pointer in every track (`CalendarRow.tsx`), at the same place as the clock time above. */
   .days [data-pointer] {
-    inset-inline-start: var(--at);
+    inset-inline-start: var(--pointer-axis-percent);
   }
 
   .days[data-hover] [data-pointer] {

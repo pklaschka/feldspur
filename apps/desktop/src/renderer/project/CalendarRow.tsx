@@ -79,18 +79,18 @@ interface RowProps {
   chosen: boolean;
   /** Sets or removes the tick. */
   onToggle: (chosen: boolean) => void;
-  /** Opens the session's timeline at a time as the timeline counts it (local ms); `undefined` just opens it. */
+  /** Opens the session's timeline at a point in session time (`PlainDateTimeMs`); `undefined` just opens it. */
   onOpenAt: (plainDateTimeMs: PlainDateTimeMs | undefined) => void;
   /**
-   * Called as the pointer moves over the track, with the share of the axis under it: 0 at the left edge, 1 at the
+   * Called as the pointer moves over the track, with the fraction of the axis under it: 0 at the left edge, 1 at the
    * right. `null` when it leaves. The list draws one line through all rows from it (`showHoverAt` in `FieldCalendar`).
    */
-  onHover: (share: number | null) => void;
+  onHover: (axisFraction: number | null) => void;
 }
 
 /**
  * The track of a session: a button over the whole width of the axis. Behind the marks a thin line for every hour of
- * `axis.ticks`, on top the line of the pointer (placed by the variable `--at` that the list sets). A click opens the
+ * `axis.ticks`, on top the line of the pointer (placed by the variable `--pointer-axis-percent` that the list sets). A click opens the
  * timeline at the time of day under the pointer (`getPlainDateTimeMsAt`); from the keyboard, which has no place, at the first mark.
  *
  * @param props.label Date and name of the session, for the button's name.
@@ -98,8 +98,8 @@ interface RowProps {
 function Track(props: RowProps & { label: string }) {
   const { t } = useLingui();
   const { session, axis, chosen, label } = props;
-  // Where in the track the pointer is, as a share of its width (0 to 1); `null` while the track has no width.
-  const getShare = (event: MouseEvent<HTMLElement>) => {
+  // Where in the track the pointer is, as a fraction of the axis (0 to 1); `null` while the track has no width.
+  const getPointerAxisFraction = (event: MouseEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     return box.width > 0 ? Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) : null;
   };
@@ -109,9 +109,9 @@ function Track(props: RowProps & { label: string }) {
       className={styles.track}
       // A click made with the keyboard has no place in the track (`detail` 0).
       onClick={(event) =>
-        props.onOpenAt(getPlainDateTimeMsAt(session, axis, event.detail === 0 ? null : getShare(event)))
+        props.onOpenAt(getPlainDateTimeMsAt(session, axis, event.detail === 0 ? null : getPointerAxisFraction(event)))
       }
-      onMouseMove={(event) => props.onHover(getShare(event))}
+      onMouseMove={(event) => props.onHover(getPointerAxisFraction(event))}
       onMouseLeave={() => props.onHover(null)}
       aria-label={
         session.marks.length === 0
@@ -131,7 +131,7 @@ function Track(props: RowProps & { label: string }) {
           key={tick}
           aria-hidden="true"
           className={styles.hour}
-          style={toCSSVars({ tick: `${getAxisPercent(axis, tick)}%` })}
+          style={toCSSVars({ "hour-axis-percent": `${getAxisPercent(axis, tick)}%` })}
         />
       ))}
       {/* Only the marks fade when the session does not count; text keeps its contrast. */}
@@ -149,20 +149,27 @@ function Track(props: RowProps & { label: string }) {
 }
 
 /**
- * The marks of a session at their places in the track. A bar (audio, video) runs from the share of the axis where it
+ * The marks of a session at their places in the track. A bar (audio, video) runs from the percentage of the axis where it
  * starts to the one where it ends; a point in time (photo, diary entry) has only a start. Lane, least width and
  * centring are decided in `CalendarMarkSign.module.css`.
  */
 function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   const { session, axis } = props;
   return session.marks.map((calendarMark, index) => {
-    const from = getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.fromPlainDateTimeMs));
-    const lasts = calendarMark.kind === "audio" || calendarMark.kind === "video";
-    const to = lasts
+    const startAxisPercent = getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.fromPlainDateTimeMs));
+    const isRecording = calendarMark.kind === "audio" || calendarMark.kind === "video";
+    const endAxisPercent = isRecording
       ? getAxisPercent(axis, getFromDayStartMs(session.date, calendarMark.toPlainDateTimeMs))
       : undefined;
     // Marks have no identity of their own; the list is drawn anew as a whole.
-    return <CalendarMarkSign key={index} kind={calendarMark.kind} from={from} to={to} />;
+    return (
+      <CalendarMarkSign
+        key={index}
+        kind={calendarMark.kind}
+        startAxisPercent={startAxisPercent}
+        endAxisPercent={endAxisPercent}
+      />
+    );
   });
 }
 

@@ -28,11 +28,11 @@
      * Out of sight until focused, as `[data-visually-hidden]` in base.css: the smallest box screen readers still read.
      */
     &:not(:focus) {
-      --speck: 1px;
+      --speck-size: 1px;
 
-      inline-size: var(--speck);
-      block-size: var(--speck);
-      margin: calc(-1 * var(--speck));
+      inline-size: var(--speck-size);
+      block-size: var(--speck-size);
+      margin: calc(-1 * var(--speck-size));
       padding: 0;
       overflow: hidden;
       clip-path: inset(50%);

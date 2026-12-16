@@ -71,15 +71,22 @@ export function getAxisPercent(axis: Axis, fromDayStartMs: number): number {
 /**
  * The point on the timeline (`PlainDateTimeMs`) a click into its track means.
  *
- * @param share Where in the track the click landed, 0 (left edge) to 1; `null` for the keyboard, which has no place.
+ * @param axisFraction Where in the track the click landed, as a fraction of the axis: 0 at its left edge, 1 at its right
+ *   edge; `null` for the keyboard, which has no place.
  * @returns The point as the timeline counts it (`PlainDateTimeMs`: date and time of day); for the keyboard the
  *   session's first mark, and
  *   `undefined` when there is none.
  */
-export function getPlainDateTimeMsAt(session: OverviewSession, axis: Axis, share: number | null): number | undefined {
-  if (share !== null)
+export function getPlainDateTimeMsAt(
+  session: OverviewSession,
+  axis: Axis,
+  axisFraction: number | null,
+): number | undefined {
+  if (axisFraction !== null)
     return (
-      getDayStart(session.date) + axis.startFromDayStartMs + share * (axis.endFromDayStartMs - axis.startFromDayStartMs)
+      getDayStart(session.date) +
+      axis.startFromDayStartMs +
+      axisFraction * (axis.endFromDayStartMs - axis.startFromDayStartMs)
     );
   const first = Math.min(...session.marks.map((mark) => mark.fromPlainDateTimeMs));
   return Number.isFinite(first) ? first : undefined;

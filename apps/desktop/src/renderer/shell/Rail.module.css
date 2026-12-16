@@ -6,12 +6,12 @@
   .rail {
     /* The mark of the app at the top, and the room above and below an entry: less than a step of the grid, so many
        sessions fit. */
-    --brand: 24px;
+    --brand-size: 24px;
     --entry-padding: 6px;
     /* A pixel between two entries, so their grounds on hover do not touch. */
     --entry-gap: 1px;
     /* Room at the end of a session's row, for its menu button. */
-    --menu-room: 36px;
+    --menu-button-width: 36px;
 
     display: flex;
     flex: none;
@@ -46,8 +46,8 @@
     font-weight: var(--weight-strong);
 
     & > img {
-      inline-size: var(--brand);
-      block-size: var(--brand);
+      inline-size: var(--brand-size);
+      block-size: var(--brand-size);
     }
   }
 
@@ -102,7 +102,7 @@
 
     /* Room for the menu of the session at the end of its row. */
     & .entry {
-      padding-inline-end: var(--menu-room);
+      padding-inline-end: var(--menu-button-width);
     }
   }
 

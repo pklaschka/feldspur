@@ -1,61 +1,61 @@
 /*
  * A bar for audio and video, a diamond for photos, a stroke for the diary: the shape tells the kinds apart, the
- * colour only supports it. In a track the script only says where on the axis a sign belongs (`--from`, `--to`); lane,
+ * colour only supports it. In a track the script only says where on the axis a sign belongs (`--start-axis-percent`, `--end-axis-percent`); lane,
  * least width and centring are decided here. In the legend the sign stands in the text line.
  */
 @layer app {
   .calendarMarkSign {
-    /* Where on the axis, as shares of the track; set by the script. Without them a sign is a point at the start. */
-    --from: 0%;
-    --to: var(--from);
+    /* Where on the axis, as percentages of the axis; set by the script. Without them a sign is a point at the start. */
+    --start-axis-percent: 0%;
+    --end-axis-percent: var(--start-axis-percent);
     /* The lanes, from top to bottom in the order of the legend, so the kinds never cover each other: the first starts
-       this far below the track's upper edge, each next one a step lower. `--lane` counts them from 0. */
-    --lane: 0;
-    --lane-first: 6px;
+       this far below the track's upper edge, each next one a step lower. `--lane-index` counts them from 0. */
+    --lane-index: 0;
+    --first-lane-top: 6px;
     --lane-step: 10px;
-    --top: calc(var(--lane-first) + var(--lane) * var(--lane-step));
+    --lane-top: calc(var(--first-lane-top) + var(--lane-index) * var(--lane-step));
     /* The shapes: a bar this thick and at least this long (so a short recording stays visible), a diamond (a square
        turned), a stroke; in the legend a bar this long. */
-    --bar: 6px;
-    --bar-min: 3px;
-    --diamond: 7px;
+    --bar-thickness: 6px;
+    --bar-min-length: 3px;
+    --diamond-size: 7px;
     --stroke-width: 2px;
     --stroke-height: 9px;
     --legend-bar: 16px;
 
     position: absolute;
-    inset-block-start: var(--top);
-    inset-inline-start: var(--from);
-    inline-size: max(var(--bar-min), var(--to) - var(--from));
-    block-size: var(--bar);
+    inset-block-start: var(--lane-top);
+    inset-inline-start: var(--start-axis-percent);
+    inline-size: max(var(--bar-min-length), var(--end-axis-percent) - var(--start-axis-percent));
+    block-size: var(--bar-thickness);
     border-radius: var(--radius-round);
     background-color: var(--kind-audio);
 
     &[data-kind="video"] {
-      --lane: 1;
+      --lane-index: 1;
 
       background-color: var(--kind-video);
     }
 
     /* A point in time is centred on its place: it starts half its own width earlier. */
     &[data-kind="photo"] {
-      --lane: 2;
+      --lane-index: 2;
 
-      inset-inline-start: calc(var(--from) - var(--diamond) / 2);
-      inline-size: var(--diamond);
-      block-size: var(--diamond);
+      inset-inline-start: calc(var(--start-axis-percent) - var(--diamond-size) / 2);
+      inline-size: var(--diamond-size);
+      block-size: var(--diamond-size);
       border-radius: 0;
       background-color: var(--kind-photo);
       rotate: 45deg;
     }
 
     &[data-kind="diary"] {
-      --lane: 3;
+      --lane-index: 3;
       /* The stroke is taller than its lane and starts this much higher, so it sits in the lane's middle. */
-      --raise: var(--hairline);
+      --stroke-raise: var(--hairline);
 
-      inset-block-start: calc(var(--top) - var(--raise));
-      inset-inline-start: calc(var(--from) - var(--stroke-width) / 2);
+      inset-block-start: calc(var(--lane-top) - var(--stroke-raise));
+      inset-inline-start: calc(var(--start-axis-percent) - var(--stroke-width) / 2);
       inline-size: var(--stroke-width);
       block-size: var(--stroke-height);
       border-radius: 0;

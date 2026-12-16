@@ -28,7 +28,10 @@ export function EpisodeTrackItem(props: EpisodeTrackItemProps) {
       role="group"
       className={styles.episodeTrackItem}
       data-moving={isMoving || undefined}
-      style={toCSSVars({ start: formatPercent(startAxisFraction), length: formatPercent(lengthAxisFraction) })}
+      style={toCSSVars({
+        "start-axis-fraction": formatPercent(startAxisFraction),
+        "length-axis-fraction": formatPercent(lengthAxisFraction),
+      })}
       aria-label={t({
         comment:
           "Read out for an episode on the time axis; {index}: its number; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm",

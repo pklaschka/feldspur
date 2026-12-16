@@ -20,7 +20,7 @@ export function PlacementChangeLabel({ axisFraction, placementChangeDurationMs }
   const { t, i18n } = useLingui();
   const placementChangeDuration = formatDurationWithUnit(placementChangeDurationMs, i18n);
   return (
-    <span className={styles.placementChangeLabel} style={toCSSVars({ at: formatPercent(axisFraction) })}>
+    <span className={styles.placementChangeLabel} style={toCSSVars({ "axis-fraction": formatPercent(axisFraction) })}>
       {placementChangeDurationMs > 0
         ? t({
             comment:

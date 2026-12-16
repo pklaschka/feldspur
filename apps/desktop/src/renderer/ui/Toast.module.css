@@ -10,14 +10,14 @@
   .region {
     /* The messages are at most this wide, and keep this much room to the edges of their place. */
     --max-width: 52rem;
-    --edge: var(--space-4);
+    --window-gap: var(--space-4);
     /* The underline of a word that is a button stands a little below the letters. */
     --underline-offset: 3px;
 
     inset-block: anchor(--toast-place start, var(--space-6)) auto;
     inset-inline: anchor(--toast-place start, 0) anchor(--toast-place end, 0);
     inline-size: fit-content;
-    max-inline-size: min(var(--max-width), calc(anchor-size(--toast-place inline, 100vw) - 2 * var(--edge)));
+    max-inline-size: min(var(--max-width), calc(anchor-size(--toast-place inline, 100vw) - 2 * var(--window-gap)));
     margin-block: var(--space-2) 0;
     margin-inline: auto;
     border: 0;

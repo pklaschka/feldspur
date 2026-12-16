@@ -54,12 +54,12 @@
 
   /* The line of a full hour. */
   .hour {
-    /* Where the hour stands, as a share of the axis; set by the script. */
-    --tick: 0%;
+    /* Where the hour stands, as a percentage of the axis; set by the script. */
+    --hour-axis-percent: 0%;
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--tick);
+    inset-inline-start: var(--hour-axis-percent);
     inline-size: var(--hairline);
     background-color: var(--line);
   }
