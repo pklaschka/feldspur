@@ -71,7 +71,7 @@ function measureBrightnessAt(file: string, at: number): number {
     "-",
   ]);
   const last = raw.subarray(raw.length - 256);
-  return last.reduce((a, b) => a + b, 0) / last.length;
+  return last.reduce((byteSum, byte) => byteSum + byte, 0) / last.length;
 }
 
 describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
@@ -122,7 +122,7 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
     const expected = shots.map((shot) =>
       shot.videos.length ? shot.endFrame - shot.startFrame : Math.ceil((shot.endFrame - shot.startFrame) / FPS),
     );
-    expect(frames.length).toBe(expected.reduce((a, b) => a + b, 0));
+    expect(frames.length).toBe(expected.reduce((frameSum, frameCount) => frameSum + frameCount, 0));
     // Then: every shot begins exactly on the frame at its position, the stills follow at one-second intervals
     let callCount = 0;
     for (const [index, shot] of shots.entries()) {

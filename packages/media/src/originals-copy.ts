@@ -270,7 +270,7 @@ export async function verifyFolder(
     const stats = await stat(join(dir, ...entry.path.split("/"))).catch(() => null);
     if (stats?.isFile()) sizes.set(entry.path, stats.size);
   }
-  const total = [...sizes.values()].reduce((a, b) => a + b, 0);
+  const total = [...sizes.values()].reduce((byteSum, size) => byteSum + size, 0);
   let done = 0;
   options.onProgress?.(0, total);
   for (const entry of entries) {

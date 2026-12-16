@@ -267,7 +267,12 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   die Definition? Das gilt auch für CSS-Variablen (`--picture-width` statt `--picture`, `--row-height` statt `--row`,
   `--session-transcript-card-color` statt `--st-card`), Platzhalter in
   übersetzten Texten (`{beforeTime}` statt `{aAt}`), Zustände (`typedTime`/`plainTimeString` statt `clock`/`time`) und
-  Einzelbuchstaben (nur in sehr kurzen Rückrufen wie `(a, b) => …` beim Sortieren). (#311, Stufe 2.5, #345, #347, #359)
+  Einzelbuchstaben (nur in sehr kurzen Rückrufen wie `(a, b) => …` beim Sortieren). Einzelbuchstaben prüft
+  `feldspur/no-single-letter-names` im ganzen Code; erlaubt bleiben `(a, b)` in einer Vergleichsfunktion zum Sortieren
+  (an `sort`/`toSorted` oder `compare…`), `i`/`j` als Zähler einer `for`-Schleife, `x`/`y` aus Koordinaten
+  (`{ x, y }`), `_` für einen nicht genutzten Parameter, `t` aus `useLingui()`, die Fehlertabelle
+  `E = defineErrors(…)` und Typparameter (`T`). Eine Summe in `reduce` heißt nach dem, was sie zählt (`byteSum`). (#311,
+  Stufe 2.5, #345, #347, #359)
 - **Klassen und IDs nennen das Ding, nicht einen Oberbegriff.** Eine Zeile des Einsatztranskripts heißt
   `transcript-line`, nicht `entry`; ihr Zeitknopf `line-time-button`, nicht `entry-time`. „keys“ sind keine
   Tastenkürzel (`keyboard-shortcuts`), „sound“ ist nicht die „Erweiterte Tonspurkontrolle“ (`track-control`), und zwei

@@ -202,7 +202,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   function showFilterState() {
     const uncheckedBoxes = [...getElement("chips").querySelectorAll<HTMLInputElement>("input:not(:checked)")];
-    const hiddenCount = uncheckedBoxes.reduce((a, b) => a + Number(b.dataset.n), 0);
+    const hiddenCount = uncheckedBoxes.reduce(
+      (hiddenSum, uncheckedBox) => hiddenSum + Number(uncheckedBox.dataset.n),
+      0,
+    );
     getElement("hidden-count").hidden = getElement("filtered").hidden = !uncheckedBoxes.length;
     getElement("hidden-count").textContent = `−${hiddenCount}`;
     getElement("filtered-text").textContent = `${hiddenCount} Zeilen sind ausgeblendet.`;

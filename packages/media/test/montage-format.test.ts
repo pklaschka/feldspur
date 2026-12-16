@@ -112,7 +112,7 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       const expected = shots.map((shot) =>
         shot.videos.length ? shot.endFrame - shot.startFrame : Math.ceil((shot.endFrame - shot.startFrame) / frames),
       );
-      expect(probed.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
+      expect(probed.frames.length).toBe(expected.reduce((frameSum, frameCount) => frameSum + frameCount, 0));
       let callCount = 0;
       for (const [index, shot] of shots.entries()) {
         for (let frameIndex = 0; frameIndex < expected[index]!; frameIndex++)

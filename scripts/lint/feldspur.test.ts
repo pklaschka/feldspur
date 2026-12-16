@@ -11,14 +11,14 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { boundaryProblem, classesOf, moduleOf } from "./feldspur.mjs";
 
-const R = "/repo/apps/desktop/src/renderer";
+const RENDERER = "/repo/apps/desktop/src/renderer";
 
 describe("Module boundaries", () => {
   it.each`
-    file                              | module
-    ${`${R}/rooms/material/Room.tsx`} | ${"rooms/material"}
-    ${`${R}/shell/App.tsx`}           | ${"shell"}
-    ${`${R}/main.tsx`}                | ${""}
+    file                                     | module
+    ${`${RENDERER}/rooms/material/Room.tsx`} | ${"rooms/material"}
+    ${`${RENDERER}/shell/App.tsx`}           | ${"shell"}
+    ${`${RENDERER}/main.tsx`}                | ${""}
   `("$file belongs to “$module”", ({ file, module }) => {
     expect(moduleOf(file)?.name).toBe(module);
   });
@@ -28,20 +28,20 @@ describe("Module boundaries", () => {
   });
 
   it.each`
-    scenario                                            | file                              | imported                        | message
-    ${"room imports building block via the door"}       | ${`${R}/rooms/material/Room.tsx`} | ${"../../ui/index.ts"}          | ${null}
-    ${"room imports its own file"}                      | ${`${R}/rooms/material/Room.tsx`} | ${"./store.ts"}                 | ${null}
-    ${"room imports another room"}                      | ${`${R}/rooms/material/Room.tsx`} | ${"../timeline/index.ts"}       | ${/Rooms do not know each other/}
-    ${"room imports building block past the door"}      | ${`${R}/rooms/material/Room.tsx`} | ${"../../ui/Placeholder.tsx"}   | ${/imported past its door/}
-    ${"building block imports the seam to the outside"} | ${`${R}/ui/Button.tsx`}           | ${"../platform/index.ts"}       | ${/run in one direction only/}
-    ${"room imports the shell"}                         | ${`${R}/rooms/material/Room.tsx`} | ${"../../shell/index.ts"}       | ${/run in one direction only/}
-    ${"shell imports room via the door"}                | ${`${R}/shell/rooms.ts`}          | ${"../rooms/material/index.ts"} | ${null}
-    ${"entry point imports shell via the door"}         | ${`${R}/main.tsx`}                | ${"./shell/index.ts"}           | ${null}
-    ${"entry point reaches into the shell"}             | ${`${R}/main.tsx`}                | ${"./shell/App.tsx"}            | ${/imported past its door/}
-    ${"room imports error message via the door"}        | ${`${R}/rooms/material/Room.tsx`} | ${"../../errors/index.ts"}      | ${null}
-    ${"building block imports error message"}           | ${`${R}/ui/Button.tsx`}           | ${"../errors/index.ts"}         | ${/run in one direction only/}
-    ${"package from outside"}                           | ${`${R}/ui/Button.tsx`}           | ${"react"}                      | ${null}
-    ${"shared types of the app"}                        | ${`${R}/platform/platform.ts`}    | ${"../../shared/api.ts"}        | ${null}
+    scenario                                            | file                                     | imported                        | message
+    ${"room imports building block via the door"}       | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../ui/index.ts"}          | ${null}
+    ${"room imports its own file"}                      | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"./store.ts"}                 | ${null}
+    ${"room imports another room"}                      | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../timeline/index.ts"}       | ${/Rooms do not know each other/}
+    ${"room imports building block past the door"}      | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../ui/Placeholder.tsx"}   | ${/imported past its door/}
+    ${"building block imports the seam to the outside"} | ${`${RENDERER}/ui/Button.tsx`}           | ${"../platform/index.ts"}       | ${/run in one direction only/}
+    ${"room imports the shell"}                         | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../shell/index.ts"}       | ${/run in one direction only/}
+    ${"shell imports room via the door"}                | ${`${RENDERER}/shell/rooms.ts`}          | ${"../rooms/material/index.ts"} | ${null}
+    ${"entry point imports shell via the door"}         | ${`${RENDERER}/main.tsx`}                | ${"./shell/index.ts"}           | ${null}
+    ${"entry point reaches into the shell"}             | ${`${RENDERER}/main.tsx`}                | ${"./shell/App.tsx"}            | ${/imported past its door/}
+    ${"room imports error message via the door"}        | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../errors/index.ts"}      | ${null}
+    ${"building block imports error message"}           | ${`${RENDERER}/ui/Button.tsx`}           | ${"../errors/index.ts"}         | ${/run in one direction only/}
+    ${"package from outside"}                           | ${`${RENDERER}/ui/Button.tsx`}           | ${"react"}                      | ${null}
+    ${"shared types of the app"}                        | ${`${RENDERER}/platform/platform.ts`}    | ${"../../shared/api.ts"}        | ${null}
   `("$scenario", ({ file, imported, message }) => {
     const problem = boundaryProblem(file, imported);
     if (message === null) expect(problem).toBeNull();
@@ -72,8 +72,12 @@ describe("Run in Oxlint", () => {
   let dir: string;
   let output: string;
 
-  const createLongBody = (n: number) => Array.from({ length: n }, (_, i) => `  void ${i};`).join("\n");
-  const big = Array.from({ length: 7 }, (_, i) => `export const a${i} = () => {\n${createLongBody(50)}\n};\n`).join("");
+  const createLongBody = (lineCount: number) =>
+    Array.from({ length: lineCount }, (_, lineIndex) => `  void ${lineIndex};`).join("\n");
+  const big = Array.from(
+    { length: 7 },
+    (_, functionIndex) => `export const a${functionIndex} = () => {\n${createLongBody(50)}\n};\n`,
+  ).join("");
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-lint-"));
@@ -106,6 +110,39 @@ describe("Run in Oxlint", () => {
       "ui/Flags.tsx": `export const A = (p: { on: boolean }) => <p data-hidden="" data-on={p.on ? "" : undefined} data-x={p.on || undefined} data-y />;\n`,
       "ui/keys-named.ts": `declare const RUN: string[];\ndeclare const RUN_KEY: string[];\ndeclare const runKey: () => string[];\ndeclare const query: { queryKey: string[] };\nexport const a = { mutationKey: RUN };\nexport const b = { mutationKey: RUN_KEY, queryKey: runKey() };\nexport const c = { queryKey: query.queryKey };\n`,
       "ui/Borrowed.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
+      // Allowed: comparator (a, b), for counter i, coordinates { x, y }, `_`, `t` from useLingui, the error table E,
+      // a type parameter and a library name imported as it is. Reported: s, the reducer's a and b, n, k, e, v and q.
+      "ui/names.ts": `import { useLingui } from "@lingui/react/macro";
+import { z } from "zod";
+import * as q from "node:path";
+declare const defineErrors: (module: string, errors: object) => object;
+declare const list: { id: string; x: number; y: number }[];
+const E = defineErrors("ui/names", {});
+export const sorted = list.toSorted((a, b) => a.id.localeCompare(b.id));
+export const compareIds = (a: string, b: string) => a.localeCompare(b);
+export const ids = list.map((s) => s.id);
+export const total = list.reduce((a, b) => a + b.x, 0);
+export const sums = list.map(({ x, y }) => x + y);
+export const indexes = list.map((_, index) => index);
+export const getFirst = <T,>(items: T[]) => items[0];
+export function count(n: number) {
+  let found = 0;
+  for (let i = 0; i < n; i++) found += i;
+  for (const k of ids) found += k.length;
+  try {
+    found++;
+  } catch (e) {
+    void e;
+  }
+  return found;
+}
+export function useTitle() {
+  const { t } = useLingui();
+  return t;
+}
+export type Handler = (v: string) => void;
+export const used = [E, z, q];
+`,
       "ui/file.ts": big,
       "ui/file-justified.ts": `// long-file: example data that belongs together
 ${big}`,
@@ -133,6 +170,7 @@ ${big}`,
       "export-docs",
       "english-code",
       "key-names",
+      "no-single-letter-names",
     ];
     writeFileSync(
       join(dir, "lint.json"),
@@ -168,34 +206,35 @@ ${big}`,
     ).length;
 
   it.each`
-    file                   | rule                    | hits
-    ${"across.ts"}         | ${"module-boundaries"}  | ${1}
-    ${"bridge.ts"}         | ${"no-bridge"}          | ${1}
-    ${"date.ts"}           | ${"no-date"}            | ${1}
-    ${"color.ts"}          | ${"no-raw-color"}       | ${1}
-    ${"motion.ts"}         | ${"no-raw-motion"}      | ${2}
-    ${"text.tsx"}          | ${"no-fixed-text"}      | ${2}
-    ${"keys.ts"}           | ${"library-homes"}      | ${3}
-    ${"binding.ts"}        | ${"library-homes"}      | ${0}
-    ${"store.ts"}          | ${"library-homes"}      | ${0}
-    ${"state.tsx"}         | ${"module-boundaries"}  | ${0}
-    ${"state.tsx"}         | ${"no-fixed-text"}      | ${0}
-    ${"Styled.tsx"}        | ${"css-module-classes"} | ${3}
-    ${"Fine.tsx"}          | ${"css-module-classes"} | ${0}
-    ${"Borrowed.tsx"}      | ${"css-module-classes"} | ${1}
-    ${"Loose.tsx"}         | ${"css-module-classes"} | ${1}
-    ${"union.ts"}          | ${"enum-from-list"}     | ${2}
-    ${"Flags.tsx"}         | ${"data-flags"}         | ${2}
-    ${"gallery.ts"}        | ${"module-boundaries"}  | ${1}
-    ${"error.ts"}          | ${"no-plain-error"}     | ${2}
-    ${"channel.ts"}        | ${"ipc-through-handle"} | ${1}
-    ${"export.ts"}         | ${"export-docs"}        | ${2}
-    ${"german.ts"}         | ${"english-code"}       | ${2}
-    ${"keys-named.ts"}     | ${"key-names"}          | ${1}
-    ${"long.ts"}           | ${"max-function-lines"} | ${1}
-    ${"long-justified.ts"} | ${"max-function-lines"} | ${0}
-    ${"file.ts"}           | ${"max-lines"}          | ${1}
-    ${"file-justified.ts"} | ${"max-lines"}          | ${0}
+    file                   | rule                        | hits
+    ${"across.ts"}         | ${"module-boundaries"}      | ${1}
+    ${"bridge.ts"}         | ${"no-bridge"}              | ${1}
+    ${"date.ts"}           | ${"no-date"}                | ${1}
+    ${"color.ts"}          | ${"no-raw-color"}           | ${1}
+    ${"motion.ts"}         | ${"no-raw-motion"}          | ${2}
+    ${"text.tsx"}          | ${"no-fixed-text"}          | ${2}
+    ${"keys.ts"}           | ${"library-homes"}          | ${3}
+    ${"binding.ts"}        | ${"library-homes"}          | ${0}
+    ${"store.ts"}          | ${"library-homes"}          | ${0}
+    ${"state.tsx"}         | ${"module-boundaries"}      | ${0}
+    ${"state.tsx"}         | ${"no-fixed-text"}          | ${0}
+    ${"Styled.tsx"}        | ${"css-module-classes"}     | ${3}
+    ${"Fine.tsx"}          | ${"css-module-classes"}     | ${0}
+    ${"Borrowed.tsx"}      | ${"css-module-classes"}     | ${1}
+    ${"Loose.tsx"}         | ${"css-module-classes"}     | ${1}
+    ${"union.ts"}          | ${"enum-from-list"}         | ${2}
+    ${"Flags.tsx"}         | ${"data-flags"}             | ${2}
+    ${"gallery.ts"}        | ${"module-boundaries"}      | ${1}
+    ${"error.ts"}          | ${"no-plain-error"}         | ${2}
+    ${"channel.ts"}        | ${"ipc-through-handle"}     | ${1}
+    ${"export.ts"}         | ${"export-docs"}            | ${2}
+    ${"german.ts"}         | ${"english-code"}           | ${2}
+    ${"keys-named.ts"}     | ${"key-names"}              | ${1}
+    ${"names.ts"}          | ${"no-single-letter-names"} | ${8}
+    ${"long.ts"}           | ${"max-function-lines"}     | ${1}
+    ${"long-justified.ts"} | ${"max-function-lines"}     | ${0}
+    ${"file.ts"}           | ${"max-lines"}              | ${1}
+    ${"file-justified.ts"} | ${"max-lines"}              | ${0}
   `("$file: $rule fires $hits times", ({ file, rule, hits: expected }) => {
     expect(findHits(file, rule), output).toBe(expected);
   });

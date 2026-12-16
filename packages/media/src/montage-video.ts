@@ -237,7 +237,7 @@ export function estimateMontageBytes(
   const tracks = [...perDevice.values()];
   return {
     video: Math.round(video),
-    deviceTracks: tracks.length >= 2 ? Math.round(tracks.reduce((a, b) => a + b, 0)) : 0,
+    deviceTracks: tracks.length >= 2 ? Math.round(tracks.reduce((byteSum, trackBytes) => byteSum + trackBytes, 0)) : 0,
   };
 }
 

@@ -4,7 +4,8 @@
  * one
  * bridge to the main process, Temporal instead of Date, guideline lengths, colours only via variables and libraries in
  * their place.
- * Two rules apply to the app's whole code: errors with a code instead of `new Error`, and IPC only via `handle`.
+ * Some rules apply to the app's whole code: errors with a code instead of `new Error`, IPC only via `handle`, code in
+ * English and names that say what something is (no single letters).
  *
  * Every message names its reason and, where there is a justified exception, the way to it. The
  * rules are explained in `apps/desktop/src/renderer/README.md`, tested in `scripts/lint/feldspur.test.ts`.
@@ -567,6 +568,100 @@ const rules = {
         JSXAttribute(node) {
           if (!TEXT_ATTRIBUTES.has(node.name.name) || node.value?.type !== "Literal") return;
           if (hasWords(node.value.value)) context.report({ node: node.value, message });
+        },
+      };
+    },
+  },
+
+  "no-single-letter-names": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const report = (identifier) =>
+        context.report({
+          node: identifier,
+          message: `\`${identifier.name}\` does not say what it is. A name says what something is at the place where it is used (AGENTS.md, “Namen sagen, was etwas ist”): name it after its type or role there (\`source\`, \`device\`, \`entry\`, \`index\`, \`error\` …). Single letters stay only for \`(a, b)\` in a sort comparator, \`i\`/\`j\` as counters of a \`for\` loop, \`x\`/\`y\` taken from coordinates, \`_\` for an ignored parameter, \`t\` from \`useLingui()\` and the error table \`E = defineErrors(…)\`.`,
+        });
+      /** Checks every name a pattern declares (`[key, value]`, `{ id, ...rest }`) unless `isAllowed` lets it stay. */
+      const checkPattern = (pattern, isAllowed) => {
+        if (!pattern) return;
+        if (pattern.type === "Identifier") {
+          if (pattern.name.length === 1 && pattern.name !== "_" && !isAllowed(pattern)) report(pattern);
+        } else if (pattern.type === "ObjectPattern") {
+          for (const property of pattern.properties)
+            checkPattern(property.type === "RestElement" ? property.argument : property.value, isAllowed);
+        } else if (pattern.type === "ArrayPattern") {
+          for (const element of pattern.elements) checkPattern(element, isAllowed);
+        } else if (pattern.type === "RestElement") checkPattern(pattern.argument, isAllowed);
+        else if (pattern.type === "AssignmentPattern") checkPattern(pattern.left, isAllowed);
+        else if (pattern.type === "TSParameterProperty") checkPattern(pattern.parameter, isAllowed);
+      };
+      /** `{ x }` or `{ y }`: the coordinate keeps the name of its property. */
+      const isCoordinate = (identifier) =>
+        (identifier.name === "x" || identifier.name === "y") &&
+        identifier.parent?.type === "Property" &&
+        identifier.parent.shorthand;
+      /** `const { t } = useLingui()`. */
+      const isLinguiT = (identifier, declarator) =>
+        identifier.name === "t" &&
+        identifier.parent?.type === "Property" &&
+        identifier.parent.shorthand &&
+        declarator?.init?.type === "CallExpression" &&
+        declarator.init.callee.name === "useLingui";
+      /** A function with exactly the parameters `(a, b)` that sorts: passed to `sort`/`toSorted` or named `compare…`. */
+      const isComparator = (fn) => {
+        const names = fn.params.map((param) => param.name);
+        if (names.length !== 2 || names[0] !== "a" || names[1] !== "b") return false;
+        const { parent } = fn;
+        if (parent?.type === "CallExpression" && parent.arguments.includes(fn))
+          return ["sort", "toSorted"].includes(parent.callee.property?.name);
+        const name = fn.id?.name ?? (parent?.type === "VariableDeclarator" ? parent.id.name : "");
+        return (name ?? "").startsWith("compare");
+      };
+      const checkVariable = (node) => {
+        const inForHead = node.parent?.parent?.type === "ForStatement" && node.parent.parent.init === node.parent;
+        const isErrorTable =
+          node.id.name === "E" && node.init?.type === "CallExpression" && node.init.callee.name === "defineErrors";
+        checkPattern(
+          node.id,
+          (identifier) =>
+            isErrorTable ||
+            isCoordinate(identifier) ||
+            isLinguiT(identifier, node) ||
+            (inForHead && (identifier.name === "i" || identifier.name === "j")),
+        );
+      };
+      const checkFunction = (node) => {
+        if (node.id) checkPattern(node.id, () => false);
+        const comparator = isComparator(node);
+        for (const param of node.params ?? node.parameters ?? [])
+          checkPattern(
+            param,
+            (identifier) =>
+              isCoordinate(identifier) || (comparator && (identifier.name === "a" || identifier.name === "b")),
+          );
+      };
+      const checkSignature = (node) => {
+        for (const param of node.params ?? node.parameters ?? []) checkPattern(param, () => false);
+      };
+      return {
+        VariableDeclarator: checkVariable,
+        FunctionDeclaration: checkFunction,
+        FunctionExpression: checkFunction,
+        ArrowFunctionExpression: checkFunction,
+        TSDeclareFunction: checkFunction,
+        TSFunctionType: checkSignature,
+        TSConstructorType: checkSignature,
+        TSMethodSignature: checkSignature,
+        TSCallSignatureDeclaration: checkSignature,
+        TSConstructSignatureDeclaration: checkSignature,
+        TSIndexSignature: checkSignature,
+        CatchClause: (node) => checkPattern(node.param, () => false),
+        ClassDeclaration: (node) => checkPattern(node.id, () => false),
+        ImportDefaultSpecifier: (node) => checkPattern(node.local, () => false),
+        ImportNamespaceSpecifier: (node) => checkPattern(node.local, () => false),
+        // A name imported as it is exported comes from the library or module (`z` from zod); only an alias is ours.
+        ImportSpecifier: (node) => {
+          if (node.imported.name !== node.local.name) checkPattern(node.local, () => false);
         },
       };
     },
