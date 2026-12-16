@@ -12,32 +12,20 @@ import type { ExportSettings, ProjectStore } from "@feldspur/core";
 import {
   getBaseName,
   createSessionTranscript,
-  compareExport,
   exportFingerprint,
-  type ExportStatus,
   exportSession,
-  getMethodsSummary,
-  toValidMontageFormat,
-  type MontageFormat,
   getSessionDataset,
   measureSessionLevels,
   type ExportFileProgress,
   type MontagePosition,
 } from "@feldspur/media";
 import { getNowIso } from "@feldspur/core/time";
-import {
-  EXPORT_CHECK_STEP,
-  EXPORT_LEVELS_STEP,
-  IPC,
-  type OverviewSession,
-  type ExportRunResult,
-  type ExportChoices,
-} from "../shared/api.ts";
+import { EXPORT_CHECK_STEP, EXPORT_LEVELS_STEP, IPC, type ExportRunResult, type ExportChoices } from "../shared/api.ts";
 import { checkOriginals } from "./originals.ts";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
 import { learnMontageSize } from "./montage-size.ts";
-import { getProjectFormat } from "./montage-format.ts";
 import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
+import { exportSettings, getExportMode, getMontageFormat } from "./export-settings.ts";
 import { askRendererForOverlays, askRendererForStills } from "./export-renderer-bridge.ts";
 
 const E = defineErrors("main/export", {
@@ -97,19 +85,6 @@ export function throttle(send: (done: number, total: number) => void): (done: nu
     send(done, total);
   };
 }
-/** The format that an export with these settings renders. */
-const formatOf = (settings: ExportSettings): MontageFormat =>
-  toValidMontageFormat({ height: settings.videoHeight, fps: settings.videoFps });
-
-/**
- * Real time is the default. Cutting by episodes only happens if the session forms episodes and realtime === false is
- * explicitly requested.
- */
-export function getExportMode(store: ProjectStore, sessionId: string, realtime?: boolean) {
-  const episodes = store.getSession(sessionId).episodes;
-  return { mode: episodes && realtime === false ? ("episodes" as const) : ("realtime" as const), episodes };
-}
-
 /**
  * Export folder inside the chosen folder `parent`: `<base>`, unless another session of this project has already
  * exported there (same date and same title, or titles that differ only in characters not allowed in file names). Then
@@ -117,7 +92,7 @@ export function getExportMode(store: ProjectStore, sessionId: string, realtime?:
  * and Windows mostly do not distinguish it in file names. If this session has already exported into one of these
  * folders, it stays there even if a lower one has become free.
  */
-function exportDir(store: ProjectStore, sessionId: string, parent: string, base: string): string {
+function getExportDir(store: ProjectStore, sessionId: string, parent: string, base: string): string {
   const toFolderKey = (dir: string) => resolve(dir).toLowerCase();
   const taken = new Set<string>();
   for (const other of store.listSessions()) {
@@ -137,52 +112,6 @@ function exportDir(store: ProjectStore, sessionId: string, parent: string, base:
     const dir = join(parent, attempt === 1 ? base : `${base} (${attempt})`);
     if (!taken.has(toFolderKey(dir))) return dir;
   }
-}
-
-/** Settings as they determine the result (episode cut only if the session forms episodes). */
-export function exportSettings(store: ProjectStore, sessionId: string, options: ExportChoices): ExportSettings {
-  // Without a value, the format chosen for the project applies.
-  const format = toValidMontageFormat({
-    height: options.videoHeight ?? getProjectFormat(store).height,
-    fps: options.videoFps ?? getProjectFormat(store).fps,
-  });
-  return {
-    video: options.video,
-    resolve: options.resolve === true,
-    mixAudio: options.mixAudio !== false,
-    realtime: getExportMode(store, sessionId, options.realtime).mode === "realtime",
-    // Without video there are no audio tracks: then the setting does not matter.
-    deviceTracks: options.video && options.deviceTracks !== false,
-    // The viewer belongs to the video.
-    viewer: options.video && options.viewer !== false,
-    readme: options.readme !== false,
-    changeLog: options.changeLog !== false,
-    manifest: options.manifest !== false,
-    // On request (issue #206): without an explicit choice, no metadata goes into the folder.
-    roCrate: options.roCrate === true,
-    // Off by default (issue #208): the originals of a field day easily reach 40 GB.
-    originals: options.originals === true,
-    videoHeight: format.height,
-    videoFps: format.fps,
-  };
-}
-
-/** Last export of the session compared with the current state; null if it has never been exported. */
-export function exportStatus(store: ProjectStore, sessionId: string, options: ExportChoices): ExportStatus | null {
-  const lastExport = store.getExportRecord(sessionId);
-  return lastExport ? compareExport(store, lastExport, exportSettings(store, sessionId, options)) : null;
-}
-
-/**
- * Project overview (issue #203): per session the key figures and its state. The numbers describe the state in the
- * project. The comparison is with the last export in its own settings: “stale” means something in the session has
- * changed since. A session without an export is described as it would be exported with a montage video.
- */
-export function getProjectOverview(store: ProjectStore): OverviewSession[] {
-  return store.listSessions().map((session) => {
-    const settings = store.getExportRecord(session.id)?.options ?? exportSettings(store, session.id, { video: true });
-    return { ...getMethodsSummary(store, session.id, settings), place: session.place ?? "" };
-  });
 }
 
 /**
@@ -307,7 +236,7 @@ function writeExportFiles(
     audioMix: options.mixAudio === false ? "main" : "all",
     deviceTracks: options.deviceTracks !== false,
     viewer: options.viewer !== false,
-    format: formatOf(settings),
+    format: getMontageFormat(settings),
     readme: settings.readme,
     software: options.software,
     // State at the start, like the fingerprint.
@@ -415,7 +344,7 @@ function saveLastExport(
       getExportMode(store, sessionId, options.realtime),
       join(writtenExport.dir, montageFile),
       options.deviceTracks !== false,
-      formatOf(settings),
+      getMontageFormat(settings),
     );
 }
 
@@ -450,7 +379,7 @@ export async function runExport(
       sessionId,
       getExportMode(store, sessionId, options.realtime),
     );
-    const dir = exportDir(store, sessionId, parent, getBaseName(transcriptForName));
+    const dir = getExportDir(store, sessionId, parent, getBaseName(transcriptForName));
     const writtenExport = await writeExportFiles(
       store,
       webContents,

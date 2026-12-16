@@ -26,8 +26,8 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * - `backups.ts` (listing and writing backups, opening one as a copy): `backup:`
  * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename`,
  *   `device:merge`, `device:remove` and `device:set-person`
- * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `volume-setting:`,
- *   `volume-level:`
+ * - `sync.ts` (syncing): `audio:`, `anchor:`, `evidence:`, `volume-setting:`, `volume-level:`
+ * - `device-clock.ts` (syncing, device clocks): the remaining `device:`
  * - `review.ts` (reviewing, transcribing, diary, context): `episodes:`, `transcript:`, `waveform:`, `note:`, `diary:`,
  *   `context:`
  * - `export.ts` (exporting, originals of a session): `export:`, `originals:`, `shell:`

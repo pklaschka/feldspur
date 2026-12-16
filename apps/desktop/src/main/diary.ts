@@ -9,7 +9,7 @@
 import { contextKey, type DiaryEntry, type Id, type ProjectStore } from "@feldspur/core";
 import type { DiaryPatch, Region } from "../shared/api.ts";
 import { dropRefsTo } from "./context.ts";
-import { parsePlainTimeStringNear, getSessionTimeRange } from "./edits.ts";
+import { parsePlainTimeStringNear, getSessionTimeRange } from "./typed-times.ts";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/diary", {

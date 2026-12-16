@@ -39,7 +39,8 @@ import {
   type ProjectExportResult,
   type ProjectExportSession,
 } from "../shared/api.ts";
-import { beginBatch, exportSettings, runExport } from "./export.ts";
+import { beginBatch, runExport } from "./export.ts";
+import { exportSettings } from "./export-settings.ts";
 import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, state, toFeldspurError, toWire } from "@feldspur/core/errors";
 

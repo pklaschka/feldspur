@@ -65,6 +65,7 @@ export function registerSessionsIpc(): void {
   registerSessionIpc();
   registerCollectingIpc();
   registerSourceArrangementIpc();
+  registerDeviceArrangementIpc();
 }
 
 /** Create, read, change and delete a session. */
@@ -196,14 +197,8 @@ function registerCollectingIpc(): void {
   handle(IPC.importPaths, (_event, sessionId: string, paths: string[]) => importPaths(sessionId, paths));
 }
 
-/** Arrange sources and devices (`../sources.ts`). */
+/** Arranging sources: removing, moving between sessions, kind, main page and follow-up recording (`../sources.ts`). */
 function registerSourceArrangementIpc(): void {
-  handleSessionChange(
-    IPC.renameDevice,
-    "Gerät umbenannt",
-    (store, deviceId: string, label: string) =>
-      store.updateDevice(deviceId, { label: label.trim() || store.getDevice(deviceId).label }).sessionId,
-  );
   handleSessionChange(IPC.removeSource, NOTIFYING_STEP.sourceRemoved, (store, sourceId: string) =>
     removeSource(store, sourceId),
   );
@@ -238,6 +233,27 @@ function registerSourceArrangementIpc(): void {
   handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: "diary" | "photo") =>
     setSourcesKind(store, sourceIds, kind),
   );
+  handleSessionChange(IPC.setPartOf, "Seite zugeordnet", (store, sourceId: string, mainSourceId: string | null) =>
+    setPartOf(store, sourceId, mainSourceId),
+  );
+  handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: "diary" | "photo") =>
+    setSourceKind(store, sourceId, kind),
+  );
+  handleSessionChange(
+    IPC.setFollows,
+    "Folgeaufnahme gesetzt",
+    (store, sourceId: string, previousSourceId: string | null) => setFollows(store, sourceId, previousSourceId),
+  );
+}
+
+/** Arranging devices (`../sources.ts`): renaming, merging, removing and assigning the person who carried one. */
+function registerDeviceArrangementIpc(): void {
+  handleSessionChange(
+    IPC.renameDevice,
+    "Gerät umbenannt",
+    (store, deviceId: string, label: string) =>
+      store.updateDevice(deviceId, { label: label.trim() || store.getDevice(deviceId).label }).sessionId,
+  );
   handleSessionChange(
     IPC.mergeDevices,
     NOTIFYING_STEP.devicesMerged,
@@ -250,16 +266,5 @@ function registerSourceArrangementIpc(): void {
   );
   handleSessionChange(IPC.setDevicePerson, "Person zugeordnet", (store, deviceId: string, personId: string | null) =>
     setDevicePerson(store, deviceId, personId),
-  );
-  handleSessionChange(IPC.setPartOf, "Seite zugeordnet", (store, sourceId: string, mainSourceId: string | null) =>
-    setPartOf(store, sourceId, mainSourceId),
-  );
-  handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: "diary" | "photo") =>
-    setSourceKind(store, sourceId, kind),
-  );
-  handleSessionChange(
-    IPC.setFollows,
-    "Folgeaufnahme gesetzt",
-    (store, sourceId: string, previousSourceId: string | null) => setFollows(store, sourceId, previousSourceId),
   );
 }

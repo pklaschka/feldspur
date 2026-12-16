@@ -113,7 +113,7 @@ export type ProjectExportRequest = ExportChoices & {
 
 /**
  * All switches of the “Ausgeben” (export) step in one place. A new option only goes here (see AGENTS.md, “Neue
- * Ausgabe-Option”); the main process reads it in `exportSettings` (`apps/desktop/src/main/export.ts`).
+ * Ausgabe-Option”); the main process reads it in `exportSettings` (`apps/desktop/src/main/export-settings.ts`).
  */
 export interface ExportRequestOptions {
   /** Write the montage video; without it, only the session transcript and companion log. */

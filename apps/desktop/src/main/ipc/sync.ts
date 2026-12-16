@@ -1,62 +1,46 @@
 /**
- * IPC calls for syncing: analysing audio tracks, device clocks, anchors (`SyncAnchor`), time evidence (`TimeEvidence`),
- * position and volume.
+ * IPC calls for syncing: analysing audio tracks, anchors (`SyncAnchor`), time evidence (`TimeEvidence`),
+ * position and volume. The calls for device clocks are in `device-clock.ts`.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): “Abgleichen” (sync) step (`Sync.tsx`), fine alignment
  * (`FineAlign.tsx`) and the sidebar for a source (`Inspector.tsx`, `inspector/`), which also resolves conflicts in
  * “Durchsehen” (review). The rules live in `../edits.ts`; a position is never stored here, only evidence and anchors
  * from which `packages/core/src/resolve.ts` recomputes it.
  */
-import { existsSync } from "node:fs";
-import type { ProjectStore, StampMeaning, VolumeSetting } from "@feldspur/core";
-import {
-  analyzeSession,
-  applyReread,
-  measureSource,
-  refineAlignment,
-  rereadChanges,
-  rereadSource,
-  type SourceFileMetadata,
-} from "@feldspur/media";
+import type { ProjectStore, VolumeSetting } from "@feldspur/core";
+import { analyzeSession, measureSource, refineAlignment } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { getCurrentAnalysisRun, reportAnalysisRun } from "../analysis-run.ts";
-import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../device-clock.ts";
 import {
   IPC,
   type AlignRefineInput,
   type AnchorInput,
   type DecideManyInput,
-  type FeldspurApi,
   type TimeEvidenceInput,
 } from "../../shared/api.ts";
 import {
-  addManualAnchor,
   addTimeEvidence,
-  clearDeviceChecks,
-  confirmAnchors,
   confirmPlacement,
   decideMany,
   decidePlacement,
-  findProposalsToConfirm,
   formatKindHolds,
   getKindName,
   type DecideInput,
   removeEvidence,
-  replaceAnchor,
   setVolumeSetting,
   toggleEvidence,
 } from "../edits.ts";
+import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../anchors.ts";
 import { getSessionView } from "../view.ts";
 import { findUnreachableSourcesForAnalysis } from "../originals.ts";
 import { analyzing, getCurrentStore, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
-import { busy, defineErrors, type ErrorsOf, input, outside, state, toWire } from "@feldspur/core/errors";
+import { busy, defineErrors, type ErrorsOf, outside, state, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {
   analysisRunning: busy(),
   projectSwitchedDuringAnalysis: state(),
-  timeZoneUnknown: input<{ given: string }>(),
   sourcesNotAnalyzed: outside<{ count: number; total: number }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
@@ -86,7 +70,6 @@ function getProposalConfirmedLabel(store: ProjectStore, anchorId: string): strin
 /** Registers the calls for syncing, one group after the other. */
 export function registerSyncIpc(): void {
   registerAnalysisIpc();
-  registerDeviceClockIpc();
   registerAnchorIpc();
   registerPlacementIpc();
   registerFineAlignmentAndVolumeIpc();
@@ -139,99 +122,6 @@ function registerAnalysisIpc(): void {
         : null,
     };
   });
-}
-
-/** Device clocks: reference clock, offset, time zone, reading the time evidence from the files anew. */
-function registerDeviceClockIpc(): void {
-  handleSessionChange(
-    IPC.setReference,
-    "Referenzuhr gewählt",
-    (store, deviceId: string) => store.setReferenceDevice(deviceId).sessionId,
-  );
-  handleSessionChange(
-    IPC.setDeviceOffset,
-    "Uhrabweichung geändert",
-    (store, deviceId: string, offsetMs: number | null, dateShiftDays?: number) =>
-      setDeviceOffsetByHand(store, deviceId, offsetMs, dateShiftDays),
-  );
-  handleSessionChange(
-    IPC.setDeviceDateShift,
-    "Datum der Geräteuhr berichtigt",
-    (store, deviceId: string, days: number) => setDeviceDateShift(store, deviceId, days),
-  );
-  handleSessionChange(
-    IPC.setDeviceStampMeaning,
-    "Lesart der Zeitstempel geändert",
-    (store, deviceId: string, stampMeaning: StampMeaning) => setDeviceStampMeaning(store, deviceId, stampMeaning),
-  );
-  handleSessionChange(
-    IPC.setDeviceTimeZone,
-    "Zeitzone geändert",
-    (store, deviceId: string, timeZone: string | null) =>
-      store.updateDevice(deviceId, { timeZone: requireKnownTimeZone(timeZone) }).sessionId,
-  );
-  handleSessionChange(
-    IPC.setDeviceUtc,
-    (store, deviceId: string, utc: boolean) =>
-      `Zeitstempel von ${store.getDevice(deviceId).label} als ${utc ? "UTC" : "Ortszeit"} gelesen`,
-    (store, deviceId: string, utc: boolean) => store.updateDevice(deviceId, { timestampsAreUtc: utc }).sessionId,
-  );
-  handle(IPC.rereadDevice, (_event, deviceId: string) => rereadDevice(deviceId));
-  handleSessionChange(
-    IPC.clearDeviceChecks,
-    (store, deviceId: string) => `${NOTIFYING_STEP.checksCleared}: ${store.getDevice(deviceId).label}`,
-    (store, deviceId: string) => clearDeviceChecks(store, deviceId),
-  );
-}
-
-/**
- * A time zone as typed, trimmed.
- *
- * @returns null for an empty one (the device's clock runs in the session's time zone).
- * @throws `timeZoneUnknown` for a name the system does not know.
- */
-function requireKnownTimeZone(typedTimeZone: string | null): string | null {
-  const timeZone = typedTimeZone?.trim() || null;
-  if (!timeZone) return null;
-  try {
-    new Intl.DateTimeFormat("de", { timeZone });
-  } catch {
-    throw E.timeZoneUnknown({ given: timeZone });
-  }
-  return timeZone;
-}
-
-/**
- * Reads the time evidence of a device's files anew. First everything is read (takes time), then taken over in one
- * step, which can be undone; nothing is recorded if nothing changes.
- *
- * @returns The new view, how many evidence items changed, and the labels of the files that could not be read.
- */
-async function rereadDevice(deviceId: string): ReturnType<FeldspurApi["rereadDevice"]> {
-  const store = requireStore();
-  const device = store.getDevice(deviceId);
-  const sources = store.listSources(device.sessionId).filter((candidate) => candidate.deviceId === deviceId);
-  const fileMetadataList: SourceFileMetadata[] = [];
-  const missing: string[] = [];
-  for (const source of sources) {
-    if (!existsSync(source.originalPath)) {
-      missing.push(source.label);
-      continue;
-    }
-    try {
-      fileMetadataList.push(await rereadSource(source));
-    } catch {
-      missing.push(source.label);
-    }
-  }
-  requireStillOpen(store);
-  // An empty step in the history helps nobody.
-  const changed = rereadChanges(store, device.sessionId, fileMetadataList)
-    ? store.history.record(`${NOTIFYING_STEP.evidenceReread}: ${device.label}`, () =>
-        applyReread(store, device.sessionId, fileMetadataList),
-      )
-    : 0;
-  return { sessionView: getSessionView(store, device.sessionId), changed, missing };
 }
 
 /** Anchors: accept or discard suggestions from the analysis. */

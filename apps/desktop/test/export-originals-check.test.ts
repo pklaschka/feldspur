@@ -20,7 +20,8 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: (power.blocker = fakePowerSaveBlocker()),
 }));
-const { cancelExport, exportRunning, exportStatus, runExport } = await import("../src/main/export.ts");
+const { cancelExport, exportRunning, runExport } = await import("../src/main/export.ts");
+const { exportStatus } = await import("../src/main/export-settings.ts");
 
 describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", () => {
   let dir: string;

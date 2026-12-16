@@ -37,7 +37,7 @@ export function getDeviceClockState(device: DeviceView, sessionView: SessionView
 
 /**
  * The suggestion from the audio analysis that counts for a device: of those that say how far its clock is off, the
- * most confident, on a tie the first, as accepting several at once picks it too (`main/edits.pickBestPerDevice`).
+ * most confident, on a tie the first, as accepting several at once picks it too (`main/anchors.pickBestPerDevice`).
  *
  * @returns `null` when no such suggestion waits for the device.
  */

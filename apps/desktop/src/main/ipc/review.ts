@@ -35,7 +35,8 @@ import {
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { addRegion, createEntry, deleteEntry, moveRegion, patchEntry, removeRegion, setRegionPage } from "../diary.ts";
-import { parsePlainTimeStringNear, getSessionTimeRange, setPageNumbering } from "../edits.ts";
+import { setPageNumbering } from "../edits.ts";
+import { parsePlainTimeStringNear, getSessionTimeRange } from "../typed-times.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
 import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
 import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";

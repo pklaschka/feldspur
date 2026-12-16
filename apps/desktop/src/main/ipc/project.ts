@@ -28,7 +28,7 @@ import {
 } from "../../shared/api.ts";
 import { formatChangeLogCsv, getChangeLogSteps } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
-import { getProjectOverview } from "../export.ts";
+import { getProjectOverview } from "../export-settings.ts";
 import { getSessionView } from "../view.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { forgetProject, getRecentProjects, rememberLastPlace } from "../recent.ts";

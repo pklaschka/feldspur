@@ -20,7 +20,7 @@ import {
 } from "@feldspur/media";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { ExportCard, SessionTranscriptPreview, WatchPreview } from "../shared/api.ts";
-import { exportSettings, getExportMode } from "./export.ts";
+import { exportSettings, getExportMode } from "./export-settings.ts";
 import { getProjectFormat } from "./montage-format.ts";
 import { estimateMontageSize } from "./montage-size.ts";
 
