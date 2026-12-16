@@ -43,8 +43,8 @@ export interface TrackPlacementPreview {
    */
   pendingAnchorPoint: { axisFraction: number; pointNumber: 1 | 2 } | null;
   /**
-   * How far the files would move, written at the first ghost: positive is later. `null` when nothing would move or
-   * that is not known yet.
+   * How far the files would move, written after the first ghost or after the first point, whichever lies further
+   * right on the axis: positive is later. `null` when nothing would move or that is not known yet.
    */
   placementChange: { axisFraction: number; placementChangeDurationMs: number } | null;
 }
@@ -118,8 +118,13 @@ export function getPendingAnchorPlacementPreview(
     ghostPlacement: "after",
     ghosts,
     pendingAnchorPoint: { axisFraction: firstPointAxisFraction, pointNumber: 1 },
+    // The label stands after the first ghost, or after the first point where that lies further right: the mark of
+    // the point would cover it otherwise (files that move earlier leave their ghosts left of the point).
     placementChange: firstMovedItem
-      ? { axisFraction: ghosts[0]!.startAxisFraction, placementChangeDurationMs: getShiftDurationMs(firstMovedItem) }
+      ? {
+          axisFraction: Math.max(ghosts[0]!.startAxisFraction, firstPointAxisFraction),
+          placementChangeDurationMs: getShiftDurationMs(firstMovedItem),
+        }
       : null,
   };
 }

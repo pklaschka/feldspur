@@ -5,7 +5,7 @@
  * they are shown. The type `DeviceClockState` lives in `shared/api/material.ts`, so that `ui` can show it.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../shared/api.ts";
+import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionView } from "../../shared/api.ts";
 
 /**
  * How a device's clock stands.
@@ -20,11 +20,9 @@ export function getDeviceClockState(device: DeviceView, sessionView: SessionView
   // shows, hence the minus; the stored offset and a suggestion are both measured after the correction.
   const dateShiftDurationMs = toMilliseconds({ hours: 24 * device.dateShiftDays });
   if (device.offsetMs !== null) {
-    const ownSourceIds = new Set(
-      sessionView.sources.filter((source) => source.deviceId === device.id).map((source) => source.id),
-    );
+    // The anchors that set this clock; one that measures another device against a file of this one does not count.
     const anchors = sessionView.anchors.filter(
-      (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
+      (anchor) => findAnchoredDevice(anchor, sessionView)?.id === device.id,
     ).length;
     return { kind: "synced", aheadOfReferenceMs: device.offsetMs - dateShiftDurationMs, anchors };
   }
@@ -52,4 +50,24 @@ export function findDeviceProposal(
     (best, proposal) => (best && (best.confidence ?? 0) >= (proposal.confidence ?? 0) ? best : proposal),
     null,
   );
+}
+
+/**
+ * The device whose clock an anchor sets: of the devices of its two files, the one that is not the reference clock.
+ * Where neither is (a chain of anchors), the device of the second file, which is the one an anchor is set for.
+ *
+ * @returns `null` when that file belongs to no device of the session.
+ */
+export function findAnchoredDevice(
+  anchor: Pick<AnchorView, "a" | "b">,
+  sessionView: Pick<SessionView, "sources" | "allDevices">,
+): DeviceView | null {
+  const findDeviceOfSource = (sourceId: string) => {
+    const deviceId = sessionView.sources.find((source) => source.id === sourceId)?.deviceId;
+    return sessionView.allDevices.find((device) => device.id === deviceId) ?? null;
+  };
+  const firstDevice = findDeviceOfSource(anchor.a.sourceId);
+  const secondDevice = findDeviceOfSource(anchor.b.sourceId);
+  if (secondDevice?.isReference) return firstDevice;
+  return secondDevice;
 }

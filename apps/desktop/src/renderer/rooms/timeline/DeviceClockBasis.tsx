@@ -2,6 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
+import { findAnchoredDevice } from "../../platform/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
 import { hasFruitlessAnalysis, isClearProposal } from "./proposals.ts";
 import styles from "./DeviceClockBasis.module.css";
@@ -45,15 +46,12 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
   if (deviceClockState.kind === "proposed")
     return <ProposedBasis deviceClockState={deviceClockState} proposal={proposal} />;
   if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} sessionView={sessionView} />;
-  const ownSourceIds = new Set(
-    sessionView.sources.filter((source) => source.deviceId === device.id).map((source) => source.id),
-  );
   // “Anker setzen” with a time read or heard at the point: said in a recording (“spoken”), or read off a photo, which
   // sets the clock like an offset typed by hand (“manual”). Typing an offset in the table syncs nothing “just now”.
   const isFromObservedTime = device.offsetBasis === "spoken" || device.offsetBasis === "manual";
-  const anchors = sessionView.anchors.filter(
-    (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
-  );
+  // The anchors that set this clock, as many as its state counts; one that measures another device against a file of
+  // this one belongs to that device's row.
+  const anchors = sessionView.anchors.filter((anchor) => findAnchoredDevice(anchor, sessionView)?.id === device.id);
   return (
     <div className={styles.deviceClockBasis}>
       {anchors.length > 0 && (
@@ -69,9 +67,12 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
       {isJustSynced && (anchors.length > 0 || isFromObservedTime) && (
         <JustSyncedNote isSetByHand={anchors.some(isSetByHand) || isFromObservedTime} />
       )}
-      {device.offsetBasis === "manual" && (
+      {/* Typed by hand, or, once “eben gesetzt” is over, an anchor set by hand (design `zeitachse-fertig`). */}
+      {(device.offsetBasis === "manual" || (!isJustSynced && anchors.some(isSetByHand))) && (
         <p>
-          <Trans comment="In the table of clocks: the offset of this clock was typed by hand">von Hand</Trans>
+          <Trans comment="In the table of clocks: the offset of this clock was typed by hand, or its anchor was set by hand">
+            von Hand
+          </Trans>
         </p>
       )}
       {device.offsetBasis === "spoken" && (

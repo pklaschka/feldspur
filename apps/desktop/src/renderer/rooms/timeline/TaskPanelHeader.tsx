@@ -22,13 +22,16 @@ const TASKS = {
 
 /** Properties of `TaskPanelHeader`. */
 export interface TaskPanelHeaderProps {
-  /** The number of clocks that still wait for a sync, on the tab “Uhren”. */
+  /** The number of clocks that still wait for a sync, on the tab “Uhren”; none is written once all are synced. */
   openClockCount: number;
   /** Whether the task panel is folded to this line; the folding button says so. */
   isCollapsed: boolean;
   /** Id of the body of the task panel, which the folding button controls. */
   bodyId: string;
-  /** “Alle eindeutigen übernehmen” and the search (`TaskPanelTools`). */
+  /**
+   * “Alle eindeutigen übernehmen” and the search (`TaskPanelTools`), or, once every clock is synced, the summary
+   * “Die Zeitachse steht.” (`TimelineDoneSummary`).
+   */
   tools: ReactNode;
   /**
    * While a suggestion or a set anchor is listened to: goes back to the table of clocks. Then no tab is chosen, the
@@ -58,7 +61,7 @@ export function TaskPanelHeader(props: TaskPanelHeaderProps) {
         onChange={() => onShowClocks?.()}
         options={[
           /* lingui-set comment="Tab in the task panel of the room “Zeitachse”: one of its tasks" */
-          { value: "clocks", label: t`Uhren`, count: openClockCount, disabled: !TASKS.clocks },
+          { value: "clocks", label: t`Uhren`, count: openClockCount || undefined, disabled: !TASKS.clocks },
           { value: "diary", label: t`Tagebuch`, disabled: !TASKS.diary },
           { value: "decisions", label: t`Zu entscheiden`, disabled: !TASKS.decisions },
           /* lingui-reset */

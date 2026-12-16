@@ -6,13 +6,14 @@
  * match for a device), and the flow that sets an anchor by hand.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { DeviceView, SessionView, SourceView } from "../../shared/api.ts";
+import type { SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
 import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
+import { VIEW_WITH_ACCEPTED_PROPOSAL, VIEW_WITH_EVERY_CLOCK_SYNCED } from "./timeline-views.ts";
 import { TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -46,10 +47,6 @@ const VIEW_WITH_WEAK_PROPOSAL: SessionView = {
   proposals: VIEW.proposals.map((proposal) => ({ ...proposal, confidence: 0.3 })),
 };
 
-/** The phone with its clock twelve seconds ahead, as its suggestion says; every other device as it is. */
-const withSyncedPhone = (device: DeviceView): DeviceView =>
-  device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
-
 /**
  * The calls of a session in which the phone's suggestion gets accepted: once it is, the history names the step, so
  * the message with “Rückgängig” appears as in the app.
@@ -68,41 +65,6 @@ function getAcceptingCalls() {
   };
 }
 
-/** The session after the phone's suggestion was accepted: its clock is synced by a second anchor. */
-const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
-  ...VIEW,
-  devices: VIEW.devices.map(withSyncedPhone),
-  allDevices: VIEW.allDevices.map(withSyncedPhone),
-  anchors: [
-    ...VIEW.anchors,
-    ...VIEW.proposals.map((proposal) => ({
-      id: proposal.anchorId,
-      kind: "audio-correlation" as const,
-      note: "",
-      conflictDifferenceMs: null,
-      anchorOffsetMs: proposal.anchorOffsetMs,
-      a: proposal.a,
-      b: proposal.b,
-    })),
-  ],
-  // Its clock goes twelve seconds ahead, so its files lie twelve seconds earlier than before.
-  sources: VIEW.sources.map((source) =>
-    source.deviceId === "phone" && source.startPlainDateTimeMs !== null && source.endPlainDateTimeMs !== null
-      ? {
-          ...source,
-          startPlainDateTimeMs: source.startPlainDateTimeMs - 12_000,
-          endPlainDateTimeMs: source.endPlainDateTimeMs - 12_000,
-        }
-      : source,
-  ),
-  // The main process says where they lay before (`placementsBeforeChange`); the axis draws them there as outlines.
-  placementsBeforeChange: VIEW.sources.flatMap((source) =>
-    source.deviceId === "phone" && source.startPlainDateTimeMs !== null
-      ? [{ sourceId: source.id, startPlainDateTimeMs: source.startPlainDateTimeMs }]
-      : [],
-  ),
-  proposals: [],
-};
 /** The row of the phone in the table of clocks, for which a suggestion waits. */
 const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
 
@@ -275,6 +237,14 @@ export const TIMELINE_STATES: GalleryState[] = [
       [{ click: `${PHONE_ROW_SELECTOR} td:last-child button:first-of-type` }],
       showApp(ROOM, getAcceptingCalls()),
     ),
+  },
+  {
+    id: "timeline-every-clock-synced",
+    design: "zeitachse-fertig",
+    group: "rooms/timeline",
+    title:
+      "Every clock synced: the head of the task panel says “Die Zeitachse steht.”, and “Weiter zur Transkription” is the main button",
+    render: showApp(ROOM, { getSession: async () => VIEW_WITH_EVERY_CLOCK_SYNCED }),
   },
   {
     id: "timeline-proposal-listening",

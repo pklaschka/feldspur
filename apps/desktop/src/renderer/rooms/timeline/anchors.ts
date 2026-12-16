@@ -1,9 +1,11 @@
 /**
  * What the set anchors of a session say beyond their two ends: the moment they tie, and the device whose clock they
- * set. Pure functions over the session's view.
+ * set (`findAnchoredDevice`, in `platform`, since the state of a clock counts its anchors by it). Pure functions over
+ * the session's view.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import type { AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
+import type { AnchorView, SessionView } from "../../../shared/api.ts";
+import { findAnchoredDevice } from "../../platform/index.ts";
 
 /** The name of one of an anchor's two ends, as `AnchorView` holds them: `a` in the first file, `b` in the second. */
 export type AnchorEndName = keyof Pick<AnchorView, "a" | "b">;
@@ -22,26 +24,6 @@ export function findAnchorPlainDateTimeMs(
     if (source?.startPlainDateTimeMs != null) return source.startPlainDateTimeMs + end.atMediaMs;
   }
   return null;
-}
-
-/**
- * The device whose clock an anchor sets: of the devices of its two files, the one that is not the reference clock.
- * Where neither is (a chain of anchors), the device of the second file, which is the one an anchor is set for.
- *
- * @returns `null` when that file belongs to no device of the session.
- */
-export function findAnchoredDevice(
-  anchor: Pick<AnchorView, "a" | "b">,
-  sessionView: Pick<SessionView, "sources" | "allDevices">,
-): DeviceView | null {
-  const findDeviceOfSource = (sourceId: string) => {
-    const deviceId = sessionView.sources.find((source) => source.id === sourceId)?.deviceId;
-    return sessionView.allDevices.find((device) => device.id === deviceId) ?? null;
-  };
-  const firstDevice = findDeviceOfSource(anchor.a.sourceId);
-  const secondDevice = findDeviceOfSource(anchor.b.sourceId);
-  if (secondDevice?.isReference) return firstDevice;
-  return secondDevice;
 }
 
 /**

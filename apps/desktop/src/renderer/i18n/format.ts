@@ -93,6 +93,27 @@ export function formatBytes(bytes: number, locale: string): string {
   );
 }
 
+/** How `formatSecondsDigits` writes the number: its decimals and whether it carries a sign. */
+type SecondsDigitsOptions = Pick<
+  Intl.NumberFormatOptions,
+  "minimumFractionDigits" | "maximumFractionDigits" | "signDisplay"
+>;
+
+/**
+ * Formats a short duration as a number of seconds, as the language writes numbers: “0,1” or “+0,30” in German, “0.1”
+ * or “+0.30” in English. Without the unit, which the sentence around it writes (“auf 0,1 s genau”), since `Intl`
+ * would write “Sek.” where the design has “s”. For what is shorter than a clock's digits can show: the precision of
+ * an anchor, a move in fine alignment.
+ *
+ * @param durationMs The duration in milliseconds; rounded to whole milliseconds.
+ * @param locale The UI language (`i18n.locale`).
+ * @param options Decimals and sign; without them up to three decimals, and a sign only for a negative number.
+ */
+export function formatSecondsDigits(durationMs: number, locale: string, options: SecondsDigitsOptions = {}): string {
+  const seconds = Temporal.Duration.from({ milliseconds: Math.round(durationMs) }).total("seconds");
+  return new Intl.NumberFormat(toIntlLocale(locale), options).format(seconds);
+}
+
 /** Two digits: 4 → “04”. */
 const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 

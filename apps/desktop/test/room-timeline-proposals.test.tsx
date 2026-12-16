@@ -174,6 +174,20 @@ describe("suggestions in the table of clocks", () => {
     expect(row.contains(document.activeElement)).toBe(true);
   });
 
+  it("accepts a suggestion from the row's menu as well, for a narrow table that shows only the main button", async () => {
+    // Given
+    const confirmAnchor = vi.fn(async () => AFTER_ACCEPTING);
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, confirmAnchor });
+    expect(getMenuItem(getDeviceClockRow("Fotos Gehege"), "Vorschlag übernehmen")).toBeUndefined();
+
+    // When
+    await click(getMenuItem(getDeviceClockRow("Handy Testperson A"), "Vorschlag übernehmen"));
+
+    // Then
+    expect(confirmAnchor).toHaveBeenCalledExactlyOnceWith(CLEAR_PROPOSAL.anchorId);
+    expect(getDeviceClockRow("Handy Testperson A").textContent).toContain("eben übernommen");
+  });
+
   it("discards a suggestion from the row's menu", async () => {
     // Given
     const removeAnchor = vi.fn(async () => ({ ...VIEW, proposals: [] }));
@@ -255,16 +269,20 @@ describe("suggestions in the table of clocks", () => {
   });
 
   it("accepts all clear suggestions, says so in their rows and moves the focus on to the search", async () => {
-    // Given: clear suggestions for the phone and for the camera's photo F-009
+    // Given: clear suggestions for the phone and for the camera's photo F-009, and a second camera whose clock waits
     const forCamera = createProposal({
       anchorId: "proposal-camera",
       deviceId: "camera",
       b: { sourceId: "f9", atMediaMs: 0 },
     });
-    const sessionView = { ...VIEW, proposals: [CLEAR_PROPOSAL, forCamera] };
+    const withWaitingCamera = (sessionView: SessionView): SessionView => ({
+      ...sessionView,
+      devices: [...sessionView.devices, { ...CAMERA, id: "second-camera", label: "Fotos Eingang" }],
+    });
+    const sessionView = withWaitingCamera({ ...VIEW, proposals: [CLEAR_PROPOSAL, forCamera] });
     await openApp(ROOM, PROJECT, {
       getSession: async () => sessionView,
-      confirmAnchors: async () => createViewAfterAccepting([CLEAR_PROPOSAL, forCamera]),
+      confirmAnchors: async () => withWaitingCamera(createViewAfterAccepting([CLEAR_PROPOSAL, forCamera])),
     });
     const button = getButton(getRoom(), "Alle eindeutigen übernehmen")!;
     button.focus();
@@ -277,5 +295,29 @@ describe("suggestions in the table of clocks", () => {
     expect(getDeviceClockRow("Handy Testperson A").textContent).toContain("eben übernommen");
     expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("eben übernommen");
     expect(document.activeElement?.textContent).toBe("Vorschläge aus den Tonspuren suchen");
+  });
+
+  it("says “Die Zeitachse steht.” once the last clocks are synced, and gives it the focus of the vanished search", async () => {
+    // Given: clear suggestions for the phone and for the camera's photo F-009, the last two clocks to sync
+    const forCamera = createProposal({
+      anchorId: "proposal-camera",
+      deviceId: "camera",
+      b: { sourceId: "f9", atMediaMs: 0 },
+    });
+    const afterAccepting = createViewAfterAccepting([CLEAR_PROPOSAL, forCamera]);
+    const sessionView = { ...VIEW, proposals: [CLEAR_PROPOSAL, forCamera] };
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => sessionView,
+      confirmAnchors: async () => afterAccepting,
+    });
+    const button = getButton(getRoom(), "Alle eindeutigen übernehmen")!;
+    button.focus();
+
+    // When
+    await click(button);
+
+    // Then: the summary stands where the search stood, and has the focus
+    expect(getButton(getRoom(), "Vorschläge aus den Tonspuren suchen")).toBeUndefined();
+    expect(document.activeElement?.textContent).toBe("Die Zeitachse steht. 3 Uhren abgeglichen.");
   });
 });

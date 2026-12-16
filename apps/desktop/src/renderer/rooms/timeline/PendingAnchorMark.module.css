@@ -13,7 +13,7 @@
     position: absolute;
     inset-block: 0;
     inset-inline-start: var(--axis-fraction);
-    /* Above the label that says how far the files move, which may reach this far. */
+    /* Above the label that says how far the files move, which keeps clear of it (`PlacementChangeLabel.module.css`). */
     z-index: 2;
     place-items: center;
     inline-size: var(--anchor-mark-size);

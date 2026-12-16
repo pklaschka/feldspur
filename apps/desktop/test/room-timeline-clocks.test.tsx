@@ -13,6 +13,7 @@ import {
   splitAheadOfReferenceMs,
 } from "../src/renderer/rooms/timeline/deviceClockOffset.ts";
 import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
+import buttonStyles from "../src/renderer/ui/Button.module.css";
 import { click, closeApps, fire, openApp, type } from "./shell-app.tsx";
 
 const sessionView = VIEW;
@@ -135,6 +136,10 @@ describe("table of clocks", () => {
     )!;
   const getButton = (within: Element, text: string) =>
     [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.includes(text))!;
+  const getMenuItemTexts = (within: Element) =>
+    [...within.querySelectorAll('[role="menuitem"]')].map((menuItem) => menuItem.textContent);
+  const getMenuItem = (within: Element, text: string) =>
+    [...within.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((menuItem) => menuItem.textContent === text)!;
 
   it("lists every device with a clock, the reference first, and says how each clock stands", async () => {
     // When
@@ -149,6 +154,34 @@ describe("table of clocks", () => {
     expect(getDeviceClockRow("Handy Testperson A").textContent).toContain("Vorschlag: 0:12 vor");
     expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("nicht abgeglichenKein Ton, also kein Vorschlag");
     expect(document.querySelector('main [role="radiogroup"][aria-label="Aufgabe"]')!.textContent).toContain("Uhren2");
+  });
+
+  it("names in a row only the anchors that set its clock, not one that measures another device against its file", async () => {
+    // Given: the photos' clock is set by an anchor to the same moment in the tripod's video V-01
+    const camera = { ...sessionView.devices.find((device) => device.id === "camera")!, offsetMs: -63_000 };
+    const withPhotosAnchored: typeof sessionView = {
+      ...sessionView,
+      devices: sessionView.devices.map((device) => (device.id === "camera" ? camera : device)),
+      anchors: [
+        ...sessionView.anchors,
+        {
+          ...sessionView.anchors[0]!,
+          id: "anchor-photos",
+          a: { sourceId: "v1", atMediaMs: 757_000 },
+          b: { sourceId: "f9", atMediaMs: 0 },
+        },
+      ],
+    };
+    const tripod = withPhotosAnchored.devices.find((device) => device.id === "tripod")!;
+
+    // When
+    await openApp(ROOM, PROJECT, { getSession: async () => withPhotosAnchored });
+
+    // Then
+    expect(getDeviceClockState(tripod, withPhotosAnchored).anchors).toBe(1);
+    expect(getDeviceClockState(camera, withPhotosAnchored).anchors).toBe(1);
+    expect(getDeviceClockRow("Kamera Stativ").textContent).not.toContain("F-009");
+    expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("V-01 = F-009 bei");
   });
 
   it("takes a clock as right with “Uhr stimmt”", async () => {
@@ -255,6 +288,69 @@ describe("table of clocks", () => {
     expect(setReference).toHaveBeenCalledWith("tripod");
     expect(getButton(tripodRow, "Abweichung von Hand ändern").disabled).toBe(true);
     expect(getDeviceClockRow("Rekorder").querySelector("button")).toBeNull();
+  });
+
+  it("offers “Anker setzen…” and “Uhr stimmt” in the menu of a clock without a sync, for a narrow table that shows only the main button", async () => {
+    // Given
+    const setDeviceOffset = vi.fn(async () => sessionView);
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, setDeviceOffset });
+    expect(getMenuItemTexts(getDeviceClockRow("Kamera Stativ"))).not.toContain("Uhr stimmt");
+
+    // When
+    await click(getMenuItem(getDeviceClockRow("Fotos Gehege"), "Uhr stimmt"));
+
+    // Then
+    expect(setDeviceOffset).toHaveBeenCalledExactlyOnceWith("camera", 0);
+
+    // When
+    await click(getMenuItem(getDeviceClockRow("Fotos Gehege"), "Anker setzen…"));
+
+    // Then: setting the anchor takes the place of the table
+    expect(document.querySelector("main tbody")).toBeNull();
+    expect(document.querySelector("main")!.textContent).toContain("Anker für Fotos Gehege");
+  });
+
+  it("says once every clock is synced that the timeline stands, and makes the way on the header's main button", async () => {
+    // Given: every clock but the reference synced
+    const everyClockSynced = {
+      ...sessionView,
+      devices: sessionView.devices.map((device) =>
+        device.offsetMs === null && !device.isReference
+          ? { ...device, offsetMs: 0, offsetBasis: "manual" as const }
+          : device,
+      ),
+      proposals: [],
+    };
+    const getOnwardButton = () =>
+      [...document.querySelectorAll("header button")].find(
+        (button) => button.textContent === "Weiter zur Transkription",
+      )!;
+
+    // When
+    await openApp(ROOM, PROJECT, { getSession: async () => everyClockSynced });
+
+    // Then: the summary stands in the place of the search, without the sentence above the table, and leaves the focus
+    const taskPanel = document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
+    const summary = [...taskPanel.querySelectorAll("header p")].find((paragraph) =>
+      paragraph.textContent.startsWith("Die Zeitachse steht."),
+    )!;
+    expect(summary.textContent).toBe("Die Zeitachse steht. 3 Uhren abgeglichen.");
+    expect(taskPanel.textContent).not.toContain("Vorschläge aus den Tonspuren suchen");
+    expect(taskPanel.textContent).not.toContain("Zuerst die Uhren.");
+    expect(document.activeElement).not.toBe(summary);
+    expect(getOnwardButton().classList.contains(buttonStyles.primary!)).toBe(true);
+  });
+
+  it("keeps the way on a plain button while a clock waits", async () => {
+    // When
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+
+    // Then
+    const onwardButton = [...document.querySelectorAll("header button")].find(
+      (button) => button.textContent === "Weiter zur Transkription",
+    )!;
+    expect(onwardButton.classList.contains(buttonStyles.primary!)).toBe(false);
+    expect(document.querySelector("main")!.textContent).toContain("Zuerst die Uhren.");
   });
 
   it("folds to its head and says so on the button", async () => {

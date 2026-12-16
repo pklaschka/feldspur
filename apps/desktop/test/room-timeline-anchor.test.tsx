@@ -501,7 +501,8 @@ describe("“Anker setzen” in the task panel", () => {
       expect.arrayContaining(["auf 1 Sek.", "auf 1 Min.", "auf 5 Min."]),
     );
     expect(getObservedTimeField().labels![0]!.textContent).toBe("Uhrzeit an dieser Stelle");
-    expect(taskPanel.querySelector("fieldset legend")!.textContent).toBe("Wie genau triffst du den Moment?");
+    // And: the question asks how exactly the time is known, as where a time is typed in the sidebar
+    expect(taskPanel.querySelector("fieldset legend")!.textContent).toBe("Wie genau?");
 
     // When: the seconds are still being typed
     await type(getObservedTimeField(), "10:20:4");

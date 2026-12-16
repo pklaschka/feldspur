@@ -11,7 +11,11 @@ export interface AnchorFlowResultProps<Precision extends string> {
   fileCount: number;
   /** What follows from the two points; `null` until the moment was shown in the second pane. */
   anchorOffsetMs: number | null;
-  /** How exactly the moment is hit: the chosen level, the levels on offer with their words, and the choice. */
+  /**
+   * How exactly the moment is hit: the question over the choice, the chosen level, the levels on offer with their
+   * words, and the choice. The question fits the levels: how exactly two points meet, or how exactly a time is known.
+   */
+  precisionQuestion: string;
   precision: Precision;
   precisionOptions: readonly { value: Precision; label: string }[];
   onPrecisionChange: (precision: Precision) => void;
@@ -29,11 +33,7 @@ export interface AnchorFlowResultProps<Precision extends string> {
  */
 export function AnchorFlowResult<Precision extends string>(props: AnchorFlowResultProps<Precision>) {
   const { t } = useLingui();
-  const { anchorOffsetMs, isPending } = props;
-  const precisionQuestion = t({
-    comment: "Label of the choice in “Anker setzen” of how exactly the two points show the same moment",
-    message: "Wie genau triffst du den Moment?",
-  });
+  const { anchorOffsetMs, isPending, precisionQuestion } = props;
   return (
     <div className={styles.anchorFlowResult}>
       <div role="status" className={styles.outcome}>

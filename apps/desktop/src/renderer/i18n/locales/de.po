@@ -519,6 +519,11 @@ msgstr "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zei
 msgid "{personLabel} entfernen"
 msgstr "{personLabel} entfernen"
 
+#. How exactly the two points of an anchor meet, below a minute; {precisionSeconds}: seconds like 0,1
+#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+msgid "{precisionSeconds} s"
+msgstr "{precisionSeconds} s"
+
 #. Toast after the audio tracks were compared; {proposalCount}: suggestions that wait in the table
 #: apps/desktop/src/renderer/rooms/timeline/useAnalysis.ts
 msgid "{proposalCount, plural, =0 {Tonspuren verglichen: kein Vorschlag.} one {Tonspuren verglichen: # Vorschlag.} other {Tonspuren verglichen: # Vorschläge.}}"
@@ -677,6 +682,11 @@ msgstr "{startPlainTimeString} – {endPlainTimeString}"
 #: apps/desktop/src/renderer/rooms/timeline/TimelineItemHoverCard.tsx
 msgid "{startPlainTimeString} – {endPlainTimeString} · {durationText}"
 msgstr "{startPlainTimeString} – {endPlainTimeString} · {durationText}"
+
+#. After “Die Zeitachse steht.” in the head of the task panel: how many clocks are synced
+#: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
+msgid "{syncedClockCount, plural, one {# Uhr abgeglichen.} other {# Uhren abgeglichen.}}"
+msgstr "{syncedClockCount, plural, one {# Uhr abgeglichen.} other {# Uhren abgeglichen.}}"
 
 #. Button on a tag; {tagText} is its text
 #: apps/desktop/src/renderer/ui/TagInput.tsx
@@ -1819,20 +1829,20 @@ msgstr "Der Titel darf nicht leer sein."
 msgid "Der Ton klingt genau wie in der Datei."
 msgstr "Der Ton klingt genau wie in der Datei."
 
-#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found
+#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found and how exactly; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment in beiden Dateien, am Klatschen erkannt."
-msgstr "Derselbe Moment in beiden Dateien, am Klatschen erkannt."
+msgid "Derselbe Moment in beiden Dateien, am Klatschen erkannt, auf {anchorPrecision} genau."
+msgstr "Derselbe Moment in beiden Dateien, am Klatschen erkannt, auf {anchorPrecision} genau."
 
-#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found
+#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found and how exactly; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment in beiden Dateien, über die Tonspur gefunden."
-msgstr "Derselbe Moment in beiden Dateien, über die Tonspur gefunden."
+msgid "Derselbe Moment in beiden Dateien, über die Tonspur gefunden, auf {anchorPrecision} genau."
+msgstr "Derselbe Moment in beiden Dateien, über die Tonspur gefunden, auf {anchorPrecision} genau."
 
-#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found
+#. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found and how exactly; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment in beiden Dateien, von Hand gezeigt."
-msgstr "Derselbe Moment in beiden Dateien, von Hand gezeigt."
+msgid "Derselbe Moment in beiden Dateien, von Hand gezeigt, auf {anchorPrecision} genau."
+msgstr "Derselbe Moment in beiden Dateien, von Hand gezeigt, auf {anchorPrecision} genau."
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -1844,20 +1854,20 @@ msgstr "Derselbe Moment in zwei Quellen. Die Linie verbindet beide."
 msgid "Derselbe Moment mit bekannter Uhrzeit"
 msgstr "Derselbe Moment mit bekannter Uhrzeit"
 
-#. On the card of an anchor: when its moment is and how the anchor was found; {plainTimeString}: time of day, hh:mm:ss, set bold
+#. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment um <0>{plainTimeString}</0>, am Klatschen erkannt."
-msgstr "Derselbe Moment um <0>{plainTimeString}</0>, am Klatschen erkannt."
+msgid "Derselbe Moment um <0>{plainTimeString}</0>, am Klatschen erkannt, auf {anchorPrecision} genau."
+msgstr "Derselbe Moment um <0>{plainTimeString}</0>, am Klatschen erkannt, auf {anchorPrecision} genau."
 
-#. On the card of an anchor: when its moment is and how the anchor was found; {plainTimeString}: time of day, hh:mm:ss, set bold
+#. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment um <0>{plainTimeString}</0>, über die Tonspur gefunden."
-msgstr "Derselbe Moment um <0>{plainTimeString}</0>, über die Tonspur gefunden."
+msgid "Derselbe Moment um <0>{plainTimeString}</0>, über die Tonspur gefunden, auf {anchorPrecision} genau."
+msgstr "Derselbe Moment um <0>{plainTimeString}</0>, über die Tonspur gefunden, auf {anchorPrecision} genau."
 
-#. On the card of an anchor: when its moment is and how the anchor was found; {plainTimeString}: time of day, hh:mm:ss, set bold
+#. On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "Derselbe Moment um <0>{plainTimeString}</0>, von Hand gezeigt."
-msgstr "Derselbe Moment um <0>{plainTimeString}</0>, von Hand gezeigt."
+msgid "Derselbe Moment um <0>{plainTimeString}</0>, von Hand gezeigt, auf {anchorPrecision} genau."
+msgstr "Derselbe Moment um <0>{plainTimeString}</0>, von Hand gezeigt, auf {anchorPrecision} genau."
 
 #. {manifestFileName}: file name
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -2113,6 +2123,11 @@ msgstr "Die Wellen decken sich."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Zeit kommt von der Hauptseite."
 msgstr "Die Zeit kommt von der Hauptseite."
+
+#. In the head of the task panel once every clock of the session is synced
+#: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
+msgid "Die Zeitachse steht."
+msgstr "Die Zeitachse steht."
 
 #. Message after re-reading time evidence of a device when nothing differs
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
@@ -5168,7 +5183,7 @@ msgid "Von dir geprüft"
 msgstr "Von dir geprüft"
 
 #. Backups: reason of a backup the user asked for
-#. In the table of clocks: the offset of this clock was typed by hand
+#. In the table of clocks: the offset of this clock was typed by hand, or its anchor was set by hand
 #. Sidebar of a recording, “Lautstärke im Montagevideo”: how its volume is set
 #: apps/desktop/src/renderer/project/Backups.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
@@ -5415,13 +5430,15 @@ msgid "Wie funktioniert das?"
 msgstr "Wie funktioniert das?"
 
 #. Label of the choice in “Anker setzen” of how exactly the two points show the same moment
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
 msgid "Wie genau triffst du den Moment?"
 msgstr "Wie genau triffst du den Moment?"
 
 #. Entering a time by hand: question above three choices
 #. Label of the choice of how exactly a typed time of day is known
+#. Label of the choice of how exactly a typed time of day is known
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 msgid "Wie genau?"
 msgstr "Wie genau?"

@@ -8,9 +8,11 @@ import { AnchorCheckFlow } from "./AnchorCheckFlow.tsx";
 import { AnchorFlow } from "./AnchorFlow.tsx";
 import { AnchorRefinementFlow } from "./AnchorRefinementFlow.tsx";
 import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
+import { countOpenDeviceClocks, countSyncedDeviceClocks, isEveryDeviceClockSynced } from "./deviceClockProgress.ts";
 import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
 import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
 import { TaskPanelHeader } from "./TaskPanelHeader.tsx";
+import { TimelineDoneSummary } from "./TimelineDoneSummary.tsx";
 import { timeline } from "./store.ts";
 import { useAnalysis } from "./useAnalysis.ts";
 import { useAnchorCheck } from "./useAnchorCheck.ts";
@@ -27,7 +29,8 @@ const setJustSyncedDevices = (deviceIds: readonly string[]) =>
  * entscheiden”), “Vorschläge aus den Tonspuren suchen” (`AnalysisSearch`), “Wie funktioniert das?” and a button that
  * folds the sheet to its head. Below the head a sentence says what the task is about, then what went wrong in the
  * last search, if anything, then the task itself: for “Uhren” the table of clocks. The count on “Uhren” is the
- * number of clocks that still wait for a sync. While a suggestion is listened to (“Anhören” in its row), the pane
+ * number of clocks that still wait for a sync. Once every clock is synced, the head says “Die Zeitachse steht.” in
+ * the place of the search, and the sentence above the table goes. While a suggestion is listened to (“Anhören” in its row), the pane
  * `ProposalCheckFlow` takes the place of the task and the head says “Zur Kontrolle anhören”; “Uhren” leads back. A
  * set anchor is listened to in the same place (`AnchorCheckFlow`, from the anchor's card or its device's menu). While
  * an anchor is set (“Anker setzen” in a row), `AnchorFlow` takes the place of head and task, and so does
@@ -112,7 +115,8 @@ function TaskWithHeader(props: {
   const bodyId = useId();
   const isCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
   const analysis = useAnalysis(sessionView.session.id);
-  const openClockCount = sessionView.devices.filter((device) => !device.isReference && device.offsetMs === null).length;
+  // Once every clock is synced, the head says so in the place of the search, unless a search still runs.
+  const isDone = isEveryDeviceClockSynced(sessionView) && analysis.currentRun === null;
   // The suggestion or the set anchor that is listened to takes the place of the task.
   const proposalCheck = useProposalCheck(sessionView, (deviceId) => onDevicesSynced([deviceId]));
   const anchorCheck = useAnchorCheck(sessionView);
@@ -127,11 +131,18 @@ function TaskWithHeader(props: {
   return (
     <>
       <TaskPanelHeader
-        openClockCount={openClockCount}
+        openClockCount={countOpenDeviceClocks(sessionView)}
         isCollapsed={isCollapsed}
         bodyId={bodyId}
         onShowClocks={showClocks}
-        tools={<TaskPanelTools sessionView={sessionView} analysis={analysis} onProposalsAccepted={onDevicesSynced} />}
+        tools={
+          <TaskPanelHeaderTools
+            sessionView={sessionView}
+            analysis={analysis}
+            isDone={isDone}
+            onProposalsAccepted={onDevicesSynced}
+          />
+        }
       />
       <div id={bodyId} hidden={isCollapsed}>
         {listenedProposal ? (
@@ -147,6 +158,7 @@ function TaskWithHeader(props: {
           <DeviceClockTask
             sessionView={sessionView}
             analysis={analysis}
+            isDone={isDone}
             justSyncedDeviceIds={justSyncedDeviceIds}
             onProposalsAccepted={onDevicesSynced}
             initialFocusDeviceId={lastListenedDeviceId ?? lastAnchorFlowDeviceId}
@@ -158,19 +170,28 @@ function TaskWithHeader(props: {
 }
 
 /**
- * The task “Uhren” in the body of the task panel: a sentence that says what it is about, what went wrong in the last
- * search for suggestions, if anything, and the table of clocks.
+ * The task “Uhren” in the body of the task panel: a sentence that says what it is about (not once every clock is
+ * synced, when the head says so), what went wrong in the last search for suggestions, if anything, and the table of
+ * clocks.
  */
-function DeviceClockTask(props: DeviceClockTableProps & { analysis: ReturnType<typeof useAnalysis> }) {
+function DeviceClockTask(
+  props: DeviceClockTableProps & {
+    analysis: ReturnType<typeof useAnalysis>;
+    /** Whether every clock is synced; the table then stands without the sentence above it, as in the design. */
+    isDone: boolean;
+  },
+) {
   const { sessionView, analysis, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
   return (
     <>
-      <p className={styles.lead}>
-        <Trans comment="Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.">
-          <b>Zuerst die Uhren.</b> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur
-          den Anker vor.
-        </Trans>
-      </p>
+      {!props.isDone && (
+        <p className={styles.lead}>
+          <Trans comment="Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.">
+            <b>Zuerst die Uhren.</b> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur
+            den Anker vor.
+          </Trans>
+        </p>
+      )}
       {analysis.error != null && (
         <div className={styles.searchError}>
           <ErrorNote error={analysis.error} />
@@ -186,6 +207,32 @@ function DeviceClockTask(props: DeviceClockTableProps & { analysis: ReturnType<t
         initialFocusDeviceId={initialFocusDeviceId}
       />
     </>
+  );
+}
+
+/**
+ * What stands in the head of the task panel between the tabs and the help: the tools (`TaskPanelTools`), or, once every
+ * clock is synced, “Die Zeitachse steht.” (`TimelineDoneSummary`). The summary takes the focus of the search it
+ * replaces, but not when the head showed it from the start (the room opened so, or a flow closed into it).
+ */
+function TaskPanelHeaderTools(props: {
+  sessionView: SessionView;
+  analysis: ReturnType<typeof useAnalysis>;
+  /** Whether every clock is synced and no search runs. */
+  isDone: boolean;
+  /** Notes which devices' suggestions “Alle eindeutigen übernehmen” just accepted. */
+  onProposalsAccepted: (deviceIds: readonly string[]) => void;
+}) {
+  const { sessionView, isDone } = props;
+  const [wasDoneOnMount] = useState(isDone);
+  return isDone ? (
+    <TimelineDoneSummary syncedClockCount={countSyncedDeviceClocks(sessionView)} takesLostFocus={!wasDoneOnMount} />
+  ) : (
+    <TaskPanelTools
+      sessionView={sessionView}
+      analysis={props.analysis}
+      onProposalsAccepted={props.onProposalsAccepted}
+    />
   );
 }
 

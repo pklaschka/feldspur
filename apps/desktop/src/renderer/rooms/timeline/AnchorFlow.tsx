@@ -163,6 +163,7 @@ function AnchorFlowResultOfReference({
   onSetAnchor: (anchorChange: AnchorChange) => void;
   onCancel: () => void;
 }) {
+  const { t } = useLingui();
   const anchorPrecisionOptions = useAnchorPrecisionOptions();
   const observedTimePrecisionOptions = useObservedTimePrecisionOptions();
   const setAnchor = () => {
@@ -175,6 +176,10 @@ function AnchorFlowResultOfReference({
       {...sharedAnchorFlowResultProps}
       anchorOffsetMs={reference.anchorOffsetMs}
       onSetAnchor={setAnchor}
+      precisionQuestion={t({
+        comment: "Label of the choice in “Anker setzen” of how exactly the two points show the same moment",
+        message: "Wie genau triffst du den Moment?",
+      })}
       precision={reference.anchorPrecision}
       precisionOptions={anchorPrecisionOptions}
       onPrecisionChange={reference.setAnchorPrecision}
@@ -184,6 +189,11 @@ function AnchorFlowResultOfReference({
       {...sharedAnchorFlowResultProps}
       anchorOffsetMs={reference.anchorOffsetMs}
       onSetAnchor={setAnchor}
+      // As where a time is typed in the sidebar of a file, with the same levels (design “uhrzeit-eintragen”).
+      precisionQuestion={t({
+        comment: "Label of the choice of how exactly a typed time of day is known",
+        message: "Wie genau?",
+      })}
       precision={reference.observedTimePrecision}
       precisionOptions={observedTimePrecisionOptions}
       onPrecisionChange={reference.setObservedTimePrecision}

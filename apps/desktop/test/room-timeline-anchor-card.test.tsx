@@ -6,9 +6,8 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { AnchorView, DeviceView, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { findAnchoredDevice, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
-  findAnchoredDevice,
   findAnchorPlainDateTimeMs,
   findDeviceAnchor,
   hasOtherAnchorForSameDevice,
@@ -251,7 +250,7 @@ describe("the card of a set anchor", () => {
     expect(findAnchorCard()).toBeUndefined();
   });
 
-  it("opens the card from a mark and says what the anchor ties, when, how it was found and what follows", async () => {
+  it("opens the card from a mark and says what the anchor ties, when, how it was found, how exactly and what follows", async () => {
     // Given
     const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
 
@@ -261,7 +260,7 @@ describe("the card of a set anchor", () => {
     // Then
     const card = findAnchorCard()!;
     expect(card.querySelector("h2")!.textContent).toBe("Anker: A-01 = V-01");
-    expect(card.textContent).toContain("Derselbe Moment um 10:08:10, am Klatschen erkannt.");
+    expect(card.textContent).toContain("Derselbe Moment um 10:08:10, am Klatschen erkannt, auf 0,1\u00a0s genau.");
     expect(card.textContent).toContain("Daraus folgt: Kamera Stativ geht 2:47 vor.");
     expect(getAnchorMarks().map((mark) => mark.getAttribute("aria-expanded"))).toEqual(["true", "true"]);
     expect(history.location.search).toContain(`anchor=${ANCHOR.id}`);
@@ -269,8 +268,8 @@ describe("the card of a set anchor", () => {
 
   it.each`
     kind                   | sentence
-    ${"audio-correlation"} | ${"über die Tonspur gefunden."}
-    ${"manual"}            | ${"von Hand gezeigt."}
+    ${"audio-correlation"} | ${"über die Tonspur gefunden,"}
+    ${"manual"}            | ${"von Hand gezeigt,"}
   `("says of an anchor of the kind $kind: $sentence", async ({ kind, sentence }) => {
     // Given
     const sessionView = { ...VIEW, anchors: [createAnchor({ kind, note: "Tür fällt zu" })] };
@@ -283,6 +282,28 @@ describe("the card of a set anchor", () => {
     expect(findAnchorCard()!.textContent).toContain(sentence);
     expect(findAnchorCard()!.textContent).toContain("Tür fällt zu");
   });
+
+  it.each`
+    uncertaintyMs | precisionClause
+    ${20}         | ${"auf 0,02\u00a0s genau."}
+    ${50}         | ${"auf 0,05\u00a0s genau."}
+    ${1_000}      | ${"auf 1\u00a0s genau."}
+    ${30_000}     | ${"auf 30\u00a0s genau."}
+    ${300_000}    | ${"auf 5:00 Min. genau."}
+  `(
+    "says of an anchor whose points meet to ±$uncertaintyMs ms: $precisionClause",
+    async ({ uncertaintyMs, precisionClause }) => {
+      // Given
+      const sessionView = { ...VIEW, anchors: [createAnchor({ uncertaintyMs })] };
+      await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+
+      // When
+      await click(getAnchorMarks()[0]);
+
+      // Then
+      expect(findAnchorCard()!.textContent).toContain(`am Klatschen erkannt, ${precisionClause}`);
+    },
+  );
 
   it("leads to the card from the menu of the device's clock, only for a device an anchor sets", async () => {
     // Given
@@ -369,7 +390,9 @@ describe("the card of a set anchor", () => {
 
     // Then
     expect(getAnchorMarks()).toHaveLength(0);
-    expect(findAnchorCard()!.textContent).toContain("Derselbe Moment in beiden Dateien, am Klatschen erkannt.");
+    expect(findAnchorCard()!.textContent).toContain(
+      "Derselbe Moment in beiden Dateien, am Klatschen erkannt, auf 0,1\u00a0s genau.",
+    );
   });
 
   it("counts the whole days of a clock on a wrong day into what follows, as the table of clocks does", async () => {

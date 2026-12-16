@@ -5,10 +5,11 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { ComponentType } from "react";
+import type { SessionView } from "../../shared/api.ts";
 import { MaterialRoom } from "../rooms/material/index.ts";
 import { OutputRoom } from "../rooms/output/index.ts";
 import { PreviewRoom } from "../rooms/preview/index.ts";
-import { TimelineRoom } from "../rooms/timeline/index.ts";
+import { isEveryDeviceClockSynced, TimelineRoom } from "../rooms/timeline/index.ts";
 import { TranscriptionRoom } from "../rooms/transcription/index.ts";
 
 /** A room of a session: id in the address, name in the header and its component. */
@@ -26,6 +27,11 @@ export interface RoomEntry {
   labelWithFile?: MessageDescriptor;
   /** Half a sentence on what happens in the room; the outlook of an empty project lists the five. */
   workSummary: MessageDescriptor;
+  /**
+   * Whether the room's work in a session is done, read from the session's view: then the button that leads on to the
+   * next room is the header's main button. A room without it never makes the way on stand out.
+   */
+  isWorkDone?: (sessionView: SessionView) => boolean;
   Component: ComponentType<{ sessionId: string }>;
 }
 
@@ -49,6 +55,7 @@ export const ROOMS = [
       comment: "Half a sentence after a room's name on what happens there",
       message: "Geräte auf eine gemeinsame Zeit bringen",
     }),
+    isWorkDone: isEveryDeviceClockSynced,
     Component: TimelineRoom,
   },
   {

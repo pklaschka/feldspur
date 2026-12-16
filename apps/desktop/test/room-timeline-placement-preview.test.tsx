@@ -108,6 +108,21 @@ describe("what a track shows of the anchor that is being set", () => {
     });
   });
 
+  it("writes how far files move after the first point when they move earlier, so its mark does not cover the words", () => {
+    // Given: the clock runs 1:03 ahead, so the photos would lie earlier, left of the first point
+    const withOffset = { ...pendingAnchor, anchorOffsetMs: 63_000 };
+
+    // When
+    const placementPreview = getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, withOffset)!;
+
+    // Then
+    expect(placementPreview.ghosts[0]!.startAxisFraction).toBeLessThan(FIRST_PHOTO.startAxisFraction);
+    expect(placementPreview.placementChange).toEqual({
+      axisFraction: FIRST_PHOTO.startAxisFraction,
+      placementChangeDurationMs: -63_000,
+    });
+  });
+
   it.each`
     place                                                            | basisKind    | placementClock | isMoved
     ${"rests on a time typed by hand"}                               | ${"manual"}  | ${"true"}      | ${false}

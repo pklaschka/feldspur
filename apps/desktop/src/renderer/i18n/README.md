@@ -9,6 +9,8 @@
 Sprache der Oberfläche, `formatDurationDigits` für eine Dauer wie auf einer Uhr („19:04“, „1:19:04“) und
 `formatDurationWithUnit` für dieselbe Dauer mit ihrer Einheit in einem Satz („19:04 Min.“, ab einer Stunde „1:19:04
 Std.“; mit Tagen davor `formatDurationWithDaysAndUnit`). Eine Einheit hinter Ziffern schreibt nur diese Funktion.
+Ausnahme sind Sekunden unter der Genauigkeit einer Uhr: `formatSecondsDigits` schreibt nur die Zahl („0,1“, „+0,30“),
+das „s“ dahinter steht im Satz, weil `Intl` „Sek.“ schriebe, wo der Entwurf „s“ hat.
 
 Ohne eigene Wahl startet die Oberfläche deutsch, gleich welche Sprache das System hat; Englisch gibt es über das
 Hilfe-Menü, die Wahl merkt sich der Rechner. Das gilt vorerst (Entscheidung vom 13.12.2026) und ändert sich mit der
