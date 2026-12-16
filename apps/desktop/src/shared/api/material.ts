@@ -354,7 +354,6 @@ export interface DeviceView {
  */
 export interface ProposalView {
   anchorId: string;
-  sourceLabel: string;
   fileName: string;
   refLabel: string;
   note: string;

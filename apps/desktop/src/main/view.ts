@@ -3,7 +3,8 @@
  *
  * Everything meets here: the session is loaded from the project file, the position of all sources is computed from the
  * time evidence (`resolveTimeline`, `packages/core/src/resolve.ts`; it is never stored) and translated into ready-made
- * views for every step of the UI, with German texts. Almost every IPC call in `ipc/` replies with this view so the UI
+ * views for every step of the UI, as values the UI words (kinds, numbers, names, ids), not as sentences. Almost every
+ * IPC call in `ipc/` replies with this view so the UI
  * does not have to recompute anything after a change. Writes nothing.
  */
 import {
@@ -329,11 +330,13 @@ export function getSessionView(
   const getAnchorOffsetMs = (anchor: { a: SyncAnchor["a"]; b: SyncAnchor["b"] }): number | null => {
     const bDevice = devices.get(sourceById.get(anchor.b.sourceId)?.deviceId ?? "");
     const [referenceEnd, deviceClockEnd] = bDevice?.isReference ? [anchor.b, anchor.a] : [anchor.a, anchor.b];
-    const referenceStart = resolvedTimeline.placements.get(referenceEnd.sourceId)?.startPlainDateTimeMs;
+    const referenceStartPlainDateTimeMs = resolvedTimeline.placements.get(referenceEnd.sourceId)?.startPlainDateTimeMs;
     const deviceClockSource = sourceById.get(deviceClockEnd.sourceId);
     const deviceClockStartPlainDateTimeMs = deviceClockSource ? getDeviceClockStartOf(deviceClockSource) : null;
-    return referenceStart !== undefined && deviceClockStartPlainDateTimeMs !== null
-      ? deviceClockStartPlainDateTimeMs + deviceClockEnd.atMediaMs - (referenceStart + referenceEnd.atMediaMs)
+    return referenceStartPlainDateTimeMs !== undefined && deviceClockStartPlainDateTimeMs !== null
+      ? deviceClockStartPlainDateTimeMs +
+          deviceClockEnd.atMediaMs -
+          (referenceStartPlainDateTimeMs + referenceEnd.atMediaMs)
       : null;
   };
 
@@ -344,18 +347,16 @@ export function getSessionView(
       const ref = sourceById.get(anchor.a.sourceId);
       const clip = sourceById.get(anchor.b.sourceId);
       const device = clip?.deviceId ? devices.get(clip.deviceId) : undefined;
-      // Offset that would follow from this anchor: device clock at the anchor point minus real time.
-      const implied = getAnchorOffsetMs(anchor);
       return {
         anchorId: anchor.id,
         a: { sourceId: anchor.a.sourceId, atMediaMs: anchor.a.atMediaMs },
         b: { sourceId: anchor.b.sourceId, atMediaMs: anchor.b.atMediaMs },
-        sourceLabel: clip?.label ?? "?",
         fileName: clip?.fileName ?? "",
         refLabel: ref?.label ?? "?",
         note: anchor.note,
         confidence: anchor.confidence,
-        impliedOffsetMs: implied,
+        // Offset that would follow from this anchor: device clock at the anchor point minus real time.
+        impliedOffsetMs: getAnchorOffsetMs(anchor),
         deviceId: device?.id ?? null,
         deviceLabel: device?.label ?? "",
       };

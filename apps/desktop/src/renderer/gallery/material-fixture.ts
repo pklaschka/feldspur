@@ -295,7 +295,6 @@ export const ANCHORS: AnchorView[] = [
 export const PROPOSALS: ProposalView[] = [
   {
     anchorId: "proposal-1",
-    sourceLabel: "V-03",
     fileName: "PXL_20260914_102412.mp4",
     refLabel: "A-01",
     note: "",
