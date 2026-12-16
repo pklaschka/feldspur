@@ -64,8 +64,8 @@ export function formatTableHtml(table: MethodsTable, id: string): string {
   return (
     `<p class="cap" id="${id}">${esc(table.caption)}</p>` +
     `<div class="scroll"><table aria-labelledby="${id}">` +
-    `<thead><tr>${table.head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>` +
-    `<tbody>${table.rows.map((r) => `<tr>${r.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>`
+    `<thead><tr>${table.head.map((heading) => `<th scope="col">${esc(heading)}</th>`).join("")}</tr></thead>` +
+    `<tbody>${table.rows.map((row) => `<tr>${row.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>`
   );
 }
 
@@ -114,7 +114,7 @@ function formatDatasetHtml(description: ExportDescription, crate: boolean): stri
   if (!description.entered.length && !crate) return "";
   const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
   const list = description.entered.length
-    ? `<dl>\n${description.entered.map(([k, text]) => `<dt>${esc(k)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
+    ? `<dl>\n${description.entered.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
     : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
   const json = crate
     ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu Geräte, Personen, Zeiten und die Prüfsummen der Originale.</p>`
@@ -127,15 +127,17 @@ function formatDatasetHtml(description: ExportDescription, crate: boolean): stri
  * number, not each one individually: the checksum list and metadata list the individual files.
  */
 function formatFileList(files: string[], role: (fileName: string) => string, missing: string[]): string {
-  const copies = files.filter((f) => f.startsWith(`${ORIGINALS_DIR}/`));
+  const copies = files.filter((file) => file.startsWith(`${ORIGINALS_DIR}/`));
   const rows = files
-    .filter((f) => !f.startsWith(`${ORIGINALS_DIR}/`))
-    .map((f) => `<dt>${esc(f)}</dt><dd>${esc(role(f))}</dd>`);
+    .filter((file) => !file.startsWith(`${ORIGINALS_DIR}/`))
+    .map((file) => `<dt>${esc(file)}</dt><dd>${esc(role(file))}</dd>`);
   if (copies.length) {
     const originalsText = copies.length === 1 ? "eine Originaldatei" : `${copies.length} Originaldateien`;
     const gone = missing.length ? ` Nicht dabei, weil das Original beim Ausgeben fehlte: ${missing.join(", ")}.` : "";
     // Directly after the contents, before LIESMICH and checksum list.
-    const at = rows.findIndex((r) => r.startsWith(`<dt>${README_NAME}<`) || r.startsWith(`<dt>${MANIFEST_NAME}<`));
+    const at = rows.findIndex(
+      (row) => row.startsWith(`<dt>${README_NAME}<`) || row.startsWith(`<dt>${MANIFEST_NAME}<`),
+    );
     rows.splice(
       at < 0 ? rows.length : at,
       0,
@@ -154,7 +156,7 @@ export function exportReadmeHtml(transcript: SessionTranscript, options: ReadmeO
   const files = options.files.includes(README_NAME) ? options.files : [...options.files, README_NAME];
   // Purpose of each file and the dataset details from the shared description (issue #206).
   const description = options.description ?? getExportDescription(transcript, { files, format: options.format });
-  const roles = new Map(description.files.map((f) => [f.name, f.role]));
+  const roles = new Map(description.files.map((file) => [file.name, file.role]));
   const getFileRoleText = (fileName: string) => roles.get(fileName) || getFileRole(fileName, options.format);
   return `<!doctype html>
 <html lang="de">

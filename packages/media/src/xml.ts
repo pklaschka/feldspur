@@ -10,7 +10,7 @@ export function escapeXml(text: string): string {
     text
       // eslint-disable-next-line no-control-regex -- remove control characters not allowed in XML 1.0
       .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
-      .replace(/[<>&"']/g, (c) => ENTITY[c]!)
+      .replace(/[<>&"']/g, (character) => ENTITY[character]!)
   );
 }
 

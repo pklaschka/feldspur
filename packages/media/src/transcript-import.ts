@@ -72,11 +72,11 @@ function parseCues(text: string): ImportedLine[] {
   const out: ImportedLine[] = [];
   for (const block of text.replace(/\r/g, "").split(/\n{2,}/)) {
     const lines = block.split("\n");
-    const i = lines.findIndex((l) => l.includes("-->"));
-    if (i < 0) continue;
-    const at = parseTimestamp(lines[i]!.split("-->")[0]!);
+    const arrowIndex = lines.findIndex((line) => line.includes("-->"));
+    if (arrowIndex < 0) continue;
+    const at = parseTimestamp(lines[arrowIndex]!.split("-->")[0]!);
     if (at === null) continue;
-    const body = lines.slice(i + 1).join("\n");
+    const body = lines.slice(arrowIndex + 1).join("\n");
     const speakerAndText = splitSpeaker(body);
     const cleaned = clean(speakerAndText.text);
     if (cleaned) out.push({ atMediaMs: at, speaker: speakerAndText.speaker, text: cleaned });

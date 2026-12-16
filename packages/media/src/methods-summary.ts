@@ -90,14 +90,19 @@ export function getMethodsNumbers(
   video: boolean,
 ): Pick<MethodsSessionSummary, "title" | "date" | "material" | "sources" | "unsynced" | "output"> {
   const { input, resolvedTimeline } = transcript;
-  const devices = new Map(input.devices.map((d) => [d.id, d.label]));
+  const devices = new Map(input.devices.map((device) => [device.id, device.label]));
   const rows = new Map<string, MethodsMaterialRow>();
   /** Context is a source in this role or a diary page whose entries are all context. */
   const isContext = (main: Source): boolean => {
     if (main.kind !== "diary") return main.role === "context";
-    const parts = new Set([main.id, ...input.sources.filter((x) => x.partOf === main.id).map((x) => x.id)]);
-    const entries = input.diaryEntries.filter((e) => e.regions.some((r) => parts.has(r.sourceId)));
-    return entries.length > 0 && entries.every((e) => e.role === "context");
+    const parts = new Set([
+      main.id,
+      ...input.sources.filter((source) => source.partOf === main.id).map((source) => source.id),
+    ]);
+    const entries = input.diaryEntries.filter((diaryEntry) =>
+      diaryEntry.regions.some((region) => parts.has(region.sourceId)),
+    );
+    return entries.length > 0 && entries.every((diaryEntry) => diaryEntry.role === "context");
   };
   for (const source of input.sources) {
     const diary = source.kind === "diary";
@@ -111,7 +116,7 @@ export function getMethodsNumbers(
     row.files++;
     if (source.kind === "audio" || source.kind === "video") row.durationMs += source.durationMs ?? 0;
     const placement = resolvedTimeline.placements.get(source.id);
-    const main = source.partOf ? input.sources.find((x) => x.id === source.partOf) : source;
+    const main = source.partOf ? input.sources.find((inputSource) => inputSource.id === source.partOf) : source;
     const basis: MethodsBasis = placement ? placement.basis.kind : main && isContext(main) ? "context" : "none";
     row.basis[basis] = (row.basis[basis] ?? 0) + 1;
     if (placement?.deviceCorrectionMs && !row.correctionsMs.includes(placement.deviceCorrectionMs))
@@ -132,12 +137,14 @@ export function getMethodsNumbers(
     title: transcript.input.session.title,
     date: transcript.input.session.date,
     material,
-    sources: input.sources.filter((s) => !s.partOf).length,
+    sources: input.sources.filter((source) => !source.partOf).length,
     // As in the “Abgleichen” (sync) step: devices without their own clock (diary only, notes) and pure context devices
     // do not count.
     unsynced: input.devices.filter((listedDevice) => {
-      const own = input.sources.filter((x) => x.deviceId === listedDevice.id && !x.partOf);
-      const hasClock = own.some((x) => x.kind !== "diary" && x.kind !== "note" && x.role !== "context");
+      const own = input.sources.filter((source) => source.deviceId === listedDevice.id && !source.partOf);
+      const hasClock = own.some(
+        (ownSource) => ownSource.kind !== "diary" && ownSource.kind !== "note" && ownSource.role !== "context",
+      );
       return (
         hasClock &&
         !listedDevice.isReference &&

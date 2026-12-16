@@ -127,23 +127,23 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
   const files = await Promise.all(
     options.pcmFiles.map(async (path) => ({ path, samples: Math.floor((await stat(path)).size / BYTES) })),
   );
-  const total = files.reduce((n, f) => n + f.samples, 0);
+  const total = files.reduce((sampleSum, file) => sampleSum + file.samples, 0);
   const part = (options.partBlocks ?? PART_BLOCKS) * BLOCK;
   // The last part may be up to one and a half parts long, so no tiny remainder is encoded on its own.
   const count = Math.max(1, Math.round(total / part));
   // Blocks of the whole track: one encoder priming block, then one per started 1024 samples.
   const blocks = Math.ceil(total / BLOCK) + 1;
   const pieces = await Promise.all(
-    Array.from({ length: count }, (_, k) =>
+    Array.from({ length: count }, (_, partIndex) =>
       options.slot(async () => {
         signal?.throwIfAborted();
-        const last = k === count - 1;
+        const last = partIndex === count - 1;
         // Lead-in: the same audio as at the end of the previous part, at most back to the start of the track.
-        const lead = Math.min(LEAD, (k * part) / BLOCK);
-        const from = k * part - lead * BLOCK;
-        const to = last ? total : Math.min(total, (k + 1) * part + TAIL * BLOCK);
-        const pcm = join(options.dir, `${options.tag}-teil${k}.pcm`);
-        const aac = join(options.dir, `${options.tag}-teil${k}.aac`);
+        const lead = Math.min(LEAD, (partIndex * part) / BLOCK);
+        const from = partIndex * part - lead * BLOCK;
+        const to = last ? total : Math.min(total, (partIndex + 1) * part + TAIL * BLOCK);
+        const pcm = join(options.dir, `${options.tag}-teil${partIndex}.pcm`);
+        const aac = join(options.dir, `${options.tag}-teil${partIndex}.aac`);
         await copySamples(files, from, to, pcm);
         await run([
           "-f",
@@ -165,17 +165,20 @@ export async function encodeAacParts(options: AacPartsOptions): Promise<void> {
         // of this part; the first part keeps its encoder priming, the last one everything up to the end.
         const data = await readFile(aac);
         const starts = findAdtsBlockStarts(data);
-        const skip = k === 0 ? 0 : lead + 1;
-        const keep = last ? starts.length - 1 - skip : part / BLOCK + (k === 0 ? 1 : 0);
+        const skip = partIndex === 0 ? 0 : lead + 1;
+        const keep = last ? starts.length - 1 - skip : part / BLOCK + (partIndex === 0 ? 1 : 0);
         if (keep <= 0 || skip + keep > starts.length - 1)
-          throw createBugError("media/aac-parts", `Audio track ${options.tag}: part ${k} has too few AAC blocks`);
+          throw createBugError(
+            "media/aac-parts",
+            `Audio track ${options.tag}: part ${partIndex} has too few AAC blocks`,
+          );
         await writeFile(aac, data.subarray(starts[skip], starts[skip + keep]));
         return { aac, blocks: keep };
       }),
     ),
   );
   signal?.throwIfAborted();
-  const found = pieces.reduce((n, p) => n + p.blocks, 0);
+  const found = pieces.reduce((blockSum, piece) => blockSum + piece.blocks, 0);
   if (found !== blocks)
     throw createBugError("media/aac-parts", `Audio track ${options.tag}: ${found} instead of ${blocks} AAC blocks`);
   // Join, then wrap into .m4a without encoding. The bitstream filter sets the times as ffmpeg writes them when encoding

@@ -209,7 +209,7 @@ export function createRoCrateJson(description: ExportDescription, options: RoCra
   // Files of the export (in the folder) and sources (not in the folder, with their own identifier).
   // Copies of the originals (issue #208) are not results of the export, but the sources themselves: see below.
   const outputs = description.files
-    .filter((f) => !f.name.startsWith("Originale/"))
+    .filter((file) => !file.name.startsWith("Originale/"))
     .map((file) => {
       const size = options.sizes.get(file.name);
       const type = findMediaType(file.name);
@@ -244,7 +244,7 @@ export function createRoCrateJson(description: ExportDescription, options: RoCra
       ];
     }),
   );
-  const copied = description.sources.filter((x) => x.copy).map((x) => sourceRef.get(x.id)!);
+  const copied = description.sources.filter((source) => source.copy).map((source) => sourceRef.get(source.id)!);
   const originalsDir = copied.length
     ? [
         add({
@@ -260,9 +260,13 @@ export function createRoCrateJson(description: ExportDescription, options: RoCra
 
   // Recording per device: device, person, period and the sources it delivered.
   for (const device of description.devices) {
-    const own = description.sources.filter((x) => device.sources.includes(x.id));
-    const starts = own.flatMap((x) => (x.start ? [x.start] : [])).sort();
-    const ends = own.flatMap((x) => [x.end ?? x.start].filter((t): t is string => !!t)).sort();
+    const own = description.sources.filter((source) => device.sources.includes(source.id));
+    const starts = own.flatMap((source) => (source.start ? [source.start] : [])).sort();
+    const ends = own
+      .flatMap((source) =>
+        [source.end ?? source.start].filter((instantString): instantString is string => !!instantString),
+      )
+      .sort();
     const deviceNode = add({
       "@id": getFreeId(`#geraet-${toSlug(device.label)}`),
       "@type": "IndividualProduct",
@@ -345,9 +349,9 @@ export function createProjectRoCrateJson(
     root.isPartOf = /^https?:\/\/\S+$/.test(dataset.partOf)
       ? toRef(dataset.partOf)
       : add({ "@id": "#gehoert-zu", "@type": "CreativeWork", name: dataset.partOf });
-  const dates = folder.sessions.map((s) => s.numbers.date).sort();
+  const dates = folder.sessions.map((session) => session.numbers.date).sort();
   if (dates.length) root.temporalCoverage = dates[0] === dates.at(-1) ? dates[0] : `${dates[0]}/${dates.at(-1)}`;
-  const places = [...new Set(folder.sessions.map((s) => s.place).filter(Boolean))];
+  const places = [...new Set(folder.sessions.map((session) => session.place).filter(Boolean))];
   // One node per place; similarly written places (“Markt Platz”, “Markt-Platz”) get their own identifiers.
   const placeRef = new Map(
     places.map((name) => [name, add({ "@id": getFreeId(`#ort-${toSlug(name)}`), "@type": "Place", name })]),
@@ -365,7 +369,7 @@ export function createProjectRoCrateJson(
     const numbers = session.numbers;
     const dir = `${toCrateId(session.folder)}/`;
     const files = session.files
-      .filter((f) => !f.startsWith("Originale/"))
+      .filter((file) => !file.startsWith("Originale/"))
       .map((file) => {
         // The session folder's metadata is JSON-LD: that way a program recognizes where its description is.
         const type = file === RO_CRATE_NAME ? "application/ld+json" : findMediaType(file);

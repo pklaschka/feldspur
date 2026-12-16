@@ -68,5 +68,5 @@ export function logSince(performanceStartMs: number): string {
 export function logCommand(tool: string, args: readonly string[]): string {
   const quote = (arg: string) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replace(/'/g, `'\\''`)}'`);
   const MAX = 400;
-  return [tool, ...args.map((a) => (a.length > MAX ? `${quote(a.slice(0, MAX))}…` : quote(a)))].join(" ");
+  return [tool, ...args.map((arg) => (arg.length > MAX ? `${quote(arg.slice(0, MAX))}…` : quote(arg)))].join(" ");
 }

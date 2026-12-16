@@ -35,15 +35,15 @@ export function canRenderStill(source: Source): boolean {
 
 /** Size from the JPEG header (SOF marker). */
 export function getJpegSize(buffer: Buffer): { width: number; height: number } | null {
-  let i = 2;
-  while (i + 9 < buffer.length) {
-    if (buffer[i] !== 0xff) return null;
-    const marker = buffer[i + 1]!;
-    const length = buffer.readUInt16BE(i + 2);
+  let markerOffset = 2;
+  while (markerOffset + 9 < buffer.length) {
+    if (buffer[markerOffset] !== 0xff) return null;
+    const marker = buffer[markerOffset + 1]!;
+    const length = buffer.readUInt16BE(markerOffset + 2);
     if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
-      return { height: buffer.readUInt16BE(i + 5), width: buffer.readUInt16BE(i + 7) };
+      return { height: buffer.readUInt16BE(markerOffset + 5), width: buffer.readUInt16BE(markerOffset + 7) };
     }
-    i += 2 + length;
+    markerOffset += 2 + length;
   }
   return null;
 }

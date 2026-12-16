@@ -49,7 +49,7 @@ export async function readPeaks(
   const sumOfSquares = new Float64Array(bucketCount);
   const count = new Uint32Array(bucketCount);
   let carry: Buffer = Buffer.alloc(0);
-  let i = 0;
+  let sampleIndex = 0;
   await runTool(
     "ffmpeg",
     [
@@ -80,10 +80,10 @@ export async function readPeaks(
         // A sample is 4 bytes; ffmpeg's chunks do not end at this boundary. Keep the rest.
         const buffer: Buffer = carry.length ? Buffer.concat([carry, chunk]) : chunk;
         const whole = buffer.length - (buffer.length % 4);
-        for (let offset = 0; offset < whole; offset += 4, i++) {
-          if (i >= total) break;
+        for (let offset = 0; offset < whole; offset += 4, sampleIndex++) {
+          if (sampleIndex >= total) break;
           const sample = buffer.readFloatLE(offset);
-          const bucket = Math.min(bucketCount - 1, Math.floor((i * bucketCount) / total));
+          const bucket = Math.min(bucketCount - 1, Math.floor((sampleIndex * bucketCount) / total));
           if (sample < min[bucket]!) min[bucket] = sample;
           if (sample > max[bucket]!) max[bucket] = sample;
           sumOfSquares[bucket] = sumOfSquares[bucket]! + sample * sample;

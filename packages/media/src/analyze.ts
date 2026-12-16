@@ -85,15 +85,15 @@ export async function analyzeSession(
   sessionId: Id,
   options: AnalyzeOptions = {},
 ): Promise<AnalyzeResult> {
-  const sources = store.listSources(sessionId).filter((s) => s.kind === "audio" || s.kind === "video");
-  const existing = new Map(store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, a]));
+  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  const existing = new Map(store.listAudioAnalyses(sessionId).map((analysis) => [analysis.sourceId, analysis]));
   const envelopes = new Map<Id, Envelope>();
   const failed: AnalyzeResult["failed"] = [];
   let analyzed = 0;
 
-  for (const [i, source] of sources.entries()) {
+  for (const [index, source] of sources.entries()) {
     options.signal?.throwIfAborted();
-    options.onProgress?.(i, sources.length, source.fileName);
+    options.onProgress?.(index, sources.length, source.fileName);
     const cached = existing.get(source.id);
     if (cached && cached.version === ANALYSIS_VERSION) {
       const envelope = unpackEnvelope(cached.envelope, cached.envelopeRate);
@@ -158,7 +158,7 @@ export function getSessionEpisodes(
   const input = known.input ?? store.loadResolveInput(sessionId);
   const resolvedTimeline = known.resolvedTimeline ?? resolveTimeline(input);
   const analyses = known.analyses ?? store.listAudioAnalyses(sessionId);
-  const idle = new Map<Id, MediaRange[]>(analyses.map((a) => [a.sourceId, a.idle]));
+  const idle = new Map<Id, MediaRange[]>(analyses.map((analysis) => [analysis.sourceId, analysis.idle]));
   return computeEpisodes(input.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
 }
 
@@ -204,13 +204,13 @@ export async function measureSessionLevels(
   sessionId: Id,
   options: { measureMissing?: boolean; onProgress?: (done: number, total: number) => void; signal?: AbortSignal } = {},
 ): Promise<Map<Id, AppliedVolume | null>> {
-  const sources = store.listSources(sessionId).filter((s) => s.kind === "audio" || s.kind === "video");
+  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
   const measured = getVolumeLevels(store, sessionId);
   if (options.measureMissing) {
     const missing = sources.filter((source) => getVolumeSetting(source).mode === "auto" && !measured.has(source.id));
-    for (const [i, source] of missing.entries()) {
+    for (const [index, source] of missing.entries()) {
       options.signal?.throwIfAborted();
-      options.onProgress?.(i, missing.length);
+      options.onProgress?.(index, missing.length);
       // Unreadable files stay unchanged; the montage video does not fail because of them. A cancellation does.
       const level = await measureSource(store, source.id, { signal: options.signal }).catch((error: unknown) => {
         if (options.signal?.aborted) throw error;

@@ -170,11 +170,11 @@ export async function checkSources(
 ): Promise<FileCheck[]> {
   const cache = options.cache ?? new HashCache();
   const out: FileCheck[] = [];
-  const totalBytes = sources.reduce((n, s) => n + s.sizeBytes, 0);
+  const totalBytes = sources.reduce((byteSum, source) => byteSum + source.sizeBytes, 0);
   let before = 0;
-  for (const [i, source] of sources.entries()) {
+  for (const [index, source] of sources.entries()) {
     options.signal?.throwIfAborted();
-    options.onProgress?.(i, sources.length, source.fileName);
+    options.onProgress?.(index, sources.length, source.fileName);
     options.onBytes?.(before, totalBytes, source.fileName);
     const stats = await statLater(source.originalPath);
     let hash: string | undefined;
@@ -183,7 +183,8 @@ export async function checkSources(
       try {
         hash = await cache.hash(stats.stamp, {
           signal: options.signal,
-          onBytes: options.onBytes && ((b) => options.onBytes!(before + b, totalBytes, source.fileName)),
+          onBytes:
+            options.onBytes && ((bytesRead) => options.onBytes!(before + bytesRead, totalBytes, source.fileName)),
         });
       } catch (error) {
         if (options.signal?.aborted) throw error;
@@ -260,8 +261,8 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
   const cache = options.cache ?? new HashCache();
   const maxFiles = options.maxFiles ?? 50_000;
   const maxDepth = options.maxDepth ?? 8;
-  const wanted = new Set(sources.map((s) => s.sizeBytes));
-  const names = new Set(sources.map((s) => s.fileName.toLowerCase()));
+  const wanted = new Set(sources.map((source) => source.sizeBytes));
+  const names = new Set(sources.map((source) => source.fileName.toLowerCase()));
   const bySize = new Map<number, FileStamp[]>();
   const sameName: FileStamp[] = [];
   let scanned = 0;
@@ -309,7 +310,7 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
   for (const source of sources) {
     const lower = source.fileName.toLowerCase();
     const candidates = (bySize.get(source.sizeBytes) ?? [])
-      .filter((c) => !taken.has(c.path))
+      .filter((fileStamp) => !taken.has(fileStamp.path))
       .toSorted(
         (a, b) => Number(basename(b.path).toLowerCase() === lower) - Number(basename(a.path).toLowerCase() === lower),
       );
@@ -334,7 +335,7 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
       continue;
     }
     // Same name, but not the original: report it, so it is clear why nothing was taken over.
-    for (const candidate of sameName.filter((x) => basename(x.path).toLowerCase() === lower)) {
+    for (const candidate of sameName.filter((fileStamp) => basename(fileStamp.path).toLowerCase() === lower)) {
       const reason: FindResult["rejected"][number]["reason"] =
         candidate.size === source.sizeBytes
           ? { kind: "checksum" }
@@ -352,7 +353,7 @@ export function exportVerdict(
   checks: FileCheck[],
   options: { video: boolean },
 ): { blocking: FileCheck[]; warnings: FileCheck[] } {
-  const kind = new Map(sources.map((s) => [s.id, s.kind]));
+  const kind = new Map(sources.map((source) => [source.id, source.kind]));
   const blocking: FileCheck[] = [];
   const warnings: FileCheck[] = [];
   for (const fileCheck of checks) {

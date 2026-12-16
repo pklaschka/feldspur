@@ -58,14 +58,16 @@ export function getFileStampText(path: string): string {
  * tables. If a new table of the project file determines what is exported, it must go in here (checklist in AGENTS.md).
  */
 function getContentHash(store: ProjectStore, sessionId: Id, transcript: SessionTranscript): string {
-  const levels = store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, a.volumeLevelDb, a.version]);
+  const levels = store
+    .listAudioAnalyses(sessionId)
+    .map((analysis) => [analysis.sourceId, analysis.volumeLevelDb, analysis.version]);
   // Dataset details (issue #206) only if some are entered: that way the fingerprint otherwise stays as before.
   const dataset = getSessionDataset(store, sessionId);
   return getSha256(
     toStableJson({
       base: getBaseName(transcript),
       header: transcript.header,
-      entries: transcript.entries.map((e) => [e.montageMs, e.kind, formatEntryText(e), e.images]),
+      entries: transcript.entries.map((entry) => [entry.montageMs, entry.kind, formatEntryText(entry), entry.images]),
       // Context only if there is some: that way the fingerprint of sessions without context stays as before issue #108.
       ...(transcript.context.length ? { context: transcript.context } : {}),
       segments: transcript.plan.segments,
@@ -192,7 +194,7 @@ export function compareExport(
     differences.push({ kind: "settings", text: `${head}: ${settingsDiff.join("; ")}.` });
   }
   // Originals: size and modification time per source, compared with the state at export.
-  const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((s) => [s.id, s]));
+  const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((source) => [source.id, source]));
   const getSourceLabel = (id: Id) => sources.get(id)?.label ?? "?";
   const changed: Id[] = [];
   const missing: Id[] = [];
@@ -230,6 +232,6 @@ export function compareExport(
     if (removed) parts.push(`${removed} ${removed === 1 ? "Quelle" : "Quellen"} entfernt`);
     differences.push({ kind: "sources", text: `Seitdem ${parts.join(", ")}.` });
   }
-  const missingFiles = exportRecord.files.filter((f) => !existsSync(join(exportRecord.dir, f)));
+  const missingFiles = exportRecord.files.filter((file) => !existsSync(join(exportRecord.dir, file)));
   return { record: exportRecord, differences, missingFiles };
 }

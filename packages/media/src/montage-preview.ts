@@ -78,6 +78,6 @@ export function getMontagePreview(
   transcript: SessionTranscript,
   format: MontageFormat = DEFAULT_FORMAT,
 ): MontagePreview {
-  const shots = planShots(transcript, format.fps).map((p) => toPreview(p, format.fps));
+  const shots = planShots(transcript, format.fps).map((shot) => toPreview(shot, format.fps));
   return { durationMs: shots.at(-1)?.toMontageMs ?? 0, format, header: getOverlayHeader(transcript), shots: shots };
 }
