@@ -18,7 +18,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `Rail.tsx`            | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“ und die Version                                                                    |
 | `ProjectMenu.tsx`     | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog                                                             |
 | `SessionHead.tsx`     | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                                                                                   |
-| `PageHead.tsx`        | Schlichter Kopf (Übersicht, Projekt) und `HeadTools`: Rückgängig, Wiederholen, Hilfe                                                                       |
+| `PageHead.tsx`        | Schlichter Kopf (Übersicht, Projekt) und `HeadTools`: Rückgängig, Wiederholen, Suche, Hilfe                                                                |
 | `History.tsx`         | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                                                                               |
 | `history.ts`          | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                                                                                     |
 | `Search.tsx`          | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                                                                                    |
@@ -49,6 +49,10 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 - **Die Reiter sind Links, keine ARIA-Reiterliste.** Jeder Raum hat eine eigene Adresse; `aria-current="page"`
   markiert den offenen. Der Strich darunter gleitet über Anker-Positionierung (`shell.css`).
 - **Ein Kopf je Seite trägt die `h1`.** Was im Hauptbereich steht, beginnt bei `h2`.
+- **Die Werkzeuge im Kopf stehen überall in derselben Reihenfolge:** Rückgängig, Wiederholen, Suche, Hilfe
+  (`HeadTools`). So wünschte es Zuri für den Kopf eines Einsatzes (Entwurf `zeitachse-uebernommen`); die Übersicht
+  im Entwurf (`uebersicht`) zeigt die Suche vorn, aber Werkzeuge, die von Seite zu Seite die Plätze tauschen, findet
+  die Hand nicht wieder. Deshalb gilt eine Reihenfolge für alle Seiten.
 - **Der Ort je Projekt liegt im Hauptprozess** (`useReportedPlace.ts`, `main/recent.ts`): Der Rahmen meldet jeden neuen
   Ort als Werte (`rememberPlace`), wenn eine Navigation angekommen ist, nicht bei jedem Zeichnen; der Hauptprozess
   behält ihn mit Name und Tag des Einsatzes am Eintrag in „Zuletzt geöffnet“. Zum Ort gehört nur, was in der Adresse

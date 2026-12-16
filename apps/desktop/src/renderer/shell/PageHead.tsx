@@ -15,8 +15,10 @@ import { HelpMenu } from "./HelpMenu.tsx";
 import styles from "./PageHead.module.css";
 
 /**
- * The tools at the right end of every header, in the order of the design everywhere: undo, redo, search, help. Undo
- * and redo name in their tooltip the step they would take back or do again; what they do is attached in `History.tsx`, the search in `Frame.tsx`.
+ * The tools at the right end of every header, in one order on every page: undo, redo, search, help (Zuri's choice
+ * for the session's header, design screen `zeitachse-uebernommen`; the overview's screen `uebersicht` shows the search
+ * first, but the tools stay where the hand expects them, see the shell's README). Undo and redo name in their tooltip
+ * the step they would take back or do again; what they do is attached in `History.tsx`, the search in `Frame.tsx`.
  * Inside a session the search button is just “Suchen”; outside one it says that it searches all sessions.
  */
 export function HeadTools() {
