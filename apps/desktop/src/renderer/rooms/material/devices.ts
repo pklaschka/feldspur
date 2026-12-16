@@ -95,7 +95,9 @@ export function getDeviceGroups(
       unfolded: isOpen && folded.length < files.length,
     };
   };
-  const groups = sessionView.allDevices.map(group).filter((g) => filter === "all" || g.files.length > 0);
+  const groups = sessionView.allDevices
+    .map(group)
+    .filter((deviceGroup) => filter === "all" || deviceGroup.files.length > 0);
   const loose = group(null);
   return loose.files.length ? [...groups, loose] : groups;
 }

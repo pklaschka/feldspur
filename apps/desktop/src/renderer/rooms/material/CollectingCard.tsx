@@ -17,7 +17,7 @@ export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
   const { i18n, t } = useLingui();
   const { running } = useCollect();
   if (!running) return null;
-  const session = props.sessions.find((s) => s.id === running.sessionId);
+  const session = props.sessions.find((projectSession) => projectSession.id === running.sessionId);
   const { progress } = running;
   const [done, total] = [progress?.done ?? 0, progress?.total ?? 0];
   return (
