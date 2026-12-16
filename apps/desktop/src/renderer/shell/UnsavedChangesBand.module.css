@@ -1,0 +1,21 @@
+/*
+ * The band „Nicht gespeichert“ (`UnsavedChangesBand.tsx`): a `Note` stretched across the page under its header, with
+ * only a line at its lower edge, like the header above it.
+ */
+@layer app {
+  .unsavedChangesBand {
+    flex: none;
+    align-items: center;
+    border-width: 0 0 var(--hairline);
+    border-radius: 0;
+    padding: var(--space-2) var(--space-6);
+
+    & > svg {
+      margin-block-start: 0;
+    }
+  }
+
+  .lead {
+    font-weight: var(--weight-strong);
+  }
+}

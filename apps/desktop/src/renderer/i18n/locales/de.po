@@ -586,6 +586,11 @@ msgstr "{researcherShortLabel} · {researcherName}"
 msgid "{reusedCount, plural, one {# schon beim letzten Versuch gelesen} other {# schon beim letzten Versuch gelesen}}"
 msgstr "{reusedCount, plural, one {# schon beim letzten Versuch gelesen} other {# schon beim letzten Versuch gelesen}}"
 
+#. Green band: which changes are saved now; {stepLabel}: name of the only change as the history names it, in German
+#: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
+msgid "{savedCount, plural, =1 {Die Änderung „{stepLabel}“ steht jetzt in der Projektdatei.} other {# Änderungen stehen jetzt in der Projektdatei.}}"
+msgstr "{savedCount, plural, =1 {Die Änderung „{stepLabel}“ steht jetzt in der Projektdatei.} other {# Änderungen stehen jetzt in der Projektdatei.}}"
+
 #. Change log: a position in a file, in seconds from its start
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "{seconds} s"
@@ -727,6 +732,11 @@ msgstr "{typedTag} hinzugefügt"
 #: apps/desktop/src/renderer/i18n/uncertainty.ts
 msgid "{uncertaintySeconds} s"
 msgstr "{uncertaintySeconds} s"
+
+#. Bold start of the band when changes could not be written into the project file; {stepLabel}: name of the only change as the history names it, in German
+#: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
+msgid "{unsavedCount, plural, =1 {Die Änderung „{stepLabel}“ wurde nicht gespeichert.} other {# Änderungen wurden nicht gespeichert.}}"
+msgstr "{unsavedCount, plural, =1 {Die Änderung „{stepLabel}“ wurde nicht gespeichert.} other {# Änderungen wurden nicht gespeichert.}}"
 
 #. Field calendar, badge of a session: how many device clocks are not synced yet
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
@@ -882,6 +892,8 @@ msgid "Abweichung von Hand eintragen"
 msgstr "Abweichung von Hand eintragen"
 
 #. Screen reader: appended to a message that offers a button, such as “Rückgängig”
+#. Screen reader: appended to a message that offers a button, such as “Rückgängig”
+#: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
 #: apps/desktop/src/renderer/ui/Toast.tsx
 msgid "Aktion verfügbar"
 msgstr "Aktion verfügbar"
@@ -2684,8 +2696,10 @@ msgstr "erledigt"
 msgid "Erneut nachschlagen"
 msgstr "Erneut nachschlagen"
 
+#. Button in the band: writes the changes that were not saved into the project file again
 #. Link behind a skipped file: collects this file again
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
+#: apps/desktop/src/renderer/shell/UnsavedChangesBand.tsx
 msgid "Erneut versuchen"
 msgstr "Erneut versuchen"
 
@@ -3329,6 +3343,11 @@ msgstr "Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Si
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Hilfe"
 msgstr "Hilfe"
+
+#. Button with a cross that closes the green band
+#: apps/desktop/src/renderer/shell/UnsavedChangesBand.tsx
+msgid "Hinweis schließen"
+msgstr "Hinweis schließen"
 
 #. Button that adds the researcher from the form
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
@@ -4905,6 +4924,11 @@ msgstr "Stand beim Entscheiden: {seenEvidence}"
 msgid "Stand beim Entscheiden: {seenEvidence}; Begründung: {reason}"
 msgstr "Stand beim Entscheiden: {seenEvidence}; Begründung: {reason}"
 
+#. Name of the band that says whether changes were saved
+#: apps/desktop/src/renderer/shell/UnsavedChangesBand.tsx
+msgid "Stand des Speicherns"
+msgstr "Stand des Speicherns"
+
 #. Wrong date of a device's clock: sentence below the heading; {deviceLabel}: the device's name
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 msgid "Stand die Uhr von {deviceLabel} auf einem falschen Tag, etwa nach einem Batteriewechsel, trag hier den richtigen ein. Die Uhrzeiten bleiben, wie sie sind."
@@ -5678,6 +5702,11 @@ msgstr "Wie im Projekt: {projectDatasetText}"
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 msgid "Wieder das Datum der Geräteuhr nehmen"
 msgstr "Wieder das Datum der Geräteuhr nehmen"
+
+#. Bold start of the green band after changes were saved again
+#: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
+msgid "Wieder gespeichert."
+msgstr "Wieder gespeichert."
 
 #. Title of the system's save dialog that chooses where the copy of a backup goes
 #: apps/desktop/src/renderer/shell/nativeTexts.ts

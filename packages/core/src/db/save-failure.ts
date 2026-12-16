@@ -31,14 +31,14 @@ const SAVE_FAILURE_CODES = {
 /** Why the storage refused a change: a key of `SAVE_FAILURE_CODES`. */
 export type SaveFailure = keyof typeof SAVE_FAILURE_CODES;
 
-/** What the error `changeNotSaved` carries. */
-export interface ChangeNotSavedValues {
+/** What the error `changeNotSaved` carries (a type, not an interface, so it counts as `ErrorParams`). */
+export type ChangeNotSavedValues = {
   /** Label of the step that was not saved, as the history names it (“Gerät umbenannt”). */
   step: string;
   /** Path of the project file. */
   path: string;
   failure: SaveFailure;
-}
+};
 
 const E = defineErrors("core/db/save", {
   changeNotSaved: outside<ChangeNotSavedValues>(),

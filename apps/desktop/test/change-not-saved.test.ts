@@ -63,7 +63,7 @@ afterAll(() => {
 describe("a change the project file does not take", () => {
   it("reaches the UI as not saved, with the step, the file and the reason", async () => {
     // Given: the project file may only be read
-    requireStore().db.$client.pragma("query_only = 1");
+    requireStore().db.run("PRAGMA query_only = 1");
     const errorLines = vi.spyOn(console, "error").mockImplementation(() => {});
 
     // When: the device is renamed

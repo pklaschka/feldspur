@@ -6,7 +6,6 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 import { ProjectStore } from "../src/db/store.ts";
 import { getPlainDateTimeMsAt } from "./scenario.ts";
@@ -167,7 +166,7 @@ describe("undo and redo", () => {
   it("reports a step the project file refuses to take as not saved, naming the step", () => {
     // Given: a project file that may only be read
     const { store, device } = setup();
-    store.db.run(sql`PRAGMA query_only = 1`);
+    store.db.run("PRAGMA query_only = 1");
     // When: a step tries to rename the device
     const renameDevice = () =>
       store.history.record("Gerät umbenannt", () => store.updateDevice(device.id, { label: "Handy" }));
@@ -180,7 +179,7 @@ describe("undo and redo", () => {
       }),
     );
     // And: nothing was kept, and there is no step to undo
-    store.db.run(sql`PRAGMA query_only = 0`);
+    store.db.run("PRAGMA query_only = 0");
     expect(store.getDevice(device.id).label).toBe("Rekorder");
     expect(store.history.getState().undo).toBeNull();
   });
