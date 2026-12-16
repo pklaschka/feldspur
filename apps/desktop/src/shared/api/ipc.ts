@@ -64,6 +64,7 @@ export const IPC = {
   openCitationLink: "citation:open-link",
   setMenu: "menu:set",
   setNativeTexts: "menu:set-native-texts",
+  rememberUiLocale: "app:remember-ui-locale",
   menuCommand: "menu:command",
   openFailedFromOutside: "project:open-failed",
   editText: "menu:edit-text",

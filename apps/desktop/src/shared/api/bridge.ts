@@ -152,6 +152,11 @@ export interface ProjectApi {
   setMenu(menus: AppMenu[]): Promise<void>;
   /** The texts of the operating system's own windows (file dialogs and more) in the UI's language. */
   setNativeTexts(texts: NativeTexts): Promise<void>;
+  /**
+   * The language the UI shows (“de”, “en”), kept for the next start: Chromium writes dates in native date fields in the
+   * language it starts with (`main/ui-locale.ts`).
+   */
+  rememberUiLocale(locale: string): Promise<void>;
   /** A command was chosen in the application menu; `id` as sent with `setMenu`. Returns the unsubscribe function. */
   onMenuCommand(callback: (id: string) => void): () => void;
   /** Says that opening a project from outside the UI failed; the error itself comes from `takeOpenErrorFromOutside`. */

@@ -15,6 +15,7 @@ import type { TouchedRow } from "@feldspur/core";
 import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
 import type { DatasetInfo } from "@feldspur/core";
 import { getNativeText, setNativeTexts } from "../native-texts.ts";
+import { rememberUiLocale } from "../ui-locale.ts";
 import { handle } from "./handle.ts";
 import {
   IPC,
@@ -223,6 +224,8 @@ function registerAppIpc(): void {
   handle(IPC.setMenu, (_event, menus: AppMenu[]) => setAppMenu(menus));
   // Texts of the operating system's own windows, in the UI's language (`shared/native-texts.ts`).
   handle(IPC.setNativeTexts, (_event, texts: NativeTexts) => setNativeTexts(texts));
+  // The UI's language for the start of the next window (`../ui-locale.ts`); anything but a language code is ignored.
+  handle(IPC.rememberUiLocale, (_event, locale: string) => rememberUiLocale(String(locale)));
   // Sent by the UI, so checked against the list like the menu's roles: anything else does nothing.
   handle(IPC.editText, (event, action: TextEdit) => {
     if (!Object.hasOwn(TEXT_EDITS, action)) return;

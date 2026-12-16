@@ -29,6 +29,7 @@ const REPLIES: Partial<Platform> = {
   onMenuCommand: () => () => {},
   takeOpenErrorFromOutside: async () => null,
   setNativeTexts: async () => {},
+  rememberUiLocale: async () => {},
 };
 
 /**

@@ -14,6 +14,11 @@ Ohne eigene Wahl startet die Oberfläche deutsch, gleich welche Sprache das Syst
 Hilfe-Menü, die Wahl merkt sich der Rechner. Das gilt vorerst (Entscheidung vom 13.12.2026) und ändert sich mit der
 Unterstützung mehrerer Sprachen in v0.7.0.
 
+Native Datumsfelder (`<input type="date">`) schreiben das Datum in der Sprache, mit der Chromium startet („14.09.2026“
+statt „09/14/2026“), nicht nach `lang`. Darum meldet die Oberfläche ihre Sprache dem Hauptprozess (`NativeMenu` in
+`shell`, `rememberUiLocale`), der sie für den nächsten Start behält und Chromium darin startet (`main/ui-locale.ts`).
+Nach einem Wechsel der Sprache folgen die Datumsfelder deshalb erst beim nächsten Start.
+
 ## Text schreiben
 
 Jeder Text der Oberfläche steht in einem Makro von Lingui. Der deutsche Text steht dabei im Code, nicht hinter

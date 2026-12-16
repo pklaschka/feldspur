@@ -66,6 +66,7 @@ const api: FeldspurApi = {
   openCitationLink: (url) => call(IPC.openCitationLink, url),
   setMenu: (menus) => call(IPC.setMenu, menus),
   setNativeTexts: (texts) => call(IPC.setNativeTexts, texts),
+  rememberUiLocale: (locale) => call(IPC.rememberUiLocale, locale),
   onMenuCommand: (callback) => {
     const listener = (_event: unknown, id: string) => callback(id);
     ipcRenderer.on(IPC.menuCommand, listener);
