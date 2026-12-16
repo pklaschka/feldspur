@@ -44,6 +44,7 @@
 
     & > input {
       grid-area: field;
+      justify-self: stretch;
       min-inline-size: 0;
     }
 
@@ -60,8 +61,10 @@
   .datePlaceholder {
     grid-area: field;
     align-self: center;
-    padding-inline: var(--space-2);
+    /* The field takes the placeholder's width, and leaves room for the browser's calendar button at its end. */
+    padding-inline: var(--space-2) calc(var(--space-2) + var(--icon-size) + var(--space-2));
     color: var(--muted);
+    white-space: nowrap;
     pointer-events: none;
   }
 
