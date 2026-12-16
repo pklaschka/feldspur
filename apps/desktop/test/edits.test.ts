@@ -856,3 +856,43 @@ describe("session past midnight (issue #152)", () => {
     expect(placed.conflicts).toEqual([]);
   });
 });
+
+describe("what the view says about the clock of a position", () => {
+  const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+
+  it("a file that lies by its device's clock says so, and what the clock showed", () => {
+    const { session, video } = seed();
+    // Then: the camera's video lies by the camera's clock, which showed 10:18:47 at its start
+    expect(getSourceView(session.id, video.id)).toMatchObject({
+      placementClock: "device",
+      deviceClockStartPlainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
+    });
+  });
+
+  it("a file placed by a time typed by hand lies by true time and still says what its device's clock showed", () => {
+    // Given: the video gets 10:30 by hand, for itself alone
+    const { session, video } = seed();
+    addTimeEvidence(store, {
+      sourceId: video.id,
+      kind: "manual",
+      plainTimeString: "10:30",
+      atMedia: "",
+      precision: "exact",
+      note: "",
+    });
+    // Then: it lies at 10:30 by true time, while the camera's clock showed 10:18:47
+    expect(getSourceView(session.id, video.id)).toMatchObject({
+      startPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
+      placementClock: "true",
+      deviceClockStartPlainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47),
+    });
+  });
+
+  it("a file without any time has neither", () => {
+    const { session, photo } = seed();
+    expect(getSourceView(session.id, photo.id)).toMatchObject({
+      placementClock: null,
+      deviceClockStartPlainDateTimeMs: null,
+    });
+  });
+});

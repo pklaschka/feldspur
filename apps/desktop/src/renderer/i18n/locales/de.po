@@ -3256,6 +3256,11 @@ msgstr "Kontext"
 msgid "Kontext allein ergibt kein Einsatztranskript."
 msgstr "Kontext allein ergibt kein Einsatztranskript."
 
+#. Sidebar of a file on the time axis, under “Lage”: the file is context (= „Kontext“), kept without a time on purpose
+#: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
+msgid "Kontext: Die Datei gilt für den ganzen Tag und steht ohne Uhrzeit vor der Zeitachse."
+msgstr "Kontext: Die Datei gilt für den ganzen Tag und steht ohne Uhrzeit vor der Zeitachse."
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Kopiere sie noch einmal von der Karte."
 msgstr "Kopiere sie noch einmal von der Karte."

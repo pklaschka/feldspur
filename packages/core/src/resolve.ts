@@ -27,6 +27,7 @@
 import type {
   DiaryEntry,
   Device,
+  EvidenceClock,
   EvidenceKind,
   FieldSession,
   Id,
@@ -158,6 +159,13 @@ export interface Placement {
   /** ± uncertainty of the position. */
   uncertaintyMs: number;
   basis: PlacementBasis;
+  /**
+   * Which clock the position's time comes from: "device" when it is what the device's clock showed, corrected by the
+   * clock's offset, so that the position moves when the clock is synced anew (also a confirmation that follows such
+   * evidence, a follow-up recording or further image of a page that hangs on such a file); "true" when it is a time
+   * that already is reference time (entered, announced, from an anchor with another device's file, a diary note).
+   */
+  clock: EvidenceClock;
   /** Applied device clock correction (−offset). */
   deviceCorrectionMs: number;
   status: PlacementStatus;
@@ -333,6 +341,8 @@ interface Candidate {
   correctionMs: number;
   /** True time or device clock with a known offset. Only such positions are “certain” without confirmation. */
   trusted: boolean;
+  /** Which clock `startPlainDateTimeMs` follows (`Placement.clock`); a confirmation can follow the device clock. */
+  clock: EvidenceClock;
 }
 
 /** Step 1: clocks from the devices' stored details. */
@@ -379,6 +389,34 @@ export function getEffectivePlainDateTimeMs(
   return addDays(evidence.plainDateTimeMs, correctionDays);
 }
 
+/**
+ * The evidence of a file that says best what its device's clock showed: of its switched-on evidence from the device
+ * clock the most precise, at equal precision by kind (`KIND_RANK`). Syncing a clock measures against it (anchors,
+ * announced times, a time read off and entered by hand), and the view tells the UI what it says
+ * (`getDeviceClockStartPlainDateTimeMs`), so that what the UI shows and what is stored come from the same evidence.
+ *
+ * @param evidence The file's evidence, switched on or off.
+ * @returns `undefined` if the file carries no switched-on time of its device's clock.
+ */
+export function findDeviceClockEvidence(evidence: readonly TimeEvidence[]): TimeEvidence | undefined {
+  return evidence
+    .filter((evidenceItem) => evidenceItem.enabled && evidenceItem.clock === "device")
+    .toSorted((a, b) => a.uncertaintyMs - b.uncertaintyMs || KIND_RANK[a.kind] - KIND_RANK[b.kind])[0];
+}
+
+/**
+ * What the device's clock showed at the start of a file, by one piece of its evidence from that clock: reading and
+ * time zone of the clock and its date correction applied, its offset not. Add a point in the file (`…MediaMs`) to get
+ * what the clock showed there.
+ */
+export function getDeviceClockStartPlainDateTimeMs(
+  deviceClockEvidence: TimeEvidence,
+  device: Device | undefined,
+  timeZone: string,
+): PlainDateTimeMs {
+  return getEffectivePlainDateTimeMs(deviceClockEvidence, device, timeZone) - deviceClockEvidence.atMediaMs;
+}
+
 /** Convert a source's evidence into candidates; `withDisabled` includes switched-off ones for the comparison. */
 function getCandidates(
   evidence: TimeEvidence[],
@@ -399,6 +437,7 @@ function getCandidates(
           uncertaintyMs: evidenceItem.uncertaintyMs,
           correctionMs: 0,
           trusted: true,
+          clock: "true",
         };
       }
       const known = clock?.offsetMs != null;
@@ -415,6 +454,7 @@ function getCandidates(
         uncertaintyMs: Math.round(offsetUnc),
         correctionMs: -offset,
         trusted: known,
+        clock: "device",
       };
     });
   return followBasis(candidates);
@@ -439,6 +479,7 @@ function followBasis(candidates: Candidate[]): Candidate[] {
       startPlainDateTimeMs: basis.startPlainDateTimeMs - seenDifferenceMs,
       plainDateTimeMs: basis.startPlainDateTimeMs - seenDifferenceMs,
       uncertaintyMs: basis.uncertaintyMs,
+      clock: "device",
     };
   });
 }
@@ -604,6 +645,7 @@ function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, pl
       startPlainDateTimeMs: Math.min(...placed.map((p) => p.notedAtPlainDateTimeMs)),
       endPlainDateTimeMs: Math.max(...placed.map((p) => p.notedAtPlainDateTimeMs)),
       uncertaintyMs: toMilliseconds({ minutes: 1 }),
+      clock: "true",
       basis: {
         kind: "diary",
         detail: placed.length === 1 ? "Randnotiz im Tagebuch" : `${placed.length} Randnotizen im Tagebuch`,
@@ -697,6 +739,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           detail: best.evidence.detail,
           reason: formatChoiceReason(best, enabledCandidates),
         },
+        clock: best.clock,
         deviceCorrectionMs: best.correctionMs,
         status: ok ? "ok" : "check",
         notes,
@@ -730,6 +773,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           endPlainDateTimeMs: previous.endPlainDateTimeMs + (source.durationMs ?? 0),
           uncertaintyMs: previous.uncertaintyMs,
           basis: { kind: "follows", detail: `Folgeaufnahme von ${prevSrc.label}` },
+          clock: previous.clock,
           deviceCorrectionMs: previous.deviceCorrectionMs,
           status: previous.status,
           notes: previous.notes.filter(
@@ -774,25 +818,16 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
       .filter((e) => e.kind === "spoken" && e.clock === "true")
       .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
     const device = deviceById.get(unsyncedSource.deviceId!);
-    const deviceEv = pickBest(
-      getCandidates(
-        enabledEvidence.filter((e) => e.clock === "device"),
-        device,
-        clock,
-        session.timeZone,
-      ),
-    );
-    if (!spoken || !deviceEv) continue;
+    const deviceClockEvidence = findDeviceClockEvidence(enabledEvidence);
+    if (!spoken || !deviceClockEvidence) continue;
     const deviceShows =
-      getEffectivePlainDateTimeMs(deviceEv.evidence, device, session.timeZone) -
-      deviceEv.evidence.atMediaMs +
-      spoken.atMediaMs;
+      getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, session.timeZone) + spoken.atMediaMs;
     clocks.set(clock.deviceId, {
       deviceId: clock.deviceId,
       offsetMs: deviceShows - spoken.plainDateTimeMs,
-      uncertaintyMs: combineUncertainty(spoken.uncertaintyMs, deviceEv.evidence.uncertaintyMs),
+      uncertaintyMs: combineUncertainty(spoken.uncertaintyMs, deviceClockEvidence.uncertaintyMs),
       basis: "spoken",
-      viaEvidenceId: deviceEv.evidence.id,
+      viaEvidenceId: deviceClockEvidence.id,
     });
   }
 
@@ -858,14 +893,7 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
           (!!followedId && otherCands.some((c) => c.evidence.id === followedId && c.evidence.clock === "device"));
         const viaSpokenClock = otherPlacement !== undefined && clock?.basis === "spoken" && onDeviceClock;
         const device = otherSrc.deviceId ? deviceById.get(otherSrc.deviceId) : undefined;
-        const deviceEv = pickBest(
-          getCandidates(
-            (evidenceBySource.get(otherSrc.id) ?? []).filter((e) => e.clock === "device"),
-            device,
-            clock,
-            session.timeZone,
-          ),
-        );
+        const deviceEv = findDeviceClockEvidence(evidenceBySource.get(otherSrc.id) ?? []);
         // An offset entered by hand is an estimate in whole seconds. An anchor measures the same clock
         // precisely at one point and therefore takes precedence, provided the recording carries a time of this clock.
         // The
@@ -901,19 +929,16 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
         }
         if (clock && (clock.offsetMs === null || refines) && deviceEv) {
           // Device clock showed at the moment of the anchor:
-          const deviceShows =
-            getEffectivePlainDateTimeMs(deviceEv.evidence, device, session.timeZone) -
-            deviceEv.evidence.atMediaMs +
-            other.atMediaMs;
+          const deviceShows = getDeviceClockStartPlainDateTimeMs(deviceEv, device, session.timeZone) + other.atMediaMs;
           if (circular) continue;
           setClock(
             {
               deviceId: clock.deviceId,
               offsetMs: deviceShows - moment,
-              uncertaintyMs: combineUncertainty(unc, deviceEv.evidence.uncertaintyMs),
+              uncertaintyMs: combineUncertainty(unc, deviceEv.uncertaintyMs),
               basis: "anchor",
               viaAnchorId: anchor.id,
-              viaEvidenceId: deviceEv.evidence.id,
+              viaEvidenceId: deviceEv.id,
             },
             from,
           );

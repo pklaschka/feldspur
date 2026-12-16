@@ -235,8 +235,10 @@ und Aufgabe. Links wählt man eine Stelle in einer Datei des Geräts (`deviceClo
 Aufnahme), daneben denselben Moment in einer Aufnahme, deren Uhr schon abgeglichen ist (`referencePoint`). Bis man
 dort selbst wählt, folgt die zweite Stelle der ersten: die Aufnahme, die zu dieser Uhrzeit lief. Aus beiden folgt
 `anchorOffsetMs` (Uhr des Geräts minus wahre Zeit, positiv = geht vor); die rechte Spalte sagt es als Satz und
-nimmt Genauigkeit und Notiz. Gesetzt wird mit `platform.addAnchor` (a = Aufnahme mit bekannter Uhrzeit, b = Datei
-des Geräts; Positionen als Sekunden mit Dezimalpunkt, weil der Hauptprozess bloße Ziffern als m:ss liest). Der
+nimmt Genauigkeit und Notiz. Was die Uhr des Geräts an der ersten Stelle zeigte, sagt der Hauptprozess
+(`SourceView.deviceClockStartPlainDateTimeMs`), auch für eine Datei, die nach einer eingetragenen Uhrzeit liegt; zur
+Wahl stehen alle Dateien des Geräts auf der Achse mit einer Uhrzeit seiner Uhr. Gesetzt wird mit `platform.addAnchor`
+(a = Aufnahme mit bekannter Uhrzeit, b = Datei des Geräts; Positionen als Sekunden mit Dezimalpunkt, weil der Hauptprozess bloße Ziffern als m:ss liest). Der
 Schritt meldet sich selbst mit Toast und „Rückgängig“. Solange ein Ablauf offen ist, schweigt die gemeinsame
 Wiedergabe der Achse. Das Verlassen des Raums beendet jeden Ablauf (`TaskPanel`).
 
@@ -278,7 +280,8 @@ weiterer Anker dieselbe Uhr, sagt der Hinweis unter „Anker löschen“, dass s
 Was Feldspur nur vermutet, liegt gestrichelt auf der Achse (`isPlacementUncertain`, Fotos hohl). Während ein Anker
 gesetzt wird, sagt `AnchorFlow` dem Speicher des Raums, was die Achse davon zeigen soll (`pendingAnchor`,
 `usePendingAnchorOnAxis`): die erste Stelle als `PendingAnchorMark` in der Spur des Geräts (die Spur ist dabei hervorgehoben), die zweite in der Spur der Aufnahme, in der sie gezeigt wurde, und, sobald die Abweichung
-feststeht, jede Datei als Umriss dort, wohin sie rücken würde (`TimelineItemGhost`), mit `PlacementChangeLabel`
+feststeht, jede Datei, die nach der Uhr des Geräts liegt (`SourceView.placementClock`, auch eine geprüfte Lage, die
+einem Beleg der Geräteuhr folgt), als Umriss dort, wohin sie rücken würde (`TimelineItemGhost`), mit `PlacementChangeLabel`
 („rückt 1:03 Min. später“) am ersten Umriss. Gleich nach einem Abgleich (`justSyncedDeviceIds` im Speicher) zeigt
 derselbe Umriss, wo die Dateien vorher lagen; `usePreviousPlacements` merkt sich dafür die Lagen vor der letzten
 Änderung des Einsatzes, mit der nächsten Änderung sind die Umrisse wieder weg. Beides rechnet `placementPreview.ts`
@@ -288,8 +291,8 @@ je Spur aus (`TrackPlacementPreview`), `useGetPlacementPreview` reicht es an die
 
 Die Datei, die die Adresse als ausgewählt nennt (`?source=`, `useInspectedFile`), bekommt rechts neben der Zeitachse
 ihre Seitenleiste (`FileInspector`): Kurzname und Dateiname, Gerät und Länge, ihr Bild, darunter die Handlungen
-(`FileActions`), dann „Lage“ (`FilePlacement`: von wann bis wann, wie sicher, und in einem Satz, warum sie dort
-liegt), „Zeitbelege“ (`EvidenceList` mit je einem `EvidenceListItem`: die Marke ist gefüllt, wo die Lage auf dem
+(`FileActions`), dann „Lage“ (`FilePlacement`: von wann bis wann, wie sicher nach `SourceView.status`, und in einem Satz, warum sie
+dort liegt; eine Kontext-Datei sagt stattdessen, dass sie für den ganzen Tag gilt), „Zeitbelege“ (`EvidenceList` mit je einem `EvidenceListItem`: die Marke ist gefüllt, wo die Lage auf dem
 Beleg ruht; der Schalter nimmt den Beleg in die Rechnung oder heraus, `platform.setEvidenceEnabled`, rückgängig zu
 machen) mit dem Link für eine Uhrzeit (`SpokenTimeEntry`), und eingeklappt (`ui/Disclosure`) „Lautstärke im
 Montagevideo“ (`VolumeControl`, nur für Aufnahmen) und „Datei und Prüfsumme“. Die Sätze schreibt der Raum aus den

@@ -257,6 +257,14 @@ export const Decision = z.object({
 export type Decision = z.infer<typeof Decision>;
 
 /**
+ * Which clock a time was read from. "device": the device's own clock, corrected by its offset; a position from it moves
+ * when the clock is synced anew. "true": a time that already is reference time (announcement, entered by hand,
+ * anchor, diary note). Also says what a position rests on (`Placement.clock` in `packages/core/src/resolve.ts`).
+ */
+export const EvidenceClock = z.enum(["device", "true"]);
+export type EvidenceClock = z.infer<typeof EvidenceClock>;
+
+/**
  * Time evidence (`TimeEvidence`): a statement of when a point in a source was. A source can have several;
  * `packages/core/src/resolve.ts` works out which applies and whether they contradict each other. Collecting creates the
  * kinds “metadata” and “filename” (`packages/media/src/evidence.ts`); “anchor” is derived by time resolution itself and
@@ -267,13 +275,10 @@ export const TimeEvidence = z.object({
   sourceId: Id,
   kind: EvidenceKind,
   /**
-   * "device": time comes from the device clock and is corrected by its offset.
-   * "true": time is already reference time (announcement, manual, anchor).
-   *
-   * Diary pages get no time evidence: their position follows from the entries
-   * (`DiaryEntry.notedAtPlainDateTimeMs`), because one page can carry several times of day.
+   * Which clock the time was read from (`EvidenceClock`). Diary pages get no time evidence: their position follows from
+   * the entries (`DiaryEntry.notedAtPlainDateTimeMs`), because one page can carry several times of day.
    */
-  clock: z.enum(["device", "true"]),
+  clock: EvidenceClock,
   /** Position in the source for which the time applies (0 = start). */
   atMediaMs: MediaMs.default(0),
   /** Date and time at the session's place that applied at this position (or that the device clock showed). */

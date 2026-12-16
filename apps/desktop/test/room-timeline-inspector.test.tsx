@@ -4,7 +4,7 @@
  * where the file lies and why, its time evidence with a switch per line, and the original file.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { SourceView } from "../src/shared/api.ts";
+import type { SessionView, SourceView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -187,6 +187,37 @@ describe("the sidebar of the selected file", () => {
     expect(history.location.search).toContain("episode=1");
     // And: the focus is back on the video's item on the axis, not lost with the button
     expect(document.activeElement?.getAttribute("data-item-id")).toBe("v2");
+  });
+
+  it.each`
+    status     | badge
+    ${"ok"}    | ${"sicher · ± 1 Sek."}
+    ${"check"} | ${"Lage unsicher · ± 1 Sek."}
+  `("rates a place with status $status as “$badge”, as the main process does", async ({ status, badge }) => {
+    // Given: the main process rates the second video's place
+    const sessionView: SessionView = {
+      ...VIEW_WITH_EVIDENCE,
+      sources: VIEW_WITH_EVIDENCE.sources.map((source) => (source.id === VIDEO.id ? { ...source, status } : source)),
+    };
+
+    // When
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => sessionView });
+
+    // Then
+    expect(getInspector()!.textContent).toContain(badge);
+  });
+
+  it("says that a context file belongs to the whole day, and rates no place for it", async () => {
+    // When: the address selects the diary kept as context
+    await openApp(`${ROOM}?source=t2`, PROJECT, { getSession });
+
+    // Then
+    const inspector = getInspector()!;
+    expect(inspector.textContent).toContain(
+      "Kontext: Die Datei gilt für den ganzen Tag und steht ohne Uhrzeit vor der Zeitachse.",
+    );
+    expect(inspector.textContent).not.toContain("sicher");
+    expect(inspector.textContent).not.toContain("Noch ohne Uhrzeit");
   });
 
   it("says that a file without evidence has none", async () => {

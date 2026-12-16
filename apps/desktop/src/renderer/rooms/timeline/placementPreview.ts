@@ -42,20 +42,11 @@ export interface TrackPlacementPreview {
 const getFileItems = (track: Track) => track.timelineItems.filter((item) => item.kind !== "diaryEntry");
 
 /**
- * Kinds of time evidence that give the true time rather than what the device's clock showed: a time typed by hand or
- * said (`manual`, `spoken`) and a time taken over from an anchor with a file of another device (`anchor`).
+ * Whether a file's place follows its device's clock, so that an anchor for the clock moves it, as the main process
+ * says (`placementClock`): not when the place rests on a time that is true already (typed, said, from an anchor with
+ * another device's file), and a confirmed place only when the confirmation follows a time of the device's clock.
  */
-const TRUE_TIME_EVIDENCE_KINDS: ReadonlySet<string> = new Set(["manual", "spoken", "anchor"]);
-
-/**
- * Whether a file's place follows its device's clock, so that an anchor for the clock moves it: not when the place
- * rests on a true time. A confirmed place (`checked`) counts as following, as it mostly confirms a time the device
- * read; the view does not say which clock its basis had.
- */
-function followsDeviceClock(source: SourceView): boolean {
-  const chosenEvidence = source.evidence.find((evidence) => evidence.chosen);
-  return !chosenEvidence || !TRUE_TIME_EVIDENCE_KINDS.has(chosenEvidence.kind);
-}
+const followsDeviceClock = (source: SourceView): boolean => source.placementClock === "device";
 
 function toGhost(item: TimelineItem, startPlainDateTimeMs: PlainDateTimeMs, axisRange: AxisRange): TrackItemGhost {
   return {

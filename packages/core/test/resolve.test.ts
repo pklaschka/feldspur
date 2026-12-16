@@ -5,8 +5,14 @@
  * Contradictions between pieces of time evidence are in `conflicts.test.ts`, context in `context.test.ts`.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { combineUncertainty, resolveTimeline } from "../src/resolve.ts";
-import { toPlainTimeString } from "../src/time.ts";
+import type { TimeEvidence } from "../src/model.ts";
+import {
+  combineUncertainty,
+  findDeviceClockEvidence,
+  getDeviceClockStartPlainDateTimeMs,
+  resolveTimeline,
+} from "../src/resolve.ts";
+import { addDays, toPlainTimeString } from "../src/time.ts";
 import { CONTEXT_DEFAULTS, getPlainDateTimeMsAt, createTestMarket } from "./scenario.ts";
 
 const toOptionalPlainTimeString = (ms: number | undefined) => (ms === undefined ? undefined : toPlainTimeString(ms));
@@ -567,5 +573,112 @@ describe("follow-up recordings and pages from several images", () => {
       main.endPlainDateTimeMs,
     ]);
     expect(part.basis.kind).toBe("part");
+  });
+});
+
+describe("which clock a position follows", () => {
+  /** A piece of evidence of the photo IMG_0231.jpg of phone A, with what the test sets. */
+  const createPhotoEvidence = (extra: Partial<TimeEvidence> & Pick<TimeEvidence, "id" | "kind" | "clock">) => ({
+    sourceId: "IMG_0231.jpg",
+    atMediaMs: 0,
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 20),
+    epochMs: null,
+    uncertaintyMs: 1_000,
+    detail: "",
+    raw: "",
+    enabled: true,
+    ...extra,
+  });
+
+  it.each`
+    file                  | clock
+    ${"ZOOM0004.m4a"}     | ${"device"}
+    ${"C0012.MP4"}        | ${"device"}
+    ${"IMG_0231.jpg"}     | ${"device"}
+    ${"Tagebuch_S01.jpg"} | ${"true"}
+  `("$file lies by the $clock clock at the test market", ({ file, clock }) => {
+    expect(resolveTimeline(createTestMarket()).placements.get(file)!.clock).toBe(clock);
+  });
+
+  it("a time entered by hand is true time: a new offset of the device does not move the file", () => {
+    // Given: the photo of phone A gets a time by hand
+    const input = createTestMarket();
+    input.evidence.push(createPhotoEvidence({ id: "man", kind: "manual", clock: "true" }));
+    // Then: its position follows no device clock
+    expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.clock).toBe("true");
+  });
+
+  it.each`
+    case                                     | basisId                       | clock
+    ${"follows the metadata of the device"}  | ${"ev:IMG_0231.jpg:metadata"} | ${"device"}
+    ${"confirms the position without basis"} | ${null}                       | ${"true"}
+  `("a confirmation that $case lies by the $clock clock", ({ basisId, clock }) => {
+    // Given: the photo of phone A is confirmed
+    const input = createTestMarket();
+    const decision = { at: "2026-11-18T16:00:00.000Z", basisId, basisKind: "metadata", reason: "", seen: [] };
+    input.evidence.push(createPhotoEvidence({ id: "chk", kind: "checked", clock: "true", decision }));
+    // When: Feldspur computes the timeline
+    const placement = resolveTimeline(input).placements.get("IMG_0231.jpg")!;
+    // Then: the position rests on the confirmation and follows the clock of what it confirmed
+    expect(placement.basis.kind).toBe("checked");
+    expect(placement.clock).toBe(clock);
+  });
+
+  it("a follow-up recording lies by the clock of the file it continues", () => {
+    // Given: a follow-up recording of the second camera clip
+    const input = createTestMarket();
+    const clip = input.sources.find((s) => s.id === "C0013.MP4")!;
+    input.sources.push({ ...clip, id: "C0014.MP4", label: "V-03", continuesSourceId: "C0013.MP4" });
+    // Then: it follows the camera's clock like the clip
+    expect(resolveTimeline(input).placements.get("C0014.MP4")!.clock).toBe("device");
+  });
+});
+
+describe("what a device's clock showed for a file", () => {
+  /** Device-clock evidence of the second camera clip, with what the test sets. */
+  const createClipEvidence = (extra: Partial<TimeEvidence> & Pick<TimeEvidence, "id">): TimeEvidence => ({
+    sourceId: "C0013.MP4",
+    kind: "metadata",
+    clock: "device",
+    atMediaMs: 0,
+    plainDateTimeMs: getPlainDateTimeMsAt(10, 42, 57),
+    epochMs: null,
+    uncertaintyMs: 1_000,
+    detail: "",
+    raw: "",
+    enabled: true,
+    ...extra,
+  });
+
+  it("the most precise switched-on evidence of the device clock counts, at equal precision metadata before file name", () => {
+    // Given: a precise file name that is switched off, a rough one, and metadata and file name of equal precision
+    const evidence = [
+      createClipEvidence({ id: "off", kind: "filename", uncertaintyMs: 10, enabled: false }),
+      createClipEvidence({ id: "rough", kind: "filename", uncertaintyMs: 30_000 }),
+      createClipEvidence({ id: "name", kind: "filename" }),
+      createClipEvidence({ id: "meta", kind: "metadata" }),
+      createClipEvidence({ id: "spoken", kind: "spoken", clock: "true", uncertaintyMs: 1 }),
+    ];
+    // Then: the metadata says what the clock showed
+    expect(findDeviceClockEvidence(evidence)?.id).toBe("meta");
+  });
+
+  it("a file without switched-on evidence of the device clock has none", () => {
+    expect(findDeviceClockEvidence([createClipEvidence({ id: "off", enabled: false })])).toBeUndefined();
+  });
+
+  it("the clock's reading at the start of the file takes the point of the evidence and the date correction into account", () => {
+    // Given: the camera's clock stood a day early, its time read at 0:30 into the clip
+    const input = createTestMarket();
+    const camera = { ...input.devices.find((d) => d.id === "camA")!, dateShiftDays: 1 };
+    const evidence = createClipEvidence({
+      id: "meta",
+      atMediaMs: 30_000,
+      plainDateTimeMs: addDays(getPlainDateTimeMsAt(10, 43, 27), -1),
+    });
+    // Then: at the start the clock showed half a minute earlier, on the right day
+    expect(getDeviceClockStartPlainDateTimeMs(evidence, camera, "Europe/Berlin")).toBe(
+      getPlainDateTimeMsAt(10, 42, 57),
+    );
   });
 });

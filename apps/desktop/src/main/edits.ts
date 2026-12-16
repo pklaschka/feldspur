@@ -8,7 +8,8 @@
  */
 import {
   combineUncertainty,
-  getEffectivePlainDateTimeMs,
+  findDeviceClockEvidence,
+  getDeviceClockStartPlainDateTimeMs,
   toPlainTimeString,
   formatDuration,
   VOLUME_MANUAL_RANGE_DB,
@@ -178,16 +179,15 @@ function syncDeviceClock(
   if (!device) throw E.fileWithoutDevice();
   if (device.isReference) throw E.referenceHasNoOffset();
   const timeZone = store.getSession(source.sessionId).timeZone;
-  const best = store
-    .listEvidence(source.sessionId)
-    .filter((e) => e.sourceId === sourceId && e.enabled && e.clock === "device")
-    .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)[0];
-  if (!best) throw E.noDeviceTime();
-  const deviceShows = getEffectivePlainDateTimeMs(best, device, timeZone) - best.atMediaMs + atMediaMs;
+  const deviceClockEvidence = findDeviceClockEvidence(
+    store.listEvidence(source.sessionId).filter((e) => e.sourceId === sourceId),
+  );
+  if (!deviceClockEvidence) throw E.noDeviceTime();
+  const deviceShows = getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, timeZone) + atMediaMs;
   store.updateDevice(device.id, {
     offsetBasis: "manual",
     clockOffsetMs: Math.round(deviceShows - plainDateTimeMs),
-    clockOffsetUncertaintyMs: combineUncertainty(uncertaintyMs, best.uncertaintyMs),
+    clockOffsetUncertaintyMs: combineUncertainty(uncertaintyMs, deviceClockEvidence.uncertaintyMs),
   });
 }
 

@@ -58,12 +58,15 @@ export function isRecording(source: SourceView): boolean {
 }
 
 /**
- * The files of a device in which the first point can be shown: those that lie on the axis by the device's clock, in the
- * order of the axis. Further images of a page do not count.
+ * The files of a device in which the first point can be shown: those on the axis that carry a time of the device's
+ * clock (whatever their place rests on), in the order of the axis. Further images of a page do not count.
  */
 export function findDeviceClockFiles(sessionView: Pick<SessionView, "sources">, deviceId: string): SourceView[] {
   return sessionView.sources
-    .filter((source) => source.deviceId === deviceId && source.hasDeviceClock && source.partOf === null)
+    .filter(
+      (source) =>
+        source.deviceId === deviceId && source.deviceClockStartPlainDateTimeMs !== null && source.partOf === null,
+    )
     .filter((source) => source.startPlainDateTimeMs !== null)
     .sort((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0));
 }
@@ -87,13 +90,13 @@ export function findReferenceRecordings(
     .sort((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0));
 }
 
-/** What the device's clock showed at a point in one of its files: where the file lies, without the clock's correction. */
+/**
+ * What the device's clock showed at a point in one of its files, as the main process measures the clock
+ * (`SourceView.deviceClockStartPlainDateTimeMs`), also when the file lies by another time, such as one entered by hand.
+ * The point's file is one of `findDeviceClockFiles`, so it carries a time of the device's clock.
+ */
 export function getDeviceClockPlainDateTimeMs(deviceClockPoint: AnchorPoint): number {
-  return (
-    (deviceClockPoint.source.startPlainDateTimeMs ?? 0) -
-    deviceClockPoint.source.correctionMs +
-    deviceClockPoint.atMediaMs
-  );
+  return (deviceClockPoint.source.deviceClockStartPlainDateTimeMs ?? 0) + deviceClockPoint.atMediaMs;
 }
 
 /** The time of a point in a recording whose clock is known. */

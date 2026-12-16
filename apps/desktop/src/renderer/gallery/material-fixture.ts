@@ -24,6 +24,7 @@ function createSourceView(
   given: Partial<SourceView> & Pick<SourceView, "id" | "label" | "kind" | "fileName">,
 ): SourceView {
   const timed = given.startPlainDateTimeMs !== undefined && given.startPlainDateTimeMs !== null;
+  const correctionMs = given.correctionMs ?? 0;
   return {
     partOf: null,
     parts: [],
@@ -35,7 +36,10 @@ function createSourceView(
     basisKind: timed ? "metadata" : null,
     startPlainDateTimeMs: null,
     endPlainDateTimeMs: given.startPlainDateTimeMs ?? null,
-    correctionMs: 0,
+    correctionMs,
+    placementClock: timed ? "device" : null,
+    // A timed file lies by its device's clock unless `given` says otherwise: the clock showed its place minus the correction.
+    deviceClockStartPlainDateTimeMs: timed ? given.startPlainDateTimeMs! - correctionMs : null,
     diaryNote: null,
     diaryWindow: null,
     durationMs: null,
@@ -45,7 +49,6 @@ function createSourceView(
     file: "ok",
     uncertaintyMs: timed ? 1000 : null,
     evidence: [],
-    hasDeviceClock: timed,
     hasAudioAnalysis: false,
     idle: [],
     loudAtPlainDateTimeMs: [],
@@ -59,7 +62,6 @@ function createSourceView(
     entryCount: 0,
     notes: [],
     conflict: NO_CONFLICT,
-    basisReason: "",
     decision: null,
     volume: null,
     ...given,
@@ -185,7 +187,8 @@ export const SOURCES: SourceView[] = [
     startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
     endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
     basisKind: "diary",
-    hasDeviceClock: false,
+    placementClock: "true",
+    deviceClockStartPlainDateTimeMs: null,
     hasAudioAnalysis: false,
     parts: ["t1b"],
     ...DIARY,
@@ -198,7 +201,8 @@ export const SOURCES: SourceView[] = [
     startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
     endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
     basisKind: "part",
-    hasDeviceClock: false,
+    placementClock: "true",
+    deviceClockStartPlainDateTimeMs: null,
     hasAudioAnalysis: false,
     partOf: "t1",
     ...DIARY,

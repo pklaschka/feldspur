@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   findDeviceClockFiles,
@@ -140,6 +141,7 @@ describe("points of an anchor set by hand", () => {
             ...PHOTO,
             correctionMs: 0,
             startPlainDateTimeMs: PHOTO.startPlainDateTimeMs! - 10 * 3_600_000 - 15 * 60_000,
+            deviceClockStartPlainDateTimeMs: PHOTO.startPlainDateTimeMs! - 10 * 3_600_000 - 15 * 60_000,
           },
           atMediaMs: 0,
         },
@@ -207,6 +209,30 @@ describe("“Anker setzen” in the task panel", () => {
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...calls });
     await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
   };
+
+  it("says what the device's clock showed for a photo that lies by a time typed by hand, not that time", async () => {
+    // Given: the photo lies at 10:30, typed by hand, while the camera's clock showed 10:19:44 for it
+    const sessionView: SessionView = {
+      ...VIEW,
+      sources: VIEW.sources.map((source) =>
+        source.id === PHOTO.id
+          ? {
+              ...source,
+              basisKind: "manual",
+              placementClock: "true",
+              startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
+              endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 30),
+            }
+          : source,
+      ),
+    };
+
+    // When
+    await openAnchorFlow({ getSession: async () => sessionView });
+
+    // Then
+    expect(getTaskPanel().textContent).toContain("Das Foto sagt10:19:44");
+  });
 
   it("offers the anchor next to “Uhr stimmt” for a clock without a sync", async () => {
     // When
@@ -286,7 +312,7 @@ describe("“Anker setzen” in the task panel", () => {
     await openAnchorFlow();
     const status = getTaskPanel().querySelector('[role="status"]')!;
     const slider = getTaskPanel().querySelector<HTMLInputElement>('input[type="range"][aria-label="Stelle in A-01"]')!;
-    const photoAtMediaMs = PHOTO.startPlainDateTimeMs! - PHOTO.correctionMs - RECORDER_AUDIO.startPlainDateTimeMs!;
+    const photoAtMediaMs = PHOTO.deviceClockStartPlainDateTimeMs! - RECORDER_AUDIO.startPlainDateTimeMs!;
 
     // When: the same moment lies 1:03 later in the recorder
     await type(slider, String(photoAtMediaMs + 63_000));
@@ -312,7 +338,7 @@ describe("“Anker setzen” in the task panel", () => {
     const sessionView: SessionView = {
       ...VIEW,
       sources: VIEW.sources.map((source) =>
-        source.deviceId === "camera" ? { ...source, hasDeviceClock: false } : source,
+        source.deviceId === "camera" ? { ...source, deviceClockStartPlainDateTimeMs: null } : source,
       ),
     };
 
@@ -467,7 +493,9 @@ describe("“Anker setzen” in the task panel", () => {
     const sessionView: SessionView = {
       ...VIEW,
       sources: VIEW.sources.map((source) =>
-        source.deviceId === "phone" && source.kind === "photo" ? { ...source, hasDeviceClock: false } : source,
+        source.deviceId === "phone" && source.kind === "photo"
+          ? { ...source, deviceClockStartPlainDateTimeMs: null }
+          : source,
       ),
       proposals: [],
     };
