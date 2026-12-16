@@ -47,6 +47,7 @@ export const sessions = sqliteTable("sessions", {
   dataset: json<Record<string, string>>("dataset")
     .notNull()
     .default(sql`'{}'`),
+  isDateFollowingMaterial: bool("is_date_following_material").notNull().default(false),
 });
 
 export const persons = sqliteTable("persons", {

@@ -18,6 +18,7 @@ export const createProjectSession = (id: string, title: string, date: string): P
   diaryLookbackMs: toMilliseconds({ minutes: 15 }),
   extra: {},
   episodes: false,
+  isDateFollowingMaterial: false,
   dataset: {},
 });
 

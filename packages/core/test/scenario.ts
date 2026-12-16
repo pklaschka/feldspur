@@ -28,6 +28,7 @@ export function createTestMarket() {
     diaryLookbackMs: 15 * 60_000,
     extra: {},
     episodes: false,
+    isDateFollowingMaterial: false,
   };
   const createDevice = (id: string, label: string, extra: Partial<Device> = {}): Device => ({
     id,

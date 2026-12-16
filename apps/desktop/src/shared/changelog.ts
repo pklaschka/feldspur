@@ -58,6 +58,7 @@ export const FIELD_LABEL: Record<string, string> = {
   label: "Beschriftung",
   offset_ms: "Uhrabweichung",
   timestamps_are_utc: "Zeitstempel in UTC",
+  is_date_following_material: "Datum aus dem Material",
 };
 
 /** Kind of change to a row. */
