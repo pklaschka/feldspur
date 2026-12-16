@@ -154,7 +154,9 @@ export function registerProjectIpc(): void {
   handle(IPC.forgetRecent, (_event, path: string) => forgetProject(path));
   handle(IPC.takeOpenErrorFromOutside, () => takeOpenErrorFromOutside());
   // Not a change to the project: the place lives in the recent list on this machine (`recent.ts`).
-  handle(IPC.rememberPlace, (_event, place: PlaceInProject) => rememberLastPlace(requireStore(), place));
+  handle(IPC.rememberPlace, (_event, projectPath: string, place: PlaceInProject) =>
+    rememberLastPlace(requireStore(), projectPath, place),
+  );
 
   handle(IPC.projectOverview, () => {
     const store = requireStore();

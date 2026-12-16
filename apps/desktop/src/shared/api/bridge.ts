@@ -82,8 +82,11 @@ export interface ProjectApi {
   /**
    * Keeps the place just opened in the open project as where work stopped there (“zuletzt: …” on the start page, and
    * where the project opens next time). Returns the recent list with it.
+   *
+   * @param projectPath The project the place is in (`ProjectInfo.path`): a report that arrives after a switch of
+   *   project names the previous one and is ignored, instead of setting the new project's place.
    */
-  rememberPlace(place: PlaceInProject): Promise<RecentProject[]>;
+  rememberPlace(projectPath: string, place: PlaceInProject): Promise<RecentProject[]>;
   /**
    * The error on opening a project from outside the UI (double click, “Open with”, the Dock) that the UI has not shown
    * yet, or null. Taking it clears it.

@@ -132,10 +132,13 @@ function setLastPlace(projectPath: string, lastPlace: LastPlace | null): void {
 /**
  * Keeps the place the UI just opened in the open project as the place where work stopped.
  *
+ * @param projectPath The project the UI reports the place for. A report that arrives after a switch of project names
+ *   the previous one; it is ignored, so it cannot become the place of the project open now.
  * @param place As the UI sends it; checked here, since it comes from outside the main process.
  * @returns The list for the start page, with the place.
  */
-export function rememberLastPlace(store: ProjectStore, place: PlaceInProject): RecentProject[] {
+export function rememberLastPlace(store: ProjectStore, projectPath: string, place: PlaceInProject): RecentProject[] {
+  if (projectPath !== store.path) return getRecentProjects();
   const lastPlace = toLastPlace(store, place);
   if (lastPlace) setLastPlace(store.path, lastPlace);
   return getRecentProjects();
