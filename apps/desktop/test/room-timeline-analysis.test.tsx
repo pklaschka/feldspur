@@ -136,7 +136,7 @@ describe("searching the audio tracks for suggestions", () => {
     const sourceId = Object.keys(ENVELOPES)[0]!;
     const envelopes = vi.fn(async () => ({ [sourceId]: { rate: 4, loudnessValues: Uint8Array.from([10, 200, 40]) } }));
     const app = await openSearchingApp({ getSession: vi.fn(async () => VIEW), envelopes });
-    const getCanvas = () => app.getRoom().querySelector(`[data-item-id="${sourceId}"] canvas`);
+    const getCanvas = () => app.getRoom().querySelector<HTMLCanvasElement>(`[data-item-id="${sourceId}"] canvas`);
     expect(getCanvas()?.width).toBe(3);
     await click(app.getButton(SEARCH));
 
