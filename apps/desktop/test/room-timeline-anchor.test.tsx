@@ -3,10 +3,10 @@
  * Room “Zeitachse”, setting an anchor by hand (`apps/desktop/src/renderer/rooms/timeline`): which files and
  * recordings the two panes offer, what follows from two points, and the flow in the task panel.
  */
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
-import { resetRoomStores } from "../src/renderer/platform/index.ts";
+import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   findDeviceClockFiles,
   findLikelyReferencePoint,
@@ -17,7 +17,8 @@ import {
   toMediaPosition,
   createObservedTimeEvidenceInput,
 } from "../src/renderer/rooms/timeline/anchorPoints.ts";
-import { click, closeApps, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
+import { click, closeApps, getToasts, openApp, press, settleAfter, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const getSource = (id: string) => VIEW.sources.find((source) => source.id === id)!;
@@ -566,5 +567,74 @@ describe("“Anker setzen” in the task panel", () => {
 
     // Then
     expect(getTaskPanel().querySelector("table")).not.toBeNull();
+  });
+});
+
+describe("the space bar in “Anker setzen”", () => {
+  let players: ReturnType<typeof standInForPlayersAndWebAudio>;
+  beforeEach(() => {
+    players = standInForPlayersAndWebAudio();
+  });
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** The phone's first file on the axis is a video, so both panes show a recording. */
+  const VIEW_WITH_PHONE_VIDEO: SessionView = {
+    ...VIEW,
+    sources: VIEW.sources.map((source) =>
+      source.deviceId === "phone" && source.kind === "photo" ? { ...source, hasDeviceClock: false } : source,
+    ),
+    proposals: [],
+  };
+  const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
+  const getPanes = () => [...getTaskPanel().querySelectorAll("section")];
+  const getPanePlayer = (pane: Element) => pane.querySelector<HTMLMediaElement>("video, audio")!;
+  const getPanePlayButton = (pane: Element) => pane.querySelector<HTMLButtonElement>('button[aria-label="Abspielen"]')!;
+  const openAnchorFlow = async (deviceLabel: string) => {
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_PHONE_VIDEO });
+    const row = [...document.querySelectorAll("main tbody tr")].find((candidate) =>
+      candidate.textContent.includes(deviceLabel),
+    )!;
+    await click([...row.querySelectorAll("button")].find((button) => button.textContent === "Anker setzen"));
+  };
+
+  it("plays and stops the device's recording before either pane was used", async () => {
+    // Given
+    await openAnchorFlow("Handy Testperson A");
+    const [devicePane, referencePane] = getPanes();
+    expect(players.play).not.toHaveBeenCalled();
+
+    // When
+    await press({ key: " ", code: "Space" });
+
+    // Then: the recording in the first pane plays, the other stays silent
+    expect(players.isPlaying(getPanePlayer(devicePane!))).toBe(true);
+    expect(players.isPlaying(getPanePlayer(referencePane!))).toBe(false);
+
+    // When: the space bar again, then: it stops
+    await press({ key: " ", code: "Space" });
+    expect(players.isPlaying(getPanePlayer(devicePane!))).toBe(false);
+    expect(playback.get().playing).toBe(false);
+  });
+
+  it("plays and stops the pane that was used last", async () => {
+    // Given: the recording in the second pane was played with its own button and stopped with the space bar
+    await openAnchorFlow("Handy Testperson A");
+    const [devicePane, referencePane] = getPanes();
+    await click(getPanePlayButton(referencePane!));
+    expect(players.isPlaying(getPanePlayer(referencePane!))).toBe(true);
+    await press({ key: " ", code: "Space" });
+    expect(players.isPlaying(getPanePlayer(referencePane!))).toBe(false);
+
+    // When
+    await press({ key: " ", code: "Space" });
+
+    // Then: the second pane plays on, the first stays silent
+    expect(players.isPlaying(getPanePlayer(referencePane!))).toBe(true);
+    expect(players.isPlaying(getPanePlayer(devicePane!))).toBe(false);
   });
 });

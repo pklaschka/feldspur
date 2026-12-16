@@ -23,6 +23,7 @@ import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
 import { ReferencePointPane } from "./ReferencePointPane.tsx";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useAnchorFlowPlayback } from "./useAnchorFlowPlayback.ts";
 import { usePendingAnchorOnAxis } from "./usePendingAnchorOnAxis.ts";
 import { useObservedTimePrecisionOptions } from "./useObservedTimePrecisionOptions.ts";
 import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
@@ -125,6 +126,10 @@ function AnchorFlowBody(props: {
     ? chosenReferencePoint && getAnchorOffsetMs(deviceClockPoint, chosenReferencePoint)
     : getAnchorOffsetMsFromObservedTime(deviceClockPoint, observedPlainTimeString);
   usePendingAnchorOnAxis(deviceClockPoint, isFromRecording ? chosenReferencePoint : null, anchorOffsetMs);
+  const { playedFileId, claimPlayback } = useAnchorFlowPlayback(
+    deviceClockPoint.source,
+    isFromRecording ? (referencePoint?.source ?? null) : null,
+  );
   const setAnchor = () => {
     if (isFromRecording && chosenReferencePoint) {
       const anchorInput = toAnchorInput(deviceClockPoint, chosenReferencePoint, anchorPrecision, note);
@@ -157,6 +162,8 @@ function AnchorFlowBody(props: {
         deviceClockPoint={deviceClockPoint}
         onChange={props.onDeviceClockPointChange}
         referenceTimeOrigin={referenceTimeOrigin}
+        playedFileId={playedFileId}
+        onClaimPlayback={claimPlayback}
       />
       <span className={styles.equals} aria-hidden>
         =
@@ -169,6 +176,8 @@ function AnchorFlowBody(props: {
         onChange={setChosenReferencePoint}
         observedPlainTimeString={observedPlainTimeString}
         onObservedPlainTimeStringChange={setObservedPlainTimeString}
+        playedFileId={playedFileId}
+        onClaimPlayback={claimPlayback}
       />
       {/* Both ways stand in the same place without a key, so React keeps the one result and its live region. */}
       {isFromRecording ? (

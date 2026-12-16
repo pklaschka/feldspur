@@ -51,6 +51,10 @@ export interface DeviceClockPointPaneProps {
   onChange: (deviceClockPoint: AnchorPoint) => void;
   /** Where the time of the moment comes from, as chosen in the second pane; the hint follows it. */
   referenceTimeOrigin: ReferenceTimeOrigin;
+  /** The recording the shared playback plays in “Anker setzen”, `null` while there is none. */
+  playedFileId: string | null;
+  /** Called as the controls of a recording in this pane are used: from then on the shared playback plays it. */
+  onClaimPlayback: (fileId: string) => void;
 }
 
 /**
@@ -59,7 +63,7 @@ export interface DeviceClockPointPaneProps {
  * look for: one found again in a recording, or one at which a time can be seen or heard.
  */
 export function DeviceClockPointPane(props: DeviceClockPointPaneProps) {
-  const { deviceLabel, files, deviceClockPoint, onChange, referenceTimeOrigin } = props;
+  const { deviceLabel, files, deviceClockPoint, onChange, referenceTimeOrigin, playedFileId } = props;
   const { t, i18n } = useLingui();
   const { source } = deviceClockPoint;
   const hint = i18n._(DEVICE_CLOCK_POINT_HINT[referenceTimeOrigin][isRecording(source) ? "recording" : "photo"]);
@@ -78,6 +82,8 @@ export function DeviceClockPointPane(props: DeviceClockPointPaneProps) {
             source={source}
             atMediaMs={deviceClockPoint.atMediaMs}
             onChange={(atMediaMs) => onChange({ source, atMediaMs })}
+            isPlayedByPlayback={playedFileId === source.id}
+            onClaimPlayback={() => props.onClaimPlayback(source.id)}
           />
           <FilePicker
             label={t({
