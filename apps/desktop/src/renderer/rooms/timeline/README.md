@@ -120,8 +120,8 @@ Fenster. Auf den Dingen der Spuren und auf „Abspielen“ spielt sie trotzdem a
 
 ## Hüllkurven, Karte, Doppelklick
 
-Die Hüllkurven aller Tonspuren kommen in **einer** Abfrage (`getEnvelopesQuery`, neu geladen, wenn mehr Dateien
-ausgewertet sind). Jeder Balken malt seine Kurve einmal auf ein Canvas fester Größe (höchstens 320 Spalten); CSS zieht
+Die Hüllkurven aller Tonspuren kommen in **einer** Abfrage (`getEnvelopesQuery`, neu geladen nach jeder Auswertung
+der Tonspuren, `invalidateEnvelopes`, und wenn Rückgängig die Zahl der ausgewerteten Dateien ändert). Jeder Balken malt seine Kurve einmal auf ein Canvas fester Größe (höchstens 320 Spalten); CSS zieht
 es auf die Breite des Balkens, der Zoom malt also nichts neu. Die Farbe kommt aus der Schriftfarbe des Balkens
 (`getComputedStyle`); beim Wechsel zwischen hell und dunkel malt jedes Canvas neu. Die Abfrage läuft ohne Suspense:
 Die Achse wartet nicht auf die Kurven, und scheitert sie, bleiben die Balken ohne.

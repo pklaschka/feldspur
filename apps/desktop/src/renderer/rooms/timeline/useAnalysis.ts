@@ -10,6 +10,7 @@ import { restoreFromWire } from "@feldspur/core/errors";
 import {
   getAnalysisErrorQuery,
   getAnalysisRunQuery,
+  invalidateEnvelopes,
   setAnalysisError,
   setSessionView,
   usePlatform,
@@ -66,6 +67,8 @@ export function useAnalysis(sessionId: string) {
       });
     },
     onError: (analysisError, analyzedSessionId) => setAnalysisError(client, analyzedSessionId, analysisError),
+    // Also after a cancelled or failed run: what was analysed until then is stored, with its envelope.
+    onSettled: (_result, _error, analyzedSessionId) => invalidateEnvelopes(client, analyzedSessionId),
   });
   return {
     currentRun,
