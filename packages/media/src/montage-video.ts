@@ -36,7 +36,14 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
-import { toPlainTimeString, getSessionSegments, type Id, type Placement, type Source } from "@feldspur/core";
+import {
+  toPlainTimeString,
+  getSessionSegments,
+  type AppliedVolume,
+  type Id,
+  type Placement,
+  type Source,
+} from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
 import {
   DEFAULT_FORMAT,
@@ -48,7 +55,7 @@ import {
   type MontageFormat,
 } from "./layout.ts";
 import { encodeAacParts, createLimiter } from "./aac-parts.ts";
-import { getAppliedVolumeFFmpegFilter, type AppliedVolume } from "./audio.ts";
+import { getAppliedVolumeFFmpegFilter } from "./audio.ts";
 import { log, logSince } from "./log.ts";
 import { probeMedia } from "./probe.ts";
 import { PROBE_TIMEOUT_MS, runTool, STALL_MS, ToolError } from "./process.ts";

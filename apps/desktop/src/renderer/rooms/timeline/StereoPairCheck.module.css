@@ -5,6 +5,8 @@
 @layer app {
   .stereoPairCheck {
     display: flex;
+    /* In a narrow task panel the text goes below the picture. */
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--space-4);
     border-block-start: var(--hairline) solid var(--line);
@@ -15,6 +17,7 @@
   .picture {
     position: relative;
     flex: none;
+    max-inline-size: 100%;
     overflow: hidden;
     border-radius: var(--radius-control);
     background-color: var(--ink);
@@ -22,6 +25,7 @@
     & .video {
       display: block;
       block-size: calc(48 * var(--grid));
+      max-inline-size: 100%;
       aspect-ratio: 16 / 9;
       object-fit: contain;
     }
@@ -40,6 +44,7 @@
 
   .text {
     display: grid;
+    flex: 1 1 calc(60 * var(--grid));
     gap: var(--space-2);
     max-inline-size: calc(80 * var(--grid));
   }

@@ -1,7 +1,7 @@
 /**
  * Suggestions from the audio analysis as the table of clocks reads them: which one counts for a device, and whether
  * the audio tracks matched clearly enough to accept it without listening first; and whether a device's audio tracks
- * were compared without any suggestion coming out of it.
+ * were compared without any suggestion coming out of it; and which device the table and the axis set off.
  */
 import type { DeviceView, ProposalView, SessionView, SourceView } from "../../../shared/api.ts";
 import { findDeviceProposal } from "../../platform/index.ts";
@@ -43,4 +43,27 @@ export function hasFruitlessAnalysis(device: DeviceView, sessionView: SessionVie
     (source) => source.deviceId === device.id && AUDIO_TRACK_KINDS.has(source.kind),
   );
   return audioTrackSources.length > 0 && audioTrackSources.every((source) => source.hasAudioAnalysis);
+}
+
+/**
+ * The device to look at now in the table of clocks: the first whose clock was synced a moment ago, as long as it is
+ * still synced (not after undo), else the first whose suggestion waits for a decision, else the first for which the
+ * search found nothing and an anchor is the way on. The reference clock comes first, as in the table, the others
+ * keep their order.
+ *
+ * @param justSyncedDeviceIds The devices whose clocks were synced in this room a moment ago.
+ * @returns `null` when no device is to be looked at in particular.
+ */
+export function findCurrentDeviceId(sessionView: SessionView, justSyncedDeviceIds: readonly string[]): string | null {
+  const devices = [...sessionView.devices].sort((a, b) => Number(b.isReference) - Number(a.isReference));
+  const isStillSynced = (device: DeviceView) => justSyncedDeviceIds.includes(device.id) && device.offsetMs !== null;
+  const justSyncedDevice = devices.find(isStillSynced);
+  if (justSyncedDevice) return justSyncedDevice.id;
+  const isWaiting = (device: DeviceView) =>
+    !device.isReference && device.offsetMs === null && findDeviceProposal(device, sessionView) !== null;
+  const waitingDevice = devices.find(isWaiting);
+  if (waitingDevice) return waitingDevice.id;
+  const isLeftWithoutProposal = (device: DeviceView) =>
+    !device.isReference && device.offsetMs === null && hasFruitlessAnalysis(device, sessionView);
+  return devices.find(isLeftWithoutProposal)?.id ?? null;
 }

@@ -46,6 +46,7 @@ export function useAnalysis(sessionId: string) {
       setSessionView(client, analyzedSessionId, result.sessionView);
       if (result.cancelled) {
         showToast({
+          tone: "info",
           text: t({
             comment: "Toast after “Abbrechen” while the audio tracks were compared",
             message: "Suche abgebrochen. Was schon verglichen ist, bleibt.",

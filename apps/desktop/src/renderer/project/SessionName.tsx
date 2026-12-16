@@ -39,7 +39,7 @@ export function SessionName(props: { session: ProjectSession }) {
       updateMutation.mutate(
         { sessionId: session.id, patch: { title } },
         // The field is gone and the old name is back; without a message the new one would seem lost.
-        { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) },
+        { onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }) },
       );
     }
     sessionActions.stopRenaming();

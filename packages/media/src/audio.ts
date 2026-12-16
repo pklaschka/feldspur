@@ -13,15 +13,7 @@
  * and `packages/media/src/montage-video.ts` (filter chain of the volume). The core computes the episodes
  * from the idle gaps (`packages/core/src/episodes.ts`).
  */
-import {
-  COMPRESSOR,
-  toGain,
-  getAppliedGainDb,
-  getVolumeSetting,
-  isVolumeApplied,
-  LIMIT_DB,
-  type Source,
-} from "@feldspur/core";
+import { COMPRESSOR, toGain, LIMIT_DB, type AppliedVolume } from "@feldspur/core";
 import { runTool, STALL_MS } from "./process.ts";
 import { createBugError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
@@ -441,25 +433,6 @@ export function detectTransients(
 }
 
 // ── Volume ──────────────────────────────────────────────────────────────
-
-/** What happens to a source's audio (rules in `packages/core/src/volume.ts`). */
-export interface AppliedVolume {
-  gainDb: number;
-  compress: boolean;
-}
-
-/**
- * Gain and compressor of a source for the montage, null = unchanged. `volumeLevelDb` is the measured volume level from
- * the audio analysis (null = not measured); it is only needed in “automatic” mode.
- */
-export function getAppliedVolume(
-  source: Pick<Source, "volumeMode" | "volumeManualGainDb" | "volumeCompress">,
-  volumeLevelDb: number | null,
-): AppliedVolume | null {
-  const volumeSetting = getVolumeSetting(source);
-  const gainDb = getAppliedGainDb(volumeSetting, volumeLevelDb);
-  return isVolumeApplied(volumeSetting, gainDb) ? { gainDb, compress: volumeSetting.compress } : null;
-}
 
 /**
  * The matching FFmpeg filter chain, with the same values as when listening in the app (Web Audio):

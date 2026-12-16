@@ -8,44 +8,45 @@ Texte wenigstens einheitlich sind.
 Bezeichner im Code sind schon englisch und stehen in der dritten Spalte, wo es einen gibt. Oberfläche und Code
 sollen dasselbe Wort benutzen.
 
-| Deutsch                | Englisch            | Im Code                  | Anmerkung                                                                   |
-| ---------------------- | ------------------- | ------------------------ | --------------------------------------------------------------------------- |
-| Einsatz                | field session       | `FieldSession`           | nicht „deployment“ oder „mission“                                           |
-| Einsatztranskript      | session transcript  | `SessionTranscript`      | das kombinierte Transkript eines Einsatzes                                  |
-| Transkript             | transcript          | `Transcript`             | Mitschrift einer einzelnen Aufnahme                                         |
-| Mitschreiben           | transcribing        |                          | Tätigkeit, von Hand                                                         |
-| Quelle                 | source              | `Source`                 | eine Originaldatei                                                          |
-| Gerät                  | device              | `Device`                 | alles mit eigener Uhr, auch das Tagebuch                                    |
-| Referenzuhr            | reference clock     |                          |                                                                             |
-| Abweichung             | offset              | `offsetMs`               | positiv heißt: geht vor                                                     |
-| Anker                  | anchor              | `SyncAnchor`             |                                                                             |
-| Zeitbeleg              | time evidence       | `TimeEvidence`           | Mehrzahl ebenfalls „time evidence“ oder „pieces of time evidence“           |
-| Widerspruch            | conflict            |                          | zwischen Zeitbelegen                                                        |
-| Lage                   | placement           | `Placement`              | wo eine Quelle auf der Zeitachse liegt                                      |
-| Zeitachse              | timeline            |                          | auch Name des Raums                                                         |
-| Abspielmarke           | playhead            | `Playhead`               | Linie an der Stelle, die gerade abgespielt wird                             |
-| Handbuch               | handbook            | `handbook`               | nicht „manual“: das heißt im Code „von Hand“                                |
-| Episode                | episode             | `Episode`                |                                                                             |
-| Zwischenzeit           | gap                 | `GapView`                | Zeit zwischen zwei Episoden, in der nichts lief                             |
-| Laute Stelle           | loud spot           | `loudAtPlainDateTimeMs`  | kurzer Lärm in einer Zwischenzeit; ein Klick macht daraus eine Mini-Episode |
-| Dabei waren            | present             | `presentSessionIds`      | Forschende, die bei einem Einsatz waren (Tabelle `session_persons`)         |
-| Mini-Episode           | mini episode        | `addEpisodeAround`       | kurze Episode um eine Stelle herum                                          |
-| Zeichenerklärung       | legend              | `Legend`                 | erklärt die Formen auf der Zeitachse                                        |
-| Folgeaufnahme          | continuation        |                          |                                                                             |
-| Tagebuch               | field diary         |                          | kurz „diary“                                                                |
-| Notierzeit             | time noted          | `notedAtPlainDateTimeMs` |                                                                             |
-| Bezugszeitraum         | lookback            | `diaryLookbackMs`        |                                                                             |
-| Randnotiz              | margin note         |                          |                                                                             |
-| Kontext                | context             |                          | Material ohne Uhrzeit                                                       |
-| Chronologie            | chronology          |                          |                                                                             |
-| Montagevideo           | montage video       |                          |                                                                             |
-| Montage-ID             | montage ID          |                          |                                                                             |
-| Begleitprotokoll       | provenance log      |                          | Tabelle mit Herkunft, Prüfsumme und Zeitnachweis                            |
-| Ausgabe                | output              |                          | auch Name des Raums; nicht „export“                                         |
-| Vorschau               | preview             |                          | Name des Raums                                                              |
-| Material               | material            |                          | Name des Raums                                                              |
-| Transkription          | transcription       |                          | Name des Raums                                                              |
-| Originale              | originals           |                          |                                                                             |
-| Sicherung              | backup              |                          |                                                                             |
-| Angaben zum Datensatz  | dataset details     | `DatasetInfo`            |                                                                             |
-| Ortszeit des Einsatzes | plain date and time | `PlainDateTimeMs`        | Wanduhrzeit am Ort, ohne Zone                                               |
+| Deutsch                | Englisch            | Im Code                  | Anmerkung                                                                          |
+| ---------------------- | ------------------- | ------------------------ | ---------------------------------------------------------------------------------- |
+| Einsatz                | field session       | `FieldSession`           | nicht „deployment“ oder „mission“                                                  |
+| Einsatztranskript      | session transcript  | `SessionTranscript`      | das kombinierte Transkript eines Einsatzes                                         |
+| Transkript             | transcript          | `Transcript`             | Mitschrift einer einzelnen Aufnahme                                                |
+| Mitschreiben           | transcribing        |                          | Tätigkeit, von Hand                                                                |
+| Quelle                 | source              | `Source`                 | eine Originaldatei                                                                 |
+| Gerät                  | device              | `Device`                 | alles mit eigener Uhr, auch das Tagebuch                                           |
+| Referenzuhr            | reference clock     |                          |                                                                                    |
+| Abweichung             | offset              | `offsetMs`               | positiv heißt: geht vor                                                            |
+| Anker                  | anchor              | `SyncAnchor`             |                                                                                    |
+| Zeitbeleg              | time evidence       | `TimeEvidence`           | Mehrzahl ebenfalls „time evidence“ oder „pieces of time evidence“                  |
+| Widerspruch            | conflict            |                          | zwischen Zeitbelegen                                                               |
+| Lage                   | placement           | `Placement`              | wo eine Quelle auf der Zeitachse liegt                                             |
+| Zeitachse              | timeline            |                          | auch Name des Raums                                                                |
+| Abspielmarke           | playhead            | `Playhead`               | Linie an der Stelle, die gerade abgespielt wird                                    |
+| Handbuch               | handbook            | `handbook`               | nicht „manual“: das heißt im Code „von Hand“                                       |
+| Episode                | episode             | `Episode`                |                                                                                    |
+| Zwischenzeit           | gap                 | `GapView`                | Zeit zwischen zwei Episoden, in der nichts lief                                    |
+| Laute Stelle           | loud spot           | `loudAtPlainDateTimeMs`  | kurzer Lärm in einer Zwischenzeit; ein Klick macht daraus eine Mini-Episode        |
+| Dabei waren            | present             | `presentSessionIds`      | Forschende, die bei einem Einsatz waren (Tabelle `session_persons`)                |
+| Mini-Episode           | mini episode        | `addEpisodeAround`       | kurze Episode um eine Stelle herum                                                 |
+| Zeichenerklärung       | legend              | `Legend`                 | erklärt die Formen auf der Zeitachse                                               |
+| Folgeaufnahme          | continuation        |                          |                                                                                    |
+| Tagebuch               | field diary         |                          | kurz „diary“                                                                       |
+| Notierzeit             | time noted          | `notedAtPlainDateTimeMs` |                                                                                    |
+| Bezugszeitraum         | lookback            | `diaryLookbackMs`        |                                                                                    |
+| Randnotiz              | margin note         |                          |                                                                                    |
+| Kontext                | context             |                          | Material ohne Uhrzeit                                                              |
+| Chronologie            | chronology          |                          |                                                                                    |
+| Montagevideo           | montage video       |                          |                                                                                    |
+| Montage-ID             | montage ID          |                          |                                                                                    |
+| Begleitprotokoll       | provenance log      |                          | Tabelle mit Herkunft, Prüfsumme und Zeitnachweis                                   |
+| Ausgabe                | output              |                          | auch Name des Raums; nicht „export“                                                |
+| Vorschau               | preview             |                          | Name des Raums                                                                     |
+| Material               | material            |                          | Name des Raums                                                                     |
+| Transkription          | transcription       |                          | Name des Raums                                                                     |
+| Originale              | originals           |                          |                                                                                    |
+| Sicherung              | backup              |                          |                                                                                    |
+| Angaben zum Datensatz  | dataset details     | `DatasetInfo`            |                                                                                    |
+| Ortszeit des Einsatzes | plain date and time | `PlainDateTimeMs`        | Wanduhrzeit am Ort, ohne Zone                                                      |
+| Pegel                  | level               | `volumeLevelDb`          | wie laut eine Aufnahme im Mittel ist, gleich was zu hören ist; nicht „Sprachpegel“ |

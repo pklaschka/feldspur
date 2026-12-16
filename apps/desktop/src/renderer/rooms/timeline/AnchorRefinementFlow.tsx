@@ -52,7 +52,7 @@ export function AnchorRefinementFlow({ sessionView, anchorRefinement, onClose }:
   const [visibleDuration, setVisibleDuration] = useState<VisibleDuration>("oneSecond");
   const [scale, setScale] = useState<WaveformScale>("log");
   const visibleDurationMs = VISIBLE_DURATIONS_MS[visibleDuration];
-  const reportError = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
+  const reportError = (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
   const refinement = useRefinementOffset(anchorRefinement, visibleDurationMs, reportError);
   const { refinementOffsetMs, automaticAlignment, moveWaveform, alignMutation, alignAutomatically } = refinement;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);

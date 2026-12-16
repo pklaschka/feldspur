@@ -67,7 +67,7 @@ export function DeviceCard(props: DeviceCardProps) {
     if (!device || !next) return;
     // The field is gone and the old name is back; without a message the new one would seem lost.
     sessionChangeMutation.mutate((platform) => platform.renameDevice(device.id, next), {
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
     });
   };
   const dropTarget = useDropTarget({

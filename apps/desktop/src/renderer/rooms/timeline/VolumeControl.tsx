@@ -2,13 +2,14 @@ import { VOLUME_MANUAL_RANGE_DB } from "@feldspur/core/volume";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { VolumeMode, VolumeSetting } from "@feldspur/core/volume";
 import type { VolumeView } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { Segmented, showToast, Slider, Switch } from "../../ui/index.ts";
+import { ErrorNote, formatErrorLine } from "../../errors/index.ts";
+import { announce, Button, Segmented, showToast, Slider, Switch } from "../../ui/index.ts";
 import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useVolumeLevelMeasureMutation } from "./useVolumeLevelMeasureMutation.ts";
 import styles from "./VolumeControl.module.css";
 
 /** The ways a recording's volume is set (`VolumeMode`), in the words of the sidebar. */
@@ -34,7 +35,8 @@ export interface VolumeControlProps {
 /**
  * “Lautstärke im Montagevideo”, unfolded: whether the recording is brought to the same volume level as the others
  * (automatic), raised or lowered by hand, or left as it is in the file; and whether quiet passages are raised. It
- * holds while listening and in the montage video. The slider keeps a draft and saves it when the pointer lets go,
+ * holds while listening and in the montage video (`platform/volumeRouting.ts`). While “automatisch” has no measured
+ * volume level to go by, “Pegel messen” offers to measure it. The slider keeps a draft and saves it when the pointer lets go,
  * when an arrow key is released, or when the focus leaves it, not at every value in between. While a change is on
  * its way, no further one is sent, since it would start from the setting as it was and undo the first: a choice
  * or switch stays as it is, and a draft of the slider stays until its next release.
@@ -47,7 +49,7 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
     sessionId,
     setting,
   );
-  const [minGainDb, maxGainDb] = VOLUME_MANUAL_RANGE_DB;
+  const explanation = useRef<HTMLParagraphElement>(null);
   return (
     <div className={styles.volumeControl}>
       <Segmented
@@ -66,21 +68,7 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
         ]}
       />
       {setting.mode === "manual" && (
-        <div className={styles.gain} onPointerUp={saveDraftGain} onKeyUp={saveDraftGain} onBlur={saveDraftGain}>
-          <Slider
-            label={t({ comment: "Name of the slider that sets a recording's gain by hand", message: "Verstärkung" })}
-            min={minGainDb}
-            max={maxGainDb}
-            step={MANUAL_GAIN_STEP_DB}
-            value={manualGainDb}
-            onChange={setDraftGainDb}
-            valueText={formatGainDb(manualGainDb, i18n.locale)}
-          />
-          {/* The slider says its value itself (`valueText`). */}
-          <span className={styles.gainValue} aria-hidden="true">
-            {formatGainDb(manualGainDb, i18n.locale)}
-          </span>
-        </div>
+        <ManualGainSlider manualGainDb={manualGainDb} onDraft={setDraftGainDb} onRelease={saveDraftGain} />
       )}
       {setting.mode !== "off" && (
         <Switch checked={setting.compress} onChange={(compress) => changeVolumeSetting({ compress })}>
@@ -89,9 +77,85 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
           </Trans>
         </Switch>
       )}
-      <p className={styles.explanation}>
+      <p ref={explanation} tabIndex={-1} className={styles.explanation}>
         <VolumeEffectSentence volume={volume} />
       </p>
+      {setting.mode === "auto" && !volume.isVolumeLevelMeasured && (
+        <VolumeLevelMeasurement
+          sourceId={sourceId}
+          sessionId={sessionId}
+          // The button goes with the measurement; the focus it held moves to the sentence that now says the result.
+          onMeasured={() => explanation.current?.focus()}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The slider for the gain by hand with its value beside it. It reports every value in between (`onDraft`) and when
+ * the value is let go (`onRelease`: the pointer lifts, an arrow key is released, the focus leaves).
+ */
+function ManualGainSlider(props: { manualGainDb: number; onDraft: (gainDb: number) => void; onRelease: () => void }) {
+  const { t, i18n } = useLingui();
+  const { manualGainDb, onRelease } = props;
+  const [minGainDb, maxGainDb] = VOLUME_MANUAL_RANGE_DB;
+  return (
+    <div className={styles.gain} onPointerUp={onRelease} onKeyUp={onRelease} onBlur={onRelease}>
+      <Slider
+        label={t({ comment: "Name of the slider that sets a recording's gain by hand", message: "Verstärkung" })}
+        min={minGainDb}
+        max={maxGainDb}
+        step={MANUAL_GAIN_STEP_DB}
+        value={manualGainDb}
+        onChange={props.onDraft}
+        valueText={formatGainDb(manualGainDb, i18n.locale)}
+      />
+      {/* The slider says its value itself (`valueText`). */}
+      <span className={styles.gainValue} aria-hidden="true">
+        {formatGainDb(manualGainDb, i18n.locale)}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * “Pegel messen” under the sentence that says the volume level is not measured yet: starts the measurement, rests
+ * and says so while it runs (also when the sidebar was closed and opened again meanwhile), and says below itself why
+ * it failed. Once the level is measured, `VolumeControl` leaves it out.
+ */
+function VolumeLevelMeasurement(props: { sourceId: string; sessionId: string; onMeasured: () => void }) {
+  const { t } = useLingui();
+  const { measureMutation, isMeasuring } = useVolumeLevelMeasureMutation(props.sessionId, props.sourceId);
+  const measure = () => {
+    if (isMeasuring) return;
+    measureMutation.mutate(props.sourceId, {
+      onSuccess: () => {
+        announce(
+          t({
+            comment: "Read out by screen readers once “Pegel messen” has measured a recording's volume level",
+            message: "Pegel gemessen.",
+          }),
+        );
+        props.onMeasured();
+      },
+    });
+  };
+  return (
+    <div className={styles.measurement}>
+      {/* Rests with `aria-disabled`, so it keeps the focus while it measures. */}
+      <Button size="sm" aria-disabled={isMeasuring || undefined} onClick={measure}>
+        {isMeasuring ? (
+          <Trans comment="Button in “Lautstärke im Montagevideo” while the recording's volume level is being measured, which takes a while">
+            Pegel wird gemessen …
+          </Trans>
+        ) : (
+          <Trans comment="Button in “Lautstärke im Montagevideo”: measures how loud the recording is (any sound, not only speech), so “automatisch” can match it to the others">
+            Pegel messen
+          </Trans>
+        )}
+      </Button>
+      {measureMutation.error && !isMeasuring && <ErrorNote error={measureMutation.error} />}
     </div>
   );
 }
@@ -117,7 +181,7 @@ function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSet
       onSuccess: () => setDraftGainDb((draft) => (draft === volumeSetting.manualGainDb ? null : draft)),
       onError: (error) => {
         setDraftGainDb(null);
-        showToast({ text: formatErrorLine(error, i18n) });
+        showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
       },
     });
   };
@@ -142,7 +206,7 @@ function VolumeEffectSentence({ volume }: { volume: VolumeView }) {
   if (!volume.isVolumeLevelMeasured) {
     return (
       <Trans comment="Under the volume setting “automatisch” while the recording's volume level is not measured yet">
-        Der Pegel ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert.
+        Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt.
       </Trans>
     );
   }

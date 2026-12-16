@@ -1801,8 +1801,8 @@ msgstr "The moment was at"
 
 #. Under the volume setting “automatisch” while the recording's volume level is not measured yet
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
-msgid "Der Pegel ist noch nicht gemessen, deshalb bleibt der Ton vorerst unverändert."
-msgstr "The level has not been measured yet, so the audio stays unchanged for now."
+msgid "Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt."
+msgstr "The level has not been measured yet. Until then the recording is made neither louder nor quieter."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Rahmen ist zu klein."
@@ -4263,6 +4263,21 @@ msgstr "Actual Size"
 msgid "Ort"
 msgstr "Place"
 
+#. Read out by screen readers once “Pegel messen” has measured a recording's volume level
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Pegel gemessen."
+msgstr "Level measured."
+
+#. Button in “Lautstärke im Montagevideo”: measures how loud the recording is (any sound, not only speech), so “automatisch” can match it to the others
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Pegel messen"
+msgstr "Measure level"
+
+#. Button in “Lautstärke im Montagevideo” while the recording's volume level is being measured, which takes a while
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Pegel wird gemessen …"
+msgstr "Measuring level …"
+
 #. People of a dataset: stands for a person without a name yet
 #: apps/desktop/src/renderer/project/PeopleField.tsx
 msgid "Person {number}"
@@ -5183,10 +5198,10 @@ msgstr "Suggestion: {offset} behind"
 msgid "Vorschlag: {offset} vor"
 msgstr "Suggestion: {offset} ahead"
 
-#. Button in the task panel of the room “Zeitachse”: compares the audio tracks and suggests clock offsets
+#. Button in the task panel of the room “Zeitachse”: compares the audio tracks and suggests clock offsets. The marked words are left out where space is tight; the rest must still read as a button
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
-msgid "Vorschläge aus den Tonspuren suchen"
-msgstr "Find suggestions in the audio tracks"
+msgid "Vorschläge <0>aus den Tonspuren </0>suchen"
+msgstr "Find suggestions<0> in the audio tracks</0>"
 
 #. While the audio tracks are compared: all are read, the suggestions are worked out
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
@@ -5345,11 +5360,6 @@ msgstr "Conflict"
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
 msgid "Wie der Einsatz ({sessionZone})"
 msgstr "As the field session ({sessionZone})"
-
-#. Name of the choice in “Anker setzen” whether the time is seen or heard at the point of a video
-#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
-msgid "Wie die Uhrzeit an dieser Stelle vorkommt"
-msgstr "How the time appears at this point"
 
 #. Link in the head of the task panel that opens a short explanation of the task at hand
 #. Link in the head of the task panel that opens a short explanation of the task at hand
@@ -5605,14 +5615,19 @@ msgid "Zu entscheiden"
 msgstr "To decide"
 
 #. Choice in “Anker setzen” for a video: the time is seen (a clock in the picture) or heard (said aloud) at the point
-#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ObservedTimeSenseChoice.tsx
 msgid "Zu hören"
 msgstr "Heard"
 
 #. Choice in “Anker setzen” for a video: the time is seen (a clock in the picture) or heard (said aloud) at the point
-#: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
+#: apps/desktop/src/renderer/rooms/timeline/ObservedTimeSenseChoice.tsx
 msgid "Zu sehen"
 msgstr "Seen"
+
+#. Question in “Anker setzen” below the field for the time at the point of a video; the answers are “Zu sehen” (a clock in the picture) and “Zu hören” (said aloud)
+#: apps/desktop/src/renderer/rooms/timeline/ObservedTimeSenseChoice.tsx
+msgid "Zu sehen oder zu hören?"
+msgstr "Seen or heard?"
 
 #. Dataset details: label of who may access the data
 #: apps/desktop/src/renderer/project/DatasetFields.tsx

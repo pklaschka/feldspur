@@ -43,7 +43,7 @@ export function ProposalCheckFlow({ sessionView, proposal, pair, onClose }: Prop
           }
           onClose(outcome);
         },
-        onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+        onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
       },
     );
   };

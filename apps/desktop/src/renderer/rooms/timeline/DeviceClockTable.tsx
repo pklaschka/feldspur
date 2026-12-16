@@ -1,14 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { NOTIFYING_STEP } from "../../../shared/steps.ts";
-import type { DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
+import type { ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
-import { findDeviceProposal, type Platform } from "../../platform/index.ts";
 import { showToast, Table } from "../../ui/index.ts";
 import { DeviceClockOffsetRow } from "./DeviceClockOffsetRow.tsx";
 import { DeviceClockRow, type RowFocusRequest } from "./DeviceClockRow.tsx";
-import { hasFruitlessAnalysis } from "./proposals.ts";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useCurrentDeviceId } from "./useCurrentDeviceId.ts";
+import { useSessionChangeMutation, type SessionChange } from "./useSessionChangeMutation.ts";
 import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
 import styles from "./DeviceClockTable.module.css";
 
@@ -31,8 +30,8 @@ export interface DeviceClockTableProps {
  * The table of clocks in the task panel: one row per device that has a clock, the reference clock first. Each row
  * says how far the clock is off and what that follows from, and offers what can be done about it (`DeviceClockRow`). One
  * row at a time can turn into fields for typing the offset by hand (`DeviceClockOffsetRow`); as they close, the focus goes
- * back to the row's menu, as it does when “Übernehmen” goes after accepting. The row to look at now is set off: the
- * one whose suggestion was accepted a moment ago, else the first whose suggestion waits.
+ * back to the row's menu, as it does when “Übernehmen” goes after accepting. The row to look at now is set off, like
+ * its device's track on the axis (`useCurrentDeviceId`).
  */
 export function DeviceClockTable(props: DeviceClockTableProps) {
   const { sessionView, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
@@ -43,8 +42,8 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
     initialFocusDeviceId ? { deviceId: initialFocusDeviceId, onlyIfFocusLost: true } : null,
   );
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
-  const changeClock = (call: (platform: Platform) => Promise<SessionView>) =>
-    sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
+  const showError = (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
+  const changeClock = (call: SessionChange) => sessionChangeMutation.mutate(call, { onError: showError });
   const acceptProposal = (deviceId: string, proposal: ProposalView) => {
     // A second click while the first one runs would accept a suggestion that is about to be settled, and fail.
     if (sessionChangeMutation.isPending) return;
@@ -55,12 +54,12 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
         setRowFocusRequest({ deviceId });
       },
       // The button stays, and with it the focus.
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      onError: showError,
     });
   };
   // The reference clock first, as in the tracks above; the others keep their order.
   const devices = [...sessionView.devices].sort((a, b) => Number(b.isReference) - Number(a.isReference));
-  const currentDeviceId = findCurrentDeviceId(devices, sessionView, justSyncedDeviceIds);
+  const currentDeviceId = useCurrentDeviceId(sessionView);
   return (
     <Table
       className={styles.deviceClockTable}
@@ -120,28 +119,4 @@ function DeviceClockTableHead() {
       </tr>
     </thead>
   );
-}
-
-/**
- * The device whose row is set off: the first whose suggestion was accepted a moment ago, as long as its clock is
- * still synced (not after undo), else the first whose suggestion waits for a decision, else the first for which the
- * search found nothing and an anchor is the way on.
- *
- * @returns `null` when no row is to be looked at in particular.
- */
-function findCurrentDeviceId(
-  devices: readonly DeviceView[],
-  sessionView: SessionView,
-  justSyncedDeviceIds: readonly string[],
-): string | null {
-  const isStillSynced = (device: DeviceView) => justSyncedDeviceIds.includes(device.id) && device.offsetMs !== null;
-  const justSyncedDevice = devices.find(isStillSynced);
-  if (justSyncedDevice) return justSyncedDevice.id;
-  const isWaiting = (device: DeviceView) =>
-    !device.isReference && device.offsetMs === null && findDeviceProposal(device, sessionView) !== null;
-  const waitingDevice = devices.find(isWaiting);
-  if (waitingDevice) return waitingDevice.id;
-  const isLeftWithoutProposal = (device: DeviceView) =>
-    !device.isReference && device.offsetMs === null && hasFruitlessAnalysis(device, sessionView);
-  return devices.find(isLeftWithoutProposal)?.id ?? null;
 }

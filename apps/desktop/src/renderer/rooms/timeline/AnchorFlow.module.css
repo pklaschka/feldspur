@@ -10,6 +10,16 @@
     gap: var(--space-4);
     border-block-start: var(--hairline) solid var(--line);
     padding: var(--space-3) var(--space-4);
+
+    /* In a narrow task panel the result goes below the two panes (`AnchorFlowResult.module.css`). */
+    @container (inline-size < 52rem) {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+
+    /* Narrower still (a small window, a file’s sidebar beside the panel): one below the other. */
+    @container (inline-size < 44rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   /* “is the same moment as”, level with the pictures. */
@@ -17,6 +27,10 @@
     align-self: center;
     color: var(--muted);
     font-size: var(--text-title);
+
+    @container (inline-size < 44rem) {
+      justify-self: center;
+    }
   }
 
   .noFiles {

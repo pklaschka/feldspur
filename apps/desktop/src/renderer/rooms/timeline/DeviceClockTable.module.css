@@ -8,6 +8,8 @@
     --device-column-width: calc(50 * var(--grid));
     --offset-column-width: calc(72 * var(--grid));
     --actions-column-width: calc(60 * var(--grid));
+    /* In the narrow form: below this width a sentence about the offset reads badly, so it takes the whole line. */
+    --basis-width: calc(70 * var(--grid));
 
     container-type: inline-size;
 
@@ -41,6 +43,74 @@
 
     & tbody :is(th, td) {
       vertical-align: middle;
+    }
+
+    /*
+     * Where four columns no longer fit (a narrow window, or a file's sidebar beside the table), each device becomes
+     * a block: name and offset in one line, below it what the offset follows from and the buttons. Nothing is left
+     * out, the table only gets higher. Chromium keeps the roles of table, rows and cells whatever `display` says;
+     * the headings stay for screen readers.
+     */
+    @container (inline-size < 44rem) {
+      & table,
+      & tbody {
+        display: block;
+      }
+
+      /* Out of sight, as `[data-visually-hidden]` in base.css. */
+      & thead {
+        --speck: 1px;
+
+        position: absolute;
+        inline-size: var(--speck);
+        block-size: var(--speck);
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+
+      & tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1) var(--space-3);
+        block-size: auto;
+        border-block-end: var(--hairline) solid var(--line);
+        padding: var(--space-2) var(--space-3);
+
+        &:last-child {
+          border-block-end: 0;
+        }
+
+        /* Ends the first line after the offset, whatever room is left there. */
+        &::before {
+          flex-basis: 100%;
+          order: 1;
+          content: "";
+        }
+
+        & > :nth-child(n + 3) {
+          order: 2;
+        }
+      }
+
+      & tbody :is(th, td) {
+        border: 0;
+        padding: 0;
+      }
+
+      /* Name and offset share the first line; the offset stands at its end. */
+      & tbody th {
+        flex: 1 1 auto;
+      }
+
+      /* What the offset follows from takes a line of its own when the buttons do not fit beside it. */
+      & tbody td:nth-child(3) {
+        flex: 1 1 var(--basis-width);
+      }
+
+      & tbody td:nth-child(4) {
+        margin-inline-start: auto;
+      }
     }
   }
 }

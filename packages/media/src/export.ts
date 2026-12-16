@@ -21,9 +21,10 @@ import {
   type MontageMode,
   type ProjectStore,
   type Source,
+  type AppliedVolume,
 } from "@feldspur/core";
 import { formatAppliedVolumeText, measureSessionLevels } from "./analyze.ts";
-import { unpackEnvelope, type AppliedVolume } from "./audio.ts";
+import { unpackEnvelope } from "./audio.ts";
 import { createSessionTranscriptDocx } from "./docx.ts";
 import { createMontageFcpxml } from "./fcpxml.ts";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";

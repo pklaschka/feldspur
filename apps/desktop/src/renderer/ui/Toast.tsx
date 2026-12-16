@@ -1,6 +1,6 @@
 /**
- * Toast (= „Hinweis mit Rückgängig“): the place at the lower edge where a message appears after an action, with one
- * way to take the action back. Built on the platform (Modern Web Guidance, “persistent-toast-notifications”): one
+ * Toast (= „Hinweis mit Rückgängig“): the place at the upper edge of the page where a message appears after an
+ * action, with an icon that says what it tells and one way to take the action back. Built on the platform (Modern Web Guidance, “persistent-toast-notifications”): one
  * `popover="manual"` as a named region, always the same place; every message is announced through `announce`.
  *
  * Only for what may be missed, because a message goes after a while. What a person needs in order to go on is a
@@ -10,7 +10,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { announce } from "./announce.ts";
 import { Icon } from "./Icon.tsx";
-import { getCurrentToasts, dismissToast, subscribeToasts, type ToastEntry } from "./toasts.ts";
+import { getCurrentToasts, dismissToast, subscribeToasts, TOAST_TONE_ICONS, type ToastEntry } from "./toasts.ts";
 import styles from "./Toast.module.css";
 
 /** How long a message stays when nobody touches it. Long enough to read a sentence and reach for “Rückgängig”. */
@@ -112,40 +112,34 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
   return (
     <div
       data-toast={toast.id}
+      data-tone={toast.tone ?? "good"}
       className={styles.toast}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
+      <Icon name={TOAST_TONE_ICONS[toast.tone ?? "good"]} />
       <span id={textId} className={styles.text}>
         {toast.lead && <strong className={styles.lead}>{toast.lead}</strong>}
         {toast.lead && toast.text ? " " : null}
         {toast.text}
       </span>
-      {toast.action && (
-        <button
-          type="button"
-          className={styles.action}
-          onClick={() => {
-            toast.action?.run();
-            onClose();
-          }}
-        >
-          {toast.action.label}
-        </button>
-      )}
-      {toast.secondary && (
-        <button
-          type="button"
-          className={styles.action}
-          onClick={() => {
-            toast.secondary?.run();
-            onClose();
-          }}
-        >
-          {toast.secondary.label}
-        </button>
+      {[toast.action, toast.secondary].map(
+        (action) =>
+          action && (
+            <button
+              key={action.label}
+              type="button"
+              className={styles.action}
+              onClick={() => {
+                action.run();
+                onClose();
+              }}
+            >
+              {action.label}
+            </button>
+          ),
       )}
       <button
         type="button"

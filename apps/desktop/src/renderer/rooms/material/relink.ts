@@ -34,7 +34,7 @@ export function useRelink(sessionId: string) {
     invalidateProjectOriginals(client);
     showToast({ text });
   };
-  const showFailure = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
+  const showFailure = (error: unknown) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) });
   const relinkMutation = useMutation({
     mutationFn: (source: SourceView) => platform.relinkOriginal(source.id),
     onSuccess: (sessionView, { label: fileLabel }) =>

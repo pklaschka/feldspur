@@ -37,6 +37,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `useMediaAddress()`, `MediaAddressProvider`: die Adresse eines Originals für `<img>`, `<audio>`, `<video>`; die
   Zustandsgalerie setzt dort ein Ersatzbild ein.
+- `applyVolume()`, `releaseVolume()`: geben einem Player beim Anhören die Lautstärke, die die Aufnahme im Montagevideo
+  hat (Web Audio); `getAppliedVolumeOfSource()` liest sie aus der Ansicht, `createVolumeRouting()` baut die Kette für
+  einen eigenen `AudioContext`. Die Zahlen kommen aus `@feldspur/core` (`getAppliedVolume`), nicht von hier.
 - `getDeviceClockState()`: wie die Uhr eines Geräts steht (Referenzuhr, abgeglichen, Vorschlag, nicht abgeglichen), aus
   der Ansicht des Einsatzes gelesen; „Material“ und „Zeitachse“ sagen es beide, die Worte stehen dort.
   `findDeviceProposal()`: der Vorschlag, der für ein Gerät zählt (der sicherste, bei Gleichstand der erste, wie der

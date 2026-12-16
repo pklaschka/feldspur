@@ -79,7 +79,7 @@ export function History() {
           : undefined,
       });
     },
-    onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+    onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
   });
   useCommand(EDIT_COMMANDS.undo, () => stepMutation.mutate(false), Boolean(history?.undo) && !stepMutation.isPending);
   useCommand(EDIT_COMMANDS.redo, () => stepMutation.mutate(true), Boolean(history?.redo) && !stepMutation.isPending);

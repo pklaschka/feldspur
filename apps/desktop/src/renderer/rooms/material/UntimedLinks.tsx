@@ -38,7 +38,7 @@ export function UntimedLinks(props: { source: SourceView; sessionView: SessionVi
         <LinkButton
           onClick={() =>
             sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(source.id), true), {
-              onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+              onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
             })
           }
         >

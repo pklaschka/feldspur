@@ -10,6 +10,7 @@ import {
   type ReferenceTimeOrigin,
 } from "./anchorPoints.ts";
 import { FramePicker } from "./FramePicker.tsx";
+import { ObservedTimeSenseChoice } from "./ObservedTimeSenseChoice.tsx";
 
 /** Properties of `ReferencePointPane`. */
 export interface ReferencePointPaneProps {
@@ -60,13 +61,6 @@ export function ReferencePointPane(props: ReferencePointPaneProps) {
           {isFromRecording && source && (
             <RecordingSelect recordings={recordings} selectedRecordingId={source.id} onChange={onChange} />
           )}
-          {/* In place of the list of recordings: for a video, whether the time is seen or heard there. */}
-          {!isFromRecording && props.chosenObservedTimeSense && (
-            <ObservedTimeSenseChoice
-              chosenObservedTimeSense={props.chosenObservedTimeSense}
-              onChange={props.onChosenObservedTimeSenseChange}
-            />
-          )}
         </>
       }
       file={
@@ -83,10 +77,19 @@ export function ReferencePointPane(props: ReferencePointPaneProps) {
             />
           )
         ) : (
-          <ObservedTimeField
-            observedPlainTimeString={props.observedPlainTimeString}
-            onChange={props.onObservedPlainTimeStringChange}
-          />
+          <>
+            <ObservedTimeField
+              observedPlainTimeString={props.observedPlainTimeString}
+              onChange={props.onObservedPlainTimeStringChange}
+            />
+            {/* Below the time, as a question about it: for a video, whether the time is seen or heard there. */}
+            {props.chosenObservedTimeSense && (
+              <ObservedTimeSenseChoice
+                chosenObservedTimeSense={props.chosenObservedTimeSense}
+                onChange={props.onChosenObservedTimeSenseChange}
+              />
+            )}
+          </>
         )
       }
       timeAtPoint={isFromRecording ? <RecordingTimeAtPoint referencePoint={referencePoint} /> : <ObservedTimeHint />}
@@ -116,36 +119,6 @@ function ReferenceTimeOriginChoice(props: {
           { value: "observedTime", label: t`Uhrzeit ist zu sehen oder zu hören` },
           /* lingui-reset */
         ] satisfies { value: ReferenceTimeOrigin; label: string }[]
-      }
-    />
-  );
-}
-
-/**
- * The choice for a video whether the time is seen at the point (a clock in the picture) or heard (said aloud): the
- * main process records the one as read off a clock, the other as announced.
- */
-function ObservedTimeSenseChoice(props: {
-  chosenObservedTimeSense: ObservedTimeSense;
-  onChange: (chosenObservedTimeSense: ObservedTimeSense) => void;
-}) {
-  const { t } = useLingui();
-  return (
-    <Segmented
-      size="sm"
-      label={t({
-        comment: "Name of the choice in “Anker setzen” whether the time is seen or heard at the point of a video",
-        message: "Wie die Uhrzeit an dieser Stelle vorkommt",
-      })}
-      value={props.chosenObservedTimeSense}
-      onChange={props.onChange}
-      options={
-        [
-          /* lingui-set comment="Choice in “Anker setzen” for a video: the time is seen (a clock in the picture) or heard (said aloud) at the point" */
-          { value: "seen", label: t`Zu sehen` },
-          { value: "heard", label: t`Zu hören` },
-          /* lingui-reset */
-        ] satisfies { value: ObservedTimeSense; label: string }[]
       }
     />
   );

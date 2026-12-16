@@ -3,14 +3,16 @@
  * camera three metres away). Every audio and video source gets a gain so that all of them sound
  * about equally loud, whether it is speech, music or animals, and on request a compressor that brings quiet passages closer to loud ones.
  *
- * Meant to apply with the same values when listening in the app (Web Audio) and in the montage video (FFmpeg). The
+ * Applies with the same values when listening in the app (Web Audio) and in the montage video (FFmpeg). The
  * original files stay unchanged. Without Node, so the UI can use it directly.
  *
  * Who uses it: the audio analysis measures the volume level (`packages/media/src/analyze.ts`), the montage builds the
- * FFmpeg filters from it (`packages/media/src/audio.ts`), and the sidebar of a recording sets it
- * (`apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx`). Listening with it is not rebuilt in the new UI yet
- * (`docs/redesign/bestandsliste.md`, “Lautstärke beim Abhören angeglichen”). The setting per source is saved in `Source.volumeMode`, `volumeManualGainDb` and
- * `volumeCompress` (`packages/core/src/model.ts`); `getVolumeSetting` reads it from there.
+ * FFmpeg filters from it (`packages/media/src/audio.ts`), the sidebar of a recording sets it
+ * (`apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx`), and whatever lets a recording sound in the app
+ * routes it through the same gain, compressor and limiter (`apps/desktop/src/renderer/platform/volumeRouting.ts`).
+ * All of them ask `getAppliedVolume` what is done to the sound. The setting per source is saved in
+ * `Source.volumeMode`, `volumeManualGainDb` and `volumeCompress` (`packages/core/src/model.ts`); `getVolumeSetting`
+ * is the one place that reads it from there.
  */
 import type { Source } from "./model.ts";
 
@@ -113,8 +115,27 @@ export function getAppliedGainDb(volumeSetting: VolumeSetting, volumeLevelDb: nu
 }
 
 /** Whether processing happens at all (otherwise pass the audio through unchanged). */
-export function isVolumeApplied(volumeSetting: VolumeSetting, appliedGainDb: number): boolean {
+function isVolumeApplied(volumeSetting: VolumeSetting, appliedGainDb: number): boolean {
   return volumeSetting.mode !== "off" && (appliedGainDb !== 0 || volumeSetting.compress);
+}
+
+/** What is done to a source's sound, in the montage video and when listening in the app alike. */
+export interface AppliedVolume {
+  gainDb: number;
+  /** Whether the compressor (`COMPRESSOR`) raises quiet passages. */
+  compress: boolean;
+}
+
+/**
+ * Gain and compressor that apply to a source.
+ *
+ * @param volumeLevelDb The measured volume level of the source; `null` = not measured yet or silent. Only “auto”
+ *   needs it.
+ * @returns `null` when the sound stays as it is in the file.
+ */
+export function getAppliedVolume(volumeSetting: VolumeSetting, volumeLevelDb: number | null): AppliedVolume | null {
+  const gainDb = getAppliedGainDb(volumeSetting, volumeLevelDb);
+  return isVolumeApplied(volumeSetting, gainDb) ? { gainDb, compress: volumeSetting.compress } : null;
 }
 
 /** dB → factor for the amplitude (+6 dB ≈ double). */

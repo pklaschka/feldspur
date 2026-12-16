@@ -35,6 +35,8 @@ export interface TimelineTrackProps {
   onOpenAnchor: (anchorId: string) => void;
   /** What the track shows while its device's clock changes or just changed; `null` for every other track. */
   placementPreview: TrackPlacementPreview | null;
+  /** The track's device is the one whose row the table of clocks sets off (`useCurrentDeviceId`). */
+  isCurrent: boolean;
 }
 
 /**
@@ -51,8 +53,9 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
   return (
     <li
       className={styles.timelineTrack}
-      // The track of the device whose anchor is being set stands out, like its row in the table of clocks.
-      data-current={props.placementPreview?.pendingAnchorPoint?.pointNumber === 1 || undefined}
+      // The track of the device that is being worked on stands out: the one whose row the table of clocks sets off,
+      // and during “Anker setzen” the one whose anchor is being set.
+      data-current={props.isCurrent || props.placementPreview?.pendingAnchorPoint?.pointNumber === 1 || undefined}
     >
       <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
         <span className={styles.kindIcon} data-kind={kind}>

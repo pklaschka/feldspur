@@ -5,6 +5,7 @@
 import type { EvidenceKind } from "@feldspur/core";
 import type { EvidenceView, SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
+import { createFailure } from "./errors.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
@@ -70,6 +71,16 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
   ),
 };
 
+/** The same session before the audio analysis: the volume level of its second video is not measured yet. */
+const VIEW_WITH_UNMEASURED_VOLUME: SessionView = {
+  ...VIEW_WITH_EVIDENCE,
+  sources: VIEW_WITH_EVIDENCE.sources.map((source) =>
+    source.id === "v2" && source.volume
+      ? { ...source, volume: { ...source.volume, volumeLevelDb: null, isVolumeLevelMeasured: false, appliedGainDb: 0 } }
+      : source,
+  ),
+};
+
 /** The same session, its second video running longer than an hour (1:19:04): the sidebar names its length in hours. */
 export const VIEW_WITH_LONG_RECORDING: SessionView = {
   ...VIEW_WITH_EVIDENCE,
@@ -125,6 +136,54 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
       showAfterSteps(
         [{ click: `${INSPECTOR} details:first-of-type summary` }],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-volume-unmeasured",
+    group: "rooms/timeline",
+    title: "Sidebar of a video whose volume level is not measured yet: “Pegel messen” under the sentence",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [{ click: `${INSPECTOR} details:first-of-type summary` }],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_UNMEASURED_VOLUME }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-volume-measuring",
+    group: "rooms/timeline",
+    title: "Sidebar of a video while its volume level is being measured: the button rests and says so",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${INSPECTOR} details:first-of-type summary` },
+          { click: `${INSPECTOR} details:first-of-type p + div button` },
+        ],
+        showApp(`${ROOM}?source=v2`, {
+          getSession: async () => VIEW_WITH_UNMEASURED_VOLUME,
+          // Never answers: the state shows the measurement under way.
+          measureVolumeLevel: () => new Promise(() => {}),
+        }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-volume-measure-failed",
+    group: "rooms/timeline",
+    title: "Sidebar of a video whose volume level could not be measured: the reason under “Pegel messen”",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${INSPECTOR} details:first-of-type summary` },
+          { click: `${INSPECTOR} details:first-of-type p + div button` },
+        ],
+        showApp(`${ROOM}?source=v2`, {
+          getSession: async () => VIEW_WITH_UNMEASURED_VOLUME,
+          measureVolumeLevel: async () => {
+            throw createFailure("media/process.toolFailed", "outside", { tool: "ffmpeg" });
+          },
+        }),
       ),
     ),
   },

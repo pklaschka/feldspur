@@ -9,15 +9,16 @@
     align-items: center;
     gap: var(--space-3);
     min-inline-size: 0;
+    container-type: inline-size;
   }
 
   .title {
-    /* As wide as a name usually is, and as tall as the line of the header. */
-    --min-width: 12rem;
+    /* As wide as a name usually is where there is room, and as tall as the line of the header. */
+    --min-width: 7rem;
     --max-width: 22rem;
     --height: 36px;
 
-    flex: 1;
+    flex: 1 1 var(--max-width);
     min-inline-size: var(--min-width);
     max-inline-size: var(--max-width);
     block-size: var(--height);
@@ -27,8 +28,20 @@
   }
 
   .field {
+    /* In a narrow window the place gives way first, down to a few letters; the date keeps the width of its field. */
+    --min-width: 4.5rem;
+
     display: grid;
-    flex: none;
+    flex: 0 1 auto;
+    min-inline-size: var(--min-width);
+
+    &:has(input[type="date"]) {
+      flex: none;
+    }
+
+    & > input {
+      min-inline-size: 0;
+    }
   }
 
   .label {
@@ -41,5 +54,10 @@
     min-inline-size: 0;
     color: var(--muted);
     font-size: var(--text-small);
+
+    /* Narrower than this the sentence would stand as a column of single words; then the fields speak for themselves. */
+    @container (inline-size < 44rem) {
+      display: none;
+    }
   }
 }

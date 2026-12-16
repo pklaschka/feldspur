@@ -148,7 +148,7 @@ function Devices({ sessionView }: { sessionView: SessionView }) {
   const moveChosenTo = (deviceId: string) =>
     sessionChangeMutation.mutate((platform) => platform.moveSources(chosenFileIds, deviceId), {
       onSuccess: () => material.send({ type: "chooseNone" }),
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
     });
   useScrollToNewFile(sessionView.session.id, shownOrder, sessionView.sources);
   useScrollToPointedFile(pointedAt?.id);

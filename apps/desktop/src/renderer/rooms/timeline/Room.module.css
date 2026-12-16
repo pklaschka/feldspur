@@ -14,16 +14,25 @@
     display: flex;
     flex: 1;
     min-block-size: 0;
+    /* The sidebar measures itself by this width (`FileInspector.module.css`). */
+    container-type: inline-size;
   }
 
   /* Bar, tracks and the task panel, one below the other. */
   .column {
     display: flex;
+    /* What is hidden from sight but read out (a table's caption) scrolls along, and does not make the window scroll. */
+    position: relative;
     flex: 1;
     flex-direction: column;
     min-inline-size: 0;
     overflow-y: auto;
     padding-inline: var(--space-6);
     padding-block-end: var(--space-5);
+
+    /* Each keeps its height in a low window: the column scrolls, nothing is squeezed or cut off. */
+    & > * {
+      flex: none;
+    }
   }
 }

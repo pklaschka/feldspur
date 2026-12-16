@@ -88,6 +88,9 @@ describe("suggestions in the table of clocks", () => {
   const getRoom = () => document.querySelector("main")!;
   const getDeviceClockRow = (deviceLabel: string) =>
     [...getRoom().querySelectorAll("tbody tr")].find((row) => row.textContent.includes(deviceLabel))!;
+  /** The names of the devices whose tracks on the axis stand out. */
+  const getCurrentTrackNames = () =>
+    [...getRoom().querySelectorAll("li[data-current] h3")].map((deviceName) => deviceName.textContent);
   const getButton = (within: Element, text: string) =>
     [...within.querySelectorAll("button")].find((button) => button.textContent === text);
   const getMenuItem = (within: Element, text: string) =>
@@ -104,6 +107,41 @@ describe("suggestions in the table of clocks", () => {
     expect(row.textContent).toContain("Tonspur passt deutlich");
     expect(getButton(row, "Übernehmen")).toBeDefined();
     expect(getButton(row, "Uhr stimmt")).toBeUndefined();
+  });
+
+  it("sets off the track of the device whose row is set off, before and after accepting its suggestion", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, confirmAnchor: async () => AFTER_ACCEPTING });
+
+    // Then: only the phone's track stands out, like its row
+    expect(getCurrentTrackNames()).toEqual(["Handy Testperson A"]);
+
+    // When
+    await click(getButton(getDeviceClockRow("Handy Testperson A"), "Übernehmen"));
+
+    // Then
+    expect(getDeviceClockRow("Handy Testperson A").getAttribute("aria-current")).toBe("true");
+    expect(getCurrentTrackNames()).toEqual(["Handy Testperson A"]);
+  });
+
+  it("sets off no track while the table of clocks is folded away", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
+
+    // When
+    await click(document.querySelector<HTMLElement>("main button[aria-controls]"));
+
+    // Then
+    expect(getCurrentTrackNames()).toEqual([]);
+  });
+
+  it("sets off neither row nor track while a file is selected, which then holds the attention", async () => {
+    // When
+    await openApp(`${ROOM}?source=${VIEW.sources[0]!.id}`, PROJECT, { getSession: async () => VIEW });
+
+    // Then
+    expect(getDeviceClockRow("Handy Testperson A").getAttribute("aria-current")).toBeNull();
+    expect(getCurrentTrackNames()).toEqual([]);
   });
 
   it("asks to listen first when the audio tracks matched only weakly", async () => {

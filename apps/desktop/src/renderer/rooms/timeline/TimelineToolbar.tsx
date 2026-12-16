@@ -30,6 +30,48 @@ export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolba
   const { i18n, t } = useLingui();
   const legendId = useId();
   const episodesSwitchMutation = useEpisodesSwitchMutation(session.id);
+  return (
+    <div className={styles.timelineToolbar}>
+      <PlaybackButton />
+      <PlaybackTimeField axisRange={axisRange} />
+      <Switch
+        checked={session.episodes}
+        onChange={(hasEpisodes) =>
+          episodesSwitchMutation.mutate(hasEpisodes, {
+            onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
+          })
+        }
+      >
+        {t({
+          comment:
+            "Switch above the time axis: on, the session forms episodes (the stretches in which something was recorded) and shows them as a row above the tracks",
+          message: "Episoden zeigen",
+        })}
+      </Switch>
+      <div className={styles.view}>
+        <Button
+          className={styles.legendButton}
+          variant="ghost"
+          size="sm"
+          icon="help"
+          aria-haspopup="dialog"
+          {...{ commandfor: legendId, command: "toggle-popover" }}
+        >
+          {t({
+            comment: "Button above the time axis that opens the small sheet explaining the shapes on the axis",
+            message: "Zeichenerklärung",
+          })}
+        </Button>
+        <Legend id={legendId} />
+        <ZoomSlider viewport={viewport} />
+      </div>
+    </div>
+  );
+}
+
+/** The zoom of the time axis as a slider, from “everything fits” to closest. */
+function ZoomSlider({ viewport }: { viewport: TimelineViewport }) {
+  const { t } = useLingui();
   const zoomSlider = useRef<HTMLInputElement>(null);
   // The wheel changes the zoom many times per second: the slider is written to, not drawn anew.
   useEffect(() => {
@@ -41,49 +83,17 @@ export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolba
     return viewport.subscribe(writeZoomSliderValue);
   }, [viewport]);
   return (
-    <div className={styles.timelineToolbar}>
-      <PlaybackButton />
-      <PlaybackTimeField axisRange={axisRange} />
-      <Switch
-        checked={session.episodes}
-        onChange={(hasEpisodes) =>
-          episodesSwitchMutation.mutate(hasEpisodes, {
-            onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
-          })
-        }
-      >
-        {t({
-          comment:
-            "Switch above the time axis: on, the session forms episodes (the stretches in which something was recorded) and shows them as a row above the tracks",
-          message: "Episoden zeigen",
-        })}
-      </Switch>
-      <Button
-        className={styles.legendButton}
-        variant="ghost"
-        size="sm"
-        icon="help"
-        aria-haspopup="dialog"
-        {...{ commandfor: legendId, command: "toggle-popover" }}
-      >
-        {t({
-          comment: "Button above the time axis that opens the small sheet explaining the shapes on the axis",
-          message: "Zeichenerklärung",
-        })}
-      </Button>
-      <Legend id={legendId} />
-      <Slider
-        icon="zoom"
-        label={t({
-          comment: "Name of the slider above the time axis that sets how closely one looks at it",
-          message: "Zeitachse vergrößern",
-        })}
-        min={0}
-        max={ZOOM_STEPS}
-        step={1}
-        ref={zoomSlider}
-        onChange={(sliderValue) => viewport.zoomToSliderFraction(sliderValue / ZOOM_STEPS)}
-      />
-    </div>
+    <Slider
+      icon="zoom"
+      label={t({
+        comment: "Name of the slider above the time axis that sets how closely one looks at it",
+        message: "Zeitachse vergrößern",
+      })}
+      min={0}
+      max={ZOOM_STEPS}
+      step={1}
+      ref={zoomSlider}
+      onChange={(sliderValue) => viewport.zoomToSliderFraction(sliderValue / ZOOM_STEPS)}
+    />
   );
 }

@@ -1,6 +1,6 @@
 /*
  * Header of a page (`PageHead.tsx`): its title, a detail beside it, and at the right the tools every page has
- * (`.tools`: search, undo, redo, help).
+ * (`.tools`: undo, redo, search, help).
  */
 @layer app {
   .pageHead {
@@ -19,6 +19,7 @@
     border-block-end: var(--border) solid var(--line);
     padding: var(--padding) var(--space-6);
     background-color: var(--panel);
+    container-type: inline-size;
   }
 
   .title {
@@ -53,10 +54,15 @@
   }
 
   .search {
-    margin-inline-end: var(--space-1);
+    margin-inline: var(--space-1);
 
     & > kbd {
       margin-inline-start: var(--space-1);
+
+      /* In a narrow header (`container-type` on `.pageHead` and on the session's header) the key gives way to the title. */
+      @container (inline-size < 46rem) {
+        display: none;
+      }
     }
   }
 }

@@ -43,7 +43,7 @@ export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) 
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate((platform) => platform.removeSource(source.id), {
       onSuccess: onRemoved,
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      onError: (error) => showToast({ tone: "bad", text: formatErrorLine(error, i18n) }),
     });
   };
   return (
