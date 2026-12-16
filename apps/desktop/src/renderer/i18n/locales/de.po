@@ -1981,10 +1981,10 @@ msgstr "Die Lage hat sich inzwischen geändert."
 msgid "Die Länge ließ sich nicht lesen."
 msgstr "Die Länge ließ sich nicht lesen."
 
-#. Backups: {keep} is how many automatic backups are kept
+#. Backups: {keptCount} is how many automatic backups are kept
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Die letzten {keep} automatischen Sicherungen bleiben, von Hand angelegte immer."
-msgstr "Die letzten {keep} automatischen Sicherungen bleiben, von Hand angelegte immer."
+msgid "Die letzten {keptCount} automatischen Sicherungen bleiben, von Hand angelegte immer."
+msgstr "Die letzten {keptCount} automatischen Sicherungen bleiben, von Hand angelegte immer."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Notiz ist leer."
@@ -5639,10 +5639,10 @@ msgstr "Zu sehen oder zu hören?"
 msgid "Zugang"
 msgstr "Zugang"
 
-#. Backups: {last}: date and time
+#. Backups: {lastBackupDateTime}: date and time of the last automatic backup
 #: apps/desktop/src/renderer/project/Backups.tsx
-msgid "Zuletzt automatisch gesichert: {last}"
-msgstr "Zuletzt automatisch gesichert: {last}"
+msgid "Zuletzt automatisch gesichert: {lastBackupDateTime}"
+msgstr "Zuletzt automatisch gesichert: {lastBackupDateTime}"
 
 #. Heading above the list of recently opened projects
 #: apps/desktop/src/renderer/project/Recent.tsx
