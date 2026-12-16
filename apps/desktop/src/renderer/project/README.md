@@ -80,8 +80,9 @@ Entwurfs vor den Einträgen fehlen, weil `ui` sie nicht hat (Abweichung).
   geänderten Zeilen bestimmt (`getChangeLogSteps` in `main/changelog.ts`); Einsatz und Suche stehen als
   `?session=…&query=…` in der Adresse und werden im Hauptprozess angewandt (`ChangeLogFilter.tsx`, Einsätze als
   `FilterChips` aus `ui`). Sein Schlüssel im
-  Zwischenspeicher liegt unter dem des Verlaufs, also ist es nach jeder Änderung aktuell. Die Namen für Bereiche und Felder kommen aus `shared/changelog.ts` und bleiben deutsch bis zur Stufe
-  „Englisch“.
+  Zwischenspeicher liegt unter dem des Verlaufs, also ist es nach jeder Änderung aktuell. Bereiche, Felder, Arten der Änderung und Werte schreibt
+  `changeLogTexts.ts` in der Sprache der Oberfläche, nach denselben Wertelisten wie die deutschen Namen der CSV in
+  `shared/changelog.ts`; die Beschriftung eines Schritts steht deutsch in der Projektdatei und erscheint, wie sie ist.
 - **Angaben zum Datensatz** (`DatasetPage.tsx`, #206): fürs ganze Projekt, daneben die Vorschau, wie sie im Kopf jeder
   Ausgabe stehen. Ein Feld wird gespeichert, wenn man es verlässt, eine Auswahl sofort; jede Speicherung ist ein
   Schritt für Rückgängig, und das Formular folgt, wenn Rückgängig das Projekt ändert.

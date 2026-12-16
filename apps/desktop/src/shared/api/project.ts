@@ -47,8 +47,8 @@ export interface BackupLatestChanges {
    */
   stepCount: number | null;
   /**
-   * The newest step the backup holds, with its changes, so the UI can name it (`formatStepLabel`); null if the change
-   * log has no step before the backup.
+   * The newest step the backup holds, with its changes, so the UI can name it (`formatStepName` in
+   * `renderer/project/changeLogTexts.ts`); null if the change log has no step before the backup.
    */
   newestStep: ChangeStep | null;
 }
