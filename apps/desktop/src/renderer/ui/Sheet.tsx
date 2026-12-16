@@ -42,7 +42,7 @@ export function Sheet(props: SheetProps) {
       className={cx(styles.sheet, props.className)}
     >
       {(props.heading || props.actions) && (
-        <header className={styles.head}>
+        <header className={styles.header}>
           <div className={styles.titles}>
             {props.heading && (
               <h2 id={headingId} className={styles.heading}>

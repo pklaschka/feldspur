@@ -10,8 +10,6 @@ import type {
   BackupCopyRequest,
   PlaceInProject,
   BackupOverview,
-  AppMenu,
-  TextEdit,
   CitationInfo,
   CitationLookup,
   NewSessionInput,
@@ -23,6 +21,7 @@ import type {
   SessionDeletion,
   SessionPatch,
 } from "./project.ts";
+import type { AppMenu, TextEdit } from "./menu.ts";
 import type { ChangeLogRequest, ChangeLogStep, HistoryResult, SessionView } from "./session.ts";
 
 /** Project: open, create, back up, cite, create and change sessions, overview. */

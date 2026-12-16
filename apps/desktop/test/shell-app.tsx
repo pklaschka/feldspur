@@ -139,12 +139,17 @@ export async function openApp(at: string, project: ProjectInfo | null, calls: Pa
 
 const mounted: (() => void)[] = [];
 
-/** Unmounts every app a test opened and closes the messages still showing. */
-export function closeApps(): void {
+/** Closes every message showing at the edge of the page with its close button (the last button of each). */
+export function closeToasts(): void {
   act(() => {
     for (const closeButton of document.querySelectorAll<HTMLElement>("[data-toast] button:last-of-type"))
       closeButton.click();
   });
+}
+
+/** Unmounts every app a test opened and closes the messages still showing. */
+export function closeApps(): void {
+  closeToasts();
   while (mounted.length) mounted.pop()!();
 }
 
@@ -166,7 +171,7 @@ export async function click(element: Element | null | undefined): Promise<void> 
   });
 }
 
-/** The messages showing at the lower edge, as text with the names of their buttons. */
+/** The messages showing at the upper edge, as text with the names of their buttons. */
 export const getToasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
 
 /** Types into a field the way React sees it. */

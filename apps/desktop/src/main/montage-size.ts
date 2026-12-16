@@ -13,11 +13,12 @@ import { createSessionTranscript, estimateMontageBytes, log, type MontageFormat 
 import type { ProjectStore } from "@feldspur/core";
 
 /** This many exports feed into the factor (the most recent). */
-const KEEP = 5;
+const KEPT_RATIO_COUNT = 5;
 
 const getSizeEstimateFilePath = () => join(app.getPath("userData"), "groessenschaetzung.json");
 
-function readRatios(): number[] {
+/** The kept ratios of actual to estimated size, most recent last; none if the file is missing or unreadable. */
+function getStoredSizeRatios(): number[] {
   try {
     const storedEstimate = JSON.parse(readFileSync(getSizeEstimateFilePath(), "utf8")) as { ratios?: unknown };
     return Array.isArray(storedEstimate.ratios)
@@ -29,7 +30,7 @@ function readRatios(): number[] {
 }
 
 /** Mean factor actual/estimated (geometric, so 0.5 and 2 cancel out); 1 without exports. */
-export function getSizeFactor(ratios: number[] = readRatios()): number {
+export function getSizeFactor(ratios: number[] = getStoredSizeRatios()): number {
   if (!ratios.length) return 1;
   return Math.exp(ratios.reduce((logSum, ratio) => logSum + Math.log(ratio), 0) / ratios.length);
 }
@@ -61,7 +62,7 @@ export function learnMontageSize(
     const estimated = raw.video + (deviceTracks ? raw.deviceTracks : 0);
     const actual = statSync(videoPath).size;
     if (estimated <= 0 || actual <= 0) return;
-    const ratios = [...readRatios(), actual / estimated].slice(-KEEP);
+    const ratios = [...getStoredSizeRatios(), actual / estimated].slice(-KEPT_RATIO_COUNT);
     mkdirSync(dirname(getSizeEstimateFilePath()), { recursive: true });
     writeFileSync(getSizeEstimateFilePath(), JSON.stringify({ ratios }, null, 2));
     log(

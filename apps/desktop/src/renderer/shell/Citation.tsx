@@ -80,27 +80,44 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
       }
     >
       {citationInfo && citationInput && (
-        <div className={styles.citation}>
-          <Facts citationInfo={citationInfo} />
-          <CitationFormatChoice
-            citationFormat={citationFormat}
-            onChange={(chosenFormat) => {
-              setCitationFormat(chosenFormat);
-              setCopyOutcome(null);
-            }}
-          />
-          <CitationText
-            citationFormat={citationFormat}
-            citationInput={citationInput}
-            isExact={citationInfo.versionDoi !== null}
-          />
-          <CitationLookupNote citationInfo={citationInfo} lookupMutation={lookupMutation} />
-          <p className={styles.aside}>
-            {t`Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID.`}
-          </p>
-        </div>
+        <CitationContent
+          citationInfo={citationInfo}
+          citationInput={citationInput}
+          citationFormat={citationFormat}
+          onCitationFormatChange={(chosenFormat) => {
+            setCitationFormat(chosenFormat);
+            setCopyOutcome(null);
+          }}
+          lookupMutation={lookupMutation}
+        />
       )}
     </Dialog>
+  );
+}
+
+/** The body of the dialog: the facts, the choice of format, the citation, the note on its DOI and a hint. */
+function CitationContent(props: {
+  citationInfo: CitationInfo;
+  citationInput: CitationInput;
+  citationFormat: CitationFormat;
+  onCitationFormatChange: (citationFormat: CitationFormat) => void;
+  lookupMutation: LookupMutation;
+}) {
+  const { t } = useLingui();
+  return (
+    <div className={styles.citation}>
+      <Facts citationInfo={props.citationInfo} />
+      <CitationFormatChoice citationFormat={props.citationFormat} onChange={props.onCitationFormatChange} />
+      <CitationText
+        citationFormat={props.citationFormat}
+        citationInput={props.citationInput}
+        isExact={props.citationInfo.versionDoi !== null}
+      />
+      <CitationLookupNote citationInfo={props.citationInfo} lookupMutation={props.lookupMutation} />
+      <p
+        className={styles.aside}
+      >{t`Eine Stelle aus deinem Einsatz zitierst du in der Ausgabe, mit der Montage-ID.`}</p>
+    </div>
   );
 }
 
@@ -213,7 +230,7 @@ function Facts(props: { citationInfo: CitationInfo }) {
     ],
     [
       t({
-        comment: "Citation dialog: label of the date this version was releasePlainDateString",
+        comment: "Citation dialog: label of the date this version was released",
         message: "Erschienen",
       }),
       formatDate(props.citationInfo.releasePlainDateString, i18n.locale),

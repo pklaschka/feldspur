@@ -125,6 +125,29 @@ function useNewSessionInHeader(project: ProjectInfo) {
 }
 
 /**
+ * Attaches the commands about the open session (details, rename, delete) to the session actions.
+ *
+ * @param currentSessionId The session the address names, if it exists; without one the commands do not apply.
+ */
+function useCurrentSessionCommands(currentSessionId: string | undefined, sessionActions: SessionActions) {
+  useCommand(
+    SESSION_COMMANDS.sessionDetails,
+    () => currentSessionId && sessionActions.openDetails(currentSessionId),
+    Boolean(currentSessionId),
+  );
+  useCommand(
+    SESSION_COMMANDS.renameSession,
+    () => currentSessionId && sessionActions.startRenaming(currentSessionId),
+    Boolean(currentSessionId),
+  );
+  useCommand(
+    SESSION_COMMANDS.deleteSession,
+    () => currentSessionId && sessionActions.askToDelete(currentSessionId),
+    Boolean(currentSessionId),
+  );
+}
+
+/**
  * Wraps the frame of the open project and makes the session actions available inside it: the one place that creates
  * sessions, edits their details, renames and deletes them. Components inside (the bar, the header, the overview) ask
  * for one of these through `useSessionActions()`; the dialogs themselves are drawn here once, so they stay open when
@@ -158,21 +181,7 @@ export function SessionActionsProvider(props: { project: ProjectInfo; children: 
     finishNewSession,
   };
   useCommand(SESSION_COMMANDS.newSession, createNewSession);
-  useCommand(
-    SESSION_COMMANDS.sessionDetails,
-    () => currentSessionId && sessionActions.openDetails(currentSessionId),
-    Boolean(currentSessionId),
-  );
-  useCommand(
-    SESSION_COMMANDS.renameSession,
-    () => currentSessionId && sessionActions.startRenaming(currentSessionId),
-    Boolean(currentSessionId),
-  );
-  useCommand(
-    SESSION_COMMANDS.deleteSession,
-    () => currentSessionId && sessionActions.askToDelete(currentSessionId),
-    Boolean(currentSessionId),
-  );
+  useCurrentSessionCommands(currentSessionId, sessionActions);
 
   return (
     <SessionActionsContext value={sessionActions}>

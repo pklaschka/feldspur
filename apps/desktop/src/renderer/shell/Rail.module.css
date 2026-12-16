@@ -145,7 +145,7 @@
     }
   }
 
-  .foot {
+  .footer {
     margin-block-start: auto;
     border-block-start: var(--hairline) solid color-mix(in oklab, var(--rail-muted) 25%, transparent);
     padding-block: var(--space-2);

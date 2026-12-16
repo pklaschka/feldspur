@@ -8,7 +8,7 @@ import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { indexSession, search, searchSessions, toSpot } from "../src/renderer/shell/search.ts";
-import { highlight } from "../src/renderer/shell/searchQuery.ts";
+import { getHighlightedParts } from "../src/renderer/shell/searchQuery.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
@@ -209,7 +209,7 @@ describe("what a search finds", () => {
   });
 
   it("marks the matches in the text", () => {
-    expect(highlight("Am Brunnen", "brunnen")).toEqual([
+    expect(getHighlightedParts("Am Brunnen", "brunnen")).toEqual([
       { text: "Am ", hit: false },
       { text: "Brunnen", hit: true },
     ]);

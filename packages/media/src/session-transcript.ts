@@ -573,11 +573,6 @@ function toIdChars(json: unknown, length: number): string {
 }
 
 /**
- * Third block of the montage ID: everything that is in the session transcript (head, lines with time mark, images,
- * context).
- * Changes with every word, but also when lines stand at a different position in the video.
- */
-/**
  * Field names of a frame as they go into the montage ID. Frames used to store `w` and `h`; since migration 19 of the
  * project file they are `width` and `height`. The montage ID hashes the frame with its field names, so the old names
  * are put back here: a montage that someone already cited keeps its ID. Order and values stay as they are.
@@ -591,15 +586,18 @@ function toFrameAsInMontageId(region: NonNullable<ImageRef["region"]>): Record<s
   );
 }
 
+/**
+ * Third block of the montage ID: everything that is in the session transcript (head, lines with time mark, images,
+ * context). Changes with every word, but also when lines stand at a different position in the video.
+ */
 function getTextBlock(content: unknown): string {
   return toIdChars(content, 4);
 }
 
 /**
  * The first two blocks of the montage ID: session, kind of montage and position of the sources. Sources go in with
- * their
- * checksum, not with their internal identifier: the same files at the same position yield the same
- * identifier in the same session.
+ * their checksum, not with their internal identifier: the same files at the same position yield the same identifier
+ * in the same session.
  */
 function getMontageId(
   sessionId: Id,

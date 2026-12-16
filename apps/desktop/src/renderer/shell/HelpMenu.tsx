@@ -3,16 +3,39 @@
  * sheet, the language of the UI and how to cite Feldspur. What the entries do is attached in `Help.tsx`. Help that
  * belongs to one room (legend, “Wie funktioniert das?”) joins with the rooms.
  */
+import type { I18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useActiveIds, HELP_COMMANDS } from "../commands/index.ts";
-import { LOCALE_NAME, LOCALES, setLocale } from "../i18n/index.ts";
-import { CommandMenuItem, MenuButton, MenuGroup, MenuItem, MenuSeparator } from "../ui/index.ts";
+import { type Locale, LOCALE_NAME, LOCALES, setLocale } from "../i18n/index.ts";
+import { CommandMenuItem, MenuButton, MenuGroup, MenuItem, MenuSeparator, showToast } from "../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
 
 /**
+ * Switches the UI to another language. Native date fields cannot follow at once: Chromium takes their format from the
+ * language it started with (`--lang`, `main/ui-locale.ts`), and the next start takes that from the UI. Unless Feldspur
+ * started in the chosen language, a message says so, in that language. Choosing the language already shown does nothing.
+ */
+function switchUiLocale(locale: Locale, i18n: I18n) {
+  if (locale === i18n.locale) return;
+  setLocale(locale);
+  if (new Intl.Locale(navigator.language).language === locale) return;
+  // `i18n` is already switched, so the message is in the chosen language (`t` from the render would be the old one).
+  showToast({
+    tone: "info",
+    text: i18n._(
+      msg({
+        comment: "Message after switching the UI language: native date inputs keep the old date format until restart",
+        message: "Datumsfelder schreiben das Datum erst nach einem Neustart von Feldspur in der gewählten Sprache.",
+      }),
+    ),
+  });
+}
+
+/**
  * The “?” button at the right end of every header and its menu: the handbook, the sheet with all keys, the language of
- * the UI and how to cite Feldspur, and in the room “Zeitachse” its legend. The menu only lists the entries; what they
- * do is attached once in `Help`, or by the room they belong to.
+ * the UI (a switch says when date fields follow) and how to cite Feldspur, and in the room “Zeitachse” its legend. The
+ * menu only lists the entries; what they do is attached once in `Help`, or by the room they belong to.
  */
 export function HelpMenu() {
   const { i18n, t } = useLingui();
@@ -33,7 +56,7 @@ export function HelpMenu() {
         label={t({ comment: "Heading in the help menu above the choice of the UI language", message: "Sprache" })}
       >
         {LOCALES.map((locale) => (
-          <MenuItem key={locale} checked={locale === i18n.locale} onSelect={() => setLocale(locale)}>
+          <MenuItem key={locale} checked={locale === i18n.locale} onSelect={() => switchUiLocale(locale, i18n)}>
             <span lang={locale}>{LOCALE_NAME[locale]}</span>
           </MenuItem>
         ))}

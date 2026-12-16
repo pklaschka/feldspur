@@ -36,7 +36,7 @@ import { SessionPage } from "./pages/SessionPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { Pending } from "./Pending.tsx";
 import { FIRST_ROOM, findRoom } from "./rooms.ts";
-import { readSpot } from "./spot.ts";
+import { parseSpotSearch } from "./spot.ts";
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
 interface RouterContext {
@@ -136,7 +136,7 @@ const roomRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "$room",
   // A spot inside the room, as “Zeigen” and the search name it.
-  validateSearch: readSpot,
+  validateSearch: parseSpotSearch,
   // Every room shows the session's view; fetched here so the room draws at once (no placeholder flashes). An address
   // without a room behind it asks for nothing: it only says that the place does not exist.
   loader: ({ context, params }) =>

@@ -4,28 +4,21 @@
  * and to a search if wished (`ChangeLogFilter.tsx`). For looking things up only; taking something back stays with undo.
  * The whole log can be saved as CSV.
  *
- * The steps are recorded by `packages/core/src/db/history.ts`. Their names for areas, fields and values come from
- * `apps/desktop/src/shared/changelog.ts`, the same ones the CSV and every export use; they stay German until the stage
- * “Englisch”.
+ * The steps are recorded by `packages/core/src/db/history.ts`. Areas, fields and values are named in the UI's language
+ * (`changeLogTexts.ts`); the label a step was recorded with is stored in German and shown as it is.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ChangeEntry } from "@feldspur/core";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import type { ChangeLogStep, ProjectSession } from "../../shared/api.ts";
-import {
-  FIELD_LABEL,
-  OP_LABEL,
-  TABLE_LABEL,
-  getFieldChanges,
-  formatValue,
-  formatStepLabel,
-} from "../../shared/changelog.ts";
+import { getChangeLogValue, getFieldChanges } from "../../shared/changelog.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDateTime, formatDay } from "../i18n/index.ts";
 import { getChangeLogQuery, usePlatform } from "../platform/index.ts";
 import { Button, Icon, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
 import { ChangeLogFilter, getChangeLogSearch } from "./ChangeLogFilter.tsx";
+import { formatChangeLogValue, formatFieldName, formatRowChange, formatStepName } from "./changeLogTexts.ts";
 import { useProject } from "./useProject.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./ChangeLog.module.css";
@@ -219,7 +212,7 @@ function ChangeLogStepRow(props: { step: ChangeLogStep; sessions: readonly Proje
       </td>
       {/* Steps without a label of their own (collecting, audio sync) are named after what they changed. */}
       <td className={styles.stepLabel} data-derived={!step.label || undefined}>
-        {formatStepLabel(step)}
+        {formatStepName(step, i18n)}
       </td>
       <td>
         <details>
@@ -246,12 +239,15 @@ function ChangeLogStepRow(props: { step: ChangeLogStep; sessions: readonly Proje
 
 /** One changed row: its area and what happened to it, below it the fields with their values before and after. */
 function ChangeItem(props: { change: ChangeEntry }) {
+  const { i18n } = useLingui();
   const { change } = props;
+  const formatShownValue = (field: string, value: unknown) =>
+    formatChangeLogValue(getChangeLogValue(field, value, SHOWN_VALUE_LENGTH), i18n);
   const fieldChanges = getFieldChanges(change);
   return (
     <li>
       <p className={styles.changedRow}>
-        {TABLE_LABEL[change.table] ?? change.table} {OP_LABEL[change.op]}
+        {formatRowChange(change, i18n)}
         <span className={styles.rowKey}>#{change.rowKey}</span>
       </p>
       {fieldChanges.length > 0 && (
@@ -262,11 +258,11 @@ function ChangeItem(props: { change: ChangeEntry }) {
             const showsAfter = change.op !== "delete";
             return (
               <div key={fieldChange.field}>
-                <dt>{FIELD_LABEL[fieldChange.field] ?? fieldChange.field}</dt>
+                <dt>{formatFieldName(fieldChange.field, i18n)}</dt>
                 <dd>
-                  {showsBefore && <del>{formatValue(fieldChange.before, SHOWN_VALUE_LENGTH, fieldChange.field)}</del>}
+                  {showsBefore && <del>{formatShownValue(fieldChange.field, fieldChange.before)}</del>}
                   {showsBefore && showsAfter && " → "}
-                  {showsAfter && <ins>{formatValue(fieldChange.after, SHOWN_VALUE_LENGTH, fieldChange.field)}</ins>}
+                  {showsAfter && <ins>{formatShownValue(fieldChange.field, fieldChange.after)}</ins>}
                 </dd>
               </div>
             );

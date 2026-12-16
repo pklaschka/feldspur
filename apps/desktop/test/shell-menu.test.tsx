@@ -147,21 +147,21 @@ describe("choosing an entry", () => {
       setLocale("en");
       await settle();
     });
-    // Then:
+    // Then: the menu is sent again in English
     expect(findEntry(sent.at(-1)!, "app.keys")?.label).toBe("All shortcuts");
     // When: “All shortcuts” is chosen in the menu
     await act(async () => {
       choose("app.keys");
       await settle();
     });
-    // Then:
+    // Then: the sheet with all keys opens
     expect(document.querySelector("dialog[open] h1")?.textContent).toBe("All shortcuts");
     // When: undo is chosen while typing
     const field = document.createElement("input");
     document.body.append(field);
     field.focus();
     choose("app.undo");
-    // Then:
+    // Then: the typing in the field is undone, not a step of the project
     expect(editText).toHaveBeenCalledWith("undo");
     field.remove();
   });
@@ -194,14 +194,14 @@ describe("texts of the system's own windows", () => {
       setLocale("en");
       await settle();
     });
-    // Then:
+    // Then: the texts of the system's windows are sent again in English
     expect(sent.at(-1)).toMatchObject({
       newProject: "New Feldspur project",
       chooseOriginalFile: "Choose the original file for {label} ({fileName})",
     });
     // When: the main process words the dialog for one original
     setNativeTexts(sent.at(-1)!);
-    // Then:
+    // Then: the sentence names the original and its file in English
     expect(getNativeText("chooseOriginalFile", { label: "V-02", fileName: "clip.mp4" })).toBe(
       "Choose the original file for V-02 (clip.mp4)",
     );

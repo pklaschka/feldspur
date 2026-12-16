@@ -31,7 +31,7 @@ describe("the language Chromium starts in", () => {
     rememberUiLocale("en");
     // When: the app starts again
     applyRememberedUiLocale();
-    // Then:
+    // Then: Chromium starts in English
     expect(appendSwitch).toHaveBeenCalledWith("lang", "en");
   });
 
