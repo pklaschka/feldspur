@@ -23,7 +23,7 @@ import {
   type Source,
   type AppliedVolume,
 } from "@feldspur/core";
-import { formatAppliedVolumeText, measureSessionLevels } from "./analyze.ts";
+import { formatAppliedVolumeText, getSessionAppliedVolumes } from "./analyze.ts";
 import { unpackEnvelope } from "./audio.ts";
 import { createSessionTranscriptDocx } from "./docx.ts";
 import { createMontageFcpxml } from "./fcpxml.ts";
@@ -583,7 +583,7 @@ export async function exportSession(
     // applies.
     // The app already measures before the stills (`apps/desktop/src/main/export.ts`); only what was not readable then
     // remains here. The step is then reported a second time; the UI holds the progress.
-    const appliedVolumes = await measureSessionLevels(store, sessionId, {
+    const appliedVolumes = await getSessionAppliedVolumes(store, sessionId, {
       measureMissing: options.video !== false,
       signal,
       onProgress: (done, total) => options.onProgress?.("volumeLevelMeasurement", done, total),

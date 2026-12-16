@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { FeldspurError } from "@feldspur/core/errors";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { analyzeSession, measureSessionLevels } from "../src/analyze.ts";
+import { analyzeSession, getSessionAppliedVolumes } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFFmpeg, makeSyncDay } from "./fixtures.ts";
 
@@ -34,7 +34,7 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
   it("the level measurement reports a cancellation as a cancellation, not as an unknown level", async () => {
     // When: the measurement is cancelled as soon as it has begun
     const controller = new AbortController();
-    const levels = measureSessionLevels(store, sessionId, {
+    const levels = getSessionAppliedVolumes(store, sessionId, {
       measureMissing: true,
       signal: controller.signal,
       onProgress: (done, total) => {

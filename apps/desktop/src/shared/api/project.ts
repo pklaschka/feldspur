@@ -155,10 +155,10 @@ export interface ExportCard {
   startPlainTimeString: string | null;
   endPlainTimeString: string | null;
   /** Files of the session and the devices they come from (without the diary). */
-  sources: number;
-  devices: number;
+  sourceCount: number;
+  deviceCount: number;
   /** Lines of the session transcript (chronology). */
-  lines: number;
+  lineCount: number;
   montageId: string;
 }
 

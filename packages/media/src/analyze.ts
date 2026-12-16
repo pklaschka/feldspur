@@ -199,29 +199,36 @@ export async function measureSource(
  * unchanged). With measureMissing, sources on “automatic” that have no volume level yet are measured first (decodes the
  * whole file).
  */
-export async function measureSessionLevels(
+export async function getSessionAppliedVolumes(
   store: ProjectStore,
   sessionId: Id,
   options: { measureMissing?: boolean; onProgress?: (done: number, total: number) => void; signal?: AbortSignal } = {},
 ): Promise<Map<Id, AppliedVolume | null>> {
   const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
-  const measured = getVolumeLevels(store, sessionId);
+  const volumeLevelDbBySourceId = getVolumeLevels(store, sessionId);
   if (options.measureMissing) {
-    const missing = sources.filter((source) => getVolumeSetting(source).mode === "auto" && !measured.has(source.id));
-    for (const [index, source] of missing.entries()) {
+    const unmeasuredSources = sources.filter(
+      (source) => getVolumeSetting(source).mode === "auto" && !volumeLevelDbBySourceId.has(source.id),
+    );
+    for (const [index, source] of unmeasuredSources.entries()) {
       options.signal?.throwIfAborted();
-      options.onProgress?.(index, missing.length);
+      options.onProgress?.(index, unmeasuredSources.length);
       // Unreadable files stay unchanged; the montage video does not fail because of them. A cancellation does.
-      const level = await measureSource(store, source.id, { signal: options.signal }).catch((error: unknown) => {
-        if (options.signal?.aborted) throw error;
-        return null;
-      });
-      measured.set(source.id, level);
+      const volumeLevelDb = await measureSource(store, source.id, { signal: options.signal }).catch(
+        (error: unknown) => {
+          if (options.signal?.aborted) throw error;
+          return null;
+        },
+      );
+      volumeLevelDbBySourceId.set(source.id, volumeLevelDb);
     }
-    if (missing.length) options.onProgress?.(missing.length, missing.length);
+    if (unmeasuredSources.length) options.onProgress?.(unmeasuredSources.length, unmeasuredSources.length);
   }
   return new Map(
-    sources.map((source) => [source.id, getAppliedVolume(getVolumeSetting(source), measured.get(source.id) ?? null)]),
+    sources.map((source) => [
+      source.id,
+      getAppliedVolume(getVolumeSetting(source), volumeLevelDbBySourceId.get(source.id) ?? null),
+    ]),
   );
 }
 

@@ -1,7 +1,7 @@
 /**
- * Exporting from the app: choose a folder, start the export, let the UI draw the overlays.
+ * Exporting from the app: run one export into the folder chosen in `ipc/export.ts`, report its progress, cancel it.
  *
- * “Ausgeben” (export) step: `ipc/export.ts` receives the UI's calls and calls into here. This file keeps track of which
+ * `ipc/export.ts` receives the UI's calls and calls into here. This file keeps track of which
  * export is currently running (only ever one) and connects the parts: checking the originals (`originals.ts`), montage
  * video, session transcript and companion log from `packages/media` (`exportSession`) and the record of the last export
  * in the project file. Overlays and stills from PDFs are drawn by the UI (`export-renderer-bridge.ts`).
@@ -15,18 +15,18 @@ import {
   exportFingerprint,
   exportSession,
   getSessionDataset,
-  measureSessionLevels,
+  getSessionAppliedVolumes,
   type ExportFileProgress,
   type ExportStep,
   type MontagePosition,
 } from "@feldspur/media";
-import { getNowIso } from "@feldspur/core/time";
+import { getNowIso, toMilliseconds } from "@feldspur/core/time";
 import { IPC, type ExportRunResult, type ExportChoices } from "../shared/api.ts";
 import { checkOriginals } from "./originals.ts";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
 import { learnMontageSize } from "./montage-size.ts";
 import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
-import { exportSettings, getExportMode, getMontageFormat } from "./export-settings.ts";
+import { getExportSettings, getExportMode, getMontageFormat } from "./export-settings.ts";
 import { askRendererForOverlays, askRendererForStills } from "./export-renderer-bridge.ts";
 
 const E = defineErrors("main/export", {
@@ -35,19 +35,19 @@ const E = defineErrors("main/export", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ExportErrors = ErrorsOf<typeof E>;
 
-/** Session of the running export and the switch for cancelling; both null while nothing runs. */
-let running: string | null = null;
-let controller: AbortController | null = null;
+/** Session of the running export and the switch for cancelling it; both null while nothing runs. */
+let exportingSessionId: string | null = null;
+let runningExportController: AbortController | null = null;
 
 /**
  * “Alle Einsätze ausgeben…” (export all sessions) is running (`project-export.ts`): a sequence of single exports.
  * Between two of them none runs briefly, yet neither may the project be switched nor another export be started.
  */
-let batch: { aborted: boolean } | null = null;
+let runningBatch: { aborted: boolean } | null = null;
 
 /** Is an export running? Then do not close without asking. */
 export function isExportRunning(): boolean {
-  return running !== null || batch !== null;
+  return exportingSessionId !== null || runningBatch !== null;
 }
 
 /**
@@ -57,61 +57,63 @@ export function isExportRunning(): boolean {
 export function beginBatch(): { aborted: () => boolean; end: () => void } {
   if (isExportRunning()) throw E.exportRunning();
   const ownBatch = { aborted: false };
-  batch = ownBatch;
+  runningBatch = ownBatch;
   return {
     aborted: () => ownBatch.aborted,
     end: () => {
-      if (batch === ownBatch) batch = null;
+      if (runningBatch === ownBatch) runningBatch = null;
     },
   };
 }
 
 /** Session currently being exported (null = no export). */
-export function getExportingSession(): string | null {
-  return running;
+export function getExportingSessionId(): string | null {
+  return exportingSessionId;
 }
+
 /** Progress goes out at most this often, besides its start and its end. */
-const PROGRESS_INTERVAL_MS = 100;
+const PROGRESS_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 
 /**
- * Sends progress at most every `PROGRESS_INTERVAL_MS` (the checksum reports every MB read, checking a folder every
- * file), its start and its end always.
+ * Sends progress at most every `PROGRESS_INTERVAL_DURATION_MS` (the checksum reports every MB read, checking a folder
+ * every file), its start and its end always.
  */
-export function throttle(send: (done: number, total: number) => void): (done: number, total: number) => void {
-  let lastSentAt = 0;
+export function throttleProgress(send: (done: number, total: number) => void): (done: number, total: number) => void {
+  let lastSentEpochMs = 0;
   return (done, total) => {
-    const now = Date.now();
-    if (done !== 0 && done !== total && now - lastSentAt < PROGRESS_INTERVAL_MS) return;
-    lastSentAt = now;
+    const nowEpochMs = Date.now();
+    if (done !== 0 && done !== total && nowEpochMs - lastSentEpochMs < PROGRESS_INTERVAL_DURATION_MS) return;
+    lastSentEpochMs = nowEpochMs;
     send(done, total);
   };
 }
+
 /**
- * Export folder inside the chosen folder `parent`: `<base>`, unless another session of this project has already
+ * Export folder inside the chosen folder `parentDir`: `<baseName>`, unless another session of this project has already
  * exported there (same date and same title, or titles that differ only in characters not allowed in file names). Then
- * `<base> (2)`, `<base> (3)` …: the first folder no other session occupies (#230). Case does not matter because macOS
- * and Windows mostly do not distinguish it in file names. If this session has already exported into one of these
+ * `<baseName> (2)`, `<baseName> (3)` …: the first folder no other session occupies (#230). Case does not matter because
+ * macOS and Windows mostly do not distinguish it in file names. If this session has already exported into one of these
  * folders, it stays there even if a lower one has become free.
  */
-function getExportDir(store: ProjectStore, sessionId: string, parent: string, base: string): string {
+function getExportDir(store: ProjectStore, sessionId: string, parentDir: string, baseName: string): string {
   const toFolderKey = (dir: string) => resolve(dir).toLowerCase();
-  const taken = new Set<string>();
-  for (const other of store.listSessions()) {
-    const dir = other.id === sessionId ? undefined : store.getExportRecord(other.id)?.dir;
-    if (dir) taken.add(toFolderKey(dir));
+  const takenFolderKeys = new Set<string>();
+  for (const otherSession of store.listSessions()) {
+    const otherDir = otherSession.id === sessionId ? undefined : store.getExportRecord(otherSession.id)?.dir;
+    if (otherDir) takenFolderKeys.add(toFolderKey(otherDir));
   }
-  const own = store.getExportRecord(sessionId)?.dir;
-  const prefix = toFolderKey(join(parent, base));
+  const ownDir = store.getExportRecord(sessionId)?.dir;
+  const baseFolderKey = toFolderKey(join(parentDir, baseName));
   if (
-    own &&
-    !taken.has(toFolderKey(own)) &&
-    toFolderKey(own).startsWith(prefix) &&
-    /^(?: \(\d+\))?$/.test(toFolderKey(own).slice(prefix.length))
+    ownDir &&
+    !takenFolderKeys.has(toFolderKey(ownDir)) &&
+    toFolderKey(ownDir).startsWith(baseFolderKey) &&
+    /^(?: \(\d+\))?$/.test(toFolderKey(ownDir).slice(baseFolderKey.length))
   )
-    return own;
+    return ownDir;
   for (let attempt = 1; ; attempt++) {
-    const dir = join(parent, attempt === 1 ? base : `${base} (${attempt})`);
-    if (!taken.has(toFolderKey(dir))) return dir;
+    const dir = join(parentDir, attempt === 1 ? baseName : `${baseName} (${attempt})`);
+    if (!takenFolderKeys.has(toFolderKey(dir))) return dir;
   }
 }
 
@@ -137,8 +139,8 @@ export function getMontageCacheRoot(): string {
 
 /** Cancel the running export, whichever it is: when the app closes. */
 export function abortExport(): void {
-  if (batch) batch.aborted = true;
-  controller?.abort();
+  if (runningBatch) runningBatch.aborted = true;
+  runningExportController?.abort();
 }
 
 /** Report progress as long as the window is still there (on closing, the export keeps running briefly). */
@@ -148,10 +150,10 @@ function sendSafely(webContents: WebContents, channel: string, ...args: unknown[
 
 /** Cancel the running export of this session (nothing else). */
 export function cancelExport(sessionId: string): void {
-  if (running !== sessionId) return;
+  if (exportingSessionId !== sessionId) return;
   // Whoever cancels in the middle of “Alle Einsätze ausgeben…” (export all sessions) means the whole thing.
-  if (batch) batch.aborted = true;
-  controller?.abort();
+  if (runningBatch) runningBatch.aborted = true;
+  runningExportController?.abort();
 }
 
 /** What `runExport` is given besides the export choices. */
@@ -282,7 +284,7 @@ function writeExportFiles(
 async function prepareExport(
   store: ProjectStore,
   sessionId: string,
-  parent: string,
+  parentDir: string,
   exportOptions: { options: RunExportOptions; signal: AbortSignal },
   progress: ExportProgressReporter,
 ): Promise<ExportRunResult | null> {
@@ -291,25 +293,25 @@ async function prepareExport(
   // For large sessions this takes minutes; the app remembers files already checked. If the check finds something,
   // the person decides; the chosen folder comes back too, so that “Trotzdem ausgeben” (export anyway) does not ask
   // again.
-  const reportCheckedBytes = throttle((done, total) => progress.reportStep("originalsCheck", done, total));
+  const reportCheckedBytes = throttleProgress((done, total) => progress.reportStep("originalsCheck", done, total));
   const originalsCheck = await runUnlessCancelled(
     signal,
     checkOriginals(store, sessionId, { video: options.video, signal, onBytes: reportCheckedBytes }),
   );
   if (!originalsCheck) return { cancelled: true };
   if (originalsCheck.blocking.length || (originalsCheck.warnings.length && !options.acceptOriginals))
-    return { originals: originalsCheck, parent };
+    return { originals: originalsCheck, parentDir };
   // Measure missing volume levels first: they are part of the export's state (loudness in the video, companion log).
   // Measured only during the export, a fresh export would immediately show as “Veraltet” (stale).
-  const levelsMeasured = await runUnlessCancelled(
+  const volumeLevelsMeasured = await runUnlessCancelled(
     signal,
-    measureSessionLevels(store, sessionId, {
+    getSessionAppliedVolumes(store, sessionId, {
       measureMissing: options.video,
       signal,
       onProgress: (done, total) => progress.reportStep("volumeLevelMeasurement", done, total),
     }).then(() => true),
   );
-  return levelsMeasured ? null : { cancelled: true };
+  return volumeLevelsMeasured ? null : { cancelled: true };
 }
 
 /**
@@ -350,7 +352,7 @@ function saveLastExport(
 }
 
 /**
- * One export from start to end, into the folder `parent` (already chosen, see `ipc/export.ts`): check originals,
+ * One export from start to end, into the folder `parentDir` (already chosen, see `ipc/export.ts`): check originals,
  * measure missing volume levels, record the state, have the files written, record the export. The result tells the UI
  * whether files were written, the export was cancelled or it was stopped because of the check (`ExportRunResult`).
  */
@@ -358,29 +360,29 @@ export async function runExport(
   store: ProjectStore,
   webContents: WebContents,
   sessionId: string,
-  parent: string,
+  parentDir: string,
   options: RunExportOptions,
 ): Promise<ExportRunResult> {
   // One export after the other: ffmpeg and the overlays need the whole machine.
-  if (running) throw E.exportRunning();
-  running = sessionId;
+  if (exportingSessionId) throw E.exportRunning();
+  exportingSessionId = sessionId;
   const exportController = new AbortController();
-  controller = exportController;
+  runningExportController = exportController;
   const { signal } = exportController;
   const sleepAgain = keepAwake(webContents);
   try {
     const progress = createExportProgress(webContents, sessionId);
-    const stopBeforeWriting = await prepareExport(store, sessionId, parent, { options, signal }, progress);
+    const stopBeforeWriting = await prepareExport(store, sessionId, parentDir, { options, signal }, progress);
     if (stopBeforeWriting) return stopBeforeWriting;
     // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
-    const settings = exportSettings(store, sessionId, options);
+    const settings = getExportSettings(store, sessionId, options);
     const fingerprint = exportFingerprint(store, sessionId, settings);
     const transcriptForName = createSessionTranscript(
       store,
       sessionId,
       getExportMode(store, sessionId, options.realtime),
     );
-    const dir = getExportDir(store, sessionId, parent, getBaseName(transcriptForName));
+    const dir = getExportDir(store, sessionId, parentDir, getBaseName(transcriptForName));
     const writtenExport = await writeExportFiles(
       store,
       webContents,
@@ -398,7 +400,7 @@ export async function runExport(
     };
   } finally {
     sleepAgain();
-    running = null;
-    controller = null;
+    exportingSessionId = null;
+    runningExportController = null;
   }
 }

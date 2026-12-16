@@ -40,7 +40,7 @@ import {
   type ProjectExportSession,
 } from "../shared/api.ts";
 import { beginBatch, runExport } from "./export.ts";
-import { exportSettings } from "./export-settings.ts";
+import { getExportSettings } from "./export-settings.ts";
 import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, state, toFeldspurError, toWire } from "@feldspur/core/errors";
 
@@ -101,7 +101,7 @@ type ProjectExportOptions = ExportChoices & {
 /** Whether a session's last export lies in the project folder, and whether it matches the current state. */
 function getExportInFolder(store: ProjectStore, sessionId: string, dir: string, options: ExportChoices) {
   const lastExport = store.getExportRecord(sessionId);
-  const methodsSummary = getMethodsSummary(store, sessionId, exportSettings(store, sessionId, options));
+  const methodsSummary = getMethodsSummary(store, sessionId, getExportSettings(store, sessionId, options));
   const isInFolder = !!lastExport && isSamePath(dirname(lastExport.dir), dir);
   return { lastExport, methodsSummary, isCurrent: isInFolder && methodsSummary.exported === "current" };
 }

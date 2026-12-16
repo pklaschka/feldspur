@@ -29,7 +29,7 @@ import {
 } from "../../shared/api.ts";
 import { formatChangeLogCsv, getChangeLogSteps } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
-import { getProjectOverview } from "../export-settings.ts";
+import { getOverviewSessions } from "../export-settings.ts";
 import { getSessionView } from "../view.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { forgetProject, getRecentProjects, rememberLastPlace } from "../recent.ts";
@@ -181,7 +181,7 @@ function registerOverviewIpc(): void {
   handle(IPC.projectOverview, () => {
     const store = requireStore();
     return {
-      sessions: getProjectOverview(store),
+      sessions: getOverviewSessions(store),
       citation: getCitationInfo(),
       dataset: getProjectDataset(store),
     };

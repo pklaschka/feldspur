@@ -456,18 +456,18 @@ export interface OutputApi {
    * Session transcript without images and video, as it will appear in the document. realtime (default): everything in
    * real time; false = by episodes, only if the session forms episodes.
    */
-  previewExport(sessionId: string, realtime?: boolean): Promise<SessionTranscriptPreview>;
+  getSessionTranscriptPreview(sessionId: string, realtime?: boolean): Promise<SessionTranscriptPreview>;
   /** Last export compared with the current state and the chosen settings; null = never exported. */
-  exportStatus(sessionId: string, options: ExportRequestOptions): Promise<ExportStatus | null>;
+  getExportStatus(sessionId: string, options: ExportRequestOptions): Promise<ExportStatus | null>;
   /** Numbers for the receipt card after the export (issue #192). */
-  exportCard(sessionId: string, options: ExportRequestOptions): Promise<ExportCard>;
+  getExportCard(sessionId: string, options: ExportRequestOptions): Promise<ExportCard>;
   /**
    * Open a file of the last export with the default program (the viewer in the browser). Only files that belong to this
    * export; false if it does not exist (any more).
    */
   openExportFile(sessionId: string, name: string): Promise<boolean>;
   /** The montage for watching in the app (“Vorschau” step, preview), without rendering. */
-  watchPreview(sessionId: string, realtime?: boolean): Promise<WatchPreview>;
+  getWatchPreview(sessionId: string, realtime?: boolean): Promise<WatchPreview>;
   /**
    * Choose resolution and frame rate of the montage video for the whole project (issue #250); an undo step. Reply: the
    * new view of `sessionId` (with `montageFormat`).
@@ -478,7 +478,7 @@ export interface OutputApi {
    * subfolder per session is created. null = no folder chosen; { cancelled } = cancelled with cancelExport. With
    * reuseDir, without a dialog into the folder of the last export if it still exists; otherwise the dialog starts
    * there. The first step after choosing the folder is checking the originals; if that finds something, { originals,
-   * parent } comes back (unless acceptOriginals skips findings).
+   * parentDir } comes back (unless acceptOriginals skips findings).
    */
   exportSession(sessionId: string, options: ExportRequest): Promise<ExportRunResult | null>;
   /** Cancel the running export; ffmpeg is stopped, the export does not count as finished. */

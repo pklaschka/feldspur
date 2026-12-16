@@ -33,12 +33,12 @@ interface ExportCancelled {
 }
 
 /**
- * The originals check (first step of the export) found something; nothing has been written yet. parent is the chosen
- * folder: “Trotzdem ausgeben” (export anyway) goes there with dir = parent without asking again.
+ * The originals check (first step of the export) found something; nothing has been written yet. `parentDir` is the
+ * chosen folder: “Trotzdem ausgeben” (export anyway) goes there with `dir = parentDir` without asking again.
  */
 interface ExportNeedsDecision {
   originals: OriginalsCheck;
-  parent: string;
+  parentDir: string;
 }
 
 /** What `exportSession` replies: finished, cancelled or stopped by the originals check. */
@@ -130,7 +130,7 @@ export type ProjectExportRequest = ExportChoices & {
 
 /**
  * All switches of the “Ausgeben” (export) step in one place. A new option only goes here (see AGENTS.md, “Neue
- * Ausgabe-Option”); the main process reads it in `exportSettings` (`apps/desktop/src/main/export-settings.ts`).
+ * Ausgabe-Option”); the main process reads it in `getExportSettings` (`apps/desktop/src/main/export-settings.ts`).
  */
 export interface ExportRequestOptions {
   /** Write the montage video; without it, only the session transcript and companion log. */
@@ -203,7 +203,7 @@ export type { EntryOrigin, MontagePreview, PreviewMedia, PreviewShot } from "@fe
 
 /**
  * What the “Vorschau” (preview) step shows (issue #131): the viewer page in its app version and the montage's playlist
- * for playing from the originals. Built by `watchPreview` (`apps/desktop/src/main/export-preview.ts`), shown in its own
+ * for playing from the originals. Built by `getWatchPreview` (`apps/desktop/src/main/export-preview.ts`), shown in its own
  * frame by the room “Vorschau” (`apps/desktop/src/renderer/rooms/preview/`, built in stage 7 of #251).
  */
 export interface WatchPreview {
@@ -223,24 +223,24 @@ export interface WatchPreview {
 /** A preview line, in parts, so it can be coloured as in the .docx. */
 export interface SessionTranscriptPreviewEntry {
   kind: SessionTranscriptKind;
-  /** Zeitmarke, „#00:12:04-0#“. */
-  stamp: string;
+  /** Time mark („Zeitmarke“) of the line in the montage, „#00:12:04-0#“. */
+  timeMark: string;
   plainTimeString: string;
   head: string;
   body: string;
 }
 
 /**
- * Preview of the session transcript in the “Ausgeben” (export) step (`previewExport`), without anything being written.
+ * Preview of the session transcript in the “Ausgeben” (export) step (`getSessionTranscriptPreview`), without anything being written.
  */
 export interface SessionTranscriptPreview {
   /** Common name prefix of all files of the export, also the name of the output folder. */
-  base: string;
+  baseName: string;
   /** Length of the montage. */
   durationMs: number;
   /** Number of episodes and of the short cards for skipped gaps; both 0 without episodes. */
-  episodes: number;
-  cards: number;
+  episodeCount: number;
+  cardCount: number;
   /**
    * Estimated size of the montage video in bytes; `deviceTracks` is added with “Tonspur je Gerät” (audio track per
    * device).

@@ -21,7 +21,7 @@ vi.mock("electron", () => ({
   powerSaveBlocker: (power.blocker = fakePowerSaveBlocker()),
 }));
 const { cancelExport, isExportRunning, runExport } = await import("../src/main/export.ts");
-const { exportStatus } = await import("../src/main/export-settings.ts");
+const { getExportStatus } = await import("../src/main/export-settings.ts");
 
 describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", () => {
   let dir: string;
@@ -76,7 +76,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     // When: exporting, the export stops without creating the folder, and names it
     const parent = join(dir, "veraendert");
     const result = await runExport(store, createProgressRecorder().wc, sessionId, parent, { video: false });
-    expect(result).toMatchObject({ parent, originals: { blocking: [], warnings: [expect.any(String)] } });
+    expect(result).toMatchObject({ parentDir: parent, originals: { blocking: [], warnings: [expect.any(String)] } });
     expect(existsSync(parent)).toBe(false);
     expect(isExportRunning()).toBe(false);
 
@@ -87,7 +87,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     });
     expect("files" in again).toBe(true);
     // Then: the export counts as current (the check changes nothing in the state)
-    expect(exportStatus(store, sessionId, { video: false })?.differences).toEqual([]);
+    expect(getExportStatus(store, sessionId, { video: false })?.differences).toEqual([]);
   });
 
   it("stops on a missing required file even with acceptOriginals", async () => {

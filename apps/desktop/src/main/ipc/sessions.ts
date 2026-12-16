@@ -23,7 +23,7 @@ import {
   type PickKind,
   type SessionPatch,
 } from "../../shared/api.ts";
-import { getExportingSession } from "../export.ts";
+import { getExportingSessionId } from "../export.ts";
 import { updateSessionDetails } from "../session.ts";
 import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
 import {
@@ -91,7 +91,7 @@ function registerSessionIpc(): void {
   handleUndoableChange(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_event, sessionId: string) => {
     const store = requireStore();
     if (runningImports.has(sessionId)) throw E.deleteWhileImport();
-    if (getExportingSession() === sessionId) throw E.deleteWhileExport();
+    if (getExportingSessionId() === sessionId) throw E.deleteWhileExport();
     if (runningAnalyses.has(sessionId)) throw E.deleteWhileAnalysis();
     store.deleteSession(sessionId);
     return requireProjectInfo();
