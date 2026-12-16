@@ -261,7 +261,9 @@ Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`OBSERVED
 Jeder gesetzte Anker (`SessionView.anchors`) hat zwei Punkte, je einen in einer Datei. `getTracks` legt jeden Punkt
 als `AnchorPointPlacement` auf die Spur des Geräts, dem die Datei gehört, an den Moment des Ankers. Stimmen die Uhren, liegen
 beide Punkte an derselben Stelle der Achse; der untere Punkt zeichnet die gestrichelte Linie zum oberen (`AnchorLink`),
-so lang wie die Spuren dazwischen hoch sind; zwei Punkte auf derselben Spur bekommen keine Linie. Ein Punkt, dessen
+so lang wie die Spuren dazwischen hoch sind; zwei Punkte auf derselben Spur bekommen keine Linie, und liegen sie
+dort im selben Moment (weniger als eine halbe Sekunde auseinander, wie bei einem Anker zwischen zwei Dateien eines
+Geräts, der zu seiner Uhr passt), zeichnet die Spur nur eine Marke statt zwei übereinander (`isOnePlace`). Ein Punkt, dessen
 Datei keine Lage hat, bekommt keine Marke; hat keine der beiden Dateien eine, nennt die Karte den Moment ohne Uhrzeit.
 Den Namen der Marke („Anker: A-01 = V-01 bei 10:08:10“) schreibt die Oberfläche aus Kürzeln und Uhrzeit, nicht aus dem
 deutschen `AnchorView.description`.

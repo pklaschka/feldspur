@@ -119,6 +119,33 @@ describe("the points of set anchors on the tracks", () => {
     expect(getTracks(sessionView, RANGE).flatMap((track) => track.anchorPointPlacements)).toHaveLength(2);
   });
 
+  it.each`
+    distanceMs | expectedMarkCount | case
+    ${0}       | ${1}              | ${"at the same moment, one mark instead of two on top of each other"}
+    ${400}     | ${1}              | ${"less than half a second apart, which the axis writes as the same time"}
+    ${60_000}  | ${2}              | ${"a minute apart, each its own"}
+  `("draws two points of one anchor on the same track $case", ({ distanceMs, expectedMarkCount }) => {
+    // Given: the anchor ties the start of the tripod camera's second video to a point of its first one
+    const [firstVideo, secondVideo] = ["v1", "v2"].map((id) => VIEW.sources.find((source) => source.id === id)!);
+    const sameMomentMediaMs = secondVideo!.startPlainDateTimeMs! - firstVideo!.startPlainDateTimeMs!;
+    const sessionView = {
+      ...VIEW,
+      anchors: [
+        createAnchor({
+          a: { sourceId: "v2", atMediaMs: 0 },
+          b: { sourceId: "v1", atMediaMs: sameMomentMediaMs + distanceMs },
+        }),
+      ],
+    };
+
+    // When
+    const points = getTracks(sessionView, RANGE).flatMap((track) => track.anchorPointPlacements);
+
+    // Then
+    expect(points).toHaveLength(expectedMarkCount);
+    expect(points[0]!.otherPointTrackIndex).toBe(expectedMarkCount === 1 ? null : points[0]!.trackIndex);
+  });
+
   it("gives each point the labels of both files and the moment as its own file places it", () => {
     // When
     const lowerPoint = getTrackOfDevice(VIEW, "tripod").anchorPointPlacements[0]!;

@@ -22,6 +22,26 @@ const CAMERA_ROW_SELECTOR = "main tbody tr:nth-child(4)";
 /** The row of the phone, which offers “Anker setzen” once no suggestion waits for it. */
 const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
 
+const [TRIPOD_FIRST_VIDEO, TRIPOD_SECOND_VIDEO] = ["v1", "v2"].map((id) =>
+  VIEW.sources.find((source) => source.id === id)!,
+);
+/** The session with a second anchor that ties the start of the tripod camera's second video to its first one. */
+const VIEW_WITH_ANCHOR_ON_ONE_TRACK: SessionView = {
+  ...VIEW,
+  anchors: [
+    ...VIEW.anchors,
+    {
+      ...VIEW.anchors[0]!,
+      id: "anchor-same-track",
+      a: { sourceId: "v2", atMediaMs: 0 },
+      b: {
+        sourceId: "v1",
+        atMediaMs: TRIPOD_SECOND_VIDEO!.startPlainDateTimeMs! - TRIPOD_FIRST_VIDEO!.startPlainDateTimeMs!,
+      },
+    },
+  ],
+};
+
 /**
  * The session with no suggestion for the phone and its photos without a time of its clock, so that the first file
  * of the phone in “Anker setzen” is its video.
@@ -129,5 +149,11 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
         showApp(ROOM, { getSession: async () => VIEW_WITH_PHONE_VIDEO_FIRST }),
       ),
     ),
+  },
+  {
+    id: "timeline-anchor-same-track",
+    group: "rooms/timeline",
+    title: "Time axis with an anchor between two videos of the tripod camera: one mark on its track, not two",
+    render: showApp(ROOM, { getSession: async () => VIEW_WITH_ANCHOR_ON_ONE_TRACK }),
   },
 ];
