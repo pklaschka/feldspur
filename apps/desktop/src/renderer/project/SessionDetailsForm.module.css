@@ -1,9 +1,9 @@
 /*
- * The dialog “Einsatzdaten” (`SessionDetails.tsx`): a form whose labels stand in a column at the left, and in its
+ * The dialog “Einsatzdaten” (`SessionDetailsForm.tsx`): a form whose labels stand in a column at the left, and in its
  * foot the way to delete the session, set apart from the buttons that close the dialog.
  */
 @layer app {
-  .sessionDetails {
+  .sessionDetailsForm {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);

@@ -1078,7 +1078,7 @@ msgid "Änderung"
 msgstr "Änderung"
 
 #. Button: restores the details as they were when the dialog was opened
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Änderungen verwerfen"
 msgstr "Änderungen verwerfen"
 
@@ -1735,7 +1735,7 @@ msgstr "Dateiname"
 #: apps/desktop/src/renderer/project/FirstSession.tsx
 #: apps/desktop/src/renderer/project/NewSessionFields.tsx
 #: apps/desktop/src/renderer/project/NewSessionForm.tsx
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Datum"
 msgstr "Datum"
 
@@ -2030,7 +2030,7 @@ msgstr "Die Projektdatei muss für diese Feldspur-Version aktualisiert werden, v
 msgid "Die Projektdatei stammt aus einer neueren Feldspur-Version."
 msgstr "Die Projektdatei stammt aus einer neueren Feldspur-Version."
 
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/personProblems.ts
 msgid "Die Prüfziffer dieser ORCID iD stimmt nicht. Vergleiche die Ziffern mit dem ORCID-Profil."
 msgstr "Die Prüfziffer dieser ORCID iD stimmt nicht. Vergleiche die Ziffern mit dem ORCID-Profil."
 
@@ -2268,7 +2268,7 @@ msgstr "Ein Bild vor"
 msgid "Ein Bild zurück"
 msgstr "Ein Bild zurück"
 
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Ein Einsatz braucht einen Namen."
 msgstr "Ein Einsatz braucht einen Namen."
 
@@ -2319,7 +2319,7 @@ msgstr "Eine Datei ist noch in einem anderen Programm geöffnet (z. B. Word, Exc
 msgid "Eine Episode kann nur Strecken mit Aufnahme umfassen."
 msgstr "Eine Episode kann nur Strecken mit Aufnahme umfassen."
 
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/personProblems.ts
 msgid "Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. So wird sie nicht übernommen."
 msgstr "Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. So wird sie nicht übernommen."
 
@@ -2419,7 +2419,7 @@ msgstr "Einsatz löschen"
 #. Button in the session's details: asks whether to delete the session
 #. Command and menu entry: asks whether to remove the session from the project
 #: apps/desktop/src/renderer/project/commands.ts
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Einsatz löschen…"
 msgstr "Einsatz löschen…"
 
@@ -2429,7 +2429,7 @@ msgid "Einsatz umbenennen"
 msgstr "Einsatz umbenennen"
 
 #. Heading of the dialog with a session's details
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Einsatzdaten"
 msgstr "Einsatzdaten"
 
@@ -2794,7 +2794,7 @@ msgstr "Fenster schließen"
 
 #. Button in the pane “Zur Kontrolle anhören” for a set anchor: leads back to the table of clocks
 #. Button that closes a dialog whose changes are already saved
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCheckFlow.tsx
 msgid "Fertig"
 msgstr "Fertig"
@@ -2860,7 +2860,7 @@ msgstr "Freiwillig, etwa die Rolle oder „nur am 10.09. dabei“."
 msgid "Freiwillig. 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097."
 msgstr "Freiwillig. 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097."
 
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Freiwillig. Steht im Kopf des Einsatztranskripts."
 msgstr "Freiwillig. Steht im Kopf des Einsatztranskripts."
 
@@ -3080,7 +3080,7 @@ msgstr "gilt ± {toleranceText}"
 msgid "Gilt beim Anhören und im Montagevideo."
 msgstr "Gilt beim Anhören und im Montagevideo."
 
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 msgstr "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 
@@ -3727,7 +3727,7 @@ msgid "Minimieren"
 msgstr "Minimieren"
 
 #. Unit after the field for the number of minutes
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Minuten"
 msgstr "Minuten"
 
@@ -3756,7 +3756,7 @@ msgstr "Mit anderem Gerät zusammenlegen"
 msgid "Mit anderem Gerät zusammenlegen…"
 msgstr "Mit anderem Gerät zusammenlegen…"
 
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
 msgstr "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
 
@@ -3807,7 +3807,7 @@ msgstr "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Ze
 #: apps/desktop/src/renderer/project/NewSessionForm.tsx
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 #: apps/desktop/src/renderer/project/Researchers.tsx
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Name"
 msgstr "Name"
 
@@ -3937,7 +3937,7 @@ msgstr "Niemand"
 msgid "niemand eingetragen"
 msgstr "niemand eingetragen"
 
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
 msgstr "Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind."
 
@@ -4275,7 +4275,7 @@ msgstr "Originalgröße"
 #: apps/desktop/src/renderer/project/FirstSession.tsx
 #: apps/desktop/src/renderer/project/NewSessionFields.tsx
 #: apps/desktop/src/renderer/project/NewSessionForm.tsx
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Ort"
 msgstr "Ort"
 
@@ -4640,7 +4640,7 @@ msgstr "So steht es im Kopf der Ausgabe"
 msgid "So steht es in der Ausgabe dieses Einsatzes"
 msgstr "So steht es in der Ausgabe dieses Einsatzes"
 
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht."
 msgstr "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht."
 
@@ -4766,7 +4766,7 @@ msgid "Tagebuch"
 msgstr "Tagebuch"
 
 #. Session details: label of the field for how many minutes a diary entry reaches back
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Tagebuch reicht zurück"
 msgstr "Tagebuch reicht zurück"
 
@@ -4826,7 +4826,7 @@ msgid "Tonspuren werden verglichen."
 msgstr "Tonspuren werden verglichen."
 
 #: apps/desktop/src/renderer/project/NewSessionForm.tsx
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Trag den Tag ein, an dem du im Feld warst."
 msgstr "Trag den Tag ein, an dem du im Feld warst."
 
@@ -4843,7 +4843,7 @@ msgstr "Trag ein, was die Uhr an der Stelle links zeigt oder was dort angesagt w
 msgid "Trag ein, wie die Person heißt."
 msgstr "Trag ein, wie die Person heißt."
 
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Trag eine Zahl von 0 bis 1440 Minuten ein."
 msgstr "Trag eine Zahl von 0 bis 1440 Minuten ein."
 
@@ -5552,7 +5552,7 @@ msgstr "Zeitstempel in UTC (Metadaten, Dateiname)"
 
 #. Session details: label of the choice of time zone
 #. Time zone of a device: label of the choice of zone
-#: apps/desktop/src/renderer/project/SessionDetails.tsx
+#: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
 msgid "Zeitzone"
 msgstr "Zeitzone"
@@ -5626,7 +5626,7 @@ msgstr "Zu den Meldungen springen"
 msgid "Zu diesem Filter passt gerade keine Datei."
 msgstr "Zu diesem Filter passt gerade keine Datei."
 
-#: apps/desktop/src/renderer/project/PeopleField.tsx
+#: apps/desktop/src/renderer/project/personProblems.ts
 msgid "Zu dieser ORCID iD fehlt der Name."
 msgstr "Zu dieser ORCID iD fehlt der Name."
 

@@ -1,0 +1,258 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useRef, useState } from "react";
+import type { SessionView } from "../../shared/api.ts";
+import { getTimeZones, formatZoneName } from "../i18n/index.ts";
+import { ErrorNote } from "../errors/index.ts";
+import { announce, Button, Dialog, Field, Select, TextInput } from "../ui/index.ts";
+import { ExtraFields } from "./ExtraFields.tsx";
+import { PresentResearchers } from "./PresentResearchers.tsx";
+import { SAVED, SavedMark } from "./SavedMark.tsx";
+import { SessionDataset } from "./SessionDataset.tsx";
+import {
+  getSessionPatch,
+  parseLookbackMinutes,
+  toSessionDetailsDraft,
+  type SessionDetailsDraft,
+} from "./sessionDetailsDraft.ts";
+import { useSessions } from "./useSessions.ts";
+import styles from "./SessionDetailsForm.module.css";
+
+/**
+ * The open dialog “Einsatzdaten” for one session, with its fields and its foot. It keeps the draft of every field and
+ * saves what changed when a field is left, a choice is made or the dialog closes. Mount it anew for every opening
+ * (`key`), so “Änderungen verwerfen” knows what was there when the dialog opened.
+ *
+ * @param props.open Whether the dialog shows; while it closes it still shows the session it was opened for.
+ * @param props.onDelete Called with the session's id when “Einsatz löschen…” is chosen; the caller asks.
+ */
+export function SessionDetailsForm(props: {
+  open: boolean;
+  sessionView: SessionView;
+  onClose: () => void;
+  onDelete: (sessionId: string) => void;
+}) {
+  const { t } = useLingui();
+  const sessionId = props.sessionView.session.id;
+  const { draft, setDraft, openedDraft, hasChanges, isFieldLeft, saveDraft, changeDraft, updateMutation } =
+    useSessionDetailsDraft(props.sessionView);
+  const leave = () => {
+    // Esc leaves the field without a blur: what was typed there is saved all the same.
+    saveDraft();
+    props.onClose();
+  };
+  const isSaved = updateMutation.isSuccess && !updateMutation.isPending;
+  return (
+    <Dialog
+      open={props.open}
+      onClose={leave}
+      dismiss="esc"
+      title={t({ comment: "Heading of the dialog with a session's details", message: "Einsatzdaten" })}
+      actions={
+        <SessionDetailsActions
+          savedAt={updateMutation.submittedAt}
+          isSaved={isSaved}
+          canDiscard={hasChanges && !updateMutation.isPending}
+          onDelete={() => props.onDelete(sessionId)}
+          onDiscard={() => {
+            setDraft(openedDraft);
+            saveDraft(openedDraft);
+          }}
+          onDone={leave}
+        />
+      }
+    >
+      <div className={styles.sessionDetailsForm} onBlur={() => saveDraft()}>
+        <TitleAndDayFields draft={draft} isFieldLeft={isFieldLeft} onChange={changeDraft} />
+        <PlaceField place={draft.place} onChange={(place) => changeDraft({ place })} />
+        <TimeZoneField draft={draft} onChange={(timeZone) => changeDraft({ timeZone }, true)} />
+        <PresentResearchers sessionId={sessionId} />
+        <LookbackField draft={draft} isFieldLeft={isFieldLeft} onChange={changeDraft} />
+        <ExtraFields
+          extraPairs={draft.extraPairs}
+          onChange={(extraPairs, isComplete) => changeDraft({ extraPairs }, isComplete)}
+        />
+        <SessionDataset
+          sessionDataset={draft.dataset}
+          savedAt={isSaved ? updateMutation.submittedAt : 0}
+          onChange={(dataset, isComplete) => changeDraft({ dataset }, isComplete)}
+        />
+        {updateMutation.error && <ErrorNote error={updateMutation.error} />}
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * The draft of “Einsatzdaten” and how it is saved: what changed goes to the project once, also when leaving a field
+ * and closing the dialog both ask for it.
+ *
+ * @returns The draft with its setter, the draft as the dialog opened, whether anything differs from the project or
+ *   from the opening, whether a field was left (errors show only then), `saveDraft`, `changeDraft` (saves at once with
+ *   `isComplete`), and the mutation that saves.
+ */
+function useSessionDetailsDraft(sessionView: SessionView) {
+  const { t } = useLingui();
+  const { updateMutation } = useSessions();
+  const sessionId = sessionView.session.id;
+  const savedDraft = toSessionDetailsDraft(sessionView);
+  const [openedDraft] = useState(savedDraft);
+  const [draft, setDraft] = useState(savedDraft);
+  // Errors show once a field was left, not while typing.
+  const [isFieldLeft, setIsFieldLeft] = useState(false);
+  // What is on its way to the project: leaving a field and closing the dialog may ask to save the same thing twice.
+  const sentDraftRef = useRef<SessionDetailsDraft | null>(null);
+  const saveDraft = (draftToSave: SessionDetailsDraft = draft) => {
+    setIsFieldLeft(true);
+    const sessionPatch = getSessionPatch(draftToSave, (updateMutation.isPending && sentDraftRef.current) || savedDraft);
+    if (!sessionPatch) return;
+    sentDraftRef.current = draftToSave;
+    updateMutation.mutate({ sessionId, patch: sessionPatch }, { onSuccess: () => announce(t(SAVED)) });
+  };
+  const changeDraft: DraftChange = (changedFields, isComplete = false) => {
+    const changedDraft = { ...draft, ...changedFields };
+    setDraft(changedDraft);
+    if (isComplete) saveDraft(changedDraft);
+  };
+  const hasChanges = getSessionPatch(openedDraft, savedDraft) !== null || getSessionPatch(draft, savedDraft) !== null;
+  return { draft, setDraft, openedDraft, hasChanges, isFieldLeft, saveDraft, changeDraft, updateMutation };
+}
+
+/** How a field of the form hands on what was typed; `isComplete` saves at once, without waiting for leaving. */
+type DraftChange = (changedFields: Partial<SessionDetailsDraft>, isComplete?: boolean) => void;
+
+/** The fields for the session's name and its day in the field, each with what is wrong once it was left. */
+function TitleAndDayFields(props: { draft: SessionDetailsDraft; isFieldLeft: boolean; onChange: DraftChange }) {
+  const { t } = useLingui();
+  const { draft, isFieldLeft } = props;
+  return (
+    <>
+      <Field
+        layout="row"
+        label={t({ comment: "Session details: label of the field for the name", message: "Name" })}
+        error={isFieldLeft && !draft.title.trim() && <Trans>Ein Einsatz braucht einen Namen.</Trans>}
+      >
+        <TextInput
+          data-autofocus
+          value={draft.title}
+          onChange={(event) => props.onChange({ title: event.target.value })}
+        />
+      </Field>
+      <Field
+        layout="row"
+        label={t({ comment: "Session details: label of the field for the day in the field", message: "Datum" })}
+        error={isFieldLeft && !draft.plainDateString && <Trans>Trag den Tag ein, an dem du im Feld warst.</Trans>}
+        hint={
+          <Trans>
+            Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten
+            aus Dateien bleiben, wie sie sind.
+          </Trans>
+        }
+      >
+        <TextInput
+          type="date"
+          className={styles.date}
+          value={draft.plainDateString}
+          onChange={(event) => props.onChange({ plainDateString: event.target.value })}
+        />
+      </Field>
+    </>
+  );
+}
+
+/** The field for the place of the session, which stands in the head of the session transcript. */
+function PlaceField(props: { place: string; onChange: (place: string) => void }) {
+  const { t } = useLingui();
+  return (
+    <Field
+      layout="row"
+      label={t({ comment: "Session details: label of the field for the place", message: "Ort" })}
+      hint={<Trans>Freiwillig. Steht im Kopf des Einsatztranskripts.</Trans>}
+    >
+      <TextInput value={props.place} onChange={(event) => props.onChange(event.target.value)} />
+    </Field>
+  );
+}
+
+/** The choice of the session's time zone, each named with its offset on the session's day. A choice saves at once. */
+function TimeZoneField(props: { draft: SessionDetailsDraft; onChange: (timeZone: string) => void }) {
+  const { t } = useLingui();
+  const { draft } = props;
+  return (
+    <Field
+      layout="row"
+      label={t({ comment: "Session details: label of the choice of time zone", message: "Zeitzone" })}
+      hint={<Trans>Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit.</Trans>}
+    >
+      <Select value={draft.timeZone} onChange={(event) => props.onChange(event.target.value)}>
+        {getTimeZones(draft.timeZone).map((timeZone) => (
+          <option key={timeZone} value={timeZone}>
+            {formatZoneName(timeZone, draft.plainDateString)}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+}
+
+/** The field for how many minutes a diary entry reaches back, with its unit and what is wrong once it was left. */
+function LookbackField(props: { draft: SessionDetailsDraft; isFieldLeft: boolean; onChange: DraftChange }) {
+  const { t } = useLingui();
+  const isWrong = props.isFieldLeft && parseLookbackMinutes(props.draft.lookbackMinutesText) === null;
+  return (
+    <Field
+      layout="row"
+      label={t({
+        comment: "Session details: label of the field for how many minutes a diary entry reaches back",
+        message: "Tagebuch reicht zurück",
+      })}
+      error={isWrong && <Trans>Trag eine Zahl von 0 bis 1440 Minuten ein.</Trans>}
+      hint={<Trans>So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eintrag bezieht.</Trans>}
+    >
+      <span className={styles.minutes}>
+        <TextInput
+          inputMode="decimal"
+          value={props.draft.lookbackMinutesText}
+          onChange={(event) => props.onChange({ lookbackMinutesText: event.target.value })}
+        />
+        <Trans comment="Unit after the field for the number of minutes">Minuten</Trans>
+      </span>
+    </Field>
+  );
+}
+
+/**
+ * The foot of “Einsatzdaten”: “Einsatz löschen…” at the far left, the mark that the last change is saved, “Änderungen
+ * verwerfen” and “Fertig”.
+ *
+ * @param props.savedAt When the last save was sent; the mark settles anew with every save.
+ */
+function SessionDetailsActions(props: {
+  savedAt: number;
+  isSaved: boolean;
+  canDiscard: boolean;
+  onDelete: () => void;
+  onDiscard: () => void;
+  onDone: () => void;
+}) {
+  return (
+    <>
+      <Button
+        variant="ghost"
+        className={styles.delete}
+        tooltip={<Trans>Nimmt den Einsatz aus dem Projekt. Die Originaldateien bleiben, wo sie sind.</Trans>}
+        onClick={props.onDelete}
+      >
+        <Trans comment="Button in the session's details: asks whether to delete the session">Einsatz löschen…</Trans>
+      </Button>
+      <SavedMark savedAt={props.savedAt} isShown={props.isSaved} className={styles.saved} />
+      <Button variant="ghost" disabled={!props.canDiscard} onClick={props.onDiscard}>
+        <Trans comment="Button: restores the details as they were when the dialog was opened">
+          Änderungen verwerfen
+        </Trans>
+      </Button>
+      <Button variant="primary" onClick={props.onDone}>
+        <Trans comment="Button that closes a dialog whose changes are already saved">Fertig</Trans>
+      </Button>
+    </>
+  );
+}

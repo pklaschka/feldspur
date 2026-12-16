@@ -17,17 +17,17 @@ export const SAVED = msg({
 /**
  * The word “Gespeichert” with a tick; it settles anew with every save.
  *
- * @param props.count Changes with every save (the time it was sent).
- * @param props.shown Whether the last save has arrived.
+ * @param props.savedAt When the last save was sent (ms since 1970); changes with every save.
+ * @param props.isShown Whether the last save has arrived.
  * @param props.className Where the mark sits in its form.
  */
-export function SavedMark(props: { count: number; shown: boolean; className?: string }) {
+export function SavedMark(props: { savedAt: number; isShown: boolean; className?: string }) {
   const { t } = useLingui();
-  const element = useRef<HTMLSpanElement>(null);
-  useSettle(element, props.shown ? props.count : 0);
+  const savedMarkRef = useRef<HTMLSpanElement>(null);
+  useSettle(savedMarkRef, props.isShown ? props.savedAt : 0);
   return (
-    <span ref={element} className={cx(styles.savedMark, props.className)}>
-      {props.shown && (
+    <span ref={savedMarkRef} className={cx(styles.savedMark, props.className)}>
+      {props.isShown && (
         <>
           <Icon name="check" />
           {t(SAVED)}

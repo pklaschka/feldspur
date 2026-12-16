@@ -7,7 +7,7 @@ import { FeldspurError } from "@feldspur/core/errors";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toExtraRecord } from "../src/renderer/project/ExtraFields.tsx";
-import { getChanges } from "../src/renderer/project/SessionDetails.tsx";
+import { getSessionPatch } from "../src/renderer/project/sessionDetailsDraft.ts";
 import { setLocale, getTimeZones, formatUtcOffset } from "../src/renderer/i18n/index.ts";
 import { getToday } from "../src/renderer/project/today.ts";
 import { findAddedSession, useSessions } from "../src/renderer/project/useSessions.ts";
@@ -73,38 +73,40 @@ async function pressKey(target: Element, name: string) {
 describe("what is saved from the session's details", () => {
   const saved = {
     title: "Zoo",
-    date: "2026-09-14",
+    plainDateString: "2026-09-14",
     place: "",
     timeZone: "Europe/Berlin",
-    lookback: "30",
-    extra: [],
+    lookbackMinutesText: "30",
+    extraPairs: [],
     dataset: {},
   };
 
   it("names only the fields that changed, trimmed", () => {
-    expect(getChanges(saved, saved)).toBeNull();
-    expect(getChanges({ ...saved, title: " Zoo am Morgen ", place: " Gehege " }, saved)).toEqual({
+    expect(getSessionPatch(saved, saved)).toBeNull();
+    expect(getSessionPatch({ ...saved, title: " Zoo am Morgen ", place: " Gehege " }, saved)).toEqual({
       title: "Zoo am Morgen",
       place: "Gehege",
     });
-    expect(getChanges({ ...saved, timeZone: "Europe/Lisbon", lookback: "12,5" }, saved)).toEqual({
+    expect(getSessionPatch({ ...saved, timeZone: "Europe/Lisbon", lookbackMinutesText: "12,5" }, saved)).toEqual({
       timeZone: "Europe/Lisbon",
       diaryLookbackMin: 12.5,
     });
   });
 
   it("leaves out what cannot be saved: no name, no date, a reach that is no number of minutes", () => {
-    expect(getChanges({ ...saved, title: "  ", date: "", lookback: "viel" }, saved)).toBeNull();
-    expect(getChanges({ ...saved, lookback: "1441" }, saved)).toBeNull();
-    expect(getChanges({ ...saved, lookback: "" }, saved)).toBeNull();
+    expect(
+      getSessionPatch({ ...saved, title: "  ", plainDateString: "", lookbackMinutesText: "viel" }, saved),
+    ).toBeNull();
+    expect(getSessionPatch({ ...saved, lookbackMinutesText: "1441" }, saved)).toBeNull();
+    expect(getSessionPatch({ ...saved, lookbackMinutesText: "" }, saved)).toBeNull();
   });
 
   it("saves extra fields as a whole, without rows that have no name", () => {
     expect(
-      getChanges(
+      getSessionPatch(
         {
           ...saved,
-          extra: [
+          extraPairs: [
             [" DOI ", " 10.1234/zoo "],
             ["", "ohne Namen"],
           ],
@@ -112,15 +114,15 @@ describe("what is saved from the session's details", () => {
         saved,
       ),
     ).toEqual({ extra: { DOI: "10.1234/zoo" } });
-    expect(getChanges({ ...saved, extra: [["", ""]] }, saved)).toBeNull();
+    expect(getSessionPatch({ ...saved, extraPairs: [["", ""]] }, saved)).toBeNull();
     expect(toExtraRecord([["Projekt", "A 12"]])).toEqual({ Projekt: "A 12" });
   });
 
   it("saves the session's own dataset details as a whole, without empty fields", () => {
     const own = { ...saved, dataset: { license: " CC0 1.0 ", access: "  " } };
-    expect(getChanges(own, saved)).toEqual({ dataset: { license: "CC0 1.0" } });
-    expect(getChanges({ ...saved, dataset: { access: " " } }, saved)).toBeNull();
-    expect(getChanges(saved, own)).toEqual({ dataset: {} });
+    expect(getSessionPatch(own, saved)).toEqual({ dataset: { license: "CC0 1.0" } });
+    expect(getSessionPatch({ ...saved, dataset: { access: " " } }, saved)).toBeNull();
+    expect(getSessionPatch(saved, own)).toEqual({ dataset: {} });
   });
 });
 

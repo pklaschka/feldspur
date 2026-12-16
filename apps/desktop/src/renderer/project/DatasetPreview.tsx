@@ -17,26 +17,27 @@ import styles from "./DatasetPreview.module.css";
  * details; there it shows project and session together and marks the lines that hold for this session only. After a
  * save the lines are tinted for a moment, as a sign that the entry arrived.
  *
- * @param props.value The details in the form, saved or not.
- * @param props.project In a session's details: the project's details the session's lie on top of.
- * @param props.settled Changes with every save; each change lets the lines settle once.
+ * @param props.dataset The details in the form, saved or not.
+ * @param props.projectDataset In a session's details: the project's details the session's lie on top of.
+ * @param props.savedAt When the last save arrived (ms since 1970), 0 before; each change lets the lines settle once.
  */
-export function DatasetPreview(props: { value: DatasetInfo; project?: DatasetInfo; settled?: unknown }) {
-  const list = useRef<HTMLDListElement>(null);
-  useSettle(list, props.settled);
-  const ownDataset = cleanDataset(props.value);
-  const base = cleanDataset(props.project);
-  const lines = DATASET_FIELDS.flatMap(({ key }) => {
-    const text = ownDataset[key] ?? base[key];
-    const line = text ? getDatasetLines({ [key]: text })[0] : undefined;
-    return line
-      ? [{ key, label: line[0], text: line[1], onlyHere: Boolean(props.project) && Boolean(ownDataset[key]) }]
-      : [];
+export function DatasetPreview(props: { dataset: DatasetInfo; projectDataset?: DatasetInfo; savedAt: number }) {
+  const datasetPreviewRef = useRef<HTMLDListElement>(null);
+  useSettle(datasetPreviewRef, props.savedAt);
+  const ownDataset = cleanDataset(props.dataset);
+  const inheritedDataset = cleanDataset(props.projectDataset);
+  const previewLines = DATASET_FIELDS.flatMap(({ key: datasetKey }) => {
+    const fieldText = ownDataset[datasetKey] ?? inheritedDataset[datasetKey];
+    const datasetLine = fieldText ? getDatasetLines({ [datasetKey]: fieldText })[0] : undefined;
+    if (!datasetLine) return [];
+    const [lineLabel, lineText] = datasetLine;
+    const isOnlyHere = Boolean(props.projectDataset) && Boolean(ownDataset[datasetKey]);
+    return [{ datasetKey, lineLabel, lineText, isOnlyHere }];
   });
-  if (lines.length === 0) {
+  if (previewLines.length === 0) {
     return (
       <p className={styles.none}>
-        {props.project ? (
+        {props.projectDataset ? (
           <Trans>Weder im Projekt noch hier ist etwas eingetragen.</Trans>
         ) : (
           <Trans>
@@ -47,13 +48,13 @@ export function DatasetPreview(props: { value: DatasetInfo; project?: DatasetInf
     );
   }
   return (
-    <dl ref={list} className={styles.datasetPreview}>
-      {lines.map((line) => (
-        <div key={line.key}>
-          <dt>{line.label}</dt>
-          <dd data-title={line.key === "title" || undefined}>
-            {line.text}
-            {line.onlyHere && (
+    <dl ref={datasetPreviewRef} className={styles.datasetPreview}>
+      {previewLines.map((previewLine) => (
+        <div key={previewLine.datasetKey}>
+          <dt>{previewLine.lineLabel}</dt>
+          <dd data-title={previewLine.datasetKey === "title" || undefined}>
+            {previewLine.lineText}
+            {previewLine.isOnlyHere && (
               <>
                 {" "}
                 <Badge tone="accent">

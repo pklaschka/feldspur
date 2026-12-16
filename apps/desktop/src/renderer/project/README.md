@@ -27,7 +27,8 @@ Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
   Einsatz, wie er angelegt wurde. Rückgängig nimmt den ganzen Einsatz zurück. Im leeren Projekt steht stattdessen das
   Formular `NewSessionForm.tsx` direkt in der Übersicht (`FirstSession.tsx`), daneben die Vorschau der Kopfzeile und
   die fünf Räume als Ausblick (#196).
-- **Einsatzdaten** (`SessionDetails.tsx`, `ExtraFields.tsx`; Zeitzonen aus `i18n`): Ein Feld wird gespeichert, wenn man es
+- **Einsatzdaten** (`SessionDetails.tsx`, das Formular `SessionDetailsForm.tsx`, Entwurf und Speichern in
+  `sessionDetailsDraft.ts`, `ExtraFields.tsx`; Zeitzonen aus `i18n`): Ein Feld wird gespeichert, wenn man es
   verlässt; der Fuß sagt „Gespeichert“. „Dabei waren“ (`PresentResearchers.tsx`) wählt aus den Forschenden des Projekts
   und speichert jede Wahl sofort; wer dabei war, steht bei den Forschenden (`presentSessionIds`). „Änderungen verwerfen“ stellt den Stand vom Öffnen wieder her. Was sich nicht
   speichern lässt (kein Name), sagt das Feld. Jedes Speichern ist ein Schritt im Verlauf.
@@ -87,7 +88,8 @@ Entwurfs vor den Einträgen fehlen, weil `ui` sie nicht hat (Abweichung).
 
 - `DatasetFields.tsx`: die acht Felder in drei Gruppen, gemeinsam für Projekt und Einsatz. Welche Felder es gibt,
   steht in `packages/media/src/dataset.ts`.
-- `PeopleField.tsx`: Personen als Zeilen mit Name und ORCID iD. Gespeichert wird ein Text mit einer Person je Zeile.
+- `PeopleField.tsx`: Personen als Zeilen mit Name und ORCID iD (Zeilen und ihre Änderungen in `usePersonDrafts.ts`,
+  was an einer Zeile falsch sein kann in `personProblems.ts`). Gespeichert wird ein Text mit einer Person je Zeile.
   Darunter „Person aus „Forschende“ hinzufügen“ (`AddPersonMenu.tsx`): ein Menü mit den Forschenden des Projekts, das
   Name und ORCID iD übernimmt, und „Andere Person eintragen“ für jemanden, der dort nicht steht.
 - `DatasetPreview.tsx`: dieselben Zeilen, die die Ausgabe schreibt (`getDatasetLines`), im Wortlaut der Ausgabe.
