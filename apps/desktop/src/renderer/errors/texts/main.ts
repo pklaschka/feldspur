@@ -32,8 +32,8 @@ const PROJECT_FILE_PROBLEM_TEXT = {
 } as const satisfies Record<ProjectFileProblem, MessageDescriptor>;
 
 const OPEN_DURING_EXPORT = { title: msg`Während einer Ausgabe lässt sich kein anderes Projekt öffnen.` };
-const formatTimeZoneUnknown = ({ given }: { given: string }) => ({
-  title: msg({ comment: "{given}: what was typed", message: `Unbekannte Zeitzone „${given}“.` }),
+const formatTimeZoneUnknown = ({ given: typedTimeZone }: { given: string }) => ({
+  title: msg({ comment: "{typedTimeZone}: what was typed", message: `Unbekannte Zeitzone „${typedTimeZone}“.` }),
 });
 
 /** Text per code from the main process and from `shared`. */
@@ -43,10 +43,10 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: msg`Feldspur versucht es später noch einmal. Bis dahin hilft eine Sicherung von Hand.`,
   },
 
-  "main/citation.zenodoStatus": ({ status }) => ({
+  "main/citation.zenodoStatus": ({ status: httpStatus }) => ({
     title: msg({
-      comment: "{status}: HTTP status code",
-      message: `Zenodo hat nicht wie erwartet geantwortet (Status ${status}).`,
+      comment: "{httpStatus}: HTTP status code",
+      message: `Zenodo hat nicht wie erwartet geantwortet (Status ${httpStatus}).`,
     }),
   }),
   "shared/citation.zenodoShape": { title: msg`Zenodo hat nicht wie erwartet geantwortet.` },
@@ -74,22 +74,22 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/diary.pageNumber": PAGE_NUMBER,
   "main/diary.lookback": LOOKBACK,
 
-  "main/typed-times.plainTimeInvalid": ({ given, format }) => ({
+  "main/typed-times.plainTimeInvalid": ({ given: typedText, format: expectedNotation }) => ({
     title: msg({
-      comment: "{given}: what was typed; {format}: expected notation, “hh:mm” or “hh:mm[:ss]”",
-      message: `„${given}“ ist keine gültige Uhrzeit (${format}).`,
+      comment: "{typedText}: what was typed; {expectedNotation}: expected notation, “hh:mm” or “hh:mm[:ss]”",
+      message: `„${typedText}“ ist keine gültige Uhrzeit (${expectedNotation}).`,
     }),
   }),
-  "main/typed-times.positionSeconds": ({ given }) => ({
+  "main/typed-times.positionSeconds": ({ given: typedPosition }) => ({
     title: msg({
-      comment: "{given}: what was typed",
-      message: `„${given}“ ist keine gültige Stelle (Sekunden über 59).`,
+      comment: "{typedPosition}: what was typed",
+      message: `„${typedPosition}“ ist keine gültige Stelle (Sekunden über 59).`,
     }),
   }),
-  "main/typed-times.positionFormat": ({ given }) => ({
+  "main/typed-times.positionFormat": ({ given: typedPosition }) => ({
     title: msg({
-      comment: "{given}: what was typed",
-      message: `Stelle bitte als m:ss oder h:mm:ss, nicht „${given}“.`,
+      comment: "{typedPosition}: what was typed",
+      message: `Stelle bitte als m:ss oder h:mm:ss, nicht „${typedPosition}“.`,
     }),
   }),
   "main/edits.fileWithoutDevice": { title: msg`Die Datei gehört zu keinem Gerät.` },
@@ -115,23 +115,23 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/edits.readEvidenceOnlyDisable": { title: msg`Gelesene Zeitbelege lassen sich nur abschalten.` },
   "main/anchors.anchorSameSource": { title: msg`Ein Anker verbindet zwei verschiedene Aufnahmen.` },
   "main/anchors.anchorOtherSession": { title: msg`Beide Aufnahmen müssen zum selben Einsatz gehören.` },
-  "main/anchors.positionPastEndOf": ({ label }) => ({
+  "main/anchors.positionPastEndOf": ({ label: sourceLabel }) => ({
     title: msg({
-      comment: "{label}: short name of a recording or image as assigned by Feldspur",
-      message: `Die Stelle liegt hinter dem Ende von ${label}.`,
+      comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
+      message: `Die Stelle liegt hinter dem Ende von ${sourceLabel}.`,
     }),
   }),
-  "main/edits.noSound": ({ label }) => ({
+  "main/edits.noSound": ({ label: sourceLabel }) => ({
     title: msg({
-      comment: "{label}: short name of a recording or image as assigned by Feldspur",
-      message: `${label} hat keinen Ton.`,
+      comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
+      message: `${sourceLabel} hat keinen Ton.`,
     }),
   }),
   "main/edits.noPages": { title: msg`Keine Seiten angegeben.` },
-  "main/edits.notDiaryPage": ({ label }) => ({
+  "main/edits.notDiaryPage": ({ label: sourceLabel }) => ({
     title: msg({
-      comment: "{label}: short name of a recording or image as assigned by Feldspur",
-      message: `${label} ist keine Tagebuchseite.`,
+      comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
+      message: `${sourceLabel} ist keine Tagebuchseite.`,
     }),
   }),
   "main/edits.pageNumber": PAGE_NUMBER,
@@ -155,38 +155,44 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: msg`Bitte erneut ausgeben.`,
   },
 
-  "main/ipc/project.projectNotFound": ({ path }) => ({
+  "main/ipc/project.projectNotFound": ({ path: searchedFolderPath }) => ({
     title: msg`Das Projekt wurde nicht gefunden.`,
-    hint: msg({ comment: "{path}: the folder that was searched", message: `Gesucht unter ${path}.` }),
+    hint: msg({
+      comment: "{searchedFolderPath}: the folder that was searched",
+      message: `Gesucht unter ${searchedFolderPath}.`,
+    }),
   }),
 
   "main/ipc/backups.backupUnreadable": ({ problem }) => ({
     title: msg`Diese Sicherung lässt sich nicht öffnen.`,
     hint: PROJECT_FILE_PROBLEM_TEXT[problem],
   }),
-  "main/ipc/backups.backupFolderNotShown": ({ path }) => ({
+  "main/ipc/backups.backupFolderNotShown": ({ path: backupFolderPath }) => ({
     title: msg`Der Ordner der Sicherungen lässt sich nicht öffnen.`,
-    hint: msg({ comment: "{path}: the folder of the backups", message: `Er liegt unter ${path}.` }),
+    hint: msg({
+      comment: "{backupFolderPath}: the folder of the backups",
+      message: `Er liegt unter ${backupFolderPath}.`,
+    }),
   }),
   "main/ipc/backups.copyWouldReplaceProject": {
     title: msg`Die Kopie darf nicht das offene Projekt ersetzen.`,
     hint: msg`Bitte einen anderen Namen wählen.`,
   },
   "main/ipc/backups.copyNeedsOtherName": { title: msg`Die Kopie braucht einen anderen Namen als die Sicherung.` },
-  "main/ipc/backups.copyPathTaken": ({ path }) => ({
+  "main/ipc/backups.copyPathTaken": ({ path: existingFilePath }) => ({
     title: msg`Unter diesem Namen liegt schon eine Datei.`,
     hint: msg({
-      comment: "{path}: the file that is already there; the user can choose another place for the copy",
-      message: `${path} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen.`,
+      comment: "{existingFilePath}: the file that is already there; the user can choose another place for the copy",
+      message: `${existingFilePath} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen.`,
     }),
   }),
   "main/ipc/backups.openDuringExport": OPEN_DURING_EXPORT,
 
   "main/ipc/review.notDiaryPage": NOT_DIARY_PAGE,
-  "main/ipc/review.noSoundTrack": ({ label }) => ({
+  "main/ipc/review.noSoundTrack": ({ label: sourceLabel }) => ({
     title: msg({
-      comment: "{label}: short name of a recording or image as assigned by Feldspur",
-      message: `${label} hat keine Tonspur.`,
+      comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
+      message: `${sourceLabel} hat keine Tonspur.`,
     }),
   }),
 
@@ -207,10 +213,10 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     title: msg`Die Tonspuren dieses Einsatzes werden gerade analysiert.`,
     hint: msg`Bitte warten, dann löschen.`,
   },
-  "main/ipc/sessions.filesSkipped": ({ count, total }) => ({
+  "main/ipc/sessions.filesSkipped": ({ count: skippedCount, total: fileCount }) => ({
     title: msg({
       comment: "Aggregate error after collecting; below it, one sentence of its own per file or folder",
-      message: `${plural(count, { one: "Eine", other: "#" })} von ${total} Dateien ${plural(count, { one: "ließ", other: "ließen" })} sich nicht einsammeln.`,
+      message: `${plural(skippedCount, { one: "Eine", other: "#" })} von ${fileCount} Dateien ${plural(skippedCount, { one: "ließ", other: "ließen" })} sich nicht einsammeln.`,
     }),
     hint: msg`Alle anderen sind eingesammelt. Was nicht ging, steht darunter.`,
   }),
@@ -221,10 +227,10 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: msg`Die Analyse wurde abgebrochen.`,
   },
   "main/ipc/device-clock.timeZoneUnknown": formatTimeZoneUnknown,
-  "main/ipc/sync.sourcesNotAnalyzed": ({ count, total }) => ({
+  "main/ipc/sync.sourcesNotAnalyzed": ({ count: failedCount, total: recordingCount }) => ({
     title: msg({
       comment: "Aggregate error after the audio track analysis; below it, one sentence of its own per recording",
-      message: `${plural(count, { one: "Eine", other: "#" })} von ${total} Tonspuren ${plural(count, { one: "ließ", other: "ließen" })} sich nicht analysieren.`,
+      message: `${plural(failedCount, { one: "Eine", other: "#" })} von ${recordingCount} Tonspuren ${plural(failedCount, { one: "ließ", other: "ließen" })} sich nicht analysieren.`,
     }),
     hint: msg`Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert.`,
   }),
@@ -241,18 +247,18 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       message: `${fileName}: Die Originaldatei ist nicht zu finden.`,
     }),
   }),
-  "main/originals.notTheOriginal": ({ label, reason, code }) => ({
+  "main/originals.notTheOriginal": ({ label: sourceLabel, reason, code }) => ({
     title: msg({
-      comment: "{label}: short name of a recording or image as assigned by Feldspur",
-      message: `${label}: Diese Datei ist nicht das Original.`,
+      comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
+      message: `${sourceLabel}: Diese Datei ist nicht das Original.`,
     }),
     hint: getMismatchText({ kind: reason, code }),
   }),
 
-  "main/project-export.foreignReadme": ({ dir, name }) => ({
+  "main/project-export.foreignReadme": ({ dir: folderPath, name: fileName }) => ({
     title: msg({
-      comment: "{dir}: path of the folder; {name}: file name",
-      message: `In ${dir} liegt schon eine ${name}, die nicht von einem Projektordner stammt.`,
+      comment: "{folderPath}: path of the folder; {fileName}: file name",
+      message: `In ${folderPath} liegt schon eine ${fileName}, die nicht von einem Projektordner stammt.`,
     }),
     hint: msg`Bitte einen anderen Ordner wählen.`,
   }),
@@ -266,17 +272,20 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   },
 
   "main/researchers.nameMissing": { title: msg`Eine Person braucht einen Namen.` },
-  "main/researchers.orcidInvalid": ({ given }) => ({
+  "main/researchers.orcidInvalid": ({ given: typedOrcid }) => ({
     title: msg({
-      comment: "{given}: what was typed as the ORCID iD",
-      message: `„${given}“ ist keine gültige ORCID iD.`,
+      comment: "{typedOrcid}: what was typed as the ORCID iD",
+      message: `„${typedOrcid}“ ist keine gültige ORCID iD.`,
     }),
     hint: msg`Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. Vergleiche die Ziffern mit dem ORCID-Profil.`,
   }),
 
   "main/session.titleEmpty": { title: msg`Der Titel darf nicht leer sein.` },
-  "main/session.dateFormat": ({ given }) => ({
-    title: msg({ comment: "{given}: what was typed", message: `Datum bitte als JJJJ-MM-TT, nicht „${given}“.` }),
+  "main/session.dateFormat": ({ given: typedDate }) => ({
+    title: msg({
+      comment: "{typedDate}: what was typed",
+      message: `Datum bitte als JJJJ-MM-TT, nicht „${typedDate}“.`,
+    }),
   }),
   "main/session.timeZoneUnknown": formatTimeZoneUnknown,
   "main/session.lookback": LOOKBACK,
@@ -306,41 +315,42 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   },
   "main/sources.onlyImagesSwitch": { title: msg`Nur Fotos und Tagebuchseiten lassen sich umstellen.` },
   "main/sources.kindFromMainPage": { title: msg`Weitere Bilder einer Seite haben die Art ihrer Hauptseite.` },
-  "main/sources.hasDiaryEntries": ({ label, count }) => ({
+  "main/sources.hasDiaryEntries": ({ label: sourceLabel, count: entryCount }) => ({
     title: msg({
-      comment: "{label}: short name of a recording or image as assigned by Feldspur",
-      message: `${label} hat ${plural(count, { one: "einen Tagebucheintrag", other: "# Tagebucheinträge" })}.`,
+      comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
+      message: `${sourceLabel} hat ${plural(entryCount, { one: "einen Tagebucheintrag", other: "# Tagebucheinträge" })}.`,
     }),
     hint: msg`Bitte erst die Einträge löschen, dann als Foto behandeln.`,
   }),
   "main/sources.recordingsOtherSessions": { title: msg`Die Aufnahmen gehören zu verschiedenen Einsätzen.` },
   "main/sources.onlyAvFollow": { title: msg`Nur Audio- und Videoaufnahmen können einander fortsetzen.` },
-  "main/sources.lengthUnknown": ({ label }) => ({
+  "main/sources.lengthUnknown": ({ label: sourceLabel }) => ({
     title: msg({
-      comment: "{label}: short name of a recording or image as assigned by Feldspur",
-      message: `${label} hat keine bekannte Länge.`,
+      comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
+      message: `${sourceLabel} hat keine bekannte Länge.`,
     }),
   }),
   "main/sources.followCycle": { title: msg`Das ergäbe einen Kreis von Folgeaufnahmen.` },
-  "main/sources.alreadyFollowed": ({ taken, prev }) => ({
+  "main/sources.alreadyFollowed": ({ taken: followingLabel, prev: followedLabel }) => ({
     title: msg({
-      comment: "{taken}, {prev}: short labels of two recordings",
-      message: `${taken} setzt ${prev} schon fort.`,
+      comment:
+        "{followingLabel}: short label of the recording that already continues {followedLabel}, another recording",
+      message: `${followingLabel} setzt ${followedLabel} schon fort.`,
     }),
   }),
 
   "main/state.noProject": { title: msg`Kein Projekt geöffnet.` },
   "main/state.projectSwitched": { title: msg`Das Projekt wurde inzwischen gewechselt.` },
   "main/state.openDuringExport": OPEN_DURING_EXPORT,
-  "main/state.cannotOpen": ({ file, problem }) => ({
-    title: msg({ comment: "{file}: name of the file", message: `„${file}“ lässt sich nicht öffnen.` }),
+  "main/state.cannotOpen": ({ file: fileName, problem }) => ({
+    title: msg({ comment: "{fileName}: name of the file", message: `„${fileName}“ lässt sich nicht öffnen.` }),
     hint: PROJECT_FILE_PROBLEM_TEXT[problem],
   }),
 
-  "main/transcript.notAv": ({ label }) => ({
+  "main/transcript.notAv": ({ label: sourceLabel }) => ({
     title: msg({
-      comment: "{label}: short name of a recording or image as assigned by Feldspur",
-      message: `${label} ist keine Ton- oder Videoaufnahme.`,
+      comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
+      message: `${sourceLabel} ist keine Ton- oder Videoaufnahme.`,
     }),
   }),
 };

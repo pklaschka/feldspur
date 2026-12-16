@@ -220,17 +220,17 @@ function Hint() {
  * the window; the browser takes the picture of a drag from an element that is laid out.
  */
 function DragPicture(props: { sources: readonly SourceView[] }) {
-  const labels = props.sources.slice(0, SHOWN_LABELS).map((source) => source.label);
-  const count = props.sources.length;
+  const shownLabels = props.sources.slice(0, SHOWN_LABELS).map((source) => source.label);
+  const draggedCount = props.sources.length;
   return (
     <p id={DRAG_PICTURE_ID} className={styles.dragPicture} aria-hidden="true">
       <Plural
         comment="Shown under the pointer while files are dragged; #: how many"
-        value={count}
+        value={draggedCount}
         one="# Datei"
         other="# Dateien"
       />
-      <span>{labels.join(", ")}</span>
+      <span>{shownLabels.join(", ")}</span>
     </p>
   );
 }

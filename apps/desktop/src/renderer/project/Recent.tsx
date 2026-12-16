@@ -60,11 +60,11 @@ export function Recent(props: { onOpen: (path: string) => void; findRoomPlaceLab
     mutationFn: (entry: RecentProject) => platform.forgetRecent(entry.path),
     onSuccess: (rest, entry) => {
       client.setQueryData(getRecentProjectsQuery(platform).queryKey, rest);
-      const { name } = entry;
+      const projectName = entry.name;
       announce(
         t({
-          comment: "Announced after a project was taken off the recent list; {name}: name of the project",
-          message: `„${name}“ steht nicht mehr in der Liste. Die Datei bleibt.`,
+          comment: "Announced after a project was taken off the recent list; {projectName}: name of the project",
+          message: `„${projectName}“ steht nicht mehr in der Liste. Die Datei bleibt.`,
         }),
       );
     },
@@ -114,21 +114,14 @@ function Row(props: {
   onForget: () => void;
   findRoomPlaceLabel: FindRoomPlaceLabel;
 }) {
-  const { i18n, t } = useLingui();
-  const { name, folder, missing, openedAt, lastPlace } = props.entry;
-  const opened = formatTimeOrDay(openedAt, i18n.locale);
-  const time = opened?.text ?? "";
-  const when = missing
-    ? t({ comment: "Recent projects: this project's file is no longer where it was", message: "Datei nicht gefunden" })
-    : opened?.today
-      ? t({ comment: "Recent projects: opened today at {time} (time of day, hh:mm)", message: `heute, ${time}` })
-      : time;
+  const { t } = useLingui();
+  const { name: projectName, folder, missing, openedAt, lastPlace } = props.entry;
   const body = (
     <>
       <Icon name="file" />
       <span className={styles.names}>
         <span className={styles.name} data-missing={missing || undefined}>
-          {name}
+          {projectName}
         </span>
         {/* Cut on the left: projects of the same name differ at the end of their folder's path. */}
         <span dir="rtl" className={styles.folder}>
@@ -140,7 +133,9 @@ function Row(props: {
           </span>
         )}
       </span>
-      <span className={styles.when}>{when}</span>
+      <span className={styles.when}>
+        <OpenedWhen openedAt={openedAt} missing={missing} />
+      </span>
     </>
   );
   return (
@@ -158,11 +153,33 @@ function Row(props: {
         icon="close"
         size="sm"
         label={t({
-          comment: "Button at a recent project; {name}: name of the project. Only the list entry goes, not the file",
-          message: `„${name}“ aus der Liste nehmen`,
+          comment:
+            "Button at a recent project; {projectName}: name of the project. Only the list entry goes, not the file",
+          message: `„${projectName}“ aus der Liste nehmen`,
         })}
         onClick={props.onForget}
       />
     </li>
   );
+}
+
+/**
+ * When a recent project was last opened: the time of day if that was today (“heute, 14:02”), otherwise the day; that
+ * its file is gone instead, when it is.
+ */
+function OpenedWhen(props: { openedAt: string; missing: boolean }) {
+  const { i18n, t } = useLingui();
+  if (props.missing)
+    return t({
+      comment: "Recent projects: this project's file is no longer where it was",
+      message: "Datei nicht gefunden",
+    });
+  const opened = formatTimeOrDay(props.openedAt, i18n.locale);
+  const openedText = opened?.text ?? "";
+  return opened?.today
+    ? t({
+        comment: "Recent projects: opened today at {openedText} (time of day, hh:mm)",
+        message: `heute, ${openedText}`,
+      })
+    : openedText;
 }

@@ -188,17 +188,17 @@ function Devices(props: { devices: ResearcherView["devices"] }) {
   }
   return (
     <ul className={styles.devices}>
-      {props.devices.map(({ label, kind, sessions }) => {
-        const count = sessions.length;
+      {props.devices.map(({ label: deviceLabel, kind, sessions }) => {
+        const sessionCount = sessions.length;
         return (
-          <li key={`${kind} ${label}`}>
+          <li key={`${kind} ${deviceLabel}`}>
             <Badge icon={KIND_ICON[kind]}>
-              {count === 1
-                ? label
+              {sessionCount === 1
+                ? deviceLabel
                 : t({
                     comment:
-                      "Researchers: a device that was carried in several sessions; {label}: its name, {count}: how many sessions (2 or more)",
-                    message: `${label} · ${plural(count, { one: "# Einsatz", other: "# Einsätze" })}`,
+                      "Researchers: a device that was carried in several sessions; {deviceLabel}: its name, {sessionCount}: how many sessions (2 or more)",
+                    message: `${deviceLabel} · ${plural(sessionCount, { one: "# Einsatz", other: "# Einsätze" })}`,
                   })}
             </Badge>
           </li>
@@ -211,7 +211,7 @@ function Devices(props: { devices: ResearcherView["devices"] }) {
 /** The menu at the end of a row (“Mehr zu …”): changes the person or removes them. */
 function RowMenu(props: { researcher: ResearcherView; onEdit: () => void; onRemove: () => void }) {
   const { t } = useLingui();
-  const { name } = props.researcher;
+  const researcherName = props.researcher.name;
   return (
     <MenuButton
       iconOnly
@@ -219,8 +219,9 @@ function RowMenu(props: { researcher: ResearcherView; onEdit: () => void; onRemo
       size="sm"
       align="end"
       label={t({
-        comment: "Name of the button with three dots at the end of a researcher's row; {name}: the person's name",
-        message: `Mehr zu ${name}`,
+        comment:
+          "Name of the button with three dots at the end of a researcher's row; {researcherName}: the person's name",
+        message: `Mehr zu ${researcherName}`,
       })}
     >
       <MenuItem icon="pen" onSelect={props.onEdit}>

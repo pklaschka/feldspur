@@ -175,7 +175,7 @@ function Detail(props: { missingCount: number; changedCount: number }) {
 function SearchResult(props: { result: OriginalsSearch }) {
   const { relinked, rejected, truncated } = props.result;
   const relinkedCount = relinked.length;
-  const labels = relinked.map((found) => found.label).join(", ");
+  const relinkedLabelsText = relinked.map((relinkedFile) => relinkedFile.label).join(", ");
   const scannedCount = props.result.scannedCount;
   return (
     <div className={styles.searched}>
@@ -183,10 +183,10 @@ function SearchResult(props: { result: OriginalsSearch }) {
         {relinkedCount > 0 && <Icon name="check" />}
         {relinkedCount > 0 ? (
           <Plural
-            comment="After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”"
+            comment="After a search for originals; {relinkedLabelsText}: the short labels of the files linked again, e.g. “V-04, V-05”"
             value={relinkedCount}
-            one={`# Original wieder verknüpft: ${labels}.`}
-            other={`# Originale wieder verknüpft: ${labels}.`}
+            one={`# Original wieder verknüpft: ${relinkedLabelsText}.`}
+            other={`# Originale wieder verknüpft: ${relinkedLabelsText}.`}
           />
         ) : (
           <Trans comment="After a search for originals that found none">
@@ -213,11 +213,11 @@ function SearchResult(props: { result: OriginalsSearch }) {
 /** A file of the same name that a search passed over, with the reason. */
 function RejectedFile(props: { file: OriginalsSearch["rejected"][number] }) {
   const { i18n } = useLingui();
-  const { label, path, reason } = props.file;
+  const { label: fileLabel, path: filePath, reason } = props.file;
   return (
     <li>
-      <Trans comment="After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path">
-        {label}: <span className={styles.path}>{path}</span> nicht übernommen.
+      <Trans comment="After a search: a file of the same name that was not taken; {fileLabel}: short label, {filePath}: the file's path">
+        {fileLabel}: <span className={styles.path}>{filePath}</span> nicht übernommen.
       </Trans>{" "}
       {i18n._(getMismatchText(reason))}
     </li>

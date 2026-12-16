@@ -41,15 +41,15 @@ import styles from "./CalendarRow.module.css";
 export function CalendarRow(props: RowProps) {
   const { i18n, t } = useLingui();
   const { session, chosen } = props;
-  const date = formatDate(session.date, i18n.locale);
-  const label = `${date} ${session.title}`;
+  const sessionDateText = formatDate(session.date, i18n.locale);
+  const sessionLabel = `${sessionDateText} ${session.title}`;
   return (
     <li className={styles.calendarRow}>
       <Checkbox checked={chosen} onChange={props.onToggle}>
         <span data-visually-hidden>
           {t({
-            comment: "Field calendar: name of the tick box of a session; {label}: its date and name",
-            message: `${label} in die Kennwerte aufnehmen`,
+            comment: "Field calendar: name of the tick box of a session; {sessionLabel}: its date and name",
+            message: `${sessionLabel} in die Kennwerte aufnehmen`,
           })}
         </span>
       </Checkbox>
@@ -57,11 +57,11 @@ export function CalendarRow(props: RowProps) {
       <Link to="/session/$sessionId" params={{ sessionId: session.sessionId }} className={styles.session}>
         <span className={styles.title}>{session.title}</span>
         <span className={styles.day}>
-          {date}
+          {sessionDateText}
           {session.place && ` · ${session.place}`}
         </span>
       </Link>
-      <Track {...props} label={label} />
+      <Track {...props} sessionLabel={sessionLabel} />
       <div className={styles.facts}>
         <Facts session={session} />
       </div>
@@ -93,11 +93,11 @@ interface RowProps {
  * `axis.ticks`, on top the line of the pointer (placed by the variable `--pointer-axis-percent` that the list sets). A click opens the
  * timeline at the time of day under the pointer (`getPlainDateTimeMsAt`); from the keyboard, which has no place, at the first mark.
  *
- * @param props.label Date and name of the session, for the button's name.
+ * @param props.sessionLabel Date and name of the session, for the button's name.
  */
-function Track(props: RowProps & { label: string }) {
+function Track(props: RowProps & { sessionLabel: string }) {
   const { t } = useLingui();
-  const { session, axis, chosen, label } = props;
+  const { session, axis, chosen, sessionLabel } = props;
   // Where in the track the pointer is, as a fraction of the axis (0 to 1); `null` while the track has no width.
   const getPointerAxisFraction = (event: MouseEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -117,12 +117,13 @@ function Track(props: RowProps & { label: string }) {
         session.marks.length === 0
           ? t({
               comment:
-                "Field calendar: name of a session's track without any material, a button; {label}: its date and name. Must contain the visible text “Noch nichts auf der Zeitachse”.",
-              message: `${label}: Noch nichts auf der Zeitachse, Zeitachse öffnen`,
+                "Field calendar: name of a session's track without any material, a button; {sessionLabel}: its date and name. Must contain the visible text “Noch nichts auf der Zeitachse”.",
+              message: `${sessionLabel}: Noch nichts auf der Zeitachse, Zeitachse öffnen`,
             })
           : t({
-              comment: "Field calendar: name of a session's track, which is a button; {label}: its date and name",
-              message: `${label}: Zeitachse an der angeklickten Uhrzeit öffnen`,
+              comment:
+                "Field calendar: name of a session's track, which is a button; {sessionLabel}: its date and name",
+              message: `${sessionLabel}: Zeitachse an der angeklickten Uhrzeit öffnen`,
             })
       }
     >
@@ -173,6 +174,10 @@ function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
   });
 }
 
+/** Where a link to one of the session's rooms leads. */
+const getRoomLinkTarget = (sessionId: string, room: string) =>
+  ({ to: "/session/$sessionId/$room", params: { sessionId, room } }) as const;
+
 /**
  * The facts of a session: how many sources and lines of output it has, then badges for what needs attention (clocks
  * not synced, sources far from the date) and for the state of the last export, each followed by a link to the room
@@ -180,9 +185,6 @@ function Marks(props: { session: OverviewSession; axis: Axis }): ReactNode {
  */
 function Facts(props: { session: OverviewSession }) {
   const { session } = props;
-  // Link target for a room of this session.
-  const to = (room: string) =>
-    ({ to: "/session/$sessionId/$room", params: { sessionId: session.sessionId, room } }) as const;
   if (session.sources === 0) {
     return (
       <>
@@ -190,47 +192,80 @@ function Facts(props: { session: OverviewSession }) {
           <Trans>Noch kein Material</Trans>
         </p>
         <p>
-          <Link {...to("material")}>
+          <Link {...getRoomLinkTarget(session.sessionId, "material")}>
             <Trans>Material einsammeln</Trans>
           </Link>
         </p>
       </>
     );
   }
-  const { sources, unsynced } = session;
-  const { lines, farFromDate } = session.output;
-  const needsAttention = unsynced > 0 || farFromDate > 0;
+  const sourceCount = session.sources;
+  const lineCount = session.output.lines;
   return (
     <>
       <p className={styles.counted}>
-        <Plural value={sources} one="# Quelle" other="# Quellen" />
+        <Plural
+          comment="Field calendar, facts of a session: how many sources it has"
+          value={sourceCount}
+          one="# Quelle"
+          other="# Quellen"
+        />
         {" · "}
-        <Plural value={lines} one="# Zeile" other="# Zeilen" />
+        <Plural
+          comment="Field calendar, facts of a session: how many lines its session transcript has"
+          value={lineCount}
+          one="# Zeile"
+          other="# Zeilen"
+        />
       </p>
       <div className={styles.states}>
-        {unsynced > 0 && (
-          <Badge tone="warn">
-            <Plural value={unsynced} one="# Uhr ohne Abgleich" other="# Uhren ohne Abgleich" />
-          </Badge>
-        )}
-        {/* What lies far from the date is not in the calendar (#226); here one sees that it is missing. */}
-        {farFromDate > 0 && (
-          <Badge tone="warn">
-            <Plural value={farFromDate} one="# Quelle weit vom Datum" other="# Quellen weit vom Datum" />
-          </Badge>
-        )}
-        {needsAttention && (
-          <Link {...to("timeline")}>
-            <Trans>Zur Zeitachse</Trans>
-          </Link>
-        )}
+        <AttentionBadges session={session} />
         <ExportState session={session} />
         {session.exported !== "current" && session.output.durationMs > 0 && (
-          <Link {...to("output")}>
+          <Link {...getRoomLinkTarget(session.sessionId, "output")}>
             <Trans>Zur Ausgabe</Trans>
           </Link>
         )}
       </div>
+    </>
+  );
+}
+
+/**
+ * What in a session needs a look on its time axis, as badges (clocks not synced, sources far from the date), followed
+ * by the link to the time axis; nothing when all is well.
+ */
+function AttentionBadges(props: { session: OverviewSession }) {
+  const { session } = props;
+  const unsyncedCount = session.unsynced;
+  const farFromDateCount = session.output.farFromDate;
+  if (unsyncedCount === 0 && farFromDateCount === 0) return null;
+  return (
+    <>
+      {unsyncedCount > 0 && (
+        <Badge tone="warn">
+          <Plural
+            comment="Field calendar, badge of a session: how many device clocks are not synced yet"
+            value={unsyncedCount}
+            one="# Uhr ohne Abgleich"
+            other="# Uhren ohne Abgleich"
+          />
+        </Badge>
+      )}
+      {/* What lies far from the date is not in the calendar (#226); here one sees that it is missing. */}
+      {farFromDateCount > 0 && (
+        <Badge tone="warn">
+          <Plural
+            comment="Field calendar, badge of a session: how many sources lie far from the session's date"
+            value={farFromDateCount}
+            one="# Quelle weit vom Datum"
+            other="# Quellen weit vom Datum"
+          />
+        </Badge>
+      )}
+      <Link {...getRoomLinkTarget(session.sessionId, "timeline")}>
+        <Trans>Zur Zeitachse</Trans>
+      </Link>
     </>
   );
 }

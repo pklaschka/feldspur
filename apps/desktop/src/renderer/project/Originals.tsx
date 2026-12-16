@@ -150,8 +150,8 @@ function RunProgress(props: { activeRun: FileCheckRun; onCancel: () => void }) {
   const { t } = useLingui();
   const { task, progress, cancelling } = props.activeRun;
   const doneCount = progress?.done ?? 0;
-  const total = progress?.total ?? 0;
-  const doneShare = task === "checking" && total > 0 ? doneCount / total : undefined;
+  const fileCount = progress?.total ?? 0;
+  const checkedFraction = task === "checking" && fileCount > 0 ? doneCount / fileCount : undefined;
   return (
     <div className={styles.running}>
       <div className={styles.runningLine}>
@@ -174,7 +174,7 @@ function RunProgress(props: { activeRun: FileCheckRun; onCancel: () => void }) {
       </div>
       <Progress
         label={t({ comment: "Name of the bar while the originals are checked or searched", message: "Originale" })}
-        value={doneShare}
+        value={checkedFraction}
       />
     </div>
   );
@@ -184,12 +184,12 @@ function RunProgress(props: { activeRun: FileCheckRun; onCancel: () => void }) {
 function Headline(props: { activeRun: FileCheckRun }) {
   const { task, progress } = props.activeRun;
   const doneCount = progress?.done ?? 0;
-  const total = progress?.total ?? 0;
-  const currentNumber = Math.min(doneCount + 1, total);
+  const fileCount = progress?.total ?? 0;
+  const currentNumber = Math.min(doneCount + 1, fileCount);
   if (task === "checking") {
-    return total > 0 ? (
-      <Trans comment="While every original is read again; {currentNumber}: the file in hand, {total}: count of files">
-        Feldspur prüft die Originale: {currentNumber} von {total}.
+    return fileCount > 0 ? (
+      <Trans comment="While every original is read again; {currentNumber}: the file in hand, {fileCount}: count of files">
+        Feldspur prüft die Originale: {currentNumber} von {fileCount}.
       </Trans>
     ) : (
       <Trans comment="While every original is read again, before the first report">Feldspur prüft die Originale.</Trans>
@@ -217,7 +217,7 @@ function SearchResult(props: { result: OriginalsSearch; onDismiss: () => void })
   const { relinked, rejected, truncated } = props.result;
   const relinkedCount = relinked.length;
   const scannedCount = props.result.scannedCount;
-  const labels = relinked.map((found) => found.label).join(", ");
+  const relinkedLabelsText = relinked.map((relinkedFile) => relinkedFile.label).join(", ");
   return (
     <Note
       // A file passed over is no good news, even next to one that was found.
@@ -231,10 +231,10 @@ function SearchResult(props: { result: OriginalsSearch; onDismiss: () => void })
       title={
         relinkedCount > 0 ? (
           <Plural
-            comment="After a search for originals; {labels}: the short labels of the files linked again, e.g. “V-04, V-05”"
+            comment="After a search for originals; {relinkedLabelsText}: the short labels of the files linked again, e.g. “V-04, V-05”"
             value={relinkedCount}
-            one={`# Original wieder verknüpft: ${labels}.`}
-            other={`# Originale wieder verknüpft: ${labels}.`}
+            one={`# Original wieder verknüpft: ${relinkedLabelsText}.`}
+            other={`# Originale wieder verknüpft: ${relinkedLabelsText}.`}
           />
         ) : (
           <Trans comment="After a search for originals that found none">
@@ -264,11 +264,11 @@ function SearchResult(props: { result: OriginalsSearch; onDismiss: () => void })
 /** A file of the same name that a search passed over, with the reason. */
 function RejectedFile(props: { file: OriginalsSearch["rejected"][number] }) {
   const { i18n } = useLingui();
-  const { label, path, reason } = props.file;
+  const { label: fileLabel, path: filePath, reason } = props.file;
   return (
     <li>
-      <Trans comment="After a search: a file of the same name that was not taken; {label}: short label, {path}: the file's path">
-        {label}: <span className={styles.path}>{path}</span> nicht übernommen.
+      <Trans comment="After a search: a file of the same name that was not taken; {fileLabel}: short label, {filePath}: the file's path">
+        {fileLabel}: <span className={styles.path}>{filePath}</span> nicht übernommen.
       </Trans>{" "}
       {i18n._(getMismatchText(reason))}
     </li>

@@ -38,36 +38,45 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,
     hint: msg`Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
   },
-  "media/originals-copy.notEnoughSpace": ({ needed, free }) => ({
+  "media/originals-copy.notEnoughSpace": ({ needed: neededSize, free: freeSize }) => ({
     title: msg({
-      comment: "{needed}, {free}: sizes with unit, e.g. “12,4 GB”",
-      message: `Für die Originale fehlt Platz: Sie brauchen ${needed}, frei sind ${free}.`,
+      comment: "{neededSize}, {freeSize}: sizes with unit, e.g. “12,4 GB”",
+      message: `Für die Originale fehlt Platz: Sie brauchen ${neededSize}, frei sind ${freeSize}.`,
     }),
     hint: msg`Wähle einen anderen Ordner oder gib ohne Originale aus.`,
   }),
-  "media/originals-copy.copyMismatch": ({ label, fileName }) => ({
+  "media/originals-copy.copyMismatch": ({ label: sourceLabel, fileName }) => ({
     title: msg({
-      comment: "{label}: short name of a recording or image as assigned by Feldspur",
-      message: `Die Kopie von ${label} (${fileName}) stimmt nicht mit der Prüfsumme vom Einsammeln überein.`,
+      comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
+      message: `Die Kopie von ${sourceLabel} (${fileName}) stimmt nicht mit der Prüfsumme vom Einsammeln überein.`,
     }),
     hint: msg`Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben.`,
   }),
-  "media/originals-copy.noManifest": ({ name }) => ({
-    title: msg({ comment: "{name}: file name", message: `In diesem Ordner liegt keine ${name}.` }),
+  "media/originals-copy.noManifest": ({ name: manifestFileName }) => ({
+    title: msg({
+      comment: "{manifestFileName}: file name",
+      message: `In diesem Ordner liegt keine ${manifestFileName}.`,
+    }),
     hint: msg`Prüfen lässt sich ein Ausgabeordner, der mit Prüfsummenliste ausgegeben wurde.`,
   }),
-  "media/originals-copy.manifestEmpty": ({ name }) => ({
-    title: msg({ comment: "{name}: file name", message: `Die ${name} in diesem Ordner enthält keine Prüfsummen.` }),
-  }),
-  "media/process.toolFailed": ({ tool }) => ({
-    title: msg({ comment: "{tool}: ffmpeg or ffprobe", message: `${tool} konnte eine Datei nicht verarbeiten.` }),
-    hint: msg({
-      comment: "{tool}: ffmpeg or ffprobe",
-      message: `Die Einzelheiten nennen, was ${tool} gemeldet hat.`,
+  "media/originals-copy.manifestEmpty": ({ name: manifestFileName }) => ({
+    title: msg({
+      comment: "{manifestFileName}: file name",
+      message: `Die ${manifestFileName} in diesem Ordner enthält keine Prüfsummen.`,
     }),
   }),
-  "media/process.toolNotStarted": ({ tool }) => ({
-    title: msg({ comment: "{tool}: ffmpeg or ffprobe", message: `${tool} lässt sich nicht starten.` }),
+  "media/process.toolFailed": ({ tool: toolName }) => ({
+    title: msg({
+      comment: "{toolName}: ffmpeg or ffprobe",
+      message: `${toolName} konnte eine Datei nicht verarbeiten.`,
+    }),
+    hint: msg({
+      comment: "{toolName}: ffmpeg or ffprobe",
+      message: `Die Einzelheiten nennen, was ${toolName} gemeldet hat.`,
+    }),
+  }),
+  "media/process.toolNotStarted": ({ tool: toolName }) => ({
+    title: msg({ comment: "{toolName}: ffmpeg or ffprobe", message: `${toolName} lässt sich nicht starten.` }),
     hint: msg`Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund.`,
   }),
   "media/stills.stillUnreadable": ({ fileName }) => ({
@@ -84,10 +93,10 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
   "media/transcript-import.noTimedLines": {
     title: msg`Im Transkript wurden keine Zeilen mit Zeitangabe gefunden.`,
   },
-  "media/write-check.fileOpenElsewhere": ({ file }) => ({
+  "media/write-check.fileOpenElsewhere": ({ file: fileName }) => ({
     title: msg({
-      comment: "{file}: name of the file that is locked",
-      message: `„${file}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA).`,
+      comment: "{fileName}: name of the file that is locked",
+      message: `„${fileName}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA).`,
     }),
     hint: msg`Bitte dort schließen und erneut ausgeben.`,
   }),
@@ -96,10 +105,13 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     hint: msg`Bitte dort schließen und erneut ausgeben.`,
   },
   "media/write-check.diskFull": { title: msg`Der Datenträger ist voll.` },
-  "media/write-check.noWriteAccess": ({ dir }) => ({
-    title: msg({ comment: "{dir}: path of the folder", message: `Keine Schreibrechte im Ordner „${dir}“.` }),
+  "media/write-check.noWriteAccess": ({ dir: folderPath }) => ({
+    title: msg({
+      comment: "{folderPath}: path of the folder",
+      message: `Keine Schreibrechte im Ordner „${folderPath}“.`,
+    }),
   }),
-  "media/write-check.isFolder": ({ file }) => ({
-    title: msg({ comment: "{file}: the name given", message: `„${file}“ ist ein Ordner, keine Datei.` }),
+  "media/write-check.isFolder": ({ file: fileName }) => ({
+    title: msg({ comment: "{fileName}: the name given", message: `„${fileName}“ ist ein Ordner, keine Datei.` }),
   }),
 };

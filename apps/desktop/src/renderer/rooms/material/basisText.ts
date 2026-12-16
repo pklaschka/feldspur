@@ -20,17 +20,18 @@ export const BASIS_TEXT = {
   checked: () => msg`Von dir geprüft`,
   diary: () => msg`Randnotiz im Tagebuch`,
   // lingui-reset
-  follows: (other) =>
+  follows: (linkedFileLabel) =>
     msg({
-      comment: "Column “Zeitbeleg”: this recording continues another one; {other}: its short label, e.g. V-04",
-      message: `setzt ${other} fort`,
+      comment:
+        "Column “Zeitbeleg”: this recording continues another one; {linkedFileLabel}: its short label, e.g. V-04",
+      message: `setzt ${linkedFileLabel} fort`,
     }),
-  part: (other) =>
+  part: (linkedFileLabel) =>
     msg({
-      comment: "Column “Zeitbeleg”: this image shows the same page as another one; {other}: its short label",
-      message: `weiteres Bild zu ${other}`,
+      comment: "Column “Zeitbeleg”: this image shows the same page as another one; {linkedFileLabel}: its short label",
+      message: `weiteres Bild zu ${linkedFileLabel}`,
     }),
-} as const satisfies Record<NonNullable<SourceView["basisKind"]>, (other: string) => MessageDescriptor>;
+} as const satisfies Record<NonNullable<SourceView["basisKind"]>, (linkedFileLabel: string) => MessageDescriptor>;
 
 /** A kind of evidence the room has words for; the view types the kind of a piece of evidence only as text. */
 export type BasisKind = keyof typeof BASIS_TEXT;

@@ -121,7 +121,7 @@ export function FieldCalendar(props: {
         <AxisRow axis={axis} />
         {groups.map((group) => [
           group.place !== null && (
-            <PlaceHeading key={`place:${group.place}`} place={group.place} count={group.sessions.length} />
+            <PlaceHeading key={`place:${group.place}`} place={group.place} sessionCount={group.sessions.length} />
           ),
           ...group.sessions.map((session) => (
             <CalendarRow
@@ -193,14 +193,14 @@ function Saved(props: { path: string | null }) {
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
   const { path } = props;
-  const file = path?.split(/[\\/]/).pop() ?? "";
+  const fileName = path?.split(/[\\/]/).pop() ?? "";
   return (
     <p role="status" className={path ? styles.saved : undefined} data-visually-hidden={!path || undefined}>
       {path && (
         <>
           <span>
-            <Trans comment="Field calendar: after saving the graphic; {file}: its file name">
-              Gespeichert als {file}
+            <Trans comment="Field calendar: after saving the graphic; {fileName}: its file name">
+              Gespeichert als {fileName}
             </Trans>
           </span>
           <Button size="sm" variant="ghost" onClick={() => platform.showInFolder(path).catch(showErrorToast)}>
@@ -213,14 +213,14 @@ function Saved(props: { path: string | null }) {
 }
 
 /** Caption above the sessions at one place, with how many there are; an empty place is “Ohne Ort”. */
-function PlaceHeading({ place, count }: { place: string; count: number }) {
+function PlaceHeading({ place, sessionCount }: { place: string; sessionCount: number }) {
   return (
     <li className={styles.place}>
       {place || <Trans comment="Field calendar: caption of the sessions without a place">Ohne Ort</Trans>}
       <span className={styles.count}>
         <Plural
           comment="Field calendar: number of sessions at this place"
-          value={count}
+          value={sessionCount}
           one="# Einsatz"
           other="# Einsätze"
         />

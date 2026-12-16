@@ -15,19 +15,24 @@ import { formatDate } from "../i18n/index.ts";
 export function SessionDateRange(props: { sessions: ProjectInfo["sessions"] }) {
   const { i18n } = useLingui();
   const days = props.sessions.map((session) => session.date).toSorted();
-  const count = days.length;
-  if (count === 0) return null;
-  const first = formatDate(days[0]!, i18n.locale);
-  const last = formatDate(days.at(-1)!, i18n.locale);
+  const sessionCount = days.length;
+  if (sessionCount === 0) return null;
+  const firstDayText = formatDate(days[0]!, i18n.locale);
+  const lastDayText = formatDate(days.at(-1)!, i18n.locale);
   return (
     <>
-      <Plural value={count} one="# Einsatz" other="# Einsätze" />
+      <Plural
+        comment="Header of the overview, before the span of days: how many sessions the project has"
+        value={sessionCount}
+        one="# Einsatz"
+        other="# Einsätze"
+      />
       {" · "}
-      {first === last ? (
-        first
+      {firstDayText === lastDayText ? (
+        firstDayText
       ) : (
         <Trans comment="Span of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026">
-          {first} bis {last}
+          {firstDayText} bis {lastDayText}
         </Trans>
       )}
     </>

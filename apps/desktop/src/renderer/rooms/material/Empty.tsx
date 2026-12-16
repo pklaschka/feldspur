@@ -22,7 +22,7 @@ export function Empty() {
   const showErrorToast = useErrorToast();
   const files = useCommandInfo(MATERIAL_COMMANDS.collectFiles);
   const folders = useCommandInfo(MATERIAL_COMMANDS.collectFolders);
-  const app = APP_NAME;
+  const appName = APP_NAME;
   return (
     <div className={styles.empty}>
       <div className={styles.invitation}>
@@ -30,8 +30,8 @@ export function Empty() {
           <Trans>Zieh alles hierher, was bei diesem Einsatz entstanden ist.</Trans>
         </h2>
         <p>
-          <Trans comment="{app}: name of the app">
-            Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als ganze Ordner. {app} liest die
+          <Trans comment="{appName}: name of the app">
+            Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als ganze Ordner. {appName} liest die
             Dateien nur und lässt sie, wo sie sind.
           </Trans>
         </p>
@@ -45,10 +45,10 @@ export function Empty() {
         </p>
       </div>
       <p className={styles.after}>
-        <Trans comment="{app}: name of the app; the rooms are named as in the tabs">
-          {app} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du die Uhren ab und ordnest das Tagebuch ein,
-          in der Transkription schreibst du mit, in der Vorschau siehst du alles zusammen. Die Ausgabe ist ein Ordner
-          für MAXQDA und fürs Archiv.
+        <Trans comment="{appName}: name of the app; the rooms are named as in the tabs">
+          {appName} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du die Uhren ab und ordnest das Tagebuch
+          ein, in der Transkription schreibst du mit, in der Vorschau siehst du alles zusammen. Die Ausgabe ist ein
+          Ordner für MAXQDA und fürs Archiv.
         </Trans>
       </p>
       <p className={styles.links}>

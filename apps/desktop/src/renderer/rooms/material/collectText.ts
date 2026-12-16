@@ -25,48 +25,49 @@ type Taken = Exclude<ImportResult, { cancelled: unknown }>;
  * clocks, and what was already there. It states and does not praise.
  */
 export function formatCollectedText(result: Taken, i18n: I18n): string {
-  const { added, duplicates, relinked, found } = result;
+  const { added, duplicates: duplicateCount, relinked: relinkedCount, found } = result;
   const sentences: string[] = [];
   if (added === 0) {
     sentences.push(i18n._(msg`Nichts Neues eingesammelt.`));
   } else {
-    const list = formatTallyList(found, i18n);
-    const [from, to] = [found.fromPlainDateTimeMs, found.toPlainDateTimeMs].map((plainDateTimeMs) =>
-      plainDateTimeMs === null ? "" : toPlainTimeString(plainDateTimeMs).slice(0, 5),
+    const kindCountsText = formatTallyList(found, i18n);
+    const [startPlainTimeString, endPlainTimeString] = [found.fromPlainDateTimeMs, found.toPlainDateTimeMs].map(
+      (plainDateTimeMs) =>
+        plainDateTimeMs === null ? "" : toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" }),
     );
     sentences.push(
       found.fromPlainDateTimeMs === null || found.toPlainDateTimeMs === null
         ? i18n._(
             msg({
-              comment: "Message after collecting; {list}: counts per kind, such as “2 Videos und 14 Fotos”",
-              message: `Eingesammelt: ${list}.`,
+              comment: "Message after collecting; {kindCountsText}: counts per kind, such as “2 Videos und 14 Fotos”",
+              message: `Eingesammelt: ${kindCountsText}.`,
             }),
           )
         : i18n._(
             msg({
               comment:
-                "Message after collecting; {list}: counts per kind, such as “2 Videos und 14 Fotos”; {from}, {to}: times of day as hh:mm, read from the devices' own clocks",
-              message: `Eingesammelt: ${list}, von ${from} bis ${to} Uhr nach den Uhren der Geräte.`,
+                "Message after collecting; {kindCountsText}: counts per kind, such as “2 Videos und 14 Fotos”; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm, read from the devices' own clocks",
+              message: `Eingesammelt: ${kindCountsText}, von ${startPlainTimeString} bis ${endPlainTimeString} Uhr nach den Uhren der Geräte.`,
             }),
           ),
     );
   }
-  if (duplicates > 0) {
+  if (duplicateCount > 0) {
     sentences.push(
       i18n._(
         msg({
           comment: "Message after collecting: files that are in the session already and were not added again",
-          message: plural(duplicates, { one: "# Datei war schon da.", other: "# Dateien waren schon da." }),
+          message: plural(duplicateCount, { one: "# Datei war schon da.", other: "# Dateien waren schon da." }),
         }),
       ),
     );
   }
-  if (relinked > 0) {
+  if (relinkedCount > 0) {
     sentences.push(
       i18n._(
         msg({
           comment: "Message after collecting: files whose original was missing and has now been found again",
-          message: plural(relinked, {
+          message: plural(relinkedCount, {
             one: "# fehlendes Original ist wieder da.",
             other: "# fehlende Originale sind wieder da.",
           }),

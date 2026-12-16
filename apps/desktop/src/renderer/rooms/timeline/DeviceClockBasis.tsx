@@ -187,21 +187,21 @@ function NoProposal() {
  */
 function AnchorSentence({ anchor, sessionView }: { anchor: AnchorView; sessionView: SessionView }) {
   const sourceA = sessionView.sources.find((source) => source.id === anchor.a.sourceId);
-  const labelA = sourceA?.label ?? "?";
-  const labelB = sessionView.sources.find((source) => source.id === anchor.b.sourceId)?.label ?? "?";
+  const firstFileLabel = sourceA?.label ?? "?";
+  const secondFileLabel = sessionView.sources.find((source) => source.id === anchor.b.sourceId)?.label ?? "?";
   if (sourceA?.startPlainDateTimeMs != null) {
     const plainTimeString = toPlainTimeString(sourceA.startPlainDateTimeMs + anchor.a.atMediaMs);
     return (
-      <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({labelA}, {labelB}: short names like A-01), at a time of day">
-        {labelA} = {labelB} bei {plainTimeString}
+      <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({firstFileLabel}, {secondFileLabel}: short names like A-01), at a time of day">
+        {firstFileLabel} = {secondFileLabel} bei {plainTimeString}
       </Trans>
     );
   }
-  const pointA = formatDurationDigits(anchor.a.atMediaMs);
-  const pointB = formatDurationDigits(anchor.b.atMediaMs);
+  const firstAtMediaDigits = formatDurationDigits(anchor.a.atMediaMs);
+  const secondAtMediaDigits = formatDurationDigits(anchor.b.atMediaMs);
   return (
-    <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({labelA}, {labelB}: short names like A-01), each at a point from the file's start (m:ss)">
-      {labelA} bei {pointA} = {labelB} bei {pointB}
+    <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({firstFileLabel}, {secondFileLabel}: short names like A-01), each at a point from the file's start (m:ss)">
+      {firstFileLabel} bei {firstAtMediaDigits} = {secondFileLabel} bei {secondAtMediaDigits}
     </Trans>
   );
 }

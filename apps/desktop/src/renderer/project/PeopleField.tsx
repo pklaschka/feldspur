@@ -255,10 +255,14 @@ function PersonRow(props: {
   const { i18n, t } = useLingui();
   const problemId = useId();
   const { row, problem } = props;
-  const number = props.index + 1;
-  const who =
+  const personNumber = props.index + 1;
+  const personLabel =
     row.name.trim() ||
-    t({ comment: "People of a dataset: stands for a person without a name yet", message: `Person ${number}` });
+    t({
+      comment:
+        "People of a dataset: stands for a person without a name yet; {personNumber}: the person's place in the list, from 1",
+      message: `Person ${personNumber}`,
+    });
   const atName = problem === "nameless";
   const atOrcid = problem === "form" || problem === "checksum";
   return (
@@ -276,7 +280,7 @@ function PersonRow(props: {
       <div className={styles.person}>
         <TextInput
           className={styles.name}
-          aria-label={t({ comment: "People of a dataset: name of the input", message: `Person ${number}: Name` })}
+          aria-label={t({ comment: "People of a dataset: name of the input", message: `Person ${personNumber}: Name` })}
           aria-invalid={atName || undefined}
           aria-describedby={atName ? problemId : undefined}
           autoComplete="off"
@@ -289,7 +293,7 @@ function PersonRow(props: {
           className={styles.orcid}
           aria-label={t({
             comment: "People of a dataset: name of the input for the ORCID iD",
-            message: `Person ${number}: ORCID iD`,
+            message: `Person ${personNumber}: ORCID iD`,
           })}
           aria-invalid={problem === "form" || undefined}
           aria-describedby={atOrcid ? problemId : undefined}
@@ -305,7 +309,11 @@ function PersonRow(props: {
             icon="close"
             size="sm"
             variant="ghost"
-            label={t({ comment: "People of a dataset: button; {who}: the person's name", message: `${who} entfernen` })}
+            label={t({
+              comment:
+                "People of a dataset: button; {personLabel}: the person's name, or “Person 2” before one is typed",
+              message: `${personLabel} entfernen`,
+            })}
             onClick={props.onRemove}
           />
         ) : (

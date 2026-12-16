@@ -149,7 +149,7 @@ function EntryForm(props: {
           label={<Trans comment="Entering a time by hand: label of the field for the time of day">Uhrzeit</Trans>}
           error={submitTried && plainTimeString === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
         >
-          <PlainTimeField value={typedTime} onChange={setTypedTime} sessionDate={sessionView.session.date} />
+          <PlainTimeField value={typedTime} onChange={setTypedTime} sessionPlainDateString={sessionView.session.date} />
         </Field>
         <OriginAndPrecisionChoices
           timeOrigin={timeOrigin}
@@ -167,15 +167,15 @@ function EntryForm(props: {
 }
 
 /** The time field with the day it is on beside it. */
-function PlainTimeField(props: { value: string; onChange: (value: string) => void; sessionDate: string }) {
+function PlainTimeField(props: { value: string; onChange: (value: string) => void; sessionPlainDateString: string }) {
   const { i18n } = useLingui();
-  const date = formatDate(props.sessionDate, i18n.locale);
+  const sessionDateText = formatDate(props.sessionPlainDateString, i18n.locale);
   return (
     <span className={styles.plainTimeField}>
       <PlainTimeInput data-autofocus value={props.value} onChange={props.onChange} />
       <span className={styles.sessionDate}>
-        <Trans comment="Entering a time by hand, beside the time field: the day of the session; {date}: a date">
-          am {date}
+        <Trans comment="Entering a time by hand, beside the time field: the day of the session; {sessionDateText}: a date">
+          am {sessionDateText}
         </Trans>
       </span>
     </span>
@@ -220,13 +220,13 @@ function OriginAndPrecisionChoices(props: {
           label={precisionQuestion}
           value={props.precision}
           onChange={props.onPrecisionChange}
-          options={PRECISIONS.map((value) => {
-            const tolerance = formatDurationShort(PRECISION_MS[value], i18n.locale);
+          options={PRECISIONS.map((precision) => {
+            const toleranceText = formatDurationShort(PRECISION_MS[precision], i18n.locale);
             return {
-              value,
+              value: precision,
               label: t({
-                comment: "Entering a time by hand: how precise the time is; {tolerance}: a length such as “5 Min.”",
-                message: `auf ${tolerance}`,
+                comment: "Entering a time by hand: how precise the time is; {toleranceText}: a length such as “5 Min.”",
+                message: `auf ${toleranceText}`,
               }),
             };
           })}
@@ -240,18 +240,18 @@ function OriginAndPrecisionChoices(props: {
 function EntryOutcome(props: { source: SourceView; plainTimeString: string; precision: Precision }) {
   const { i18n } = useLingui();
   const { plainTimeString } = props;
-  const tolerance = formatDurationShort(PRECISION_MS[props.precision], i18n.locale);
+  const toleranceText = formatDurationShort(PRECISION_MS[props.precision], i18n.locale);
   return (
     <Note>
       {props.source.kind === "photo" ? (
-        <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {tolerance}: e.g. “5 Min.”">
-          Das Foto liegt dann bei <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {tolerance}“.
-          So steht es auch im Begleitprotokoll.
+        <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {toleranceText}: e.g. “5 Min.”">
+          Das Foto liegt dann bei <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {toleranceText}
+          “. So steht es auch im Begleitprotokoll.
         </Trans>
       ) : (
-        <Trans comment="Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {tolerance}: e.g. “5 Min.”">
-          Die Datei beginnt dann um <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {tolerance}“.
-          So steht es auch im Begleitprotokoll.
+        <Trans comment="Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {toleranceText}: e.g. “5 Min.”">
+          Die Datei beginnt dann um <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ±{" "}
+          {toleranceText}“. So steht es auch im Begleitprotokoll.
         </Trans>
       )}
     </Note>

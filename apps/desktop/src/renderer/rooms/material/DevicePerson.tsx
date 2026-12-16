@@ -24,15 +24,15 @@ const NOBODY = "";
 export function DevicePerson(props: { device: DeviceView; sessionId: string; open: boolean; onClose: () => void }) {
   const { t } = useLingui();
   const formId = useId();
-  const { label } = props.device;
+  const deviceLabel = props.device.label;
   return (
     <Dialog
       open={props.open}
       onClose={props.onClose}
       title={t({ comment: "Heading of the dialog that names who carried a device", message: "Person zuordnen" })}
       description={
-        <Trans comment="Person of a device: question below the heading; {label}: the device's name">
-          Wer hat {label} geführt?
+        <Trans comment="Person of a device: question below the heading; {deviceLabel}: the device's name">
+          Wer hat {deviceLabel} geführt?
         </Trans>
       }
       actions={

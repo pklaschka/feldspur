@@ -120,7 +120,7 @@ function Sessions(props: { ids: string[] }) {
 /** How the files of a folder stand: not found (with “Ordner suchen…”), changed, unchanged, or only the size known. */
 function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; busy: boolean }) {
   const { t } = useLingui();
-  const { missingCount, changedCount, uncheckedCount, dir } = props.folder;
+  const { missingCount, changedCount, uncheckedCount, dir: folderPath } = props.folder;
   if (missingCount + changedCount > 0) {
     return (
       <span className={styles.state}>
@@ -149,8 +149,8 @@ function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; bus
             onClick={props.onSearch}
             aria-label={t({
               comment:
-                "Name of the link “Ordner suchen…” for screen readers; {dir}: the folder's old path. Keep the link's text in it",
-              message: `${dir}: Ordner suchen…`,
+                "Name of the link “Ordner suchen…” for screen readers; {folderPath}: the folder's old path. Keep the link's text in it",
+              message: `${folderPath}: Ordner suchen…`,
             })}
           >
             <Trans comment="Table of folders: link that opens a folder dialog to find the files of this folder">

@@ -28,7 +28,7 @@ export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) 
   const showErrorToast = useErrorToast();
   const navigate = useNavigate();
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
-  const { label } = source;
+  const fileLabel = source.label;
   const transcribe = () => {
     const { room, search } = getTranscriptionOpenTarget(source, playback.get().positionPlainDateTimeMs);
     void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room }, search });
@@ -62,8 +62,8 @@ export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) 
         size="sm"
         align="end"
         label={t({
-          comment: "Name of the button with three dots in the sidebar of a file; {label}: the file's short label",
-          message: `Mehr zu ${label}`,
+          comment: "Name of the button with three dots in the sidebar of a file; {fileLabel}: the file's short label",
+          message: `Mehr zu ${fileLabel}`,
         })}
       >
         {/* lingui-set comment="Entry in the menu “⋯” in the sidebar of a file on the time axis" */}

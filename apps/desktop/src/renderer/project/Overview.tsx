@@ -76,7 +76,7 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
         <CommandButton size="sm" icon="plus" command={SESSION_COMMANDS.newSession} />
       </div>
       <Metrics
-        total={sessions.length}
+        sessionCount={sessions.length}
         chosen={sessions.filter((session) => !skipped.has(session.sessionId))}
         citation={overview.data.citation}
       />

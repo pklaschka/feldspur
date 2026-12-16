@@ -18,7 +18,7 @@ export function Collecting(props: { running: Running; onCancel: () => void }) {
   const { i18n, t } = useLingui();
   const { progress, cancelling } = props.running;
   const reading = progress?.phase === "reading" ? progress : null;
-  const found = reading && reading.done > 0 ? formatTallyList(reading.found, i18n) : "";
+  const foundKindsText = reading && reading.done > 0 ? formatTallyList(reading.found, i18n) : "";
   return (
     <Sheet className={styles.collecting}>
       <div className={styles.line}>
@@ -34,9 +34,9 @@ export function Collecting(props: { running: Running; onCancel: () => void }) {
       </div>
       <Progress label={t`Einsammeln`} value={getReadingFraction(progress)} />
       <p className={styles.aside}>
-        {found && (
-          <Trans comment="While collecting; {found}: what was read so far, such as “2 Videos und 14 Fotos”">
-            Bisher gelesen: {found}.
+        {foundKindsText && (
+          <Trans comment="While collecting; {foundKindsText}: what was read so far, such as “2 Videos und 14 Fotos”">
+            Bisher gelesen: {foundKindsText}.
           </Trans>
         )}{" "}
         <Trans>Erst wenn alles gelesen ist, kommt es in den Einsatz, auf einmal. Abbrechen hinterlässt nichts.</Trans>
@@ -49,12 +49,12 @@ export function Collecting(props: { running: Running; onCancel: () => void }) {
 function Headline(props: { running: Running }) {
   const { progress, cancelling } = props.running;
   if (cancelling) return <Trans comment="While collecting, after “Abbrechen”">Feldspur bricht ab.</Trans>;
-  const total = progress?.total ?? 0;
+  const fileCount = progress?.total ?? 0;
   if (progress?.phase !== "reading") {
-    return total > 0 ? (
+    return fileCount > 0 ? (
       <Plural
         comment="While collecting, first step: files are being searched for in the chosen folders; the count grows"
-        value={total}
+        value={fileCount}
         one="Feldspur sucht Dateien: # gefunden."
         other="Feldspur sucht Dateien: # gefunden."
       />
@@ -65,7 +65,7 @@ function Headline(props: { running: Running }) {
   return (
     <Plural
       comment="While collecting, second step: every file is read (kind, length, time of day, checksum)"
-      value={total}
+      value={fileCount}
       one="Feldspur sammelt # Datei ein."
       other="Feldspur sammelt # Dateien ein."
     />
@@ -75,26 +75,26 @@ function Headline(props: { running: Running }) {
 /** How far reading is: files, bytes, the file in hand and what an earlier, cancelled attempt already had read. */
 function Detail(props: { progress: NonNullable<Running["progress"]> }) {
   const { i18n } = useLingui();
-  const { done, total, bytesDone, bytesTotal, path, reused } = props.progress;
-  const [read, all] = [formatBytes(bytesDone, i18n.locale), formatBytes(bytesTotal, i18n.locale)];
-  const file = getFileName(path);
+  const { done: readCount, total: fileCount, bytesDone, bytesTotal, path, reused: reusedCount } = props.progress;
+  const [readSize, totalSize] = [formatBytes(bytesDone, i18n.locale), formatBytes(bytesTotal, i18n.locale)];
+  const fileName = getFileName(path);
   return (
     <span className={styles.detail}>
       <span>
-        <Trans comment="While collecting; {done}, {total}: counts of files; {read}, {all}: sizes such as “1,2 GB”">
-          {done} von {total} · {read} von {all}
+        <Trans comment="While collecting; {readCount}, {fileCount}: counts of files; {readSize}, {totalSize}: sizes such as “1,2 GB”">
+          {readCount} von {fileCount} · {readSize} von {totalSize}
         </Trans>
       </span>
-      {file && (
+      {fileName && (
         <span className={styles.file} title={path}>
-          <Trans comment="While collecting; {file}: name of the file being read right now">gerade {file}</Trans>
+          <Trans comment="While collecting; {fileName}: name of the file being read right now">gerade {fileName}</Trans>
         </span>
       )}
-      {reused > 0 && (
+      {reusedCount > 0 && (
         <span>
           <Plural
             comment="While collecting: files that an earlier, cancelled attempt had read already"
-            value={reused}
+            value={reusedCount}
             one="# schon beim letzten Versuch gelesen"
             other="# schon beim letzten Versuch gelesen"
           />

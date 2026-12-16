@@ -28,7 +28,7 @@ export function DeleteSession(props: {
   // While the dialog closes, it still names the session it asked about.
   const [last, setLast] = useState(session);
   if (session && session !== last) setLast(session);
-  const title = (session ?? last)?.title ?? "";
+  const sessionTitle = (session ?? last)?.title ?? "";
   const leave = () => {
     removeMutation.reset();
     props.onClose();
@@ -39,8 +39,8 @@ export function DeleteSession(props: {
       onClose={leave}
       size="sm"
       title={t({
-        comment: "Heading of the question before deleting a session; {title}: its name",
-        message: `Einsatz „${title}“ löschen?`,
+        comment: "Heading of the question before deleting a session; {sessionTitle}: its name",
+        message: `Einsatz „${sessionTitle}“ löschen?`,
       })}
       description={
         <Trans>

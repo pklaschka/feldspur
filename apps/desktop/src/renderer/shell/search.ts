@@ -52,7 +52,7 @@ export interface SearchWords {
   /** Appended to a work note that is ticked off. */
   done: string;
   /** Short name of an episode. */
-  episode: (index: number) => string;
+  episode: (episodeNumber: number) => string;
   /** Short name of a diary entry whose page is unknown. */
   diary: string;
 }

@@ -11,6 +11,9 @@ import { useOverflows } from "../ui/index.ts";
 import { highlight, isPlainTimeStringQuery, type Hit, type HitGroup } from "./search.ts";
 import styles from "./SearchResults.module.css";
 
+/** Longest query, in characters, that “Nichts gefunden für …” repeats whole; a longer one ends in “…”. */
+const SHOWN_QUERY_MAX_LENGTH = 40;
+
 /** A hit with its place in the list (for the keys) and the session it is in. */
 export interface ListedHit {
   hit: Hit;
@@ -48,14 +51,13 @@ export function HitList(props: {
   onActive: (index: number) => void;
   onPick: (hit: ListedHit) => void;
 }) {
-  const { i18n } = useLingui();
-  const [list, overflows] = useOverflows<HTMLDivElement>();
+  const [listbox, overflows] = useOverflows<HTMLDivElement>();
   useEffect(() => {
     document.getElementById(getOptionId(props.id, props.active))?.scrollIntoView?.({ block: "nearest" });
   }, [props.id, props.active]);
   return (
     <div
-      ref={list}
+      ref={listbox}
       id={props.id}
       role="listbox"
       aria-label={props.label}
@@ -65,17 +67,9 @@ export function HitList(props: {
       {props.groups.map((group) => {
         const session = props.sessions.find((candidate) => candidate.id === group.sessionId);
         const headingId = `${props.id}-${group.sessionId}`;
-        const count = group.total;
         return (
           <div key={group.sessionId} role="group" aria-labelledby={headingId}>
-            <div className={styles.heading}>
-              <span id={headingId} className={styles.session}>
-                {session && formatDate(session.date, i18n.locale)} {session?.title}
-              </span>
-              <span className={styles.count}>
-                <Plural value={count} one="# Treffer" other="# Treffer" />
-              </span>
-            </div>
+            <HitGroupHeading headingId={headingId} session={session} groupHitCount={group.total} />
             {props.listed
               .filter((entry) => entry.sessionId === group.sessionId)
               .map((entry) => (
@@ -92,6 +86,31 @@ export function HitList(props: {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Above the hits of one session: its day and name, and how many hits it has. */
+function HitGroupHeading(props: {
+  headingId: string;
+  session: ProjectInfo["sessions"][number] | undefined;
+  groupHitCount: number;
+}) {
+  const { i18n } = useLingui();
+  const { session, groupHitCount } = props;
+  return (
+    <div className={styles.heading}>
+      <span id={props.headingId} className={styles.session}>
+        {session && formatDate(session.date, i18n.locale)} {session?.title}
+      </span>
+      <span className={styles.count}>
+        <Plural
+          comment="Search: beside a session's name above its hits; #: how many hits it has"
+          value={groupHitCount}
+          one="# Treffer"
+          other="# Treffer"
+        />
+      </span>
     </div>
   );
 }
@@ -135,14 +154,15 @@ function HitRow(props: {
  * The region is one element that stays while only its text and look change: a region that is put in with its text
  * already inside is often not announced.
  *
- * @param props.shown Number of hits in the list; smaller than `total` when the list was cut off.
+ * @param props.hitCount Number of hits found.
+ * @param props.shownCount Number of hits in the list; smaller than `hitCount` when the list was cut off.
  * @param props.sessionCount Number of sessions searched; 1 means “this session”.
  */
-export function SearchStatus(props: { query: string; total: number; shown: number; sessionCount: number }) {
+export function SearchStatus(props: { query: string; hitCount: number; shownCount: number; sessionCount: number }) {
   const query = props.query.trim();
-  const { total, shown, sessionCount } = props;
-  const nothing = query !== "" && total === 0;
-  const isCut = total > shown;
+  const { hitCount, shownCount, sessionCount } = props;
+  const nothing = query !== "" && hitCount === 0;
+  const isCut = hitCount > shownCount;
   return (
     <div data-state={nothing ? "nothing" : isCut ? "cut" : "counted"} className={styles.status}>
       {/* The plain count is for screen readers only: the eye sees the list. */}
@@ -150,11 +170,16 @@ export function SearchStatus(props: { query: string; total: number; shown: numbe
         {!query ? null : nothing ? (
           <NothingFound query={query} sessionCount={sessionCount} />
         ) : isCut ? (
-          <Trans comment="Search: below a list that was cut off; {shown} hits are listed, {total} were found">
-            Erste {shown} von {total} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit.
+          <Trans comment="Search: below a list that was cut off; {shownCount} hits are listed, {hitCount} were found">
+            Erste {shownCount} von {hitCount} Treffern. Grenze die Suche ein, zum Beispiel mit einer Uhrzeit.
           </Trans>
         ) : (
-          <Plural value={total} one="# Treffer." other="# Treffer." />
+          <Plural
+            comment="Search, for screen readers below the list: how many hits were found"
+            value={hitCount}
+            one="# Treffer."
+            other="# Treffer."
+          />
         )}
       </p>
       {nothing && (
@@ -165,6 +190,7 @@ export function SearchStatus(props: { query: string; total: number; shown: numbe
             </Trans>
           ) : (
             <Plural
+              comment="Search, below “nothing found”: what was searched; #: how many sessions"
               value={sessionCount}
               one="Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden des einen Einsatzes."
               other="Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden aller # Einsätze."
@@ -180,20 +206,22 @@ export function SearchStatus(props: { query: string; total: number; shown: numbe
 function NothingFound(props: { query: string; sessionCount: number }) {
   const { query, sessionCount } = props;
   if (isPlainTimeStringQuery(query)) {
+    const typedPlainTimeString = query;
     return sessionCount === 1 ? (
-      <Trans comment="Search found nothing; {query} is the time of day that was typed, such as 10:15">
-        Um {query} Uhr liegt in diesem Einsatz kein Eintrag.
+      <Trans comment="Search found nothing; {typedPlainTimeString} is the time of day that was typed, such as 10:15">
+        Um {typedPlainTimeString} Uhr liegt in diesem Einsatz kein Eintrag.
       </Trans>
     ) : (
-      <Trans comment="Search over all sessions found nothing; {query} is the time of day that was typed, such as 10:15">
-        Um {query} Uhr liegt in keinem Einsatz ein Eintrag.
+      <Trans comment="Search over all sessions found nothing; {typedPlainTimeString} is the time of day that was typed, such as 10:15">
+        Um {typedPlainTimeString} Uhr liegt in keinem Einsatz ein Eintrag.
       </Trans>
     );
   }
-  const short = query.length > 40 ? `${query.slice(0, 39).trimEnd()}…` : query;
+  const shownQuery =
+    query.length > SHOWN_QUERY_MAX_LENGTH ? `${query.slice(0, SHOWN_QUERY_MAX_LENGTH - 1).trimEnd()}…` : query;
   return (
-    <Trans comment="Search found nothing; {short} is what was typed, cut off after 40 characters">
-      Nichts gefunden für „{short}“.
+    <Trans comment="Search found nothing; {shownQuery} is what was typed, cut off after 40 characters">
+      Nichts gefunden für „{shownQuery}“.
     </Trans>
   );
 }

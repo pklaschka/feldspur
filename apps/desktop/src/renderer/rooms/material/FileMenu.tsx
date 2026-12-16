@@ -20,14 +20,14 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
  * place, and take it out of the session. Which entries appear depends on the kind of
  * file. Entries that act at once do not ask first; taking out is followed by a message with “Rückgängig”.
  *
- * @param props.other Short label of the file this one continues or belongs to; empty when it hangs on none.
+ * @param props.linkedFileLabel Short label of the file this one continues or belongs to; empty when it hangs on none.
  */
 // long-function: one menu whose entries read best in the order they are shown
-export function FileMenu(props: { source: SourceView; sessionView: SessionView; other: string }) {
+export function FileMenu(props: { source: SourceView; sessionView: SessionView; linkedFileLabel: string }) {
   const { t } = useLingui();
   const showErrorToast = useErrorToast();
-  const { source, sessionView, other } = props;
-  const { id, label } = source;
+  const { source, sessionView, linkedFileLabel } = props;
+  const { id, label: fileLabel } = source;
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const { relink, acceptNewVersion } = useRelink(sessionView.session.id);
   const runChange = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
@@ -45,8 +45,8 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       size="sm"
       align="end"
       label={t({
-        comment: "Name of the button with three dots at the end of a file's row; {label}: the file's short label",
-        message: `Mehr zu ${label}`,
+        comment: "Name of the button with three dots at the end of a file's row; {fileLabel}: the file's short label",
+        message: `Mehr zu ${fileLabel}`,
       })}
     >
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
@@ -57,8 +57,9 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       {isImage(source) && source.partOf && (
         <MenuItem onSelect={() => runChange((platform) => platform.setPartOf(id, null))}>
           {t({
-            comment: "Entry in a file's menu: the image stops being a further image of a page; {other}: the page",
-            message: `Von Seite ${other} lösen`,
+            comment:
+              "Entry in a file's menu: the image stops being a further image of a page; {linkedFileLabel}: the page",
+            message: `Von Seite ${linkedFileLabel} lösen`,
           })}
         </MenuItem>
       )}
@@ -79,8 +80,9 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       {isRecording(source) && source.continuesSourceId && (
         <MenuItem onSelect={() => runChange((platform) => platform.setFollows(id, null))}>
           {t({
-            comment: "Entry in a file's menu: the recording stops continuing another; {other}: the other recording",
-            message: `Nicht mehr Fortsetzung von ${other}`,
+            comment:
+              "Entry in a file's menu: the recording stops continuing another; {linkedFileLabel}: the other recording",
+            message: `Nicht mehr Fortsetzung von ${linkedFileLabel}`,
           })}
         </MenuItem>
       )}

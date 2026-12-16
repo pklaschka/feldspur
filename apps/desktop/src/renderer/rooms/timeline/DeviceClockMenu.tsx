@@ -33,7 +33,7 @@ export interface DeviceClockMenuProps {
 export function DeviceClockMenu(props: DeviceClockMenuProps) {
   const { device, proposal, anchor, referenceRecordingLabel, onChange, onEditOffset } = props;
   const { t } = useLingui();
-  const { label } = device;
+  const deviceLabel = device.label;
   const hasOffset = device.offsetMs !== null;
   const isOffsetGiven = device.offsetBasis === "anchor" || device.offsetBasis === "spoken";
   return (
@@ -44,8 +44,8 @@ export function DeviceClockMenu(props: DeviceClockMenuProps) {
       align="end"
       label={t({
         comment:
-          "Name of the button with three dots at the end of a device's row in the table of clocks; {label}: the device's name",
-        message: `Mehr zur Uhr von ${label}`,
+          "Name of the button with three dots at the end of a device's row in the table of clocks; {deviceLabel}: the device's name",
+        message: `Mehr zur Uhr von ${deviceLabel}`,
       })}
     >
       {/* lingui-set comment="Entry in a device's menu in the table of clocks in the room “Zeitachse”" */}

@@ -47,7 +47,7 @@ export interface FileRowProps {
   /** The address points at this file (a hit of the search, “Zeigen” after undo). */
   current: boolean;
   /** Short label of the file this one continues or belongs to; empty when it hangs on none. */
-  other: string;
+  linkedFileLabel: string;
   /** The session the file belongs to; the file's menu reads from it what the file can hang on. */
   sessionView: SessionView;
   /** The file is among the chosen ones. */
@@ -70,7 +70,7 @@ export const getFileRowId = (sourceId: string) => `file-${sourceId}`;
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
   const { source } = props;
-  const { label } = source;
+  const fileLabel = source.label;
   return (
     <tr
       id={getFileRowId(source.id)}
@@ -103,13 +103,13 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
           checked={props.isChosen}
           onChange={(_chosen, extendRange) => props.onToggleChosen(source.id, extendRange)}
         >
-          <Trans comment="Name of the box that chooses a file for a step on several; {label}: the file's short label">
-            {label} auswählen
+          <Trans comment="Name of the box that chooses a file for a step on several; {fileLabel}: the file's short label">
+            {fileLabel} auswählen
           </Trans>
         </Checkbox>
       </td>
       <th scope="row" className={styles.label} data-kind={source.kind} data-nested={props.nested || undefined}>
-        {source.label}
+        {fileLabel}
       </th>
       <td className={styles.name} title={source.fileName}>
         {source.fileName}
@@ -119,13 +119,13 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
         <Placement source={source} />
       </td>
       <td>
-        <Basis source={source} other={props.other} sessionView={props.sessionView} />
+        <Basis source={source} linkedFileLabel={props.linkedFileLabel} sessionView={props.sessionView} />
       </td>
       <td>
         <OriginalState source={source} sessionId={props.sessionView.session.id} />
       </td>
       <td data-align="end" className={styles.more}>
-        <FileMenu source={source} sessionView={props.sessionView} other={props.other} />
+        <FileMenu source={source} sessionView={props.sessionView} linkedFileLabel={props.linkedFileLabel} />
       </td>
     </tr>
   );
@@ -136,7 +136,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
  * many further pieces of evidence it has (`OtherEvidence`), and a badge when its evidence is in conflict. A file
  * without a time of day offers what to do about it instead.
  */
-function Basis(props: { source: SourceView; other: string; sessionView: SessionView }) {
+function Basis(props: { source: SourceView; linkedFileLabel: string; sessionView: SessionView }) {
   const { i18n } = useLingui();
   const { source } = props;
   return (
@@ -146,14 +146,14 @@ function Basis(props: { source: SourceView; other: string; sessionView: SessionV
           <UntimedLinks source={source} sessionView={props.sessionView} />
         </span>
       )}
-      {source.basisKind && i18n._(BASIS_TEXT[source.basisKind](props.other))}
+      {source.basisKind && i18n._(BASIS_TEXT[source.basisKind](props.linkedFileLabel))}
       {/* Only a file that lies by its device's clock moves with the clock's offset, as the main process says. */}
       {source.placementClock === "device" && source.correctionMs !== 0 && (
         <Trans comment="Column “Zeitbeleg”, after the kind of evidence: the device's clock offset was applied">
           , Uhr korrigiert
         </Trans>
       )}
-      <OtherEvidence source={source} other={props.other} />{" "}
+      <OtherEvidence source={source} linkedFileLabel={props.linkedFileLabel} />{" "}
       {(source.conflict.state === "open" || source.conflict.state === "stale") && (
         <Badge tone="bad">
           <Trans comment="Badge on a file whose pieces of time evidence contradict each other">Widerspruch</Trans>
@@ -206,10 +206,13 @@ function Placement(props: { source: SourceView }) {
   }
   if (endPlainDateTimeMs === null || endPlainDateTimeMs === startPlainDateTimeMs)
     return toPlainTimeString(startPlainDateTimeMs);
-  const [from, to] = [toPlainTimeString(startPlainDateTimeMs), toPlainTimeString(endPlainDateTimeMs)];
+  const [startPlainTimeString, endPlainTimeString] = [
+    toPlainTimeString(startPlainDateTimeMs),
+    toPlainTimeString(endPlainDateTimeMs),
+  ];
   return (
-    <Trans comment="A span on the timeline; {from}, {to}: times of day as hh:mm:ss">
-      {from} – {to}
+    <Trans comment="A span on the timeline; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm:ss">
+      {startPlainTimeString} – {endPlainTimeString}
     </Trans>
   );
 }

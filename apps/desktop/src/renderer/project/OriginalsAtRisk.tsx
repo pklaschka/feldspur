@@ -67,13 +67,13 @@ function ChangedFile(props: {
 }) {
   const { t } = useLingui();
   const { file } = props;
-  const { label, fileName } = file;
+  const { label: fileLabel, fileName } = file;
   return (
     <li className={styles.file}>
       <p>
-        <Trans comment="Page “Originaldateien”, a changed file, followed by sentences on it; {label}: short label, {fileName}: the file's name">
+        <Trans comment="Page “Originaldateien”, a changed file, followed by sentences on it; {fileLabel}: short label, {fileName}: the file's name">
           <strong>
-            {label} · {fileName}
+            {fileLabel} · {fileName}
           </strong>
           :
         </Trans>{" "}
@@ -86,8 +86,8 @@ function ChangedFile(props: {
           onClick={() => props.onAcceptNewVersion(file)}
           aria-label={t({
             comment:
-              "Name of the button “Neue Fassung übernehmen” for screen readers; {label}: the file's short label. Keep the button's text in it",
-            message: `${label}: Neue Fassung übernehmen`,
+              "Name of the button “Neue Fassung übernehmen” for screen readers; {fileLabel}: the file's short label. Keep the button's text in it",
+            message: `${fileLabel}: Neue Fassung übernehmen`,
           })}
         >
           <Trans comment="Button: takes the changed file as it is now as the original; can be undone">
@@ -100,8 +100,8 @@ function ChangedFile(props: {
           onClick={() => props.onRelink(file)}
           aria-label={t({
             comment:
-              "Name of the button “Ursprüngliche Datei suchen…” for screen readers; {label}: the file's short label. Keep the button's text in it",
-            message: `${label}: Ursprüngliche Datei suchen…`,
+              "Name of the button “Ursprüngliche Datei suchen…” for screen readers; {fileLabel}: the file's short label. Keep the button's text in it",
+            message: `${fileLabel}: Ursprüngliche Datei suchen…`,
           })}
         >
           <Trans comment="Button: opens a file dialog to choose an unchanged copy of the original">
@@ -138,8 +138,11 @@ function MissingFiles(props: { files: OriginalAtRisk[]; totalCount: number }) {
   const sessionTitles = (project?.sessions ?? [])
     .filter((session) => sessionIds.has(session.id))
     .map((session) => {
-      const title = session.title;
-      return t({ comment: "A session's title in quotation marks, within a list of titles", message: `„${title}“` });
+      const sessionTitle = session.title;
+      return t({
+        comment: "A session's title in quotation marks, within a list of titles",
+        message: `„${sessionTitle}“`,
+      });
     });
   const sessionsText = new Intl.ListFormat(toIntlLocale(i18n.locale), { type: "conjunction" }).format(sessionTitles);
   return (

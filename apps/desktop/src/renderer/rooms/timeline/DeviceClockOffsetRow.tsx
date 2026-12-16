@@ -120,7 +120,7 @@ interface OffsetFieldsProps {
 /** The field for the offset and the choice “geht vor” or “geht nach” beside it, in the cell “Abweichung”. */
 function OffsetFields(props: OffsetFieldsProps) {
   const { t } = useLingui();
-  const { label } = props.device;
+  const deviceLabel = props.device.label;
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key !== "Enter" && event.key !== "Escape") return;
@@ -141,8 +141,8 @@ function OffsetFields(props: OffsetFieldsProps) {
         aria-invalid={props.isInvalid || undefined}
         aria-describedby={props.hintId}
         aria-label={t({
-          comment: "Name of the field for typing how far a device's clock is off; {label}: the device's name",
-          message: `Abweichung der Uhr von ${label}`,
+          comment: "Name of the field for typing how far a device's clock is off; {deviceLabel}: the device's name",
+          message: `Abweichung der Uhr von ${deviceLabel}`,
         })}
         onChange={(event) => props.onTextChange(event.target.value)}
         onKeyDown={onKeyDown}

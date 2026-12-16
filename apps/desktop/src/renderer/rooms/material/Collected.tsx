@@ -102,7 +102,7 @@ function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warning
   const { i18n } = useLingui();
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
-  const count = new Set(props.warnings.map((warning) => warning.fileName)).size;
+  const warnedFileCount = new Set(props.warnings.map((warning) => warning.fileName)).size;
   const hasFormatWarning = props.warnings.some((warning) => warning.kind === "notShownInApp");
   return (
     <Note
@@ -122,7 +122,7 @@ function Warnings(props: { warnings: Extract<Outcome, { kind: "done" }>["warning
       title={
         <Plural
           comment="Note after collecting, above a list of files with what could not be read about each"
-          value={count}
+          value={warnedFileCount}
           one="Bei # Datei fehlt noch etwas."
           other="Bei # Dateien fehlt noch etwas."
         />

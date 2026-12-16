@@ -69,8 +69,11 @@ function useSearchWords(): SearchWords {
     }),
     done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
     diary: t({ comment: "Search: short name of a diary entry whose page is unknown", message: "Tagebuch" }),
-    episode: (index) =>
-      t({ comment: "Search: short name of an episode; {index}: its number", message: `Episode ${index}` }),
+    episode: (episodeNumber) =>
+      t({
+        comment: "Search: short name of an episode; {episodeNumber}: its number",
+        message: `Episode ${episodeNumber}`,
+      }),
   };
 }
 
@@ -176,7 +179,7 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
         onActive={setActive}
         onPick={(entry) => pick(entry, false)}
       />
-      <SearchStatus query={asked} total={found.total} shown={listed.length} sessionCount={sessions.length} />
+      <SearchStatus query={asked} hitCount={found.total} shownCount={listed.length} sessionCount={sessions.length} />
       <KeyHints withHits={listed.length > 0} />
     </>
   );

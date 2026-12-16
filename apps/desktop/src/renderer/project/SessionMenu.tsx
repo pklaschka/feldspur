@@ -16,7 +16,7 @@ export function SessionMenu(props: { session: ProjectSession; className?: string
   const { t } = useLingui();
   const sessionActions = useSessionActions();
   const rename = useCommandInfo(SESSION_COMMANDS.renameSession);
-  const { id, title } = props.session;
+  const { id, title: sessionTitle } = props.session;
   return (
     <MenuButton
       iconOnly
@@ -25,8 +25,8 @@ export function SessionMenu(props: { session: ProjectSession; className?: string
       align="end"
       className={props.className}
       label={t({
-        comment: "Name of the button with three dots next to a session in the bar; {title}: the session's name",
-        message: `Mehr zu „${title}“`,
+        comment: "Name of the button with three dots next to a session in the bar; {sessionTitle}: the session's name",
+        message: `Mehr zu „${sessionTitle}“`,
       })}
     >
       <MenuItem icon="pen" onSelect={() => sessionActions.openDetails(id)}>

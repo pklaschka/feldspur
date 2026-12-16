@@ -25,7 +25,7 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
   const platform = usePlatform();
   const { open, create, openRecent, error, dismissError } = useProject();
   const { data: recentProjects = [] } = useQuery(getRecentProjectsQuery(platform));
-  const { name } = props.project;
+  const projectName = props.project.name;
   useCommand(PROJECT_COMMANDS.openProject, open);
   useCommand(PROJECT_COMMANDS.newProject, create);
   const others = recentProjects
@@ -36,7 +36,7 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
       <Caption className={styles.caption}>
         <Trans comment="Caption above the name of the open project in the bar on the left">Projekt</Trans>
       </Caption>
-      <MenuButton variant="rail" className={styles.switch} label={props.project.name}>
+      <MenuButton variant="rail" className={styles.switch} label={projectName}>
         {others.map((recent) => (
           <MenuItem key={recent.path} icon="file" onSelect={() => openRecent(recent.path)}>
             {recent.name}
@@ -62,8 +62,8 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
       >
         {error && <ErrorNote error={error} />}
         <p className={styles.stays}>
-          <Trans comment="After a project failed to open; {name}: the project that stays open">
-            „{name}“ bleibt geöffnet.
+          <Trans comment="After a project failed to open; {projectName}: the project that stays open">
+            „{projectName}“ bleibt geöffnet.
           </Trans>
         </p>
       </Dialog>

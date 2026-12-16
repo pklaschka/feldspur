@@ -34,7 +34,7 @@ export function SessionDataset(props: {
   // Open from the start when the session already says something of its own.
   const [open, setOpen] = useState(hasOwn);
   // The export's own wording of the project's entries, as in the preview.
-  const fromProject = getDatasetLines(project)
+  const projectDatasetText = getDatasetLines(project)
     .map(([label, text]) => `${label}: ${text}`)
     .join(" · ");
   return (
@@ -56,9 +56,9 @@ export function SessionDataset(props: {
         <>
           <div className={styles.asProject}>
             <p>
-              {fromProject ? (
-                <Trans comment="Session details: {fromProject}: the project's dataset details in one line">
-                  Wie im Projekt: {fromProject}
+              {projectDatasetText ? (
+                <Trans comment="Session details: {projectDatasetText}: the project's dataset details in one line">
+                  Wie im Projekt: {projectDatasetText}
                 </Trans>
               ) : (
                 <Trans>Im Projekt ist noch nichts eingetragen.</Trans>

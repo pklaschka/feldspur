@@ -182,7 +182,7 @@ function LookupNote(props: { info: CitationInfo; lookupMutation: LookupMutation 
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
   const { info, lookupMutation } = props;
-  const version = info.version;
+  const versionNumber = info.version;
   const again = (
     <Button size="sm" onClick={() => lookupMutation.mutate()}>
       {t({ comment: "Button: asks Zenodo once more for the DOI of this version", message: "Erneut nachschlagen" })}
@@ -203,14 +203,18 @@ function LookupNote(props: { info: CitationInfo; lookupMutation: LookupMutation 
     );
   if (info.versionDoi) {
     const { url, checkedAt } = info.versionDoi;
-    const day = formatDate(checkedAt.slice(0, 10), i18n.locale);
+    // Stored as a moment in UTC; the day is the one on this computer's calendar at that moment.
+    const checkedPlainDate = Temporal.Instant.from(checkedAt)
+      .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+      .toPlainDate();
+    const checkedDayText = formatDate(checkedPlainDate.toString(), i18n.locale);
     return (
       <Note
         tone="good"
         role={lookupMutation.isSuccess ? "status" : undefined}
         title={t({
-          comment: "Citation: the DOI of this version was filled in; {version}: such as 0.6.0",
-          message: `DOI von Version ${version} eingesetzt.`,
+          comment: "Citation: the DOI of this version was filled in; {versionNumber}: such as 0.6.0",
+          message: `DOI von Version ${versionNumber} eingesetzt.`,
         })}
         actions={
           <Button size="sm" onClick={() => platform.openCitationLink(url).catch(showErrorToast)}>
@@ -222,8 +226,8 @@ function LookupNote(props: { info: CitationInfo; lookupMutation: LookupMutation 
         }
       >
         {t({
-          comment: "{day}: a calendar day, already formatted",
-          message: `Nachgeschlagen am ${day}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal.`,
+          comment: "{checkedDayText}: a calendar day, already formatted",
+          message: `Nachgeschlagen am ${checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal.`,
         })}
       </Note>
     );
@@ -240,8 +244,8 @@ function LookupNote(props: { info: CitationInfo; lookupMutation: LookupMutation 
       <Note
         role="status"
         title={t({
-          comment: "Citation: Zenodo has no record of this version yet; {version}: such as 0.6.0",
-          message: `Version ${version} steht noch nicht auf Zenodo.`,
+          comment: "Citation: Zenodo has no record of this version yet; {versionNumber}: such as 0.6.0",
+          message: `Version ${versionNumber} steht noch nicht auf Zenodo.`,
         })}
         actions={again}
       >
@@ -261,8 +265,8 @@ function LookupNote(props: { info: CitationInfo; lookupMutation: LookupMutation 
       }
     >
       {t({
-        comment: "Citation: offer to look up the DOI of this version; {version}: such as 0.6.0",
-        message: `Genauer ist die DOI von Version ${version}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen.`,
+        comment: "Citation: offer to look up the DOI of this version; {versionNumber}: such as 0.6.0",
+        message: `Genauer ist die DOI von Version ${versionNumber}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen.`,
       })}
     </Note>
   );

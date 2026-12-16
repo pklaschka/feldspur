@@ -41,7 +41,7 @@ export function DeviceDate(props: {
 }) {
   const { t } = useLingui();
   const formId = useId();
-  const { label } = props.device;
+  const deviceLabel = props.device.label;
   const clockDay = findDayShownByClock(props.device, props.sessionView);
   return (
     <Dialog
@@ -52,9 +52,9 @@ export function DeviceDate(props: {
         message: "Datum der Geräteuhr war falsch",
       })}
       description={
-        <Trans comment="Wrong date of a device's clock: sentence below the heading; {label}: the device's name">
-          Stand die Uhr von {label} auf einem falschen Tag, etwa nach einem Batteriewechsel, trag hier den richtigen
-          ein. Die Uhrzeiten bleiben, wie sie sind.
+        <Trans comment="Wrong date of a device's clock: sentence below the heading; {deviceLabel}: the device's name">
+          Stand die Uhr von {deviceLabel} auf einem falschen Tag, etwa nach einem Batteriewechsel, trag hier den
+          richtigen ein. Die Uhrzeiten bleiben, wie sie sind.
         </Trans>
       }
       actions={

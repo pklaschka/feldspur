@@ -11,7 +11,8 @@ import styles from "./RunningFileCheck.module.css";
 export function RunningFileCheck(props: { activeRun: FileCheckRun }) {
   const { t } = useLingui();
   const { task, progress } = props.activeRun;
-  const doneShare = task === "checking" && progress && progress.total > 0 ? progress.done / progress.total : undefined;
+  const checkedFraction =
+    task === "checking" && progress && progress.total > 0 ? progress.done / progress.total : undefined;
   const fileName = progress?.fileName ?? "";
   return (
     <Sheet className={styles.runningFileCheck}>
@@ -23,7 +24,7 @@ export function RunningFileCheck(props: { activeRun: FileCheckRun }) {
       </p>
       <Progress
         label={t({ comment: "Name of the bar while the originals are checked or searched", message: "Originale" })}
-        value={doneShare}
+        value={checkedFraction}
       />
       <p className={styles.aside}>
         <Trans>Feldspur liest die Originale nur und verändert keins.</Trans>
@@ -37,11 +38,11 @@ function Headline(props: { activeRun: FileCheckRun }) {
   const { task, progress } = props.activeRun;
   const doneCount = progress?.done ?? 0;
   if (task === "checking") {
-    const total = progress?.total ?? 0;
-    const at = Math.min(doneCount + 1, total);
-    return total > 0 ? (
-      <Trans comment="While every original is read again; {at}, {total}: counts of files">
-        Feldspur prüft die Originale: {at} von {total}.
+    const fileCount = progress?.total ?? 0;
+    const currentNumber = Math.min(doneCount + 1, fileCount);
+    return fileCount > 0 ? (
+      <Trans comment="While every original is read again; {currentNumber}: the file in hand, {fileCount}: count of files">
+        Feldspur prüft die Originale: {currentNumber} von {fileCount}.
       </Trans>
     ) : (
       <Trans comment="While every original is read again, before the first report">Feldspur prüft die Originale.</Trans>

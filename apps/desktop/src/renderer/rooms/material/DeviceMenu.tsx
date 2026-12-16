@@ -41,16 +41,16 @@ function useRereadMutation(device: DeviceView, sessionId: string) {
     mutationFn: () => platform.rereadDevice(device.id),
     onSuccess: ({ sessionView, changed, missing }) => {
       setSessionView(client, sessionId, sessionView);
-      const count = missing.length;
-      const labels = missing.join(", ");
+      const missingCount = missing.length;
+      const missingLabelsText = missing.join(", ");
       // A change announces itself with “Rückgängig” (a notifying step); said here is only what that message leaves out.
-      if (count > 0) {
+      if (missingCount > 0) {
         showToast({
           tone: "bad",
           text: t({
             comment:
-              "Message after re-reading time evidence; {count}: how many original files were not found, {labels}: their short names",
-            message: `${plural(count, { one: "# Original", other: "# Originale" })} nicht gefunden: ${labels}. Ihre Zeitbelege bleiben, wie sie sind.`,
+              "Message after re-reading time evidence; {missingCount}: how many original files were not found, {missingLabelsText}: their short names",
+            message: `${plural(missingCount, { one: "# Original", other: "# Originale" })} nicht gefunden: ${missingLabelsText}. Ihre Zeitbelege bleiben, wie sie sind.`,
           }),
         });
       } else if (changed === 0) {
@@ -82,7 +82,7 @@ export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView
   const { t } = useLingui();
   const showErrorToast = useErrorToast();
   const { device, sessionView } = props;
-  const { id, label, checkedCount } = device;
+  const { id, label: deviceLabel, checkedCount } = device;
   const sessionId = sessionView.session.id;
   const [shownDialog, setShownDialog] = useState<keyof typeof DEVICE_DIALOG_KEYS | null>(null);
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
@@ -102,8 +102,8 @@ export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView
         size="sm"
         align="end"
         label={t({
-          comment: "Name of the button with three dots in a device's head; {label}: the device's name",
-          message: `Mehr zu ${label}`,
+          comment: "Name of the button with three dots in a device's head; {deviceLabel}: the device's name",
+          message: `Mehr zu ${deviceLabel}`,
         })}
       >
         {/* lingui-set comment="Entry in a device's menu in the room “Material”" */}

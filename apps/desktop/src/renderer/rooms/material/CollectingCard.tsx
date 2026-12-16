@@ -19,7 +19,7 @@ export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
   if (!running) return null;
   const session = props.sessions.find((projectSession) => projectSession.id === running.sessionId);
   const { progress } = running;
-  const [done, total] = [progress?.done ?? 0, progress?.total ?? 0];
+  const [readCount, fileCount] = [progress?.done ?? 0, progress?.total ?? 0];
   return (
     <Link
       to="/session/$sessionId/$room"
@@ -35,8 +35,8 @@ export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
         {session && <span>{`${formatDate(session.date, i18n.locale)} ${session.title}`}</span>}
         {progress?.phase === "reading" && (
           <span>
-            <Trans comment="On the card in the bar while collecting; {done}, {total}: counts of files">
-              {done} von {total} Dateien
+            <Trans comment="On the card in the bar while collecting; {readCount}, {fileCount}: counts of files">
+              {readCount} von {fileCount} Dateien
             </Trans>
           </span>
         )}

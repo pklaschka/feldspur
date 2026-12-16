@@ -34,14 +34,14 @@ export interface TagInputProps {
 }
 
 /** One entry as a mark with its cross. */
-function Tag({ tag, onRemove }: { tag: string; onRemove: () => void }) {
+function Tag({ tagText, onRemove }: { tagText: string; onRemove: () => void }) {
   const { t } = useLingui();
   return (
     <span className={styles.tag}>
-      <span className={styles.text}>{tag}</span>
+      <span className={styles.text}>{tagText}</span>
       <button
         type="button"
-        aria-label={t({ comment: "Button on a tag; {tag} is its text", message: `${tag} entfernen` })}
+        aria-label={t({ comment: "Button on a tag; {tagText} is its text", message: `${tagText} entfernen` })}
         onClick={onRemove}
       >
         <Icon name="close" />
@@ -61,8 +61,8 @@ export function TagInput(props: TagInputProps) {
   // Whether what is being typed stands at the end of `value`. Not when it repeats an entry: then `value` holds only
   // the marks, and its last one must not be taken for the typing.
   const [counted, setCounted] = useState(false);
-  const typed = typing.trim().replace(/\s+/g, " ");
-  const tags = counted && typed && props.value.at(-1) === typed ? props.value.slice(0, -1) : [...props.value];
+  const typedTag = typing.trim().replace(/\s+/g, " ");
+  const tags = counted && typedTag && props.value.at(-1) === typedTag ? props.value.slice(0, -1) : [...props.value];
 
   const update = (nextTags: readonly string[], nextTyping: string) => {
     const next = splitTags(nextTyping, nextTags);
@@ -71,19 +71,19 @@ export function TagInput(props: TagInputProps) {
     props.onChange(next);
   };
   const finish = () => {
-    if (!typed) return typing ? setTyping("") : undefined;
+    if (!typedTag) return typing ? setTyping("") : undefined;
     const added = splitTags(typing, tags).length > tags.length;
     announce(
       added
-        ? t({ comment: "Screen reader: {typed} is the tag just entered", message: `${typed} hinzugefügt` })
+        ? t({ comment: "Screen reader: {typedTag} is the tag just entered", message: `${typedTag} hinzugefügt` })
         : t({ comment: "Screen reader: the tag just typed is already in the list", message: "Schon eingetragen" }),
     );
     update(splitTags(typing, tags), "");
   };
-  const remove = (tag: string) => {
-    announce(t({ comment: "Screen reader: {tag} is the tag just removed", message: `${tag} entfernt` }));
+  const remove = (removedTag: string) => {
+    announce(t({ comment: "Screen reader: {removedTag} is the tag just removed", message: `${removedTag} entfernt` }));
     update(
-      tags.filter((have) => have !== tag),
+      tags.filter((have) => have !== removedTag),
       typing,
     );
     input.current?.focus();
@@ -100,7 +100,7 @@ export function TagInput(props: TagInputProps) {
       }}
     >
       {tags.map((tag) => (
-        <Tag key={tag} tag={tag} onRemove={() => remove(tag)} />
+        <Tag key={tag} tagText={tag} onRemove={() => remove(tag)} />
       ))}
       <input
         {...field}
@@ -118,7 +118,7 @@ export function TagInput(props: TagInputProps) {
           update(splitTags(parts.join(","), tags), rest.trimStart());
         }}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && typed && !event.nativeEvent.isComposing) {
+          if (event.key === "Enter" && typedTag && !event.nativeEvent.isComposing) {
             // Otherwise Enter would save the whole form.
             event.preventDefault();
             finish();

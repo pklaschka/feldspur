@@ -41,15 +41,15 @@ type Copied = CopyFormat | "failed" | null;
  * durations), the second what Feldspur outputs from it. Buttons copy them as tables for a word processor or as
  * Markdown. Without a ticked session the sheet says how to choose one.
  *
- * @param props.total Number of all sessions of the project.
+ * @param props.sessionCount Number of all sessions of the project.
  * @param props.chosen The sessions with a tick, by date.
  * @param props.citation Version of the app, for the line below the tables that names the software.
  */
-export function Metrics(props: { total: number; chosen: readonly OverviewSession[]; citation: CitationInfo }) {
+export function Metrics(props: { sessionCount: number; chosen: readonly OverviewSession[]; citation: CitationInfo }) {
   const { t } = useLingui();
   const platform = usePlatform();
-  const { chosen, total, citation } = props;
-  const count = chosen.length;
+  const { chosen, sessionCount, citation } = props;
+  const chosenCount = chosen.length;
   // The status belongs to one choice of sessions: with another choice it is gone.
   const key = chosen.map((session) => session.sessionId).join(" ");
   const [copied, setCopied] = useState<{ what: Copied; of: string }>({ what: null, of: key });
@@ -76,18 +76,23 @@ export function Metrics(props: { total: number; chosen: readonly OverviewSession
         message: "Kennwerte für den Methodenteil",
       })}
       description={
-        count === total ? (
-          <Plural value={total} one="zu # Einsatz" other="zu allen # Einsätzen" />
+        chosenCount === sessionCount ? (
+          <Plural
+            comment="Key figures: below the heading when every session is ticked; #: how many sessions"
+            value={sessionCount}
+            one="zu # Einsatz"
+            other="zu allen # Einsätzen"
+          />
         ) : (
-          <Trans comment="Key figures: how many sessions are ticked; {count} of {total}">
-            zu {count} von {total} Einsätzen mit Häkchen
+          <Trans comment="Key figures: how many sessions are ticked; {chosenCount} of {sessionCount}">
+            zu {chosenCount} von {sessionCount} Einsätzen mit Häkchen
           </Trans>
         )
       }
-      actions={<CopyButtons disabled={count === 0} onCopy={copy} />}
+      actions={<CopyButtons disabled={chosenCount === 0} onCopy={copy} />}
     >
       <CopyStatus copied={status} />
-      {count === 0 ? <NoFigures /> : <Figures tables={tables} software={software} />}
+      {chosenCount === 0 ? <NoFigures /> : <Figures tables={tables} software={software} />}
       <Foot />
     </Sheet>
   );

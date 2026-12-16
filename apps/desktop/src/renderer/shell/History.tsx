@@ -5,6 +5,7 @@
  *
  * In a text field the keys stay with the field (the commands do not apply in inputs): there Ctrl+Z takes back typing.
  */
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
@@ -24,6 +25,14 @@ import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
 import { getStepName, showsUndoMessage, placeOfTarget } from "./history.ts";
 
+/** The message after a step was taken back (`undo`) or done again (`redo`), with what the step did. */
+const STEP_DONE_TEXT = {
+  undo: (stepLabel: string) =>
+    msg({ comment: "Message after undo; {stepLabel}: what the step did", message: `Rückgängig gemacht: ${stepLabel}` }),
+  redo: (stepLabel: string) =>
+    msg({ comment: "Message after redo; {stepLabel}: what the step did", message: `Wiederholt: ${stepLabel}` }),
+} as const;
+
 /**
  * Makes undo and redo work for the open project. It draws nothing itself: it attaches the two commands
  * (`EDIT_COMMANDS.undo` and `.redo`, which the buttons in the header and the keys run) to the project's history, and
@@ -42,7 +51,7 @@ import { getStepName, showsUndoMessage, placeOfTarget } from "./history.ts";
  * @returns Nothing visible (`null`).
  */
 export function History() {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const showErrorToast = useErrorToast();
   const platform = usePlatform();
   const client = useQueryClient();
@@ -54,18 +63,16 @@ export function History() {
 
   const stepMutation = useMutation({
     mutationFn: (redo: boolean) => (redo ? platform.redo(sessionId) : platform.undo(sessionId)),
-    onSuccess: (result, redo) => {
-      setProject(client, result.project);
-      if (sessionId && result.sessionView) setSessionView(client, sessionId, result.sessionView);
+    onSuccess: (historyStep, redo) => {
+      setProject(client, historyStep.project);
+      if (sessionId && historyStep.sessionView) setSessionView(client, sessionId, historyStep.sessionView);
       // The history spans the project: a step may have changed sessions that are not open.
       invalidateOtherSessionViews(client, sessionId);
-      if (!result.label) return;
-      const { label } = result;
-      const place = sessionId ? placeOfTarget(result.target, result.sessionView) : null;
+      if (!historyStep.label) return;
+      const stepLabel = historyStep.label;
+      const place = sessionId ? placeOfTarget(historyStep.target, historyStep.sessionView) : null;
       showToast({
-        text: redo
-          ? t({ comment: "Message after redo; {label}: what the step did", message: `Wiederholt: ${label}` })
-          : t({ comment: "Message after undo; {label}: what the step did", message: `Rückgängig gemacht: ${label}` }),
+        text: i18n._(STEP_DONE_TEXT[redo ? "redo" : "undo"](stepLabel)),
         action: { label: redo ? undoLabel : redoLabel, run: () => stepMutation.mutate(!redo) },
         secondary: place
           ? {

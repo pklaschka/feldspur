@@ -126,16 +126,16 @@ function FileDisclosures({ source, sessionId }: { source: SourceView; sessionId:
  */
 function FileSummary({ deviceLabel, durationMs }: { deviceLabel: string | null; durationMs: number | null }) {
   const { i18n } = useLingui();
-  const duration = durationMs === null ? null : formatDurationWithUnit(durationMs, i18n);
-  if (deviceLabel === null && duration === null) return null;
+  const durationText = durationMs === null ? null : formatDurationWithUnit(durationMs, i18n);
+  if (deviceLabel === null && durationText === null) return null;
   return (
     <p className={styles.summary}>
-      {deviceLabel !== null && duration !== null ? (
-        <Trans comment="Under a file's name in its sidebar: its device and its length; {duration}: length with its unit like 19:04 Min.">
-          {deviceLabel} · {duration}
+      {deviceLabel !== null && durationText !== null ? (
+        <Trans comment="Under a file's name in its sidebar: its device and its length; {durationText}: length with its unit like 19:04 Min.">
+          {deviceLabel} · {durationText}
         </Trans>
-      ) : duration !== null ? (
-        duration
+      ) : durationText !== null ? (
+        durationText
       ) : (
         deviceLabel
       )}

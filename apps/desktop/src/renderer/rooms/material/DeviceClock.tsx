@@ -34,7 +34,7 @@ export function DeviceClock(props: {
 }) {
   const { t } = useLingui();
   const formId = useId();
-  const { label } = props.device;
+  const deviceLabel = props.device.label;
   return (
     <Dialog
       open={props.open}
@@ -44,9 +44,9 @@ export function DeviceClock(props: {
         message: "Zeitzone der Geräteuhr",
       })}
       description={
-        <Trans comment="Time zone of a device: sentence below the heading; {label}: the device's name">
-          Lief die Uhr von {label} in einer anderen Zeitzone als der Einsatz, stell sie hier ein. Feldspur rechnet ihre
-          Uhrzeiten dann um.
+        <Trans comment="Time zone of a device: sentence below the heading; {deviceLabel}: the device's name">
+          Lief die Uhr von {deviceLabel} in einer anderen Zeitzone als der Einsatz, stell sie hier ein. Feldspur rechnet
+          ihre Uhrzeiten dann um.
         </Trans>
       }
       actions={

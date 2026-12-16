@@ -40,12 +40,12 @@ function useChangeLogSaveMutation() {
   return useMutation({
     mutationFn: () => platform.exportChangeLog(),
     // A cancelled file dialog returns null; then nothing was saved and nothing is said.
-    onSuccess: (path) =>
-      path &&
+    onSuccess: (savedPath) =>
+      savedPath &&
       showToast({
         text: t({
-          comment: "Message after the change log was saved; {path}: path of the file",
-          message: `Gespeichert: ${path}`,
+          comment: "Message after the change log was saved; {savedPath}: path of the file",
+          message: `Gespeichert: ${savedPath}`,
         }),
       }),
   });
@@ -205,7 +205,7 @@ function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly
 function StepRow(props: { step: ChangeLogStep; sessions: readonly ProjectSession[] }) {
   const { i18n } = useLingui();
   const { step } = props;
-  const count = step.changes.length;
+  const changeCount = step.changes.length;
   return (
     <tr>
       <th scope="row" className={styles.at}>
@@ -222,7 +222,12 @@ function StepRow(props: { step: ChangeLogStep; sessions: readonly ProjectSession
         <details>
           <summary className={styles.count}>
             <Icon name="chevron" />
-            <Plural value={count} one="# Änderung" other="# Änderungen" />
+            <Plural
+              comment="Change log: how many changes one step made, on the line that unfolds them"
+              value={changeCount}
+              one="# Änderung"
+              other="# Änderungen"
+            />
           </summary>
           <ul className={styles.changes}>
             {step.changes.map((change, index) => (
