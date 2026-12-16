@@ -34,12 +34,13 @@ function useOpenBackupCopyMutation() {
 /**
  * A backup row's button “Als Kopie öffnen” and the sheet it opens below the row: what opening a copy means, where the
  * copy goes (“Speicherort ändern…” asks the system's save dialog), “Abbrechen” and “Kopie öffnen”. The sheet is a
- * `popover="auto"` anchored at the button: Esc or a click elsewhere closes it, and focus returns to the button.
+ * `<dialog popover="auto">` anchored at the button: opening moves the focus onto the sheet, Esc or a click elsewhere
+ * closes it, and focus returns to the button.
  */
 export function BackupCopy(props: { backup: ListedBackup }) {
   const { i18n, t } = useLingui();
   const sheetId = useId();
-  const sheet = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
   const when = formatDateTime(props.backup.createdAt, i18n.locale);
   // As an object: React's types do not know the invoker attributes yet (as in `ui/Menu.tsx`).
   const showSheet = { commandfor: sheetId, command: "show-popover" };
@@ -56,17 +57,18 @@ export function BackupCopy(props: { backup: ListedBackup }) {
       >
         <Trans comment="Backups: button of one row; a sheet asks where the copy goes">Als Kopie öffnen</Trans>
       </Button>
-      <div
+      <dialog
         id={sheetId}
         ref={sheet}
         popover="auto"
-        role="dialog"
+        tabIndex={-1}
         aria-labelledby={`${sheetId}-heading`}
         className={styles.backupCopy}
-        // The sheet starts at its main button; a popover takes no focus by itself.
-        onToggle={(event) =>
-          event.newState === "open" && sheet.current?.querySelector<HTMLElement>("[data-primary]")?.focus()
-        }
+        // Into the sheet on opening, as with the other sheets (`Legend`, `DeviceClockHelp`): a screen reader names it,
+        // reads what opening a copy means, and Tab goes on inside. A popover takes no focus by itself.
+        onToggle={(event) => {
+          if (event.newState === "open") sheet.current?.focus();
+        }}
       >
         <BackupCopyForm
           backup={props.backup}
@@ -74,7 +76,7 @@ export function BackupCopy(props: { backup: ListedBackup }) {
           when={when}
           onCancel={() => sheet.current?.hidePopover()}
         />
-      </div>
+      </dialog>
     </>
   );
 }
@@ -126,7 +128,6 @@ function BackupCopyForm(props: { backup: ListedBackup; headingId: string; when: 
         <Button
           size="sm"
           variant="primary"
-          data-primary
           disabled={openCopyMutation.isPending}
           onClick={() => openCopyMutation.mutate({ backupPath: props.backup.path, copyPath })}
         >

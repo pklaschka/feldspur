@@ -32,7 +32,7 @@ export interface AnchorCardProps {
  * close it and take the anchor out of the address. An anchor that is gone (deleted, undone elsewhere) closes it too.
  */
 export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
-  const card = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDialogElement>(null);
   const showErrorToast = useErrorToast();
   const { anchor, closeAnchor } = useOpenAnchor(sessionView, card);
   const hasAnchor = anchor !== null;
@@ -53,11 +53,10 @@ export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
   );
   const headingId = `${id}-heading`;
   return (
-    <div
+    <dialog
       id={id}
       ref={card}
       popover="auto"
-      role="dialog"
       tabIndex={-1}
       aria-labelledby={headingId}
       className={styles.anchorCard}
@@ -69,7 +68,7 @@ export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
       {anchor && (
         <AnchorCardBody anchor={anchor} sessionView={sessionView} headingId={headingId} onClose={closeAnchor} />
       )}
-    </div>
+    </dialog>
   );
 }
 

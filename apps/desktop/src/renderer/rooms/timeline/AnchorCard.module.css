@@ -1,5 +1,5 @@
 /*
- * The card of a set anchor (`AnchorCard.tsx`): a `popover="auto"` in the top layer, hung at the anchor's mark on the
+ * The card of a set anchor (`AnchorCard.tsx`): a `<dialog popover="auto">` in the top layer, hung at the anchor's mark on the
  * time axis (`AnchorMark.module.css` names the anchor), above it where there is no room below.
  */
 @layer app {
