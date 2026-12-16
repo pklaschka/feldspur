@@ -49,7 +49,8 @@ export function BackupCopy(props: { backup: ListedBackup }) {
         size="sm"
         {...showSheet}
         aria-label={t({
-          comment: "Backups: name of the button of one row; {when}: date and time of the backup",
+          comment:
+            "Backups: name of the button of one row; {when}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated",
           message: `Sicherung vom ${when} als Kopie öffnen`,
         })}
       >

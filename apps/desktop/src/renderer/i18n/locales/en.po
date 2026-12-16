@@ -4552,10 +4552,10 @@ msgstr "Open a backup as a copy"
 msgid "Sicherung als Kopie öffnen…"
 msgstr "Open a backup as a copy…"
 
-#. Backups: name of the button of one row; {when}: date and time of the backup
+#. Backups: name of the button of one row; {when}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
 msgid "Sicherung vom {when} als Kopie öffnen"
-msgstr "Open backup of {when} as copy"
+msgstr "Open as copy: backup of {when}"
 
 #. Backups: heading of the sheet that opens a backup as a copy; {when}: date and time of the backup
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
