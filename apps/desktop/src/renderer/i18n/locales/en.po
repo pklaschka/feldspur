@@ -1188,12 +1188,12 @@ msgid "Arbeitsbereich"
 msgstr "Work area"
 
 #. Name of the button that unfolds the task panel again
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Arbeitsbereich ausklappen"
 msgstr "Expand work area"
 
 #. Name of the button that folds the task panel to its head
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Arbeitsbereich einklappen"
 msgstr "Collapse work area"
 
@@ -1229,7 +1229,7 @@ msgid "Auf Zenodo ansehen"
 msgstr "View on Zenodo"
 
 #. Name of the tabs in the task panel of the room “Zeitachse”
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Aufgabe"
 msgstr "Task"
 
@@ -4452,7 +4452,7 @@ msgstr "Search in"
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Tagebuch"
 msgstr "Diary"
@@ -4603,8 +4603,8 @@ msgstr "Clock is right"
 
 #. Button in the head of a flow in the task panel that leads back to the table of clocks
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanelFlowHeader.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Uhren"
 msgstr "Clocks"
 
@@ -5042,8 +5042,8 @@ msgstr "As the field session ({sessionZone})"
 
 #. Link in the head of the task panel that opens a short explanation of the task at hand
 #. Link in the head of the task panel that opens a short explanation of the task at hand
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanelFlowHeader.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Wie funktioniert das?"
 msgstr "How does this work?"
 
@@ -5274,7 +5274,7 @@ msgid "Zu dieser ORCID iD fehlt der Name."
 msgstr "This ORCID iD has no name."
 
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
 msgid "Zu entscheiden"
 msgstr "To decide"
 
