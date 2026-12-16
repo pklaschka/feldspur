@@ -149,7 +149,8 @@ const NO_CONFLICT: ConflictSummary = {
 
 /**
  * Position of a source on the timeline (`PlainDateTimeMs`, device clock already corrected) with reason, status and
- * comparison of all evidence. `apps/desktop/src/main/view.ts` builds the source's row for the UI from it.
+ * comparison of all evidence. `apps/desktop/src/main/view-sources.ts` builds the source's view for the UI
+ * (`SourceView`) from it.
  */
 export interface Placement {
   sourceId: Id;

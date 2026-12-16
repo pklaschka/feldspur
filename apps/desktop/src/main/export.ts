@@ -2,12 +2,14 @@
  * Exporting from the app: run one export into the folder chosen in `ipc/export.ts`, report its progress, cancel it.
  *
  * `ipc/export.ts` receives the UI's calls and calls into here. This file keeps track of which
- * export is currently running (only ever one) and connects the parts: checking the originals (`originals.ts`), montage
- * video, session transcript and companion log from `packages/media` (`exportSession`) and the record of the last export
- * in the project file. Overlays and stills from PDFs are drawn by the UI (`export-renderer-bridge.ts`).
+ * export is currently running (only ever one) and connects the parts: the steps before writing, checking the
+ * originals and measuring volume levels (`export-preparation.ts`), the export's folder (`export-folder.ts`), montage
+ * video, session transcript and companion log from `packages/media` (`exportSession`), the progress for the UI
+ * (`export-progress.ts`) and the record of the last export in the project file. Overlays and stills from PDFs are drawn
+ * by the UI (`export-renderer-bridge.ts`).
  */
-import { join, resolve } from "node:path";
-import { app, powerSaveBlocker, type WebContents } from "electron";
+import { join } from "node:path";
+import { powerSaveBlocker, type WebContents } from "electron";
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
 import {
   getBaseName,
@@ -15,19 +17,17 @@ import {
   exportFingerprint,
   exportSession,
   getSessionDataset,
-  getSessionAppliedVolumes,
-  type ExportFileProgress,
-  type ExportStep,
-  type MontagePosition,
 } from "@feldspur/media";
-import { getNowIso, toMilliseconds } from "@feldspur/core/time";
-import { IPC, type ExportRunResult, type ExportChoices } from "../shared/api.ts";
-import { checkOriginals } from "./originals.ts";
+import { getNowIso } from "@feldspur/core/time";
+import type { ExportRunResult, ExportChoices } from "../shared/api.ts";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
 import { learnMontageSize } from "./montage-size.ts";
 import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
 import { getExportSettings, getExportMode, getMontageFormat } from "./export-settings.ts";
 import { askRendererForOverlays, askRendererForStills } from "./export-renderer-bridge.ts";
+import { getExportDir, getMontageCacheRoot, isSamePath } from "./export-folder.ts";
+import { createExportProgress, type ExportProgressReporter } from "./export-progress.ts";
+import { prepareExport } from "./export-preparation.ts";
 
 const E = defineErrors("main/export", {
   exportRunning: busy(),
@@ -71,52 +71,6 @@ export function getExportingSessionId(): string | null {
   return exportingSessionId;
 }
 
-/** Progress goes out at most this often, besides its start and its end. */
-const PROGRESS_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
-
-/**
- * Sends progress at most every `PROGRESS_INTERVAL_DURATION_MS` (the checksum reports every MB read, checking a folder
- * every file), its start and its end always.
- */
-export function throttleProgress(send: (done: number, total: number) => void): (done: number, total: number) => void {
-  let lastSentEpochMs = 0;
-  return (done, total) => {
-    const nowEpochMs = Date.now();
-    if (done !== 0 && done !== total && nowEpochMs - lastSentEpochMs < PROGRESS_INTERVAL_DURATION_MS) return;
-    lastSentEpochMs = nowEpochMs;
-    send(done, total);
-  };
-}
-
-/**
- * Export folder inside the chosen folder `parentDir`: `<baseName>`, unless another session of this project has already
- * exported there (same date and same title, or titles that differ only in characters not allowed in file names). Then
- * `<baseName> (2)`, `<baseName> (3)` …: the first folder no other session occupies (#230). Case does not matter because
- * macOS and Windows mostly do not distinguish it in file names. If this session has already exported into one of these
- * folders, it stays there even if a lower one has become free.
- */
-function getExportDir(store: ProjectStore, sessionId: string, parentDir: string, baseName: string): string {
-  const toFolderKey = (dir: string) => resolve(dir).toLowerCase();
-  const takenFolderKeys = new Set<string>();
-  for (const otherSession of store.listSessions()) {
-    const otherDir = otherSession.id === sessionId ? undefined : store.getExportRecord(otherSession.id)?.dir;
-    if (otherDir) takenFolderKeys.add(toFolderKey(otherDir));
-  }
-  const ownDir = store.getExportRecord(sessionId)?.dir;
-  const baseFolderKey = toFolderKey(join(parentDir, baseName));
-  if (
-    ownDir &&
-    !takenFolderKeys.has(toFolderKey(ownDir)) &&
-    toFolderKey(ownDir).startsWith(baseFolderKey) &&
-    /^(?: \(\d+\))?$/.test(toFolderKey(ownDir).slice(baseFolderKey.length))
-  )
-    return ownDir;
-  for (let attempt = 1; ; attempt++) {
-    const dir = join(parentDir, attempt === 1 ? baseName : `${baseName} (${attempt})`);
-    if (!takenFolderKeys.has(toFolderKey(dir))) return dir;
-  }
-}
-
 /**
  * Stay awake during the export (issue #142): the computer does not go to sleep, but the screen may turn off. The UI
  * draws the overlays and would otherwise be throttled when its window is hidden or the screen is off; that is also
@@ -132,20 +86,10 @@ function keepAwake(webContents: WebContents): () => void {
   };
 }
 
-/** Folder of the montage caches, one subfolder per session. */
-export function getMontageCacheRoot(): string {
-  return join(app.getPath("userData"), "Montage-Zwischenspeicher");
-}
-
 /** Cancel the running export, whichever it is: when the app closes. */
 export function abortExport(): void {
   if (runningBatch) runningBatch.aborted = true;
   runningExportController?.abort();
-}
-
-/** Report progress as long as the window is still there (on closing, the export keeps running briefly). */
-function sendSafely(webContents: WebContents, channel: string, ...args: unknown[]): void {
-  if (!webContents.isDestroyed()) webContents.send(channel, ...args);
 }
 
 /** Cancel the running export of this session (nothing else). */
@@ -167,53 +111,6 @@ type RunExportOptions = ExportChoices & {
   /** Copy of the project file next to the originals (default yes); the project folder stores it once for all. */
   projectFile?: boolean;
 };
-
-/**
- * The progress of one export as the UI reads it: every message carries the current step, the file list and the
- * position in the montage (issue #199), so the UI can read the whole state from the last message.
- */
-function createExportProgress(webContents: WebContents, sessionId: string) {
-  let lastStep: { step: ExportStep; done: number; total: number } = { step: "originalsCheck", done: 0, total: 1 };
-  let fileList: ExportFileProgress[] | undefined;
-  let montagePosition: MontagePosition | undefined;
-  const sendState = () =>
-    sendSafely(webContents, IPC.exportProgress, {
-      sessionId,
-      ...lastStep,
-      files: fileList,
-      montage: lastStep.step === "montageVideo" ? montagePosition : undefined,
-    });
-  return {
-    reportStep: (step: ExportStep, done: number, total: number) => {
-      lastStep = { step, done, total };
-      sendState();
-    },
-    reportFiles: (files: ExportFileProgress[]) => {
-      fileList = files;
-      sendState();
-    },
-    /** Kept for the next message; on its own it sends nothing. */
-    noteMontagePosition: (position: MontagePosition) => {
-      montagePosition = position;
-    },
-  };
-}
-
-/** The progress of one export (`createExportProgress`). */
-type ExportProgressReporter = ReturnType<typeof createExportProgress>;
-
-/** Runs one step before writing; a cancel during it ends the export as cancelled. */
-async function runUnlessCancelled<T>(signal: AbortSignal, step: Promise<T>): Promise<T | null> {
-  try {
-    return await step;
-  } catch (error) {
-    if (signal.aborted) return null;
-    throw error;
-  }
-}
-
-/** Whether two paths name the same folder, regardless of case (macOS and Windows mostly do not distinguish it). */
-const isSameDir = (pathA: string, pathB: string) => resolve(pathA).toLowerCase() === resolve(pathB).toLowerCase();
 
 /**
  * Has `packages/media` write the export's files into `dir` with the state at the start of the export.
@@ -261,57 +158,18 @@ function writeExportFiles(
     onProgress: progress.reportStep,
     onFiles: progress.reportFiles,
     onMontagePosition: progress.noteMontagePosition,
-    previousFiles: previousExport && isSameDir(previousExport.dir, dir) ? previousExport.files : [],
+    previousFiles: previousExport && isSamePath(previousExport.dir, dir) ? previousExport.files : [],
     // As soon as files are written into the same folder, the old state no longer holds: if the export fails, is
     // cancelled or the app crashes, half-written files would otherwise lie there under the note “aktuell” (current).
     // If the pre-check already fails, nothing has been written yet: keep the state.
     onWriting: () => {
       const lastExport = store.getExportRecord(sessionId);
-      if (lastExport && isSameDir(lastExport.dir, dir)) store.deleteExportRecord(sessionId);
+      if (lastExport && isSamePath(lastExport.dir, dir)) store.deleteExportRecord(sessionId);
     },
   }).catch((error: unknown) => {
     if (signal.aborted) return null;
     throw error;
   });
-}
-
-/**
- * The steps before writing: check the originals, then measure missing volume levels.
- *
- * @returns what ends the export before writing (cancelled, or findings of the check for the person to decide on), or
- *   null if the files may be written.
- */
-async function prepareExport(
-  store: ProjectStore,
-  sessionId: string,
-  parentDir: string,
-  exportOptions: { options: RunExportOptions; signal: AbortSignal },
-  progress: ExportProgressReporter,
-): Promise<ExportRunResult | null> {
-  const { options, signal } = exportOptions;
-  // First step of the export, only after the folder has been chosen (issue #116): check originals with a checksum.
-  // For large sessions this takes minutes; the app remembers files already checked. If the check finds something,
-  // the person decides; the chosen folder comes back too, so that “Trotzdem ausgeben” (export anyway) does not ask
-  // again.
-  const reportCheckedBytes = throttleProgress((done, total) => progress.reportStep("originalsCheck", done, total));
-  const originalsCheck = await runUnlessCancelled(
-    signal,
-    checkOriginals(store, sessionId, { video: options.video, signal, onBytes: reportCheckedBytes }),
-  );
-  if (!originalsCheck) return { cancelled: true };
-  if (originalsCheck.blocking.length || (originalsCheck.warnings.length && !options.acceptOriginals))
-    return { originals: originalsCheck, parentDir };
-  // Measure missing volume levels first: they are part of the export's state (loudness in the video, companion log).
-  // Measured only during the export, a fresh export would immediately show as “Veraltet” (stale).
-  const volumeLevelsMeasured = await runUnlessCancelled(
-    signal,
-    getSessionAppliedVolumes(store, sessionId, {
-      measureMissing: options.video,
-      signal,
-      onProgress: (done, total) => progress.reportStep("volumeLevelMeasurement", done, total),
-    }).then(() => true),
-  );
-  return volumeLevelsMeasured ? null : { cancelled: true };
 }
 
 /**
