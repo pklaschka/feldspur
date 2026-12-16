@@ -21,6 +21,9 @@ export const VOLUME_MODE_TEXT = {
   // lingui-reset
 } as const satisfies Record<VolumeMode, MessageDescriptor>;
 
+/** The ways a recording's volume is set, in the order the choice offers them. */
+const VOLUME_MODES = Object.keys(VOLUME_MODE_TEXT) as VolumeMode[];
+
 /** The smallest step of the gain by hand, in dB. */
 const MANUAL_GAIN_STEP_DB = 0.5;
 
@@ -61,11 +64,7 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
         })}
         value={setting.mode}
         onChange={(mode) => changeVolumeSetting({ mode })}
-        options={[
-          { value: "auto", label: i18n._(VOLUME_MODE_TEXT.auto) },
-          { value: "manual", label: i18n._(VOLUME_MODE_TEXT.manual) },
-          { value: "off", label: i18n._(VOLUME_MODE_TEXT.off) },
-        ]}
+        options={VOLUME_MODES.map((mode) => ({ value: mode, label: i18n._(VOLUME_MODE_TEXT[mode]) }))}
       />
       {setting.mode === "manual" && (
         <ManualGainSlider manualGainDb={manualGainDb} onDraft={setDraftGainDb} onRelease={saveDraftGain} />
@@ -178,7 +177,10 @@ function useVolumeChange(sourceId: string, sessionId: string, setting: VolumeSet
     const volumeSetting = getVolumeSettingWith(setting, change);
     sessionChangeMutation.mutate((platform) => platform.setVolumeSetting(sourceId, volumeSetting), {
       // A draft moved on meanwhile stays, to be saved at its own release.
-      onSuccess: () => setDraftGainDb((draft) => (draft === volumeSetting.manualGainDb ? null : draft)),
+      onSuccess: () =>
+        setDraftGainDb((currentDraftGainDb) =>
+          currentDraftGainDb === volumeSetting.manualGainDb ? null : currentDraftGainDb,
+        ),
       onError: (error) => {
         setDraftGainDb(null);
         showErrorToast(error);

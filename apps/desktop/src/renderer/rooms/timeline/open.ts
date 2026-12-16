@@ -5,6 +5,7 @@
  * “Material”.
  */
 import type { SourceView } from "../../../shared/api.ts";
+import { isRecording } from "./anchorPoints.ts";
 import type { TimelineItem } from "./tracks.ts";
 
 /** What a double click does with an item, each with the room it leads to. */
@@ -30,8 +31,7 @@ export interface OpenTarget {
 /** What a double click does with an item; the card at the item says so. */
 export function getOpenAction(item: TimelineItem): OpenAction {
   if (item.kind === "diaryEntry") return "openDiaryEntry";
-  const isSoundOrVideo = item.source.kind === "audio" || item.source.kind === "video";
-  return item.kind === "recording" && isSoundOrVideo ? "transcribeRecording" : "showInMaterial";
+  return item.kind === "recording" && isRecording(item.source) ? "transcribeRecording" : "showInMaterial";
 }
 
 /**

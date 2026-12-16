@@ -6,6 +6,7 @@
 import type { AppliedVolume } from "@feldspur/core/volume";
 import type { SessionView } from "../../../shared/api.ts";
 import { getAppliedVolumeOfSource } from "../../platform/index.ts";
+import { isRecording } from "./anchorPoints.ts";
 
 /** A recording that can sound: an audio or video file with a position on the axis. */
 export interface PlayableRecording {
@@ -36,8 +37,7 @@ const MAX_DRIFT_SECONDS = 0.25;
 /** The session's recordings that can sound: audio and video with a start and an end on the axis. */
 export function getPlayableRecordings(sessionView: Pick<SessionView, "sources">): PlayableRecording[] {
   return sessionView.sources.flatMap((source) => {
-    const isRecording = source.kind === "audio" || source.kind === "video";
-    if (!isRecording || source.startPlainDateTimeMs === null || source.endPlainDateTimeMs === null) return [];
+    if (!isRecording(source) || source.startPlainDateTimeMs === null || source.endPlainDateTimeMs === null) return [];
     const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
     return endPlainDateTimeMs > startPlainDateTimeMs
       ? [
