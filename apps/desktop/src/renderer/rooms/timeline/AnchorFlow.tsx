@@ -123,7 +123,7 @@ function AnchorFlowBody(props: {
   // Nothing follows before the moment was shown in the second pane: where the recording starts is only a guess.
   const anchorOffsetMs = isFromRecording
     ? chosenReferencePoint && getAnchorOffsetMs(deviceClockPoint, chosenReferencePoint)
-    : getAnchorOffsetMsFromObservedTime(deviceClockPoint, observedPlainTimeString);
+    : getAnchorOffsetMsFromObservedTime(deviceClockPoint, sessionView.session.date, observedPlainTimeString);
   usePendingAnchorOnAxis(deviceClockPoint, isFromRecording ? chosenReferencePoint : null, anchorOffsetMs);
   const setAnchor = () => {
     if (isFromRecording && chosenReferencePoint) {

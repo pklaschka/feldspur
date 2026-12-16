@@ -17,6 +17,7 @@ import {
   isPlainDateString,
   isValidPlainDateTime,
   createPlainDateTimeMs,
+  getPlainDateTimeMsNear,
   convertPlainDateTimeMsToEpochMs,
   getNowIso,
   parsePlainDateTimeMs,
@@ -152,5 +153,26 @@ describe("Plain date and time", () => {
 
   it("stamps now as UTC with milliseconds", () => {
     expect(getNowIso()).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+  });
+});
+
+describe("the day of a time without a date", () => {
+  const getPlainDateTimeMsOn = (day: number, hour: number, minute: number) =>
+    createPlainDateTimeMs(2026, 9, day, hour, minute);
+  const at = (plainDateTimeMs: number) => ({
+    fromPlainDateTimeMs: plainDateTimeMs,
+    toPlainDateTimeMs: plainDateTimeMs,
+  });
+
+  it.each`
+    plainTime                   | near                                    | expectedDay | case
+    ${{ hour: 0, minute: 2 }}   | ${at(getPlainDateTimeMsOn(14, 23, 50))} | ${15}       | ${"just after midnight, near the evening"}
+    ${{ hour: 23, minute: 58 }} | ${at(getPlainDateTimeMsOn(15, 0, 10))}  | ${14}       | ${"just before midnight, near the night after"}
+    ${{ hour: 10, minute: 20 }} | ${at(getPlainDateTimeMsOn(12, 10, 19))} | ${14}       | ${"near a point days away, which no neighbouring day touches"}
+    ${{ hour: 0, minute: 30 }}  | ${null}                                 | ${14}       | ${"with nothing to be near"}
+  `("is the day $expectedDay for $case", ({ plainTime, near, expectedDay }) => {
+    expect(getPlainDateTimeMsNear("2026-09-14", plainTime, near)).toBe(
+      getPlainDateTimeMsOn(expectedDay, plainTime.hour, plainTime.minute),
+    );
   });
 });

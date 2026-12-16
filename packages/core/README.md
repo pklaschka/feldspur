@@ -61,6 +61,9 @@ flowchart LR
 - Wo Dateien vor einer Änderung lagen, wird ebenso wenig gespeichert: `History.readBeforeLastStep(read)`
   (`src/db/history.ts`) spielt die Umkehrung des letzten Schritts in einer Transaktion ab, die immer zurückgerollt
   wird, und liest dabei. Daten, Verlauf und Änderungsprotokoll bleiben, wie der Schritt sie ließ.
+- Eine Uhrzeit ohne Datum (von Hand, angesagt, abgelesen) bekommt ihren Tag von `getPlainDateTimeMsNear`: der Tag des
+  Einsatzes oder einer daneben, je nachdem, welcher sie der Stelle (oder den Aufnahmen des Einsatzes) am nächsten
+  bringt. Hauptprozess und Oberfläche nehmen beide diese Regel, damit gezeigte und gespeicherte Abweichung gleich sind.
 - Rechnen über Tage und Uhrzeiten geht über Temporal und die Helfer in `src/time.ts` (`addDays`, `countDaysBetween`,
   `toPlainDateTime`, `toPlainDateTimeMs`), nicht über `86_400_000`.
 - In der Projektdatei und über IPC bleiben es Zahlen; die Spalten tragen dieselbe Skala im Namen.

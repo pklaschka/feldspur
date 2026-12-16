@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
+import { addDays } from "@feldspur/core/time";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   findDeviceClockFiles,
@@ -23,6 +24,7 @@ import { click, closeApps, getToasts, openApp, settleAfter, type } from "./shell
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const getSource = (id: string) => VIEW.sources.find((source) => source.id === id)!;
 const PHOTO = getSource("f9");
+const SESSION_DATE = VIEW.session.date;
 const TRIPOD_VIDEO = getSource("v1");
 const RECORDER_AUDIO = getSource("a1");
 
@@ -131,8 +133,8 @@ describe("points of an anchor set by hand", () => {
     const deviceClockPoint = { source: PHOTO, atMediaMs: 0 };
 
     // Then: a clock in the picture that shows 10:20:47 means the camera runs 1:03 behind
-    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, "10:20:47")).toBe(-63_000);
-    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, "10:19")).toBe(44_000);
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, SESSION_DATE, "10:20:47")).toBe(-63_000);
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, SESSION_DATE, "10:19")).toBe(44_000);
     // And: a time just before midnight is the evening before, not thirteen hours later
     expect(
       getAnchorOffsetMsFromObservedTime(
@@ -145,9 +147,24 @@ describe("points of an anchor set by hand", () => {
           },
           atMediaMs: 0,
         },
+        SESSION_DATE,
         "23:59:44",
       ),
     ).toBe(5 * 60_000);
+  });
+
+  it("measures whole days too when the device's clock is days off, on the day where the photo lies", () => {
+    // Given: the camera's clock showed 10:19:44 two days before the session, but the photo lies on the session's day
+    const deviceClockPoint = {
+      source: { ...PHOTO, deviceClockStartPlainDateTimeMs: addDays(PHOTO.deviceClockStartPlainDateTimeMs!, -2) },
+      atMediaMs: 0,
+    };
+
+    // Then: a clock in the picture that shows 10:20:47 means the camera runs two days and 1:03 behind
+    const observedPlainDateTimeMs = PHOTO.deviceClockStartPlainDateTimeMs! + 63_000;
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, SESSION_DATE, "10:20:47")).toBe(
+      addDays(PHOTO.deviceClockStartPlainDateTimeMs!, -2) - observedPlainDateTimeMs,
+    );
   });
 
   it.each`
@@ -160,7 +177,9 @@ describe("points of an anchor set by hand", () => {
     ${"25:00"}              | ${"no hour of a day"}
     ${"10:60"}              | ${"no minute of an hour"}
   `("says nothing about the clock for “$observedPlainTimeString” ($why)", ({ observedPlainTimeString }) => {
-    expect(getAnchorOffsetMsFromObservedTime({ source: PHOTO, atMediaMs: 0 }, observedPlainTimeString)).toBeNull();
+    expect(
+      getAnchorOffsetMsFromObservedTime({ source: PHOTO, atMediaMs: 0 }, SESSION_DATE, observedPlainTimeString),
+    ).toBeNull();
   });
 
   it("hands a time read in a photo to the main process as read off a clock that sets the device's clock", () => {

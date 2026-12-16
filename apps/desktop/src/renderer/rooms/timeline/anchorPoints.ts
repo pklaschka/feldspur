@@ -4,7 +4,7 @@
  * points are handed to the main process. The time of the moment may also be read or heard in the device's own file
  * (“Uhrzeit ist zu sehen oder zu hören”): then the typed time takes the place of the second point.
  */
-import { addDays, toMilliseconds, toPlainDateTime, toPlainDateTimeMs } from "@feldspur/core/time";
+import { getPlainDateTimeMsNear, toMilliseconds } from "@feldspur/core/time";
 import {
   PRECISION_MS,
   type AnchorInput,
@@ -205,40 +205,44 @@ export const isCompletePlainTimeString = (plainTimeString: string): boolean =>
   COMPLETE_PLAIN_TIME_STRING_PATTERN.test(plainTimeString.trim());
 
 /**
- * The date and time a typed time of day means, on the day that brings it closest to a known point: a time read off
- * shortly after midnight belongs to the next day when the device's clock still showed the evening before.
+ * The time of day a typed text names, as the main process reads it.
  *
  * @param plainTimeString “10:15” or “10:15:30”, as `PlainTimeInput` reports a complete time.
  * @returns `null` for a text that is no complete time of day (half typed, or past 23:59:59).
  */
-function findNearestPlainDateTimeMs(plainTimeString: string, nearPlainDateTimeMs: number): number | null {
+function parseCompletePlainTimeString(plainTimeString: string): Temporal.PlainTimeLike | null {
   const match = COMPLETE_PLAIN_TIME_STRING_PATTERN.exec(plainTimeString.trim());
   if (!match) return null;
   const [hour, minute, second] = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
-  if (hour > 23 || minute > 59 || second > 59) return null;
-  const sameDayPlainDateTimeMs = toPlainDateTimeMs(
-    toPlainDateTime(nearPlainDateTimeMs).withPlainTime({ hour, minute, second }),
-  );
-  const candidatePlainDateTimeMs = [-1, 0, 1].map((days) => addDays(sameDayPlainDateTimeMs, days));
-  return candidatePlainDateTimeMs.reduce((closest, candidate) =>
-    Math.abs(candidate - nearPlainDateTimeMs) < Math.abs(closest - nearPlainDateTimeMs) ? candidate : closest,
-  );
+  return hour > 23 || minute > 59 || second > 59 ? null : { hour, minute, second };
 }
 
 /**
  * How far the device's clock is off if the typed time was to be read or heard at the point: what the clock showed
- * minus the time it was. Positive: the clock runs ahead.
+ * minus the time it was. Positive: the clock runs ahead. The typed time means the day the main process gives it
+ * (`getPlainDateTimeMsNear`, near where the point lies now), so the offset shown is the one that is stored, also when
+ * the device's clock is days off or the file lies by a time of its own.
  *
+ * @param sessionPlainDateString The session's date, “2026-09-14”.
  * @param observedPlainTimeString The time as typed into `PlainTimeInput`.
  * @returns `null` while the text is no complete time of day (empty, half typed, or past 23:59:59).
  */
 export function getAnchorOffsetMsFromObservedTime(
   deviceClockPoint: AnchorPoint,
+  sessionPlainDateString: string,
   observedPlainTimeString: string,
 ): number | null {
-  const deviceClockPlainDateTimeMs = getDeviceClockPlainDateTimeMs(deviceClockPoint);
-  const observedPlainDateTimeMs = findNearestPlainDateTimeMs(observedPlainTimeString, deviceClockPlainDateTimeMs);
-  return observedPlainDateTimeMs === null ? null : deviceClockPlainDateTimeMs - observedPlainDateTimeMs;
+  const observedPlainTime = parseCompletePlainTimeString(observedPlainTimeString);
+  if (!observedPlainTime) return null;
+  const { source, atMediaMs } = deviceClockPoint;
+  // A file with a reading of its device's clock always has a place; the fallback is only for the type.
+  const pointPlainDateTimeMs = source.startPlainDateTimeMs === null ? null : source.startPlainDateTimeMs + atMediaMs;
+  const near =
+    pointPlainDateTimeMs === null
+      ? null
+      : { fromPlainDateTimeMs: pointPlainDateTimeMs, toPlainDateTimeMs: pointPlainDateTimeMs };
+  const observedPlainDateTimeMs = getPlainDateTimeMsNear(sessionPlainDateString, observedPlainTime, near);
+  return getDeviceClockPlainDateTimeMs(deviceClockPoint) - observedPlainDateTimeMs;
 }
 
 /**

@@ -31,6 +31,10 @@ import { createEntry, patchEntry } from "../src/main/diary.ts";
 import { updateSessionDetails } from "../src/main/session.ts";
 import { getSessionView } from "../src/main/view.ts";
 import { addDays } from "@feldspur/core/time";
+import {
+  createObservedTimeEvidenceInput,
+  getAnchorOffsetMsFromObservedTime,
+} from "../src/renderer/rooms/timeline/anchorPoints.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -895,4 +899,67 @@ describe("what the view says about the clock of a position", () => {
       deviceClockStartPlainDateTimeMs: null,
     });
   });
+});
+
+describe("the offset the UI shows while a time is typed for an anchor", () => {
+  /** A camera (not the reference) with one file whose own clock showed `deviceClockPlainDateTimeMs` at its start. */
+  function seedCameraFile(kind: "photo" | "video", deviceClockPlainDateTimeMs: number, ownPlainTimeString: string) {
+    const session = store.addSession({ title: "Nachtmarkt", date: "2026-09-14", place: "", extra: {} });
+    const camera = store.addDevice({ sessionId: session.id, label: "Kamera" });
+    const file = store.addSource({
+      sessionId: session.id,
+      deviceId: camera.id,
+      originalPath: "/x",
+      sizeBytes: 1,
+      metadata: {},
+      kind,
+      fileName: kind === "photo" ? "IMG.jpg" : "C1.MP4",
+      sha256: fakeSha256(7),
+      durationMs: kind === "photo" ? null : 60_000,
+    });
+    store.addEvidence({
+      sourceId: file.id,
+      kind: "metadata",
+      clock: "device",
+      plainDateTimeMs: deviceClockPlainDateTimeMs,
+      uncertaintyMs: 1000,
+      detail: "Metadaten",
+    });
+    // A time typed by hand earlier places the file by itself, away from what its device's clock showed.
+    if (ownPlainTimeString)
+      addTimeEvidence(store, {
+        sourceId: file.id,
+        kind: "manual",
+        plainTimeString: ownPlainTimeString,
+        atMedia: "",
+        precision: "exact",
+        note: "",
+      });
+    return { session, camera, file };
+  }
+
+  const getPlainDateTimeMsOn = (day: number, h: number, m: number, s = 0) => Date.UTC(2026, 8, day, h, m, s);
+
+  it.each`
+    kind       | deviceClockPlainDateTimeMs              | ownPlainTimeString | observedPlainTimeString | case
+    ${"photo"} | ${getPlainDateTimeMsOn(12, 10, 19, 44)} | ${""}              | ${"10:20:47"}           | ${"a clock two days behind"}
+    ${"video"} | ${getPlainDateTimeMsOn(12, 10, 19, 44)} | ${""}              | ${"10:20:47"}           | ${"a recording of a clock two days behind"}
+    ${"photo"} | ${getPlainDateTimeMsOn(14, 23, 50)}     | ${"00:10"}         | ${"23:55"}              | ${"a file placed after midnight by a time of its own"}
+    ${"photo"} | ${getPlainDateTimeMsOn(14, 11, 0)}      | ${"23:30"}         | ${"11:05"}              | ${"a file placed half a day away by a time of its own"}
+  `(
+    "is the one the view shows after setting, for $case",
+    ({ kind, deviceClockPlainDateTimeMs, ownPlainTimeString, observedPlainTimeString }) => {
+      // Given
+      const { session, camera, file } = seedCameraFile(kind, deviceClockPlainDateTimeMs, ownPlainTimeString);
+      const deviceClockPoint = { source: getSourceView(session.id, file.id), atMediaMs: 0 };
+
+      // When: the UI works out the offset while the time is typed, then sets it
+      const shownOffsetMs = getAnchorOffsetMsFromObservedTime(deviceClockPoint, session.date, observedPlainTimeString);
+      addTimeEvidence(store, createObservedTimeEvidenceInput(deviceClockPoint, observedPlainTimeString, "exact", ""));
+
+      // Then: the device's clock is off by exactly that
+      const device = getSessionView(store, session.id).allDevices.find((d) => d.id === camera.id)!;
+      expect(device.offsetMs).toBe(shownOffsetMs);
+    },
+  );
 });

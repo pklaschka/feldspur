@@ -63,6 +63,48 @@ export function addDays(plainDateTimeMs: PlainDateTimeMs, days: number): PlainDa
   return toPlainDateTimeMs(toPlainDateTime(whole).add({ days })) + (plainDateTimeMs - whole);
 }
 
+/** A span on the timeline from one point to another (both included). */
+export interface PlainDateTimeRange {
+  fromPlainDateTimeMs: PlainDateTimeMs;
+  toPlainDateTimeMs: PlainDateTimeMs;
+}
+
+/** This far beyond the edge of the range a time is near, the neighbouring day is still a candidate (issue #152). */
+const NEAR_DAY_MARGIN_MS = toMilliseconds({ hours: 3 });
+
+/**
+ * The day a time of day without a date means: if a session runs past midnight, “00:02” usually means the next day.
+ * Among the day before the session's, the session's and the day after, the one is chosen on which the time is closest
+ * to `near` (the point in a file where the time was read or heard, by its current position, or the span of the
+ * session's recordings). Only days that `near` touches (with a three-hour margin) are candidates; on a tie and
+ * without `near`, the session's day is kept. Main process and UI both take a typed time this way, so the offset the UI
+ * shows while a time is typed is the one that is stored.
+ *
+ * @param sessionPlainDateString The session's date, “2026-09-14”.
+ */
+export function getPlainDateTimeMsNear(
+  sessionPlainDateString: string,
+  plainTime: Temporal.PlainTimeLike,
+  near: PlainDateTimeRange | null,
+): PlainDateTimeMs {
+  const sessionDayPlainDateTimeMs = toPlainDateTimeMs(
+    Temporal.PlainDate.from(sessionPlainDateString).toPlainDateTime(Temporal.PlainTime.from(plainTime)),
+  );
+  if (!near) return sessionDayPlainDateTimeMs;
+  // Calendar days as "2026-09-14" compare in order as text.
+  const firstDay = toPlainDateString(near.fromPlainDateTimeMs - NEAR_DAY_MARGIN_MS);
+  const lastDay = toPlainDateString(near.toPlainDateTimeMs + NEAR_DAY_MARGIN_MS);
+  const measureDistanceMs = (candidatePlainDateTimeMs: PlainDateTimeMs) =>
+    Math.max(near.fromPlainDateTimeMs - candidatePlainDateTimeMs, candidatePlainDateTimeMs - near.toPlainDateTimeMs, 0);
+  let closest = sessionDayPlainDateTimeMs;
+  for (const candidatePlainDateTimeMs of [addDays(closest, -1), addDays(closest, 1)]) {
+    const candidateDay = toPlainDateString(candidatePlainDateTimeMs);
+    if (candidateDay < firstDay || candidateDay > lastDay) continue;
+    if (measureDistanceMs(candidatePlainDateTimeMs) < measureDistanceMs(closest)) closest = candidatePlainDateTimeMs;
+  }
+  return closest;
+}
+
 /**
  * Whole days from one calendar day ("2026-09-14") to another, negative if `to` lies before `from`.
  *
