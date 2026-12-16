@@ -15,16 +15,14 @@ import { TimeEntry } from "./TimeEntry.tsx";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** A file as a choice names it: short label and file name. */
-const toOption = (source: SourceView) => ({ value: source.id, label: source.label, description: source.fileName });
+const toFileChoice = (source: SourceView) => ({ value: source.id, label: source.label, description: source.fileName });
 
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
  * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite” and “Setzt eine Aufnahme fort”. Place it
  * once in the room. Each dialog acts as one undo step and closes; an error stays inside it.
  */
-// long-function: the dialogs of a file listed in one place, each only its texts and its call
 export function FileDialogs(props: { sessionView: SessionView }) {
-  const { t } = useLingui();
   const { sessionView } = props;
   const shownDialog = material.useValue((state) => state.shownFileDialog);
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
@@ -32,13 +30,17 @@ export function FileDialogs(props: { sessionView: SessionView }) {
   const sources = sessionView.sources.filter((candidate) => shownDialog?.sourceIds.includes(candidate.id));
   const source = sources[0];
   const dialogKind = source ? shownDialog?.kind : undefined;
-  const fileLabel = source?.label ?? "";
   const closeDialog = () => {
     sessionChangeMutation.reset();
     material.send({ type: "closeFileDialog" });
   };
-  const changeAndClose = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
-    sessionChangeMutation.mutate(call, { onSuccess: closeDialog });
+  const choiceDialogProps = {
+    source,
+    sessionView,
+    error: sessionChangeMutation.error,
+    onClose: closeDialog,
+    onChange: (sessionChange: SessionChange) => sessionChangeMutation.mutate(sessionChange, { onSuccess: closeDialog }),
+  };
   return (
     <>
       <FileMove
@@ -58,47 +60,79 @@ export function FileDialogs(props: { sessionView: SessionView }) {
         sessionView={sessionView}
         onClose={closeDialog}
       />
-      <ChoiceDialog
-        open={dialogKind === "pageImageDialog"}
-        onClose={closeDialog}
-        title={t({
-          comment: "Heading of the dialog that makes an image a further image of a page",
-          message: "Als weiteres Bild zu einer Seite",
-        })}
-        description={
-          <Trans comment="Joining an image to a page: sentence below the heading; {fileLabel}: the image's short label">
-            {fileLabel} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle.
-          </Trans>
-        }
-        legend={t({ comment: "Joining an image to a page: name of the group of choices", message: "Seite" })}
-        options={source ? getPages(source, sessionView).map(toOption) : []}
-        confirm={<Trans comment="Button that makes the image a further image of the chosen page">Zuordnen</Trans>}
-        missing={<Trans>Wähl das Bild, zu dessen Seite dieses gehört.</Trans>}
-        error={sessionChangeMutation.error}
-        onChoose={(mainId) => source && changeAndClose((platform) => platform.setPartOf(source.id, mainId))}
-      />
-      <ChoiceDialog
-        open={dialogKind === "continuationDialog"}
-        onClose={closeDialog}
-        title={t({
-          comment: "Heading of the dialog that marks a recording as the continuation of another",
-          message: "Setzt eine Aufnahme fort",
-        })}
-        description={
-          <Trans comment="Continuing a recording: sentence below the heading; {fileLabel}: the recording's short label">
-            {fileLabel} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange
-            Aufnahmen.
-          </Trans>
-        }
-        legend={t({ comment: "Continuing a recording: name of the group of choices", message: "Aufnahme davor" })}
-        options={source ? getPredecessors(source, sessionView).map(toOption) : []}
-        confirm={
-          <Trans comment="Button that marks the recording as the continuation of the chosen one">Fortsetzen</Trans>
-        }
-        missing={<Trans>Wähl die Aufnahme, an die diese anschließt.</Trans>}
-        error={sessionChangeMutation.error}
-        onChoose={(prevId) => source && changeAndClose((platform) => platform.setFollows(source.id, prevId))}
-      />
+      <PageImageDialog {...choiceDialogProps} open={dialogKind === "pageImageDialog"} />
+      <ContinuationDialog {...choiceDialogProps} open={dialogKind === "continuationDialog"} />
     </>
+  );
+}
+
+/** The call to the main process that changes the session. */
+type SessionChange = Parameters<ReturnType<typeof useSessionChangeMutation>["mutate"]>[0];
+
+/** What both choice dialogs about a file need. */
+interface FileChoiceDialogProps {
+  open: boolean;
+  /** The file the dialog is about; `undefined` while none is named or the named one is gone. */
+  source: SourceView | undefined;
+  sessionView: SessionView;
+  /** What went wrong with the last change, shown inside the dialog. */
+  error: Error | null;
+  onClose: () => void;
+  /** Makes the change; the dialog closes once it is done. */
+  onChange: (sessionChange: SessionChange) => void;
+}
+
+/** “Als weiteres Bild zu einer Seite”: the image becomes a further image of the chosen page. */
+function PageImageDialog({ source, sessionView, onChange, ...dialogProps }: FileChoiceDialogProps) {
+  const { t } = useLingui();
+  const fileLabel = source?.label ?? "";
+  return (
+    <ChoiceDialog
+      {...dialogProps}
+      title={t({
+        comment: "Heading of the dialog that makes an image a further image of a page",
+        message: "Als weiteres Bild zu einer Seite",
+      })}
+      description={
+        <Trans comment="Joining an image to a page: sentence below the heading; {fileLabel}: the image's short label">
+          {fileLabel} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle.
+        </Trans>
+      }
+      legend={t({ comment: "Joining an image to a page: name of the group of choices", message: "Seite" })}
+      options={source ? getPages(source, sessionView).map(toFileChoice) : []}
+      confirm={<Trans comment="Button that makes the image a further image of the chosen page">Zuordnen</Trans>}
+      missing={<Trans>Wähl das Bild, zu dessen Seite dieses gehört.</Trans>}
+      onChoose={(pageSourceId) => source && onChange((platform) => platform.setPartOf(source.id, pageSourceId))}
+    />
+  );
+}
+
+/** “Setzt eine Aufnahme fort”: the recording begins where the chosen one ends. */
+function ContinuationDialog({ source, sessionView, onChange, ...dialogProps }: FileChoiceDialogProps) {
+  const { t } = useLingui();
+  const fileLabel = source?.label ?? "";
+  return (
+    <ChoiceDialog
+      {...dialogProps}
+      title={t({
+        comment: "Heading of the dialog that marks a recording as the continuation of another",
+        message: "Setzt eine Aufnahme fort",
+      })}
+      description={
+        <Trans comment="Continuing a recording: sentence below the heading; {fileLabel}: the recording's short label">
+          {fileLabel} beginnt dann genau dort, wo die gewählte Aufnahme endet. So teilen Rekorder und Kameras lange
+          Aufnahmen.
+        </Trans>
+      }
+      legend={t({ comment: "Continuing a recording: name of the group of choices", message: "Aufnahme davor" })}
+      options={source ? getPredecessors(source, sessionView).map(toFileChoice) : []}
+      confirm={
+        <Trans comment="Button that marks the recording as the continuation of the chosen one">Fortsetzen</Trans>
+      }
+      missing={<Trans>Wähl die Aufnahme, an die diese anschließt.</Trans>}
+      onChoose={(previousSourceId) =>
+        source && onChange((platform) => platform.setFollows(source.id, previousSourceId))
+      }
+    />
   );
 }
