@@ -48,11 +48,10 @@ Projekt ohne Einsatz.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
 
-**Projekt und Datensatz** (`ProjectSettings.tsx`, Entwurf `projekt`): fünf Teile mit eigener Adresse unter `/project`,
-links in einer Spalte als Navigation wie im Entwurf; die Zeichen des Entwurfs vor den Einträgen fehlen, `ui` hat sie
-nicht (Abweichung)
+**Projekt und Datensatz** (`ProjectSettings.tsx`, Entwurf `projekt`): fünf Teile mit eigener Adresse unter `/project`
 (`/project/dataset`, `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`); `/project`
-allein führt zu den Angaben zum Datensatz.
+allein führt zu den Angaben zum Datensatz. Die Teile stehen wie im Entwurf links in einer Spalte; die Zeichen des
+Entwurfs vor den Einträgen fehlen, weil `ui` sie nicht hat (Abweichung).
 
 - **Forschende** (`Researchers.tsx`, `ResearcherDialog.tsx`, `useResearchers.ts`): wer im Feld war, mit Kürzel, ORCID iD
   und den geführten Geräten. Ein Gerät gibt es je Einsatz neu; gleiche Geräte (Name und Art) fasst der Hauptprozess zu
