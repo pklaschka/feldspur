@@ -18,7 +18,7 @@ import { formatBytes, formatDateTime } from "../i18n/index.ts";
 import { getBackupsQuery, usePlatform } from "../platform/index.ts";
 import { Badge, Button, Icon, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
 import { BackupCopy } from "./BackupCopy.tsx";
-import { BackupLatestChangesSentence } from "./BackupLatestChanges.tsx";
+import { BackupLatestChangesSentence } from "./BackupLatestChangesSentence.tsx";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./Backups.module.css";
 

@@ -44,8 +44,12 @@ const ALL_SESSIONS = "all";
 export function ChangeLogFilter(props: { search: ChangeLogSearch; sessions: readonly ProjectSession[] }) {
   const { i18n, t } = useLingui();
   const navigate = useNavigate();
-  const setSearch = (next: ChangeLogSearch) =>
-    void navigate({ to: "/project/log", search: getChangeLogSearch({ ...props.search, ...next }), replace: true });
+  const setSearch = (searchChange: ChangeLogSearch) =>
+    void navigate({
+      to: "/project/log",
+      search: getChangeLogSearch({ ...props.search, ...searchChange }),
+      replace: true,
+    });
   return (
     <search className={styles.changeLogFilter}>
       <FilterChips

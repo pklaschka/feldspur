@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../../shared/steps.ts";
-import type { DeviceView, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import {
@@ -107,7 +107,7 @@ interface AnchorChange {
 function AnchorFlowBody(props: {
   sessionView: SessionView;
   device: DeviceView;
-  files: readonly SessionView["sources"][number][];
+  files: readonly SourceView[];
   deviceClockPoint: AnchorPoint;
   onDeviceClockPointChange: (deviceClockPoint: AnchorPoint) => void;
   note: string;

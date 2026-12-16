@@ -13,11 +13,11 @@ import styles from "./NewSessionFields.module.css";
 function getNamingPatch(form: HTMLFormElement, session: ProjectSession): SessionPatch {
   const fields = new FormData(form);
   const title = String(fields.get("title") ?? "").trim();
-  const date = String(fields.get("date") ?? "");
+  const plainDateString = String(fields.get("date") ?? "");
   const place = String(fields.get("place") ?? "").trim();
   return {
     ...(title && title !== session.title ? { title } : undefined),
-    ...(date && date !== session.date ? { date } : undefined),
+    ...(plainDateString && plainDateString !== session.date ? { date: plainDateString } : undefined),
     ...(place !== session.place ? { place } : undefined),
   };
 }

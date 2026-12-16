@@ -95,7 +95,7 @@ function BackupCopyForm(props: { backup: ListedBackup; headingId: string; when: 
     onSuccess: (chosenPath) => chosenPath && setCopyPath(chosenPath),
   });
   const when = props.when;
-  const failed = openCopyMutation.error ?? chooseMutation.error;
+  const shownError = openCopyMutation.error ?? chooseMutation.error;
   return (
     <>
       <h2 id={props.headingId} className={styles.heading}>
@@ -115,7 +115,7 @@ function BackupCopyForm(props: { backup: ListedBackup; headingId: string; when: 
       >
         <TextInput readOnly value={copyPath} />
       </Field>
-      {failed && <ErrorNote error={failed} />}
+      {shownError && <ErrorNote error={shownError} />}
       <div className={styles.actions}>
         <Button size="sm" disabled={chooseMutation.isPending} onClick={() => chooseMutation.mutate()}>
           <Trans comment="Backups: button that asks with the system's save dialog where the copy goes">
