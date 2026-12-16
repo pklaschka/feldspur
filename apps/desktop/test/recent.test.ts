@@ -25,6 +25,21 @@ afterEach(() => {
 });
 
 const addSession = (title: string) => store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
+/** A made-up video of the session, labelled “V-01”. */
+const addVideo = (sessionId: string) => {
+  const device = store.addDevice({ sessionId, label: "Kamera" });
+  return store.addSource({
+    sessionId,
+    deviceId: device.id,
+    originalPath: "/x/C0001.MP4",
+    sizeBytes: 1,
+    metadata: {},
+    kind: "video",
+    fileName: "C0001.MP4",
+    sha256: "1".padStart(64, "0"),
+    durationMs: 60_000,
+  });
+};
 const getLastPlace = () => getRecentProjects().find((entry) => entry.path === store.path)?.lastPlace;
 
 describe("where work stopped", () => {
@@ -48,6 +63,21 @@ describe("where work stopped", () => {
     };
     expect(recent[0]?.lastPlace).toEqual(expected);
     expect(getLastPlace()).toEqual(expected);
+  });
+
+  it("keeps the file open in a room with its short label, and leaves out a file that is not in the session", () => {
+    // Given
+    const session = addSession("Wochenmarkt");
+    const video = addVideo(session.id);
+    // When
+    rememberLastPlace(store, { kind: "session", sessionId: session.id, room: "transcription", sourceId: video.id });
+    // Then
+    expect(getLastPlace()).toEqual(expect.objectContaining({ sourceId: video.id, sourceLabel: video.label }));
+    // When: a file that is gone
+    rememberLastPlace(store, { kind: "session", sessionId: session.id, room: "transcription", sourceId: "gone" });
+    // Then: the room stays, without a file
+    expect(getLastPlace()).toEqual(expect.not.objectContaining({ sourceLabel: expect.anything() }));
+    expect(getLastPlace()).toEqual(expect.objectContaining({ room: "transcription" }));
   });
 
   it.each`
@@ -76,13 +106,22 @@ describe("where work stopped", () => {
     expect(getLastPlace()).toBeNull();
   });
 
-  it("goes with the entry, and a list from an older version reads without places", () => {
+  it("goes with the entry when the entry is taken off the list", () => {
+    // Given
     rememberLastPlace(store, { kind: "project", part: "log" });
-    expect(forgetProject(store.path)).toEqual([]);
+    // When
+    const recent = forgetProject(store.path);
+    // Then
+    expect(recent).toEqual([]);
+  });
+
+  it("reads a list from an older version without places", () => {
+    // Given
     writeFileSync(
       join(userData, "zuletzt-geoeffnet.json"),
       JSON.stringify([{ path: "/a.feldspur", name: "A", openedAt: "" }]),
     );
+    // When: the list is read, then the entry has no place
     expect(getRecentProjects()).toEqual([expect.objectContaining({ path: "/a.feldspur", lastPlace: null })]);
   });
 });

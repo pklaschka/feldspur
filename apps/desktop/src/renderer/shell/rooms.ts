@@ -18,6 +18,11 @@ export interface RoomEntry {
   label: MessageDescriptor;
   /** Text of the button in the room before, which leads on to this one; the first room has none. */
   onward?: MessageDescriptor;
+  /**
+   * The room as the place where work stopped, with the one file it works on (“Transkription von {fileLabel}”); only a
+   * room that works on one file at a time has it, and only such a room keeps the file in the place (`place.ts`).
+   */
+  labelWithFile?: MessageDescriptor;
   /** Half a sentence on what happens in the room; the outlook of an empty project lists the five. */
   what: MessageDescriptor;
   Component: ComponentType<{ sessionId: string }>;
@@ -49,6 +54,11 @@ export const ROOMS = [
     id: "transcription",
     label: msg`Transkription`,
     onward: msg({ comment: "Button in the header: leads on to the next room", message: "Weiter zur Transkription" }),
+    labelWithFile: msg({
+      comment:
+        "Start page, where work stopped: the room “Transkription” with the file being transcribed; {fileLabel}: its short label, like V-02",
+      message: "Transkription von {fileLabel}",
+    }),
     what: msg({ comment: "Half a sentence after a room's name on what happens there", message: "Aufnahmen abtippen" }),
     Component: TranscriptionRoom,
   },
@@ -86,9 +96,18 @@ export function findRoom(id: string): RoomEntry | undefined {
   return ROOMS.find((room) => room.id === id);
 }
 
-/** The name of a room on its tab, such as “Zeitachse”, untranslated; `undefined` for an id that names no room. */
-export function findRoomLabel(roomId: string): MessageDescriptor | undefined {
-  return findRoom(roomId)?.label;
+/**
+ * The name of a room as a place where work stopped, untranslated: its name on the tab (“Zeitachse”), or with the file
+ * open in it (“Transkription von V-02”) where the room has a wording for that.
+ *
+ * @param sourceLabel Short label of the file open in the room (“V-02”); `undefined` if the place names none.
+ * @returns `undefined` for an id that names no room.
+ */
+export function findRoomPlaceLabel(roomId: string, sourceLabel: string | undefined): MessageDescriptor | undefined {
+  const room = findRoom(roomId);
+  if (!room) return undefined;
+  if (!room.labelWithFile || sourceLabel === undefined) return room.label;
+  return { ...room.labelWithFile, values: { fileLabel: sourceLabel } };
 }
 
 /** The room that follows `id` in the order of work; `undefined` after the last one and for unknown ids. */

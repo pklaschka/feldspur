@@ -1,6 +1,6 @@
 /**
  * Where work stopped in a recent project, as the start page writes it below the project's name (design screen
- * `start`): “zuletzt: 14.09. Wochenmarkt · Zeitachse”.
+ * `start`): “zuletzt: 14.09. Wochenmarkt · Transkription von V-02”.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
@@ -9,16 +9,21 @@ import { formatDay } from "../i18n/index.ts";
 import { findProjectPartLabel } from "./ProjectSettings.tsx";
 
 /**
+ * The name of a room as a place where work stopped, untranslated: “Zeitachse”, or “Transkription von V-02” with the
+ * short label of the file open in it; `undefined` for a room this version does not know. The rooms belong to the
+ * shell, which passes this in.
+ */
+export type FindRoomPlaceLabel = (roomId: string, sourceLabel: string | undefined) => MessageDescriptor | undefined;
+
+/**
  * The sentence “zuletzt: …” for the place where work stopped: the overview, a part of “Projekt und Datensatz”, or a
- * session with its day and name and the room. The place comes as values from the main process
+ * session with its day and name and the room, with the file open there if the room works on one (“zuletzt: 14.09.
+ * Wochenmarkt · Transkription von V-02”). The place comes as values from the main process
  * (`RecentProject.lastPlace`); a room or part this version does not know is left out.
  *
- * @param props.findRoomLabel The name of a room by its id (the rooms belong to the shell).
+ * @param props.findRoomPlaceLabel The name of a room as a place, by its id and the label of its file.
  */
-export function LastPlaceSentence(props: {
-  lastPlace: LastPlace;
-  findRoomLabel: (roomId: string) => MessageDescriptor | undefined;
-}) {
+export function LastPlaceSentence(props: { lastPlace: LastPlace; findRoomPlaceLabel: FindRoomPlaceLabel }) {
   const { i18n, t } = useLingui();
   const { lastPlace } = props;
   if (lastPlace.kind === "overview")
@@ -39,12 +44,12 @@ export function LastPlaceSentence(props: {
   }
   const day = formatDay(lastPlace.sessionPlainDateString, i18n.locale);
   const { sessionTitle } = lastPlace;
-  const roomLabel = props.findRoomLabel(lastPlace.room);
+  const roomLabel = props.findRoomPlaceLabel(lastPlace.room, lastPlace.sourceLabel);
   const roomName = roomLabel ? i18n._(roomLabel) : "";
   return roomName
     ? t({
         comment:
-          "Recent projects: work last stopped in a session; {day}: its day like 14.09.; {roomName}: such as “Zeitachse”",
+          "Recent projects: work last stopped in a session; {day}: its day like 14.09.; {roomName}: the room, such as “Zeitachse” or “Transkription von V-02”",
         message: `zuletzt: ${day} ${sessionTitle} · ${roomName}`,
       })
     : t({

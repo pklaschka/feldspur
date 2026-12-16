@@ -4857,6 +4857,11 @@ msgstr "Transkript importieren"
 msgid "Transkription"
 msgstr "Transkription"
 
+#. Start page, where work stopped: the room “Transkription” with the file being transcribed; {fileLabel}: its short label, like V-02
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Transkription von {fileLabel}"
+msgstr "Transkription von {fileLabel}"
+
 #. Name of the list of search results
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Treffer"
@@ -5654,7 +5659,7 @@ msgstr "Zuletzt vollständig geprüft: <0>{checkedAtText}</0>"
 msgid "zuletzt: {day} {sessionTitle}"
 msgstr "zuletzt: {day} {sessionTitle}"
 
-#. Recent projects: work last stopped in a session; {day}: its day like 14.09.; {roomName}: such as “Zeitachse”
+#. Recent projects: work last stopped in a session; {day}: its day like 14.09.; {roomName}: the room, such as “Zeitachse” or “Transkription von V-02”
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
 msgid "zuletzt: {day} {sessionTitle} · {roomName}"
 msgstr "zuletzt: {day} {sessionTitle} · {roomName}"

@@ -11,7 +11,8 @@ dem Fehler des letzten Versuchs.
 **Start** (`Start.tsx`, `Recent.tsx`): wofür Feldspur da ist, die zwei Wege hinein und „Zuletzt geöffnet“. Ein Eintrag
 lässt sich aus der Liste nehmen (die Datei bleibt, der Fokus geht zum Nachbarn, die Ansage sagt es); ein Projekt,
 dessen Datei fehlt, bleibt stehen und sagt das. Unter dem Namen steht, wo die Arbeit stehen blieb („zuletzt: 14.09.
-Wochenmarkt · Zeitachse“, `LastPlaceSentence.tsx`), aus Werten des Hauptprozesses. Scheitert das Öffnen, steht der Grund auf der Seite, darunter der
+Wochenmarkt · Transkription von V-02“, `LastPlaceSentence.tsx`), aus Werten des Hauptprozesses: Raum, Name und Tag
+des Einsatzes und, wo ein Raum an einer Datei arbeitet, ihr Kürzel. Scheitert das Öffnen, steht der Grund auf der Seite, darunter der
 Ausweg „Sicherung als Kopie öffnen…“. Die Befehle hängt an, wer Ergebnis und Fehler zeigt: ohne Projekt die
 Startseite, mit Projekt das Projektmenü der Leiste (`shell/ProjectMenu.tsx`).
 

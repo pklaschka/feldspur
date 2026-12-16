@@ -51,7 +51,10 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 - **Ein Kopf je Seite trägt die `h1`.** Was im Hauptbereich steht, beginnt bei `h2`.
 - **Der Ort je Projekt liegt im Hauptprozess** (`useReportedPlace.ts`, `main/recent.ts`): Der Rahmen meldet jeden neuen
   Ort als Werte (`rememberPlace`), wenn eine Navigation angekommen ist, nicht bei jedem Zeichnen; der Hauptprozess
-  behält ihn mit Name und Tag des Einsatzes am Eintrag in „Zuletzt geöffnet“. `/` führt mit offenem Projekt dorthin
+  behält ihn mit Name und Tag des Einsatzes am Eintrag in „Zuletzt geöffnet“. Zum Ort gehört nur, was in der Adresse
+  steht: Ein Raum, der an einer Datei arbeitet (`labelWithFile` in `rooms.ts`, heute die Transkription), behält sie
+  (`?source=`), der Hauptprozess legt ihr Kürzel dazu („Transkription von V-02“). Die Aufgabe der Zeitachse („Uhren“)
+  steht noch nicht in der Adresse und fehlt deshalb im Satz. `/` führt mit offenem Projekt dorthin
   zurück (`getStartPlace`), sonst zur Übersicht; die Startseite schreibt daraus „zuletzt: …“.
 - **Projektwechsel:** `setProject` leert den Zwischenspeicher des alten Projekts, der Rahmen geht über `/` zum Ort des
   neuen. Bis dahin steht die Leiste allein.

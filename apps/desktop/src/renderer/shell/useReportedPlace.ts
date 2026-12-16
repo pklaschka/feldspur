@@ -7,7 +7,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { PlaceInProject, ProjectInfo } from "../../shared/api.ts";
 import { getRecentProjectsQuery, usePlatform } from "../platform/index.ts";
-import { placeOf, toPlaceInProject } from "./place.ts";
+import { findPlace, toPlaceInProject } from "./place.ts";
 
 /**
  * Reports every new place in the open project to the main process. Once, in the frame of the open project.
@@ -24,14 +24,16 @@ export function useReportedPlace(project: ProjectInfo): void {
     onSuccess: (recentProjects) => client.setQueryData(getRecentProjectsQuery(platform).queryKey, recentProjects),
   });
   useEffect(() => {
-    let reportedPathname = "";
+    let reportedPlaceKey = "";
     return router.subscribe("onResolved", (event) => {
-      const { pathname } = event.toLocation;
-      const place = placeOf(pathname, project);
+      const place = findPlace(event.toLocation, project);
+      if (!place) return;
+      const placeInProject = toPlaceInProject(place);
       // Only a new place: the address also changes with a filter or a mark inside the same place.
-      if (!place || pathname === reportedPathname) return;
-      reportedPathname = pathname;
-      reportPlace(toPlaceInProject(place));
+      const placeKey = JSON.stringify(placeInProject);
+      if (placeKey === reportedPlaceKey) return;
+      reportedPlaceKey = placeKey;
+      reportPlace(placeInProject);
     });
   }, [router, project, reportPlace]);
 }
