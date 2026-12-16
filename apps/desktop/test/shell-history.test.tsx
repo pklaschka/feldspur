@@ -32,7 +32,7 @@ const createHistoryResult = (label: string | null, more: Partial<HistoryResult> 
 const getButton = (host: Element, name: string) =>
   host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
 const getToastButton = (name: string) =>
-  [...document.querySelectorAll<HTMLElement>("[data-toast] button")].find((b) => b.textContent === name);
+  [...document.querySelectorAll<HTMLElement>("[data-toast] button")].find((button) => button.textContent === name);
 const openShell = (at: string, calls: Partial<Platform>) => openApp(at, project, calls);
 
 describe("undo and redo in the header", () => {
@@ -145,7 +145,9 @@ describe("message after a step that replaces asking beforehand", () => {
     });
     now = after;
     await click(
-      [...host.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.startsWith("Projekt öffnen…")),
+      [...host.querySelectorAll('[role="menuitem"]')].find((menuItem) =>
+        menuItem.textContent.startsWith("Projekt öffnen…"),
+      ),
     );
     return { host, undo };
   }

@@ -14,11 +14,11 @@ import { ALL_COMMANDS, EDIT_COMMANDS, ROOM_COMMANDS } from "../src/renderer/shel
 
 /** Physical keys of the four rows, in the order of the characters in `LAYOUTS`. */
 const CODES = [
-  ..."1234567890".split("").map((d) => `Digit${d}`),
-  ..."QWERTYUIOP".split("").map((k) => `Key${k}`),
-  ..."ASDFGHJKL".split("").map((k) => `Key${k}`),
+  ..."1234567890".split("").map((digit) => `Digit${digit}`),
+  ..."QWERTYUIOP".split("").map((letter) => `Key${letter}`),
+  ..."ASDFGHJKL".split("").map((letter) => `Key${letter}`),
   "Semicolon",
-  ..."ZXCVBNM".split("").map((k) => `Key${k}`),
+  ..."ZXCVBNM".split("").map((letter) => `Key${letter}`),
   "Comma",
   "Period",
   "Slash",
@@ -128,7 +128,7 @@ describe("undo and redo are on the letter Z", () => {
     ${"German"}  | ${"KeyY"} | ${true}  | ${EDIT_COMMANDS.redo.id}
     ${"Russian"} | ${"KeyZ"} | ${false} | ${EDIT_COMMANDS.undo.id}
   `("$layout, key $key (shift: $shift): $command", ({ layout, key, shift, command }) => {
-    expect(press(layout, "windows", { code: key, mod: true, shift: shift, alt: false }, fired)).toEqual([command]);
+    expect(press(layout, "windows", { code: key, mod: true, shift, alt: false }, fired)).toEqual([command]);
   });
 
   it("opens the first room on AZERTY with the digit key, even though “&” is there without Shift", () => {

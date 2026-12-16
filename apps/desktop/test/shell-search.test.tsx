@@ -18,7 +18,7 @@ const WORDS = {
   untyped: "(noch nicht abgetippt)",
   done: "erledigt",
   diary: "Tagebuch",
-  episode: (n: number) => `Episode ${n}`,
+  episode: (episodeNumber: number) => `Episode ${episodeNumber}`,
 };
 
 // Made-up example, no research data.
@@ -109,7 +109,7 @@ describe("what a search finds", () => {
 
   it("finds transcript and diary regardless of case, and names where each hit points", () => {
     const { hits } = search(items, "brunnen", 60);
-    expect(hits.map((x) => [x.kind, x.label])).toEqual([
+    expect(hits.map((hit) => [hit.kind, hit.label])).toEqual([
       ["line", "A-01"],
       ["diary", "T-01 · 2"],
     ]);
@@ -132,9 +132,9 @@ describe("what a search finds", () => {
 
   it("finds by time of day and by file name", () => {
     // The diary stands at the time it was noted.
-    expect(search(items, "10:30", 60).hits.map((x) => x.kind)).toContain("diary");
-    expect(search(items, "10:15", 60).hits.map((x) => x.kind)).not.toContain("diary");
-    expect(search(items, "marktplatz", 60).hits.map((x) => x.kind)).toEqual(["source"]);
+    expect(search(items, "10:30", 60).hits.map((hit) => hit.kind)).toContain("diary");
+    expect(search(items, "10:15", 60).hits.map((hit) => hit.kind)).not.toContain("diary");
+    expect(search(items, "marktplatz", 60).hits.map((hit) => hit.kind)).toEqual(["source"]);
   });
 
   it.each`
@@ -161,7 +161,7 @@ describe("what a search finds", () => {
   });
 
   it("finds an episode by any minute it runs through, and a time of day written in a text", () => {
-    expect(search(items, "10:15", 60).hits.map((x) => x.kind)).toEqual(["episode"]);
+    expect(search(items, "10:15", 60).hits.map((hit) => hit.kind)).toEqual(["episode"]);
     expect(search(indexLines("Treffpunkt um 23:59 am Tor"), "23:59", 60).total).toBe(1);
   });
 
@@ -178,7 +178,7 @@ describe("what a search finds", () => {
   });
 
   it("counts all hits, even if only the first are returned", () => {
-    const many = indexLines(...Array.from({ length: 5 }, (_, i) => `Eintrag ${i}`));
+    const many = indexLines(...Array.from({ length: 5 }, (_, index) => `Eintrag ${index}`));
     expect(search(many, "eintrag", 3)).toMatchObject({ total: 5, hits: { length: 3 } });
   });
 
@@ -195,7 +195,7 @@ describe("what a search finds", () => {
       3,
     );
     expect(found.total).toBe(4);
-    expect(found.groups.map((g) => [g.sessionId, g.hits.length, g.total])).toEqual([
+    expect(found.groups.map((group) => [group.sessionId, group.hits.length, group.total])).toEqual([
       ["s1", 2, 2],
       ["s4", 1, 2],
     ]);
@@ -258,14 +258,14 @@ describe("search dialog", () => {
       "Dieser Einsatz",
     );
     await act(async () => dialog.close());
-    await click([...host.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Suchen")));
+    await click([...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Suchen")));
     expect(dialog.open).toBe(true);
   });
 
   it("lists the hits of the open session and says how many there are", async () => {
     const { dialog, field, type, options } = await openSearch("/session/s2/material");
     await type("brunnen");
-    expect(options().map((o) => o.textContent)).toEqual([
+    expect(options().map((option) => option.textContent)).toEqual([
       "A-0110:00:05S1Wir treffen uns am Brunnen.",
       "T-01 · 210:30:00Gespräch über Brunnenfest",
     ]);
@@ -280,10 +280,9 @@ describe("search dialog", () => {
     const { dialog, type, options } = await openSearch("/session/s2/material");
     await click(dialog.querySelectorAll("input[type=radio]")[1]);
     await type("brunnen");
-    expect([...dialog.querySelectorAll('[role="group"]')].map((g) => g.firstElementChild?.textContent)).toEqual([
-      "14.09.2026 Markt, zweiter Tag2 Treffer",
-      "07.09.2026 Markt, erster Tag2 Treffer",
-    ]);
+    expect([...dialog.querySelectorAll('[role="group"]')].map((group) => group.firstElementChild?.textContent)).toEqual(
+      ["14.09.2026 Markt, zweiter Tag2 Treffer", "07.09.2026 Markt, erster Tag2 Treffer"],
+    );
     expect(options()).toHaveLength(4);
   });
 
@@ -293,7 +292,9 @@ describe("search dialog", () => {
     expect(here!.disabled).toBe(true);
     expect(all!.checked).toBe(true);
     expect(
-      [...host.querySelectorAll("button")].some((b) => b.textContent?.startsWith("In allen Einsätzen suchen")),
+      [...host.querySelectorAll("button")].some((button) =>
+        button.textContent?.startsWith("In allen Einsätzen suchen"),
+      ),
     ).toBe(true);
   });
 

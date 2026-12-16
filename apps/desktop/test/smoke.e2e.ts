@@ -27,8 +27,8 @@ let failed = false;
 let sessionId = "";
 const page = await app.firstWindow();
 const logs: string[] = [];
-page.on("console", (m) => m.type() === "error" && logs.push(m.text()));
-page.on("pageerror", (e) => logs.push(String(e)));
+page.on("console", (message) => message.type() === "error" && logs.push(message.text()));
+page.on("pageerror", (error) => logs.push(String(error)));
 try {
   await page.setViewportSize({ width: 1280, height: 800 });
 

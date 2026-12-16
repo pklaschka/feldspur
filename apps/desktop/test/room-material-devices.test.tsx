@@ -188,7 +188,11 @@ describe("the dialogs of a device", () => {
   it("asks only a device with UTC timestamps how to read them", async () => {
     const plain = {
       ...sessionView,
-      allDevices: sessionView.allDevices.map((d) => ({ ...d, hasUtcStamps: false, detectedStampMeaning: null })),
+      allDevices: sessionView.allDevices.map((device) => ({
+        ...device,
+        hasUtcStamps: false,
+        detectedStampMeaning: null,
+      })),
     };
     await openRoom({ getSession: async () => plain });
     await choose("Zeitzone der Geräteuhr");
@@ -258,7 +262,9 @@ describe("a clock that stood on a wrong day", () => {
     const setDeviceDateShift = vi.fn(async (_id: string, _days: number) => sessionView);
     const corrected = {
       ...sessionView,
-      allDevices: sessionView.allDevices.map((d) => (d.id === "phone" ? { ...d, dateShiftDays: 3 } : d)),
+      allDevices: sessionView.allDevices.map((device) =>
+        device.id === "phone" ? { ...device, dateShiftDays: 3 } : device,
+      ),
     };
     await openRoom({ getSession: async () => corrected, setDeviceDateShift });
     await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));
@@ -270,7 +276,9 @@ describe("a clock that stood on a wrong day", () => {
     expect(getDateField().value).toBe("2026-09-14");
     // When
     await click(
-      [...getOpenDialog().querySelectorAll("form button")].find((b) => b.textContent.startsWith("Wieder das Datum")),
+      [...getOpenDialog().querySelectorAll("form button")].find((button) =>
+        button.textContent.startsWith("Wieder das Datum"),
+      ),
     );
     await submit();
     await settle();
@@ -309,7 +317,7 @@ describe("entries that act at once", () => {
   it("says so when re-reading found nothing new, and names originals it could not find", async () => {
     // Given: nothing differs
     const rereadDevice = vi.fn(async (_id: string) => ({
-      sessionView: sessionView,
+      sessionView,
       changed: 0,
       missing: [] as string[],
     }));
@@ -318,7 +326,7 @@ describe("entries that act at once", () => {
     await settle();
     expect(getToasts().at(-1)).toContain("Die Zeitbelege stimmen schon mit den Dateien überein.");
     // When: two originals are missing
-    rereadDevice.mockResolvedValueOnce({ sessionView: sessionView, changed: 1, missing: ["V-03", "F-001"] });
+    rereadDevice.mockResolvedValueOnce({ sessionView, changed: 1, missing: ["V-03", "F-001"] });
     await choose("Zeitbelege neu lesen");
     await settle();
     // Then

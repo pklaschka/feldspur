@@ -169,7 +169,7 @@ describe("moveSourcesToSession", () => {
         .map((source) => source.fileName)
         .toSorted(),
     ).toEqual(["S1.jpg", "S1b.jpg"]);
-    expect(store.listDiaryEntries(toSessionId).map((e) => e.id)).toEqual([entry.id]);
+    expect(store.listDiaryEntries(toSessionId).map((diaryEntry) => diaryEntry.id)).toEqual([entry.id]);
     expect(store.listDiaryEntries(session.id)).toEqual([]);
   });
 

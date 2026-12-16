@@ -6,7 +6,7 @@ import type { SourceView } from "../src/shared/api.ts";
 
 const getPlainDateTimeMsAt = (plainTimeString: string) =>
   toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(plainTimeString));
-const createSourceView = (p: Partial<SourceView>) =>
+const createSourceView = (patch: Partial<SourceView>) =>
   ({
     id: "x",
     kind: "video",
@@ -14,7 +14,7 @@ const createSourceView = (p: Partial<SourceView>) =>
     startPlainDateTimeMs: null,
     endPlainDateTimeMs: null,
     durationMs: null,
-    ...p,
+    ...patch,
   }) as SourceView;
 
 describe("message after collecting", () => {

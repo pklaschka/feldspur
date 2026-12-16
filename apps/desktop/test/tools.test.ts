@@ -10,7 +10,7 @@ describe("resolveToolPaths", () => {
   const resourcesDir = join("/app", "resources");
   it("takes the bundled programs if they exist", () => {
     const has = new Set([join(resourcesDir, "bin", "ffmpeg.exe"), join(resourcesDir, "bin", "ffprobe.exe")]);
-    expect(resolveToolPaths({}, resourcesDir, ".exe", (p) => has.has(p))).toEqual({
+    expect(resolveToolPaths({}, resourcesDir, ".exe", (path) => has.has(path))).toEqual({
       ffmpeg: join(resourcesDir, "bin", "ffmpeg.exe"),
       ffprobe: join(resourcesDir, "bin", "ffprobe.exe"),
     });

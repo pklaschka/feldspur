@@ -60,7 +60,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     expect(result).toEqual({ cancelled: true });
     // Then: the old state no longer holds (half-written files may lie there), and there is no video
     expect(store.getExportRecord(sessionId)).toBeNull();
-    expect(readdirSync(join(out, readdirSync(out)[0]!)).some((f) => f.endsWith(".mp4"))).toBe(false);
+    expect(readdirSync(join(out, readdirSync(out)[0]!)).some((fileName) => fileName.endsWith(".mp4"))).toBe(false);
     expect(exportRunning()).toBe(false);
   });
 
@@ -93,7 +93,9 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     await runExport(store, wc, sessionId, join(dir, "wach"), { video: false });
     // Then: the computer stays awake at every step and the window unthrottled; afterwards both are released
     expect(seen.length).toBeGreaterThan(0);
-    expect(seen.every((x) => x.types.join() === "prevent-app-suspension" && !x.throttling)).toBe(true);
+    expect(seen.every((blocker) => blocker.types.join() === "prevent-app-suspension" && !blocker.throttling)).toBe(
+      true,
+    );
     expect(power.blocker.active.size).toBe(0);
     expect(wc.getBackgroundThrottling()).toBe(true);
   });
@@ -135,7 +137,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // When: the .docx is not writable (as if open in Word; as a folder, so that it also fails as root)
     const docx = join(
       lastExport!.dir,
-      lastExport!.files.find((f) => f.endsWith(".docx"))!,
+      lastExport!.files.find((file) => file.endsWith(".docx"))!,
     );
     rmSync(docx);
     mkdirSync(docx);
@@ -146,7 +148,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       existsSync(
         join(
           lastExport!.dir,
-          lastExport!.files.find((f) => f.endsWith(".xlsx"))!,
+          lastExport!.files.find((file) => file.endsWith(".xlsx"))!,
         ),
       ),
     ).toBe(true);

@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 const addSession = (title: string) => store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
-const getAutomaticBackups = () => getBackups(store.path).filter((b) => b.kind === "automatic");
+const getAutomaticBackups = () => getBackups(store.path).filter((backup) => backup.kind === "automatic");
 
 describe("Automatic backup", () => {
   it("does not back up a newly created project right on opening", () => {
@@ -83,15 +83,15 @@ describe("Automatic backup", () => {
     auto.detach();
     const [last] = getAutomaticBackups();
     const reopenedBackup = ProjectStore.open(last!.path);
-    expect(reopenedBackup.listSessions().map((s) => s.title)).toEqual(["Zum Schluss"]);
+    expect(reopenedBackup.listSessions().map((session) => session.title)).toEqual(["Zum Schluss"]);
     reopenedBackup.close();
   });
 
   it("keeps only the last ten", () => {
     auto.attach(store, { fresh: true });
     // When: backing up twelve times, then ten remain
-    for (let i = 0; i < 12; i++) {
-      addSession(`S${i}`);
+    for (let index = 0; index < 12; index++) {
+      addSession(`S${index}`);
       now += AUTO_BACKUP_INTERVAL_MS;
       auto.tick();
     }

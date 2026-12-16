@@ -13,7 +13,7 @@ import type { ProjectInfo, ProjectOverview, SessionView } from "../src/shared/ap
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** Lets router, queries and effects come to rest. */
-export const settle = () => new Promise((r) => setTimeout(r, 50));
+export const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 /** What the main process answers unless a test says otherwise. */
 const REPLIES: Partial<Platform> = {

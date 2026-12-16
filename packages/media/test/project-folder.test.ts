@@ -11,7 +11,7 @@ import {
 } from "../src/project-folder.ts";
 import { createProjectRoCrateJson } from "../src/ro-crate.ts";
 
-/** Invented session in the project folder; `n` distinguishes day, title and montage ID. */
+/** Invented session in the project folder; `dayNumber` distinguishes day, title and montage ID. */
 const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> = {}): ProjectFolderSession => ({
   folder: `Feldtag_2026-09-1${3 + dayNumber}_Markt ${dayNumber}`,
   numbers: {

@@ -30,7 +30,7 @@ const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
 describe("the list of researchers", () => {
   it("has a tab of its own after the dataset details", async () => {
     await openPage();
-    const tabs = [...getMain().querySelectorAll("nav a")].map((a) => a.textContent);
+    const tabs = [...getMain().querySelectorAll("nav a")].map((link) => link.textContent);
     expect(tabs.slice(0, 2)).toEqual(["Angaben zum Datensatz", "Forschende"]);
     expect(getMain().querySelector('nav a[aria-current="page"]')?.textContent).toBe("Forschende");
   });

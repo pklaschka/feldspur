@@ -35,10 +35,13 @@ const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp("/overview", PROJECT, { projectOverview: async () => OVERVIEW, ...calls });
 const getRows = () => [...document.querySelectorAll<HTMLElement>("main ul > li:not([aria-hidden])")];
 const getSectionByHeading = (heading: string) =>
-  [...document.querySelectorAll("main section")].find((s) => s.querySelector("h2")?.textContent === heading)!;
-const getButton = (name: string) => [...document.querySelectorAll("main button")].find((b) => b.textContent === name);
+  [...document.querySelectorAll("main section")].find(
+    (section) => section.querySelector("h2")?.textContent === heading,
+  )!;
+const getButton = (name: string) =>
+  [...document.querySelectorAll("main button")].find((button) => button.textContent === name);
 const getStatuses = () =>
-  [...document.querySelectorAll('main [role="status"]')].map((s) => s.textContent).filter(Boolean);
+  [...document.querySelectorAll('main [role="status"]')].map((status) => status.textContent).filter(Boolean);
 
 describe("arithmetic of the field calendar", () => {
   it("groups the sessions by place, in the order of each place's first day, those without a place last", () => {
@@ -49,7 +52,7 @@ describe("arithmetic of the field calendar", () => {
       createSessionAt("Hafen", "2026-09-03"),
       createSessionAt(" Zoo ", "2026-09-04"),
     ]);
-    expect(groups.map((g) => [g.place, g.sessions.map((s) => s.date)])).toEqual([
+    expect(groups.map((group) => [group.place, group.sessions.map((session) => session.date)])).toEqual([
       ["Zoo", ["2026-09-02", "2026-09-04"]],
       ["Hafen", ["2026-09-03"]],
       ["", ["2026-09-01"]],
@@ -89,7 +92,7 @@ describe("field calendar", () => {
         /21\.09\.2026 · ElefantenhausNoch nichts auf der ZeitachseNoch kein MaterialMaterial einsammeln$/,
       ),
     ]);
-    const links = [...getRows()[1]!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    const links = [...getRows()[1]!.querySelectorAll("a")].map((link) => link.getAttribute("href"));
     expect(links).toEqual(["/session/session-2", "/session/session-2/timeline", "/session/session-2/output"]);
   });
 

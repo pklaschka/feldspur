@@ -101,7 +101,7 @@ describe("entries of a file that act at once", () => {
   it("takes the file out of the session", async () => {
     const removeSource = vi.fn(async (_id: string) => ({
       ...sessionView,
-      sources: sessionView.sources.filter((r) => r.id !== "f14"),
+      sources: sessionView.sources.filter((source) => source.id !== "f14"),
     }));
     await openRoom({ removeSource });
     await choose("f14", "Aus dem Einsatz nehmen");

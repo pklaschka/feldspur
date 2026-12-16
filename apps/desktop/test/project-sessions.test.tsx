@@ -54,13 +54,14 @@ afterEach(closeApps);
 
 const openDialog = () => document.querySelector<HTMLDialogElement>("dialog[open]");
 const getDialogButton = (name: string) =>
-  [...(openDialog()?.querySelectorAll("button") ?? [])].find((b) => b.textContent.trim() === name);
+  [...(openDialog()?.querySelectorAll("button") ?? [])].find((button) => button.textContent.trim() === name);
 const getField = (label: string) => {
   const scope = openDialog() ?? document.querySelector("main")!;
-  const found = [...scope.querySelectorAll("label")].find((l) => l.textContent === label);
+  const found = [...scope.querySelectorAll("label")].find((labelElement) => labelElement.textContent === label);
   return document.getElementById(found?.htmlFor ?? "") as HTMLInputElement;
 };
-const getErrors = () => [...document.querySelectorAll('[id$="-error"]')].map((e) => e.textContent);
+const getErrors = () =>
+  [...document.querySelectorAll('[id$="-error"]')].map((errorElement) => errorElement.textContent);
 
 async function pressKey(target: Element, name: string) {
   await act(async () => {
@@ -269,7 +270,9 @@ describe("new session", () => {
       "4Vorschau · das Ergebnis abspielen, bevor es ausgegeben wird",
       "5Ausgabe · Einsatztranskript und Montagevideo erstellen",
     ]);
-    await click([...document.querySelectorAll("main button")].find((b) => b.textContent === "Einsatz anlegen"));
+    await click(
+      [...document.querySelectorAll("main button")].find((button) => button.textContent === "Einsatz anlegen"),
+    );
     expect(createSession).toHaveBeenCalledTimes(1);
     expect(history.location.pathname).toBe("/session/s1/material");
   });
@@ -322,7 +325,9 @@ describe("renaming a session", () => {
     const { history } = await openApp("/session/s1/timeline", PROJECT, { getSession: async () => createView(S2) });
     const menus = document.querySelectorAll('nav [role="menu"]');
     expect(menus[2]?.textContent).toBe("Einsatzdaten…UmbenennenF2Einsatz löschen…");
-    await click([...menus[2]!.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent.startsWith("Umb")));
+    await click(
+      [...menus[2]!.querySelectorAll('[role="menuitem"]')].find((menuItem) => menuItem.textContent.startsWith("Umb")),
+    );
     expect(history.location.pathname).toBe("/session/s2/timeline");
     expect(document.querySelector<HTMLInputElement>("header input")?.value).toBe("Zoo, zweiter Tag");
   });
@@ -334,7 +339,9 @@ describe("session details", () => {
       getSession: async () => createView(S1, { DOI: "10.1234/zoo" }),
       ...calls,
     });
-    await click([...document.querySelectorAll("header button")].find((b) => b.textContent === "Einsatzdaten…"));
+    await click(
+      [...document.querySelectorAll("header button")].find((button) => button.textContent === "Einsatzdaten…"),
+    );
     return app;
   };
 
@@ -349,7 +356,9 @@ describe("session details", () => {
     expect(timeZoneSelect?.selectedOptions[0]?.textContent).toBe("Europe/Berlin · UTC+2");
     expect(getField("Tagebuch reicht zurück").value).toBe("30");
     const extra = [...openDialog()!.querySelectorAll("fieldset")].find((group) => group.querySelector("input"))!;
-    expect([...extra.querySelectorAll("input")].map((i) => [i.getAttribute("aria-label"), i.value])).toEqual([
+    expect(
+      [...extra.querySelectorAll("input")].map((input) => [input.getAttribute("aria-label"), input.value]),
+    ).toEqual([
       ["Feld", "DOI"],
       ["Wert für DOI", "10.1234/zoo"],
     ]);
@@ -472,7 +481,9 @@ describe("deleting a session", () => {
       getSession: async () => createView(S1),
     });
     const menu = document.querySelectorAll('nav [role="menu"]')[1]!;
-    await click([...menu.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent === "Einsatz löschen…"));
+    await click(
+      [...menu.querySelectorAll('[role="menuitem"]')].find((menuItem) => menuItem.textContent === "Einsatz löschen…"),
+    );
     expect(openDialog()?.querySelector("h1")?.textContent).toBe("Einsatz „Zoo, erster Tag“ löschen?");
     expect(openDialog()?.textContent).toContain("Die Originaldateien und frühere Ausgaben bleiben, wo sie sind.");
     expect(getDialogButton("Abbrechen")?.hasAttribute("autofocus")).toBe(true);
@@ -489,7 +500,9 @@ describe("deleting a session", () => {
       getSession: async () => createView(S1),
     });
     const menu = document.querySelectorAll('nav [role="menu"]')[2]!;
-    await click([...menu.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent === "Einsatz löschen…"));
+    await click(
+      [...menu.querySelectorAll('[role="menuitem"]')].find((menuItem) => menuItem.textContent === "Einsatz löschen…"),
+    );
     await click(getDialogButton("Einsatz löschen"));
     expect(history.location.pathname).toBe("/session/s1/material");
     expect(showsUndoMessage("Einsatz gelöscht")).toBe(true);

@@ -31,7 +31,7 @@ const getHelpItem = (name: string) =>
   );
 const openDialog = () => document.querySelector<HTMLDialogElement>("dialog[open]");
 const getButton = (name: string) =>
-  [...(openDialog()?.querySelectorAll("button") ?? [])].find((b) => b.textContent.trim() === name);
+  [...(openDialog()?.querySelectorAll("button") ?? [])].find((button) => button.textContent.trim() === name);
 
 describe("help menu", () => {
   it("offers the handbook, all keys, the language and the citation, in this order", async () => {
@@ -112,13 +112,18 @@ describe("all keys", () => {
     const app = ALL_COMMANDS.filter((command) => command.id === "app.search" || command.id === "app.cite");
     const all = [...app, ...Object.values(timeline), ...Object.values(material)];
 
-    expect(getKeySections(all, "timeline").map((s) => [s.id, s.commands.map((c) => c.id)])).toEqual([
+    expect(
+      getKeySections(all, "timeline").map((keySection) => [
+        keySection.id,
+        keySection.commands.map((command) => command.id),
+      ]),
+    ).toEqual([
       ["room", ["rooms/timeline.zoomIn"]],
       ["app", ["app.search"]],
     ]);
     // Outside a session, and in a room without keys of its own, only what applies everywhere
-    expect(getKeySections(all, undefined).map((s) => s.id)).toEqual(["app"]);
-    expect(getKeySections(all, "preview").map((s) => s.id)).toEqual(["app"]);
+    expect(getKeySections(all, undefined).map((keySection) => keySection.id)).toEqual(["app"]);
+    expect(getKeySections(all, "preview").map((keySection) => keySection.id)).toEqual(["app"]);
   });
 });
 

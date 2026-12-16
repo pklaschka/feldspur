@@ -46,7 +46,9 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
 
   const createProgressRecorder = () => {
     const steps: ExportProgress[] = [];
-    const wc = fakeWebContents((channel: string, p: ExportProgress) => channel === IPC.exportProgress && steps.push(p));
+    const wc = fakeWebContents(
+      (channel: string, progress: ExportProgress) => channel === IPC.exportProgress && steps.push(progress),
+    );
     return { steps, wc };
   };
 
@@ -57,12 +59,12 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     expect("files" in result).toBe(true);
     // Then: the check is the first step and counts the file's bytes
     expect(steps[0]?.step).toBe(EXPORT_CHECK_STEP);
-    const checks = steps.filter((p) => p.step === EXPORT_CHECK_STEP);
+    const checks = steps.filter((step) => step.step === EXPORT_CHECK_STEP);
     expect(checks.at(-1)).toMatchObject({ done: checks.at(-1)!.total });
     expect(checks.at(-1)!.total).toBe(store.listSources(sessionId)[0]!.sizeBytes);
     // Then: all check steps come before the first step that writes
-    const firstOther = steps.findIndex((p) => p.step !== EXPORT_CHECK_STEP);
-    expect(steps.slice(firstOther).some((p) => p.step === EXPORT_CHECK_STEP)).toBe(false);
+    const firstOther = steps.findIndex((step) => step.step !== EXPORT_CHECK_STEP);
+    expect(steps.slice(firstOther).some((step) => step.step === EXPORT_CHECK_STEP)).toBe(false);
   });
 
   it("stops on a changed original without writing, and names the chosen folder", async () => {
