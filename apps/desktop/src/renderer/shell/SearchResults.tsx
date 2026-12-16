@@ -9,7 +9,7 @@ import type { ProjectInfo } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
 import { useOverflows } from "../ui/index.ts";
 import type { Hit, HitGroup } from "./search.ts";
-import { highlight, isPlainTimeStringQuery } from "./searchQuery.ts";
+import { getHighlightedParts, isPlainTimeStringQuery } from "./searchQuery.ts";
 import styles from "./SearchResults.module.css";
 
 /** Longest query, in characters, that “Nichts gefunden für …” repeats whole; a longer one ends in “…”. */
@@ -146,7 +146,7 @@ function HitRow(props: {
       </span>
       <span className={styles.text}>
         {hit.speaker && <span className={styles.speaker}>{hit.speaker}</span>}
-        {highlight(hit.text, props.searchedQuery).map((textPart, partIndex) =>
+        {getHighlightedParts(hit.text, props.searchedQuery).map((textPart, partIndex) =>
           textPart.hit ? <mark key={partIndex}>{textPart.text}</mark> : <span key={partIndex}>{textPart.text}</span>,
         )}
       </span>
