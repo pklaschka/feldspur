@@ -66,7 +66,7 @@ function createCollectedError() {
 
 /** Example values for the texts of the codes whose text needs some; the gallery shows them filled in. */
 const FAILURE_PARAMS = {
-  "main/state.cannotOpen": { file: "Zoo 2026.feldspur", problem: "Die Datei ist keine Projektdatei von Feldspur." },
+  "main/state.cannotOpen": { file: "Zoo 2026.feldspur", problem: "notFeldspur" },
   "main/session.dateFormat": { given: "12.3." },
 } as const satisfies Record<string, WireError["params"]>;
 

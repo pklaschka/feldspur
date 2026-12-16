@@ -266,16 +266,29 @@ export const PROJECT_FILE_PROBLEMS = {
 export type ProjectFileProblem = keyof typeof PROJECT_FILE_PROBLEMS;
 
 /**
- * Result of checking a project file before Feldspur opens it. A failed check names the kind of problem and, for
- * whoever gets the error reported, what exactly was found (`detail`: sizes, SQLite's messages, the operating system's
- * message; English or empty, never shown as a sentence).
+ * What a failed check found, as values the UI can word: the kind of problem (`PROJECT_FILE_PROBLEMS`) and, for a
+ * truncated file, how long it is and how long its header says it should be. The error that reports a failed check
+ * carries exactly these as its values.
+ */
+export type ProjectFileProblemValues =
+  | { problem: Exclude<ProjectFileProblem, "truncated"> }
+  | { problem: "truncated"; sizeBytes: number; expectedSizeBytes: number };
+
+/**
+ * Result of checking a project file before Feldspur opens it. A failed check carries what it found as values
+ * (`ProjectFileProblemValues`) and, for whoever gets the error reported, the message behind it (`detail`: SQLite's or
+ * the operating system's message, the schema version found; English or empty, never shown as a sentence).
  */
 export type ProjectFileCheck =
   | { ok: true; name: string | null; schemaVersion: number }
-  | { ok: false; problem: ProjectFileProblem; detail: string };
+  | { ok: false; problemValues: ProjectFileProblemValues; detail: string };
 
-/** A failed check. */
-const fail = (problem: ProjectFileProblem, detail = ""): ProjectFileCheck => ({ ok: false, problem, detail });
+/** A failed check without values beyond its kind. */
+const fail = (problem: Exclude<ProjectFileProblem, "truncated">, detail = ""): ProjectFileCheck => ({
+  ok: false,
+  problemValues: { problem },
+  detail,
+});
 
 const SQLITE_HEADER = "SQLite format 3\0";
 
@@ -296,15 +309,15 @@ function readHeader(path: string): Buffer {
  * failed check says why as a value; the UI words it.
  */
 export function checkProjectFile(path: string, options: { nativeBinding?: string } = {}): ProjectFileCheck {
-  let size: number;
+  let sizeBytes: number;
   try {
     const stats = statSync(path);
     if (!stats.isFile()) return fail("notAFile");
-    size = stats.size;
+    sizeBytes = stats.size;
   } catch {
     return fail("notFound");
   }
-  if (size === 0) return fail("empty");
+  if (sizeBytes === 0) return fail("empty");
   let header: Buffer;
   try {
     header = readHeader(path);
@@ -317,7 +330,9 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
   const pageSize = rawPage === 1 ? 65536 : rawPage;
   const pages = header.readUInt32BE(28);
   const sizeValid = pages > 0 && header.readUInt32BE(24) === header.readUInt32BE(92);
-  if (sizeValid && size < pages * pageSize) return fail("truncated", `${size} of ${pages * pageSize} bytes`);
+  const expectedSizeBytes = pages * pageSize;
+  if (sizeValid && sizeBytes < expectedSizeBytes)
+    return { ok: false, problemValues: { problem: "truncated", sizeBytes, expectedSizeBytes }, detail: "" };
 
   let db: Database.Database | null = null;
   try {
@@ -352,10 +367,17 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
 }
 
 /**
- * Copy a project file (e.g. a backup) as a new, self-contained file. Never onto itself; anything already at the target
- * is replaced (the save dialog asked before).
+ * Copy a project file (e.g. a backup) as a new, self-contained file. Never onto itself.
+ *
+ * @param options.exclusive Only into a new file: the name is claimed before writing (`wx`), so a file that is already
+ *   there, or appears there meanwhile, stays as it is, and Node's error `EEXIST` comes through. Without it, anything
+ *   already at the target is replaced (as after the save dialog asked).
  */
-export function copyProjectFile(source: string, dest: string, options: { nativeBinding?: string } = {}): void {
+export function copyProjectFile(
+  source: string,
+  dest: string,
+  options: { nativeBinding?: string; exclusive?: boolean } = {},
+): void {
   if (resolve(source) === resolve(dest))
     throw createBugError("core/db", "Source and target of the copy are the same file");
   const db = new Database(source, {
@@ -363,7 +385,17 @@ export function copyProjectFile(source: string, dest: string, options: { nativeB
     ...(options.nativeBinding ? { nativeBinding: options.nativeBinding } : {}),
   });
   try {
-    vacuumInto(db, dest);
+    if (options.exclusive) {
+      mkdirSync(dirname(dest), { recursive: true });
+      closeSync(openSync(dest, "wx"));
+    }
+    try {
+      vacuumInto(db, dest);
+    } catch (error) {
+      // The empty file that claimed the name goes again; an existing file is only ever replaced as a whole.
+      if (options.exclusive) rmSync(dest, { force: true });
+      throw error;
+    }
   } finally {
     db.close();
   }

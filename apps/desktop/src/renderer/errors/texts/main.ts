@@ -163,6 +163,10 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     title: msg`Diese Sicherung lässt sich nicht öffnen.`,
     hint: PROJECT_FILE_PROBLEM_TEXT[problem],
   }),
+  "main/ipc/backups.backupFolderNotShown": ({ path }) => ({
+    title: msg`Der Ordner der Sicherungen lässt sich nicht öffnen.`,
+    hint: msg({ comment: "{path}: the folder of the backups", message: `Er liegt unter ${path}.` }),
+  }),
   "main/ipc/backups.copyWouldReplaceProject": {
     title: msg`Die Kopie darf nicht das offene Projekt ersetzen.`,
     hint: msg`Bitte einen anderen Namen wählen.`,

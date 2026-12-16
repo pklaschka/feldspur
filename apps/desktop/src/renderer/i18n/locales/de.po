@@ -1804,6 +1804,10 @@ msgstr "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelege
 msgid "Der Moment war um"
 msgstr "Der Moment war um"
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Der Ordner der Sicherungen lässt sich nicht öffnen."
+msgstr "Der Ordner der Sicherungen lässt sich nicht öffnen."
+
 #. Under the volume setting “automatisch” while the recording's volume level is not measured yet
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt."
@@ -2533,6 +2537,11 @@ msgstr "Episoden entstehen, sobald die Tonspuren ausgewertet sind."
 #: apps/desktop/src/renderer/rooms/timeline/TimelineToolbar.tsx
 msgid "Episoden zeigen"
 msgstr "Episoden zeigen"
+
+#. {path}: the folder of the backups
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Er liegt unter {path}."
+msgstr "Er liegt unter {path}."
 
 #. Below the choice “Automatisch”: what was found for this device
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx

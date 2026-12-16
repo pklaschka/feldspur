@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   openSync,
   readdirSync,
+  readFileSync,
   rmSync,
   statSync,
   truncateSync,
@@ -220,22 +221,19 @@ describe("checking a project file", () => {
 
   it("names the kind of problem for missing, empty and foreign files", () => {
     // When: the file is missing
-    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: "notFound" });
+    expect(checkProjectFile(project)).toMatchObject({ ok: false, problemValues: { problem: "notFound" } });
     // When: the file is empty
     writeFileSync(project, "");
-    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: "empty" });
+    expect(checkProjectFile(project)).toMatchObject({ ok: false, problemValues: { problem: "empty" } });
     // When: the file contains text
     writeFileSync(project, "This is a text, not a project. ".repeat(10));
-    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: "notSqlite" });
+    expect(checkProjectFile(project)).toMatchObject({ ok: false, problemValues: { problem: "notSqlite" } });
     // When: the file is a foreign SQLite database
     rmSync(project);
     const other = new Database(project);
     other.exec("CREATE TABLE t (x)");
     other.close();
-    expect(checkProjectFile(project)).toMatchObject({
-      ok: false,
-      problem: "notFeldspur",
-    });
+    expect(checkProjectFile(project)).toMatchObject({ ok: false, problemValues: { problem: "notFeldspur" } });
   });
 
   it("detects a truncated file", () => {
@@ -244,9 +242,17 @@ describe("checking a project file", () => {
     const dest = getNextAutomaticBackupPath("automatic");
     seededStore.backupTo(dest);
     seededStore.close();
-    truncateSync(dest, Math.floor(statSync(dest).size / 2));
-    // Then: it counts as incomplete
-    expect(checkProjectFile(dest)).toMatchObject({ ok: false, problem: "truncated" });
+    const fullSizeBytes = statSync(dest).size;
+    truncateSync(dest, Math.floor(fullSizeBytes / 2));
+    // Then: it counts as incomplete, with how long it is and should be
+    expect(checkProjectFile(dest)).toMatchObject({
+      ok: false,
+      problemValues: {
+        problem: "truncated",
+        sizeBytes: Math.floor(fullSizeBytes / 2),
+        expectedSizeBytes: fullSizeBytes,
+      },
+    });
   });
 
   it("detects damaged pages", () => {
@@ -263,7 +269,7 @@ describe("checking a project file", () => {
     writeSync(fd, Buffer.alloc(pageSize, 0xab), 0, pageSize, pageSize * 2);
     closeSync(fd);
     // Then: it counts as damaged
-    expect(checkProjectFile(dest)).toMatchObject({ ok: false, problem: "damaged" });
+    expect(checkProjectFile(dest)).toMatchObject({ ok: false, problemValues: { problem: "damaged" } });
   });
 
   it("does not change the checked file", () => {
@@ -296,6 +302,21 @@ describe("open as copy", () => {
       "Feldforschung.feldspur",
       "Wiederhergestellt.feldspur",
     ]);
+  });
+
+  it("leaves a file already at the target as it is when only a new file may be written", () => {
+    // Given: a backup and a file under the name of the copy
+    const seededStore = createSeededStore();
+    const backup = getNextAutomaticBackupPath("automatic");
+    seededStore.backupTo(backup);
+    seededStore.close();
+    const takenPath = join(dir, "Vergeben.feldspur");
+    writeFileSync(takenPath, "andere Datei");
+    // When / Then: the copy fails with the system's code, and the file there is unchanged
+    expect(() => copyProjectFile(backup, takenPath, { exclusive: true })).toThrow(
+      expect.objectContaining({ code: "EEXIST" }),
+    );
+    expect(readFileSync(takenPath, "utf8")).toBe("andere Datei");
   });
 
   it("replaces a damaged file including its old journal with a healthy copy", () => {

@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
@@ -16,6 +16,8 @@ const dir = mkdtempSync(join(tmpdir(), "feldspur-switch-"));
 const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
   dialog: null as null | ((dialogResult: { canceled: boolean; filePath?: string; filePaths: string[] }) => void),
+  /** What the system answers when a folder is to be shown: empty once it opened, otherwise its message. */
+  openPathAnswer: "",
 }));
 const waitForDialog = () =>
   new Promise<{ canceled: boolean; filePath?: string; filePaths: string[] }>((res) => (electron.dialog = res));
@@ -34,7 +36,7 @@ vi.mock("electron", () => ({
   dialog: { showSaveDialog: waitForDialog, showOpenDialog: waitForDialog },
   clipboard: {},
   ClipboardItem: class {},
-  shell: {},
+  shell: { openPath: async () => electron.openPathAnswer },
   powerSaveBlocker: { start: () => 0, stop: () => {}, isStarted: () => false },
 }));
 const { registerIpc } = await import("../src/main/ipc/index.ts");
@@ -100,6 +102,36 @@ describe("backing up by hand", () => {
     // Then
     expect(electron.dialog).toBeNull();
     expect(getBackups(requireStore().path)).toEqual([expect.objectContaining({ path: backupPath, kind: "manual" })]);
+  });
+});
+
+describe("opening a backup as a copy", () => {
+  it("leaves a file already under the copy's name as it is and says the name is taken", async () => {
+    // Given: a backup, and a file under the name chosen for its copy
+    const backupPath = (await call(IPC.createBackup)) as string;
+    const copyPath = join(dir, `Vergeben-${callCount}.feldspur`);
+    writeFileSync(copyPath, "andere Datei");
+    // When
+    const copying = call(IPC.openBackupCopy, { backupPath, copyPath });
+    // Then
+    await expect(copying).rejects.toThrow("main/ipc/backups.copyPathTaken");
+    expect(readFileSync(copyPath, "utf8")).toBe("andere Datei");
+  });
+});
+
+describe("showing the backup folder", () => {
+  afterEach(() => (electron.openPathAnswer = ""));
+
+  it("reports the folder when the system cannot open it", async () => {
+    // Given: a system that fails to open the folder
+    electron.openPathAnswer = "Failed to open path";
+    // When
+    const showing = call(IPC.showBackupFolder);
+    // Then
+    await expect(showing).rejects.toMatchObject({
+      code: "main/ipc/backups.backupFolderNotShown",
+      params: { path: expect.stringContaining("-Sicherungen") },
+    });
   });
 });
 
