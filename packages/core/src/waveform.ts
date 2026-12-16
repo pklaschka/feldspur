@@ -56,10 +56,10 @@ export function mergePeaks(peaks: Peaks, buckets: number): Peaks {
     let low = 0;
     let high = 0;
     let sumOfSquares = 0;
-    for (let i = from; i < Math.min(until, peakCount); i++) {
-      low = Math.min(low, peaks.min[i]!);
-      high = Math.max(high, peaks.max[i]!);
-      sumOfSquares += peaks.rms[i]! * peaks.rms[i]!;
+    for (let index = from; index < Math.min(until, peakCount); index++) {
+      low = Math.min(low, peaks.min[index]!);
+      high = Math.max(high, peaks.max[index]!);
+      sumOfSquares += peaks.rms[index]! * peaks.rms[index]!;
     }
     out.min[bucket] = low;
     out.max[bucket] = high;

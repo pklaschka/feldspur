@@ -88,7 +88,9 @@ const getProjectBaseName = (projectPath: string) => basename(projectPath).replac
 /** Possible backup folders of a project, the one in `NAME_LANGUAGE` first. */
 function getBackupDirs(projectPath: string): string[] {
   const order: BackupLanguage[] = [NAME_LANGUAGE, NAME_LANGUAGE === "de" ? "en" : "de"];
-  return order.map((l) => join(dirname(projectPath), `${getProjectBaseName(projectPath)}-${FOLDER_NAMES[l]}`));
+  return order.map((language) =>
+    join(dirname(projectPath), `${getProjectBaseName(projectPath)}-${FOLDER_NAMES[language]}`),
+  );
 }
 
 /**
@@ -97,10 +99,10 @@ function getBackupDirs(projectPath: string): string[] {
  */
 export function getBackupDir(projectPath: string): string {
   const dirs = getBackupDirs(projectPath);
-  return dirs.find((d) => existsSync(d)) ?? dirs[0]!;
+  return dirs.find((dir) => existsSync(dir)) ?? dirs[0]!;
 }
 
-const pad = (value: number, w = 2) => String(value).padStart(w, "0");
+const pad = (value: number, width = 2) => String(value).padStart(width, "0");
 
 /** Timestamp for file names, from what the computer's clock shows: 2026-11-18_16-47-05. */
 export function formatFileStamp(dateTime: Temporal.PlainDateTime): string {
@@ -187,7 +189,7 @@ export function getBackups(projectPath: string): BackupInfo[] {
 export function rotateBackups(projectPath: string, kind: BackupKind, keep = BACKUP_KEEP[kind]): string[] {
   if (keep === null) return [];
   const old = getBackups(projectPath)
-    .filter((b) => b.kind === kind)
+    .filter((backup) => backup.kind === kind)
     .slice(keep);
   const removed: string[] = [];
   for (const backup of old) {
@@ -211,7 +213,8 @@ export function getNextBackupPath(
   const name = getBackupFileName(projectPath, kind, at);
   let path = join(dir, name);
   const suffix = KIND_NAMES[NAME_LANGUAGE][kind];
-  for (let i = 2; existsSync(path); i++) path = join(dir, name.replace(`_${suffix}.`, `-${i}_${suffix}.`));
+  for (let copyNumber = 2; existsSync(path); copyNumber++)
+    path = join(dir, name.replace(`_${suffix}.`, `-${copyNumber}_${suffix}.`));
   return path;
 }
 
@@ -326,7 +329,7 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
       ...(options.nativeBinding ? { nativeBinding: options.nativeBinding } : {}),
     });
     const rows = db.pragma("quick_check(5)") as { quick_check: string }[];
-    const issues = rows.map((r) => r.quick_check).filter((m) => m !== "ok");
+    const issues = rows.map((row) => row.quick_check).filter((issue) => issue !== "ok");
     if (issues.length) return fail("damaged", issues.slice(0, 3).join("; "));
     const version = db.pragma("user_version", { simple: true }) as number;
     if (version > SCHEMA_VERSION) return fail("newerVersion", `schema ${version}, supported up to ${SCHEMA_VERSION}`);

@@ -76,8 +76,8 @@ export function getVolumeLevelDb(db: ArrayLike<number>): number | null {
   // The power (10^(dB/10)) is averaged, not the dB value.
   let sum = 0;
   let count = 0;
-  for (let i = 0; i < db.length; i++) {
-    const levelDb = db[i]!;
+  for (let index = 0; index < db.length; index++) {
+    const levelDb = db[index]!;
     if (levelDb > absGate) {
       sum += 10 ** (levelDb / 10);
       count++;
@@ -87,8 +87,8 @@ export function getVolumeLevelDb(db: ArrayLike<number>): number | null {
   const relGate = 10 * Math.log10(sum / count) - 15;
   let sum2 = 0;
   let quietCount = 0;
-  for (let i = 0; i < db.length; i++) {
-    const levelDb = db[i]!;
+  for (let index = 0; index < db.length; index++) {
+    const levelDb = db[index]!;
     if (levelDb > absGate && levelDb > relGate) {
       sum2 += 10 ** (levelDb / 10);
       quietCount++;

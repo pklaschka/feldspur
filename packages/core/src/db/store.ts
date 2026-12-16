@@ -197,7 +197,7 @@ export class ProjectStore {
       .from(schema.sessions)
       .orderBy(asc(schema.sessions.date))
       .all()
-      .map((r) => FieldSession.parse(r));
+      .map((row) => FieldSession.parse(row));
   }
 
   getSession(id: Id): FieldSession {
@@ -225,7 +225,7 @@ export class ProjectStore {
         .from(schema.sources)
         .where(eq(schema.sources.sessionId, id))
         .all()
-        .map((r) => r.id);
+        .map((row) => row.id);
       if (sourceIds.length) {
         for (const table of [
           schema.evidence,
@@ -308,7 +308,7 @@ export class ProjectStore {
       .select()
       .from(schema.persons)
       .all()
-      .map((r) => Person.parse(r));
+      .map((row) => Person.parse(row));
   }
 
   // ── Devices ──────────────────────────────────────────────────────────────
@@ -329,7 +329,7 @@ export class ProjectStore {
       .from(schema.devices)
       .where(eq(schema.devices.sessionId, sessionId))
       .all()
-      .map((r) => Device.parse(r));
+      .map((row) => Device.parse(row));
   }
 
   getDevice(id: Id): Device {
@@ -376,9 +376,9 @@ export class ProjectStore {
       .from(schema.sources)
       .where(eq(schema.sources.sessionId, sessionId))
       .all()
-      .map((r) => r.label)
-      .filter((l) => l.startsWith(`${prefix}-`))
-      .map((l) => Number(l.slice(prefix.length + 1)))
+      .map((row) => row.label)
+      .filter((label) => label.startsWith(`${prefix}-`))
+      .map((label) => Number(label.slice(prefix.length + 1)))
       .filter(Number.isFinite);
     const nextNumber = (used.length ? Math.max(...used) : 0) + 1;
     return `${prefix}-${String(nextNumber).padStart(digits, "0")}`;
@@ -415,7 +415,7 @@ export class ProjectStore {
       .where(eq(schema.sources.sessionId, sessionId))
       .orderBy(asc(schema.sources.label))
       .all()
-      .map((r) => Source.parse(r));
+      .map((row) => Source.parse(row));
   }
 
   getSource(id: Id): Source {
@@ -467,8 +467,8 @@ export class ProjectStore {
     const source = this.getSource(id);
     this.transaction(() => {
       for (const diaryEntry of this.listDiaryEntries(source.sessionId)) {
-        if (!diaryEntry.regions.some((r) => r.sourceId === id)) continue;
-        const regions = diaryEntry.regions.filter((r) => r.sourceId !== id);
+        if (!diaryEntry.regions.some((region) => region.sourceId === id)) continue;
+        const regions = diaryEntry.regions.filter((region) => region.sourceId !== id);
         if (regions.length) this.updateDiaryEntry(diaryEntry.id, { regions });
         else this.deleteDiaryEntry(diaryEntry.id);
       }
@@ -524,7 +524,7 @@ export class ProjectStore {
       .innerJoin(schema.sources, eq(schema.sources.id, schema.evidence.sourceId))
       .where(eq(schema.sources.sessionId, sessionId))
       .all()
-      .map((r) => TimeEvidence.parse(r.e));
+      .map((row) => TimeEvidence.parse(row.e));
   }
 
   getEvidence(id: Id): TimeEvidence {
@@ -578,7 +578,7 @@ export class ProjectStore {
         .delete(schema.anchors)
         .where(and(eq(schema.anchors.sessionId, sessionId), eq(schema.anchors.proposed, true)))
         .run();
-      return proposals.map((p) => this.addAnchor({ ...p, sessionId, proposed: true }));
+      return proposals.map((proposal) => this.addAnchor({ ...proposal, sessionId, proposed: true }));
     });
   }
 
@@ -612,7 +612,7 @@ export class ProjectStore {
   getAnchor(id: Id): SyncAnchor {
     const row = this.db.select().from(schema.anchors).where(eq(schema.anchors.id, id)).get();
     if (!row) throw E.notFound({ what: "anchor", id });
-    return this.listAnchors(row.sessionId).find((a) => a.id === id)!;
+    return this.listAnchors(row.sessionId).find((anchor) => anchor.id === id)!;
   }
 
   deleteAnchor(id: Id): void {
@@ -683,7 +683,7 @@ export class ProjectStore {
       .where(eq(schema.diaryEntries.sessionId, sessionId))
       .orderBy(sql`rowid`) // order of creation
       .all()
-      .map((r) => DiaryEntry.parse(r));
+      .map((row) => DiaryEntry.parse(row));
   }
 
   updateDiaryEntry(id: Id, patch: Partial<Omit<DiaryEntry, "id" | "sessionId">>): DiaryEntry {

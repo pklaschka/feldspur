@@ -70,7 +70,7 @@ export type MontageSegment =
 
 /** Segments of the session, without the tail at the end (for start, end, number of cards). */
 export function getSessionSegments(plan: MontagePlan): MontageSegment[] {
-  return plan.segments.filter((s) => s.kind === "episode" || !s.tail);
+  return plan.segments.filter((segment) => segment.kind === "episode" || !segment.tail);
 }
 
 /** Finished plan: all segments in video order and the conversion from time of day to video position. */
@@ -120,8 +120,8 @@ export function planMontage(
         ...gap.diaryEntryIds.map((id) => ({ kind: "diary" as const, id, plainDateTimeMs: timeOf("diary", id) })),
       ]
         // Without a time (e.g. diary pages that appear via their entries) no still of their own.
-        .filter((x): x is CardItem => x.plainDateTimeMs !== undefined)
-        .sort((x, y) => x.plainDateTimeMs - y.plainDateTimeMs || x.id.localeCompare(y.id));
+        .filter((cardItem): cardItem is CardItem => cardItem.plainDateTimeMs !== undefined)
+        .sort((a, b) => a.plainDateTimeMs - b.plainDateTimeMs || a.id.localeCompare(b.id));
       return {
         at: gap.startPlainDateTimeMs,
         // Real time: the interval runs at full length; otherwise a short card.
@@ -136,7 +136,7 @@ export function planMontage(
       };
     }),
     // With the same start, the interval first: it ends where the episode begins.
-  ].sort((x, y) => x.at - y.at || (x.seg.kind === "card" ? -1 : 1));
+  ].sort((a, b) => a.at - b.at || (a.seg.kind === "card" ? -1 : 1));
 
   let montageMs = 0;
   const segments: MontageSegment[] = parts.map(({ seg, len: length }) => {

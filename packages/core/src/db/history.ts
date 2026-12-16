@@ -110,16 +110,19 @@ export class History {
       if (table === LOG_TABLE) continue;
       const columnNames = (
         sqlite.prepare(`PRAGMA main.table_info(${toSqlIdentifier(table)})`).all() as { name: string }[]
-      ).map((c) => c.name);
+      ).map((column) => column.name);
       // Three triggers per table that assemble the inverse statement as text: after INSERT a DELETE, after UPDATE an
       // UPDATE with the old values, after DELETE an INSERT of the old row. quote() writes the values so that SQL can
       // read them again.
       const log = (sql: string) =>
         `INSERT INTO temp.undolog(table_name, sql) VALUES (${toSqlStringLiteral(table)}, ${sql});`;
       const oldValueAssignments = columnNames
-        .map((c) => `${toSqlStringLiteral(`${toSqlIdentifier(c)}=`)}||quote(OLD.${toSqlIdentifier(c)})`)
+        .map(
+          (columnName) =>
+            `${toSqlStringLiteral(`${toSqlIdentifier(columnName)}=`)}||quote(OLD.${toSqlIdentifier(columnName)})`,
+        )
         .join(`||','||`);
-      const values = columnNames.map((c) => `quote(OLD.${toSqlIdentifier(c)})`).join(`||','||`);
+      const values = columnNames.map((columnName) => `quote(OLD.${toSqlIdentifier(columnName)})`).join(`||','||`);
       sqlite.exec(`
         DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`undo_ins_${table}`)};
         DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`undo_upd_${table}`)};
@@ -145,12 +148,14 @@ export class History {
    */
   private changeTriggers(table: string, cols: string[]): void {
     const toJsonObjectSql = (row: "OLD" | "NEW") =>
-      `json_object(${cols.map((c) => `${toSqlStringLiteral(c)}, ${row}.${toSqlIdentifier(c)}`).join(", ")})`;
+      `json_object(${cols.map((columnName) => `${toSqlStringLiteral(columnName)}, ${row}.${toSqlIdentifier(columnName)}`).join(", ")})`;
     const toRowKeySql = (row: "OLD" | "NEW") =>
       cols.includes("id") ? `CAST(${row}."id" AS TEXT)` : `CAST(${row}.rowid AS TEXT)`;
-    const changed = cols.map((c) => `OLD.${toSqlIdentifier(c)} IS NOT NEW.${toSqlIdentifier(c)}`).join(" OR ");
-    const toLogInsertSql = (operation: string, k: string, before: string, after: string) =>
-      `INSERT INTO main.${LOG_TABLE}(at, table_name, op, row_key, before, after) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ${toSqlStringLiteral(table)}, '${operation}', ${k}, ${before}, ${after});`;
+    const changed = cols
+      .map((columnName) => `OLD.${toSqlIdentifier(columnName)} IS NOT NEW.${toSqlIdentifier(columnName)}`)
+      .join(" OR ");
+    const toLogInsertSql = (operation: string, rowKeySql: string, before: string, after: string) =>
+      `INSERT INTO main.${LOG_TABLE}(at, table_name, op, row_key, before, after) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ${toSqlStringLiteral(table)}, '${operation}', ${rowKeySql}, ${before}, ${after});`;
     this.sqlite.exec(`
       DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_ins_${table}`)};
       DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_upd_${table}`)};
@@ -213,7 +218,7 @@ export class History {
       before: string | null;
       after: string | null;
     }[];
-    const stepByNumber = new Map(steps.map((s) => [s.step, { ...s, changes: [] as ChangeEntry[] }]));
+    const stepByNumber = new Map(steps.map((step) => [step.step, { ...step, changes: [] as ChangeEntry[] }]));
     const parse = (json: string | null) => (json === null ? null : (JSON.parse(json) as Record<string, unknown>));
     for (const row of rows)
       stepByNumber.get(row.step)?.changes.push({
@@ -276,7 +281,7 @@ export class History {
       .prepare("SELECT table_name FROM temp.undolog WHERE seq > ? GROUP BY table_name")
       .pluck()
       .all(this.seen) as string[];
-    if (real.some((t) => !CACHE_TABLES.has(t))) this.clear();
+    if (real.some((tableName) => !CACHE_TABLES.has(tableName))) this.clear();
     else this.sqlite.prepare("DELETE FROM temp.undolog WHERE seq > ?").run(this.seen);
     this.seen = this.maxSeq();
   }
