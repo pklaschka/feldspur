@@ -30,7 +30,7 @@ type StoredDois = Record<string, VersionDoi & { checkedAt: string }>;
 const getCitationFilePath = () => join(app.getPath("userData"), "zitieren.json");
 
 /** The remembered DOIs; none if the file is missing or unreadable. */
-function readStoredDois(): StoredDois {
+function getStoredDois(): StoredDois {
   try {
     const parsed = JSON.parse(readFileSync(getCitationFilePath(), "utf8")) as unknown;
     return parsed && typeof parsed === "object" ? (parsed as StoredDois) : {};
@@ -42,7 +42,7 @@ function readStoredDois(): StoredDois {
 /** Version, release date and the DOI already remembered; reads only the file in the user data folder, no network. */
 export function getCitationInfo(): CitationInfo {
   const version = app.getVersion();
-  const storedDoi = readStoredDois()[version];
+  const storedDoi = getStoredDois()[version];
   return {
     version,
     releasePlainDateString: __FELDSPUR_RELEASED__,
@@ -73,7 +73,7 @@ export async function lookupCitationDoi(): Promise<CitationLookup> {
     const entry = { ...found, checkedAt: getNowIso() };
     try {
       mkdirSync(dirname(getCitationFilePath()), { recursive: true });
-      writeFileSync(getCitationFilePath(), JSON.stringify({ ...readStoredDois(), [version]: entry }, null, 2));
+      writeFileSync(getCitationFilePath(), JSON.stringify({ ...getStoredDois(), [version]: entry }, null, 2));
     } catch {
       // Remembering is a convenience; without the file the app simply asks again next time.
     }

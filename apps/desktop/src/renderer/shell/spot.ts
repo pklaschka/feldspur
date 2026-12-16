@@ -51,7 +51,7 @@ export function getRoom(kind: SpotKind): RoomId {
 }
 
 /** Reads the spot out of the raw values after the `?`; whatever does not fit is dropped. */
-export function readSpot(search: Record<string, unknown>): SpotSearch {
+export function parseSpotSearch(search: Record<string, unknown>): SpotSearch {
   return {
     ...(typeof search.source === "string" ? { source: search.source } : undefined),
     ...(typeof search.at === "number" ? { at: search.at } : undefined),
