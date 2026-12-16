@@ -23,6 +23,7 @@ import { getNowIso } from "@feldspur/core/time";
 
 /** Keep at most this many projects in the list. */
 const MAX_RECENT_PROJECTS = 12;
+/** The file of the list in the user data folder; its German name stays, as it is on the researchers' machines. */
 const getRecentFilePath = () => join(app.getPath("userData"), "zuletzt-geoeffnet.json");
 
 /** An entry as the file keeps it; folder and whether the file is there are found on reading. */
@@ -31,9 +32,9 @@ type StoredRecentProject = Omit<RecentProject, "missing" | "folder">;
 /** The list as the file holds it; empty if the file is missing or unreadable, places that are no place are dropped. */
 function getStoredRecentProjects(): StoredRecentProject[] {
   try {
-    const list = JSON.parse(readFileSync(getRecentFilePath(), "utf8")) as unknown;
-    return Array.isArray(list)
-      ? list
+    const storedProjects = JSON.parse(readFileSync(getRecentFilePath(), "utf8")) as unknown;
+    return Array.isArray(storedProjects)
+      ? storedProjects
           .filter((entry): entry is StoredRecentProject => typeof entry?.path === "string")
           .map((entry) => ({ ...entry, lastPlace: isLastPlace(entry.lastPlace) ? entry.lastPlace : null }))
           .slice(0, MAX_RECENT_PROJECTS)
@@ -44,10 +45,10 @@ function getStoredRecentProjects(): StoredRecentProject[] {
 }
 
 /** Writes the list to the file; a failure is ignored, as the list is a convenience. */
-function saveStoredRecentProjects(list: StoredRecentProject[]): void {
+function saveStoredRecentProjects(storedProjects: StoredRecentProject[]): void {
   try {
     mkdirSync(dirname(getRecentFilePath()), { recursive: true });
-    writeFileSync(getRecentFilePath(), JSON.stringify(list.slice(0, MAX_RECENT_PROJECTS), null, 2));
+    writeFileSync(getRecentFilePath(), JSON.stringify(storedProjects.slice(0, MAX_RECENT_PROJECTS), null, 2));
   } catch {
     // The list is a convenience; everything keeps working without it.
   }
@@ -67,11 +68,11 @@ export function getRecentProjects(): RecentProject[] {
 
 /** Move a project to the top of the list (on every open or create); the place where work stopped stays. */
 export function rememberProject(path: string, name: string): void {
-  const list = getStoredRecentProjects();
-  const lastPlace = list.find((recentProject) => recentProject.path === path)?.lastPlace ?? null;
+  const storedProjects = getStoredRecentProjects();
+  const lastPlace = storedProjects.find((recentProject) => recentProject.path === path)?.lastPlace ?? null;
   saveStoredRecentProjects([
     { path, name, openedAt: getNowIso(), lastPlace },
-    ...list.filter((recentProject) => recentProject.path !== path),
+    ...storedProjects.filter((recentProject) => recentProject.path !== path),
   ]);
   app.addRecentDocument(path);
 }
@@ -82,16 +83,18 @@ export function forgetProject(path: string): RecentProject[] {
   return getRecentProjects();
 }
 
-/** Whether a value read from the file is a place as `toLastPlace` writes it (an older file has none). */
+/** Whether a value read from the file is a place as `getLastPlace` writes it (an older file has none). */
 function isLastPlace(value: unknown): value is LastPlace {
   if (typeof value !== "object" || value === null || !("kind" in value)) return false;
   if (value.kind === "overview") return true;
   if (value.kind === "project") return "part" in value && typeof value.part === "string";
-  const fields = value as Record<string, unknown>;
+  const placeFields = value as Record<string, unknown>;
   return (
     value.kind === "session" &&
-    ["sessionId", "room", "sessionTitle", "sessionPlainDateString"].every((key) => typeof fields[key] === "string") &&
-    ["sourceId", "sourceLabel"].every((key) => fields[key] === undefined || typeof fields[key] === "string")
+    ["sessionId", "room", "sessionTitle", "sessionPlainDateString"].every(
+      (key) => typeof placeFields[key] === "string",
+    ) &&
+    ["sourceId", "sourceLabel"].every((key) => placeFields[key] === undefined || typeof placeFields[key] === "string")
   );
 }
 
@@ -100,7 +103,7 @@ function isLastPlace(value: unknown): value is LastPlace {
  *
  * @returns null for a session that is not in the project (any more), and for anything that is not a place.
  */
-function toLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | null {
+function getLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | null {
   if (place?.kind === "overview") return { kind: "overview" };
   if (place?.kind === "project") return typeof place.part === "string" ? { kind: "project", part: place.part } : null;
   if (place?.kind !== "session" || typeof place.room !== "string") return null;
@@ -124,9 +127,11 @@ function toLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | nu
 
 /** Sets the place of the open project's entry; nothing happens without an entry. */
 function setLastPlace(projectPath: string, lastPlace: LastPlace | null): void {
-  const list = getStoredRecentProjects();
-  if (!list.some((entry) => entry.path === projectPath)) return;
-  saveStoredRecentProjects(list.map((entry) => (entry.path === projectPath ? { ...entry, lastPlace } : entry)));
+  const storedProjects = getStoredRecentProjects();
+  if (!storedProjects.some((entry) => entry.path === projectPath)) return;
+  saveStoredRecentProjects(
+    storedProjects.map((entry) => (entry.path === projectPath ? { ...entry, lastPlace } : entry)),
+  );
 }
 
 /**
@@ -139,7 +144,7 @@ function setLastPlace(projectPath: string, lastPlace: LastPlace | null): void {
  */
 export function rememberLastPlace(store: ProjectStore, projectPath: string, place: PlaceInProject): RecentProject[] {
   if (projectPath !== store.path) return getRecentProjects();
-  const lastPlace = toLastPlace(store, place);
+  const lastPlace = getLastPlace(store, place);
   if (lastPlace) setLastPlace(store.path, lastPlace);
   return getRecentProjects();
 }
@@ -150,5 +155,5 @@ export function rememberLastPlace(store: ProjectStore, projectPath: string, plac
  */
 export function refreshLastPlace(store: ProjectStore): void {
   const lastPlace = getStoredRecentProjects().find((entry) => entry.path === store.path)?.lastPlace;
-  if (lastPlace?.kind === "session") setLastPlace(store.path, toLastPlace(store, lastPlace));
+  if (lastPlace?.kind === "session") setLastPlace(store.path, getLastPlace(store, lastPlace));
 }

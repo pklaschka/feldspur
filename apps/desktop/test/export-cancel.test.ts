@@ -22,7 +22,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: (power.blocker = fakePowerSaveBlocker()),
 }));
-const { abortExport, cancelExport, exportRunning, runExport } = await import("../src/main/export.ts");
+const { abortExport, cancelExport, isExportRunning, runExport } = await import("../src/main/export.ts");
 
 describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and errors", () => {
   let dir: string;
@@ -61,7 +61,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // Then: the old state no longer holds (half-written files may lie there), and there is no video
     expect(store.getExportRecord(sessionId)).toBeNull();
     expect(readdirSync(join(out, readdirSync(out)[0]!)).some((fileName) => fileName.endsWith(".mp4"))).toBe(false);
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
   });
 
   it("forgets the old export on the first write, so a crash does not leave a half one as current", async () => {
@@ -80,7 +80,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // Then: the old state was already forgotten during the video, and closing cancels the export
     expect(await runExport(store, wc, sessionId, out, { video: true })).toEqual({ cancelled: true });
     expect(duringVideo).toBeNull();
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
   });
 
   it("keeps the computer awake during the export and releases it afterwards (issue #142)", async () => {
@@ -122,7 +122,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     await expect(runExport(store, wc, sessionId, out, { video: true })).rejects.toThrow(
       "main/export-renderer-bridge.surfaceGone",
     );
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
     // Then: the next export is possible again
     const again = await runExport(store, fakeWebContents(), sessionId, out, { video: false });
     expect("dir" in again).toBe(true);
@@ -154,6 +154,6 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
         ),
       ),
     ).toBe(true);
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
   });
 });

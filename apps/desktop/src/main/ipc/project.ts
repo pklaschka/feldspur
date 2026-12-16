@@ -149,7 +149,7 @@ function registerProjectFileIpc(): void {
     const path = dialogResult.filePath.endsWith(".feldspur")
       ? dialogResult.filePath
       : `${dialogResult.filePath}.feldspur`;
-    return openStore(path, !existsSync(path));
+    return openStore(path, { create: !existsSync(path) });
   });
 
   handle(IPC.openProject, async () => {
@@ -159,13 +159,13 @@ function registerProjectFileIpc(): void {
       filters: [{ name: getNativeText("projectFiles"), extensions: ["feldspur"] }],
     });
     const path = dialogResult.filePaths[0];
-    return dialogResult.canceled || !path ? null : openStore(path, false);
+    return dialogResult.canceled || !path ? null : openStore(path, { create: false });
   });
 
   handle(IPC.recentProjects, () => getRecentProjects());
   handle(IPC.openRecent, (_event, path: string) => {
     if (!existsSync(path)) throw E.projectNotFound({ path });
-    return openStore(path, false);
+    return openStore(path, { create: false });
   });
   handle(IPC.forgetRecent, (_event, path: string) => forgetProject(path));
   handle(IPC.takeOpenErrorFromOutside, () => takeOpenErrorFromOutside());

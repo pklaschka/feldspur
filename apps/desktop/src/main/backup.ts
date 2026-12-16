@@ -11,7 +11,7 @@
  * (`AutoBackup.overview`, with the changes each backup holds and where its copy would go).
  *
  * `state.ts` holds the one `AutoBackup` and reports opening and closing (`attach`, `detach`), `main.ts` calls `tick`
- * every `AUTO_BACKUP_CHECK_MS`. How and where backups are written lives in `packages/core` (`backupTo`,
+ * every `AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS`. How and where backups are written lives in `packages/core` (`backupTo`,
  * `rotateBackups`); manual backups and opening one as a copy go through `ipc/backups.ts`.
  */
 import { existsSync } from "node:fs";
@@ -43,17 +43,18 @@ export type BackupErrors = ErrorsOf<typeof E>;
  * backup folder), named after the project and the backup's time, “Zoo (Stand 2026-11-29_18-40-00).feldspur”. A name
  * that is taken gets a number, “… 2.feldspur”.
  *
- * @param projectPath The project the backup belongs to; null if it is not known (a file chosen while no project is open).
+ * @param projectPath The project the backup belongs to; null if it is not known (a file chosen while no project is
+ *   open).
  * @param createdEpochMs When the backup was written, in ms since 1970-01-01 00:00 UTC.
  */
 export function getBackupCopyPath(projectPath: string | null, backupPath: string, createdEpochMs: number): string {
-  const stamp = formatFileStamp(getComputerClockPlainDateTime(createdEpochMs));
-  const base = basename(projectPath ?? backupPath)
+  const fileStamp = formatFileStamp(getComputerClockPlainDateTime(createdEpochMs));
+  const projectName = basename(projectPath ?? backupPath)
     .replace(/\.feldspur$/i, "")
     .replace(/_\d{4}-\d\d-\d\d_.*$/, "");
-  const dir = projectPath ? dirname(projectPath) : dirname(dirname(backupPath));
+  const copyDir = projectPath ? dirname(projectPath) : dirname(dirname(backupPath));
   const getNumberedPath = (copyNumber: number) =>
-    join(dir, `${base} (Stand ${stamp})${copyNumber > 1 ? ` ${copyNumber}` : ""}.feldspur`);
+    join(copyDir, `${projectName} (Stand ${fileStamp})${copyNumber > 1 ? ` ${copyNumber}` : ""}.feldspur`);
   let copyNumber = 1;
   while (existsSync(getNumberedPath(copyNumber))) copyNumber += 1;
   return getNumberedPath(copyNumber);
@@ -71,79 +72,93 @@ function getListedBackups(store: ProjectStore): ListedBackup[] {
 }
 
 /** Minimum interval between two automatic backups. */
-export const AUTO_BACKUP_INTERVAL_MS = toMilliseconds({ minutes: 30 });
+export const AUTO_BACKUP_INTERVAL_DURATION_MS = toMilliseconds({ minutes: 30 });
 /** How often the app checks whether a backup is due. */
-export const AUTO_BACKUP_CHECK_MS = toMilliseconds({ minutes: 5 });
+export const AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS = toMilliseconds({ minutes: 5 });
 
 /**
  * Decides when to back up. “Changed” means: the project's change counter (`changeCount`) differs from the last backup.
- * `now` can be replaced in tests.
+ * `getNowEpochMs` can be replaced in tests.
  */
 export class AutoBackup {
   private store: ProjectStore | null = null;
-  private lastCount = 0;
-  private lastAt = 0;
+  private lastChangeCount = 0;
+  /** When the last automatic backup was written or failed, in ms since 1970-01-01 00:00 UTC; 0 = none yet. */
+  private lastBackupEpochMs = 0;
   private lastError: WireError | null = null;
 
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(private readonly getNowEpochMs: () => number = Date.now) {}
 
   /** Take over a new project. `fresh`: just created or copied from a backup, so nothing to back up. */
   attach(store: ProjectStore, options: { fresh: boolean }): void {
     this.store = store;
     this.lastError = null;
-    this.lastCount = store.changeCount();
-    const newest = getBackups(store.path).find((backup) => backup.kind === "automatic");
-    this.lastAt = newest ? Temporal.Instant.from(newest.createdAt).epochMilliseconds : 0;
-    if (!options.fresh && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
+    this.lastChangeCount = store.changeCount();
+    const newestAutomaticBackup = getBackups(store.path).find((backup) => backup.kind === "automatic");
+    this.lastBackupEpochMs = newestAutomaticBackup
+      ? Temporal.Instant.from(newestAutomaticBackup.createdAt).epochMilliseconds
+      : 0;
+    if (!options.fresh && this.isBackupDue()) this.backUp();
   }
 
   /** Call regularly: backs up if there are changes and the last backup is long enough ago. */
   tick(): void {
-    if (this.changed() && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
+    if (this.hasChanged() && this.isBackupDue()) this.backUp();
   }
 
   /** Before closing the project: back up any changes since the last backup. */
   detach(): void {
-    if (this.changed()) this.run();
+    if (this.hasChanged()) this.backUp();
     this.store = null;
   }
 
   /** State for the “Sicherungen” (backups) dialog; null without an open project. */
-  overview(): BackupOverview | null {
+  getOverview(): BackupOverview | null {
     const store = this.store;
     if (!store) return null;
     return {
       dir: getBackupDir(store.path),
       backups: getListedBackups(store),
       keepAutomatic: BACKUP_KEEP.automatic ?? 0,
-      lastAutomaticAt: this.lastAt
-        ? Temporal.Instant.fromEpochMilliseconds(this.lastAt).toString({ fractionalSecondDigits: 3 })
+      lastAutomaticAt: this.lastBackupEpochMs
+        ? Temporal.Instant.fromEpochMilliseconds(this.lastBackupEpochMs).toString({ fractionalSecondDigits: 3 })
         : null,
       lastError: this.lastError,
     };
   }
 
-  private changed(): boolean {
-    return !!this.store && this.store.changeCount() !== this.lastCount;
+  /** Whether the project changed since the last backup. */
+  private hasChanged(): boolean {
+    return !!this.store && this.store.changeCount() !== this.lastChangeCount;
   }
 
-  private run(): void {
+  /** Whether the last automatic backup lies at least `AUTO_BACKUP_INTERVAL_DURATION_MS` back. */
+  private isBackupDue(): boolean {
+    return this.getNowEpochMs() - this.lastBackupEpochMs >= AUTO_BACKUP_INTERVAL_DURATION_MS;
+  }
+
+  /** Writes an automatic backup now and keeps the newest ones; a failure is kept for the overview. */
+  private backUp(): void {
     const store = this.store;
     if (!store) return;
     try {
-      const target = getNextBackupPath(store.path, "automatic", getComputerClockPlainDateTime(this.now()));
-      store.backupTo(target);
-      log("backup", `automatic backup ${target}`);
+      const backupPath = getNextBackupPath(
+        store.path,
+        "automatic",
+        getComputerClockPlainDateTime(this.getNowEpochMs()),
+      );
+      store.backupTo(backupPath);
+      log("backup", `automatic backup ${backupPath}`);
       rotateBackups(store.path, "automatic");
-      this.lastAt = this.now();
-      this.lastCount = store.changeCount();
+      this.lastBackupEpochMs = this.getNowEpochMs();
+      this.lastChangeCount = store.changeCount();
       this.lastError = null;
     } catch (error) {
-      const failed = E.autoBackupFailed({}, { cause: error });
-      this.lastError = toWire(failed);
-      log("backup", `automatic backup failed: ${failed.causeText}`);
+      const backupError = E.autoBackupFailed({}, { cause: error });
+      this.lastError = toWire(backupError);
+      log("backup", `automatic backup failed: ${backupError.causeText}`);
       // Do not retry on every check, only after the next interval.
-      this.lastAt = this.now();
+      this.lastBackupEpochMs = this.getNowEpochMs();
     }
   }
 }

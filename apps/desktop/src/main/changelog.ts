@@ -24,7 +24,7 @@ import {
   TABLE_LABEL,
 } from "../shared/changelog.ts";
 
-/** Steps as table rows (columns as in `HEAD`); a change without a changed field gets a row without a field. */
+/** Steps as table rows (columns as in `CSV_HEADER`); a change without a changed field gets a row without a field. */
 function toChangeLogRows(steps: ChangeStep[]): unknown[][] {
   const rows: unknown[][] = [];
   // Oldest first: that is how one reads a log.
@@ -41,25 +41,28 @@ function toChangeLogRows(steps: ChangeStep[]): unknown[][] {
       ];
       if (!fields.length) rows.push([...base, "", "", ""]);
       // Decisions in readable form instead of JSON (the raw value is in the project file).
-      const show = (field: string, value: unknown) =>
+      const getShownValue = (field: string, value: unknown) =>
         field === "decision" && value !== null ? formatDecision(value) : value;
       for (const fieldChange of fields)
         rows.push([
           ...base,
           fieldChange.field,
-          show(fieldChange.field, fieldChange.before),
-          show(fieldChange.field, fieldChange.after),
+          getShownValue(fieldChange.field, fieldChange.before),
+          getShownValue(fieldChange.field, fieldChange.after),
         ]);
     }
   }
   return rows;
 }
 
+/** Steps read from the log per query while the whole log is collected for a CSV file. */
+const STEPS_PER_QUERY = 500;
+
 /** All steps of the log, newest first. */
 function getAllSteps(history: History): ChangeStep[] {
   const steps: ChangeStep[] = [];
   for (let before: number | undefined; ;) {
-    const page = history.changeLog({ limit: 500, before });
+    const page = history.changeLog({ limit: STEPS_PER_QUERY, before });
     if (!page.length) break;
     steps.push(...page);
     before = page.at(-1)!.step;
@@ -67,11 +70,12 @@ function getAllSteps(history: History): ChangeStep[] {
   return steps;
 }
 
-const HEAD = ["Zeit (UTC)", "Schritt", "Aktion", "Bereich", "Art", "Zeile", "Feld", "vorher", "nachher"];
+/** Column heads of the CSV file; German like every output of Feldspur. */
+const CSV_HEADER = ["Zeit (UTC)", "Schritt", "Aktion", "Bereich", "Art", "Zeile", "Feld", "vorher", "nachher"];
 
 /** Change log of the whole project, oldest steps first. */
 export function formatChangeLogCsv(history: History): string {
-  return formatExcelCsv([HEAD, ...toChangeLogRows(getAllSteps(history))]);
+  return formatExcelCsv([CSV_HEADER, ...toChangeLogRows(getAllSteps(history))]);
 }
 
 /** Sessions per source id; a source moved to another session belongs to both. */
@@ -88,11 +92,11 @@ const SOURCE_COLUMNS = ["source_id", "a_source_id", "b_source_id"] as const;
  * both sessions of a source that moved.
  *
  * @param sourceChanges Logged changes; only those to the table `sources` count.
- * @param known Sources whose session is known from elsewhere, as `[sourceId, sessionId]`.
+ * @param knownSourceSessions Sources whose session is known from elsewhere, as `[sourceId, sessionId]`.
  */
 function getSessionIdsBySource(
   sourceChanges: Iterable<ChangeEntry>,
-  known: Iterable<readonly [string, string]> = [],
+  knownSourceSessions: Iterable<readonly [string, string]> = [],
 ): SessionIdsBySource {
   const sessionIdsBySource: SessionIdsBySource = new Map();
   const addSessionId = (sourceId: string, sessionId: unknown) => {
@@ -104,7 +108,7 @@ function getSessionIdsBySource(
     addSessionId(change.rowKey, change.before?.session_id);
     addSessionId(change.rowKey, change.after?.session_id);
   }
-  for (const [sourceId, sessionId] of known) addSessionId(sourceId, sessionId);
+  for (const [sourceId, sessionId] of knownSourceSessions) addSessionId(sourceId, sessionId);
   return sessionIdsBySource;
 }
 
@@ -173,8 +177,8 @@ export function getChangeLogSteps(store: ProjectStore, request: ChangeLogRequest
       .flatMap((session) => store.listSources(session.id).map((source) => [source.id, session.id] as const)),
   );
   const query = request.query?.trim().toLocaleLowerCase();
-  const found: ChangeLogStep[] = [];
-  for (let before = request.before; found.length < request.limit;) {
+  const matchingSteps: ChangeLogStep[] = [];
+  for (let before = request.before; matchingSteps.length < request.limit;) {
     const steps = store.history.changeLog({ limit: STEPS_PER_ROUND, before });
     for (const step of steps) {
       const sessionIds = new Set(
@@ -182,22 +186,23 @@ export function getChangeLogSteps(store: ProjectStore, request: ChangeLogRequest
       );
       if (request.sessionId && !sessionIds.has(request.sessionId)) continue;
       if (query && !getStepSearchText(step).includes(query)) continue;
-      found.push({ ...step, sessionIds: [...sessionIds] });
-      if (found.length === request.limit) break;
+      matchingSteps.push({ ...step, sessionIds: [...sessionIds] });
+      if (matchingSteps.length === request.limit) break;
     }
     if (steps.length < STEPS_PER_ROUND) break;
     before = steps.at(-1)!.step;
   }
-  return found;
+  return matchingSteps;
 }
 
 /**
- * The column “Letzte Änderungen in diesem Stand” of the backups, in their order: per backup, the steps of the open project's change
- * log between the next older backup and it, and the newest of them.
+ * The column “Letzte Änderungen in diesem Stand” of the backups, in their order: per backup, the steps of the open
+ * project's change log between the next older backup and it, and the newest of them.
  *
- * Read by time from the open project, not from the backup files: opening every backup (ten automatic ones and any number
- * made by hand, each the size of the project) would cost far more than the list is worth. What it costs instead: one
- * query over all log rows without parsing any (`getLoggedStepTimes`), and one small query per backup for its newest step.
+ * Read by time from the open project, not from the backup files: opening every backup (ten automatic ones and any
+ * number made by hand, each the size of the project) would cost far more than the list is worth. What it costs instead:
+ * one query over all log rows without parsing any (`getLoggedStepTimes`), and one small query per backup for its newest
+ * step.
  * Measured (16.12.2026) with 5,000 steps, 30,000 logged rows and 15 backups: 70 ms, paid each time the list opens.
  * Two limits of reading by time: a backup's time comes from its file name, to the second, so a step in the same second
  * as the backup may be counted with the next one; and for a backup that is not from this project's history (a file
@@ -235,5 +240,8 @@ export function formatSessionChangeLogCsv(
   sessionId: string,
   sourceIds: Iterable<string> = [],
 ): string {
-  return formatExcelCsv([HEAD, ...toChangeLogRows(filterSessionSteps(getAllSteps(history), sessionId, sourceIds))]);
+  return formatExcelCsv([
+    CSV_HEADER,
+    ...toChangeLogRows(filterSessionSteps(getAllSteps(history), sessionId, sourceIds)),
+  ]);
 }

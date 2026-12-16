@@ -28,7 +28,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { exportRunning } = await import("../src/main/export.ts");
+const { isExportRunning } = await import("../src/main/export.ts");
 const { findFolderContainingLastProjectFolder, resolveProjectDir, runProjectExport } =
   await import("../src/main/project-export.ts");
 
@@ -112,7 +112,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     ]);
     // And: the UI learned which session was being exported, and the app is free again afterwards
     expect(seen.map((progress) => progress.sessionId)).toEqual([...ids, null]);
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
     store.close();
   });
 
@@ -230,7 +230,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const before = readFileSync(join(single, "LIESMICH.html"), "utf8");
     await expect(runProjectExport(store, wc, ids, single, OPTS)).rejects.toThrow("main/project-export.foreignReadme");
     expect(readFileSync(join(single, "LIESMICH.html"), "utf8")).toBe(before);
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
     store.close();
   });
 });

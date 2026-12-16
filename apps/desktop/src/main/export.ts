@@ -46,7 +46,7 @@ let controller: AbortController | null = null;
 let batch: { aborted: boolean } | null = null;
 
 /** Is an export running? Then do not close without asking. */
-export function exportRunning(): boolean {
+export function isExportRunning(): boolean {
   return running !== null || batch !== null;
 }
 
@@ -55,7 +55,7 @@ export function exportRunning(): boolean {
  * follows), `end` releases the app again.
  */
 export function beginBatch(): { aborted: () => boolean; end: () => void } {
-  if (exportRunning()) throw E.exportRunning();
+  if (isExportRunning()) throw E.exportRunning();
   const ownBatch = { aborted: false };
   batch = ownBatch;
   return {

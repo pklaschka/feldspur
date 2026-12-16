@@ -31,7 +31,7 @@ import {
 import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../anchors.ts";
 import { getSessionView } from "../view.ts";
 import { findUnreachableSourcesForAnalysis } from "../originals.ts";
-import { analyzing, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
+import { runningAnalyses, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
 import { formatKindHolds, getKindName } from "../evidence-kind-text.ts";
@@ -80,15 +80,15 @@ export function registerSyncIpc(): void {
 function registerAnalysisIpc(): void {
   handle(IPC.getAnalysisRun, () => getCurrentAnalysisRun());
   handle(IPC.cancelAnalyze, (_event, sessionId: string) => {
-    analyzing.get(sessionId)?.abort();
+    runningAnalyses.get(sessionId)?.abort();
     reportAnalysisRun((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
   });
   handle(IPC.analyze, async (_event, sessionId: string) => {
     const store = requireStore();
     // One at a time, for all sessions: the UI shows one analysis.
-    if (analyzing.size > 0) throw E.analysisRunning();
+    if (runningAnalyses.size > 0) throw E.analysisRunning();
     const controller = new AbortController();
-    analyzing.set(sessionId, controller);
+    runningAnalyses.set(sessionId, controller);
     reportAnalysisRun({ sessionId, done: 0, total: 0, fileName: "", cancelling: false });
     let analysis;
     try {
@@ -104,7 +104,7 @@ function registerAnalysisIpc(): void {
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
       return { sessionView: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
     } finally {
-      analyzing.delete(sessionId);
+      runningAnalyses.delete(sessionId);
       reportAnalysisRun(null);
     }
     return {

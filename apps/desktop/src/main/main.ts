@@ -11,10 +11,10 @@ import { join } from "node:path";
 import { app, BrowserWindow, dialog, protocol } from "electron";
 import { pruneMontageCache, setLogEnabled, setToolPaths } from "@feldspur/media";
 import { MEDIA_SCHEME } from "../shared/api.ts";
-import { abortExport, getMontageCacheRoot, exportRunning } from "./export.ts";
+import { abortExport, getMontageCacheRoot, isExportRunning } from "./export.ts";
 import { createFileResponse } from "./media-response.ts";
 import { resolveToolPaths } from "./tools.ts";
-import { AUTO_BACKUP_CHECK_MS } from "./backup.ts";
+import { AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS } from "./backup.ts";
 import { registerIpc } from "./ipc/index.ts";
 import { getNativeText, setNativeTextsListener } from "./native-texts.ts";
 import { loadReactDevtools } from "./react-devtools.ts";
@@ -73,7 +73,7 @@ function createWindow(): void {
   window.maximize();
   // Closing during an export: ask first, because closing cancels it.
   window.on("close", (event) => {
-    if (!exportRunning()) return;
+    if (!isExportRunning()) return;
     const choice = dialog.showMessageBoxSync(window, {
       type: "warning",
       buttons: [getNativeText("keepExporting"), getNativeText("cancelAndClose")],
@@ -151,9 +151,9 @@ app.on("second-instance", (_event, argv) => {
   }
   const path = argv.find((arg) => arg.endsWith(".feldspur"));
   // Do not switch the project under a running export.
-  if (!path || !existsSync(path) || exportRunning()) return;
+  if (!path || !existsSync(path) || isExportRunning()) return;
   try {
-    openStore(path, false);
+    openStore(path, { create: false });
   } catch (error) {
     reportOpenErrorFromOutside(error);
     return;
@@ -176,13 +176,13 @@ void app.whenReady().then(async () => {
   let failed: unknown = null;
   if (arg)
     try {
-      openStore(arg, !existsSync(arg));
+      openStore(arg, { create: !existsSync(arg) });
     } catch (error) {
       failed = error;
     }
   createWindow();
   if (failed !== null) reportOpenErrorFromOutside(failed);
-  setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_MS).unref();
+  setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS).unref();
   // Clear caches of sessions not exported for a long time; an error here does no harm.
   void pruneMontageCache(getMontageCacheRoot()).catch(() => {});
 });
@@ -191,14 +191,14 @@ void app.whenReady().then(async () => {
 app.on("open-file", (event, path) => {
   event.preventDefault();
   // Do not switch the project under a running export.
-  if (!path.endsWith(".feldspur") || !existsSync(path) || exportRunning()) return;
+  if (!path.endsWith(".feldspur") || !existsSync(path) || isExportRunning()) return;
   // If the event arrives before startup, `whenReady` above finds the path like an argument.
   if (!app.isReady()) {
     process.argv.push(path);
     return;
   }
   try {
-    openStore(path, false);
+    openStore(path, { create: false });
   } catch (error) {
     reportOpenErrorFromOutside(error);
     return;

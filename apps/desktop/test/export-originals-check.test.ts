@@ -20,7 +20,7 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: (power.blocker = fakePowerSaveBlocker()),
 }));
-const { cancelExport, exportRunning, runExport } = await import("../src/main/export.ts");
+const { cancelExport, isExportRunning, runExport } = await import("../src/main/export.ts");
 const { exportStatus } = await import("../src/main/export-settings.ts");
 
 describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", () => {
@@ -78,7 +78,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     const result = await runExport(store, createProgressRecorder().wc, sessionId, parent, { video: false });
     expect(result).toMatchObject({ parent, originals: { blocking: [], warnings: [expect.any(String)] } });
     expect(existsSync(parent)).toBe(false);
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
 
     // When: “Trotzdem ausgeben” (export anyway) is chosen, the export follows after the same check
     const again = await runExport(store, createProgressRecorder().wc, sessionId, parent, {
@@ -120,6 +120,6 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     // Then: the app reports the cancellation and has written nothing
     expect(result).toEqual({ cancelled: true });
     expect(existsSync(join(dir, "abbruch"))).toBe(false);
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
   });
 });

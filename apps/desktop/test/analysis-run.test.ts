@@ -72,7 +72,7 @@ let sessionId = "";
 let log: MockInstance<typeof console.error>;
 beforeEach(() => {
   log = vi.spyOn(console, "error").mockImplementation(() => {});
-  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), true);
+  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), { create: true });
   sessionId = requireStore().addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id;
   announcedRuns.length = 0;
 });
@@ -155,7 +155,7 @@ describe("the audio analysis in the main process", () => {
     const search = call(IPC.analyze, sessionId);
 
     // When: another project is opened meanwhile, which stops the search
-    openStore(join(dir, `Anderes-${projectCount}.feldspur`), true);
+    openStore(join(dir, `Anderes-${projectCount}.feldspur`), { create: true });
 
     // Then
     await expect(search).rejects.toThrow("main/state.projectSwitched");

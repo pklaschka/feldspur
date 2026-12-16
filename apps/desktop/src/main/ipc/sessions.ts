@@ -42,7 +42,14 @@ import {
 } from "../sources.ts";
 import { getSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
-import { analyzing, importing, getParentWindow, requireProjectInfo, requireStillOpen, requireStore } from "../state.ts";
+import {
+  runningAnalyses,
+  runningImports,
+  getParentWindow,
+  requireProjectInfo,
+  requireStillOpen,
+  requireStore,
+} from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 import { busy, defineErrors, type ErrorsOf, type FeldspurError, outside, toWire } from "@feldspur/core/errors";
@@ -83,9 +90,9 @@ function registerSessionIpc(): void {
   });
   handleUndoableChange(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_event, sessionId: string) => {
     const store = requireStore();
-    if (importing.has(sessionId)) throw E.deleteWhileImport();
+    if (runningImports.has(sessionId)) throw E.deleteWhileImport();
     if (getExportingSession() === sessionId) throw E.deleteWhileExport();
-    if (analyzing.has(sessionId)) throw E.deleteWhileAnalysis();
+    if (runningAnalyses.has(sessionId)) throw E.deleteWhileAnalysis();
     store.deleteSession(sessionId);
     return requireProjectInfo();
   });
@@ -102,9 +109,9 @@ type ScanOutcome =
  */
 async function scanForImport(sessionId: string, paths: string[], timeZone: string): Promise<ScanOutcome> {
   // One at a time, for all sessions: the UI shows one collecting run.
-  if (importing.size > 0) throw E.importRunning();
+  if (runningImports.size > 0) throw E.importRunning();
   const controller = new AbortController();
-  importing.set(sessionId, controller);
+  runningImports.set(sessionId, controller);
   reportCollecting({ sessionId, progress: null, cancelling: false });
   const skipped: FeldspurError[] = [];
   const skippedPaths: string[] = [];
@@ -135,7 +142,7 @@ async function scanForImport(sessionId: string, paths: string[], timeZone: strin
       },
     };
   } finally {
-    importing.delete(sessionId);
+    runningImports.delete(sessionId);
     // Over, however it ended. Taking the files over afterwards is one quick step without anything to report.
     reportCollecting(null);
   }
@@ -192,7 +199,7 @@ function registerCollectingIpc(): void {
   });
   handle(IPC.getCollecting, () => getCurrentCollecting());
   handle(IPC.cancelImport, (_event, sessionId: string) => {
-    importing.get(sessionId)?.abort();
+    runningImports.get(sessionId)?.abort();
     reportCollecting((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
   });
   handle(IPC.importPaths, (_event, sessionId: string, paths: string[]) => importPaths(sessionId, paths));

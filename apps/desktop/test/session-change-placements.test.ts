@@ -57,7 +57,7 @@ let audioId = "";
 /** A session with a recorder as the reference clock and a camera whose clock is not synced, one file each. */
 beforeEach(() => {
   closeStore();
-  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), true);
+  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), { create: true });
   const store = requireStore();
   sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id;
   const recorder = store.addDevice({ sessionId, label: "Rekorder", isReference: true, offsetBasis: "reference" });
