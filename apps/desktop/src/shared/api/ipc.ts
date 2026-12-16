@@ -36,7 +36,7 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  *
  * Channels ending in `…:progress`, `…:state` and `…-state` are messages from the main process to the UI, not calls. `overlay:`
  * and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
- * `apps/desktop/src/main/export.ts`). The order of the entries has no meaning.
+ * `apps/desktop/src/main/export-renderer-bridge.ts`). The order of the entries has no meaning.
  */
 export const IPC = {
   newProject: "project:new",

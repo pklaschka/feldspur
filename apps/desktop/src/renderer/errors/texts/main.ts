@@ -149,7 +149,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       message: "Bitte warten, bis sie fertig ist.",
     }),
   },
-  "main/export.surfaceGone": {
+  "main/export-renderer-bridge.surfaceGone": {
     title: msg`Das Fenster wurde während der Ausgabe neu geladen oder geschlossen.`,
     hint: msg`Bitte erneut ausgeben.`,
   },

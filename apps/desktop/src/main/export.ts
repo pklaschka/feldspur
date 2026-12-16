@@ -4,11 +4,10 @@
  * “Ausgeben” (export) step: `ipc/export.ts` receives the UI's calls and calls into here. This file keeps track of which
  * export is currently running (only ever one) and connects the parts: checking the originals (`originals.ts`), montage
  * video, session transcript and companion log from `packages/media` (`exportSession`) and the record of the last export
- * in the project file. Overlays and stills from PDFs are drawn by the UI (`src/renderer/overlay.ts`, `stillRender.ts`);
- * for that, exceptionally, the main process asks the UI (`askRenderer`), not the other way round.
+ * in the project file. Overlays and stills from PDFs are drawn by the UI (`export-renderer-bridge.ts`).
  */
 import { join, resolve } from "node:path";
-import { app, ipcMain, powerSaveBlocker, type WebContents } from "electron";
+import { app, powerSaveBlocker, type WebContents } from "electron";
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
 import {
   getBaseName,
@@ -18,16 +17,12 @@ import {
   type ExportStatus,
   exportSession,
   getMethodsSummary,
-  type ImageRef,
   toValidMontageFormat,
   type MontageFormat,
   getSessionDataset,
   measureSessionLevels,
   type ExportFileProgress,
   type MontagePosition,
-  type OverlayFrame,
-  type OverlayRenderer,
-  type OverlayHeader,
 } from "@feldspur/media";
 import { getNowIso } from "@feldspur/core/time";
 import {
@@ -42,17 +37,15 @@ import { checkOriginals } from "./originals.ts";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
 import { learnMontageSize } from "./montage-size.ts";
 import { getProjectFormat } from "./montage-format.ts";
-import { createBugError, busy, defineErrors, state, type ErrorsOf } from "@feldspur/core/errors";
+import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
+import { askRendererForOverlays, askRendererForStills } from "./export-renderer-bridge.ts";
 
 const E = defineErrors("main/export", {
   exportRunning: busy(),
-  surfaceGone: state(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ExportErrors = ErrorsOf<typeof E>;
 
-/** This many overlays go to the UI in one request. */
-const CHUNK = 60;
 /** Session of the running export and the switch for cancelling; both null while nothing runs. */
 let running: string | null = null;
 let controller: AbortController | null = null;
@@ -88,9 +81,6 @@ export function beginBatch(): { aborted: () => boolean; end: () => void } {
 export function getExportingSession(): string | null {
   return running;
 }
-/** Sequence number by which a reply from the UI finds its request. */
-let nextId = 1;
-
 /** Progress goes out at most this often, besides its start and its end. */
 const PROGRESS_INTERVAL_MS = 100;
 
@@ -107,101 +97,6 @@ export function throttle(send: (done: number, total: number) => void): (done: nu
     send(done, total);
   };
 }
-/**
- * Requests to the UI (overlays, stills) still waiting for a reply. Each ends at the latest on cancel, timeout or when
- * the UI reloads or crashes (issue #137); otherwise the export would hang and block every further one until restart.
- */
-const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: unknown) => void }>();
-/** How long the UI may take for a chunk of overlays or a still. */
-const BRIDGE_TIMEOUT_MS = 120_000;
-const RENDERER_EVENTS = ["render-process-gone", "did-start-loading", "destroyed"] as const;
-
-/**
- * Send a request to the UI (`send` gets the number) and wait for its reply. The reply arrives in
- * `registerOverlayBridge`; the counterpart is `onOverlayRequest`/`onStillRequest` in
- * `apps/desktop/src/preload/preload.ts`. `what` names what is expected, for the error message.
- */
-function askRenderer<T>(
-  webContents: WebContents,
-  signal: AbortSignal,
-  what: string,
-  send: (id: number) => void,
-): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    if (signal.aborted) return reject(signal.reason);
-    if (webContents.isDestroyed()) return reject(createRendererGoneError());
-    const id = nextId++;
-    const cleanUp = () => {
-      pending.delete(id);
-      clearTimeout(timer);
-      signal.removeEventListener("abort", onAbort);
-      for (const eventName of RENDERER_EVENTS) webContents.off(eventName as "destroyed", onGone);
-    };
-    const fail = (error: unknown) => {
-      cleanUp();
-      reject(error);
-    };
-    const onAbort = () => fail(signal.reason);
-    const onGone = () => fail(createRendererGoneError());
-    const timer = setTimeout(
-      () =>
-        fail(
-          createBugError("main/export", `The UI did not deliver ${what} within ${BRIDGE_TIMEOUT_MS / 60_000} minutes`),
-        ),
-      BRIDGE_TIMEOUT_MS,
-    );
-    pending.set(id, {
-      resolve: (value) => {
-        cleanUp();
-        resolve(value as T);
-      },
-      reject: fail,
-    });
-    signal.addEventListener("abort", onAbort, { once: true });
-    for (const eventName of RENDERER_EVENTS) webContents.on(eventName as "destroyed", onGone);
-    send(id);
-  });
-}
-
-function createRendererGoneError(): Error {
-  return E.surfaceGone();
-}
-
-/** Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). */
-function askRendererForStills(webContents: WebContents, signal: AbortSignal) {
-  return (source: { id: string; fileName: string }, ref: ImageRef) =>
-    askRenderer<Buffer | null>(webContents, signal, "a still", (id) =>
-      webContents.send(IPC.stillRequest, id, ref, /\.pdf$/i.test(source.fileName)),
-    );
-}
-
-/** Accept the UI's replies to `askRenderer`; registered once at startup (`ipc/export.ts`). */
-export function registerOverlayBridge(): void {
-  ipcMain.on(IPC.stillReply, (_event, id: number, jpeg: Uint8Array | null) => {
-    pending.get(id)?.resolve(jpeg ? Buffer.from(jpeg) : null);
-  });
-  ipcMain.on(IPC.overlayReply, (_event, id: number, pngs: Uint8Array[], error: string | null) => {
-    const waiting = pending.get(id);
-    if (!waiting) return;
-    if (error) waiting.reject(createBugError("main/export", `Einblendungen: ${error}`));
-    else waiting.resolve(pngs.map((png) => Buffer.from(png)));
-  });
-}
-
-/** Has the UI draw the overlays, in chunks so the IPC messages stay small. */
-function askRendererForOverlays(webContents: WebContents, signal: AbortSignal): OverlayRenderer {
-  const ask = (overlayHeader: OverlayHeader, frames: OverlayFrame[], format: MontageFormat) =>
-    askRenderer<Buffer[]>(webContents, signal, "the overlays", (id) =>
-      webContents.send(IPC.overlayRequest, id, overlayHeader, frames, format),
-    );
-  return async (overlayHeader, frames, format) => {
-    const out: Buffer[] = [];
-    for (let chunkStart = 0; chunkStart < frames.length; chunkStart += CHUNK)
-      out.push(...(await ask(overlayHeader, frames.slice(chunkStart, chunkStart + CHUNK), format)));
-    return out;
-  };
-}
-
 /** The format that an export with these settings renders. */
 const formatOf = (settings: ExportSettings): MontageFormat =>
   toValidMontageFormat({ height: settings.videoHeight, fps: settings.videoFps });
@@ -449,6 +344,82 @@ function writeExportFiles(
 }
 
 /**
+ * The steps before writing: check the originals, then measure missing volume levels.
+ *
+ * @returns what ends the export before writing (cancelled, or findings of the check for the person to decide on), or
+ *   null if the files may be written.
+ */
+async function prepareExport(
+  store: ProjectStore,
+  sessionId: string,
+  parent: string,
+  exportOptions: { options: RunExportOptions; signal: AbortSignal },
+  progress: ExportProgressReporter,
+): Promise<ExportRunResult | null> {
+  const { options, signal } = exportOptions;
+  // First step of the export, only after the folder has been chosen (issue #116): check originals with a checksum.
+  // For large sessions this takes minutes; the app remembers files already checked. If the check finds something,
+  // the person decides; the chosen folder comes back too, so that “Trotzdem ausgeben” (export anyway) does not ask
+  // again.
+  const reportCheckedBytes = throttle((done, total) => progress.reportStep(EXPORT_CHECK_STEP, done, total));
+  const originalsCheck = await runUnlessCancelled(
+    signal,
+    checkOriginals(store, sessionId, { video: options.video, signal, onBytes: reportCheckedBytes }),
+  );
+  if (!originalsCheck) return { cancelled: true };
+  if (originalsCheck.blocking.length || (originalsCheck.warnings.length && !options.acceptOriginals))
+    return { originals: originalsCheck, parent };
+  // Measure missing volume levels first: they are part of the export's state (loudness in the video, companion log).
+  // Measured only during the export, a fresh export would immediately show as “Veraltet” (stale).
+  const levelsMeasured = await runUnlessCancelled(
+    signal,
+    measureSessionLevels(store, sessionId, {
+      measureMissing: options.video,
+      signal,
+      onProgress: (done, total) => progress.reportStep(EXPORT_LEVELS_STEP, done, total),
+    }).then(() => true),
+  );
+  return levelsMeasured ? null : { cancelled: true };
+}
+
+/**
+ * Records the written export in the project file with the state at its start, and lets the size estimate learn from
+ * the montage video, if there is one.
+ */
+function saveLastExport(
+  store: ProjectStore,
+  sessionId: string,
+  exportState: {
+    settings: ExportSettings;
+    options: RunExportOptions;
+    fingerprint: ReturnType<typeof exportFingerprint>;
+  },
+  writtenExport: { dir: string; files: string[]; durationMs: number },
+): void {
+  const { settings, options, fingerprint } = exportState;
+  // Cannot be undone and is not research data: stored outside the history in the project file.
+  store.saveExportRecord({
+    sessionId,
+    exportedAt: getNowIso(),
+    dir: writtenExport.dir,
+    files: writtenExport.files,
+    durationMs: writtenExport.durationMs,
+    options: settings,
+    fingerprint,
+  });
+  const montageFile = writtenExport.files.find((fileName) => fileName.endsWith(".mp4"));
+  if (montageFile)
+    learnMontageSize(
+      store,
+      sessionId,
+      getExportMode(store, sessionId, options.realtime),
+      join(writtenExport.dir, montageFile),
+      options.deviceTracks !== false,
+      formatOf(settings),
+    );
+}
+
+/**
  * One export from start to end, into the folder `parent` (already chosen, see `ipc/export.ts`): check originals,
  * measure missing volume levels, record the state, have the files written, record the export. The result tells the UI
  * whether files were written, the export was cancelled or it was stopped because of the check (`ExportRunResult`).
@@ -469,29 +440,8 @@ export async function runExport(
   const sleepAgain = keepAwake(webContents);
   try {
     const progress = createExportProgress(webContents, sessionId);
-    // First step of the export, only after the folder has been chosen (issue #116): check originals with a checksum.
-    // For large sessions this takes minutes; the app remembers files already checked. If the check finds something,
-    // the person decides; the chosen folder comes back too, so that “Trotzdem ausgeben” (export anyway) does not ask
-    // again.
-    const reportCheckedBytes = throttle((done, total) => progress.reportStep(EXPORT_CHECK_STEP, done, total));
-    const originalsCheck = await runUnlessCancelled(
-      signal,
-      checkOriginals(store, sessionId, { video: options.video, signal, onBytes: reportCheckedBytes }),
-    );
-    if (!originalsCheck) return { cancelled: true };
-    if (originalsCheck.blocking.length || (originalsCheck.warnings.length && !options.acceptOriginals))
-      return { originals: originalsCheck, parent };
-    // Measure missing volume levels first: they are part of the export's state (loudness in the video, companion log).
-    // Measured only during the export, a fresh export would immediately show as “Veraltet” (stale).
-    const levelsMeasured = await runUnlessCancelled(
-      signal,
-      measureSessionLevels(store, sessionId, {
-        measureMissing: options.video,
-        signal,
-        onProgress: (done, total) => progress.reportStep(EXPORT_LEVELS_STEP, done, total),
-      }).then(() => true),
-    );
-    if (!levelsMeasured) return { cancelled: true };
+    const stopBeforeWriting = await prepareExport(store, sessionId, parent, { options, signal }, progress);
+    if (stopBeforeWriting) return stopBeforeWriting;
     // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
     const settings = exportSettings(store, sessionId, options);
     const fingerprint = exportFingerprint(store, sessionId, settings);
@@ -510,26 +460,7 @@ export async function runExport(
       progress,
     );
     if (!writtenExport) return { cancelled: true };
-    // Cannot be undone and is not research data: stored outside the history in the project file.
-    store.saveExportRecord({
-      sessionId,
-      exportedAt: getNowIso(),
-      dir: writtenExport.dir,
-      files: writtenExport.files,
-      durationMs: writtenExport.durationMs,
-      options: settings,
-      fingerprint,
-    });
-    const montageFile = writtenExport.files.find((fileName) => fileName.endsWith(".mp4"));
-    if (montageFile)
-      learnMontageSize(
-        store,
-        sessionId,
-        getExportMode(store, sessionId, options.realtime),
-        join(writtenExport.dir, montageFile),
-        options.deviceTracks !== false,
-        formatOf(settings),
-      );
+    saveLastExport(store, sessionId, { settings, options, fingerprint }, writtenExport);
     return {
       dir: writtenExport.dir,
       files: writtenExport.files.map((fileName) => join(writtenExport.dir, fileName)),

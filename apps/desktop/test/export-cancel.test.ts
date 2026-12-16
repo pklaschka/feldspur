@@ -117,7 +117,9 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
         queueMicrotask(() => (wc as unknown as EventEmitter).emit("did-start-loading"));
     });
     // Then: the export is cancelled with a message instead of hanging
-    await expect(runExport(store, wc, sessionId, out, { video: true })).rejects.toThrow("main/export.surfaceGone");
+    await expect(runExport(store, wc, sessionId, out, { video: true })).rejects.toThrow(
+      "main/export-renderer-bridge.surfaceGone",
+    );
     expect(exportRunning()).toBe(false);
     // Then: the next export is possible again
     const again = await runExport(store, fakeWebContents(), sessionId, out, { video: false });
