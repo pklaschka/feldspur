@@ -175,6 +175,15 @@ export function toMilliseconds(duration: Temporal.DurationLike): number {
 }
 
 /**
+ * One second in milliseconds (`toMilliseconds({ seconds: 1 })`): for turning milliseconds into the seconds that media
+ * elements and Web Audio count in, and back.
+ */
+export const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
+
+/** One minute in milliseconds (`toMilliseconds({ minutes: 1 })`): for turning milliseconds into minutes and back. */
+export const MINUTE_DURATION_MS = toMilliseconds({ minutes: 1 });
+
+/**
  * Date and time of day (month 1–12) → PlainDateTimeMs. Validates nothing; `isValidPlainDateTime` is for that. Fields
  * outside their range overflow, downwards too (hour 24 is midnight of the next day, hour −1 is 23:00 of the previous
  * day, 31 February is 3 March, day 0 is the last day of the previous month), so computations like “hour plus 1” need no

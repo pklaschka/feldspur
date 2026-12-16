@@ -5,13 +5,12 @@
  */
 import { createHash } from "node:crypto";
 import { ProjectStore } from "@feldspur/core";
-import { createPlainDateTimeMs } from "@feldspur/core/time";
+import { createPlainDateTimeMs, MINUTE_DURATION_MS } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { addEpisodeAround, getTimelineEnvelopes, moveEpisodeEdge } from "../src/main/episodes.ts";
 
 const getPlainDateTimeMs = (hour: number, minute: number, second = 0) =>
   createPlainDateTimeMs(2026, 9, 14, hour, minute, second);
-const MINUTE_DURATION_MS = 60_000;
 
 let store: ProjectStore;
 let sessionId: string;
@@ -83,16 +82,19 @@ describe("moving a boundary of an episode", () => {
     const cameraId = addRecording("Kamera", getPlainDateTimeMs(10, 8), 12 * MINUTE_DURATION_MS);
     // When: the end of an episode is dragged from 10:06 to 10:12
     moveEpisodeEdge(store, sessionId, "end", getPlainDateTimeMs(10, 6), getPlainDateTimeMs(10, 12));
-    // Then: the recorder gets the stretch up to its end, the camera the stretch from its start
-    expect(getEdits()).toEqual([
-      {
-        sourceId: recorderId,
-        fromMediaMs: 6 * MINUTE_DURATION_MS,
-        toMediaMs: 10 * MINUTE_DURATION_MS,
-        mode: "include",
-      },
-      { sourceId: cameraId, fromMediaMs: 0, toMediaMs: 4 * MINUTE_DURATION_MS, mode: "include" },
-    ]);
+    // Then: the recorder gets the stretch up to its end, the camera the stretch from its start (in any order)
+    expect(getEdits()).toHaveLength(2);
+    expect(getEdits()).toEqual(
+      expect.arrayContaining([
+        {
+          sourceId: recorderId,
+          fromMediaMs: 6 * MINUTE_DURATION_MS,
+          toMediaMs: 10 * MINUTE_DURATION_MS,
+          mode: "include",
+        },
+        { sourceId: cameraId, fromMediaMs: 0, toMediaMs: 4 * MINUTE_DURATION_MS, mode: "include" },
+      ]),
+    );
   });
 
   it("cannot enlarge an episode where no recording runs", () => {

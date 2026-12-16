@@ -11,17 +11,12 @@ import { findPersonProblem, PERSON_PROBLEM_TEXT, type PersonProblem } from "./pe
 import type { PersonDraft } from "./usePersonDrafts.ts";
 import styles from "./PersonRow.module.css";
 
-/**
- * One person in a list of people: the fields for name and ORCID iD, the button that removes the row, and below them
- * what is wrong with the row. Says what is wrong once the focus leaves the row, aloud as well.
- *
- * @param props.personIndex The row's place in the list, from 0; the fields are named with it, from 1.
- * @param props.personProblem What is wrong with the row; `null` while it is being typed in.
- * @param props.onLeave Called when the focus leaves the row, not when it moves between its fields.
- */
-export function PersonRow(props: {
+/** Properties of `PersonRow`. */
+interface PersonRowProps {
+  /** The row's place in the list, from 0; the fields are named with it, from 1. */
   personIndex: number;
   personDraft: PersonDraft;
+  /** What is wrong with the row; `null` while it is being typed in. */
   personProblem: PersonProblem | null;
   /** The one empty row of an empty list stays; it has no button. */
   isRemovable: boolean;
@@ -30,9 +25,16 @@ export function PersonRow(props: {
   onEdit: (changedFields: Partial<PersonDraft>) => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
   onFocus: () => void;
+  /** Called when the focus leaves the row, not when it moves between its fields. */
   onLeave: () => void;
   onRemove: () => void;
-}) {
+}
+
+/**
+ * One person in a list of people: the fields for name and ORCID iD, the button that removes the row, and below them
+ * what is wrong with the row. Says what is wrong once the focus leaves the row, aloud as well.
+ */
+export function PersonRow(props: PersonRowProps) {
   const { i18n, t } = useLingui();
   const problemId = useId();
   const { personDraft, personProblem } = props;

@@ -178,8 +178,8 @@ describe("table of clocks", () => {
     await openApp(ROOM, PROJECT, { getSession: async () => withPhotosAnchored });
 
     // Then
-    expect(getDeviceClockState(tripod, withPhotosAnchored).anchors).toBe(1);
-    expect(getDeviceClockState(camera, withPhotosAnchored).anchors).toBe(1);
+    expect(getDeviceClockState(tripod, withPhotosAnchored).anchorCount).toBe(1);
+    expect(getDeviceClockState(camera, withPhotosAnchored).anchorCount).toBe(1);
     expect(getDeviceClockRow("Kamera Stativ").textContent).not.toContain("F-009");
     expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("V-01 = F-009 bei");
   });

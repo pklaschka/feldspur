@@ -1,5 +1,5 @@
 /**
- * States of the form controls from `ui` (stage 1 of the implementation plan, #251): field with label, hint and error,
+ * States of the form controls from `ui`: field with label, hint and error,
  * text, choice from a list, checkbox, radio buttons, time-of-day field and tag field. Sample texts are made up.
  */
 import { useState } from "react";

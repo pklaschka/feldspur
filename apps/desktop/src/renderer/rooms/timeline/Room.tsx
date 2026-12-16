@@ -1,8 +1,7 @@
 /**
- * Room “Zeitachse” (timeline): everything the session holds on one axis of time, a track per device. Stage 4 of the
- * implementation plan (#251) builds it up: the axis itself here, then playback, episodes, the task panel with the
- * clocks and the sidebar of a file. What the old UI did well here in the small is listed in
- * `docs/redesign/bestandsliste.md`.
+ * Room “Zeitachse” (timeline): everything the session holds on one axis of time, a track per device, with playback,
+ * episodes, the task panel with the clocks and the sidebar of a file. What the old UI did well here in the small is
+ * listed in `docs/redesign/bestandsliste.md`.
  */
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useId } from "react";

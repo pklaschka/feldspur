@@ -35,7 +35,7 @@ const RECENT = [
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const getRows = () => [...document.querySelectorAll<HTMLElement>("main [data-project-row]")];
+const getRecentProjectRows = () => [...document.querySelectorAll<HTMLElement>("main [data-project-row]")];
 const getButton = (name: string) =>
   [...document.querySelectorAll("main button")].find((button) => button.textContent.trim() === name);
 
@@ -46,7 +46,7 @@ describe("start page", () => {
     expect(getButton("Neues Projekt…")).toBeDefined();
     expect(getButton("Projekt öffnen…")).toBeDefined();
     expect(document.querySelector("main h2")?.textContent).toBe("Zuletzt geöffnet");
-    expect(getRows().map((row) => row.textContent)).toEqual([
+    expect(getRecentProjectRows().map((row) => row.textContent)).toEqual([
       "Zoo~/Forschung21.09.2026",
       "Otter-Test~/Forschung21.09.2026",
       "Verschwunden~/ForschungDatei nicht gefunden",
@@ -62,7 +62,7 @@ describe("start page", () => {
     ${{ kind: "overview" }}                                                                                                                                                    | ${"zuletzt: Übersicht"}
   `("says where work stopped in a recent project: “$sentence”", async ({ lastPlace, sentence }) => {
     await openApp("/", null, { recentProjects: async () => [{ ...createRecentProject("Zoo"), lastPlace }] });
-    expect(getRows()[0]?.textContent).toBe(`Zoo~/Forschung${sentence}21.09.2026`);
+    expect(getRecentProjectRows()[0]?.textContent).toBe(`Zoo~/Forschung${sentence}21.09.2026`);
   });
 
   it("says why a project opened from outside did not open, on start and when the main process tells", async () => {
@@ -106,15 +106,15 @@ describe("start page", () => {
   it("says what a project is while none has been opened yet", async () => {
     await openApp("/", null);
     expect(document.querySelector("main h2")?.textContent).toBe("Noch kein Projekt geöffnet.");
-    expect(getRows()).toEqual([]);
+    expect(getRecentProjectRows()).toEqual([]);
   });
 
   it("opens a recent project with one click, but not one whose file is gone", async () => {
     const openRecent = vi.fn(async () => PROJECT);
     const { history } = await openApp("/", null, { recentProjects: async () => RECENT, openRecent });
     // A missing project is no button
-    expect(getRows().map((row) => row.tagName)).toEqual(["BUTTON", "BUTTON", "DIV"]);
-    await click(getRows()[1]);
+    expect(getRecentProjectRows().map((row) => row.tagName)).toEqual(["BUTTON", "BUTTON", "DIV"]);
+    await click(getRecentProjectRows()[1]);
     expect(openRecent).toHaveBeenCalledWith("/Beispiel/Otter-Test.feldspur");
     expect(history.location.pathname).toBe("/overview");
   });
@@ -124,9 +124,9 @@ describe("start page", () => {
     await openApp("/", null, { recentProjects: async () => RECENT, forgetRecent });
     // When: the second entry is taken off
     await click(document.querySelector('main button[aria-label="„Otter-Test“ aus der Liste nehmen"]'));
-    // Then:
+    // Then: the list forgets it, shows the two others, says so aloud, and the focus stays in the list
     expect(forgetRecent).toHaveBeenCalledWith("/Beispiel/Otter-Test.feldspur");
-    expect(getRows().map((row) => row.textContent?.slice(0, 5))).toEqual(["Zoo~/", "Versc"]);
+    expect(getRecentProjectRows().map((row) => row.textContent?.slice(0, 5))).toEqual(["Zoo~/", "Versc"]);
     expect(document.querySelector("[data-announcer]")?.textContent).toBe(
       "„Otter-Test“ steht nicht mehr in der Liste. Die Datei bleibt.",
     );
@@ -137,7 +137,7 @@ describe("start page", () => {
     const forgetRecent = vi.fn(() => Promise.reject(new Error("read-only")));
     await openApp("/", null, { recentProjects: async () => RECENT, forgetRecent });
     await click(document.querySelector('main button[aria-label="„Otter-Test“ aus der Liste nehmen"]'));
-    expect(getRows()).toHaveLength(3);
+    expect(getRecentProjectRows()).toHaveLength(3);
     expect(getToasts()).toEqual([expect.stringContaining("Das hat nicht geklappt")]);
   });
 

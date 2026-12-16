@@ -27,22 +27,22 @@ export function parsePlainTimeStringRange(
 }
 
 /** Splits a text into pieces, those that match the query marked (for display). */
-export function highlight(text: string, query: string): { text: string; hit: boolean }[] {
+export function getHighlightedParts(text: string, query: string): { text: string; hit: boolean }[] {
   const queryTerms = splitFoldedWords(query);
   if (!queryTerms.length) return [{ text, hit: false }];
-  const folded = foldForComparing(text);
+  const foldedText = foldForComparing(text);
   // Folding can change the length (ß becomes ss); then the positions no longer fit and nothing is marked.
-  if (folded.length !== text.length) return [{ text, hit: false }];
-  const marked = Array.from({ length: text.length }, () => false);
+  if (foldedText.length !== text.length) return [{ text, hit: false }];
+  const isMarkedAt = Array.from({ length: text.length }, () => false);
   for (const term of queryTerms) {
-    for (let hitIndex = folded.indexOf(term); hitIndex >= 0; hitIndex = folded.indexOf(term, hitIndex + 1))
-      marked.fill(true, hitIndex, hitIndex + term.length);
+    for (let hitIndex = foldedText.indexOf(term); hitIndex >= 0; hitIndex = foldedText.indexOf(term, hitIndex + 1))
+      isMarkedAt.fill(true, hitIndex, hitIndex + term.length);
   }
   const highlightedParts: { text: string; hit: boolean }[] = [];
   for (let charIndex = 0; charIndex < text.length; charIndex++) {
     const lastPart = highlightedParts.at(-1);
-    if (lastPart && lastPart.hit === marked[charIndex]) lastPart.text += text[charIndex];
-    else highlightedParts.push({ text: text[charIndex]!, hit: marked[charIndex]! });
+    if (lastPart && lastPart.hit === isMarkedAt[charIndex]) lastPart.text += text[charIndex];
+    else highlightedParts.push({ text: text[charIndex]!, hit: isMarkedAt[charIndex]! });
   }
   return highlightedParts;
 }

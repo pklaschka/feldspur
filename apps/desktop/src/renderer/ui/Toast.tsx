@@ -6,6 +6,11 @@
  *
  * Only for what may be missed, because a message goes after a while. What a person needs in order to go on is a
  * `Note` in the page or a `Dialog`. While a dialog is open, messages wait: the page behind it is out of reach.
+ *
+ * Every message carries a cross that closes it, although the design shows none (screens `einsatz-geloescht`,
+ * `zeitachse-uebernommen`): a message stays while focus is in it, and some stay until closed (`persistent`, such as why
+ * a project opened from outside did not open). Someone who reaches it with the keyboard (Ctrl+Shift+M, `focusToasts`)
+ * must be able to close it there, and a message without “Rückgängig” has no other button to land on.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
@@ -99,6 +104,7 @@ export function ToastRegion() {
   );
 }
 
+/** One message: icon, sentence, its buttons and the cross that closes it (see the head of this file for why). */
 function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void }) {
   const { t } = useLingui();
   const textId = useId();

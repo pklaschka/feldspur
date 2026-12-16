@@ -1,5 +1,5 @@
 /**
- * States of what lies above the page (stage 1 of the implementation plan, #251): dialog, menu and the short message
+ * States of what lies above the page: dialog, menu and the short message
  * with “Rückgängig” (undo). Each is shown open, as the check and the screenshots need it. Sample texts are made up.
  */
 import { useEffect, useState } from "react";

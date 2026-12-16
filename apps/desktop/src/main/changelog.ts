@@ -9,19 +9,21 @@
  *   whole project (`ipc/project.ts`) and the file `…_Aenderungsprotokoll.csv` in a session's output folder
  *   (`export.ts`).
  *
- * Both share their German labels with the display in the UI (`apps/desktop/src/shared/changelog.ts`).
+ * Both use the German names of `apps/desktop/src/shared/changelog.ts`; the UI writes its own in its language. The
+ * search therefore finds the German names of areas, fields and kinds of change, and the labels steps were recorded
+ * with, which are stored in German.
  */
 import type { BackupInfo, ChangeEntry, ChangeStep, History, ProjectStore } from "@feldspur/core";
 import { formatExcelCsv } from "@feldspur/media/csv";
 import type { BackupLatestChanges, ChangeLogRequest, ChangeLogStep } from "../shared/api.ts";
 import {
-  FIELD_LABEL,
   formatDecision,
+  formatFieldLabel,
   formatStepLabel,
+  formatTableLabel,
   formatValue,
   getFieldChanges,
   OP_LABEL,
-  TABLE_LABEL,
 } from "../shared/changelog.ts";
 
 /** Steps as table rows (columns as in `CSV_HEADER`); a change without a changed field gets a row without a field. */
@@ -35,7 +37,7 @@ function toChangeLogRows(steps: ChangeStep[]): unknown[][] {
         step.at,
         step.step,
         formatStepLabel(step),
-        TABLE_LABEL[rowChange.table] ?? rowChange.table,
+        formatTableLabel(rowChange.table),
         OP_LABEL[rowChange.op],
         rowChange.rowKey,
       ];
@@ -143,10 +145,10 @@ function filterSessionSteps(steps: ChangeStep[], sessionId: string, sourceIds: I
 function getStepSearchText(step: ChangeStep): string {
   const texts = [formatStepLabel(step)];
   for (const change of step.changes) {
-    texts.push(TABLE_LABEL[change.table] ?? change.table, OP_LABEL[change.op]);
+    texts.push(formatTableLabel(change.table), OP_LABEL[change.op]);
     for (const field of getFieldChanges(change))
       texts.push(
-        FIELD_LABEL[field.field] ?? field.field,
+        formatFieldLabel(field.field),
         formatValue(field.before, Infinity, field.field),
         formatValue(field.after, Infinity, field.field),
       );

@@ -2,7 +2,8 @@
  * Interface between UI (renderer) and main process. Everything here must be transferable via IPC (JSON-like data only).
  * This file is the door; the content is split by UI area in the `api/` folder next to it:
  *
- * - `api/project.ts`: project, backups, citing, overview
+ * - `api/project.ts`: project, backups, citing, overview, researchers
+ * - `api/menu.ts`: the application menu (menu bar) the UI sends to the main process
  * - `api/session.ts`: `SessionView`, the whole session as the UI shows it, and the history
  * - `api/material.ts`: sources, time evidence, collecting
  * - `api/clocks.ts`: devices and their clocks, anchors, sync
@@ -20,6 +21,7 @@
  * this file, not a single one from `api/`.
  */
 export * from "./api/project.ts";
+export * from "./api/menu.ts";
 export * from "./api/session.ts";
 export * from "./api/material.ts";
 export * from "./api/clocks.ts";

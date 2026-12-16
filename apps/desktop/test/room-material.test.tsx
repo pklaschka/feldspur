@@ -102,14 +102,14 @@ describe("devices of the list", () => {
 
 describe("a device's head", () => {
   it.each`
-    label                   | kind           | aheadOfReferenceMs | anchors
+    label                   | kind           | aheadOfReferenceMs | anchorCount
     ${"Rekorder"}           | ${"reference"} | ${null}            | ${0}
     ${"Kamera Stativ"}      | ${"synced"}    | ${167_000}         | ${1}
     ${"Handy Testperson A"} | ${"proposed"}  | ${12_000}          | ${0}
     ${"Fotos Gehege"}       | ${"unsynced"}  | ${null}            | ${0}
     ${"Tagebuch"}           | ${"none"}      | ${null}            | ${0}
-  `("says how the clock of $label stands: $kind", ({ label, kind, aheadOfReferenceMs, anchors }) => {
-    expect(getDeviceClockState(getDevice(label), sessionView)).toEqual({ kind, aheadOfReferenceMs, anchors });
+  `("says how the clock of $label stands: $kind", ({ label, kind, aheadOfReferenceMs, anchorCount }) => {
+    expect(getDeviceClockState(getDevice(label), sessionView)).toEqual({ kind, aheadOfReferenceMs, anchorCount });
   });
 
   it("counts the device's files per kind and sums the length of its recordings", () => {

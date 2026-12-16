@@ -164,7 +164,7 @@ describe("the sidebar of the selected file", () => {
     const inspector = getInspector()!;
     expect(inspector.querySelector("h2")!.textContent).toBe(VIDEO.fileName);
     expect(inspector.textContent).toContain("Kamera Stativ ·");
-    expect(inspector.textContent).toContain("sicher · ± 1 Sek.");
+    expect(inspector.textContent).toContain("sicher · ± 1\u00a0s");
     expect(inspector.textContent).toContain("Die Uhrzeit steht in den Metadaten der Datei.");
     const lines = [...inspector.querySelectorAll("li")].map((line) => line.textContent);
     expect(lines[0]).toContain("Metadaten");
@@ -217,8 +217,8 @@ describe("the sidebar of the selected file", () => {
 
   it.each`
     status     | badge
-    ${"ok"}    | ${"sicher · ± 1 Sek."}
-    ${"check"} | ${"Lage unsicher · ± 1 Sek."}
+    ${"ok"}    | ${"sicher · ± 1\u00a0s"}
+    ${"check"} | ${"Lage unsicher · ± 1\u00a0s"}
   `("rates a place with status $status as “$badge”, as the main process does", async ({ status, badge }) => {
     // Given: the main process rates the second video's place
     const sessionView: SessionView = {

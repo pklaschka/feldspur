@@ -1,5 +1,5 @@
 /**
- * States of the gallery for the room “Material” (stage 3 of the implementation plan, #251): the list of devices and
+ * States of the gallery for the room “Material”: the list of devices and
  * files as it opens, filtered, with a device's photos unfolded, with a file the address points at, empty, and
  * while and after collecting.
  */

@@ -274,6 +274,22 @@ describe("change log", () => {
     expect(getSteps()[2]!.querySelector("dl del")).toBeNull();
   });
 
+  it("names areas, fields, values and steps without a label in the language of the UI, and a stored label as it is", async () => {
+    // Given: the UI is in English
+    setLocale("en");
+    // When: the log opens
+    await openPage();
+    // Then: what Feldspur names is English, the label a step was recorded with stays as stored
+    const rows = [...getSteps()[1]!.querySelectorAll("ul > li")];
+    expect(rows[0]?.querySelector("p")?.textContent).toBe("Time evidence changed#ev-12");
+    expect([...rows[0]!.querySelectorAll("dl > div")].map((field) => field.textContent)).toEqual([
+      "switched on0 → 1",
+      "DecisionAs it stood when deciding: Metadata ±0 · File name −2:47; reason: Pixel schreibt das Aufnahmeende.",
+    ]);
+    expect(getSteps()[1]!.querySelectorAll("td")[1]?.textContent).toBe("Zeitbeleg gewählt");
+    expect(getSteps()[2]!.querySelectorAll("td")[1]?.textContent).toBe("Files collected");
+  });
+
   it("loads earlier steps on request, starting before the oldest one shown", async () => {
     const getPage = (from: number) =>
       Array.from({ length: 50 }, (_, index) => ({

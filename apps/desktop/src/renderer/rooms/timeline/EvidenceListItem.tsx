@@ -4,7 +4,7 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { EvidenceView } from "../../../shared/api.ts";
-import { formatDurationShort, formatDurationDigitsWithDays } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatUncertainty } from "../../i18n/index.ts";
 import { Badge, Switch } from "../../ui/index.ts";
 import { getEvidenceTimes } from "./fileInspector.ts";
 import styles from "./EvidenceListItem.module.css";
@@ -43,7 +43,7 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
   const kindName = isNamedEvidenceKind(evidence.kind)
     ? i18n._(EVIDENCE_KIND_TEXT[evidence.kind])
     : t({ comment: "Name of a piece of time evidence of a kind Feldspur has no name for", message: "Zeitbeleg" });
-  const toleranceText = formatDurationShort(evidence.uncertaintyMs, i18n.locale);
+  const uncertainty = formatUncertainty(evidence.uncertaintyMs, i18n);
   return (
     <li className={styles.evidenceListItem}>
       <div className={styles.text}>
@@ -61,8 +61,8 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
       <p className={styles.standing}>
         {evidence.chosen ? (
           <Badge tone="accent">
-            <Trans comment="Badge at the end of a line of time evidence: the file's place rests on this one; {toleranceText}: how exact, like “1 Sek.”">
-              gilt ± {toleranceText}
+            <Trans comment="Badge at the end of a line of time evidence: the file's place rests on this one; {uncertainty}: how exact, like “1 s”">
+              gilt ± {uncertainty}
             </Trans>
           </Badge>
         ) : evidence.enabled ? (

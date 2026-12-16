@@ -182,7 +182,7 @@ try {
     await parts.getByRole("link", { name: "Änderungsprotokoll" }).click();
     const log = page.getByRole("region", { name: "Änderungsprotokoll" });
     // Then: the newest step opens and shows a changed row with its area
-    await log.getByRole("listitem").first().locator("summary").click();
+    await log.getByRole("row").nth(1).locator("summary").click();
     await log.getByText("Projekt geändert").first().waitFor();
     await parts.getByRole("link", { name: "Sicherungen" }).click();
     await page.getByRole("region", { name: "So sichert Feldspur" }).getByText("Test-Sicherungen").waitFor();

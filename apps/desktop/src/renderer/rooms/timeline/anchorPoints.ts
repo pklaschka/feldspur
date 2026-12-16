@@ -4,9 +4,14 @@
  * points are handed to the main process. The time of the moment may also be read or heard in the device's own file
  * (“Uhrzeit ist zu sehen oder zu hören”): then the typed time takes the place of the second point.
  */
-import { getPlainDateTimeMsNear, getPlainDateTimeRangeNearPoint, toMilliseconds } from "@feldspur/core/time";
 import {
-  PRECISION_MS,
+  getPlainDateTimeMsNear,
+  getPlainDateTimeRangeNearPoint,
+  SECOND_DURATION_MS,
+  toMilliseconds,
+} from "@feldspur/core/time";
+import {
+  PRECISION_UNCERTAINTY_MS,
   type AnchorInput,
   type Precision,
   type SessionView,
@@ -29,8 +34,11 @@ export interface StoredAnchorPoint {
   atMediaMs: number;
 }
 
-/** How exactly the two points show the same moment: ± in ms per choice, the most exact first. */
-const ANCHOR_PRECISION_MS = {
+/**
+ * How exactly the two points show the same moment: per choice the ± uncertainty in milliseconds the anchor keeps
+ * (`AnchorView.uncertaintyMs`), the most exact first.
+ */
+export const ANCHOR_PRECISION_UNCERTAINTY_MS = {
   /** On the second: a clap, a door, a word. */
   second: toMilliseconds({ seconds: 1 }),
   /** Within five seconds. */
@@ -46,8 +54,8 @@ const ANCHOR_PRECISION_MS = {
  */
 export const SMALLEST_SHOWN_ANCHOR_OFFSET_MS = toMilliseconds({ milliseconds: 500 });
 
-/** How exactly an anchor set by hand hits the moment: the keys of `ANCHOR_PRECISION_MS`. */
-export type AnchorPrecision = keyof typeof ANCHOR_PRECISION_MS;
+/** How exactly an anchor set by hand hits the moment: the keys of `ANCHOR_PRECISION_UNCERTAINTY_MS`. */
+export type AnchorPrecision = keyof typeof ANCHOR_PRECISION_UNCERTAINTY_MS;
 
 /** Kinds of files that run in time, so a point in them can be searched. */
 const RECORDING_KINDS: ReadonlySet<SourceView["kind"]> = new Set(["audio", "video"]);
@@ -142,7 +150,7 @@ export function findLikelyReferencePoint(
  * would be read as m:ss there (“320” is 3:20), so the point always carries its decimal point.
  */
 export function toMediaPosition(atMediaMs: number): string {
-  return (Math.max(0, Math.round(atMediaMs)) / 1000).toFixed(3);
+  return (Math.max(0, Math.round(atMediaMs)) / SECOND_DURATION_MS).toFixed(3);
 }
 
 /**
@@ -161,7 +169,7 @@ export function toAnchorInput(
     bSourceId: deviceClockPoint.source.id,
     bAtMediaPosition: toMediaPosition(deviceClockPoint.atMediaMs),
     precision: "exact",
-    uncertaintyMs: ANCHOR_PRECISION_MS[anchorPrecision],
+    uncertaintyMs: ANCHOR_PRECISION_UNCERTAINTY_MS[anchorPrecision],
     note,
   };
 }
@@ -191,20 +199,21 @@ export function findObservedTimeSenseOfFile(source: SourceView): ObservedTimeSen
 }
 
 /**
- * How exactly a time that is read or heard can be typed: ± in ms per level the flow offers, the most exact first.
- * The levels are those of every time typed by hand (`PRECISION_MS`), without the roughest.
+ * How exactly a time that is read or heard can be typed: per level the flow offers the ± uncertainty in milliseconds,
+ * the most exact first. The levels are those of every time typed by hand (`PRECISION_UNCERTAINTY_MS`), without the
+ * roughest.
  */
-export const OBSERVED_TIME_PRECISION_MS = {
+export const OBSERVED_TIME_PRECISION_UNCERTAINTY_MS = {
   /** A clock that shows seconds, or a time said to the second. */
-  exact: PRECISION_MS.exact,
+  exact: PRECISION_UNCERTAINTY_MS.exact,
   /** A clock that shows minutes. */
-  approx: PRECISION_MS.approx,
+  approx: PRECISION_UNCERTAINTY_MS.approx,
   /** A clock far away or hard to read. */
-  near: PRECISION_MS.near,
+  near: PRECISION_UNCERTAINTY_MS.near,
 } as const satisfies Partial<Record<Precision, number>>;
 
-/** How exactly a time that is read or heard was typed: the keys of `OBSERVED_TIME_PRECISION_MS`. */
-export type ObservedTimePrecision = keyof typeof OBSERVED_TIME_PRECISION_MS;
+/** How exactly a time that is read or heard was typed: the keys of `OBSERVED_TIME_PRECISION_UNCERTAINTY_MS`. */
+export type ObservedTimePrecision = keyof typeof OBSERVED_TIME_PRECISION_UNCERTAINTY_MS;
 
 /**
  * A typed time of day as the main process reads it (`parsePlainTimeString`): hours, then minutes and seconds with two

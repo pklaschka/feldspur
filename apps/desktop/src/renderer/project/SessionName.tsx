@@ -3,7 +3,7 @@
  * session just created (`NewSessionFields`).
  */
 import { useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from "react";
 import type { ProjectSession } from "../../shared/api.ts";
 import { useErrorToast } from "../errors/index.ts";
 import { TextInput } from "../ui/index.ts";
@@ -13,19 +13,17 @@ import { useSessionMutations } from "./useSessionMutations.ts";
 import styles from "./SessionName.module.css";
 
 /**
- * The header's `h1` with the session's name. While the session is being renamed, a text field stands in its place:
- * Enter or leaving the field saves, Esc keeps the old name, and so does a name left empty. Right after the session was
- * created, its name, date and place stand there as fields (`NewSessionFields`); the header leaves out its own date and
- * place meanwhile (`useSessionActions().newSessionId`).
+ * Renaming a session in the header: saving the typed name, and focus after Enter or Esc, which goes to the heading that
+ * takes the field's place.
+ *
+ * @param isRenaming Whether the name is a field now, for renaming or right after the session was created.
+ * @returns The heading's ref, the field's key and blur handlers, and `markFinishedByKey` for fields that end by a key
+ *   on their own (`NewSessionFields`).
  */
-export function SessionName(props: { session: ProjectSession }) {
-  const { t } = useLingui();
+function useSessionRenaming(session: ProjectSession, isRenaming: boolean) {
   const showErrorToast = useErrorToast();
   const sessionActions = useSessionActions();
   const { updateSessionMutation } = useSessionMutations();
-  const { session } = props;
-  const isNaming = sessionActions.newSessionId === session.id;
-  const isRenaming = isNaming || sessionActions.renamingSessionId === session.id;
   const headingRef = useRef<HTMLHeadingElement>(null);
   // After Enter or Esc focus has no field to stay in; it goes to the heading that took the field's place.
   const isFinishedByKeyRef = useRef(false);
@@ -52,8 +50,27 @@ export function SessionName(props: { session: ProjectSession }) {
     isFinishedByKeyRef.current = true;
     finishRenaming(event.key === "Enter" ? event.currentTarget.value : null);
   };
-  if (isNaming)
-    return <NewSessionFields session={session} onFinishedByKey={() => (isFinishedByKeyRef.current = true)} />;
+  // A field that goes because of a key has already finished.
+  const handleBlur = (event: FocusEvent<HTMLInputElement>) =>
+    !isFinishedByKeyRef.current && finishRenaming(event.currentTarget.value);
+  const markFinishedByKey = () => (isFinishedByKeyRef.current = true);
+  return { headingRef, handleKeyDown, handleBlur, markFinishedByKey };
+}
+
+/**
+ * The header's `h1` with the session's name. While the session is being renamed, a text field stands in its place:
+ * Enter or leaving the field saves, Esc keeps the old name, and so does a name left empty. Right after the session was
+ * created, its name, date and place stand there as fields (`NewSessionFields`); the header leaves out its own date and
+ * place meanwhile (`useSessionActions().newSessionId`).
+ */
+export function SessionName(props: { session: ProjectSession }) {
+  const { t } = useLingui();
+  const sessionActions = useSessionActions();
+  const { session } = props;
+  const isNaming = sessionActions.newSessionId === session.id;
+  const isRenaming = isNaming || sessionActions.renamingSessionId === session.id;
+  const { headingRef, handleKeyDown, handleBlur, markFinishedByKey } = useSessionRenaming(session, isRenaming);
+  if (isNaming) return <NewSessionFields session={session} onFinishedByKey={markFinishedByKey} />;
   if (!isRenaming) {
     return (
       <h1 ref={headingRef} tabIndex={-1} className={styles.sessionName}>
@@ -75,8 +92,7 @@ export function SessionName(props: { session: ProjectSession }) {
         defaultValue={session.title}
         onFocus={(event) => event.currentTarget.select()}
         onKeyDown={handleKeyDown}
-        // A field that goes because of a key has already finished.
-        onBlur={(event) => !isFinishedByKeyRef.current && finishRenaming(event.currentTarget.value)}
+        onBlur={handleBlur}
       />
     </>
   );

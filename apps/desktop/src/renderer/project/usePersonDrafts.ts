@@ -38,6 +38,33 @@ const ADD_PERSON_SELECTOR = "[data-add] button";
 type FocusTarget = number | "add";
 
 /**
+ * The rows, reported as text on every change; a text that comes from outside (discarded, undone) starts them anew.
+ *
+ * @param peopleText The people as saved text, one per line.
+ * @param onChange Called with the new text; `isComplete` is true when the change is finished by itself.
+ * @returns The rows and `updatePersonDrafts(changedPersonDrafts, isComplete)`, which sets and reports them.
+ */
+function useReportedPersonDrafts(
+  peopleText: string | undefined,
+  onChange: (peopleText: string, isComplete: boolean) => void,
+) {
+  const [personDrafts, setPersonDrafts] = useState(() => toPersonDrafts(peopleText));
+  // The text last reported: if another one comes from outside, the list starts anew.
+  const [reportedPeopleText, setReportedPeopleText] = useState(peopleText ?? "");
+  if ((peopleText ?? "") !== reportedPeopleText) {
+    setReportedPeopleText(peopleText ?? "");
+    setPersonDrafts(toPersonDrafts(peopleText));
+  }
+  const updatePersonDrafts = (changedPersonDrafts: PersonDraft[], isComplete = false) => {
+    setPersonDrafts(changedPersonDrafts);
+    const changedPeopleText = toPeopleText(changedPersonDrafts);
+    setReportedPeopleText(changedPeopleText);
+    onChange(changedPeopleText, isComplete);
+  };
+  return { personDrafts, updatePersonDrafts };
+}
+
+/**
  * The rows of a `PeopleField` and everything that changes them: typing, tidying a row when it is left, adding a
  * researcher or an empty row, removing a row, Enter to the next row, and taking over the project's list. Each change
  * reports the people as text; a text that comes from outside (discarded, undone) starts the rows anew.
@@ -54,22 +81,10 @@ export function usePersonDrafts(
   inheritedPeopleText: string | undefined,
   onChange: (peopleText: string, isComplete: boolean) => void,
 ) {
-  const [personDrafts, setPersonDrafts] = useState(() => toPersonDrafts(peopleText));
-  // The text last reported: if another one comes from outside (discarded, undone), the list starts anew.
-  const [reportedPeopleText, setReportedPeopleText] = useState(peopleText ?? "");
-  if ((peopleText ?? "") !== reportedPeopleText) {
-    setReportedPeopleText(peopleText ?? "");
-    setPersonDrafts(toPersonDrafts(peopleText));
-  }
+  const { personDrafts, updatePersonDrafts } = useReportedPersonDrafts(peopleText, onChange);
   // The row being typed in: its message waits until the row is left.
   const [typedRowIndex, setTypedRowIndex] = useState<number | null>(null);
   const { peopleFieldRef, focusTargetRef } = useFocusAfterDrawing();
-  const updatePersonDrafts = (changedPersonDrafts: PersonDraft[], isComplete = false) => {
-    setPersonDrafts(changedPersonDrafts);
-    const changedPeopleText = toPeopleText(changedPersonDrafts);
-    setReportedPeopleText(changedPeopleText);
-    onChange(changedPeopleText, isComplete);
-  };
   const applyPersonListChange = ({ changedPersonDrafts, isComplete = false, focusTarget }: PersonListChange) => {
     if (changedPersonDrafts) updatePersonDrafts(changedPersonDrafts, isComplete);
     if (focusTarget !== undefined) focusTargetRef.current = focusTarget;

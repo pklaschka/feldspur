@@ -41,7 +41,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Aufklappen              | `Disclosure`                                                 | Zeile, die Seltenes aufklappt; am Ende in wenigen Worten, wie es drinnen steht           |
 | Ansagestelle            | `announce`                                                   | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                     |
 
-`Placeholder` steht nur für die Zeit des Umbaus (#251) und verschwindet mit Stufe 10.
+`Placeholder` steht für einen Bereich, der nicht gebaut ist: Titel und ein Satz, wofür er da ist.
 
 ## Regeln
 

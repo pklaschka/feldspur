@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { playback, usePlayback } from "../../platform/index.ts";
 import {
   connectToEars,
@@ -81,7 +82,7 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     () =>
       listenDurationMs !== null &&
       leftPlayer !== null &&
-      leftPlayer.currentTime * 1000 >= pair.left.startMediaMs + listenDurationMs,
+      leftPlayer.currentTime * SECOND_DURATION_MS >= pair.left.startMediaMs + listenDurationMs,
   );
 
   // Goes on where the pair stopped; from the start when it has not sounded yet or the left recording is over. A
@@ -141,7 +142,8 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     if (!isPlaying || !leftPlayer) return;
     let animationFrameId = 0;
     const follow = () => {
-      if (startPlainDateTimeMs !== null) playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * 1000);
+      if (startPlainDateTimeMs !== null)
+        playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * SECOND_DURATION_MS);
       restartInStep();
       if (hasListenedEnough()) playback.pause();
       animationFrameId = requestAnimationFrame(follow);

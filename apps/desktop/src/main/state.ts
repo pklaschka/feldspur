@@ -8,6 +8,7 @@ import { app, type BrowserWindow } from "electron";
 import { checkProjectFile, ProjectStore, type ProjectFileProblemValues } from "@feldspur/core";
 import { IPC, type ProjectInfo } from "../shared/api.ts";
 import { abortExport, isExportRunning } from "./export.ts";
+import { cancelFileCheckRun } from "./file-check-run.ts";
 import { refreshLastPlace, rememberProject } from "./recent.ts";
 import { AutoBackup } from "./backup.ts";
 import {
@@ -143,9 +144,11 @@ export function getBindingOptions(): { nativeBinding?: string } {
 /** Close the project; before that, back up changes since the last automatic backup. */
 export function closeStore(): void {
   if (!store) return;
-  // A running analysis, collecting run or export reads and writes this project; it ends with the project.
+  // A running analysis, collecting run, check of originals or export reads and writes this project; it ends with the
+  // project. A search for originals cannot stop early; it ends as usual and then names the switch (`runWhileOpen`).
   for (const controller of runningAnalyses.values()) controller.abort();
   for (const controller of runningImports.values()) controller.abort();
+  cancelFileCheckRun();
   abortExport();
   autoBackup.detach();
   refreshLastPlace(store);

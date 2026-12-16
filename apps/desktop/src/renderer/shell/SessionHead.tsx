@@ -15,7 +15,7 @@ import { SESSION_COMMANDS, SessionName, useSessionActions } from "../project/ind
 import { Button, CommandButton, Kbd, Tooltip, getTooltipProps } from "../ui/index.ts";
 import { ROOM_COMMANDS } from "./commands.ts";
 import { HeaderTools } from "./PageHead.tsx";
-import { findRoom, findRoomAfter, ROOMS } from "./rooms.ts";
+import { findRoom, findRoomAfter, ROOMS, type OnwardButtonText } from "./rooms.ts";
 import styles from "./SessionHead.module.css";
 
 /**
@@ -28,7 +28,6 @@ import styles from "./SessionHead.module.css";
  */
 export function SessionHead(props: { session: ProjectSession; room: string }) {
   const { i18n, t } = useLingui();
-  const navigate = useNavigate();
   const { session } = props;
   const nextRoom = findRoomAfter(props.room);
   const isOpenRoomWorkDone = useIsRoomWorkDone(session.id, props.room);
@@ -70,16 +69,12 @@ export function SessionHead(props: { session: ProjectSession; room: string }) {
           ))}
         </nav>
         {nextRoom?.onward && (
-          <Button
-            className={styles.onwardButton}
-            variant={isOpenRoomWorkDone ? "primary" : "default"}
-            iconEnd="arrow"
-            onClick={() =>
-              void navigate({ to: "/session/$sessionId/$room", params: { sessionId: session.id, room: nextRoom.id } })
-            }
-          >
-            {i18n._(nextRoom.onward)}
-          </Button>
+          <OnwardButton
+            sessionId={session.id}
+            roomId={nextRoom.id}
+            onward={nextRoom.onward}
+            isMainButton={isOpenRoomWorkDone}
+          />
         )}
       </div>
     </header>
@@ -99,6 +94,43 @@ function useIsRoomWorkDone(sessionId: string, roomId: string): boolean {
     enabled: isWorkDone !== undefined,
   });
   return isWorkDone !== undefined && sessionView !== undefined && isWorkDone(sessionView);
+}
+
+/**
+ * The button that leads on to the next room (“Weiter zur Transkription”), with a tooltip that says what is done there
+ * and the key that opens it, as in the design.
+ *
+ * @param props.roomId Id of the room it leads to.
+ * @param props.isMainButton Whether it is the header's main button, once the open room's work is done.
+ */
+function OnwardButton(props: { sessionId: string; roomId: string; onward: OnwardButtonText; isMainButton: boolean }) {
+  const { i18n } = useLingui();
+  const navigate = useNavigate();
+  const commandInfo = useCommandInfo(ROOM_COMMANDS[`room.${props.roomId}`]!);
+  return (
+    <Button
+      className={styles.onwardButton}
+      variant={props.isMainButton ? "primary" : "default"}
+      iconEnd="arrow"
+      aria-keyshortcuts={commandInfo.ariaKeys}
+      tooltip={
+        <>
+          {i18n._(props.onward.tooltip)}
+          {commandInfo.keys && (
+            <>
+              {" "}
+              <Kbd>{commandInfo.keys}</Kbd>
+            </>
+          )}
+        </>
+      }
+      onClick={() =>
+        void navigate({ to: "/session/$sessionId/$room", params: { sessionId: props.sessionId, room: props.roomId } })
+      }
+    >
+      {i18n._(props.onward.label)}
+    </Button>
+  );
 }
 
 /** A room's tab. Click and key go through the same command; the key appears as a tooltip. */

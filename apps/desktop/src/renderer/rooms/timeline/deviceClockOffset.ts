@@ -19,7 +19,8 @@ export const OFFSET_SIGN_BY_DIRECTION = {
 /** Which way a clock is off: a key of `OFFSET_SIGN_BY_DIRECTION`. */
 export type OffsetDirection = keyof typeof OFFSET_SIGN_BY_DIRECTION;
 
-const DAY_DURATION_MS = toMilliseconds({ hours: 24 });
+/** One day, for the whole days typed in front of an offset. */
+const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 
 /**
  * Days in front, named with a letter or word of German or English (“1 T”, “2 d”, “1 Tag”, “2 days”, as

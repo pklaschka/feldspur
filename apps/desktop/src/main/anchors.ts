@@ -6,7 +6,7 @@
  * one anchor return the session id so the caller can build the new view (`handleSessionChange`).
  */
 import type { Id, ProjectStore } from "@feldspur/core";
-import { PRECISION_MS, type AnchorInput } from "../shared/api.ts";
+import { PRECISION_UNCERTAINTY_MS, type AnchorInput } from "../shared/api.ts";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
 import { parseMediaPosition } from "./typed-times.ts";
 
@@ -40,7 +40,9 @@ export function addManualAnchor(store: ProjectStore, input: AnchorInput): Id {
     a: { sourceId: sourceA.id, atMediaMs: aAtMediaMs },
     b: { sourceId: sourceB.id, atMediaMs: bAtMediaMs },
     uncertaintyMs:
-      input.uncertaintyMs !== undefined ? Math.max(1, Math.round(input.uncertaintyMs)) : PRECISION_MS[input.precision],
+      input.uncertaintyMs !== undefined
+        ? Math.max(1, Math.round(input.uncertaintyMs))
+        : PRECISION_UNCERTAINTY_MS[input.precision],
     note: input.note.trim(),
   });
   return sourceA.sessionId;

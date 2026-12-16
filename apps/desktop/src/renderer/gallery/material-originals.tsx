@@ -1,5 +1,5 @@
 /**
- * States of the gallery for the originals in the room “Material” (stage 3, #251): missing and changed originals, a
+ * States of the gallery for the originals in the room “Material”: missing and changed originals, a
  * check while it runs and after it found everything in order, and what a search in a folder came to.
  */
 import type { FileCheckRun, OriginalsSearch } from "../../shared/api.ts";

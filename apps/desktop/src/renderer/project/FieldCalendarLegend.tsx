@@ -7,7 +7,7 @@ import { CalendarMarkSign } from "./CalendarMarkSign.tsx";
 import styles from "./FieldCalendarLegend.module.css";
 
 /** Names of the kinds in the legend, next to their signs (`CalendarMarkSign`). */
-const KIND_LABEL = {
+const CALENDAR_KIND_TEXT = {
   // lingui-set comment="Field calendar, legend: a kind of material"
   audio: msg`Ton`,
   video: msg`Video`,
@@ -23,16 +23,18 @@ const KIND_LABEL = {
 export function FieldCalendarLegend() {
   const { i18n } = useLingui();
   return (
-    <p className={styles.fieldCalendarLegend}>
-      {CALENDAR_KINDS.map((kind) => (
-        <span key={kind} className={styles.legendKind}>
-          <CalendarMarkSign kind={kind} isInLegend />
-          {i18n._(KIND_LABEL[kind])}
-        </span>
-      ))}
-      <span className={styles.legendTickRule}>
+    <div className={styles.fieldCalendarLegend}>
+      <ul className={styles.legendKinds}>
+        {CALENDAR_KINDS.map((kind) => (
+          <li key={kind} className={styles.legendKind}>
+            <CalendarMarkSign kind={kind} isInLegend />
+            {i18n._(CALENDAR_KIND_TEXT[kind])}
+          </li>
+        ))}
+      </ul>
+      <p className={styles.legendTickRule}>
         <Trans>Einsätze mit Häkchen gehen in Kennwerte und Grafik ein.</Trans>
-      </span>
-    </p>
+      </p>
+    </div>
   );
 }

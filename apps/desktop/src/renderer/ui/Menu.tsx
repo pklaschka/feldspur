@@ -10,7 +10,17 @@
  *
  * No submenus: a menu that needs them is a dialog or a room of its own.
  */
-import { createContext, use, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  type ToggleEvent,
+} from "react";
 import { flushSync } from "react-dom";
 import { useCommandInfo, type Command } from "../commands/index.ts";
 import { Button, IconButton, type ButtonProps } from "./Button.tsx";
@@ -91,17 +101,19 @@ export interface MenuButtonProps {
   children: ReactNode;
 }
 
-/** A button with a menu of actions. */
-export function MenuButton(props: MenuButtonProps) {
-  const menuId = useId();
-  const triggerId = useId();
-  const menuRef = useRef<HTMLDivElement>(null);
-  // Set when the keyboard opens the menu: only then focus goes into the list, a click leaves it on the button.
+/**
+ * Entering a menu with the keyboard: Enter, Space and ↓ on its button open it with the focus on the first entry, ↑ on
+ * the last; an arrow on the button of an open menu moves the focus there. A click leaves the focus on the button.
+ *
+ * @param menuRef The popover that holds the list.
+ * @param isExpanded Whether the menu is open.
+ * @returns `onTriggerKeyDown` for the button and `onMenuToggle` for the popover.
+ */
+function useKeyboardMenuEntry(menuRef: RefObject<HTMLDivElement | null>, isExpanded: boolean) {
+  // Set when the keyboard opens the menu: only then focus goes into the list.
   const enterAtRef = useRef<ListEnd | undefined>(undefined);
-  const [isExpanded, setIsExpanded] = useState(false);
-
   const focusEdge = (edge: ListEnd) => getEnabledItems(menuRef.current).at(LIST_END_INDEXES[edge])?.focus();
-  const onTriggerKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "Enter" || event.key === " ") enterAtRef.current = "first";
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
@@ -111,6 +123,20 @@ export function MenuButton(props: MenuButtonProps) {
     // The button's own toggle stays the only way the menu opens.
     event.currentTarget.click();
   };
+  const onMenuToggle = (event: ToggleEvent<HTMLDivElement>) => {
+    if (event.newState === "open" && enterAtRef.current) focusEdge(enterAtRef.current);
+    enterAtRef.current = undefined;
+  };
+  return { onTriggerKeyDown, onMenuToggle };
+}
+
+/** A button with a menu of actions. */
+export function MenuButton(props: MenuButtonProps) {
+  const menuId = useId();
+  const triggerId = useId();
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const { onTriggerKeyDown, onMenuToggle } = useKeyboardMenuEntry(menuRef, isExpanded);
 
   const triggerProps = {
     id: triggerId,
@@ -120,7 +146,7 @@ export function MenuButton(props: MenuButtonProps) {
     className: props.className,
     "aria-haspopup": "menu" as const,
     "aria-expanded": isExpanded,
-    onKeyDown: onTriggerKey,
+    onKeyDown: onTriggerKeyDown,
     commandfor: menuId,
     command: "toggle-popover",
   };
@@ -133,11 +159,7 @@ export function MenuButton(props: MenuButtonProps) {
       // Before the list goes, not after: the browser returns focus to the button while closing, and a screen reader
       // that reads the button then must not hear “expanded” (= „erweitert“) any more.
       onBeforeToggle={(event) => flushSync(() => setIsExpanded(event.newState === "open"))}
-      onToggle={(event) => {
-        const isOpen = event.newState === "open";
-        if (isOpen && enterAtRef.current) focusEdge(enterAtRef.current);
-        enterAtRef.current = undefined;
-      }}
+      onToggle={onMenuToggle}
     >
       <div role="menu" aria-labelledby={triggerId} onKeyDown={handleMenuKeyDown}>
         <MenuContext value={() => menuRef.current?.hidePopover()}>{props.children}</MenuContext>

@@ -7,16 +7,15 @@ import { timeline } from "./store.ts";
 import styles from "./TaskPanelHeader.module.css";
 
 /**
- * The tasks of the room, in the order they are worked through. Only the clocks are built so far; the diary and what
- * is left to decide follow with stage 5 and are shown but cannot be chosen yet. Stage 5 removes this constant and
- * turns the tabs into child routes with an `<Outlet />` (see “Arbeitsbereich und Uhren” in this room's README).
+ * The tasks of the room, in the order they are worked through, each with whether its tab can be chosen. Only the
+ * clocks have a view; the tabs of the two other tasks show where they stand and cannot be chosen.
  */
 const TASKS = {
   /** Sync the clocks of the devices. */
   clocks: true,
-  /** Put the diary's entries in their places (stage 5). */
+  /** Put the diary's entries in their places; not built, so its tab cannot be chosen. */
   diary: false,
-  /** Contradictions and files without a time (stage 5). */
+  /** Contradictions and files without a time; not built, so its tab cannot be chosen. */
   decisions: false,
 } as const satisfies Record<string, boolean>;
 
@@ -43,7 +42,7 @@ export interface TaskPanelHeaderProps {
 
 /**
  * The head line of the task panel (`TaskPanel`): the room's tasks as tabs (“Uhren” with the number of clocks that
- * wait for a sync; “Tagebuch” and “Zu entscheiden” not yet to be chosen), the tools it is given (“Alle eindeutigen
+ * wait for a sync; “Tagebuch” and “Zu entscheiden”, which cannot be chosen), the tools it is given (“Alle eindeutigen
  * übernehmen” while two clear suggestions wait, the search for suggestions), “Wie funktioniert das?” with its
  * explanation, and the button that folds the task panel to this line. While a suggestion or a set anchor is listened
  * to, no tab is chosen, the title “Zur Kontrolle anhören” stands in place of the tools, and help and folding follow
