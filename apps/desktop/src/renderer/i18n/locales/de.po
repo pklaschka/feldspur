@@ -1821,6 +1821,11 @@ msgstr "Datum der Geräteuhr war falsch"
 msgid "Datum der Geräteuhr war falsch…"
 msgstr "Datum der Geräteuhr war falsch…"
 
+#. Message after switching the UI language: native date inputs keep the old date format until restart
+#: apps/desktop/src/renderer/shell/HelpMenu.tsx
+msgid "Datumsfelder schreiben das Datum erst nach einem Neustart von Feldspur in der gewählten Sprache."
+msgstr "Datumsfelder schreiben das Datum erst nach einem Neustart von Feldspur in der gewählten Sprache."
+
 #. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
 #: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
 msgid "Davor liegt {beforeLabel} um {beforeTime}, danach {afterLabel} um {afterTime}."

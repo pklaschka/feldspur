@@ -12,7 +12,7 @@ import { ALL_COMMANDS } from "../src/renderer/shell/commands.ts";
 import { getKeySections, getHandbookUrl } from "../src/renderer/shell/help.ts";
 import type { CitationLookup, ProjectInfo } from "../src/shared/api.ts";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
-import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
+import { click, closeApps, closeToasts, getToasts, openApp, press, settle } from "./shell-app.tsx";
 
 const PROJECT: ProjectInfo = {
   path: "/tmp/zoo.feldspur",
@@ -66,6 +66,36 @@ describe("help menu", () => {
     await openApp("/session/s1/timeline", PROJECT, { openCitationLink });
     await click(getHelpItem("Handbuch"));
     expect(openCitationLink).toHaveBeenCalledWith("https://purl.archive.org/feldspur#sec-abgleichen");
+  });
+});
+
+describe("switching the language of the UI", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("says that date fields follow only after a restart, unless Feldspur started in the chosen language", async () => {
+    // Given: Feldspur started in German
+    vi.spyOn(navigator, "language", "get").mockReturnValue("de");
+    await openApp("/overview", PROJECT);
+
+    // When: English is chosen in the help menu
+    await click(getHelpItem("English"));
+    // Then: a message in English says that date fields follow after a restart
+    expect(document.documentElement.lang).toBe("en");
+    expect(getToasts()).toEqual([
+      expect.stringContaining("Date fields write dates in the chosen language only after Feldspur is restarted."),
+    ]);
+
+    // When: English is chosen again
+    closeToasts();
+    await click(getHelpItem("English"));
+    // Then: nothing changes, and nothing is said
+    expect(getToasts()).toEqual([]);
+
+    // When: German is chosen, the language Feldspur started in
+    await click(getHelpItem("Deutsch"));
+    // Then: date fields already write German dates, and nothing is said
+    expect(document.documentElement.lang).toBe("de");
+    expect(getToasts()).toEqual([]);
   });
 });
 
