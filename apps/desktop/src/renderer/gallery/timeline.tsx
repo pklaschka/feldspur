@@ -78,7 +78,6 @@ const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
     ...VIEW.proposals.map((proposal) => ({
       id: proposal.anchorId,
       kind: "audio-correlation" as const,
-      description: proposal.description,
       note: "",
       conflictDifferenceMs: null,
       anchorOffsetMs: proposal.impliedOffsetMs,
@@ -140,7 +139,8 @@ const VIEW_WITH_EPISODES: SessionView = {
     return {
       startPlainDateTimeMs,
       endPlainDateTimeMs,
-      itemLabels: [],
+      sourceIds: [],
+      diaryEntryIds: [],
       loudAtPlainDateTimeMs: [(startPlainDateTimeMs + endPlainDateTimeMs) / 2],
     };
   }),

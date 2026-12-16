@@ -406,13 +406,14 @@ describe("Times by hand", () => {
       precision: "exact",
       note: "Tür knallt",
     });
-    // Then: the camera is off by 2:47, and the anchor is described
+    // Then: the camera is off by 2:47, and the anchor names its two points
     const sessionView = getSessionView(store, session.id);
     expect(sessionView.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000);
     expect(sessionView.anchors).toEqual([
       expect.objectContaining({
         kind: "manual",
-        description: "A-01 bei 1:20 = V-01 bei 0:20",
+        a: { sourceId: audio.id, atMediaMs: 80_000 },
+        b: { sourceId: video.id, atMediaMs: 20_000 },
         note: "Tür knallt",
         conflictDifferenceMs: null,
       }),

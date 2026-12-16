@@ -289,7 +289,6 @@ export const ANCHORS: AnchorView[] = [
   {
     id: "anchor-1",
     kind: "clap",
-    description: "A-01 bei 6:10 = V-01 bei 0:00",
     note: "",
     conflictDifferenceMs: null,
     // The anchor is the tripod camera's only one, so it is off by what the device says.
@@ -306,10 +305,8 @@ export const PROPOSALS: ProposalView[] = [
     sourceLabel: "V-03",
     fileName: "PXL_20260914_102412.mp4",
     refLabel: "A-01",
-    description: "Gleicher Ton bei 0:20 ↔ A-01 bei 22:20",
     note: "",
     confidence: 0.8,
-    impliedOffset: "+0:12",
     impliedOffsetMs: 12_000,
     deviceId: "phone",
     deviceLabel: "Handy Testperson A",

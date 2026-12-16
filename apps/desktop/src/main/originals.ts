@@ -37,7 +37,11 @@ export type OriginalsErrors = ErrorsOf<typeof E>;
 /** One cache for the whole app session: it depends on path, size and modification time, not on the project. */
 export const hashCache = new HashCache();
 
-const RELINK_LABEL = "Originaldatei neu verknüpft";
+/**
+ * Name of the step that relinks originals; the number of relinked files follows after a colon, as with the other steps
+ * that count (`NOTIFYING_STEP.sourcesRemoved`), so the label carries a value, not a sentence built around it.
+ */
+const RELINK_STEP = "Originaldateien neu verknüpft";
 const NEW_VERSION_LABEL = "Neue Fassung einer Originaldatei übernommen";
 
 /** Quick state of all sources of a session (without reading the files). */
@@ -110,7 +114,7 @@ export async function relinkFile(store: ProjectStore, sourceId: Id, path: string
     const code = verification.reason.kind === "noAccess" ? verification.reason.code : "";
     throw E.notTheOriginal({ label: source.label, reason: verification.reason.kind, code });
   }
-  store.history.record(RELINK_LABEL, () => store.updateSource(sourceId, { originalPath: path }));
+  store.history.record(`${RELINK_STEP}: 1`, () => store.updateSource(sourceId, { originalPath: path }));
   return source.sessionId;
 }
 
@@ -144,14 +148,9 @@ export async function searchOriginalsAmong(
   if (!wanted.length) return { relinked: [], rejected: [], stillMissing: [], scannedCount: 0, truncated: false };
   const findOriginalsResult = await findOriginals(wanted, dir, { cache: hashCache, onProgress });
   if (findOriginalsResult.found.length) {
-    store.history.record(
-      findOriginalsResult.found.length === 1
-        ? RELINK_LABEL
-        : `${findOriginalsResult.found.length} Originaldateien neu verknüpft`,
-      () => {
-        for (const found of findOriginalsResult.found) store.updateSource(found.sourceId, { originalPath: found.path });
-      },
-    );
+    store.history.record(`${RELINK_STEP}: ${findOriginalsResult.found.length}`, () => {
+      for (const found of findOriginalsResult.found) store.updateSource(found.sourceId, { originalPath: found.path });
+    });
   }
   const getSourceLabel = (id: Id) => sources.find((source) => source.id === id)?.label ?? "?";
   const found = new Set(findOriginalsResult.found.map((foundOriginal) => foundOriginal.sourceId));
@@ -209,7 +208,7 @@ export function relinkDuplicates(store: ProjectStore, duplicates: { path: string
       NEEDS_RELINK.has(getQuickFileCheck(duplicate.existing, hashCache).state),
   );
   if (!todo.length) return 0;
-  store.history.record(todo.length === 1 ? RELINK_LABEL : `${todo.length} Originaldateien neu verknüpft`, () => {
+  store.history.record(`${RELINK_STEP}: ${todo.length}`, () => {
     for (const relink of todo) store.updateSource(relink.existing.id, { originalPath: relink.path });
   });
   return todo.length;

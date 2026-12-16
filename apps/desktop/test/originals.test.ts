@@ -75,7 +75,7 @@ describe("relinking originals", () => {
 
     // Then: it is one step in the change log, with old and new path
     const step = store.history.changeLog({ limit: 1 })[0]!;
-    expect(step.label).toBe("2 Originaldateien neu verknüpft");
+    expect(step.label).toBe("Originaldateien neu verknüpft: 2");
     expect(step.changes[0]!.before?.original_path).toMatch(/alt/);
     expect(step.changes[0]!.after?.original_path).toMatch(/new/);
     // When: undone, the audio points to the old folder again
@@ -114,7 +114,7 @@ describe("relinking originals", () => {
     expect(store.getSource(audio.id).originalPath).toBe(join(dir, "usb", "renamed.wav"));
     // Then: the file name in the source citation stays the one from collecting
     expect(store.getSource(audio.id).fileName).toBe("ZOOM0001.WAV");
-    expect(store.history.state().undo).toBe("Originaldatei neu verknüpft");
+    expect(store.history.state().undo).toBe("Originaldateien neu verknüpft: 1");
   });
 
   it("collecting again relinks missing originals and leaves existing ones alone", () => {

@@ -703,7 +703,8 @@ describe("room “Zeitachse”", () => {
         {
           startPlainDateTimeMs: firstEpisode.endPlainDateTimeMs,
           endPlainDateTimeMs: getSessionPlainDateTimeMs(11, 5),
-          itemLabels: [],
+          sourceIds: [],
+          diaryEntryIds: [],
           loudAtPlainDateTimeMs: [loudPlainDateTimeMs],
         },
       ],

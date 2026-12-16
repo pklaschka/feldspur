@@ -199,8 +199,6 @@ export interface EvidenceView {
 export interface AnchorView {
   id: string;
   kind: "clap" | "audio-correlation" | "manual";
-  /** "A-01 bei 1:20 = V-01 bei 0:20" */
-  description: string;
   note: string;
   /** Widerspricht anderen Belegen um so viel; null = passt. */
   conflictDifferenceMs: number | null;
@@ -372,14 +370,10 @@ export interface ProposalView {
   sourceLabel: string;
   fileName: string;
   refLabel: string;
-  /** "Klatschen bei 0:20 ↔ A-01 bei 1:20" */
-  description: string;
   note: string;
   /** Confidence of the analysis; higher is more certain, null = not given. */
   confidence: number | null;
-  /** Resulting offset of the device, e.g. "+2:47". */
-  impliedOffset: string | null;
-  /** The same offset in ms, for the scale. */
+  /** Resulting offset of the device in ms; the UI writes it (“+2:47”). null = not known. */
   impliedOffsetMs: number | null;
   deviceId: string | null;
   deviceLabel: string;

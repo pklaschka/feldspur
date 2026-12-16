@@ -21,8 +21,10 @@ export interface EpisodeView {
 export interface GapView {
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
-  /** Photos, diary in the gap. */
-  itemLabels: string[];
+  /** The files in the gap (photos, notes …), by id; the UI names them. */
+  sourceIds: string[];
+  /** The diary entries in the gap, by id. */
+  diaryEntryIds: string[];
   /** Loud spots within idle gaps (watchdog), as times of day. */
   loudAtPlainDateTimeMs: number[];
 }

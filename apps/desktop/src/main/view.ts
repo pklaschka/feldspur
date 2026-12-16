@@ -12,7 +12,6 @@ import {
   findDeviceClockEvidence,
   getDeviceClockStartPlainDateTimeMs,
   getPageSideSortKey,
-  formatDuration,
   toPlainTimeString,
   resolveTimeline,
   type EvidenceComparison,
@@ -371,7 +370,6 @@ export function getSessionView(
       const device = clip?.deviceId ? devices.get(clip.deviceId) : undefined;
       // Offset that would follow from this anchor: device clock at the anchor point minus real time.
       const implied = getAnchorOffsetMs(anchor);
-      const what = anchor.kind === "clap" ? "Klatschen" : "Gleicher Ton";
       return {
         anchorId: anchor.id,
         a: { sourceId: anchor.a.sourceId, atMediaMs: anchor.a.atMediaMs },
@@ -379,10 +377,8 @@ export function getSessionView(
         sourceLabel: clip?.label ?? "?",
         fileName: clip?.fileName ?? "",
         refLabel: ref?.label ?? "?",
-        description: `${what} bei ${formatDuration(anchor.b.atMediaMs)} ↔ ${ref?.label ?? "?"} bei ${formatDuration(anchor.a.atMediaMs)}`,
         note: anchor.note,
         confidence: anchor.confidence,
-        impliedOffset: implied === null ? null : formatDuration(implied, { sign: true }),
         impliedOffsetMs: implied,
         deviceId: device?.id ?? null,
         deviceLabel: device?.label ?? "",
@@ -406,14 +402,11 @@ export function getSessionView(
       const start = resolvedTimeline.placements.get(analysis.sourceId)?.startPlainDateTimeMs;
       return start === undefined ? [] : analysis.loudInIdle.map((loudSpot) => start + loudSpot.atMediaMs);
     });
-    const getDiaryEntryLabel = (entryId: Id) => {
-      const diaryEntry = input.diaryEntries.find((candidate) => candidate.id === entryId);
-      return diaryEntry?.regions[0] ? `${getLabel(diaryEntry.regions[0].sourceId)} (Tagebuch)` : "Tagebuch";
-    };
     gaps = sessionEpisodes.gaps.map((gap) => ({
       startPlainDateTimeMs: gap.startPlainDateTimeMs,
       endPlainDateTimeMs: gap.endPlainDateTimeMs,
-      itemLabels: [...gap.sourceIds.map(getLabel), ...gap.diaryEntryIds.map(getDiaryEntryLabel)],
+      sourceIds: gap.sourceIds,
+      diaryEntryIds: gap.diaryEntryIds,
       loudAtPlainDateTimeMs: loudPlainDateTimeMs
         .filter(
           (loudPlainDateTimeMs) =>
@@ -432,12 +425,9 @@ export function getSessionView(
   const anchors: AnchorView[] = input.anchors
     .filter((anchor) => !anchor.proposed)
     .map((anchor) => {
-      const labelA = sourceById.get(anchor.a.sourceId)?.label ?? "?";
-      const labelB = sourceById.get(anchor.b.sourceId)?.label ?? "?";
       return {
         id: anchor.id,
         kind: anchor.kind,
-        description: `${labelA} bei ${formatDuration(anchor.a.atMediaMs)} = ${labelB} bei ${formatDuration(anchor.b.atMediaMs)}`,
         note: anchor.note,
         conflictDifferenceMs: conflictBy.get(anchor.id) ?? null,
         anchorOffsetMs: getAnchorOffsetMs(anchor),
