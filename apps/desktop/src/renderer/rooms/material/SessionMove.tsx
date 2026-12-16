@@ -21,20 +21,20 @@ const NEW_SESSION = "";
  * The dialog “In anderen Einsatz legen”: a choice among the other sessions of the project and “Neuer Einsatz”, which
  * asks for a name and takes its day from the files. “Verlegen” moves the files as one undo step and closes. The
  * files keep their time evidence, transcript and notes and get new short labels there; anchors and follow-up links
- * to files that stay are cut, which the dialog says beforehand. Open while `rows` names files.
+ * to files that stay are cut, which the dialog says beforehand. Open while `sources` names files.
  *
- * @param props.rows The files to move, one or several; an empty list keeps the dialog closed.
+ * @param props.sources The files to move, one or several; an empty list keeps the dialog closed.
  * @param props.startOnNewSession Start on “Neuer Einsatz”, with the field for its name.
  */
 export function SessionMove(props: {
-  rows: readonly SourceView[];
+  sources: readonly SourceView[];
   startOnNewSession?: boolean;
   view: SessionView;
   onClose: () => void;
 }) {
   const { t } = useLingui();
   const formId = useId();
-  const fileCount = props.rows.length;
+  const fileCount = props.sources.length;
   return (
     <Dialog
       open={fileCount > 0}
@@ -65,7 +65,7 @@ export function SessionMove(props: {
       {fileCount > 0 && (
         <SessionChoiceForm
           id={formId}
-          rows={props.rows}
+          sources={props.sources}
           startOnNewSession={props.startOnNewSession}
           view={props.view}
           onDone={props.onClose}
@@ -101,7 +101,7 @@ function useSessionOptions(sessionId: string) {
 /** The dialog's form, made anew each time it opens, so nothing is chosen at first. */
 function SessionChoiceForm(props: {
   id: string;
-  rows: readonly SourceView[];
+  sources: readonly SourceView[];
   startOnNewSession?: boolean;
   view: SessionView;
   onDone: () => void;
@@ -121,7 +121,7 @@ function SessionChoiceForm(props: {
     if (isIncomplete || sessionMoveMutation.isPending) return;
     sessionMoveMutation.mutate(
       {
-        sourceIds: props.rows.map((row) => row.id),
+        sourceIds: props.sources.map((source) => source.id),
         target: chosenSessionId === NEW_SESSION ? { newTitle: newSessionTitle.trim() } : chosenSessionId,
       },
       {

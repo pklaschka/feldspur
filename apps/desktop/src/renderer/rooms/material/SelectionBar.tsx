@@ -27,13 +27,13 @@ const SHOWN_LABELS = 3;
  * new device (`NewDeviceZone`). The room places it so that it stays at the top while the list scrolls beneath it.
  * After a step that worked the selection is let go too. Use it only with at least one chosen file.
  *
- * @param props.rows The chosen files.
+ * @param props.sources The chosen files.
  */
-export function SelectionBar(props: { rows: readonly SourceView[]; view: SessionView }) {
+export function SelectionBar(props: { sources: readonly SourceView[]; view: SessionView }) {
   const { t } = useLingui();
-  const { rows } = props;
-  const chosenIds = rows.map((row) => row.id);
-  const chosenCount = rows.length;
+  const { sources } = props;
+  const chosenIds = sources.map((source) => source.id);
+  const chosenCount = sources.length;
   const isDraggingChosen = material.useValue((state) => state.isDraggingChosen);
   return (
     <section
@@ -59,12 +59,12 @@ export function SelectionBar(props: { rows: readonly SourceView[]; view: Session
         />
       ) : (
         <>
-          <ChosenFilesActions rows={rows} view={props.view} />
+          <ChosenFilesActions sources={sources} view={props.view} />
           <Hint />
         </>
       )}
       <LetGoButton onLetGo={() => material.send({ type: "chooseNone" })} />
-      <DragPicture rows={rows} />
+      <DragPicture sources={sources} />
     </section>
   );
 }
@@ -73,18 +73,20 @@ export function SelectionBar(props: { rows: readonly SourceView[]; view: Session
  * The buttons of the bar, each acting on all chosen files as one undo step; after a step that worked the files are let
  * go.
  */
-function ChosenFilesActions(props: { rows: readonly SourceView[]; view: SessionView }) {
+function ChosenFilesActions(props: { sources: readonly SourceView[]; view: SessionView }) {
   const { i18n } = useLingui();
-  const { rows, view } = props;
+  const { sources, view } = props;
   const sessionChangeMutation = useSessionChangeMutation(view.session.id);
-  const chosenIds = rows.map((row) => row.id);
+  const chosenIds = sources.map((source) => source.id);
   const changeAndLetGo = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(call, {
       onSuccess: () => material.send({ type: "chooseNone" }),
       onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
     });
-  const sharedDeviceId = rows.every((row) => row.deviceId === rows[0]?.deviceId) ? rows[0]?.deviceId : undefined;
-  const targetKind = getKindToSwitchAllTo(rows);
+  const sharedDeviceId = sources.every((source) => source.deviceId === sources[0]?.deviceId)
+    ? sources[0]?.deviceId
+    : undefined;
+  const targetKind = getKindToSwitchAllTo(sources);
   return (
     <>
       <DeviceMoveMenu
@@ -242,9 +244,9 @@ function Hint() {
  * What hangs on the pointer while the chosen files are dragged: how many, and the first short labels. Drawn outside
  * the window; the browser takes the picture of a drag from an element that is laid out.
  */
-function DragPicture(props: { rows: readonly SourceView[] }) {
-  const labels = props.rows.slice(0, SHOWN_LABELS).map((row) => row.label);
-  const count = props.rows.length;
+function DragPicture(props: { sources: readonly SourceView[] }) {
+  const labels = props.sources.slice(0, SHOWN_LABELS).map((source) => source.label);
+  const count = props.sources.length;
   return (
     <p id={DRAG_PICTURE_ID} className={styles.dragPicture} aria-hidden="true">
       <Plural

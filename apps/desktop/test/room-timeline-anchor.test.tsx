@@ -20,10 +20,10 @@ import {
 import { click, closeApps, getToasts, openApp, settleAfter, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const getRow = (id: string) => VIEW.sources.find((row) => row.id === id)!;
-const PHOTO = getRow("f9");
-const TRIPOD_VIDEO = getRow("v1");
-const RECORDER_AUDIO = getRow("a1");
+const getSource = (id: string) => VIEW.sources.find((source) => source.id === id)!;
+const PHOTO = getSource("f9");
+const TRIPOD_VIDEO = getSource("v1");
+const RECORDER_AUDIO = getSource("a1");
 
 /** The session after an anchor tied the camera's photo to the tripod's video. */
 const AFTER_ANCHOR: SessionView = {
@@ -223,7 +223,10 @@ describe("“Anker setzen” in the task panel", () => {
     // Given: all audio tracks were compared, no suggestion for the phone
     const view: SessionView = {
       ...VIEW,
-      sources: VIEW.sources.map((row) => ({ ...row, hasAudioAnalysis: row.kind === "audio" || row.kind === "video" })),
+      sources: VIEW.sources.map((source) => ({
+        ...source,
+        hasAudioAnalysis: source.kind === "audio" || source.kind === "video",
+      })),
       proposals: [],
     };
 
@@ -308,7 +311,9 @@ describe("“Anker setzen” in the task panel", () => {
     // Given: none of the camera's files carries a time of its clock
     const view: SessionView = {
       ...VIEW,
-      sources: VIEW.sources.map((row) => (row.deviceId === "camera" ? { ...row, hasDeviceClock: false } : row)),
+      sources: VIEW.sources.map((source) =>
+        source.deviceId === "camera" ? { ...source, hasDeviceClock: false } : source,
+      ),
     };
 
     // When
@@ -461,8 +466,8 @@ describe("“Anker setzen” in the task panel", () => {
     // Given: the phone's first file on the axis is a video, and no suggestion waits for the phone
     const view: SessionView = {
       ...VIEW,
-      sources: VIEW.sources.map((row) =>
-        row.deviceId === "phone" && row.kind === "photo" ? { ...row, hasDeviceClock: false } : row,
+      sources: VIEW.sources.map((source) =>
+        source.deviceId === "phone" && source.kind === "photo" ? { ...source, hasDeviceClock: false } : source,
       ),
       proposals: [],
     };

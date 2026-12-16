@@ -159,7 +159,7 @@ function DeleteAnchorButton() {
 
 /** The card's title: the short labels of the two files the anchor ties (“Anker: A-01 = V-02”). */
 function AnchorTitle({ anchor, view }: { anchor: AnchorView; view: SessionView }) {
-  const findLabel = (sourceId: string) => view.sources.find((row) => row.id === sourceId)?.label ?? "?";
+  const findLabel = (sourceId: string) => view.sources.find((source) => source.id === sourceId)?.label ?? "?";
   const firstLabel = findLabel(anchor.a.sourceId);
   const secondLabel = findLabel(anchor.b.sourceId);
   return (

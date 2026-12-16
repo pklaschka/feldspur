@@ -47,23 +47,23 @@ const PRECISIONS = ["approx", "near", "rough"] as const satisfies readonly Preci
  * The dialog “Uhrzeit eintragen”: shows the file with what is known about when it was made, and asks for a time of
  * day, where it comes from and how precise it is. “Eintragen” saves as one undo step and closes; the file then lies
  * at that time on the timeline, marked as entered by hand. A file that may leave the chronology can be kept as
- * context instead. Open while `row` is given; the form starts fresh every time.
+ * context instead. Open while `source` is given; the form starts fresh every time.
  *
- * @param props.row The file to give a time; `undefined` keeps the dialog closed.
+ * @param props.source The file to give a time; `undefined` keeps the dialog closed.
  */
-export function TimeEntry(props: { row: SourceView | undefined; view: SessionView; onClose: () => void }) {
+export function TimeEntry(props: { source: SourceView | undefined; view: SessionView; onClose: () => void }) {
   const { t } = useLingui();
   const formId = useId();
-  const { row, view } = props;
+  const { source, view } = props;
   const sessionChangeMutation = useSessionChangeMutation(view.session.id);
-  const fileLabel = row?.label ?? "";
+  const fileLabel = source?.label ?? "";
   const close = () => {
     sessionChangeMutation.reset();
     props.onClose();
   };
   return (
     <Dialog
-      open={row !== undefined}
+      open={source !== undefined}
       onClose={close}
       dismiss="esc"
       title={t({
@@ -72,11 +72,11 @@ export function TimeEntry(props: { row: SourceView | undefined; view: SessionVie
       })}
       actions={
         <>
-          {row && getContextChoice(row, view) === "offer" && (
+          {source && getContextChoice(source, view) === "offer" && (
             <LinkButton
               className={styles.keepAsContext}
               onClick={() =>
-                sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {
+                sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(source.id), true), {
                   onSuccess: close,
                 })
               }
@@ -95,8 +95,14 @@ export function TimeEntry(props: { row: SourceView | undefined; view: SessionVie
         </>
       }
     >
-      {row && (
-        <EntryForm id={formId} row={row} view={view} sessionChangeMutation={sessionChangeMutation} onDone={close} />
+      {source && (
+        <EntryForm
+          id={formId}
+          source={source}
+          view={view}
+          sessionChangeMutation={sessionChangeMutation}
+          onDone={close}
+        />
       )}
     </Dialog>
   );
@@ -105,12 +111,12 @@ export function TimeEntry(props: { row: SourceView | undefined; view: SessionVie
 /** The dialog's form, made anew each time it opens. */
 function EntryForm(props: {
   id: string;
-  row: SourceView;
+  source: SourceView;
   view: SessionView;
   sessionChangeMutation: ReturnType<typeof useSessionChangeMutation>;
   onDone: () => void;
 }) {
-  const { row, view, sessionChangeMutation } = props;
+  const { source, view, sessionChangeMutation } = props;
   const [typedTime, setTypedTime] = useState("");
   const [timeOrigin, setTimeOrigin] = useState<TimeOrigin>("estimated");
   // Null follows what is usual for the origin, until the person chooses.
@@ -123,7 +129,7 @@ function EntryForm(props: {
     setSubmitTried(true);
     if (plainTimeString === null || sessionChangeMutation.isPending) return;
     const manualTime = {
-      sourceId: row.id,
+      sourceId: source.id,
       kind: "manual",
       plainTimeString,
       atMedia: "",
@@ -135,7 +141,7 @@ function EntryForm(props: {
   };
   return (
     <form id={props.id} noValidate className={styles.timeEntry} onSubmit={submit}>
-      <TimeEntrySubject row={row} view={view} />
+      <TimeEntrySubject source={source} view={view} />
       <div className={styles.fields}>
         <Field
           layout="row"
@@ -151,7 +157,9 @@ function EntryForm(props: {
           onPrecisionChange={setChosenPrecision}
         />
       </div>
-      {plainTimeString !== null && <EntryOutcome row={row} plainTimeString={plainTimeString} precision={precision} />}
+      {plainTimeString !== null && (
+        <EntryOutcome source={source} plainTimeString={plainTimeString} precision={precision} />
+      )}
       {sessionChangeMutation.error && <ErrorNote error={sessionChangeMutation.error} />}
     </form>
   );
@@ -228,13 +236,13 @@ function OriginAndPrecisionChoices(props: {
 }
 
 /** What entering the time leads to, in one sentence: where the file will lie and how the log will name it. */
-function EntryOutcome(props: { row: SourceView; plainTimeString: string; precision: Precision }) {
+function EntryOutcome(props: { source: SourceView; plainTimeString: string; precision: Precision }) {
   const { i18n } = useLingui();
   const { plainTimeString } = props;
   const tolerance = formatDurationShort(PRECISION_MS[props.precision], i18n.locale);
   return (
     <Note>
-      {props.row.kind === "photo" ? (
+      {props.source.kind === "photo" ? (
         <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {tolerance}: e.g. “5 Min.”">
           Das Foto liegt dann bei <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {tolerance}“.
           So steht es auch im Begleitprotokoll.

@@ -12,22 +12,22 @@ export const FILTERS = {
   /** Every file of the session. */
   all: () => true,
   /** Video recordings. */
-  video: (row) => row.kind === "video",
+  video: (source) => source.kind === "video",
   /** Audio recordings. */
-  audio: (row) => row.kind === "audio",
+  audio: (source) => source.kind === "audio",
   /** Photos. */
-  photo: (row) => row.kind === "photo",
+  photo: (source) => source.kind === "photo",
   /** Scans of the field diary. */
-  diary: (row) => row.kind === "diary",
+  diary: (source) => source.kind === "diary",
   /** Everything else: notes, GPS tracks, files Feldspur only lists. */
-  other: (row) => row.kind === "note" || row.kind === "gps" || row.kind === "other",
+  other: (source) => source.kind === "note" || source.kind === "gps" || source.kind === "other",
   /** Files without a time of day, so without a place on the timeline; context is without one on purpose. */
-  untimed: (row) => row.status === "unplaced",
+  untimed: (source) => source.status === "unplaced",
   /** Files whose original Feldspur does not find or cannot read; either way it does not get at the file. */
-  originalMissing: (row) => row.file === "missing" || row.file === "unreadable",
+  originalMissing: (source) => source.file === "missing" || source.file === "unreadable",
   /** Files whose original is there but no longer the file that was collected. */
-  originalChanged: (row) => row.file === "changed",
-} as const satisfies Record<string, (row: SourceView) => boolean>;
+  originalChanged: (source) => source.file === "changed",
+} as const satisfies Record<string, (source: SourceView) => boolean>;
 
 /** A filter of the list of files: a key of `FILTERS`. */
 export type FilterId = keyof typeof FILTERS;
@@ -38,10 +38,10 @@ const FILTER_IDS = Object.keys(FILTERS) as FilterId[];
 /**
  * How many files each filter lets through.
  *
- * @param rows All files of the session.
+ * @param sources All files of the session.
  */
-export function filterCounts(rows: readonly SourceView[]): Record<FilterId, number> {
-  const countFor = (id: FilterId) => rows.filter(FILTERS[id]).length;
+export function filterCounts(sources: readonly SourceView[]): Record<FilterId, number> {
+  const countFor = (id: FilterId) => sources.filter(FILTERS[id]).length;
   return Object.fromEntries(FILTER_IDS.map((id) => [id, countFor(id)])) as Record<FilterId, number>;
 }
 

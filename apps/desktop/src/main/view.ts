@@ -3,7 +3,7 @@
  *
  * Everything meets here: the session is loaded from the project file, the position of all sources is computed from the
  * time evidence (`resolveTimeline`, `packages/core/src/resolve.ts`; it is never stored) and translated into ready-made
- * rows for every step of the UI, with German texts. Almost every IPC call in `ipc/` replies with this view so the UI
+ * views for every step of the UI, with German texts. Almost every IPC call in `ipc/` replies with this view so the UI
  * does not have to recompute anything after a change. Writes nothing.
  */
 import {
@@ -138,7 +138,7 @@ export function findDominantKind(kinds: readonly SourceKind[]): SourceKind {
   return KIND_RANK.find((kind) => kinds.includes(kind)) ?? "other";
 }
 
-/** Load a session, compute the time resolution and prepare it as table rows. */
+/** Load a session, compute the time resolution and prepare it as views for the UI. */
 export function getSessionView(store: ProjectStore, sessionId: string): SessionView {
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
@@ -169,9 +169,9 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       entriesOfPage.set(pageId, [...(entriesOfPage.get(pageId) ?? []), entry]);
   const getRoleOf = (source: Source) =>
     source.partOf ? (sourceById.get(source.partOf)?.role ?? source.role) : source.role;
-  // One row per source. `p` is missing as long as the source has no position (without time); then the time fields are
-  // null.
-  const rows: SourceView[] = input.sources.map((source) => {
+  // One `SourceView` per source. `p` is missing as long as the source has no position (without time); then the time
+  // fields are null.
+  const sources: SourceView[] = input.sources.map((source) => {
     const placement = resolvedTimeline.placements.get(source.id);
     const file = files.get(source.id)!;
     const page = getPageOf(source.id);
@@ -276,12 +276,12 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       volume: source.kind === "audio" || source.kind === "video" ? getVolumeView(source, volumeLevels) : null,
     };
   });
-  rows.sort(
+  sources.sort(
     (a, b) =>
       (a.startPlainDateTimeMs ?? Infinity) - (b.startPlainDateTimeMs ?? Infinity) || a.label.localeCompare(b.label),
   );
 
-  const toRow = (device: (typeof input.devices)[number]): DeviceView => {
+  const toDeviceView = (device: (typeof input.devices)[number]): DeviceView => {
     const deviceClock = resolvedTimeline.deviceClocks.get(device.id);
     const mine = input.sources.filter((s) => s.deviceId === device.id);
     const own = new Set(mine.map((s) => s.id));
@@ -308,14 +308,14 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
       detectedStampMeaning: detectStampMeaning(input.evidence.filter((e) => own.has(e.sourceId))),
     };
   };
-  const allDevices = input.devices.map(toRow);
+  const allDevices = input.devices.map(toDeviceView);
   // Devices without a clock of their own (only diary scans, notes) need no sync. Likewise devices whose files are all
   // context: context has no time of day, so there is nothing to sync.
   const holdsOnlyContext = (deviceId: Id) => {
     const own = input.sources.filter((x) => x.deviceId === deviceId && !x.partOf);
     return own.length > 0 && own.every((x) => x.role === "context");
   };
-  const deviceRows = allDevices.filter((d) => d.kind !== "diary" && d.kind !== "note" && !holdsOnlyContext(d.id));
+  const devicesWithClock = allDevices.filter((d) => d.kind !== "diary" && d.kind !== "note" && !holdsOnlyContext(d.id));
 
   // Suggestions from the audio analysis.
   const proposals: ProposalView[] = input.anchors
@@ -530,13 +530,13 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     session: input.session,
     transcript,
     notes,
-    sources: rows,
+    sources,
     anchors,
     diary,
     context,
     diaryLookbackMin: input.session.diaryLookbackMs / 60_000,
     allDevices,
-    devices: deviceRows,
+    devices: devicesWithClock,
     proposals,
     conflictGroups,
     episodes,

@@ -58,24 +58,24 @@ export function getStereoPair(
   { left, right }: StereoPairPoints,
   view: Pick<SessionView, "sources">,
 ): StereoPair | null {
-  const leftRow = view.sources.find((row) => row.id === left.sourceId);
-  const rightRow = view.sources.find((row) => row.id === right.sourceId);
-  if (!leftRow || !rightRow) return null;
+  const leftSource = view.sources.find((source) => source.id === left.sourceId);
+  const rightSource = view.sources.find((source) => source.id === right.sourceId);
+  if (!leftSource || !rightSource) return null;
   const leadInDurationMs = Math.min(LEAD_IN_DURATION_MS, left.atMediaMs, right.atMediaMs);
   return {
-    left: toStereoPairSide(leftRow, left.atMediaMs - leadInDurationMs),
-    right: toStereoPairSide(rightRow, right.atMediaMs - leadInDurationMs),
+    left: toStereoPairSide(leftSource, left.atMediaMs - leadInDurationMs),
+    right: toStereoPairSide(rightSource, right.atMediaMs - leadInDurationMs),
   };
 }
 
-function toStereoPairSide(row: SourceView, startMediaMs: number): StereoPairSide {
+function toStereoPairSide(source: SourceView, startMediaMs: number): StereoPairSide {
   return {
-    sourceId: row.id,
-    label: row.label,
-    deviceLabel: row.deviceLabel,
-    isVideo: row.kind === "video",
+    sourceId: source.id,
+    label: source.label,
+    deviceLabel: source.deviceLabel,
+    isVideo: source.kind === "video",
     startMediaMs,
-    startPlainDateTimeMs: row.startPlainDateTimeMs,
+    startPlainDateTimeMs: source.startPlainDateTimeMs,
   };
 }
 

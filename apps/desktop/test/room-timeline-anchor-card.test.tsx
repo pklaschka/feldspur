@@ -23,7 +23,7 @@ import { click, closeApps, getToasts, openApp, press, settleAfter } from "./shel
 const ROOM = `/session/${SESSION_ID}/timeline`;
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */
 const ANCHOR = VIEW.anchors[0]!;
-const RECORDING = VIEW.sources.find((row) => row.id === ANCHOR.a.sourceId)!;
+const RECORDING = VIEW.sources.find((source) => source.id === ANCHOR.a.sourceId)!;
 const RANGE = getAxisRange(VIEW)!;
 const createAnchor = (more: Partial<AnchorView>): AnchorView => ({ ...ANCHOR, ...more });
 /** A second anchor for the camera on the tripod: the recorder's A-01 at the start of V-02. */
@@ -46,7 +46,9 @@ describe("the points of set anchors on the tracks", () => {
 
   it("lets each point say on which track the other one lies", () => {
     // Given: the phone's track is the third, the recorder's the first
-    const phoneFile = VIEW.sources.find((row) => row.deviceId === "phone" && row.startPlainDateTimeMs !== null)!;
+    const phoneFile = VIEW.sources.find(
+      (source) => source.deviceId === "phone" && source.startPlainDateTimeMs !== null,
+    )!;
     const view = {
       ...VIEW,
       anchors: [createAnchor({ id: "far", b: { sourceId: phoneFile.id, atMediaMs: 0 } })],
@@ -92,8 +94,8 @@ describe("the points of set anchors on the tracks", () => {
     // Given
     const view = {
       ...VIEW,
-      sources: VIEW.sources.map((row) =>
-        row.id === ANCHOR.a.sourceId ? { ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null } : row,
+      sources: VIEW.sources.map((source) =>
+        source.id === ANCHOR.a.sourceId ? { ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null } : source,
       ),
     };
 
@@ -124,7 +126,7 @@ describe("the points of set anchors on the tracks", () => {
     // Then
     expect(lowerPoint.fileLabels).toEqual(["A-01", "V-01"]);
     expect(lowerPoint.momentPlainDateTimeMs).toBe(
-      VIEW.sources.find((row) => row.id === ANCHOR.b.sourceId)!.startPlainDateTimeMs! + ANCHOR.b.atMediaMs,
+      VIEW.sources.find((source) => source.id === ANCHOR.b.sourceId)!.startPlainDateTimeMs! + ANCHOR.b.atMediaMs,
     );
   });
 
@@ -170,9 +172,11 @@ describe("what a set anchor says", () => {
   it("takes the anchor's moment from the first file that has a position", () => {
     // Given
     const withoutFirstPosition = {
-      sources: VIEW.sources.map((row) => (row.id === ANCHOR.a.sourceId ? { ...row, startPlainDateTimeMs: null } : row)),
+      sources: VIEW.sources.map((source) =>
+        source.id === ANCHOR.a.sourceId ? { ...source, startPlainDateTimeMs: null } : source,
+      ),
     };
-    const secondFile = VIEW.sources.find((row) => row.id === ANCHOR.b.sourceId)!;
+    const secondFile = VIEW.sources.find((source) => source.id === ANCHOR.b.sourceId)!;
 
     // Then
     expect(findAnchorPlainDateTimeMs(ANCHOR, VIEW)).toBe(RECORDING.startPlainDateTimeMs! + ANCHOR.a.atMediaMs);
@@ -326,10 +330,10 @@ describe("the card of a set anchor", () => {
     // Given
     const view = {
       ...VIEW,
-      sources: VIEW.sources.map((row) =>
-        row.id === ANCHOR.a.sourceId || row.id === ANCHOR.b.sourceId
-          ? { ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null }
-          : row,
+      sources: VIEW.sources.map((source) =>
+        source.id === ANCHOR.a.sourceId || source.id === ANCHOR.b.sourceId
+          ? { ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null }
+          : source,
       ),
     };
 

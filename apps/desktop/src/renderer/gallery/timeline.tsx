@@ -26,14 +26,17 @@ const PLAYBACK_BUTTON_SELECTOR = 'main button[aria-keyshortcuts="Space"]';
 
 const VIEW_WITHOUT_POSITIONS: SessionView = {
   ...VIEW,
-  sources: VIEW.sources.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
+  sources: VIEW.sources.map((source) => ({ ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
   diary: [],
 };
 
 /** The audio tracks were compared and the phone's matched no other recording. */
 const VIEW_WITHOUT_PROPOSAL: SessionView = {
   ...VIEW,
-  sources: VIEW.sources.map((row) => ({ ...row, hasAudioAnalysis: row.kind === "audio" || row.kind === "video" })),
+  sources: VIEW.sources.map((source) => ({
+    ...source,
+    hasAudioAnalysis: source.kind === "audio" || source.kind === "video",
+  })),
   proposals: [],
 };
 
@@ -83,14 +86,14 @@ const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
     })),
   ],
   // Its clock goes twelve seconds ahead, so its files lie twelve seconds earlier than before.
-  sources: VIEW.sources.map((row) =>
-    row.deviceId === "phone" && row.startPlainDateTimeMs !== null && row.endPlainDateTimeMs !== null
+  sources: VIEW.sources.map((source) =>
+    source.deviceId === "phone" && source.startPlainDateTimeMs !== null && source.endPlainDateTimeMs !== null
       ? {
-          ...row,
-          startPlainDateTimeMs: row.startPlainDateTimeMs - 12_000,
-          endPlainDateTimeMs: row.endPlainDateTimeMs - 12_000,
+          ...source,
+          startPlainDateTimeMs: source.startPlainDateTimeMs - 12_000,
+          endPlainDateTimeMs: source.endPlainDateTimeMs - 12_000,
         }
-      : row,
+      : source,
   ),
   proposals: [],
 };
@@ -147,16 +150,16 @@ const MANY_FILES_BY_KIND = {
 const MANY_FILES_DURATION_MS = toMilliseconds({ hours: 8 });
 
 /** The files of one kind for the long day, one after the other from 08:00 on. */
-function createManyFileRows(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] {
-  const templateRow = VIEW.sources.find((row) => row.kind === kind)!;
+function createManySources(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[] {
+  const templateSource = VIEW.sources.find((source) => source.kind === kind)!;
   const { count, deviceId } = MANY_FILES_BY_KIND[kind];
   const stepDurationMs = MANY_FILES_DURATION_MS / count;
   return Array.from({ length: count }, (_, index) => {
     const startPlainDateTimeMs = getSessionPlainDateTimeMs(8, 0) + index * stepDurationMs;
     return {
-      ...templateRow,
+      ...templateSource,
       id: `${kind}-${index}`,
-      label: `${templateRow.label.slice(0, 1)}-${index + 1}`,
+      label: `${templateSource.label.slice(0, 1)}-${index + 1}`,
       deviceId,
       startPlainDateTimeMs,
       endPlainDateTimeMs: kind === "photo" ? startPlainDateTimeMs : startPlainDateTimeMs + stepDurationMs * 0.8,
@@ -167,7 +170,7 @@ function createManyFileRows(kind: keyof typeof MANY_FILES_BY_KIND): SourceView[]
 /** A long day: 708 files, as the large test project holds them (for measuring and for “Harden”). */
 const VIEW_WITH_MANY_FILES: SessionView = {
   ...VIEW,
-  sources: [...createManyFileRows("video"), ...createManyFileRows("photo"), ...createManyFileRows("audio")],
+  sources: [...createManySources("video"), ...createManySources("photo"), ...createManySources("audio")],
 };
 
 /** The states of the room “Zeitachse”. */

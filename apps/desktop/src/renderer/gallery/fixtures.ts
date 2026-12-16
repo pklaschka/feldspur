@@ -63,7 +63,7 @@ export const CITATION: CitationInfo = { version: "0.6.0", released: "2026-12-01"
 export const VIEW = {
   session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
   diaryLookbackMin: 15,
-  analyzedCount: SOURCES.filter((row) => row.kind === "audio" || row.kind === "video").length,
+  analyzedCount: SOURCES.filter((source) => source.kind === "audio" || source.kind === "video").length,
   sources: SOURCES,
   allDevices: DEVICES,
   devices: DEVICES.filter((device) => device.kind !== "diary"),
@@ -113,15 +113,17 @@ const ENVELOPE_RATE = 4;
  * The same for every run, so pictures of the gallery do not differ.
  */
 export const ENVELOPES = Object.fromEntries(
-  SOURCES.filter((row) => (row.kind === "audio" || row.kind === "video") && row.durationMs).map((row, rowIndex) => {
-    const loudnessValues = Uint8Array.from(
-      { length: Math.round((row.durationMs! / 1000) * ENVELOPE_RATE) },
-      (_, index) => {
-        const murmur = 70 + 50 * Math.sin(index / 37 + rowIndex) + 30 * Math.sin(index / 5.3);
-        const isLoudSpot = (index + rowIndex * 131) % 410 < 6;
-        return Math.max(8, Math.min(250, Math.round(isLoudSpot ? 230 : murmur)));
-      },
-    );
-    return [row.id, { rate: ENVELOPE_RATE, loudnessValues }];
-  }),
+  SOURCES.filter((source) => (source.kind === "audio" || source.kind === "video") && source.durationMs).map(
+    (source, rowIndex) => {
+      const loudnessValues = Uint8Array.from(
+        { length: Math.round((source.durationMs! / 1000) * ENVELOPE_RATE) },
+        (_, index) => {
+          const murmur = 70 + 50 * Math.sin(index / 37 + rowIndex) + 30 * Math.sin(index / 5.3);
+          const isLoudSpot = (index + rowIndex * 131) % 410 < 6;
+          return Math.max(8, Math.min(250, Math.round(isLoudSpot ? 230 : murmur)));
+        },
+      );
+      return [source.id, { rate: ENVELOPE_RATE, loudnessValues }];
+    },
+  ),
 );

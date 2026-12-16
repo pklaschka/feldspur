@@ -17,7 +17,7 @@ import { click, closeApps, openApp } from "./shell-app.tsx";
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
 const getDevice = (label: string) => view.allDevices.find((d) => d.label === label)!;
-const getLabels = (group: { shown: { row: { label: string } }[] }) => group.shown.map((file) => file.row.label);
+const getLabels = (group: { shown: { source: { label: string } }[] }) => group.shown.map((file) => file.source.label);
 
 describe("filters of the list", () => {
   it("count the files each filter lets through", () => {
@@ -45,7 +45,7 @@ describe("devices of the list", () => {
 
     // Then
     expect(groups.map((group) => group.device?.label)).toEqual(view.allDevices.map((d) => d.label));
-    expect(groups.at(-1)!.shown.map((file) => [file.row.label, file.nested])).toEqual([
+    expect(groups.at(-1)!.shown.map((file) => [file.source.label, file.nested])).toEqual([
       ["T-01", false],
       ["T-01b", true],
       ["T-02", false],
@@ -88,7 +88,7 @@ describe("devices of the list", () => {
     // Given
     const loose = {
       ...view,
-      sources: view.sources.map((row) => (row.label === "A-02" ? { ...row, deviceId: null } : row)),
+      sources: view.sources.map((source) => (source.label === "A-02" ? { ...source, deviceId: null } : source)),
     };
 
     // When
@@ -113,7 +113,7 @@ describe("a device's head", () => {
 
   it("counts the device's files per kind and sums the length of its recordings", () => {
     // Given
-    const phone = view.sources.filter((row) => row.deviceId === getDevice("Handy Testperson A").id);
+    const phone = view.sources.filter((source) => source.deviceId === getDevice("Handy Testperson A").id);
 
     // When
     const tally = getDeviceTally(phone);
@@ -128,9 +128,9 @@ describe("a device's head", () => {
 });
 
 describe("the further time evidence of a file", () => {
-  const row = VIEW.sources.find((source) => source.id === "v5")!;
+  const source = VIEW.sources.find((candidate) => candidate.id === "v5")!;
   const getEvidence = (kind: string, chosen = false, enabled = true) => ({
-    ...row.evidence[0]!,
+    ...source.evidence[0]!,
     kind,
     chosen,
     enabled,
@@ -143,7 +143,7 @@ describe("the further time evidence of a file", () => {
     ${"has the same kind twice and one switched off"} | ${"metadata"} | ${false}  | ${[getEvidence("metadata", true), getEvidence("metadata"), getEvidence("filename", false, false)]} | ${[]}
     ${"is confirmed"}                                 | ${"checked"}  | ${false}  | ${[getEvidence("checked", true), getEvidence("metadata")]}                                         | ${["metadata"]}
   `("a file that $case has $others besides", ({ basisKind, continues, evidence, others }) => {
-    const given = { ...row, basisKind, continuesSourceId: continues ? "v4" : null, evidence };
+    const given = { ...source, basisKind, continuesSourceId: continues ? "v4" : null, evidence };
     expect(getOtherBasisKinds(given)).toEqual(others);
   });
 });

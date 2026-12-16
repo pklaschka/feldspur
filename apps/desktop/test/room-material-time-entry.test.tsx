@@ -13,7 +13,7 @@ import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getRow = (id: string) => view.sources.find((candidate) => candidate.id === id)!;
+const getSource = (id: string) => view.sources.find((candidate) => candidate.id === id)!;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -40,15 +40,15 @@ const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
 
 describe("what a time by hand can lean on", () => {
   it("frames a file by the timed files of its device before and after it by name", () => {
-    const { before, after } = getTimedNeighbours(getRow("f14"), view);
+    const { before, after } = getTimedNeighbours(getSource("f14"), view);
     expect(before?.label).toBe("F-013");
     expect(after?.label).toBe("F-015");
   });
 
   it("takes no time by hand for diary pages and further images of a page", () => {
-    expect(acceptsTimeEvidence(getRow("f14"))).toBe(true);
-    expect(acceptsTimeEvidence(getRow("v1"))).toBe(true);
-    expect(acceptsTimeEvidence(getRow("t1"))).toBe(false);
+    expect(acceptsTimeEvidence(getSource("f14"))).toBe(true);
+    expect(acceptsTimeEvidence(getSource("v1"))).toBe(true);
+    expect(acceptsTimeEvidence(getSource("t1"))).toBe(false);
   });
 });
 

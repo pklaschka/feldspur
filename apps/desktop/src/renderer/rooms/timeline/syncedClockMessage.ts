@@ -98,16 +98,16 @@ interface MovedFiles {
  */
 function findMovedFiles(
   deviceId: string,
-  previousRows: readonly SourceView[],
-  rows: readonly SourceView[],
+  previousSources: readonly SourceView[],
+  sources: readonly SourceView[],
 ): MovedFiles {
-  const previousStartBySourceId = new Map(previousRows.map((row) => [row.id, row.startPlainDateTimeMs]));
-  const getPlacementChangeDurationMs = (row: SourceView) => {
-    const previousStartPlainDateTimeMs = previousStartBySourceId.get(row.id) ?? null;
-    if (previousStartPlainDateTimeMs === null || row.startPlainDateTimeMs === null) return 0;
-    return row.startPlainDateTimeMs - previousStartPlainDateTimeMs;
+  const previousStartBySourceId = new Map(previousSources.map((source) => [source.id, source.startPlainDateTimeMs]));
+  const getPlacementChangeDurationMs = (source: SourceView) => {
+    const previousStartPlainDateTimeMs = previousStartBySourceId.get(source.id) ?? null;
+    if (previousStartPlainDateTimeMs === null || source.startPlainDateTimeMs === null) return 0;
+    return source.startPlainDateTimeMs - previousStartPlainDateTimeMs;
   };
-  const files = rows.filter((row) => row.deviceId === deviceId && getPlacementChangeDurationMs(row) !== 0);
+  const files = sources.filter((source) => source.deviceId === deviceId && getPlacementChangeDurationMs(source) !== 0);
   return { files, placementChangeDurationMs: files[0] ? getPlacementChangeDurationMs(files[0]) : 0 };
 }
 
@@ -121,7 +121,7 @@ function formatMovedFilesSentence({ files, placementChangeDurationMs }: MovedFil
   if (files.length === 0 || roundedPlacementChangeDurationMs === 0) return "";
   const countedKinds = Object.keys(KIND_COUNT_TEXT) as SourceView["kind"][];
   const kindCounts = countedKinds
-    .map((kind) => ({ kind, count: files.filter((row) => row.kind === kind).length }))
+    .map((kind) => ({ kind, count: files.filter((source) => source.kind === kind).length }))
     .filter(({ count }) => count > 0)
     .map(({ kind, count }) => i18n._(KIND_COUNT_TEXT[kind](count)));
   const fileList = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(kindCounts);

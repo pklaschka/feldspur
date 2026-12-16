@@ -13,7 +13,7 @@
  *   which channel
  * - `api/media.ts`: addresses for displaying and playing the originals
  *
- * The `…Row` types are rows of the view, the `…Input` and `…Patch` types what the UI sends back. Always import this
+ * The `…View` types are the parts of the view, the `…Input` and `…Patch` types what the UI sends back. Always import this
  * file, not a single one from `api/`.
  */
 export * from "./api/project.ts";

@@ -8,19 +8,19 @@ import { getFileRowId } from "./FileRow.tsx";
  *
  * @param sessionId The session the list belongs to.
  * @param shownIds Ids of the files as the list shows them, top to bottom.
- * @param allRows All files of the session, shown or not.
+ * @param allSources All files of the session, shown or not.
  */
 export function useScrollToNewFile(
   sessionId: string,
   shownIds: readonly string[],
-  allRows: readonly { id: string }[],
+  allSources: readonly { id: string }[],
 ): void {
   const previousList = useRef<{ sessionId: string; ids: ReadonlySet<string> } | null>(null);
   useEffect(() => {
     const previous = previousList.current;
-    previousList.current = { sessionId, ids: new Set(allRows.map((row) => row.id)) };
+    previousList.current = { sessionId, ids: new Set(allSources.map((source) => source.id)) };
     if (previous?.sessionId !== sessionId) return;
     const newId = shownIds.find((id) => !previous.ids.has(id));
     if (newId) document.getElementById(getFileRowId(newId))?.scrollIntoView({ block: "nearest" });
-  }, [sessionId, shownIds, allRows]);
+  }, [sessionId, shownIds, allSources]);
 }

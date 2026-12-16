@@ -82,7 +82,7 @@ describe("the menu of a device", () => {
   it("has no menu for the files that belong to no device", async () => {
     const loose = {
       ...view,
-      sources: view.sources.map((row) => (row.id === "f12" ? { ...row, deviceId: null } : row)),
+      sources: view.sources.map((source) => (source.id === "f12" ? { ...source, deviceId: null } : source)),
     };
     await openRoom({ getSession: async () => loose });
     const last = [...document.querySelectorAll("main section")].at(-1)!;
@@ -114,7 +114,7 @@ describe("renaming a device", () => {
     // The marked file's row changes with the step; equal rows the cache would keep as they were.
     const renamed = {
       ...view,
-      sources: view.sources.map((row) => (row.id === "f12" ? { ...row, label: "F-012a" } : row)),
+      sources: view.sources.map((source) => (source.id === "f12" ? { ...source, label: "F-012a" } : source)),
     };
     await openApp(`${ROOM}?source=f12`, PROJECT, {
       getSession: async () => view,
@@ -282,7 +282,9 @@ describe("a clock that stood on a wrong day", () => {
   it("is not offered for a device none of whose files has a time", async () => {
     const untimed = {
       ...view,
-      sources: view.sources.map((row) => (row.deviceId === "phone" ? { ...row, startPlainDateTimeMs: null } : row)),
+      sources: view.sources.map((source) =>
+        source.deviceId === "phone" ? { ...source, startPlainDateTimeMs: null } : source,
+      ),
     };
     await openRoom({ getSession: async () => untimed });
     await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));
@@ -296,7 +298,7 @@ describe("entries that act at once", () => {
     const removeDevice = vi.fn(async (_id: string) => ({
       ...view,
       allDevices: view.allDevices.filter((device) => device.id !== "phone"),
-      sources: view.sources.filter((row) => row.deviceId !== "phone"),
+      sources: view.sources.filter((source) => source.deviceId !== "phone"),
     }));
     await openRoom({ removeDevice });
     await choose("Gerät aus dem Einsatz nehmen");

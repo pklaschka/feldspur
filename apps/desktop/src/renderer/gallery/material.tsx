@@ -26,8 +26,13 @@ const NO_FILES = { ...VIEW, sources: [], allDevices: [], devices: [] };
 const MANY_FILES = {
   ...VIEW,
   sources: Array.from({ length: 480 }, (_, index) => {
-    const row = VIEW.sources[index % VIEW.sources.length]!;
-    return { ...row, id: `${row.id}-${index}`, label: `${row.label}-${index}`, fileName: `${index}-${row.fileName}` };
+    const source = VIEW.sources[index % VIEW.sources.length]!;
+    return {
+      ...source,
+      id: `${source.id}-${index}`,
+      label: `${source.label}-${index}`,
+      fileName: `${index}-${source.fileName}`,
+    };
   }),
 };
 

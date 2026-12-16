@@ -15,18 +15,18 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
  * eintragen” opens the dialog for a time by hand, “Als Kontext führen” keeps the file beside the chronology at once.
  * Each appears only where the file allows it; a recording cannot become context. Renders nothing when neither does.
  */
-export function UntimedLinks(props: { row: SourceView; view: SessionView }) {
+export function UntimedLinks(props: { source: SourceView; view: SessionView }) {
   const { i18n } = useLingui();
-  const { row, view } = props;
+  const { source, view } = props;
   const sessionChangeMutation = useSessionChangeMutation(view.session.id);
-  const offerTimeEntry = acceptsTimeEvidence(row);
-  const offerContext = getContextChoice(row, view) === "offer";
+  const offerTimeEntry = acceptsTimeEvidence(source);
+  const offerContext = getContextChoice(source, view) === "offer";
   return (
     <>
       {offerTimeEntry && (
         <LinkButton
           onClick={() =>
-            material.send({ type: "openFileDialog", dialog: { kind: "timeEntryDialog", sourceIds: [row.id] } })
+            material.send({ type: "openFileDialog", dialog: { kind: "timeEntryDialog", sourceIds: [source.id] } })
           }
         >
           <Trans comment="Link in the row of a file without a time of day: opens the dialog to enter one by hand">
@@ -37,7 +37,7 @@ export function UntimedLinks(props: { row: SourceView; view: SessionView }) {
       {offerContext && (
         <LinkButton
           onClick={() =>
-            sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {
+            sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(source.id), true), {
               onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
             })
           }

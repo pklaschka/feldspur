@@ -13,7 +13,7 @@ import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getRow = (id: string) => view.sources.find((candidate) => candidate.id === id)!;
+const getSource = (id: string) => view.sources.find((candidate) => candidate.id === id)!;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -40,7 +40,7 @@ const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
 
 describe("what a file can hang on", () => {
   it("offers as pages the other images that are not themselves a further image", () => {
-    const pages = getPages(getRow("f14"), view).map((page) => page.id);
+    const pages = getPages(getSource("f14"), view).map((page) => page.id);
     expect(pages).toContain("t1");
     expect(pages).not.toContain("t1b");
     expect(pages).not.toContain("f14");
@@ -49,17 +49,17 @@ describe("what a file can hang on", () => {
 
   it("offers as predecessors the recordings nothing continues yet, those of the same device first", () => {
     // V-04 is already continued by V-05, so nothing else can continue it.
-    const before = getPredecessors(getRow("v2"), view).map((recording) => recording.id);
+    const before = getPredecessors(getSource("v2"), view).map((recording) => recording.id);
     expect(before).not.toContain("v4");
     expect(before).not.toContain("v2");
     expect(before.slice(0, 2).sort()).toEqual(["v1", "v5"]);
   });
 
   it("keeps recordings and further images of a page out of the context", () => {
-    expect(getContextChoice(getRow("v1"), view)).toBe("recording");
-    expect(getContextChoice(getRow("t1b"), view)).toBe("none");
-    expect(getContextChoice(getRow("t2"), view)).toBe("back");
-    expect(getContextChoice(getRow("f14"), view)).toBe("offer");
+    expect(getContextChoice(getSource("v1"), view)).toBe("recording");
+    expect(getContextChoice(getSource("t1b"), view)).toBe("none");
+    expect(getContextChoice(getSource("t2"), view)).toBe("back");
+    expect(getContextChoice(getSource("f14"), view)).toBe("offer");
   });
 });
 
@@ -190,7 +190,7 @@ describe("the dialogs of a file", () => {
     await click(getRadioButtons()[0]);
     await submit();
     await settle();
-    expect(setFollows).toHaveBeenCalledWith("v2", getPredecessors(getRow("v2"), view)[0]!.id);
+    expect(setFollows).toHaveBeenCalledWith("v2", getPredecessors(getSource("v2"), view)[0]!.id);
     // When: opened again
     await choose("v2", "Setzt eine Aufnahme fort");
     // Then: nothing is chosen

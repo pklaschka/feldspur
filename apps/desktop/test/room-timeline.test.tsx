@@ -78,10 +78,10 @@ describe("range of the axis", () => {
 
   it("is missing while nothing has a position", () => {
     // Given
-    const rows = view.sources.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null }));
+    const sources = view.sources.map((source) => ({ ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null }));
 
     // Then
-    expect(getAxisRange({ sources: rows, diary: [] })).toBeNull();
+    expect(getAxisRange({ sources, diary: [] })).toBeNull();
   });
 
   it("turns a moment into a fraction of the axis and back", () => {
@@ -197,11 +197,13 @@ describe("tracks of the axis", () => {
 
   it("leaves files without a time off the axis but keeps them with the track of their device", () => {
     // Given
-    const untimedRow = view.sources.find((row) => row.startPlainDateTimeMs === null && row.kind !== "diary")!;
-    const track = tracks.find((candidate) => candidate.sources.includes(untimedRow))!;
+    const untimedSource = view.sources.find(
+      (source) => source.startPlainDateTimeMs === null && source.kind !== "diary",
+    )!;
+    const track = tracks.find((candidate) => candidate.sources.includes(untimedSource))!;
 
     // Then
-    expect(track.timelineItems.some((item) => item.id === untimedRow.id)).toBe(false);
+    expect(track.timelineItems.some((item) => item.id === untimedSource.id)).toBe(false);
   });
 });
 
@@ -296,7 +298,7 @@ describe("sounds under the playhead", () => {
   it("takes audio and video with a length, and nothing else", () => {
     // Then
     const kinds = new Set(
-      recordings.map((recording) => view.sources.find((row) => row.id === recording.sourceId)!.kind),
+      recordings.map((recording) => view.sources.find((source) => source.id === recording.sourceId)!.kind),
     );
     expect([...kinds].toSorted()).toEqual(["audio", "video"]);
     expect(findRecordingsAt(recordings, recorder.startPlainDateTimeMs - 1)).not.toContain(recorder);
@@ -839,10 +841,10 @@ describe("room “Zeitachse”", () => {
 
   it("says so when nothing has a position yet, and leads to “Material”", async () => {
     // Given
-    const rows = view.sources.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null }));
+    const sources = view.sources.map((source) => ({ ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null }));
 
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...view, sources: rows, diary: [] }) });
+    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...view, sources, diary: [] }) });
 
     // Then
     const main = document.querySelector("main")!;

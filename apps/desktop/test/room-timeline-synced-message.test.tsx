@@ -18,17 +18,19 @@ import { click, closeApps, getToasts, openApp } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const PROPOSAL = VIEW.proposals[0]!;
-const PHONE_FILES = VIEW.sources.filter((row) => row.deviceId === "phone" && row.startPlainDateTimeMs !== null);
+const PHONE_FILES = VIEW.sources.filter(
+  (source) => source.deviceId === "phone" && source.startPlainDateTimeMs !== null,
+);
 /** The session once the phone's suggestion is accepted: its clock goes 0:12 ahead, so its files lie 0:12 earlier. */
 const VIEW_WITH_SYNCED_PHONE: SessionView = {
   ...VIEW,
   devices: VIEW.devices.map((device) =>
     device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device,
   ),
-  sources: VIEW.sources.map((row) =>
-    row.deviceId === "phone" && row.startPlainDateTimeMs !== null
-      ? { ...row, startPlainDateTimeMs: row.startPlainDateTimeMs - 12_000 }
-      : row,
+  sources: VIEW.sources.map((source) =>
+    source.deviceId === "phone" && source.startPlainDateTimeMs !== null
+      ? { ...source, startPlainDateTimeMs: source.startPlainDateTimeMs - 12_000 }
+      : source,
   ),
   anchors: [...VIEW.anchors, { ...VIEW.anchors[0]!, id: PROPOSAL.anchorId, a: PROPOSAL.a, b: PROPOSAL.b }],
   proposals: [],
@@ -50,15 +52,15 @@ describe("the sentences after a clock was synced", () => {
   it("count the moved files by kind", () => {
     // Given: the phone holds one video and two photos
     const [first] = PHONE_FILES;
-    const rows = [
+    const sources = [
       { ...first!, id: "p-video", kind: "video" as const },
       { ...first!, id: "p-photo-1", kind: "photo" as const },
       { ...first!, id: "p-photo-2", kind: "photo" as const },
     ];
-    const moved = rows.map((row) => ({ ...row, startPlainDateTimeMs: row.startPlainDateTimeMs! + 63_000 }));
+    const moved = sources.map((source) => ({ ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! + 63_000 }));
 
     // When
-    const message = getMessage({ ...VIEW, sources: rows }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
+    const message = getMessage({ ...VIEW, sources }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
 
     // Then
     expect(message.text).toBe("1 Video und 2 Fotos liegen jetzt 1:03 Min. später.");
@@ -72,14 +74,14 @@ describe("the sentences after a clock was synced", () => {
     ${-400}                   | ${""}
   `("a shift of $placementChangeDurationMs ms reads “$expectedText”", ({ placementChangeDurationMs, expectedText }) => {
     // Given: the phone holds one video
-    const rows = [{ ...PHONE_FILES[0]!, id: "p-video", kind: "video" as const }];
-    const moved = rows.map((row) => ({
-      ...row,
-      startPlainDateTimeMs: row.startPlainDateTimeMs! + placementChangeDurationMs,
+    const sources = [{ ...PHONE_FILES[0]!, id: "p-video", kind: "video" as const }];
+    const moved = sources.map((source) => ({
+      ...source,
+      startPlainDateTimeMs: source.startPlainDateTimeMs! + placementChangeDurationMs,
     }));
 
     // When
-    const message = getMessage({ ...VIEW, sources: rows }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
+    const message = getMessage({ ...VIEW, sources }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
 
     // Then
     expect(message.text).toBe(expectedText);
@@ -88,15 +90,15 @@ describe("the sentences after a clock was synced", () => {
   it("name diary scans and files of no known kind", () => {
     // Given: the phone holds one diary scan and two files of no known kind
     const [first] = PHONE_FILES;
-    const rows = [
+    const sources = [
       { ...first!, id: "p-diary", kind: "diary" as const },
       { ...first!, id: "p-other-1", kind: "other" as const },
       { ...first!, id: "p-other-2", kind: "other" as const },
     ];
-    const moved = rows.map((row) => ({ ...row, startPlainDateTimeMs: row.startPlainDateTimeMs! - 12_000 }));
+    const moved = sources.map((source) => ({ ...source, startPlainDateTimeMs: source.startPlainDateTimeMs! - 12_000 }));
 
     // When
-    const message = getMessage({ ...VIEW, sources: rows }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
+    const message = getMessage({ ...VIEW, sources }, { ...VIEW_WITH_SYNCED_PHONE, sources: moved })!;
 
     // Then
     expect(message.text).toBe("1 Tagebuchscan und 2 Dateien liegen jetzt 0:12 Min. früher.");

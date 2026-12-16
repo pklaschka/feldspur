@@ -18,9 +18,9 @@ const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
 const createViewWithFile = (id: string, file: SessionView["sources"][number]["file"]): SessionView => ({
   ...view,
-  sources: view.sources.map((row) => (row.id === id ? { ...row, file } : row)),
+  sources: view.sources.map((source) => (source.id === id ? { ...source, file } : source)),
 });
-const ALL_THERE: SessionView = { ...view, sources: view.sources.map((row) => ({ ...row, file: "ok" })) };
+const ALL_THERE: SessionView = { ...view, sources: view.sources.map((source) => ({ ...source, file: "ok" })) };
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {

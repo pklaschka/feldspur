@@ -15,30 +15,30 @@ import styles from "./TimeEntrySubject.module.css";
  * has so far, and the times of the files the same device made right before and after it. Those two frame when the
  * file was made, since a camera numbers its files in order. Part of the dialog “Uhrzeit eintragen”.
  */
-export function TimeEntrySubject(props: { row: SourceView; view: SessionView }) {
-  const { row, view } = props;
+export function TimeEntrySubject(props: { source: SourceView; view: SessionView }) {
+  const { source, view } = props;
   // An original that is not at its place shows no picture; the dialog works without it.
   const [pictureFailed, setPictureFailed] = useState(false);
   const mediaAddress = useMediaAddress();
-  const deviceName = row.deviceLabel;
+  const deviceName = source.deviceLabel;
   return (
     <div className={styles.timeEntrySubject}>
-      {row.previewable && !pictureFailed && (
-        <img src={mediaAddress(row.id)} alt="" onError={() => setPictureFailed(true)} />
+      {source.previewable && !pictureFailed && (
+        <img src={mediaAddress(source.id)} alt="" onError={() => setPictureFailed(true)} />
       )}
       <div className={styles.knownFacts}>
-        <p className={styles.fileName}>{row.fileName}</p>
+        <p className={styles.fileName}>{source.fileName}</p>
         <p>
-          {row.startPlainDateTimeMs === null ? (
+          {source.startPlainDateTimeMs === null ? (
             <Trans comment="Entering a time by hand, below the file name; {deviceName}: name of the device">
               {deviceName} · keine lesbare Uhrzeit in der Datei
             </Trans>
           ) : (
-            <CurrentTime deviceName={deviceName} currentTime={toPlainTimeString(row.startPlainDateTimeMs)} />
+            <CurrentTime deviceName={deviceName} currentTime={toPlainTimeString(source.startPlainDateTimeMs)} />
           )}
         </p>
         <p>
-          <NeighbourTimes row={row} view={view} />
+          <NeighbourTimes source={source} view={view} />
         </p>
       </div>
     </div>
@@ -56,8 +56,8 @@ function CurrentTime(props: { deviceName: string; currentTime: string }) {
 }
 
 /** One sentence on the timed files of the same device right before and after this one by name. */
-function NeighbourTimes(props: { row: SourceView; view: SessionView }) {
-  const { before, after } = getTimedNeighbours(props.row, props.view);
+function NeighbourTimes(props: { source: SourceView; view: SessionView }) {
+  const { before, after } = getTimedNeighbours(props.source, props.view);
   const [beforeLabel, afterLabel] = [before?.label ?? "", after?.label ?? ""];
   const [beforeTime, afterTime] = [before, after].map((other) =>
     other?.startPlainDateTimeMs == null ? "" : toPlainTimeString(other.startPlainDateTimeMs),

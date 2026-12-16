@@ -1,12 +1,12 @@
 /** Numbers for the message after collecting (issue #197, `apps/desktop/src/main/import-tally.ts`). */
 import { describe, expect, it } from "vite-plus/test";
 import { toPlainDateTimeMs } from "@feldspur/core/time";
-import { tallyRows } from "../src/main/import-tally.ts";
+import { tallySources } from "../src/main/import-tally.ts";
 import type { SourceView } from "../src/shared/api.ts";
 
 const getPlainDateTimeMsAt = (plainTimeString: string) =>
   toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(plainTimeString));
-const createRow = (p: Partial<SourceView>) =>
+const createSourceView = (p: Partial<SourceView>) =>
   ({
     id: "x",
     kind: "video",
@@ -19,8 +19,8 @@ const createRow = (p: Partial<SourceView>) =>
 
 describe("message after collecting", () => {
   // Given: two new recordings, a new diary and an already existing recording from a third device
-  const rows = [
-    createRow({
+  const sources = [
+    createSourceView({
       id: "v",
       kind: "video",
       deviceId: "kamera",
@@ -28,7 +28,7 @@ describe("message after collecting", () => {
       endPlainDateTimeMs: getPlainDateTimeMsAt("10:57"),
       durationMs: 3_600_000,
     }),
-    createRow({
+    createSourceView({
       id: "a",
       kind: "audio",
       deviceId: "rekorder",
@@ -36,8 +36,8 @@ describe("message after collecting", () => {
       endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
       durationMs: 6_120_000,
     }),
-    createRow({ id: "s", kind: "diary", deviceId: "tagebuch" }),
-    createRow({
+    createSourceView({ id: "s", kind: "diary", deviceId: "tagebuch" }),
+    createSourceView({
       id: "alt",
       kind: "audio",
       deviceId: "handy",
@@ -48,7 +48,7 @@ describe("message after collecting", () => {
   ];
 
   it("counts only the newly added sources, devices without the diary, span and length as on the timeline", () => {
-    expect(tallyRows(rows, new Set(["v", "a", "s"]))).toEqual({
+    expect(tallySources(sources, new Set(["v", "a", "s"]))).toEqual({
       kinds: { video: 1, audio: 1, diary: 1 },
       devices: 2,
       fromPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
@@ -58,7 +58,7 @@ describe("message after collecting", () => {
   });
 
   it("is empty if nothing new was added", () => {
-    expect(tallyRows(rows, new Set())).toEqual({
+    expect(tallySources(sources, new Set())).toEqual({
       kinds: {},
       devices: 0,
       fromPlainDateTimeMs: null,

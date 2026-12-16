@@ -20,11 +20,11 @@ const CHECKING: FileCheckRun = {
 const CHECK_SELECTOR = "[data-dropzone] span > button:nth-of-type(1)";
 const SEARCH_SELECTOR = "[data-dropzone] svg + div + div > button";
 /** The session with every original back at its place and unchanged. */
-const ALL_THERE = { ...VIEW, sources: VIEW.sources.map((row) => ({ ...row, file: "ok" as const })) };
+const ALL_THERE = { ...VIEW, sources: VIEW.sources.map((source) => ({ ...source, file: "ok" as const })) };
 /** The session with one original changed since collecting, besides the two that are missing. */
 const ONE_CHANGED = {
   ...VIEW,
-  sources: VIEW.sources.map((row) => (row.id === "v2" ? { ...row, file: "changed" as const } : row)),
+  sources: VIEW.sources.map((source) => (source.id === "v2" ? { ...source, file: "changed" as const } : source)),
 };
 /** A search that found V-04 and passed over a file of the same name for V-05. */
 const SEARCHED: OriginalsSearch = {
@@ -36,7 +36,7 @@ const SEARCHED: OriginalsSearch = {
 };
 const AFTER_SEARCH = {
   ...VIEW,
-  sources: VIEW.sources.map((row) => (row.id === "v4" ? { ...row, file: "ok" as const } : row)),
+  sources: VIEW.sources.map((source) => (source.id === "v4" ? { ...source, file: "ok" as const } : source)),
 };
 
 /** The originals: checking them, searching a folder, what the room says before and after. */

@@ -36,7 +36,7 @@ export interface MaterialState {
   unfoldedDeviceIds: string[];
   /** The dialog about a file that is open; the rows only say which, the room draws it once. */
   shownFileDialog: FileDialogRequest | null;
-  /** Ids of the chosen files, in the order they were chosen. May name files that are gone; `getChosenRows` drops them. */
+  /** Ids of the chosen files, in the order they were chosen. May name files that are gone; `getChosenSources` drops them. */
   chosenIds: string[];
   /** The file chosen last by itself: a range (Shift) reaches from it to the next one. */
   rangeAnchorId: string | null;

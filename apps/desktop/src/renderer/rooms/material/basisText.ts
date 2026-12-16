@@ -43,12 +43,12 @@ const isBasisKind = (kind: string): kind is BasisKind => Object.hasOwn(BASIS_TEX
  * recording (where that is not what it rests on), then its switched-on pieces of evidence in the view's order. A
  * confirmation (“geprüft”) is no evidence of its own here: it only says which one counts.
  */
-export function getOtherBasisKinds(row: SourceView): BasisKind[] {
-  const evidenceKinds = row.evidence
+export function getOtherBasisKinds(source: SourceView): BasisKind[] {
+  const evidenceKinds = source.evidence
     .filter((evidence) => evidence.enabled && !evidence.chosen && evidence.kind !== "checked")
     .map((evidence) => evidence.kind)
     .filter(isBasisKind);
-  const continuesOther = row.continuesSourceId !== null && row.basisKind !== "follows";
+  const continuesOther = source.continuesSourceId !== null && source.basisKind !== "follows";
   const kinds = continuesOther ? ["follows" as const, ...evidenceKinds] : evidenceKinds;
-  return [...new Set(kinds)].filter((kind) => kind !== row.basisKind);
+  return [...new Set(kinds)].filter((kind) => kind !== source.basisKind);
 }

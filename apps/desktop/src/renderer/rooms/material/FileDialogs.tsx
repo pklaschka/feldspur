@@ -15,7 +15,7 @@ import { TimeEntry } from "./TimeEntry.tsx";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** A file as a choice names it: short label and file name. */
-const toOption = (row: SourceView) => ({ value: row.id, label: row.label, description: row.fileName });
+const toOption = (source: SourceView) => ({ value: source.id, label: source.label, description: source.fileName });
 
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
@@ -29,10 +29,10 @@ export function FileDialogs(props: { view: SessionView }) {
   const shownDialog = material.useValue((state) => state.shownFileDialog);
   const sessionChangeMutation = useSessionChangeMutation(view.session.id);
   // A file that is gone (undo in another window, a removed device) closes its dialog by not being found.
-  const rows = view.sources.filter((candidate) => shownDialog?.sourceIds.includes(candidate.id));
-  const row = rows[0];
-  const dialogKind = row ? shownDialog?.kind : undefined;
-  const fileLabel = row?.label ?? "";
+  const sources = view.sources.filter((candidate) => shownDialog?.sourceIds.includes(candidate.id));
+  const source = sources[0];
+  const dialogKind = source ? shownDialog?.kind : undefined;
+  const fileLabel = source?.label ?? "";
   const closeDialog = () => {
     sessionChangeMutation.reset();
     material.send({ type: "closeFileDialog" });
@@ -42,18 +42,18 @@ export function FileDialogs(props: { view: SessionView }) {
   return (
     <>
       <FileMove
-        rows={dialogKind === "deviceMoveDialog" ? rows : []}
+        sources={dialogKind === "deviceMoveDialog" ? sources : []}
         startOnNewDevice={shownDialog?.startOnNew}
         view={view}
         onClose={closeDialog}
       />
       <SessionMove
-        rows={dialogKind === "sessionMoveDialog" ? rows : []}
+        sources={dialogKind === "sessionMoveDialog" ? sources : []}
         startOnNewSession={shownDialog?.startOnNew}
         view={view}
         onClose={closeDialog}
       />
-      <TimeEntry row={dialogKind === "timeEntryDialog" ? row : undefined} view={view} onClose={closeDialog} />
+      <TimeEntry source={dialogKind === "timeEntryDialog" ? source : undefined} view={view} onClose={closeDialog} />
       <ChoiceDialog
         open={dialogKind === "pageImageDialog"}
         onClose={closeDialog}
@@ -67,11 +67,11 @@ export function FileDialogs(props: { view: SessionView }) {
           </Trans>
         }
         legend={t({ comment: "Joining an image to a page: name of the group of choices", message: "Seite" })}
-        options={row ? getPages(row, view).map(toOption) : []}
+        options={source ? getPages(source, view).map(toOption) : []}
         confirm={<Trans comment="Button that makes the image a further image of the chosen page">Zuordnen</Trans>}
         missing={<Trans>Wähl das Bild, zu dessen Seite dieses gehört.</Trans>}
         error={sessionChangeMutation.error}
-        onChoose={(mainId) => row && changeAndClose((platform) => platform.setPartOf(row.id, mainId))}
+        onChoose={(mainId) => source && changeAndClose((platform) => platform.setPartOf(source.id, mainId))}
       />
       <ChoiceDialog
         open={dialogKind === "continuationDialog"}
@@ -87,13 +87,13 @@ export function FileDialogs(props: { view: SessionView }) {
           </Trans>
         }
         legend={t({ comment: "Continuing a recording: name of the group of choices", message: "Aufnahme davor" })}
-        options={row ? getPredecessors(row, view).map(toOption) : []}
+        options={source ? getPredecessors(source, view).map(toOption) : []}
         confirm={
           <Trans comment="Button that marks the recording as the continuation of the chosen one">Fortsetzen</Trans>
         }
         missing={<Trans>Wähl die Aufnahme, an die diese anschließt.</Trans>}
         error={sessionChangeMutation.error}
-        onChoose={(prevId) => row && changeAndClose((platform) => platform.setFollows(row.id, prevId))}
+        onChoose={(prevId) => source && changeAndClose((platform) => platform.setFollows(source.id, prevId))}
       />
     </>
   );

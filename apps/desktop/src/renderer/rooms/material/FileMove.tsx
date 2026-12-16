@@ -15,22 +15,22 @@ const NEW_DEVICE = "";
 /**
  * The dialog “Anderes Gerät”: a choice among the devices of the session and “Neues Gerät”, which asks for a name.
  * “Verschieben” moves the files as one undo step and closes; they then get the clock of their new device. A device
- * left without files disappears. Open while `rows` names files; the choice starts fresh every time.
+ * left without files disappears. Open while `sources` names files; the choice starts fresh every time.
  *
- * @param props.rows The files to move, one or several; an empty list keeps the dialog closed.
+ * @param props.sources The files to move, one or several; an empty list keeps the dialog closed.
  * @param props.startOnNewDevice Start on “Neues Gerät”, with the field for its name.
  */
 export function FileMove(props: {
-  rows: readonly SourceView[];
+  sources: readonly SourceView[];
   startOnNewDevice?: boolean;
   view: SessionView;
   onClose: () => void;
 }) {
   const { t } = useLingui();
   const formId = useId();
-  const { rows } = props;
-  const fileLabel = rows[0]?.label ?? "";
-  const fileCount = rows.length;
+  const { sources } = props;
+  const fileLabel = sources[0]?.label ?? "";
+  const fileCount = sources.length;
   return (
     <Dialog
       open={fileCount > 0}
@@ -64,7 +64,7 @@ export function FileMove(props: {
       {fileCount > 0 && (
         <DeviceChoiceForm
           id={formId}
-          rows={rows}
+          sources={sources}
           startOnNewDevice={props.startOnNewDevice}
           view={props.view}
           onDone={props.onClose}
@@ -80,7 +80,7 @@ export function FileMove(props: {
  */
 function DeviceChoiceForm(props: {
   id: string;
-  rows: readonly SourceView[];
+  sources: readonly SourceView[];
   startOnNewDevice?: boolean;
   view: SessionView;
   onDone: () => void;
@@ -91,10 +91,10 @@ function DeviceChoiceForm(props: {
   const [newDeviceName, setNewDeviceName] = useState("");
   // Messages about missing choices appear only once “Verschieben” was pressed.
   const [submitTried, setSubmitTried] = useState(false);
-  const sourceIds = props.rows.map((row) => row.id);
+  const sourceIds = props.sources.map((source) => source.id);
   // A device that already holds every chosen file is no place to move them to.
-  const sharedDeviceId = props.rows.every((row) => row.deviceId === props.rows[0]!.deviceId)
-    ? props.rows[0]!.deviceId
+  const sharedDeviceId = props.sources.every((source) => source.deviceId === props.sources[0]!.deviceId)
+    ? props.sources[0]!.deviceId
     : null;
   const isIncomplete = chosenDeviceId === null || (chosenDeviceId === NEW_DEVICE && !newDeviceName.trim());
   const submit = (event: FormEvent) => {

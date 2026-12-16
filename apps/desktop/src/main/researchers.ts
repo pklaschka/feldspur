@@ -76,7 +76,7 @@ function groupDevices(devices: CarriedDevice[]): ResearcherView["devices"] {
  * `creator` follows what the dataset names: the people entered as “Urheber*innen”, or, as long as nobody is entered,
  * everyone who carried a device (the same default as `getProjectDataset` offers).
  */
-export function getResearcherRows(store: ProjectStore): ResearcherView[] {
+export function getResearchers(store: ProjectStore): ResearcherView[] {
   const devices = getCarriedDevices(store);
   const entered = parsePeople(getProjectDataset(store).creators).map((person) => person.name);
   return store.listPersons().map((person) => {

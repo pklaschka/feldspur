@@ -16,10 +16,10 @@ import styles from "./OtherEvidence.module.css";
  * @param props.other Short label of the file this one continues, for the words “setzt … fort”; empty when it continues
  *   none.
  */
-export function OtherEvidence(props: { row: SourceView; other: string }) {
+export function OtherEvidence(props: { source: SourceView; other: string }) {
   const { i18n } = useLingui();
   const tooltipId = useId();
-  const otherKinds = getOtherBasisKinds(props.row);
+  const otherKinds = getOtherBasisKinds(props.source);
   const count = otherKinds.length;
   if (count === 0) return null;
   // The tooltip also opens on a press, so it can be read without a pointer that hovers (a toggletip).

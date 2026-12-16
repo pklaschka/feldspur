@@ -8,12 +8,12 @@ import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { getChosenRows, getKindToSwitchAllTo } from "../src/renderer/rooms/material/fileTasks.ts";
+import { getChosenSources, getKindToSwitchAllTo } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, fire, openApp, press, settle, settleAfter, type } from "./shell-app.tsx";
 
 const view = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getRows = (...ids: string[]) => getChosenRows(view, ids);
+const getSources = (...ids: string[]) => getChosenSources(view, ids);
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -35,14 +35,14 @@ const shiftClick = (element: Element) =>
 
 describe("what several files can do together", () => {
   it("switches photos to diary pages and diary pages to photos, but not a mix", () => {
-    expect(getKindToSwitchAllTo(getRows("f14"))).toBe("diary");
-    expect(getKindToSwitchAllTo(getRows("t1", "t1b"))).toBe("photo");
-    expect(getKindToSwitchAllTo(getRows("f14", "t1"))).toBeNull();
-    expect(getKindToSwitchAllTo(getRows("f14", "v1"))).toBeNull();
+    expect(getKindToSwitchAllTo(getSources("f14"))).toBe("diary");
+    expect(getKindToSwitchAllTo(getSources("t1", "t1b"))).toBe("photo");
+    expect(getKindToSwitchAllTo(getSources("f14", "t1"))).toBeNull();
+    expect(getKindToSwitchAllTo(getSources("f14", "v1"))).toBeNull();
   });
 
   it("forgets chosen files that are no longer in the session", () => {
-    expect(getRows("v1", "gone").map((row) => row.id)).toEqual(["v1"]);
+    expect(getSources("v1", "gone").map((source) => source.id)).toEqual(["v1"]);
   });
 });
 
@@ -137,7 +137,7 @@ describe("choosing files in the list", () => {
 
   it("rolls a file into view that has just come into the list", async () => {
     // Given: a session that shows every file but one
-    const before = { ...view, sources: view.sources.filter((row) => row.id !== "v2") };
+    const before = { ...view, sources: view.sources.filter((source) => source.id !== "v2") };
     const scrolled: string[] = [];
     Element.prototype.scrollIntoView = function (this: Element) {
       scrolled.push(this.id);

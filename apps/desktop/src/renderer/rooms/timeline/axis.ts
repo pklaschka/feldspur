@@ -46,9 +46,9 @@ export function getContentRange(view: Pick<SessionView, "sources" | "diary">): A
     startPlainDateTimeMs = Math.min(startPlainDateTimeMs, fromPlainDateTimeMs);
     endPlainDateTimeMs = Math.max(endPlainDateTimeMs, toPlainDateTimeMs);
   };
-  for (const row of view.sources) {
-    if (row.startPlainDateTimeMs !== null) {
-      includeStretch(row.startPlainDateTimeMs, row.endPlainDateTimeMs ?? row.startPlainDateTimeMs);
+  for (const source of view.sources) {
+    if (source.startPlainDateTimeMs !== null) {
+      includeStretch(source.startPlainDateTimeMs, source.endPlainDateTimeMs ?? source.startPlainDateTimeMs);
     }
   }
   for (const entry of view.diary) {

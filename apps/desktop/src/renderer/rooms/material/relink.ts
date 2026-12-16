@@ -11,7 +11,7 @@ import { showToast } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
 
 /** Whether Feldspur needs another file for this source: its original is missing, unreadable or changed. */
-export const needsRelink = (row: SourceView) => FILTERS.originalMissing(row) || FILTERS.originalChanged(row);
+export const needsRelink = (source: SourceView) => FILTERS.originalMissing(source) || FILTERS.originalChanged(source);
 
 /**
  * The two ways out for one source whose original is not at its place: choosing the file in the system's file dialog
@@ -20,7 +20,7 @@ export const needsRelink = (row: SourceView) => FILTERS.originalMissing(row) || 
  * rows that need it use this, so the other rows carry no mutation.
  *
  * @param sessionId The session whose view the reply replaces.
- * @returns `relink` and `acceptNewVersion`, which take the source's row; `isPending` while the dialog is open or the file is
+ * @returns `relink` and `acceptNewVersion`, which take the source (`SourceView`); `isPending` while the dialog is open or the file is
  *   being read.
  */
 export function useRelink(sessionId: string) {
@@ -36,7 +36,7 @@ export function useRelink(sessionId: string) {
   };
   const showFailure = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
   const relinkMutation = useMutation({
-    mutationFn: (row: SourceView) => platform.relinkOriginal(row.id),
+    mutationFn: (source: SourceView) => platform.relinkOriginal(source.id),
     onSuccess: (view, { label: fileLabel }) =>
       showChange(
         view,
@@ -48,7 +48,7 @@ export function useRelink(sessionId: string) {
     onError: showFailure,
   });
   const acceptMutation = useMutation({
-    mutationFn: (row: SourceView) => platform.acceptOriginalVersion(row.id),
+    mutationFn: (source: SourceView) => platform.acceptOriginalVersion(source.id),
     onSuccess: (view, { label: fileLabel }) =>
       showChange(
         view,
@@ -61,8 +61,8 @@ export function useRelink(sessionId: string) {
     onError: showFailure,
   });
   return {
-    relink: (row: SourceView) => relinkMutation.mutate(row),
-    acceptNewVersion: (row: SourceView) => acceptMutation.mutate(row),
+    relink: (source: SourceView) => relinkMutation.mutate(source),
+    acceptNewVersion: (source: SourceView) => acceptMutation.mutate(source),
     isPending: relinkMutation.isPending || acceptMutation.isPending,
   };
 }

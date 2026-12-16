@@ -62,7 +62,7 @@ function seed() {
 }
 
 const getStarts = (sessionId: string) =>
-  getSessionView(store, sessionId).sources.map((row) => row.startPlainDateTimeMs!);
+  getSessionView(store, sessionId).sources.map((source) => source.startPlainDateTimeMs!);
 const getStamps = (sessionId: string) =>
   store.listEvidence(sessionId).filter((e) => e.raw.startsWith("creation_time="));
 
@@ -96,9 +96,9 @@ describe("setDeviceDateShift", () => {
       detail: "",
     });
     setDeviceDateShift(store, device.id, 5);
-    expect(getSessionView(store, session.id).sources.find((row) => row.id === source!.id)!.startPlainDateTimeMs).toBe(
-      at,
-    );
+    expect(
+      getSessionView(store, session.id).sources.find((candidate) => candidate.id === source!.id)!.startPlainDateTimeMs,
+    ).toBe(at);
   });
 
   it("refuses half days and more than a century", () => {
@@ -123,10 +123,10 @@ describe("setDeviceOffsetByHand", () => {
     // Then: the files move a day and twelve seconds earlier, with the day stored as the date's correction
     expect(getStarts(session.id)).toEqual(before.map((ms) => ms - offsetAheadMs));
     const view = getSessionView(store, session.id);
-    const deviceRow = view.allDevices[0]!;
-    expect(deviceRow).toMatchObject({ offsetMs: 12_000, offsetBasis: "manual", dateShiftDays: -1 });
+    const deviceView = view.allDevices[0]!;
+    expect(deviceView).toMatchObject({ offsetMs: 12_000, offsetBasis: "manual", dateShiftDays: -1 });
     // And: the UI reads the whole offset back from both
-    expect(getDeviceClockState(deviceRow, view).aheadOfReferenceMs).toBe(offsetAheadMs);
+    expect(getDeviceClockState(deviceView, view).aheadOfReferenceMs).toBe(offsetAheadMs);
   });
 
   it("changes nothing when the days are more than a century", () => {

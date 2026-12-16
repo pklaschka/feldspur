@@ -45,7 +45,9 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
   if (deviceClockState.kind === "proposed")
     return <ProposedBasis deviceClockState={deviceClockState} proposal={proposal} />;
   if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} view={view} />;
-  const ownSourceIds = new Set(view.sources.filter((row) => row.deviceId === device.id).map((row) => row.id));
+  const ownSourceIds = new Set(
+    view.sources.filter((source) => source.deviceId === device.id).map((source) => source.id),
+  );
   const anchors = view.anchors.filter(
     (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
   );
@@ -181,11 +183,11 @@ function NoProposal() {
  * each file with its point (“A-01 bei 6:10 = V-02 bei 0:00”).
  */
 function AnchorSentence({ anchor, view }: { anchor: AnchorView; view: SessionView }) {
-  const rowA = view.sources.find((row) => row.id === anchor.a.sourceId);
-  const labelA = rowA?.label ?? "?";
-  const labelB = view.sources.find((row) => row.id === anchor.b.sourceId)?.label ?? "?";
-  if (rowA?.startPlainDateTimeMs != null) {
-    const plainTimeString = toPlainTimeString(rowA.startPlainDateTimeMs + anchor.a.atMediaMs);
+  const sourceA = view.sources.find((source) => source.id === anchor.a.sourceId);
+  const labelA = sourceA?.label ?? "?";
+  const labelB = view.sources.find((source) => source.id === anchor.b.sourceId)?.label ?? "?";
+  if (sourceA?.startPlainDateTimeMs != null) {
+    const plainTimeString = toPlainTimeString(sourceA.startPlainDateTimeMs + anchor.a.atMediaMs);
     return (
       <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({labelA}, {labelB}: short names like A-01), at a time of day">
         {labelA} = {labelB} bei {plainTimeString}

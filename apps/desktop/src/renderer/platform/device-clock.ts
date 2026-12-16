@@ -20,7 +20,9 @@ export function getDeviceClockState(device: DeviceView, view: SessionView): Devi
   // shows, hence the minus; the stored offset and a suggestion are both measured after the correction.
   const dateShiftDurationMs = toMilliseconds({ hours: 24 * device.dateShiftDays });
   if (device.offsetMs !== null) {
-    const ownSourceIds = new Set(view.sources.filter((row) => row.deviceId === device.id).map((row) => row.id));
+    const ownSourceIds = new Set(
+      view.sources.filter((source) => source.deviceId === device.id).map((source) => source.id),
+    );
     const anchors = view.anchors.filter((a) => ownSourceIds.has(a.a.sourceId) || ownSourceIds.has(a.b.sourceId)).length;
     return { kind: "synced", aheadOfReferenceMs: device.offsetMs - dateShiftDurationMs, anchors };
   }

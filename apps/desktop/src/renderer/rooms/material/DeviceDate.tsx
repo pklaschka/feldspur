@@ -20,8 +20,8 @@ import styles from "./DeviceDate.module.css";
  * @returns The calendar day (“2020-01-01”), or `null` if none of the device's files has a time.
  */
 export function findDayShownByClock(device: DeviceView, view: SessionView): string | null {
-  const starts = view.sources.flatMap((row) =>
-    row.deviceId === device.id && row.startPlainDateTimeMs !== null ? [row.startPlainDateTimeMs] : [],
+  const starts = view.sources.flatMap((source) =>
+    source.deviceId === device.id && source.startPlainDateTimeMs !== null ? [source.startPlainDateTimeMs] : [],
   );
   if (starts.length === 0) return null;
   return toPlainDateString(addDays(Math.min(...starts), -device.dateShiftDays));

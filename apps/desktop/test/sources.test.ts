@@ -224,12 +224,12 @@ describe("Maintaining sources", () => {
     // When: the GoPro is theirs
     setDevicePerson(store, gopro.id, person.id);
     // Then: the view names them with their initials
-    const getRow = () => getSessionView(store, session.id).allDevices.find((d) => d.id === gopro.id)!;
-    expect(getRow()).toMatchObject({ personId: person.id, personName: "Testperson B", personShort: "TB" });
+    const getDeviceView = () => getSessionView(store, session.id).allDevices.find((d) => d.id === gopro.id)!;
+    expect(getDeviceView()).toMatchObject({ personId: person.id, personName: "Testperson B", personShort: "TB" });
     // When: nobody carries it
     setDevicePerson(store, gopro.id, null);
     // Then
-    expect(getRow()).toMatchObject({ personId: null, personName: "", personShort: "" });
+    expect(getDeviceView()).toMatchObject({ personId: null, personName: "", personShort: "" });
     // A person who does not exist cannot be named.
     expect(() => setDevicePerson(store, gopro.id, "nobody")).toThrow("core/db.notFound");
   });
@@ -386,18 +386,18 @@ describe("treating an image as a diary page or a photo", () => {
 
   it("a diary page is positioned only by its margin notes; as a photo by EXIF again", () => {
     const { session, photo } = seedPhoto();
-    const getRow = () => getSessionView(store, session.id).sources.find((r) => r.id === photo.id)!;
+    const getSourceView = () => getSessionView(store, session.id).sources.find((r) => r.id === photo.id)!;
     // Given: the photo is positioned by its EXIF data
-    expect(getRow().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
+    expect(getSourceView().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
     // When: it becomes a diary page
     setSourceKind(store, photo.id, "diary");
     // Then: the page stays without a position, because the photo's capture time is not a noted-at time
-    expect(getRow().startPlainDateTimeMs).toBeNull();
+    expect(getSourceView().startPlainDateTimeMs).toBeNull();
     expect(store.listEvidence(session.id).filter((e) => e.sourceId === photo.id)).toHaveLength(1);
     // When: a margin note with a noted-at time is added, the page is positioned by it and can no longer become a photo
     const entry = createEntry(store, photo.id, { x: 0, y: 0, width: 1, height: 1 }).entry;
     patchEntry(store, entry.id, { notedAt: "14:30" });
-    expect(getRow().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
+    expect(getSourceView().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
     expect(() => setSourceKind(store, photo.id, "photo")).toThrow(
       expect.objectContaining({ code: "main/sources.hasDiaryEntries", params: expect.objectContaining({ count: 1 }) }),
     );
@@ -410,7 +410,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(back).toMatchObject({ kind: "photo", label: "F-001" }); // F-001 is free again
     // Then: like when collecting, it goes to the device named after the model from the EXIF data
     expect(store.getDevice(back.deviceId!)).toMatchObject({ matchKey: "model:fairphone fp5", label: "Fairphone FP5" });
-    expect(getRow().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
+    expect(getSourceView().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
   });
 
   it("a file collected as a diary gets its time evidence back as a photo", () => {

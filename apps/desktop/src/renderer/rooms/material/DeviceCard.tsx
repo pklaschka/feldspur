@@ -57,7 +57,7 @@ export function DeviceCard(props: DeviceCardProps) {
   const { i18n, t } = useLingui();
   const { group, view } = props;
   const { device } = group;
-  const ownRows = view.sources.filter((row) => row.deviceId === (device?.id ?? null));
+  const ownSources = view.sources.filter((source) => source.deviceId === (device?.id ?? null));
   const name =
     device?.label ?? t({ comment: "Heading of the group of files that belong to no device", message: "Ohne Gerät" });
   const [renaming, setRenaming] = useState(false);
@@ -87,7 +87,11 @@ export function DeviceCard(props: DeviceCardProps) {
       }
       actions={device && <DeviceMenu device={device} view={view} onRename={() => setRenaming(true)} />}
       description={
-        dropTarget.isOver ? <DropNote count={props.dropCount} /> : <Facts device={device} own={ownRows} view={view} />
+        dropTarget.isOver ? (
+          <DropNote count={props.dropCount} />
+        ) : (
+          <Facts device={device} own={ownSources} view={view} />
+        )
       }
     >
       {group.shown.length > 0 && (
@@ -126,7 +130,7 @@ function Facts(props: { device: DeviceGroup["device"]; own: readonly SourceView[
   return (
     <span className={styles.facts}>
       {device && <DeviceClockStatus deviceClockState={getDeviceClockState(device, props.view)} />}
-      <Tally rows={props.own} />
+      <Tally sources={props.own} />
       {person && (
         <span>
           <Trans comment="In a device's head; {person}: initials or name of the researcher who carried the device">
@@ -211,8 +215,8 @@ interface FilesProps extends ChoiceProps {
 function Files(props: FilesProps) {
   const { t } = useLingui();
   const { name } = props;
-  const getLabel = (id: string | null) => props.view.sources.find((row) => row.id === id)?.label ?? "";
-  const ids = props.group.shown.map(({ row }) => row.id);
+  const getLabel = (id: string | null) => props.view.sources.find((source) => source.id === id)?.label ?? "";
+  const ids = props.group.shown.map(({ source }) => source.id);
   const chosenCount = ids.filter((id) => props.chosenIds.has(id)).length;
   return (
     <Table
@@ -236,15 +240,15 @@ function Files(props: FilesProps) {
       </colgroup>
       <FilesHead name={name} ids={ids} chosenCount={chosenCount} />
       <tbody>
-        {props.group.shown.map(({ row, nested }) => (
+        {props.group.shown.map(({ source, nested }) => (
           <FileRow
-            key={row.id}
-            row={row}
+            key={source.id}
+            source={source}
             nested={nested}
-            current={row.id === props.currentId}
-            other={getLabel(row.continuesSourceId ?? row.partOf)}
+            current={source.id === props.currentId}
+            other={getLabel(source.continuesSourceId ?? source.partOf)}
             view={props.view}
-            isChosen={props.chosenIds.has(row.id)}
+            isChosen={props.chosenIds.has(source.id)}
             onToggleChosen={props.onToggleChosen}
           />
         ))}
@@ -254,9 +258,9 @@ function Files(props: FilesProps) {
 }
 
 /** What a device holds: its files per kind and the summed length of its recordings. */
-function Tally(props: { rows: readonly SourceView[] }) {
+function Tally(props: { sources: readonly SourceView[] }) {
   const { i18n } = useLingui();
-  const { kinds, durationMs } = getDeviceTally(props.rows);
+  const { kinds, durationMs } = getDeviceTally(props.sources);
   return (
     <>
       {kinds.map(({ kind, count }) => (
@@ -273,7 +277,7 @@ function FoldLabel(props: { group: DeviceGroup }) {
   if (unfolded)
     return <Trans comment="Link below a device's table: folds the long row of photos again">Weniger zeigen</Trans>;
   // Everything left out is a photo; when the table shows none of them, the link can say so.
-  const photos = files.filter((file) => file.row.kind === "photo").length;
+  const photos = files.filter((file) => file.source.kind === "photo").length;
   return folded === photos ? (
     <Plural
       comment="Link below a device's table: shows the device's photos, which the list leaves out by default"

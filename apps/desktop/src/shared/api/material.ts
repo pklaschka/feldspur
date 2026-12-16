@@ -1,6 +1,6 @@
 /**
  * Room “Material”: sources and devices, time evidence, anchors and sync, volume, collecting and checking the originals.
- * The `…Row` types are rows of the view, the `…Input` types what the UI sends back.
+ * The `…View` types are the parts of the view, the `…Input` types what the UI sends back.
  *
  * Times: fields ending in `…Ms` are milliseconds. Points on the timeline (fields ending in `…PlainDateTimeMs`) are the
  * date and time at the session's place (`PlainDateTimeMs`,
@@ -28,7 +28,7 @@ import { toMilliseconds } from "@feldspur/core/time";
  * State of a source in the UI: as in the time resolution (certain, check, without time), plus “context” = deliberately
  * without a time of day, stands before the chronology (issue #108). Context is not an open issue.
  */
-type RowStatus = PlacementStatus | "context";
+type SourceStatus = PlacementStatus | "context";
 
 /**
  * A source (`Source`) in the view: the file with its computed position on the timeline, all time evidence
@@ -92,7 +92,7 @@ export interface SourceView {
   firstPage: number | null;
   /** Diary: every image shows a double page. */
   pageSpread: boolean;
-  status: RowStatus;
+  status: SourceStatus;
   /** Role of the source itself (diary pages: always “timeline”; they become context through their entries). */
   role: "timeline" | "context";
   /** Diary pages: this many of the page's entries are context (“2 Einträge, davon 1 Kontext”). */

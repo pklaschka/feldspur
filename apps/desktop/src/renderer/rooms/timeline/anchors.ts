@@ -15,8 +15,8 @@ export function findAnchorPlainDateTimeMs(
   view: Pick<SessionView, "sources">,
 ): PlainDateTimeMs | null {
   for (const end of [anchor.a, anchor.b]) {
-    const row = view.sources.find((candidate) => candidate.id === end.sourceId);
-    if (row?.startPlainDateTimeMs != null) return row.startPlainDateTimeMs + end.atMediaMs;
+    const source = view.sources.find((candidate) => candidate.id === end.sourceId);
+    if (source?.startPlainDateTimeMs != null) return source.startPlainDateTimeMs + end.atMediaMs;
   }
   return null;
 }
@@ -32,7 +32,7 @@ export function findAnchoredDevice(
   view: Pick<SessionView, "sources" | "allDevices">,
 ): DeviceView | null {
   const findDeviceOfSource = (sourceId: string) => {
-    const deviceId = view.sources.find((row) => row.id === sourceId)?.deviceId;
+    const deviceId = view.sources.find((source) => source.id === sourceId)?.deviceId;
     return view.allDevices.find((device) => device.id === deviceId) ?? null;
   };
   const firstDevice = findDeviceOfSource(anchor.a.sourceId);

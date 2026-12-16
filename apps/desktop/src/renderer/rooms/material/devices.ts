@@ -8,7 +8,7 @@ import { KINDS } from "./kinds.ts";
 
 /** A file as the list shows it. */
 interface ListedFile {
-  row: SourceView;
+  source: SourceView;
   /** A further image of the page listed above it. */
   nested: boolean;
 }
@@ -34,24 +34,25 @@ const PHOTO_FOLD = 5;
  * Whether a file wants a look in this room: no time of day, time evidence in conflict, or its original is not at its
  * place. Such a file is never folded away.
  */
-function needsLook(row: SourceView): boolean {
-  const conflict = row.conflict.state === "open" || row.conflict.state === "stale";
-  return FILTERS.untimed(row) || FILTERS.originalMissing(row) || FILTERS.originalChanged(row) || conflict;
+function needsLook(source: SourceView): boolean {
+  const conflict = source.conflict.state === "open" || source.conflict.state === "stale";
+  return FILTERS.untimed(source) || FILTERS.originalMissing(source) || FILTERS.originalChanged(source) || conflict;
 }
 
 /** The files in their order, each further image of a page directly below its page. */
-function addParts(rows: readonly SourceView[]): ListedFile[] {
-  const ids = new Set(rows.map((row) => row.id));
+function addParts(sources: readonly SourceView[]): ListedFile[] {
+  const ids = new Set(sources.map((source) => source.id));
   // Parts by their page, gathered once: a camera with hundreds of images would otherwise be searched per page.
   const partsOf = new Map<string, SourceView[]>();
-  for (const row of rows) {
-    if (row.partOf && ids.has(row.partOf)) partsOf.set(row.partOf, [...(partsOf.get(row.partOf) ?? []), row]);
+  for (const source of sources) {
+    if (source.partOf && ids.has(source.partOf))
+      partsOf.set(source.partOf, [...(partsOf.get(source.partOf) ?? []), source]);
   }
-  return rows.flatMap((row): ListedFile[] => {
+  return sources.flatMap((source): ListedFile[] => {
     // A part whose page is not in the list (filtered out) stands for itself.
-    if (row.partOf && ids.has(row.partOf)) return [];
-    const parts = partsOf.get(row.id) ?? [];
-    return [{ row, nested: false }, ...parts.map((part) => ({ row: part, nested: true }))];
+    if (source.partOf && ids.has(source.partOf)) return [];
+    const parts = partsOf.get(source.id) ?? [];
+    return [{ source, nested: false }, ...parts.map((part) => ({ source: part, nested: true }))];
   });
 }
 
@@ -62,9 +63,9 @@ function addParts(rows: readonly SourceView[]): ListedFile[] {
  * @returns The files that stay; all of them when there are too few photos to fold.
  */
 function fold(files: readonly ListedFile[]): ListedFile[] {
-  const photos = files.filter((file) => file.row.kind === "photo");
+  const photos = files.filter((file) => file.source.kind === "photo");
   if (photos.length < PHOTO_FOLD) return [...files];
-  const kept = files.filter((file) => file.row.kind !== "photo" || needsLook(file.row));
+  const kept = files.filter((file) => file.source.kind !== "photo" || needsLook(file.source));
   return kept.length ? kept : files.slice(0, 1);
 }
 
@@ -79,7 +80,7 @@ function fold(files: readonly ListedFile[]): ListedFile[] {
 export function getDeviceGroups(view: SessionView, filter: FilterId, unfolded: readonly string[]): DeviceGroup[] {
   const matching = view.sources.filter(FILTERS[filter]);
   const group = (device: DeviceView | null): DeviceGroup => {
-    const files = addParts(matching.filter((row) => row.deviceId === (device?.id ?? null)));
+    const files = addParts(matching.filter((source) => source.deviceId === (device?.id ?? null)));
     const folded = filter === "all" ? fold(files) : files;
     const isOpen = device !== null && unfolded.includes(device.id);
     return {
@@ -106,12 +107,12 @@ export interface DeviceTally {
 /**
  * Counts a device's files per kind and sums the length of its recordings.
  *
- * @param rows All files of the device, unfiltered: the head describes the device, not the filter.
+ * @param sources All files of the device, unfiltered: the head describes the device, not the filter.
  */
-export function getDeviceTally(rows: readonly SourceView[]): DeviceTally {
-  const kinds = KINDS.map((kind) => ({ kind, count: rows.filter((row) => row.kind === kind).length }));
+export function getDeviceTally(sources: readonly SourceView[]): DeviceTally {
+  const kinds = KINDS.map((kind) => ({ kind, count: sources.filter((source) => source.kind === kind).length }));
   return {
     kinds: kinds.filter((entry) => entry.count > 0),
-    durationMs: rows.reduce((sum, row) => sum + (row.durationMs ?? 0), 0),
+    durationMs: sources.reduce((sum, source) => sum + (source.durationMs ?? 0), 0),
   };
 }

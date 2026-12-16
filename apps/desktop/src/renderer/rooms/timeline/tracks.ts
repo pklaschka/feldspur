@@ -132,7 +132,7 @@ export function getTracks(view: SessionView, axisRange: AxisRange): Track[] {
     (a, b) => Number(b.isReference) - Number(a.isReference) || TRACK_RANK_BY_KIND[a.kind] - TRACK_RANK_BY_KIND[b.kind],
   );
   const getTrack = (device: DeviceView | null): Track => {
-    const sources = view.sources.filter((row) => row.deviceId === (device?.id ?? null));
+    const sources = view.sources.filter((source) => source.deviceId === (device?.id ?? null));
     const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
     const timelineItems = [...fileItems, ...getDiaryItems(sources, view.diary, axisRange)];
     return {
@@ -157,13 +157,13 @@ function getTracksWithAnchorPointPlacements(
   view: Pick<SessionView, "sources" | "anchors">,
   axisRange: AxisRange,
 ): Track[] {
-  const findFileLabel = (sourceId: string) => view.sources.find((row) => row.id === sourceId)?.label ?? "?";
+  const findFileLabel = (sourceId: string) => view.sources.find((source) => source.id === sourceId)?.label ?? "?";
   const findAnchorPointOnTracks = (anchor: AnchorView, pointName: "a" | "b") => {
     const point = anchor[pointName];
     for (const [trackIndex, track] of tracks.entries()) {
-      const row = track.sources.find((candidate) => candidate.id === point.sourceId);
-      if (row?.startPlainDateTimeMs == null) continue;
-      const momentPlainDateTimeMs = row.startPlainDateTimeMs + point.atMediaMs;
+      const source = track.sources.find((candidate) => candidate.id === point.sourceId);
+      if (source?.startPlainDateTimeMs == null) continue;
+      const momentPlainDateTimeMs = source.startPlainDateTimeMs + point.atMediaMs;
       const axisFraction = getAxisFraction(axisRange, momentPlainDateTimeMs);
       return { id: `${anchor.id}-${pointName}`, momentPlainDateTimeMs, axisFraction, trackIndex };
     }

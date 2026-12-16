@@ -20,7 +20,7 @@ const NO_CONFLICT: SourceView["conflict"] = {
 };
 
 /** A file with everything the view carries; `given` says what differs from an unremarkable recording. */
-function createSourceRow(
+function createSourceView(
   given: Partial<SourceView> & Pick<SourceView, "id" | "label" | "kind" | "fileName">,
 ): SourceView {
   const timed = given.startPlainDateTimeMs !== undefined && given.startPlainDateTimeMs !== null;
@@ -84,7 +84,7 @@ const createRecording = (
   given: Pick<SourceView, "id" | "label" | "kind" | "fileName"> & Partial<SourceView>,
   from: number,
   to: number,
-) => createSourceRow({ startPlainDateTimeMs: from, endPlainDateTimeMs: to, durationMs: to - from, ...given });
+) => createSourceView({ startPlainDateTimeMs: from, endPlainDateTimeMs: to, durationMs: to - from, ...given });
 
 const RECORDER = { deviceId: "recorder", deviceLabel: "Rekorder", personName: "TB" };
 const TRIPOD = { deviceId: "tripod", deviceLabel: "Kamera Stativ", personName: "TB", correctionMs: -167_000 };
@@ -93,7 +93,7 @@ const CAMERA = { deviceId: "camera", deviceLabel: "Fotos Gehege", personName: "T
 const DIARY = { deviceId: "diary", deviceLabel: "Tagebuch", personName: "TA" };
 
 const createPhoto = (number: number, at: number | null, device: typeof PHONE | typeof CAMERA, name: string) =>
-  createSourceRow({
+  createSourceView({
     id: `f${number}`,
     label: `F-${String(number).padStart(3, "0")}`,
     kind: "photo",
@@ -177,7 +177,7 @@ export const SOURCES: SourceView[] = [
     getSessionPlainDateTimeMs(13, 5),
     getSessionPlainDateTimeMs(13, 40),
   ),
-  createSourceRow({
+  createSourceView({
     id: "t1",
     label: "T-01",
     kind: "diary",
@@ -190,7 +190,7 @@ export const SOURCES: SourceView[] = [
     parts: ["t1b"],
     ...DIARY,
   }),
-  createSourceRow({
+  createSourceView({
     id: "t1b",
     label: "T-01b",
     kind: "diary",
@@ -204,7 +204,7 @@ export const SOURCES: SourceView[] = [
     ...DIARY,
   }),
   createPhoto(14, null, CAMERA, "IMG_0234.jpg"),
-  createSourceRow({
+  createSourceView({
     id: "t2",
     label: "T-02",
     kind: "diary",
@@ -216,7 +216,7 @@ export const SOURCES: SourceView[] = [
   }),
 ];
 
-const createDeviceRow = (
+const createDeviceView = (
   given: Partial<DeviceView> & Pick<DeviceView, "id" | "label" | "kind" | "personShort">,
 ): DeviceView => ({
   // The researchers of the gallery (`RESEARCHERS`): “TA” is Testperson A with the id `p1`, “TB” is B with `p2`.
@@ -225,7 +225,7 @@ const createDeviceRow = (
   isReference: false,
   offsetMs: null,
   offsetBasis: "unknown",
-  sourceCount: SOURCES.filter((row) => row.deviceId === given.id).length,
+  sourceCount: SOURCES.filter((source) => source.deviceId === given.id).length,
   hasUtcStamps: false,
   checkedCount: 0,
   timestampsAreUtc: false,
@@ -238,7 +238,7 @@ const createDeviceRow = (
 
 /** The devices of the sample session, the diary included. */
 export const DEVICES: DeviceView[] = [
-  createDeviceRow({
+  createDeviceView({
     id: "recorder",
     label: "Rekorder",
     kind: "audio",
@@ -246,7 +246,7 @@ export const DEVICES: DeviceView[] = [
     isReference: true,
     offsetMs: 0,
   }),
-  createDeviceRow({
+  createDeviceView({
     id: "tripod",
     label: "Kamera Stativ",
     kind: "video",
@@ -255,7 +255,7 @@ export const DEVICES: DeviceView[] = [
     offsetBasis: "anchor",
   }),
   // A phone that names its files in UTC: only such a device is asked how to read them.
-  createDeviceRow({
+  createDeviceView({
     id: "phone",
     label: "Handy Testperson A",
     kind: "video",
@@ -266,8 +266,8 @@ export const DEVICES: DeviceView[] = [
     // Collecting took its creation times for the end of recording (as phones write them).
     detectedStampMeaning: "end",
   }),
-  createDeviceRow({ id: "camera", label: "Fotos Gehege", kind: "photo", personShort: "TB" }),
-  createDeviceRow({ id: "diary", label: "Tagebuch", kind: "diary", personShort: "TA" }),
+  createDeviceView({ id: "camera", label: "Fotos Gehege", kind: "photo", personShort: "TB" }),
+  createDeviceView({ id: "diary", label: "Tagebuch", kind: "diary", personShort: "TA" }),
 ];
 
 /** The one anchor set so far: a clap heard by the recorder and seen by the camera on the tripod. */

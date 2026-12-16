@@ -44,7 +44,7 @@ describe("an anchor as fine alignment sees it", () => {
     expect(refinement.device.id).toBe("tripod");
     expect(refinement.deviceClockPoint.source.id).toBe(ANCHOR.b.sourceId);
     expect(refinement.referencePoint).toEqual({
-      source: VIEW.sources.find((row) => row.id === ANCHOR.a.sourceId),
+      source: VIEW.sources.find((source) => source.id === ANCHOR.a.sourceId),
       atMediaMs: ANCHOR.a.atMediaMs,
     });
     expect(refinement.deviceClockEndName).toBe("b");
@@ -54,7 +54,7 @@ describe("an anchor as fine alignment sees it", () => {
 
   it("finds nothing to align when a file is gone or is no recording", () => {
     // Given
-    const photo = VIEW.sources.find((row) => row.kind === "photo")!;
+    const photo = VIEW.sources.find((source) => source.kind === "photo")!;
 
     // Then
     expect(findAnchorRefinement(createAnchor({ b: { sourceId: "gone", atMediaMs: 0 } }), VIEW, null)).toBeNull();

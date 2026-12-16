@@ -20,20 +20,20 @@ import styles from "./FileCheckNote.module.css";
  * after a check that found everything in order, that it did; after a search, what it linked, what it passed over and
  * why, and what is still open; after a failure, the error. Shows nothing when there is nothing to say.
  *
- * @param props.rows All files of the session; their `file` says how each original stands.
+ * @param props.sources All files of the session; their `file` says how each original stands.
  * @param props.outcome How the last check or search ended; `null` when it was read or nothing ran.
  * @param props.onDismiss Takes the outcome away.
  * @param props.busy A check or search runs; the note then offers no second one.
  */
 export function FileCheckNote(props: {
-  rows: readonly SourceView[];
+  sources: readonly SourceView[];
   outcome: FileCheckOutcome | null;
   onDismiss: () => void;
   busy: boolean;
 }) {
   const { outcome } = props;
-  const missingCount = props.rows.filter(FILTERS.originalMissing).length;
-  const changedCount = props.rows.filter(FILTERS.originalChanged).length;
+  const missingCount = props.sources.filter(FILTERS.originalMissing).length;
+  const changedCount = props.sources.filter(FILTERS.originalChanged).length;
   const dismissLink = (
     <LinkButton onClick={props.onDismiss}>
       <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>

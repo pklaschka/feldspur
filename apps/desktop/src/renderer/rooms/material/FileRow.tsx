@@ -44,7 +44,7 @@ const FILE_STATE = {
 
 /** Properties of `FileRow`. */
 export interface FileRowProps {
-  row: SourceView;
+  source: SourceView;
   /** A further image of the page in the row above. */
   nested: boolean;
   /** The address points at this file (a hit of the search, “Zeigen” after undo). */
@@ -72,11 +72,11 @@ export const getFileRowId = (sourceId: string) => `file-${sourceId}`;
  * (`UntimedLinks`). Use it inside the `<tbody>` of the table in `DeviceCard`; the columns are fixed there.
  */
 export const FileRow = memo(function FileRow(props: FileRowProps) {
-  const { row } = props;
-  const { label } = row;
+  const { source } = props;
+  const { label } = source;
   return (
     <tr
-      id={getFileRowId(row.id)}
+      id={getFileRowId(source.id)}
       className={styles.fileRow}
       aria-current={props.current ? "true" : undefined}
       data-chosen={props.isChosen || undefined}
@@ -85,7 +85,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       onDragStart={(event) => {
         // The picture under the pointer counts the chosen files, so the row must be the only chosen one before it is
         // taken.
-        if (!props.isChosen) flushSync(() => material.send({ type: "chooseOnly", id: row.id }));
+        if (!props.isChosen) flushSync(() => material.send({ type: "chooseOnly", id: source.id }));
         startChosenDrag(event);
       }}
       onDragEnd={endChosenDrag}
@@ -96,38 +96,38 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
       onClick={(event) => {
         // A click anywhere in the row chooses the file or lets it go, Shift a range; controls keep their own click.
         if ((event.target as Element).closest("button, a, input, label")) return;
-        props.onToggleChosen(row.id, event.shiftKey);
+        props.onToggleChosen(source.id, event.shiftKey);
       }}
     >
       <td className={styles.choose}>
         <Checkbox
           labelHidden
           checked={props.isChosen}
-          onChange={(_chosen, extendRange) => props.onToggleChosen(row.id, extendRange)}
+          onChange={(_chosen, extendRange) => props.onToggleChosen(source.id, extendRange)}
         >
           <Trans comment="Name of the box that chooses a file for a step on several; {label}: the file's short label">
             {label} auswählen
           </Trans>
         </Checkbox>
       </td>
-      <th scope="row" className={styles.label} data-kind={row.kind} data-nested={props.nested || undefined}>
-        {row.label}
+      <th scope="row" className={styles.label} data-kind={source.kind} data-nested={props.nested || undefined}>
+        {source.label}
       </th>
-      <td className={styles.name} title={row.fileName}>
-        {row.fileName}
+      <td className={styles.name} title={source.fileName}>
+        {source.fileName}
       </td>
-      <td data-align="end">{row.durationMs === null ? <NoValue /> : formatDurationDigits(row.durationMs)}</td>
+      <td data-align="end">{source.durationMs === null ? <NoValue /> : formatDurationDigits(source.durationMs)}</td>
       <td className={styles.placement}>
-        <Placement row={row} />
+        <Placement source={source} />
       </td>
       <td>
-        <Basis row={row} other={props.other} view={props.view} />
+        <Basis source={source} other={props.other} view={props.view} />
       </td>
       <td>
-        <OriginalState row={row} sessionId={props.view.session.id} />
+        <OriginalState source={source} sessionId={props.view.session.id} />
       </td>
       <td data-align="end" className={styles.more}>
-        <FileMenu row={row} view={props.view} other={props.other} />
+        <FileMenu source={source} view={props.view} other={props.other} />
       </td>
     </tr>
   );
@@ -137,24 +137,24 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
  * The column “Zeitbeleg”: what the file's position rests on, whether the device's clock was corrected for it, how
  * many further pieces of evidence it has (`OtherEvidence`), and a badge when its evidence is in conflict. A file without a time of day offers what to do about it instead.
  */
-function Basis(props: { row: SourceView; other: string; view: SessionView }) {
+function Basis(props: { source: SourceView; other: string; view: SessionView }) {
   const { i18n } = useLingui();
-  const { row } = props;
+  const { source } = props;
   return (
     <>
-      {row.startPlainDateTimeMs === null && row.status !== "context" && (
+      {source.startPlainDateTimeMs === null && source.status !== "context" && (
         <span className={styles.untimed}>
-          <UntimedLinks row={row} view={props.view} />
+          <UntimedLinks source={source} view={props.view} />
         </span>
       )}
-      {row.basisKind && i18n._(BASIS_TEXT[row.basisKind](props.other))}
-      {row.correctionMs !== 0 && FROM_DEVICE_CLOCK.has(row.basisKind) && (
+      {source.basisKind && i18n._(BASIS_TEXT[source.basisKind](props.other))}
+      {source.correctionMs !== 0 && FROM_DEVICE_CLOCK.has(source.basisKind) && (
         <Trans comment="Column “Zeitbeleg”, after the kind of evidence: the device's clock offset was applied">
           , Uhr korrigiert
         </Trans>
       )}
-      <OtherEvidence row={row} other={props.other} />{" "}
-      {(row.conflict.state === "open" || row.conflict.state === "stale") && (
+      <OtherEvidence source={source} other={props.other} />{" "}
+      {(source.conflict.state === "open" || source.conflict.state === "stale") && (
         <Badge tone="bad">
           <Trans comment="Badge on a file whose pieces of time evidence contradict each other">Widerspruch</Trans>
         </Badge>
@@ -164,14 +164,14 @@ function Basis(props: { row: SourceView; other: string; view: SessionView }) {
 }
 
 /** The column “Original”: how the original file stands, as a badge when that needs a look. */
-function OriginalState(props: { row: SourceView; sessionId: string }) {
+function OriginalState(props: { source: SourceView; sessionId: string }) {
   const { i18n } = useLingui();
-  const { file } = props.row;
+  const { file } = props.source;
   const originalState = FILE_STATE[file];
-  if (needsRelink(props.row)) {
+  if (needsRelink(props.source)) {
     return (
       <RelinkableState
-        row={props.row}
+        source={props.source}
         sessionId={props.sessionId}
         text={i18n._(originalState.text)}
         tone={originalState.tone}
@@ -188,8 +188,8 @@ function OriginalState(props: { row: SourceView; sessionId: string }) {
 }
 
 /** Where the file lies on the timeline: a time of day, a span, or why it has none. */
-function Placement(props: { row: SourceView }) {
-  const { status, startPlainDateTimeMs, endPlainDateTimeMs } = props.row;
+function Placement(props: { source: SourceView }) {
+  const { status, startPlainDateTimeMs, endPlainDateTimeMs } = props.source;
   if (status === "context") {
     return (
       <Badge>
@@ -219,20 +219,20 @@ function Placement(props: { row: SourceView }) {
  * so only they carry the call.
  */
 function RelinkableState(props: {
-  row: SourceView;
+  source: SourceView;
   sessionId: string;
   text: string;
   tone: "warn" | "bad" | undefined;
 }) {
   const { t } = useLingui();
   const { relink, isPending } = useRelink(props.sessionId);
-  const fileLabel = props.row.label;
+  const fileLabel = props.source.label;
   return (
     <span className={styles.relink}>
       <Badge tone={props.tone}>{props.text}</Badge>
       <LinkButton
         disabled={isPending}
-        onClick={() => relink(props.row)}
+        onClick={() => relink(props.source)}
         aria-label={t({
           comment: "Name of the link “Datei wählen…” for screen readers; {fileLabel}: the file's short label",
           message: `Originaldatei für ${fileLabel} wählen…`,

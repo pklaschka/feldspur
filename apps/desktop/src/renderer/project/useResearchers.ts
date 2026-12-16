@@ -17,7 +17,7 @@ export function useResearchers() {
   const platform = usePlatform();
   const client = useQueryClient();
   const { data: researchers, error } = useQuery(getResearchersQuery(platform));
-  const insert = (rows: ResearcherView[]) => setResearchers(client, rows);
+  const insert = (researchers: ResearcherView[]) => setResearchers(client, researchers);
   const saveMutation = useMutation({
     mutationFn: (change: { id?: string; input: ResearcherInput }) =>
       change.id ? platform.updateResearcher(change.id, change.input) : platform.addResearcher(change.input),
