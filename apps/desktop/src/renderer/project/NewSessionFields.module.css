@@ -32,6 +32,9 @@
     --min-width: 4.5rem;
 
     display: grid;
+    grid-template-areas:
+      "label"
+      "field";
     flex: 0 1 auto;
     min-inline-size: var(--min-width);
 
@@ -40,11 +43,30 @@
     }
 
     & > input {
+      grid-area: field;
       min-inline-size: 0;
+    }
+
+    /* The empty date shows the placeholder instead of the browser's “dd.mm.yyyy”, until it is focused. */
+    &:has(.datePlaceholder):not(:focus-within) > input::-webkit-datetime-edit {
+      visibility: hidden;
+    }
+
+    &:focus-within > .datePlaceholder {
+      display: none;
     }
   }
 
+  .datePlaceholder {
+    grid-area: field;
+    align-self: center;
+    padding-inline: var(--space-2);
+    color: var(--muted);
+    pointer-events: none;
+  }
+
   .smallFieldLabel {
+    grid-area: label;
     color: var(--muted);
     font-size: var(--text-small);
   }

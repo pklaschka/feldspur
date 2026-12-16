@@ -1,23 +1,27 @@
 /**
  * The header of a session that was just created (“Neuer Einsatz”, design screen `neu`): its name, date and place as
- * fields in the header itself, instead of a dialog in front of it.
+ * fields in the header itself, instead of a dialog in front of it. The date stays empty while it follows the material.
  */
 import { useLingui } from "@lingui/react/macro";
-import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
+import { useId, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { ProjectSession, SessionPatch } from "../../shared/api.ts";
-import { TextInput } from "../ui/index.ts";
+import { getTooltipProps, TextInput, Tooltip } from "../ui/index.ts";
 import { useSessionActions } from "./SessionActions.tsx";
 import styles from "./NewSessionFields.module.css";
 
-/** What changed in the fields against the session as it was created; a name left empty keeps the old one. */
+/**
+ * What changed in the fields against the session as it was created; a name left empty keeps the old one. A date typed
+ * into the empty field of a session that follows its material is set by hand, even if it is the day it carries.
+ */
 function getNamingPatch(form: HTMLFormElement, session: ProjectSession): SessionPatch {
   const formData = new FormData(form);
   const title = String(formData.get("title") ?? "").trim();
   const plainDateString = String(formData.get("date") ?? "");
   const place = String(formData.get("place") ?? "").trim();
+  const isDateTyped = plainDateString !== "" && (session.isDateFollowingMaterial || plainDateString !== session.date);
   return {
     ...(title && title !== session.title ? { title } : undefined),
-    ...(plainDateString && plainDateString !== session.date ? { date: plainDateString } : undefined),
+    ...(isDateTyped ? { plainDateString } : undefined),
     ...(place !== session.place ? { place } : undefined),
   };
 }
@@ -71,14 +75,7 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
         defaultValue={session.title}
         onFocus={(event) => event.currentTarget.select()}
       />
-      <SmallField
-        label={t({
-          comment: "New session in the header: label of the field for the day in the field",
-          message: "Datum",
-        })}
-      >
-        <TextInput name="date" type="date" required defaultValue={session.date} />
-      </SmallField>
+      <DateField session={session} />
       <SmallField label={t({ comment: "New session in the header: label of the field for the place", message: "Ort" })}>
         <TextInput
           name="place"
@@ -90,6 +87,48 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
         {t`Gib dem Einsatz einen Namen. Alles andere kannst du später unter „Einsatzdaten“ nachtragen.`}
       </p>
     </form>
+  );
+}
+
+/**
+ * The date of a session just created. While the date follows the material the field is empty and says so in place of
+ * a value (the date input has no placeholder of its own); a tooltip tells that the date can be typed all the same.
+ */
+function DateField(props: { session: ProjectSession }) {
+  const { t } = useLingui();
+  const tooltipId = useId();
+  const { session } = props;
+  const [isDateEmpty, setIsDateEmpty] = useState(session.isDateFollowingMaterial);
+  return (
+    <>
+      <SmallField
+        label={t({
+          comment: "New session in the header: label of the field for the day in the field",
+          message: "Datum",
+        })}
+      >
+        <TextInput
+          name="date"
+          type="date"
+          defaultValue={session.isDateFollowingMaterial ? "" : session.date}
+          onChange={(event) => setIsDateEmpty(event.currentTarget.value === "")}
+          {...getTooltipProps(tooltipId, true)}
+        />
+        {/* Only a picture of a placeholder over the empty field: the tooltip says the same to a screen reader. */}
+        {isDateEmpty && (
+          <span className={styles.datePlaceholder} aria-hidden>
+            {t({
+              comment:
+                "New session in the header: shown in the empty date field; the date will be read from the collected files",
+              message: "aus dem Material",
+            })}
+          </span>
+        )}
+      </SmallField>
+      <Tooltip id={tooltipId} describes>
+        {t`Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen.`}
+      </Tooltip>
+    </>
   );
 }
 

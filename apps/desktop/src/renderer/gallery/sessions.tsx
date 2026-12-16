@@ -32,11 +32,15 @@ function getKeepingDatasetCalls(): Partial<Platform> {
 }
 
 /**
- * A stand-in that creates the session “Neuer Einsatz” without files, as the command does; dated on a fixed day instead
- * of today, so the picture stays the same.
+ * A stand-in that creates the session “Neuer Einsatz” without files, as the command does: its date follows the
+ * material, so the header's date field is empty; the day it carries meanwhile is fixed instead of today.
  */
 function getNewSessionCalls(): Partial<Platform> {
-  const newSession = { ...createProjectSession("session-new", "Neuer Einsatz", "2026-09-28"), place: "" };
+  const newSession = {
+    ...createProjectSession("session-new", "Neuer Einsatz", "2026-09-28"),
+    place: "",
+    isDateFollowingMaterial: true,
+  };
   return {
     createSession: async () => ({ ...PROJECT, sessions: [...PROJECT.sessions, newSession] }),
     getSession: async () => ({
@@ -189,7 +193,7 @@ export const SESSION_STATES: readonly GalleryState[] = [
     id: "session-new",
     design: "neu",
     group: "project",
-    title: "New session, just created: name, date and place as fields in its header",
+    title: "New session, just created: name, date and place as fields in its header, the date still from the material",
     render: showAfterSteps([{ click: "nav > div > button" }], showApp("/overview", getNewSessionCalls())),
   },
   {

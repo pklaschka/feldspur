@@ -90,7 +90,11 @@ async function collect(sessionId: string, ...candidates: ImportCandidate[]): Pro
 
 /** Create a session the way the header does: without a date. */
 async function createSessionWithoutDate(): Promise<string> {
-  const project = await call<ProjectInfo>(IPC.createSession, { title: "Neuer Einsatz", plainDateString: null, place: "" });
+  const project = await call<ProjectInfo>(IPC.createSession, {
+    title: "Neuer Einsatz",
+    plainDateString: null,
+    place: "",
+  });
   return project.sessions.find((session) => session.title === "Neuer Einsatz")!.id;
 }
 
@@ -130,9 +134,7 @@ describe("a session created without a date", () => {
     // Then: the date is the day of the earliest recording
     expect(getSession(sessionId).date).toBe("2026-09-13");
     // And: the project lists it with that day
-    expect(requireStore().listSessions()).toEqual([
-      expect.objectContaining({ id: sessionId, date: "2026-09-13" }),
-    ]);
+    expect(requireStore().listSessions()).toEqual([expect.objectContaining({ id: sessionId, date: "2026-09-13" })]);
   });
 
   it("moves its date within the step that moves its earliest recording, so undo and redo take the date along", async () => {

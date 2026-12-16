@@ -1324,6 +1324,11 @@ msgstr "Aus {fileName} ließ sich kein Standbild lesen."
 msgid "Aus dem Einsatz nehmen"
 msgstr "Aus dem Einsatz nehmen"
 
+#. New session in the header: shown in the empty date field; the date will be read from the collected files
+#: apps/desktop/src/renderer/project/NewSessionFields.tsx
+msgid "aus dem Material"
+msgstr "aus dem Material"
+
 #. Entering a time by hand: a choice under “Woher weißt du sie?”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 msgid "Aus dem Tagebuch"
@@ -2715,6 +2720,10 @@ msgstr "Feldspur kann dieses Format nicht zeigen oder abspielen, nimmt die Datei
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
 msgid "Feldspur legt eine Kopie an und öffnet sie an Stelle deines Projekts. Dein Projekt bleibt unverändert und steht weiter unter „Zuletzt geöffnet“. Willst du bei diesem Stand weitermachen, arbeite in der Kopie weiter."
 msgstr "Feldspur legt eine Kopie an und öffnet sie an Stelle deines Projekts. Dein Projekt bleibt unverändert und steht weiter unter „Zuletzt geöffnet“. Willst du bei diesem Stand weitermachen, arbeite in der Kopie weiter."
+
+#: apps/desktop/src/renderer/project/NewSessionFields.tsx
+msgid "Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen."
+msgstr "Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen."
 
 #: apps/desktop/src/renderer/rooms/material/RunningFileCheck.tsx
 msgid "Feldspur liest die Originale nur und verändert keins."

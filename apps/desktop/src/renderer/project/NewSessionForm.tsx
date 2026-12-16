@@ -14,6 +14,9 @@ import { useProject } from "./useProject.ts";
 import { findAddedSessionId, useSessionMutations } from "./useSessionMutations.ts";
 import styles from "./NewSessionForm.module.css";
 
+/** What the form holds: the first session always gets a date, today's until another is typed. */
+type FirstSessionDraft = NewSessionInput & { plainDateString: string };
+
 /**
  * The form's state and what sending it does.
  *
@@ -24,7 +27,7 @@ export function useNewSessionForm() {
   const navigate = useNavigate();
   const { project } = useProject();
   const { createSessionMutation } = useSessionMutations();
-  const [draft, setDraft] = useState<NewSessionInput>(() => ({ title: "", plainDateString: getToday(), place: "" }));
+  const [draft, setDraft] = useState<FirstSessionDraft>(() => ({ title: "", plainDateString: getToday(), place: "" }));
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const submitForm = (event: FormEvent) => {
     event.preventDefault();
@@ -44,7 +47,7 @@ export function useNewSessionForm() {
   };
   return {
     draft,
-    changeDraft: (draftChange: Partial<NewSessionInput>) => setDraft({ ...draft, ...draftChange }),
+    changeDraft: (draftChange: Partial<FirstSessionDraft>) => setDraft({ ...draft, ...draftChange }),
     submitForm,
     hasTriedSubmit,
     createError: createSessionMutation.error,

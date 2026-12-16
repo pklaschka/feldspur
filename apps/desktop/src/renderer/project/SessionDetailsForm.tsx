@@ -155,7 +155,7 @@ function TitleAndDayFields(props: { draft: SessionDetailsDraft; isFieldLeft: boo
           type="date"
           className={styles.dateInput}
           value={draft.plainDateString}
-          onChange={(event) => props.onChange({ plainDateString: event.target.value })}
+          onChange={(event) => props.onChange({ plainDateString: event.target.value, isDateFollowingMaterial: false })}
         />
       </Field>
     </>
