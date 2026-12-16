@@ -3,7 +3,7 @@
  * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (axisRange, zoom, ruler),
  * what lies on which track, where the arrow keys lead, and the room as the user meets it.
  */
-import { toPlainTimeString } from "@feldspur/core/time";
+import { MINUTE_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
@@ -58,7 +58,6 @@ import { click, closeApps, fire, leave, openApp, settleAfter, type } from "./she
 
 const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const MINUTE_MS = 60_000;
 const axisRange = getAxisRange(sessionView)!;
 const tracks = getTracks(sessionView, axisRange);
 /** The kinds of items on a track, each named once. */
@@ -73,8 +72,8 @@ describe("range of the axis", () => {
     // Then
     expect(axisRange.startPlainDateTimeMs).toBeLessThan(contentRange.startPlainDateTimeMs);
     expect(axisRange.endPlainDateTimeMs).toBeGreaterThan(contentRange.endPlainDateTimeMs);
-    expect(axisRange.startPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
-    expect(axisRange.endPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
+    expect(axisRange.startPlainDateTimeMs % (5 * MINUTE_DURATION_MS)).toBe(0);
+    expect(axisRange.endPlainDateTimeMs % (5 * MINUTE_DURATION_MS)).toBe(0);
   });
 
   it("is missing while nothing has a position", () => {
@@ -106,7 +105,7 @@ describe("range of the axis", () => {
 });
 
 describe("zoom of the axis", () => {
-  const hourRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 60 * MINUTE_MS };
+  const hourRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 60 * MINUTE_DURATION_MS };
 
   it("fits the whole axis into the visible width and never zooms further out", () => {
     // When
@@ -138,11 +137,11 @@ describe("zoom of the axis", () => {
 
   it("names only a handful of times on the minimap, however long the session is", () => {
     // Given
-    const tenHourRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 10 * 60 * MINUTE_MS };
+    const tenHourRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 10 * 60 * MINUTE_DURATION_MS };
 
     // Then
-    expect(getOverviewTickStepDurationMs(hourRange)).toBe(15 * MINUTE_MS);
-    expect(getOverviewTickStepDurationMs(tenHourRange)).toBe(120 * MINUTE_MS);
+    expect(getOverviewTickStepDurationMs(hourRange)).toBe(15 * MINUTE_DURATION_MS);
+    expect(getOverviewTickStepDurationMs(tenHourRange)).toBe(120 * MINUTE_DURATION_MS);
   });
 
   it("maps the slider to the zoom and back, from “everything fits” to closest", () => {
@@ -168,8 +167,8 @@ describe("zoom of the axis", () => {
 
     // Then
     expect(closeStepDurationMs).toBeLessThan(farStepDurationMs);
-    expect(getTickPlainDateTimeMsList(hourRange, 15 * MINUTE_MS)).toEqual(
-      [0, 15, 30, 45].map((minutes) => minutes * MINUTE_MS),
+    expect(getTickPlainDateTimeMsList(hourRange, 15 * MINUTE_DURATION_MS)).toEqual(
+      [0, 15, 30, 45].map((minutes) => minutes * MINUTE_DURATION_MS),
     );
   });
 });
@@ -248,14 +247,14 @@ describe("time typed at the playhead", () => {
     // Given
     const overnightRange = {
       startPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0),
-      endPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0) + 4 * 60 * MINUTE_MS,
+      endPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0) + 4 * 60 * MINUTE_DURATION_MS,
     };
 
     // Then
     expect(findFirstOccurrenceInAxisRange(axisRange, "11:00")).toBe(getSessionPlainDateTimeMs(11, 0));
     expect(findFirstOccurrenceInAxisRange(axisRange, "11:00:30")).toBe(getSessionPlainDateTimeMs(11, 0, 30));
     expect(findFirstOccurrenceInAxisRange(overnightRange, "01:00")).toBe(
-      getSessionPlainDateTimeMs(22, 0) + 3 * 60 * MINUTE_MS,
+      getSessionPlainDateTimeMs(22, 0) + 3 * 60 * MINUTE_DURATION_MS,
     );
   });
 
@@ -457,26 +456,26 @@ describe("boundary of an episode", () => {
     const startPulledPastEnd = clampEdgePlainDateTimeMs(
       episode,
       "start",
-      episode.endPlainDateTimeMs + MINUTE_MS,
+      episode.endPlainDateTimeMs + MINUTE_DURATION_MS,
       axisRange,
     );
     const endPulledOffAxis = clampEdgePlainDateTimeMs(
       episode,
       "end",
-      axisRange.endPlainDateTimeMs + MINUTE_MS,
+      axisRange.endPlainDateTimeMs + MINUTE_DURATION_MS,
       axisRange,
     );
     const startMovedInward = clampEdgePlainDateTimeMs(
       episode,
       "start",
-      episode.startPlainDateTimeMs + MINUTE_MS,
+      episode.startPlainDateTimeMs + MINUTE_DURATION_MS,
       axisRange,
     );
 
     // Then
     expect(startPulledPastEnd).toBeLessThan(episode.endPlainDateTimeMs);
     expect(endPulledOffAxis).toBe(axisRange.endPlainDateTimeMs);
-    expect(startMovedInward).toBe(episode.startPlainDateTimeMs + MINUTE_MS);
+    expect(startMovedInward).toBe(episode.startPlainDateTimeMs + MINUTE_DURATION_MS);
   });
 });
 

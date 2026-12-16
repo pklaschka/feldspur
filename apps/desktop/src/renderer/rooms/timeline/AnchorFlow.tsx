@@ -2,11 +2,13 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import type { DeviceView, SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
+import { getPrecisionChoices } from "../../i18n/index.ts";
 import {
+  ANCHOR_PRECISION_UNCERTAINTY_MS,
   findDeviceClockFiles,
   findObservedTimeSenseOfFile,
+  OBSERVED_TIME_PRECISION_UNCERTAINTY_MS,
   type AnchorPoint,
-  type AnchorPrecision,
 } from "./anchorPoints.ts";
 import { AnchorFlowResult } from "./AnchorFlowResult.tsx";
 import { DeviceClockPointPane } from "./DeviceClockPointPane.tsx";
@@ -15,7 +17,6 @@ import { ReferencePointPane } from "./ReferencePointPane.tsx";
 import { useAnchorFlowReference, type AnchorChange } from "./useAnchorFlowReference.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import { useAnchorFlowPlayback } from "./useAnchorFlowPlayback.ts";
-import { useObservedTimePrecisionOptions } from "./useObservedTimePrecisionOptions.ts";
 import { setSyncedClockUndoMessageText } from "./syncedClockMessage.ts";
 import styles from "./AnchorFlow.module.css";
 
@@ -163,9 +164,9 @@ function AnchorFlowResultOfReference({
   onSetAnchor: (anchorChange: AnchorChange) => void;
   onCancel: () => void;
 }) {
-  const { t } = useLingui();
-  const anchorPrecisionOptions = useAnchorPrecisionOptions();
-  const observedTimePrecisionOptions = useObservedTimePrecisionOptions();
+  const { i18n, t } = useLingui();
+  const anchorPrecisionOptions = getPrecisionChoices(ANCHOR_PRECISION_UNCERTAINTY_MS, i18n);
+  const observedTimePrecisionOptions = getPrecisionChoices(OBSERVED_TIME_PRECISION_UNCERTAINTY_MS, i18n);
   const setAnchor = () => {
     const anchorChange = reference.getAnchorChange(sharedAnchorFlowResultProps.note);
     if (anchorChange) onSetAnchor(anchorChange);
@@ -199,18 +200,6 @@ function AnchorFlowResultOfReference({
       onPrecisionChange={reference.setObservedTimePrecision}
     />
   );
-}
-
-/** The choices of how exactly two points show the same moment, with their words. */
-function useAnchorPrecisionOptions(): { value: AnchorPrecision; label: string }[] {
-  const { t } = useLingui();
-  return [
-    /* lingui-set comment="Choice in “Anker setzen”: how exactly the two points show the same moment" */
-    { value: "second", label: t`auf 1 s` },
-    { value: "fiveSeconds", label: t`auf 5 s` },
-    { value: "halfMinute", label: t`auf 30 s` },
-    /* lingui-reset */
-  ];
 }
 
 /** The head of the flow: “Uhren” leads back, then the title with the device, and a sentence on what to do. */

@@ -18,7 +18,12 @@ import {
 } from "@feldspur/core";
 import { getPlacedFiles, parseMediaPosition, parsePlainTimeStringNear } from "./typed-times.ts";
 import { dropChecks } from "./decisions.ts";
-import { PRECISION_MS, type PageNumberingInput, type TimeEvidenceInput, type TimeOrigin } from "../shared/api.ts";
+import {
+  PRECISION_UNCERTAINTY_MS,
+  type PageNumberingInput,
+  type TimeEvidenceInput,
+  type TimeOrigin,
+} from "../shared/api.ts";
 import { getPlainDateTimeRangeNearPoint, type PlainDateTimeMs } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
 
@@ -102,7 +107,7 @@ export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): 
   );
   const plainDateTimeMs = parsePlainTimeStringNear(session.date, input.plainTimeString, nearPlainDateTimeRange);
   const whereInMedia = atMediaMs ? ` bei ${input.atMediaPosition.trim()}` : "";
-  const uncertaintyMs = PRECISION_MS[input.precision];
+  const uncertaintyMs = PRECISION_UNCERTAINTY_MS[input.precision];
   if (input.syncDevice && input.kind === "manual")
     syncDeviceClock(store, source.id, atMediaMs, plainDateTimeMs, uncertaintyMs);
   // A new time replaces an earlier confirmation: what was confirmed was the old position.

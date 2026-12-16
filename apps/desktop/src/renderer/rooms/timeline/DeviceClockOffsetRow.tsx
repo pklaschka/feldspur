@@ -1,5 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { toMilliseconds } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
@@ -195,7 +195,7 @@ function OffsetHint(props: {
   // A clock that runs ahead shows later times than it was: what it recorded moves earlier by the difference.
   const placementChangeDurationMs = (aheadOfReferenceMs ?? 0) - typedAheadOfReferenceMs;
   // Whole seconds, as the sentence writes them: a fraction alone moves nothing one could read.
-  const placementChangeSeconds = Math.round(placementChangeDurationMs / 1000);
+  const placementChangeSeconds = Math.round(placementChangeDurationMs / SECOND_DURATION_MS);
   const placementChangeDuration = formatDurationDigitsWithDays(placementChangeDurationMs, i18n.locale);
   // A plain name, so that the plural's placeholder reads {sourceCount} for translators and not {0}.
   const { sourceCount } = device;

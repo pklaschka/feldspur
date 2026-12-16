@@ -8,7 +8,7 @@
  * `crossOrigin="anonymous"`; otherwise it stays silent. So the routing of a player stays with its element
  * (`applyVolume`), and a player that never needed one is left alone.
  */
-import { toMilliseconds } from "@feldspur/core/time";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { COMPRESSOR, getAppliedVolume, LIMIT_DB, toGain, type AppliedVolume } from "@feldspur/core/volume";
 import type { SourceView } from "../../shared/api.ts";
 
@@ -21,9 +21,6 @@ import type { SourceView } from "../../shared/api.ts";
 export function getAppliedVolumeOfSource(source: Pick<SourceView, "volume">): AppliedVolume | null {
   return source.volume && getAppliedVolume(source.volume.setting, source.volume.volumeLevelDb);
 }
-
-/** One second in milliseconds: Web Audio takes attack and release in seconds, `COMPRESSOR` gives them in milliseconds. */
-const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /**
  * The limiter at the end of the chain as Web Audio can build it: a compressor that lets next to nothing above

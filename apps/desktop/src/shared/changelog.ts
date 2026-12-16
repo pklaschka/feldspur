@@ -5,10 +5,7 @@
  * here they get German names.
  */
 import type { ChangeEntry, ChangeStep } from "@feldspur/core";
-import { formatDuration, formatPlainDateTimeMs, toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
-
-/** One second, for showing spans in seconds and cutting times to the second. */
-const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
+import { formatDuration, formatPlainDateTimeMs, SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
 
 /**
  * Tables of the project file as “Bereich” (area) in the log. Every new table that does not hold intermediate results

@@ -1,19 +1,24 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
-import { formatDurationWithUnit } from "../../i18n/index.ts";
+import { formatDurationWithUnit, getPrecisionChoices } from "../../i18n/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
 import { Button, Field, FieldGroup, Icon, LinkButton, PlainTimeInput, Segmented } from "../../ui/index.ts";
-import { isCompletePlainTimeString, isRecording, type ObservedTimePrecision } from "./anchorPoints.ts";
+import {
+  isCompletePlainTimeString,
+  isRecording,
+  OBSERVED_TIME_PRECISION_UNCERTAINTY_MS,
+  type ObservedTimePrecision,
+} from "./anchorPoints.ts";
 import { createTimeEvidenceInput } from "./fileInspector.ts";
 import { findMediaMsAtPlayhead } from "./open.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
-import { useObservedTimePrecisionOptions } from "./useObservedTimePrecisionOptions.ts";
 import styles from "./SpokenTimeEntry.module.css";
 
 /** How often the sentence on the point follows the playhead while it plays: it names whole seconds only. */
-const SENTENCE_UPDATE_INTERVAL_MS = 1000;
+const SENTENCE_UPDATE_INTERVAL_DURATION_MS = SECOND_DURATION_MS;
 
 /**
  * Under “Zeitbelege”: the link “Uhrzeit eintragen oder Stelle mit Uhrzeit markieren” and, once followed, a short
@@ -72,11 +77,11 @@ interface SpokenTimeEntryFormProps {
  * from the playhead at the moment the time is entered. Esc in the form gives the entry up, like “Abbrechen”.
  */
 function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenTimeEntryFormProps) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const showErrorToast = useErrorToast();
   const [plainTimeString, setPlainTimeString] = useState("");
   const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
-  const observedTimePrecisionOptions = useObservedTimePrecisionOptions();
+  const observedTimePrecisionOptions = getPrecisionChoices(OBSERVED_TIME_PRECISION_UNCERTAINTY_MS, i18n);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => form.current?.querySelector("input")?.focus(), []);
   const isReady = isCompletePlainTimeString(plainTimeString) && !sessionChangeMutation.isPending;
@@ -162,7 +167,9 @@ function SpokenTimeEntryButtons({ isReady, onClose }: { isReady: boolean; onClos
 function EvidencePointSentence({ source }: { source: SourceView }) {
   const atMediaMs = usePlayback((state) => {
     const mediaMs = findMediaMsAtPlayhead(source, state.positionPlainDateTimeMs);
-    return mediaMs === null ? null : Math.round(mediaMs / SENTENCE_UPDATE_INTERVAL_MS) * SENTENCE_UPDATE_INTERVAL_MS;
+    return mediaMs === null
+      ? null
+      : Math.round(mediaMs / SENTENCE_UPDATE_INTERVAL_DURATION_MS) * SENTENCE_UPDATE_INTERVAL_DURATION_MS;
   });
   const { i18n } = useLingui();
   const positionInRecording = formatDurationWithUnit(atMediaMs ?? 0, i18n);

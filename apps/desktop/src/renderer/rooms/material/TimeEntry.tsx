@@ -8,14 +8,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
 import { contextKey } from "@feldspur/core/resolve";
 import {
-  PRECISION_MS,
+  PRECISION_UNCERTAINTY_MS,
   type Precision,
   type SessionView,
   type SourceView,
   type TimeOrigin,
 } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
-import { formatDate, formatDurationShort } from "../../i18n/index.ts";
+import { formatDate, formatPrecisionChoice, formatUncertainty } from "../../i18n/index.ts";
 import {
   Button,
   PlainTimeInput,
@@ -220,16 +220,10 @@ function OriginAndPrecisionChoices(props: {
           label={precisionQuestion}
           value={props.precision}
           onChange={props.onPrecisionChange}
-          options={PRECISIONS.map((precision) => {
-            const toleranceText = formatDurationShort(PRECISION_MS[precision], i18n.locale);
-            return {
-              value: precision,
-              label: t({
-                comment: "Entering a time by hand: how precise the time is; {toleranceText}: a length such as “5 Min.”",
-                message: `auf ${toleranceText}`,
-              }),
-            };
-          })}
+          options={PRECISIONS.map((precision) => ({
+            value: precision,
+            label: formatPrecisionChoice(PRECISION_UNCERTAINTY_MS[precision], i18n),
+          }))}
         />
       </FieldGroup>
     </>
@@ -240,18 +234,18 @@ function OriginAndPrecisionChoices(props: {
 function EntryOutcomeNote(props: { source: SourceView; plainTimeString: string; precision: Precision }) {
   const { i18n } = useLingui();
   const { plainTimeString } = props;
-  const toleranceText = formatDurationShort(PRECISION_MS[props.precision], i18n.locale);
+  const uncertainty = formatUncertainty(PRECISION_UNCERTAINTY_MS[props.precision], i18n);
   return (
     <Note>
       {props.source.kind === "photo" ? (
-        <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {toleranceText}: e.g. “5 Min.”">
-          Das Foto liegt dann bei <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {toleranceText}
+        <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
+          Das Foto liegt dann bei <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {uncertainty}
           “. So steht es auch im Begleitprotokoll.
         </Trans>
       ) : (
-        <Trans comment="Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {toleranceText}: e.g. “5 Min.”">
-          Die Datei beginnt dann um <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ±{" "}
-          {toleranceText}“. So steht es auch im Begleitprotokoll.
+        <Trans comment="Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
+          Die Datei beginnt dann um <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {uncertainty}
+          “. So steht es auch im Begleitprotokoll.
         </Trans>
       )}
     </Note>

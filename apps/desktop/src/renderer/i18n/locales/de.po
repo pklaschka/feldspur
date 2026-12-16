@@ -519,11 +519,6 @@ msgstr "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zei
 msgid "{personLabel} entfernen"
 msgstr "{personLabel} entfernen"
 
-#. How exactly the two points of an anchor meet, below a minute; {precisionSeconds}: seconds like 0,1
-#: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-msgid "{precisionSeconds} s"
-msgstr "{precisionSeconds} s"
-
 #. Toast after the audio tracks were compared; {proposalCount}: suggestions that wait in the table
 #: apps/desktop/src/renderer/rooms/timeline/useAnalysis.ts
 msgid "{proposalCount, plural, =0 {Tonspuren verglichen: kein Vorschlag.} one {Tonspuren verglichen: # Vorschlag.} other {Tonspuren verglichen: # Vorschläge.}}"
@@ -712,6 +707,11 @@ msgstr "{totalCount, plural, one {{missingCount} von # Originaldatei} other {{mi
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "{typedTag} hinzugefügt"
 msgstr "{typedTag} hinzugefügt"
+
+#. A ± uncertainty below a minute with its unit; {uncertaintySeconds}: seconds like 0,1 or 30
+#: apps/desktop/src/renderer/i18n/uncertainty.ts
+msgid "{uncertaintySeconds} s"
+msgstr "{uncertaintySeconds} s"
 
 #. Field calendar, badge of a session: how many device clocks are not synced yet
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
@@ -1252,27 +1252,10 @@ msgstr "Arbeitsbereich ausklappen"
 msgid "Arbeitsbereich einklappen"
 msgstr "Arbeitsbereich einklappen"
 
-#. Choice where a time read or heard is typed (“Anker setzen”, sidebar of a file): how exactly it is known; {toleranceText}: a length such as “1 Min.”
-#. Entering a time by hand: how precise the time is; {toleranceText}: a length such as “5 Min.”
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-#: apps/desktop/src/renderer/rooms/timeline/useObservedTimePrecisionOptions.ts
-msgid "auf {toleranceText}"
-msgstr "auf {toleranceText}"
-
-#. Choice in “Anker setzen”: how exactly the two points show the same moment
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
-msgid "auf 1 s"
-msgstr "auf 1 s"
-
-#. Choice in “Anker setzen”: how exactly the two points show the same moment
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
-msgid "auf 30 s"
-msgstr "auf 30 s"
-
-#. Choice in “Anker setzen”: how exactly the two points show the same moment
-#: apps/desktop/src/renderer/rooms/timeline/AnchorFlow.tsx
-msgid "auf 5 s"
-msgstr "auf 5 s"
+#. A choice of how exactly a time is known (“Wie genau?”); {uncertainty}: a length with its unit, like “1 s” or “5 Min.”
+#: apps/desktop/src/renderer/i18n/uncertainty.ts
+msgid "auf {uncertainty}"
+msgstr "auf {uncertainty}"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Auf der Seite stehen datierte Einträge."
@@ -1598,10 +1581,10 @@ msgstr "das Ergebnis abspielen, bevor es ausgegeben wird"
 msgid "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
 msgstr "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
 
-#. Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {toleranceText}: e.g. “5 Min.”
+#. Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-msgid "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {toleranceText}“. So steht es auch im Begleitprotokoll."
-msgstr "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {toleranceText}“. So steht es auch im Begleitprotokoll."
+msgid "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
+msgstr "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
 
 #. In “Anker setzen” above the time the device's clock showed when a photo was taken
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
@@ -1906,10 +1889,10 @@ msgstr "Die automatische Sicherung ist fehlgeschlagen."
 msgid "Die Bilder gehören zu verschiedenen Einsätzen."
 msgstr "Die Bilder gehören zu verschiedenen Einsätzen."
 
-#. Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {toleranceText}: e.g. “5 Min.”
+#. Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
-msgid "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {toleranceText}“. So steht es auch im Begleitprotokoll."
-msgstr "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {toleranceText}“. So steht es auch im Begleitprotokoll."
+msgid "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
+msgstr "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
 
 #. {backupFailureReason}: finished sentence or system message, not translated; keep unchanged
 #: apps/desktop/src/renderer/errors/texts/core.ts
@@ -3083,10 +3066,10 @@ msgstr "Gib dem neuen Gerät einen Namen."
 msgid "Gib ihn noch einmal aus, damit der Projektordner seinen jetzigen Stand enthält."
 msgstr "Gib ihn noch einmal aus, damit der Projektordner seinen jetzigen Stand enthält."
 
-#. Badge at the end of a line of time evidence: the file's place rests on this one; {toleranceText}: how exact, like “1 Sek.”
+#. Badge at the end of a line of time evidence: the file's place rests on this one; {uncertainty}: how exact, like “1 s”
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
-msgid "gilt ± {toleranceText}"
-msgstr "gilt ± {toleranceText}"
+msgid "gilt ± {uncertainty}"
+msgstr "gilt ± {uncertainty}"
 
 #. Under the volume setting “von Hand”
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
@@ -3542,10 +3525,10 @@ msgstr "Lage ist zu prüfen"
 msgid "Lage unsicher"
 msgstr "Lage unsicher"
 
-#. Badge in the sidebar of a file on the time axis: Feldspur only assumes its place; {toleranceText}: like “5 Min.”
+#. Badge in the sidebar of a file on the time axis: Feldspur only assumes its place; {uncertainty}: like “5 Min.”
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
-msgid "Lage unsicher · ± {toleranceText}"
-msgstr "Lage unsicher · ± {toleranceText}"
+msgid "Lage unsicher · ± {uncertainty}"
+msgstr "Lage unsicher · ± {uncertainty}"
 
 #. Tooltip and name of the small mark on the lower waveform of fine alignment that shows where the waveform lay before
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
@@ -4576,10 +4559,10 @@ msgstr "SHA-256"
 msgid "sicher"
 msgstr "sicher"
 
-#. Badge in the sidebar of a file on the time axis: its place is certain; {toleranceText}: like “1 Sek.”
+#. Badge in the sidebar of a file on the time axis: its place is certain; {uncertainty}: like “1 s”
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
-msgid "sicher · ± {toleranceText}"
-msgstr "sicher · ± {toleranceText}"
+msgid "sicher · ± {uncertainty}"
+msgstr "sicher · ± {uncertainty}"
 
 #. Title of the system's open dialog for a backup file that opens as a copy
 #: apps/desktop/src/renderer/shell/nativeTexts.ts

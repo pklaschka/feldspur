@@ -3,7 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
-import { formatDurationShort } from "../../i18n/index.ts";
+import { formatUncertainty } from "../../i18n/index.ts";
 import { Badge } from "../../ui/index.ts";
 import { findBasisFile } from "./fileInspector.ts";
 import styles from "./FilePlacement.module.css";
@@ -38,7 +38,7 @@ const PLACEMENT_REASON_TEXT = {
 
 /**
  * “Lage” in the sidebar of a file: from when to when it lies on the time axis (a photo: when), how sure that is
- * with its tolerance (as the main process rates the place, `SourceView.status`), and in one sentence why it lies
+ * with its ± uncertainty (as the main process rates the place, `SourceView.status`), and in one sentence why it lies
  * there. A file without a time says so; a context file says that it belongs to the whole day instead.
  *
  * @param props.sources The session's files, to name the one this file hangs on.
@@ -66,13 +66,13 @@ export function FilePlacement({ source, sources }: { source: SourceView; sources
   const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs);
   const hasLength = source.endPlainDateTimeMs !== null && source.endPlainDateTimeMs > source.startPlainDateTimeMs;
   const endPlainTimeString = hasLength ? toPlainTimeString(source.endPlainDateTimeMs!) : null;
-  const toleranceText = source.uncertaintyMs === null ? null : formatDurationShort(source.uncertaintyMs, i18n.locale);
+  const uncertainty = source.uncertaintyMs === null ? null : formatUncertainty(source.uncertaintyMs, i18n);
   const basisFileLabel = findBasisFile(source, sources)?.label ?? "";
   return (
     <div className={styles.filePlacement}>
       <p className={styles.times}>
         <strong>{endPlainTimeString ? `${startPlainTimeString} – ${endPlainTimeString}` : startPlainTimeString}</strong>
-        <CertaintyBadge isCertain={source.status === "ok"} toleranceText={toleranceText} />
+        <CertaintyBadge isCertain={source.status === "ok"} uncertainty={uncertainty} />
       </p>
       {source.basisKind && (
         <p className={styles.reason}>{i18n._(PLACEMENT_REASON_TEXT[source.basisKind](basisFileLabel))}</p>
@@ -81,16 +81,16 @@ export function FilePlacement({ source, sources }: { source: SourceView; sources
   );
 }
 
-/** “sicher · ± 1 Sek.” or “Lage unsicher · ± 5 Min.”; without the tolerance when the view names none. */
-function CertaintyBadge({ isCertain, toleranceText }: { isCertain: boolean; toleranceText: string | null }) {
+/** “sicher · ± 1 s” or “Lage unsicher · ± 5 Min.”; without the uncertainty when the view names none. */
+function CertaintyBadge({ isCertain, uncertainty }: { isCertain: boolean; uncertainty: string | null }) {
   if (isCertain) {
     return (
       <Badge tone="good">
-        {toleranceText === null ? (
+        {uncertainty === null ? (
           <Trans comment="Badge in the sidebar of a file on the time axis: its place is certain">sicher</Trans>
         ) : (
-          <Trans comment="Badge in the sidebar of a file on the time axis: its place is certain; {toleranceText}: like “1 Sek.”">
-            sicher · ± {toleranceText}
+          <Trans comment="Badge in the sidebar of a file on the time axis: its place is certain; {uncertainty}: like “1 s”">
+            sicher · ± {uncertainty}
           </Trans>
         )}
       </Badge>
@@ -98,13 +98,13 @@ function CertaintyBadge({ isCertain, toleranceText }: { isCertain: boolean; tole
   }
   return (
     <Badge tone="warn">
-      {toleranceText === null ? (
+      {uncertainty === null ? (
         <Trans comment="Badge in the sidebar of a file on the time axis: Feldspur only assumes its place">
           Lage unsicher
         </Trans>
       ) : (
-        <Trans comment="Badge in the sidebar of a file on the time axis: Feldspur only assumes its place; {toleranceText}: like “5 Min.”">
-          Lage unsicher · ± {toleranceText}
+        <Trans comment="Badge in the sidebar of a file on the time axis: Feldspur only assumes its place; {uncertainty}: like “5 Min.”">
+          Lage unsicher · ± {uncertainty}
         </Trans>
       )}
     </Badge>

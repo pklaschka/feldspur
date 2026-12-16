@@ -4,6 +4,7 @@
  * So several devices play together as the axis lays them, which is how one hears whether the clocks fit.
  */
 import type { AppliedVolume } from "@feldspur/core/volume";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api.ts";
 import { getAppliedVolumeOfSource } from "../../platform/index.ts";
 import { isRecording } from "./anchorPoints.ts";
@@ -90,7 +91,7 @@ export function syncSounds<PlayerSound extends Sound>(
     sounds.delete(sourceId);
   }
   for (const recording of recordingsAtPosition) {
-    const mediaSeconds = (positionPlainDateTimeMs - recording.startPlainDateTimeMs) / 1000;
+    const mediaSeconds = (positionPlainDateTimeMs - recording.startPlainDateTimeMs) / SECOND_DURATION_MS;
     const sound = sounds.get(recording.sourceId);
     if (!sound) {
       const newSound = createSound(recording);
