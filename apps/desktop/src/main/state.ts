@@ -5,18 +5,27 @@
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { app, type BrowserWindow } from "electron";
-import { getBackupDir, checkProjectFile, getBackups, ProjectStore } from "@feldspur/core";
-import type { ProjectInfo } from "../shared/api.ts";
+import { checkProjectFile, ProjectStore, type ProjectFileProblem } from "@feldspur/core";
+import { IPC, type ProjectInfo } from "../shared/api.ts";
 import { abortExport, exportRunning } from "./export.ts";
 import { refreshLastPlace, rememberProject } from "./recent.ts";
 import { AutoBackup } from "./backup.ts";
-import { busy, defineErrors, type ErrorsOf, outside, state } from "@feldspur/core/errors";
+import {
+  busy,
+  defineErrors,
+  type ErrorsOf,
+  outside,
+  state,
+  toFeldspurError,
+  toWire,
+  type WireError,
+} from "@feldspur/core/errors";
 
 const E = defineErrors("main/state", {
   noProject: state(),
   projectSwitched: state(),
   openDuringExport: busy(),
-  cannotOpen: outside<{ file: string; problem: string }>(),
+  cannotOpen: outside<{ file: string; problem: ProjectFileProblem; detail: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type StateErrors = ErrorsOf<typeof E>;
@@ -40,6 +49,26 @@ export const getLastFailedPath = (): string | null => failedPath;
 
 /** The main window; null before it is created (project file as an argument at startup). */
 export const getMainWindow = (): BrowserWindow | null => window;
+
+/** An error on opening a project from outside the UI that the UI has not shown yet. */
+let openErrorFromOutside: WireError | null = null;
+
+/**
+ * Hands an error on opening a project from outside the UI (double click, “Open with”, the Dock) to the UI, which
+ * words and shows it: kept until the UI takes it (`takeOpenErrorFromOutside`), and the window is told, in case its UI
+ * is already listening. The UI asks once more when it starts, for an error from before the window was there.
+ */
+export function reportOpenErrorFromOutside(error: unknown): void {
+  openErrorFromOutside = toWire(toFeldspurError(error, "main/state"));
+  window?.webContents.send(IPC.openFailedFromOutside);
+}
+
+/** The error on opening from outside that the UI has not shown yet, or null; taking it clears it. */
+export function takeOpenErrorFromOutside(): WireError | null {
+  const error = openErrorFromOutside;
+  openErrorFromOutside = null;
+  return error;
+}
 
 /** The main window as parent for dialogs. */
 export const getParentWindow = (): BrowserWindow => window!;
@@ -120,10 +149,9 @@ export function openStore(path: string, create: boolean, fresh = create): Projec
     const projectFileCheck = checkProjectFile(path, options);
     if (!projectFileCheck.ok) {
       failedPath = path;
-      const hint = getBackups(path).length
-        ? ` Sicherungen dieses Projekts liegen im Ordner „${basename(getBackupDir(path))}“ daneben; mit „Sicherung als Kopie öffnen…“ lässt sich eine davon öffnen.`
-        : "";
-      throw E.cannotOpen({ file: basename(path), problem: `${projectFileCheck.problem}${hint}` });
+      // The way to a backup is offered where the error shows (“Sicherung als Kopie öffnen…”), not in its text.
+      const { problem, detail } = projectFileCheck;
+      throw E.cannotOpen({ file: basename(path), problem, detail });
     }
   }
   // First open the new project, then close the old one: if opening fails (for instance because no backup can be made

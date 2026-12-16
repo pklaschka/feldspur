@@ -20,6 +20,8 @@ const REPLIES: Partial<Platform> = {
   getFileCheckRun: async () => null,
   setMenu: async () => {},
   onMenuCommand: () => () => {},
+  takeOpenErrorFromOutside: async () => null,
+  setNativeTexts: async () => {},
   getSession: async () => VIEW,
   envelopes: async () => ENVELOPES,
   projectOverview: async () => OVERVIEW,

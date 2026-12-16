@@ -1,6 +1,7 @@
 /**
  * Keeps the application menu (menu bar) in step with the UI: sends it to the main process in the UI language, again
- * whenever a command starts or stops applying, and runs the command chosen there. Mounted once at the root, so the menu
+ * whenever a command starts or stops applying, and runs the command chosen there. Sends the texts of the system's
+ * own windows (file dialogs and more) along, again when the language changes. Mounted once at the root, so the menu
  * is there on the start page too.
  */
 import { useLingui } from "@lingui/react";
@@ -9,11 +10,13 @@ import { getCurrentPlatform, runCommand, useActiveIds } from "../commands/index.
 import { usePlatform } from "../platform/index.ts";
 import { ALL_COMMANDS } from "./commands.ts";
 import { getAppMenus, getMenuAction } from "./menu.ts";
+import { getNativeTexts } from "./nativeTexts.ts";
 
 /**
  * Keeps the application menu of the operating system (the menu bar) in step with the UI. It sends the menu to the
  * main process in the language of the UI, again whenever a command starts or stops applying, and runs the command
- * that was chosen in the menu. Draws nothing: the menu belongs to the system. Mount it exactly once at the root, so
+ * that was chosen in the menu. It also sends the texts of the system's own windows (file dialogs, the question before
+ * closing during an export, the about panel), again when the language changes. Draws nothing: the menu belongs to the system. Mount it exactly once at the root, so
  * the menu is there on the start page too.
  */
 export function NativeMenu() {
@@ -25,6 +28,9 @@ export function NativeMenu() {
   useEffect(() => {
     void platform.setMenu(getAppMenus(i18n, getCurrentPlatform(), new Set(active.split("|"))));
   }, [platform, i18n, locale, active]);
+  useEffect(() => {
+    void platform.setNativeTexts(getNativeTexts(i18n));
+  }, [platform, i18n, locale]);
   useEffect(
     () =>
       platform.onMenuCommand((id) => {

@@ -63,6 +63,41 @@ describe("start page", () => {
     expect(getRows()[0]?.textContent).toBe(`Zoo~/Forschung${sentence}21.09.2026`);
   });
 
+  it("says why a project opened from outside did not open, on start and when the main process tells", async () => {
+    // Given: an error kept from before the window was there, and one that comes later
+    const createOpenError = (file: string) => ({
+      code: "main/state.cannotOpen",
+      origin: "main/state",
+      kind: "outside" as const,
+      params: { file, problem: "notFeldspur", detail: "" },
+      message: "main/state.cannotOpen",
+    });
+    let tellOpenFailed = () => {};
+    const takeOpenErrorFromOutside = vi
+      .fn()
+      .mockResolvedValueOnce(createOpenError("Alt.feldspur"))
+      .mockResolvedValueOnce(createOpenError("Neu.feldspur"));
+    // When
+    await openApp("/", null, {
+      takeOpenErrorFromOutside,
+      onOpenFailedFromOutside: (callback) => {
+        tellOpenFailed = callback;
+        return () => {};
+      },
+    });
+    await act(async () => {
+      tellOpenFailed();
+      await settle();
+    });
+    // Then
+    expect(getToasts()).toEqual([
+      expect.stringContaining(
+        "„Alt.feldspur“ lässt sich nicht öffnen. Das ist eine SQLite-Datei, aber kein Feldspur-Projekt.",
+      ),
+      expect.stringContaining("„Neu.feldspur“ lässt sich nicht öffnen."),
+    ]);
+  });
+
   it("says what a project is while none has been opened yet", async () => {
     await openApp("/", null);
     expect(document.querySelector("main h2")?.textContent).toBe("Noch kein Projekt geöffnet.");

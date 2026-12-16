@@ -3,7 +3,9 @@
  * Texts for the errors from the main process (`apps/desktop/src/main`) and the shared files. Structure and rules:
  * `../texts.ts`, `../README.md`. The order follows the modules.
  */
+import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
+import type { ProjectFileProblem } from "@feldspur/core";
 import type { MainErrors } from "../../../shared/error-codes.ts";
 import { getMismatchText } from "../mismatch.ts";
 import type { ErrorTexts } from "../types.ts";
@@ -12,6 +14,23 @@ const DIARY_TIME = { title: msg`Tagebuchseiten bekommen ihre Zeit über die Rand
 const PAGE_NUMBER = { title: msg`Seitenzahl bitte als ganze Zahl ab 0.` };
 const LOOKBACK = { title: msg`Bezugszeitraum bitte zwischen 0 und 1440 Minuten.` };
 const NOT_DIARY_PAGE = { title: msg`Das ist keine Tagebuchseite.` };
+/** Why a file cannot be opened as a project, per kind of problem the main process found (`checkProjectFile`). */
+const PROJECT_FILE_PROBLEM_TEXT = {
+  // lingui-set comment="Why a project file or backup cannot be opened; follows “… lässt sich nicht öffnen.”"
+  notAFile: msg`Das ist keine Datei.`,
+  notFound: msg`Die Datei wurde nicht gefunden.`,
+  empty: msg`Die Datei ist leer (0 Byte). Vermutlich wurde sie nie fertig geschrieben.`,
+  unreadable: msg`Die Datei lässt sich nicht lesen. Vielleicht fehlen die Rechte, oder das Laufwerk ist nicht mehr da.`,
+  notSqlite: msg`Das ist keine Feldspur-Projektdatei, oder ihr Anfang ist beschädigt.`,
+  truncated: msg`Die Datei ist unvollständig. Vermutlich wurde eine Kopie oder Übertragung abgebrochen.`,
+  damaged: msg`Die Projektdatei ist beschädigt.`,
+  newerVersion: msg`Die Projektdatei stammt aus einer neueren Feldspur-Version.`,
+  notFeldspur: msg`Das ist eine SQLite-Datei, aber kein Feldspur-Projekt.`,
+  locked: msg`Die Projektdatei ist gerade von einem anderen Programm gesperrt.`,
+  cannotOpen: msg`SQLite kann die Projektdatei nicht öffnen.`,
+  // lingui-reset
+} as const satisfies Record<ProjectFileProblem, MessageDescriptor>;
+
 const OPEN_DURING_EXPORT = { title: msg`Während einer Ausgabe lässt sich kein anderes Projekt öffnen.` };
 const formatTimeZoneUnknown = ({ given }: { given: string }) => ({
   title: msg({ comment: "{given}: what was typed", message: `Unbekannte Zeitzone „${given}“.` }),
@@ -142,10 +161,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
 
   "main/ipc/backups.backupUnreadable": ({ problem }) => ({
     title: msg`Diese Sicherung lässt sich nicht öffnen.`,
-    hint: msg({
-      comment: "{problem}: finished sentence from the main process, so far German only; keep unchanged",
-      message: `${problem}`,
-    }),
+    hint: PROJECT_FILE_PROBLEM_TEXT[problem],
   }),
   "main/ipc/backups.copyWouldReplaceProject": {
     title: msg`Die Kopie darf nicht das offene Projekt ersetzen.`,
@@ -239,6 +255,10 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,
     hint: msg`Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
   },
+  "main/project-export.sessionChangedDuringExport": {
+    title: msg`Seit der Ausgabe hat sich der Einsatz geändert.`,
+    hint: msg`Gib ihn noch einmal aus, damit der Projektordner seinen jetzigen Stand enthält.`,
+  },
 
   "main/researchers.nameMissing": { title: msg`Eine Person braucht einen Namen.` },
   "main/researchers.orcidInvalid": ({ given }) => ({
@@ -309,10 +329,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/state.openDuringExport": OPEN_DURING_EXPORT,
   "main/state.cannotOpen": ({ file, problem }) => ({
     title: msg({ comment: "{file}: name of the file", message: `„${file}“ lässt sich nicht öffnen.` }),
-    hint: msg({
-      comment: "{problem}: finished sentence from the main process, so far German only; keep unchanged",
-      message: `${problem}`,
-    }),
+    hint: PROJECT_FILE_PROBLEM_TEXT[problem],
   }),
 
   "main/transcript.notAv": ({ label }) => ({

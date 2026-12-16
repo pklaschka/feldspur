@@ -1,0 +1,66 @@
+/**
+ * Texts the main process shows in the operating system's own windows: titles, buttons and filters of file dialogs,
+ * the question before closing during an export, the about panel. The main process has no catalog of its own; the UI
+ * words every key in its language and sends them (`setNativeTexts`, `renderer/shell/nativeTexts.ts`), as it does for
+ * the menu. Each entry says where the text appears.
+ */
+export const NATIVE_TEXT_KEYS = {
+  /** File filter for project files. */
+  projectFiles: "filter",
+  /** Save dialog of “Neues Projekt…”. */
+  newProject: "dialog title",
+  /** Open dialog of “Projekt öffnen…”. */
+  openProject: "dialog title",
+  /** Save dialog of “Änderungsprotokoll speichern”. */
+  saveChangeLog: "dialog title",
+  /** Save dialog of the field calendar as SVG. */
+  saveFieldCalendar: "dialog title",
+  /** File filter for SVG pictures. */
+  svgFiles: "filter",
+  /** Save dialog of “Sicherung erstellen…”. */
+  createBackup: "dialog title",
+  /** Open dialog for a backup file that is not in the list. */
+  openBackupCopy: "dialog title",
+  /** Save dialog for the copy of a backup. */
+  saveBackupCopy: "dialog title",
+  /** Folder dialog for the export of a session. */
+  chooseExportFolder: "dialog title",
+  /** Folder dialog for the project folder of an export with originals and project file. */
+  chooseProjectFolder: "dialog title",
+  /** Button of both export folder dialogs. */
+  exportHere: "button",
+  /** Folder dialog that checks an export folder. */
+  checkExportFolder: "dialog title",
+  /** Button of that dialog. */
+  checkThisFolder: "button",
+  /** Folder dialog that searches originals. */
+  chooseOriginalsFolder: "dialog title",
+  /** Button of that dialog. */
+  searchHere: "button",
+  /** Open dialog for the file of one original; `{label}` and `{fileName}` are filled in by the main process. */
+  chooseOriginalFile: "dialog title",
+  /** Open dialog for collecting single files. */
+  collectFiles: "dialog title",
+  /** Open dialog for collecting whole folders. */
+  collectFolders: "dialog title",
+  /** Open dialog that imports a transcript. */
+  importTranscript: "dialog title",
+  /** File filter for transcripts. */
+  transcriptFiles: "filter",
+  /** Question before closing while an export runs. */
+  exportRunningMessage: "message box",
+  /** What closing then does. */
+  exportRunningDetail: "message box",
+  /** Button that keeps the export running. */
+  keepExporting: "button",
+  /** Button that cancels the export and closes. */
+  cancelAndClose: "button",
+  /** Licence line of the about panel. */
+  aboutLicense: "about panel",
+} as const satisfies Record<string, string>;
+
+/** A text shown in a window of the operating system: a key of `NATIVE_TEXT_KEYS`. */
+export type NativeTextKey = keyof typeof NATIVE_TEXT_KEYS;
+
+/** All those texts in the UI's language, as the UI sends them. */
+export type NativeTexts = Record<NativeTextKey, string>;

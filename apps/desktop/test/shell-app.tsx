@@ -26,6 +26,8 @@ const REPLIES: Partial<Platform> = {
   getSession: async (sessionId) => createSessionView(sessionId),
   setMenu: async () => {},
   onMenuCommand: () => () => {},
+  takeOpenErrorFromOutside: async () => null,
+  setNativeTexts: async () => {},
 };
 
 /**

@@ -6,6 +6,7 @@
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
+import type { NativeTexts } from "../native-texts.ts";
 import type { DatasetInfo, Peaks, StampMeaning, VolumeSetting } from "@feldspur/core";
 import type { CalendarDay, ExportStatus, FolderCheck, MontageFormat } from "@feldspur/media";
 import type {
@@ -83,6 +84,11 @@ export interface ProjectApi {
    * where the project opens next time). Returns the recent list with it.
    */
   rememberPlace(place: PlaceInProject): Promise<RecentProject[]>;
+  /**
+   * The error on opening a project from outside the UI (double click, “Open with”, the Dock) that the UI has not shown
+   * yet, or null. Taking it clears it.
+   */
+  takeOpenErrorFromOutside(): Promise<WireError | null>;
   /** Backups of the open project; null without a project. */
   /** The researchers of the project with the devices they carried, in the order they were added. */
   researchers(): Promise<ResearcherView[]>;
@@ -131,9 +137,13 @@ export interface ProjectApi {
    * Sets the application menu (the menu bar of the window, on the Mac of the screen). The UI builds it from its
    * commands in its language and sends it again whenever a command starts or stops applying.
    */
+  /** The texts of the operating system's own windows (file dialogs and more) in the UI's language. */
+  setNativeTexts(texts: NativeTexts): Promise<void>;
   setMenu(menus: AppMenu[]): Promise<void>;
   /** A command was chosen in the application menu; `id` as sent with `setMenu`. Returns the unsubscribe function. */
   onMenuCommand(callback: (id: string) => void): () => void;
+  /** Says that opening a project from outside the UI failed; the error itself comes from `takeOpenErrorFromOutside`. */
+  onOpenFailedFromOutside(callback: () => void): () => void;
   /** Takes back or restores typing in the focused text field, as the field's own undo does. */
   editText(action: TextEdit): Promise<void>;
   /** The currently open project, null without one; this is how the UI finds its state on load. */

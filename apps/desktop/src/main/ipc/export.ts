@@ -9,6 +9,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { dialog, shell } from "electron";
+import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { IPC, type ExportRequest, type ProjectExportRequest } from "../../shared/api.ts";
 import {
@@ -85,8 +86,8 @@ export function registerExportIpc(): void {
     if (!parent && options.reuseDir) parent = lastParent;
     if (!parent) {
       const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-        title: "Wohin ausgeben?",
-        buttonLabel: "Hier ausgeben",
+        title: getNativeText("chooseExportFolder"),
+        buttonLabel: getNativeText("exportHere"),
         defaultPath: lastParent,
         properties: ["openDirectory", "createDirectory"],
       });
@@ -104,8 +105,8 @@ export function registerExportIpc(): void {
     let dir = typeof options.dir === "string" && options.dir ? options.dir : undefined;
     if (!dir) {
       const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-        title: "Wohin soll der Projektordner?",
-        buttonLabel: "Hier ausgeben",
+        title: getNativeText("chooseProjectFolder"),
+        buttonLabel: getNativeText("exportHere"),
         defaultPath: findFolderContainingLastProjectFolder(store),
         properties: ["openDirectory", "createDirectory"],
       });
@@ -131,8 +132,8 @@ export function registerExportIpc(): void {
   let folderCheck: AbortController | null = null;
   handle(IPC.checkFolder, async (event, dir?: string) => {
     const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: "Ausgabeordner prüfen",
-      buttonLabel: "Diesen Ordner prüfen",
+      title: getNativeText("checkExportFolder"),
+      buttonLabel: getNativeText("checkThisFolder"),
       defaultPath: typeof dir === "string" && existsSync(dir) ? dir : undefined,
       properties: ["openDirectory"],
     });
@@ -173,8 +174,8 @@ export function registerExportIpc(): void {
   handle(IPC.searchOriginals, async (_event, sessionId: string) => {
     const store = requireStore();
     const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: "Ordner mit den Originalen wählen",
-      buttonLabel: "Hier suchen",
+      title: getNativeText("chooseOriginalsFolder"),
+      buttonLabel: getNativeText("searchHere"),
       properties: ["openDirectory"],
     });
     const dir = dialogResult.filePaths[0];
@@ -195,7 +196,7 @@ export function registerExportIpc(): void {
     const store = requireStore();
     const source = store.getSource(sourceId);
     const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: `Originaldatei für ${source.label} (${source.fileName}) wählen`,
+      title: getNativeText("chooseOriginalFile", { label: source.label, fileName: source.fileName }),
       defaultPath: existsSync(dirname(source.originalPath)) ? dirname(source.originalPath) : undefined,
       properties: ["openFile"],
     });

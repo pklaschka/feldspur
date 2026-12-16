@@ -46,6 +46,7 @@ import { defineErrors, type ErrorsOf, state, toFeldspurError, toWire } from "@fe
 const E = defineErrors("main/project-export", {
   foreignReadme: state<{ dir: string; name: string }>(),
   projectFileInFolder: state(),
+  sessionChangedDuringExport: state(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProjectExportErrors = ErrorsOf<typeof E>;
@@ -86,14 +87,6 @@ export function findFolderContainingLastProjectFolder(store: ProjectStore): stri
     if (project && hasProjectReadme(project) && existsSync(dirname(project))) return dirname(project);
   }
   return undefined;
-}
-
-/** What the originals check found, in one sentence for the list. */
-function formatOriginalsCheckSummary(blocking: number, warnings: number): string {
-  const countWithNoun = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
-  if (blocking)
-    return `${countWithNoun(blocking, "Original fehlt", "Originale fehlen")} oder ${blocking === 1 ? "ist" : "sind"} nicht lesbar.`;
-  return `${countWithNoun(warnings, "Original ist", "Originale sind")} verändert oder ${warnings === 1 ? "fehlt" : "fehlen"}.`;
 }
 
 /**
@@ -171,10 +164,10 @@ export async function runProjectExport(
         else if ("originals" in runResult) {
           row.outcome = "held";
           row.blocking = runResult.originals.blocking.length > 0;
-          row.detail = formatOriginalsCheckSummary(
-            runResult.originals.blocking.length,
-            runResult.originals.warnings.length,
-          );
+          row.originalsCheckCounts = {
+            blockingCount: runResult.originals.blocking.length,
+            warningCount: runResult.originals.warnings.length,
+          };
         } else {
           row.outcome = "written";
           row.folder = basename(runResult.dir);
@@ -197,7 +190,7 @@ export async function runProjectExport(
         unfinishedCount++;
         if (row.outcome === "written" || row.outcome === "unchanged") {
           row.outcome = "failed";
-          row.detail = "Seit der Ausgabe hat sich der Einsatz geändert.";
+          row.error = toWire(E.sessionChangedDuringExport());
         }
         continue;
       }

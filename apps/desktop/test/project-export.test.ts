@@ -175,7 +175,10 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const held = await runProjectExport(store, wc, ids, out, OPTS);
     // Then: the check of the originals stops at this session, and the old LIESMICH is gone
     expect(getOutcomes(held)).toEqual(["unchanged", "held"]);
-    expect(held.sessions[1]).toMatchObject({ blocking: false, detail: "1 Original ist verändert oder fehlt." });
+    expect(held.sessions[1]).toMatchObject({
+      blocking: false,
+      originalsCheckCounts: { blockingCount: 0, warningCount: 1 },
+    });
     expect(held.complete).toBe(false);
     expect(existsSync(join(out, "LIESMICH.html"))).toBe(false);
     // When: the finding for this session is deliberately overridden

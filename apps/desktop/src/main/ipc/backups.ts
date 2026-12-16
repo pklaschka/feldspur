@@ -6,7 +6,14 @@
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { dialog, shell } from "electron";
-import { checkProjectFile, copyProjectFile, getBackupDir, getBackups, getNextBackupPath } from "@feldspur/core";
+import {
+  checkProjectFile,
+  copyProjectFile,
+  getBackupDir,
+  getBackups,
+  getNextBackupPath,
+  type ProjectFileProblem,
+} from "@feldspur/core";
 import { busy, defineErrors, type ErrorsOf, input, outside } from "@feldspur/core/errors";
 import { getNowIso } from "@feldspur/core/time";
 import { IPC, type BackupCopyRequest } from "../../shared/api.ts";
@@ -21,10 +28,11 @@ import {
   requireStillOpen,
   requireStore,
 } from "../state.ts";
+import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 
 const E = defineErrors("main/ipc/backups", {
-  backupUnreadable: outside<{ problem: string }>(),
+  backupUnreadable: outside<{ problem: ProjectFileProblem; detail: string }>(),
   copyWouldReplaceProject: input(),
   copyNeedsOtherName: input(),
   copyPathTaken: input<{ path: string }>(),
@@ -34,7 +42,7 @@ const E = defineErrors("main/ipc/backups", {
 export type BackupIpcErrors = ErrorsOf<typeof E>;
 
 /** Filter of the file dialogs: project files only. */
-const PROJECT_FILES = [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }];
+const getProjectFilesFilter = () => [{ name: getNativeText("projectFiles"), extensions: ["feldspur"] }];
 
 /** A path from a save dialog, with the ending of a project file. */
 const toProjectFilePath = (path: string) => (path.endsWith(".feldspur") ? path : `${path}.feldspur`);
@@ -49,9 +57,9 @@ const getBackedUpProjectPath = () => getLastFailedPath() ?? getCurrentStore()?.p
  */
 async function askForCopyPath(suggestedPath: string): Promise<string | null> {
   const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
-    title: "Wiederhergestellte Kopie speichern unter",
+    title: getNativeText("saveBackupCopy"),
     defaultPath: suggestedPath,
-    filters: PROJECT_FILES,
+    filters: getProjectFilesFilter(),
   });
   return dialogResult.canceled || !dialogResult.filePath ? null : toProjectFilePath(dialogResult.filePath);
 }
@@ -65,10 +73,10 @@ async function askForOtherBackupCopy(): Promise<BackupCopyRequest | null> {
   const near = getBackedUpProjectPath();
   const dir = near ? getBackupDir(near) : undefined;
   const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-    title: "Sicherung als Kopie öffnen",
+    title: getNativeText("openBackupCopy"),
     defaultPath: dir && existsSync(dir) ? dir : (near ?? undefined),
     properties: ["openFile"],
-    filters: PROJECT_FILES,
+    filters: getProjectFilesFilter(),
   });
   const backupPath = dialogResult.filePaths[0];
   if (dialogResult.canceled || !backupPath) return null;
@@ -85,7 +93,10 @@ async function askForOtherBackupCopy(): Promise<BackupCopyRequest | null> {
 /** Throws unless the file can be opened as a Feldspur project. */
 function requireReadableBackup(backupPath: string): void {
   const projectFileCheck = checkProjectFile(backupPath, getBindingOptions());
-  if (!projectFileCheck.ok) throw E.backupUnreadable({ problem: projectFileCheck.problem });
+  if (!projectFileCheck.ok) {
+    const { problem, detail } = projectFileCheck;
+    throw E.backupUnreadable({ problem, detail });
+  }
 }
 
 /** Copies a backup to the given place and opens the copy as the project, noting where it came from. */
@@ -118,9 +129,9 @@ export function registerBackupsIpc(): void {
     const store = requireStore();
     mkdirSync(getBackupDir(store.path), { recursive: true });
     const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
-      title: "Sicherung erstellen",
+      title: getNativeText("createBackup"),
       defaultPath: getNextBackupPath(store.path, "manual"),
-      filters: PROJECT_FILES,
+      filters: getProjectFilesFilter(),
     });
     if (dialogResult.canceled || !dialogResult.filePath) return null;
     const dest = toProjectFilePath(dialogResult.filePath);

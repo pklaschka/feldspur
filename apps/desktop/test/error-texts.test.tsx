@@ -128,14 +128,26 @@ describe("details for development", () => {
 
   it("name code, module, channel, values and the raw text", () => {
     const shown = getShownError(
-      createFailure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", problem: "" }),
+      createFailure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", problem: "empty", detail: "" }),
       i18n,
     );
     expect(shown.details).toContain("code: main/state.cannotOpen");
     expect(shown.details).toContain("origin: main/state");
     expect(shown.details).toContain("channel: session:update");
-    expect(shown.details).toContain('params: {"file":"Zoo.feldspur","problem":""}');
+    expect(shown.details).toContain('params: {"file":"Zoo.feldspur","problem":"empty","detail":""}');
     expect(shown.details).toContain("message: main/state.cannotOpen roh");
+  });
+
+  it.each`
+    problem           | hint
+    ${"truncated"}    | ${"Die Datei ist unvollständig. Vermutlich wurde eine Kopie oder Übertragung abgebrochen."}
+    ${"newerVersion"} | ${"Die Projektdatei stammt aus einer neueren Feldspur-Version."}
+  `("word the problem of a project file the main process names as $problem", ({ problem, hint }) => {
+    const shown = getShownError(
+      createFailure("main/state.cannotOpen", "outside", { file: "Zoo.feldspur", problem, detail: "100 of 200 bytes" }),
+      i18n,
+    );
+    expect([shown.title, shown.hint]).toEqual(["„Zoo.feldspur“ lässt sich nicht öffnen.", hint]);
   });
 
   it("show the whole cause chain, link by link", () => {
@@ -146,7 +158,7 @@ describe("details for development", () => {
           code: "main/state.cannotOpen",
           origin: "main/state",
           kind: "outside",
-          params: { file: "Zoo.feldspur", problem: "" },
+          params: { file: "Zoo.feldspur", problem: "empty", detail: "" },
           cause: new Error("ffmpeg exited with 1", { cause: disk }),
         }),
       ),

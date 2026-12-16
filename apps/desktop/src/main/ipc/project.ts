@@ -13,6 +13,7 @@ import { clipboard, ClipboardItem, dialog, shell } from "electron";
 import type { TouchedRow } from "@feldspur/core";
 import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
 import type { DatasetInfo } from "@feldspur/core";
+import { getNativeText, setNativeTexts } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import {
   IPC,
@@ -33,6 +34,7 @@ import { handleUndoableChange } from "./undoable.ts";
 import { forgetProject, getRecentProjects, rememberLastPlace } from "../recent.ts";
 import { cancelCitationLookup, getCitationInfo, lookupCitationDoi } from "../citation.ts";
 import { isCitationLink } from "../../shared/citation.ts";
+import type { NativeTexts } from "../../shared/native-texts.ts";
 import {
   autoBackup,
   getCurrentStore,
@@ -41,6 +43,7 @@ import {
   getProjectInfo,
   requireStore,
   requireStillOpen,
+  takeOpenErrorFromOutside,
 } from "../state.ts";
 import { defineErrors, type ErrorsOf, missing } from "@feldspur/core/errors";
 
@@ -109,7 +112,7 @@ export function registerProjectIpc(): void {
     const store = requireStore();
     const info = getProjectInfo()!;
     const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
-      title: "Änderungsprotokoll speichern",
+      title: getNativeText("saveChangeLog"),
       defaultPath: join(dirname(info.path), `${basename(info.path, ".feldspur")}_Aenderungsprotokoll.csv`),
       filters: [{ name: "CSV", extensions: ["csv"] }],
     });
@@ -121,9 +124,9 @@ export function registerProjectIpc(): void {
 
   handle(IPC.newProject, async () => {
     const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
-      title: "Neues Feldspur-Projekt",
+      title: getNativeText("newProject"),
       defaultPath: "Feldforschung.feldspur",
-      filters: [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }],
+      filters: [{ name: getNativeText("projectFiles"), extensions: ["feldspur"] }],
     });
     if (dialogResult.canceled || !dialogResult.filePath) return null;
     const path = dialogResult.filePath.endsWith(".feldspur")
@@ -134,9 +137,9 @@ export function registerProjectIpc(): void {
 
   handle(IPC.openProject, async () => {
     const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: "Feldspur-Projekt öffnen",
+      title: getNativeText("openProject"),
       properties: ["openFile"],
-      filters: [{ name: "Feldspur-Projekt", extensions: ["feldspur"] }],
+      filters: [{ name: getNativeText("projectFiles"), extensions: ["feldspur"] }],
     });
     const path = dialogResult.filePaths[0];
     return dialogResult.canceled || !path ? null : openStore(path, false);
@@ -149,6 +152,7 @@ export function registerProjectIpc(): void {
   });
   handle(IPC.forgetRecent, (_e, path: string) => forgetProject(path));
   // Not a change to the project: the place lives in the recent list on this machine (`recent.ts`).
+  handle(IPC.takeOpenErrorFromOutside, () => takeOpenErrorFromOutside());
   handle(IPC.rememberPlace, (_e, place: PlaceInProject) => rememberLastPlace(requireStore(), place));
 
   handle(IPC.projectOverview, () => {
@@ -167,9 +171,9 @@ export function registerProjectIpc(): void {
     if (!Array.isArray(days) || !days.length) return null;
     const info = getProjectInfo()!;
     const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
-      title: "Feldkalender speichern",
+      title: getNativeText("saveFieldCalendar"),
       defaultPath: join(dirname(info.path), `${basename(info.path, ".feldspur")}_Feldkalender.svg`),
-      filters: [{ name: "SVG-Grafik", extensions: ["svg"] }],
+      filters: [{ name: getNativeText("svgFiles"), extensions: ["svg"] }],
     });
     if (dialogResult.canceled || !dialogResult.filePath) return null;
     await writeFile(dialogResult.filePath, createFieldCalendarSvg(days), "utf8");
@@ -190,6 +194,8 @@ export function registerProjectIpc(): void {
   });
   // Application menu: built by the UI from its commands (`renderer/shell/menu.ts`).
   handle(IPC.setMenu, (_e, menus: AppMenu[]) => setAppMenu(menus));
+  // Texts of the operating system's own windows, in the UI's language (`shared/native-texts.ts`).
+  handle(IPC.setNativeTexts, (_e, texts: NativeTexts) => setNativeTexts(texts));
   // Sent by the UI, so checked against the list like the menu's roles: anything else does nothing.
   handle(IPC.editText, (event, action: TextEdit) => {
     if (!Object.hasOwn(TEXT_EDITS, action)) return;
