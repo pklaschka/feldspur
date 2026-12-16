@@ -1365,11 +1365,6 @@ msgstr "Aus {fileName} ließ sich kein Standbild lesen."
 msgid "Aus dem Einsatz nehmen"
 msgstr "Aus dem Einsatz nehmen"
 
-#. New session in the header: shown in the empty date field; the date will be read from the collected files
-#: apps/desktop/src/renderer/project/NewSessionFields.tsx
-msgid "aus dem Material"
-msgstr "aus dem Material"
-
 #. Entering a time by hand: a choice under “Woher weißt du sie?”
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 msgid "Aus dem Tagebuch"
@@ -1798,7 +1793,7 @@ msgstr "Dateien von {deviceLabel}"
 msgid "Dateiname"
 msgstr "Dateiname"
 
-#. New session in the header: label of the field for the day in the field
+#. New session in the header: name of the field for the day in the field
 #. New session: label of the field for the day in the field
 #. Preview: stands where the date will be
 #. Session details: label of the field for the day in the field
@@ -1828,6 +1823,11 @@ msgstr "Datum der Geräteuhr war falsch"
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
 msgid "Datum der Geräteuhr war falsch…"
 msgstr "Datum der Geräteuhr war falsch…"
+
+#. New session in the header: shown in the empty date field; the date will be read from the collected files
+#: apps/desktop/src/renderer/project/NewSessionFields.tsx
+msgid "Datum: aus dem Material"
+msgstr "Datum: aus dem Material"
 
 #. Message after switching the UI language: native date inputs keep the old date format until restart
 #: apps/desktop/src/renderer/shell/HelpMenu.tsx
@@ -2954,9 +2954,7 @@ msgstr "Foto"
 msgid "Fotos"
 msgstr "Fotos"
 
-#. New session in the header: placeholder of the place
 #. New session: placeholder in the field for the place
-#: apps/desktop/src/renderer/project/NewSessionFields.tsx
 #: apps/desktop/src/renderer/project/NewSessionForm.tsx
 msgid "freiwillig"
 msgstr "freiwillig"
@@ -4436,7 +4434,7 @@ msgstr "Originale suchen…"
 msgid "Originalgröße"
 msgstr "Originalgröße"
 
-#. New session in the header: label of the field for the place
+#. New session in the header: name of the field for the place
 #. New session: label of the field for the place
 #. Preview: stands where the place will be
 #. Session details: label of the field for the place
@@ -4446,6 +4444,11 @@ msgstr "Originalgröße"
 #: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Ort"
 msgstr "Ort"
+
+#. New session in the header: shown in the empty field for the place, which may stay empty
+#: apps/desktop/src/renderer/project/NewSessionFields.tsx
+msgid "Ort, freiwillig"
+msgstr "Ort, freiwillig"
 
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts

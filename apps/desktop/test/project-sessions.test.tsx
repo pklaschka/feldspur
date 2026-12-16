@@ -199,7 +199,8 @@ describe("new session", () => {
     expect(getHeaderField("title").value).toBe("Neuer Einsatz");
     // And: the date is empty and says it comes from the material, the tooltip that it can be typed all the same
     expect(getHeaderField("date").value).toBe("");
-    expect(getHeaderField("date").closest("label")?.textContent).toBe("Datumaus dem Material");
+    expect(getHeaderField("date").getAttribute("aria-label")).toBe("Datum");
+    expect(getHeaderField("date").nextElementSibling?.textContent).toBe("Datum: aus dem Material");
     expect(document.getElementById(getHeaderField("date").getAttribute("aria-describedby")!)?.textContent).toBe(
       "Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen.",
     );
