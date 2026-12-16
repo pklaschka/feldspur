@@ -16,8 +16,14 @@
 
   /* Many sessions wrap onto further lines instead of widening the page. */
   .sessions {
+    flex: 0 1 auto;
     flex-wrap: wrap;
     min-inline-size: 0;
+    block-size: auto;
+
+    & > label {
+      block-size: var(--control-height);
+    }
   }
 
   /* The icon stands inside the field, at its start. */
