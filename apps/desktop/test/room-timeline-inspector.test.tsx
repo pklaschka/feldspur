@@ -348,6 +348,26 @@ describe("the sidebar of the selected file", () => {
     expect(document.activeElement).toBe(getOpener());
   });
 
+  it("gives the time up with Esc in the form, which leaves the sidebar open", async () => {
+    // Given: the form for a time is open in the sidebar of the second video
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
+    const getOpener = () => getButton("Uhrzeit eintragen oder Stelle mit Uhrzeit markieren");
+    await click(getOpener());
+    const input = getInspector()!.querySelector<HTMLInputElement>('form input[inputmode="numeric"]')!;
+
+    // When: Esc is pressed in the time field
+    await fire(input, new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+    // Then: the form is closed, the focus is on the link, and the sidebar stays
+    expect(getInspector()!.querySelector("form")).toBeNull();
+    expect(document.activeElement).toBe(getOpener());
+
+    // When: the form opens again and Esc is pressed on “Abbrechen”
+    await click(getOpener());
+    await fire(getButton("Abbrechen")!, new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+    // Then: again only the form is gone
+    expect(getInspector()!.querySelector("form")).toBeNull();
+  });
+
   it("enters the time at the point under the playhead when “Eintragen” is pressed", async () => {
     // Given: the form is open while the playhead is 12 s into the video
     const addTimeEvidence = vi.fn().mockResolvedValue(VIEW_WITH_EVIDENCE);

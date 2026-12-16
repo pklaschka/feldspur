@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { SourceView } from "../../../shared/api.ts";
 import { formatErrorLine } from "../../errors/index.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
@@ -21,7 +21,7 @@ const SENTENCE_UPDATE_INTERVAL_MS = 1000;
  * the playhead, so one plays up to the announcement and types what was said; a photo gets the time read off it.
  * The time becomes evidence of this file only and appears in the list above; the device's clock is set with an
  * anchor. The time is typed without a colon (“101530”). Opening puts the focus into the time field; closing (after
- * “Eintragen” or with “Abbrechen”) puts it back on the link.
+ * “Eintragen”, with “Abbrechen” or with Esc anywhere in the form) puts it back on the link.
  */
 export function SpokenTimeEntry({ source, sessionId }: { source: SourceView; sessionId: string }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -69,7 +69,7 @@ interface SpokenTimeEntryFormProps {
 
 /**
  * The form itself: the time, how exactly it is known, and for a recording the point it belongs to. The point is read
- * from the playhead at the moment the time is entered.
+ * from the playhead at the moment the time is entered. Esc in the form gives the entry up, like “Abbrechen”.
  */
 function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenTimeEntryFormProps) {
   const { t, i18n } = useLingui();
@@ -95,6 +95,13 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
         message: "Uhrzeit an dieser Stelle",
       })
     : t({ comment: "Label of the field for a time of day read off a photo or scan", message: "Uhrzeit" });
+  const cancelOnEscape = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+    // The key belongs to the form: the key binding around it (closing the sidebar) does not hear it as well.
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  };
   const precisionQuestion = t({
     comment: "Label of the choice of how exactly a typed time of day is known",
     message: "Wie genau?",
@@ -103,6 +110,7 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
     <form
       ref={form}
       className={styles.spokenTimeEntry}
+      onKeyDown={cancelOnEscape}
       onSubmit={(event) => {
         event.preventDefault();
         addTimeEvidence();

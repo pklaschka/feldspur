@@ -310,7 +310,7 @@ Doppelpunkt getippt), wie genau sie bekannt ist, und bei einer Aufnahme ein Satz
 Stelle ist die unter dem Abspielkopf (`findMediaMsAtPlayhead`); gelesen wird sie beim Eintragen, der Satz folgt dem
 Abspielkopf nur in ganzen Sekunden. Eine Aufnahme bekommt eine angesagte Uhrzeit (`spoken`), jede andere Datei eine
 von Hand abgelesene (`manual`, `syncDevice: false`); beides gilt nur für diese Datei, die Uhr des Geräts stellt ein
-Anker (`createTimeEvidenceInput`). Öffnen setzt den Fokus ins Uhrzeitfeld, Schließen (nach „Eintragen“ oder mit „Abbrechen“)
+Anker (`createTimeEvidenceInput`). Öffnen setzt den Fokus ins Uhrzeitfeld, Schließen (nach „Eintragen“, mit „Abbrechen“ oder mit Esc im Formular, das die Taste dann für sich behält)
 zurück auf den Link. „Eintragen“ ruht mit `aria-disabled`, solange die Uhrzeit unvollständig ist oder der Aufruf
 läuft.
 
