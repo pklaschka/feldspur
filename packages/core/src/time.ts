@@ -13,6 +13,7 @@
  * `convertPlainDateTimeMsToEpochMs`). Without Node; the UI uses the file too (`@feldspur/core/time`).
  */
 import { createBugError } from "./errors.ts";
+import type { SourceKind } from "./model.ts";
 
 /**
  * A point on the timeline: date and time of day as a clock at the session's place showed it, without a time zone.
@@ -103,6 +104,53 @@ export function getPlainDateTimeMsNear(
     if (measureDistanceMs(candidatePlainDateTimeMs) < measureDistanceMs(closest)) closest = candidatePlainDateTimeMs;
   }
   return closest;
+}
+
+/**
+ * Kinds of files whose place spans the session's recordings. Diary pages do not count, because their place depends on
+ * times typed by hand; notes, tracks and other files carry no time of their own.
+ */
+const RECORDING_SPAN_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video", "photo"]);
+
+/** A file with its place on the timeline, as far as the day of a typed time needs it; `null`: no place yet. */
+export interface PlacedFile {
+  kind: SourceKind;
+  startPlainDateTimeMs: PlainDateTimeMs | null;
+  endPlainDateTimeMs: PlainDateTimeMs | null;
+}
+
+/**
+ * The span of the session's recordings (audio, video, photos) by their current place.
+ *
+ * @returns `null` as long as none of them is placed.
+ */
+export function getRecordingsPlainDateTimeRange(placedFiles: Iterable<PlacedFile>): PlainDateTimeRange | null {
+  let fromPlainDateTimeMs = Infinity;
+  let toPlainDateTimeMs = -Infinity;
+  for (const placedFile of placedFiles) {
+    if (!RECORDING_SPAN_KINDS.has(placedFile.kind) || placedFile.startPlainDateTimeMs === null) continue;
+    fromPlainDateTimeMs = Math.min(fromPlainDateTimeMs, placedFile.startPlainDateTimeMs);
+    toPlainDateTimeMs = Math.max(toPlainDateTimeMs, placedFile.endPlainDateTimeMs ?? placedFile.startPlainDateTimeMs);
+  }
+  return fromPlainDateTimeMs <= toPlainDateTimeMs ? { fromPlainDateTimeMs, toPlainDateTimeMs } : null;
+}
+
+/**
+ * What a time of day typed for a point in a file is near (`getPlainDateTimeMsNear`): the point itself, by where its
+ * file lies now; for a file without a place, the span of the session's recordings. Main process and UI both take a
+ * typed time this way, so the offset the UI shows while a time is typed is the one that is stored.
+ *
+ * @param pointPlainDateTimeMs Where the point lies now; `null` while its file has no place.
+ * @param placedFiles The session's files with their places, for a point without one.
+ * @returns `null` when neither the point nor any recording has a place: then the session's day counts.
+ */
+export function getPlainDateTimeRangeNearPoint(
+  pointPlainDateTimeMs: PlainDateTimeMs | null,
+  placedFiles: Iterable<PlacedFile>,
+): PlainDateTimeRange | null {
+  if (pointPlainDateTimeMs !== null)
+    return { fromPlainDateTimeMs: pointPlainDateTimeMs, toPlainDateTimeMs: pointPlainDateTimeMs };
+  return getRecordingsPlainDateTimeRange(placedFiles);
 }
 
 /**

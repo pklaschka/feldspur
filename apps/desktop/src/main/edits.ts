@@ -3,7 +3,7 @@
  * anchors. Without Electron, so it can be tested directly.
  *
  * Belongs to the “Abgleichen” (sync) step and to resolving conflicts: `ipc/sync.ts` registers these functions as undo
- * steps. The time helpers (`parsePlainTimeNear`, `getSessionTimeRange`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
+ * steps. The time helpers (`parsePlainTimeStringNear`, `getSessionTimeRange`) are also used by the diary (`diary.ts`, `ipc/review.ts`).
  * Almost all functions return the session id so the caller can build the new view (`handleSessionChange`).
  */
 import {
@@ -30,7 +30,15 @@ import {
   type TimeEvidenceInput,
   type TimeOrigin,
 } from "../shared/api.ts";
-import { getNowIso, getPlainDateTimeMsNear, type PlainDateTimeMs, type PlainDateTimeRange } from "@feldspur/core/time";
+import {
+  getNowIso,
+  getPlainDateTimeMsNear,
+  getPlainDateTimeRangeNearPoint,
+  getRecordingsPlainDateTimeRange,
+  type PlacedFile,
+  type PlainDateTimeMs,
+  type PlainDateTimeRange,
+} from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/edits", {
@@ -111,17 +119,22 @@ export function parsePlainTimeStringNear(
  * their position depends on times entered by hand. `null` as long as nothing is placed.
  */
 export function getSessionTimeRange(store: ProjectStore, sessionId: Id): PlainDateTimeRange | null {
+  return getRecordingsPlainDateTimeRange(getPlacedFiles(store, sessionId));
+}
+
+/** The session's files with their current places, for the day of a typed time (`getPlainDateTimeRangeNearPoint`). */
+function getPlacedFiles(store: ProjectStore, sessionId: Id): (PlacedFile & { sourceId: Id })[] {
   const input = store.loadResolveInput(sessionId);
-  const kinds = new Map(input.sources.map((x) => [x.id, x.kind]));
-  let fromPlainDateTimeMs = Infinity;
-  let toPlainDateTimeMs = -Infinity;
-  for (const placement of resolveTimeline(input).placements.values()) {
-    const kind = kinds.get(placement.sourceId);
-    if (kind !== "audio" && kind !== "video" && kind !== "photo") continue;
-    fromPlainDateTimeMs = Math.min(fromPlainDateTimeMs, placement.startPlainDateTimeMs);
-    toPlainDateTimeMs = Math.max(toPlainDateTimeMs, placement.endPlainDateTimeMs);
-  }
-  return fromPlainDateTimeMs <= toPlainDateTimeMs ? { fromPlainDateTimeMs, toPlainDateTimeMs } : null;
+  const { placements } = resolveTimeline(input);
+  return input.sources.map((source) => {
+    const placement = placements.get(source.id);
+    return {
+      sourceId: source.id,
+      kind: source.kind,
+      startPlainDateTimeMs: placement?.startPlainDateTimeMs ?? null,
+      endPlainDateTimeMs: placement?.endPlainDateTimeMs ?? null,
+    };
+  });
 }
 
 /** Point in a recording: "3:20", "1:03:20", "320" (= 3:20), "45" (seconds), "12,5", empty = start. */
@@ -184,10 +197,13 @@ export function addTimeEvidence(store: ProjectStore, input: TimeEvidenceInput): 
     throw E.spokenTimeNeedsSound();
   }
   // Reference for the day: the point in the source by its current position, otherwise the session's recordings.
-  const placed = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
-  const near = placed
-    ? { fromPlainDateTimeMs: placed.startPlainDateTimeMs + at, toPlainDateTimeMs: placed.startPlainDateTimeMs + at }
-    : getSessionTimeRange(store, session.id);
+  const placedFiles = getPlacedFiles(store, session.id);
+  const sourceStartPlainDateTimeMs =
+    placedFiles.find((placedFile) => placedFile.sourceId === source.id)?.startPlainDateTimeMs ?? null;
+  const near = getPlainDateTimeRangeNearPoint(
+    sourceStartPlainDateTimeMs === null ? null : sourceStartPlainDateTimeMs + at,
+    placedFiles,
+  );
   const plainDateTimeMs = parsePlainTimeStringNear(session.date, input.plainTimeString, near);
   const where = at ? ` bei ${input.atMedia.trim()}` : "";
   const uncertaintyMs = PRECISION_MS[input.precision];

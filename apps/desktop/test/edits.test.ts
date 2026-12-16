@@ -971,7 +971,11 @@ describe("the offset the UI shows while a time is typed for an anchor", () => {
       const deviceClockPoint = { source: getSourceView(session.id, file.id), atMediaMs: 0 };
 
       // When: the UI works out the offset while the time is typed, then sets it
-      const shownOffsetMs = getAnchorOffsetMsFromObservedTime(deviceClockPoint, session.date, observedPlainTimeString);
+      const shownOffsetMs = getAnchorOffsetMsFromObservedTime(
+        deviceClockPoint,
+        getSessionView(store, session.id),
+        observedPlainTimeString,
+      );
       const timeEvidenceInput = createObservedTimeEvidenceInput(
         deviceClockPoint,
         observedTimeSense,

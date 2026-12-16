@@ -255,8 +255,9 @@ Stelle vorkommt (`ObservedTimeSense`): gehört als angesagte Uhrzeit an dieser S
 abgelesene Uhrzeit an dieser Stelle, die die Uhr des Geräts stellt (`manual`, `origin: "read"`, `syncDevice`). Ein
 Foto zeigt sie immer, eine Tonaufnahme sagt sie immer (`findObservedTimeSenseOfFile`); nur bei einem Video fragt der
 Ablauf an der Stelle der Aufnahmeliste „Zu sehen“ oder „Zu hören“ (vorgewählt „Zu sehen“). Die getippte Uhrzeit gilt für den
-Tag, den auch der Hauptprozess ihr gibt: den, der sie der Stelle am nächsten bringt, wo sie jetzt auf der Achse liegt
-(`getPlainDateTimeMsNear` aus `@feldspur/core/time`). So ist die gezeigte Abweichung die gespeicherte, auch wenn die
+Tag, den auch der Hauptprozess ihr gibt: den, der sie der Stelle am nächsten bringt, wo sie jetzt auf der Achse liegt,
+für eine Datei ohne Lage der Spanne der Aufnahmen (`getPlainDateTimeRangeNearPoint` und `getPlainDateTimeMsNear` aus
+`@feldspur/core/time`). So ist die gezeigte Abweichung die gespeicherte, auch wenn die
 Uhr des Geräts Tage falsch geht oder die Datei nach einer eigenen Uhrzeit liegt; erst eine vollständige Uhrzeit, wie der
 Hauptprozess sie liest („10:20“, „10:20:47“), ergibt eine Abweichung, eine halb getippte („10:2“) noch nicht. Die
 Genauigkeit sind hier die Stufen jeder von Hand eingetragenen Uhrzeit (`OBSERVED_TIME_PRECISION_MS`: 1 s, 1 Min.,

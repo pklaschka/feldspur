@@ -25,7 +25,6 @@ import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const getSource = (id: string) => VIEW.sources.find((source) => source.id === id)!;
 const PHOTO = getSource("f9");
-const SESSION_DATE = VIEW.session.date;
 const TRIPOD_VIDEO = getSource("v1");
 const RECORDER_AUDIO = getSource("a1");
 
@@ -134,8 +133,8 @@ describe("points of an anchor set by hand", () => {
     const deviceClockPoint = { source: PHOTO, atMediaMs: 0 };
 
     // Then: a clock in the picture that shows 10:20:47 means the camera runs 1:03 behind
-    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, SESSION_DATE, "10:20:47")).toBe(-63_000);
-    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, SESSION_DATE, "10:19")).toBe(44_000);
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, VIEW, "10:20:47")).toBe(-63_000);
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, VIEW, "10:19")).toBe(44_000);
     // And: a time just before midnight is the evening before, not thirteen hours later
     expect(
       getAnchorOffsetMsFromObservedTime(
@@ -148,7 +147,7 @@ describe("points of an anchor set by hand", () => {
           },
           atMediaMs: 0,
         },
-        SESSION_DATE,
+        VIEW,
         "23:59:44",
       ),
     ).toBe(5 * 60_000);
@@ -163,9 +162,34 @@ describe("points of an anchor set by hand", () => {
 
     // Then: a clock in the picture that shows 10:20:47 means the camera runs two days and 1:03 behind
     const observedPlainDateTimeMs = PHOTO.deviceClockStartPlainDateTimeMs! + 63_000;
-    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, SESSION_DATE, "10:20:47")).toBe(
+    expect(getAnchorOffsetMsFromObservedTime(deviceClockPoint, VIEW, "10:20:47")).toBe(
       addDays(PHOTO.deviceClockStartPlainDateTimeMs!, -2) - observedPlainDateTimeMs,
     );
+  });
+
+  it("measures a file without a place against the span of the session's recordings, as the main process does", () => {
+    // Given: the session's video runs from 22:00 past midnight; the camera's clock showed 00:29:00 for a photo
+    // without a place
+    const nightVideo = {
+      ...TRIPOD_VIDEO,
+      startPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0),
+      endPlainDateTimeMs: addDays(getSessionPlainDateTimeMs(0, 40), 1),
+    };
+    const deviceClockPlainDateTimeMs = addDays(getSessionPlainDateTimeMs(0, 29), 1);
+    const deviceClockPoint = {
+      source: { ...PHOTO, startPlainDateTimeMs: null, deviceClockStartPlainDateTimeMs: deviceClockPlainDateTimeMs },
+      atMediaMs: 0,
+    };
+
+    // When: the photo shows a clock at 00:30
+    const anchorOffsetMs = getAnchorOffsetMsFromObservedTime(
+      deviceClockPoint,
+      { ...VIEW, sources: [nightVideo, deviceClockPoint.source] },
+      "00:30",
+    );
+
+    // Then: it is the night after the session's day, where the video runs, so the camera runs a minute behind
+    expect(anchorOffsetMs).toBe(-60_000);
   });
 
   it.each`
@@ -179,7 +203,7 @@ describe("points of an anchor set by hand", () => {
     ${"10:60"}              | ${"no minute of an hour"}
   `("says nothing about the clock for “$observedPlainTimeString” ($why)", ({ observedPlainTimeString }) => {
     expect(
-      getAnchorOffsetMsFromObservedTime({ source: PHOTO, atMediaMs: 0 }, SESSION_DATE, observedPlainTimeString),
+      getAnchorOffsetMsFromObservedTime({ source: PHOTO, atMediaMs: 0 }, VIEW, observedPlainTimeString),
     ).toBeNull();
   });
 

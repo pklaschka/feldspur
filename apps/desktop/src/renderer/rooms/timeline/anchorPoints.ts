@@ -4,7 +4,7 @@
  * points are handed to the main process. The time of the moment may also be read or heard in the device's own file
  * (“Uhrzeit ist zu sehen oder zu hören”): then the typed time takes the place of the second point.
  */
-import { getPlainDateTimeMsNear, toMilliseconds } from "@feldspur/core/time";
+import { getPlainDateTimeMsNear, getPlainDateTimeRangeNearPoint, toMilliseconds } from "@feldspur/core/time";
 import {
   PRECISION_MS,
   type AnchorInput,
@@ -244,28 +244,25 @@ function parseCompletePlainTimeString(plainTimeString: string): Temporal.PlainTi
 /**
  * How far the device's clock is off if the typed time was to be read or heard at the point: what the clock showed
  * minus the time it was. Positive: the clock runs ahead. The typed time means the day the main process gives it
- * (`getPlainDateTimeMsNear`, near where the point lies now), so the offset shown is the one that is stored, also when
- * the device's clock is days off or the file lies by a time of its own.
+ * (`getPlainDateTimeMsNear` near `getPlainDateTimeRangeNearPoint`: where the point lies now, or for a file without a
+ * place the span of the session's recordings), so the offset shown is the one that is stored, also when the device's
+ * clock is days off or the file lies by a time of its own.
  *
- * @param sessionPlainDateString The session's date, “2026-09-14”.
+ * @param sessionView The session: its date and where its files lie.
  * @param observedPlainTimeString The time as typed into `PlainTimeInput`.
  * @returns `null` while the text is no complete time of day (empty, half typed, or past 23:59:59).
  */
 export function getAnchorOffsetMsFromObservedTime(
   deviceClockPoint: AnchorPoint,
-  sessionPlainDateString: string,
+  sessionView: Pick<SessionView, "session" | "sources">,
   observedPlainTimeString: string,
 ): number | null {
   const observedPlainTime = parseCompletePlainTimeString(observedPlainTimeString);
   if (!observedPlainTime) return null;
   const { source, atMediaMs } = deviceClockPoint;
-  // A file with a reading of its device's clock always has a place; the fallback is only for the type.
   const pointPlainDateTimeMs = source.startPlainDateTimeMs === null ? null : source.startPlainDateTimeMs + atMediaMs;
-  const near =
-    pointPlainDateTimeMs === null
-      ? null
-      : { fromPlainDateTimeMs: pointPlainDateTimeMs, toPlainDateTimeMs: pointPlainDateTimeMs };
-  const observedPlainDateTimeMs = getPlainDateTimeMsNear(sessionPlainDateString, observedPlainTime, near);
+  const near = getPlainDateTimeRangeNearPoint(pointPlainDateTimeMs, sessionView.sources);
+  const observedPlainDateTimeMs = getPlainDateTimeMsNear(sessionView.session.date, observedPlainTime, near);
   return getDeviceClockPlainDateTimeMs(deviceClockPoint) - observedPlainDateTimeMs;
 }
 

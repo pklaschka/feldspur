@@ -134,7 +134,7 @@ function AnchorFlowBody(props: {
   // Nothing follows before the moment was shown in the second pane: where the recording starts is only a guess.
   const anchorOffsetMs = isFromRecording
     ? chosenReferencePoint && getAnchorOffsetMs(deviceClockPoint, chosenReferencePoint)
-    : getAnchorOffsetMsFromObservedTime(deviceClockPoint, sessionView.session.date, observedPlainTimeString);
+    : getAnchorOffsetMsFromObservedTime(deviceClockPoint, sessionView, observedPlainTimeString);
   usePendingAnchorOnAxis(deviceClockPoint, isFromRecording ? chosenReferencePoint : null, anchorOffsetMs);
   const { playedFileId, claimPlayback } = useAnchorFlowPlayback(
     deviceClockPoint.source,
