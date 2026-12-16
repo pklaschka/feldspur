@@ -6,11 +6,7 @@ import { getPageSideSortKey, getRegionPageNo, toPlainTimeString, type DiaryEntry
 import { getLabelledContextItems, type LabelledContextItem } from "@feldspur/media";
 import type { ContextView, DiaryEntryView } from "../shared/api.ts";
 import { getPageId, isPdf, isPreviewableImage, type SessionViewBasis } from "./view-basis.ts";
-
-/** A duration in whole or fractional minutes, as the UI edits a lookback. */
-export function getDurationInMinutes(durationMs: number): number {
-  return Temporal.Duration.from({ milliseconds: durationMs }).total("minutes");
-}
+import { getLookbackMinutes } from "./lookback.ts";
 
 /**
  * Where an entry stands in the numbering: by page (main file, then its further images and PDF pages), on a double page
@@ -51,7 +47,7 @@ function getDiaryEntryView(basis: SessionViewBasis, diaryEntry: DiaryEntry, numb
           endPlainDateTimeMs: diaryPlacement.endPlainDateTimeMs,
         }
       : null,
-    lookbackMin: diaryEntry.lookbackMs === null ? null : getDurationInMinutes(diaryEntry.lookbackMs),
+    lookbackMin: diaryEntry.lookbackMs === null ? null : getLookbackMinutes(diaryEntry.lookbackMs),
     mode: diaryEntry.mode,
     shortText: diaryEntry.shortText,
     fullText: diaryEntry.fullText,

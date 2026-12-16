@@ -1,11 +1,12 @@
 /**
  * Edit session details (title, date, place, time zone …) afterwards. Called from `ipc/sessions.ts` (`session:update`),
- * operated in `src/renderer/SessionDetails.tsx`. Without Electron, so it can be tested directly.
+ * operated in `src/renderer/project/SessionDetails.tsx`. Without Electron, so it can be tested directly.
  */
 import type { ProjectStore, TimeEvidence } from "@feldspur/core";
 import { addDays, countDaysBetween, isPlainDateString } from "@feldspur/core/time";
 import { cleanDataset } from "@feldspur/media";
 import type { SessionPatch } from "../shared/api.ts";
+import { getLookbackDurationMs } from "./lookback.ts";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 
 const E = defineErrors("main/session", {
@@ -54,9 +55,9 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
     next.timeZone = patch.timeZone;
   }
   if (patch.diaryLookbackMin !== undefined) {
-    const lookbackMinutes = patch.diaryLookbackMin;
-    if (!Number.isFinite(lookbackMinutes) || lookbackMinutes < 0 || lookbackMinutes > 1440) throw E.lookback();
-    next.diaryLookbackMs = Math.round(lookbackMinutes * 60_000);
+    const lookbackDurationMs = getLookbackDurationMs(patch.diaryLookbackMin);
+    if (lookbackDurationMs === null) throw E.lookback();
+    next.diaryLookbackMs = lookbackDurationMs;
   }
   if (patch.episodes !== undefined) next.episodes = patch.episodes;
   if (patch.extra !== undefined) {

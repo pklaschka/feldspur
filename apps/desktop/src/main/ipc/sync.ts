@@ -23,8 +23,6 @@ import {
   confirmPlacement,
   decideMany,
   decidePlacement,
-  formatKindHolds,
-  getKindName,
   type DecideInput,
   removeEvidence,
   setVolumeSetting,
@@ -36,6 +34,7 @@ import { findUnreachableSourcesForAnalysis } from "../originals.ts";
 import { analyzing, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
+import { formatKindHolds, getKindName } from "../evidence-kind-text.ts";
 import { busy, defineErrors, type ErrorsOf, outside, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {

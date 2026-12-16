@@ -22,7 +22,7 @@ import {
   type VolumeSetting,
 } from "@feldspur/core";
 import { getPlacedFiles, parseMediaPos, parsePlainTimeStringNear } from "./typed-times.ts";
-import { formatKindHolds, getKindName, formatKindVerb } from "../shared/conflict-text.ts";
+import { formatKindHolds, getKindName, getKindVerb } from "./evidence-kind-text.ts";
 import {
   PRECISION_MS,
   type DecideInput,
@@ -176,7 +176,6 @@ export function confirmPlacement(store: ProjectStore, sourceId: Id, startPlainDa
 
 // Passed on for `ipc/sync.ts` (labels in the history).
 export type { DecideInput };
-export { formatKindHolds, getKindName };
 
 /** Differences up to this size are rounding and stay out of the sentence of a decision. */
 const ROUNDING_TOLERANCE_MS = toMilliseconds({ minutes: 1 });
@@ -205,7 +204,7 @@ function formatDecisionSentence(current: Placement, decision: Decision, startPla
     `Entschieden: ${formatKindHolds(basisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
     ...against.map(
       (seenEvidence) =>
-        `${getKindName(seenEvidence.kind)} ${formatKindVerb(seenEvidence.kind, "weicht", "weichen")} ab (${formatDuration(seenEvidence.differenceMs, { sign: true })}).`,
+        `${getKindName(seenEvidence.kind)} ${getKindVerb(seenEvidence.kind, "weicht", "weichen")} ab (${formatDuration(seenEvidence.differenceMs, { sign: true })}).`,
     ),
     reason ? `Begründung: ${reason}` : "",
   ]

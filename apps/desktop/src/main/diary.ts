@@ -11,10 +11,7 @@ import type { DiaryPatch, Region } from "../shared/api.ts";
 import { dropRefsTo } from "./context.ts";
 import { parsePlainTimeStringNear, getSessionTimeRange } from "./typed-times.ts";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
-import { toMilliseconds } from "@feldspur/core/time";
-
-/** Turns the look-back typed in minutes into milliseconds. */
-const ONE_MINUTE_MS = toMilliseconds({ minutes: 1 });
+import { getLookbackDurationMs } from "./lookback.ts";
 
 const E = defineErrors("main/diary", {
   regionNeedsDiaryPage: state(),
@@ -142,11 +139,9 @@ export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch):
       : null;
   }
   if (patch.lookbackMin !== undefined) {
-    if (patch.lookbackMin !== null && (patch.lookbackMin < 0 || patch.lookbackMin > 24 * 60)) {
-      throw E.lookback();
-    }
-    // Minutes may have a fraction, which a Temporal duration does not take: multiplied, then rounded.
-    next.lookbackMs = patch.lookbackMin === null ? null : Math.round(patch.lookbackMin * ONE_MINUTE_MS);
+    const lookbackDurationMs = patch.lookbackMin === null ? null : getLookbackDurationMs(patch.lookbackMin);
+    if (patch.lookbackMin !== null && lookbackDurationMs === null) throw E.lookback();
+    next.lookbackMs = lookbackDurationMs;
   }
   if (patch.title !== undefined) next.title = patch.title.trim();
   if (patch.mode !== undefined) next.mode = patch.mode;
