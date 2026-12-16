@@ -100,7 +100,7 @@
   .title {
     flex: 1;
     min-inline-size: 0;
-    font-size: var(--text-title);
+    font-size: var(--text-dialog-title);
     font-weight: var(--weight-strong);
     line-height: var(--leading-tight);
 

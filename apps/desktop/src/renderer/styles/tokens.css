@@ -89,7 +89,7 @@
   --session-transcript-sync-color: #107a5f;
   /* Type: the roles of DESIGN.md (“Typography”). A font size anywhere else is one of these. Two ratios from the base
      size, small steps for running text and labels, large steps for headings, each rounded to half a pixel: 12, 13,
-     14.5, 16, 22, 30 px. Every size is counted from the base, as a rounded step must not be rounded again. */
+     14.5, 16, 18.5, 22, 30 px. Every size is counted from the base, as a rounded step must not be rounded again. */
   --font-ui: "Source Sans 3 Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-reading: "Source Serif 4 Variable", Charter, Georgia, serif;
   --text-step: 1.1;
@@ -102,6 +102,9 @@
   --text-small: round(calc(var(--text-body) / var(--text-step)), var(--text-grid));
   /* heading of a section inside a view */
   --text-title: round(calc(var(--text-body) * var(--text-step)), var(--text-grid));
+  /* title of a dialog: half a heading step above a section's title, as dialogs in the design stand out from the
+     sheets beneath them */
+  --text-dialog-title: round(calc(var(--text-body) * var(--text-step) * sqrt(var(--heading-step))), var(--text-grid));
   /* heading of a view */
   --text-headline: round(calc(var(--text-body) * var(--text-step) * var(--heading-step)), var(--text-grid));
   /* the one large line on the start page */
