@@ -25,7 +25,7 @@ export function useSessionMoveMutation(sessionId: string) {
     mutationFn: (request: SessionMoveRequest) => platform.moveSourcesToSession([...request.sourceIds], request.target),
     onSuccess: (reply) => {
       setProject(client, reply.project);
-      setSessionView(client, sessionId, reply.view);
+      setSessionView(client, sessionId, reply.sessionView);
       invalidateOtherSessionViews(client, sessionId);
     },
   });

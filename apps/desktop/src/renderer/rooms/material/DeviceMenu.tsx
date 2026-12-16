@@ -38,8 +38,8 @@ function useRereadMutation(device: DeviceView, sessionId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => platform.rereadDevice(device.id),
-    onSuccess: ({ view, changed, missing }) => {
-      setSessionView(client, sessionId, view);
+    onSuccess: ({ sessionView, changed, missing }) => {
+      setSessionView(client, sessionId, sessionView);
       const count = missing.length;
       const labels = missing.join(", ");
       // A change announces itself with “Rückgängig” (a notifying step); said here is only what that message leaves out.
@@ -71,15 +71,15 @@ function useRereadMutation(device: DeviceView, sessionId: string) {
  * the entries open are drawn here too. Removing does not ask first; the message that follows it
  * offers “Rückgängig”.
  *
- * @param props.view The session the device belongs to: its other devices and its time zone.
+ * @param props.sessionView The session the device belongs to: its other devices and its time zone.
  * @param props.onRename Called for “Umbenennen”; the caller turns the device's name into a field.
  */
 // long-function: one menu whose entries read best in the order they are shown
-export function DeviceMenu(props: { device: DeviceView; view: SessionView; onRename: () => void }) {
+export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView; onRename: () => void }) {
   const { i18n, t } = useLingui();
-  const { device, view } = props;
+  const { device, sessionView } = props;
   const { id, label, checkedCount } = device;
-  const sessionId = view.session.id;
+  const sessionId = sessionView.session.id;
   const [shownDialog, setShownDialog] = useState<keyof typeof DEVICE_DIALOG_KEYS | null>(null);
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const rereadMutation = useRereadMutation(device, sessionId);
@@ -108,13 +108,13 @@ export function DeviceMenu(props: { device: DeviceView; view: SessionView; onRen
         >{t`Person zuordnen…`}</MenuItem>
         {hasOwnClock && (
           <MenuItem
-            detail={device.timeZone ? formatUtcOffset(device.timeZone, view.session.date) : undefined}
+            detail={device.timeZone ? formatUtcOffset(device.timeZone, sessionView.session.date) : undefined}
             onSelect={() => setShownDialog("deviceClockDialog")}
           >{t`Zeitzone der Geräteuhr…`}</MenuItem>
         )}
         {hasOwnClock && (
           <MenuItem
-            disabled={findDayShownByClock(device, view) === null}
+            disabled={findDayShownByClock(device, sessionView) === null}
             detail={device.dateShiftDays ? t`berichtigt` : undefined}
             onSelect={() => setShownDialog("deviceDateDialog")}
           >{t`Datum der Geräteuhr war falsch…`}</MenuItem>
@@ -134,7 +134,7 @@ export function DeviceMenu(props: { device: DeviceView; view: SessionView; onRen
           >{t`Als Referenzuhr nehmen`}</MenuItem>
         )}
         <MenuSeparator />
-        <MenuItem disabled={view.allDevices.length < 2} onSelect={() => setShownDialog("deviceMergeDialog")}>
+        <MenuItem disabled={sessionView.allDevices.length < 2} onSelect={() => setShownDialog("deviceMergeDialog")}>
           {t`Mit anderem Gerät zusammenlegen…`}
         </MenuItem>
         {hasOwnClock && (
@@ -172,12 +172,22 @@ export function DeviceMenu(props: { device: DeviceView; view: SessionView; onRen
       />
       <DeviceClock
         device={device}
-        session={view.session}
+        session={sessionView.session}
         open={shownDialog === "deviceClockDialog"}
         onClose={closeDialog}
       />
-      <DeviceDate device={device} view={view} open={shownDialog === "deviceDateDialog"} onClose={closeDialog} />
-      <DeviceMerge device={device} view={view} open={shownDialog === "deviceMergeDialog"} onClose={closeDialog} />
+      <DeviceDate
+        device={device}
+        sessionView={sessionView}
+        open={shownDialog === "deviceDateDialog"}
+        onClose={closeDialog}
+      />
+      <DeviceMerge
+        device={device}
+        sessionView={sessionView}
+        open={shownDialog === "deviceMergeDialog"}
+        onClose={closeDialog}
+      />
     </>
   );
 }

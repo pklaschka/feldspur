@@ -11,9 +11,14 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
  * moves all files of `device` to the chosen one, whose clock then applies to them, and `device` is gone; the step is
  * undone with the message that follows it. The caller holds `open`.
  */
-export function DeviceMerge(props: { device: DeviceView; view: SessionView; open: boolean; onClose: () => void }) {
+export function DeviceMerge(props: {
+  device: DeviceView;
+  sessionView: SessionView;
+  open: boolean;
+  onClose: () => void;
+}) {
   const { t } = useLingui();
-  const sessionChangeMutation = useSessionChangeMutation(props.view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(props.sessionView.session.id);
   const { id: from, label } = props.device;
   // The hook outlives the dialog; an error from last time must not greet the next opening.
   const close = () => {
@@ -35,7 +40,7 @@ export function DeviceMerge(props: { device: DeviceView; view: SessionView; open
         </Trans>
       }
       legend={t({ comment: "Merging devices: name of the group of choices", message: "Zielgerät" })}
-      options={props.view.allDevices
+      options={props.sessionView.allDevices
         .filter((other) => other.id !== from)
         .map((other) => ({ value: other.id, label: other.label }))}
       confirm={<Trans comment="Button that puts the device's files under the chosen device">Zusammenlegen</Trans>}

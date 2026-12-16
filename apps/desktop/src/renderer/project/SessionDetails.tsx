@@ -36,14 +36,14 @@ interface Draft {
 }
 
 /** The form's fields filled with what the project holds for the session, the diary lookback as text for its field. */
-function toDraft(view: SessionView): Draft {
-  const { session } = view;
+function toDraft(sessionView: SessionView): Draft {
+  const { session } = sessionView;
   return {
     title: session.title,
     date: session.date,
     place: session.place,
     timeZone: session.timeZone,
-    lookback: String(view.diaryLookbackMin),
+    lookback: String(sessionView.diaryLookbackMin),
     extra: Object.entries(session.extra),
     dataset: session.dataset,
   };
@@ -103,13 +103,16 @@ export function SessionDetails(props: {
   }
   const [shown, setShown] = useState(session);
   if (session && session !== shown) setShown(session);
-  const { data: view } = useQuery({ ...getSessionViewQuery(platform, shown?.id ?? ""), enabled: Boolean(shown) });
-  if (!view) return null;
+  const { data: sessionView } = useQuery({
+    ...getSessionViewQuery(platform, shown?.id ?? ""),
+    enabled: Boolean(shown),
+  });
+  if (!sessionView) return null;
   return (
     <Form
-      key={`${view.session.id}:${round}`}
+      key={`${sessionView.session.id}:${round}`}
       open={Boolean(session)}
-      view={view}
+      sessionView={sessionView}
       onClose={props.onClose}
       onDelete={props.onDelete}
     />
@@ -117,11 +120,16 @@ export function SessionDetails(props: {
 }
 
 // long-function: the fields share one draft and one way of saving; apart they would pass both around
-function Form(props: { open: boolean; view: SessionView; onClose: () => void; onDelete: (sessionId: string) => void }) {
+function Form(props: {
+  open: boolean;
+  sessionView: SessionView;
+  onClose: () => void;
+  onDelete: (sessionId: string) => void;
+}) {
   const { t } = useLingui();
   const { updateMutation } = useSessions();
-  const sessionId = props.view.session.id;
-  const saved = toDraft(props.view);
+  const sessionId = props.sessionView.session.id;
+  const saved = toDraft(props.sessionView);
   const [opened] = useState(saved);
   const [draft, setDraft] = useState(saved);
   // Errors show once a field was left, not while typing.

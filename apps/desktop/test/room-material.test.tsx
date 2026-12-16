@@ -14,15 +14,15 @@ import { getOtherBasisKinds } from "../src/renderer/rooms/material/basisText.ts"
 import { step, type MaterialState } from "../src/renderer/rooms/material/store.ts";
 import { click, closeApps, openApp } from "./shell-app.tsx";
 
-const view = VIEW as SessionView;
+const sessionView = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getDevice = (label: string) => view.allDevices.find((d) => d.label === label)!;
+const getDevice = (label: string) => sessionView.allDevices.find((d) => d.label === label)!;
 const getLabels = (group: { shown: { source: { label: string } }[] }) => group.shown.map((file) => file.source.label);
 
 describe("filters of the list", () => {
   it("count the files each filter lets through", () => {
     // When
-    const counts = filterCounts(view.sources);
+    const counts = filterCounts(sessionView.sources);
 
     // Then
     expect(counts).toMatchObject({ all: 24, video: 5, audio: 2, photo: 14, diary: 3, untimed: 1, originalMissing: 2 });
@@ -30,7 +30,7 @@ describe("filters of the list", () => {
 
   it("offer only filters that have a file, and the chosen one even when it ran empty", () => {
     // Given
-    const counts = filterCounts(view.sources);
+    const counts = filterCounts(sessionView.sources);
 
     // Then
     expect(getOfferedFilters(counts, "all")).not.toContain("originalChanged");
@@ -41,10 +41,10 @@ describe("filters of the list", () => {
 describe("devices of the list", () => {
   it("lists every device in order, with a further image directly below its page", () => {
     // When
-    const groups = getDeviceGroups(view, "all", []);
+    const groups = getDeviceGroups(sessionView, "all", []);
 
     // Then
-    expect(groups.map((group) => group.device?.label)).toEqual(view.allDevices.map((d) => d.label));
+    expect(groups.map((group) => group.device?.label)).toEqual(sessionView.allDevices.map((d) => d.label));
     expect(groups.at(-1)!.shown.map((file) => [file.source.label, file.nested])).toEqual([
       ["T-01", false],
       ["T-01b", true],
@@ -54,7 +54,7 @@ describe("devices of the list", () => {
 
   it("folds a long row of photos down to what needs a look", () => {
     // When
-    const groups = getDeviceGroups(view, "all", []);
+    const groups = getDeviceGroups(sessionView, "all", []);
     const phone = groups.find((group) => group.device?.label === "Handy Testperson A")!;
     const camera = groups.find((group) => group.device?.label === "Fotos Gehege")!;
 
@@ -65,7 +65,7 @@ describe("devices of the list", () => {
 
   it("shows all files of a device that was unfolded, and can fold it again", () => {
     // When
-    const camera = getDeviceGroups(view, "all", [getDevice("Fotos Gehege").id]).find(
+    const camera = getDeviceGroups(sessionView, "all", [getDevice("Fotos Gehege").id]).find(
       (group) => group.device?.label === "Fotos Gehege",
     )!;
 
@@ -75,7 +75,7 @@ describe("devices of the list", () => {
 
   it("shows every match of a filter unfolded and leaves out devices without a match", () => {
     // When
-    const groups = getDeviceGroups(view, "photo", []);
+    const groups = getDeviceGroups(sessionView, "photo", []);
 
     // Then
     expect(groups.map((group) => [group.device?.label, group.shown.length])).toEqual([
@@ -87,8 +87,8 @@ describe("devices of the list", () => {
   it("gathers files that belong to no device in a last group", () => {
     // Given
     const loose = {
-      ...view,
-      sources: view.sources.map((source) => (source.label === "A-02" ? { ...source, deviceId: null } : source)),
+      ...sessionView,
+      sources: sessionView.sources.map((source) => (source.label === "A-02" ? { ...source, deviceId: null } : source)),
     };
 
     // When
@@ -108,12 +108,12 @@ describe("a device's head", () => {
     ${"Fotos Gehege"}       | ${"unsynced"}  | ${null}            | ${0}
     ${"Tagebuch"}           | ${"none"}      | ${null}            | ${0}
   `("says how the clock of $label stands: $kind", ({ label, kind, aheadOfReferenceMs, anchors }) => {
-    expect(getDeviceClockState(getDevice(label), view)).toEqual({ kind, aheadOfReferenceMs, anchors });
+    expect(getDeviceClockState(getDevice(label), sessionView)).toEqual({ kind, aheadOfReferenceMs, anchors });
   });
 
   it("counts the device's files per kind and sums the length of its recordings", () => {
     // Given
-    const phone = view.sources.filter((source) => source.deviceId === getDevice("Handy Testperson A").id);
+    const phone = sessionView.sources.filter((source) => source.deviceId === getDevice("Handy Testperson A").id);
 
     // When
     const tally = getDeviceTally(phone);
@@ -251,7 +251,7 @@ describe("the room in the app", () => {
     expect(cell.querySelector('[role="tooltip"]')?.textContent).toBe("Angesagte UhrzeitMetadaten der Datei");
     expect(document.querySelector("main #file-v4 td:nth-of-type(5) button")).toBeNull();
   });
-  const openRoom = (at = ROOM, session: SessionView = view) =>
+  const openRoom = (at = ROOM, session: SessionView = sessionView) =>
     openApp(at, PROJECT, { getSession: async () => session });
   const getDevices = (host: Element) => [...host.querySelectorAll("main section h2")].map((h) => h.textContent);
   const getFiles = (host: Element) => [...host.querySelectorAll("main tbody th")].map((th) => th.textContent);

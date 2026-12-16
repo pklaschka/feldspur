@@ -122,11 +122,11 @@ describe("setDeviceOffsetByHand", () => {
 
     // Then: the files move a day and twelve seconds earlier, with the day stored as the date's correction
     expect(getStarts(session.id)).toEqual(before.map((ms) => ms - offsetAheadMs));
-    const view = getSessionView(store, session.id);
-    const deviceView = view.allDevices[0]!;
+    const sessionView = getSessionView(store, session.id);
+    const deviceView = sessionView.allDevices[0]!;
     expect(deviceView).toMatchObject({ offsetMs: 12_000, offsetBasis: "manual", dateShiftDays: -1 });
     // And: the UI reads the whole offset back from both
-    expect(getDeviceClockState(deviceView, view).aheadOfReferenceMs).toBe(offsetAheadMs);
+    expect(getDeviceClockState(deviceView, sessionView).aheadOfReferenceMs).toBe(offsetAheadMs);
   });
 
   it("changes nothing when the days are more than a century", () => {

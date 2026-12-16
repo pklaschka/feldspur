@@ -15,17 +15,17 @@ export const isImage = (source: SourceView) => IMAGE.has(source.kind);
 export const isRecording = (source: SourceView) => RECORDING.has(source.kind);
 
 /** The pages an image can be a further image of: other images that are not themselves a further image. */
-export function getPages(source: SourceView, view: SessionView): SourceView[] {
-  return view.sources.filter((other) => other.id !== source.id && isImage(other) && !other.partOf);
+export function getPages(source: SourceView, sessionView: SessionView): SourceView[] {
+  return sessionView.sources.filter((other) => other.id !== source.id && isImage(other) && !other.partOf);
 }
 
 /**
  * The recordings a recording can continue: those of known length that nothing continues yet, the ones of the same
  * device first (a recorder splits its own files).
  */
-export function getPredecessors(source: SourceView, view: SessionView): SourceView[] {
-  const taken = new Set(view.sources.map((other) => other.continuesSourceId));
-  return view.sources
+export function getPredecessors(source: SourceView, sessionView: SessionView): SourceView[] {
+  const taken = new Set(sessionView.sources.map((other) => other.continuesSourceId));
+  return sessionView.sources
     .filter(
       (other) => other.id !== source.id && isRecording(other) && other.durationMs !== null && !taken.has(other.id),
     )
@@ -47,13 +47,13 @@ export const CONTEXT_CHOICE = {
 } as const satisfies Record<string, string>;
 
 /** Which choice about context the menu of `source` offers: one of the keys of `CONTEXT_CHOICE`. */
-export function getContextChoice(source: SourceView, view: SessionView): keyof typeof CONTEXT_CHOICE {
+export function getContextChoice(source: SourceView, sessionView: SessionView): keyof typeof CONTEXT_CHOICE {
   if (source.partOf) return "none";
   if (source.status === "context") return "back";
   if (isRecording(source)) return "recording";
   const dated =
     source.kind === "diary" &&
-    view.diary.some(
+    sessionView.diary.some(
       (entry) =>
         entry.role === "timeline" && entry.notedAt && entry.regions.some((region) => region.sourceId === source.id),
     );
@@ -73,10 +73,10 @@ const BY_NAME = new Intl.Collator(undefined, { numeric: true });
  */
 export function getTimedNeighbours(
   source: SourceView,
-  view: SessionView,
+  sessionView: SessionView,
 ): { before: SourceView | null; after: SourceView | null } {
   const hasTime = (other: SourceView) => other.startPlainDateTimeMs !== null && other.status !== "context";
-  const sameDeviceFiles = view.sources
+  const sameDeviceFiles = sessionView.sources
     .filter((other) => other.deviceId === source.deviceId && (other.id === source.id || hasTime(other)))
     .toSorted((a, b) => BY_NAME.compare(a.fileName, b.fileName));
   const ownIndex = sameDeviceFiles.findIndex((other) => other.id === source.id);
@@ -84,9 +84,9 @@ export function getTimedNeighbours(
 }
 
 /** The chosen files that are still in the session, in the order of the list. */
-export function getChosenSources(view: SessionView, chosen: readonly string[]): SourceView[] {
+export function getChosenSources(sessionView: SessionView, chosen: readonly string[]): SourceView[] {
   const ids = new Set(chosen);
-  return view.sources.filter((source) => ids.has(source.id));
+  return sessionView.sources.filter((source) => ids.has(source.id));
 }
 
 /**

@@ -10,23 +10,25 @@ import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "..
 /**
  * How a device's clock stands.
  *
- * @param view The session; it knows which devices need a sync, the anchors and the open suggestions.
+ * @param sessionView The session; it knows which devices need a sync, the anchors and the open suggestions.
  */
-export function getDeviceClockState(device: DeviceView, view: SessionView): DeviceClockState {
+export function getDeviceClockState(device: DeviceView, sessionView: SessionView): DeviceClockState {
   const noOffset = { aheadOfReferenceMs: null, anchors: 0 };
   if (device.isReference) return { kind: "reference", ...noOffset };
-  if (!view.devices.some((d) => d.id === device.id)) return { kind: "none", ...noOffset };
+  if (!sessionView.devices.some((d) => d.id === device.id)) return { kind: "none", ...noOffset };
   // A clock that stood on a wrong day is off by those days too. The correction is what is added to what the clock
   // shows, hence the minus; the stored offset and a suggestion are both measured after the correction.
   const dateShiftDurationMs = toMilliseconds({ hours: 24 * device.dateShiftDays });
   if (device.offsetMs !== null) {
     const ownSourceIds = new Set(
-      view.sources.filter((source) => source.deviceId === device.id).map((source) => source.id),
+      sessionView.sources.filter((source) => source.deviceId === device.id).map((source) => source.id),
     );
-    const anchors = view.anchors.filter((a) => ownSourceIds.has(a.a.sourceId) || ownSourceIds.has(a.b.sourceId)).length;
+    const anchors = sessionView.anchors.filter(
+      (a) => ownSourceIds.has(a.a.sourceId) || ownSourceIds.has(a.b.sourceId),
+    ).length;
     return { kind: "synced", aheadOfReferenceMs: device.offsetMs - dateShiftDurationMs, anchors };
   }
-  const proposal = findDeviceProposal(device, view);
+  const proposal = findDeviceProposal(device, sessionView);
   if (proposal?.impliedOffsetMs != null) {
     return { kind: "proposed", aheadOfReferenceMs: proposal.impliedOffsetMs - dateShiftDurationMs, anchors: 0 };
   }
@@ -39,8 +41,11 @@ export function getDeviceClockState(device: DeviceView, view: SessionView): Devi
  *
  * @returns `null` when no such suggestion waits for the device.
  */
-export function findDeviceProposal(device: DeviceView, view: Pick<SessionView, "proposals">): ProposalView | null {
-  const proposals = view.proposals.filter((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
+export function findDeviceProposal(
+  device: DeviceView,
+  sessionView: Pick<SessionView, "proposals">,
+): ProposalView | null {
+  const proposals = sessionView.proposals.filter((p) => p.deviceId === device.id && p.impliedOffsetMs !== null);
   return proposals.reduce<ProposalView | null>(
     (best, proposal) => (best && (best.confidence ?? 0) >= (proposal.confidence ?? 0) ? best : proposal),
     null,

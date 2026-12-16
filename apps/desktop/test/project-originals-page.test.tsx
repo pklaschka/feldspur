@@ -129,10 +129,10 @@ describe("checking and searching", () => {
 });
 
 describe("a changed file", () => {
-  const view: SessionView = VIEW;
+  const sessionView: SessionView = VIEW;
 
   it("takes the changed file as the new version", async () => {
-    const acceptOriginalVersion = vi.fn(async () => view);
+    const acceptOriginalVersion = vi.fn(async () => sessionView);
     const getProjectOriginals = vi.fn(async () => AT_RISK);
     await openPage({ acceptOriginalVersion, getProjectOriginals });
     await click(getMain().querySelector('[aria-label="V-02: Neue Fassung übernehmen"]'));
@@ -143,7 +143,7 @@ describe("a changed file", () => {
   });
 
   it("chooses the original file in the file dialog", async () => {
-    const relinkOriginal = vi.fn(async () => view);
+    const relinkOriginal = vi.fn(async () => sessionView);
     await openPage({ relinkOriginal });
     await click(getMain().querySelector('[aria-label="V-02: Ursprüngliche Datei suchen…"]'));
     expect(relinkOriginal).toHaveBeenCalledWith("v2");

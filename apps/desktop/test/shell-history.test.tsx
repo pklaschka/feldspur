@@ -16,12 +16,12 @@ const project = {
   name: "Feldforschung",
   sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
 } as ProjectInfo;
-const view = createSessionView("s1", { sources: [{ id: "a1" }] as SessionView["sources"] });
+const sessionView = createSessionView("s1", { sources: [{ id: "a1" }] as SessionView["sources"] });
 const createState = (undo: string | null, redo: string | null = null, serial = 1) => ({ undo, redo, serial });
 const createHistoryResult = (label: string | null, more: Partial<HistoryResult> = {}): HistoryResult => ({
   label,
   project,
-  view: null,
+  sessionView: null,
   target: null,
   ...more,
 });
@@ -81,7 +81,10 @@ describe("undo and redo in the header", () => {
     const { host, history } = await openShell("/session/s1/material", {
       historyState: async () => createState("Notiz gelöscht"),
       undo: async () =>
-        createHistoryResult("Notiz gelöscht", { view, target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 } }),
+        createHistoryResult("Notiz gelöscht", {
+          sessionView,
+          target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 },
+        }),
     });
     await click(getButton(host, "Rückgängig"));
     await click(getToastButton("Zeigen"));
@@ -93,7 +96,7 @@ describe("undo and redo in the header", () => {
     const { host } = await openShell("/session/s1/material", {
       historyState: async () => createState("Notiz gelöscht"),
       undo: async () =>
-        createHistoryResult("Notiz gelöscht", { view, target: { kind: "note", sourceId: "elsewhere" } }),
+        createHistoryResult("Notiz gelöscht", { sessionView, target: { kind: "note", sourceId: "elsewhere" } }),
     });
     await click(getButton(host, "Rückgängig"));
     expect(getToasts()).toEqual(["Rückgängig gemacht: Notiz gelöschtWiederholen"]);
@@ -177,19 +180,19 @@ describe("history without React", () => {
     ${"note"}   | ${"transcription"}
     ${"source"} | ${"material"}
   `("shows a change of kind “$kind” in the room “$room”", ({ kind, room }) => {
-    expect(placeOfTarget({ kind, sourceId: "a1" }, view)).toEqual({ room, search: { source: "a1" } });
+    expect(placeOfTarget({ kind, sourceId: "a1" }, sessionView)).toEqual({ room, search: { source: "a1" } });
   });
 
   it("shows a changed diary entry in the transcription, named in the address as the search names it", () => {
-    expect(placeOfTarget({ kind: "diary", entryId: "e1", sourceId: "a1" }, view)).toEqual({
+    expect(placeOfTarget({ kind: "diary", entryId: "e1", sourceId: "a1" }, sessionView)).toEqual({
       room: "transcription",
       search: { entry: "e1" },
     });
   });
 
   it("gives no place without a target, without an open session or for a source elsewhere", () => {
-    expect(placeOfTarget(null, view)).toBeNull();
+    expect(placeOfTarget(null, sessionView)).toBeNull();
     expect(placeOfTarget({ kind: "source", sourceId: "a1" }, null)).toBeNull();
-    expect(placeOfTarget({ kind: "source", sourceId: "b7" }, view)).toBeNull();
+    expect(placeOfTarget({ kind: "source", sourceId: "b7" }, sessionView)).toBeNull();
   });
 });

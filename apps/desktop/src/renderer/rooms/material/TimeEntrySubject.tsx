@@ -15,8 +15,8 @@ import styles from "./TimeEntrySubject.module.css";
  * has so far, and the times of the files the same device made right before and after it. Those two frame when the
  * file was made, since a camera numbers its files in order. Part of the dialog “Uhrzeit eintragen”.
  */
-export function TimeEntrySubject(props: { source: SourceView; view: SessionView }) {
-  const { source, view } = props;
+export function TimeEntrySubject(props: { source: SourceView; sessionView: SessionView }) {
+  const { source, sessionView } = props;
   // An original that is not at its place shows no picture; the dialog works without it.
   const [pictureFailed, setPictureFailed] = useState(false);
   const mediaAddress = useMediaAddress();
@@ -38,7 +38,7 @@ export function TimeEntrySubject(props: { source: SourceView; view: SessionView 
           )}
         </p>
         <p>
-          <NeighbourTimes source={source} view={view} />
+          <NeighbourTimes source={source} sessionView={sessionView} />
         </p>
       </div>
     </div>
@@ -56,8 +56,8 @@ function CurrentTime(props: { deviceName: string; currentTime: string }) {
 }
 
 /** One sentence on the timed files of the same device right before and after this one by name. */
-function NeighbourTimes(props: { source: SourceView; view: SessionView }) {
-  const { before, after } = getTimedNeighbours(props.source, props.view);
+function NeighbourTimes(props: { source: SourceView; sessionView: SessionView }) {
+  const { before, after } = getTimedNeighbours(props.source, props.sessionView);
   const [beforeLabel, afterLabel] = [before?.label ?? "", after?.label ?? ""];
   const [beforeTime, afterTime] = [before, after].map((other) =>
     other?.startPlainDateTimeMs == null ? "" : toPlainTimeString(other.startPlainDateTimeMs),

@@ -53,7 +53,7 @@ import styles from "./Room.module.css";
 export function MaterialRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
   const client = useQueryClient();
-  const { data: view } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
+  const { data: sessionView } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
   const { data: collected } = useQuery(getCollectedQuery(sessionId));
   const { running, start, pick, cancel } = useCollect();
   // While collecting runs, the commands rest: their buttons are disabled.
@@ -63,26 +63,26 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
   useCommand(MATERIAL_COMMANDS.checkOriginals, fileCheck.startCheck, !fileCheck.isBusy);
   useCommand(MATERIAL_COMMANDS.searchOriginals, fileCheck.startSearch, !fileCheck.isBusy);
   const runningHere = running?.sessionId === sessionId ? running : null;
-  const isEmpty = view.sources.length === 0;
+  const isEmpty = sessionView.sources.length === 0;
   // Files that left the session in the meantime (undo, another step) are no longer chosen.
   const chosenIds = material.useValue((state) => state.chosenIds);
-  const chosenFiles = getChosenSources(view, chosenIds);
+  const chosenFiles = getChosenSources(sessionView, chosenIds);
   const isChoosing = chosenFiles.length > 0;
   return (
     <DropZone busy={running !== null} onDrop={(paths) => start(sessionId, paths)}>
       <div className={styles.room} data-empty={(isEmpty && !runningHere) || undefined}>
         {isChoosing && (
           <div className={styles.selectionBarPlace}>
-            <SelectionBar sources={chosenFiles} view={view} />
+            <SelectionBar sources={chosenFiles} sessionView={sessionView} />
           </div>
         )}
-        {!isEmpty && <ListToolbar sources={view.sources} isCovered={isChoosing} />}
+        {!isEmpty && <ListToolbar sources={sessionView.sources} isCovered={isChoosing} />}
         {runningHere && <Collecting running={runningHere} onCancel={cancel} />}
         {collected && (
           <Collected
             collected={collected}
-            sessionDate={view.session.date}
-            presentIds={new Set(view.sources.map((source) => source.id))}
+            sessionDate={sessionView.session.date}
+            presentIds={new Set(sessionView.sources.map((source) => source.id))}
             onClose={() => setCollected(client, sessionId, null)}
             onKeepDay={(day) => keepOtherDay(client, sessionId, day.date)}
             onRetry={(paths) => start(sessionId, paths)}
@@ -97,13 +97,13 @@ export function MaterialRoom({ sessionId }: { sessionId: string }) {
         {fileCheck.activeRun && <RunningFileCheck activeRun={fileCheck.activeRun} />}
         {!isEmpty && (
           <FileCheckNote
-            sources={view.sources}
+            sources={sessionView.sources}
             outcome={fileCheck.outcome}
             onDismiss={fileCheck.dismissOutcome}
             busy={fileCheck.isBusy}
           />
         )}
-        {isEmpty ? !runningHere && <Empty /> : <Devices view={view} />}
+        {isEmpty ? !runningHere && <Empty /> : <Devices sessionView={sessionView} />}
       </div>
     </DropZone>
   );
@@ -128,29 +128,29 @@ function ListToolbar(props: { sources: SessionView["sources"]; isCovered: boolea
 }
 
 /** The devices of the session, narrowed by the filter; follows the file the address points at and files that are new. */
-function Devices({ view }: { view: SessionView }) {
+function Devices({ sessionView }: { sessionView: SessionView }) {
   const { i18n } = useLingui();
   const filter = material.useValue((state) => state.filter);
   const unfoldedDeviceIds = material.useValue((state) => state.unfoldedDeviceIds);
   const { source } = useSearch({ strict: false });
-  const pointedAt = view.sources.find((candidate) => candidate.id === source);
+  const pointedAt = sessionView.sources.find((candidate) => candidate.id === source);
   // The file the address points at must not be folded away.
   const shownDeviceIds = pointedAt?.deviceId ? [...unfoldedDeviceIds, pointedAt.deviceId] : unfoldedDeviceIds;
-  const groups = getDeviceGroups(view, pointedAt ? "all" : filter, shownDeviceIds);
+  const groups = getDeviceGroups(sessionView, pointedAt ? "all" : filter, shownDeviceIds);
   const chosenIds = new Set(material.useValue((state) => state.chosenIds));
   // A range reaches over the files as they are shown, across devices.
   const shownOrder = groups.flatMap((group) => group.shown.map(({ source }) => source.id));
   const toggleChosen = (id: string, extendRange: boolean) =>
     material.send(extendRange ? { type: "chooseRangeTo", id, order: shownOrder } : { type: "toggleChosen", id });
-  const chosenFiles = getChosenSources(view, [...chosenIds]);
+  const chosenFiles = getChosenSources(sessionView, [...chosenIds]);
   const chosenFileIds = chosenFiles.map((source) => source.id);
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const moveChosenTo = (deviceId: string) =>
     sessionChangeMutation.mutate((platform) => platform.moveSources(chosenFileIds, deviceId), {
       onSuccess: () => material.send({ type: "chooseNone" }),
       onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
     });
-  useScrollToNewFile(view.session.id, shownOrder, view.sources);
+  useScrollToNewFile(sessionView.session.id, shownOrder, sessionView.sources);
   useScrollToPointedFile(pointedAt?.id);
   return (
     <>
@@ -165,7 +165,7 @@ function Devices({ view }: { view: SessionView }) {
         <DeviceCard
           key={group.device?.id ?? "loose"}
           group={group}
-          view={view}
+          sessionView={sessionView}
           currentId={pointedAt?.id}
           chosenIds={chosenIds}
           onToggleChosen={toggleChosen}
@@ -174,7 +174,7 @@ function Devices({ view }: { view: SessionView }) {
           onDropChosen={moveChosenTo}
         />
       ))}
-      <FileDialogs view={view} />
+      <FileDialogs sessionView={sessionView} />
     </>
   );
 }

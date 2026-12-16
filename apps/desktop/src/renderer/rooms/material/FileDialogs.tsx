@@ -23,13 +23,13 @@ const toOption = (source: SourceView) => ({ value: source.id, label: source.labe
  * once in the room. Each dialog acts as one undo step and closes; an error stays inside it.
  */
 // long-function: the dialogs of a file listed in one place, each only its texts and its call
-export function FileDialogs(props: { view: SessionView }) {
+export function FileDialogs(props: { sessionView: SessionView }) {
   const { t } = useLingui();
-  const { view } = props;
+  const { sessionView } = props;
   const shownDialog = material.useValue((state) => state.shownFileDialog);
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   // A file that is gone (undo in another window, a removed device) closes its dialog by not being found.
-  const sources = view.sources.filter((candidate) => shownDialog?.sourceIds.includes(candidate.id));
+  const sources = sessionView.sources.filter((candidate) => shownDialog?.sourceIds.includes(candidate.id));
   const source = sources[0];
   const dialogKind = source ? shownDialog?.kind : undefined;
   const fileLabel = source?.label ?? "";
@@ -44,16 +44,20 @@ export function FileDialogs(props: { view: SessionView }) {
       <FileMove
         sources={dialogKind === "deviceMoveDialog" ? sources : []}
         startOnNewDevice={shownDialog?.startOnNew}
-        view={view}
+        sessionView={sessionView}
         onClose={closeDialog}
       />
       <SessionMove
         sources={dialogKind === "sessionMoveDialog" ? sources : []}
         startOnNewSession={shownDialog?.startOnNew}
-        view={view}
+        sessionView={sessionView}
         onClose={closeDialog}
       />
-      <TimeEntry source={dialogKind === "timeEntryDialog" ? source : undefined} view={view} onClose={closeDialog} />
+      <TimeEntry
+        source={dialogKind === "timeEntryDialog" ? source : undefined}
+        sessionView={sessionView}
+        onClose={closeDialog}
+      />
       <ChoiceDialog
         open={dialogKind === "pageImageDialog"}
         onClose={closeDialog}
@@ -67,7 +71,7 @@ export function FileDialogs(props: { view: SessionView }) {
           </Trans>
         }
         legend={t({ comment: "Joining an image to a page: name of the group of choices", message: "Seite" })}
-        options={source ? getPages(source, view).map(toOption) : []}
+        options={source ? getPages(source, sessionView).map(toOption) : []}
         confirm={<Trans comment="Button that makes the image a further image of the chosen page">Zuordnen</Trans>}
         missing={<Trans>Wähl das Bild, zu dessen Seite dieses gehört.</Trans>}
         error={sessionChangeMutation.error}
@@ -87,7 +91,7 @@ export function FileDialogs(props: { view: SessionView }) {
           </Trans>
         }
         legend={t({ comment: "Continuing a recording: name of the group of choices", message: "Aufnahme davor" })}
-        options={source ? getPredecessors(source, view).map(toOption) : []}
+        options={source ? getPredecessors(source, sessionView).map(toOption) : []}
         confirm={
           <Trans comment="Button that marks the recording as the continuation of the chosen one">Fortsetzen</Trans>
         }

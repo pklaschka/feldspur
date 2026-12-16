@@ -28,18 +28,18 @@ export function useRelink(sessionId: string) {
   const client = useQueryClient();
   const { i18n, t } = useLingui();
   /** After a change: the session's new view, the page “Originaldateien” anew, and a message. */
-  const showChange = (view: SessionView | null, text: string) => {
-    if (!view) return; // the file dialog was cancelled
-    setSessionView(client, sessionId, view);
+  const showChange = (sessionView: SessionView | null, text: string) => {
+    if (!sessionView) return; // the file dialog was cancelled
+    setSessionView(client, sessionId, sessionView);
     invalidateProjectOriginals(client);
     showToast({ text });
   };
   const showFailure = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
   const relinkMutation = useMutation({
     mutationFn: (source: SourceView) => platform.relinkOriginal(source.id),
-    onSuccess: (view, { label: fileLabel }) =>
+    onSuccess: (sessionView, { label: fileLabel }) =>
       showChange(
-        view,
+        sessionView,
         t({
           comment: "Message after choosing the original file for one source; {fileLabel}: its short label, e.g. V-04",
           message: `${fileLabel}: Original wieder verknüpft.`,
@@ -49,9 +49,9 @@ export function useRelink(sessionId: string) {
   });
   const acceptMutation = useMutation({
     mutationFn: (source: SourceView) => platform.acceptOriginalVersion(source.id),
-    onSuccess: (view, { label: fileLabel }) =>
+    onSuccess: (sessionView, { label: fileLabel }) =>
       showChange(
-        view,
+        sessionView,
         t({
           comment:
             "Message after taking the changed file as the new original; {fileLabel}: its short label, e.g. V-02. Undo is in the history",

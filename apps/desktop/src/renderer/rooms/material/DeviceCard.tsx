@@ -34,7 +34,7 @@ interface ChoiceProps {
 export interface DeviceCardProps extends ChoiceProps {
   group: DeviceGroup;
   /** The session the device belongs to: its anchors and suggestions say how the device's clock stands. */
-  view: SessionView;
+  sessionView: SessionView;
   /** Id of the file the address points at; its row is marked. */
   currentId: string | undefined;
   /** How many chosen files could be dropped on this device; 0 when it holds them all already, or none is chosen. */
@@ -55,13 +55,13 @@ export interface DeviceCardProps extends ChoiceProps {
  */
 export function DeviceCard(props: DeviceCardProps) {
   const { i18n, t } = useLingui();
-  const { group, view } = props;
+  const { group, sessionView } = props;
   const { device } = group;
-  const ownSources = view.sources.filter((source) => source.deviceId === (device?.id ?? null));
+  const ownSources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
   const name =
     device?.label ?? t({ comment: "Heading of the group of files that belong to no device", message: "Ohne Gerät" });
   const [renaming, setRenaming] = useState(false);
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const rename = (next: string | null) => {
     setRenaming(false);
     if (!device || !next) return;
@@ -85,19 +85,19 @@ export function DeviceCard(props: DeviceCardProps) {
           <DeviceName name={name} renaming={renaming} onDone={rename} />
         </span>
       }
-      actions={device && <DeviceMenu device={device} view={view} onRename={() => setRenaming(true)} />}
+      actions={device && <DeviceMenu device={device} sessionView={sessionView} onRename={() => setRenaming(true)} />}
       description={
         dropTarget.isOver ? (
           <DropNote count={props.dropCount} />
         ) : (
-          <Facts device={device} own={ownSources} view={view} />
+          <Facts device={device} own={ownSources} sessionView={sessionView} />
         )
       }
     >
       {group.shown.length > 0 && (
         <Files
           group={group}
-          view={view}
+          sessionView={sessionView}
           name={name}
           currentId={props.currentId}
           chosenIds={props.chosenIds}
@@ -124,12 +124,12 @@ function DropNote({ count }: { count: number }) {
 }
 
 /** Below a device's name: how its clock stands, what it holds, and who carried it. */
-function Facts(props: { device: DeviceGroup["device"]; own: readonly SourceView[]; view: SessionView }) {
+function Facts(props: { device: DeviceGroup["device"]; own: readonly SourceView[]; sessionView: SessionView }) {
   const { device } = props;
   const person = device?.personShort || device?.personName;
   return (
     <span className={styles.facts}>
-      {device && <DeviceClockStatus deviceClockState={getDeviceClockState(device, props.view)} />}
+      {device && <DeviceClockStatus deviceClockState={getDeviceClockState(device, props.sessionView)} />}
       <Tally sources={props.own} />
       {person && (
         <span>
@@ -206,7 +206,7 @@ function FilesHead(props: { name: string; ids: readonly string[]; chosenCount: n
 /** Properties of `Files`. */
 interface FilesProps extends ChoiceProps {
   group: DeviceGroup;
-  view: SessionView;
+  sessionView: SessionView;
   name: string;
   currentId: string | undefined;
 }
@@ -215,7 +215,7 @@ interface FilesProps extends ChoiceProps {
 function Files(props: FilesProps) {
   const { t } = useLingui();
   const { name } = props;
-  const getLabel = (id: string | null) => props.view.sources.find((source) => source.id === id)?.label ?? "";
+  const getLabel = (id: string | null) => props.sessionView.sources.find((source) => source.id === id)?.label ?? "";
   const ids = props.group.shown.map(({ source }) => source.id);
   const chosenCount = ids.filter((id) => props.chosenIds.has(id)).length;
   return (
@@ -247,7 +247,7 @@ function Files(props: FilesProps) {
             nested={nested}
             current={source.id === props.currentId}
             other={getLabel(source.continuesSourceId ?? source.partOf)}
-            view={props.view}
+            sessionView={props.sessionView}
             isChosen={props.chosenIds.has(source.id)}
             onToggleChosen={props.onToggleChosen}
           />

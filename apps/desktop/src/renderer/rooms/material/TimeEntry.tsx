@@ -51,11 +51,11 @@ const PRECISIONS = ["approx", "near", "rough"] as const satisfies readonly Preci
  *
  * @param props.source The file to give a time; `undefined` keeps the dialog closed.
  */
-export function TimeEntry(props: { source: SourceView | undefined; view: SessionView; onClose: () => void }) {
+export function TimeEntry(props: { source: SourceView | undefined; sessionView: SessionView; onClose: () => void }) {
   const { t } = useLingui();
   const formId = useId();
-  const { source, view } = props;
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const { source, sessionView } = props;
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const fileLabel = source?.label ?? "";
   const close = () => {
     sessionChangeMutation.reset();
@@ -72,7 +72,7 @@ export function TimeEntry(props: { source: SourceView | undefined; view: Session
       })}
       actions={
         <>
-          {source && getContextChoice(source, view) === "offer" && (
+          {source && getContextChoice(source, sessionView) === "offer" && (
             <LinkButton
               className={styles.keepAsContext}
               onClick={() =>
@@ -99,7 +99,7 @@ export function TimeEntry(props: { source: SourceView | undefined; view: Session
         <EntryForm
           id={formId}
           source={source}
-          view={view}
+          sessionView={sessionView}
           sessionChangeMutation={sessionChangeMutation}
           onDone={close}
         />
@@ -112,11 +112,11 @@ export function TimeEntry(props: { source: SourceView | undefined; view: Session
 function EntryForm(props: {
   id: string;
   source: SourceView;
-  view: SessionView;
+  sessionView: SessionView;
   sessionChangeMutation: ReturnType<typeof useSessionChangeMutation>;
   onDone: () => void;
 }) {
-  const { source, view, sessionChangeMutation } = props;
+  const { source, sessionView, sessionChangeMutation } = props;
   const [typedTime, setTypedTime] = useState("");
   const [timeOrigin, setTimeOrigin] = useState<TimeOrigin>("estimated");
   // Null follows what is usual for the origin, until the person chooses.
@@ -141,14 +141,14 @@ function EntryForm(props: {
   };
   return (
     <form id={props.id} noValidate className={styles.timeEntry} onSubmit={submit}>
-      <TimeEntrySubject source={source} view={view} />
+      <TimeEntrySubject source={source} sessionView={sessionView} />
       <div className={styles.fields}>
         <Field
           layout="row"
           label={<Trans comment="Entering a time by hand: label of the field for the time of day">Uhrzeit</Trans>}
           error={submitTried && plainTimeString === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
         >
-          <PlainTimeField value={typedTime} onChange={setTypedTime} sessionDate={view.session.date} />
+          <PlainTimeField value={typedTime} onChange={setTypedTime} sessionDate={sessionView.session.date} />
         </Field>
         <OriginAndPrecisionChoices
           timeOrigin={timeOrigin}

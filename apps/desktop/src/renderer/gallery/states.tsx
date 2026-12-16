@@ -158,7 +158,7 @@ export const STATES: readonly GalleryState[] = [
         undo: async () => ({
           label: "Notiz gelöscht",
           project: PROJECT,
-          view: VIEW,
+          sessionView: VIEW,
           target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 },
         }),
       }),

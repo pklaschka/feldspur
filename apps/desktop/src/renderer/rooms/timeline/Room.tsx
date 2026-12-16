@@ -35,33 +35,33 @@ import styles from "./Room.module.css";
  */
 export function TimelineRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
-  const { data: view } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
-  const axisRange = getAxisRange(view);
-  if (!axisRange) return <EmptyTimelineMessage sessionId={sessionId} hasFiles={view.sources.length > 0} />;
+  const { data: sessionView } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
+  const axisRange = getAxisRange(sessionView);
+  if (!axisRange) return <EmptyTimelineMessage sessionId={sessionId} hasFiles={sessionView.sources.length > 0} />;
   // A new session starts with its own zoom and scroll position.
-  return <TimelineRoomContent key={sessionId} view={view} axisRange={axisRange} />;
+  return <TimelineRoomContent key={sessionId} sessionView={sessionView} axisRange={axisRange} />;
 }
 
 /** Before the envelopes are there, and for a session without analysed sound: none, always the same object. */
 const NO_ENVELOPES = {};
 
 /** The time axis of a session with something on it: minimap, bar and tracks, sharing one zoom and scroll position. */
-function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange: AxisRange }) {
+function TimelineRoomContent({ sessionView, axisRange }: { sessionView: SessionView; axisRange: AxisRange }) {
   const viewport = useTimelineViewport(axisRange);
   const platform = usePlatform();
   // Not through Suspense: the curves are a picture on top, the axis does not wait for them. Should they fail to come,
   // the bars stay without them; nothing the room needs is lost.
   const { data: envelopes = NO_ENVELOPES } = useQuery(
-    getEnvelopesQuery(platform, view.session.id, view.analyzedCount ?? 0),
+    getEnvelopesQuery(platform, sessionView.session.id, sessionView.analyzedCount ?? 0),
   );
-  const tracks = getTracks(view, axisRange);
+  const tracks = getTracks(sessionView, axisRange);
   const timelineId = useId();
-  const { inspectedFile, closeInspector, closeInspectorOfRemovedFile } = useInspectedFile(view);
-  const contentRange = getContentRange(view) ?? axisRange;
+  const { inspectedFile, closeInspector, closeInspectorOfRemovedFile } = useInspectedFile(sessionView);
+  const contentRange = getContentRange(sessionView) ?? axisRange;
   // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis; while an
   // anchor is set, the recordings in its panes are the ones to hear.
   const hasOwnPlayers = timeline.useValue((state) => state.taskPanelFlow !== null);
-  usePlayer(getPlayableRecordings(view), contentRange, hasOwnPlayers);
+  usePlayer(getPlayableRecordings(sessionView), contentRange, hasOwnPlayers);
   useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
     if (playback.get().playing) playback.pause();
     else playback.play();
@@ -81,22 +81,22 @@ function TimelineRoomContent({ view, axisRange }: { view: SessionView; axisRange
       />
       <div className={styles.body}>
         <div className={styles.column}>
-          <TimelineToolbar viewport={viewport} axisRange={axisRange} session={view.session} />
+          <TimelineToolbar viewport={viewport} axisRange={axisRange} session={sessionView.session} />
           <Timeline
             id={timelineId}
-            view={view}
+            sessionView={sessionView}
             tracks={tracks}
             axisRange={axisRange}
             viewport={viewport}
             envelopes={envelopes}
           />
-          <TaskPanel view={view} />
+          <TaskPanel sessionView={sessionView} />
         </div>
         {inspectedFile && (
           <FileInspector
             key={inspectedFile.id}
             source={inspectedFile}
-            view={view}
+            sessionView={sessionView}
             onClose={closeInspector}
             onRemoved={closeInspectorOfRemovedFile}
           />

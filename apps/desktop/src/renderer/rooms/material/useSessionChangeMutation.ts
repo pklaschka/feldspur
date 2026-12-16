@@ -19,6 +19,6 @@ export function useSessionChangeMutation(sessionId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (call: (platform: Platform) => Promise<SessionView>) => call(platform),
-    onSuccess: (view) => setSessionView(client, sessionId, view),
+    onSuccess: (sessionView) => setSessionView(client, sessionId, sessionView),
   });
 }

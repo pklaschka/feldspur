@@ -19,7 +19,7 @@ import styles from "./AnchorCard.module.css";
 export interface AnchorCardProps {
   /** Id of the card; the marks on the axis open it as its buttons. */
   id: string;
-  view: SessionView;
+  sessionView: SessionView;
   /** Called after the anchor was deleted, whose marks held the focus before the card took it. */
   onDeleted: () => void;
 }
@@ -31,12 +31,12 @@ export interface AnchorCardProps {
  * (`?anchor=`), so the menu of a device's clock can lead here as well; Esc, its close button and a click elsewhere
  * close it and take the anchor out of the address. An anchor that is gone (deleted, undone elsewhere) closes it too.
  */
-export function AnchorCard({ id, view, onDeleted }: AnchorCardProps) {
+export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
   const card = useRef<HTMLDivElement>(null);
   const { i18n } = useLingui();
-  const { anchor, closeAnchor } = useOpenAnchor(view, card);
+  const { anchor, closeAnchor } = useOpenAnchor(sessionView, card);
   const hasAnchor = anchor !== null;
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   useCommand(
     TIMELINE_COMMANDS.removeAnchor,
     () => {
@@ -66,21 +66,28 @@ export function AnchorCard({ id, view, onDeleted }: AnchorCardProps) {
         else if (hasAnchor) closeAnchor();
       }}
     >
-      {anchor && <AnchorCardBody anchor={anchor} view={view} headingId={headingId} onClose={closeAnchor} />}
+      {anchor && (
+        <AnchorCardBody anchor={anchor} sessionView={sessionView} headingId={headingId} onClose={closeAnchor} />
+      )}
     </div>
   );
 }
 
 /** What the card says about its anchor, with the button that closes the card and the one that deletes the anchor. */
-function AnchorCardBody(props: { anchor: AnchorView; view: SessionView; headingId: string; onClose: () => void }) {
+function AnchorCardBody(props: {
+  anchor: AnchorView;
+  sessionView: SessionView;
+  headingId: string;
+  onClose: () => void;
+}) {
   const { t } = useLingui();
-  const { anchor, view, headingId, onClose } = props;
+  const { anchor, sessionView, headingId, onClose } = props;
   return (
     <>
       <div className={styles.head}>
         <h2 id={headingId} className={styles.heading}>
           <Icon name="anchor" />
-          <AnchorTitle anchor={anchor} view={view} />
+          <AnchorTitle anchor={anchor} sessionView={sessionView} />
         </h2>
         <IconButton
           icon="close"
@@ -90,15 +97,17 @@ function AnchorCardBody(props: { anchor: AnchorView; view: SessionView; headingI
           onClick={onClose}
         />
       </div>
-      <AnchorMomentSentence anchor={anchor} view={view} />
+      <AnchorMomentSentence anchor={anchor} sessionView={sessionView} />
       {anchor.note && <p className={styles.note}>{anchor.note}</p>}
-      <AnchoredClockSentence device={findAnchoredDevice(anchor, view)} view={view} />
+      <AnchoredClockSentence device={findAnchoredDevice(anchor, sessionView)} sessionView={sessionView} />
       <div className={styles.actions}>
-        {findAnchorRefinement(anchor, view, null) && <AnchorFlowButtons anchorId={anchor.id} onClose={onClose} />}
+        {findAnchorRefinement(anchor, sessionView, null) && (
+          <AnchorFlowButtons anchorId={anchor.id} onClose={onClose} />
+        )}
         <DeleteAnchorButton />
       </div>
       <p className={styles.hint}>
-        {hasOtherAnchorForSameDevice(anchor, view) ? (
+        {hasOtherAnchorForSameDevice(anchor, sessionView) ? (
           <Trans comment="Below “Anker löschen” on the card of an anchor whose device has further anchors: what deleting does">
             Die anderen Anker halten die Uhr abgeglichen. Löschen lässt sich rückgängig machen.
           </Trans>
@@ -158,8 +167,8 @@ function DeleteAnchorButton() {
 }
 
 /** The card's title: the short labels of the two files the anchor ties (“Anker: A-01 = V-02”). */
-function AnchorTitle({ anchor, view }: { anchor: AnchorView; view: SessionView }) {
-  const findLabel = (sourceId: string) => view.sources.find((source) => source.id === sourceId)?.label ?? "?";
+function AnchorTitle({ anchor, sessionView }: { anchor: AnchorView; sessionView: SessionView }) {
+  const findLabel = (sourceId: string) => sessionView.sources.find((source) => source.id === sourceId)?.label ?? "?";
   const firstLabel = findLabel(anchor.a.sourceId);
   const secondLabel = findLabel(anchor.b.sourceId);
   return (
@@ -173,8 +182,8 @@ function AnchorTitle({ anchor, view }: { anchor: AnchorView; view: SessionView }
  * The sentence that says when the anchor's moment is and how the anchor was found, by its kind; without the time
  * while neither file has a position on the axis.
  */
-function AnchorMomentSentence({ anchor, view }: { anchor: AnchorView; view: SessionView }) {
-  const anchorPlainDateTimeMs = findAnchorPlainDateTimeMs(anchor, view);
+function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; sessionView: SessionView }) {
+  const anchorPlainDateTimeMs = findAnchorPlainDateTimeMs(anchor, sessionView);
   if (anchorPlainDateTimeMs === null) return <AnchorKindSentence anchor={anchor} />;
   const plainTimeString = toPlainTimeString(anchorPlainDateTimeMs);
   return (
@@ -219,10 +228,10 @@ function AnchorKindSentence({ anchor }: { anchor: AnchorView }) {
  * What follows from the anchor for the clock of the device it sets, with whole days in front as in the table of
  * clocks; nothing when that device is not known or its clock is not synced.
  */
-function AnchoredClockSentence({ device, view }: { device: DeviceView | null; view: SessionView }) {
+function AnchoredClockSentence({ device, sessionView }: { device: DeviceView | null; sessionView: SessionView }) {
   const { i18n } = useLingui();
   if (!device) return null;
-  const { kind, aheadOfReferenceMs } = getDeviceClockState(device, view);
+  const { kind, aheadOfReferenceMs } = getDeviceClockState(device, sessionView);
   if (kind !== "synced" || aheadOfReferenceMs === null) return null;
   const deviceLabel = device.label;
   const offset = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);

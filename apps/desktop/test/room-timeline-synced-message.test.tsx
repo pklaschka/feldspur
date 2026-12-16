@@ -35,8 +35,8 @@ const VIEW_WITH_SYNCED_PHONE: SessionView = {
   anchors: [...VIEW.anchors, { ...VIEW.anchors[0]!, id: PROPOSAL.anchorId, a: PROPOSAL.a, b: PROPOSAL.b }],
   proposals: [],
 };
-const getMessage = (previousView: SessionView, view: SessionView) =>
-  getSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, "phone", previousView, view, i18n);
+const getMessage = (previousView: SessionView, sessionView: SessionView) =>
+  getSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, "phone", previousView, sessionView, i18n);
 
 describe("the sentences after a clock was synced", () => {
   it("say how far the clock is off and which files moved how far", () => {
@@ -148,9 +148,9 @@ describe("the message after accepting a suggestion", () => {
     return openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
       confirmAnchor: async () => {
-        const view = await confirmAnchor();
+        const sessionView = await confirmAnchor();
         isAccepted = true;
-        return view;
+        return sessionView;
       },
       historyState: async () =>
         isAccepted ? { undo: stepLabel, redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },

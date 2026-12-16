@@ -15,10 +15,10 @@ import { usePreviousPlacements } from "./usePreviousPlacements.ts";
  *
  * @returns A function that gives a track its preview; `null` for the tracks that show none, which are nearly all.
  */
-export function useGetPlacementPreview(view: SessionView, axisRange: AxisRange) {
+export function useGetPlacementPreview(sessionView: SessionView, axisRange: AxisRange) {
   const pendingAnchor = timeline.useValue((state) => state.pendingAnchor);
   const justSyncedDeviceIds = timeline.useValue((state) => state.justSyncedDeviceIds);
-  const previousStartBySourceId = usePreviousPlacements(view.sources);
+  const previousStartBySourceId = usePreviousPlacements(sessionView.sources);
   return (track: Track): TrackPlacementPreview | null =>
     getPendingAnchorPlacementPreview(track, axisRange, pendingAnchor) ??
     getJustSyncedPlacementPreview(track, axisRange, justSyncedDeviceIds, previousStartBySourceId);

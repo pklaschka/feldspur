@@ -11,7 +11,7 @@ const MIN_PROPOSAL_COUNT = 2;
 
 /** Properties of `ClearProposalsButton`. */
 export interface ClearProposalsButtonProps {
-  view: SessionView;
+  sessionView: SessionView;
   /** Notes which devices' suggestions were just accepted, so that their rows say so. */
   onProposalsAccepted: (deviceIds: readonly string[]) => void;
   /** Takes the focus where it goes once the button is gone (the search next to it). */
@@ -24,18 +24,18 @@ export interface ClearProposalsButtonProps {
  * listened to first. Draws nothing while fewer than two clear suggestions wait, so it goes away once they are
  * accepted; the focus, if it was on the button, goes to `onFocusLeaving`.
  */
-export function ClearProposalsButton({ view, onProposalsAccepted, onFocusLeaving }: ClearProposalsButtonProps) {
+export function ClearProposalsButton({ sessionView, onProposalsAccepted, onFocusLeaving }: ClearProposalsButtonProps) {
   const { i18n } = useLingui();
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const proposals = findClearProposals(view);
+  const proposals = findClearProposals(sessionView);
   if (proposals.length < MIN_PROPOSAL_COUNT) return null;
   const anchorIds = proposals.map((proposal) => proposal.anchorId);
   const deviceIds = proposals.flatMap((proposal) => proposal.deviceId ?? []);
   const acceptClearProposals = () => {
     // A second click while the first one runs would accept suggestions that are about to be settled, and fail.
     if (sessionChangeMutation.isPending) return;
-    sessionChangeMutation.mutate((platform) => platform.confirmAnchors(view.session.id, anchorIds), {
+    sessionChangeMutation.mutate((platform) => platform.confirmAnchors(sessionView.session.id, anchorIds), {
       onSuccess: () => {
         if (buttonRef.current?.matches(":focus")) onFocusLeaving();
         onProposalsAccepted(deviceIds);

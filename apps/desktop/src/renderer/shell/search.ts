@@ -89,9 +89,9 @@ interface Lookup {
 }
 
 /** Per kind, how its entries are read out of a session's view. A new kind of spot needs its finder here. */
-const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[] } = {
-  line: (view, { label }) =>
-    view.transcript.map((line) => ({
+const FIND: { [K in SpotKind]: (sessionView: SessionView, lookup: Lookup) => HitOf<K>[] } = {
+  line: (sessionView, { label }) =>
+    sessionView.transcript.map((line) => ({
       kind: "line",
       source: line.sourceId,
       atMediaMs: line.atMediaMs,
@@ -100,8 +100,8 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
       speaker: line.speaker || undefined,
       text: line.text,
     })),
-  note: (view, { label, start, words: searchWords }) =>
-    view.notes.map((note) => {
+  note: (sessionView, { label, start, words: searchWords }) =>
+    sessionView.notes.map((note) => {
       const from = start.get(note.sourceId);
       return {
         kind: "note",
@@ -112,8 +112,8 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
         text: note.done ? `${note.text} · ${searchWords.done}` : note.text,
       };
     }),
-  diary: (view, { label, words: searchWords }) =>
-    view.diary.map((entry) => {
+  diary: (sessionView, { label, words: searchWords }) =>
+    sessionView.diary.map((entry) => {
       const page = entry.regions[0];
       return {
         kind: "diary",
@@ -125,16 +125,16 @@ const FIND: { [K in SpotKind]: (view: SessionView, lookup: Lookup) => HitOf<K>[]
     }),
   // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per
   // language.
-  source: (view) =>
-    view.sources.map((source) => ({
+  source: (sessionView) =>
+    sessionView.sources.map((source) => ({
       kind: "source",
       source: source.id,
       plainDateTimeMs: source.startPlainDateTimeMs,
       label: source.label,
       text: [source.fileName, source.deviceLabel, source.personName].filter(Boolean).join(" · "),
     })),
-  episode: (view, { words: searchWords }) =>
-    (view.episodes ?? []).map((episode) => ({
+  episode: (sessionView, { words: searchWords }) =>
+    (sessionView.episodes ?? []).map((episode) => ({
       kind: "episode",
       episode: episode.index,
       plainDateTimeMs: episode.startPlainDateTimeMs,
@@ -162,16 +162,16 @@ const BUILT = new WeakMap<SessionView, { language: string; index: SearchIndex }>
  *
  * @param searchWords The words in the UI language; the index of a view is kept until its `language` changes.
  */
-export function indexSession(view: SessionView, searchWords: SearchWords): SearchIndex {
-  const built = BUILT.get(view);
+export function indexSession(sessionView: SessionView, searchWords: SearchWords): SearchIndex {
+  const built = BUILT.get(sessionView);
   if (built?.language === searchWords.language) return built.index;
   const lookup: Lookup = {
-    label: new Map(view.sources.map((source) => [source.id, source.label])),
-    start: new Map(view.sources.map((source) => [source.id, source.startPlainDateTimeMs])),
+    label: new Map(sessionView.sources.map((source) => [source.id, source.label])),
+    start: new Map(sessionView.sources.map((source) => [source.id, source.startPlainDateTimeMs])),
     words: searchWords,
   };
   const index = Object.values(FIND)
-    .flatMap((find): Hit[] => find(view, lookup))
+    .flatMap((find): Hit[] => find(sessionView, lookup))
     .sort((a, b) => (a.plainDateTimeMs ?? Infinity) - (b.plainDateTimeMs ?? Infinity))
     .map((hit) => {
       const startPlainTimeString = hit.plainDateTimeMs === null ? null : toPlainTimeString(hit.plainDateTimeMs);
@@ -186,7 +186,7 @@ export function indexSession(view: SessionView, searchWords: SearchWords): Searc
         endPlainTimeString,
       };
     });
-  BUILT.set(view, { language: searchWords.language, index });
+  BUILT.set(sessionView, { language: searchWords.language, index });
   return index;
 }
 

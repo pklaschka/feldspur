@@ -34,7 +34,7 @@ export function useSessions() {
       platform.updateSession(change.sessionId, change.patch),
     onSuccess: (result, request) => {
       setProject(client, result.project);
-      setSessionView(client, request.sessionId, result.view);
+      setSessionView(client, request.sessionId, result.sessionView);
     },
   });
   const removeMutation = useMutation({

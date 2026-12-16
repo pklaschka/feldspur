@@ -9,7 +9,7 @@ import styles from "./DeviceClockBasis.module.css";
 /** Properties of `DeviceClockBasis`. */
 export interface DeviceClockBasisProps {
   device: DeviceView;
-  view: SessionView;
+  sessionView: SessionView;
   deviceClockState: DeviceClockState;
   /** The suggestion that counts for the device; `null`: none waits. */
   proposal: ProposalView | null;
@@ -27,7 +27,7 @@ export interface DeviceClockBasisProps {
  * offset where the audio tracks gave one.
  */
 export function DeviceClockBasis(props: DeviceClockBasisProps) {
-  const { device, view, deviceClockState, proposal, isJustSynced } = props;
+  const { device, sessionView, deviceClockState, proposal, isJustSynced } = props;
   if (deviceClockState.kind === "reference") {
     return (
       <div className={styles.deviceClockBasis}>
@@ -44,11 +44,11 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
   }
   if (deviceClockState.kind === "proposed")
     return <ProposedBasis deviceClockState={deviceClockState} proposal={proposal} />;
-  if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} view={view} />;
+  if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} sessionView={sessionView} />;
   const ownSourceIds = new Set(
-    view.sources.filter((source) => source.deviceId === device.id).map((source) => source.id),
+    sessionView.sources.filter((source) => source.deviceId === device.id).map((source) => source.id),
   );
-  const anchors = view.anchors.filter(
+  const anchors = sessionView.anchors.filter(
     (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
   );
   return (
@@ -58,7 +58,7 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
           {anchors.map((anchor) => (
             <li key={anchor.id} className={styles.anchor}>
               <Icon name="anchor" />
-              <AnchorSentence anchor={anchor} view={view} />
+              <AnchorSentence anchor={anchor} sessionView={sessionView} />
             </li>
           ))}
         </ul>
@@ -139,8 +139,8 @@ function ProposedBasis({
  * The cell of a clock without a sync and without a suggestion: “nicht abgeglichen”, or “kein Vorschlag” once all its
  * audio tracks were compared and matched nothing.
  */
-function UnsyncedBasis({ device, view }: { device: DeviceView; view: SessionView }) {
-  if (hasFruitlessAnalysis(device, view)) return <NoProposal />;
+function UnsyncedBasis({ device, sessionView }: { device: DeviceView; sessionView: SessionView }) {
+  if (hasFruitlessAnalysis(device, sessionView)) return <NoProposal />;
   return (
     <div className={styles.deviceClockBasis}>
       <Badge tone="warn">
@@ -182,10 +182,10 @@ function NoProposal() {
  * “A-01 = V-02 bei 10:36:10” with the time of day of the moment, or, while the first file has no place on the axis,
  * each file with its point (“A-01 bei 6:10 = V-02 bei 0:00”).
  */
-function AnchorSentence({ anchor, view }: { anchor: AnchorView; view: SessionView }) {
-  const sourceA = view.sources.find((source) => source.id === anchor.a.sourceId);
+function AnchorSentence({ anchor, sessionView }: { anchor: AnchorView; sessionView: SessionView }) {
+  const sourceA = sessionView.sources.find((source) => source.id === anchor.a.sourceId);
   const labelA = sourceA?.label ?? "?";
-  const labelB = view.sources.find((source) => source.id === anchor.b.sourceId)?.label ?? "?";
+  const labelB = sessionView.sources.find((source) => source.id === anchor.b.sourceId)?.label ?? "?";
   if (sourceA?.startPlainDateTimeMs != null) {
     const plainTimeString = toPlainTimeString(sourceA.startPlainDateTimeMs + anchor.a.atMediaMs);
     return (

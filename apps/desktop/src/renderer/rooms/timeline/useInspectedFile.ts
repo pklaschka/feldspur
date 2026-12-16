@@ -33,10 +33,10 @@ function findFocusTargetWithoutFile(fileId: string): HTMLElement | null {
  *   `closeInspectorOfRemovedFile`, the same for a file that was just taken out of the session, whose item goes as
  *   well: the focus moves to another item.
  */
-export function useInspectedFile(view: SessionView) {
+export function useInspectedFile(sessionView: SessionView) {
   const navigate = useNavigate();
   const search: { source?: string } = useSearch({ strict: false });
-  const inspectedFile: SourceView | null = view.sources.find((source) => source.id === search.source) ?? null;
+  const inspectedFile: SourceView | null = sessionView.sources.find((source) => source.id === search.source) ?? null;
   const unselectFile = () =>
     void navigate({ to: ".", search: (previous) => ({ ...previous, source: undefined }), replace: true });
   const closeInspector = () => {

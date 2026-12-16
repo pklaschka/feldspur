@@ -134,14 +134,14 @@ export function registerSessionsIpc(): void {
       store,
       importResult.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
     );
-    const view = getSessionView(store, sessionId);
+    const sessionView = getSessionView(store, sessionId);
     const addedIds = new Set(importResult.sources.map((x) => x.id));
     return {
       added: importResult.sources.length,
       // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
       // has.
-      found: tallySources(view.sources, addedIds),
-      otherDays: findOtherDays(view.sources, addedIds, view.session.date),
+      found: tallySources(sessionView.sources, addedIds),
+      otherDays: findOtherDays(sessionView.sources, addedIds, sessionView.session.date),
       duplicates: importResult.duplicates.length - relinked,
       relinked,
       warnings: plan.flatMap((c) => c.warnings.map((kind) => ({ fileName: c.fileName, kind }))),
@@ -150,7 +150,7 @@ export function registerSessionsIpc(): void {
         ? toWire(E.filesSkipped({ count: skipped.length, total: plan.length + skipped.length }, { errors: skipped }))
         : null,
       skippedPaths,
-      view,
+      sessionView,
     };
   });
 
@@ -164,7 +164,7 @@ export function registerSessionsIpc(): void {
   handleUndoableChange(IPC.updateSession, "Einsatzdaten geändert", (_event, sessionId: string, patch: SessionPatch) => {
     const store = requireStore();
     updateSessionDetails(store, sessionId, patch);
-    return { view: getSessionView(store, sessionId), project: getProjectInfo()! };
+    return { sessionView: getSessionView(store, sessionId), project: getProjectInfo()! };
   });
   handleUndoableChange(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_event, sessionId: string) => {
     const store = requireStore();
@@ -199,7 +199,7 @@ export function registerSessionsIpc(): void {
     (_event, sourceIds: string[], target: SessionTarget): SessionMoved => {
       const store = requireStore();
       const { fromSessionId, toSessionId } = moveSourcesToSession(store, sourceIds, target);
-      return { view: getSessionView(store, fromSessionId), project: getProjectInfo()!, sessionId: toSessionId };
+      return { sessionView: getSessionView(store, fromSessionId), project: getProjectInfo()!, sessionId: toSessionId };
     },
   );
   handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: "diary" | "photo") =>

@@ -11,10 +11,10 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, fire, openApp, settle, getToasts, type } from "./shell-app.tsx";
 
-const view = VIEW as SessionView;
+const sessionView = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
 /** The phone: its files carry UTC timestamps, and one of them is confirmed. */
-const PHONE = view.allDevices.find((device) => device.id === "phone")!;
+const PHONE = sessionView.allDevices.find((device) => device.id === "phone")!;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -38,7 +38,7 @@ const choose = async (text: string) => {
 const pressKey = (field: Element, name: string) =>
   fire(field, new KeyboardEvent("keydown", { key: name, bubbles: true }));
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => view, researchers: async () => RESEARCHERS, ...calls });
+  openApp(ROOM, PROJECT, { getSession: async () => sessionView, researchers: async () => RESEARCHERS, ...calls });
 
 describe("the menu of a device", () => {
   it("lists what can be done with the device and says what is set", async () => {
@@ -81,8 +81,8 @@ describe("the menu of a device", () => {
 
   it("has no menu for the files that belong to no device", async () => {
     const loose = {
-      ...view,
-      sources: view.sources.map((source) => (source.id === "f12" ? { ...source, deviceId: null } : source)),
+      ...sessionView,
+      sources: sessionView.sources.map((source) => (source.id === "f12" ? { ...source, deviceId: null } : source)),
     };
     await openRoom({ getSession: async () => loose });
     const last = [...document.querySelectorAll("main section")].at(-1)!;
@@ -94,7 +94,7 @@ describe("the menu of a device", () => {
 describe("renaming a device", () => {
   it("turns the name into a field and saves on Enter", async () => {
     // Given
-    const renameDevice = vi.fn(async (_id: string, _label: string) => view);
+    const renameDevice = vi.fn(async (_id: string, _label: string) => sessionView);
     await openRoom({ renameDevice });
     // When: “Umbenennen”, a new name, Enter
     await choose("Umbenennen");
@@ -113,11 +113,11 @@ describe("renaming a device", () => {
     const scrolled = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
     // The marked file's row changes with the step; equal rows the cache would keep as they were.
     const renamed = {
-      ...view,
-      sources: view.sources.map((source) => (source.id === "f12" ? { ...source, label: "F-012a" } : source)),
+      ...sessionView,
+      sources: sessionView.sources.map((source) => (source.id === "f12" ? { ...source, label: "F-012a" } : source)),
     };
     await openApp(`${ROOM}?source=f12`, PROJECT, {
-      getSession: async () => view,
+      getSession: async () => sessionView,
       researchers: async () => RESEARCHERS,
       renameDevice: async () => renamed,
     });
@@ -133,7 +133,7 @@ describe("renaming a device", () => {
   });
 
   it("keeps the name on Esc", async () => {
-    const renameDevice = vi.fn(async () => view);
+    const renameDevice = vi.fn(async () => sessionView);
     await openRoom({ renameDevice });
     await choose("Umbenennen");
     await type(getPhoneSheet().querySelector<HTMLInputElement>("h2 input")!, "Pixel");
@@ -146,7 +146,7 @@ describe("renaming a device", () => {
 describe("the dialogs of a device", () => {
   it("names who carried the device", async () => {
     // Given: the phone is carried by Testperson A
-    const setDevicePerson = vi.fn(async (_id: string, _personId: string | null) => view);
+    const setDevicePerson = vi.fn(async (_id: string, _personId: string | null) => sessionView);
     await openRoom({ setDevicePerson });
     await choose("Person zuordnen");
     const getRadioButtons = () => [...getOpenDialog().querySelectorAll<HTMLInputElement>('input[type="radio"]')];
@@ -161,7 +161,7 @@ describe("the dialogs of a device", () => {
   });
 
   it("names nobody with the last choice", async () => {
-    const setDevicePerson = vi.fn(async (_id: string, _personId: string | null) => view);
+    const setDevicePerson = vi.fn(async (_id: string, _personId: string | null) => sessionView);
     await openRoom({ setDevicePerson });
     await choose("Person zuordnen");
     await click([...getOpenDialog().querySelectorAll('input[type="radio"]')].at(-1));
@@ -172,8 +172,8 @@ describe("the dialogs of a device", () => {
 
   it("saves only what changed about the clock", async () => {
     // Given: the phone's timestamps are read as UTC, its zone is the session's
-    const setDeviceUtc = vi.fn(async (_id: string, _utc: boolean) => view);
-    const setDeviceTimeZone = vi.fn(async (_id: string, _zone: string | null) => view);
+    const setDeviceUtc = vi.fn(async (_id: string, _utc: boolean) => sessionView);
+    const setDeviceTimeZone = vi.fn(async (_id: string, _zone: string | null) => sessionView);
     await openRoom({ setDeviceUtc, setDeviceTimeZone });
     await choose("Zeitzone der Geräteuhr");
     expect(getOpenDialog().querySelector("select")!.value).toBe("");
@@ -188,8 +188,8 @@ describe("the dialogs of a device", () => {
 
   it("asks only a device with UTC timestamps how to read them", async () => {
     const plain = {
-      ...view,
-      allDevices: view.allDevices.map((d) => ({ ...d, hasUtcStamps: false, detectedStampMeaning: null })),
+      ...sessionView,
+      allDevices: sessionView.allDevices.map((d) => ({ ...d, hasUtcStamps: false, detectedStampMeaning: null })),
     };
     await openRoom({ getSession: async () => plain });
     await choose("Zeitzone der Geräteuhr");
@@ -198,7 +198,7 @@ describe("the dialogs of a device", () => {
 
   it("says how the recordings' timestamps were read and settles it for good", async () => {
     // Given: collecting took the phone's creation times for the end of recording
-    const setDeviceStampMeaning = vi.fn(async (_id: string, _stampMeaning: string) => view);
+    const setDeviceStampMeaning = vi.fn(async (_id: string, _stampMeaning: string) => sessionView);
     await openRoom({ setDeviceStampMeaning });
     await choose("Zeitzone der Geräteuhr");
     const group = [...getOpenDialog().querySelectorAll("fieldset")].at(-1)!;
@@ -214,7 +214,7 @@ describe("the dialogs of a device", () => {
 
   it("merges the device into the chosen one and asks for a choice first", async () => {
     // Given
-    const mergeDevices = vi.fn(async (_from: string, _into: string) => view);
+    const mergeDevices = vi.fn(async (_from: string, _into: string) => sessionView);
     await openRoom({ mergeDevices });
     await choose("Mit anderem Gerät zusammenlegen");
     // When: sent without a choice
@@ -243,7 +243,7 @@ describe("a clock that stood on a wrong day", () => {
   });
 
   it("moves the device's files by the days between the two", async () => {
-    const setDeviceDateShift = vi.fn(async (_id: string, _days: number) => view);
+    const setDeviceDateShift = vi.fn(async (_id: string, _days: number) => sessionView);
     await openRoom({ setDeviceDateShift });
     await choose("Datum der Geräteuhr war falsch");
     await type(getDateField(), "2026-09-16");
@@ -256,10 +256,10 @@ describe("a clock that stood on a wrong day", () => {
 
   it("takes an earlier correction back with the clock's own day", async () => {
     // Given: the phone was moved three days forward before
-    const setDeviceDateShift = vi.fn(async (_id: string, _days: number) => view);
+    const setDeviceDateShift = vi.fn(async (_id: string, _days: number) => sessionView);
     const corrected = {
-      ...view,
-      allDevices: view.allDevices.map((d) => (d.id === "phone" ? { ...d, dateShiftDays: 3 } : d)),
+      ...sessionView,
+      allDevices: sessionView.allDevices.map((d) => (d.id === "phone" ? { ...d, dateShiftDays: 3 } : d)),
     };
     await openRoom({ getSession: async () => corrected, setDeviceDateShift });
     await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));
@@ -281,8 +281,8 @@ describe("a clock that stood on a wrong day", () => {
 
   it("is not offered for a device none of whose files has a time", async () => {
     const untimed = {
-      ...view,
-      sources: view.sources.map((source) =>
+      ...sessionView,
+      sources: sessionView.sources.map((source) =>
         source.deviceId === "phone" ? { ...source, startPlainDateTimeMs: null } : source,
       ),
     };
@@ -296,9 +296,9 @@ describe("a clock that stood on a wrong day", () => {
 describe("entries that act at once", () => {
   it("takes the device out of the session", async () => {
     const removeDevice = vi.fn(async (_id: string) => ({
-      ...view,
-      allDevices: view.allDevices.filter((device) => device.id !== "phone"),
-      sources: view.sources.filter((source) => source.deviceId !== "phone"),
+      ...sessionView,
+      allDevices: sessionView.allDevices.filter((device) => device.id !== "phone"),
+      sources: sessionView.sources.filter((source) => source.deviceId !== "phone"),
     }));
     await openRoom({ removeDevice });
     await choose("Gerät aus dem Einsatz nehmen");
@@ -309,13 +309,17 @@ describe("entries that act at once", () => {
 
   it("says so when re-reading found nothing new, and names originals it could not find", async () => {
     // Given: nothing differs
-    const rereadDevice = vi.fn(async (_id: string) => ({ view, changed: 0, missing: [] as string[] }));
+    const rereadDevice = vi.fn(async (_id: string) => ({
+      sessionView: sessionView,
+      changed: 0,
+      missing: [] as string[],
+    }));
     await openRoom({ rereadDevice });
     await choose("Zeitbelege neu lesen");
     await settle();
     expect(getToasts().at(-1)).toContain("Die Zeitbelege stimmen schon mit den Dateien überein.");
     // When: two originals are missing
-    rereadDevice.mockResolvedValueOnce({ view, changed: 1, missing: ["V-03", "F-001"] });
+    rereadDevice.mockResolvedValueOnce({ sessionView: sessionView, changed: 1, missing: ["V-03", "F-001"] });
     await choose("Zeitbelege neu lesen");
     await settle();
     // Then

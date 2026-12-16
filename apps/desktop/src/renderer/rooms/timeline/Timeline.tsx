@@ -34,7 +34,7 @@ export interface TimelineProps {
   /** Id for the scrolling element, which the frame on the minimap controls. */
   id: string;
   /** The session on the axis: its id for the addresses, its episodes for their row. */
-  view: SessionView;
+  sessionView: SessionView;
   /** The envelopes of the session's analysed sound tracks, by the id of their source. */
   envelopes: Readonly<Record<string, Envelope>>;
 }
@@ -73,16 +73,18 @@ function useSelectedItem(sessionId: string) {
  * item under the pointer says more about it. The marks of the set anchors open the anchor's card (`AnchorCard`). Tab reaches one item, the arrow keys lead from it along the track and to the tracks above and below, Home and End to
  * the first and last of the track.
  */
+// long-function: ruler, episode track, tracks and both cards share the viewport, the selection and the item
+// focus; apart they would pass all three around
 export function Timeline(props: TimelineProps) {
   const { t } = useLingui();
-  const { tracks, axisRange, viewport } = props;
+  const { tracks, axisRange, viewport, sessionView } = props;
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => viewport.attach(scroller.current!), [viewport]);
 
-  const { selectedItemId, selectItem, openItem } = useSelectedItem(props.view.session.id);
+  const { selectedItemId, selectItem, openItem } = useSelectedItem(sessionView.session.id);
   const { openAnchorId, openAnchor } = useOpenAnchorId();
   const anchorCardId = useId();
-  const getPlacementPreview = useGetPlacementPreview(props.view, axisRange);
+  const getPlacementPreview = useGetPlacementPreview(sessionView, axisRange);
   const trackElements = useRef<HTMLUListElement>(null);
   const hoverCardId = useId();
   // A click anywhere on the axis puts the playhead there, on an item too (which it selects as well).
@@ -103,7 +105,9 @@ export function Timeline(props: TimelineProps) {
     >
       <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
         <Ruler axisRange={axisRange} viewport={viewport} />
-        {props.view.session.episodes && <EpisodeTrack view={props.view} axisRange={axisRange} viewport={viewport} />}
+        {sessionView.session.episodes && (
+          <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />
+        )}
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const isOnTrack = (itemId: string | null) => track.timelineItems.some((item) => item.id === itemId);
@@ -132,7 +136,7 @@ export function Timeline(props: TimelineProps) {
       </div>
       {/* Outside the scrolling element: a click on the card, which stays open under the pointer, must not seek. */}
       <TimelineItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
-      <AnchorCard id={anchorCardId} view={props.view} onDeleted={itemFocus.focusTabStop} />
+      <AnchorCard id={anchorCardId} sessionView={sessionView} onDeleted={itemFocus.focusTabStop} />
     </section>
   );
 }

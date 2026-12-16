@@ -68,18 +68,18 @@ function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryRes
   const store = requireStore();
   const label = redo ? store.history.redo() : store.history.undo();
   const alive = sessionId && store.listSessions().some((x) => x.id === sessionId);
-  const view = alive ? getSessionView(store, sessionId) : null;
+  const sessionView = alive ? getSessionView(store, sessionId) : null;
   return {
     label,
     project: getProjectInfo()!,
-    view,
-    target: label && view ? findHistoryTarget(store.history.lastTouched(), view) : null,
+    sessionView,
+    target: label && sessionView ? findHistoryTarget(store.history.lastTouched(), sessionView) : null,
   };
 }
 
 /** The first changed row that can be shown in the UI (transcript, note, diary, source). */
-function findHistoryTarget(rows: TouchedRow[], view: SessionView): HistoryTarget | null {
-  const known = new Set(view.sources.map((r) => r.id));
+function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView): HistoryTarget | null {
+  const known = new Set(sessionView.sources.map((r) => r.id));
   const toStringOrNull = (value: unknown) => (typeof value === "string" ? value : null);
   for (const { table, row } of rows) {
     const sourceId = toStringOrNull(row.source_id);

@@ -58,8 +58,8 @@ describe("relinking originals", () => {
     renameSync(join(dir, "alt"), join(dir, "new"));
 
     // Then: both are missing, the export is blocked and the analysis cannot get at the audio
-    const view = getSessionView(store, session.id);
-    expect(view.sources.map((r) => r.file)).toEqual(["missing", "missing"]);
+    const sessionView = getSessionView(store, session.id);
+    expect(sessionView.sources.map((r) => r.file)).toEqual(["missing", "missing"]);
     expect(exportBlockers(store, session.id, false)).toEqual([photo.label]);
     expect(exportBlockers(store, session.id, true)).toHaveLength(2);
     expect(findUnreachableSourcesForAnalysis(store, session.id).has(audio.id)).toBe(true);

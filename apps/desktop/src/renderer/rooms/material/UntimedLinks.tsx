@@ -15,12 +15,12 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
  * eintragen” opens the dialog for a time by hand, “Als Kontext führen” keeps the file beside the chronology at once.
  * Each appears only where the file allows it; a recording cannot become context. Renders nothing when neither does.
  */
-export function UntimedLinks(props: { source: SourceView; view: SessionView }) {
+export function UntimedLinks(props: { source: SourceView; sessionView: SessionView }) {
   const { i18n } = useLingui();
-  const { source, view } = props;
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const { source, sessionView } = props;
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const offerTimeEntry = acceptsTimeEvidence(source);
-  const offerContext = getContextChoice(source, view) === "offer";
+  const offerContext = getContextChoice(source, sessionView) === "offer";
   return (
     <>
       {offerTimeEntry && (

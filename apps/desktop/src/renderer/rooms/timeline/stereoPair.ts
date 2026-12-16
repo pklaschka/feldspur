@@ -56,10 +56,10 @@ export interface StereoPairPoints {
  */
 export function getStereoPair(
   { left, right }: StereoPairPoints,
-  view: Pick<SessionView, "sources">,
+  sessionView: Pick<SessionView, "sources">,
 ): StereoPair | null {
-  const leftSource = view.sources.find((source) => source.id === left.sourceId);
-  const rightSource = view.sources.find((source) => source.id === right.sourceId);
+  const leftSource = sessionView.sources.find((source) => source.id === left.sourceId);
+  const rightSource = sessionView.sources.find((source) => source.id === right.sourceId);
   if (!leftSource || !rightSource) return null;
   const leadInDurationMs = Math.min(LEAD_IN_DURATION_MS, left.atMediaMs, right.atMediaMs);
   return {

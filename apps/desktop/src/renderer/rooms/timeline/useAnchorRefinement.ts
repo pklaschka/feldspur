@@ -11,10 +11,10 @@ import { timeline } from "./store.ts";
  *
  * @returns What fine alignment needs to know of the anchor, or `null` while none is aligned.
  */
-export function useAnchorRefinement(view: SessionView): AnchorRefinement | null {
+export function useAnchorRefinement(sessionView: SessionView): AnchorRefinement | null {
   const flow = timeline.useValue((state) => state.taskPanelFlow);
   const refinedAnchorId = flow?.kind === "anchorRefinement" ? flow.anchorId : null;
-  const anchorRefinement = refinedAnchorId === null ? null : findRefinementById(view, refinedAnchorId);
+  const anchorRefinement = refinedAnchorId === null ? null : findRefinementById(sessionView, refinedAnchorId);
   const isGone = refinedAnchorId !== null && anchorRefinement === null;
   useEffect(() => {
     if (isGone) timeline.send({ type: "endFlow" });
@@ -23,13 +23,15 @@ export function useAnchorRefinement(view: SessionView): AnchorRefinement | null 
 }
 
 /** A set anchor by its id, or the suggestion of that id, as fine alignment sees it. */
-function findRefinementById(view: SessionView, anchorId: string): AnchorRefinement | null {
-  const anchor = view.anchors.find((candidate) => candidate.id === anchorId);
+function findRefinementById(sessionView: SessionView, anchorId: string): AnchorRefinement | null {
+  const anchor = sessionView.anchors.find((candidate) => candidate.id === anchorId);
   if (anchor) {
-    const refinement = findAnchorRefinement(anchor, view, null);
+    const refinement = findAnchorRefinement(anchor, sessionView, null);
     // A set anchor has already moved the clock: the device says how far it is off.
     return refinement && { ...refinement, previousAnchorOffsetMs: refinement.device.offsetMs };
   }
-  const proposal = view.proposals.find((candidate) => candidate.anchorId === anchorId);
-  return proposal ? findAnchorRefinement({ ...proposal, id: proposal.anchorId }, view, proposal.impliedOffsetMs) : null;
+  const proposal = sessionView.proposals.find((candidate) => candidate.anchorId === anchorId);
+  return proposal
+    ? findAnchorRefinement({ ...proposal, id: proposal.anchorId }, sessionView, proposal.impliedOffsetMs)
+    : null;
 }

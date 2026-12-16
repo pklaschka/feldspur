@@ -18,7 +18,7 @@ describe("the cache after a change to the researchers", () => {
   it("asks for the sessions' views again but keeps how collecting ended", () => {
     // Given: a session's view and the note about its last collecting run
     const client = createQueryClient();
-    const view = getSessionViewQuery(createFakePlatform(), "s1").queryKey;
+    const sessionViewKey = getSessionViewQuery(createFakePlatform(), "s1").queryKey;
     setSessionView(client, "s1", {} as SessionView);
     setCollected(client, "s1", { kind: "cancelled", read: 2, total: 5 });
 
@@ -26,7 +26,7 @@ describe("the cache after a change to the researchers", () => {
     setResearchers(client, []);
 
     // Then: the view is out of date, the note is still there
-    expect(client.getQueryState(view)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(sessionViewKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(getCollectedQuery("s1").queryKey)?.isInvalidated).toBe(false);
     expect(client.getQueryData(getCollectedQuery("s1").queryKey)).toEqual({ kind: "cancelled", read: 2, total: 5 });
   });

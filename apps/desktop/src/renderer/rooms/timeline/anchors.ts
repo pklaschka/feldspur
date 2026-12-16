@@ -12,10 +12,10 @@ import type { AnchorView, DeviceView, SessionView } from "../../../shared/api.ts
  */
 export function findAnchorPlainDateTimeMs(
   anchor: AnchorView,
-  view: Pick<SessionView, "sources">,
+  sessionView: Pick<SessionView, "sources">,
 ): PlainDateTimeMs | null {
   for (const end of [anchor.a, anchor.b]) {
-    const source = view.sources.find((candidate) => candidate.id === end.sourceId);
+    const source = sessionView.sources.find((candidate) => candidate.id === end.sourceId);
     if (source?.startPlainDateTimeMs != null) return source.startPlainDateTimeMs + end.atMediaMs;
   }
   return null;
@@ -29,11 +29,11 @@ export function findAnchorPlainDateTimeMs(
  */
 export function findAnchoredDevice(
   anchor: Pick<AnchorView, "a" | "b">,
-  view: Pick<SessionView, "sources" | "allDevices">,
+  sessionView: Pick<SessionView, "sources" | "allDevices">,
 ): DeviceView | null {
   const findDeviceOfSource = (sourceId: string) => {
-    const deviceId = view.sources.find((source) => source.id === sourceId)?.deviceId;
-    return view.allDevices.find((device) => device.id === deviceId) ?? null;
+    const deviceId = sessionView.sources.find((source) => source.id === sourceId)?.deviceId;
+    return sessionView.allDevices.find((device) => device.id === deviceId) ?? null;
   };
   const firstDevice = findDeviceOfSource(anchor.a.sourceId);
   const secondDevice = findDeviceOfSource(anchor.b.sourceId);
@@ -46,18 +46,20 @@ export function findAnchoredDevice(
  * the first; the others are reached at their marks on the axis.
  */
 export function findDeviceAnchor(
-  view: Pick<SessionView, "sources" | "allDevices" | "anchors">,
+  sessionView: Pick<SessionView, "sources" | "allDevices" | "anchors">,
   deviceId: string,
 ): AnchorView | null {
-  return view.anchors.find((anchor) => findAnchoredDevice(anchor, view)?.id === deviceId) ?? null;
+  return sessionView.anchors.find((anchor) => findAnchoredDevice(anchor, sessionView)?.id === deviceId) ?? null;
 }
 
 /** Whether another set anchor sets the clock of the same device, which then stays synced without this one. */
 export function hasOtherAnchorForSameDevice(
   anchor: AnchorView,
-  view: Pick<SessionView, "sources" | "allDevices" | "anchors">,
+  sessionView: Pick<SessionView, "sources" | "allDevices" | "anchors">,
 ): boolean {
-  const deviceId = findAnchoredDevice(anchor, view)?.id;
+  const deviceId = findAnchoredDevice(anchor, sessionView)?.id;
   if (deviceId === undefined) return false;
-  return view.anchors.some((other) => other.id !== anchor.id && findAnchoredDevice(other, view)?.id === deviceId);
+  return sessionView.anchors.some(
+    (other) => other.id !== anchor.id && findAnchoredDevice(other, sessionView)?.id === deviceId,
+  );
 }

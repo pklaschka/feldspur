@@ -39,8 +39,8 @@ export function useFileCheck(sessionId: string) {
       return platform.getSession(id);
     },
     onMutate: forgetOutcome,
-    onSuccess: (view, id) => {
-      setSessionView(client, id, view);
+    onSuccess: (sessionView, id) => {
+      setSessionView(client, id, sessionView);
       invalidateProjectOriginals(client);
       setFileCheckOutcome(client, id, { kind: "checked" });
     },
@@ -52,7 +52,7 @@ export function useFileCheck(sessionId: string) {
     onMutate: forgetOutcome,
     onSuccess: (reply, id) => {
       if (!reply) return; // the folder dialog was cancelled
-      setSessionView(client, id, reply.view);
+      setSessionView(client, id, reply.sessionView);
       invalidateProjectOriginals(client);
       setFileCheckOutcome(client, id, { kind: "searched", result: reply.result });
     },

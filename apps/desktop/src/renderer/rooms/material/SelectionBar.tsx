@@ -29,7 +29,7 @@ const SHOWN_LABELS = 3;
  *
  * @param props.sources The chosen files.
  */
-export function SelectionBar(props: { sources: readonly SourceView[]; view: SessionView }) {
+export function SelectionBar(props: { sources: readonly SourceView[]; sessionView: SessionView }) {
   const { t } = useLingui();
   const { sources } = props;
   const chosenIds = sources.map((source) => source.id);
@@ -59,7 +59,7 @@ export function SelectionBar(props: { sources: readonly SourceView[]; view: Sess
         />
       ) : (
         <>
-          <ChosenFilesActions sources={sources} view={props.view} />
+          <ChosenFilesActions sources={sources} sessionView={props.sessionView} />
           <Hint />
         </>
       )}
@@ -73,10 +73,10 @@ export function SelectionBar(props: { sources: readonly SourceView[]; view: Sess
  * The buttons of the bar, each acting on all chosen files as one undo step; after a step that worked the files are let
  * go.
  */
-function ChosenFilesActions(props: { sources: readonly SourceView[]; view: SessionView }) {
+function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView: SessionView }) {
   const { i18n } = useLingui();
-  const { sources, view } = props;
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const { sources, sessionView } = props;
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const chosenIds = sources.map((source) => source.id);
   const changeAndLetGo = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(call, {
@@ -90,7 +90,7 @@ function ChosenFilesActions(props: { sources: readonly SourceView[]; view: Sessi
   return (
     <>
       <DeviceMoveMenu
-        view={view}
+        sessionView={sessionView}
         sharedDeviceId={sharedDeviceId}
         chosenIds={chosenIds}
         onMoveTo={(deviceId) => changeAndLetGo((platform) => platform.moveSources(chosenIds, deviceId))}
@@ -188,7 +188,7 @@ function LetGoButton(props: { onLetGo: () => void }) {
  * @param props.onMoveTo Called with the id of the device chosen.
  */
 function DeviceMoveMenu(props: {
-  view: SessionView;
+  sessionView: SessionView;
   chosenIds: readonly string[];
   sharedDeviceId: string | null | undefined;
   onMoveTo: (deviceId: string) => void;
@@ -199,7 +199,7 @@ function DeviceMoveMenu(props: {
       size="sm"
       label={t({ comment: "Button in the bar of chosen files: opens the list of devices", message: "Anderes Gerät" })}
     >
-      {props.view.allDevices
+      {props.sessionView.allDevices
         .filter((device) => device.id !== props.sharedDeviceId)
         .map((device) => (
           <MenuItem key={device.id} onSelect={() => props.onMoveTo(device.id)}>

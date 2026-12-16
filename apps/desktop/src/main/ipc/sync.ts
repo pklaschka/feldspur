@@ -101,13 +101,13 @@ export function registerSyncIpc(): void {
       if (!controller.signal.aborted) throw error;
       if (getCurrentStore() !== store) throw E.projectSwitchedDuringAnalysis();
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
-      return { view: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
+      return { sessionView: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
     } finally {
       analyzing.delete(sessionId);
       reportAnalysisRun(null);
     }
     return {
-      view: getSessionView(store, sessionId),
+      sessionView: getSessionView(store, sessionId),
       analyzed: analysis.analyzed,
       // One aggregate error for all audio tracks that were not analysed; the analysis itself is finished anyway.
       failed: analysis.failed.length
@@ -187,7 +187,7 @@ export function registerSyncIpc(): void {
           applyReread(store, device.sessionId, fileMetadataList),
         )
       : 0;
-    return { view: getSessionView(store, device.sessionId), changed, missing };
+    return { sessionView: getSessionView(store, device.sessionId), changed, missing };
   });
   handleSessionChange(
     IPC.clearDeviceChecks,

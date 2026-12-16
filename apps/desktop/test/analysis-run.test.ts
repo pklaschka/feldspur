@@ -99,7 +99,7 @@ describe("the audio analysis in the main process", () => {
       { sessionId, done: 0, total: 2, fileName: "ZOOM0001.WAV", cancelling: false },
       null,
     ]);
-    expect(answer).toMatchObject({ analyzed: 2, failed: null, view: { session: { id: sessionId } } });
+    expect(answer).toMatchObject({ analyzed: 2, failed: null, sessionView: { session: { id: sessionId } } });
     expect(await call(IPC.getAnalysisRun)).toBeNull();
   });
 
@@ -129,7 +129,7 @@ describe("the audio analysis in the main process", () => {
     await call(IPC.cancelAnalyze, sessionId);
 
     // Then
-    await expect(search).resolves.toMatchObject({ cancelled: true, view: { session: { id: sessionId } } });
+    await expect(search).resolves.toMatchObject({ cancelled: true, sessionView: { session: { id: sessionId } } });
     expect(announcedRuns).toEqual([
       { sessionId, done: 0, total: 0, fileName: "", cancelling: false },
       { sessionId, done: 0, total: 0, fileName: "", cancelling: true },

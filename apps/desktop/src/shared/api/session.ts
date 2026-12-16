@@ -95,7 +95,7 @@ interface ImportOutcome {
   skippedPaths: string[];
   /** New files that lie on another day than the session, by day; empty if all are from the session's day. */
   otherDays: OtherDay[];
-  view: SessionView;
+  sessionView: SessionView;
 }
 
 /** Where an undone step changed something, so that “Zeigen” (show) can jump there. */
@@ -117,7 +117,7 @@ export type HistoryTarget =
 /** Reply to moving files into another session. */
 export interface SessionMoved {
   /** The session the files were in, as it is now. */
-  view: SessionView;
+  sessionView: SessionView;
   /** The project: a new session may have come with the move. */
   project: ProjectInfo;
   /** The session the files are in now. */
@@ -137,6 +137,6 @@ export interface HistoryResult {
   /** Label of the step; null if there was none. */
   label: string | null;
   project: ProjectInfo;
-  view: SessionView | null;
+  sessionView: SessionView | null;
   target: HistoryTarget | null;
 }

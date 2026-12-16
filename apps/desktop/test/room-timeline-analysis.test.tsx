@@ -122,7 +122,7 @@ describe("searching the audio tracks for suggestions", () => {
     await click(app.getButton(SEARCH));
 
     // When: the search ends with the suggestion for the phone
-    await app.endSearch({ view: VIEW, analyzed: 3, failed: null });
+    await app.endSearch({ sessionView: VIEW, analyzed: 3, failed: null });
 
     // Then
     expect(getToasts()).toEqual(["Tonspuren verglichen: 1 Vorschlag."]);
@@ -138,7 +138,7 @@ describe("searching the audio tracks for suggestions", () => {
     await click(app.getButton(SEARCH));
 
     // When
-    await app.endSearch({ view: WITHOUT_MATCH, analyzed: 3, failed: null });
+    await app.endSearch({ sessionView: WITHOUT_MATCH, analyzed: 3, failed: null });
 
     // Then
     expect(getToasts()).toEqual(["Tonspuren verglichen: kein Vorschlag."]);
@@ -159,7 +159,7 @@ describe("searching the audio tracks for suggestions", () => {
     expect(app.getRoom().textContent).toContain("Feldspur bricht ab.");
 
     // When: the main process has stopped
-    await app.endSearch({ view: BEFORE_SEARCH, analyzed: 0, failed: null, cancelled: true });
+    await app.endSearch({ sessionView: BEFORE_SEARCH, analyzed: 0, failed: null, cancelled: true });
 
     // Then
     expect(getToasts()).toEqual(["Suche abgebrochen. Was schon verglichen ist, bleibt."]);
@@ -174,7 +174,7 @@ describe("searching the audio tracks for suggestions", () => {
     await click(app.getButton(SEARCH));
 
     // When
-    await app.endSearch({ view: VIEW, analyzed: 2, failed });
+    await app.endSearch({ sessionView: VIEW, analyzed: 2, failed });
 
     // Then
     expect(app.getRoom().textContent).toContain("Eine von 3 Tonspuren");
@@ -261,7 +261,7 @@ describe("searching the audio tracks for suggestions", () => {
     // When: “Abbrechen”, and the main process stops
     await click(app.getButton("Abbrechen"));
     expect(document.activeElement).toBe(app.getButton("Abbrechen"));
-    await app.endSearch({ view: BEFORE_SEARCH, analyzed: 0, failed: null, cancelled: true });
+    await app.endSearch({ sessionView: BEFORE_SEARCH, analyzed: 0, failed: null, cancelled: true });
 
     // Then
     expect(app.getSearchStatus()).toBe(searchStatus);

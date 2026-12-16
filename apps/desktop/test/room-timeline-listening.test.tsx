@@ -320,8 +320,8 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     const withoutProposal = { ...VIEW, proposals: [] };
     await openListening({
       historyState: async () => ({ undo: "Analyse", redo: "Analyse", serial: ++serial }),
-      undo: async () => ({ label: "Analyse", project: PROJECT, view: withoutProposal, target: null }),
-      redo: async () => ({ label: "Analyse", project: PROJECT, view: VIEW, target: null }),
+      undo: async () => ({ label: "Analyse", project: PROJECT, sessionView: withoutProposal, target: null }),
+      redo: async () => ({ label: "Analyse", project: PROJECT, sessionView: VIEW, target: null }),
     });
 
     // When
@@ -359,8 +359,8 @@ describe("listening to a set anchor", () => {
     [...getTaskPanel().querySelectorAll("button")].find((button) => button.textContent === text);
   const getMenuItem = (text: string) =>
     [...getRoom().querySelectorAll('[role="menuitem"]')].find((item) => item.textContent.includes(text));
-  const openAnchorCheck = async (view: SessionView = VIEW) => {
-    const app = await openApp(ROOM, PROJECT, { getSession: async () => view });
+  const openAnchorCheck = async (sessionView: SessionView = VIEW) => {
+    const app = await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     await click(getMenuItem("Mit A-01 anhören"));
     return app;
   };
@@ -391,10 +391,10 @@ describe("listening to a set anchor", () => {
 
   it("puts the recording of the synced device in the right ear, whichever end of the anchor it is", async () => {
     // Given: the anchor names the camera's video first
-    const view = { ...VIEW, anchors: [{ ...ANCHOR, a: ANCHOR.b, b: ANCHOR.a }] };
+    const sessionView = { ...VIEW, anchors: [{ ...ANCHOR, a: ANCHOR.b, b: ANCHOR.a }] };
 
     // When
-    await openAnchorCheck(view);
+    await openAnchorCheck(sessionView);
 
     // Then
     expect(getTaskPanel().textContent).toContain("V-01 · Kamera Stativim rechten Ohr");
@@ -463,10 +463,10 @@ describe("listening to a set anchor", () => {
   it("is not offered for an anchor that does not tie two recordings", async () => {
     // Given: the photo camera's clock is set by an anchor between a recording and a photo
     const photo = VIEW.sources.find((source) => source.deviceId === "camera")!;
-    const view = { ...VIEW, anchors: [{ ...ANCHOR, b: { sourceId: photo.id, atMediaMs: 0 } }] };
+    const sessionView = { ...VIEW, anchors: [{ ...ANCHOR, b: { sourceId: photo.id, atMediaMs: 0 } }] };
 
     // When
-    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => view });
+    await openApp(`${ROOM}?anchor=${ANCHOR.id}`, PROJECT, { getSession: async () => sessionView });
 
     // Then
     expect(getMenuItem("Anker ansehen oder löschen…")).toBeDefined();
@@ -482,7 +482,7 @@ describe("listening to a set anchor", () => {
     const app = await openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
       historyState: async () => ({ undo: "Anker", redo: null, serial: 1 }),
-      undo: async () => ({ label: "Anker", project: PROJECT, view: { ...VIEW, anchors: [] }, target: null }),
+      undo: async () => ({ label: "Anker", project: PROJECT, sessionView: { ...VIEW, anchors: [] }, target: null }),
     });
     await click(getMenuItem("Mit A-01 anhören"));
 

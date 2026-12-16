@@ -53,12 +53,12 @@ export function History() {
     mutationFn: (redo: boolean) => (redo ? platform.redo(sessionId) : platform.undo(sessionId)),
     onSuccess: (result, redo) => {
       setProject(client, result.project);
-      if (sessionId && result.view) setSessionView(client, sessionId, result.view);
+      if (sessionId && result.sessionView) setSessionView(client, sessionId, result.sessionView);
       // The history spans the project: a step may have changed sessions that are not open.
       invalidateOtherSessionViews(client, sessionId);
       if (!result.label) return;
       const { label } = result;
-      const place = sessionId ? placeOfTarget(result.target, result.view) : null;
+      const place = sessionId ? placeOfTarget(result.target, result.sessionView) : null;
       showToast({
         text: redo
           ? t({ comment: "Message after redo; {label}: what the step did", message: `Wiederholt: ${label}` })

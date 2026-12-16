@@ -28,7 +28,7 @@ const ORIGINAL_STATE_TEXT = {
 export interface FileInspectorProps {
   /** The file the sidebar is about: the one selected on the time axis. */
   source: SourceView;
-  view: SessionView;
+  sessionView: SessionView;
   /** Closes the sidebar, which unselects the file. */
   onClose: () => void;
   /**
@@ -46,7 +46,7 @@ export interface FileInspectorProps {
  * time axis; closing it unselects the file. Opening it leaves the focus where it is (on the axis, where the arrow
  * keys lead from item to item); `onClose` and `onRemoved` decide where the focus goes after closing.
  */
-export function FileInspector({ source, view, onClose, onRemoved }: FileInspectorProps) {
+export function FileInspector({ source, sessionView, onClose, onRemoved }: FileInspectorProps) {
   const { t } = useLingui();
   const deviceLabel = source.deviceLabel || null;
   return (
@@ -74,17 +74,19 @@ export function FileInspector({ source, view, onClose, onRemoved }: FileInspecto
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={source.durationMs} />
       <FilePreview source={source} />
-      <FileActions source={source} sessionId={view.session.id} onRemoved={() => onRemoved(source.id)} />
+      <FileActions source={source} sessionId={sessionView.session.id} onRemoved={() => onRemoved(source.id)} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>
       </Caption>
-      <FilePlacement source={source} sources={view.sources} />
+      <FilePlacement source={source} sources={sessionView.sources} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: everything that names a time for the file">Zeitbelege</Trans>
       </Caption>
-      <EvidenceList source={source} sessionId={view.session.id} />
-      {acceptsTimeEvidence(source) && <SpokenTimeEntry key={source.id} source={source} sessionId={view.session.id} />}
-      <FileDisclosures source={source} sessionId={view.session.id} />
+      <EvidenceList source={source} sessionId={sessionView.session.id} />
+      {acceptsTimeEvidence(source) && (
+        <SpokenTimeEntry key={source.id} source={source} sessionId={sessionView.session.id} />
+      )}
+      <FileDisclosures source={source} sessionId={sessionView.session.id} />
     </aside>
   );
 }

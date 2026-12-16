@@ -14,7 +14,7 @@ import styles from "./DeviceClockTable.module.css";
 
 /** Properties of `DeviceClockTable`. */
 export interface DeviceClockTableProps {
-  view: SessionView;
+  sessionView: SessionView;
   /** The devices whose suggestions were accepted here a moment ago, in this room; their rows say “eben übernommen” or “eben gesetzt”. */
   justSyncedDeviceIds: readonly string[];
   /** Notes which devices' suggestions were just accepted (by the button “Übernehmen” of a row). */
@@ -35,14 +35,14 @@ export interface DeviceClockTableProps {
  * one whose suggestion was accepted a moment ago, else the first whose suggestion waits.
  */
 export function DeviceClockTable(props: DeviceClockTableProps) {
-  const { view, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
+  const { sessionView, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
   const { i18n, t } = useLingui();
   const [editedDeviceId, setEditedDeviceId] = useState<string | null>(null);
   // The row that lost what held the focus (its fields closed, its “Übernehmen” went) takes it back.
   const [rowFocusRequest, setRowFocusRequest] = useState<RowFocusRequest | null>(
     initialFocusDeviceId ? { deviceId: initialFocusDeviceId, onlyIfFocusLost: true } : null,
   );
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const changeClock = (call: (platform: Platform) => Promise<SessionView>) =>
     sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
   const acceptProposal = (deviceId: string, proposal: ProposalView) => {
@@ -50,7 +50,7 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate((platform) => platform.confirmAnchor(proposal.anchorId), {
       onSuccess: (acceptedView) => {
-        setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, deviceId, view, acceptedView, i18n);
+        setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, deviceId, sessionView, acceptedView, i18n);
         onProposalsAccepted([deviceId]);
         setRowFocusRequest({ deviceId });
       },
@@ -59,8 +59,8 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
     });
   };
   // The reference clock first, as in the tracks above; the others keep their order.
-  const devices = [...view.devices].sort((a, b) => Number(b.isReference) - Number(a.isReference));
-  const currentDeviceId = findCurrentDeviceId(devices, view, justSyncedDeviceIds);
+  const devices = [...sessionView.devices].sort((a, b) => Number(b.isReference) - Number(a.isReference));
+  const currentDeviceId = findCurrentDeviceId(devices, sessionView, justSyncedDeviceIds);
   return (
     <Table
       className={styles.deviceClockTable}
@@ -84,7 +84,7 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
             <DeviceClockRow
               key={device.id}
               device={device}
-              view={view}
+              sessionView={sessionView}
               onChange={changeClock}
               onAcceptProposal={(proposal) => acceptProposal(device.id, proposal)}
               onEditOffset={() => setEditedDeviceId(device.id)}
@@ -131,17 +131,17 @@ function DeviceClockTableHead() {
  */
 function findCurrentDeviceId(
   devices: readonly DeviceView[],
-  view: SessionView,
+  sessionView: SessionView,
   justSyncedDeviceIds: readonly string[],
 ): string | null {
   const isStillSynced = (device: DeviceView) => justSyncedDeviceIds.includes(device.id) && device.offsetMs !== null;
   const justSyncedDevice = devices.find(isStillSynced);
   if (justSyncedDevice) return justSyncedDevice.id;
   const isWaiting = (device: DeviceView) =>
-    !device.isReference && device.offsetMs === null && findDeviceProposal(device, view) !== null;
+    !device.isReference && device.offsetMs === null && findDeviceProposal(device, sessionView) !== null;
   const waitingDevice = devices.find(isWaiting);
   if (waitingDevice) return waitingDevice.id;
   const isLeftWithoutProposal = (device: DeviceView) =>
-    !device.isReference && device.offsetMs === null && hasFruitlessAnalysis(device, view);
+    !device.isReference && device.offsetMs === null && hasFruitlessAnalysis(device, sessionView);
   return devices.find(isLeftWithoutProposal)?.id ?? null;
 }

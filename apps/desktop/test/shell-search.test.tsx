@@ -20,7 +20,7 @@ const WORDS = {
 };
 
 // Made-up example, no research data.
-const view = {
+const sessionView = {
   sources: [
     {
       id: "a1",
@@ -81,18 +81,18 @@ const view = {
 const indexLines = (...texts: string[]) =>
   indexSession(
     {
-      ...view,
+      ...sessionView,
       notes: [],
       diary: [],
       episodes: [],
-      transcript: texts.map((text) => ({ ...view.transcript[0]!, text })),
+      transcript: texts.map((text) => ({ ...sessionView.transcript[0]!, text })),
     },
     WORDS,
   );
 
 describe("what a search finds", () => {
   // Given: a recording with two transcript lines, a note, a diary entry and an episode
-  const items = indexSession(view, WORDS);
+  const items = indexSession(sessionView, WORDS);
 
   it("finds transcript and diary regardless of case, and names where each hit points", () => {
     const { hits } = search(items, "brunnen", 60);
@@ -136,11 +136,11 @@ describe("what a search finds", () => {
     const [hh, mm, ss] = clock as [number, number, number];
     const index = indexSession(
       {
-        ...view,
+        ...sessionView,
         notes: [],
         diary: [],
         episodes: [],
-        transcript: [{ ...view.transcript[0]!, plainDateTimeMs: toPlainDateTimeMs(hh, mm) + ss * 1000 }],
+        transcript: [{ ...sessionView.transcript[0]!, plainDateTimeMs: toPlainDateTimeMs(hh, mm) + ss * 1000 }],
       },
       WORDS,
     );
@@ -160,8 +160,8 @@ describe("what a search finds", () => {
   });
 
   it("builds the index of a view once and again when the language changes", () => {
-    expect(indexSession(view, { ...WORDS })).toBe(items);
-    expect(indexSession(view, { ...WORDS, language: "en" })).not.toBe(items);
+    expect(indexSession(sessionView, { ...WORDS })).toBe(items);
+    expect(indexSession(sessionView, { ...WORDS, language: "en" })).not.toBe(items);
   });
 
   it("counts all hits, even if only the first are returned", () => {
@@ -204,7 +204,10 @@ const project = {
     { id: "s2", title: "Markt, zweiter Tag", date: "2026-09-14", place: "" },
   ],
 } as ProjectInfo;
-const other = { ...view, transcript: [{ ...view.transcript[0]!, text: "Der Brunnen war letzte Woche trocken." }] };
+const other = {
+  ...sessionView,
+  transcript: [{ ...sessionView.transcript[0]!, text: "Der Brunnen war letzte Woche trocken." }],
+};
 
 describe("search dialog", () => {
   beforeEach(() => setLocale("de"));
@@ -212,7 +215,7 @@ describe("search dialog", () => {
 
   const openSearch = async (at: string) => {
     const app = await openApp(at, project, {
-      getSession: async (id) => createSessionView(id, id === "s2" ? view : (other as SessionView)),
+      getSession: async (id) => createSessionView(id, id === "s2" ? sessionView : (other as SessionView)),
     });
     await press({ key: "k", code: "KeyK", ctrlKey: true });
     const dialog = app.host.querySelector<HTMLDialogElement>("dialog[data-bare]")!;

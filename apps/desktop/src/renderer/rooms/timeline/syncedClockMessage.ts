@@ -38,24 +38,24 @@ const DAY_DURATION_MS = toMilliseconds({ days: 1 });
  *
  * @param stepName The name of the step that synced it, as the main process labels it (a value of `NOTIFYING_STEP`).
  * @param previousView The session before the change.
- * @param view The session after it.
+ * @param sessionView The session after it.
  * @returns `null` when the device is gone or its clock is not synced after all: then the step's name says enough.
  */
 export function getSyncedClockUndoMessageText(
   stepName: string,
   deviceId: string,
   previousView: Pick<SessionView, "sources">,
-  view: SessionView,
+  sessionView: SessionView,
   i18n: I18n,
 ): UndoMessageText | null {
-  const device = view.devices.find((candidate) => candidate.id === deviceId);
+  const device = sessionView.devices.find((candidate) => candidate.id === deviceId);
   if (!device) return null;
-  const { kind, aheadOfReferenceMs } = getDeviceClockState(device, view);
+  const { kind, aheadOfReferenceMs } = getDeviceClockState(device, sessionView);
   if (kind !== "synced" || aheadOfReferenceMs === null) return null;
   return {
     stepName,
     lead: formatClockSentence(device.label, aheadOfReferenceMs, i18n),
-    text: formatMovedFilesSentence(findMovedFiles(deviceId, previousView.sources, view.sources), i18n),
+    text: formatMovedFilesSentence(findMovedFiles(deviceId, previousView.sources, sessionView.sources), i18n),
   };
 }
 
@@ -68,10 +68,10 @@ export function setSyncedClockUndoMessageText(
   stepName: string,
   deviceId: string,
   previousView: Pick<SessionView, "sources">,
-  view: SessionView,
+  sessionView: SessionView,
   i18n: I18n,
 ): void {
-  const undoMessageText = getSyncedClockUndoMessageText(stepName, deviceId, previousView, view, i18n);
+  const undoMessageText = getSyncedClockUndoMessageText(stepName, deviceId, previousView, sessionView, i18n);
   if (undoMessageText) setPendingUndoMessageText(undoMessageText);
 }
 

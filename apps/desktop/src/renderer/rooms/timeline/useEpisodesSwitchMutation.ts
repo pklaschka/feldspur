@@ -14,7 +14,7 @@ export function useEpisodesSwitchMutation(sessionId: string) {
     mutationFn: (hasEpisodes: boolean) => platform.updateSession(sessionId, { episodes: hasEpisodes }),
     onSuccess: (result) => {
       setProject(client, result.project);
-      setSessionView(client, sessionId, result.view);
+      setSessionView(client, sessionId, result.sessionView);
     },
   });
 }

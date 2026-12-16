@@ -29,7 +29,7 @@ const NEW_SESSION = "";
 export function SessionMove(props: {
   sources: readonly SourceView[];
   startOnNewSession?: boolean;
-  view: SessionView;
+  sessionView: SessionView;
   onClose: () => void;
 }) {
   const { t } = useLingui();
@@ -67,7 +67,7 @@ export function SessionMove(props: {
           id={formId}
           sources={props.sources}
           startOnNewSession={props.startOnNewSession}
-          view={props.view}
+          sessionView={props.sessionView}
           onDone={props.onClose}
         />
       )}
@@ -103,11 +103,11 @@ function SessionChoiceForm(props: {
   id: string;
   sources: readonly SourceView[];
   startOnNewSession?: boolean;
-  view: SessionView;
+  sessionView: SessionView;
   onDone: () => void;
 }) {
   const { t } = useLingui();
-  const { session } = props.view;
+  const { session } = props.sessionView;
   const options = useSessionOptions(session.id);
   const sessionMoveMutation = useSessionMoveMutation(session.id);
   const [chosenSessionId, setChosenSessionId] = useState<string | null>(props.startOnNewSession ? NEW_SESSION : null);

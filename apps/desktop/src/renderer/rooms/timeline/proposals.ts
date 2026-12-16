@@ -23,10 +23,10 @@ export function isClearProposal(proposal: Pick<ProposalView, "confidence">): boo
  * The suggestions that “Alle eindeutigen übernehmen” accepts: for every device whose clock still waits
  * for a sync the one that counts, where the audio tracks matched clearly.
  */
-export function findClearProposals(view: Pick<SessionView, "devices" | "proposals">): ProposalView[] {
-  return view.devices.flatMap((device) => {
+export function findClearProposals(sessionView: Pick<SessionView, "devices" | "proposals">): ProposalView[] {
+  return sessionView.devices.flatMap((device) => {
     if (device.isReference || device.offsetMs !== null) return [];
-    const proposal = findDeviceProposal(device, view);
+    const proposal = findDeviceProposal(device, sessionView);
     return proposal && isClearProposal(proposal) ? [proposal] : [];
   });
 }
@@ -38,8 +38,8 @@ const AUDIO_TRACK_KINDS: ReadonlySet<SourceView["kind"]> = new Set(["audio", "vi
  * Was every audio track of the device compared without a suggestion coming out of it? Only then the row may say “kein
  * Vorschlag”: before the search, or while some of its recordings wait for it, nothing is known yet.
  */
-export function hasFruitlessAnalysis(device: DeviceView, view: SessionView): boolean {
-  const audioTrackSources = view.sources.filter(
+export function hasFruitlessAnalysis(device: DeviceView, sessionView: SessionView): boolean {
+  const audioTrackSources = sessionView.sources.filter(
     (source) => source.deviceId === device.id && AUDIO_TRACK_KINDS.has(source.kind),
   );
   return audioTrackSources.length > 0 && audioTrackSources.every((source) => source.hasAudioAnalysis);

@@ -24,7 +24,7 @@ export interface RowFocusRequest {
 /** Properties of `DeviceClockRow`. */
 export interface DeviceClockRowProps {
   device: DeviceView;
-  view: SessionView;
+  sessionView: SessionView;
   /** Makes a change to the device's clock; the caller reports what fails. */
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
   /** Accepts the suggestion as the device's anchor. */
@@ -49,9 +49,10 @@ export interface DeviceClockRowProps {
  * With a `focusRequest` the row takes the focus on its menu button, as it appears or as the request comes.
  */
 export function DeviceClockRow(props: DeviceClockRowProps) {
-  const { device, view, onChange, onAcceptProposal, onEditOffset, focusRequest, isCurrent, isJustSynced } = props;
-  const deviceClockState = getDeviceClockState(device, view);
-  const proposal = findDeviceProposal(device, view);
+  const { device, sessionView, onChange, onAcceptProposal, onEditOffset, focusRequest, isCurrent, isJustSynced } =
+    props;
+  const deviceClockState = getDeviceClockState(device, sessionView);
+  const proposal = findDeviceProposal(device, sessionView);
   const row = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
     // As the row comes back (it is new then, or turns into the one) or its “Übernehmen” goes: what held the focus left
@@ -70,7 +71,7 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
       <td>
         <DeviceClockBasis
           device={device}
-          view={view}
+          sessionView={sessionView}
           deviceClockState={deviceClockState}
           proposal={proposal}
           isJustSynced={isJustSynced}
@@ -79,7 +80,7 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
       <td>
         <DeviceClockActions
           device={device}
-          sessionView={view}
+          sessionView={sessionView}
           deviceClockState={deviceClockState}
           proposal={proposal}
           onChange={onChange}

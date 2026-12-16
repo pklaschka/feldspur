@@ -48,11 +48,11 @@ const setJustSyncedDevices = (deviceIds: readonly string[]) =>
  * an anchor is set (“Anker setzen” in a row), `AnchorFlow` takes the place of head and task, and so does
  * `AnchorRefinementFlow` while an anchor is finely aligned (“Fein abgleichen”).
  */
-export function TaskPanel({ view }: { view: SessionView }) {
+export function TaskPanel({ sessionView }: { sessionView: SessionView }) {
   const { t } = useLingui();
   const justSyncedDeviceIds = timeline.useValue((state) => state.justSyncedDeviceIds);
-  const anchorFlowDevice = useAnchorFlowDevice(view);
-  const anchorRefinement = useAnchorRefinement(view);
+  const anchorFlowDevice = useAnchorFlowDevice(sessionView);
+  const anchorRefinement = useAnchorRefinement(sessionView);
   // Leaving the room ends a flow: coming back shows the task, nothing sounds.
   // It forgets the clocks that were just synced as well.
   useEffect(
@@ -77,7 +77,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
       {anchorRefinement ? (
         <AnchorRefinementFlow
           key={anchorRefinement.anchorId}
-          view={view}
+          sessionView={sessionView}
           anchorRefinement={anchorRefinement}
           onClose={(isRefined) => {
             if (isRefined) setJustSyncedDevices([anchorRefinement.device.id]);
@@ -88,7 +88,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
       ) : anchorFlowDevice ? (
         <AnchorFlow
           key={anchorFlowDevice.id}
-          view={view}
+          sessionView={sessionView}
           device={anchorFlowDevice}
           onClose={(isAnchorSet) => {
             if (isAnchorSet) setJustSyncedDevices([anchorFlowDevice.id]);
@@ -97,7 +97,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
         />
       ) : (
         <TaskWithHeader
-          view={view}
+          sessionView={sessionView}
           justSyncedDeviceIds={justSyncedDeviceIds}
           onDevicesSynced={setJustSyncedDevices}
           lastAnchorFlowDeviceId={lastAnchorFlowDeviceId}
@@ -112,7 +112,7 @@ export function TaskPanel({ view }: { view: SessionView }) {
  * the pane `ProposalCheckFlow` or `AnchorCheckFlow` in the task's place.
  */
 function TaskWithHeader(props: {
-  view: SessionView;
+  sessionView: SessionView;
   justSyncedDeviceIds: readonly string[];
   /** Notes which devices' clocks were just synced by accepting their suggestions. */
   onDevicesSynced: (deviceIds: readonly string[]) => void;
@@ -123,14 +123,14 @@ function TaskWithHeader(props: {
    */
   lastAnchorFlowDeviceId: string | null;
 }) {
-  const { view, justSyncedDeviceIds, onDevicesSynced, lastAnchorFlowDeviceId } = props;
+  const { sessionView, justSyncedDeviceIds, onDevicesSynced, lastAnchorFlowDeviceId } = props;
   const bodyId = useId();
   const isCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
-  const analysis = useAnalysis(view.session.id);
-  const openClockCount = view.devices.filter((device) => !device.isReference && device.offsetMs === null).length;
+  const analysis = useAnalysis(sessionView.session.id);
+  const openClockCount = sessionView.devices.filter((device) => !device.isReference && device.offsetMs === null).length;
   // The suggestion or the set anchor that is listened to takes the place of the task.
-  const proposalCheck = useProposalCheck(view, (deviceId) => onDevicesSynced([deviceId]));
-  const anchorCheck = useAnchorCheck(view);
+  const proposalCheck = useProposalCheck(sessionView, (deviceId) => onDevicesSynced([deviceId]));
+  const anchorCheck = useAnchorCheck(sessionView);
   const { listenedProposal } = proposalCheck;
   const { listenedAnchor } = anchorCheck;
   // The device of the pane that was open last, whichever of the two it was: its row takes the focus as the table comes
@@ -146,13 +146,13 @@ function TaskWithHeader(props: {
         isCollapsed={isCollapsed}
         bodyId={bodyId}
         onShowClocks={showClocks}
-        tools={<TaskPanelTools view={view} analysis={analysis} onProposalsAccepted={onDevicesSynced} />}
+        tools={<TaskPanelTools sessionView={sessionView} analysis={analysis} onProposalsAccepted={onDevicesSynced} />}
       />
       <div id={bodyId} hidden={isCollapsed}>
         {listenedProposal ? (
           <ProposalCheckFlow
             key={listenedProposal.proposal.anchorId}
-            view={view}
+            sessionView={sessionView}
             {...listenedProposal}
             onClose={(outcome) => proposalCheck.close(outcome === "accepted")}
           />
@@ -160,7 +160,7 @@ function TaskWithHeader(props: {
           <AnchorCheckFlow key={listenedAnchor.anchorId} listenedAnchor={listenedAnchor} onClose={anchorCheck.close} />
         ) : (
           <DeviceClockTask
-            view={view}
+            sessionView={sessionView}
             analysis={analysis}
             justSyncedDeviceIds={justSyncedDeviceIds}
             onProposalsAccepted={onDevicesSynced}
@@ -177,7 +177,7 @@ function TaskWithHeader(props: {
  * search for suggestions, if anything, and the table of clocks.
  */
 function DeviceClockTask(props: DeviceClockTableProps & { analysis: ReturnType<typeof useAnalysis> }) {
-  const { view, analysis, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
+  const { sessionView, analysis, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
   return (
     <>
       <p className={styles.lead}>
@@ -195,7 +195,7 @@ function DeviceClockTask(props: DeviceClockTableProps & { analysis: ReturnType<t
         </div>
       )}
       <DeviceClockTable
-        view={view}
+        sessionView={sessionView}
         justSyncedDeviceIds={justSyncedDeviceIds}
         onProposalsAccepted={onProposalsAccepted}
         initialFocusDeviceId={initialFocusDeviceId}
@@ -279,13 +279,13 @@ function TaskPanelHeader(props: {
  * search for suggestions. They push help and folding to the right end of the head.
  */
 function TaskPanelTools(props: {
-  view: SessionView;
+  sessionView: SessionView;
   /** The search for suggestions: its current run and how to start and cancel it. */
   analysis: ReturnType<typeof useAnalysis>;
   /** Notes which devices' suggestions “Alle eindeutigen übernehmen” just accepted. */
   onProposalsAccepted: (deviceIds: readonly string[]) => void;
 }) {
-  const { view, analysis } = props;
+  const { sessionView, analysis } = props;
   const toolsRef = useRef<HTMLSpanElement>(null);
   // “Alle eindeutigen übernehmen” goes away once it has done its work. The focus on it moves on to the search's button
   // (or “Abbrechen” while a search runs): the last button among the tools.
@@ -296,9 +296,13 @@ function TaskPanelTools(props: {
   };
   return (
     <span ref={toolsRef} className={styles.tools}>
-      <ClearProposalsButton view={view} onProposalsAccepted={props.onProposalsAccepted} onFocusLeaving={focusSearch} />
+      <ClearProposalsButton
+        sessionView={sessionView}
+        onProposalsAccepted={props.onProposalsAccepted}
+        onFocusLeaving={focusSearch}
+      />
       <AnalysisSearch
-        sessionId={view.session.id}
+        sessionId={sessionView.session.id}
         currentRun={analysis.currentRun}
         onStart={analysis.start}
         onCancel={analysis.cancel}

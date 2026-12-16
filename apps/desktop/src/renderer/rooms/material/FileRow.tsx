@@ -52,7 +52,7 @@ export interface FileRowProps {
   /** Short label of the file this one continues or belongs to; empty when it hangs on none. */
   other: string;
   /** The session the file belongs to; the file's menu reads from it what the file can hang on. */
-  view: SessionView;
+  sessionView: SessionView;
   /** The file is among the chosen ones. */
   isChosen: boolean;
   /**
@@ -121,13 +121,13 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
         <Placement source={source} />
       </td>
       <td>
-        <Basis source={source} other={props.other} view={props.view} />
+        <Basis source={source} other={props.other} sessionView={props.sessionView} />
       </td>
       <td>
-        <OriginalState source={source} sessionId={props.view.session.id} />
+        <OriginalState source={source} sessionId={props.sessionView.session.id} />
       </td>
       <td data-align="end" className={styles.more}>
-        <FileMenu source={source} view={props.view} other={props.other} />
+        <FileMenu source={source} sessionView={props.sessionView} other={props.other} />
       </td>
     </tr>
   );
@@ -137,14 +137,14 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
  * The column “Zeitbeleg”: what the file's position rests on, whether the device's clock was corrected for it, how
  * many further pieces of evidence it has (`OtherEvidence`), and a badge when its evidence is in conflict. A file without a time of day offers what to do about it instead.
  */
-function Basis(props: { source: SourceView; other: string; view: SessionView }) {
+function Basis(props: { source: SourceView; other: string; sessionView: SessionView }) {
   const { i18n } = useLingui();
   const { source } = props;
   return (
     <>
       {source.startPlainDateTimeMs === null && source.status !== "context" && (
         <span className={styles.untimed}>
-          <UntimedLinks source={source} view={props.view} />
+          <UntimedLinks source={source} sessionView={props.sessionView} />
         </span>
       )}
       {source.basisKind && i18n._(BASIS_TEXT[source.basisKind](props.other))}

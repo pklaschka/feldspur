@@ -19,8 +19,8 @@ import styles from "./DeviceDate.module.css";
  *
  * @returns The calendar day (“2020-01-01”), or `null` if none of the device's files has a time.
  */
-export function findDayShownByClock(device: DeviceView, view: SessionView): string | null {
-  const starts = view.sources.flatMap((source) =>
+export function findDayShownByClock(device: DeviceView, sessionView: SessionView): string | null {
+  const starts = sessionView.sources.flatMap((source) =>
     source.deviceId === device.id && source.startPlainDateTimeMs !== null ? [source.startPlainDateTimeMs] : [],
   );
   if (starts.length === 0) return null;
@@ -33,11 +33,16 @@ export function findDayShownByClock(device: DeviceView, view: SessionView): stri
  * closes; the times of day stay, and so does the clock's offset. The day the clock showed takes the correction back.
  * The caller holds `open` and offers the dialog only for a device with a file that has a time.
  */
-export function DeviceDate(props: { device: DeviceView; view: SessionView; open: boolean; onClose: () => void }) {
+export function DeviceDate(props: {
+  device: DeviceView;
+  sessionView: SessionView;
+  open: boolean;
+  onClose: () => void;
+}) {
   const { t } = useLingui();
   const formId = useId();
   const { label } = props.device;
-  const clockDay = findDayShownByClock(props.device, props.view);
+  const clockDay = findDayShownByClock(props.device, props.sessionView);
   return (
     <Dialog
       open={props.open}
@@ -68,7 +73,7 @@ export function DeviceDate(props: { device: DeviceView; view: SessionView; open:
           id={formId}
           clockDay={clockDay}
           device={props.device}
-          view={props.view}
+          sessionView={props.sessionView}
           onDone={props.onClose}
         />
       )}
@@ -81,12 +86,12 @@ function CorrectDayForm(props: {
   id: string;
   clockDay: string;
   device: DeviceView;
-  view: SessionView;
+  sessionView: SessionView;
   onDone: () => void;
 }) {
   const { i18n, t } = useLingui();
   const { device, clockDay } = props;
-  const { session } = props.view;
+  const { session } = props.sessionView;
   const sessionChangeMutation = useSessionChangeMutation(session.id);
   // A clock that was corrected before starts on the day it was moved to, an untouched one on the session's day.
   const initialDay = device.dateShiftDays

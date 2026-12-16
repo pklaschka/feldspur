@@ -189,7 +189,7 @@ export function registerExportIpc(): void {
         ),
       ),
     );
-    return { view: getSessionView(store, sessionId), result };
+    return { sessionView: getSessionView(store, sessionId), result };
   });
   handle(IPC.relinkOriginal, async (_event, sourceId: string) => {
     const store = requireStore();

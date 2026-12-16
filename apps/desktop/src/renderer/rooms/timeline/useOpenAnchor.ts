@@ -31,9 +31,9 @@ export function useOpenAnchorId() {
  * @param card The card's element, a `popover`.
  * @returns `anchor`: the anchor to show, or `null`; `closeAnchor`: closes the card.
  */
-export function useOpenAnchor(view: Pick<SessionView, "anchors">, card: RefObject<HTMLElement | null>) {
+export function useOpenAnchor(sessionView: Pick<SessionView, "anchors">, card: RefObject<HTMLElement | null>) {
   const { openAnchorId, closeAnchor } = useOpenAnchorId();
-  const anchor: AnchorView | null = view.anchors.find((candidate) => candidate.id === openAnchorId) ?? null;
+  const anchor: AnchorView | null = sessionView.anchors.find((candidate) => candidate.id === openAnchorId) ?? null;
   const hasAnchor = anchor !== null;
   useEffect(() => {
     const element = card.current;

@@ -127,17 +127,17 @@ function getDiaryItems(
  * The tracks of a session: the reference clock first, then the devices by kind, files without a device last in a
  * track of their own. A device without anything on the axis keeps its track, so its head can say what is missing.
  */
-export function getTracks(view: SessionView, axisRange: AxisRange): Track[] {
-  const devices = view.allDevices.toSorted(
+export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track[] {
+  const devices = sessionView.allDevices.toSorted(
     (a, b) => Number(b.isReference) - Number(a.isReference) || TRACK_RANK_BY_KIND[a.kind] - TRACK_RANK_BY_KIND[b.kind],
   );
   const getTrack = (device: DeviceView | null): Track => {
-    const sources = view.sources.filter((source) => source.deviceId === (device?.id ?? null));
+    const sources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
     const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
-    const timelineItems = [...fileItems, ...getDiaryItems(sources, view.diary, axisRange)];
+    const timelineItems = [...fileItems, ...getDiaryItems(sources, sessionView.diary, axisRange)];
     return {
       device,
-      deviceClockState: device && getDeviceClockState(device, view),
+      deviceClockState: device && getDeviceClockState(device, sessionView),
       sources,
       timelineItems: timelineItems.toSorted((a, b) => a.startAxisFraction - b.startAxisFraction),
       anchorPointPlacements: [],
@@ -145,7 +145,7 @@ export function getTracks(view: SessionView, axisRange: AxisRange): Track[] {
   };
   const trackWithoutDevice = getTrack(null);
   const tracks = [...devices.map(getTrack), ...(trackWithoutDevice.sources.length ? [trackWithoutDevice] : [])];
-  return getTracksWithAnchorPointPlacements(tracks, view, axisRange);
+  return getTracksWithAnchorPointPlacements(tracks, sessionView, axisRange);
 }
 
 /**
@@ -154,10 +154,11 @@ export function getTracks(view: SessionView, axisRange: AxisRange): Track[] {
  */
 function getTracksWithAnchorPointPlacements(
   tracks: readonly Track[],
-  view: Pick<SessionView, "sources" | "anchors">,
+  sessionView: Pick<SessionView, "sources" | "anchors">,
   axisRange: AxisRange,
 ): Track[] {
-  const findFileLabel = (sourceId: string) => view.sources.find((source) => source.id === sourceId)?.label ?? "?";
+  const findFileLabel = (sourceId: string) =>
+    sessionView.sources.find((source) => source.id === sourceId)?.label ?? "?";
   const findAnchorPointOnTracks = (anchor: AnchorView, pointName: "a" | "b") => {
     const point = anchor[pointName];
     for (const [trackIndex, track] of tracks.entries()) {
@@ -170,7 +171,7 @@ function getTracksWithAnchorPointPlacements(
     return null;
   };
   const anchorPointPlacementsByTrack: AnchorPointPlacement[][] = tracks.map(() => []);
-  for (const anchor of view.anchors) {
+  for (const anchor of sessionView.anchors) {
     const fileLabels = [findFileLabel(anchor.a.sourceId), findFileLabel(anchor.b.sourceId)] as const;
     const points = [findAnchorPointOnTracks(anchor, "a"), findAnchorPointOnTracks(anchor, "b")].flatMap(
       (point) => point ?? [],

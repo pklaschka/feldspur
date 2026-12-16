@@ -14,12 +14,12 @@ import { timeline } from "./store.ts";
  * @returns `listenedProposal`: the suggestion and its pair, or `null`; `close`: leaves the pane, saying whether the
  *   suggestion was accepted.
  */
-export function useProposalCheck(view: SessionView, onAccepted: (deviceId: string) => void) {
+export function useProposalCheck(sessionView: SessionView, onAccepted: (deviceId: string) => void) {
   const flow = timeline.useValue((state) => state.taskPanelFlow);
   const listenedProposalId = flow?.kind === "proposalCheck" ? flow.anchorId : null;
-  const proposal = view.proposals.find((candidate) => candidate.anchorId === listenedProposalId) ?? null;
+  const proposal = sessionView.proposals.find((candidate) => candidate.anchorId === listenedProposalId) ?? null;
   // The reference is the suggestion's first file: it sounds in the left ear.
-  const pair = proposal && getStereoPair({ left: proposal.a, right: proposal.b }, view);
+  const pair = proposal && getStereoPair({ left: proposal.a, right: proposal.b }, sessionView);
   const listenedProposal = proposal && pair ? { proposal, pair } : null;
   const isGone = listenedProposalId !== null && listenedProposal === null;
   useEffect(() => {

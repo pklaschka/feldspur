@@ -62,12 +62,12 @@ export interface AnchorRefinement {
  */
 export function findAnchorRefinement(
   anchor: Pick<AnchorView, "id" | "a" | "b" | "note">,
-  view: Pick<SessionView, "sources" | "allDevices">,
+  sessionView: Pick<SessionView, "sources" | "allDevices">,
   previousAnchorOffsetMs: number | null,
 ): AnchorRefinement | null {
-  const device = findAnchoredDevice(anchor, view);
-  const firstSource = view.sources.find((source) => source.id === anchor.a.sourceId);
-  const secondSource = view.sources.find((source) => source.id === anchor.b.sourceId);
+  const device = findAnchoredDevice(anchor, sessionView);
+  const firstSource = sessionView.sources.find((source) => source.id === anchor.a.sourceId);
+  const secondSource = sessionView.sources.find((source) => source.id === anchor.b.sourceId);
   if (!device || !firstSource || !secondSource || !isRecording(firstSource) || !isRecording(secondSource)) return null;
   const firstPoint = { source: firstSource, atMediaMs: anchor.a.atMediaMs };
   const secondPoint = { source: secondSource, atMediaMs: anchor.b.atMediaMs };

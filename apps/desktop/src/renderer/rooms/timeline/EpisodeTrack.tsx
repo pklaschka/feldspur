@@ -12,7 +12,7 @@ import styles from "./EpisodeTrack.module.css";
 
 /** Properties of `EpisodeTrack`. */
 export interface EpisodeTrackProps {
-  view: SessionView;
+  sessionView: SessionView;
   axisRange: AxisRange;
   viewport: TimelineViewport;
 }
@@ -33,34 +33,34 @@ function getPlacementOnTrackLane(axisRange: AxisRange, startPlainDateTimeMs: num
  * be dragged) and a mark at every loud spot inside a gap; a click on a mark makes a short episode around it. Before
  * the sound tracks are analysed there are no episodes yet, and the track lane says so.
  */
-export function EpisodeTrack({ view, axisRange, viewport }: EpisodeTrackProps) {
+export function EpisodeTrack({ sessionView, axisRange, viewport }: EpisodeTrackProps) {
   const { i18n } = useLingui();
-  const sessionId = view.session.id;
+  const sessionId = sessionView.session.id;
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const changeEpisodes = (call: Parameters<typeof sessionChangeMutation.mutateAsync>[0]) =>
     sessionChangeMutation.mutateAsync(call).catch((error: unknown) => {
       showToast({ text: formatErrorLine(error, i18n) });
     });
-  const loudPlainDateTimeMsList = view.gaps.flatMap((gap) => gap.loudAtPlainDateTimeMs);
+  const loudPlainDateTimeMsList = sessionView.gaps.flatMap((gap) => gap.loudAtPlainDateTimeMs);
   return (
     <div className={styles.episodeTrack}>
-      <EpisodeTrackHeader view={view} onChange={changeEpisodes} />
+      <EpisodeTrackHeader sessionView={sessionView} onChange={changeEpisodes} />
       <div className={styles.trackLane}>
-        {view.episodes === null && (
+        {sessionView.episodes === null && (
           <p className={styles.pending}>
             <Trans comment="In the row “Episoden” of the time axis while the sound tracks are not analysed yet">
               Episoden entstehen, sobald die Tonspuren ausgewertet sind.
             </Trans>
           </p>
         )}
-        {view.gaps.map((gap) => (
+        {sessionView.gaps.map((gap) => (
           <span
             key={gap.startPlainDateTimeMs}
             className={styles.gap}
             style={getPlacementOnTrackLane(axisRange, gap.startPlainDateTimeMs, gap.endPlainDateTimeMs)}
           />
         ))}
-        {view.episodes?.map((episode) => (
+        {sessionView.episodes?.map((episode) => (
           <EpisodeTrackItem
             key={episode.index}
             episode={episode}

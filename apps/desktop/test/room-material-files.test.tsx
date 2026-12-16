@@ -11,9 +11,9 @@ import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getContextChoice, getPages, getPredecessors } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
-const view = VIEW as SessionView;
+const sessionView = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getSource = (id: string) => view.sources.find((candidate) => candidate.id === id)!;
+const getSource = (id: string) => sessionView.sources.find((candidate) => candidate.id === id)!;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -36,11 +36,11 @@ const choose = async (id: string, text: string) => {
   );
 };
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => view, ...calls });
+  openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 
 describe("what a file can hang on", () => {
   it("offers as pages the other images that are not themselves a further image", () => {
-    const pages = getPages(getSource("f14"), view).map((page) => page.id);
+    const pages = getPages(getSource("f14"), sessionView).map((page) => page.id);
     expect(pages).toContain("t1");
     expect(pages).not.toContain("t1b");
     expect(pages).not.toContain("f14");
@@ -49,17 +49,17 @@ describe("what a file can hang on", () => {
 
   it("offers as predecessors the recordings nothing continues yet, those of the same device first", () => {
     // V-04 is already continued by V-05, so nothing else can continue it.
-    const before = getPredecessors(getSource("v2"), view).map((recording) => recording.id);
+    const before = getPredecessors(getSource("v2"), sessionView).map((recording) => recording.id);
     expect(before).not.toContain("v4");
     expect(before).not.toContain("v2");
     expect(before.slice(0, 2).sort()).toEqual(["v1", "v5"]);
   });
 
   it("keeps recordings and further images of a page out of the context", () => {
-    expect(getContextChoice(getSource("v1"), view)).toBe("recording");
-    expect(getContextChoice(getSource("t1b"), view)).toBe("none");
-    expect(getContextChoice(getSource("t2"), view)).toBe("back");
-    expect(getContextChoice(getSource("f14"), view)).toBe("offer");
+    expect(getContextChoice(getSource("v1"), sessionView)).toBe("recording");
+    expect(getContextChoice(getSource("t1b"), sessionView)).toBe("none");
+    expect(getContextChoice(getSource("t2"), sessionView)).toBe("back");
+    expect(getContextChoice(getSource("f14"), sessionView)).toBe("offer");
   });
 });
 
@@ -101,8 +101,8 @@ describe("the menu of a file", () => {
 describe("entries of a file that act at once", () => {
   it("takes the file out of the session", async () => {
     const removeSource = vi.fn(async (_id: string) => ({
-      ...view,
-      sources: view.sources.filter((r) => r.id !== "f14"),
+      ...sessionView,
+      sources: sessionView.sources.filter((r) => r.id !== "f14"),
     }));
     await openRoom({ removeSource });
     await choose("f14", "Aus dem Einsatz nehmen");
@@ -112,7 +112,7 @@ describe("entries of a file that act at once", () => {
   });
 
   it("keeps a photo as context and brings a context page back", async () => {
-    const setContext = vi.fn(async (_key: string, _on: boolean) => view);
+    const setContext = vi.fn(async (_key: string, _on: boolean) => sessionView);
     await openRoom({ setContext });
     await choose("f14", "Als Kontext führen");
     expect(setContext).toHaveBeenLastCalledWith("source:f14", true);
@@ -121,9 +121,9 @@ describe("entries of a file that act at once", () => {
   });
 
   it("switches an image between photo and diary page, and detaches a recording and a further image", async () => {
-    const setSourceKind = vi.fn(async (_id: string, _kind: "diary" | "photo") => view);
-    const setFollows = vi.fn(async (_id: string, _prev: string | null) => view);
-    const setPartOf = vi.fn(async (_id: string, _main: string | null) => view);
+    const setSourceKind = vi.fn(async (_id: string, _kind: "diary" | "photo") => sessionView);
+    const setFollows = vi.fn(async (_id: string, _prev: string | null) => sessionView);
+    const setPartOf = vi.fn(async (_id: string, _main: string | null) => sessionView);
     await openRoom({ setSourceKind, setFollows, setPartOf });
     await choose("f14", "Als Tagebuchseite führen");
     expect(setSourceKind).toHaveBeenCalledWith("f14", "diary");
@@ -137,7 +137,7 @@ describe("entries of a file that act at once", () => {
 describe("the dialogs of a file", () => {
   it("puts the file under another device", async () => {
     // Given: V-02 on the tripod's camera
-    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
     await openRoom({ moveSources });
     await choose("v2", "Anderes Gerät");
     // The file's own device is not offered; a new one is.
@@ -155,7 +155,7 @@ describe("the dialogs of a file", () => {
   });
 
   it("creates a new device for the file once it has a name", async () => {
-    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
     await openRoom({ moveSources });
     await choose("v2", "Anderes Gerät");
     await click(getRadioButtons().at(-1));
@@ -173,7 +173,7 @@ describe("the dialogs of a file", () => {
   });
 
   it("joins an image to the chosen page", async () => {
-    const setPartOf = vi.fn(async (_id: string, _main: string | null) => view);
+    const setPartOf = vi.fn(async (_id: string, _main: string | null) => sessionView);
     await openRoom({ setPartOf });
     await choose("f14", "Als weiteres Bild");
     const page = getRadioButtons().find((radio) => radio.closest("label")?.textContent.startsWith("T-01"))!;
@@ -184,13 +184,13 @@ describe("the dialogs of a file", () => {
   });
 
   it("lets a recording continue the chosen one, and starts afresh the next time it opens", async () => {
-    const setFollows = vi.fn(async (_id: string, _prev: string | null) => view);
+    const setFollows = vi.fn(async (_id: string, _prev: string | null) => sessionView);
     await openRoom({ setFollows });
     await choose("v2", "Setzt eine Aufnahme fort");
     await click(getRadioButtons()[0]);
     await submit();
     await settle();
-    expect(setFollows).toHaveBeenCalledWith("v2", getPredecessors(getSource("v2"), view)[0]!.id);
+    expect(setFollows).toHaveBeenCalledWith("v2", getPredecessors(getSource("v2"), sessionView)[0]!.id);
     // When: opened again
     await choose("v2", "Setzt eine Aufnahme fort");
     // Then: nothing is chosen

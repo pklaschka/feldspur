@@ -165,8 +165,8 @@ export function getHistoryQuery(platform: Platform) {
  *
  * @param sessionId The session the view belongs to.
  */
-export function setSessionView(client: QueryClient, sessionId: string, view: SessionView): void {
-  client.setQueryData(getSessionViewKey(sessionId), view);
+export function setSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void {
+  client.setQueryData(getSessionViewKey(sessionId), sessionView);
 }
 
 const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;

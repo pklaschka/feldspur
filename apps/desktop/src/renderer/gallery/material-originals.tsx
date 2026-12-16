@@ -73,7 +73,7 @@ export const ORIGINALS_STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [{ click: SEARCH_SELECTOR }],
       showApp(ROOM, {
-        searchOriginals: async () => ({ view: AFTER_SEARCH, result: SEARCHED }),
+        searchOriginals: async () => ({ sessionView: AFTER_SEARCH, result: SEARCHED }),
       }),
     ),
   },

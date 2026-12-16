@@ -49,7 +49,7 @@ export const WITH_REMARKS: ImportResult = {
   },
   skippedPaths: ["/Volumes/Feld/DSC_0090.MOV"],
   otherDays: [],
-  view: VIEW,
+  sessionView: VIEW,
 };
 
 /** Three photos taken over that the camera dates to the day after the session. */

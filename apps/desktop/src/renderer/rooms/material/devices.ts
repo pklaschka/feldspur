@@ -77,8 +77,12 @@ function fold(files: readonly ListedFile[]): ListedFile[] {
  *   to see what matches.
  * @param unfolded Ids of the devices whose folded files are shown.
  */
-export function getDeviceGroups(view: SessionView, filter: FilterId, unfolded: readonly string[]): DeviceGroup[] {
-  const matching = view.sources.filter(FILTERS[filter]);
+export function getDeviceGroups(
+  sessionView: SessionView,
+  filter: FilterId,
+  unfolded: readonly string[],
+): DeviceGroup[] {
+  const matching = sessionView.sources.filter(FILTERS[filter]);
   const group = (device: DeviceView | null): DeviceGroup => {
     const files = addParts(matching.filter((source) => source.deviceId === (device?.id ?? null)));
     const folded = filter === "all" ? fold(files) : files;
@@ -91,7 +95,7 @@ export function getDeviceGroups(view: SessionView, filter: FilterId, unfolded: r
       unfolded: isOpen && folded.length < files.length,
     };
   };
-  const groups = view.allDevices.map(group).filter((g) => filter === "all" || g.files.length > 0);
+  const groups = sessionView.allDevices.map(group).filter((g) => filter === "all" || g.files.length > 0);
   const loose = group(null);
   return loose.files.length ? [...groups, loose] : groups;
 }

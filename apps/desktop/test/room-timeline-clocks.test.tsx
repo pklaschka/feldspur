@@ -16,7 +16,7 @@ import {
 import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import { click, closeApps, fire, openApp, type } from "./shell-app.tsx";
 
-const view = VIEW as SessionView;
+const sessionView = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const DAY_MS = toMilliseconds({ hours: 24 });
 
@@ -77,10 +77,14 @@ describe("offset typed by hand", () => {
 
   it("counts the corrected days into how far a synced clock is off", () => {
     // Given
-    const tripod = { ...view.devices.find((device) => device.id === "tripod")!, offsetMs: 12_000, dateShiftDays: -1 };
+    const tripod = {
+      ...sessionView.devices.find((device) => device.id === "tripod")!,
+      offsetMs: 12_000,
+      dateShiftDays: -1,
+    };
 
     // When
-    const deviceClockState = getDeviceClockState(tripod, view);
+    const deviceClockState = getDeviceClockState(tripod, sessionView);
 
     // Then
     expect(deviceClockState.aheadOfReferenceMs).toBe(DAY_MS + 12_000);
@@ -88,10 +92,10 @@ describe("offset typed by hand", () => {
 
   it("counts the corrected days into a suggested offset too", () => {
     // Given: the phone's clock stood a day ahead, which is corrected; the sound tracks suggest 0:12 more
-    const phone = { ...view.devices.find((device) => device.id === "phone")!, dateShiftDays: -1 };
+    const phone = { ...sessionView.devices.find((device) => device.id === "phone")!, dateShiftDays: -1 };
 
     // When
-    const deviceClockState = getDeviceClockState(phone, view);
+    const deviceClockState = getDeviceClockState(phone, sessionView);
 
     // Then
     expect(deviceClockState).toMatchObject({ kind: "proposed", aheadOfReferenceMs: DAY_MS + 12_000 });
@@ -134,11 +138,11 @@ describe("table of clocks", () => {
 
   it("lists every device with a clock, the reference first, and says how each clock stands", async () => {
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 
     // Then
     const rowTexts = [...document.querySelectorAll("main tbody tr")].map((row) => row.textContent);
-    expect(rowTexts).toHaveLength(view.devices.length);
+    expect(rowTexts).toHaveLength(sessionView.devices.length);
     expect(rowTexts[0]).toContain("Rekorder–ReferenzuhrAlle anderen Uhren werden an ihr gemessen.");
     expect(getDeviceClockRow("Kamera Stativ").textContent).toContain("geht 2:47 vor");
     expect(getDeviceClockRow("Kamera Stativ").textContent).toContain("A-01 = V-01 bei 10:08:10");
@@ -149,8 +153,8 @@ describe("table of clocks", () => {
 
   it("takes a clock as right with “Uhr stimmt”", async () => {
     // Given
-    const setDeviceOffset = vi.fn(async () => view);
-    await openApp(ROOM, PROJECT, { getSession: async () => view, setDeviceOffset });
+    const setDeviceOffset = vi.fn(async () => sessionView);
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, setDeviceOffset });
 
     // When
     await click(getButton(getDeviceClockRow("Fotos Gehege"), "Uhr stimmt"));
@@ -161,8 +165,8 @@ describe("table of clocks", () => {
 
   it("keeps an offset typed by hand with its direction, and its whole days as the date's correction", async () => {
     // Given
-    const setDeviceOffset = vi.fn(async () => view);
-    await openApp(ROOM, PROJECT, { getSession: async () => view, setDeviceOffset });
+    const setDeviceOffset = vi.fn(async () => sessionView);
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, setDeviceOffset });
     await click(getButton(getDeviceClockRow("Fotos Gehege"), "Abweichung von Hand eintragen"));
     const offsetInput = getDeviceClockRow("Fotos Gehege").querySelector("input")!;
 
@@ -183,8 +187,15 @@ describe("table of clocks", () => {
 
   it("opens with the whole offset, days and all, and takes both away when the field is emptied", async () => {
     // Given: a clock typed as one day and 1:03 behind
-    const camera = { ...view.devices.find((device) => device.id === "camera")!, offsetMs: -63_000, dateShiftDays: 1 };
-    const cameraView = { ...view, devices: view.devices.map((device) => (device.id === "camera" ? camera : device)) };
+    const camera = {
+      ...sessionView.devices.find((device) => device.id === "camera")!,
+      offsetMs: -63_000,
+      dateShiftDays: 1,
+    };
+    const cameraView = {
+      ...sessionView,
+      devices: sessionView.devices.map((device) => (device.id === "camera" ? camera : device)),
+    };
     const setDeviceOffset = vi.fn(async () => cameraView);
     await openApp(ROOM, PROJECT, { getSession: async () => cameraView, setDeviceOffset });
     expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("geht 1 Tag 1:03 nach");
@@ -211,8 +222,8 @@ describe("table of clocks", () => {
 
   it("gives typing up with Esc and keeps nothing that is no offset", async () => {
     // Given
-    const setDeviceOffset = vi.fn(async () => view);
-    await openApp(ROOM, PROJECT, { getSession: async () => view, setDeviceOffset });
+    const setDeviceOffset = vi.fn(async () => sessionView);
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, setDeviceOffset });
     await click(getButton(getDeviceClockRow("Fotos Gehege"), "Abweichung von Hand eintragen"));
     const offsetInput = getDeviceClockRow("Fotos Gehege").querySelector("input")!;
 
@@ -233,8 +244,8 @@ describe("table of clocks", () => {
 
   it("makes another device the reference clock from its menu, and offers no typing where anchors give the offset", async () => {
     // Given
-    const setReference = vi.fn(async () => view);
-    await openApp(ROOM, PROJECT, { getSession: async () => view, setReference });
+    const setReference = vi.fn(async () => sessionView);
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, setReference });
     const tripodRow = getDeviceClockRow("Kamera Stativ");
 
     // When
@@ -248,7 +259,7 @@ describe("table of clocks", () => {
 
   it("folds to its head and says so on the button", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     const collapseButton = document.querySelector<HTMLElement>("main button[aria-controls]")!;
 
     // When

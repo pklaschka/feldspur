@@ -23,17 +23,17 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
  * @param props.other Short label of the file this one continues or belongs to; empty when it hangs on none.
  */
 // long-function: one menu whose entries read best in the order they are shown
-export function FileMenu(props: { source: SourceView; view: SessionView; other: string }) {
+export function FileMenu(props: { source: SourceView; sessionView: SessionView; other: string }) {
   const { i18n, t } = useLingui();
-  const { source, view, other } = props;
+  const { source, sessionView, other } = props;
   const { id, label } = source;
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
-  const { relink, acceptNewVersion } = useRelink(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
+  const { relink, acceptNewVersion } = useRelink(sessionView.session.id);
   const runChange = (call: Parameters<typeof sessionChangeMutation.mutate>[0]) =>
     sessionChangeMutation.mutate(call, { onError: (error) => showToast({ text: formatErrorLine(error, i18n) }) });
   const openDialog = (kind: FileDialogRequest["kind"]) =>
     material.send({ type: "openFileDialog", dialog: { kind, sourceIds: [id] } });
-  const context = getContextChoice(source, view);
+  const context = getContextChoice(source, sessionView);
   const key = contextKey.source(id);
   return (
     <MenuButton
@@ -60,7 +60,7 @@ export function FileMenu(props: { source: SourceView; view: SessionView; other: 
         </MenuItem>
       )}
       {isImage(source) && !source.partOf && (
-        <MenuItem disabled={getPages(source, view).length === 0} onSelect={() => openDialog("pageImageDialog")}>
+        <MenuItem disabled={getPages(source, sessionView).length === 0} onSelect={() => openDialog("pageImageDialog")}>
           {t`Als weiteres Bild zu einer Seite…`}
         </MenuItem>
       )}
@@ -83,7 +83,7 @@ export function FileMenu(props: { source: SourceView; view: SessionView; other: 
       )}
       {isRecording(source) && !source.continuesSourceId && (
         <MenuItem
-          disabled={getPredecessors(source, view).length === 0}
+          disabled={getPredecessors(source, sessionView).length === 0}
           onSelect={() => openDialog("continuationDialog")}
         >
           {t`Setzt eine Aufnahme fort…`}

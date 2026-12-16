@@ -87,9 +87,9 @@ function Settings(props: { id: string; device: DeviceView; session: SessionView[
     sessionChangeMutation.mutate(
       async (platform) => {
         // One after the other: each reply is the whole view, and the last one has to hold every change.
-        let view: SessionView | undefined;
-        for (const call of calls) view = await call(platform);
-        return view!;
+        let sessionView: SessionView | undefined;
+        for (const call of calls) sessionView = await call(platform);
+        return sessionView!;
       },
       { onSuccess: props.onDone },
     );

@@ -189,7 +189,7 @@ describe("new session", () => {
 
 describe("renaming a session", () => {
   const renamed = {
-    view: createView({ ...S1, title: "Otter" }),
+    sessionView: createView({ ...S1, title: "Otter" }),
     project: createProjectWith({ ...S1, title: "Otter" }, S2),
   };
 
@@ -273,8 +273,11 @@ describe("session details", () => {
     const after = { ...S1, place: "Gehege" };
     const updateSession = vi
       .fn()
-      .mockResolvedValueOnce({ view: createView(after, { DOI: "10.1234/zoo" }), project: createProjectWith(after, S2) })
-      .mockResolvedValueOnce({ view: createView(S1, { DOI: "10.1234/zoo" }), project: PROJECT });
+      .mockResolvedValueOnce({
+        sessionView: createView(after, { DOI: "10.1234/zoo" }),
+        project: createProjectWith(after, S2),
+      })
+      .mockResolvedValueOnce({ sessionView: createView(S1, { DOI: "10.1234/zoo" }), project: PROJECT });
     await openPage({ updateSession });
     await type(getField("Ort"), "Gehege");
     expect(updateSession).not.toHaveBeenCalled();
@@ -293,7 +296,7 @@ describe("session details", () => {
 
   it("saves a time zone as soon as it is chosen", async () => {
     const updateSession = vi.fn(async () => ({
-      view: createView({ ...S1, timeZone: "Europe/Lisbon" }),
+      sessionView: createView({ ...S1, timeZone: "Europe/Lisbon" }),
       project: PROJECT,
     }));
     await openPage({ updateSession });
@@ -313,7 +316,7 @@ describe("session details", () => {
   });
 
   it("saves what was typed when the dialog is closed with Fertig", async () => {
-    const updateSession = vi.fn(async () => ({ view: createView({ ...S1, title: "Otter" }), project: PROJECT }));
+    const updateSession = vi.fn(async () => ({ sessionView: createView({ ...S1, title: "Otter" }), project: PROJECT }));
     await openPage({ updateSession });
     await type(getField("Name"), "Otter");
     await click(getDialogButton("Fertig"));
@@ -323,7 +326,7 @@ describe("session details", () => {
   });
 
   it("removes an extra field at once and adds an empty one without saving", async () => {
-    const updateSession = vi.fn(async () => ({ view: createView(S1), project: PROJECT }));
+    const updateSession = vi.fn(async () => ({ sessionView: createView(S1), project: PROJECT }));
     await openPage({ updateSession });
     await click(getDialogButton("Feld hinzufügen"));
     expect(openDialog()!.querySelectorAll("fieldset input")).toHaveLength(4);

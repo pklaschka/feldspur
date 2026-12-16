@@ -13,7 +13,7 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 
 /** Properties of `ProposalCheckFlow`. */
 export interface ProposalCheckProps {
-  view: SessionView;
+  sessionView: SessionView;
   proposal: ProposalView;
   /** The two recordings that sound together. */
   pair: StereoPair;
@@ -27,10 +27,10 @@ export interface ProposalCheckProps {
  * “Verwerfen”, listen once more, or go on to its fine alignment. Give it `key` by the suggestion: new players for
  * each.
  */
-export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalCheckProps) {
+export function ProposalCheckFlow({ sessionView, proposal, pair, onClose }: ProposalCheckProps) {
   const { i18n } = useLingui();
   const pairPlayer = useStereoPairPlayer(pair);
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const settle = (outcome: "accepted" | "discarded") => {
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate(
@@ -39,7 +39,13 @@ export function ProposalCheckFlow({ view, proposal, pair, onClose }: ProposalChe
       {
         onSuccess: (settledView) => {
           if (outcome === "accepted" && proposal.deviceId) {
-            setSyncedClockUndoMessageText(NOTIFYING_STEP.proposalConfirmed, proposal.deviceId, view, settledView, i18n);
+            setSyncedClockUndoMessageText(
+              NOTIFYING_STEP.proposalConfirmed,
+              proposal.deviceId,
+              sessionView,
+              settledView,
+              i18n,
+            );
           }
           onClose(outcome);
         },

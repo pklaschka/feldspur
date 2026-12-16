@@ -11,9 +11,9 @@ import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { acceptsTimeEvidence, getTimedNeighbours } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
-const view = VIEW as SessionView;
+const sessionView = VIEW as SessionView;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getSource = (id: string) => view.sources.find((candidate) => candidate.id === id)!;
+const getSource = (id: string) => sessionView.sources.find((candidate) => candidate.id === id)!;
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -36,11 +36,11 @@ const submit = () => click(getOpenDialog()!.querySelector('button[type="submit"]
 /** The links in the row of a file without a time of day, by position. */
 const getRowLink = (id: string, position: number) => getFileRow(id).querySelectorAll("td > span > button")[position];
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => view, ...calls });
+  openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 
 describe("what a time by hand can lean on", () => {
   it("frames a file by the timed files of its device before and after it by name", () => {
-    const { before, after } = getTimedNeighbours(getSource("f14"), view);
+    const { before, after } = getTimedNeighbours(getSource("f14"), sessionView);
     expect(before?.label).toBe("F-013");
     expect(after?.label).toBe("F-015");
   });
@@ -55,7 +55,7 @@ describe("what a time by hand can lean on", () => {
 describe("the dialog for a time by hand", () => {
   it("opens from the row of a file without a time and sends the time with origin and precision", async () => {
     // Given: F-014 has no time of day
-    const addTimeEvidence = vi.fn(async (_input: TimeEvidenceInput) => view);
+    const addTimeEvidence = vi.fn(async (_input: TimeEvidenceInput) => sessionView);
     await openRoom({ addTimeEvidence });
     await click(getRowLink("f14", 0));
     expect(getOpenDialog()!.textContent).toContain("Uhrzeit für F-014 eintragen");
@@ -82,7 +82,7 @@ describe("the dialog for a time by hand", () => {
   });
 
   it("follows the origin with the usual precision until one is chosen", async () => {
-    const addTimeEvidence = vi.fn(async (_input: TimeEvidenceInput) => view);
+    const addTimeEvidence = vi.fn(async (_input: TimeEvidenceInput) => sessionView);
     await openRoom({ addTimeEvidence });
     await click(getRowLink("f14", 0));
 
@@ -105,7 +105,7 @@ describe("the dialog for a time by hand", () => {
   });
 
   it("asks for the time instead of sending nothing", async () => {
-    const addTimeEvidence = vi.fn(async (_input: TimeEvidenceInput) => view);
+    const addTimeEvidence = vi.fn(async (_input: TimeEvidenceInput) => sessionView);
     await openRoom({ addTimeEvidence });
     await click(getRowLink("f14", 0));
     await submit();
@@ -115,7 +115,7 @@ describe("the dialog for a time by hand", () => {
   });
 
   it("keeps the file as context instead, from the dialog and from the row", async () => {
-    const setContext = vi.fn(async (_key: string, _on: boolean) => view);
+    const setContext = vi.fn(async (_key: string, _on: boolean) => sessionView);
     await openRoom({ setContext });
     await click(getRowLink("f14", 0));
     await click(

@@ -114,7 +114,7 @@ export interface ProjectApi {
   /** The currently open project, null without one; this is how the UI finds its state on load. */
   currentProject(): Promise<ProjectInfo | null>;
   createSession(input: NewSessionInput): Promise<ProjectInfo>;
-  updateSession(sessionId: string, patch: SessionPatch): Promise<{ view: SessionView; project: ProjectInfo }>;
+  updateSession(sessionId: string, patch: SessionPatch): Promise<{ sessionView: SessionView; project: ProjectInfo }>;
   /** Remove a session including sources, evidence, diary and transcript from the project (original files stay). */
   deleteSession(sessionId: string): Promise<ProjectInfo>;
   /**
@@ -196,7 +196,7 @@ export interface MaterialApi {
    * timecode). Anchors, manual entries and decisions stay. `notifyListeners` = sources with changed evidence, `missing` = short
    * labels of the sources whose original could not be found.
    */
-  rereadDevice(deviceId: string): Promise<{ view: SessionView; changed: number; missing: string[] }>;
+  rereadDevice(deviceId: string): Promise<{ sessionView: SessionView; changed: number; missing: string[] }>;
   /** Remove all confirmations (“geprüft”, checked, including decisions on conflicts) from the device's sources. */
   clearDeviceChecks(deviceId: string): Promise<SessionView>;
   /** Remove a source from the project (the original file stays). */
@@ -240,7 +240,7 @@ export interface MaterialApi {
    */
   analyze(
     sessionId: string,
-  ): Promise<{ view: SessionView; analyzed: number; failed: WireError | null; cancelled?: boolean }>;
+  ): Promise<{ sessionView: SessionView; analyzed: number; failed: WireError | null; cancelled?: boolean }>;
   /** Cancel the running audio analysis; audio tracks already analysed stay stored. */
   cancelAnalyze(sessionId: string): Promise<void>;
   /** The audio analysis that runs right now; `null` while none runs. */
@@ -294,7 +294,7 @@ export interface MaterialApi {
    */
   checkOriginals(sessionId: string, video: boolean): Promise<OriginalsCheck>;
   /** Choose a folder and search it for missing originals; linked only with a matching checksum. null = cancelled. */
-  searchOriginals(sessionId: string): Promise<{ view: SessionView; result: OriginalsSearch } | null>;
+  searchOriginals(sessionId: string): Promise<{ sessionView: SessionView; result: OriginalsSearch } | null>;
   /** Choose a file for a source; linked only with a matching checksum, otherwise an error. null = cancelled. */
   relinkOriginal(sourceId: string): Promise<SessionView | null>;
   /**
@@ -335,7 +335,7 @@ export interface TranscriptionApi {
   /** Set the page numbering of diary scans (several at once, e.g. when continuing the count). */
   setPageNumbering(items: PageNumberingInput[]): Promise<SessionView>;
   /** New diary entry with a frame; also returns the entry's id. */
-  createDiaryEntry(sourceId: string, region: Region): Promise<{ view: SessionView; entryId: string }>;
+  createDiaryEntry(sourceId: string, region: Region): Promise<{ sessionView: SessionView; entryId: string }>;
   /** Extend an entry by a frame, also on another page. */
   addDiaryRegion(entryId: string, sourceId: string, region: Region): Promise<SessionView>;
   /** Remove a frame; the last frame takes the entry with it. */
@@ -360,7 +360,7 @@ export interface TranscriptionApi {
   createContextText(
     sessionId: string,
     input: { title: string; text: string },
-  ): Promise<{ view: SessionView; key: string }>;
+  ): Promise<{ sessionView: SessionView; key: string }>;
   /**
    * Attach an automatic transcript (.srt, .vtt, .json, .tsv, e.g. Whisper) to a recording. Without path, the app asks
    * for the file. null = cancelled.
@@ -368,12 +368,12 @@ export interface TranscriptionApi {
   importTranscript(
     sourceId: string,
     options: { mode: "append" | "replace"; path?: string },
-  ): Promise<{ view: SessionView; count: number; dropped: number } | null>;
+  ): Promise<{ sessionView: SessionView; count: number; dropped: number } | null>;
   /** New transcript line; also returns the id. */
   addTranscriptLine(
     sourceId: string,
     line: { atMediaMs: number; speaker: string; text: string },
-  ): Promise<{ view: SessionView; lineId: string }>;
+  ): Promise<{ sessionView: SessionView; lineId: string }>;
   updateTranscriptLine(lineId: string, patch: TranscriptPatch): Promise<SessionView>;
   deleteTranscriptLine(lineId: string): Promise<SessionView>;
   /** Create, change, delete a work note on a file or a point in it. */

@@ -42,7 +42,7 @@ export function useAnalysis(sessionId: string) {
     // On the mutation, not on the call: they also run when the room that started it has been left meanwhile.
     onMutate: (analyzedSessionId) => setAnalysisError(client, analyzedSessionId, null),
     onSuccess: (result, analyzedSessionId) => {
-      setSessionView(client, analyzedSessionId, result.view);
+      setSessionView(client, analyzedSessionId, result.sessionView);
       if (result.cancelled) {
         showToast({
           text: t({
@@ -53,7 +53,7 @@ export function useAnalysis(sessionId: string) {
         return;
       }
       setAnalysisError(client, analyzedSessionId, result.failed ? restoreFromWire(result.failed) : null);
-      const proposalCount = result.view.proposals.length;
+      const proposalCount = result.sessionView.proposals.length;
       showToast({
         text: t({
           comment: "Toast after the audio tracks were compared; {proposalCount}: suggestions that wait in the table",

@@ -32,7 +32,7 @@ type AlignRequest = Parameters<Platform["alignRefine"]>[0];
 
 /** Properties of `AnchorRefinementFlow`. */
 export interface AnchorRefinementFlowProps {
-  view: SessionView;
+  sessionView: SessionView;
   anchorRefinement: AnchorRefinement;
   /** Called as the flow is left; `isRefined` says whether the anchor was stored anew. */
   onClose: (isRefined: boolean) => void;
@@ -46,7 +46,7 @@ export interface AnchorRefinementFlowProps {
  * last column says what the move comes to; “Übernehmen” replaces the anchor with the refined one, which the message
  * that follows can undo. Give it `key` by the anchor: every anchor starts unmoved.
  */
-export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: AnchorRefinementFlowProps) {
+export function AnchorRefinementFlow({ sessionView, anchorRefinement, onClose }: AnchorRefinementFlowProps) {
   const { i18n } = useLingui();
   const { referencePoint, previousAnchorOffsetMs } = anchorRefinement;
   const [visibleDuration, setVisibleDuration] = useState<VisibleDuration>("oneSecond");
@@ -55,7 +55,7 @@ export function AnchorRefinementFlow({ view, anchorRefinement, onClose }: Anchor
   const reportError = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
   const refinement = useRefinementOffset(anchorRefinement, visibleDurationMs, reportError);
   const { refinementOffsetMs, automaticAlignment, moveWaveform, alignMutation, alignAutomatically } = refinement;
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const acceptRefinement = () => {
     const anchorInput = toRefinedAnchorInput(anchorRefinement, refinementOffsetMs);
     sessionChangeMutation.mutate((platform) => platform.replaceAnchor(anchorRefinement.anchorId, anchorInput), {

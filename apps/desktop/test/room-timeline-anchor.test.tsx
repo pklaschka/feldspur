@@ -221,7 +221,7 @@ describe("“Anker setzen” in the task panel", () => {
 
   it("makes the anchor the way on once the search found nothing for a device", async () => {
     // Given: all audio tracks were compared, no suggestion for the phone
-    const view: SessionView = {
+    const sessionView: SessionView = {
       ...VIEW,
       sources: VIEW.sources.map((source) => ({
         ...source,
@@ -231,7 +231,7 @@ describe("“Anker setzen” in the task panel", () => {
     };
 
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 
     // Then
     const row = getClockRow("Handy Testperson A");
@@ -309,7 +309,7 @@ describe("“Anker setzen” in the task panel", () => {
 
   it("says why no anchor can be set for a device without a file on the axis", async () => {
     // Given: none of the camera's files carries a time of its clock
-    const view: SessionView = {
+    const sessionView: SessionView = {
       ...VIEW,
       sources: VIEW.sources.map((source) =>
         source.deviceId === "camera" ? { ...source, hasDeviceClock: false } : source,
@@ -317,7 +317,7 @@ describe("“Anker setzen” in the task panel", () => {
     };
 
     // When
-    await openAnchorFlow({ getSession: async () => view });
+    await openAnchorFlow({ getSession: async () => sessionView });
 
     // Then
     expect(getTaskPanel().textContent).toContain("Ohne eine solche Datei lässt sich kein Anker setzen.");
@@ -328,11 +328,11 @@ describe("“Anker setzen” in the task panel", () => {
   it("lets the anchor rest while no recording has a known time", async () => {
     // Given: no clock is the reference or synced yet
     const addAnchor = vi.fn(async () => AFTER_ANCHOR);
-    const view: SessionView = {
+    const sessionView: SessionView = {
       ...VIEW,
       devices: VIEW.devices.map((device) => ({ ...device, isReference: false, offsetMs: null })),
     };
-    await openAnchorFlow({ getSession: async () => view, addAnchor });
+    await openAnchorFlow({ getSession: async () => sessionView, addAnchor });
 
     // When
     const setButton = getButton(getTaskPanel(), "Anker setzen")!;
@@ -464,7 +464,7 @@ describe("“Anker setzen” in the task panel", () => {
 
   it("hands a time heard in a recording of the device to the main process as said at that point", async () => {
     // Given: the phone's first file on the axis is a video, and no suggestion waits for the phone
-    const view: SessionView = {
+    const sessionView: SessionView = {
       ...VIEW,
       sources: VIEW.sources.map((source) =>
         source.deviceId === "phone" && source.kind === "photo" ? { ...source, hasDeviceClock: false } : source,
@@ -472,13 +472,13 @@ describe("“Anker setzen” in the task panel", () => {
       proposals: [],
     };
     const afterSpokenTime: SessionView = {
-      ...view,
-      devices: view.devices.map((device) =>
+      ...sessionView,
+      devices: sessionView.devices.map((device) =>
         device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "spoken" } : device,
       ),
     };
     const addTimeEvidence = vi.fn(async () => afterSpokenTime);
-    await openApp(ROOM, PROJECT, { getSession: async () => view, addTimeEvidence });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, addTimeEvidence });
     await click(getButton(getClockRow("Handy Testperson A"), "Anker setzen"));
 
     // When: someone says the time at the start of the video

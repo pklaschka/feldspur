@@ -98,7 +98,7 @@ export function registerReviewIpc(): void {
     (_event, sourceId: string, line: { atMediaMs: number; speaker: string; text: string }) => {
       const store = requireStore();
       const addedLine = addLine(store, sourceId, line);
-      return { view: getSessionView(store, store.getSource(sourceId).sessionId), lineId: addedLine.id };
+      return { sessionView: getSessionView(store, store.getSource(sourceId).sessionId), lineId: addedLine.id };
     },
   );
   handleSessionChange(IPC.updateTranscriptLine, "Zeile geändert", (s, lineId: string, patch: TranscriptPatch) =>
@@ -138,7 +138,11 @@ export function registerReviewIpc(): void {
       // Only the writing part is an undo step; file dialog and parsing come before it.
       const label = options.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
       const imported = store.history.record(label, () => importLines(store, sourceId, lines, options.mode));
-      return { view: getSessionView(store, imported.sessionId), count: imported.count, dropped: imported.dropped };
+      return {
+        sessionView: getSessionView(store, imported.sessionId),
+        count: imported.count,
+        dropped: imported.dropped,
+      };
     },
   );
 
@@ -150,7 +154,7 @@ export function registerReviewIpc(): void {
   handleUndoableChange(IPC.createDiaryEntry, "Tagebucheintrag angelegt", (_event, sourceId: string, region: Region) => {
     const store = requireStore();
     const createdEntry = createEntry(store, sourceId, region);
-    return { view: getSessionView(store, createdEntry.sessionId), entryId: createdEntry.entry.id };
+    return { sessionView: getSessionView(store, createdEntry.sessionId), entryId: createdEntry.entry.id };
   });
   handleSessionChange(IPC.addDiaryRegion, "Rahmen ergänzt", (s, entryId: string, sourceId: string, region: Region) =>
     addRegion(s, entryId, sourceId, region),
@@ -223,7 +227,7 @@ export function registerReviewIpc(): void {
     (_event, sessionId: string, input: { title: string; text: string }) => {
       const store = requireStore();
       const id = createContextText(store, sessionId, input);
-      return { view: getSessionView(store, sessionId), key: `entry:${id}` };
+      return { sessionView: getSessionView(store, sessionId), key: `entry:${id}` };
     },
   );
 }

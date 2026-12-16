@@ -30,7 +30,7 @@ import styles from "./AnchorFlow.module.css";
 
 /** Properties of `AnchorFlow`. */
 export interface AnchorFlowProps {
-  view: SessionView;
+  sessionView: SessionView;
   /** The device whose clock the anchor syncs. */
   device: DeviceView;
   /** Called as the flow ends: the anchor is set (`true`) or the flow was left without one. */
@@ -44,14 +44,14 @@ export interface AnchorFlowProps {
  * leads back to “Uhren” and says in a sentence what to do. The title takes the focus as the flow appears. A device
  * without a file on the axis cannot get an anchor; the flow says so.
  */
-export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
+export function AnchorFlow({ sessionView, device, onClose }: AnchorFlowProps) {
   const { i18n } = useLingui();
-  const files = findDeviceClockFiles(view, device.id);
+  const files = findDeviceClockFiles(sessionView, device.id);
   const firstFile = files[0];
   const [chosenDeviceClockPoint, setChosenDeviceClockPoint] = useState<AnchorPoint | null>(null);
   const deviceClockPoint = chosenDeviceClockPoint ?? (firstFile ? { source: firstFile, atMediaMs: 0 } : null);
   const [note, setNote] = useState("");
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   if (!deviceClockPoint) {
     return (
       <>
@@ -64,7 +64,7 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
     <>
       <AnchorFlowHeader deviceLabel={device.label} onBack={() => onClose(false)} />
       <AnchorFlowBody
-        view={view}
+        sessionView={sessionView}
         device={device}
         files={files}
         deviceClockPoint={deviceClockPoint}
@@ -75,7 +75,7 @@ export function AnchorFlow({ view, device, onClose }: AnchorFlowProps) {
         onSetAnchor={(change) =>
           sessionChangeMutation.mutate(change, {
             onSuccess: (anchoredView) => {
-              setSyncedClockUndoMessageText(NOTIFYING_STEP.anchorSet, device.id, view, anchoredView, i18n);
+              setSyncedClockUndoMessageText(NOTIFYING_STEP.anchorSet, device.id, sessionView, anchoredView, i18n);
               onClose(true);
             },
             onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
@@ -96,7 +96,7 @@ type AnchorChange = (platform: Platform) => Promise<SessionView>;
  * the time that is read or heard) and derives from it how far the clock is off and how the anchor is set.
  */
 function AnchorFlowBody(props: {
-  view: SessionView;
+  sessionView: SessionView;
   device: DeviceView;
   files: readonly SessionView["sources"][number][];
   deviceClockPoint: AnchorPoint;
@@ -107,8 +107,8 @@ function AnchorFlowBody(props: {
   onSetAnchor: (change: AnchorChange) => void;
   onCancel: () => void;
 }) {
-  const { view, device, files, deviceClockPoint, note } = props;
-  const recordings = findReferenceRecordings(view, device.id);
+  const { sessionView, device, files, deviceClockPoint, note } = props;
+  const recordings = findReferenceRecordings(sessionView, device.id);
   // The recording comes first, also while none has a known time: its pane then says how to get one.
   const [referenceTimeOrigin, setReferenceTimeOrigin] = useState<ReferenceTimeOrigin>("recording");
   const [chosenReferencePoint, setChosenReferencePoint] = useState<AnchorPoint | null>(null);

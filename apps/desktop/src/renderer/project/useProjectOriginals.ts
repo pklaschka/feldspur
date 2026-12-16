@@ -71,18 +71,18 @@ function useFileChanges() {
   const client = useQueryClient();
   const { i18n, t } = useLingui();
   /** After a change to one file: its session's view, the page anew, and a message. */
-  const showChange = (view: SessionView | null, text: string) => {
-    if (!view) return; // the file dialog was cancelled
-    setSessionView(client, view.session.id, view);
+  const showChange = (sessionView: SessionView | null, text: string) => {
+    if (!sessionView) return; // the file dialog was cancelled
+    setSessionView(client, sessionView.session.id, sessionView);
     invalidateProjectOriginals(client);
     showToast({ text });
   };
   const showFailure = (error: unknown) => showToast({ text: formatErrorLine(error, i18n) });
   const relinkMutation = useMutation({
     mutationFn: (file: OriginalAtRisk) => platform.relinkOriginal(file.sourceId),
-    onSuccess: (view, { label: fileLabel }) =>
+    onSuccess: (sessionView, { label: fileLabel }) =>
       showChange(
-        view,
+        sessionView,
         t({
           comment: "Message after choosing the original file for one source; {fileLabel}: its short label, e.g. V-04",
           message: `${fileLabel}: Original wieder verknüpft.`,
@@ -92,9 +92,9 @@ function useFileChanges() {
   });
   const acceptMutation = useMutation({
     mutationFn: (file: OriginalAtRisk) => platform.acceptOriginalVersion(file.sourceId),
-    onSuccess: (view, { label: fileLabel }) =>
+    onSuccess: (sessionView, { label: fileLabel }) =>
       showChange(
-        view,
+        sessionView,
         t({
           comment:
             "Message after taking the changed file as the new original; {fileLabel}: its short label, e.g. V-02. Undo is in the history",

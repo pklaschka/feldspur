@@ -164,13 +164,13 @@ describe("“Projekt und Datensatz”", () => {
 describe("dataset details of one session", () => {
   const ROOM = `/session/${SESSION_ID}/material`;
   const openPage = async (own: Dataset = {}, project: Dataset = DATASET) => {
-    const view = { ...VIEW, session: { ...VIEW.session, dataset: own } };
+    const sessionView = { ...VIEW, session: { ...VIEW.session, dataset: own } };
     const updateSession = vi.fn(async (_id: string, patch: { dataset?: Dataset }) => ({
       project: PROJECT,
-      view: { ...view, session: { ...view.session, dataset: patch.dataset ?? own } },
+      sessionView: { ...sessionView, session: { ...sessionView.session, dataset: patch.dataset ?? own } },
     }));
     await openApp(ROOM, PROJECT, {
-      getSession: async () => view,
+      getSession: async () => sessionView,
       projectOverview: async () => ({ ...OVERVIEW, dataset: project }),
       updateSession,
     });

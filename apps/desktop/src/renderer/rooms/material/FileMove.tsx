@@ -23,7 +23,7 @@ const NEW_DEVICE = "";
 export function FileMove(props: {
   sources: readonly SourceView[];
   startOnNewDevice?: boolean;
-  view: SessionView;
+  sessionView: SessionView;
   onClose: () => void;
 }) {
   const { t } = useLingui();
@@ -66,7 +66,7 @@ export function FileMove(props: {
           id={formId}
           sources={sources}
           startOnNewDevice={props.startOnNewDevice}
-          view={props.view}
+          sessionView={props.sessionView}
           onDone={props.onClose}
         />
       )}
@@ -82,11 +82,11 @@ function DeviceChoiceForm(props: {
   id: string;
   sources: readonly SourceView[];
   startOnNewDevice?: boolean;
-  view: SessionView;
+  sessionView: SessionView;
   onDone: () => void;
 }) {
   const { t } = useLingui();
-  const sessionChangeMutation = useSessionChangeMutation(props.view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(props.sessionView.session.id);
   const [chosenDeviceId, setChosenDeviceId] = useState<string | null>(props.startOnNewDevice ? NEW_DEVICE : null);
   const [newDeviceName, setNewDeviceName] = useState("");
   // Messages about missing choices appear only once “Verschieben” was pressed.
@@ -115,7 +115,7 @@ function DeviceChoiceForm(props: {
         value={chosenDeviceId}
         onChange={setChosenDeviceId}
         options={[
-          ...props.view.allDevices
+          ...props.sessionView.allDevices
             .filter((device) => device.id !== sharedDeviceId)
             .map((device) => ({ value: device.id, label: device.label })),
           newDeviceOption,

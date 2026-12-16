@@ -264,11 +264,13 @@ describe("Times by hand", () => {
       note: "",
     });
     // Then: the camera is off by 2:47, and the video starts at 10:16
-    const view = getSessionView(store, session.id);
-    const device = view.devices.find((x) => x.id === cam.id)!;
+    const sessionView = getSessionView(store, session.id);
+    const device = sessionView.devices.find((x) => x.id === cam.id)!;
     expect(device.offsetBasis).toBe("spoken");
     expect(device.offsetMs).toBe(167_000);
-    expect(toPlainTimeString(view.sources.find((r) => r.id === video.id)!.startPlainDateTimeMs!)).toBe("10:16:00");
+    expect(toPlainTimeString(sessionView.sources.find((r) => r.id === video.id)!.startPlainDateTimeMs!)).toBe(
+      "10:16:00",
+    );
   });
 
   it("a time by hand in one clip sets the device's clock, the other clips follow", () => {
@@ -306,10 +308,12 @@ describe("Times by hand", () => {
     // When: it is entered with device sync, it becomes the camera's offset (clock showed 10:19:07, real 10:16:20), and
     // the second clip moves along
     addTimeEvidence(store, { ...t, sourceId: video.id, syncDevice: true });
-    const view = getSessionView(store, session.id);
-    const device = view.devices.find((x) => x.id === cam.id)!;
+    const sessionView = getSessionView(store, session.id);
+    const device = sessionView.devices.find((x) => x.id === cam.id)!;
     expect(device).toMatchObject({ offsetBasis: "manual", offsetMs: 167_000 });
-    expect(toPlainTimeString(view.sources.find((r) => r.id === second.id)!.startPlainDateTimeMs!)).toBe("10:40:10");
+    expect(toPlainTimeString(sessionView.sources.find((r) => r.id === second.id)!.startPlainDateTimeMs!)).toBe(
+      "10:40:10",
+    );
   });
 
   it("device sync by hand only with a device clock and not on the reference device", () => {
@@ -382,9 +386,9 @@ describe("Times by hand", () => {
       note: "Tür knallt",
     });
     // Then: the camera is off by 2:47, and the anchor is described
-    const view = getSessionView(store, session.id);
-    expect(view.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000);
-    expect(view.anchors).toEqual([
+    const sessionView = getSessionView(store, session.id);
+    expect(sessionView.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000);
+    expect(sessionView.anchors).toEqual([
       expect.objectContaining({
         kind: "manual",
         description: "A-01 bei 1:20 = V-01 bei 0:20",
@@ -431,11 +435,11 @@ describe("Fine alignment", () => {
       note: "Feinabgleich",
     });
     // Then: it stays an anchor, with milliseconds in position and offset
-    const view = getSessionView(store, session.id);
-    expect(view.anchors).toHaveLength(1);
-    expect(view.anchors[0]!.b.atMediaMs).toBe(20_347);
+    const sessionView = getSessionView(store, session.id);
+    expect(sessionView.anchors).toHaveLength(1);
+    expect(sessionView.anchors[0]!.b.atMediaMs).toBe(20_347);
     expect(store.listAnchors(session.id)[0]!.uncertaintyMs).toBe(20);
-    expect(view.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000 + 347);
+    expect(sessionView.devices.find((d) => d.id === cam.id)!.offsetMs).toBe(167_000 + 347);
   });
 
   it("an adjusted suggestion settles the device's other suggestions", () => {
@@ -471,9 +475,9 @@ describe("Fine alignment", () => {
       note: "",
     });
     // Then: the second one is settled too
-    const view = getSessionView(store, session.id);
-    expect(view.proposals).toHaveLength(0);
-    expect(view.anchors).toHaveLength(1);
+    const sessionView = getSessionView(store, session.id);
+    expect(sessionView.proposals).toHaveLength(0);
+    expect(sessionView.anchors).toHaveLength(1);
   });
 });
 
@@ -659,9 +663,13 @@ describe("Deciding a contradiction", () => {
     // Given: three photos from the same device with the same conflict
     const ids = [0, 1, 2].map((n) => mk(n).src.id);
     // Then: they form a group
-    const view = getSessionView(store, session.id);
-    expect(view.conflictGroups).toHaveLength(1);
-    expect(view.conflictGroups[0]).toMatchObject({ usedKind: "metadata", otherKind: "filename", sourceIds: ids });
+    const sessionView = getSessionView(store, session.id);
+    expect(sessionView.conflictGroups).toHaveLength(1);
+    expect(sessionView.conflictGroups[0]).toMatchObject({
+      usedKind: "metadata",
+      otherKind: "filename",
+      sourceIds: ids,
+    });
     // When: the group is resolved at once, all three are resolved
     decideMany(store, { sourceIds: ids, kind: "metadata", reason: "Kamera benennt beim Kopieren um" });
     const after = getSessionView(store, session.id);
