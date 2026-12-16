@@ -141,7 +141,12 @@ export function findDominantKind(kinds: readonly SourceKind[]): SourceKind {
 }
 
 /** Load a session, compute the time resolution and prepare it as views for the UI. */
-export function getSessionView(store: ProjectStore, sessionId: string): SessionView {
+export function getSessionView(
+  store: ProjectStore,
+  sessionId: string,
+  /** Where the session's files lay before the change the view answers, by source id (`handleSessionChange`). */
+  previousStartBySourceId: ReadonlyMap<Id, PlainDateTimeMs> = new Map(),
+): SessionView {
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
   const people = store.listPersons();
@@ -533,12 +538,22 @@ export function getSessionView(store: ProjectStore, sessionId: string): SessionV
     done: note.done,
   }));
 
+  const placementsBeforeChange = sources.flatMap((source) => {
+    const previousStartPlainDateTimeMs = previousStartBySourceId.get(source.id);
+    const hasMoved =
+      previousStartPlainDateTimeMs !== undefined &&
+      source.startPlainDateTimeMs !== null &&
+      previousStartPlainDateTimeMs !== source.startPlainDateTimeMs;
+    return hasMoved ? [{ sourceId: source.id, startPlainDateTimeMs: previousStartPlainDateTimeMs }] : [];
+  });
+
   return {
     session: input.session,
     transcript,
     notes,
     sources,
     anchors,
+    placementsBeforeChange,
     diary,
     context,
     diaryLookbackMin: input.session.diaryLookbackMs / 60_000,

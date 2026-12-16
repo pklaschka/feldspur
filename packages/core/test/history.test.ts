@@ -164,6 +164,46 @@ describe("undo and redo", () => {
   });
 });
 
+describe("reading the project as it stood before the last step", () => {
+  it("sees the rows before the step and leaves data, history and change log as they are", () => {
+    // Given: the device was renamed and a second recording added in one step
+    const { store, device, source } = setup();
+    const secondSource = store.history.record("Umgebaut", () => {
+      store.updateDevice(device.id, { label: "Diktiergerät" });
+      return store.addSource({
+        ...source,
+        id: undefined,
+        fileName: "ZOOM0002.m4a",
+        label: "Zweite",
+        sha256: fakeSha256(2),
+      });
+    });
+    const changeLogBefore = store.history.changeLog();
+
+    // When: the project is read as it stood before the step
+    const before = store.history.readBeforeLastStep(() => ({
+      label: store.getDevice(device.id).label,
+      sourceIds: store.listSources(device.sessionId).map((s) => s.id),
+    }));
+
+    // Then: the old name, and only the first recording
+    expect(before).toEqual({ label: "Rekorder", sourceIds: [source.id] });
+    // And: the project, the history and the change log are as after the step
+    expect(store.getDevice(device.id).label).toBe("Diktiergerät");
+    expect(store.listSources(device.sessionId).map((s) => s.id)).toEqual([source.id, secondSource.id]);
+    expect(store.history.state()).toMatchObject({ undo: "Umgebaut", redo: null });
+    expect(store.history.changeLog()).toEqual(changeLogBefore);
+    // And: undo still brings back exactly the state before the step
+    store.history.undo();
+    expect(store.getDevice(device.id).label).toBe("Rekorder");
+  });
+
+  it("has nothing to read without a step", () => {
+    const { store } = setup();
+    expect(store.history.readBeforeLastStep(() => "read")).toBeNull();
+  });
+});
+
 describe("permanent change log", () => {
   it("records every action with values before and after", () => {
     const { store, device } = setup();

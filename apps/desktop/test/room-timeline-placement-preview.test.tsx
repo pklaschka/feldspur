@@ -42,6 +42,12 @@ const AFTER_ACCEPTING: SessionView = {
         }
       : source,
   ),
+  // As the main process answers the change: where the phone's files lay before.
+  placementsBeforeChange: VIEW.sources.flatMap((source) =>
+    source.deviceId === "phone" && source.startPlainDateTimeMs !== null
+      ? [{ sourceId: source.id, startPlainDateTimeMs: source.startPlainDateTimeMs }]
+      : [],
+  ),
   proposals: [],
 };
 
@@ -264,5 +270,42 @@ describe("the time axis while a clock changes", () => {
     // Then
     expect(getGhosts("Handy Testperson A").length).toBeGreaterThan(0);
     expect(getGhosts("Handy Testperson A")[0]!.getAttribute("data-side")).toBe("before");
+  });
+
+  it("draws no outlines after “Rückgängig”, though the files lie elsewhere than before", async () => {
+    // Given: undoing brings back an older anchor of the phone, whose files lay elsewhere still; as every answer to
+    // undo, it names no file as moved
+    const viewWithOlderAnchor: SessionView = {
+      ...AFTER_ACCEPTING,
+      sources: AFTER_ACCEPTING.sources.map((source) =>
+        source.deviceId === "phone" && source.startPlainDateTimeMs !== null
+          ? { ...source, startPlainDateTimeMs: source.startPlainDateTimeMs + 5_000 }
+          : source,
+      ),
+      placementsBeforeChange: [],
+    };
+    let isAccepted = false;
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW,
+      confirmAnchor: async () => {
+        isAccepted = true;
+        return AFTER_ACCEPTING;
+      },
+      historyState: async () =>
+        isAccepted
+          ? { undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: 1 }
+          : { undo: null, redo: null, serial: 0 },
+      undo: async () => ({ label: "Anker gesetzt", project: PROJECT, sessionView: viewWithOlderAnchor, target: null }),
+    });
+    await click(getButton(getClockRow("Handy Testperson A"), "Übernehmen"));
+    expect(getGhosts("Handy Testperson A")).toHaveLength(AFTER_ACCEPTING.placementsBeforeChange.length);
+
+    // When
+    await click(
+      [...document.querySelectorAll("[data-toast] button")].find((button) => button.textContent === "Rückgängig"),
+    );
+
+    // Then
+    expect(getGhosts("Handy Testperson A")).toHaveLength(0);
   });
 });

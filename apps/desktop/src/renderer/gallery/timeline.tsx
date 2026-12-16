@@ -95,6 +95,12 @@ const VIEW_WITH_ACCEPTED_PROPOSAL: SessionView = {
         }
       : source,
   ),
+  // The main process says where they lay before (`placementsBeforeChange`); the axis draws them there as outlines.
+  placementsBeforeChange: VIEW.sources.flatMap((source) =>
+    source.deviceId === "phone" && source.startPlainDateTimeMs !== null
+      ? [{ sourceId: source.id, startPlainDateTimeMs: source.startPlainDateTimeMs }]
+      : [],
+  ),
   proposals: [],
 };
 /** The row of the phone in the table of clocks, for which a suggestion waits. */

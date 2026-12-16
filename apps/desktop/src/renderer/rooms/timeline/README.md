@@ -33,7 +33,7 @@ Tagebuch einordnen und Widersprüche entscheiden. Vorlage ist der Entwurf (`docs
 | `anchorRefinement.ts`, `useAnchorRefinement.ts`, `AnchorRefinementFlow.tsx`, `AnchorRefinementWaveforms.tsx`, `WaveformStrip.tsx`, `AnchorRefinementControls.tsx`, `AnchorRefinementResult.tsx`                              | Feinabgleich eines Ankers im Arbeitsbereich: zwei Wellen, die untere wird gezogen; automatisch ausrichten, anhören, übernehmen.            |
 | `EmptyTimelineMessage.tsx`                                                                                                                                                                                                   | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                                                |
 | `store.ts`                                                                                                                                                                                                                   | was der Raum sich merkt: Zoom und Rollstand beim Verlassen, offener Ablauf, Anker im Entstehen, eben abgeglichene Uhren                    |
-| `placementPreview.ts`, `useGetPlacementPreview.ts`, `usePreviousPlacements.ts`, `usePendingAnchorOnAxis.ts`, `TimelineItemGhost.tsx`, `PendingAnchorMark.tsx`, `PlacementChangeLabel.tsx`                                    | Vorschau auf der Achse, wenn sich eine Uhr ändert: erste Stelle, Umrisse vorher oder nachher, „rückt … Min. später“                        |
+| `placementPreview.ts`, `useGetPlacementPreview.ts`, `usePendingAnchorOnAxis.ts`, `TimelineItemGhost.tsx`, `PendingAnchorMark.tsx`, `PlacementChangeLabel.tsx`                                                                | Vorschau auf der Achse, wenn sich eine Uhr ändert: erste Stelle, Umrisse vorher oder nachher, „rückt … Min. später“                        |
 
 ## Teile des Raums und ihre Namen
 
@@ -283,8 +283,10 @@ gesetzt wird, sagt `AnchorFlow` dem Speicher des Raums, was die Achse davon zeig
 feststeht, jede Datei, die nach der Uhr des Geräts liegt (`SourceView.placementClock`, auch eine geprüfte Lage, die
 einem Beleg der Geräteuhr folgt), als Umriss dort, wohin sie rücken würde (`TimelineItemGhost`), mit `PlacementChangeLabel`
 („rückt 1:03 Min. später“) am ersten Umriss. Gleich nach einem Abgleich (`justSyncedDeviceIds` im Speicher) zeigt
-derselbe Umriss, wo die Dateien vorher lagen; `usePreviousPlacements` merkt sich dafür die Lagen vor der letzten
-Änderung des Einsatzes, mit der nächsten Änderung sind die Umrisse wieder weg. Beides rechnet `placementPreview.ts`
+derselbe Umriss, wo die Dateien vorher lagen. Das sagt der Hauptprozess mit der Antwort auf die Änderung
+(`SessionView.placementsBeforeChange`, gelesen aus dem Projekt vor dem Schritt); die Oberfläche merkt sich keine
+ältere Ansicht. Jede andere Antwort (Lesen, Rückgängig, Wiederholen) nennt keine Datei, mit ihr sind die Umrisse weg.
+Ebenso liest die Meldung nach dem Abgleich (`syncedClockMessage.ts`), welche Dateien wie weit rückten. Beides rechnet `placementPreview.ts`
 je Spur aus (`TrackPlacementPreview`), `useGetPlacementPreview` reicht es an die eine betroffene Spur.
 
 ## Seitenleiste einer Datei

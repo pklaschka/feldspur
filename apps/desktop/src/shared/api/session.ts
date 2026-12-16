@@ -18,6 +18,12 @@ import type { ProjectInfo } from "./project.ts";
 import type { EpisodeView, GapView } from "./timeline.ts";
 import type { ContextView, DiaryEntryView, SourceNoteView, TranscriptView } from "./transcription.ts";
 
+/** Where a file lay before the change that moved it (`SessionView.placementsBeforeChange`). */
+export interface PlacementBeforeChangeView {
+  sourceId: string;
+  startPlainDateTimeMs: number;
+}
+
 /**
  * The whole session as the UI shows it. Almost every call that changes something replies with a fresh `SessionView`
  * (`getSessionView`, `apps/desktop/src/main/view.ts`); the UI replaces its state with it.
@@ -36,6 +42,12 @@ export interface SessionView {
   conflictGroups: ConflictGroupView[];
   /** Accepted and manually set anchors. */
   anchors: AnchorView[];
+  /**
+   * The files the change this view answers moved on the timeline, each with where it lay before: what the time axis
+   * draws as outlines right after a clock was synced. Empty in a view that answers no change of the session's files
+   * (reading, undo, redo, calls that reply with more than the view).
+   */
+  placementsBeforeChange: PlacementBeforeChangeView[];
   diary: DiaryEntryView[];
   /** Context items in the order of the session transcript (issue #108). */
   context: ContextView[];

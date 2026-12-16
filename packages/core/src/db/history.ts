@@ -300,6 +300,37 @@ export class History {
     };
   }
 
+  /**
+   * Read the project as it stood before the last recorded step, without changing it: the step's inverse statements
+   * run inside a transaction (a savepoint, if one is open) that is always rolled back, so neither the data nor the
+   * history nor the change log keep anything of it. The main process uses this to tell the UI where files lay before
+   * a change (`handleSessionChange`).
+   *
+   * @returns What `read` returns; `null` when there is no step to look behind.
+   */
+  readBeforeLastStep<T>(read: () => T): T | null {
+    this.settle();
+    const step = this.undoStack.at(-1);
+    if (!step) return null;
+    const rollback = Symbol("rollback");
+    let result: T | null = null;
+    try {
+      this.sqlite.transaction(() => {
+        this.sqlite.pragma("defer_foreign_keys = ON");
+        const statements = this.sqlite
+          .prepare("SELECT sql FROM temp.undolog WHERE seq BETWEEN ? AND ? ORDER BY seq DESC")
+          .pluck()
+          .all(step.from, step.to) as string[];
+        for (const statement of statements) this.sqlite.exec(statement);
+        result = read();
+        throw rollback;
+      })();
+    } catch (thrown) {
+      if (thrown !== rollback) throw thrown;
+    }
+    return result;
+  }
+
   /** Rows the last undo or redo changed (in the order of the action). */
   lastTouched(): TouchedRow[] {
     return this.touched;

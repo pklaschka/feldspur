@@ -75,7 +75,7 @@ export function AnchorFlow({ sessionView, device, onClose }: AnchorFlowProps) {
         onSetAnchor={(change) =>
           sessionChangeMutation.mutate(change, {
             onSuccess: (anchoredView) => {
-              setSyncedClockUndoMessageText(NOTIFYING_STEP.anchorSet, device.id, sessionView, anchoredView, i18n);
+              setSyncedClockUndoMessageText(NOTIFYING_STEP.anchorSet, device.id, anchoredView, i18n);
               onClose(true);
             },
             onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),

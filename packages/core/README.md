@@ -58,6 +58,9 @@ flowchart LR
   (`SourceView.deviceClockStartPlainDateTimeMs`) rechnen damit, damit gezeigte und gespeicherte Abweichung gleich sind.
 - Eine Stelle in einer Aufnahme liegt auf der Zeitachse bei `startPlainDateTimeMs + atMediaMs`. Gespeichert wird die
   Stelle in der Datei (Mitschrift, Notizen, Episoden von Hand), damit sie beim späteren Abgleich der Uhren mitwandert.
+- Wo Dateien vor einer Änderung lagen, wird ebenso wenig gespeichert: `History.readBeforeLastStep(read)`
+  (`src/db/history.ts`) spielt die Umkehrung des letzten Schritts in einer Transaktion ab, die immer zurückgerollt
+  wird, und liest dabei. Daten, Verlauf und Änderungsprotokoll bleiben, wie der Schritt sie ließ.
 - Rechnen über Tage und Uhrzeiten geht über Temporal und die Helfer in `src/time.ts` (`addDays`, `countDaysBetween`,
   `toPlainDateTime`, `toPlainDateTimeMs`), nicht über `86_400_000`.
 - In der Projektdatei und über IPC bleiben es Zahlen; die Spalten tragen dieselbe Skala im Namen.

@@ -116,7 +116,8 @@ export function getPendingAnchorPlacementPreview(
  * The preview of a clock that was synced a moment ago, for the track of its device: each file that moved, where it
  * lay before.
  *
- * @param previousStartBySourceId Where the session's files lay before its last change (`usePreviousPlacements`).
+ * @param previousStartBySourceId Where the files the session's last change moved lay before it
+ *   (`SessionView.placementsBeforeChange`).
  * @returns `null` when the device was not just synced, is no longer synced, or nothing of it moved.
  */
 export function getJustSyncedPlacementPreview(

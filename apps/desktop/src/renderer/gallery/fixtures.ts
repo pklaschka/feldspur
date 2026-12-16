@@ -68,6 +68,7 @@ export const VIEW = {
   allDevices: DEVICES,
   devices: DEVICES.filter((device) => device.kind !== "diary"),
   anchors: ANCHORS,
+  placementsBeforeChange: [],
   proposals: PROPOSALS,
   transcript: [
     {
