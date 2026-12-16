@@ -26,11 +26,12 @@
  *
  * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls `renderMontage` with the
  * finished session transcript (`SessionTranscript`). The path inside: `planShots` splits the montage into shots
- * (`MontageShot`), `chunks` splits long shots into segments of at most one minute, each segment is rendered individually and
- * stored in the cache, at the end one ffmpeg run joins image, audio and chapters. The `OverlayRenderer` is provided by
- * the main process (`askRendererForOverlays` in `apps/desktop/src/main/export-renderer-bridge.ts`); the UI draws them
- * (room “Ausgabe”, built in stage 8 of #251). `planShots` is also the basis for the preview (`montage-preview.ts`), the
- * Resolve edit list (`fcpxml.ts`) and the viewer (`viewer/html.ts`).
+ * (`MontageShot`), `chunks` splits long shots into segments of at most one minute, each segment is rendered
+ * individually and stored in the cache, at the end one ffmpeg run joins image, audio and chapters. The
+ * `OverlayRenderer` is provided by the main process (`askRendererForOverlays` in
+ * `apps/desktop/src/main/export-renderer-bridge.ts`); the UI draws them (room “Ausgabe”, built in stage 8 of #251).
+ * `planShots` is also the basis for the preview (`montage-preview.ts`), the Resolve edit list (`fcpxml.ts`) and the
+ * viewer (`viewer/html.ts`).
  */
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
@@ -248,7 +249,9 @@ export function estimateMontageBytes(
  */
 const MAX_VIDEO_KBPS = 8000;
 
-/** Upper limit of the image bit rate in format `format`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format. */
+/**
+ * Upper limit of the image bit rate in format `format`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format.
+ */
 function getMaxVideoKbps(format: MontageFormat): number {
   return Math.round((MAX_VIDEO_KBPS * getPictureScale(format)) / 100) * 100;
 }
@@ -970,7 +973,8 @@ export async function renderMontage(
           "-an",
           segmentVideoPath,
         ];
-        // ffmpeg reports the time before the stills are stretched (`getStillTimes`): there every frame counts `fps` times.
+        // ffmpeg reports the time before the stills are stretched (`getStillTimes`): there every frame counts `fps`
+        // times.
         const reportProgress = (writtenMs: number) => {
           doneFrames.set(partIndex, Math.min(frameCount, Math.round(writtenMs / oneFrameMs) * (still ? fps : 1)));
           report();

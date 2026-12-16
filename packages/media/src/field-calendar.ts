@@ -135,8 +135,8 @@ export const getFromDayStartMs = (plainDateString: string, plainDateTimeMs: Plai
   plainDateTimeMs - getDayStart(plainDateString);
 
 /**
- * Axis for all days, in ms from midnight of each day: full hours around the earliest and latest mark, at least two hours wide. Without marks 8 to 18, so
- * the rows do not stand empty in nowhere.
+ * Axis for all days, in ms from midnight of each day: full hours around the earliest and latest mark, at least two
+ * hours wide. Without marks 8 to 18, so the rows do not stand empty in nowhere.
  */
 export function getCalendarAxis(days: CalendarDay[]): {
   startFromDayStartMs: number;

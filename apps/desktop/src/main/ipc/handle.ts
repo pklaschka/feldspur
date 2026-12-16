@@ -8,8 +8,8 @@
  *
  * Every handler is typed by its channel (`CallArgs`, `CallReply` in `apps/desktop/src/shared/api/ipc.ts`): the
  * channel's key in `IPC` names the method of `FeldspurApi` the bridge sends on it, and the handler takes that method's
- * arguments and replies with what its promise holds. A field renamed in `shared/api/` thus fails the type check of every
- * handler that still builds the old reply.
+ * arguments and replies with what its promise holds. A field renamed in `shared/api/` thus fails the type check of
+ * every handler that still builds the old reply.
  */
 import { ipcMain } from "electron";
 import { toFeldspurError, toWire } from "@feldspur/core/errors";

@@ -202,7 +202,10 @@ export const MENU_ROLES = {
   zoomIn: true,
   /** Zooms the window out. */
   zoomOut: true,
-  /** Back to zoom level 0. Carried out by the main process without a key: Electron's role brings Ctrl+0, which opens the overview. */
+  /**
+   * Back to zoom level 0. Carried out by the main process without a key: Electron's role brings Ctrl+0, which opens the
+   * overview.
+   */
   resetZoom: true,
   /** Full screen on and off. */
   togglefullscreen: true,

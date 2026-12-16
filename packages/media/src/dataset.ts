@@ -2,9 +2,9 @@
  * Dataset details and the shared description of an export (issue #206, overall concept #202).
  *
  * Researchers enter the details once for the project, a session can override individual fields (`DatasetInfo` in
- * `packages/core/src/model.ts`). `mergeDataset` merges both. `getExportDescription` turns that, together with the session's
- * key figures and the export's files, into one data object from which the LIESMICH (`readme.ts`) and the metadata
- * (`ro-crate.ts`) are made. What one names, the other names the same way.
+ * `packages/core/src/model.ts`). `mergeDataset` merges both. `getExportDescription` turns that, together with the
+ * session's key figures and the export's files, into one data object from which the LIESMICH (`readme.ts`) and the
+ * metadata (`ro-crate.ts`) are made. What one names, the other names the same way.
  *
  * Feldspur judges nothing here and assumes nothing: empty fields stay empty. Only creators and title are prefilled from
  * the session data (researchers on the devices, title and date of the session), because RO-Crate needs a name and the

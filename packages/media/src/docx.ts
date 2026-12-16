@@ -2,9 +2,10 @@
  * Session transcript as .docx for MAXQDA. Timestamps in the format #hh:mm:ss-z# (recognized in Zuri's test),
  * each line a paragraph of its own, images directly below their line.
  *
- * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls `createSessionTranscriptDocx`.
- * Content and order are already fixed (`SessionTranscript` from `packages/media/src/session-transcript.ts`); only the
- * Word file is made from it here. The viewer shows the same lines (`packages/media/src/viewer/html.ts`).
+ * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls
+ * `createSessionTranscriptDocx`. Content and order are already fixed (`SessionTranscript` from
+ * `packages/media/src/session-transcript.ts`); only the Word file is made from it here. The viewer shows the same lines
+ * (`packages/media/src/viewer/html.ts`).
  */
 import { AlignmentType, Document, HeadingLevel, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import {
@@ -29,7 +30,8 @@ export interface DocxOptions {
 
 /**
  * Heading colours per kind of entry (hex without #). The preview in the app uses the same values for the light theme
- * (`apps/desktop/src/renderer/styles/tokens.css`, `--session-transcript-…-color`); no test ties them, so a change goes into both by hand.
+ * (`apps/desktop/src/renderer/styles/tokens.css`, `--session-transcript-…-color`); no test ties them, so a change goes
+ * into both by hand.
  */
 export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntry["kind"], string>> = {
   card: "6B7A80",
@@ -39,7 +41,9 @@ export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntr
   diary: "A8571F",
   sync: "107A5F",
 };
-/** Colour of a context item's heading line (like episodes: ink, neutral). Preview: --session-transcript-context-color. */
+/**
+ * Colour of a context item's heading line (like episodes: ink, neutral). Preview: --session-transcript-context-color.
+ */
 export const SESSION_TRANSCRIPT_CONTEXT_COLOR = "1D2B33";
 /** Colour of the time of day after the timestamp and of the heading lines. */
 export const SESSION_TRANSCRIPT_PLAIN_TIME_COLOR = "5F6B73";

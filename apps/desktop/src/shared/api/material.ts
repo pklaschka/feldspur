@@ -53,8 +53,8 @@ export interface SourceView {
   personName: string;
   /**
    * What the position rests on: the kind of the time evidence used, “diary” (margin note), “follows” (follow-up
-   * recording, see `continuesSourceId`) or “part” (further image of a page, see `partOf`); null = no position yet. The UI writes
-   * the sentence.
+   * recording, see `continuesSourceId`) or “part” (further image of a page, see `partOf`); null = no position yet. The
+   * UI writes the sentence.
    */
   basisKind: PlacementBasis["kind"] | null;
   /** Position on the timeline; null = no time yet. Computed, never stored. */
@@ -279,7 +279,9 @@ export const TIME_ORIGIN = {
 /** Origin of a manual entry: the keys of `TIME_ORIGIN`. */
 export type TimeOrigin = keyof typeof TIME_ORIGIN;
 
-/** Time of day entered by hand (“manual”) or announced time of day (“spoken”) as new time evidence (`addTimeEvidence`). */
+/**
+ * Time of day entered by hand (“manual”) or announced time of day (“spoken”) as new time evidence (`addTimeEvidence`).
+ */
 export interface TimeEvidenceInput {
   sourceId: string;
   kind: Extract<EvidenceKind, "manual" | "spoken">;
@@ -298,7 +300,10 @@ export interface TimeEvidenceInput {
   syncDevice?: boolean;
 }
 
-/** Manual anchor: point `aAtMediaPosition` in A is the same moment as `bAtMediaPosition` in B (points as text, e.g. “3:20”). */
+/**
+ * Manual anchor: point `aAtMediaPosition` in A is the same moment as `bAtMediaPosition` in B (points as text, e.g.
+ * “3:20”).
+ */
 export interface AnchorInput {
   /** Precision in ms instead of the level (fine alignment: a few ms). */
   uncertaintyMs?: number;
@@ -330,7 +335,9 @@ const DEVICE_CLOCK_STATES = {
 /** How a device's clock stands: a key of `DEVICE_CLOCK_STATES`. */
 type DeviceClockStateKind = keyof typeof DEVICE_CLOCK_STATES;
 
-/** A device's clock as the UI shows it; `getDeviceClockState()` in the renderer's `platform` reads it off the session. */
+/**
+ * A device's clock as the UI shows it; `getDeviceClockState()` in the renderer's `platform` reads it off the session.
+ */
 export interface DeviceClockState {
   kind: DeviceClockStateKind;
   /**
@@ -530,7 +537,10 @@ export interface FileCheckRun {
 
 /** How far a check or search of the originals has come (`FileCheckRun.progress`). */
 export interface FileCheckProgress {
-  /** `checking` reads files in full; a search first looks through the folder (`showSearch`), then reads candidates (`checking`). */
+  /**
+   * `checking` reads files in full; a search first looks through the folder (`showSearch`), then reads candidates
+   * (`checking`).
+   */
   phase: "checking" | "searching";
   done: number;
   /** 0 = unknown (when searching a folder). */

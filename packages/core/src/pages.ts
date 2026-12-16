@@ -3,11 +3,11 @@
  * a double page; the page number in the notebook starts where it is entered. Frames on
  * a double page belong to the left, the right or both pages depending on their position.
  *
- * Part of the diary: the main process sorts and numbers the entries of the view with it (`apps/desktop/src/main/view.ts`),
- * the export writes the labels into source citation and session transcript (`packages/media/src/session-transcript.ts`),
- * and the UI writes the same labels from the values of the view. Only `Source.firstPage`,
- * `Source.pageSpread` and the page number on the frame (`DiaryEntry.regions[].pageNo`) are stored; everything else is
- * computed here. Without Node.
+ * Part of the diary: the main process sorts and numbers the entries of the view with it
+ * (`apps/desktop/src/main/view.ts`), the export writes the labels into source citation and session transcript
+ * (`packages/media/src/session-transcript.ts`), and the UI writes the same labels from the values of the view. Only
+ * `Source.firstPage`, `Source.pageSpread` and the page number on the frame (`DiaryEntry.regions[].pageNo`) are stored;
+ * everything else is computed here. Without Node.
  */
 
 /** What page numbering needs to know about a diary scan (`Source`). */

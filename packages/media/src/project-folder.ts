@@ -7,8 +7,8 @@
  * montage IDs. That way the table in the paper and the folder in the archive count the same thing.
  *
  * Only the text of the LIESMICH is produced here, without file access. The main process writes and checks the sessions
- * (`apps/desktop/src/main/project-export.ts`); the metadata of the project folder is built by `createProjectRoCrateJson`
- * (`ro-crate.ts`) from the same data object (`ProjectFolder`).
+ * (`apps/desktop/src/main/project-export.ts`); the metadata of the project folder is built by
+ * `createProjectRoCrateJson` (`ro-crate.ts`) from the same data object (`ProjectFolder`).
  *
  * The LIESMICH describes exactly the folders it names, as of their export. Citing still happens from the folder
  * of a session with its montage ID; the project folder carries none of its own.

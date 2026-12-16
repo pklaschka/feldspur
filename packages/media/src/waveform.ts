@@ -29,8 +29,8 @@ export function getPeakSampleRate(sectionDurationMs: number, buckets: number): n
 }
 
 /**
- * Peaks of the section `fromMediaMs` to `toMediaMs` (ms from the start of the file) in `buckets` buckets. If the section reaches
- * past the end of the file, the buckets after it stay empty (0).
+ * Peaks of the section `fromMediaMs` to `toMediaMs` (ms from the start of the file) in `buckets` buckets. If the
+ * section reaches past the end of the file, the buckets after it stay empty (0).
  */
 export async function readPeaks(
   path: string,

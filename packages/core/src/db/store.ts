@@ -282,7 +282,9 @@ export class ProjectStore {
     });
   }
 
-  /** Ids of the sessions at which each person was present (= „Dabei waren“), by person id; absent persons are missing. */
+  /**
+   * Ids of the sessions at which each person was present (= „Dabei waren“), by person id; absent persons are missing.
+   */
   getPresentSessionIdsByPerson(): Map<Id, Id[]> {
     const presence = new Map<Id, Id[]>();
     for (const row of this.db.select().from(schema.sessionPersons).all())

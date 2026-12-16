@@ -116,8 +116,8 @@ export interface SessionTranscriptHeader {
    */
   montageId: string;
   /**
-   * The first two blocks of `getMontageId`, e.g. “FS-7KQ2-M9XD”. This is how the identifier appears overlaid in the video:
-   * the video contains no text and need not be rendered again if only the text changes.
+   * The first two blocks of `getMontageId`, e.g. “FS-7KQ2-M9XD”. This is how the identifier appears overlaid in the
+   * video: the video contains no text and need not be rendered again if only the text changes.
    */
   montageVideoId: string;
   /** “Episoden” or “Echtzeit” (episodes or real time). */

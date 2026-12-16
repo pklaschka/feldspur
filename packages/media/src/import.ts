@@ -75,7 +75,8 @@ export const IMPORT_WARNINGS = {
   noTime: "no time found",
   /**
    * A format the app window cannot show or play (HEIC, TIFF, AVI, MTS, …; handbook “Formate”). Taken over all the same:
-   * time, checksum and the export (ffmpeg) do not need the window; to look at it in Feldspur, the researcher converts it.
+   * time, checksum and the export (ffmpeg) do not need the window; to look at it in Feldspur, the researcher converts
+   * it.
    */
   notShownInApp: "format not shown in the app window",
 } as const satisfies Record<string, string>;
@@ -113,7 +114,10 @@ export interface ScanTally {
   kinds: Partial<Record<SourceKind, number>>;
   /** Distinct device guesses (`deviceKey`). */
   devices: number;
-  /** Earliest start and latest end as date and time at the session's place (`PlainDateTimeMs`); null as long as no file carries a time. */
+  /**
+   * Earliest start and latest end as date and time at the session's place (`PlainDateTimeMs`); null as long as no file
+   * carries a time.
+   */
   startPlainDateTimeMs: number | null;
   endPlainDateTimeMs: number | null;
   /** Sum of the lengths of all audio and video recordings in ms (0 if no length was readable). */

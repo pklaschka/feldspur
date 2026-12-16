@@ -26,8 +26,8 @@ import { estimateMontageSize } from "./montage-size.ts";
 
 /**
  * The montage for viewing in the room “Vorschau” (preview, issue #131, `rooms/preview/` in the UI): the viewer page in
- * its app version and the playlist for playing from the originals. No video is rendered and no file is read; the waveforms
- * come from the audio analysis, as far as it is available.
+ * its app version and the playlist for playing from the originals. No video is rendered and no file is read; the
+ * waveforms come from the audio analysis, as far as it is available.
  */
 export function getWatchPreview(store: ProjectStore, sessionId: string, realtime?: boolean): WatchPreview {
   const transcript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));

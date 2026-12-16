@@ -23,9 +23,10 @@ import type { SourceKind } from "./model.ts";
  * moments. Within a session, differences are plain durations (`bMs - aMs`), also across a daylight saving change.
  *
  * Names: a value of this type ends in `PlainDateTimeMs` (`startPlainDateTimeMs`, `notedAtPlainDateTimeMs`). Other
- * millisecond scales say theirs: `…EpochMs` (a moment, ms since 1970-01-01 00:00 UTC, as in `Temporal.Instant.epochMilliseconds`), `…FromDayStartMs` (since midnight of the session's date),
- * `…MediaMs` (position in a file, such as `atMediaMs`), `…DurationMs` or a bare `…Ms` for a span. Convert only with the helpers in
- * this file (`toPlainDateTime`, `convertEpochMsToPlainDateTimeMs`, `convertPlainDateTimeMsToEpochMs`).
+ * millisecond scales say theirs: `…EpochMs` (a moment, ms since 1970-01-01 00:00 UTC, as in
+ * `Temporal.Instant.epochMilliseconds`), `…FromDayStartMs` (since midnight of the session's date), `…MediaMs` (position
+ * in a file, such as `atMediaMs`), `…DurationMs` or a bare `…Ms` for a span. Convert only with the helpers in this file
+ * (`toPlainDateTime`, `convertEpochMsToPlainDateTimeMs`, `convertPlainDateTimeMsToEpochMs`).
  */
 export type PlainDateTimeMs = number;
 
@@ -76,10 +77,10 @@ const NEAR_DAY_MARGIN_DURATION_MS = toMilliseconds({ hours: 3 });
 /**
  * The day a time of day without a date means: if a session runs past midnight, “00:02” usually means the next day.
  * Among the day before the session's, the session's and the day after, the one is chosen on which the time is closest
- * to `nearPlainDateTimeRange` (the point in a file where the time was read or heard, by its current position, or the span of the
- * session's recordings). Only days that `nearPlainDateTimeRange` touches (with a three-hour margin) are candidates; on a tie and
- * without `nearPlainDateTimeRange`, the session's day is kept. Main process and UI both take a typed time this way, so the offset the UI
- * shows while a time is typed is the one that is stored.
+ * to `nearPlainDateTimeRange` (the point in a file where the time was read or heard, by its current position, or the
+ * span of the session's recordings). Only days that `nearPlainDateTimeRange` touches (with a three-hour margin) are
+ * candidates; on a tie and without `nearPlainDateTimeRange`, the session's day is kept. Main process and UI both take a
+ * typed time this way, so the offset the UI shows while a time is typed is the one that is stored.
  *
  * @param sessionPlainDateString The session's date, “2026-09-14”.
  */
@@ -237,9 +238,9 @@ export function isPlainDateString(text: string): boolean {
 }
 
 /**
- * Midnight of a date given as `Temporal.PlainDate` text ("2026-09-14") as PlainDateTimeMs. Does not throw: a day the month does not have (31
- * February) overflows as in `createPlainDateTimeMs`; anything else (month 0 or 13, day 0, no date) yields NaN. Older project
- * files can contain such dates.
+ * Midnight of a date given as `Temporal.PlainDate` text ("2026-09-14") as PlainDateTimeMs. Does not throw: a day the
+ * month does not have (31 February) overflows as in `createPlainDateTimeMs`; anything else (month 0 or 13, day 0, no
+ * date) yields NaN. Older project files can contain such dates.
  */
 export function getDayStartPlainDateTimeMs(plainDateString: string): PlainDateTimeMs {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(plainDateString);

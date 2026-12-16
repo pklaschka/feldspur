@@ -94,7 +94,9 @@ export function getProjectInfo(): ProjectInfo | null {
   return store ? requireProjectInfo() : null;
 }
 
-/** The open project as the UI needs it, for an IPC call that requires one; otherwise the same error as `requireStore`. */
+/**
+ * The open project as the UI needs it, for an IPC call that requires one; otherwise the same error as `requireStore`.
+ */
 export function requireProjectInfo(): ProjectInfo {
   const projectStore = requireStore();
   return {

@@ -11,8 +11,8 @@
  * (`AutoBackup.overview`, with the changes each backup holds and where its copy would go).
  *
  * `state.ts` holds the one `AutoBackup` and reports opening and closing (`attach`, `detach`), `main.ts` calls `tick`
- * every `AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS`. How and where backups are written lives in `packages/core` (`backupTo`,
- * `rotateBackups`); manual backups and opening one as a copy go through `ipc/backups.ts`.
+ * every `AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS`. How and where backups are written lives in `packages/core`
+ * (`backupTo`, `rotateBackups`); manual backups and opening one as a copy go through `ipc/backups.ts`.
  */
 import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";

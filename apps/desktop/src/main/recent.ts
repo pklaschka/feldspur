@@ -6,11 +6,11 @@
  * (`src/renderer/project/Recent.tsx`) reads and maintains it via `ipc/project.ts`.
  *
  * Each entry also keeps the place where work stopped in the project (`lastPlace`, “zuletzt: 14.09. Wochenmarkt ·
- * Transkription von V-02”). It lives here, not in the project file and not in the UI's storage: the start page names it for projects
- * that are not open, which only this list can do without opening every project file (a file on a missing drive, a
- * project open on another machine); and it goes with the entry when the entry is taken off the list. The UI reports
- * each new place (`rememberLastPlace`); the session's name and day come from the open project and are refreshed when
- * the project closes (`refreshLastPlace`), so a session renamed meanwhile is named as it is now.
+ * Transkription von V-02”). It lives here, not in the project file and not in the UI's storage: the start page names it
+ * for projects that are not open, which only this list can do without opening every project file (a file on a missing
+ * drive, a project open on another machine); and it goes with the entry when the entry is taken off the list. The UI
+ * reports each new place (`rememberLastPlace`); the session's name and day come from the open project and are refreshed
+ * when the project closes (`refreshLastPlace`), so a session renamed meanwhile is named as it is now.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";

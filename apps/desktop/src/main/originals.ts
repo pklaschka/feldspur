@@ -27,7 +27,9 @@ import type { OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
 import { defineErrors, type ErrorsOf, type FeldspurError, missing, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/originals", {
-  /** `reason`: the kind of mismatch; `code`: the system's error code when the file was not readable, otherwise empty. */
+  /**
+   * `reason`: the kind of mismatch; `code`: the system's error code when the file was not readable, otherwise empty.
+   */
   notTheOriginal: state<{ label: string; reason: Mismatch["kind"]; code: string }>(),
   originalUnreachable: missing<{ fileName: string }>(),
 });

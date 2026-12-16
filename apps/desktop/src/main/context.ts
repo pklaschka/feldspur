@@ -134,8 +134,8 @@ export function setContext(store: ProjectStore, key: string, isContext: boolean)
 }
 
 /**
- * Rewrite positions without gaps. `newKey` (just turned into context) goes to the position `previousContextOrder` it had
- * before, or to the end; all others keep their order.
+ * Rewrite positions without gaps. `newKey` (just turned into context) goes to the position `previousContextOrder` it
+ * had before, or to the end; all others keep their order.
  */
 function renumberContext(
   store: ProjectStore,

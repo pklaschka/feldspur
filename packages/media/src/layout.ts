@@ -11,7 +11,8 @@
  * the preview (rooms “Ausgabe” and “Vorschau”, built in stages 8 and 7 of #251).
  * Whoever changes dimensions here changes all of them at once.
  *
- * Resolution and frame rate are selectable (issue #250, `MontageFormat`): all dimensions derive from `getMontageLayout`.
+ * Resolution and frame rate are selectable (issue #250, `MontageFormat`): all dimensions derive from
+ * `getMontageLayout`.
  */
 /** Selectable frame heights of the montage video (issue #250); the width follows at 16:9. */
 export const RESOLUTIONS = [360, 540, 720, 1080] as const;
@@ -22,7 +23,10 @@ export const FRAME_RATES = [10, 15, 25, 30] as const;
 export interface MontageFormat {
   /** Frame height in pixels, one of `RESOLUTIONS`. */
   height: number;
-  /** Frames per second, one of `FRAME_RATES`; the boundaries of the shots (`MontageShot.startFrame`/`endFrame`) depend on it too. */
+  /**
+   * Frames per second, one of `FRAME_RATES`; the boundaries of the shots (`MontageShot.startFrame`/`endFrame`) depend
+   * on it too.
+   */
   fps: number;
 }
 

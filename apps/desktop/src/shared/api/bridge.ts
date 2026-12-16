@@ -433,8 +433,8 @@ export interface TranscriptionApi {
 /** Room “Zeitachse” (timeline): episodes and envelopes. */
 export interface TimelineApi {
   /**
-   * Move one boundary (`edge`) of the episode whose boundary lies at `edgePlainDateTimeMs` to `movedEdgePlainDateTimeMs`.
-   * Outward, Feldspur adds the stretch in the running recordings; inward, it removes it.
+   * Move one boundary (`edge`) of the episode whose boundary lies at `edgePlainDateTimeMs` to
+   * `movedEdgePlainDateTimeMs`. Outward, Feldspur adds the stretch in the running recordings; inward, it removes it.
    */
   moveEpisodeEdge(
     sessionId: string,

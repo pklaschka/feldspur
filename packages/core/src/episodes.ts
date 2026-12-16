@@ -6,8 +6,8 @@
  * Whether UI and export show episodes is decided by the session (`FieldSession.episodes`, switched on in the room
  * “Zeitachse”); this file only computes, namely from positions (`packages/core/src/resolve.ts`), idle gaps from the
  * audio analysis (`AudioAnalysis.idle`) and manual adjustments (`EpisodeEdit`). Nothing is stored. Called by
- * `getSessionEpisodes` in `packages/media/src/analyze.ts`, which fetches the data from the project file. It continues in
- * `packages/core/src/montage.ts`.
+ * `getSessionEpisodes` in `packages/media/src/analyze.ts`, which fetches the data from the project file. It continues
+ * in `packages/core/src/montage.ts`.
  */
 import type { EpisodeEdit, Id, MediaRange, Source } from "./model.ts";
 import type { ResolveResult } from "./resolve.ts";

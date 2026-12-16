@@ -6,7 +6,9 @@
  */
 import type { EvidenceKind } from "@feldspur/core";
 
-/** Each kind of evidence as the subject of a sentence, with the matching verb (“Metadaten gelten”, “Dateiname gilt”). */
+/**
+ * Each kind of evidence as the subject of a sentence, with the matching verb (“Metadaten gelten”, “Dateiname gilt”).
+ */
 const KIND_SUBJECT = {
   metadata: { noun: "Metadaten", holds: "gelten" },
   filename: { noun: "Dateiname", holds: "gilt" },

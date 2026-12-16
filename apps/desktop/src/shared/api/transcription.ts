@@ -47,7 +47,10 @@ export interface PageNumberingInput {
   spread: boolean;
 }
 
-/** A transcript line; `plainDateTimeMs`: where it lies on the timeline (date and time of day), once the source is placed. */
+/**
+ * A transcript line; `plainDateTimeMs`: where it lies on the timeline (date and time of day), once the source is
+ * placed.
+ */
 export interface TranscriptView {
   id: string;
   sourceId: string;

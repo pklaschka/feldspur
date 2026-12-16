@@ -32,7 +32,8 @@ import {
  * `FeldspurError` again in `apps/desktop/src/renderer/platform/bridge.ts`.
  */
 async function call<C extends CallChannel>(channel: C, ...args: CallArgs<C>): Promise<CallReply<C>> {
-  // What arrives over IPC is untyped; the handler replied with the same `CallReply<C>` (`handle` in main/ipc/handle.ts).
+  // What arrives over IPC is untyped; the handler replied with the same `CallReply<C>` (`handle` in
+  // main/ipc/handle.ts).
   const reply = (await ipcRenderer.invoke(channel, ...args)) as IpcReply<CallReply<C>>;
   if (reply.ok) return reply.value;
   throw new Error(encodeWire(reply.error));
