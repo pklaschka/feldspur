@@ -8,7 +8,7 @@ export { ChangeLog } from "./ChangeLog.tsx";
 export { getChangeLogSearch } from "./ChangeLogFilter.tsx";
 export { DatasetPart } from "./DatasetPage.tsx";
 export { isProjectPart, ProjectSettings, type ProjectPart } from "./ProjectSettings.tsx";
-export { SessionActionsProvider } from "./SessionActions.tsx";
+export { SessionActionsProvider, useSessionActions } from "./SessionActions.tsx";
 export { SessionMenu } from "./SessionMenu.tsx";
 export { SessionName } from "./SessionName.tsx";
 export { SessionDateRange } from "./SessionDateRange.tsx";

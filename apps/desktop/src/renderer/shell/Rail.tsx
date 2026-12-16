@@ -21,7 +21,7 @@ import styles from "./Rail.module.css";
 
 /**
  * The bar on the left of an open project, the same on every page: the project menu, the link to the overview, the
- * list of sessions (each with its date, name and menu) with “Neuer Einsatz…”, and at the foot a card while files are
+ * list of sessions (each with its date, name and menu) with “Neuer Einsatz”, and at the foot a card while files are
  * being collected, the link to “Projekt und Datensatz” and the version. Switching between sessions keeps the room.
  *
  * @param props.width Width in CSS pixels; whoever lays out the frame keeps it.

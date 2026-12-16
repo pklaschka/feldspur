@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Sessions as a whole (`apps/desktop/src/renderer/project`): creating one, the dialog “Einsatzdaten”, renaming in the
+ * Sessions as a whole (`apps/desktop/src/renderer/project`): creating one and naming it in the header, the dialog “Einsatzdaten”, renaming in the
  * header, deleting with the question before it, and the overview that lists them.
  */
 import { act } from "react";
@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { toExtraRecord } from "../src/renderer/project/ExtraFields.tsx";
 import { getChanges } from "../src/renderer/project/SessionDetails.tsx";
 import { setLocale, getTimeZones, formatUtcOffset } from "../src/renderer/i18n/index.ts";
+import { getToday } from "../src/renderer/project/today.ts";
 import { findAddedSession } from "../src/renderer/project/useSessions.ts";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
@@ -135,35 +136,92 @@ describe("new session", () => {
     expect(findAddedSession(PROJECT, PROJECT)).toBeUndefined();
   });
 
-  it("opens with its key, asks for a name and leads to the new session's material", async () => {
-    const createSession = vi.fn(async () =>
-      createProjectWith(S1, S2, createProjectSession("s3", "Otter", "2026-10-01")),
-    );
-    const { history } = await openApp("/overview", PROJECT, { createSession });
+  const S3 = createProjectSession("s3", "Neuer Einsatz", getToday());
+  const getHeaderField = (name: string) => document.querySelector<HTMLInputElement>(`header input[name="${name}"]`)!;
+  /** Creates a session with the key and opens it, as the project with the new session `S3`. */
+  async function createWithKey(calls: Parameters<typeof openApp>[2] = {}) {
+    const createSession = vi.fn(async () => createProjectWith(S1, S2, S3));
+    const app = await openApp("/overview", PROJECT, {
+      createSession,
+      getSession: async () => createView(S3),
+      ...calls,
+    });
     await press({ key: "N", code: "KeyN", ctrlKey: true, shiftKey: true });
-    expect(openDialog()?.querySelector("h1")?.textContent).toBe("Neuer Einsatz");
-    await click(getDialogButton("Einsatz anlegen"));
-    expect(getErrors()).toEqual(["Gib dem Einsatz einen Namen."]);
-    expect(createSession).not.toHaveBeenCalled();
+    return { ...app, createSession };
+  }
 
-    await type(getField("Name"), " Otter ");
-    await type(getField("Datum"), "2026-10-01");
-    await click(getDialogButton("Einsatz anlegen"));
-    expect(createSession).toHaveBeenCalledWith({ title: "Otter", date: "2026-10-01", place: "" });
+  it("is created at once with its key and opens in the material, its name chosen in the header", async () => {
+    const { history, createSession } = await createWithKey();
+    expect(createSession).toHaveBeenCalledWith({ title: "Neuer Einsatz", date: getToday(), place: "" });
     expect(history.location.pathname).toBe("/session/s3/material");
-    expect(openDialog()).toBeNull();
+    expect(document.activeElement).toBe(getHeaderField("title"));
+    expect(getHeaderField("title").value).toBe("Neuer Einsatz");
+    expect(getHeaderField("date").value).toBe(getToday());
+    expect(document.querySelector("header form")?.textContent).toContain(
+      "Gib dem Einsatz einen Namen. Alles andere kannst du später unter „Einsatzdaten“ nachtragen.",
+    );
+    // And: the header's own date, place and details button wait until the fields are done
+    expect([...document.querySelectorAll("header button")].map((button) => button.textContent)).not.toContain(
+      "Einsatzdaten…",
+    );
   });
 
-  it("creates the session once, however often the button is pressed while the call is on its way", async () => {
+  it("saves name, date and place on Enter as one change, and the header turns back with the focus on the name", async () => {
+    // Given
+    const named = { ...S3, title: "Otter", date: "2026-10-01", place: "Gehege" };
+    const updateSession = vi.fn(async () => ({
+      sessionView: createView(named),
+      project: createProjectWith(S1, S2, named),
+    }));
+    await createWithKey({ updateSession });
+    // When
+    await type(getHeaderField("title"), " Otter ");
+    await type(getHeaderField("date"), "2026-10-01");
+    await type(getHeaderField("place"), "Gehege");
+    await pressKey(getHeaderField("place"), "Enter");
+    // Then
+    expect(updateSession).toHaveBeenCalledExactlyOnceWith("s3", {
+      title: "Otter",
+      date: "2026-10-01",
+      place: "Gehege",
+    });
+    expect(document.querySelector("header form")).toBeNull();
+    expect(document.querySelector("header h1")?.textContent).toBe("Otter");
+    expect(document.activeElement).toBe(document.querySelector("header h1"));
+  });
+
+  it("keeps the session as created on Esc", async () => {
+    const updateSession = vi.fn(async () => ({ sessionView: createView(S3), project: createProjectWith(S1, S2, S3) }));
+    await createWithKey({ updateSession });
+    await type(getHeaderField("title"), "Otter");
+    await pressKey(getHeaderField("title"), "Escape");
+    expect(updateSession).not.toHaveBeenCalled();
+    expect(document.querySelector("header h1")?.textContent).toBe("Neuer Einsatz");
+  });
+
+  it("saves when the focus leaves the fields, not when it moves between them", async () => {
+    // Given
+    const updateSession = vi.fn(async () => ({ sessionView: createView(S3), project: createProjectWith(S1, S2, S3) }));
+    await createWithKey({ updateSession });
+    await type(getHeaderField("title"), "Otter");
+    // When: on to the place
+    await act(async () => getHeaderField("place").focus());
+    // Then
+    expect(updateSession).not.toHaveBeenCalled();
+    // When: out of the header
+    await leave(getHeaderField("place"));
+    // Then
+    expect(updateSession).toHaveBeenCalledWith("s3", { title: "Otter" });
+  });
+
+  it("creates the session once, however often the key is pressed while the call is on its way", async () => {
     let finish: (project: ProjectInfo) => void = () => {};
     const createSession = vi.fn(() => new Promise<ProjectInfo>((resolve) => (finish = resolve)));
-    await openApp("/overview", PROJECT, { createSession });
+    await openApp("/overview", PROJECT, { createSession, getSession: async () => createView(S3) });
     await press({ key: "N", code: "KeyN", ctrlKey: true, shiftKey: true });
-    await type(getField("Name"), "Otter");
-    await click(getDialogButton("Einsatz anlegen"));
-    await click(getDialogButton("Einsatz anlegen"));
+    await press({ key: "N", code: "KeyN", ctrlKey: true, shiftKey: true });
     expect(createSession).toHaveBeenCalledTimes(1);
-    await act(async () => finish(createProjectWith(S1, S2, createProjectSession("s3", "Otter", "2026-10-01"))));
+    await act(async () => finish(createProjectWith(S1, S2, S3)));
   });
 
   it("shows the form for the first session in a project without one, next to a preview and the five rooms", async () => {

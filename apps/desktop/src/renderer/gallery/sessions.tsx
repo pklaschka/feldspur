@@ -1,10 +1,10 @@
 /**
- * States of the gallery for sessions as a whole: the overview with and without sessions, the dialog that creates
- * one, its details, renaming in the header, the session's menu in the bar and the question before deleting.
+ * States of the gallery for sessions as a whole: the overview with and without sessions, a session just created and
+ * named in its header, its details, renaming in the header, the session's menu in the bar and the question before deleting.
  */
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
+import { createProjectSession, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
 import { BACKUPS, CHANGE_LOG } from "./project-fixture.ts";
 import { RESEARCHERS } from "./researchers.tsx";
@@ -27,6 +27,24 @@ function getKeepingDatasetCalls(): Partial<Platform> {
   return {
     projectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
     setProjectDataset: async (dataset) => (stored = dataset),
+  };
+}
+
+/**
+ * A stand-in that creates the session “Neuer Einsatz” without files, as the command does; dated on a fixed day instead
+ * of today, so the picture stays the same.
+ */
+function getNewSessionCalls(): Partial<Platform> {
+  const newSession = { ...createProjectSession("session-new", "Neuer Einsatz", "2026-09-28"), place: "" };
+  return {
+    createSession: async () => ({ ...PROJECT, sessions: [...PROJECT.sessions, newSession] }),
+    getSession: async () => ({
+      ...VIEW,
+      session: { ...VIEW.session, ...newSession },
+      sources: [],
+      allDevices: [],
+      devices: [],
+    }),
   };
 }
 
@@ -158,12 +176,10 @@ export const SESSION_STATES: readonly GalleryState[] = [
   },
   {
     id: "session-new",
+    design: "neu",
     group: "project",
-    title: "New session: a name is missing",
-    render: showAfterSteps(
-      [{ click: "nav > div > button" }, { click: 'dialog[open] button[type="submit"]' }],
-      showApp("/overview"),
-    ),
+    title: "New session, just created: name, date and place as fields in its header",
+    render: showAfterSteps([{ click: "nav > div > button" }], showApp("/overview", getNewSessionCalls())),
   },
   {
     id: "session-menu",

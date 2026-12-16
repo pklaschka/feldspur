@@ -1,0 +1,45 @@
+/*
+ * The header of a session just created (`NewSessionFields.tsx`): the name as a large field, date and place as small
+ * fields with their labels above, and a hint at the end of the line.
+ */
+@layer app {
+  .newSessionFields {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .title {
+    /* As wide as a name usually is, and as tall as the line of the header. */
+    --min-width: 12rem;
+    --max-width: 22rem;
+    --height: 36px;
+
+    flex: 1;
+    min-inline-size: var(--min-width);
+    max-inline-size: var(--max-width);
+    block-size: var(--height);
+    font-family: var(--font-reading);
+    font-size: var(--text-headline);
+    font-weight: var(--weight-strong);
+  }
+
+  .field {
+    display: grid;
+    flex: none;
+  }
+
+  .label {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .hint {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

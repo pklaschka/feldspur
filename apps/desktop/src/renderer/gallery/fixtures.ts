@@ -7,7 +7,8 @@ import type { CitationInfo, ProjectInfo, ProjectSession, RecentProject, SessionV
 import { ANCHORS, getSessionPlainDateTimeMs, DEVICES, PROPOSALS, SOURCES } from "./material-fixture.ts";
 import { toMilliseconds } from "@feldspur/core/time";
 
-const createProjectSession = (id: string, title: string, date: string): ProjectSession => ({
+/** A session of the sample project, at the zoo in Berlin, without extra fields or dataset details of its own. */
+export const createProjectSession = (id: string, title: string, date: string): ProjectSession => ({
   id,
   title,
   date,

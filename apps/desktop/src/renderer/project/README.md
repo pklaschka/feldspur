@@ -19,8 +19,12 @@ setzt `SessionActionsProvider` um das offene Projekt; Leiste, Kopf und Übersich
 sie wollen. Die Dialoge werden dort einmal gezeichnet, und die Befehle (`SESSION_COMMANDS`: neuer Einsatz mit
 Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 
-- **Neuer Einsatz** (`NewSession.tsx` mit dem Formular aus `NewSessionForm.tsx`, im leeren Projekt `FirstSession.tsx`): Name, Datum, Ort. Im leeren Projekt steht das Formular direkt in der Übersicht,
-  daneben die Vorschau der Kopfzeile und die fünf Räume als Ausblick (#196). Danach öffnet sich der Einsatz im Material.
+- **Neuer Einsatz** (`SessionActions.tsx`, `NewSessionFields.tsx`; Entwurf `neu`): Der Befehl legt den Einsatz sofort
+  an, als „Neuer Einsatz“ mit dem heutigen Datum, und öffnet ihn im Material. Im Kopf stehen dann Name (markiert zum
+  Überschreiben), Datum und Ort als Felder; Enter oder Verlassen speichert, was sich geändert hat, Esc lässt den
+  Einsatz, wie er angelegt wurde. Rückgängig nimmt den ganzen Einsatz zurück. Im leeren Projekt steht stattdessen das
+  Formular `NewSessionForm.tsx` direkt in der Übersicht (`FirstSession.tsx`), daneben die Vorschau der Kopfzeile und
+  die fünf Räume als Ausblick (#196).
 - **Einsatzdaten** (`SessionDetails.tsx`, `ExtraFields.tsx`; Zeitzonen aus `i18n`): Ein Feld wird gespeichert, wenn man es
   verlässt; der Fuß sagt „Gespeichert“. „Dabei waren“ (`PresentResearchers.tsx`) wählt aus den Forschenden des Projekts
   und speichert jede Wahl sofort; wer dabei war, steht bei den Forschenden (`presentSessionIds`). „Änderungen verwerfen“ stellt den Stand vom Öffnen wieder her. Was sich nicht
