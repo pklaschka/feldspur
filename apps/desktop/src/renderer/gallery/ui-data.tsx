@@ -111,7 +111,8 @@ function Lists() {
 function Panels() {
   const [width, setWidth] = useState(240);
   const [saved, setSaved] = useState(0);
-  const settled = useSettle<HTMLParagraphElement>(saved);
+  const settled = useRef<HTMLParagraphElement>(null);
+  useSettle(settled, saved);
   return (
     <Stage title="Griff zum Ziehen und „setzt sich“" wide>
       <Row label="Resizer: drag, ← → (Shift: larger steps), Home, End, double click sets back" column>
