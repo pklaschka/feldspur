@@ -20,9 +20,6 @@ import styles from "./FileRow.module.css";
 import { material } from "./store.ts";
 import { UntimedLinks } from "./UntimedLinks.tsx";
 
-/** Time evidence read from the device's own clock: only there does a corrected clock change the position. */
-const FROM_DEVICE_CLOCK: ReadonlySet<SourceView["basisKind"]> = new Set(["metadata", "filename"]);
-
 /**
  * How an original stands, in words, and whether that is worth a badge. The quick check knows no more than this; the
  * full check with checksums is the button “Originale prüfen”.
@@ -148,7 +145,8 @@ function Basis(props: { source: SourceView; other: string; sessionView: SessionV
         </span>
       )}
       {source.basisKind && i18n._(BASIS_TEXT[source.basisKind](props.other))}
-      {source.correctionMs !== 0 && FROM_DEVICE_CLOCK.has(source.basisKind) && (
+      {/* Only a file that lies by its device's clock moves with the clock's offset, as the main process says. */}
+      {source.placementClock === "device" && source.correctionMs !== 0 && (
         <Trans comment="Column “Zeitbeleg”, after the kind of evidence: the device's clock offset was applied">
           , Uhr korrigiert
         </Trans>

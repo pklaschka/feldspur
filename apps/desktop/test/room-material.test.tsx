@@ -251,6 +251,33 @@ describe("the room in the app", () => {
     expect(cell.querySelector('[role="tooltip"]')?.textContent).toBe("Angesagte UhrzeitMetadaten der Datei");
     expect(document.querySelector("main #file-v4 td:nth-of-type(5) button")).toBeNull();
   });
+  it.each`
+    case                                               | basisKind     | placementClock | saysCorrected
+    ${"lies by its device's clock"}                    | ${"metadata"} | ${"device"}    | ${true}
+    ${"was confirmed where its device's clock put it"} | ${"checked"}  | ${"device"}    | ${true}
+    ${"follows a recording that lies by the clock"}    | ${"follows"}  | ${"device"}    | ${true}
+    ${"lies by a time typed by hand"}                  | ${"manual"}   | ${"true"}      | ${false}
+    ${"lies by a time said in it"}                     | ${"spoken"}   | ${"true"}      | ${false}
+  `(
+    "a file of a corrected clock that $case says the clock was corrected: $saysCorrected",
+    async ({ basisKind, placementClock, saysCorrected }) => {
+      // Given: V-01 belongs to a camera whose clock is corrected
+      const session: SessionView = {
+        ...sessionView,
+        sources: sessionView.sources.map((source) =>
+          source.id === "v1" ? { ...source, basisKind, placementClock } : source,
+        ),
+      };
+
+      // When
+      await openApp(ROOM, PROJECT, { getSession: async () => session });
+
+      // Then
+      const basisCell = document.querySelector("main #file-v1 td:nth-of-type(5)")!;
+      expect(basisCell.textContent.includes("Uhr korrigiert")).toBe(saysCorrected);
+    },
+  );
+
   const openRoom = (at = ROOM, session: SessionView = sessionView) =>
     openApp(at, PROJECT, { getSession: async () => session });
   const getDevices = (host: Element) => [...host.querySelectorAll("main section h2")].map((h) => h.textContent);
