@@ -10,23 +10,22 @@ import { join } from "node:path";
 import { toPlainTimeString, ProjectStore, resolveTimeline } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
-  addManualAnchor,
   addTimeEvidence,
   clearDeviceChecks,
-  confirmAnchors,
   confirmPlacement,
   decideMany,
   decidePlacement,
-  parsePlainTimeString,
-  parsePlainTimeStringNear,
-  parsePlainTimeStringOnDate,
-  parseMediaPos,
-  pickBestPerDevice,
   removeEvidence,
-  replaceAnchor,
   setVolumeSetting,
   toggleEvidence,
 } from "../src/main/edits.ts";
+import {
+  parseMediaPos,
+  parsePlainTimeString,
+  parsePlainTimeStringNear,
+  parsePlainTimeStringOnDate,
+} from "../src/main/typed-times.ts";
+import { addManualAnchor, confirmAnchors, pickBestPerDevice, replaceAnchor } from "../src/main/anchors.ts";
 import { createEntry, patchEntry } from "../src/main/diary.ts";
 import { updateSessionDetails } from "../src/main/session.ts";
 import { getSessionView } from "../src/main/view.ts";
@@ -230,9 +229,9 @@ describe("Times by hand", () => {
   });
 
   it.each`
-    input     | error                           | scenario
-    ${"390"}  | ${"main/edits.positionSeconds"} | ${"90 seconds do not exist"}
-    ${"drei"} | ${"main/edits.positionFormat"}  | ${"words"}
+    input     | error                                 | scenario
+    ${"390"}  | ${"main/typed-times.positionSeconds"} | ${"90 seconds do not exist"}
+    ${"drei"} | ${"main/typed-times.positionFormat"}  | ${"words"}
   `("point “$input” is rejected: $scenario", ({ input, error }) => {
     expect(() => parseMediaPos(input)).toThrow(error);
   });
@@ -427,7 +426,7 @@ describe("Times by hand", () => {
         precision: "exact",
         note: "",
       }),
-    ).toThrow("main/edits.anchorSameSource");
+    ).toThrow("main/anchors.anchorSameSource");
   });
 });
 
@@ -718,7 +717,7 @@ describe("checking times of day", () => {
   `("rejects “$input” and names the input and the expected form", ({ input }) => {
     expect(() => parsePlainTimeString(input)).toThrow(
       expect.objectContaining({
-        code: "main/edits.plainTimeInvalid",
+        code: "main/typed-times.plainTimeInvalid",
         params: { given: input, format: "hh:mm[:ss]" },
       }),
     );
@@ -728,10 +727,16 @@ describe("checking times of day", () => {
     expect(parsePlainTimeString("10:15", { seconds: false }).toString()).toBe("10:15:00");
     // When: a margin note has seconds, the app rejects it, pointing to hh:mm
     expect(() => parsePlainTimeString("10:15:30", { seconds: false })).toThrow(
-      expect.objectContaining({ code: "main/edits.plainTimeInvalid", params: { given: "10:15:30", format: "hh:mm" } }),
+      expect.objectContaining({
+        code: "main/typed-times.plainTimeInvalid",
+        params: { given: "10:15:30", format: "hh:mm" },
+      }),
     );
     expect(() => parsePlainTimeStringOnDate("2024-05-01", "99:99", { seconds: false })).toThrow(
-      expect.objectContaining({ code: "main/edits.plainTimeInvalid", params: { given: "99:99", format: "hh:mm" } }),
+      expect.objectContaining({
+        code: "main/typed-times.plainTimeInvalid",
+        params: { given: "99:99", format: "hh:mm" },
+      }),
     );
   });
 });

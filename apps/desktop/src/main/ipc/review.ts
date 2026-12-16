@@ -9,12 +9,13 @@
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { dialog } from "electron";
-import type { ProjectStore } from "@feldspur/core";
+import { contextKey, type ProjectStore } from "@feldspur/core";
 import { parseTranscript, readPeaks, TRANSCRIPT_EXTENSIONS } from "@feldspur/media";
 import {
   IPC,
   type ContextDetails,
   type DiaryPatch,
+  type FeldspurApi,
   type PageNumberingInput,
   type Region,
   type TranscriptPatch,
@@ -34,7 +35,8 @@ import {
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { addRegion, createEntry, deleteEntry, moveRegion, patchEntry, removeRegion, setRegionPage } from "../diary.ts";
-import { parsePlainTimeStringNear, getSessionTimeRange, setPageNumbering } from "../edits.ts";
+import { setPageNumbering } from "../edits.ts";
+import { parsePlainTimeStringNear, getSessionTimeRange } from "../typed-times.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
 import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
 import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";
@@ -74,27 +76,69 @@ function setDiaryNote(store: ProjectStore, sourceId: string, notePlainTimeString
   return session.id;
 }
 
+/** Registers the calls for reviewing and transcribing, one group after the other. */
 export function registerReviewIpc(): void {
-  // Adjust episodes by hand and envelopes for the timeline.
+  registerEpisodeIpc();
+  registerTranscriptAndNoteIpc();
+  registerDiaryIpc();
+  registerContextIpc();
+}
+
+/** Episodes adjusted by hand, and the envelopes for the timeline. */
+function registerEpisodeIpc(): void {
   handleSessionChange(
     IPC.moveEpisodeEdge,
     "Episodengrenze verschoben",
-    (store, id: string, edge: "start" | "end", from: number, to: number) => {
-      moveEpisodeEdge(store, id, edge, from, to);
-      return id;
+    (store, sessionId: string, edge: "start" | "end", fromPlainDateTimeMs: number, toPlainDateTimeMs: number) => {
+      moveEpisodeEdge(store, sessionId, edge, fromPlainDateTimeMs, toPlainDateTimeMs);
+      return sessionId;
     },
   );
-  handleSessionChange(IPC.addEpisodeAround, "Mini-Episode angelegt", (store, id: string, plainDateTimeMs: number) => {
-    addEpisodeAround(store, id, plainDateTimeMs);
-    return id;
+  handleSessionChange(
+    IPC.addEpisodeAround,
+    "Mini-Episode angelegt",
+    (store, sessionId: string, plainDateTimeMs: number) => {
+      addEpisodeAround(store, sessionId, plainDateTimeMs);
+      return sessionId;
+    },
+  );
+  handleSessionChange(IPC.resetEpisodes, "Episoden zurückgesetzt", (store, sessionId: string) => {
+    store.clearEpisodeEdits(sessionId);
+    return sessionId;
   });
-  handleSessionChange(IPC.resetEpisodes, "Episoden zurückgesetzt", (store, id: string) => {
-    store.clearEpisodeEdits(id);
-    return id;
-  });
-  handle(IPC.envelopes, (_event, id: string) => getTimelineEnvelopes(requireStore(), id));
+  handle(IPC.envelopes, (_event, sessionId: string) => getTimelineEnvelopes(requireStore(), sessionId));
+}
 
-  // Transcript and work notes.
+/**
+ * Imports a transcript file into a recording; without a path, the file is asked with the system's dialog. Only the
+ * writing part is an undo step; file dialog and parsing come before it.
+ *
+ * @returns null if the dialog was cancelled.
+ */
+async function importTranscript(
+  sourceId: string,
+  options: { mode: "append" | "replace"; path?: string },
+): ReturnType<FeldspurApi["importTranscript"]> {
+  const store = requireStore();
+  let path = options.path;
+  if (!path) {
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
+      title: getNativeText("importTranscript"),
+      properties: ["openFile"],
+      filters: [{ name: getNativeText("transcriptFiles"), extensions: TRANSCRIPT_EXTENSIONS }],
+    });
+    if (dialogResult.canceled || !dialogResult.filePaths[0]) return null;
+    path = dialogResult.filePaths[0];
+  }
+  const lines = parseTranscript(await readFile(path, "utf8"), basename(path));
+  requireStillOpen(store);
+  const label = options.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
+  const imported = store.history.record(label, () => importLines(store, sourceId, lines, options.mode));
+  return { sessionView: getSessionView(store, imported.sessionId), count: imported.count, dropped: imported.dropped };
+}
+
+/** Transcript lines, the waveform to transcribe along, and work notes on the files. */
+function registerTranscriptAndNoteIpc(): void {
   handleUndoableChange(
     IPC.addTranscriptLine,
     "Zeile angelegt",
@@ -124,34 +168,13 @@ export function registerReviewIpc(): void {
     return readPeaks(source.originalPath, fromMediaMs, toMediaMs, buckets);
   });
 
-  handle(
-    IPC.importTranscript,
-    async (_event, sourceId: string, options: { mode: "append" | "replace"; path?: string }) => {
-      const store = requireStore();
-      let path = options.path;
-      if (!path) {
-        const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-          title: getNativeText("importTranscript"),
-          properties: ["openFile"],
-          filters: [{ name: getNativeText("transcriptFiles"), extensions: TRANSCRIPT_EXTENSIONS }],
-        });
-        if (dialogResult.canceled || !dialogResult.filePaths[0]) return null;
-        path = dialogResult.filePaths[0];
-      }
-      const lines = parseTranscript(await readFile(path, "utf8"), basename(path));
-      requireStillOpen(store);
-      // Only the writing part is an undo step; file dialog and parsing come before it.
-      const label = options.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
-      const imported = store.history.record(label, () => importLines(store, sourceId, lines, options.mode));
-      return {
-        sessionView: getSessionView(store, imported.sessionId),
-        count: imported.count,
-        dropped: imported.dropped,
-      };
-    },
+  handle(IPC.importTranscript, (_event, sourceId: string, options: { mode: "append" | "replace"; path?: string }) =>
+    importTranscript(sourceId, options),
   );
+}
 
-  // Diary: margin note, entries with frames, page numbering.
+/** Diary: margin note, entries with frames, page numbering. */
+function registerDiaryIpc(): void {
   handleSessionChange(
     IPC.setDiaryNote,
     "Randnotiz eingetragen",
@@ -191,13 +214,35 @@ export function registerReviewIpc(): void {
   handleSessionChange(IPC.setPageNumbering, "Seitenzählung geändert", (store, items: PageNumberingInput[]) =>
     setPageNumbering(store, items),
   );
+}
 
-  // Context (issue #108): labels name the item so the change log documents the decision.
+/**
+ * The label of the step that changes an entry's references to context items: the one item set or removed, or just
+ * that the references changed.
+ */
+function getEntryRefsLabel(store: ProjectStore, entryId: string, contextRefs: readonly string[]): string {
+  const refsBefore = store.getDiaryEntry(entryId).contextRefs;
+  const addedRefs = contextRefs.filter((contextRef) => !refsBefore.includes(contextRef));
+  const removedRefs = refsBefore.filter((contextRef) => !contextRefs.includes(contextRef));
+  const getName = (contextRef: string) => {
+    try {
+      return getContextName(store, contextRef);
+    } catch {
+      return "?";
+    }
+  };
+  if (addedRefs.length === 1 && !removedRefs.length) return `Verweis gesetzt: → ${getName(addedRefs[0]!)}`;
+  if (removedRefs.length === 1 && !addedRefs.length) return `Verweis entfernt: → ${getName(removedRefs[0]!)}`;
+  return "Verweise geändert";
+}
+
+/** Context (issue #108): the labels name the item, so the change log documents the decision. */
+function registerContextIpc(): void {
   handleSessionChange(
     IPC.setContext,
-    (store, key: string, on: boolean) =>
-      `${on ? "Als Kontext geführt" : "Zurück in die Chronologie"}: ${getContextLocation(store, key)}`,
-    (store, key: string, on: boolean) => setContext(store, key, on),
+    (store, key: string, isContext: boolean) =>
+      `${isContext ? "Als Kontext geführt" : "Zurück in die Chronologie"}: ${getContextLocation(store, key)}`,
+    (store, key: string, isContext: boolean) => setContext(store, key, isContext),
   );
   handleSessionChange(
     IPC.setContextDetails,
@@ -213,32 +258,16 @@ export function registerReviewIpc(): void {
   handleSessionChange(IPC.sortContextByPage, "Kontext nach Seite geordnet", (store, sessionId: string) =>
     sortContextByPage(store, sessionId),
   );
-  handleSessionChange(
-    IPC.setEntryRefs,
-    (store, entryId: string, refs: string[]) => {
-      const before = store.getDiaryEntry(entryId).contextRefs;
-      const added = refs.filter((contextRef) => !before.includes(contextRef));
-      const removed = before.filter((contextRef) => !refs.includes(contextRef));
-      const getName = (contextRef: string) => {
-        try {
-          return getContextName(store, contextRef);
-        } catch {
-          return "?";
-        }
-      };
-      if (added.length === 1 && !removed.length) return `Verweis gesetzt: → ${getName(added[0]!)}`;
-      if (removed.length === 1 && !added.length) return `Verweis entfernt: → ${getName(removed[0]!)}`;
-      return "Verweise geändert";
-    },
-    (store, entryId: string, refs: string[]) => setEntryRefs(store, entryId, refs),
+  handleSessionChange(IPC.setEntryRefs, getEntryRefsLabel, (store, entryId: string, contextRefs: string[]) =>
+    setEntryRefs(store, entryId, contextRefs),
   );
   handleUndoableChange(
     IPC.createContextText,
     "Kontext als Text angelegt",
-    (_event, sessionId: string, input: { title: string; text: string }) => {
+    (_event, sessionId: string, contextText: { title: string; text: string }) => {
       const store = requireStore();
-      const id = createContextText(store, sessionId, input);
-      return { sessionView: getSessionView(store, sessionId), key: `entry:${id}` };
+      const entryId = createContextText(store, sessionId, contextText);
+      return { sessionView: getSessionView(store, sessionId), key: contextKey.entry(entryId) };
     },
   );
 }

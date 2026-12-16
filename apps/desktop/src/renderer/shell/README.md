@@ -54,7 +54,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   im Entwurf (`uebersicht`) zeigt die Suche vorn, aber Werkzeuge, die von Seite zu Seite die Plätze tauschen, findet
   die Hand nicht wieder. Deshalb gilt eine Reihenfolge für alle Seiten.
 - **Der Ort je Projekt liegt im Hauptprozess** (`useReportedPlace.ts`, `main/recent.ts`): Der Rahmen meldet jeden neuen
-  Ort als Werte (`rememberPlace`), wenn eine Navigation angekommen ist, nicht bei jedem Zeichnen; der Hauptprozess
+  Ort als Werte mit dem Pfad seines Projekts (`rememberPlace`; eine Meldung, die erst nach einem Wechsel des Projekts
+  ankommt, verwirft der Hauptprozess), wenn eine Navigation angekommen ist, nicht bei jedem Zeichnen; der Hauptprozess
   behält ihn mit Name und Tag des Einsatzes am Eintrag in „Zuletzt geöffnet“. Zum Ort gehört nur, was in der Adresse
   steht: Ein Raum, der an einer Datei arbeitet (`labelWithFile` in `rooms.ts`, heute die Transkription), behält sie
   (`?source=`), der Hauptprozess legt ihr Kürzel dazu („Transkription von V-02“). Die Aufgabe der Zeitachse („Uhren“)

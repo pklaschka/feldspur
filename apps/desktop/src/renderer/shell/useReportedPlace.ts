@@ -20,7 +20,8 @@ export function useReportedPlace(project: ProjectInfo): void {
   const client = useQueryClient();
   // A failed report is not shown: the place is a convenience, and the next navigation reports again.
   const { mutate: reportPlace } = useMutation({
-    mutationFn: (place: PlaceInProject) => platform.rememberPlace(place),
+    // With the project's path: a report still on its way when the project switches must not land in the new one.
+    mutationFn: (place: PlaceInProject) => platform.rememberPlace(project.path, place),
     onSuccess: (recentProjects) => client.setQueryData(getRecentProjectsQuery(platform).queryKey, recentProjects),
   });
   useEffect(() => {

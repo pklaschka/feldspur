@@ -51,7 +51,7 @@ describe("where work stopped", () => {
     // Given
     const session = addSession("Wochenmarkt");
     // When
-    const recent = rememberLastPlace(store, { kind: "session", sessionId: session.id, room: "timeline" });
+    const recent = rememberLastPlace(store, store.path, { kind: "session", sessionId: session.id, room: "timeline" });
     rememberProject(store.path, "Zoo");
     // Then
     const expected = {
@@ -70,11 +70,21 @@ describe("where work stopped", () => {
     const session = addSession("Wochenmarkt");
     const video = addVideo(session.id);
     // When
-    rememberLastPlace(store, { kind: "session", sessionId: session.id, room: "transcription", sourceId: video.id });
+    rememberLastPlace(store, store.path, {
+      kind: "session",
+      sessionId: session.id,
+      room: "transcription",
+      sourceId: video.id,
+    });
     // Then
     expect(getLastPlace()).toEqual(expect.objectContaining({ sourceId: video.id, sourceLabel: video.label }));
     // When: a file that is gone
-    rememberLastPlace(store, { kind: "session", sessionId: session.id, room: "transcription", sourceId: "gone" });
+    rememberLastPlace(store, store.path, {
+      kind: "session",
+      sessionId: session.id,
+      room: "transcription",
+      sourceId: "gone",
+    });
     // Then: the room stays, without a file
     expect(getLastPlace()).toEqual(expect.not.objectContaining({ sourceLabel: expect.anything() }));
     expect(getLastPlace()).toEqual(expect.objectContaining({ room: "transcription" }));
@@ -85,15 +95,24 @@ describe("where work stopped", () => {
     ${{ kind: "session", sessionId: "gone", room: "timeline" }} | ${"a session not in the project"}
     ${{ kind: "attic" }}                                        | ${"something that is no place"}
   `("keeps the place it had when the UI reports $scenario", ({ place }) => {
-    rememberLastPlace(store, { kind: "overview" });
-    rememberLastPlace(store, place);
+    rememberLastPlace(store, store.path, { kind: "overview" });
+    rememberLastPlace(store, store.path, place);
+    expect(getLastPlace()).toEqual({ kind: "overview" });
+  });
+
+  it("ignores a place reported for another project, as a report still on its way when the project switches", () => {
+    // Given
+    rememberLastPlace(store, store.path, { kind: "overview" });
+    // When
+    rememberLastPlace(store, join(userData, "Vorher.feldspur"), { kind: "project", part: "log" });
+    // Then
     expect(getLastPlace()).toEqual({ kind: "overview" });
   });
 
   it("names the session as it is when the project closes, and forgets a place whose session was deleted", () => {
     // Given
     const session = addSession("Wochenmarkt");
-    rememberLastPlace(store, { kind: "session", sessionId: session.id, room: "material" });
+    rememberLastPlace(store, store.path, { kind: "session", sessionId: session.id, room: "material" });
     // When: renamed, then the project closes
     store.updateSession(session.id, { title: "Flohmarkt" });
     refreshLastPlace(store);
@@ -108,7 +127,7 @@ describe("where work stopped", () => {
 
   it("goes with the entry when the entry is taken off the list", () => {
     // Given
-    rememberLastPlace(store, { kind: "project", part: "log" });
+    rememberLastPlace(store, store.path, { kind: "project", part: "log" });
     // When
     const recent = forgetProject(store.path);
     // Then

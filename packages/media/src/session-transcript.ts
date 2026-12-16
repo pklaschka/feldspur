@@ -304,7 +304,7 @@ export function createSessionTranscript(
       loudHere.length
         ? `Prüfhinweis: laut um ${loudHere
             .sort((a, b) => a - b)
-            .map(toPlainTimeString)
+            .map((loudPlainDateTimeMs) => toPlainTimeString(loudPlainDateTimeMs))
             .join(", ")}`
         : "",
     ].filter(Boolean);

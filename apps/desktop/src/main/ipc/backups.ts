@@ -1,7 +1,7 @@
 /**
  * IPC calls for backups (“Sicherungen” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/Backups.tsx`):
- * write one by hand, open one as a copy, show their folder. The list itself and the automatic backups come from
- * `../backup.ts`.
+ * list them, write one by hand, open one as a copy, show their folder. The list itself and the automatic backups come
+ * from `../backup.ts`.
  */
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
@@ -12,7 +12,7 @@ import {
   getBackupDir,
   getBackups,
   getNextBackupPath,
-  type ProjectFileProblem,
+  type ProjectFileProblemValues,
 } from "@feldspur/core";
 import { busy, defineErrors, type ErrorsOf, input, outside } from "@feldspur/core/errors";
 import { getNowIso } from "@feldspur/core/time";
@@ -21,6 +21,7 @@ import { log } from "@feldspur/media";
 import { getBackupCopyPath } from "../backup.ts";
 import { exportRunning } from "../export.ts";
 import {
+  autoBackup,
   getBindingOptions,
   getCurrentStore,
   getLastFailedPath,
@@ -32,7 +33,8 @@ import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 
 const E = defineErrors("main/ipc/backups", {
-  backupUnreadable: outside<{ problem: ProjectFileProblem; detail: string }>(),
+  backupUnreadable: outside<ProjectFileProblemValues>(),
+  backupFolderNotShown: outside<{ path: string }>(),
   copyWouldReplaceProject: input(),
   copyNeedsOtherName: input(),
   copyPathTaken: input<{ path: string }>(),
@@ -70,11 +72,11 @@ async function askForCopyPath(suggestedPath: string): Promise<string | null> {
  * @returns null if either dialog was cancelled.
  */
 async function askForOtherBackupCopy(): Promise<BackupCopyRequest | null> {
-  const near = getBackedUpProjectPath();
-  const dir = near ? getBackupDir(near) : undefined;
+  const projectPath = getBackedUpProjectPath();
+  const backupDir = projectPath ? getBackupDir(projectPath) : undefined;
   const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
     title: getNativeText("openBackupCopy"),
-    defaultPath: dir && existsSync(dir) ? dir : (near ?? undefined),
+    defaultPath: backupDir && existsSync(backupDir) ? backupDir : (projectPath ?? undefined),
     properties: ["openFile"],
     filters: getProjectFilesFilter(),
   });
@@ -82,11 +84,11 @@ async function askForOtherBackupCopy(): Promise<BackupCopyRequest | null> {
   if (dialogResult.canceled || !backupPath) return null;
   // Before asking where the copy goes: an unreadable file needs no place.
   requireReadableBackup(backupPath);
-  const listed = near ? getBackups(near).find((backup) => backup.path === backupPath) : undefined;
-  const createdEpochMs = listed
-    ? Temporal.Instant.from(listed.createdAt).epochMilliseconds
+  const listedBackup = projectPath ? getBackups(projectPath).find((backup) => backup.path === backupPath) : undefined;
+  const createdEpochMs = listedBackup
+    ? Temporal.Instant.from(listedBackup.createdAt).epochMilliseconds
     : statSync(backupPath).mtimeMs;
-  const copyPath = await askForCopyPath(getBackupCopyPath(near, backupPath, createdEpochMs));
+  const copyPath = await askForCopyPath(getBackupCopyPath(projectPath, backupPath, createdEpochMs));
   return copyPath ? { backupPath, copyPath } : null;
 }
 
@@ -94,8 +96,21 @@ async function askForOtherBackupCopy(): Promise<BackupCopyRequest | null> {
 function requireReadableBackup(backupPath: string): void {
   const projectFileCheck = checkProjectFile(backupPath, getBindingOptions());
   if (!projectFileCheck.ok) {
-    const { problem, detail } = projectFileCheck;
-    throw E.backupUnreadable({ problem, detail });
+    const { problemValues, detail } = projectFileCheck;
+    throw E.backupUnreadable(problemValues, { detail });
+  }
+}
+
+/**
+ * Copies a backup into a new file. Never over a file that is there: a path from the sheet has not been asked about,
+ * and a file can appear there between any check and the copy, so the copy itself claims the name (`exclusive`).
+ */
+function copyToNewFile(backupPath: string, copyPath: string): void {
+  try {
+    copyProjectFile(backupPath, copyPath, { ...getBindingOptions(), exclusive: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") throw E.copyPathTaken({ path: copyPath }, { cause: error });
+    throw error;
   }
 }
 
@@ -107,10 +122,8 @@ function openBackupCopy(request: BackupCopyRequest): ProjectInfo {
   const openPath = getCurrentStore()?.path;
   if (openPath && resolve(copyPath) === resolve(openPath)) throw E.copyWouldReplaceProject();
   if (resolve(copyPath) === resolve(backupPath)) throw E.copyNeedsOtherName();
-  // The save dialog asks before replacing a file; a path from the sheet has not been asked about.
-  if (existsSync(copyPath)) throw E.copyPathTaken({ path: copyPath });
   if (exportRunning()) throw E.openDuringExport();
-  copyProjectFile(backupPath, copyPath, getBindingOptions());
+  copyToNewFile(backupPath, copyPath);
   // `fresh`: the copy is its own state; an automatic backup right on opening would be pointless.
   const projectInfo = openStore(copyPath, false, true);
   // Where the copy came from is stored in the project file and as a step in the change log.
@@ -125,6 +138,7 @@ function openBackupCopy(request: BackupCopyRequest): ProjectInfo {
 
 /** Registers the calls for backups. */
 export function registerBackupsIpc(): void {
+  handle(IPC.backups, () => autoBackup.overview());
   // “Jetzt sichern” asks nothing: a backup by hand lies in the backup folder like the automatic ones and is kept.
   handle(IPC.createBackup, () => {
     const store = requireStore();
@@ -140,8 +154,10 @@ export function registerBackupsIpc(): void {
     return chosen ? openBackupCopy(chosen) : null;
   });
   handle(IPC.showBackupFolder, async () => {
-    const dir = getBackupDir(requireStore().path);
-    mkdirSync(dir, { recursive: true });
-    await shell.openPath(dir);
+    const backupDir = getBackupDir(requireStore().path);
+    mkdirSync(backupDir, { recursive: true });
+    // `openPath` does not throw: it answers with the system's message, empty when the folder opened.
+    const systemMessage = await shell.openPath(backupDir);
+    if (systemMessage) throw E.backupFolderNotShown({ path: backupDir }, { detail: systemMessage });
   });
 }

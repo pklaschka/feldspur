@@ -8,6 +8,7 @@
  */
 import type { CoreErrors } from "@feldspur/core/error-codes";
 import type { MediaErrors } from "@feldspur/media/error-codes";
+import type { AnchorsErrors } from "../main/anchors.ts";
 import type { BackupErrors } from "../main/backup.ts";
 import type { CitationErrors } from "../main/citation.ts";
 import type { ContextErrors } from "../main/context.ts";
@@ -15,7 +16,9 @@ import type { DiaryErrors } from "../main/diary.ts";
 import type { EditsErrors } from "../main/edits.ts";
 import type { EpisodesErrors } from "../main/episodes.ts";
 import type { ExportErrors } from "../main/export.ts";
+import type { ExportRendererBridgeErrors } from "../main/export-renderer-bridge.ts";
 import type { BackupIpcErrors } from "../main/ipc/backups.ts";
+import type { DeviceClockIpcErrors } from "../main/ipc/device-clock.ts";
 import type { ProjectIpcErrors } from "../main/ipc/project.ts";
 import type { ReviewIpcErrors } from "../main/ipc/review.ts";
 import type { SessionsIpcErrors } from "../main/ipc/sessions.ts";
@@ -31,18 +34,22 @@ import type { SessionMoveErrors } from "../main/session-move.ts";
 import type { SourcesErrors } from "../main/sources.ts";
 import type { StateErrors } from "../main/state.ts";
 import type { TranscriptErrors } from "../main/transcript.ts";
+import type { TypedTimesErrors } from "../main/typed-times.ts";
 import type { SharedCitationErrors } from "./citation.ts";
 
 /** Errors registered by the main process and the shared files. */
-export type MainErrors = BackupErrors &
+export type MainErrors = AnchorsErrors &
+  BackupErrors &
   CitationErrors &
   ContextErrors &
   DiaryErrors &
   EditsErrors &
   EpisodesErrors &
   ExportErrors &
+  ExportRendererBridgeErrors &
   ProjectIpcErrors &
   BackupIpcErrors &
+  DeviceClockIpcErrors &
   ReviewIpcErrors &
   SessionsIpcErrors &
   SyncIpcErrors &
@@ -57,6 +64,7 @@ export type MainErrors = BackupErrors &
   SourcesErrors &
   StateErrors &
   TranscriptErrors &
+  TypedTimesErrors &
   SharedCitationErrors;
 
 export type AllErrors = CoreErrors & MediaErrors & MainErrors;

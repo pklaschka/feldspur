@@ -11,7 +11,7 @@ import type { FieldSession, Id, ProjectStore, Source } from "@feldspur/core";
 import { getNowIso } from "@feldspur/core/time";
 import { checkSources, type FileCheck } from "@feldspur/media";
 import type { OriginalAtRisk, OriginalsFolder, ProjectOriginals } from "../shared/api.ts";
-import { getAllSources, hashCache, readQuickStates } from "./originals.ts";
+import { getAllSources, hashCache, getQuickFileChecks } from "./originals.ts";
 
 /** When every original of a project was last read in full, as an ISO time. */
 const lastCheckedAt = new WeakMap<ProjectStore, string>();
@@ -57,7 +57,7 @@ function findAtRisk(sources: Source[], checks: Map<Id, FileCheck>): OriginalAtRi
 /** How the originals of the project stand, from the quick check (and the checksums known from earlier checks). */
 export function getProjectOriginals(store: ProjectStore): ProjectOriginals {
   const sources = getAllSources(store);
-  const checks = readQuickStates(sources);
+  const checks = getQuickFileChecks(sources);
   return {
     total: sources.length,
     folders: groupByFolder(sources, checks, store.listSessions()),

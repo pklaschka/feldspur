@@ -877,7 +877,7 @@ export async function renderMontage(
         const vOut = join(cacheDir, `${key}.mp4`);
         vFiles[i] = vOut;
         used.add(`${key}.mp4`);
-        const what = `Abschnitt ${i + 1}/${parts.length} (${durS.toFixed(1).replace(".", ",")} s, ${part.videos.length} ${part.videos.length === 1 ? "Video" : "Videos"})`;
+        const what = `segment ${i + 1}/${parts.length} (${durS.toFixed(1)} s, ${part.videos.length} ${part.videos.length === 1 ? "video" : "videos"})`;
         if (await isFilePresent(vOut)) {
           log("montage", `${what} from the cache: ${vOut}`);
           doneFrames.set(i, frameCount);

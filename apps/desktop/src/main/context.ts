@@ -242,12 +242,12 @@ export function sortContextByPage(store: ProjectStore, sessionId: Id): Id {
 /** Set a diary entry's references to context items (replaces all previous ones). */
 export function setEntryRefs(store: ProjectStore, entryId: Id, refs: string[]): Id {
   const diaryEntry = store.getDiaryEntry(entryId);
-  const clean = [...new Set(refs)].filter((contextRef) => contextRef !== contextKey.entry(entryId));
-  for (const contextRef of clean) {
+  const refsToOthers = [...new Set(refs)].filter((contextRef) => contextRef !== contextKey.entry(entryId));
+  for (const contextRef of refsToOthers) {
     const target = parseKey(store, contextRef);
     if (getSessionOf(target) !== diaryEntry.sessionId) throw E.otherSession();
   }
-  store.updateDiaryEntry(entryId, { contextRefs: clean });
+  store.updateDiaryEntry(entryId, { contextRefs: refsToOthers });
   return diaryEntry.sessionId;
 }
 

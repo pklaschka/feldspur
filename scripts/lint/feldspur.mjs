@@ -204,7 +204,7 @@ const rules = {
         }
         const before = [...sourceCode.getCommentsBefore(anchor), ...sourceCode.getCommentsBefore(node)];
         if (before.some((comment) => reason(comment, "long-function"))) return;
-        const name = node.id?.name ?? node.parent?.id?.name ?? node.parent?.key?.name ?? "Die Funktion";
+        const name = node.id?.name ?? node.parent?.id?.name ?? node.parent?.key?.name ?? "The function";
         context.report({
           node,
           loc: { start: node.loc.start, end: { line: node.loc.start.line, column: node.loc.start.column + 8 } },

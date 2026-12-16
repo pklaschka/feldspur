@@ -10,9 +10,11 @@ import type { NativeTexts } from "../native-texts.ts";
 import type { DatasetInfo, Peaks, StampMeaning, VolumeSetting } from "@feldspur/core";
 import type { CalendarDay, ExportStatus, FolderCheck, MontageFormat } from "@feldspur/media";
 import type {
+  AlignRefineInput,
   AlignResult,
   AnchorInput,
   DecideInput,
+  DecideManyInput,
   FolderCheckProgress,
   AnalysisRun,
   Collecting,
@@ -82,8 +84,11 @@ export interface ProjectApi {
   /**
    * Keeps the place just opened in the open project as where work stopped there (“zuletzt: …” on the start page, and
    * where the project opens next time). Returns the recent list with it.
+   *
+   * @param projectPath The project the place is in (`ProjectInfo.path`): a report that arrives after a switch of
+   *   project names the previous one and is ignored, instead of setting the new project's place.
    */
-  rememberPlace(place: PlaceInProject): Promise<RecentProject[]>;
+  rememberPlace(projectPath: string, place: PlaceInProject): Promise<RecentProject[]>;
   /**
    * The error on opening a project from outside the UI (double click, “Open with”, the Dock) that the UI has not shown
    * yet, or null. Taking it clears it.
@@ -306,7 +311,7 @@ export interface MaterialApi {
   /** Decide which time applies when time evidence conflicts (evidenceId null = confirm the position as is). */
   decidePlacement(input: DecideInput): Promise<SessionView>;
   /** The same decision for several sources: for each source its evidence of kind `kind` applies. One undo step. */
-  decideMany(input: { sourceIds: string[]; kind: string; reason: string }): Promise<SessionView>;
+  decideMany(input: DecideManyInput): Promise<SessionView>;
   /** Switch time evidence on or off; switched-off evidence does not count for the position. */
   setEvidenceEnabled(evidenceId: string, enabled: boolean): Promise<SessionView>;
   /**
@@ -318,13 +323,7 @@ export interface MaterialApi {
   /** Replace an anchor or suggestion with a finely adjusted anchor. */
   replaceAnchor(anchorId: string, input: AnchorInput): Promise<SessionView>;
   /** Find the point in B that best matches the point in A (± `searchMs` around `positionInBMediaMs`). */
-  alignRefine(input: {
-    aSourceId: string;
-    positionInAMediaMs: number;
-    bSourceId: string;
-    positionInBMediaMs: number;
-    searchMs: number;
-  }): Promise<AlignResult | null>;
+  alignRefine(input: AlignRefineInput): Promise<AlignResult | null>;
   /** Set the volume setting of a source. */
   setVolumeSetting(sourceId: string, volumeSetting: VolumeSetting): Promise<SessionView>;
   /** Measure the volume level of a source (decodes the whole file). */

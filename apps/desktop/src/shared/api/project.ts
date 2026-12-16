@@ -104,7 +104,7 @@ export interface ProjectInfo {
 /** Details for a new session. */
 export interface NewSessionInput {
   title: string;
-  /** Kalendertag, „2026-09-14“. */
+  /** Calendar day as a plain date string, "2026-09-14". */
   date: string;
   place: string;
 }
@@ -147,7 +147,7 @@ export type CitationLookup =
  */
 export interface ExportCard {
   title: string;
-  /** Kalendertag, "2026-09-14". */
+  /** Calendar day as a plain date string, "2026-09-14". */
   date: string;
   place: string;
   /** First and last time of day of the montage, "10:15"; null if nothing lies on the timeline. */

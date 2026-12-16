@@ -14,14 +14,14 @@ import type {
   ConflictCause,
   ConflictSeverity,
   ConflictSummary,
+  DeviceClock,
   EvidenceComparison,
   VolumeSetting,
-  OffsetBasis,
   PlacementBasis,
   PlacementStatus,
   SourceKind,
 } from "@feldspur/core";
-import type { EvidenceClock, StampMeaning } from "@feldspur/core/model";
+import type { EvidenceClock, EvidenceKind, Role, StampMeaning, SyncAnchor } from "@feldspur/core/model";
 import type { FileCheck, FileState, Mismatch, ScanProgress } from "@feldspur/media";
 import { toMilliseconds } from "@feldspur/core/time";
 
@@ -29,6 +29,7 @@ import { toMilliseconds } from "@feldspur/core/time";
  * State of a source in the UI: as in the time resolution (certain, check, without time), plus “context” = deliberately
  * without a time of day, stands before the chronology (issue #108). Context is not an open issue.
  */
+// union: the states of the time resolution (`PlacementStatus`), plus the one state only the view knows
 type SourceStatus = PlacementStatus | "context";
 
 /**
@@ -101,7 +102,7 @@ export interface SourceView {
   pageSpread: boolean;
   status: SourceStatus;
   /** Role of the source itself (diary pages: always “timeline”; they become context through their entries). */
-  role: "timeline" | "context";
+  role: Role;
   /** Diary pages: this many entries the page has in total. */
   entryCount: number;
   /** Conflicts between the time evidence and whether they are resolved. */
@@ -113,7 +114,7 @@ export interface SourceView {
 }
 
 /** A deliberate decision or confirmation of the position, as shown in the sidebar. */
-interface DecisionView {
+export interface DecisionView {
   /** Id of the “geprüft” (checked) evidence (for withdrawing). */
   evidenceId: string;
   /** null for older confirmations without a stored state. */
@@ -160,6 +161,13 @@ export interface DecideInput {
   reason: string;
 }
 
+/** The same decision for several files (`decideMany`): for each file its evidence of kind `kind` applies. */
+export interface DecideManyInput {
+  sourceIds: string[];
+  kind: string;
+  reason: string;
+}
+
 /** A time evidence (`TimeEvidence`) of a source in the view. */
 export interface EvidenceView {
   id: string;
@@ -185,7 +193,7 @@ export interface EvidenceView {
 /** Confirmed or manually set anchor. */
 export interface AnchorView {
   id: string;
-  kind: "clap" | "audio-correlation" | "manual";
+  kind: SyncAnchor["kind"];
   note: string;
   /** How far the anchor contradicts the other time evidence; null = it agrees. */
   conflictDifferenceMs: number | null;
@@ -219,6 +227,16 @@ export interface AlignResult {
   distinctness: number;
 }
 
+/** Where fine alignment searches (`alignRefine`): a point in A, and around which point in B how far. */
+export interface AlignRefineInput {
+  aSourceId: string;
+  positionInAMediaMs: number;
+  bSourceId: string;
+  positionInBMediaMs: number;
+  /** How far before and after `positionInBMediaMs` to search. */
+  searchMs: number;
+}
+
 /** How precise a time of day entered by hand is: ± in ms per level. */
 export const PRECISION_MS = {
   /** To the second: read off a clock that shows seconds, or a mark set while listening. */
@@ -250,7 +268,7 @@ export type TimeOrigin = keyof typeof TIME_ORIGIN;
 /** Time of day entered by hand (“manual”) or announced time of day (“spoken”) as new time evidence (`addTimeEvidence`). */
 export interface TimeEvidenceInput {
   sourceId: string;
-  kind: "manual" | "spoken";
+  kind: Extract<EvidenceKind, "manual" | "spoken">;
   /** "10:15" or "10:15:30" */
   plainTimeString: string;
   /** Point in the recording, "3:20"; empty = start. */
@@ -327,7 +345,7 @@ export interface DeviceView {
   /** Offset from the reference clock; positive = runs ahead, null = unknown. */
   offsetMs: number | null;
   /** What the offset follows from (anchor, manual entry …). */
-  offsetBasis: OffsetBasis | "spoken";
+  offsetBasis: DeviceClock["basis"];
   sourceCount: number;
   /** Does a file of the device carry a timestamp marked as UTC? Then the setting exists. */
   hasUtcStamps: boolean;
@@ -345,7 +363,7 @@ export interface DeviceView {
    * How the creation time of the device's recordings is read right now: “end” if their evidence lies at the end of
    * the file, “start” if at the start; null if the device has no recording with such a time.
    */
-  detectedStampMeaning: "start" | "end" | null;
+  detectedStampMeaning: Exclude<StampMeaning, "auto"> | null;
 }
 
 /**

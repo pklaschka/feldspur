@@ -45,7 +45,7 @@ const RELINK_STEP = "Originaldateien neu verknüpft";
 const NEW_VERSION_LABEL = "Neue Fassung einer Originaldatei übernommen";
 
 /** Quick state of all sources of a session (without reading the files). */
-export function readQuickStates(sources: Source[]): Map<Id, FileCheck> {
+export function getQuickFileChecks(sources: Source[]): Map<Id, FileCheck> {
   return new Map(sources.map((source) => [source.id, getQuickFileCheck(source, hashCache)]));
 }
 
@@ -84,7 +84,7 @@ export async function checkOriginals(
  */
 export function exportBlockers(store: ProjectStore, sessionId: Id, video: boolean): string[] {
   const sources = store.listSources(sessionId);
-  const states = readQuickStates(sources);
+  const states = getQuickFileChecks(sources);
   const { blocking } = exportVerdict(sources, [...states.values()], { video });
   return blocking.map((check) => sources.find((source) => source.id === check.sourceId)?.label ?? "?");
 }

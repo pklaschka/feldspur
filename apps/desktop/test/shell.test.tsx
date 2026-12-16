@@ -55,7 +55,7 @@ describe("UI shell", () => {
     const getRecent = (): RecentProject[] => [
       { path: project.path, name: project.name, openedAt: "", folder: "", missing: false, lastPlace },
     ];
-    const rememberPlace = vi.fn(async (place: PlaceInProject) => {
+    const rememberPlace = vi.fn(async (_projectPath: string, place: PlaceInProject) => {
       lastPlace = place.kind === "session" ? { ...place, sessionTitle: "", sessionPlainDateString: "" } : place;
       return getRecent();
     });
@@ -67,8 +67,9 @@ describe("UI shell", () => {
       await settle();
     });
     await press({ key: "2", code: "Digit2", ctrlKey: true });
-    // Then: each place went to the main process once
-    expect(rememberPlace.mock.calls.map(([place]) => place)).toEqual([
+    // Then: each place went to the main process once, with the project it is in
+    expect(rememberPlace.mock.calls.map(([projectPath]) => projectPath)).toEqual(Array(3).fill(project.path));
+    expect(rememberPlace.mock.calls.map(([, place]) => place)).toEqual([
       { kind: "session", sessionId: "s1", room: "material" },
       { kind: "session", sessionId: "s2", room: "material" },
       { kind: "session", sessionId: "s2", room: "timeline" },

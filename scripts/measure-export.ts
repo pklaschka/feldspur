@@ -60,7 +60,7 @@ function getSourceEncoder(): string[] {
  * both run. After that only the audio runs, as on a field day on which the camera only runs at times.
  */
 function makeMaterial() {
-  const done = join(raw, `.fertig-${minutes}-${videoShare}`);
+  const done = join(raw, `.done-${minutes}-${videoShare}`);
   if (existsSync(done)) return;
   rmSync(raw, { recursive: true, force: true });
   mkdirSync(join(raw, "Zoom"), { recursive: true });
@@ -224,11 +224,12 @@ async function run(name: string, store: ProjectStore, sessionId: string, cacheDi
   let soundAt = 0;
   setLogEnabled(true);
   const previousLogSink = setLogSink((line) => {
-    if (/Abschnitt .* wird gerechnet/.test(line)) computed++;
-    if (/Abschnitt .* aus dem Zwischenspeicher/.test(line)) cached++;
-    if (/setzt \d+ Abschnitte/.test(line)) joinAt = performance.now();
-    if (/Abschnitte fertig nach/.test(line)) pictureAt = performance.now();
-    if (/Ton fertig nach/.test(line)) soundAt = performance.now();
+    // The lines of the montage log (`packages/media/src/montage-video.ts`).
+    if (/segment .* is being rendered/.test(line)) computed++;
+    if (/segment .* from the cache/.test(line)) cached++;
+    if (/joins \d+ segments/.test(line)) joinAt = performance.now();
+    if (/segments done after/.test(line)) pictureAt = performance.now();
+    if (/audio done after/.test(line)) soundAt = performance.now();
     if (process.env.MEASUREMENT_LOG) process.stderr.write(`${line}\n`);
   });
   const started = performance.now();

@@ -74,19 +74,19 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/diary.pageNumber": PAGE_NUMBER,
   "main/diary.lookback": LOOKBACK,
 
-  "main/edits.plainTimeInvalid": ({ given, format }) => ({
+  "main/typed-times.plainTimeInvalid": ({ given, format }) => ({
     title: msg({
       comment: "{given}: what was typed; {format}: expected notation, “hh:mm” or “hh:mm[:ss]”",
       message: `„${given}“ ist keine gültige Uhrzeit (${format}).`,
     }),
   }),
-  "main/edits.positionSeconds": ({ given }) => ({
+  "main/typed-times.positionSeconds": ({ given }) => ({
     title: msg({
       comment: "{given}: what was typed",
       message: `„${given}“ ist keine gültige Stelle (Sekunden über 59).`,
     }),
   }),
-  "main/edits.positionFormat": ({ given }) => ({
+  "main/typed-times.positionFormat": ({ given }) => ({
     title: msg({
       comment: "{given}: what was typed",
       message: `Stelle bitte als m:ss oder h:mm:ss, nicht „${given}“.`,
@@ -98,6 +98,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     title: msg`Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe.`,
   },
   "main/edits.diaryTimeFromNote": DIARY_TIME,
+  "main/anchors.diaryTimeFromNote": DIARY_TIME,
   "main/edits.positionPastEnd": { title: msg`Die Stelle liegt hinter dem Ende der Aufnahme.` },
   "main/edits.spokenTimeNeedsSound": { title: msg`Angesagte Uhrzeiten gibt es nur in Audio und Video.` },
   "main/edits.timeFromMainPage": { title: msg`Die Zeit kommt von der Hauptseite.` },
@@ -112,9 +113,9 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/edits.evidenceNotOfSource": { title: msg`Diesen Zeitbeleg gibt es bei der Quelle nicht.` },
   "main/edits.noSources": { title: msg`Keine Quellen gewählt.` },
   "main/edits.readEvidenceOnlyDisable": { title: msg`Gelesene Zeitbelege lassen sich nur abschalten.` },
-  "main/edits.anchorSameSource": { title: msg`Ein Anker verbindet zwei verschiedene Aufnahmen.` },
-  "main/edits.anchorOtherSession": { title: msg`Beide Aufnahmen müssen zum selben Einsatz gehören.` },
-  "main/edits.positionPastEndOf": ({ label }) => ({
+  "main/anchors.anchorSameSource": { title: msg`Ein Anker verbindet zwei verschiedene Aufnahmen.` },
+  "main/anchors.anchorOtherSession": { title: msg`Beide Aufnahmen müssen zum selben Einsatz gehören.` },
+  "main/anchors.positionPastEndOf": ({ label }) => ({
     title: msg({
       comment: "{label}: short name of a recording or image as assigned by Feldspur",
       message: `Die Stelle liegt hinter dem Ende von ${label}.`,
@@ -149,7 +150,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       message: "Bitte warten, bis sie fertig ist.",
     }),
   },
-  "main/export.surfaceGone": {
+  "main/export-renderer-bridge.surfaceGone": {
     title: msg`Das Fenster wurde während der Ausgabe neu geladen oder geschlossen.`,
     hint: msg`Bitte erneut ausgeben.`,
   },
@@ -162,6 +163,10 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/ipc/backups.backupUnreadable": ({ problem }) => ({
     title: msg`Diese Sicherung lässt sich nicht öffnen.`,
     hint: PROJECT_FILE_PROBLEM_TEXT[problem],
+  }),
+  "main/ipc/backups.backupFolderNotShown": ({ path }) => ({
+    title: msg`Der Ordner der Sicherungen lässt sich nicht öffnen.`,
+    hint: msg({ comment: "{path}: the folder of the backups", message: `Er liegt unter ${path}.` }),
   }),
   "main/ipc/backups.copyWouldReplaceProject": {
     title: msg`Die Kopie darf nicht das offene Projekt ersetzen.`,
@@ -215,7 +220,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     title: msg`Das Projekt wurde während der Analyse gewechselt.`,
     hint: msg`Die Analyse wurde abgebrochen.`,
   },
-  "main/ipc/sync.timeZoneUnknown": formatTimeZoneUnknown,
+  "main/ipc/device-clock.timeZoneUnknown": formatTimeZoneUnknown,
   "main/ipc/sync.sourcesNotAnalyzed": ({ count, total }) => ({
     title: msg({
       comment: "Aggregate error after the audio track analysis; below it, one sentence of its own per recording",

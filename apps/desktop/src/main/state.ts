@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { app, type BrowserWindow } from "electron";
-import { checkProjectFile, ProjectStore, type ProjectFileProblem } from "@feldspur/core";
+import { checkProjectFile, ProjectStore, type ProjectFileProblemValues } from "@feldspur/core";
 import { IPC, type ProjectInfo } from "../shared/api.ts";
 import { abortExport, exportRunning } from "./export.ts";
 import { refreshLastPlace, rememberProject } from "./recent.ts";
@@ -25,7 +25,7 @@ const E = defineErrors("main/state", {
   noProject: state(),
   projectSwitched: state(),
   openDuringExport: busy(),
-  cannotOpen: outside<{ file: string; problem: ProjectFileProblem; detail: string }>(),
+  cannotOpen: outside<{ file: string } & ProjectFileProblemValues>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type StateErrors = ErrorsOf<typeof E>;
@@ -159,8 +159,8 @@ export function openStore(path: string, create: boolean, fresh = create): Projec
     if (!projectFileCheck.ok) {
       failedPath = path;
       // The way to a backup is offered where the error shows (“Sicherung als Kopie öffnen…”), not in its text.
-      const { problem, detail } = projectFileCheck;
-      throw E.cannotOpen({ file: basename(path), problem, detail });
+      const { problemValues, detail } = projectFileCheck;
+      throw E.cannotOpen({ file: basename(path), ...problemValues }, { detail });
     }
   }
   // First open the new project, then close the old one: if opening fails (for instance because no backup can be made

@@ -20,7 +20,8 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { cancelExport, exportSettings, runExport } = await import("../src/main/export.ts");
+const { cancelExport, runExport } = await import("../src/main/export.ts");
+const { exportSettings } = await import("../src/main/export-settings.ts");
 
 /** Checks the checksum list like `sha256sum -c`: name → does the checksum match? */
 function checkManifest(dir: string): Record<string, boolean> {

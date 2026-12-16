@@ -1,6 +1,6 @@
 /**
- * IPC calls for the project: open and create, undo and history, project overview, the list of backups, citing,
- * clipboard. Writing and opening backups: `backups.ts`.
+ * IPC calls for the project: open and create, undo and history, project overview, citing, clipboard. Backups:
+ * `backups.ts`.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): start page and project switch (`App.tsx`, `Recent.tsx`), undo
  * (`app/history.tsx`), change log (`ChangeLog.tsx`), overview (`Overview.tsx`, `overview/`), the dialogs “Sicherungen”
@@ -28,7 +28,7 @@ import {
 } from "../../shared/api.ts";
 import { formatChangeLogCsv, getChangeLogSteps } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
-import { getProjectOverview } from "../export.ts";
+import { getProjectOverview } from "../export-settings.ts";
 import { getSessionView } from "../view.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { forgetProject, getRecentProjects, rememberLastPlace } from "../recent.ts";
@@ -36,7 +36,6 @@ import { cancelCitationLookup, getCitationInfo, lookupCitationDoi } from "../cit
 import { isCitationLink } from "../../shared/citation.ts";
 import type { NativeTexts } from "../../shared/native-texts.ts";
 import {
-  autoBackup,
   getCurrentStore,
   openStore,
   getParentWindow,
@@ -54,12 +53,16 @@ const E = defineErrors("main/ipc/project", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ProjectIpcErrors = ErrorsOf<typeof E>;
 
-/** Run undo/redo and assemble the result for the UI. */
+/**
+ * Run undo/redo and assemble the result for the UI.
+ *
+ * @param sessionId The session open in the UI; its view comes back unless the step deleted it.
+ */
 function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryResult {
   const store = requireStore();
   const label = redo ? store.history.redo() : store.history.undo();
-  const alive = sessionId && store.listSessions().some((session) => session.id === sessionId);
-  const sessionView = alive ? getSessionView(store, sessionId) : null;
+  const sessionStillExists = sessionId && store.listSessions().some((session) => session.id === sessionId);
+  const sessionView = sessionStillExists ? getSessionView(store, sessionId) : null;
   return {
     label,
     project: requireProjectInfo(),
@@ -85,22 +88,31 @@ function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView): Histor
       } catch {
         // Without readable areas there is nothing to show.
       }
-      const sid = regions[0]?.sourceId;
+      const regionSourceId = regions[0]?.sourceId;
       const entryId = toStringOrNull(row.id);
-      if (sid && entryId && known.has(sid)) return { kind: "diary", entryId, sourceId: sid };
+      if (regionSourceId && entryId && known.has(regionSourceId))
+        return { kind: "diary", entryId, sourceId: regionSourceId };
     }
   }
   // Otherwise the source concerned (time evidence, anchors, episode adjustments, the source itself).
   for (const { table, row } of rows) {
-    const sid =
+    const rowSourceId =
       table === "sources" ? toStringOrNull(row.id) : (toStringOrNull(row.source_id) ?? toStringOrNull(row.a_source_id));
-    if (sid && known.has(sid)) return { kind: "source", sourceId: sid };
+    if (rowSourceId && known.has(rowSourceId)) return { kind: "source", sourceId: rowSourceId };
   }
   return null;
 }
 
+/** Registers the calls for the project, one group after the other. */
 export function registerProjectIpc(): void {
-  // Undo, redo and the permanent change log.
+  registerHistoryIpc();
+  registerProjectFileIpc();
+  registerOverviewIpc();
+  registerAppIpc();
+}
+
+/** Undo, redo and the permanent change log. */
+function registerHistoryIpc(): void {
   handle(IPC.undo, (_event, sessionId: string | null) => stepThroughHistory(false, sessionId));
   handle(IPC.redo, (_event, sessionId: string | null) => stepThroughHistory(true, sessionId));
 
@@ -121,6 +133,10 @@ export function registerProjectIpc(): void {
     await writeFile(dialogResult.filePath, formatChangeLogCsv(requireStillOpen(store).history), "utf8");
     return dialogResult.filePath;
   });
+}
+
+/** Opening and creating a project file, and the list “Zuletzt geöffnet” (recent) with each project's last place. */
+function registerProjectFileIpc(): void {
   handle(IPC.currentProject, () => getProjectInfo());
 
   handle(IPC.newProject, async () => {
@@ -154,8 +170,13 @@ export function registerProjectIpc(): void {
   handle(IPC.forgetRecent, (_event, path: string) => forgetProject(path));
   handle(IPC.takeOpenErrorFromOutside, () => takeOpenErrorFromOutside());
   // Not a change to the project: the place lives in the recent list on this machine (`recent.ts`).
-  handle(IPC.rememberPlace, (_event, place: PlaceInProject) => rememberLastPlace(requireStore(), place));
+  handle(IPC.rememberPlace, (_event, projectPath: string, place: PlaceInProject) =>
+    rememberLastPlace(requireStore(), projectPath, place),
+  );
+}
 
+/** The project overview: its sessions, the dataset details and the field calendar. */
+function registerOverviewIpc(): void {
   handle(IPC.projectOverview, () => {
     const store = requireStore();
     return {
@@ -180,9 +201,13 @@ export function registerProjectIpc(): void {
     await writeFile(dialogResult.filePath, createFieldCalendarSvg(days), "utf8");
     return dialogResult.filePath;
   });
+}
 
-  // Sicherungen, „Feldspur zitieren“, Zwischenablage.
-  handle(IPC.backups, () => autoBackup.overview());
+/**
+ * Everything around the project that the app itself provides: “Feldspur zitieren” (cite Feldspur), the clipboard, the
+ * application menu, the texts of native windows and undo in text fields.
+ */
+function registerAppIpc(): void {
   handle(IPC.citationInfo, () => getCitationInfo());
   handle(IPC.lookupCitationDoi, () => lookupCitationDoi());
   handle(IPC.cancelCitationLookup, () => cancelCitationLookup());

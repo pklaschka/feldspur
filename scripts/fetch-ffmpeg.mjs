@@ -89,7 +89,7 @@ const expected = sums
   .find(([, name]) => name === asset)?.[0];
 if (!expected) throw new Error(`${asset} is not in checksums.sha256`);
 
-console.log(`Lade ${asset} …`);
+console.log(`Downloading ${asset} …`);
 const data = await get(`${base}/${asset}`);
 const actual = createHash("sha256").update(data).digest("hex");
 if (actual !== expected) throw new Error(`Checksum does not match: ${actual} instead of ${expected}`);
