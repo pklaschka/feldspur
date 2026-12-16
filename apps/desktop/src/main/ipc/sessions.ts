@@ -11,7 +11,7 @@ import { dialog } from "electron";
 import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { getCurrentCollecting, reportCollecting } from "../collecting.ts";
-import { findOtherDays, tallySources } from "../import-tally.ts";
+import { findOtherDays, getScanTally } from "../import-tally.ts";
 import {
   IPC,
   PICK_KINDS,
@@ -140,7 +140,7 @@ export function registerSessionsIpc(): void {
       added: importResult.sources.length,
       // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
       // has.
-      found: tallySources(sessionView.sources, addedIds),
+      found: getScanTally(sessionView.sources, addedIds),
       otherDays: findOtherDays(sessionView.sources, addedIds, sessionView.session.date),
       duplicates: importResult.duplicates.length - relinked,
       relinked,
