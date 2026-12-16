@@ -4,6 +4,8 @@ import { vi } from "vite-plus/test";
 /** A Web Audio node as far as the tests follow it: what it is, how it was made, and where its sound goes next. */
 interface StandInNode {
   kind: "source" | "gain" | "compressor" | "panner" | "destination";
+  /** The audio context the node belongs to; the context's own destination belongs to none here. */
+  context: { destination: StandInNode } | null;
   options: Record<string, number>;
   gain: { value: number };
   next: StandInNode | null;
@@ -11,9 +13,14 @@ interface StandInNode {
   disconnect: () => void;
 }
 
-function createStandInNode(kind: StandInNode["kind"], options: Record<string, number>): StandInNode {
+function createStandInNode(
+  kind: StandInNode["kind"],
+  context: StandInNode["context"],
+  options: Record<string, number>,
+): StandInNode {
   const node: StandInNode = {
     kind,
+    context,
     options,
     gain: { value: 1 },
     next: null,
@@ -33,8 +40,8 @@ const sourceNodes = new WeakMap<HTMLMediaElement, StandInNode>();
  * Hands a player to Web Audio. One for all tests, cleared by each `standInForPlayersAndWebAudio()`, for the same
  * reason: the audio context that outlives a test still reports here.
  */
-const createMediaElementSource = vi.fn((player: HTMLMediaElement) => {
-  const sourceNode = createStandInNode("source", {});
+const createMediaElementSource = vi.fn(function (this: { destination: StandInNode }, player: HTMLMediaElement) {
+  const sourceNode = createStandInNode("source", this, {});
   sourceNodes.set(player, sourceNode);
   return sourceNode;
 });
@@ -62,7 +69,7 @@ export function standInForPlayersAndWebAudio() {
     "AudioContext",
     class {
       state = "running";
-      destination = createStandInNode("destination", {});
+      destination = createStandInNode("destination", null, {});
       createMediaElementSource = createMediaElementSource;
       resume = async () => {};
       close = async () => {
@@ -74,8 +81,8 @@ export function standInForPlayersAndWebAudio() {
     vi.stubGlobal(
       name,
       // A constructor that returns an object hands out that object.
-      function (_audioContext: unknown, options: Record<string, number> = {}) {
-        return createStandInNode(kind, options);
+      function (audioContext: { destination: StandInNode }, options: Record<string, number> = {}) {
+        return createStandInNode(kind, audioContext, options);
       },
     );
   stubNode("StereoPannerNode", "panner");

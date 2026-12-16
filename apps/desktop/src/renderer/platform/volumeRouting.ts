@@ -23,9 +23,10 @@ export function getAppliedVolumeOfSource(source: Pick<SourceView, "volume">): Ap
 
 /**
  * The limiter at the end of the chain as Web Audio can build it: a compressor that lets next to nothing above
- * `LIMIT_DB` through, the counterpart of FFmpeg's `alimiter`.
+ * `LIMIT_DB` through (20:1, the steepest Web Audio allows, without a knee), the counterpart of FFmpeg's `alimiter`.
+ * Attack and release are those `alimiter` has by default, as the montage leaves them as they are.
  */
-const LIMITER = { ratio: 20, kneeDb: 0, attackSeconds: 0.001, releaseSeconds: 0.1 } as const;
+const LIMITER = { ratio: 20, kneeDb: 0, attackSeconds: 0.005, releaseSeconds: 0.05 } as const;
 
 /**
  * Gain, compressor and limiter for one sound, as a piece of a Web Audio graph: what comes in at `input` leaves at
@@ -81,13 +82,23 @@ export function createVolumeRouting(audioContext: AudioContext, appliedVolume: A
 /** One audio context for every player routed by `applyVolume`, made when the first one needs it. */
 let sharedAudioContext: AudioContext | null = null;
 
-/** The routing of each player that `applyVolume` handed to Web Audio. */
-const routingsByPlayer = new WeakMap<HTMLMediaElement, VolumeRouting>();
+/** A player that `applyVolume` handed to Web Audio: the node it became there, and the routing behind it. */
+interface PlayerRouting {
+  mediaSource: MediaElementAudioSourceNode;
+  volumeRouting: VolumeRouting;
+}
+
+/**
+ * The routing of each player that `applyVolume` handed to Web Audio. Kept after `releaseVolume` as well: Web Audio
+ * takes a player only once in its life, so a released player that sounds again is connected anew through it.
+ */
+const routingsByPlayer = new WeakMap<HTMLMediaElement, PlayerRouting>();
 
 /**
  * Lets a player sound with the volume that applies to its recording. The first call with a volume hands the player to
- * Web Audio, later calls change what its routing does; calling it again with the same volume costs nothing, so it may
- * be called at every frame. A player whose sound stays unchanged and that was never routed is left alone.
+ * Web Audio, later calls change what its routing does (and connect it again after `releaseVolume`); calling it again
+ * with the same volume costs nothing, so it may be called at every frame. A player whose sound stays unchanged and
+ * that was never routed is left alone.
  *
  * The player must have been loaded with `crossOrigin="anonymous"`, and must not be routed by anyone else.
  *
@@ -96,26 +107,38 @@ const routingsByPlayer = new WeakMap<HTMLMediaElement, VolumeRouting>();
 export function applyVolume(player: HTMLMediaElement, appliedVolume: AppliedVolume | null): void {
   const knownRouting = routingsByPlayer.get(player);
   if (knownRouting) {
-    knownRouting.setAppliedVolume(appliedVolume);
+    connectToLoudspeakers(knownRouting);
+    knownRouting.volumeRouting.setAppliedVolume(appliedVolume);
     return;
   }
   if (!appliedVolume) return;
   sharedAudioContext ??= new AudioContext();
   const audioContext = sharedAudioContext;
-  const routing = createVolumeRouting(audioContext, appliedVolume);
-  audioContext.createMediaElementSource(player).connect(routing.input);
-  routing.output.connect(audioContext.destination);
+  const playerRouting = {
+    mediaSource: audioContext.createMediaElementSource(player),
+    volumeRouting: createVolumeRouting(audioContext, appliedVolume),
+  };
+  connectToLoudspeakers(playerRouting);
   // A context made without a click right before it waits; playing is what wakes it.
   player.addEventListener("play", () => void audioContext.resume());
   if (!player.paused) void audioContext.resume();
-  routingsByPlayer.set(player, routing);
+  routingsByPlayer.set(player, playerRouting);
+}
+
+/** Leads a player's sound through its routing to the loudspeakers; connecting what is connected already changes nothing. */
+function connectToLoudspeakers({ mediaSource, volumeRouting }: PlayerRouting): void {
+  mediaSource.connect(volumeRouting.input);
+  volumeRouting.output.connect(mediaSource.context.destination);
 }
 
 /**
- * Takes a player that is not needed any more out of the audio graph, so the graph does not keep it. For players made
- * in passing (the sounds of the time axis); a player in the page goes with its element.
+ * Takes a player out of the audio graph while it is not needed, so the graph does not keep it: a player made in
+ * passing (the sounds of the time axis) once it stops, a player in the page as it leaves the page or its recording
+ * changes (`usePlayerVolume`). A later `applyVolume` connects it again.
  */
 export function releaseVolume(player: HTMLMediaElement): void {
-  routingsByPlayer.get(player)?.output.disconnect();
-  routingsByPlayer.delete(player);
+  const playerRouting = routingsByPlayer.get(player);
+  if (!playerRouting) return;
+  playerRouting.mediaSource.disconnect();
+  playerRouting.volumeRouting.output.disconnect();
 }

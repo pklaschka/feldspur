@@ -38,7 +38,9 @@ gemeint ist:
 - **als Lage** (`Mod+[Digit1]`, benannt nach `KeyboardEvent.code`): die Taste an dieser Stelle. Pflicht für
   Ziffern und Satzzeichen, weil sie je nach Layout hinter Umschalt oder AltGr liegen.
 
-`defineCommands` lehnt beim Laden ab, was dagegen verstößt oder im selben Bereich doppelt belegt ist. Der Test
+`defineCommands` lehnt beim Laden ab, was dagegen verstößt oder im selben Bereich doppelt belegt ist. Zwei Räume
+gelten nie zugleich und dürfen dieselbe Taste belegen (Esc in „Material“ und „Zeitachse“); die Bindung lässt das zu
+(`conflictBehavior: "allow"` in `binding.ts`), und es läuft nur der Befehl, dessen Handlung gerade hinterlegt ist. Der Test
 `apps/desktop/test/commands-layouts.test.ts` spielt alle angemeldeten Befehle gegen acht Layouts auf drei Systemen
 durch und schlägt fehl, wenn einer unerreichbar ist oder zwei auf derselben Taste liegen.
 
@@ -50,6 +52,7 @@ Oberfläche, das Zeichen aus dem Layout des Systems.
 Esc gehört zuerst dem, was oben liegt (Dialog, Menü, Popover, Tooltip): Ein Druck schließt eine Sache. Ein Befehl
 auf Esc („Auswahl aufheben“ im Material, „Seitenleiste schließen“ in der Zeitachse) hängt seine Handlung deshalb
 mit `useEscapeCommand` statt `useCommand` an: Er läuft nur, wenn beim Herunterdrücken der Taste nichts offen war.
+Ein `popover="manual"` zählt nicht, denn Esc schließt ihn nicht (der Platz der Meldungen, `ToastRegion`).
 Ein Feld, das Esc selbst als „Abbrechen“ versteht (Abweichung in der Uhrentabelle, „Uhrzeit eintragen“), fängt die
 Taste vorher ab (`stopPropagation`), so dass kein Befehl sie hört.
 

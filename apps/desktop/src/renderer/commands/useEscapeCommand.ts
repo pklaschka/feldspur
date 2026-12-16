@@ -6,8 +6,11 @@ import { useEffect, useRef } from "react";
 import type { Command } from "./define.ts";
 import { useCommand } from "./useCommand.ts";
 
-/** Whatever lies on top of the page and takes Esc for itself: an open dialog, menu, popover or tooltip. */
-const OPEN_OVERLAY_SELECTOR = "dialog[open], :popover-open";
+/**
+ * Whatever lies on top of the page and takes Esc for itself: an open dialog, menu, popover or tooltip. A
+ * `popover="manual"` does not close on Esc (the place of the messages, `ToastRegion`, is one), so it does not count.
+ */
+const OPEN_OVERLAY_SELECTOR = 'dialog[open], :popover-open:not([popover="manual"])';
 
 /**
  * Defines what a command on Esc does while this component is open, like `useCommand`, but the key runs it only when
