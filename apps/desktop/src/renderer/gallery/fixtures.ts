@@ -67,22 +67,29 @@ export const RECENT: readonly RecentProject[] = [
 /** The running app as the bar's foot names it. */
 export const CITATION: CitationInfo = { version: "0.6.0", released: "2026-12-01", versionDoi: null };
 
+/** The sample session's sound and video recordings: all of them analysed. */
+const RECORDING_COUNT = SOURCES.filter((source) => source.kind === "audio" || source.kind === "video").length;
+
 /**
- * What a session holds, as far as the frame and the rooms built so far need it. Devices and files are complete
- * (`material-fixture.ts`); of the rest only the fields in use are filled, and the rooms extend this as they are built.
+ * What a session holds, complete as the main process answers it (`getSessionView`): devices and files from
+ * `material-fixture.ts`, a transcript, one diary entry, no context, notes or episodes yet.
  */
-export const VIEW = {
+export const VIEW: SessionView = {
   session: { ...PROJECT.sessions[0]!, extra: { DOI: "10.1234/zoo" } },
   diaryLookbackMin: 15,
-  analyzedCount: SOURCES.filter((source) => source.kind === "audio" || source.kind === "video").length,
+  analyzedCount: RECORDING_COUNT,
+  avCount: RECORDING_COUNT,
   sources: SOURCES,
   allDevices: DEVICES,
   devices: DEVICES.filter((device) => device.kind !== "diary"),
   anchors: ANCHORS,
   placementsBeforeChange: [],
   proposals: PROPOSALS,
+  conflictGroups: [],
+  context: [],
   transcript: [
     {
+      id: "line-v2-1",
       sourceId: "v2",
       atMediaMs: 410_000,
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 2),
@@ -90,6 +97,7 @@ export const VIEW = {
       text: "Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
     },
     {
+      id: "line-a1-1",
       sourceId: "a1",
       atMediaMs: 2_291_000,
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 11),
@@ -109,13 +117,24 @@ export const VIEW = {
         fromPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
         toPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
       },
-      regions: [{ sourceId: "t2", pageLabel: "S. 2" }],
+      lookbackMin: null,
+      mode: "short",
+      regions: [
+        { sourceId: "t2", pageLabel: "S. 2", pageNo: 2, pageNoOwn: false, x: 0.1, y: 0.2, width: 0.8, height: 0.3 },
+      ],
+      role: "timeline",
+      title: "",
+      contextMade: "",
+      refs: [],
+      contextPosition: null,
     },
   ],
   episodes: null,
   gaps: [],
   episodeEdits: 0,
-} as unknown as SessionView;
+  montageFormat: { height: 720, fps: 25 },
+  projectDataset: {},
+};
 
 /** Values per second of a made-up envelope, as the main process gives them. */
 const ENVELOPE_RATE = 4;

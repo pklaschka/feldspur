@@ -2,6 +2,7 @@
  * Mounts the whole app for tests of the shell (`apps/desktop/src/renderer/shell`), with a stand-in for the main process
  * and an in-memory history. Call `closeApps()` in `afterEach`.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -35,17 +36,39 @@ const REPLIES: Partial<Platform> = {
  * view, so a test that gives only part of one still gets the lists the others expect.
  */
 export function createSessionView(sessionId: string, more: Partial<SessionView> = {}): SessionView {
-  return {
-    session: { id: sessionId, extra: {} },
+  const emptySessionView: SessionView = {
+    session: {
+      id: sessionId,
+      title: "Einsatz",
+      date: "2026-09-14",
+      place: "",
+      timeZone: "Europe/Berlin",
+      diaryLookbackMs: toMilliseconds({ minutes: 15 }),
+      extra: {},
+      episodes: false,
+      dataset: {},
+    },
     sources: [],
     allDevices: [],
     devices: [],
+    proposals: [],
+    conflictGroups: [],
     anchors: [],
     placementsBeforeChange: [],
-    proposals: [],
     diary: [],
-    ...more,
-  } as unknown as SessionView;
+    context: [],
+    transcript: [],
+    notes: [],
+    diaryLookbackMin: 15,
+    episodes: null,
+    gaps: [],
+    episodeEdits: 0,
+    analyzedCount: 0,
+    avCount: 0,
+    montageFormat: { height: 720, fps: 25 },
+    projectDataset: {},
+  };
+  return { ...emptySessionView, ...more };
 }
 
 /** The overview's key figures for a project in which nothing has been collected yet. */

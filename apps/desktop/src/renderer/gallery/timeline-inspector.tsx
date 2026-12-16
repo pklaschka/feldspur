@@ -2,6 +2,7 @@
  * States of the gallery for the sidebar of a file in the room “Zeitachse” (`FileInspector`). Listed by `timeline.tsx`
  * among the room's states.
  */
+import type { EvidenceKind } from "@feldspur/core";
 import type { EvidenceView, SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
@@ -16,7 +17,7 @@ const INSPECTOR = 'aside[aria-label="Ausgewählte Datei"]';
 /** A piece of evidence of the tripod camera's second video as the view lists it. */
 function createEvidence(
   source: SourceView,
-  given: Pick<EvidenceView, "id" | "kind" | "chosen" | "enabled">,
+  given: Pick<EvidenceView, "id" | "chosen" | "enabled"> & { kind: EvidenceKind },
 ): EvidenceView {
   const startPlainDateTimeMs = source.startPlainDateTimeMs!;
   const uncertaintyMs = given.kind === "metadata" ? 1000 : 60_000;
@@ -29,7 +30,7 @@ function createEvidence(
     uncertaintyMs,
     compare: {
       evidenceId: given.id,
-      kind: given.kind as never,
+      kind: given.kind,
       startPlainDateTimeMs,
       uncertaintyMs,
       // The camera's clock runs ahead, so it showed a later time than it was; an announced time is true already.
@@ -39,7 +40,7 @@ function createEvidence(
       correctionMs: given.kind === "metadata" ? source.correctionMs : 0,
       differenceMs: 0,
       allowedMs: uncertaintyMs,
-      verdict: "ok" as never,
+      verdict: given.chosen ? "chosen" : "agrees",
       enabled: given.enabled,
     },
   };
