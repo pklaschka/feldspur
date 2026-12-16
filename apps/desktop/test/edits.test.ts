@@ -803,6 +803,39 @@ describe("accept all unambiguous suggestions", () => {
     expect(store.listAnchors(session.id).filter((anchor) => anchor.proposed)).toHaveLength(2);
   });
 
+  it("keeps how many claps matched when a suggestion is accepted, undone and redone", () => {
+    const { session, audio, video } = seed();
+    // Given: a clap suggestion on which three claps agree, without a note
+    const [proposal] = store.replaceProposedAnchors(session.id, [
+      {
+        sessionId: session.id,
+        kind: "clap",
+        a: { sourceId: audio.id, atMediaMs: 20_000 },
+        b: { sourceId: video.id, atMediaMs: 0 },
+        confidence: 0.9,
+        matchingClapCount: 3,
+      },
+    ]);
+    const getStoredAnchor = () =>
+      store
+        .listAnchors(session.id)
+        .map(({ proposed, note, matchingClapCount }) => ({ proposed, note, matchingClapCount }));
+
+    // When: it is accepted
+    store.history.record("Vorschlag übernommen", () => confirmAnchors(store, session.id, [proposal!.id]));
+    // Then: the anchor counts and keeps the number
+    expect(getStoredAnchor()).toEqual([{ proposed: false, note: "", matchingClapCount: 3 }]);
+    // And: the view of the session hands the number to the card of the anchor
+    expect(getSessionView(store, session.id).anchors.map((anchor) => anchor.matchingClapCount)).toEqual([3]);
+
+    // When: undone, it is a suggestion again with the number
+    store.history.undo();
+    expect(getStoredAnchor()).toEqual([{ proposed: true, note: "", matchingClapCount: 3 }]);
+    // When: redone, it is accepted again with the number
+    store.history.redo();
+    expect(getStoredAnchor()).toEqual([{ proposed: false, note: "", matchingClapCount: 3 }]);
+  });
+
   it("chooses the highest confidence per device, suggestions without a device count individually", () => {
     expect(
       // Given: two suggestions from the camera, one from the phone without confidence, two without a device

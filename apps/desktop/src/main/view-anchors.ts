@@ -69,6 +69,7 @@ export function getAnchorViews(basis: SessionViewBasis): AnchorView[] {
       id: anchor.id,
       kind: anchor.kind,
       note: anchor.note,
+      matchingClapCount: anchor.matchingClapCount,
       conflictDifferenceMs: conflictDifferenceMsByAnchorId.get(anchor.id) ?? null,
       anchorOffsetMs: findAnchorOffsetMs(basis, anchor),
       uncertaintyMs: anchor.uncertaintyMs,

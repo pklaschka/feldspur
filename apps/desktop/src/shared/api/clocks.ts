@@ -14,7 +14,13 @@ import type { Precision } from "./material.ts";
 export interface AnchorView {
   id: string;
   kind: SyncAnchor["kind"];
+  /**
+   * What the researcher noted on the anchor; empty if nothing. Anchors suggested before project file stage 23 hold the
+   * German sentence the audio analysis wrote then (“3 Klatscher passen zusammen”), kept as it was.
+   */
   note: string;
+  /** For kind “clap”: how many claps matched (`SyncAnchor.matchingClapCount`); null otherwise and for older anchors. */
+  matchingClapCount: number | null;
   /** How far the anchor contradicts the other time evidence; null = it agrees. */
   conflictDifferenceMs: number | null;
   /**

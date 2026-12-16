@@ -7,6 +7,7 @@ import { useErrorToast } from "../../errors/index.ts";
 import { formatDurationDigitsWithDays, formatUncertainty } from "../../i18n/index.ts";
 import { findAnchoredDevice, getDeviceClockState } from "../../platform/index.ts";
 import { Button, Icon, IconButton, Kbd } from "../../ui/index.ts";
+import { formatAnchorNote } from "./anchorNote.ts";
 import { findAnchorRefinement } from "./anchorRefinement.ts";
 import { timeline, type TaskPanelFlow } from "./store.ts";
 import { findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
@@ -26,7 +27,8 @@ export interface AnchorCardProps {
 
 /**
  * The card of a set anchor (“Anker: A-01 = V-02”): a small sheet that floats at the anchor's mark on the time axis
- * and says which two files it ties at which moment, how it was found and how exactly, and what follows for the device's clock; “Anker
+ * and says which two files it ties at which moment, how it was found and how exactly, its note (or what the audio
+ * analysis found, `formatAnchorNote`), and what follows for the device's clock; “Anker
  * löschen” (Entf) removes it, which the message that follows can undo. Shows the anchor the address names
  * (`?anchor=`), so the menu of a device's clock can lead here as well; Esc, its close button and a click elsewhere
  * close it and take the anchor out of the address. An anchor that is gone (deleted, undone elsewhere) closes it too.
@@ -79,8 +81,9 @@ function AnchorCardBody(props: {
   headingId: string;
   onClose: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { anchor, sessionView, headingId, onClose } = props;
+  const anchorNote = formatAnchorNote(anchor, i18n);
   return (
     <>
       <div className={styles.head}>
@@ -97,7 +100,7 @@ function AnchorCardBody(props: {
         />
       </div>
       <AnchorMomentSentence anchor={anchor} sessionView={sessionView} />
-      {anchor.note && <p className={styles.note}>{anchor.note}</p>}
+      {anchorNote && <p className={styles.note}>{anchorNote}</p>}
       <AnchoredClockSentence device={findAnchoredDevice(anchor, sessionView)} sessionView={sessionView} />
       <div className={styles.actions}>
         {findAnchorRefinement(anchor, sessionView, null) && (

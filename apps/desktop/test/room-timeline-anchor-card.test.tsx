@@ -284,6 +284,43 @@ describe("the card of a set anchor", () => {
   });
 
   it.each`
+    kind                   | note                             | matchingClapCount | noteLine
+    ${"clap"}              | ${""}                            | ${3}              | ${"3 Klatscher passen zusammen"}
+    ${"clap"}              | ${""}                            | ${1}              | ${"1 Klatscher passt zusammen"}
+    ${"audio-correlation"} | ${""}                            | ${null}           | ${"Tonspuren stimmen überein"}
+    ${"clap"}              | ${"2 Klatscher passen zusammen"} | ${null}           | ${"2 Klatscher passen zusammen"}
+    ${"clap"}              | ${"Tür fällt zu"}                | ${3}              | ${"Tür fällt zu"}
+  `(
+    "shows the note “$noteLine” for a $kind anchor with the note “$note” and $matchingClapCount matching claps",
+    async ({ kind, note, matchingClapCount, noteLine }) => {
+      // Given
+      const sessionView = { ...VIEW, anchors: [createAnchor({ kind, note, matchingClapCount })] };
+      await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+
+      // When
+      await click(getAnchorMarks()[0]);
+
+      // Then: one line below the moment, after the sentence how the anchor was found
+      const paragraphs = [...findAnchorCard()!.querySelectorAll("p")].map((paragraph) => paragraph.textContent);
+      expect(paragraphs[1]).toBe(noteLine);
+    },
+  );
+
+  it("shows no note line for an anchor set by hand without a note", async () => {
+    // Given
+    const sessionView = { ...VIEW, anchors: [createAnchor({ kind: "manual", note: "", matchingClapCount: null })] };
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+
+    // When
+    await click(getAnchorMarks()[0]);
+
+    // Then: the sentence about the moment is followed directly by what follows for the clock
+    const paragraphs = [...findAnchorCard()!.querySelectorAll("p")].map((paragraph) => paragraph.textContent);
+    expect(paragraphs[0]).toContain("von Hand gezeigt");
+    expect(paragraphs[1]).toBe("Daraus folgt: Kamera Stativ geht 2:47 vor.");
+  });
+
+  it.each`
     uncertaintyMs | precisionClause
     ${20}         | ${"auf 0,02\u00a0s genau."}
     ${50}         | ${"auf 0,05\u00a0s genau."}

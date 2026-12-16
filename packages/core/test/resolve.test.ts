@@ -81,6 +81,7 @@ describe("time resolution: special cases", () => {
       enabled: true,
       proposed: false,
       confidence: null,
+      matchingClapCount: null,
     });
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
@@ -420,6 +421,7 @@ describe("time resolution: special cases", () => {
       enabled: true,
       proposed: false,
       confidence: null,
+      matchingClapCount: null,
     });
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
