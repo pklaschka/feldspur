@@ -1,11 +1,11 @@
 /**
- * Room “Ausgabe” (output): folder, video settings, history and citing. Still empty; the room is built in stage 8 of the
- * implementation plan (#251). What the old UI did well here in the small is listed in `docs/redesign/bestandsliste.md`.
+ * Room “Ausgabe” (output): the place for folder, video settings, history and citing. None of that is
+ * built, so the room shows a placeholder. What the old UI did well here in the small is listed in `docs/redesign/bestandsliste.md`.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Placeholder } from "../../ui/index.ts";
 
-/** Room “Ausgabe” (output) of a session; still a placeholder. */
+/** Room “Ausgabe” (output) of a session: a placeholder, since the room is not built. */
 export function OutputRoom({ sessionId }: { sessionId: string }) {
   const { t } = useLingui();
   return (

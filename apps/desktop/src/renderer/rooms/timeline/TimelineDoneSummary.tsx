@@ -5,7 +5,7 @@ import styles from "./TimelineDoneSummary.module.css";
 /**
  * What the head of the task panel says once every clock is synced, in the place of the search for suggestions:
  * “Die Zeitachse steht.” and how many clocks were synced (design `zeitachse-fertig`). The design counts the diary's
- * scanned pages and the decisions as well; those tasks follow with stage 5.
+ * scanned pages and the decisions as well; the room does not have those tasks, so the summary counts only clocks.
  *
  * @param props.syncedClockCount How many clocks are synced to the reference clock (`countSyncedDeviceClocks`).
  * @param props.takesLostFocus Whether the summary takes the focus if it was lost as the summary appeared: the search

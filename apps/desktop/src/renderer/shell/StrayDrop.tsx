@@ -2,9 +2,8 @@
  * Files dropped where nothing takes them: Chromium would otherwise open the file in place of the app, and nothing
  * visible would happen. Instead the pointer shows “not here”, and a message says where files belong.
  *
- * An element with `data-dropzone` takes files itself (the collecting area in the room “Material”, from stage 3 of the
- * implementation plan); everything else in the window is guarded here. One message per drag, not one per element the
- * pointer crosses.
+ * An element with `data-dropzone` takes files itself (the collecting area in the room “Material”); everything else in
+ * the window is guarded here. One message per drag, not one per element the pointer crosses.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";

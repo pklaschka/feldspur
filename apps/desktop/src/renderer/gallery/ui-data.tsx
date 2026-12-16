@@ -1,5 +1,5 @@
 /**
- * States of the building blocks for lists and layout from `ui` (stage 1 of the implementation plan, #251): table,
+ * States of the building blocks for lists and layout from `ui`: table,
  * scrolling list, the handle that resizes a side panel, the motion “settles”, and the line that unfolds details.
  * Sample data is made up.
  */
