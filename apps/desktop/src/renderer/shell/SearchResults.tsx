@@ -63,7 +63,7 @@ export function HitList(props: {
       className={styles.searchResults}
     >
       {props.groups.map((group) => {
-        const session = props.sessions.find((s) => s.id === group.sessionId);
+        const session = props.sessions.find((candidate) => candidate.id === group.sessionId);
         const headingId = `${props.id}-${group.sessionId}`;
         const count = group.total;
         return (

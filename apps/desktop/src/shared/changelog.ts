@@ -32,9 +32,10 @@ export const TABLE_LABEL: Record<string, string> = {
  */
 export function formatStepLabel(step: Pick<ChangeStep, "label" | "changes">): string {
   if (step.label) return step.label;
-  if (step.changes.some((c) => ["sources", "devices", "time_evidence"].includes(c.table)))
+  if (step.changes.some((changeEntry) => ["sources", "devices", "time_evidence"].includes(changeEntry.table)))
     return "Dateien eingesammelt";
-  if (step.changes.length && step.changes.every((c) => c.table === "sync_anchors")) return "Anker vorgeschlagen";
+  if (step.changes.length && step.changes.every((changeEntry) => changeEntry.table === "sync_anchors"))
+    return "Anker vorgeschlagen";
   return "Automatisch geändert";
 }
 
@@ -75,10 +76,10 @@ export function getFieldChanges(changeEntry: ChangeEntry): FieldChange[] {
   const keys = [...new Set([...Object.keys(changeEntry.before ?? {}), ...Object.keys(changeEntry.after ?? {})])];
   return keys
     .map((field) => ({ field, before: changeEntry.before?.[field] ?? null, after: changeEntry.after?.[field] ?? null }))
-    .filter((f) =>
+    .filter((fieldChange) =>
       changeEntry.op === "update"
-        ? JSON.stringify(f.before) !== JSON.stringify(f.after)
-        : (f.before ?? f.after) !== null && (f.before ?? f.after) !== "",
+        ? JSON.stringify(fieldChange.before) !== JSON.stringify(fieldChange.after)
+        : (fieldChange.before ?? fieldChange.after) !== null && (fieldChange.before ?? fieldChange.after) !== "",
     );
 }
 
@@ -104,14 +105,17 @@ export function formatDecision(storedValue: unknown): string | null {
   if (!decision || typeof decision !== "object" || !("seen" in decision) || !Array.isArray(decision.seen)) return null;
   const formatSignedDuration = (durationMs: number) => {
     const seconds = Math.round(Math.abs(durationMs) / 1000);
-    const t =
+    const durationDigits =
       seconds >= 3600
         ? `${Math.floor(seconds / 3600)}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`
         : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    return durationMs === 0 ? "±0" : `${durationMs < 0 ? "−" : "+"}${t}`;
+    return durationMs === 0 ? "±0" : `${durationMs < 0 ? "−" : "+"}${durationDigits}`;
   };
   const seen = (decision.seen as { kind: string; differenceMs: number }[])
-    .map((x) => `${KIND_TEXT[x.kind] ?? x.kind} ${formatSignedDuration(x.differenceMs)}`)
+    .map(
+      (seenEvidence) =>
+        `${KIND_TEXT[seenEvidence.kind] ?? seenEvidence.kind} ${formatSignedDuration(seenEvidence.differenceMs)}`,
+    )
     .join(" · ");
   const reason =
     "reason" in decision && typeof decision.reason === "string" && decision.reason

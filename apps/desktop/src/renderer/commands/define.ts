@@ -65,11 +65,11 @@ const PHYSICAL_KEY = /^\[(Key[A-Z]|Digit[0-9]|Comma|Period|Semicolon|Quote|Slash
 export function findKeyProblem(binding: string): string | null {
   const parts = binding.split("+");
   const key = parts.pop() ?? "";
-  const unknown = parts.find((p) => !MODIFIERS.has(p));
+  const unknown = parts.find((part) => !MODIFIERS.has(part));
   if (unknown) return `“${unknown}” is not an allowed modifier key (Mod, Shift, Alt)`;
   if (new Set(parts).size !== parts.length) return "a modifier key appears twice";
   if (/^[A-Z]$/.test(key) || NAMED_KEYS.test(key) || PHYSICAL_KEY.test(key)) {
-    const bare = parts.every((p) => p === "Shift");
+    const bare = parts.every((part) => part === "Shift");
     if (bare && /^[A-Z]$/.test(key)) return "a letter without Mod or Alt would trigger while typing";
     return null;
   }

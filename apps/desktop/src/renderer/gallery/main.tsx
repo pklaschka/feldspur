@@ -14,7 +14,7 @@ import { STATES } from "./states.tsx";
 
 const params = new URLSearchParams(location.search);
 const id = params.get("state");
-const state = STATES.find((s) => s.id === id);
+const state = STATES.find((galleryState) => galleryState.id === id);
 const lang = params.get("lang") as Locale | null;
 setLocale(lang && LOCALES.includes(lang) ? lang : "de");
 

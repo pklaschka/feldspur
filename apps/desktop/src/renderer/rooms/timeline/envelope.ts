@@ -21,9 +21,9 @@ const MAX_LOUDNESS = 250;
  */
 export function getEnvelopeShape(loudnessValues: Uint8Array, maxPixelWidth: number): number[] {
   const pixelWidth = Math.min(loudnessValues.length, maxPixelWidth);
-  return Array.from({ length: pixelWidth }, (_, x) => {
-    const startIndex = Math.floor((x * loudnessValues.length) / pixelWidth);
-    const endIndex = Math.max(startIndex + 1, Math.floor(((x + 1) * loudnessValues.length) / pixelWidth));
+  return Array.from({ length: pixelWidth }, (_, xPx) => {
+    const startIndex = Math.floor((xPx * loudnessValues.length) / pixelWidth);
+    const endIndex = Math.max(startIndex + 1, Math.floor(((xPx + 1) * loudnessValues.length) / pixelWidth));
     let loudest = 0;
     for (let index = startIndex; index < endIndex; index++) loudest = Math.max(loudest, loudnessValues[index]!);
     return loudest / MAX_LOUDNESS;

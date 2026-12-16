@@ -89,18 +89,18 @@ function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
   const all = props.project.sessions;
   const sessions =
     scope === "session"
-      ? all.filter((s) => s.id === openId)
+      ? all.filter((session) => session.id === openId)
       : [...all].sort((a, b) => +(b.id === openId) - +(a.id === openId));
   // One index per session, built once per view (`indexSession`). The React Compiler keeps `combine` and the search
   // below as they are while their inputs stay the same, so marking another hit with the pointer searches nothing again.
   const indexes = useQueries({
-    queries: sessions.map((s) => getSessionViewQuery(platform, s.id)),
+    queries: sessions.map((session) => getSessionViewQuery(platform, session.id)),
     combine: (results) => results.map((result) => (result.data ? indexSession(result.data, words) : null)),
   });
   // Typing stays fluent in a long transcript: the list follows a moment later.
   const asked = useDeferredValue(query);
   const found = searchSessions(
-    sessions.map((s, i) => ({ id: s.id, index: indexes[i] ?? null })),
+    sessions.map((session, sessionIndex) => ({ id: session.id, index: indexes[sessionIndex] ?? null })),
     asked,
     LIMIT,
   );

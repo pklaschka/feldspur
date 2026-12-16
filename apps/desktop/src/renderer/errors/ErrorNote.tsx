@@ -58,9 +58,9 @@ function Parts(props: {
         message: "Im Einzelnen",
       })}
     >
-      {props.parts.map((part, i) => (
-        <li key={i} data-error-code={part.code}>
-          {part.title} {part.hint} {props.renderAction?.(part.code, i)}
+      {props.parts.map((part, partIndex) => (
+        <li key={partIndex} data-error-code={part.code}>
+          {part.title} {part.hint} {props.renderAction?.(part.code, partIndex)}
         </li>
       ))}
     </ul>

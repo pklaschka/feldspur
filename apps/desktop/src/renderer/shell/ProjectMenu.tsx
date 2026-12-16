@@ -28,7 +28,9 @@ export function ProjectMenu(props: { project: ProjectInfo }) {
   const { name } = props.project;
   useCommand(PROJECT_COMMANDS.openProject, open);
   useCommand(PROJECT_COMMANDS.newProject, create);
-  const others = recentProjects.filter((r) => r.path !== props.project.path && !r.missing).slice(0, MOST_RECENT);
+  const others = recentProjects
+    .filter((recentProject) => recentProject.path !== props.project.path && !recentProject.missing)
+    .slice(0, MOST_RECENT);
   return (
     <div className={styles.projectMenu}>
       <Caption className={styles.caption}>

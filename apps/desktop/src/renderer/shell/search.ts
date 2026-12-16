@@ -246,13 +246,14 @@ export function highlight(text: string, query: string): { text: string; hit: boo
   if (folded.length !== text.length) return [{ text, hit: false }];
   const marked = Array.from({ length: text.length }, () => false);
   for (const term of terms) {
-    for (let i = folded.indexOf(term); i >= 0; i = folded.indexOf(term, i + 1)) marked.fill(true, i, i + term.length);
+    for (let hitIndex = folded.indexOf(term); hitIndex >= 0; hitIndex = folded.indexOf(term, hitIndex + 1))
+      marked.fill(true, hitIndex, hitIndex + term.length);
   }
   const parts: { text: string; hit: boolean }[] = [];
-  for (let i = 0; i < text.length; i++) {
+  for (let charIndex = 0; charIndex < text.length; charIndex++) {
     const last = parts.at(-1);
-    if (last && last.hit === marked[i]) last.text += text[i];
-    else parts.push({ text: text[i]!, hit: marked[i]! });
+    if (last && last.hit === marked[charIndex]) last.text += text[charIndex];
+    else parts.push({ text: text[charIndex]!, hit: marked[charIndex]! });
   }
   return parts;
 }

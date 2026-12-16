@@ -34,9 +34,9 @@ export const getPlainTimeStringLength = (options: PlainTimeStringOptions = {}) =
 function fitPart(part: string, from: number, caret: number): { digits: string; mark: number; to: number } {
   let digits = "";
   let caretInDigits = -1;
-  for (let i = 0; i < part.length; i++) {
-    if (from + i === caret) caretInDigits = digits.length;
-    if (/\d/.test(part[i]!)) digits += part[i];
+  for (let charIndex = 0; charIndex < part.length; charIndex++) {
+    if (from + charIndex === caret) caretInDigits = digits.length;
+    if (/\d/.test(part[charIndex]!)) digits += part[charIndex];
   }
   if (from + part.length === caret) caretInDigits = digits.length;
   // Too long: the digit behind the caret is dropped (overwrite), otherwise the last one.
@@ -60,12 +60,12 @@ function fitPart(part: string, from: number, caret: number): { digits: string; m
 function maskInside(input: string, caret: number, parts: number): { value: string; caret: number } {
   const pieces: { text: string; from: number }[] = [];
   let from = 0;
-  for (let i = 0; i <= input.length; i++) {
-    if (i < input.length && !SEPARATOR.test(input[i]!)) continue;
+  for (let charIndex = 0; charIndex <= input.length; charIndex++) {
+    if (charIndex < input.length && !SEPARATOR.test(input[charIndex]!)) continue;
     // More separators than parts: the rest belongs to the last part.
-    if (pieces.length === parts - 1 && i < input.length) continue;
-    pieces.push({ text: input.slice(from, i), from });
-    from = i + 1;
+    if (pieces.length === parts - 1 && charIndex < input.length) continue;
+    pieces.push({ text: input.slice(from, charIndex), from });
+    from = charIndex + 1;
   }
   const fitted = pieces.map((piece) => fitPart(piece.text, piece.from, caret));
   let at = 0;

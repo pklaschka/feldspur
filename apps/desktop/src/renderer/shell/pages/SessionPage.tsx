@@ -20,7 +20,7 @@ export function SessionPage() {
   const { project } = useProject();
   // Selection, open interactions and playback position belong to the session: clear them on switching and leaving.
   useEffect(() => resetRoomStores, [sessionId]);
-  const session = project?.sessions.find((s) => s.id === sessionId);
+  const session = project?.sessions.find((candidate) => candidate.id === sessionId);
   const notFound = t({
     comment: "Heading when the address names a session that does not exist",
     message: "Nicht gefunden",

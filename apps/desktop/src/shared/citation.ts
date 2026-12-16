@@ -104,7 +104,7 @@ export function getCitationParts(format: CitationFormat, citation: CitationInput
 /** The same citation as plain text: for copying and for the software line (`methods-table.ts`). */
 export function formatCitation(format: CitationFormat, citation: CitationInput): string {
   return getCitationParts(format, citation)
-    .map((p) => p.text)
+    .map((citationPart) => citationPart.text)
     .join("");
 }
 

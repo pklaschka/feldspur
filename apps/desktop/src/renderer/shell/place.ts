@@ -32,7 +32,7 @@ export function placeOf(pathname: string, project: ProjectInfo): Place | null {
   }
   const [section, sessionId, room] = segments;
   if (section !== "session" || !sessionId || !room) return null;
-  if (!project.sessions.some((s) => s.id === sessionId) || !findRoom(room)) return null;
+  if (!project.sessions.some((session) => session.id === sessionId) || !findRoom(room)) return null;
   return { to: "/session/$sessionId/$room", params: { sessionId, room } };
 }
 

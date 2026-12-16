@@ -12,7 +12,12 @@ import type { OverviewSession } from "../../shared/api.ts";
 
 /** What the field calendar needs of each session, also for the graphic. */
 export function getCalendarDays(sessions: readonly OverviewSession[]): CalendarDay[] {
-  return sessions.map((s) => ({ date: s.date, title: s.title, place: s.place, marks: s.marks }));
+  return sessions.map((session) => ({
+    date: session.date,
+    title: session.title,
+    place: session.place,
+    marks: session.marks,
+  }));
 }
 
 /**

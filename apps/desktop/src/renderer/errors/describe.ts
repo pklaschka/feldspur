@@ -46,13 +46,17 @@ const WITH_DETAILS: ReadonlySet<ErrorKind> = new Set(["bug", "outside"]);
 export function getShownError(error: unknown, i18n: I18n): ShownError {
   const feldspurError = toFeldspurError(error, "renderer");
   const withDetails =
-    WITH_DETAILS.has(feldspurError.kind) || feldspurError.errors.some((x) => WITH_DETAILS.has(x.kind));
+    WITH_DETAILS.has(feldspurError.kind) ||
+    feldspurError.errors.some((collectedError) => WITH_DETAILS.has(collectedError.kind));
   return {
     ...getErrorTexts(feldspurError, i18n),
     kind: feldspurError.kind,
     code: feldspurError.code,
     details: withDetails ? formatDetails(feldspurError) : null,
-    parts: feldspurError.errors.map((x) => ({ ...getErrorTexts(x, i18n), code: x.code })),
+    parts: feldspurError.errors.map((collectedError) => ({
+      ...getErrorTexts(collectedError, i18n),
+      code: collectedError.code,
+    })),
   };
 }
 
@@ -77,10 +81,10 @@ function formatDetails(error: FeldspurError, withStack = true): string {
     );
   if (withStack && error.stack) lines.push("", error.stack);
   // Individual errors all arise at the same place; their stack only says something for unexpected ones.
-  for (const [i, part] of error.errors.entries()) {
+  for (const [partIndex, part] of error.errors.entries()) {
     lines.push(
       "",
-      `--- Einzelfehler ${i + 1} von ${error.errors.length} ---`,
+      `--- Einzelfehler ${partIndex + 1} von ${error.errors.length} ---`,
       formatDetails(part, part.kind === "bug"),
     );
   }
@@ -93,9 +97,10 @@ function formatDetails(error: FeldspurError, withStack = true): string {
  */
 function formatCauseLines(cause: CauseInfo, indent: string, label = "cause"): string[] {
   const lines = [`${indent}${label}: ${formatCauseLine(cause)}`];
-  if (cause.stack) lines.push(...getStackBelowMessage(cause.stack).map((l) => `${indent}  ${l.trim()}`));
-  for (const [i, x] of (cause.errors ?? []).entries())
-    lines.push(...formatCauseLines(x, `${indent}  `, `errors[${i}]`));
+  if (cause.stack)
+    lines.push(...getStackBelowMessage(cause.stack).map((stackLine) => `${indent}  ${stackLine.trim()}`));
+  for (const [errorIndex, collectedError] of (cause.errors ?? []).entries())
+    lines.push(...formatCauseLines(collectedError, `${indent}  `, `errors[${errorIndex}]`));
   if (cause.cause) lines.push(...formatCauseLines(cause.cause, indent));
   return lines;
 }
@@ -106,5 +111,5 @@ function dropIfSame(value: string | undefined, other: string | undefined): strin
 
 /** Only the lines with `at …`: the first line of a stack repeats name and message. */
 function getStackBelowMessage(stack: string): string[] {
-  return stack.split("\n").filter((l) => /^\s+at /.test(l));
+  return stack.split("\n").filter((stackLine) => /^\s+at /.test(stackLine));
 }

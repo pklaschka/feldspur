@@ -22,7 +22,7 @@ export function attachHandler(command: Command, handler: Handler): () => void {
   handlers.set(command.id, [...(handlers.get(command.id) ?? []), handler]);
   notifyListeners();
   return () => {
-    const rest = (handlers.get(command.id) ?? []).filter((h) => h !== handler);
+    const rest = (handlers.get(command.id) ?? []).filter((attachedHandler) => attachedHandler !== handler);
     if (rest.length) handlers.set(command.id, rest);
     else handlers.delete(command.id);
     notifyListeners();

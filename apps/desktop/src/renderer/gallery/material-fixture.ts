@@ -117,8 +117,13 @@ export const SOURCES: SourceView[] = [
     getSessionPlainDateTimeMs(10, 8, 10),
     getSessionPlainDateTimeMs(10, 21, 12),
   ),
-  ...[1, 2, 3, 4, 5].map((n) =>
-    createPhoto(n, getSessionPlainDateTimeMs(10, 12 + n, 7 * n), PHONE, `PXL_20260914_1012${10 + n}.jpg`),
+  ...[1, 2, 3, 4, 5].map((photoNumber) =>
+    createPhoto(
+      photoNumber,
+      getSessionPlainDateTimeMs(10, 12 + photoNumber, 7 * photoNumber),
+      PHONE,
+      `PXL_20260914_1012${10 + photoNumber}.jpg`,
+    ),
   ),
   createPhoto(9, getSessionPlainDateTimeMs(10, 19, 44), CAMERA, "IMG_0229.jpg"),
   createRecording(
@@ -139,8 +144,13 @@ export const SOURCES: SourceView[] = [
     getSessionPlainDateTimeMs(10, 33, 12),
     getSessionPlainDateTimeMs(10, 52, 16),
   ),
-  ...[10, 11, 12, 13, 15, 16, 17].map((n) =>
-    createPhoto(n, getSessionPlainDateTimeMs(10, 30 + n, 3 * n), CAMERA, `IMG_02${20 + n}.jpg`),
+  ...[10, 11, 12, 13, 15, 16, 17].map((photoNumber) =>
+    createPhoto(
+      photoNumber,
+      getSessionPlainDateTimeMs(10, 30 + photoNumber, 3 * photoNumber),
+      CAMERA,
+      `IMG_02${20 + photoNumber}.jpg`,
+    ),
   ),
   createRecording(
     {

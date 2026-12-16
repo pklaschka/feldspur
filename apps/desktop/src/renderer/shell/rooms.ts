@@ -83,7 +83,7 @@ export const FIRST_ROOM: RoomId = ROOMS[0].id;
 
 /** The room for an id from the address; unknown ids give `undefined`. */
 export function findRoom(id: string): RoomEntry | undefined {
-  return ROOMS.find((r) => r.id === id);
+  return ROOMS.find((room) => room.id === id);
 }
 
 /** The name of a room on its tab, such as “Zeitachse”, untranslated; `undefined` for an id that names no room. */
@@ -93,6 +93,6 @@ export function findRoomLabel(roomId: string): MessageDescriptor | undefined {
 
 /** The room that follows `id` in the order of work; `undefined` after the last one and for unknown ids. */
 export function findRoomAfter(id: string): RoomEntry | undefined {
-  const index = ROOMS.findIndex((r) => r.id === id);
+  const index = ROOMS.findIndex((room) => room.id === id);
   return index < 0 ? undefined : ROOMS[index + 1];
 }
