@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi, type MockIns
 import { getBackups } from "@feldspur/core";
 import { restoreFromWire } from "@feldspur/core/errors";
 import type { BrowserWindow } from "electron";
-import { IPC, type Collecting, type IpcReply } from "../src/shared/api.ts";
+import { IPC, type Collecting, type FileCheckRun, type IpcReply } from "../src/shared/api.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 
 /**
@@ -45,19 +45,22 @@ vi.mock("electron", () => ({
  * the project while the main process is in the middle of collecting. Without a held reading, the real one runs.
  */
 const heldReading = vi.hoisted(() => ({ isHeld: false, wasCancelled: false }));
+/** Reading that waits until its signal is cancelled, then notes that and fails with the signal's reason. */
+const holdUntilCancelled = (signal: AbortSignal | undefined) =>
+  new Promise<never>((_resolve, reject) =>
+    signal?.addEventListener("abort", () => {
+      heldReading.wasCancelled = true;
+      reject(signal.reason);
+    }),
+  );
 vi.mock("@feldspur/media", async (importOriginal) => {
   const media = await importOriginal<typeof import("@feldspur/media")>();
   return {
     ...media,
-    scanPaths: (paths: string[], options: { signal?: AbortSignal }) => {
-      if (!heldReading.isHeld) return media.scanPaths(paths, options);
-      return new Promise((_resolve, reject) =>
-        options.signal?.addEventListener("abort", () => {
-          heldReading.wasCancelled = true;
-          reject(options.signal!.reason);
-        }),
-      );
-    },
+    scanPaths: (paths: string[], options: { signal?: AbortSignal }) =>
+      heldReading.isHeld ? holdUntilCancelled(options.signal) : media.scanPaths(paths, options),
+    checkSources: (...args: Parameters<typeof media.checkSources>) =>
+      heldReading.isHeld ? holdUntilCancelled(args[1]?.signal) : media.checkSources(...args),
   };
 });
 const { registerIpc } = await import("../src/main/ipc/index.ts");
@@ -221,5 +224,37 @@ describe("project switch while collecting", () => {
     // When: that run is cancelled, then it ends as cancelled in its own project
     await call(IPC.cancelImport, sessionInNewProject);
     await expect(collectingAgain).resolves.toMatchObject({ cancelled: expect.anything() });
+  });
+});
+
+describe("project switch while the originals of the project are checked", () => {
+  /** Every state of the run on originals the window was told, in order. */
+  let toldFileCheckRuns: (FileCheckRun | null)[];
+  beforeEach(() => {
+    toldFileCheckRuns = [];
+    const sendToWindow = (channel: string, fileCheckRun: FileCheckRun | null) => {
+      if (channel === IPC.fileCheckRun) toldFileCheckRuns.push(fileCheckRun);
+    };
+    setWindow({ webContents: fakeWebContents(sendToWindow), setTitle: () => {} } as unknown as BrowserWindow);
+    heldReading.isHeld = true;
+    heldReading.wasCancelled = false;
+  });
+  afterEach(() => (heldReading.isHeld = false));
+
+  it("cancels the reading, ends the run and names the switch, so the new project can check at once", async () => {
+    // Given: the check of the first project's originals has started
+    const pending = call(IPC.checkProjectOriginals);
+    await vi.waitFor(async () => expect(await call(IPC.getFileCheckRun)).toMatchObject({ task: "checking" }));
+    // When: meanwhile another project is opened
+    openStore(join(dir, `Drittes-${callCount}.feldspur`), { create: true });
+    // Then: the reading is cancelled and the call names the switch
+    await expect(pending).rejects.toThrow(SWITCHED);
+    expect(heldReading.wasCancelled).toBe(true);
+    // And: the main process says the run is over, to the window and on request
+    expect(toldFileCheckRuns.at(-1)).toBeNull();
+    expect(await call(IPC.getFileCheckRun)).toBeNull();
+    // And: the new project can start its own check right away
+    heldReading.isHeld = false;
+    await expect(call(IPC.checkProjectOriginals)).resolves.toBeDefined();
   });
 });
