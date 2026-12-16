@@ -59,10 +59,10 @@ describe("rules for keys", () => {
 
   it("finds overlaps between a room and the whole app, not between two rooms", () => {
     const app = defineCommands("app", { search: { label: msg`Suchen`, keys: ["Mod+K"] } });
-    const a = defineCommands("rooms/a", { paste: { label: msg`Kleben`, keys: ["Mod+K"] } });
-    const b = defineCommands("rooms/b", { cut: { label: msg`Kappen`, keys: ["Mod+K"] } });
-    expect(findConflicts([...Object.values(a), ...Object.values(b)])).toEqual([]);
-    expect(findConflicts([...Object.values(app), ...Object.values(a)])).toEqual([
+    const commandsA = defineCommands("rooms/a", { paste: { label: msg`Kleben`, keys: ["Mod+K"] } });
+    const commandsB = defineCommands("rooms/b", { cut: { label: msg`Kappen`, keys: ["Mod+K"] } });
+    expect(findConflicts([...Object.values(commandsA), ...Object.values(commandsB)])).toEqual([]);
+    expect(findConflicts([...Object.values(app), ...Object.values(commandsA)])).toEqual([
       { key: "Mod+K", ids: ["app.search", "rooms/a.paste"] },
     ]);
   });

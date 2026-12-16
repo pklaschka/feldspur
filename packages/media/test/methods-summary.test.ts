@@ -36,9 +36,9 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const findSource = (n: string) => store.listSources(sessionId).find((s) => s.fileName === n)!;
+  const findSource = (fileName: string) => store.listSources(sessionId).find((source) => source.fileName === fileName)!;
   const getSummary = (settings = SETTINGS) => getMethodsSummary(store, sessionId, settings);
-  const getRows = (kind: string) => getSummary().material.filter((r) => r.kind === kind);
+  const getRows = (kind: string) => getSummary().material.filter((row) => row.kind === kind);
 
   // Given: an aligned market day with recorder, camera, two photos, a diary page with one entry
   // and a typed entry without scan
@@ -54,7 +54,8 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     applyImport(store, sessionId, await scanPaths([raw]));
     store.setReferenceDevice(findSource("ZOOM0001.m4a").deviceId!);
     await analyzeSession(store, sessionId);
-    for (const a of store.listAnchors(sessionId).filter((x) => x.proposed)) store.confirmAnchor(a.id);
+    for (const anchor of store.listAnchors(sessionId).filter((proposedAnchor) => proposedAnchor.proposed))
+      store.confirmAnchor(anchor.id);
     store.addDiaryEntry({
       sessionId,
       regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, width: 1, height: 0.5 }],
@@ -77,24 +78,24 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
 
   it("counts as clock without alignment only devices with their own clock, not the diary", () => {
     // Given: recorder (reference) and camera (anchor) are aligned, the photos and the diary are open
-    const withoutClock = store.listSources(sessionId).filter((s) => s.kind === "diary");
+    const withoutClock = store.listSources(sessionId).filter((source) => source.kind === "diary");
     expect(withoutClock.length).toBeGreaterThan(0);
     // Then: only the photo device counts, as on the “Abgleichen” (align) tab
     expect(getSummary().unsynced).toBe(1);
   });
 
   it("counts every file exactly once, per kind and device", () => {
-    const files = getSummary().material.reduce((n, r) => n + r.files, 0);
+    const files = getSummary().material.reduce((fileSum, row) => fileSum + row.files, 0);
     expect(files).toBe(store.listSources(sessionId).length);
-    expect(getRows("photo").reduce((n, r) => n + r.files, 0)).toBe(2);
+    expect(getRows("photo").reduce((fileSum, row) => fileSum + row.files, 0)).toBe(2);
   });
 
   it("sums up the duration only for audio and video", () => {
-    const audio = store.listSources(sessionId).filter((s) => s.kind === "audio");
-    expect(getRows("audio").reduce((n, r) => n + r.durationMs, 0)).toBe(
-      audio.reduce((n, s) => n + (s.durationMs ?? 0), 0),
+    const audio = store.listSources(sessionId).filter((source) => source.kind === "audio");
+    expect(getRows("audio").reduce((durationSum, row) => durationSum + row.durationMs, 0)).toBe(
+      audio.reduce((durationSum, source) => durationSum + (source.durationMs ?? 0), 0),
     );
-    expect(getRows("photo").every((r) => r.durationMs === 0)).toBe(true);
+    expect(getRows("photo").every((row) => row.durationMs === 0)).toBe(true);
   });
 
   it("lists the diary in one row without device and also counts entries without scan", () => {
@@ -103,17 +104,19 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
 
   it("names per row what the positions are based on", () => {
     // Photos with time of day in the file name; the diary page lies at the noted time
-    expect(getRows("photo").map((r) => r.basis)).toEqual([{ filename: 2 }]);
+    expect(getRows("photo").map((row) => row.basis)).toEqual([{ filename: 2 }]);
     expect(getRows("diary")[0]!.basis).toEqual({ diary: 1 });
   });
 
   it("names the correction of the device clock where one was applied", () => {
     // The camera is aligned via an anchor to the recorder (reference clock): its clock is corrected
     const { resolvedTimeline } = createSessionTranscript(store, sessionId);
-    const applied = new Set([...resolvedTimeline.placements.values()].map((p) => p.deviceCorrectionMs).filter(Boolean));
+    const applied = new Set(
+      [...resolvedTimeline.placements.values()].map((placement) => placement.deviceCorrectionMs).filter(Boolean),
+    );
     expect(applied.size).toBeGreaterThan(0);
-    expect(new Set(getSummary().material.flatMap((r) => r.correctionsMs))).toEqual(applied);
-    expect(getRows("audio").flatMap((r) => r.correctionsMs)).toEqual([]);
+    expect(new Set(getSummary().material.flatMap((row) => row.correctionsMs))).toEqual(applied);
+    expect(getRows("audio").flatMap((row) => row.correctionsMs)).toEqual([]);
   });
 
   it("describes the export like the session transcript: lines, length and montage ID", () => {
@@ -129,7 +132,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
 
   it("lists a diary page whose entries are all context as context without time of day", () => {
     // When: the entry on the page becomes context, then the page no longer counts as “noted time”
-    const entry = store.listDiaryEntries(sessionId).find((e) => e.regions.length)!;
+    const entry = store.listDiaryEntries(sessionId).find((diaryEntry) => diaryEntry.regions.length)!;
     store.history.record("Kontext", () => store.updateDiaryEntry(entry.id, { role: "context" }));
     expect(getRows("diary")[0]!.basis).toEqual({ context: 1 });
     // When: undone, then everything is as before
@@ -198,7 +201,7 @@ describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () =
     ${"camera clock reset"} | ${"2026-09-14"} | ${1} | ${1}
     ${"date mistyped"}      | ${"2026-10-01"} | ${2} | ${0}
   `("$scenario: $far far away, marks in the field calendar: $marks", async ({ date, far, marks }) => {
-    const sessionId = store.addSession({ title: `Weit weg ${date}`, date: date }).id;
+    const sessionId = store.addSession({ title: `Weit weg ${date}`, date }).id;
     applyImport(store, sessionId, await scanPaths([dir]));
     const summary = getMethodsSummary(store, sessionId, SETTINGS);
     // Then: the row counts what lies far away
@@ -206,10 +209,12 @@ describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () =
     // And: the field calendar shows only what belongs to the day, so the axis stays readable
     expect(summary.marks).toHaveLength(marks);
     expect(
-      summary.marks.every((m) => isNearDay(date, m.fromPlainDateTimeMs) && isNearDay(date, m.toPlainDateTimeMs)),
+      summary.marks.every(
+        (mark) => isNearDay(date, mark.fromPlainDateTimeMs) && isNearDay(date, mark.toPlainDateTimeMs),
+      ),
     ).toBe(true);
     // And: the key figures name no length with five-digit hours
-    const scope = getOutputTable([summary]).rows.find((r) => r[1] === "Montagevideo")![3];
+    const scope = getOutputTable([summary]).rows.find((row) => row[1] === "Montagevideo")![3];
     expect(scope).toBe(`Länge unklar, ${far === 1 ? "1 Quelle" : `${far} Quellen`} weit weg vom Datum, Echtzeit`);
   });
 });

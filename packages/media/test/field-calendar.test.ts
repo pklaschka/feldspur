@@ -74,7 +74,9 @@ describe("Field calendar", () => {
     const svg = createFieldCalendarSvg([createDay("2026-09-19", "Lang ".repeat(30), "10:00", "11:00")]);
     expect(svg).toMatch(/Lang Lang[^<]*…</);
     const width = Number(/width="(\d+)"/.exec(svg)![1]);
-    const hours = [...svg.matchAll(/<text x="([\d.]+)" y="\d+" text-anchor="middle"/g)].map((m) => Number(m[1]));
+    const hours = [...svg.matchAll(/<text x="([\d.]+)" y="\d+" text-anchor="middle"/g)].map((match) =>
+      Number(match[1]),
+    );
     const lastHour = Math.max(...hours);
     expect(width - lastHour).toBeGreaterThanOrEqual(20);
   });

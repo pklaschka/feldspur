@@ -63,13 +63,13 @@ export async function probeMedia(path: string, options: { signal?: AbortSignal }
   for (const stream of probed.streams ?? [])
     for (const [key, value] of Object.entries(stream.tags ?? {})) tags[key.toLowerCase()] ??= value;
   for (const [key, value] of Object.entries(probed.format?.tags ?? {})) tags[key.toLowerCase()] = value;
-  const video = probed.streams?.find((s) => s.codec_type === "video");
+  const video = probed.streams?.find((stream) => stream.codec_type === "video");
   const durationSeconds = Number(probed.format?.duration);
   const frameRate = parseFrameRate(video?.r_frame_rate);
   return {
     durationMs: Number.isFinite(durationSeconds) ? Math.round(durationSeconds * 1000) : null,
     hasVideo: !!video,
-    hasAudio: !!probed.streams?.some((s) => s.codec_type === "audio"),
+    hasAudio: !!probed.streams?.some((stream) => stream.codec_type === "audio"),
     tags,
     formatName: probed.format?.format_name ?? "",
     ...(video?.width ? { width: video.width } : {}),

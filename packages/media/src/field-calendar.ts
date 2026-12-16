@@ -204,7 +204,7 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
   // The left column grows with the longest title (roughly 7 px per character), so nothing reaches into the tracks;
   // only very long titles are shortened. The axis always keeps the same width.
   const MAX_CHARS = 56;
-  const longest = Math.max(0, ...days.map((d) => Math.max(d.title.length, d.place.length + 13)));
+  const longest = Math.max(0, ...days.map((day) => Math.max(day.title.length, day.place.length + 13)));
   const LEFT = Math.round(Math.min(Math.max(240, 32 + longest * 7), 32 + MAX_CHARS * 7));
   const WIDTH = LEFT + 720;
   // Space on the right for half the label of the last hour.
@@ -233,9 +233,9 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
       `<text x="${toX(tickFromDayStartMs).toFixed(1)}" y="${TOP - 14}" text-anchor="middle" fill="#5b5d53">${formatHourLabel(tickFromDayStartMs)}:00</text>`,
     );
   }
-  days.forEach((day, i) => {
-    const rowTop = TOP + i * ROW;
-    if (i > 0)
+  days.forEach((day, index) => {
+    const rowTop = TOP + index * ROW;
+    if (index > 0)
       out.push(`<line x1="16" y1="${rowTop}" x2="${WIDTH - RIGHT}" y2="${rowTop}" stroke="#e6e8df" stroke-width="1"/>`);
     // Title at the top, date and place below (as in the app); both shortened so nothing reaches into the tracks.
     out.push(
@@ -258,16 +258,16 @@ export function createFieldCalendarSvg(days: CalendarDay[]): string {
   });
   let legendX = LEFT;
   const legendY = TOP + days.length * ROW + 20;
-  for (const k of CALENDAR_KINDS) {
+  for (const kind of CALENDAR_KINDS) {
     out.push(
-      k === "photo"
+      kind === "photo"
         ? formatDiamondSvg(legendX + 6, legendY - 4)
-        : k === "diary"
-          ? `<rect x="${legendX + 5}" y="${legendY - 10}" width="2" height="11" fill="${KIND_FILL[k]}"/>`
-          : `<rect x="${legendX}" y="${legendY - 7}" width="14" height="6" rx="1" fill="${KIND_FILL[k]}"/>`,
-      `<text x="${legendX + 19}" y="${legendY}" fill="#26241f">${CALENDAR_LABEL[k]}</text>`,
+        : kind === "diary"
+          ? `<rect x="${legendX + 5}" y="${legendY - 10}" width="2" height="11" fill="${KIND_FILL[kind]}"/>`
+          : `<rect x="${legendX}" y="${legendY - 7}" width="14" height="6" rx="1" fill="${KIND_FILL[kind]}"/>`,
+      `<text x="${legendX + 19}" y="${legendY}" fill="#26241f">${CALENDAR_LABEL[kind]}</text>`,
     );
-    legendX += 17 + CALENDAR_LABEL[k].length * 7 + 22;
+    legendX += 17 + CALENDAR_LABEL[kind].length * 7 + 22;
   }
   out.push("</svg>");
   return out.join("\n") + "\n";

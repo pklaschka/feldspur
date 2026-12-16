@@ -16,21 +16,21 @@ import {
   formatSoftwareLine,
 } from "../src/shared/methods-table.ts";
 
-const createRow = (r: Partial<MethodsMaterialRow>): MethodsMaterialRow => ({
+const createRow = (patch: Partial<MethodsMaterialRow>): MethodsMaterialRow => ({
   kind: "video",
   device: "Kamera",
   files: 1,
   durationMs: 0,
   basis: {},
   correctionsMs: [],
-  ...r,
+  ...patch,
 });
 
-/** Made-up session; `n` distinguishes day, title and montage ID. */
-const createSession = (n: number, patch: Partial<MethodsSessionSummary> = {}): MethodsSessionSummary => ({
-  sessionId: `s${n}`,
-  title: `Testmarkt ${n}`,
-  date: `2026-09-1${3 + n}`,
+/** Made-up session; `dayNumber` distinguishes day, title and montage ID. */
+const createSession = (dayNumber: number, patch: Partial<MethodsSessionSummary> = {}): MethodsSessionSummary => ({
+  sessionId: `s${dayNumber}`,
+  title: `Testmarkt ${dayNumber}`,
+  date: `2026-09-1${3 + dayNumber}`,
   sources: 19,
   unsynced: 0,
   material: [
@@ -40,13 +40,13 @@ const createSession = (n: number, patch: Partial<MethodsSessionSummary> = {}): M
     createRow({ kind: "diary", device: "", files: 2, entries: 7, basis: { diary: 2 } }),
   ],
   output: {
-    base: `Feldtag_2026-09-1${3 + n}_Testmarkt_${n}`,
-    lines: 100 * n,
+    base: `Feldtag_2026-09-1${3 + dayNumber}_Testmarkt_${dayNumber}`,
+    lines: 100 * dayNumber,
     context: 0,
     durationMs: 5_400_000,
     mode: "Echtzeit",
-    montageId: `FS-AAA${n}-BBB${n}-CCC${n}`,
-    montageVideoId: `FS-AAA${n}-BBB${n}`,
+    montageId: `FS-AAA${dayNumber}-BBB${dayNumber}-CCC${dayNumber}`,
+    montageVideoId: `FS-AAA${dayNumber}-BBB${dayNumber}`,
     farFromDate: 0,
     video: true,
   },
@@ -86,7 +86,7 @@ describe("Cell “Zeitbeleg” (time evidence)", () => {
 describe("input across several sessions", () => {
   it("combines the same kind and the same device into one row", () => {
     const sum = combineMaterial([createSession(1), createSession(2)]);
-    expect(sum.map((r) => [r.kind, r.device, r.files])).toEqual([
+    expect(sum.map((row) => [row.kind, row.device, row.files])).toEqual([
       ["video", "Kamera", 20],
       ["audio", "Rekorder", 4],
       ["photo", "Handy", 10],
@@ -98,7 +98,7 @@ describe("input across several sessions", () => {
 
   it("keeps different devices of the same kind apart", () => {
     const second = createSession(2, { material: [createRow({ device: "Handy", files: 3, basis: { filename: 3 } })] });
-    expect(combineMaterial([createSession(1), second]).map((r) => `${r.kind} ${r.device}`)).toEqual([
+    expect(combineMaterial([createSession(1), second]).map((row) => `${row.kind} ${row.device}`)).toEqual([
       "video Handy",
       "video Kamera",
       "audio Rekorder",
@@ -121,10 +121,10 @@ describe("input across several sessions", () => {
   });
 
   it("names only its day and the devices by name for a single session", () => {
-    const t = getMaterialTable([createSession(1)]);
-    expect(t.caption).toBe("Eingang: Aufzeichnungen aus einem Einsatz (14.09.2026)");
-    expect(t.head[1]).toBe("Gerät");
-    expect(t.rows.map((r) => r[1])).toEqual(["Kamera", "Rekorder", "Handy", "–"]);
+    const materialTable = getMaterialTable([createSession(1)]);
+    expect(materialTable.caption).toBe("Eingang: Aufzeichnungen aus einem Einsatz (14.09.2026)");
+    expect(materialTable.head[1]).toBe("Gerät");
+    expect(materialTable.rows.map((row) => row[1])).toEqual(["Kamera", "Rekorder", "Handy", "–"]);
   });
 
   it("combines differently named devices of the same kind across several days", () => {

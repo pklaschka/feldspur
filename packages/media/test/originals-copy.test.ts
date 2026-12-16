@@ -23,7 +23,7 @@ import { exportSession, getProjectFileName } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
-const computeSha256 = (b: string | Buffer) => createHash("sha256").update(b).digest("hex");
+const computeSha256 = (content: string | Buffer) => createHash("sha256").update(content).digest("hex");
 
 let dir: string;
 beforeAll(() => {
@@ -66,7 +66,7 @@ describe("Copy plan", () => {
       [createDevice("k1", "Kamera"), createDevice("k2", "kamera"), createDevice("t", "Ton: Zoom/H5")],
     );
     // Then: the two C0001.MP4 do not collide, and no path contains “:” or a second separator
-    expect(plan.map((c) => c.path)).toEqual([
+    expect(plan.map((copy) => copy.path)).toEqual([
       "Originale/Kamera/A1_C0001.MP4",
       "Originale/kamera_2/B1_C0001.MP4",
       "Originale/Ton_Zoom_H5/C1_notiz.jpg",
@@ -107,7 +107,7 @@ describe("Copying", () => {
     const out = join(dir, "kopie");
     const seen: [number, number][] = [];
     const result = await copyOriginals(out, planOriginals([plannedSource], [createDevice("k", "Kamera")]), {
-      onProgress: (d, t) => seen.push([d, t]),
+      onProgress: (bytesDone, bytesTotal) => seen.push([bytesDone, bytesTotal]),
     });
     expect(result).toEqual({ files: ["Originale/Kamera/V1_clip.mp4"], kept: [], missing: [] });
     expect(readFileSync(join(out, "Originale", "Kamera", "V1_clip.mp4"), "utf8")).toBe("x".repeat(3000));
@@ -146,7 +146,7 @@ describe("Copying", () => {
     rmSync(plannedSource.originalPath);
     const result = await copyOriginals(join(dir, "fehlt"), planOriginals([plannedSource], []));
     expect(result.files).toEqual([]);
-    expect(result.missing.map((m) => m.label)).toEqual(["V4"]);
+    expect(result.missing.map((source) => source.label)).toEqual(["V4"]);
   });
 });
 
@@ -243,18 +243,18 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       manifest: true,
     });
     // Then: the copies are at the front of the file list and lie in the folder
-    const copies = result.files.filter((f) => f.startsWith("Originale/"));
+    const copies = result.files.filter((file) => file.startsWith("Originale/"));
     expect(copies).toHaveLength(2);
     expect(result.files.slice(0, 2)).toEqual(copies);
     for (const source of store.listSources(sessionId))
-      expect(copies.some((c) => c.endsWith(`/${source.label}_${source.fileName}`))).toBe(true);
+      expect(copies.some((copy) => copy.endsWith(`/${source.label}_${source.fileName}`))).toBe(true);
     // And: the LIESMICH sums them up in one entry
     const readme = readFileSync(join(out, README_NAME), "utf8");
     expect(readme).toContain("<dt>Originale/</dt>");
     expect(readme).not.toContain(`<dt>${copies[0]}</dt>`);
     // And: the metadata lists every copy as a file in the dataset
     const crate = JSON.parse(readFileSync(join(out, RO_CRATE_NAME), "utf8")) as { "@graph": { "@id": string }[] };
-    const ids = crate["@graph"].map((e) => e["@id"]);
+    const ids = crate["@graph"].map((node) => node["@id"]);
     expect(ids).toContain("Originale/");
     for (const content of copies) expect(ids).toContain(content);
     // And: the project file lies next to them as a copy, can be opened and names the LIESMICH
@@ -264,7 +264,7 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
     // A copy of it is opened: opening writes into the file, the check below should see it unchanged.
     copyFileSync(join(out, project), join(dir, "geoeffnet.feldspur"));
     const openedProjectCopy = ProjectStore.open(join(dir, "geoeffnet.feldspur"));
-    expect(openedProjectCopy.listSessions().map((x) => x.title)).toEqual(["Testmarkt"]);
+    expect(openedProjectCopy.listSessions().map((session) => session.title)).toEqual(["Testmarkt"]);
     openedProjectCopy.close();
     expect(readme).toContain(`<dt>${project}</dt><dd>Projektdatei:`);
     // And: the checksum list covers it, “Ordner prüfen” (check folder) finds everything unchanged
@@ -285,21 +285,23 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       onFiles: (list) => (last = list),
     });
     // Then: the last list covers exactly the result, the copies summed up under “Originale/”
-    const expanded = last.flatMap((f) =>
-      f.name === "Originale/" ? result.files.filter((x) => x.startsWith("Originale/")) : [f.name],
+    const expanded = last.flatMap((file) =>
+      file.name === "Originale/"
+        ? result.files.filter((copiedFile) => copiedFile.startsWith("Originale/"))
+        : [file.name],
     );
     expect(expanded).toEqual(result.files);
-    expect(last.map((f) => f.name)).toEqual(expect.arrayContaining(["Originale/", getProjectFileName(store)]));
-    expect(last.some((f) => f.name.endsWith(".fcpxml"))).toBe(true);
+    expect(last.map((file) => file.name)).toEqual(expect.arrayContaining(["Originale/", getProjectFileName(store)]));
+    expect(last.some((file) => file.name.endsWith(".fcpxml"))).toBe(true);
     // And: everything is done (freshly copied, not taken over)
-    expect(last.every((f) => f.state === "done")).toBe(true);
+    expect(last.every((file) => file.state === "done")).toBe(true);
   });
 
   it("removes the copies when exported again without originals", async () => {
     const out = join(dir, "umschalten");
     const first = await exportSession(store, sessionId, out, { video: false, originals: true });
     const second = await exportSession(store, sessionId, out, { video: false, previousFiles: first.files });
-    expect(second.files.some((f) => f.startsWith("Originale/"))).toBe(false);
+    expect(second.files.some((file) => file.startsWith("Originale/"))).toBe(false);
     expect(existsSync(join(out, "Originale"))).toBe(false);
     expect(existsSync(join(out, getProjectFileName(store)))).toBe(false);
   });
@@ -317,7 +319,7 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       previousFiles: first.files,
     });
     // Then: the originals lie in the folder, the project file no longer does
-    expect(second.files.filter((f) => f.startsWith("Originale/"))).toHaveLength(2);
+    expect(second.files.filter((file) => file.startsWith("Originale/"))).toHaveLength(2);
     expect(second.files).not.toContain(getProjectFileName(store));
     expect(existsSync(join(out, getProjectFileName(store)))).toBe(false);
   });
@@ -326,9 +328,9 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
     // Given: exported with originals, afterwards the copies in the folder are the sources' originals
     const out = join(dir, "verknuepft");
     const first = await exportSession(store, sessionId, out, { video: false, originals: true });
-    const copies = first.files.filter((f) => f.startsWith("Originale/"));
+    const copies = first.files.filter((file) => file.startsWith("Originale/"));
     for (const source of store.listSources(sessionId)) {
-      const copiedPath = copies.find((f) => f.endsWith(`/${source.label}_${source.fileName}`))!;
+      const copiedPath = copies.find((copy) => copy.endsWith(`/${source.label}_${source.fileName}`))!;
       store.updateSource(source.id, { originalPath: join(out, ...copiedPath.split("/")) });
     }
     // When: exported again without originals

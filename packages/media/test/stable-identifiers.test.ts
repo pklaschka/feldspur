@@ -50,7 +50,13 @@ describe("identifiers that leave the app", () => {
       offsetBasis: "reference",
     });
     store.addDevice({ id: "diary", sessionId: SESSION_ID, label: "Tagebuch", personId: "person-1" });
-    const addTestSource = (id: string, kind: "audio" | "diary", deviceId: string, fileName: string, n: number) =>
+    const addTestSource = (
+      id: string,
+      kind: "audio" | "diary",
+      deviceId: string,
+      fileName: string,
+      seedNumber: number,
+    ) =>
       store.addSource({
         id,
         sessionId: SESSION_ID,
@@ -59,7 +65,7 @@ describe("identifiers that leave the app", () => {
         originalPath: `/raw/${fileName}`,
         fileName,
         sizeBytes: 1,
-        sha256: String(n).repeat(64),
+        sha256: String(seedNumber).repeat(64),
         durationMs: kind === "audio" ? 10 * 60_000 : null,
         importedAt: IMPORTED_AT,
       });

@@ -20,7 +20,9 @@ const getSizeEstimateFilePath = () => join(app.getPath("userData"), "groessensch
 function readRatios(): number[] {
   try {
     const data = JSON.parse(readFileSync(getSizeEstimateFilePath(), "utf8")) as { ratios?: unknown };
-    return Array.isArray(data.ratios) ? data.ratios.filter((r): r is number => typeof r === "number" && r > 0) : [];
+    return Array.isArray(data.ratios)
+      ? data.ratios.filter((ratio): ratio is number => typeof ratio === "number" && ratio > 0)
+      : [];
   } catch {
     return [];
   }

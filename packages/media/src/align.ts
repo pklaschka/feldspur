@@ -27,7 +27,7 @@ export interface LagEstimate {
 /** Level in dB, silence clipped at −80 dB. */
 function toDb(rms: Float32Array): Float32Array {
   const out = new Float32Array(rms.length);
-  for (let i = 0; i < rms.length; i++) out[i] = rms[i]! > 1e-4 ? 20 * Math.log10(rms[i]!) : -80;
+  for (let index = 0; index < rms.length; index++) out[index] = rms[index]! > 1e-4 ? 20 * Math.log10(rms[index]!) : -80;
   return out;
 }
 
@@ -38,9 +38,9 @@ function toDb(rms: Float32Array): Float32Array {
  */
 function toFeature(db: Float32Array, step = 5): Float32Array {
   const out = new Float32Array(db.length);
-  for (let i = 0; i < db.length; i++) {
-    const rise = i >= step ? Math.max(0, db[i]! - db[i - step]!) : 0;
-    out[i] = rise + 0.1 * (db[i]! + 80);
+  for (let index = 0; index < db.length; index++) {
+    const rise = index >= step ? Math.max(0, db[index]! - db[index - step]!) : 0;
+    out[index] = rise + 0.1 * (db[index]! + 80);
   }
   return out;
 }
@@ -59,9 +59,9 @@ export function findBestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number
   meanA /= size;
   let normA = 0;
   const centeredA = new Float32Array(size);
-  for (let i = 0; i < size; i++) {
-    centeredA[i] = featuresA[i]! - meanA;
-    normA += centeredA[i]! * centeredA[i]!;
+  for (let index = 0; index < size; index++) {
+    centeredA[index] = featuresA[index]! - meanA;
+    normA += centeredA[index]! * centeredA[index]!;
   }
   normA = Math.sqrt(normA);
   if (normA === 0) return null;
@@ -69,9 +69,9 @@ export function findBestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number
   // Running sums for mean and length of each b section.
   const prefixSum = new Float64Array(featuresB.length + 1);
   const prefixSumOfSquares = new Float64Array(featuresB.length + 1);
-  for (let i = 0; i < featuresB.length; i++) {
-    prefixSum[i + 1] = prefixSum[i]! + featuresB[i]!;
-    prefixSumOfSquares[i + 1] = prefixSumOfSquares[i]! + featuresB[i]! * featuresB[i]!;
+  for (let index = 0; index < featuresB.length; index++) {
+    prefixSum[index + 1] = prefixSum[index]! + featuresB[index]!;
+    prefixSumOfSquares[index + 1] = prefixSumOfSquares[index]! + featuresB[index]! * featuresB[index]!;
   }
   const scores = new Float64Array(2 * maxLag + 1);
   for (let lag = -maxLag; lag <= maxLag; lag++) {
@@ -81,7 +81,7 @@ export function findBestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number
     const varB = sumOfSquares - (sum * sum) / size;
     if (varB <= 0) continue;
     let dot = 0;
-    for (let i = 0; i < size; i++) dot += centeredA[i]! * featuresB[scoreIndex + i]!;
+    for (let index = 0; index < size; index++) dot += centeredA[index]! * featuresB[scoreIndex + index]!;
     // za has zero mean, so the mean of b drops out of the dot product.
     scores[scoreIndex] = dot / (normA * Math.sqrt(varB));
   }

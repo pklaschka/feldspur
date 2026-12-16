@@ -17,7 +17,8 @@ afterEach(closeApps);
 const getMain = () => document.querySelector("main")!;
 const getRows = () => [...getMain().querySelectorAll("tbody tr")];
 const getCells = (row: Element) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent);
-const getButton = (text: string) => [...getMain().querySelectorAll("button")].find((b) => b.textContent === text);
+const getButton = (text: string) =>
+  [...getMain().querySelectorAll("button")].find((button) => button.textContent === text);
 const getToasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent).join(" ");
 const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp("/project/originals", PROJECT, { getProjectOriginals: async () => AT_RISK, ...calls });
@@ -61,7 +62,7 @@ describe("the folders and the originals at risk", () => {
 
   it("leads to the first missing file in the room “Material”", async () => {
     const { history } = await openPage();
-    await click([...getMain().querySelectorAll("a")].find((a) => a.textContent === "Im Material zeigen"));
+    await click([...getMain().querySelectorAll("a")].find((link) => link.textContent === "Im Material zeigen"));
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/material`);
     expect(history.location.search).toContain("source=v4");
   });

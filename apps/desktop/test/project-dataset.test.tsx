@@ -18,12 +18,12 @@ afterEach(closeApps);
 type Dataset = ProjectOverview["dataset"];
 const getScope = () => document.querySelector("dialog[open]") ?? document.querySelector("main")!;
 const getField = (label: string) => {
-  const found = [...getScope().querySelectorAll("label")].find((l) => l.textContent === label);
+  const found = [...getScope().querySelectorAll("label")].find((labelElement) => labelElement.textContent === label);
   return document.getElementById(found?.htmlFor ?? "") as HTMLInputElement;
 };
 const getNamedInput = (name: string) => getScope().querySelector<HTMLInputElement>(`[aria-label="${name}"]`)!;
 const getButton = (name: string) =>
-  [...getScope().querySelectorAll("button")].find((b) => b.textContent.trim() === name);
+  [...getScope().querySelectorAll("button")].find((button) => button.textContent.trim() === name);
 /** An entry of the menu “Person aus „Forschende“ hinzufügen”, by its name (the short label stands after it). */
 const getMenuItem = (name: string) =>
   [...getScope().querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) =>
@@ -199,12 +199,14 @@ describe("dataset details of one session", () => {
       projectOverview: async () => ({ ...OVERVIEW, dataset: project }),
       updateSession,
     });
-    await click([...document.querySelectorAll("header button")].find((b) => b.textContent === "Einsatzdaten…"));
+    await click(
+      [...document.querySelectorAll("header button")].find((button) => button.textContent === "Einsatzdaten…"),
+    );
     return updateSession;
   };
   const getPart = () =>
     [...getScope().querySelectorAll("section")].find(
-      (s) => s.querySelector("h2")?.textContent === "Angaben zum Datensatz",
+      (section) => section.querySelector("h2")?.textContent === "Angaben zum Datensatz",
     )!;
 
   it("starts as one line that names what applies from the project", async () => {

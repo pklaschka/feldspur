@@ -67,7 +67,7 @@ export function planOriginals(sources: readonly Source[], devices: readonly Devi
   const used = new Set<string>();
   const getDeviceFolder = (id: string | null) => {
     if (!folder.has(id)) {
-      const label = id ? (devices.find((d) => d.id === id)?.label ?? "Gerät") : "Ohne Gerät";
+      const label = id ? (devices.find((device) => device.id === id)?.label ?? "Gerät") : "Ohne Gerät";
       const base = toSafePathPart(label);
       let name = base;
       for (let suffix = 2; used.has(name.toLowerCase()); suffix++) name = `${base}_${suffix}`;
@@ -84,7 +84,7 @@ export function planOriginals(sources: readonly Source[], devices: readonly Devi
 
 /** Total size of the originals in bytes, for the note at the switch and the space check. */
 export function countOriginalsBytes(sources: readonly Source[]): number {
-  return sources.reduce((n, s) => n + s.sizeBytes, 0);
+  return sources.reduce((byteSum, source) => byteSum + source.sizeBytes, 0);
 }
 
 const BYTES_PER_GB = 1024 ** 3;
@@ -133,7 +133,7 @@ export async function copyOriginals(
   } = {},
 ): Promise<CopyResult> {
   const previous = new Set(options.previousFiles ?? []);
-  const total = plan.reduce((n, c) => n + 2 * c.source.sizeBytes, 0);
+  const total = plan.reduce((byteSum, copy) => byteSum + 2 * copy.source.sizeBytes, 0);
   let done = 0;
   const report = () => options.onProgress?.(done, total);
   const result: CopyResult = { files: [], kept: [], missing: [] };
@@ -270,7 +270,7 @@ export async function verifyFolder(
     const stats = await stat(join(dir, ...entry.path.split("/"))).catch(() => null);
     if (stats?.isFile()) sizes.set(entry.path, stats.size);
   }
-  const total = [...sizes.values()].reduce((a, b) => a + b, 0);
+  const total = [...sizes.values()].reduce((byteSum, size) => byteSum + size, 0);
   let done = 0;
   options.onProgress?.(0, total);
   for (const entry of entries) {
@@ -282,15 +282,15 @@ export async function verifyFolder(
     const before = done;
     const checksum = await computeFileSha256(join(dir, ...entry.path.split("/")), {
       signal: options.signal,
-      onBytes: (b) => options.onProgress?.(before + b, total),
+      onBytes: (bytesCopied) => options.onProgress?.(before + bytesCopied, total),
     });
     done = before + sizes.get(entry.path)!;
     if (checksum === entry.sha) result.ok++;
     else result.changed.push(entry.path);
   }
-  const listed = new Set([...entries.map((e) => e.path), MANIFEST_NAME]);
+  const listed = new Set([...entries.map((entry) => entry.path), MANIFEST_NAME]);
   result.extra = (await findFiles(dir)).filter(
-    (f) => !listed.has(f) && !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(f),
+    (file) => !listed.has(file) && !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(file),
   );
   log(
     "export",

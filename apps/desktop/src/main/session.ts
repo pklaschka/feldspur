@@ -64,8 +64,8 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
   if (patch.extra !== undefined) {
     next.extra = Object.fromEntries(
       Object.entries(patch.extra)
-        .map(([k, v]) => [k.trim(), v.trim()] as const)
-        .filter(([k]) => k),
+        .map(([fieldName, fieldValue]) => [fieldName.trim(), fieldValue.trim()] as const)
+        .filter(([fieldName]) => fieldName),
     );
   }
   if (patch.dataset !== undefined) next.dataset = cleanDataset(patch.dataset);

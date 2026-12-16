@@ -95,7 +95,7 @@ export function makeAudio(
 
 /** Minimal EXIF (Make, Model, DateTimeOriginal) as an APP1 segment. */
 function createExifSegment(make: string, model: string, dateTimeOriginal: string): Buffer {
-  const toAscii = (s: string) => Buffer.from(`${s}\0`, "ascii");
+  const toAscii = (text: string) => Buffer.from(`${text}\0`, "ascii");
   const makeBytes = toAscii(make);
   const modelBytes = toAscii(model);
   const dateTimeOriginalBytes = toAscii(dateTimeOriginal);
@@ -199,7 +199,7 @@ export function makeDiaryPage(path: string, seed: number) {
  * Written by hand, so the tests get by without a PDF library.
  */
 export function makePdf(path: string, pages: string[][]) {
-  const escapePdfText = (t: string) => t.replace(/[\\()]/g, (c) => `\\${c}`);
+  const escapePdfText = (text: string) => text.replace(/[\\()]/g, (character) => `\\${character}`);
   const objects: string[] = [];
   const addObject = (body: string) => objects.push(body) && objects.length;
   const catalog = addObject("");
@@ -220,12 +220,12 @@ export function makePdf(path: string, pages: string[][]) {
     );
   });
   objects[catalog - 1] = `<< /Type /Catalog /Pages ${tree} 0 R >>`;
-  objects[tree - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`;
+  objects[tree - 1] = `<< /Type /Pages /Kids [${kids.map((kid) => `${kid} 0 R`).join(" ")}] /Count ${kids.length} >>`;
   let out = "%PDF-1.4\n";
   const offsets: number[] = [];
-  objects.forEach((body, i) => {
+  objects.forEach((body, index) => {
     offsets.push(Buffer.byteLength(out, "latin1"));
-    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    out += `${index + 1} 0 obj\n${body}\nendobj\n`;
   });
   const xrefOffset = Buffer.byteLength(out, "latin1");
   out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
@@ -256,10 +256,11 @@ export function makeFieldDay(dir: string) {
 function formatAudioExpression(options: { talk?: [number, number][]; claps?: number[] }): string {
   const noise = "0.003*(random(0)-0.5)";
   const talkExpressions = (options.talk ?? []).map(
-    ([a, b]) => `between(t,${a},${b})*lt(mod(t,4),2)*0.3*sin(2*PI*220*t)`,
+    ([fromSeconds, toSeconds]) => `between(t,${fromSeconds},${toSeconds})*lt(mod(t,4),2)*0.3*sin(2*PI*220*t)`,
   );
   const claps = (options.claps ?? []).map(
-    (c) => `if(between(t,${c},${c + 0.2}),0.9*(random(1)-0.5)*exp(-(t-${c})*40),0)`,
+    (clapSeconds) =>
+      `if(between(t,${clapSeconds},${clapSeconds + 0.2}),0.9*(random(1)-0.5)*exp(-(t-${clapSeconds})*40),0)`,
   );
   return [noise, ...talkExpressions, ...claps].join("+");
 }

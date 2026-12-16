@@ -14,7 +14,8 @@ export const CONTEXT_DEFAULTS = {
   contextRefs: [],
 } satisfies Pick<DiaryEntry, "role" | "contextOrder" | "title" | "contextMade" | "contextRefs">;
 
-export const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => createPlainDateTimeMs(2026, 9, 14, h, m, s);
+export const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
+  createPlainDateTimeMs(2026, 9, 14, hours, minutes, seconds);
 
 export function createTestMarket() {
   const session: FieldSession = {

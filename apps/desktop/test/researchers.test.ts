@@ -19,11 +19,11 @@ const createNextSha256 = () => (++shaCount).toString(16).padStart(64, "0");
 
 /** Two sessions; Testperson A carries a phone in both and a recorder in the first, Testperson B carries nothing. */
 function seed() {
-  const a = store.addPerson({ name: "Testperson A" });
-  const b = store.addPerson({ name: "Testperson B", role: "nur am 10.09. dabei" });
+  const personA = store.addPerson({ name: "Testperson A" });
+  const personB = store.addPerson({ name: "Testperson B", role: "nur am 10.09. dabei" });
   for (const title of ["Markt", "Hafen"]) {
     const session = store.addSession({ title, date: "2026-09-14", place: "", extra: {} });
-    const phone = store.addDevice({ sessionId: session.id, label: "Handy", personId: a.id });
+    const phone = store.addDevice({ sessionId: session.id, label: "Handy", personId: personA.id });
     store.addSource({
       sessionId: session.id,
       deviceId: phone.id,
@@ -35,9 +35,9 @@ function seed() {
       durationMs: 60_000,
       metadata: {},
     });
-    if (title === "Markt") store.addDevice({ sessionId: session.id, label: "Rekorder", personId: a.id });
+    if (title === "Markt") store.addDevice({ sessionId: session.id, label: "Rekorder", personId: personA.id });
   }
-  return { a, b };
+  return { personA, personB };
 }
 
 describe("what is stored for a researcher", () => {
@@ -81,12 +81,12 @@ describe("what is stored for a researcher", () => {
 describe("the list of researchers", () => {
   it("names a device once, with the sessions it was carried in", () => {
     seed();
-    const [a, b] = getResearchers(store);
-    expect(a!.devices).toEqual([
+    const [researcherA, researcherB] = getResearchers(store);
+    expect(researcherA!.devices).toEqual([
       { label: "Handy", kind: "video", sessions: ["Markt", "Hafen"] },
       { label: "Rekorder", kind: "other", sessions: ["Markt"] },
     ]);
-    expect(b).toMatchObject({ name: "Testperson B", short: "TB", note: "nur am 10.09. dabei", devices: [] });
+    expect(researcherB).toMatchObject({ name: "Testperson B", short: "TB", note: "nur am 10.09. dabei", devices: [] });
   });
 
   it("marks as creators those who carried a device, until the dataset names its own", () => {
@@ -101,29 +101,30 @@ describe("the list of researchers", () => {
 
   it("names the sessions at which each researcher was present", () => {
     // Given
-    const { a, b } = seed();
+    const { personA, personB } = seed();
     const [market] = store.listSessions().filter((session) => session.title === "Markt");
     // When: only Testperson B is noted as present at the market
-    store.setPersonPresent(market!.id, b.id, true);
+    store.setPersonPresent(market!.id, personB.id, true);
     // Then
     expect(getResearchers(store).map((researcher) => [researcher.id, researcher.presentSessionIds])).toEqual([
-      [a.id, []],
-      [b.id, [market!.id]],
+      [personA.id, []],
+      [personB.id, [market!.id]],
     ]);
   });
 
   it("leaves the devices of a removed person to nobody, and undo gives them back", () => {
     // Given: Testperson A carries three devices
-    const { a } = seed();
+    const { personA } = seed();
     // When: the person is removed in one step
-    store.history.record("Person entfernt", () => store.deletePerson(a.id));
+    store.history.record("Person entfernt", () => store.deletePerson(personA.id));
     // Then: the devices stay and name nobody
     expect(getResearchers(store).map((researcher) => researcher.name)).toEqual(["Testperson B"]);
-    const getCarriers = () => store.listSessions().flatMap((s) => store.listDevices(s.id).map((d) => d.personId));
+    const getCarriers = () =>
+      store.listSessions().flatMap((session) => store.listDevices(session.id).map((device) => device.personId));
     expect(getCarriers()).toEqual([null, null, null]);
     // When: undone
     store.history.undo();
     // Then: the person is back at all three
-    expect(getCarriers()).toEqual([a.id, a.id, a.id]);
+    expect(getCarriers()).toEqual([personA.id, personA.id, personA.id]);
   });
 });

@@ -42,17 +42,17 @@ describe("Layout of the montage frame", () => {
   `(
     "$width × $height: header $header, footer $footer pixels, everything gapless and with even dimensions",
     ({ height, width, header, footer }: { height: number; width: number; header: number; footer: number }) => {
-      const layout = getMontageLayout({ height: height, fps: 25 });
+      const layout = getMontageLayout({ height, fps: 25 });
       expect(layout.width).toBe(width);
       expect([layout.top.height, layout.bottom.height]).toEqual([header, footer]);
       expect(layout.top.height + layout.main.height + layout.bottom.height).toBe(height);
       expect(layout.main.y).toBe(layout.top.height);
       expect(layout.bottom.y).toBe(layout.main.y + layout.main.height);
       for (let tileCount = 1; tileCount <= 6; tileCount++)
-        for (const b of getVideoTiles(tileCount, layout)) {
-          expect([b.x, b.y, b.width, b.height].every((v) => v % 2 === 0)).toBe(true);
-          expect(b.x + b.width).toBeLessThanOrEqual(layout.main.x + layout.main.width);
-          expect(b.y + b.height).toBeLessThanOrEqual(layout.main.y + layout.main.height);
+        for (const tile of getVideoTiles(tileCount, layout)) {
+          expect([tile.x, tile.y, tile.width, tile.height].every((value) => value % 2 === 0)).toBe(true);
+          expect(tile.x + tile.width).toBeLessThanOrEqual(layout.main.x + layout.main.width);
+          expect(tile.y + tile.height).toBeLessThanOrEqual(layout.main.y + layout.main.height);
         }
     },
   );
@@ -67,11 +67,11 @@ describe("Layout of the montage frame", () => {
     const main = getMontageLayout().main;
     const tiles = getVideoTiles(6);
     expect(tiles).toHaveLength(4);
-    for (const b of tiles) {
-      expect(b.width % 2).toBe(0);
-      expect(b.height % 2).toBe(0);
-      expect(b.x + b.width).toBeLessThanOrEqual(main.x + main.width);
-      expect(b.y + b.height).toBeLessThanOrEqual(main.y + main.height);
+    for (const tile of tiles) {
+      expect(tile.width % 2).toBe(0);
+      expect(tile.height % 2).toBe(0);
+      expect(tile.x + tile.width).toBeLessThanOrEqual(main.x + main.width);
+      expect(tile.y + tile.height).toBeLessThanOrEqual(main.y + main.height);
     }
   });
 });

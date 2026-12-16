@@ -63,7 +63,7 @@ async function openOriginalsApp(session: SessionView, calls: Partial<Platform> =
     ...app,
     getSession,
     room: getRoom,
-    button: (name: string) => [...getRoom().querySelectorAll("button")].find((b) => b.textContent === name),
+    button: (name: string) => [...getRoom().querySelectorAll("button")].find((button) => button.textContent === name),
     report: (announcedRun: FileCheckRun | null) =>
       act(async () => {
         report(announcedRun);

@@ -33,7 +33,7 @@ describe("context: deliberately without time of day", () => {
   it("a photo with EXIF as context leaves the timeline, the time of day is remembered as the way back", () => {
     // Given: a photo with EXIF time is kept as context
     const input = createTestMarket();
-    const photo = input.sources.find((s) => s.id === "IMG_0231.jpg")!;
+    const photo = input.sources.find((source) => source.id === "IMG_0231.jpg")!;
     photo.role = "context";
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
@@ -57,8 +57,8 @@ describe("context: deliberately without time of day", () => {
   it("a photo without evidence as context: no way back with a time of day", () => {
     // Given: a photo without time evidence as context
     const input = createTestMarket();
-    input.evidence = input.evidence.filter((e) => e.sourceId !== "IMG_0232.jpg");
-    input.sources.find((s) => s.id === "IMG_0232.jpg")!.role = "context";
+    input.evidence = input.evidence.filter((evidence) => evidence.sourceId !== "IMG_0232.jpg");
+    input.sources.find((source) => source.id === "IMG_0232.jpg")!.role = "context";
     const timeline = resolveTimeline(input);
     // Then: there is no time of day for the way back
     expect(timeline.context[0]!.wouldStartPlainDateTimeMs).toBeNull();
@@ -68,17 +68,17 @@ describe("context: deliberately without time of day", () => {
     // Given: a photo whose file name contradicts the metadata, as context
     const input = createTestMarket();
     input.evidence.push({
-      ...input.evidence.find((e) => e.sourceId === "IMG_0231.jpg")!,
+      ...input.evidence.find((evidence) => evidence.sourceId === "IMG_0231.jpg")!,
       id: "x",
       kind: "filename",
       plainDateTimeMs: getPlainDateTimeMsAt(9, 0),
     });
-    input.sources.find((s) => s.id === "IMG_0231.jpg")!.role = "context";
+    input.sources.find((source) => source.id === "IMG_0231.jpg")!.role = "context";
     const timeline = resolveTimeline(input);
     // Then: no contradiction as long as it is context
     expect(timeline.placements.has("IMG_0231.jpg")).toBe(false);
     // When: it comes back into the chronology, the contradiction is open
-    input.sources.find((s) => s.id === "IMG_0231.jpg")!.role = "timeline";
+    input.sources.find((source) => source.id === "IMG_0231.jpg")!.role = "timeline";
     expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.conflict.state).toBe("open");
   });
 
@@ -87,7 +87,7 @@ describe("context: deliberately without time of day", () => {
     const timeline = resolveTimeline(createMarketWithMap());
     // Then: it stands as context, and the page still counts as certain
     expect(timeline.diary.has("karte")).toBe(false);
-    expect(timeline.context.map((c) => c.key)).toEqual(["entry:karte"]);
+    expect(timeline.context.map((contextItem) => contextItem.key)).toEqual(["entry:karte"]);
     const page = timeline.placements.get("Tagebuch_S01.jpg")!;
     expect(page.status).toBe("ok");
     expect(page.notes).toEqual([]);
@@ -96,7 +96,10 @@ describe("context: deliberately without time of day", () => {
   it("a context entry with noted-at time: information, but no position", () => {
     // Given: the map has a noted-at time 13:05
     const input = createMarketWithMap();
-    input.diaryEntries.find((e) => e.id === "karte")!.notedAtPlainDateTimeMs = getPlainDateTimeMsAt(13, 5);
+    input.diaryEntries.find((diaryEntry) => diaryEntry.id === "karte")!.notedAtPlainDateTimeMs = getPlainDateTimeMsAt(
+      13,
+      5,
+    );
     const timeline = resolveTimeline(input);
     // Then: the time is named, but the page is still placed only via the dated entry
     expect(timeline.diary.has("karte")).toBe(false);
@@ -108,7 +111,7 @@ describe("context: deliberately without time of day", () => {
   it("a page with only context does not lie on the timeline", () => {
     // Given: only the map is left on the page
     const input = createMarketWithMap();
-    input.diaryEntries = input.diaryEntries.filter((e) => e.id !== "d1");
+    input.diaryEntries = input.diaryEntries.filter((diaryEntry) => diaryEntry.id !== "d1");
     // Then: the page does not lie on the timeline
     expect(resolveTimeline(input).placements.has("Tagebuch_S01.jpg")).toBe(false);
   });
@@ -117,7 +120,7 @@ describe("context: deliberately without time of day", () => {
     // Given: map, dated and undated entry on the same page
     const input = createMarketWithMap();
     input.diaryEntries.push({
-      ...input.diaryEntries.find((e) => e.id === "d1")!,
+      ...input.diaryEntries.find((diaryEntry) => diaryEntry.id === "d1")!,
       id: "offen",
       notedAtPlainDateTimeMs: null,
     });
@@ -130,8 +133,8 @@ describe("context: deliberately without time of day", () => {
   it("order: desired position, then diary before photos; text without scan last", () => {
     // Given: two photos (one with desired position 1), the map and a text without scan as context
     const input = createMarketWithMap();
-    const photoA = input.sources.find((s) => s.id === "IMG_0231.jpg")!;
-    const photoB = input.sources.find((s) => s.id === "IMG_0232.jpg")!;
+    const photoA = input.sources.find((source) => source.id === "IMG_0231.jpg")!;
+    const photoB = input.sources.find((source) => source.id === "IMG_0232.jpg")!;
     photoA.role = "context";
     photoB.role = "context";
     photoB.contextOrder = 1;
@@ -150,7 +153,7 @@ describe("context: deliberately without time of day", () => {
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
     // Then: first the desired position, then diary, then photos, text last
-    expect(timeline.context.map((c) => [c.position, c.key])).toEqual([
+    expect(timeline.context.map((contextItem) => [contextItem.position, contextItem.key])).toEqual([
       [1, "source:IMG_0232.jpg"],
       [2, "entry:karte"],
       [3, "source:IMG_0231.jpg"],
@@ -161,30 +164,30 @@ describe("context: deliberately without time of day", () => {
   it("references: only from dated entries, by noted-at time", () => {
     // Given: two dated entries refer to the map, one twice
     const input = createMarketWithMap();
-    input.diaryEntries.find((e) => e.id === "d2")!.contextRefs = ["entry:karte"];
-    input.diaryEntries.find((e) => e.id === "d1")!.contextRefs = ["entry:karte", "entry:karte"];
+    input.diaryEntries.find((diaryEntry) => diaryEntry.id === "d2")!.contextRefs = ["entry:karte"];
+    input.diaryEntries.find((diaryEntry) => diaryEntry.id === "d1")!.contextRefs = ["entry:karte", "entry:karte"];
     const timeline = resolveTimeline(input);
     // Then: the map names both once, by noted-at time
-    expect(timeline.context[0]!.mentionedBy.map((m) => m.entryId)).toEqual(["d1", "d2"]);
+    expect(timeline.context[0]!.mentionedBy.map((mention) => mention.entryId)).toEqual(["d1", "d2"]);
   });
 
   it("an additional image of a context source does not appear on its own", () => {
     // Given: a context photo with a back side as an additional image
     const input = createTestMarket();
-    const photo = input.sources.find((s) => s.id === "IMG_0231.jpg")!;
+    const photo = input.sources.find((source) => source.id === "IMG_0231.jpg")!;
     photo.role = "context";
     input.sources.push({ ...photo, id: "rueckseite", label: "F-009", role: "timeline", partOf: "IMG_0231.jpg" });
     const timeline = resolveTimeline(input);
     // Then: only the photo stands in the context, the back side nowhere on its own
     expect(timeline.placements.has("rueckseite")).toBe(false);
-    expect(timeline.context.map((c) => c.key)).toEqual(["source:IMG_0231.jpg"]);
+    expect(timeline.context.map((contextItem) => contextItem.key)).toEqual(["source:IMG_0231.jpg"]);
   });
 
   it("other photos of the same device lie unchanged", () => {
     const before = resolveTimeline(createTestMarket()).placements.get("IMG_0232.jpg")!.startPlainDateTimeMs;
     // When: a photo from the phone becomes context
     const input = createTestMarket();
-    input.sources.find((s) => s.id === "IMG_0231.jpg")!.role = "context";
+    input.sources.find((source) => source.id === "IMG_0231.jpg")!.role = "context";
     // Then: the other photo lies as before
     expect(resolveTimeline(input).placements.get("IMG_0232.jpg")!.startPlainDateTimeMs).toBe(before);
   });

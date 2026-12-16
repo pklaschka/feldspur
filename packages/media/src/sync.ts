@@ -89,8 +89,10 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
     if (placement.basis.kind === "manual" || placement.basis.kind === "anchor" || clock?.offsetMs != null)
       trustedIds.add(listedSource.id);
   }
-  const trusted = input.sources.filter((s) => trustedIds.has(s.id));
-  const pending = input.sources.filter((s) => isAv(s) && !trustedIds.has(s.id) && input.envelopes.has(s.id));
+  const trusted = input.sources.filter((source) => trustedIds.has(source.id));
+  const pending = input.sources.filter(
+    (source) => isAv(source) && !trustedIds.has(source.id) && input.envelopes.has(source.id),
+  );
   if (!trusted.length || !pending.length) return [];
 
   // Sync signals of the reference side in real time.
@@ -103,8 +105,11 @@ export function proposeAnchors(input: ProposeInput, options: ProposeOptions = {}
 
   // The clip's start according to its device's own clock (`plainDateTimeMs`, before any correction).
   const getDeviceClockStartPlainDateTimeMs = (source: Source): number | null => {
-    const evidence = input.evidence.find((e) => e.sourceId === source.id && e.enabled && e.clock === "device");
-    const device = input.devices.find((d) => d.id === source.deviceId);
+    const evidence = input.evidence.find(
+      (sourceEvidence) =>
+        sourceEvidence.sourceId === source.id && sourceEvidence.enabled && sourceEvidence.clock === "device",
+    );
+    const device = input.devices.find((inputDevice) => inputDevice.id === source.deviceId);
     return evidence ? getEffectivePlainDateTimeMs(evidence, device, input.session.timeZone) - evidence.atMediaMs : null;
   };
 

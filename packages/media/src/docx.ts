@@ -62,8 +62,8 @@ function toEntryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)
   // spaces, a paragraph of its own would get a second timestamp.
   entry.body
     .split(/\r?\n/)
-    .forEach((line, i) =>
-      runs.push(new TextRun({ text: line, italics: entry.kind === "card", break: i > 0 ? 1 : undefined })),
+    .forEach((line, index) =>
+      runs.push(new TextRun({ text: line, italics: entry.kind === "card", break: index > 0 ? 1 : undefined })),
     );
   const out = [new Paragraph({ children: runs, spacing: { before: entry.kind === "episode" ? 240 : 60 } })];
   out.push(...toImageParagraphs(entry.images, stills, width));
@@ -73,8 +73,8 @@ function toEntryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)
 /** One paragraph per image; if the still is missing (null), a note pointing to the original file stands there. */
 function toImageParagraphs(images: ImageRef[], stills: (Still | null)[], width: number): Paragraph[] {
   const out: Paragraph[] = [];
-  images.forEach((ref, i) => {
-    const still = stills[i];
+  images.forEach((ref, index) => {
+    const still = stills[index];
     if (!still) {
       out.push(
         new Paragraph({
@@ -124,7 +124,7 @@ function toContextParagraphs(context: SessionTranscriptContext, stills: (Still |
       new Paragraph({
         children: context.body
           .split(/\r?\n/)
-          .map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : undefined })),
+          .map((line, index) => new TextRun({ text: line, break: index > 0 ? 1 : undefined })),
       }),
     );
   return out;
@@ -144,7 +144,9 @@ function toContextSection(transcript: SessionTranscript, options: DocxOptions, w
         }),
       ],
     }),
-    ...transcript.context.flatMap((c) => toContextParagraphs(c, options.contextStills?.get(c) ?? [], width)),
+    ...transcript.context.flatMap((contextItem) =>
+      toContextParagraphs(contextItem, options.contextStills?.get(contextItem) ?? [], width),
+    ),
     new Paragraph({ text: "" }),
     new Paragraph({ text: "Chronologie", heading: HeadingLevel.HEADING_2 }),
   ];
@@ -194,7 +196,7 @@ export async function createSessionTranscriptDocx(
           ),
           new Paragraph({ text: "" }),
           ...toContextSection(transcript, options, width),
-          ...transcript.entries.flatMap((e) => toEntryParagraphs(e, options.stills.get(e) ?? [], width)),
+          ...transcript.entries.flatMap((entry) => toEntryParagraphs(entry, options.stills.get(entry) ?? [], width)),
         ],
       },
     ],

@@ -53,7 +53,7 @@ Seit sieben.
 
   it("reads Whisper TSV with times in milliseconds", () => {
     const tsv = "start\tend\ttext\n0\t1800\tHallo.\n1800\t4000\tNoch was.\n";
-    expect(parseTranscript(tsv, "a.tsv").map((l) => l.atMediaMs)).toEqual([0, 1800]);
+    expect(parseTranscript(tsv, "a.tsv").map((line) => line.atMediaMs)).toEqual([0, 1800]);
   });
 
   it("reports an unknown format and an empty file", () => {

@@ -234,7 +234,7 @@ describe("time resolution: special cases", () => {
   it("an anchor beats an offset entered by hand for the same camera", () => {
     // Given: the camera offset is estimated by hand at +2:45, the clap measures +2:47
     const input = createTestMarket();
-    const cam = input.devices.find((d) => d.id === "camA")!;
+    const cam = input.devices.find((device) => device.id === "camA")!;
     Object.assign(cam, { clockOffsetMs: 165_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
@@ -248,7 +248,7 @@ describe("time resolution: special cases", () => {
   it("an anchor beats the manual entry even if the anchored clip is placed via an announcement", () => {
     // Given: offset by hand +2:45, an announcement exact to the second in the anchored clip (as on 08.09.)
     const input = createTestMarket();
-    const cam = input.devices.find((d) => d.id === "camA")!;
+    const cam = input.devices.find((device) => device.id === "camA")!;
     Object.assign(cam, { clockOffsetMs: 165_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
     input.evidence.push({
       id: "ansage",
@@ -277,8 +277,9 @@ describe("time resolution: special cases", () => {
   ) => {
     const input = createTestMarket();
     // Without its own time: the photo carries neither metadata nor a time in the file name; only the anchor places it.
-    if (options.withoutTime) input.evidence = input.evidence.filter((e) => e.sourceId !== "IMG_20260914_104050.jpg");
-    const cam = input.devices.find((d) => d.id === "camA")!;
+    if (options.withoutTime)
+      input.evidence = input.evidence.filter((evidence) => evidence.sourceId !== "IMG_20260914_104050.jpg");
+    const cam = input.devices.find((device) => device.id === "camA")!;
     Object.assign(cam, { clockOffsetMs: 195_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
     const clip = { sourceId: "C0012.MP4", atMediaMs: 5_000 };
     const photo = { sourceId: "IMG_20260914_104050.jpg", atMediaMs: 0 };
@@ -336,7 +337,7 @@ describe("time resolution: special cases", () => {
   it("without the anchor the manual entry applies again", () => {
     // Given: offset by hand +2:45, the clap is switched off
     const input = createTestMarket();
-    const cam = input.devices.find((d) => d.id === "camA")!;
+    const cam = input.devices.find((device) => device.id === "camA")!;
     Object.assign(cam, { clockOffsetMs: 165_000, clockOffsetUncertaintyMs: 1_000, offsetBasis: "manual" });
     input.anchors[0]!.enabled = false;
     // When: Feldspur computes the timeline
@@ -349,7 +350,7 @@ describe("time resolution: special cases", () => {
   it("switched-off evidence does not count", () => {
     // Given: a photo's only evidence is switched off
     const input = createTestMarket();
-    input.evidence.find((e) => e.sourceId === "IMG_0231.jpg")!.enabled = false;
+    input.evidence.find((evidence) => evidence.sourceId === "IMG_0231.jpg")!.enabled = false;
     // Then: the photo has no place on the timeline
     expect(resolveTimeline(input).placements.has("IMG_0231.jpg")).toBe(false);
   });
@@ -357,9 +358,9 @@ describe("time resolution: special cases", () => {
   it("device setting “Zeitstempel sind UTC” converts into local time", () => {
     // Given: phone B writes UTC, and the device has “Zeitstempel sind UTC” (timestamps are UTC) set
     const input = createTestMarket();
-    const evidence = input.evidence.find((e) => e.sourceId === "IMG_20260914_104050.jpg")!;
+    const evidence = input.evidence.find((sourceEvidence) => sourceEvidence.sourceId === "IMG_20260914_104050.jpg")!;
     evidence.epochMs = Date.UTC(2026, 8, 14, 8, 40, 50);
-    input.devices.find((d) => d.id === "phoneB")!.timestampsAreUtc = true;
+    input.devices.find((device) => device.id === "phoneB")!.timestampsAreUtc = true;
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
     // Then: the photo lies in Berlin local time
@@ -369,9 +370,9 @@ describe("time resolution: special cases", () => {
   it("time zone of the device clock: local-time evidence is converted into session time", () => {
     // Given: phone B is set to UTC and the device has the time zone UTC
     const input = createTestMarket();
-    const evidence = input.evidence.find((e) => e.sourceId === "IMG_20260914_104050.jpg")!;
+    const evidence = input.evidence.find((sourceEvidence) => sourceEvidence.sourceId === "IMG_20260914_104050.jpg")!;
     evidence.plainDateTimeMs = Date.UTC(2026, 8, 14, 8, 40, 50); // phone set to UTC
-    input.devices.find((d) => d.id === "phoneB")!.timeZone = "UTC";
+    input.devices.find((device) => device.id === "phoneB")!.timeZone = "UTC";
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
     // Then: the photo lies in session time
@@ -381,8 +382,8 @@ describe("time resolution: special cases", () => {
   it("the time zone does not apply to announced or manually set times", () => {
     // Given: the device is set to New York, but the time of day was set by hand
     const input = createTestMarket();
-    input.devices.find((d) => d.id === "phoneB")!.timeZone = "America/New_York";
-    const evidence = input.evidence.find((e) => e.sourceId === "IMG_20260914_104050.jpg")!;
+    input.devices.find((device) => device.id === "phoneB")!.timeZone = "America/New_York";
+    const evidence = input.evidence.find((sourceEvidence) => sourceEvidence.sourceId === "IMG_20260914_104050.jpg")!;
     evidence.kind = "manual";
     evidence.clock = "true";
     // When: Feldspur computes the timeline
@@ -442,7 +443,7 @@ describe("follow-up recordings and pages from several images", () => {
   it("a follow-up recording begins at the end of the previous file, also across several links", () => {
     // Given: two follow-up recordings hang one after the other on A-01
     const input = createTestMarket();
-    const base = input.sources.find((s) => s.id === "ZOOM0004.m4a")!;
+    const base = input.sources.find((source) => source.id === "ZOOM0004.m4a")!;
     input.sources.push(
       {
         ...base,
@@ -477,7 +478,7 @@ describe("follow-up recordings and pages from several images", () => {
   it("an own manual entry takes precedence over the chaining", () => {
     // Given: a follow-up recording additionally has a time of day by hand
     const input = createTestMarket();
-    const base = input.sources.find((s) => s.id === "ZOOM0004.m4a")!;
+    const base = input.sources.find((source) => source.id === "ZOOM0004.m4a")!;
     input.sources.push({
       ...base,
       id: "Z2",
@@ -508,7 +509,7 @@ describe("follow-up recordings and pages from several images", () => {
   /** Market test data with a follow-up recording A-02 of A-01 that also carries an announced time of day. */
   const createFollowUpWithSpokenTime = (spokenUncertaintyMs: number) => {
     const input = createTestMarket();
-    const base = input.sources.find((s) => s.id === "ZOOM0004.m4a")!;
+    const base = input.sources.find((source) => source.id === "ZOOM0004.m4a")!;
     input.sources.push({
       ...base,
       id: "Z2",
@@ -549,7 +550,7 @@ describe("follow-up recordings and pages from several images", () => {
   it("an additional image of a page lies like the main source, frames on it count for it", () => {
     // Given: a second image of diary page 2, with a frame noted at 10:35
     const input = createTestMarket();
-    const page = input.sources.find((s) => s.id === "Tagebuch_S02.jpg")!;
+    const page = input.sources.find((source) => source.id === "Tagebuch_S02.jpg")!;
     input.sources.push({ ...page, id: "S02b", label: "T-03", fileName: "S02b.jpg", partOf: "Tagebuch_S02.jpg" });
     input.diaryEntries.push({
       id: "d9",
@@ -627,7 +628,7 @@ describe("which clock a position follows", () => {
   it("a follow-up recording lies by the clock of the file it continues", () => {
     // Given: a follow-up recording of the second camera clip
     const input = createTestMarket();
-    const clip = input.sources.find((s) => s.id === "C0013.MP4")!;
+    const clip = input.sources.find((source) => source.id === "C0013.MP4")!;
     input.sources.push({ ...clip, id: "C0014.MP4", label: "V-03", continuesSourceId: "C0013.MP4" });
     // Then: it follows the camera's clock like the clip
     expect(resolveTimeline(input).placements.get("C0014.MP4")!.clock).toBe("device");
@@ -670,7 +671,7 @@ describe("what a device's clock showed for a file", () => {
   it("the clock's reading at the start of the file takes the point of the evidence and the date correction into account", () => {
     // Given: the camera's clock stood a day early, its time read at 0:30 into the clip
     const input = createTestMarket();
-    const camera = { ...input.devices.find((d) => d.id === "camA")!, dateShiftDays: 1 };
+    const camera = { ...input.devices.find((device) => device.id === "camA")!, dateShiftDays: 1 };
     const evidence = createClipEvidence({
       id: "meta",
       atMediaMs: 30_000,

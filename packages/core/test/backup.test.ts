@@ -59,15 +59,15 @@ describe("file names and folders", () => {
     const seededStore = createSeededStore();
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     // When: two backups are created in the same second, the second gets a different name
-    const a = getNextBackupPath(project, "manual", at);
-    seededStore.backupTo(a);
-    const b = getNextBackupPath(project, "manual", at);
-    expect(b).not.toBe(a);
-    seededStore.backupTo(b);
+    const firstBackupPath = getNextBackupPath(project, "manual", at);
+    seededStore.backupTo(firstBackupPath);
+    const secondBackupPath = getNextBackupPath(project, "manual", at);
+    expect(secondBackupPath).not.toBe(firstBackupPath);
+    seededStore.backupTo(secondBackupPath);
     seededStore.close();
     // Then: the list names the newest first, with reason and local time
     const list = getBackups(project);
-    expect(list.map((x) => x.path)).toEqual([b, a]);
+    expect(list.map((backup) => backup.path)).toEqual([secondBackupPath, firstBackupPath]);
     expect(list[0]!.kind).toBe("manual");
     expect(new Date(list[0]!.createdAt).getHours()).toBe(16);
   });
@@ -93,7 +93,12 @@ describe("file names and folders", () => {
     seededStore.backupTo(join(getBackupDir(project), "Feldforschung_2026-11-18_10-03-00_manual.feldspur"));
     seededStore.close();
     // Then: all four are listed with their reason, newest first
-    expect(getBackups(project).map((b) => b.kind)).toEqual(["manual", "manual", "before-update", "automatic"]);
+    expect(getBackups(project).map((backup) => backup.kind)).toEqual([
+      "manual",
+      "manual",
+      "before-update",
+      "automatic",
+    ]);
   });
 
   it("keeps using an existing English folder", () => {
@@ -134,7 +139,7 @@ describe("Creating a backup", () => {
     seededStore.close();
     // Then: the backup contains the state from before, readable on its own
     const reopenedBackup = ProjectStore.open(dest);
-    expect(reopenedBackup.listSessions().map((x) => x.title)).toEqual(["Testmarkt"]);
+    expect(reopenedBackup.listSessions().map((session) => session.title)).toEqual(["Testmarkt"]);
     expect(reopenedBackup.getMeta("name")).toBe("Feldforschung");
     reopenedBackup.close();
   });
@@ -148,8 +153,10 @@ describe("Creating a backup", () => {
   it("thins out automatic backups, never manual ones", () => {
     // Given: four automatic backups and one by hand
     const seededStore = createSeededStore();
-    for (let i = 0; i < 4; i++)
-      seededStore.backupTo(getNextBackupPath(project, "automatic", new Temporal.PlainDateTime(2026, 11, 18, 10, i)));
+    for (let index = 0; index < 4; index++)
+      seededStore.backupTo(
+        getNextBackupPath(project, "automatic", new Temporal.PlainDateTime(2026, 11, 18, 10, index)),
+      );
     seededStore.backupTo(getNextBackupPath(project, "manual", new Temporal.PlainDateTime(2026, 11, 17)));
     seededStore.close();
     // When: thinned out to two automatic ones
@@ -157,8 +164,10 @@ describe("Creating a backup", () => {
     // Then: the two newest automatic ones and the one by hand remain; manual ones are never thinned out
     expect(removed).toHaveLength(2);
     const left = getBackups(project);
-    expect(left.filter((b) => b.kind === "automatic").map((b) => new Date(b.createdAt).getMinutes())).toEqual([3, 2]);
-    expect(left.filter((b) => b.kind === "manual")).toHaveLength(1);
+    expect(
+      left.filter((backup) => backup.kind === "automatic").map((backup) => new Date(backup.createdAt).getMinutes()),
+    ).toEqual([3, 2]);
+    expect(left.filter((backup) => backup.kind === "manual")).toHaveLength(1);
     expect(rotateBackups(project, "manual")).toEqual([]);
   });
 });
@@ -333,6 +342,6 @@ describe("open as copy", () => {
     copyProjectFile(backup, broken);
     // Then: it is healthy, and neither journal nor half file remain
     expect(checkProjectFile(broken).ok).toBe(true);
-    expect(readdirSync(dir).filter((f) => f.startsWith("Kaputt"))).toEqual(["Kaputt.feldspur"]);
+    expect(readdirSync(dir).filter((fileName) => fileName.startsWith("Kaputt"))).toEqual(["Kaputt.feldspur"]);
   });
 });

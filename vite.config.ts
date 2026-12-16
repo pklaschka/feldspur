@@ -53,6 +53,12 @@ export default defineConfig({
         rules: { "feldspur/english-code": "error" },
       },
       {
+        // Names say what something is, single letters only where a convention makes them clear (AGENTS.md, “Namen
+        // sagen, was etwas ist”).
+        files: ["packages/**", "apps/**", "scripts/**", "handbuch/*.ts"],
+        rules: { "feldspur/no-single-letter-names": "error" },
+      },
+      {
         // Errors with code and module instead of `new Error("sentence")`, IPC only via `handle`:
         // packages/core/src/errors.ts.
         files: ["packages/*/src/**", "apps/*/src/**"],

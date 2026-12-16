@@ -63,7 +63,7 @@ describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video on 
     const transcript = createSessionTranscript(store, sessionId);
     const renderOverlay: OverlayRenderer = async (_h, frames) => {
       if (frames[0]!.montageMs >= 60_000) {
-        await new Promise((r) => setTimeout(r, 800));
+        await new Promise((resolve) => setTimeout(resolve, 800));
         throw new Error("Einblendung kaputt");
       }
       return frames.map(() => png);
@@ -80,6 +80,6 @@ describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video on 
     ).rejects.toThrow("Einblendung kaputt");
     // Then: no ffmpeg left for this video (image or audio), and the first segment was not rendered to the end.
     expect(findRunning(dir)).toEqual([]);
-    expect(readdirSync(cacheDir).filter((f) => f.endsWith(".mp4"))).toEqual([]);
+    expect(readdirSync(cacheDir).filter((fileName) => fileName.endsWith(".mp4"))).toEqual([]);
   });
 });

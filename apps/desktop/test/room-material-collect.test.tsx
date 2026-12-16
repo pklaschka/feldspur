@@ -119,7 +119,7 @@ describe("collecting in the app", () => {
       ...app,
       main,
       room: getRoom,
-      button: (name: string) => [...getRoom().querySelectorAll("button")].find((b) => b.textContent === name),
+      button: (name: string) => [...getRoom().querySelectorAll("button")].find((button) => button.textContent === name),
       progress: () => getRoom().querySelector("progress"),
       report: (progress: NonNullable<Collecting["progress"]>) =>
         act(async () => {

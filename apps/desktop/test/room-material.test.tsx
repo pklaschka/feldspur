@@ -16,7 +16,7 @@ import { click, closeApps, openApp } from "./shell-app.tsx";
 
 const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getDevice = (label: string) => sessionView.allDevices.find((d) => d.label === label)!;
+const getDevice = (label: string) => sessionView.allDevices.find((device) => device.label === label)!;
 const getLabels = (group: { shown: { source: { label: string } }[] }) => group.shown.map((file) => file.source.label);
 
 describe("filters of the list", () => {
@@ -44,7 +44,7 @@ describe("devices of the list", () => {
     const groups = getDeviceGroups(sessionView, "all", []);
 
     // Then
-    expect(groups.map((group) => group.device?.label)).toEqual(sessionView.allDevices.map((d) => d.label));
+    expect(groups.map((group) => group.device?.label)).toEqual(sessionView.allDevices.map((device) => device.label));
     expect(groups.at(-1)!.shown.map((file) => [file.source.label, file.nested])).toEqual([
       ["T-01", false],
       ["T-01b", true],
@@ -280,7 +280,8 @@ describe("the room in the app", () => {
 
   const openRoom = (at = ROOM, session: SessionView = sessionView) =>
     openApp(at, PROJECT, { getSession: async () => session });
-  const getDevices = (host: Element) => [...host.querySelectorAll("main section h2")].map((h) => h.textContent);
+  const getDevices = (host: Element) =>
+    [...host.querySelectorAll("main section h2")].map((heading) => heading.textContent);
   const getFiles = (host: Element) => [...host.querySelectorAll("main tbody th")].map((th) => th.textContent);
   const filter = (host: Element, name: string) =>
     [...host.querySelectorAll<HTMLInputElement>('main [role="radiogroup"] label')]

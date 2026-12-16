@@ -37,7 +37,7 @@ afterEach(closeApps);
 
 const getRows = () => [...document.querySelectorAll<HTMLElement>("main [data-row]")];
 const getButton = (name: string) =>
-  [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === name);
+  [...document.querySelectorAll("main button")].find((button) => button.textContent.trim() === name);
 
 describe("start page", () => {
   it("names the app, offers a new project and opening one, and lists the recent projects", async () => {
@@ -246,10 +246,12 @@ describe("files dropped where nothing takes them", () => {
       await settle();
     });
     expect(getToasts()).toEqual([expect.stringContaining(says)]);
-    const buttons = [...document.querySelectorAll("[data-toast] button")].map((b) => b.textContent);
+    const buttons = [...document.querySelectorAll("[data-toast] button")].map((button) => button.textContent);
     expect(buttons.includes("Material öffnen")).toBe(action !== "");
     if (action) {
-      await click([...document.querySelectorAll("[data-toast] button")].find((b) => b.textContent === action));
+      await click(
+        [...document.querySelectorAll("[data-toast] button")].find((button) => button.textContent === action),
+      );
       expect(history.location.pathname).toBe("/session/s1/material");
     }
     await act(async () => void drag("drop", document.body));

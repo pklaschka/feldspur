@@ -43,7 +43,7 @@ const call = async <T>(channel: string, ...args: unknown[]): Promise<T> => {
   throw restoreFromWire(reply.error);
 };
 
-const fakeSha256 = (n: number) => n.toString(16).padStart(64, "0");
+const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
 const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
   Date.UTC(2026, 8, 14, hours, minutes, seconds);
 /** What the camera's clock said at the start of its video. */

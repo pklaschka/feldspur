@@ -11,23 +11,30 @@ import {
 } from "../src/project-folder.ts";
 import { createProjectRoCrateJson } from "../src/ro-crate.ts";
 
-/** Invented session in the project folder; `n` distinguishes day, title and montage ID. */
-const createSession = (n: number, patch: Partial<ProjectFolderSession> = {}): ProjectFolderSession => ({
-  folder: `Feldtag_2026-09-1${3 + n}_Markt ${n}`,
+/** Invented session in the project folder; `dayNumber` distinguishes day, title and montage ID. */
+const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> = {}): ProjectFolderSession => ({
+  folder: `Feldtag_2026-09-1${3 + dayNumber}_Markt ${dayNumber}`,
   numbers: {
-    title: `Markt ${n}`,
-    date: `2026-09-1${3 + n}`,
+    title: `Markt ${dayNumber}`,
+    date: `2026-09-1${3 + dayNumber}`,
     material: [
-      { kind: "video", device: "Kamera", files: n, durationMs: 60_000, basis: { metadata: n }, correctionsMs: [] },
+      {
+        kind: "video",
+        device: "Kamera",
+        files: dayNumber,
+        durationMs: 60_000,
+        basis: { metadata: dayNumber },
+        correctionsMs: [],
+      },
     ],
     output: {
-      base: `Feldtag_2026-09-1${3 + n}_Markt_${n}`,
-      lines: 10 * n,
+      base: `Feldtag_2026-09-1${3 + dayNumber}_Markt_${dayNumber}`,
+      lines: 10 * dayNumber,
       context: 0,
       durationMs: 60_000,
       mode: "Echtzeit",
-      montageId: `FS-AAA${n}-BBB${n}-CCC${n}`,
-      montageVideoId: `FS-AAA${n}-BBB${n}`,
+      montageId: `FS-AAA${dayNumber}-BBB${dayNumber}-CCC${dayNumber}`,
+      montageVideoId: `FS-AAA${dayNumber}-BBB${dayNumber}`,
       video: true,
       farFromDate: 0,
     },
@@ -36,12 +43,12 @@ const createSession = (n: number, patch: Partial<ProjectFolderSession> = {}): Pr
   marks: [
     {
       kind: "video",
-      fromPlainDateTimeMs: Date.parse(`2026-09-1${3 + n}T10:00:00Z`),
-      toPlainDateTimeMs: Date.parse(`2026-09-1${3 + n}T10:01:00Z`),
+      fromPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:00:00Z`),
+      toPlainDateTimeMs: Date.parse(`2026-09-1${3 + dayNumber}T10:01:00Z`),
     },
   ],
   exportedAt: "2026-09-20T08:00:00.000Z",
-  files: [`Feldtag_${n}.docx`, `Feldtag_${n}.mp4`, "LIESMICH.html", "manifest-sha256.txt"],
+  files: [`Feldtag_${dayNumber}.docx`, `Feldtag_${dayNumber}.mp4`, "LIESMICH.html", "manifest-sha256.txt"],
   ...patch,
 });
 
@@ -111,18 +118,18 @@ describe("Project folder LIESMICH", () => {
     ${[1]}    | ${"14.09.2026"}
     ${[3, 1]} | ${"14.09.2026 bis 16.09.2026"}
   `("period for the days $days: “$span”", ({ days, span }) => {
-    expect(formatProjectDates((days as number[]).map((n) => createSession(n)))).toBe(span);
+    expect(formatProjectDates((days as number[]).map((day) => createSession(day)))).toBe(span);
   });
 });
 
 describe("Project folder metadata", () => {
-  const getGraph = (p: ProjectFolder) =>
+  const getGraph = (folder: ProjectFolder) =>
     (
-      JSON.parse(createProjectRoCrateJson(p, { exportedAt: "2026-09-20T08:00:00Z" })) as {
+      JSON.parse(createProjectRoCrateJson(folder, { exportedAt: "2026-09-20T08:00:00Z" })) as {
         "@graph": (Record<string, unknown> & { "@id": string })[];
       }
     )["@graph"];
-  const findNode = (p: ProjectFolder, id: string) => getGraph(p).find((x) => x["@id"] === id)!;
+  const findNode = (folder: ProjectFolder, id: string) => getGraph(folder).find((node) => node["@id"] === id)!;
 
   it("describes the folder as a dataset with period, place and the session folders as parts", () => {
     const folder = createProjectFolder({
@@ -171,12 +178,12 @@ describe("Project folder metadata", () => {
 
   it("without details still names description and license, as RO-Crate requires, and gives every node its own identifier", () => {
     const nodes = getGraph(createProjectFolder());
-    const root = nodes.find((x) => x["@id"] === "./")!;
+    const root = nodes.find((node) => node["@id"] === "./")!;
     expect(root.description).toBe(
       "Ausgabe des Projekts „Marktstudie“ mit Feldspur: 2 Feldeinsätze, je Einsatz ein Ordner.",
     );
     expect(root.license).toBe("Keine Lizenz eingetragen.");
-    expect(new Set(nodes.map((x) => x["@id"])).size).toBe(nodes.length);
+    expect(new Set(nodes.map((node) => node["@id"])).size).toBe(nodes.length);
   });
 
   it("lists the copy of the project file as a file of the project folder, not of the session folders", () => {

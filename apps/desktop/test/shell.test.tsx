@@ -27,7 +27,8 @@ const openShell = (at: string, current: ProjectInfo | null = project, calls: Par
 
 /** The page's header; the dialogs have headers of their own. */
 const getHead = (host: Element) => host.querySelector("main")?.previousElementSibling;
-const getTexts = (host: Element, selector: string) => [...host.querySelectorAll(selector)].map((e) => e.textContent);
+const getTexts = (host: Element, selector: string) =>
+  [...host.querySelectorAll(selector)].map((element) => element.textContent);
 
 describe("UI shell", () => {
   beforeEach(() => {
@@ -148,7 +149,7 @@ describe("UI shell", () => {
   it("leads on to the next room with the button in the header", async () => {
     const { host, history } = await openShell("/session/s1/material");
     const onward = [...getHead(host)!.querySelectorAll("button")].find(
-      (b) => b.textContent === "Weiter zur Zeitachse",
+      (button) => button.textContent === "Weiter zur Zeitachse",
     )!;
     await act(async () => {
       (onward as HTMLElement).click();
@@ -185,7 +186,9 @@ describe("UI shell", () => {
 
   it("switches the language in the help menu without reloading and names it on the document", async () => {
     const { host } = await openShell("/session/s1/timeline");
-    const english = [...host.querySelectorAll('[role="menuitemcheckbox"]')].find((b) => b.textContent === "English")!;
+    const english = [...host.querySelectorAll('[role="menuitemcheckbox"]')].find(
+      (menuItem) => menuItem.textContent === "English",
+    )!;
     // When: someone picks “English”
     await act(async () => (english as HTMLElement).click());
     // Then: tabs, bar and labels are in English
@@ -269,8 +272,8 @@ describe("UI shell", () => {
     const { host } = await openShell("/overview", project, {
       openProject: () => Promise.reject(new Error("kaputt")),
     });
-    const entry = [...host.querySelectorAll('[role="menuitem"]')].find((b) =>
-      b.textContent.startsWith("Projekt öffnen…"),
+    const entry = [...host.querySelectorAll('[role="menuitem"]')].find((menuItem) =>
+      menuItem.textContent.startsWith("Projekt öffnen…"),
     )!;
     await act(async () => {
       (entry as HTMLElement).click();

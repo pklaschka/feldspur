@@ -78,18 +78,18 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
       const id = await createSession("Weniger");
       const out = join(dir, `weniger-${gone.length}`);
       const first = await exportTo(id, out, ALL);
-      for (const fileName of gone) expect(first.files.map((p) => basename(p))).toContain(fileName);
+      for (const fileName of gone) expect(first.files.map((filePath) => basename(filePath))).toContain(fileName);
       writeFileSync(join(first.dir, "eigene-notiz.txt"), "stays");
       // When: exported again into the same folder without these parts
       const again = await exportTo(id, out, { ...ALL, ...deselected });
       // Then: exactly the new files are in the folder, plus the foreign file
       expect(again.dir).toBe(first.dir);
       expect(readdirSync(again.dir).sort()).toEqual(
-        [...again.files.map((p) => basename(p)), "eigene-notiz.txt"].sort(),
+        [...again.files.map((filePath) => basename(filePath)), "eigene-notiz.txt"].sort(),
       );
       for (const fileName of gone) expect(readdirSync(again.dir)).not.toContain(fileName);
       // And: the checksum list (where there is one) is correct for every file
-      if (again.files.some((p) => p.endsWith("manifest-sha256.txt")))
+      if (again.files.some((filePath) => filePath.endsWith("manifest-sha256.txt")))
         expect(Object.values(checkManifest(again.dir)).every(Boolean)).toBe(true);
     },
   );
@@ -108,7 +108,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     const again = await exportTo(id, out, { ...ALL, readme: false, manifest: false });
     // Then: LIESMICH and checksum list of the first export are no longer in the folder
     expect(again.dir).toBe(first.dir);
-    expect(readdirSync(again.dir).sort()).toEqual(again.files.map((p) => basename(p)).sort());
+    expect(readdirSync(again.dir).sort()).toEqual(again.files.map((filePath) => basename(filePath)).sort());
   });
 
   it("exports two sessions with the same date and title into separate folders (#230)", async () => {
@@ -118,12 +118,12 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     const two = await createSession("Doppelt?", "2026-09-20");
     const out = join(dir, "doppelt");
     // When: both are exported into the same folder
-    const a = await exportTo(one, out, ALL);
-    const b = await exportTo(two, out, ALL);
+    const firstOutcome = await exportTo(one, out, ALL);
+    const secondOutcome = await exportTo(two, out, ALL);
     // Then: each lies in its own folder, and neither has overwritten the other's files
-    expect(basename(a.dir)).toBe("Feldtag_2026-09-20_Doppelt");
-    expect(basename(b.dir)).toBe("Feldtag_2026-09-20_Doppelt (2)");
-    expect(Object.values(checkManifest(a.dir)).every(Boolean)).toBe(true);
+    expect(basename(firstOutcome.dir)).toBe("Feldtag_2026-09-20_Doppelt");
+    expect(basename(secondOutcome.dir)).toBe("Feldtag_2026-09-20_Doppelt (2)");
+    expect(Object.values(checkManifest(firstOutcome.dir)).every(Boolean)).toBe(true);
     // And: both exports rightly show as “aktuell” (current)
     for (const id of [one, two]) {
       const lastExport = store.getExportRecord(id)!;
@@ -135,9 +135,9 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
       expect(getMethodsSummary(store, id, lastExport.options).exported).toBe("current");
     }
     // When: the second one is exported again, it stays in its folder
-    expect((await exportTo(two, out, ALL)).dir).toBe(b.dir);
+    expect((await exportTo(two, out, ALL)).dir).toBe(secondOutcome.dir);
     // When: the first one moves to another folder, the second one still stays in its own
     await exportTo(one, join(dir, "anderswo"), ALL);
-    expect((await exportTo(two, out, ALL)).dir).toBe(b.dir);
+    expect((await exportTo(two, out, ALL)).dir).toBe(secondOutcome.dir);
   });
 });

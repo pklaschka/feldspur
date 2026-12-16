@@ -27,11 +27,11 @@ import {
 
 describe("Plain date and time", () => {
   it("reads and writes plain dates and times without loss", () => {
-    const t = parsePlainDateTimeMs("2026-09-14T10:15:00");
-    expect(t).toBe(createPlainDateTimeMs(2026, 9, 14, 10, 15));
-    expect(formatPlainDateTimeMs(t)).toBe("2026-09-14T10:15:00");
+    const plainDateTimeMs = parsePlainDateTimeMs("2026-09-14T10:15:00");
+    expect(plainDateTimeMs).toBe(createPlainDateTimeMs(2026, 9, 14, 10, 15));
+    expect(formatPlainDateTimeMs(plainDateTimeMs)).toBe("2026-09-14T10:15:00");
     expect(formatPlainDateTimeMs(parsePlainDateTimeMs("2026-09-14 10:15:00.25"))).toBe("2026-09-14T10:15:00.250");
-    expect(toPlainTimeString(t)).toBe("10:15:00");
+    expect(toPlainTimeString(plainDateTimeMs)).toBe("10:15:00");
   });
 
   it("writes a plain time to the minute by cutting off the seconds, as a clock shows it", () => {

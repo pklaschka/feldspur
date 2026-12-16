@@ -201,7 +201,7 @@ describe("Aggregate errors", () => {
   it("names how many out of how many, and each individual error with its own sentence", () => {
     const shown = getShownError(createCollectedError(), i18n);
     expect(shown.title).toBe("2 von 40 Dateien ließen sich nicht einsammeln.");
-    expect(shown.parts.map((p) => p.title)).toEqual([
+    expect(shown.parts.map((part) => part.title)).toEqual([
       "ZOOM0007.WAV: Die Datei ließ sich nicht lesen.",
       "Kamera 2: Der Ordner ließ sich nicht öffnen.",
     ]);
@@ -234,7 +234,9 @@ describe("Message", () => {
     const copyText = vi.fn(async () => {});
     const host = await show(createBugError("main/context", "Unknown context item: k-17"), { copyText });
     // When: someone copies the details
-    const copyButton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Einzelheiten kopieren")!;
+    const copyButton = [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === "Einzelheiten kopieren",
+    )!;
     await act(async () => copyButton.click());
     // Then: the block for development lands on the clipboard, and the message confirms it
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining("origin: main/context"));

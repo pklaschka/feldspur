@@ -64,7 +64,7 @@ function seed() {
 const getStarts = (sessionId: string) =>
   getSessionView(store, sessionId).sources.map((source) => source.startPlainDateTimeMs!);
 const getStamps = (sessionId: string) =>
-  store.listEvidence(sessionId).filter((e) => e.raw.startsWith("creation_time="));
+  store.listEvidence(sessionId).filter((evidence) => evidence.raw.startsWith("creation_time="));
 
 describe("setDeviceDateShift", () => {
   it("moves everything the device clock shows by whole days and keeps the times of day", () => {
@@ -153,7 +153,7 @@ describe("setDeviceStampMeaning", () => {
     setDeviceStampMeaning(store, device.id, "end");
     expect(
       getStamps(session.id)
-        .map((e) => e.atMediaMs)
+        .map((stamp) => stamp.atMediaMs)
         .toSorted((a, b) => a - b),
     ).toEqual([46_000, 177_000]);
     expect(getSessionView(store, session.id).allDevices[0]).toMatchObject({
@@ -166,7 +166,7 @@ describe("setDeviceStampMeaning", () => {
     const { session, device } = seed();
     setDeviceStampMeaning(store, device.id, "end");
     setDeviceStampMeaning(store, device.id, "auto");
-    expect(getStamps(session.id).map((e) => e.atMediaMs)).toEqual([0, 0]);
+    expect(getStamps(session.id).map((stamp) => stamp.atMediaMs)).toEqual([0, 0]);
   });
 
   it("holds for what is collected from the device later", () => {
@@ -175,7 +175,7 @@ describe("setDeviceStampMeaning", () => {
     applyImport(store, session.id, [clip("VID_20260914_103000.mp4", 60_000, "2026-09-14T08:30:00.000000Z")]);
     expect(
       getStamps(session.id)
-        .map((e) => e.atMediaMs)
+        .map((stamp) => stamp.atMediaMs)
         .toSorted((a, b) => a - b),
     ).toEqual([46_000, 60_000, 177_000]);
   });
@@ -184,7 +184,7 @@ describe("setDeviceStampMeaning", () => {
     const { session, device } = seed();
     store.history.record("Lesart der Zeitstempel geändert", () => setDeviceStampMeaning(store, device.id, "end"));
     store.history.undo();
-    expect(getStamps(session.id).map((e) => e.atMediaMs)).toEqual([0, 0]);
+    expect(getStamps(session.id).map((stamp) => stamp.atMediaMs)).toEqual([0, 0]);
     expect(store.getDevice(device.id).stampMeaning).toBe("auto");
   });
 });

@@ -15,10 +15,13 @@ afterEach(closeApps);
 
 const getMain = () => document.querySelector("main")!;
 const getButton = (name: string) =>
-  [...getMain().querySelectorAll("button")].find((b) => b.textContent.trim() === name);
-const getStatuses = () => [...getMain().querySelectorAll('[role="status"]')].map((s) => s.textContent).filter(Boolean);
+  [...getMain().querySelectorAll("button")].find((button) => button.textContent.trim() === name);
+const getStatuses = () =>
+  [...getMain().querySelectorAll('[role="status"]')].map((status) => status.textContent).filter(Boolean);
 const getParts = () =>
-  [...getMain().querySelectorAll("nav a")].map((a) => `${a.textContent}${a.getAttribute("aria-current") ? "*" : ""}`);
+  [...getMain().querySelectorAll("nav a")].map(
+    (link) => `${link.textContent}${link.getAttribute("aria-current") ? "*" : ""}`,
+  );
 
 describe("moments and sizes", () => {
   it("writes a local moment as it is and an instant in the computer's time", () => {
@@ -261,7 +264,7 @@ describe("change log", () => {
     await openPage();
     const rows = [...getSteps()[1]!.querySelectorAll("ul > li")];
     expect(rows[0]?.querySelector("p")?.textContent).toBe("Zeitbeleg geändert#ev-12");
-    expect([...rows[0]!.querySelectorAll("dl > div")].map((f) => f.textContent)).toEqual([
+    expect([...rows[0]!.querySelectorAll("dl > div")].map((field) => field.textContent)).toEqual([
       "eingeschaltet0 → 1",
       "EntscheidungStand beim Entscheiden: Metadaten ±0 · Dateiname −2:47; Begründung: Pixel schreibt das Aufnahmeende.",
     ]);
@@ -273,7 +276,11 @@ describe("change log", () => {
 
   it("loads earlier steps on request, starting before the oldest one shown", async () => {
     const getPage = (from: number) =>
-      Array.from({ length: 50 }, (_, i) => ({ ...CHANGE_LOG[0]!, step: from - i, label: `Schritt ${from - i}` }));
+      Array.from({ length: 50 }, (_, index) => ({
+        ...CHANGE_LOG[0]!,
+        step: from - index,
+        label: `Schritt ${from - index}`,
+      }));
     const changeLog = vi.fn(async (opts: { before?: number }) => (opts.before ? CHANGE_LOG : getPage(300)));
     await openPage({ changeLog });
     expect(getSteps()).toHaveLength(50);

@@ -33,8 +33,8 @@ export const DEFAULT_FORMAT: MontageFormat = { height: 720, fps: 25 };
 /** A stored or passed value as a valid format; anything unknown falls back to the default per part. */
 export function toValidMontageFormat(value: unknown): MontageFormat {
   const given = (value ?? {}) as Partial<Record<keyof MontageFormat, unknown>>;
-  const pick = (list: readonly number[], x: unknown, fallback: number) =>
-    typeof x === "number" && list.includes(x) ? x : fallback;
+  const pick = (list: readonly number[], requested: unknown, fallback: number) =>
+    typeof requested === "number" && list.includes(requested) ? requested : fallback;
   return {
     height: pick(RESOLUTIONS, given.height, DEFAULT_FORMAT.height),
     fps: pick(FRAME_RATES, given.fps, DEFAULT_FORMAT.fps),
@@ -83,7 +83,7 @@ export interface MontageLayout {
 const MIN_U = 0.8;
 const roundToEven = (size: number) => Math.round(size / 2) * 2;
 
-/** Layout of the montage frame in format `f`; in the default format exactly as before issue #250. */
+/** Layout of the montage frame in format `format`; in the default format exactly as before issue #250. */
 export function getMontageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLayout {
   const height = format.height;
   const width = getWidthFor(height);
@@ -123,9 +123,9 @@ export function getVideoTiles(tileCount: number, layout: MontageLayout = getMont
     ];
   }
   const tileHeight = Math.floor(main.height / 2 / 2) * 2;
-  return Array.from({ length: Math.min(tileCount, MAX_TILES) }, (_, i) => ({
-    x: main.x + (i % 2) * tileWidth,
-    y: main.y + Math.floor(i / 2) * tileHeight,
+  return Array.from({ length: Math.min(tileCount, MAX_TILES) }, (_, tileIndex) => ({
+    x: main.x + (tileIndex % 2) * tileWidth,
+    y: main.y + Math.floor(tileIndex / 2) * tileHeight,
     width: tileWidth,
     height: tileHeight,
   }));

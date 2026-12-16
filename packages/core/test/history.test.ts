@@ -10,7 +10,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { ProjectStore } from "../src/db/store.ts";
 import { getPlainDateTimeMsAt } from "./scenario.ts";
 
-const fakeSha256 = (n: number) => n.toString(16).padStart(64, "0");
+const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
 
 function setup() {
   const store = ProjectStore.open(":memory:");
@@ -63,7 +63,7 @@ describe("undo and redo", () => {
     expect(store.listSources(session.id)).toHaveLength(0);
     // When: undone, source and evidence are back
     store.history.undo();
-    expect(store.listSources(session.id).map((s) => s.id)).toEqual([source.id]);
+    expect(store.listSources(session.id).map((listedSource) => listedSource.id)).toEqual([source.id]);
     expect(store.listEvidence(session.id)).toHaveLength(1);
     // When: redone and undone once more, the same holds again
     store.history.redo();
@@ -282,10 +282,12 @@ describe("permanent change log", () => {
     expect(
       store.history
         .changeLog()
-        .map((s) => s.label)
+        .map((step) => step.label)
         .slice(0, 3),
     ).toEqual(["Wiederholt: Gerät umbenannt", "Rückgängig: Gerät umbenannt", "Gerät umbenannt"]);
-    expect(store.history.changeLog()[1]!.changes.find((c) => c.before?.label !== c.after?.label)).toMatchObject({
+    expect(
+      store.history.changeLog()[1]!.changes.find((change) => change.before?.label !== change.after?.label),
+    ).toMatchObject({
       before: { label: "Diktiergerät" },
       after: { label: "Rekorder" },
     });
@@ -303,7 +305,7 @@ describe("permanent change log", () => {
       const log = store.history.changeLog();
       expect(log).toHaveLength(1);
       expect(log[0]).toMatchObject({ label: null });
-      expect(log[0]!.changes.map((c) => `${c.table}:${c.op}`)).toEqual([
+      expect(log[0]!.changes.map((change) => `${change.table}:${change.op}`)).toEqual([
         "project_meta:insert",
         "sessions:insert",
         "devices:insert",
@@ -325,11 +327,11 @@ describe("permanent change log", () => {
       store.history.record(`→ ${line}`, () => store.updateDevice(device.id, { label: line }));
     // When: two entries are fetched, the newest ones
     const first = store.history.changeLog({ limit: 2 });
-    expect(first.map((s) => s.label)).toEqual(["→ D", "→ C"]);
+    expect(first.map((step) => step.label)).toEqual(["→ D", "→ C"]);
     // When: paging on from the oldest of them, the next ones
     const more = store.history.changeLog({ limit: 2, before: first.at(-1)!.step });
     // At the very beginning: the creation without a label.
-    expect(more.map((s) => s.label)).toEqual(["→ B", null]);
+    expect(more.map((step) => step.label)).toEqual(["→ B", null]);
   });
 });
 
@@ -428,7 +430,7 @@ describe("deleting a session", () => {
 
     // When: the session is deleted, only the other one remains, without leftovers
     store.history.record("Einsatz gelöscht", () => store.deleteSession(session.id));
-    expect(store.listSessions().map((s) => s.id)).toEqual([other.id]);
+    expect(store.listSessions().map((listedSession) => listedSession.id)).toEqual([other.id]);
     const gone = takeSnapshot(store, session.id);
     expect(gone).toMatchObject({
       devices: [],
@@ -448,7 +450,7 @@ describe("deleting a session", () => {
     expect(takeSnapshot(store, session.id)).toEqual(before);
     // When: redone and undone again, the same holds
     store.history.redo();
-    expect(store.listSessions().map((s) => s.id)).toEqual([other.id]);
+    expect(store.listSessions().map((listedSession) => listedSession.id)).toEqual([other.id]);
     store.history.undo();
     expect(takeSnapshot(store, session.id)).toEqual(before);
   });
@@ -460,7 +462,7 @@ describe("deleting a session", () => {
     // Then: the log entry names every affected table
     const step = store.history.changeLog({ limit: 1 })[0]!;
     expect(step.label).toBe("Einsatz gelöscht");
-    expect(new Set(step.changes.map((c) => c.table))).toEqual(
+    expect(new Set(step.changes.map((change) => change.table))).toEqual(
       new Set([
         "sessions",
         "devices",

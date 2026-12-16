@@ -78,8 +78,8 @@ describe("Checking originals", () => {
     // When: checked with checksum, then every case is detected
     const cache = new HashCache();
     const checks = await checkSources([ok, sameSize, grown, gone, folder], { cache });
-    expect(checks.map((c) => c.state)).toEqual(["ok", "changed", "changed", "missing", "unreadable"]);
-    expect(checks.map((c) => c.mismatch)).toEqual([
+    expect(checks.map((check) => check.state)).toEqual(["ok", "changed", "changed", "missing", "unreadable"]);
+    expect(checks.map((check) => check.mismatch)).toEqual([
       null,
       { kind: "checksum" },
       { kind: "size", found: 6, expected: 4 },
@@ -137,19 +137,19 @@ describe("Finding moved originals again", () => {
 
   it("does not assign two identical files to both sources and stops at maxFiles", async () => {
     // Given: two sources with the same content, only one file lies in the new folder
-    const a = createSource("a.wav", "gleich", "audio", "x");
-    const b = createSource("b.wav", "gleich", "audio", "y");
-    rmSync(a.originalPath);
-    rmSync(b.originalPath);
+    const sourceA = createSource("a.wav", "gleich", "audio", "x");
+    const sourceB = createSource("b.wav", "gleich", "audio", "y");
+    rmSync(sourceA.originalPath);
+    rmSync(sourceB.originalPath);
     mkdirSync(join(dir, "new"));
     writeFileSync(join(dir, "new", "a.wav"), "gleich");
     // When: searched, then the file belongs to only one source
-    const found = await findOriginals([a, b], join(dir, "new"));
-    expect(found.found).toEqual([{ sourceId: a.id, path: join(dir, "new", "a.wav") }]);
+    const found = await findOriginals([sourceA, sourceB], join(dir, "new"));
+    expect(found.found).toEqual([{ sourceId: sourceA.id, path: join(dir, "new", "a.wav") }]);
 
     // When: more files than maxFiles lie in the folder, then the search is reported as truncated
-    for (let i = 0; i < 5; i++) writeFileSync(join(dir, "new", `f${i}.txt`), "x");
-    expect((await findOriginals([a], join(dir, "new"), { maxFiles: 3 })).truncated).toBe(true);
+    for (let index = 0; index < 5; index++) writeFileSync(join(dir, "new", `f${index}.txt`), "x");
+    expect((await findOriginals([sourceA], join(dir, "new"), { maxFiles: 3 })).truncated).toBe(true);
   });
 });
 
@@ -169,8 +169,8 @@ describe("Check before the export", () => {
     const all = [audio, photo, gps, changed];
     // When: with montage video, then the missing audio blocks; GPS and change only warn
     const withVideo = exportVerdict(all, checks, { video: true });
-    expect(withVideo.blocking.map((c) => c.sourceId)).toEqual([audio.id]);
-    expect(withVideo.warnings.map((c) => c.sourceId)).toEqual([gps.id, changed.id]);
+    expect(withVideo.blocking.map((check) => check.sourceId)).toEqual([audio.id]);
+    expect(withVideo.warnings.map((check) => check.sourceId)).toEqual([gps.id, changed.id]);
     // When: without montage video, then the audio does not block, but a missing photo does
     expect(exportVerdict(all, checks, { video: false }).blocking).toEqual([]);
     const missingPhoto = [{ sourceId: photo.id, state: "missing" as const, mismatch: null }];
