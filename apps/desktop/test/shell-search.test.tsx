@@ -64,7 +64,7 @@ const sessionView = {
       fullText: "",
       notedAt: "10:30",
       window: { fromPlainDateTimeMs: toPlainDateTimeMs(10, 15), toPlainDateTimeMs: toPlainDateTimeMs(10, 30) },
-      regions: [{ sourceId: "t1", pageLabel: "S. 1" }],
+      regions: [{ sourceId: "t1" }],
     },
   ],
   episodes: [

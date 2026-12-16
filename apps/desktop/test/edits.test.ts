@@ -131,7 +131,6 @@ describe("checking positions", () => {
     const after = getSourceView(session.id, video.id);
     expect(after.status).toBe("ok");
     expect(after.startPlainDateTimeMs).toBe(before.startPlainDateTimeMs);
-    expect(after.notes[0]).toBe("geprüft");
     const checkedEvidence = after.evidence[0]!;
     expect(checkedEvidence).toMatchObject({ kind: "checked", chosen: true, own: true });
 
@@ -169,10 +168,10 @@ describe("checking positions", () => {
       note: "",
     });
 
-    // Then: the evidence says so, and the photo lies there with that uncertainty
+    // Then: the evidence says so in the log, and the photo lies there with that uncertainty
     const placed = getSourceView(session.id, photo.id);
-    const manual = placed.evidence.find((e) => e.kind === "manual")!;
-    expect(manual.detail).toBe("Von Hand, geschätzt");
+    const manual = placed.evidence.find((evidence) => evidence.kind === "manual")!;
+    expect(store.getEvidence(manual.id).detail).toBe("Von Hand, geschätzt");
     expect(manual.uncertaintyMs).toBe(5 * 60_000);
     expect(toPlainTimeString(placed.startPlainDateTimeMs!)).toBe("11:05:00");
   });
@@ -372,7 +371,7 @@ describe("Times by hand", () => {
       note: "geschätzt",
     });
     const evidence = getSourceView(session.id, photo.id).evidence[0]!;
-    expect(evidence.detail).toBe("Von Hand: geschätzt");
+    expect(store.getEvidence(evidence.id).detail).toBe("Von Hand: geschätzt");
     // When: it is deleted, the photo no longer has a position
     removeEvidence(store, evidence.id);
     expect(getSourceView(session.id, photo.id).status).toBe("unplaced");
@@ -606,7 +605,7 @@ describe("Deciding a contradiction", () => {
     expect(after.status).toBe("ok");
     expect(after.conflict.state).toBe("decided");
     expect(after.decision).toMatchObject({ reason: "umbenannt", basisKind: "metadata", basisId: exif.id });
-    expect(after.decision!.detail).toBe(
+    expect(store.getEvidence(after.decision!.evidenceId).detail).toBe(
       "Entschieden: Metadaten gelten (10:32:07). Dateiname weicht ab (+13:23). Begründung: umbenannt",
     );
 
@@ -635,7 +634,7 @@ describe("Deciding a contradiction", () => {
     expect(toPlainTimeString(after.startPlainDateTimeMs!)).toBe("10:45:30");
     expect(after.uncertaintyMs).toBe(30_000);
     expect(after.status).toBe("ok");
-    expect(after.decision!.detail).toContain("Dateiname gilt");
+    expect(store.getEvidence(after.decision!.evidenceId).detail).toContain("Dateiname gilt");
   });
 
   it("new contradicting evidence: check the decision again", () => {
@@ -661,7 +660,6 @@ describe("Deciding a contradiction", () => {
     const result = getSourceView(session.id, src.id);
     expect(result.status).toBe("check");
     expect(result.conflict.state).toBe("stale");
-    expect(result.notes).toContain("Entscheidung neu prüfen");
   });
 
   it("a moved position is not resolved", () => {

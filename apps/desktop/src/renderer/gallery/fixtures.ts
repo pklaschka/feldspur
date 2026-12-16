@@ -119,9 +119,7 @@ export const VIEW: SessionView = {
       },
       lookbackMin: null,
       mode: "short",
-      regions: [
-        { sourceId: "t2", pageLabel: "S. 2", pageNo: 2, pageNoOwn: false, x: 0.1, y: 0.2, width: 0.8, height: 0.3 },
-      ],
+      regions: [{ sourceId: "t2", pageNo: 2, pageNoOwn: false, x: 0.1, y: 0.2, width: 0.8, height: 0.3 }],
       role: "timeline",
       title: "",
       contextMade: "",
