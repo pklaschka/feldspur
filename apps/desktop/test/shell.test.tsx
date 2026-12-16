@@ -310,9 +310,18 @@ describe("the spot in the address and the shared playback", () => {
   beforeEach(() => setLocale("de"));
   afterEach(closeApps);
 
-  const recording = createSourceView({ id: "a1", label: "A-01", kind: "audio", startPlainDateTimeMs: 36_000_000 });
+  const recording = createSourceView({
+    id: "a1",
+    label: "A-01",
+    kind: "audio",
+    fileName: "A-01.wav",
+    startPlainDateTimeMs: 36_000_000,
+  });
   const sessionView = createSessionView("s1", {
-    sources: [recording, createSourceView({ id: "p1", label: "F-01", kind: "photo", startPlainDateTimeMs: null })],
+    sources: [
+      recording,
+      createSourceView({ id: "p1", label: "F-01", kind: "photo", fileName: "F-01.jpg", startPlainDateTimeMs: null }),
+    ],
     episodes: [{ index: 2, startPlainDateTimeMs: 37_800_000, endPlainDateTimeMs: 38_400_000, sourceLabels: ["A-01"] }],
   });
 
