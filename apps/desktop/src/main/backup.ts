@@ -90,7 +90,7 @@ export class AutoBackup {
     this.store = store;
     this.lastError = null;
     this.lastCount = store.changeCount();
-    const newest = getBackups(store.path).find((b) => b.kind === "automatic");
+    const newest = getBackups(store.path).find((backup) => backup.kind === "automatic");
     this.lastAt = newest ? Temporal.Instant.from(newest.createdAt).epochMilliseconds : 0;
     if (!options.fresh && this.now() - this.lastAt >= AUTO_BACKUP_INTERVAL_MS) this.run();
   }

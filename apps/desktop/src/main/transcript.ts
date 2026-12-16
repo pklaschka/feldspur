@@ -73,7 +73,7 @@ export function importLines(
   const source = store.getSource(sourceId);
   if (!AUDIO_VIDEO_KINDS.has(source.kind)) throw E.notAv({ label: source.label });
   const max = source.durationMs ?? Number.MAX_SAFE_INTEGER;
-  const keep = lines.filter((l) => l.atMediaMs <= max + 1000);
+  const keep = lines.filter((line) => line.atMediaMs <= max + 1000);
   store.transaction(() => {
     if (mode === "replace")
       for (const line of store.listTranscript(source.sessionId))

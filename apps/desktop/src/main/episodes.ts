@@ -109,10 +109,12 @@ export function getTimelineEnvelopes(
     const step = Math.max(1, Math.round(analysis.envelopeRate / 4));
     const bytes = analysis.envelope;
     const loudnessValues = new Uint8Array(Math.ceil(bytes.length / step));
-    for (let i = 0; i < loudnessValues.length; i++) {
+    for (let valueIndex = 0; valueIndex < loudnessValues.length; valueIndex++) {
       let peak = 0;
-      for (let j = i * step; j < Math.min(bytes.length, (i + 1) * step); j++) if (bytes[j]! > peak) peak = bytes[j]!;
-      loudnessValues[i] = peak;
+      const endByteIndex = Math.min(bytes.length, (valueIndex + 1) * step);
+      for (let byteIndex = valueIndex * step; byteIndex < endByteIndex; byteIndex++)
+        if (bytes[byteIndex]! > peak) peak = bytes[byteIndex]!;
+      loudnessValues[valueIndex] = peak;
     }
     out[analysis.sourceId] = { rate: analysis.envelopeRate / step, loudnessValues };
   }

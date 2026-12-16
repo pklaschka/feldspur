@@ -50,13 +50,15 @@ function getSoftwareInfo(): { software: string; softwareRef: { version: string; 
 export function registerExportIpc(): void {
   registerOverlayBridge();
 
-  handle(IPC.previewExport, (_e, sessionId: string, realtime?: boolean) =>
+  handle(IPC.previewExport, (_event, sessionId: string, realtime?: boolean) =>
     previewExport(requireStore(), sessionId, realtime),
   );
-  handle(IPC.exportStatus, (_e, sessionId: string, opts: ExportRequest) =>
+  handle(IPC.exportStatus, (_event, sessionId: string, opts: ExportRequest) =>
     exportStatus(requireStore(), sessionId, opts),
   );
-  handle(IPC.exportCard, (_e, sessionId: string, opts: ExportRequest) => exportCard(requireStore(), sessionId, opts));
+  handle(IPC.exportCard, (_event, sessionId: string, opts: ExportRequest) =>
+    exportCard(requireStore(), sessionId, opts),
+  );
   handle(IPC.openExportFile, async (_event, sessionId: string, name: string) => {
     // Only files that belong to this export: the name comes from the export record, never a free path.
     const lastExport = requireStore().getExportRecord(sessionId);
@@ -65,7 +67,7 @@ export function registerExportIpc(): void {
     if (!existsSync(path)) return false;
     return (await shell.openPath(path)) === "";
   });
-  handle(IPC.watchPreview, (_e, sessionId: string, realtime?: boolean) =>
+  handle(IPC.watchPreview, (_event, sessionId: string, realtime?: boolean) =>
     watchPreview(requireStore(), sessionId, realtime),
   );
   // Resolution and frame rate apply to the whole project and are stored in the project file: an undo step.
@@ -97,7 +99,7 @@ export function registerExportIpc(): void {
     }
     return runExport(store, event.sender, sessionId, parent, { ...options, ...getSoftwareInfo() });
   });
-  handle(IPC.cancelExport, (_e, sessionId: string) => cancelExport(sessionId));
+  handle(IPC.cancelExport, (_event, sessionId: string) => cancelExport(sessionId));
   // “Alle Einsätze ausgeben…” (export all sessions) in the overview (issue #209).
   let projectDir: string | null = null;
   handle(IPC.exportProject, async (event, sessionIds: string[], options: ProjectExportRequest) => {
@@ -205,5 +207,5 @@ export function registerExportIpc(): void {
     const sessionId = await runWhileOpen(store, relinkFile(requireStillOpen(store), sourceId, path));
     return getSessionView(store, sessionId);
   });
-  handle(IPC.showInFolder, (_e, path: string) => shell.showItemInFolder(path));
+  handle(IPC.showInFolder, (_event, path: string) => shell.showItemInFolder(path));
 }

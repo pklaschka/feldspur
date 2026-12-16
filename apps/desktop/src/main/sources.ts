@@ -40,8 +40,10 @@ export function removeSource(store: ProjectStore, sourceId: string): string {
     // Entries lying only on this page go with it; references to them and to the source are dropped.
     const gone = store
       .listDiaryEntries(source.sessionId)
-      .filter((e) => e.regions.length && e.regions.every((r) => r.sourceId === sourceId))
-      .map((e) => contextKey.entry(e.id));
+      .filter(
+        (diaryEntry) => diaryEntry.regions.length && diaryEntry.regions.every((region) => region.sourceId === sourceId),
+      )
+      .map((diaryEntry) => contextKey.entry(diaryEntry.id));
     store.deleteSource(sourceId);
     dropRefsTo(store, source.sessionId, [contextKey.source(sourceId), ...gone]);
   });
@@ -151,7 +153,7 @@ export function mergeDevices(store: ProjectStore, fromId: string, intoId: string
   const into = store.getDevice(intoId);
   if (from.sessionId !== into.sessionId) throw E.devicesOtherSessions();
   store.transaction(() => {
-    for (const source of store.listSources(from.sessionId).filter((x) => x.deviceId === fromId)) {
+    for (const source of store.listSources(from.sessionId).filter((candidate) => candidate.deviceId === fromId)) {
       store.updateSource(source.id, { deviceId: intoId });
     }
     store.deleteDeviceIfEmpty(fromId);
@@ -212,7 +214,7 @@ export function setPartOf(store: ProjectStore, sourceId: string, mainId: string 
     throw E.onlyImagesJoin();
   }
   store.transaction(() => {
-    for (const child of store.listSources(source.sessionId).filter((x) => x.partOf === sourceId)) {
+    for (const child of store.listSources(source.sessionId).filter((candidate) => candidate.partOf === sourceId)) {
       store.updateSource(child.id, { partOf: main.id });
     }
     // If the kind changes (photo to diary page), the short label changes too: F-… becomes T-…
@@ -235,12 +237,12 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: "diar
   if (!IMAGE_KINDS.has(source.kind)) throw E.onlyImagesSwitch();
   if (source.partOf) throw E.kindFromMainPage();
   if (source.kind === kind) return source.sessionId;
-  const parts = store.listSources(source.sessionId).filter((x) => x.partOf === sourceId);
+  const parts = store.listSources(source.sessionId).filter((candidate) => candidate.partOf === sourceId);
   if (kind === "photo") {
-    const ids = new Set([sourceId, ...parts.map((x) => x.id)]);
+    const ids = new Set([sourceId, ...parts.map((part) => part.id)]);
     const diaryEntryCountOnPage = store
       .listDiaryEntries(source.sessionId)
-      .filter((e) => e.regions.some((r) => ids.has(r.sourceId))).length;
+      .filter((diaryEntry) => diaryEntry.regions.some((region) => ids.has(region.sourceId))).length;
     if (diaryEntryCountOnPage) {
       throw E.hasDiaryEntries({ label: source.label, count: diaryEntryCountOnPage });
     }
@@ -250,14 +252,17 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: "diar
     const to = chooseTargetDevice(store, source, kind, from);
     for (const movedSource of [source, ...parts]) {
       store.updateSource(movedSource.id, { kind, label: store.nextLabel(source.sessionId, kind), deviceId: to.id });
-      if (kind === "photo" && !store.listEvidence(source.sessionId).some((e) => e.sourceId === movedSource.id)) {
+      if (
+        kind === "photo" &&
+        !store.listEvidence(source.sessionId).some((evidence) => evidence.sourceId === movedSource.id)
+      ) {
         const exif = (movedSource.metadata.exif ?? null) as ImageExif | null;
         for (const draft of [...getEvidenceFromExif(exif), ...getEvidenceFromFilename(movedSource.fileName)]) {
           store.addEvidence({ ...draft, sourceId: movedSource.id });
         }
       }
     }
-    for (const id of new Set([source.deviceId, ...parts.map((x) => x.deviceId)])) {
+    for (const id of new Set([source.deviceId, ...parts.map((part) => part.deviceId)])) {
       if (!id || id === to.id) continue;
       const wasReference = id === from?.id && from.isReference;
       if (store.deleteDeviceIfEmpty(id) && wasReference && kind === "photo") store.setReferenceDevice(to.id);
@@ -273,11 +278,14 @@ function chooseTargetDevice(store: ProjectStore, source: Source, kind: "diary" |
   const devices = store.listDevices(source.sessionId);
   const sources = store.listSources(source.sessionId);
   const holdsOnlyDiary = (device: Device) => {
-    const own = sources.filter((x) => x.deviceId === device.id && x.id !== source.id && x.partOf !== source.id);
-    return own.length > 0 && own.every((x) => x.kind === "diary");
+    const own = sources.filter(
+      (candidate) => candidate.deviceId === device.id && candidate.id !== source.id && candidate.partOf !== source.id,
+    );
+    return own.length > 0 && own.every((ownSource) => ownSource.kind === "diary");
   };
   const found =
-    devices.find((d) => d.matchKey === guess.key) ?? (kind === "diary" ? devices.find(holdsOnlyDiary) : undefined);
+    devices.find((candidateDevice) => candidateDevice.matchKey === guess.key) ??
+    (kind === "diary" ? devices.find(holdsOnlyDiary) : undefined);
   if (found) return found;
   return store.addDevice({
     sessionId: source.sessionId,
@@ -301,7 +309,7 @@ export function setFollows(store: ProjectStore, sourceId: string, prevId: string
   }
   if (previous.durationMs === null) throw E.lengthUnknown({ label: previous.label });
   // No cycles: prev must not (indirectly) follow sourceId.
-  const byId = new Map(store.listSources(source.sessionId).map((x) => [x.id, x]));
+  const byId = new Map(store.listSources(source.sessionId).map((sessionSource) => [sessionSource.id, sessionSource]));
   for (
     let current: string | null = prevId, steps = 0;
     current && steps < byId.size + 1;
@@ -309,7 +317,9 @@ export function setFollows(store: ProjectStore, sourceId: string, prevId: string
   ) {
     if (current === sourceId) throw E.followCycle();
   }
-  const taken = [...byId.values()].find((x) => x.continuesSourceId === prevId && x.id !== sourceId);
+  const taken = [...byId.values()].find(
+    (sessionSource) => sessionSource.continuesSourceId === prevId && sessionSource.id !== sourceId,
+  );
   if (taken) throw E.alreadyFollowed({ taken: taken.label, prev: previous.label });
   store.updateSource(sourceId, { continuesSourceId: prevId });
   return source.sessionId;
@@ -325,25 +335,34 @@ const FOLLOW_GAP_MS = 3_000;
  * Returns the number of newly chained files.
  */
 export function linkFollowUps(store: ProjectStore, sessionId: string): number {
-  const sources = store.listSources(sessionId).filter((x) => AV_KINDS.has(x.kind) && x.deviceId && !x.partOf);
+  const sources = store
+    .listSources(sessionId)
+    .filter((sessionSource) => AV_KINDS.has(sessionSource.kind) && sessionSource.deviceId && !sessionSource.partOf);
   const evidence = store.listEvidence(sessionId);
-  const devices = new Map(store.listDevices(sessionId).map((d) => [d.id, d]));
+  const devices = new Map(store.listDevices(sessionId).map((device) => [device.id, device]));
   const timeZone = store.getSession(sessionId).timeZone;
-  const deviceOf = new Map(sources.map((x) => [x.id, x.deviceId ? devices.get(x.deviceId) : undefined]));
+  const deviceOf = new Map(
+    sources.map((recording) => [recording.id, recording.deviceId ? devices.get(recording.deviceId) : undefined]),
+  );
   const findMetadataStart = (id: string) =>
     evidence
-      .filter((e) => e.sourceId === id && e.enabled && (e.kind === "metadata" || e.kind === "filename"))
+      .filter(
+        (evidence) =>
+          evidence.sourceId === id &&
+          evidence.enabled &&
+          (evidence.kind === "metadata" || evidence.kind === "filename"),
+      )
       .sort((a, b) => a.uncertaintyMs - b.uncertaintyMs)
-      .map((e) => getEffectivePlainDateTimeMs(e, deviceOf.get(id), timeZone) - e.atMediaMs)[0];
-  const followed = new Set(sources.map((x) => x.continuesSourceId).filter(Boolean));
+      .map((evidence) => getEffectivePlainDateTimeMs(evidence, deviceOf.get(id), timeZone) - evidence.atMediaMs)[0];
+  const followed = new Set(sources.map((recording) => recording.continuesSourceId).filter(Boolean));
   let linked = 0;
   for (const candidate of sources) {
     if (candidate.continuesSourceId) continue;
     const peers = sources.filter(
-      (a) => a.id !== candidate.id && a.deviceId === candidate.deviceId && a.kind === candidate.kind,
+      (peer) => peer.id !== candidate.id && peer.deviceId === candidate.deviceId && peer.kind === candidate.kind,
     );
     const previous =
-      peers.find((a) => guessNextGoproChapter(a.fileName) === candidate.fileName.toUpperCase()) ??
+      peers.find((peer) => guessNextGoproChapter(peer.fileName) === candidate.fileName.toUpperCase()) ??
       peers.find((peer) => {
         const peerStartPlainDateTimeMs = findMetadataStart(peer.id);
         const candidateStartPlainDateTimeMs = findMetadataStart(candidate.id);

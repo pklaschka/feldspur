@@ -37,7 +37,7 @@ export type CitationFormat = keyof typeof FORMAT_LABEL;
 
 export const getDoiUrl = (doi: string) => `https://doi.org/${doi}`;
 
-const toBareVersion = (v: string) => v.trim().replace(/^v/i, "");
+const toBareVersion = (version: string) => version.trim().replace(/^v/i, "");
 
 /**
  * Search for exactly this Feldspur version in the public Zenodo API (without a token). The search targets the version

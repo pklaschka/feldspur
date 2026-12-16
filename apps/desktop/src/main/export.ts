@@ -191,7 +191,7 @@ export function registerOverlayBridge(): void {
     const waiting = pending.get(id);
     if (!waiting) return;
     if (error) waiting.reject(createBugError("main/export", `Einblendungen: ${error}`));
-    else waiting.resolve(pngs.map((b) => Buffer.from(b)));
+    else waiting.resolve(pngs.map((png) => Buffer.from(png)));
   });
 }
 
@@ -203,8 +203,8 @@ function askRendererForOverlays(webContents: WebContents, signal: AbortSignal): 
     );
   return async (overlayHeader, frames, format) => {
     const out: Buffer[] = [];
-    for (let i = 0; i < frames.length; i += CHUNK)
-      out.push(...(await ask(overlayHeader, frames.slice(i, i + CHUNK), format)));
+    for (let chunkStart = 0; chunkStart < frames.length; chunkStart += CHUNK)
+      out.push(...(await ask(overlayHeader, frames.slice(chunkStart, chunkStart + CHUNK), format)));
     return out;
   };
 }
@@ -241,20 +241,26 @@ export function watchPreview(store: ProjectStore, sessionId: string, realtime?: 
     audioTracks,
     fps: format.fps,
     envelopes: new Map(
-      store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, unpackEnvelope(a.envelope, a.envelopeRate)]),
+      store
+        .listAudioAnalyses(sessionId)
+        .map((analysis) => [analysis.sourceId, unpackEnvelope(analysis.envelope, analysis.envelopeRate)]),
     ),
   });
-  const sources = new Map(transcript.input.sources.map((x) => [x.id, x]));
-  const trackOf = new Map(audioTracks.flatMap((t, k) => ("deviceId" in t ? [[t.deviceId, k] as const] : [])));
+  const sources = new Map(transcript.input.sources.map((source) => [source.id, source]));
+  const trackOf = new Map(
+    audioTracks.flatMap((audioTrack, trackIndex) =>
+      "deviceId" in audioTrack ? [[audioTrack.deviceId, trackIndex] as const] : [],
+    ),
+  );
   return {
     css: parts.css,
     body: parts.body,
     plan: getMontagePreview(transcript, format),
-    images: parts.images.map((r) => ({ ...r, pdf: !canRenderStill(sources.get(r.sourceId)!) })),
+    images: parts.images.map((image) => ({ ...image, pdf: !canRenderStill(sources.get(image.sourceId)!) })),
     origins: parts.origins,
     tracks: Object.fromEntries(
-      transcript.input.sources.flatMap((x) =>
-        x.deviceId && trackOf.has(x.deviceId) ? [[x.id, trackOf.get(x.deviceId)!]] : [],
+      transcript.input.sources.flatMap((source) =>
+        source.deviceId && trackOf.has(source.deviceId) ? [[source.id, trackOf.get(source.deviceId)!]] : [],
       ),
     ),
   };
@@ -298,8 +304,10 @@ export function previewExport(store: ProjectStore, sessionId: string, realtime?:
   return {
     base: getBaseName(transcript),
     durationMs: transcript.plan.durationMs,
-    episodes: transcript.episodes ? transcript.plan.segments.filter((x) => x.kind === "episode").length : 0,
-    cards: transcript.episodes ? getSessionSegments(transcript.plan).filter((x) => x.kind === "card").length : 0,
+    episodes: transcript.episodes ? transcript.plan.segments.filter((segment) => segment.kind === "episode").length : 0,
+    cards: transcript.episodes
+      ? getSessionSegments(transcript.plan).filter((segment) => segment.kind === "card").length
+      : 0,
     videoBytes: estimateMontageSize(transcript, getProjectFormat(store)),
     originalsBytes: countOriginalsBytes(transcript.input.sources),
     lines: transcript.entries.map(formatEntryText),
@@ -310,7 +318,12 @@ export function previewExport(store: ProjectStore, sessionId: string, realtime?:
       head: entry.head,
       body: entry.body,
     })),
-    context: transcript.context.map((c) => ({ key: c.key, head: c.head, details: c.details, body: c.body })),
+    context: transcript.context.map((contextItem) => ({
+      key: contextItem.key,
+      head: contextItem.head,
+      details: contextItem.details,
+      body: contextItem.body,
+    })),
   };
 }
 
@@ -387,7 +400,9 @@ export function exportCard(
     to: segments.length ? formatHoursMinutes(segments.at(-1)!.toPlainDateTimeMs) : null,
     sources: input.sources.length,
     // Diary pages do not belong to a device, even if a scanner is entered.
-    devices: new Set(input.sources.filter((x) => x.kind !== "diary" && x.deviceId).map((x) => x.deviceId)).size,
+    devices: new Set(
+      input.sources.filter((source) => source.kind !== "diary" && source.deviceId).map((source) => source.deviceId),
+    ).size,
     lines: transcript.entries.length,
     montageId: transcript.header.montageId,
   };
@@ -538,7 +553,7 @@ export async function runExport(
         ? formatSessionChangeLogCsv(
             store.history,
             sessionId,
-            store.listSources(sessionId).map((x) => x.id),
+            store.listSources(sessionId).map((source) => source.id),
           )
         : undefined,
       manifest: settings.manifest,
@@ -582,7 +597,7 @@ export async function runExport(
       options: settings,
       fingerprint,
     });
-    const mp4 = result.files.find((f) => f.endsWith(".mp4"));
+    const mp4 = result.files.find((fileName) => fileName.endsWith(".mp4"));
     if (mp4)
       learnMontageSize(
         store,
@@ -592,7 +607,11 @@ export async function runExport(
         options.deviceTracks !== false,
         formatOf(settings),
       );
-    return { dir: result.dir, files: result.files.map((f) => join(result.dir, f)), durationMs: result.durationMs };
+    return {
+      dir: result.dir,
+      files: result.files.map((fileName) => join(result.dir, fileName)),
+      durationMs: result.durationMs,
+    };
   } finally {
     sleepAgain();
     running = null;

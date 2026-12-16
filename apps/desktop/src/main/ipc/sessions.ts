@@ -66,7 +66,7 @@ export function registerSessionsIpc(): void {
     return requireProjectInfo();
   });
 
-  handle(IPC.getSession, (_e, id: string) => getSessionView(requireStore(), id));
+  handle(IPC.getSession, (_event, id: string) => getSessionView(requireStore(), id));
 
   handle(IPC.pickFiles, async (_event, what: PickKind) => {
     const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
@@ -133,10 +133,10 @@ export function registerSessionsIpc(): void {
     // Collecting moved originals again relinks them (same checksum = same file).
     const relinked = relinkDuplicates(
       store,
-      importResult.duplicates.map((d) => ({ path: d.candidate.path, existing: d.existing })),
+      importResult.duplicates.map((duplicate) => ({ path: duplicate.candidate.path, existing: duplicate.existing })),
     );
     const sessionView = getSessionView(store, sessionId);
-    const addedIds = new Set(importResult.sources.map((x) => x.id));
+    const addedIds = new Set(importResult.sources.map((addedSource) => addedSource.id));
     return {
       added: importResult.sources.length,
       // For the message afterwards (issue #197), only what newly came into the session counts, with the position it now
@@ -145,7 +145,9 @@ export function registerSessionsIpc(): void {
       otherDays: findOtherDays(sessionView.sources, addedIds, sessionView.session.date),
       duplicates: importResult.duplicates.length - relinked,
       relinked,
-      warnings: plan.flatMap((c) => c.warnings.map((kind) => ({ fileName: c.fileName, kind }))),
+      warnings: plan.flatMap((plannedFile) =>
+        plannedFile.warnings.map((kind) => ({ fileName: plannedFile.fileName, kind })),
+      ),
       // Counted per entry: an unreadable folder counts as one, no matter how much is in it.
       skipped: skipped.length
         ? toWire(E.filesSkipped({ count: skipped.length, total: plan.length + skipped.length }, { errors: skipped }))
@@ -186,7 +188,7 @@ export function registerSessionsIpc(): void {
   );
   handleSessionChange(
     IPC.removeSources,
-    (_s, sourceIds: string[]) => `${NOTIFYING_STEP.sourcesRemoved}: ${sourceIds.length}`,
+    (_store, sourceIds: string[]) => `${NOTIFYING_STEP.sourcesRemoved}: ${sourceIds.length}`,
     (store, sourceIds: string[]) => removeSources(store, sourceIds),
   );
   handleSessionChange(
@@ -196,7 +198,7 @@ export function registerSessionsIpc(): void {
   );
   handleUndoableChange(
     IPC.moveSourcesToSession,
-    (_s, sourceIds: string[], _target: SessionTarget) => `${NOTIFYING_STEP.sourcesToSession}: ${sourceIds.length}`,
+    (_store, sourceIds: string[], _target: SessionTarget) => `${NOTIFYING_STEP.sourcesToSession}: ${sourceIds.length}`,
     (_event, sourceIds: string[], target: SessionTarget): SessionMoved => {
       const store = requireStore();
       const { fromSessionId, toSessionId } = moveSourcesToSession(store, sourceIds, target);

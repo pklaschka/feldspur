@@ -83,7 +83,7 @@ function findNativeBinding(): string | undefined {
     join(process.resourcesPath ?? "", "native", "better_sqlite3.node"),
     join(app.getAppPath(), "native", `${process.platform}-${process.arch}`, "better_sqlite3.node"),
   ];
-  return candidates.find((p) => existsSync(p));
+  return candidates.find((candidatePath) => existsSync(candidatePath));
 }
 
 /** The open project as the UI needs it: path, name and the list of sessions (tabs). */

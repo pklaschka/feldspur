@@ -29,7 +29,7 @@ function readRatios(): number[] {
 /** Mean factor actual/estimated (geometric, so 0.5 and 2 cancel out); 1 without exports. */
 export function getSizeFactor(ratios: number[] = readRatios()): number {
   if (!ratios.length) return 1;
-  return Math.exp(ratios.reduce((a, r) => a + Math.log(r), 0) / ratios.length);
+  return Math.exp(ratios.reduce((logSum, ratio) => logSum + Math.log(ratio), 0) / ratios.length);
 }
 
 /** Estimate for the preview in format `format` (resolution, frame rate), with the learned factor. */

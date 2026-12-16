@@ -107,7 +107,7 @@ export async function runProjectExport(
 ): Promise<ProjectExportResult> {
   const batch = beginBatch();
   try {
-    const known = new Map(store.listSessions().map((x) => [x.id, x]));
+    const known = new Map(store.listSessions().map((session) => [session.id, session]));
     const chosen = [...new Set(sessionIds)]
       .flatMap((id) => (known.has(id) ? [known.get(id)!] : []))
       .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
@@ -206,7 +206,7 @@ export async function runProjectExport(
     const complete = inside.length > 0 && unfinishedCount === 0 && !batch.aborted();
     const files: string[] = [];
     if (complete) {
-      const folders = new Set(inside.map((x) => x.folder.toLowerCase()));
+      const folders = new Set(inside.map((exportedSession) => exportedSession.folder.toLowerCase()));
       // Folders of other sessions from earlier runs stay; the LIESMICH names them without describing them.
       const others = store
         .listSessions()
@@ -225,11 +225,13 @@ export async function runProjectExport(
         store.backupTo(projectPath);
         files.push(projectFile);
       }
-      const used = new Set(store.listSessions().flatMap((x) => store.listDevices(x.id).map((d) => d.personId)));
+      const used = new Set(
+        store.listSessions().flatMap((session) => store.listDevices(session.id).map((device) => device.personId)),
+      );
       const folder: ProjectFolder = {
         name: store.getMeta("name") || "Projekt",
         dataset: getProjectDataset(store),
-        researchers: store.listPersons().flatMap((p) => (used.has(p.id) ? [p.name] : [])),
+        researchers: store.listPersons().flatMap((person) => (used.has(person.id) ? [person.name] : [])),
         sessions: inside,
         roCrate: options.roCrate === true,
         software: options.software,

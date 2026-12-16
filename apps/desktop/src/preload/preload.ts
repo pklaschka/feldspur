@@ -61,7 +61,7 @@ const api: FeldspurApi = {
   setMenu: (menus) => call(IPC.setMenu, menus),
   setNativeTexts: (texts) => call(IPC.setNativeTexts, texts),
   onMenuCommand: (callback) => {
-    const listener = (_e: unknown, id: string) => callback(id);
+    const listener = (_event: unknown, id: string) => callback(id);
     ipcRenderer.on(IPC.menuCommand, listener);
     return () => ipcRenderer.removeListener(IPC.menuCommand, listener);
   },
@@ -79,7 +79,7 @@ const api: FeldspurApi = {
   cancelImport: (id) => call(IPC.cancelImport, id),
   getCollecting: () => call(IPC.getCollecting),
   onCollecting: (callback) => {
-    const listener = (_e: unknown, collecting: Collecting | null) => callback(collecting);
+    const listener = (_event: unknown, collecting: Collecting | null) => callback(collecting);
     ipcRenderer.on(IPC.collecting, listener);
     return () => ipcRenderer.removeListener(IPC.collecting, listener);
   },
@@ -118,7 +118,7 @@ const api: FeldspurApi = {
   cancelAnalyze: (id) => call(IPC.cancelAnalyze, id),
   getAnalysisRun: () => call(IPC.getAnalysisRun),
   onAnalysisRun: (callback) => {
-    const listener = (_e: unknown, run: AnalysisRun | null) => callback(run);
+    const listener = (_event: unknown, run: AnalysisRun | null) => callback(run);
     ipcRenderer.on(IPC.analysisRun, listener);
     return () => ipcRenderer.removeListener(IPC.analysisRun, listener);
   },
@@ -173,21 +173,21 @@ const api: FeldspurApi = {
   exportSession: (id, opts) => call(IPC.exportSession, id, opts),
   cancelExport: (id) => call(IPC.cancelExport, id),
   onExportProgress: (callback) => {
-    const listener = (_e: unknown, p: ExportProgress) => callback(p);
+    const listener = (_event: unknown, progress: ExportProgress) => callback(progress);
     ipcRenderer.on(IPC.exportProgress, listener);
     return () => ipcRenderer.removeListener(IPC.exportProgress, listener);
   },
   exportProject: (ids, opts) => call(IPC.exportProject, ids, opts),
   cancelProjectExport: () => call(IPC.cancelProjectExport),
   onProjectExportProgress: (callback) => {
-    const listener = (_e: unknown, p: ProjectExportProgress) => callback(p);
+    const listener = (_event: unknown, progress: ProjectExportProgress) => callback(progress);
     ipcRenderer.on(IPC.projectExportProgress, listener);
     return () => ipcRenderer.removeListener(IPC.projectExportProgress, listener);
   },
   openProjectReadme: () => call(IPC.openProjectReadme),
   // Request and reply belong together via `id`; the main process waits for it (`askRenderer` in main/export.ts).
   onOverlayRequest: (render) => {
-    const listener = (_e: unknown, id: number, timeline: unknown, frames: unknown[], format: unknown) => {
+    const listener = (_event: unknown, id: number, timeline: unknown, frames: unknown[], format: unknown) => {
       render(timeline, frames, format).then(
         (pngs) => ipcRenderer.send(IPC.overlayReply, id, pngs, null),
         (err: unknown) => ipcRenderer.send(IPC.overlayReply, id, [], String(err)),
@@ -197,7 +197,7 @@ const api: FeldspurApi = {
     return () => ipcRenderer.removeListener(IPC.overlayRequest, listener);
   },
   onStillRequest: (render) => {
-    const listener = (_e: unknown, id: number, ref: unknown, pdf: boolean) => {
+    const listener = (_event: unknown, id: number, ref: unknown, pdf: boolean) => {
       render(ref, pdf).then(
         (jpeg) => ipcRenderer.send(IPC.stillReply, id, jpeg),
         () => ipcRenderer.send(IPC.stillReply, id, null),
@@ -217,14 +217,14 @@ const api: FeldspurApi = {
   checkFolder: (dir) => call(IPC.checkFolder, dir),
   cancelFolderCheck: () => call(IPC.cancelFolderCheck),
   onFolderCheckProgress: (callback) => {
-    const listener = (_e: unknown, p: FolderCheckProgress) => callback(p);
+    const listener = (_event: unknown, progress: FolderCheckProgress) => callback(progress);
     ipcRenderer.on(IPC.folderCheckProgress, listener);
     return () => ipcRenderer.removeListener(IPC.folderCheckProgress, listener);
   },
   getFileCheckRun: () => call(IPC.getFileCheckRun),
   cancelFileCheckRun: () => call(IPC.cancelFileCheckRun),
   onFileCheckRun: (callback) => {
-    const listener = (_e: unknown, run: FileCheckRun | null) => callback(run);
+    const listener = (_event: unknown, run: FileCheckRun | null) => callback(run);
     ipcRenderer.on(IPC.fileCheckRun, listener);
     return () => ipcRenderer.removeListener(IPC.fileCheckRun, listener);
   },

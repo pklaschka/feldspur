@@ -42,13 +42,17 @@ const NEW_VERSION_LABEL = "Neue Fassung einer Originaldatei übernommen";
 
 /** Quick state of all sources of a session (without reading the files). */
 export function readQuickStates(sources: Source[]): Map<Id, FileCheck> {
-  return new Map(sources.map((s) => [s.id, getQuickFileCheck(s, hashCache)]));
+  return new Map(sources.map((source) => [source.id, getQuickFileCheck(source, hashCache)]));
 }
 
 /** Sort check results for the UI: what blocks the export and what is merely noticeable. */
 function summarize(sources: Source[], checks: FileCheck[], video: boolean): OriginalsCheck {
   const { blocking, warnings } = exportVerdict(sources, checks, { video });
-  return { checks, blocking: blocking.map((c) => c.sourceId), warnings: warnings.map((c) => c.sourceId) };
+  return {
+    checks,
+    blocking: blocking.map((check) => check.sourceId),
+    warnings: warnings.map((check) => check.sourceId),
+  };
 }
 
 /** Fully check all originals of a session (existence, size, SHA-256). */
@@ -78,7 +82,7 @@ export function exportBlockers(store: ProjectStore, sessionId: Id, video: boolea
   const sources = store.listSources(sessionId);
   const states = readQuickStates(sources);
   const { blocking } = exportVerdict(sources, [...states.values()], { video });
-  return blocking.map((c) => sources.find((x) => x.id === c.sourceId)?.label ?? "?");
+  return blocking.map((check) => sources.find((source) => source.id === check.sourceId)?.label ?? "?");
 }
 
 /** Ids of the sources the audio analysis has to skip, with the reason. */
@@ -135,8 +139,8 @@ export async function searchOriginalsAmong(
   // First the quick check (missing, size differs), then the checksum for the rest: otherwise an original of the same
   // size but changed would go unnoticed.
   const checks = await checkSources(sources, { cache: hashCache });
-  const needingRelink = new Set(checks.filter((c) => NEEDS_RELINK.has(c.state)).map((c) => c.sourceId));
-  const wanted = sources.filter((x) => needingRelink.has(x.id));
+  const needingRelink = new Set(checks.filter((check) => NEEDS_RELINK.has(check.state)).map((check) => check.sourceId));
+  const wanted = sources.filter((source) => needingRelink.has(source.id));
   if (!wanted.length) return { relinked: [], rejected: [], stillMissing: [], scannedCount: 0, truncated: false };
   const findOriginalsResult = await findOriginals(wanted, dir, { cache: hashCache, onProgress });
   if (findOriginalsResult.found.length) {
@@ -149,16 +153,19 @@ export async function searchOriginalsAmong(
       },
     );
   }
-  const getSourceLabel = (id: Id) => sources.find((x) => x.id === id)?.label ?? "?";
-  const found = new Set(findOriginalsResult.found.map((f) => f.sourceId));
+  const getSourceLabel = (id: Id) => sources.find((source) => source.id === id)?.label ?? "?";
+  const found = new Set(findOriginalsResult.found.map((foundOriginal) => foundOriginal.sourceId));
   return {
-    relinked: findOriginalsResult.found.map((f) => ({ label: getSourceLabel(f.sourceId), path: f.path })),
-    rejected: findOriginalsResult.rejected.map((x) => ({
-      label: getSourceLabel(x.sourceId),
-      path: x.path,
-      reason: x.reason,
+    relinked: findOriginalsResult.found.map((foundOriginal) => ({
+      label: getSourceLabel(foundOriginal.sourceId),
+      path: foundOriginal.path,
     })),
-    stillMissing: wanted.filter((x) => !found.has(x.id)).map((x) => x.label),
+    rejected: findOriginalsResult.rejected.map((rejectedOriginal) => ({
+      label: getSourceLabel(rejectedOriginal.sourceId),
+      path: rejectedOriginal.path,
+      reason: rejectedOriginal.reason,
+    })),
+    stillMissing: wanted.filter((source) => !found.has(source.id)).map((source) => source.label),
     scannedCount: findOriginalsResult.scanned,
     truncated: findOriginalsResult.truncated,
   };
@@ -197,7 +204,9 @@ export function getAllSources(store: ProjectStore): Source[] {
  */
 export function relinkDuplicates(store: ProjectStore, duplicates: { path: string; existing: Source }[]): number {
   const todo = duplicates.filter(
-    (d) => d.path !== d.existing.originalPath && NEEDS_RELINK.has(getQuickFileCheck(d.existing, hashCache).state),
+    (duplicate) =>
+      duplicate.path !== duplicate.existing.originalPath &&
+      NEEDS_RELINK.has(getQuickFileCheck(duplicate.existing, hashCache).state),
   );
   if (!todo.length) return 0;
   store.history.record(todo.length === 1 ? RELINK_LABEL : `${todo.length} Originaldateien neu verknüpft`, () => {

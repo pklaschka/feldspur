@@ -37,7 +37,7 @@ function findAppIcon(): string | undefined {
     join(process.resourcesPath ?? "", "icon.png"),
     join(app.getAppPath(), "..", "..", "packaging", "icon.png"),
   ];
-  return candidates.find((p) => existsSync(p));
+  return candidates.find((candidatePath) => existsSync(candidatePath));
 }
 
 /**
@@ -86,7 +86,7 @@ function createWindow(): void {
     else abortExport();
   });
   // No navigation away from the app, no new windows.
-  window.webContents.on("will-navigate", (e) => e.preventDefault());
+  window.webContents.on("will-navigate", (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   const devUrl = getDevServerUrl();
   if (devUrl) void window.loadURL(devUrl);
@@ -149,7 +149,7 @@ app.on("second-instance", (_event, argv) => {
     if (window.isMinimized()) window.restore();
     window.focus();
   }
-  const path = argv.find((a) => a.endsWith(".feldspur"));
+  const path = argv.find((arg) => arg.endsWith(".feldspur"));
   // Do not switch the project under a running export.
   if (!path || !existsSync(path) || exportRunning()) return;
   try {
@@ -172,7 +172,7 @@ void app.whenReady().then(async () => {
   registerMediaProtocol();
   registerIpc();
   // For tests and “Open with”: project path as an argument.
-  const arg = process.argv.find((a) => a.endsWith(".feldspur"));
+  const arg = process.argv.find((candidateArg) => candidateArg.endsWith(".feldspur"));
   let failed: unknown = null;
   if (arg)
     try {

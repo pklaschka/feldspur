@@ -59,7 +59,9 @@ function setDiaryNote(store: ProjectStore, sourceId: string, notePlainTimeString
   const source = store.getSource(sourceId);
   if (source.kind !== "diary") throw E.notDiaryPage();
   const session = store.getSession(source.sessionId);
-  const entries = store.listDiaryEntries(session.id).filter((e) => e.regions.some((r) => r.sourceId === sourceId));
+  const entries = store
+    .listDiaryEntries(session.id)
+    .filter((diaryEntry) => diaryEntry.regions.some((region) => region.sourceId === sourceId));
   const notedAtPlainDateTimeMs = notePlainTimeString.trim()
     ? parsePlainTimeStringNear(session.date, notePlainTimeString, getSessionTimeRange(store, session.id), {
         seconds: false,
@@ -90,7 +92,7 @@ export function registerReviewIpc(): void {
     store.clearEpisodeEdits(id);
     return id;
   });
-  handle(IPC.envelopes, (_e, id: string) => getTimelineEnvelopes(requireStore(), id));
+  handle(IPC.envelopes, (_event, id: string) => getTimelineEnvelopes(requireStore(), id));
 
   // Transcript and work notes.
   handleUndoableChange(
@@ -102,18 +104,20 @@ export function registerReviewIpc(): void {
       return { sessionView: getSessionView(store, store.getSource(sourceId).sessionId), lineId: addedLine.id };
     },
   );
-  handleSessionChange(IPC.updateTranscriptLine, "Zeile geändert", (s, lineId: string, patch: TranscriptPatch) =>
-    updateLine(s, lineId, patch),
+  handleSessionChange(IPC.updateTranscriptLine, "Zeile geändert", (store, lineId: string, patch: TranscriptPatch) =>
+    updateLine(store, lineId, patch),
   );
-  handleSessionChange(IPC.deleteTranscriptLine, "Zeile gelöscht", (s, lineId: string) => deleteLine(s, lineId));
+  handleSessionChange(IPC.deleteTranscriptLine, "Zeile gelöscht", (store, lineId: string) => deleteLine(store, lineId));
 
-  handleSessionChange(IPC.addSourceNote, "Notiz angelegt", (s, sourceId: string, note: SourceNoteInput) =>
-    addNote(s, sourceId, note),
+  handleSessionChange(IPC.addSourceNote, "Notiz angelegt", (store, sourceId: string, note: SourceNoteInput) =>
+    addNote(store, sourceId, note),
   );
-  handleSessionChange(IPC.updateSourceNote, "Notiz geändert", (s, noteId: string, patch: SourceNoteInput) =>
-    updateNote(s, noteId, patch),
+  handleSessionChange(IPC.updateSourceNote, "Notiz geändert", (store, noteId: string, patch: SourceNoteInput) =>
+    updateNote(store, noteId, patch),
   );
-  handleSessionChange(IPC.deleteSourceNote, NOTIFYING_STEP.noteDeleted, (s, noteId: string) => deleteNote(s, noteId));
+  handleSessionChange(IPC.deleteSourceNote, NOTIFYING_STEP.noteDeleted, (store, noteId: string) =>
+    deleteNote(store, noteId),
+  );
   handle(IPC.waveformPeaks, (_event, sourceId: string, fromMediaMs: number, toMediaMs: number, buckets: number) => {
     const source = requireStore().getSource(sourceId);
     if (source.kind !== "audio" && source.kind !== "video") throw E.noSoundTrack({ label: source.label });
@@ -148,8 +152,10 @@ export function registerReviewIpc(): void {
   );
 
   // Diary: margin note, entries with frames, page numbering.
-  handleSessionChange(IPC.setDiaryNote, "Randnotiz eingetragen", (s, sourceId: string, notePlainTimeString: string) =>
-    setDiaryNote(s, sourceId, notePlainTimeString),
+  handleSessionChange(
+    IPC.setDiaryNote,
+    "Randnotiz eingetragen",
+    (store, sourceId: string, notePlainTimeString: string) => setDiaryNote(store, sourceId, notePlainTimeString),
   );
 
   handleUndoableChange(IPC.createDiaryEntry, "Tagebucheintrag angelegt", (_event, sourceId: string, region: Region) => {
@@ -157,61 +163,65 @@ export function registerReviewIpc(): void {
     const createdEntry = createEntry(store, sourceId, region);
     return { sessionView: getSessionView(store, createdEntry.sessionId), entryId: createdEntry.entry.id };
   });
-  handleSessionChange(IPC.addDiaryRegion, "Rahmen ergänzt", (s, entryId: string, sourceId: string, region: Region) =>
-    addRegion(s, entryId, sourceId, region),
+  handleSessionChange(
+    IPC.addDiaryRegion,
+    "Rahmen ergänzt",
+    (store, entryId: string, sourceId: string, region: Region) => addRegion(store, entryId, sourceId, region),
   );
-  handleSessionChange(IPC.removeDiaryRegion, "Rahmen entfernt", (s, entryId: string, index: number) =>
-    removeRegion(s, entryId, index),
+  handleSessionChange(IPC.removeDiaryRegion, "Rahmen entfernt", (store, entryId: string, index: number) =>
+    removeRegion(store, entryId, index),
   );
-  handleSessionChange(IPC.moveDiaryRegion, "Rahmen verschoben", (s, entryId: string, index: number, region: Region) =>
-    moveRegion(s, entryId, index, region),
+  handleSessionChange(
+    IPC.moveDiaryRegion,
+    "Rahmen verschoben",
+    (store, entryId: string, index: number, region: Region) => moveRegion(store, entryId, index, region),
   );
   handleSessionChange(
     IPC.setDiaryRegionPage,
     "Seitenzahl geändert",
-    (s, entryId: string, index: number, pageNo: number | null) => setRegionPage(s, entryId, index, pageNo),
+    (store, entryId: string, index: number, pageNo: number | null) => setRegionPage(store, entryId, index, pageNo),
   );
-  handleSessionChange(IPC.deleteDiaryEntry, NOTIFYING_STEP.diaryEntryDeleted, (s, entryId: string) =>
-    deleteEntry(s, entryId),
+  handleSessionChange(IPC.deleteDiaryEntry, NOTIFYING_STEP.diaryEntryDeleted, (store, entryId: string) =>
+    deleteEntry(store, entryId),
   );
-  handleSessionChange(IPC.patchDiaryEntry, "Tagebucheintrag geändert", (s, entryId: string, patch: DiaryPatch) =>
-    patchEntry(s, entryId, patch),
+  handleSessionChange(IPC.patchDiaryEntry, "Tagebucheintrag geändert", (store, entryId: string, patch: DiaryPatch) =>
+    patchEntry(store, entryId, patch),
   );
 
-  handleSessionChange(IPC.setPageNumbering, "Seitenzählung geändert", (s, items: PageNumberingInput[]) =>
-    setPageNumbering(s, items),
+  handleSessionChange(IPC.setPageNumbering, "Seitenzählung geändert", (store, items: PageNumberingInput[]) =>
+    setPageNumbering(store, items),
   );
 
   // Context (issue #108): labels name the item so the change log documents the decision.
   handleSessionChange(
     IPC.setContext,
-    (s, key: string, on: boolean) =>
-      `${on ? "Als Kontext geführt" : "Zurück in die Chronologie"}: ${getContextLocation(s, key)}`,
-    (s, key: string, on: boolean) => setContext(s, key, on),
+    (store, key: string, on: boolean) =>
+      `${on ? "Als Kontext geführt" : "Zurück in die Chronologie"}: ${getContextLocation(store, key)}`,
+    (store, key: string, on: boolean) => setContext(store, key, on),
   );
   handleSessionChange(
     IPC.setContextDetails,
-    (s, key: string, _details: ContextDetails) => `Kontext geändert: ${getContextName(s, key)}`,
-    (s, key: string, details: ContextDetails) => setContextDetails(s, key, details),
+    (store, key: string, _details: ContextDetails) => `Kontext geändert: ${getContextName(store, key)}`,
+    (store, key: string, details: ContextDetails) => setContextDetails(store, key, details),
   );
   handleSessionChange(
     IPC.moveContext,
-    (s, key: string, position: number) =>
-      `Kontext umsortiert: ${getContextName(s, key)} von Stelle ${getContextPosition(s, key)} auf ${position}`,
-    (s, key: string, position: number) => moveContext(s, key, position),
+    (store, key: string, position: number) =>
+      `Kontext umsortiert: ${getContextName(store, key)} von Stelle ${getContextPosition(store, key)} auf ${position}`,
+    (store, key: string, position: number) => moveContext(store, key, position),
   );
-  handleSessionChange(IPC.sortContextByPage, "Kontext nach Seite geordnet", (s, sessionId: string) =>
-    sortContextByPage(s, sessionId),
+  handleSessionChange(IPC.sortContextByPage, "Kontext nach Seite geordnet", (store, sessionId: string) =>
+    sortContextByPage(store, sessionId),
   );
   handleSessionChange(
     IPC.setEntryRefs,
     (store, entryId: string, refs: string[]) => {
       const before = store.getDiaryEntry(entryId).contextRefs;
-      const added = refs.filter((k) => !before.includes(k));
-      const removed = before.filter((k) => !refs.includes(k));
-      const getName = (k: string) => {
+      const added = refs.filter((contextRef) => !before.includes(contextRef));
+      const removed = before.filter((contextRef) => !refs.includes(contextRef));
+      const getName = (contextRef: string) => {
         try {
-          return getContextName(store, k);
+          return getContextName(store, contextRef);
         } catch {
           return "?";
         }
@@ -220,7 +230,7 @@ export function registerReviewIpc(): void {
       if (removed.length === 1 && !added.length) return `Verweis entfernt: → ${getName(removed[0]!)}`;
       return "Verweise geändert";
     },
-    (s, entryId: string, refs: string[]) => setEntryRefs(s, entryId, refs),
+    (store, entryId: string, refs: string[]) => setEntryRefs(store, entryId, refs),
   );
   handleUndoableChange(
     IPC.createContextText,

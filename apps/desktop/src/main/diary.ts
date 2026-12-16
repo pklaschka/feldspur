@@ -27,10 +27,16 @@ const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
 /** Clamp a frame to the page (0 … 1, not beyond the edge); without a valid PDF page, page 0 applies. */
 function cleanRegion(region: Region): Required<Region> {
-  const x = clamp01(region.x);
-  const y = clamp01(region.y);
+  const left = clamp01(region.x);
+  const top = clamp01(region.y);
   const page = Number.isInteger(region.page) && region.page! >= 0 ? region.page! : 0;
-  return { page, x, y, width: clamp01(Math.min(region.width, 1 - x)), height: clamp01(Math.min(region.height, 1 - y)) };
+  return {
+    page,
+    x: left,
+    y: top,
+    width: clamp01(Math.min(region.width, 1 - left)),
+    height: clamp01(Math.min(region.height, 1 - top)),
+  };
 }
 
 function requirePage(store: ProjectStore, sourceId: Id) {
@@ -48,7 +54,7 @@ export function createEntry(store: ProjectStore, sourceId: Id, region: Region): 
   const cleaned = cleanRegion(region);
   if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.regionTooSmall();
   // listDiaryEntries returns entries in creation order.
-  const typed = store.listDiaryEntries(source.sessionId).filter((e) => e.mode !== "scan");
+  const typed = store.listDiaryEntries(source.sessionId).filter((diaryEntry) => diaryEntry.mode !== "scan");
   const entry = store.addDiaryEntry({
     sessionId: source.sessionId,
     regions: [{ sourceId, ...cleaned }],
@@ -70,7 +76,7 @@ export function addRegion(store: ProjectStore, entryId: Id, sourceId: Id, region
 /** Remove a frame; without frames the entry disappears. */
 export function removeRegion(store: ProjectStore, entryId: Id, index: number): Id {
   const diaryEntry = store.getDiaryEntry(entryId);
-  const regions = diaryEntry.regions.filter((_, i) => i !== index);
+  const regions = diaryEntry.regions.filter((_, regionIndex) => regionIndex !== index);
   if (regions.length) store.updateDiaryEntry(entryId, { regions });
   else deleteEntry(store, entryId);
   return diaryEntry.sessionId;
@@ -86,7 +92,11 @@ export function moveRegion(store: ProjectStore, entryId: Id, index: number, regi
   if (!old) throw E.regionNotFound();
   const { page: _page, ...box } = cleanRegion({ ...region, page: old.page ?? 0 });
   if (box.width < 0.01 || box.height < 0.01) throw E.regionTooSmall();
-  store.updateDiaryEntry(entryId, { regions: diaryEntry.regions.map((r, i) => (i === index ? { ...r, ...box } : r)) });
+  store.updateDiaryEntry(entryId, {
+    regions: diaryEntry.regions.map((otherRegion, regionIndex) =>
+      regionIndex === index ? { ...otherRegion, ...box } : otherRegion,
+    ),
+  });
   return diaryEntry.sessionId;
 }
 
@@ -95,8 +105,8 @@ export function setRegionPage(store: ProjectStore, entryId: Id, index: number, p
   const diaryEntry = store.getDiaryEntry(entryId);
   if (!diaryEntry.regions[index]) throw E.regionNotFound();
   if (pageNo !== null && (!Number.isInteger(pageNo) || pageNo < 0 || pageNo > 99_999)) throw E.pageNumber();
-  const regions = diaryEntry.regions.map((otherRegion, i) => {
-    if (i !== index) return otherRegion;
+  const regions = diaryEntry.regions.map((otherRegion, regionIndex) => {
+    if (regionIndex !== index) return otherRegion;
     const { pageNo: _old, ...rest } = otherRegion;
     return pageNo === null ? rest : { ...rest, pageNo };
   });

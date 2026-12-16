@@ -72,7 +72,9 @@ function findOrCreateTargetSession(
  * the reference clock (the target keeps its own) and then starts without a known offset.
  */
 function findOrCreateDeviceIn(store: ProjectStore, sessionId: string, device: Device): string {
-  const matching = store.listDevices(sessionId).find((d) => d.matchKey !== "" && d.matchKey === device.matchKey);
+  const matching = store
+    .listDevices(sessionId)
+    .find((candidate) => candidate.matchKey !== "" && candidate.matchKey === device.matchKey);
   if (matching) return matching.id;
   const { id: _id, sessionId: _from, isReference, ...rest } = device;
   const referenceClockFields = isReference
@@ -157,7 +159,9 @@ export function moveSourcesToSession(
     dropRefsTo(
       store,
       toSessionId,
-      sessionSources.filter((x) => !movedIds.has(x.id)).map((x) => contextKey.source(x.id)),
+      sessionSources
+        .filter((sessionSource) => !movedIds.has(sessionSource.id))
+        .map((sessionSource) => contextKey.source(sessionSource.id)),
     );
     for (const id of targetDeviceIds.keys()) store.deleteDeviceIfEmpty(id);
     return { fromSessionId, toSessionId };

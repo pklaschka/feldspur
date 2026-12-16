@@ -114,7 +114,7 @@ export function registerSyncIpc(): void {
         ? toWire(
             E.sourcesNotAnalyzed(
               { count: analysis.failed.length, total: analysis.total },
-              { errors: analysis.failed.map((f) => f.error) },
+              { errors: analysis.failed.map((failure) => failure.error) },
             ),
           )
         : null,
@@ -125,7 +125,7 @@ export function registerSyncIpc(): void {
   handleSessionChange(
     IPC.setReference,
     "Referenzuhr gewählt",
-    (s, deviceId: string) => s.setReferenceDevice(deviceId).sessionId,
+    (store, deviceId: string) => store.setReferenceDevice(deviceId).sessionId,
   );
   handleSessionChange(
     IPC.setDeviceOffset,
@@ -133,13 +133,15 @@ export function registerSyncIpc(): void {
     (store, deviceId: string, offsetMs: number | null, dateShiftDays?: number) =>
       setDeviceOffsetByHand(store, deviceId, offsetMs, dateShiftDays),
   );
-  handleSessionChange(IPC.setDeviceDateShift, "Datum der Geräteuhr berichtigt", (s, deviceId: string, days: number) =>
-    setDeviceDateShift(s, deviceId, days),
+  handleSessionChange(
+    IPC.setDeviceDateShift,
+    "Datum der Geräteuhr berichtigt",
+    (store, deviceId: string, days: number) => setDeviceDateShift(store, deviceId, days),
   );
   handleSessionChange(
     IPC.setDeviceStampMeaning,
     "Lesart der Zeitstempel geändert",
-    (s, deviceId: string, stampMeaning: StampMeaning) => setDeviceStampMeaning(s, deviceId, stampMeaning),
+    (store, deviceId: string, stampMeaning: StampMeaning) => setDeviceStampMeaning(store, deviceId, stampMeaning),
   );
   handleSessionChange(
     IPC.setDeviceTimeZone,
@@ -158,14 +160,14 @@ export function registerSyncIpc(): void {
   );
   handleSessionChange(
     IPC.setDeviceUtc,
-    (s, deviceId: string, utc: boolean) =>
-      `Zeitstempel von ${s.getDevice(deviceId).label} als ${utc ? "UTC" : "Ortszeit"} gelesen`,
-    (s, deviceId: string, utc: boolean) => s.updateDevice(deviceId, { timestampsAreUtc: utc }).sessionId,
+    (store, deviceId: string, utc: boolean) =>
+      `Zeitstempel von ${store.getDevice(deviceId).label} als ${utc ? "UTC" : "Ortszeit"} gelesen`,
+    (store, deviceId: string, utc: boolean) => store.updateDevice(deviceId, { timestampsAreUtc: utc }).sessionId,
   );
   handle(IPC.rereadDevice, async (_event, deviceId: string) => {
     const store = requireStore();
     const device = store.getDevice(deviceId);
-    const sources = store.listSources(device.sessionId).filter((x) => x.deviceId === deviceId);
+    const sources = store.listSources(device.sessionId).filter((candidate) => candidate.deviceId === deviceId);
     const fileMetadataList: SourceFileMetadata[] = [];
     const missing: string[] = [];
     // First read everything (takes time), then take over in one step: that step can be undone.
@@ -191,8 +193,8 @@ export function registerSyncIpc(): void {
   });
   handleSessionChange(
     IPC.clearDeviceChecks,
-    (s, deviceId: string) => `${NOTIFYING_STEP.checksCleared}: ${s.getDevice(deviceId).label}`,
-    (s, deviceId: string) => clearDeviceChecks(s, deviceId),
+    (store, deviceId: string) => `${NOTIFYING_STEP.checksCleared}: ${store.getDevice(deviceId).label}`,
+    (store, deviceId: string) => clearDeviceChecks(store, deviceId),
   );
 
   // Anchors: accept or discard suggestions from the analysis.
@@ -231,8 +233,9 @@ export function registerSyncIpc(): void {
   // Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence.
   handleSessionChange(
     IPC.confirmPlacement,
-    (s, sourceId: string, _startMs: number) => `${NOTIFYING_STEP.placementConfirmed}: ${s.getSource(sourceId).label}`,
-    (s, sourceId: string, startPlainDateTimeMs: number) => confirmPlacement(s, sourceId, startPlainDateTimeMs),
+    (store, sourceId: string, _startMs: number) =>
+      `${NOTIFYING_STEP.placementConfirmed}: ${store.getSource(sourceId).label}`,
+    (store, sourceId: string, startPlainDateTimeMs: number) => confirmPlacement(store, sourceId, startPlainDateTimeMs),
   );
   handleSessionChange(
     IPC.decidePlacement,
@@ -244,10 +247,10 @@ export function registerSyncIpc(): void {
         : "Lage passt";
       const again = store
         .listEvidence(store.getSource(input.sourceId).sessionId)
-        .some((e) => e.sourceId === input.sourceId && e.kind === "checked" && e.decision);
+        .some((evidence) => evidence.sourceId === input.sourceId && evidence.kind === "checked" && evidence.decision);
       return `${again ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided}: ${source}, ${what}`;
     },
-    (s, input: DecideInput) => decidePlacement(s, input),
+    (store, input: DecideInput) => decidePlacement(store, input),
   );
   handleSessionChange(
     IPC.decideMany,
@@ -256,10 +259,10 @@ export function registerSyncIpc(): void {
       const device = first?.deviceId ? ` von ${store.getDevice(first.deviceId).label}` : "";
       return `${NOTIFYING_STEP.conflictsDecided}: ${input.sourceIds.length} Dateien${device}, ${formatKindHolds(input.kind)}`;
     },
-    (s, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(s, input),
+    (store, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(store, input),
   );
-  handleSessionChange(IPC.addTimeEvidence, ROOM_ANNOUNCED_STEP.timeEntered, (s, input: TimeEvidenceInput) =>
-    addTimeEvidence(s, input),
+  handleSessionChange(IPC.addTimeEvidence, ROOM_ANNOUNCED_STEP.timeEntered, (store, input: TimeEvidenceInput) =>
+    addTimeEvidence(store, input),
   );
 
   handleSessionChange(
@@ -268,7 +271,7 @@ export function registerSyncIpc(): void {
       const evidenceLabels = getEvidenceLabel(store, evidenceId);
       return `Zeitbeleg ${enabled ? "eingeschaltet" : "abgeschaltet"}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
     },
-    (s, evidenceId: string, enabled: boolean) => toggleEvidence(s, evidenceId, enabled),
+    (store, evidenceId: string, enabled: boolean) => toggleEvidence(store, evidenceId, enabled),
   );
 
   handleSessionChange(
@@ -279,13 +282,15 @@ export function registerSyncIpc(): void {
         ? `${NOTIFYING_STEP.decisionWithdrawn}: ${evidenceLabels.source}`
         : `${NOTIFYING_STEP.evidenceDeleted}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
     },
-    (s, evidenceId: string) => removeEvidence(s, evidenceId),
+    (store, evidenceId: string) => removeEvidence(store, evidenceId),
   );
 
   // Manual anchors and fine alignment (“Einrasten”, snap, only reads and writes nothing).
-  handleSessionChange(IPC.addAnchor, NOTIFYING_STEP.anchorSet, (s, input: AnchorInput) => addManualAnchor(s, input));
-  handleSessionChange(IPC.replaceAnchor, NOTIFYING_STEP.anchorChanged, (s, anchorId: string, input: AnchorInput) =>
-    replaceAnchor(s, anchorId, input),
+  handleSessionChange(IPC.addAnchor, NOTIFYING_STEP.anchorSet, (store, input: AnchorInput) =>
+    addManualAnchor(store, input),
+  );
+  handleSessionChange(IPC.replaceAnchor, NOTIFYING_STEP.anchorChanged, (store, anchorId: string, input: AnchorInput) =>
+    replaceAnchor(store, anchorId, input),
   );
   handle(
     IPC.alignRefine,
@@ -313,7 +318,7 @@ export function registerSyncIpc(): void {
   handleSessionChange(
     IPC.setVolumeSetting,
     "Lautstärke geändert",
-    (s, sourceId: string, volumeSetting: VolumeSetting) => setVolumeSetting(s, sourceId, volumeSetting),
+    (store, sourceId: string, volumeSetting: VolumeSetting) => setVolumeSetting(store, sourceId, volumeSetting),
   );
   handle(IPC.measureVolumeLevel, async (_event, sourceId: string) => {
     const store = requireStore();

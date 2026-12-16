@@ -58,7 +58,7 @@ export type ProjectIpcErrors = ErrorsOf<typeof E>;
 function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryResult {
   const store = requireStore();
   const label = redo ? store.history.redo() : store.history.undo();
-  const alive = sessionId && store.listSessions().some((x) => x.id === sessionId);
+  const alive = sessionId && store.listSessions().some((session) => session.id === sessionId);
   const sessionView = alive ? getSessionView(store, sessionId) : null;
   return {
     label,
@@ -70,7 +70,7 @@ function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryRes
 
 /** The first changed row that can be shown in the UI (transcript, note, diary, source). */
 function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView): HistoryTarget | null {
-  const known = new Set(sessionView.sources.map((r) => r.id));
+  const known = new Set(sessionView.sources.map((source) => source.id));
   const toStringOrNull = (value: unknown) => (typeof value === "string" ? value : null);
   for (const { table, row } of rows) {
     const sourceId = toStringOrNull(row.source_id);
@@ -101,11 +101,11 @@ function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView): Histor
 
 export function registerProjectIpc(): void {
   // Undo, redo and the permanent change log.
-  handle(IPC.undo, (_e, sessionId: string | null) => stepThroughHistory(false, sessionId));
-  handle(IPC.redo, (_e, sessionId: string | null) => stepThroughHistory(true, sessionId));
+  handle(IPC.undo, (_event, sessionId: string | null) => stepThroughHistory(false, sessionId));
+  handle(IPC.redo, (_event, sessionId: string | null) => stepThroughHistory(true, sessionId));
 
   handle(IPC.historyState, () => getCurrentStore()?.history.state() ?? { undo: null, redo: null, serial: 0 });
-  handle(IPC.changeLog, (_e, request: ChangeLogRequest) => {
+  handle(IPC.changeLog, (_event, request: ChangeLogRequest) => {
     const store = getCurrentStore();
     return store ? getChangeLogSteps(store, request) : [];
   });
@@ -151,10 +151,10 @@ export function registerProjectIpc(): void {
     if (!existsSync(path)) throw E.projectNotFound({ path });
     return openStore(path, false);
   });
-  handle(IPC.forgetRecent, (_e, path: string) => forgetProject(path));
+  handle(IPC.forgetRecent, (_event, path: string) => forgetProject(path));
   // Not a change to the project: the place lives in the recent list on this machine (`recent.ts`).
   handle(IPC.takeOpenErrorFromOutside, () => takeOpenErrorFromOutside());
-  handle(IPC.rememberPlace, (_e, place: PlaceInProject) => rememberLastPlace(requireStore(), place));
+  handle(IPC.rememberPlace, (_event, place: PlaceInProject) => rememberLastPlace(requireStore(), place));
 
   handle(IPC.projectOverview, () => {
     const store = requireStore();
@@ -165,7 +165,7 @@ export function registerProjectIpc(): void {
     };
   });
   // Apply to the whole project and are stored in the project file: an undo step (issue #206).
-  handleUndoableChange(IPC.setProjectDataset, "Angaben zum Datensatz geändert", (_e, dataset: DatasetInfo) =>
+  handleUndoableChange(IPC.setProjectDataset, "Angaben zum Datensatz geändert", (_event, dataset: DatasetInfo) =>
     setProjectDataset(requireStore(), dataset),
   );
   handle(IPC.saveFieldCalendar, async (_event, days: CalendarDay[]) => {
@@ -186,17 +186,17 @@ export function registerProjectIpc(): void {
   handle(IPC.citationInfo, () => getCitationInfo());
   handle(IPC.lookupCitationDoi, () => lookupCitationDoi());
   handle(IPC.cancelCitationLookup, () => cancelCitationLookup());
-  handle(IPC.copyText, (_e, text: string) => clipboard.writeText(String(text)));
-  handle(IPC.copyTable, (_e, html: string, text: string) =>
+  handle(IPC.copyText, (_event, text: string) => clipboard.writeText(String(text)));
+  handle(IPC.copyTable, (_event, html: string, text: string) =>
     clipboard.write([new ClipboardItem({ "text/html": String(html), "text/plain": String(text) })]),
   );
   handle(IPC.openCitationLink, async (_event, url: string) => {
     if (isCitationLink(String(url))) await shell.openExternal(String(url));
   });
   // Application menu: built by the UI from its commands (`renderer/shell/menu.ts`).
-  handle(IPC.setMenu, (_e, menus: AppMenu[]) => setAppMenu(menus));
+  handle(IPC.setMenu, (_event, menus: AppMenu[]) => setAppMenu(menus));
   // Texts of the operating system's own windows, in the UI's language (`shared/native-texts.ts`).
-  handle(IPC.setNativeTexts, (_e, texts: NativeTexts) => setNativeTexts(texts));
+  handle(IPC.setNativeTexts, (_event, texts: NativeTexts) => setNativeTexts(texts));
   // Sent by the UI, so checked against the list like the menu's roles: anything else does nothing.
   handle(IPC.editText, (event, action: TextEdit) => {
     if (!Object.hasOwn(TEXT_EDITS, action)) return;

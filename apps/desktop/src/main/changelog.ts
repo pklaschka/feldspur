@@ -130,7 +130,9 @@ function filterSessionSteps(steps: ChangeStep[], sessionId: string, sourceIds: I
     [...sourceIds].map((sourceId) => [sourceId, sessionId] as const),
   );
   const concernsSession = (change: ChangeEntry) => getChangeSessionIds(change, sessionIdsBySource).has(sessionId);
-  return steps.map((s) => ({ ...s, changes: s.changes.filter(concernsSession) })).filter((s) => s.changes.length > 0);
+  return steps
+    .map((step) => ({ ...step, changes: step.changes.filter(concernsSession) }))
+    .filter((step) => step.changes.length > 0);
 }
 
 /** Everything of a step a search looks at, in the words the UI shows: label, areas, kinds, fields, values. */

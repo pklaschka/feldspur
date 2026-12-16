@@ -146,8 +146,8 @@ export function parseMediaPos(text: string): number {
   if (digits !== undefined) return digits;
   const match = /^(?:(\d+):)?(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(normalized);
   if (!match) throw E.positionFormat({ given: text });
-  const parts = [match[1], match[2], match[3]].filter((x) => x !== undefined).map(Number);
-  const seconds = parts.reduce((acc, p) => acc * 60 + p, 0);
+  const parts = [match[1], match[2], match[3]].filter((part) => part !== undefined).map(Number);
+  const seconds = parts.reduce((secondsSoFar, part) => secondsSoFar * 60 + part, 0);
   return Math.round(seconds * 1000);
 }
 
@@ -168,7 +168,7 @@ function syncDeviceClock(
   if (device.isReference) throw E.referenceHasNoOffset();
   const timeZone = store.getSession(source.sessionId).timeZone;
   const deviceClockEvidence = findDeviceClockEvidence(
-    store.listEvidence(source.sessionId).filter((e) => e.sourceId === sourceId),
+    store.listEvidence(source.sessionId).filter((evidence) => evidence.sourceId === sourceId),
   );
   if (!deviceClockEvidence) throw E.noDeviceTime();
   const deviceShows = getDeviceClockStartPlainDateTimeMs(deviceClockEvidence, device, timeZone) + atMediaMs;
@@ -232,8 +232,8 @@ export function clearDeviceChecks(store: ProjectStore, deviceId: Id): Id {
   const own = new Set(
     store
       .listSources(device.sessionId)
-      .filter((x) => x.deviceId === deviceId)
-      .map((x) => x.id),
+      .filter((source) => source.deviceId === deviceId)
+      .map((source) => source.id),
   );
   store.transaction(() => {
     for (const evidence of store.listEvidence(device.sessionId))
@@ -280,17 +280,17 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   if (!current) throw E.notOnTimeline();
   if (current.startPlainDateTimeMs !== input.expectedStartPlainDateTimeMs) throw E.placementChanged();
   const chosen = input.evidenceId
-    ? current.comparison.find((c) => c.evidenceId === input.evidenceId)
-    : current.comparison.find((c) => c.verdict === "chosen");
+    ? current.comparison.find((comparison) => comparison.evidenceId === input.evidenceId)
+    : current.comparison.find((comparison) => comparison.verdict === "chosen");
   if (input.evidenceId && !chosen) throw E.evidenceNotOfSource();
   const startPlainDateTimeMs = chosen?.startPlainDateTimeMs ?? current.startPlainDateTimeMs;
   const uncertaintyMs = chosen?.uncertaintyMs ?? current.uncertaintyMs;
   // An earlier decision does not count as evidence of its own: the comparison is with what it displaced.
-  const others = current.comparison.filter((c) => c.kind !== "checked" && c.enabled);
-  const seen = others.map((c) => ({
-    id: c.evidenceId,
-    kind: c.kind,
-    differenceMs: c.startPlainDateTimeMs - startPlainDateTimeMs,
+  const others = current.comparison.filter((comparison) => comparison.kind !== "checked" && comparison.enabled);
+  const seen = others.map((comparison) => ({
+    id: comparison.evidenceId,
+    kind: comparison.kind,
+    differenceMs: comparison.startPlainDateTimeMs - startPlainDateTimeMs,
   }));
   // The kind of the chosen evidence; for an earlier decision, that of the evidence it followed.
   const prior = current.basis.kind === "checked" ? store.getEvidence(current.basis.evidenceId!).decision : null;
@@ -298,18 +298,23 @@ export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   const basisId = chosen?.kind === "checked" ? (prior?.basisId ?? null) : (chosen?.evidenceId ?? null);
   const reason = input.reason.trim();
   const conflicting = new Set(
-    current.comparison.filter((c) => c.verdict === "conflict" && c.enabled).map((c) => c.evidenceId),
+    current.comparison
+      .filter((comparison) => comparison.verdict === "conflict" && comparison.enabled)
+      .map((comparison) => comparison.evidenceId),
   );
   // The sentence names the evidence that contradicts the chosen time (rounding stays out).
-  const against = seen.filter((x) => x.id !== basisId && (conflicting.has(x.id) || Math.abs(x.differenceMs) > 60_000));
+  const against = seen.filter(
+    (seenEvidence) =>
+      seenEvidence.id !== basisId && (conflicting.has(seenEvidence.id) || Math.abs(seenEvidence.differenceMs) > 60_000),
+  );
   const hasConflict = conflicting.size > 0 || current.conflict.state !== "none";
   const decision: Decision = { at: getNowIso(), basisId, basisKind, reason, seen };
   const sentence = hasConflict
     ? [
         `Entschieden: ${formatKindHolds(basisKind)} (${toPlainTimeString(startPlainDateTimeMs)}).`,
         ...against.map(
-          (x) =>
-            `${getKindName(x.kind)} ${formatKindVerb(x.kind, "weicht", "weichen")} ab (${formatDuration(x.differenceMs, { sign: true })}).`,
+          (seenEvidence) =>
+            `${getKindName(seenEvidence.kind)} ${formatKindVerb(seenEvidence.kind, "weicht", "weichen")} ab (${formatDuration(seenEvidence.differenceMs, { sign: true })}).`,
         ),
         reason ? `Begründung: ${reason}` : "",
       ]
@@ -341,7 +346,7 @@ export function decideMany(store: ProjectStore, input: { sourceIds: Id[]; kind: 
     const source = store.getSource(id);
     sessionId = source.sessionId;
     const placement = resolveTimeline(store.loadResolveInput(source.sessionId)).placements.get(id);
-    const comparison = placement?.comparison.find((c) => c.kind === input.kind && c.enabled);
+    const comparison = placement?.comparison.find((candidate) => candidate.kind === input.kind && candidate.enabled);
     if (!placement || !comparison) continue;
     decidePlacement(store, {
       sourceId: id,
@@ -435,18 +440,18 @@ export function pickBestPerDevice(proposals: ProposalPick[]): Id[] {
     const bestSoFar = best.get(key);
     if (!bestSoFar || (proposal.confidence ?? 0) > (bestSoFar.confidence ?? 0)) best.set(key, proposal);
   }
-  return [...best.values()].map((p) => p.id);
+  return [...best.values()].map((proposal) => proposal.id);
 }
 
 /** Which of the named suggestions the bulk acceptance actually accepts (deleted ones drop out). */
 export function findProposalsToConfirm(store: ProjectStore, sessionId: Id, anchorIds: Id[]): Id[] {
   const wanted = new Set(anchorIds);
-  const pendingProposals = store.listAnchors(sessionId).filter((a) => a.proposed && wanted.has(a.id));
+  const pendingProposals = store.listAnchors(sessionId).filter((anchor) => anchor.proposed && wanted.has(anchor.id));
   return pickBestPerDevice(
-    pendingProposals.map((a) => ({
-      id: a.id,
-      deviceId: store.getSource(a.b.sourceId).deviceId ?? null,
-      confidence: a.confidence,
+    pendingProposals.map((anchor) => ({
+      id: anchor.id,
+      deviceId: store.getSource(anchor.b.sourceId).deviceId ?? null,
+      confidence: anchor.confidence,
     })),
   );
 }
@@ -490,14 +495,17 @@ export function setPageNumbering(store: ProjectStore, items: PageNumberingInput[
   if (!items.length) throw E.noPages();
   let sessionId: Id | null = null;
   store.transaction(() => {
-    for (const i of items) {
-      const source = store.getSource(i.sourceId);
+    for (const item of items) {
+      const source = store.getSource(item.sourceId);
       if (source.kind !== "diary") throw E.notDiaryPage({ label: source.label });
-      if (i.firstPage !== null && (!Number.isInteger(i.firstPage) || i.firstPage < 0 || i.firstPage > 99_999))
+      if (
+        item.firstPage !== null &&
+        (!Number.isInteger(item.firstPage) || item.firstPage < 0 || item.firstPage > 99_999)
+      )
         throw E.pageNumber();
       if (sessionId && source.sessionId !== sessionId) throw E.pagesOtherSessions();
       sessionId = source.sessionId;
-      store.updateSource(i.sourceId, { firstPage: i.firstPage, pageSpread: i.spread });
+      store.updateSource(item.sourceId, { firstPage: item.firstPage, pageSpread: item.spread });
     }
   });
   return sessionId!;
