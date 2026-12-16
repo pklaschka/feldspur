@@ -40,7 +40,7 @@ import {
 } from "../sources.ts";
 import { getSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
-import { analyzing, getCurrentStore, importing, getParentWindow, getProjectInfo, requireStore } from "../state.ts";
+import { analyzing, getCurrentStore, importing, getParentWindow, requireProjectInfo, requireStore } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 import { busy, defineErrors, type ErrorsOf, type FeldspurError, outside, state, toWire } from "@feldspur/core/errors";
@@ -62,7 +62,7 @@ const scanCache = new ScanCache();
 export function registerSessionsIpc(): void {
   handleUndoableChange(IPC.createSession, "Einsatz angelegt", (_event, input: NewSessionInput) => {
     requireStore().addSession(input);
-    return getProjectInfo();
+    return requireProjectInfo();
   });
 
   handle(IPC.getSession, (_e, id: string) => getSessionView(requireStore(), id));
@@ -164,7 +164,7 @@ export function registerSessionsIpc(): void {
   handleUndoableChange(IPC.updateSession, "Einsatzdaten geändert", (_event, sessionId: string, patch: SessionPatch) => {
     const store = requireStore();
     updateSessionDetails(store, sessionId, patch);
-    return { sessionView: getSessionView(store, sessionId), project: getProjectInfo()! };
+    return { sessionView: getSessionView(store, sessionId), project: requireProjectInfo() };
   });
   handleUndoableChange(IPC.deleteSession, NOTIFYING_STEP.sessionDeleted, (_event, sessionId: string) => {
     const store = requireStore();
@@ -172,7 +172,7 @@ export function registerSessionsIpc(): void {
     if (getExportingSession() === sessionId) throw E.deleteWhileExport();
     if (analyzing.has(sessionId)) throw E.deleteWhileAnalysis();
     store.deleteSession(sessionId);
-    return getProjectInfo()!;
+    return requireProjectInfo();
   });
   // Arrange sources and devices (`../sources.ts`).
   handleSessionChange(IPC.removeSource, NOTIFYING_STEP.sourceRemoved, (store, sourceId: string) =>
@@ -199,7 +199,11 @@ export function registerSessionsIpc(): void {
     (_event, sourceIds: string[], target: SessionTarget): SessionMoved => {
       const store = requireStore();
       const { fromSessionId, toSessionId } = moveSourcesToSession(store, sourceIds, target);
-      return { sessionView: getSessionView(store, fromSessionId), project: getProjectInfo()!, sessionId: toSessionId };
+      return {
+        sessionView: getSessionView(store, fromSessionId),
+        project: requireProjectInfo(),
+        sessionId: toSessionId,
+      };
     },
   );
   handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: "diary" | "photo") =>

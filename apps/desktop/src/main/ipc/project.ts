@@ -47,6 +47,7 @@ import {
   openStore,
   getParentWindow,
   getProjectInfo,
+  requireProjectInfo,
   requireStore,
   requireStillOpen,
 } from "../state.ts";
@@ -71,7 +72,7 @@ function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryRes
   const sessionView = alive ? getSessionView(store, sessionId) : null;
   return {
     label,
-    project: getProjectInfo()!,
+    project: requireProjectInfo(),
     sessionView,
     target: label && sessionView ? findHistoryTarget(store.history.lastTouched(), sessionView) : null,
   };
@@ -120,7 +121,7 @@ export function registerProjectIpc(): void {
   );
   handle(IPC.exportChangeLog, async () => {
     const store = requireStore();
-    const info = getProjectInfo()!;
+    const info = requireProjectInfo();
     const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
       title: "Änderungsprotokoll speichern",
       defaultPath: join(dirname(info.path), `${basename(info.path, ".feldspur")}_Aenderungsprotokoll.csv`),
@@ -177,7 +178,7 @@ export function registerProjectIpc(): void {
   );
   handle(IPC.saveFieldCalendar, async (_event, days: CalendarDay[]) => {
     if (!Array.isArray(days) || !days.length) return null;
-    const info = getProjectInfo()!;
+    const info = requireProjectInfo();
     const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
       title: "Feldkalender speichern",
       defaultPath: join(dirname(info.path), `${basename(info.path, ".feldspur")}_Feldkalender.svg`),
