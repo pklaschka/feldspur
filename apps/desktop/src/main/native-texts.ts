@@ -27,6 +27,6 @@ export function setNativeTexts(texts: NativeTexts): void {
 }
 
 /** Runs `listener` whenever new texts arrived; one listener, the last one set. */
-export function whenNativeTextsChange(listener: () => void): void {
+export function setNativeTextsListener(listener: () => void): void {
   onNativeTextsChanged = listener;
 }

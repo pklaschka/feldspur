@@ -3,7 +3,7 @@
  * every file to the operating system (Dock, jump list, “Recent”).
  *
  * The list belongs to the machine, not to the project. `state.ts` adds every opened project; the UI's start page
- * (`src/renderer/Recent.tsx`) reads and maintains it via `ipc/project.ts`.
+ * (`src/renderer/project/Recent.tsx`) reads and maintains it via `ipc/project.ts`.
  *
  * Each entry also keeps the place where work stopped in the project (`lastPlace`, “zuletzt: 14.09. Wochenmarkt ·
  * Zeitachse”). It lives here, not in the project file and not in the UI's storage: the start page names it for projects
@@ -21,30 +21,33 @@ import type { LastPlace, PlaceInProject, RecentProject } from "../shared/api.ts"
 import { formatFolder } from "../shared/folder.ts";
 import { getNowIso } from "@feldspur/core/time";
 
-const MAX = 12;
+/** Keep at most this many projects in the list. */
+const MAX_RECENT_PROJECTS = 12;
 const getRecentFilePath = () => join(app.getPath("userData"), "zuletzt-geoeffnet.json");
 
 /** An entry as the file keeps it; folder and whether the file is there are found on reading. */
 type StoredRecentProject = Omit<RecentProject, "missing" | "folder">;
 
-function read(): StoredRecentProject[] {
+/** The list as the file holds it; empty if the file is missing or unreadable, places that are no place are dropped. */
+function getStoredRecentProjects(): StoredRecentProject[] {
   try {
     const list = JSON.parse(readFileSync(getRecentFilePath(), "utf8")) as unknown;
     return Array.isArray(list)
       ? list
-          .filter((x): x is StoredRecentProject => typeof x?.path === "string")
+          .filter((entry): entry is StoredRecentProject => typeof entry?.path === "string")
           .map((entry) => ({ ...entry, lastPlace: isLastPlace(entry.lastPlace) ? entry.lastPlace : null }))
-          .slice(0, MAX)
+          .slice(0, MAX_RECENT_PROJECTS)
       : [];
   } catch {
     return [];
   }
 }
 
-function write(list: StoredRecentProject[]): void {
+/** Writes the list to the file; a failure is ignored, as the list is a convenience. */
+function saveStoredRecentProjects(list: StoredRecentProject[]): void {
   try {
     mkdirSync(dirname(getRecentFilePath()), { recursive: true });
-    writeFileSync(getRecentFilePath(), JSON.stringify(list.slice(0, MAX), null, 2));
+    writeFileSync(getRecentFilePath(), JSON.stringify(list.slice(0, MAX_RECENT_PROJECTS), null, 2));
   } catch {
     // The list is a convenience; everything keeps working without it.
   }
@@ -55,7 +58,7 @@ const getHomeDir = () => (process.platform === "win32" ? undefined : homedir());
 
 /** The list for the start page; `missing` is checked fresh on every read. */
 export function getRecentProjects(): RecentProject[] {
-  return read().map((recentProject) => ({
+  return getStoredRecentProjects().map((recentProject) => ({
     ...recentProject,
     folder: formatFolder(recentProject.path, getHomeDir()),
     missing: !existsSync(recentProject.path),
@@ -64,17 +67,18 @@ export function getRecentProjects(): RecentProject[] {
 
 /** Move a project to the top of the list (on every open or create); the place where work stopped stays. */
 export function rememberProject(path: string, name: string): void {
-  const lastPlace = read().find((recentProject) => recentProject.path === path)?.lastPlace ?? null;
-  write([
+  const list = getStoredRecentProjects();
+  const lastPlace = list.find((recentProject) => recentProject.path === path)?.lastPlace ?? null;
+  saveStoredRecentProjects([
     { path, name, openedAt: getNowIso(), lastPlace },
-    ...read().filter((recentProject) => recentProject.path !== path),
+    ...list.filter((recentProject) => recentProject.path !== path),
   ]);
   app.addRecentDocument(path);
 }
 
 /** Remove an entry from the list; the project file stays untouched. Returns the new list. */
 export function forgetProject(path: string): RecentProject[] {
-  write(read().filter((recentProject) => recentProject.path !== path));
+  saveStoredRecentProjects(getStoredRecentProjects().filter((recentProject) => recentProject.path !== path));
   return getRecentProjects();
 }
 
@@ -114,9 +118,9 @@ function toLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | nu
 
 /** Sets the place of the open project's entry; nothing happens without an entry. */
 function setLastPlace(projectPath: string, lastPlace: LastPlace | null): void {
-  const list = read();
+  const list = getStoredRecentProjects();
   if (!list.some((entry) => entry.path === projectPath)) return;
-  write(list.map((entry) => (entry.path === projectPath ? { ...entry, lastPlace } : entry)));
+  saveStoredRecentProjects(list.map((entry) => (entry.path === projectPath ? { ...entry, lastPlace } : entry)));
 }
 
 /**
@@ -136,6 +140,6 @@ export function rememberLastPlace(store: ProjectStore, place: PlaceInProject): R
  * the place if the session was deleted.
  */
 export function refreshLastPlace(store: ProjectStore): void {
-  const lastPlace = read().find((entry) => entry.path === store.path)?.lastPlace;
+  const lastPlace = getStoredRecentProjects().find((entry) => entry.path === store.path)?.lastPlace;
   if (lastPlace?.kind === "session") setLastPlace(store.path, toLastPlace(store, lastPlace));
 }

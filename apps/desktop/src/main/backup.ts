@@ -7,11 +7,12 @@
  * - On closing or switching the project, if something has changed since.
  *
  * The last ten are kept (`BACKUP_KEEP`). If a backup fails (e.g. a read-only folder), the app keeps working; the
- * message shows in the “Sicherungen” (backups) dialog.
+ * message shows in the part “Sicherungen” (backups) of “Projekt und Datensatz”, whose list comes from here as well
+ * (`AutoBackup.overview`, with the changes each backup holds and where its copy would go).
  *
  * `state.ts` holds the one `AutoBackup` and reports opening and closing (`attach`, `detach`), `main.ts` calls `tick`
  * every `AUTO_BACKUP_CHECK_MS`. How and where backups are written lives in `packages/core` (`backupTo`,
- * `rotateBackups`); manual backups go through `ipc/project.ts`.
+ * `rotateBackups`); manual backups and opening one as a copy go through `ipc/backups.ts`.
  */
 import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -51,10 +52,11 @@ export function getBackupCopyPath(projectPath: string | null, backupPath: string
     .replace(/\.feldspur$/i, "")
     .replace(/_\d{4}-\d\d-\d\d_.*$/, "");
   const dir = projectPath ? dirname(projectPath) : dirname(dirname(backupPath));
-  const getPath = (number: number) => join(dir, `${base} (Stand ${stamp})${number > 1 ? ` ${number}` : ""}.feldspur`);
-  let number = 1;
-  while (existsSync(getPath(number))) number += 1;
-  return getPath(number);
+  const getNumberedPath = (copyNumber: number) =>
+    join(dir, `${base} (Stand ${stamp})${copyNumber > 1 ? ` ${copyNumber}` : ""}.feldspur`);
+  let copyNumber = 1;
+  while (existsSync(getNumberedPath(copyNumber))) copyNumber += 1;
+  return getNumberedPath(copyNumber);
 }
 
 /** The backups of the open project as “Sicherungen” lists them: newest first, each with its changes and copy path. */
