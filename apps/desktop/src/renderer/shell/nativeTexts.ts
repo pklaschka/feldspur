@@ -5,157 +5,113 @@
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { NativeTexts } from "../../shared/native-texts.ts";
+import type { NativeTextKey, NativeTexts } from "../../shared/native-texts.ts";
 
 /** Placeholders the main process fills in itself; they pass through the translation unchanged. */
 const KEPT_PLACEHOLDERS = { label: "{label}", fileName: "{fileName}" };
 
+/** The wording of every text for the operating system's windows, one entry per key of `NATIVE_TEXT_KEYS`. */
+const NATIVE_TEXT = {
+  projectFiles: msg({
+    comment: "File filter in the system's file dialogs: project files",
+    message: "Feldspur-Projekt",
+  }),
+  newProject: msg({
+    comment: "Title of the system's save dialog for a new project",
+    message: "Neues Feldspur-Projekt",
+  }),
+  openProject: msg({ comment: "Title of the system's open dialog for a project", message: "Feldspur-Projekt öffnen" }),
+  saveChangeLog: msg({
+    comment: "Title of the system's save dialog that saves the change log as a text file",
+    message: "Änderungsprotokoll speichern",
+  }),
+  saveFieldCalendar: msg({
+    comment: "Title of the system's save dialog that saves the field calendar as an SVG picture",
+    message: "Feldkalender speichern",
+  }),
+  svgFiles: msg({ comment: "File filter in the system's file dialogs: SVG pictures", message: "SVG-Grafik" }),
+  openBackupCopy: msg({
+    comment: "Title of the system's open dialog for a backup file that opens as a copy",
+    message: "Sicherung als Kopie öffnen",
+  }),
+  saveBackupCopy: msg({
+    comment: "Title of the system's save dialog that chooses where the copy of a backup goes",
+    message: "Wiederhergestellte Kopie speichern unter",
+  }),
+  chooseExportFolder: msg({
+    comment: "Title of the system's folder dialog that chooses where a session is exported to",
+    message: "Wohin ausgeben?",
+  }),
+  chooseProjectFolder: msg({
+    comment: "Title of the system's folder dialog for an export that brings originals and project file along",
+    message: "Wohin soll der Projektordner?",
+  }),
+  exportHere: msg({
+    comment: "Button of the system's folder dialog: export into this folder",
+    message: "Hier ausgeben",
+  }),
+  checkExportFolder: msg({
+    comment: "Title of the system's folder dialog that checks an export folder",
+    message: "Ausgabeordner prüfen",
+  }),
+  checkThisFolder: msg({
+    comment: "Button of the system's folder dialog: check this export folder",
+    message: "Diesen Ordner prüfen",
+  }),
+  chooseOriginalsFolder: msg({
+    comment: "Title of the system's folder dialog that searches a folder for missing originals",
+    message: "Ordner mit den Originalen wählen",
+  }),
+  searchHere: msg({ comment: "Button of the system's folder dialog: search this folder", message: "Hier suchen" }),
+  chooseOriginalFile: msg({
+    comment:
+      "Title of the system's open dialog for the file of one original. Keep {label} (the source, e.g. V-02) and {fileName} as they are",
+    message: "Originaldatei für {label} ({fileName}) wählen",
+  }),
+  collectFiles: msg({
+    comment: "Title of the system's open dialog that collects files into the session",
+    message: "Dateien einsammeln",
+  }),
+  collectFolders: msg({
+    comment: "Title of the system's open dialog that collects whole folders into the session",
+    message: "Ordner einsammeln",
+  }),
+  importTranscript: msg({
+    comment: "Title of the system's open dialog that imports a transcript",
+    message: "Transkript importieren",
+  }),
+  transcriptFiles: msg({
+    comment: "File filter in the system's open dialog: transcript files from Whisper and other tools",
+    message: "Transkript (Whisper u. a.)",
+  }),
+  exportRunningMessage: msg({
+    comment: "System message box when the window closes during an export: the question",
+    message: "Es läuft noch eine Ausgabe.",
+  }),
+  exportRunningDetail: msg({
+    comment: "System message box when the window closes during an export: what closing does",
+    message: "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig.",
+  }),
+  keepExporting: msg({
+    comment: "Button of the system message box when the window closes during an export: keep the window open",
+    message: "Weiter ausgeben",
+  }),
+  cancelAndClose: msg({
+    comment: "Button of the system message box when the window closes during an export: cancel it and close",
+    message: "Abbrechen und schließen",
+  }),
+  aboutLicense: msg({ comment: "Line in the system's about panel", message: "Lizenziert unter der EUPL-1.2" }),
+} as const satisfies Record<NativeTextKey, MessageDescriptor>;
+
 /**
- * All texts for the operating system's windows in the language of `i18n`, as the main process takes them. The return
- * type asks for every key of `NATIVE_TEXT_KEYS` (`shared/native-texts.ts`), so none is missing and none is extra.
+ * All texts for the operating system's windows in the language of `i18n`, as the main process takes them: every key
+ * of `NATIVE_TEXT_KEYS` (`shared/native-texts.ts`), none missing and none extra, because `NATIVE_TEXT` is bound to
+ * exactly those keys.
  */
-// long-function: a table with one text per key; split up, it would only list the keys a second time
 export function getNativeTexts(i18n: I18n): NativeTexts {
   const translate = (text: MessageDescriptor) => i18n._({ ...text, values: KEPT_PLACEHOLDERS });
-  return {
-    projectFiles: translate(
-      msg({
-        comment: "File filter in the system's file dialogs: project files",
-        message: "Feldspur-Projekt",
-      }),
-    ),
-    newProject: translate(
-      msg({
-        comment: "Title of the system's save dialog for a new project",
-        message: "Neues Feldspur-Projekt",
-      }),
-    ),
-    openProject: translate(
-      msg({ comment: "Title of the system's open dialog for a project", message: "Feldspur-Projekt öffnen" }),
-    ),
-    saveChangeLog: translate(
-      msg({
-        comment: "Title of the system's save dialog that saves the change log as a text file",
-        message: "Änderungsprotokoll speichern",
-      }),
-    ),
-    saveFieldCalendar: translate(
-      msg({
-        comment: "Title of the system's save dialog that saves the field calendar as an SVG picture",
-        message: "Feldkalender speichern",
-      }),
-    ),
-    svgFiles: translate(
-      msg({ comment: "File filter in the system's file dialogs: SVG pictures", message: "SVG-Grafik" }),
-    ),
-    openBackupCopy: translate(
-      msg({
-        comment: "Title of the system's open dialog for a backup file that opens as a copy",
-        message: "Sicherung als Kopie öffnen",
-      }),
-    ),
-    saveBackupCopy: translate(
-      msg({
-        comment: "Title of the system's save dialog that chooses where the copy of a backup goes",
-        message: "Wiederhergestellte Kopie speichern unter",
-      }),
-    ),
-    chooseExportFolder: translate(
-      msg({
-        comment: "Title of the system's folder dialog that chooses where a session is exported to",
-        message: "Wohin ausgeben?",
-      }),
-    ),
-    chooseProjectFolder: translate(
-      msg({
-        comment: "Title of the system's folder dialog for an export that brings originals and project file along",
-        message: "Wohin soll der Projektordner?",
-      }),
-    ),
-    exportHere: translate(
-      msg({
-        comment: "Button of the system's folder dialog: export into this folder",
-        message: "Hier ausgeben",
-      }),
-    ),
-    checkExportFolder: translate(
-      msg({
-        comment: "Title of the system's folder dialog that checks an export folder",
-        message: "Ausgabeordner prüfen",
-      }),
-    ),
-    checkThisFolder: translate(
-      msg({
-        comment: "Button of the system's folder dialog: check this export folder",
-        message: "Diesen Ordner prüfen",
-      }),
-    ),
-    chooseOriginalsFolder: translate(
-      msg({
-        comment: "Title of the system's folder dialog that searches a folder for missing originals",
-        message: "Ordner mit den Originalen wählen",
-      }),
-    ),
-    searchHere: translate(
-      msg({ comment: "Button of the system's folder dialog: search this folder", message: "Hier suchen" }),
-    ),
-    chooseOriginalFile: translate(
-      msg({
-        comment:
-          "Title of the system's open dialog for the file of one original. Keep {label} (the source, e.g. V-02) and {fileName} as they are",
-        message: "Originaldatei für {label} ({fileName}) wählen",
-      }),
-    ),
-    collectFiles: translate(
-      msg({
-        comment: "Title of the system's open dialog that collects files into the session",
-        message: "Dateien einsammeln",
-      }),
-    ),
-    collectFolders: translate(
-      msg({
-        comment: "Title of the system's open dialog that collects whole folders into the session",
-        message: "Ordner einsammeln",
-      }),
-    ),
-    importTranscript: translate(
-      msg({
-        comment: "Title of the system's open dialog that imports a transcript",
-        message: "Transkript importieren",
-      }),
-    ),
-    transcriptFiles: translate(
-      msg({
-        comment: "File filter in the system's open dialog: transcript files from Whisper and other tools",
-        message: "Transkript (Whisper u. a.)",
-      }),
-    ),
-    exportRunningMessage: translate(
-      msg({
-        comment: "System message box when the window closes during an export: the question",
-        message: "Es läuft noch eine Ausgabe.",
-      }),
-    ),
-    exportRunningDetail: translate(
-      msg({
-        comment: "System message box when the window closes during an export: what closing does",
-        message: "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig.",
-      }),
-    ),
-    keepExporting: translate(
-      msg({
-        comment: "Button of the system message box when the window closes during an export: keep the window open",
-        message: "Weiter ausgeben",
-      }),
-    ),
-    cancelAndClose: translate(
-      msg({
-        comment: "Button of the system message box when the window closes during an export: cancel it and close",
-        message: "Abbrechen und schließen",
-      }),
-    ),
-    aboutLicense: translate(
-      msg({ comment: "Line in the system's about panel", message: "Lizenziert unter der EUPL-1.2" }),
-    ),
-  };
+  // `Object.entries` forgets the key type that `NATIVE_TEXT` is bound to; the keys are exactly those of `NativeTexts`.
+  return Object.fromEntries(
+    Object.entries(NATIVE_TEXT).map(([nativeTextKey, nativeText]) => [nativeTextKey, translate(nativeText)]),
+  ) as NativeTexts;
 }

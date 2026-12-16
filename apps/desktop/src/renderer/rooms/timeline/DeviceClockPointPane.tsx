@@ -4,14 +4,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
 import { AnchorPointPane, AnchorPointTime } from "./AnchorPointPane.tsx";
-import {
-  getDeviceClockPlainDateTimeMs,
-  isRecording,
-  type AnchorPoint,
-  type ReferenceTimeOrigin,
-} from "./anchorPoints.ts";
+import { getDeviceClockPlainDateTimeMs, isRecording, type AnchorPoint } from "./anchorPoints.ts";
 import { FilePicker } from "./FilePicker.tsx";
 import { FramePicker } from "./FramePicker.tsx";
+import type { ReferenceTimeOrigin } from "./ReferencePointPane.tsx";
 
 /**
  * What the file of the first point can be, each with the words above the time the device's clock showed there. A
