@@ -49,7 +49,8 @@ Projekt ohne Einsatz.
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
 
 **Projekt und Datensatz** (`ProjectSettings.tsx`, Entwurf `projekt`): fünf Teile mit eigener Adresse unter `/project`,
-links in einer Spalte als Navigation wie im Entwurf (noch ohne die Zeichen davor, `ui` hat sie nicht)
+links in einer Spalte als Navigation wie im Entwurf; die Zeichen des Entwurfs vor den Einträgen fehlen, `ui` hat sie
+nicht (Abweichung)
 (`/project/dataset`, `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`); `/project`
 allein führt zu den Angaben zum Datensatz.
 
