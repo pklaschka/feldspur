@@ -17,7 +17,7 @@ import {
   TextInput,
   ToastRegion,
 } from "../ui/index.ts";
-import { Column, Row, Spacer, Stage } from "./stage/index.ts";
+import { Column, Row, Spacer, Stage, ToastPlace } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 // Developer page: the names are not in the catalog, so they are given as plain descriptors.
@@ -172,8 +172,7 @@ function Toasts() {
           Notiz löschen
         </Button>
       </Row>
-      {/* The place of the messages, as the main area of the frame gives it: below the button, so nothing is covered. */}
-      <div style={{ anchorName: "--toast-place" }} />
+      <ToastPlace />
       <ToastRegion />
     </Stage>
   );
