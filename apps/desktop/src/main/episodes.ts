@@ -58,13 +58,11 @@ function findRunningRecordingsWithAudio(store: ProjectStore, sessionId: Id, stre
 /**
  * Store a stretch of the timeline as an adjustment on all recordings running there.
  *
- * @returns how many recordings got the adjustment; 0 if none runs there or the stretch is shorter than
- *   `SHORTEST_EDIT_DURATION_MS`.
+ * @returns how many recordings got the adjustment; 0 if none runs there.
  */
 function addEdit(store: ProjectStore, sessionId: Id, stretch: TimelineStretch, mode: EpisodeEdit["mode"]): number {
   const startPlainDateTimeMs = Math.round(stretch.startPlainDateTimeMs);
   const endPlainDateTimeMs = Math.round(stretch.endPlainDateTimeMs);
-  if (endPlainDateTimeMs - startPlainDateTimeMs < SHORTEST_EDIT_DURATION_MS) return 0;
   const running = findRunningRecordingsWithAudio(store, sessionId, { startPlainDateTimeMs, endPlainDateTimeMs });
   for (const runningRecording of running) {
     store.addEpisodeEdit({
@@ -81,7 +79,8 @@ function addEdit(store: ProjectStore, sessionId: Id, stretch: TimelineStretch, m
 /**
  * Move the boundary `edge` of an episode from `edgePlainDateTimeMs` to `movedEdgePlainDateTimeMs`. If the episode grows
  * (start earlier, end later), the stretch between the two is added, otherwise it is removed. If no recording lies
- * there, an episode cannot be enlarged: episodes only exist where something is running.
+ * there, an episode cannot be enlarged: episodes only exist where something is running. A move shorter than
+ * `SHORTEST_EDIT_DURATION_MS` stores nothing.
  */
 export function moveEpisodeEdge(
   store: ProjectStore,
@@ -98,6 +97,7 @@ export function moveEpisodeEdge(
     startPlainDateTimeMs: Math.min(edgePlainDateTimeMs, movedEdgePlainDateTimeMs),
     endPlainDateTimeMs: Math.max(edgePlainDateTimeMs, movedEdgePlainDateTimeMs),
   };
+  if (stretch.endPlainDateTimeMs - stretch.startPlainDateTimeMs < SHORTEST_EDIT_DURATION_MS) return;
   const editCount = addEdit(store, sessionId, stretch, grows ? "include" : "exclude");
   if (!editCount && grows) throw E.noRecordingThere();
 }
