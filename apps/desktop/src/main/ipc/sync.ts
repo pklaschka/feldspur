@@ -33,14 +33,13 @@ import {
 import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../anchors.ts";
 import { getSessionView } from "../view.ts";
 import { findUnreachableSourcesForAnalysis } from "../originals.ts";
-import { analyzing, getCurrentStore, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
+import { analyzing, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
-import { busy, defineErrors, type ErrorsOf, outside, state, toWire } from "@feldspur/core/errors";
+import { busy, defineErrors, type ErrorsOf, outside, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {
   analysisRunning: busy(),
-  projectSwitchedDuringAnalysis: state(),
   sourcesNotAnalyzed: outside<{ count: number; total: number }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
@@ -101,7 +100,8 @@ function registerAnalysisIpc(): void {
       });
     } catch (error) {
       if (!controller.signal.aborted) throw error;
-      if (getCurrentStore() !== store) throw E.projectSwitchedDuringAnalysis();
+      // A switched project stops the analysis too; then that is what the UI hears.
+      requireStillOpen(store);
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
       return { sessionView: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
     } finally {

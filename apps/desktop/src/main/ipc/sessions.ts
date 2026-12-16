@@ -41,14 +41,13 @@ import {
 } from "../sources.ts";
 import { getSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
-import { analyzing, getCurrentStore, importing, getParentWindow, requireProjectInfo, requireStore } from "../state.ts";
+import { analyzing, importing, getParentWindow, requireProjectInfo, requireStillOpen, requireStore } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
-import { busy, defineErrors, type ErrorsOf, type FeldspurError, outside, state, toWire } from "@feldspur/core/errors";
+import { busy, defineErrors, type ErrorsOf, type FeldspurError, outside, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sessions", {
   importRunning: busy(),
-  projectSwitchedDuringImport: state(),
   deleteWhileImport: busy(),
   deleteWhileExport: busy(),
   deleteWhileAnalysis: busy(),
@@ -150,7 +149,7 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
   const scanOutcome = await scanForImport(sessionId, paths, store.getSession(sessionId).timeZone);
   if ("cancelled" in scanOutcome) return scanOutcome;
   const { plan, skipped, skippedPaths } = scanOutcome;
-  if (getCurrentStore() !== store) throw E.projectSwitchedDuringImport();
+  requireStillOpen(store);
   const importResult = applyImport(store, sessionId, plan);
   linkFollowUps(store, sessionId);
   // Collecting moved originals again relinks them (same checksum = same file).

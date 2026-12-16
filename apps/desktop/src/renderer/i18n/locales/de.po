@@ -1638,14 +1638,6 @@ msgid "Das Projekt wurde nicht gefunden."
 msgstr "Das Projekt wurde nicht gefunden."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Das Projekt wurde während der Analyse gewechselt."
-msgstr "Das Projekt wurde während der Analyse gewechselt."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Das Projekt wurde während des Einsammelns gewechselt."
-msgstr "Das Projekt wurde während des Einsammelns gewechselt."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Stück ist gerade kein Kontext."
 msgstr "Das Stück ist gerade kein Kontext."
 
@@ -1861,10 +1853,6 @@ msgstr "Derselbe Moment um <0>{plainTimeString}</0>, von Hand gezeigt."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Die {name} in diesem Ordner enthält keine Prüfsummen."
 msgstr "Die {name} in diesem Ordner enthält keine Prüfsummen."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Die Analyse wurde abgebrochen."
-msgstr "Die Analyse wurde abgebrochen."
 
 #. Below “Anker löschen” on the card of an anchor whose device has further anchors: what deleting does
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
@@ -2585,10 +2573,6 @@ msgstr "Es läuft schon eine Ausgabe."
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Es macht nachvollziehbar, wie aus dem Rohmaterial das Einsatztranskript wurde: welche Uhr wann korrigiert, welcher Widerspruch wie entschieden wurde."
 msgstr "Es macht nachvollziehbar, wie aus dem Rohmaterial das Einsatztranskript wurde: welche Uhr wann korrigiert, welcher Widerspruch wie entschieden wurde."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Es wurde nichts übernommen."
-msgstr "Es wurde nichts übernommen."
 
 #. Label of the Escape key, as printed on the keyboard
 #. Name of a key as printed on the keyboard

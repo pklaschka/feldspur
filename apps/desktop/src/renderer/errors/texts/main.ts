@@ -191,10 +191,6 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   }),
 
   "main/ipc/sessions.importRunning": { title: msg`Feldspur sammelt gerade schon ein.` },
-  "main/ipc/sessions.projectSwitchedDuringImport": {
-    title: msg`Das Projekt wurde während des Einsammelns gewechselt.`,
-    hint: msg`Es wurde nichts übernommen.`,
-  },
   "main/ipc/sessions.deleteWhileImport": {
     title: msg`In diesen Einsatz wird gerade eingesammelt.`,
     hint: msg`Bitte warten oder abbrechen, dann löschen.`,
@@ -216,10 +212,6 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   }),
 
   "main/ipc/sync.analysisRunning": { title: msg`Die Tonspuren dieses Einsatzes werden schon analysiert.` },
-  "main/ipc/sync.projectSwitchedDuringAnalysis": {
-    title: msg`Das Projekt wurde während der Analyse gewechselt.`,
-    hint: msg`Die Analyse wurde abgebrochen.`,
-  },
   "main/ipc/device-clock.timeZoneUnknown": formatTimeZoneUnknown,
   "main/ipc/sync.sourcesNotAnalyzed": ({ count, total }) => ({
     title: msg({

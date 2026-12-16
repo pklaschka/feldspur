@@ -158,7 +158,7 @@ describe("the audio analysis in the main process", () => {
     openStore(join(dir, `Anderes-${projectCount}.feldspur`), true);
 
     // Then
-    await expect(search).rejects.toThrow("main/ipc/sync.projectSwitchedDuringAnalysis");
+    await expect(search).rejects.toThrow("main/state.projectSwitched");
     expect(announcedRuns.at(-1)).toBeNull();
     expect(await call(IPC.getAnalysisRun)).toBeNull();
   });

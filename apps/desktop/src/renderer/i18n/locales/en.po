@@ -1638,14 +1638,6 @@ msgid "Das Projekt wurde nicht gefunden."
 msgstr "The project was not found."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Das Projekt wurde während der Analyse gewechselt."
-msgstr "The project was switched during the analysis."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Das Projekt wurde während des Einsammelns gewechselt."
-msgstr "The project was switched while collecting."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Stück ist gerade kein Kontext."
 msgstr "The piece is not context at the moment."
 
@@ -1861,10 +1853,6 @@ msgstr "The same moment at <0>{plainTimeString}</0>, shown by hand."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Die {name} in diesem Ordner enthält keine Prüfsummen."
 msgstr "The {name} in this folder contains no checksums."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Die Analyse wurde abgebrochen."
-msgstr "The analysis was cancelled."
 
 #. Below “Anker löschen” on the card of an anchor whose device has further anchors: what deleting does
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
@@ -2585,10 +2573,6 @@ msgstr "An output is already running."
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Es macht nachvollziehbar, wie aus dem Rohmaterial das Einsatztranskript wurde: welche Uhr wann korrigiert, welcher Widerspruch wie entschieden wurde."
 msgstr "It makes it traceable how the raw material became the session transcript: which clock was corrected when, which contradiction was decided how."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Es wurde nichts übernommen."
-msgstr "Nothing was taken over."
 
 #. Label of the Escape key, as printed on the keyboard
 #. Name of a key as printed on the keyboard
