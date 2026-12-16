@@ -47,6 +47,7 @@ export function createSessionView(sessionId: string, more: Partial<SessionView> 
       diaryLookbackMs: toMilliseconds({ minutes: 15 }),
       extra: {},
       episodes: false,
+      isDateFollowingMaterial: false,
       dataset: {},
     },
     sources: [],

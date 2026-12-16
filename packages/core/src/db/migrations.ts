@@ -411,4 +411,10 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE sync_anchors ADD COLUMN matching_clap_count INTEGER;
   `,
+  // 24: a session's date can follow its material: while it does, it is the day of the earliest placed recording, until
+  // a date is set by hand (`apps/desktop/src/main/material-date.ts`). Sessions from before were all dated by hand, so
+  // they start with 0 and their dates never move; neither the montage ID nor the export fingerprint contains the value.
+  `
+  ALTER TABLE sessions ADD COLUMN is_date_following_material INTEGER NOT NULL DEFAULT 0;
+  `,
 ];

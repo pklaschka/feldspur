@@ -9,10 +9,9 @@
  */
 import { contextKey, type Device, type ProjectStore, type Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
-import { isPlainDateString, toPlainDateString } from "@feldspur/core/time";
 import { dropRefsTo } from "./context.ts";
+import { updateSessionDateFromMaterial } from "./material-date.ts";
 import { getSessionOfSources } from "./sources.ts";
-import { getSessionView } from "./view.ts";
 
 const E = defineErrors("main/session-move", {
   sameSession: state(),
@@ -33,38 +32,21 @@ function getChosenWithPageImages(sessionSources: readonly Source[], sourceIds: r
   );
 }
 
-/** The calendar day the earliest of the files lies on; the day of `fallback` if none has a time yet. */
-function findEarliestDay(
-  store: ProjectStore,
-  sessionId: string,
-  movedIds: ReadonlySet<string>,
-  fallback: string,
-): string {
-  const starts = getSessionView(store, sessionId).sources.flatMap((source) =>
-    movedIds.has(source.id) && source.startPlainDateTimeMs !== null ? [source.startPlainDateTimeMs] : [],
-  );
-  return starts.length > 0 ? toPlainDateString(Math.min(...starts)) : fallback;
-}
-
-/** The target session: the existing one, or a new one that takes place and time zone from where the files were. */
-function findOrCreateTargetSession(
-  store: ProjectStore,
-  fromId: string,
-  movedIds: ReadonlySet<string>,
-  target: SessionTarget,
-): string {
+/**
+ * The target session: the existing one, or a new one that takes place and time zone from where the files were. A new
+ * one follows its material (`updateSessionDateFromMaterial`, once the files are in it); until then it has the day of
+ * the session the files come from.
+ */
+function findOrCreateTargetSession(store: ProjectStore, fromId: string, target: SessionTarget): string {
   if (typeof target === "string") {
     if (target === fromId) throw E.sameSession();
     return store.getSession(target).id;
   }
   const title = target.newTitle.trim();
   if (!title) throw E.titleMissing();
-  const fromSession = store.getSession(fromId);
-  const date = findEarliestDay(store, fromId, movedIds, fromSession.date);
-  // Kept only if the day is real: a time far off (a clock at 1970) must not make the session impossible to create.
-  const validDate = isPlainDateString(date) ? date : fromSession.date;
-  const { place, timeZone, diaryLookbackMs } = fromSession;
-  return store.addSession({ title, date: validDate, place, timeZone, diaryLookbackMs, extra: {} }).id;
+  const { date, place, timeZone, diaryLookbackMs } = store.getSession(fromId);
+  return store.addSession({ title, date, place, timeZone, diaryLookbackMs, extra: {}, isDateFollowingMaterial: true })
+    .id;
 }
 
 /**
@@ -129,7 +111,8 @@ function moveDiaryEntries(store: ProjectStore, fromId: string, toId: string, mov
 /**
  * Move files into another session, or into a new one made for them.
  *
- * @param target A session id, or `{ newTitle }`: the new session gets the day of the earliest file.
+ * @param target A session id, or `{ newTitle }`: the new session follows its material, so it gets the day of the
+ *   earliest recording.
  * @returns `from`: the session the files were in; `to`: the one they are in now.
  * @throws `main/session-move.alreadyThere` if the target already holds one of the files (same checksum).
  */
@@ -143,7 +126,7 @@ export function moveSourcesToSession(
     const sessionSources = store.listSources(fromSessionId);
     const sources = getChosenWithPageImages(sessionSources, sourceIds);
     const movedIds = new Set(sources.map((source) => source.id));
-    const toSessionId = findOrCreateTargetSession(store, fromSessionId, movedIds, target);
+    const toSessionId = findOrCreateTargetSession(store, fromSessionId, target);
     const duplicate = sources.find((source) => store.findSourceBySha(toSessionId, source.sha256));
     if (duplicate) throw E.alreadyThere({ fileName: duplicate.fileName });
     cutTiesToStayingFiles(store, fromSessionId, toSessionId, sessionSources, movedIds);
@@ -164,6 +147,9 @@ export function moveSourcesToSession(
         .map((sessionSource) => contextKey.source(sessionSource.id)),
     );
     for (const id of targetDeviceIds.keys()) store.deleteDeviceIfEmpty(id);
+    // Either side may have lost or gained its earliest recording.
+    updateSessionDateFromMaterial(store, fromSessionId);
+    updateSessionDateFromMaterial(store, toSessionId);
     return { fromSessionId, toSessionId };
   });
 }

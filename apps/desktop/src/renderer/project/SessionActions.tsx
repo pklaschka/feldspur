@@ -14,7 +14,6 @@ import { SESSION_COMMANDS } from "./commands.ts";
 import { useErrorToast } from "../errors/index.ts";
 import { DeleteSession } from "./DeleteSession.tsx";
 import { SessionDetails } from "./SessionDetails.tsx";
-import { getToday } from "./today.ts";
 import { findAddedSessionId, useSessionMutations } from "./useSessionMutations.ts";
 
 /** What can be asked for a session; each takes the session's id. */
@@ -82,8 +81,8 @@ function useOpenSessionInSameRoom(): (sessionId: string) => void {
 
 /**
  * Creating a session as the design does it (screen `neu`): the session is created at once, named “Neuer Einsatz” and
- * dated today, opens in its first room, and its header asks for name, date and place (`NewSessionFields`). Undo takes
- * the whole session back.
+ * without a date, so its date follows the material it gets; it opens in its first room, and its header asks for name,
+ * date and place (`NewSessionFields`). Undo takes the whole session back.
  *
  * @returns `createNewSession` for the command, the id of the session whose header asks (`newSessionId`) and
  *   `finishNewSession`, which saves what the header's fields changed and ends asking.
@@ -102,7 +101,7 @@ function useNewSessionInHeader(project: ProjectInfo) {
       message: "Neuer Einsatz",
     });
     createSessionMutation.mutate(
-      { title, plainDateString: getToday(), place: "" },
+      { title, plainDateString: null, place: "" },
       {
         onSuccess: (projectWithNewSession) => {
           const sessionId = findAddedSessionId(project, projectWithNewSession);
