@@ -46,6 +46,11 @@ export interface TimelineState {
   /** What the flow `anchor` shows on the axis meanwhile; `null` outside of it. */
   pendingAnchor: PendingAnchor | null;
   /**
+   * The recording the shared playback plays in the flow `anchor` (`useAnchorFlowPlayback`); `null` outside of it and
+   * while neither of its panes shows a recording (a photo and a time that is read in it).
+   */
+  anchorFlowPlayedFileId: string | null;
+  /**
    * The devices whose clocks were synced here a moment ago (suggestion accepted, anchor set or refined): their rows
    * say so and the axis shows where their files lay before. Forgotten as the room is left.
    */
@@ -65,6 +70,8 @@ export type TimelineEvent =
   | { type: "endFlow" }
   /** The anchor flow says what of the anchor in the making the axis is to show. */
   | { type: "showPendingAnchor"; pendingAnchor: PendingAnchor }
+  /** The anchor flow says which of its recordings the shared playback plays, `null` for none. */
+  | { type: "setAnchorFlowPlayedFile"; playedFileId: string | null }
   /** Clocks were synced just now; an empty list forgets the last ones. */
   | { type: "setJustSyncedDevices"; deviceIds: readonly string[] };
 
@@ -73,6 +80,7 @@ const START: TimelineState = {
   isTaskPanelCollapsed: false,
   taskPanelFlow: null,
   pendingAnchor: null,
+  anchorFlowPlayedFileId: null,
   justSyncedDeviceIds: [],
 };
 
@@ -88,19 +96,31 @@ export function step(state: TimelineState, event: TimelineEvent): void {
     case "startFlow":
       state.taskPanelFlow = event.flow;
       state.pendingAnchor = null;
+      state.anchorFlowPlayedFileId = null;
       state.isTaskPanelCollapsed = false;
       break;
     case "endFlow":
       state.taskPanelFlow = null;
       state.pendingAnchor = null;
+      state.anchorFlowPlayedFileId = null;
       break;
     case "showPendingAnchor":
       state.pendingAnchor = event.pendingAnchor;
+      break;
+    case "setAnchorFlowPlayedFile":
+      state.anchorFlowPlayedFileId = event.playedFileId;
       break;
     case "setJustSyncedDevices":
       state.justSyncedDeviceIds = [...event.deviceIds];
   }
 }
+
+/**
+ * Whether the shared playback has nothing to play: “Anker setzen” is open and neither of its panes shows a recording.
+ * The axis is silent while a flow is open, so “Abspielen” rests then.
+ */
+export const hasNoRecordingToPlay = (state: TimelineState): boolean =>
+  state.taskPanelFlow?.kind === "anchor" && state.anchorFlowPlayedFileId === null;
 
 /** The store of the room “Zeitachse”. */
 export const timeline = createRoomStore<TimelineState, TimelineEvent>("timeline", START, step);

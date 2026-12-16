@@ -20,7 +20,7 @@ import { Timeline } from "./Timeline.tsx";
 import { getTracks } from "./tracks.ts";
 import { TaskPanel } from "./TaskPanel.tsx";
 import { useTimelineViewport } from "./useTimelineViewport.ts";
-import { timeline } from "./store.ts";
+import { hasNoRecordingToPlay, timeline } from "./store.ts";
 import { usePlayer } from "./usePlayer.ts";
 import { FileInspector } from "./FileInspector.tsx";
 import { useInspectedFile } from "./useInspectedFile.ts";
@@ -62,10 +62,15 @@ function TimelineRoomContent({ sessionView, axisRange }: { sessionView: SessionV
   // anchor is set, the recordings in its panes are the ones to hear.
   const hasOwnPlayers = timeline.useValue((state) => state.taskPanelFlow !== null);
   usePlayer(getPlayableRecordings(sessionView), contentRange, hasOwnPlayers);
-  useCommand(TIMELINE_COMMANDS.togglePlayback, () => {
-    if (playback.get().playing) playback.pause();
-    else playback.play();
-  });
+  const isPlaybackAvailable = !timeline.useValue(hasNoRecordingToPlay);
+  useCommand(
+    TIMELINE_COMMANDS.togglePlayback,
+    () => {
+      if (playback.get().playing) playback.pause();
+      else playback.play();
+    },
+    isPlaybackAvailable,
+  );
   return (
     <div
       className={styles.room}

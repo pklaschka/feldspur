@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import type { SourceView } from "../../../shared/api.ts";
 import { playback } from "../../platform/index.ts";
 import { isRecording } from "./anchorPoints.ts";
+import { timeline } from "./store.ts";
 
 /**
  * Which recording of “Anker setzen” the shared playback plays, as in fine alignment: “Abspielen” above the axis and
  * the space bar play and stop the pane that plays or was used last, not the (silent) time axis. Before either pane was
  * used, it is the device's recording, else the known one. The playback stops as the flow opens and as it closes, so
- * nothing sounds by itself.
+ * nothing sounds by itself. While neither pane shows a recording, there is nothing to play: the room's store hears
+ * so (`hasNoRecordingToPlay`), “Abspielen” rests, and what played stops.
  *
  * @param deviceClockFile The file in the first pane.
  * @param referenceFile The recording in the second pane; `null` while that pane shows none (a time that is read or
@@ -29,5 +31,9 @@ export function useAnchorFlowPlayback(deviceClockFile: SourceView, referenceFile
     claimedFileId !== null && shownRecordingIds.includes(claimedFileId)
       ? claimedFileId
       : (shownRecordingIds[0] ?? null);
+  useEffect(() => {
+    timeline.send({ type: "setAnchorFlowPlayedFile", playedFileId });
+    if (playedFileId === null) playback.pause();
+  }, [playedFileId]);
   return { playedFileId, claimPlayback: setClaimedFileId };
 }

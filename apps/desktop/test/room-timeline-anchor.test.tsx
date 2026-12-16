@@ -728,6 +728,44 @@ describe("the space bar in “Anker setzen”", () => {
     expect(playback.get().playing).toBe(false);
   });
 
+  it("rests “Abspielen” with the reason while neither pane shows a recording, and plays nothing", async () => {
+    // Given: the photos' flow with the time read in the photo, so the panes show a photo and a field
+    await openAnchorFlow("Fotos Gehege");
+    const getToolbarPlaybackButton = () =>
+      document.querySelector<HTMLButtonElement>('main button[aria-keyshortcuts="Space"]')!;
+    expect(getToolbarPlaybackButton().hasAttribute("aria-disabled")).toBe(false);
+
+    // When
+    await click(
+      [...getTaskPanel().querySelectorAll("label")]
+        .find((label) => label.textContent === "Uhrzeit ist zu sehen oder zu hören")!
+        .querySelector("input"),
+    );
+
+    // Then: the button rests and says why
+    const playbackButton = getToolbarPlaybackButton();
+    expect(playbackButton.getAttribute("aria-disabled")).toBe("true");
+    expect(document.getElementById(playbackButton.getAttribute("aria-describedby")!)!.textContent).toBe(
+      "In „Anker setzen“ ist gerade keine Aufnahme zu sehen, die sich abspielen ließe.",
+    );
+
+    // When: it is clicked, and the space bar is pressed
+    await click(playbackButton);
+    await press({ key: " ", code: "Space" });
+
+    // Then: nothing plays
+    expect(playback.get().playing).toBe(false);
+    expect(players.play).not.toHaveBeenCalled();
+
+    // When: the recording comes back into the second pane, then: the button plays again
+    await click(
+      [...getTaskPanel().querySelectorAll("label")]
+        .find((label) => label.textContent === "In einer Aufnahme")!
+        .querySelector("input"),
+    );
+    expect(getToolbarPlaybackButton().hasAttribute("aria-disabled")).toBe(false);
+  });
+
   it("plays and stops the pane that was used last", async () => {
     // Given: the recording in the second pane was played with its own button and stopped with the space bar
     await openAnchorFlow("Handy Testperson A");

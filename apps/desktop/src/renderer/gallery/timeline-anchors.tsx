@@ -158,7 +158,8 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
   {
     id: "timeline-anchor-visible-time",
     group: "rooms/timeline",
-    title: "Anchor flow with a time that is read in the photo instead of a second recording",
+    title:
+      "Anchor flow with a time that is read in the photo instead of a second recording; “Abspielen” rests, as no pane shows a recording",
     render: withPicturesAndPlayableRecordings(showAfterSteps(READ_TIME_IN_PHOTO_STEPS, showApp(ROOM))),
   },
   {

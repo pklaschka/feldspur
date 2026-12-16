@@ -243,7 +243,10 @@ Wahl stehen alle Dateien des Geräts auf der Achse mit einer Uhrzeit seiner Uhr.
 Schritt meldet sich selbst mit Toast und „Rückgängig“. Solange ein Ablauf offen ist, schweigt die gemeinsame
 Wiedergabe der Achse. Stattdessen spielt sie, wie im Feinabgleich, die Aufnahme der Spalte, die zuletzt benutzt wurde
 (eigener Knopf, Regler; vorher die des Geräts, sonst die mit bekannter Uhrzeit, `useAnchorFlowPlayback`): „Abspielen“
-über der Achse und die Leertaste spielen und halten sie an. Öffnen und Schließen des Ablaufs halten die Wiedergabe an. Das Verlassen des Raums beendet jeden Ablauf (`TaskPanel`).
+über der Achse und die Leertaste spielen und halten sie an. Zeigt keine Spalte eine Aufnahme (ein Foto und eine darin
+abgelesene Uhrzeit), gibt es nichts zu hören: „Abspielen“ ruht und sagt im Tooltip, warum (`hasNoRecordingToPlay`, wie
+`aria-disabled` mit Tooltip bei „Vorschläge aus den Tonspuren suchen“), und die Leertaste spielt nichts. Öffnen und
+Schließen des Ablaufs halten die Wiedergabe an. Das Verlassen des Raums beendet jeden Ablauf (`TaskPanel`).
 
 Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu hören sein (`ReferenceTimeOrigin`
 `observedTime`: eine Uhr im Bild, eine angesagte Uhrzeit). Dann tritt ein Feld an die Stelle der zweiten Aufnahme, und

@@ -3258,6 +3258,11 @@ msgstr "Immer das Ende der Aufnahme"
 msgid "Immer den Anfang der Aufnahme"
 msgstr "Immer den Anfang der Aufnahme"
 
+#. Tooltip of the resting button “Abspielen” above the time axis while an anchor is set
+#: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
+msgid "In „Anker setzen“ ist gerade keine Aufnahme zu sehen, die sich abspielen ließe."
+msgstr "In „Anker setzen“ ist gerade keine Aufnahme zu sehen, die sich abspielen ließe."
+
 #. {dir}: path of the folder; {name}: file name
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In {dir} liegt schon eine {name}, die nicht von einem Projektordner stammt."
