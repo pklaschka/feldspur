@@ -20,6 +20,7 @@ import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
 import { getOpenTarget } from "./open.ts";
 import { Playhead } from "./Playhead.tsx";
 import { TimelineTrack } from "./TimelineTrack.tsx";
+import { useCurrentDeviceId } from "./useCurrentDeviceId.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
 import { useItemFocus } from "./useItemFocus.ts";
 import { useOpenAnchorId } from "./useOpenAnchor.ts";
@@ -96,6 +97,7 @@ export function Timeline(props: TimelineProps) {
   const { openAnchorId, openAnchor } = useOpenAnchorId();
   const anchorCardId = useId();
   const getPlacementPreview = useGetPlacementPreview(sessionView, axisRange);
+  const currentDeviceId = useCurrentDeviceId(sessionView);
   const trackElements = useRef<HTMLUListElement>(null);
   const hoverCardId = useId();
   const seekToPointer = getSeekToPointer(viewport, axisRange);
@@ -131,6 +133,7 @@ export function Timeline(props: TimelineProps) {
                 anchorCardId={anchorCardId}
                 onOpenAnchor={openAnchor}
                 placementPreview={getPlacementPreview(track)}
+                isCurrent={track.device?.id === currentDeviceId}
               />
             );
           })}
