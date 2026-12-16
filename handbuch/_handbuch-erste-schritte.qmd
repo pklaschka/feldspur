@@ -27,7 +27,10 @@ den Einsatz-Details ändern.
 Über den Einsätzen steht in der Leiste die **Übersicht** mit allen Einsätzen des Projekts im **Feldkalender** und
 den **Kennwerten** für den Methodenteil (@sec-methodenteil).
 
-Das Datum ist mit dem heutigen Tag vorbelegt. Stammen die meisten Dateien beim Einsammeln von einem anderen Tag,
+Im Formular des ersten Einsatzes ist das Datum mit dem heutigen Tag vorbelegt. Jeder weitere Einsatz liest sein Datum
+aus dem Material: Er trägt den Tag der frühesten Aufnahme und rückt nach, wenn früheres Material dazukommt, bis du
+selbst ein Datum einträgst, im Kopf des neuen Einsatzes oder unter **Einsatzdaten**. Ein eingetragenes Datum bleibt.
+Stammen bei einem Einsatz mit eingetragenem Datum die meisten Dateien beim Einsammeln von einem anderen Tag,
 steht über der Geräteliste ein Hinweis mit dem Knopf **Datum auf … setzen**; von Hand eingetragene Uhrzeiten wandern
 mit. Liegen die Dateien auf mehreren Tagen, weist Feldspur darauf hin, dass ein Einsatz ein Feldtag ist.
 
