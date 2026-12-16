@@ -181,7 +181,11 @@ describe("For copying", () => {
     { caption: "Eingang", head: ["Eingang", "Gerät"], rows: [["Video", "Kamera A|B"]] },
     { caption: "Ausgabe", head: ["Einsatz"], rows: [["Markt <Ost> & West"]] },
   ];
-  const software = formatSoftwareLine({ version: "0.4.0", released: "2026-12-01", doi: "10.5281/zenodo.24289969" });
+  const software = formatSoftwareLine({
+    version: "0.4.0",
+    releasePlainDateString: "2026-12-01",
+    doi: "10.5281/zenodo.24289969",
+  });
 
   it("names Feldspur with version and DOI below the tables", () => {
     expect(software).toContain("Zusammengeführt und ausgegeben mit Feldspur, Version 0.4.0: Klaschka, Z. N. (2026).");

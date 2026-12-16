@@ -24,8 +24,8 @@ export const WITH_REMARKS: ImportResult = {
   found: {
     kinds: { video: 1, photo: 5 },
     devices: 1,
-    fromPlainDateTimeMs: 37_142_000,
-    toPlainDateTimeMs: 37_900_000,
+    startPlainDateTimeMs: 37_142_000,
+    endPlainDateTimeMs: 37_900_000,
     durationMs: 448_000,
   },
   warnings: [

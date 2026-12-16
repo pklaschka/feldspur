@@ -220,8 +220,8 @@ describe("Large folder: progress, cancellation, second attempt", () => {
     expect(readingProgress.at(-1)!.found).toEqual({
       kinds: { note: FILES },
       devices: 0,
-      fromPlainDateTimeMs: null,
-      toPlainDateTimeMs: null,
+      startPlainDateTimeMs: null,
+      endPlainDateTimeMs: null,
       durationMs: 0,
     });
   });
@@ -398,8 +398,8 @@ describe("Summary when collecting (issue #197)", () => {
     expect(found).toEqual({
       kinds: { video: 1, audio: 1, photo: 1, diary: 1 },
       devices: 2,
-      fromPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
-      toPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
+      startPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
+      endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
       durationMs: 90 * 60_000,
     });
   });
@@ -409,6 +409,6 @@ describe("Summary when collecting (issue #197)", () => {
       [createCandidate({ evidence: [createEvidence(getPlainDateTimeMsAt("08:00"), getPlainDateTimeMsAt("08:00"))] })],
       "Europe/Berlin",
     );
-    expect(found.fromPlainDateTimeMs).toBe(getPlainDateTimeMsAt("10:00"));
+    expect(found.startPlainDateTimeMs).toBe(getPlainDateTimeMsAt("10:00"));
   });
 });

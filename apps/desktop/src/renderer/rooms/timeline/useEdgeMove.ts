@@ -1,13 +1,8 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
-import type { EpisodeView } from "../../../shared/api.ts";
+import type { EpisodeEdge, EpisodeView } from "../../../shared/api.ts";
 import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "./axis.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
-import {
-  clampEdgePlainDateTimeMs,
-  findEdgeStepDurationMs,
-  getEdgePlainDateTimeMs,
-  type EpisodeEdge,
-} from "./episodes.ts";
+import { clampEdgePlainDateTimeMs, findEdgeStepDurationMs, getEdgePlainDateTimeMs } from "./episodes.ts";
 
 /** What `useEdgeMove` needs to know about the episode and the axis it lies on. */
 export interface EdgeMoveInput {
@@ -19,7 +14,7 @@ export interface EdgeMoveInput {
    *
    * @returns A promise that settles when the session's view has the new episodes (or the move failed).
    */
-  onMoveEdge: (edge: EpisodeEdge, fromPlainDateTimeMs: number, toPlainDateTimeMs: number) => Promise<unknown>;
+  onMoveEdge: (edge: EpisodeEdge, edgePlainDateTimeMs: number, movedEdgePlainDateTimeMs: number) => Promise<unknown>;
 }
 
 /** The handlers a grip at one end of an episode takes. */
@@ -60,13 +55,13 @@ export function useEdgeMove({ episode, axisRange, viewport, onMoveEdge }: EdgeMo
   };
   const moveEdge = (edge: EpisodeEdge, askedPlainDateTimeMs: number) => {
     // From where the view has the boundary: the main process adds or removes the stretch in between.
-    const fromPlainDateTimeMs = getEdgePlainDateTimeMs(episode, edge);
-    const toPlainDateTimeMs = clampEdgePlainDateTimeMs(episode, edge, askedPlainDateTimeMs, axisRange);
-    if (toPlainDateTimeMs === fromPlainDateTimeMs) return setMovingEdge(null);
-    const sentEdge = { edge, plainDateTimeMs: toPlainDateTimeMs };
+    const edgePlainDateTimeMs = getEdgePlainDateTimeMs(episode, edge);
+    const movedEdgePlainDateTimeMs = clampEdgePlainDateTimeMs(episode, edge, askedPlainDateTimeMs, axisRange);
+    if (movedEdgePlainDateTimeMs === edgePlainDateTimeMs) return setMovingEdge(null);
+    const sentEdge = { edge, plainDateTimeMs: movedEdgePlainDateTimeMs };
     setMovingEdge(sentEdge);
     // A later move (another key press) keeps its own place until its reply comes.
-    void onMoveEdge(edge, fromPlainDateTimeMs, toPlainDateTimeMs).finally(() =>
+    void onMoveEdge(edge, edgePlainDateTimeMs, movedEdgePlainDateTimeMs).finally(() =>
       setMovingEdge((current) => (current === sentEdge ? null : current)),
     );
   };

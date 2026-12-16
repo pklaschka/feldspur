@@ -322,7 +322,7 @@ export interface OffsetOptions {
   /** Expected offset, if known (e.g. from metadata). */
   expectedLagMs?: number;
   /** Search only ± this far around the expected offset. */
-  searchMs?: number;
+  searchDurationMs?: number;
 }
 
 /**
@@ -340,11 +340,11 @@ export function estimateOffset(
   let offsetFrames = 0;
   let dbA = envelopeA.db;
   // With a known offset only look at the matching section of A: saves time for long recordings.
-  if (options.expectedLagMs !== undefined && options.searchMs !== undefined) {
-    const from = Math.max(0, Math.floor((options.expectedLagMs - options.searchMs) / frameMs));
+  if (options.expectedLagMs !== undefined && options.searchDurationMs !== undefined) {
+    const from = Math.max(0, Math.floor((options.expectedLagMs - options.searchDurationMs) / frameMs));
     const to = Math.min(
       envelopeA.db.length,
-      Math.ceil((options.expectedLagMs + options.searchMs) / frameMs) + envelopeB.db.length,
+      Math.ceil((options.expectedLagMs + options.searchDurationMs) / frameMs) + envelopeB.db.length,
     );
     if (to - from < 2) return null;
     dbA = envelopeA.db.subarray(from, to);
@@ -357,9 +357,9 @@ export function estimateOffset(
 
   let searchFrom = 0;
   let searchTo = values.length - 1;
-  if (options.expectedLagMs !== undefined && options.searchMs !== undefined) {
+  if (options.expectedLagMs !== undefined && options.searchDurationMs !== undefined) {
     const center = Math.round(options.expectedLagMs / frameMs) - offsetFrames + zeroIndex;
-    const searchFrames = Math.round(options.searchMs / frameMs);
+    const searchFrames = Math.round(options.searchDurationMs / frameMs);
     searchFrom = Math.max(0, center - searchFrames);
     searchTo = Math.min(values.length - 1, center + searchFrames);
   }

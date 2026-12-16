@@ -54,9 +54,13 @@ describe("Typing up the diary", () => {
     // When: one entry each with its own time is created at the bottom and at the top of the page
     const lowerEntry = createEntry(store, p1.id, { x: 0.1, y: 0.5, width: 0.8, height: 0.3 }).entry;
     const upperEntry = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.8, height: 0.3 }).entry;
-    patchEntry(store, lowerEntry.id, { notedAt: "14:23", shortText: "Streit am Käsestand", mode: "short" });
+    patchEntry(store, lowerEntry.id, {
+      notedAtPlainTimeString: "14:23",
+      shortText: "Streit am Käsestand",
+      mode: "short",
+    });
     patchEntry(store, upperEntry.id, {
-      notedAt: "14:05",
+      notedAtPlainTimeString: "14:05",
       lookbackMin: 5,
       fullText: "Ankunft, viel los.",
       mode: "full",
@@ -69,9 +73,12 @@ describe("Typing up the diary", () => {
     ]);
     // Then: each lookback reaches back before its noted-at time, 15 minutes if not given
     const [first, second] = sessionView.diary;
-    expect(first!.window).toEqual({ fromPlainDateTimeMs: expect.any(Number), toPlainDateTimeMs: expect.any(Number) });
-    expect(toPlainTimeString(first!.window!.fromPlainDateTimeMs)).toBe("14:00:00");
-    expect(toPlainTimeString(second!.window!.fromPlainDateTimeMs)).toBe("14:08:00"); // 15 Min. Standard
+    expect(first!.lookbackRange).toEqual({
+      startPlainDateTimeMs: expect.any(Number),
+      endPlainDateTimeMs: expect.any(Number),
+    });
+    expect(toPlainTimeString(first!.lookbackRange!.startPlainDateTimeMs)).toBe("14:00:00");
+    expect(toPlainTimeString(second!.lookbackRange!.startPlainDateTimeMs)).toBe("14:08:00"); // 15 Min. Standard
     expect(second!.shortText).toBe("Streit am Käsestand");
     // Then: the page stands from the first to the last noted-at time
     const page = sessionView.sources.find((source) => source.id === p1.id)!;
@@ -84,7 +91,7 @@ describe("Typing up the diary", () => {
     // When: an entry starts at the bottom of page 1 and continues at the top of page 2
     const entry = createEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).entry;
     addRegion(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
-    patchEntry(store, entry.id, { notedAt: "15:00" });
+    patchEntry(store, entry.id, { notedAtPlainTimeString: "15:00" });
     // Then: it names both pages, and page 2 also lies on the axis
     const sessionView = getSessionView(store, session.id);
     expect(sessionView.diary[0]!.regions.map((region) => region.sourceId)).toEqual([p1.id, p2.id]);
@@ -165,10 +172,10 @@ describe("Typing up the diary", () => {
     const { session, p1 } = seed();
     const entry = createEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 1 }).entry;
     // When: noted-at time or lookback are unreadable, the app rejects them
-    expect(() => patchEntry(store, entry.id, { notedAt: "später" })).toThrow();
+    expect(() => patchEntry(store, entry.id, { notedAtPlainTimeString: "später" })).toThrow();
     expect(() => patchEntry(store, entry.id, { lookbackMin: -3 })).toThrow();
     // When: the noted-at time is cleared and the entry deleted, it is gone
-    patchEntry(store, entry.id, { notedAt: "" });
+    patchEntry(store, entry.id, { notedAtPlainTimeString: "" });
     deleteEntry(store, entry.id);
     expect(getSessionView(store, session.id).diary).toHaveLength(0);
   });

@@ -31,11 +31,11 @@ export function formatCollectedText(result: Taken, i18n: I18n): string {
     sentences.push(i18n._(msg`Nichts Neues eingesammelt.`));
   } else {
     const list = formatTallyList(found, i18n);
-    const [from, to] = [found.fromPlainDateTimeMs, found.toPlainDateTimeMs].map((plainDateTimeMs) =>
+    const [from, to] = [found.startPlainDateTimeMs, found.endPlainDateTimeMs].map((plainDateTimeMs) =>
       plainDateTimeMs === null ? "" : toPlainTimeString(plainDateTimeMs).slice(0, 5),
     );
     sentences.push(
-      found.fromPlainDateTimeMs === null || found.toPlainDateTimeMs === null
+      found.startPlainDateTimeMs === null || found.endPlainDateTimeMs === null
         ? i18n._(
             msg({
               comment: "Message after collecting; {list}: counts per kind, such as “2 Videos und 14 Fotos”",

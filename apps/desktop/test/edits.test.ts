@@ -203,7 +203,7 @@ describe("changing the session date", () => {
     confirmPlacement(store, photo.id, photoBefore.startPlainDateTimeMs!);
 
     // When: the session date is set one day later
-    updateSessionDetails(store, session.id, { date: "2026-09-15" });
+    updateSessionDetails(store, session.id, { plainDateString: "2026-09-15" });
 
     // Then: the video stays on its file's day, the photo moves along
     const videoAfter = getSourceView(session.id, video.id);
@@ -821,22 +821,22 @@ describe("session past midnight (issue #152)", () => {
   it("assigns times of day without a date to the day that fits the recordings", () => {
     // When: the recordings run past midnight, the day that fits them applies
     const night = {
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(14, 23, 55),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 5),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(14, 23, 55),
+      endPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 5),
     };
     expect(parsePlainTimeStringNear("2026-09-14", "00:02", night)).toBe(getPlainDateTimeMsAt(15, 0, 2));
     expect(parsePlainTimeStringNear("2026-09-14", "23:58", night)).toBe(getPlainDateTimeMsAt(14, 23, 58));
     // When: the old day is still announced at a point shortly after midnight, the old day applies
     const point = {
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 0, 5),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 0, 5),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 0, 5),
+      endPlainDateTimeMs: getPlainDateTimeMsAt(15, 0, 0, 5),
     };
     expect(parsePlainTimeStringNear("2026-09-14", "23:59:50", point)).toBe(getPlainDateTimeMsAt(14, 23, 59, 50));
     expect(parsePlainTimeStringNear("2026-09-14", "00:03:10", point)).toBe(getPlainDateTimeMsAt(15, 0, 3, 10));
     // When: the recordings do not run past midnight, the session day stays, even far off
     const day = {
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(14, 8, 0),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(14, 9, 0),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(14, 8, 0),
+      endPlainDateTimeMs: getPlainDateTimeMsAt(14, 9, 0),
     };
     expect(parsePlainTimeStringNear("2026-09-14", "21:00", day)).toBe(getPlainDateTimeMsAt(14, 21, 0));
     expect(parsePlainTimeStringNear("2026-09-14", "00:30", day)).toBe(getPlainDateTimeMsAt(14, 0, 30));
@@ -879,7 +879,7 @@ describe("session past midnight (issue #152)", () => {
 
     // When: a margin note is noted at 00:02, then on the next day
     const entry = createEntry(store, page.id, { x: 0, y: 0, width: 1, height: 1 }).entry.id;
-    patchEntry(store, entry, { notedAt: "00:02" });
+    patchEntry(store, entry, { notedAtPlainTimeString: "00:02" });
     expect(store.getDiaryEntry(entry).notedAtPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 2));
 
     // When: 00:03:10 is announced in the video, the same, without a conflict

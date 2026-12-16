@@ -136,9 +136,9 @@ export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch):
   const diaryEntry = store.getDiaryEntry(entryId);
   const session = store.getSession(diaryEntry.sessionId);
   const next: Partial<DiaryEntry> = {};
-  if (patch.notedAt !== undefined) {
-    next.notedAtPlainDateTimeMs = patch.notedAt.trim()
-      ? parsePlainTimeStringNear(session.date, patch.notedAt, getSessionTimeRange(store, session.id))
+  if (patch.notedAtPlainTimeString !== undefined) {
+    next.notedAtPlainDateTimeMs = patch.notedAtPlainTimeString.trim()
+      ? parsePlainTimeStringNear(session.date, patch.notedAtPlainTimeString, getSessionTimeRange(store, session.id))
       : null;
   }
   if (patch.lookbackMin !== undefined) {

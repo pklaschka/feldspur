@@ -66,9 +66,9 @@ export function EpisodeTrack({ sessionView, axisRange, viewport }: EpisodeTrackP
             episode={episode}
             axisRange={axisRange}
             viewport={viewport}
-            onMoveEdge={(edge, fromPlainDateTimeMs, toPlainDateTimeMs) =>
+            onMoveEdge={(edge, edgePlainDateTimeMs, movedEdgePlainDateTimeMs) =>
               changeEpisodes((platform) =>
-                platform.moveEpisodeEdge(sessionId, edge, fromPlainDateTimeMs, toPlainDateTimeMs),
+                platform.moveEpisodeEdge(sessionId, edge, edgePlainDateTimeMs, movedEdgePlainDateTimeMs),
               )
             }
           />

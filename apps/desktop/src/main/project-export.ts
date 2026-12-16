@@ -308,7 +308,7 @@ export async function runProjectExport(
       const row: ProjectExportSession = {
         sessionId: session.id,
         title: session.title,
-        date: session.date,
+        plainDateString: session.date,
         outcome: "pending",
       };
       rows.push(row);

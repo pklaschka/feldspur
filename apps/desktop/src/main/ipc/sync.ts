@@ -246,7 +246,7 @@ function registerFineAlignmentAndVolumeIpc(): void {
       positionInAMediaMs: alignRefineInput.positionInAMediaMs,
       bPath: store.getSource(alignRefineInput.bSourceId).originalPath,
       positionInBMediaMs: alignRefineInput.positionInBMediaMs,
-      searchMs: alignRefineInput.searchMs,
+      searchDurationMs: alignRefineInput.searchDurationMs,
     });
   });
   // Volume. The measured volume level is an intermediate result and not an undo step.

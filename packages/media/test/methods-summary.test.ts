@@ -210,7 +210,7 @@ describe.skipIf(!hasFFmpeg())("Sources far from the session's date (#226)", () =
     expect(summary.marks).toHaveLength(marks);
     expect(
       summary.marks.every(
-        (mark) => isNearDay(date, mark.fromPlainDateTimeMs) && isNearDay(date, mark.toPlainDateTimeMs),
+        (mark) => isNearDay(date, mark.startPlainDateTimeMs) && isNearDay(date, mark.endPlainDateTimeMs),
       ),
     ).toBe(true);
     // And: the key figures name no length with five-digit hours

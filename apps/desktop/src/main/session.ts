@@ -40,11 +40,9 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
     if (!patch.title.trim()) throw E.titleEmpty();
     next.title = patch.title.trim();
   }
-  if (patch.date !== undefined) {
-    if (!isPlainDateString(patch.date)) {
-      throw E.dateFormat({ given: patch.date });
-    }
-    next.date = patch.date;
+  if (patch.plainDateString !== undefined) {
+    if (!isPlainDateString(patch.plainDateString)) throw E.dateFormat({ given: patch.plainDateString });
+    next.date = patch.plainDateString;
   }
   if (patch.place !== undefined) next.place = patch.place.trim();
   if (patch.timeZone !== undefined) {

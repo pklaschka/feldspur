@@ -51,8 +51,8 @@ describe("message after collecting", () => {
     expect(getScanTally(sources, new Set(["v", "a", "s"]))).toEqual({
       kinds: { video: 1, audio: 1, diary: 1 },
       devices: 2,
-      fromPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
-      toPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
+      startPlainDateTimeMs: getPlainDateTimeMsAt("09:57"),
+      endPlainDateTimeMs: getPlainDateTimeMsAt("13:42"),
       durationMs: 9_720_000,
     });
   });
@@ -61,8 +61,8 @@ describe("message after collecting", () => {
     expect(getScanTally(sources, new Set())).toEqual({
       kinds: {},
       devices: 0,
-      fromPlainDateTimeMs: null,
-      toPlainDateTimeMs: null,
+      startPlainDateTimeMs: null,
+      endPlainDateTimeMs: null,
       durationMs: 0,
     });
   });

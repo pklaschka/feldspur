@@ -373,7 +373,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
         startFrame: toFrame(seg.montageStartMs),
         endFrame: toFrame(seg.montageStartMs + seg.montageMs),
         kind: "card",
-        startPlainDateTimeMs: seg.fromPlainDateTimeMs,
+        startPlainDateTimeMs: seg.startPlainDateTimeMs,
         title: seg.tail ? "Nachlauf" : "Zwischenzeit übersprungen",
         body: card ? `${card.plainTimeString}\n${card.body}` : "",
         videos: [],
@@ -383,8 +383,8 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
     }
 
     // Episode (or interval in real time): cut points at the start and end of every recording.
-    const from = seg.fromPlainDateTimeMs;
-    const to = seg.toPlainDateTimeMs;
+    const from = seg.startPlainDateTimeMs;
+    const to = seg.endPlainDateTimeMs;
     const toMontageMs = (plainDateTimeMs: PlainDateTimeMs) => seg.montageStartMs + (plainDateTimeMs - from);
     const cuts = new Set<number>([from, to]);
     for (const recording of recordings) {
@@ -1136,8 +1136,8 @@ function formatChapterFile(transcript: SessionTranscript): string {
   for (const segment of transcript.episodes ? getSessionSegments(transcript.plan) : []) {
     const title =
       segment.kind === "episode"
-        ? `Episode ${segment.episode.index} · ${toPlainTimeString(segment.fromPlainDateTimeMs)}–${toPlainTimeString(segment.toPlainDateTimeMs)}`
-        : `Zwischentafel · ${toPlainTimeString(segment.fromPlainDateTimeMs)}`;
+        ? `Episode ${segment.episode.index} · ${toPlainTimeString(segment.startPlainDateTimeMs)}–${toPlainTimeString(segment.endPlainDateTimeMs)}`
+        : `Zwischentafel · ${toPlainTimeString(segment.startPlainDateTimeMs)}`;
     lines.push(
       "[CHAPTER]",
       "TIMEBASE=1/1000",

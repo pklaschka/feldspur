@@ -218,8 +218,8 @@ export function getDocumentVariables(transcript: SessionTranscript, documentName
     ["Quellen", header.sources.length],
     // Only with context: that way exports without context stay character for character as before issue #108.
     ...(header.contextCount ? [["Kontextstücke", header.contextCount] as [string, Cell]] : []),
-    ["Beginn", first ? toPlainTimeString(first.fromPlainDateTimeMs) : ""],
-    ["Ende", last ? toPlainTimeString(last.toPlainDateTimeMs) : ""],
+    ["Beginn", first ? toPlainTimeString(first.startPlainDateTimeMs) : ""],
+    ["Ende", last ? toPlainTimeString(last.endPlainDateTimeMs) : ""],
     ["Videolänge (Min.)", Math.round(transcript.plan.durationMs / 6000) / 10],
     ["Montage", header.modeLabel],
     ["Montage-ID", header.montageId],

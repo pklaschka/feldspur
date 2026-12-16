@@ -181,13 +181,13 @@ export interface Placement {
   conflict: ConflictSummary;
 }
 
-/** Position of a diary entry: noted-at time and the lookback before it (`fromPlainDateTimeMs` … `toPlainDateTimeMs`, the latter = noted-at time). */
+/** Position of a diary entry: noted-at time and the lookback before it (`startPlainDateTimeMs` … `endPlainDateTimeMs`, the latter = noted-at time). */
 export interface DiaryPlacement {
   entryId: Id;
   notedAtPlainDateTimeMs: PlainDateTimeMs;
   /** Start of the lookback. This is where the entry is placed in the session transcript. */
-  fromPlainDateTimeMs: PlainDateTimeMs;
-  toPlainDateTimeMs: PlainDateTimeMs;
+  startPlainDateTimeMs: PlainDateTimeMs;
+  endPlainDateTimeMs: PlainDateTimeMs;
 }
 
 /** Everything a session's time resolution needs, unchanged from the project file. */
@@ -688,8 +688,8 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
     diary.set(diaryEntry.id, {
       entryId: diaryEntry.id,
       notedAtPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
-      fromPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs - back,
-      toPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
+      startPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs - back,
+      endPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
     });
   }
 

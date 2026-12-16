@@ -171,7 +171,7 @@ describe("fine alignment in the task panel", () => {
       positionInAMediaMs: 370_000,
       bSourceId: ANCHOR.b.sourceId,
       positionInBMediaMs: 60_000,
-      searchMs: 2_500,
+      searchDurationMs: 2_500,
     });
     expect(getSlider().getAttribute("aria-valuenow")).toBe("-300");
     expect(getOutcome()).toContain("Die Wellen decken sich.");

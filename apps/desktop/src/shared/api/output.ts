@@ -44,18 +44,34 @@ interface ExportNeedsDecision {
 /** What `exportSession` replies: finished, cancelled or stopped by the originals check. */
 export type ExportRunResult = ExportOutcome | ExportCancelled | ExportNeedsDecision;
 
+/** How the export of one session ended in “Alle Einsätze ausgeben…” (export all sessions). */
+const PROJECT_EXPORT_OUTCOMES = {
+  /** Newly exported. */
+  written: true,
+  /** Already in the folder in its current state; nothing was written. */
+  unchanged: true,
+  /** Nothing to export: no source has a time of day. */
+  empty: true,
+  /** The originals check found something; the person decides (`originalsCheckCounts`, `blocking`). */
+  held: true,
+  /** An error stopped it (`error`). */
+  failed: true,
+  /** Cancelled while it ran. */
+  cancelled: true,
+  /** Not started any more after a cancel. */
+  pending: true,
+} as const satisfies Record<string, true>;
+
+/** How the export of one session ended: a key of `PROJECT_EXPORT_OUTCOMES`. */
+export type ProjectExportOutcome = keyof typeof PROJECT_EXPORT_OUTCOMES;
+
 /** A session in the result of “Alle Einsätze ausgeben…” (export all sessions, issue #209). */
 export interface ProjectExportSession {
   sessionId: string;
   title: string;
-  /** Calendar day as a plain date string, "2026-09-14". */
-  date: string;
-  /**
-   * “written” = newly exported, “unchanged” = already in the folder in its current state, “empty” = nothing to export
-   * (no source with a time of day), “held” = the originals check found something, “failed” = error, “cancelled” =
-   * cancelled during it, “pending” = not started any more after a cancel.
-   */
-  outcome: "written" | "unchanged" | "empty" | "held" | "failed" | "cancelled" | "pending";
+  /** Calendar day, "2026-09-14". */
+  plainDateString: string;
+  outcome: ProjectExportOutcome;
   /** Name of the subfolder if the session lies in the project folder. */
   folder?: string;
   /**

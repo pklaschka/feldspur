@@ -31,7 +31,7 @@ function getDiaryEntrySortKey(basis: SessionViewBasis, diaryEntry: DiaryEntry): 
 /** An entry as the view shows it, with its running number. */
 function getDiaryEntryView(basis: SessionViewBasis, diaryEntry: DiaryEntry, number: number): DiaryEntryView {
   const { resolvedTimeline } = basis;
-  const diaryEntryWindow = resolvedTimeline.diary.get(diaryEntry.id);
+  const diaryPlacement = resolvedTimeline.diary.get(diaryEntry.id);
   return {
     role: diaryEntry.role,
     title: diaryEntry.title,
@@ -41,14 +41,14 @@ function getDiaryEntryView(basis: SessionViewBasis, diaryEntry: DiaryEntry, numb
       resolvedTimeline.context.find((contextItem) => contextItem.entryId === diaryEntry.id)?.position ?? null,
     id: diaryEntry.id,
     number,
-    notedAt:
+    notedAtPlainTimeString:
       diaryEntry.notedAtPlainDateTimeMs === null
         ? null
         : toPlainTimeString(diaryEntry.notedAtPlainDateTimeMs, { smallestUnit: "minute" }),
-    window: diaryEntryWindow
+    lookbackRange: diaryPlacement
       ? {
-          fromPlainDateTimeMs: diaryEntryWindow.fromPlainDateTimeMs,
-          toPlainDateTimeMs: diaryEntryWindow.toPlainDateTimeMs,
+          startPlainDateTimeMs: diaryPlacement.startPlainDateTimeMs,
+          endPlainDateTimeMs: diaryPlacement.endPlainDateTimeMs,
         }
       : null,
     lookbackMin: diaryEntry.lookbackMs === null ? null : getDurationInMinutes(diaryEntry.lookbackMs),
@@ -118,7 +118,7 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
     text: labelledItem.text,
     textEditable: !!labelledItem.entry,
     made: labelledItem.made,
-    notedAt: labelledItem.notedAt,
+    notedAtPlainTimeString: labelledItem.notedAtPlainTimeString,
     wouldStartPlainDateTimeMs: labelledItem.item.wouldStartPlainDateTimeMs,
     canReturn: !labelledItem.entry || labelledItem.entry.regions.length > 0,
     mentionedBy: labelledItem.item.mentionedBy.map((mentioningEntry) => {
@@ -127,7 +127,7 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
       return {
         entryId: mentioningEntry.entryId,
         number: numberByEntryId.get(mentioningEntry.entryId) ?? 0,
-        notedAt: toPlainTimeString(mentioningEntry.notedAtPlainDateTimeMs, { smallestUnit: "minute" }),
+        notedAtPlainTimeString: toPlainTimeString(mentioningEntry.notedAtPlainDateTimeMs, { smallestUnit: "minute" }),
         pageId: firstRegion ? getPageId(basis, firstRegion.sourceId) : null,
       };
     }),

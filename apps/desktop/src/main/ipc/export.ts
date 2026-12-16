@@ -36,7 +36,11 @@ function getSoftwareInfo(): { software: string; softwareRef: { version: string; 
   const citation = getCitationInfo();
   const doi = citation.versionDoi?.doi ?? ALL_VERSIONS_DOI;
   return {
-    software: formatSoftwareLine({ version: citation.version, released: citation.released, doi }),
+    software: formatSoftwareLine({
+      version: citation.version,
+      releasePlainDateString: citation.releasePlainDateString,
+      doi,
+    }),
     softwareRef: { version: citation.version, url: `https://doi.org/${doi}` },
   };
 }

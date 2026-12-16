@@ -81,6 +81,6 @@ export function getPlainDateTimeMsAt(session: OverviewSession, axis: Axis, share
     return (
       getDayStart(session.date) + axis.startFromDayStartMs + share * (axis.endFromDayStartMs - axis.startFromDayStartMs)
     );
-  const first = Math.min(...session.marks.map((mark) => mark.fromPlainDateTimeMs));
+  const first = Math.min(...session.marks.map((mark) => mark.startPlainDateTimeMs));
   return Number.isFinite(first) ? first : undefined;
 }

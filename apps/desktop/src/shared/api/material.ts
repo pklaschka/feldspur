@@ -234,8 +234,22 @@ export interface AlignRefineInput {
   bSourceId: string;
   positionInBMediaMs: number;
   /** How far before and after `positionInBMediaMs` to search. */
-  searchMs: number;
+  searchDurationMs: number;
 }
+
+/**
+ * The kinds of source an image can be, switched by hand (`setSourceKind`, `setSourcesKind`); each a `SourceKind` of
+ * `@feldspur/core`.
+ */
+export const IMAGE_KINDS = {
+  /** A photo taken in the field. */
+  photo: true,
+  /** A scan or photo of a page of the field diary. */
+  diary: true,
+} as const satisfies Partial<Record<SourceKind, true>>;
+
+/** What an image is: a key of `IMAGE_KINDS`. */
+export type ImageKind = keyof typeof IMAGE_KINDS;
 
 /** How precise a time of day entered by hand is: ± in ms per level. */
 export const PRECISION_MS = {

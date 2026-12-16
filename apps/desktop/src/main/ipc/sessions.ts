@@ -16,6 +16,7 @@ import { findOtherDays, getScanTally } from "../import-tally.ts";
 import {
   IPC,
   PICK_KINDS,
+  type ImageKind,
   type ImportResult,
   type SessionMoved,
   type NewSessionInput,
@@ -70,7 +71,8 @@ export function registerSessionsIpc(): void {
 /** Create, read, change and delete a session. */
 function registerSessionIpc(): void {
   handleUndoableChange(IPC.createSession, "Einsatz angelegt", (_event, newSession: NewSessionInput) => {
-    requireStore().addSession(newSession);
+    const { plainDateString, ...details } = newSession;
+    requireStore().addSession({ ...details, date: plainDateString });
     return requireProjectInfo();
   });
   handle(IPC.getSession, (_event, sessionId: string) => getSessionView(requireStore(), sessionId));
@@ -229,13 +231,13 @@ function registerSourceArrangementIpc(): void {
       };
     },
   );
-  handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: "diary" | "photo") =>
+  handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: ImageKind) =>
     setSourcesKind(store, sourceIds, kind),
   );
   handleSessionChange(IPC.setPartOf, "Seite zugeordnet", (store, sourceId: string, mainSourceId: string | null) =>
     setPartOf(store, sourceId, mainSourceId),
   );
-  handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: "diary" | "photo") =>
+  handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: ImageKind) =>
     setSourceKind(store, sourceId, kind),
   );
   handleSessionChange(

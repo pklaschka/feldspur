@@ -67,7 +67,7 @@ export const RECENT: readonly RecentProject[] = [
 ];
 
 /** The running app as the bar's foot names it. */
-export const CITATION: CitationInfo = { version: "0.6.0", released: "2026-12-01", versionDoi: null };
+export const CITATION: CitationInfo = { version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null };
 
 /** The sample session's sound and video recordings: all of them analysed. */
 const RECORDING_COUNT = SOURCES.filter((source) => source.kind === "audio" || source.kind === "video").length;
@@ -114,10 +114,10 @@ export const VIEW: SessionView = {
       number: 2,
       shortText: "… „Seit die Zufahrt frei bleiben muss, ist alles enger.“ (Feuerwehr)",
       fullText: "",
-      notedAt: "10:56",
-      window: {
-        fromPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
-        toPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
+      notedAtPlainTimeString: "10:56",
+      lookbackRange: {
+        startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
+        endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
       },
       lookbackMin: null,
       mode: "short",

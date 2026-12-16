@@ -67,7 +67,7 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
     });
   } else {
     // An entry lies on the axis only with a noted-at time, so it is there.
-    const notedAtPlainTimeString = item.diaryEntry.notedAt ?? "";
+    const notedAtPlainTimeString = item.diaryEntry.notedAtPlainTimeString ?? "";
     const entryLabel = `${label} · ${item.diaryEntry.number}`;
     visibleLabel = entryLabel;
     // The name starts with what is written on the item, so that speech control finds it by what one reads.

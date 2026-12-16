@@ -67,7 +67,9 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
     source.kind === "diary" &&
     sessionView.diary.some(
       (entry) =>
-        entry.role === "timeline" && entry.notedAt && entry.regions.some((region) => region.sourceId === source.id),
+        entry.role === "timeline" &&
+        entry.notedAtPlainTimeString &&
+        entry.regions.some((region) => region.sourceId === source.id),
     );
   return dated ? "dated" : "offer";
 }

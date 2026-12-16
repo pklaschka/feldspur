@@ -66,8 +66,8 @@ export function addDays(plainDateTimeMs: PlainDateTimeMs, days: number): PlainDa
 
 /** A span on the timeline from one point to another (both included). */
 export interface PlainDateTimeRange {
-  fromPlainDateTimeMs: PlainDateTimeMs;
-  toPlainDateTimeMs: PlainDateTimeMs;
+  startPlainDateTimeMs: PlainDateTimeMs;
+  endPlainDateTimeMs: PlainDateTimeMs;
 }
 
 /** This far beyond the edge of the range a time is near, the neighbouring day is still a candidate (issue #152). */
@@ -93,10 +93,14 @@ export function getPlainDateTimeMsNear(
   );
   if (!near) return sessionDayPlainDateTimeMs;
   // Calendar days as "2026-09-14" compare in order as text.
-  const firstDay = toPlainDateString(near.fromPlainDateTimeMs - NEAR_DAY_MARGIN_MS);
-  const lastDay = toPlainDateString(near.toPlainDateTimeMs + NEAR_DAY_MARGIN_MS);
+  const firstDay = toPlainDateString(near.startPlainDateTimeMs - NEAR_DAY_MARGIN_MS);
+  const lastDay = toPlainDateString(near.endPlainDateTimeMs + NEAR_DAY_MARGIN_MS);
   const measureDistanceMs = (candidatePlainDateTimeMs: PlainDateTimeMs) =>
-    Math.max(near.fromPlainDateTimeMs - candidatePlainDateTimeMs, candidatePlainDateTimeMs - near.toPlainDateTimeMs, 0);
+    Math.max(
+      near.startPlainDateTimeMs - candidatePlainDateTimeMs,
+      candidatePlainDateTimeMs - near.endPlainDateTimeMs,
+      0,
+    );
   let closest = sessionDayPlainDateTimeMs;
   for (const candidatePlainDateTimeMs of [addDays(closest, -1), addDays(closest, 1)]) {
     const candidateDay = toPlainDateString(candidatePlainDateTimeMs);
@@ -125,14 +129,14 @@ export interface PlacedFile {
  * @returns `null` as long as none of them is placed.
  */
 export function getRecordingsPlainDateTimeRange(placedFiles: Iterable<PlacedFile>): PlainDateTimeRange | null {
-  let fromPlainDateTimeMs = Infinity;
-  let toPlainDateTimeMs = -Infinity;
+  let startPlainDateTimeMs = Infinity;
+  let endPlainDateTimeMs = -Infinity;
   for (const placedFile of placedFiles) {
     if (!RECORDING_SPAN_KINDS.has(placedFile.kind) || placedFile.startPlainDateTimeMs === null) continue;
-    fromPlainDateTimeMs = Math.min(fromPlainDateTimeMs, placedFile.startPlainDateTimeMs);
-    toPlainDateTimeMs = Math.max(toPlainDateTimeMs, placedFile.endPlainDateTimeMs ?? placedFile.startPlainDateTimeMs);
+    startPlainDateTimeMs = Math.min(startPlainDateTimeMs, placedFile.startPlainDateTimeMs);
+    endPlainDateTimeMs = Math.max(endPlainDateTimeMs, placedFile.endPlainDateTimeMs ?? placedFile.startPlainDateTimeMs);
   }
-  return fromPlainDateTimeMs <= toPlainDateTimeMs ? { fromPlainDateTimeMs, toPlainDateTimeMs } : null;
+  return startPlainDateTimeMs <= endPlainDateTimeMs ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
 }
 
 /**
@@ -149,7 +153,7 @@ export function getPlainDateTimeRangeNearPoint(
   placedFiles: Iterable<PlacedFile>,
 ): PlainDateTimeRange | null {
   if (pointPlainDateTimeMs !== null)
-    return { fromPlainDateTimeMs: pointPlainDateTimeMs, toPlainDateTimeMs: pointPlainDateTimeMs };
+    return { startPlainDateTimeMs: pointPlainDateTimeMs, endPlainDateTimeMs: pointPlainDateTimeMs };
   return getRecordingsPlainDateTimeRange(placedFiles);
 }
 

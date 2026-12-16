@@ -42,7 +42,7 @@ export function getCitationInfo(): CitationInfo {
   const known = readStored()[version];
   return {
     version,
-    released: __FELDSPUR_RELEASED__,
+    releasePlainDateString: __FELDSPUR_RELEASED__,
     versionDoi: known && typeof known.doi === "string" ? known : null,
   };
 }

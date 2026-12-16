@@ -15,9 +15,11 @@ import {
   IPC,
   type ContextDetails,
   type DiaryPatch,
+  type EpisodeEdge,
   type FeldspurApi,
   type PageNumberingInput,
   type Region,
+  type TranscriptImportMode,
   type TranscriptPatch,
   type SourceNoteInput,
 } from "../../shared/api.ts";
@@ -89,8 +91,8 @@ function registerEpisodeIpc(): void {
   handleSessionChange(
     IPC.moveEpisodeEdge,
     "Episodengrenze verschoben",
-    (store, sessionId: string, edge: "start" | "end", fromPlainDateTimeMs: number, toPlainDateTimeMs: number) => {
-      moveEpisodeEdge(store, sessionId, edge, fromPlainDateTimeMs, toPlainDateTimeMs);
+    (store, sessionId: string, edge: EpisodeEdge, edgePlainDateTimeMs: number, movedEdgePlainDateTimeMs: number) => {
+      moveEpisodeEdge(store, sessionId, edge, edgePlainDateTimeMs, movedEdgePlainDateTimeMs);
       return sessionId;
     },
   );
@@ -117,7 +119,7 @@ function registerEpisodeIpc(): void {
  */
 async function importTranscript(
   sourceId: string,
-  options: { mode: "append" | "replace"; path?: string },
+  options: { mode: TranscriptImportMode; path?: string },
 ): ReturnType<FeldspurApi["importTranscript"]> {
   const store = requireStore();
   let path = options.path;
@@ -168,7 +170,7 @@ function registerTranscriptAndNoteIpc(): void {
     return readPeaks(source.originalPath, fromMediaMs, toMediaMs, buckets);
   });
 
-  handle(IPC.importTranscript, (_event, sourceId: string, options: { mode: "append" | "replace"; path?: string }) =>
+  handle(IPC.importTranscript, (_event, sourceId: string, options: { mode: TranscriptImportMode; path?: string }) =>
     importTranscript(sourceId, options),
   );
 }

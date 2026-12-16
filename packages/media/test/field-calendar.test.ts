@@ -19,18 +19,18 @@ const createDay = (
   marks: [
     {
       kind: "audio",
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+      endPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
     },
     {
       kind: "photo",
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+      endPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
     },
     {
       kind: "diary",
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+      endPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
     },
   ],
 });

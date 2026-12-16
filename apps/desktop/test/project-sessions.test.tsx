@@ -164,7 +164,7 @@ describe("new session", () => {
 
   it("is created at once with its key and opens in the material, its name chosen in the header", async () => {
     const { history, createSession } = await createWithKey();
-    expect(createSession).toHaveBeenCalledWith({ title: "Neuer Einsatz", date: getToday(), place: "" });
+    expect(createSession).toHaveBeenCalledWith({ title: "Neuer Einsatz", plainDateString: getToday(), place: "" });
     expect(history.location.pathname).toBe("/session/s3/material");
     expect(document.activeElement).toBe(getHeaderField("title"));
     expect(getHeaderField("title").value).toBe("Neuer Einsatz");

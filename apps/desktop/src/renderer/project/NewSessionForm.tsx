@@ -24,15 +24,15 @@ export function useNewSession() {
   const navigate = useNavigate();
   const { project } = useProject();
   const { createMutation } = useSessions();
-  const [draft, setDraft] = useState<NewSessionInput>(() => ({ title: "", date: getToday(), place: "" }));
+  const [draft, setDraft] = useState<NewSessionInput>(() => ({ title: "", plainDateString: getToday(), place: "" }));
   const [submitTried, setSubmitTried] = useState(false);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitTried(true);
     // A second press while the first is on its way would create the session twice.
-    if (!draft.title.trim() || !draft.date || createMutation.isPending) return;
+    if (!draft.title.trim() || !draft.plainDateString || createMutation.isPending) return;
     createMutation.mutate(
-      { title: draft.title.trim(), date: draft.date, place: draft.place.trim() },
+      { title: draft.title.trim(), plainDateString: draft.plainDateString, place: draft.place.trim() },
       {
         onSuccess: (after) => {
           const sessionId = findAddedSession(project, after);
@@ -94,9 +94,13 @@ function Fields(props: { form: NewSessionForm }) {
       <div className={styles.dayAndPlace}>
         <Field
           label={t({ comment: "New session: label of the field for the day in the field", message: "Datum" })}
-          error={submitTried && !draft.date && <Trans>Trag den Tag ein, an dem du im Feld warst.</Trans>}
+          error={submitTried && !draft.plainDateString && <Trans>Trag den Tag ein, an dem du im Feld warst.</Trans>}
         >
-          <TextInput type="date" value={draft.date} onChange={(event) => change({ date: event.target.value })} />
+          <TextInput
+            type="date"
+            value={draft.plainDateString}
+            onChange={(event) => change({ plainDateString: event.target.value })}
+          />
         </Field>
         <Field label={t({ comment: "New session: label of the field for the place", message: "Ort" })}>
           <TextInput

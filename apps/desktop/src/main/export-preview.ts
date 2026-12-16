@@ -116,14 +116,18 @@ export function exportCard(
     episodes: session.episodes,
   });
   const { input } = transcript;
-  // Without tail: “to” is the end of the session, not of the video.
+  // Without tail: the end is the end of the session, not of the video.
   const segments = getSessionSegments(transcript.plan);
   return {
     title: session.title,
-    date: session.date,
+    plainDateString: session.date,
     place: session.place,
-    from: segments.length ? toPlainTimeString(segments[0]!.fromPlainDateTimeMs, { smallestUnit: "minute" }) : null,
-    to: segments.length ? toPlainTimeString(segments.at(-1)!.toPlainDateTimeMs, { smallestUnit: "minute" }) : null,
+    startPlainTimeString: segments.length
+      ? toPlainTimeString(segments[0]!.startPlainDateTimeMs, { smallestUnit: "minute" })
+      : null,
+    endPlainTimeString: segments.length
+      ? toPlainTimeString(segments.at(-1)!.endPlainDateTimeMs, { smallestUnit: "minute" })
+      : null,
     sources: input.sources.length,
     // Diary pages do not belong to a device, even if a scanner is entered.
     devices: new Set(

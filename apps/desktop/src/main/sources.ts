@@ -10,6 +10,10 @@ import { contextKey, getEffectivePlainDateTimeMs, type Device, type ProjectStore
 import { dropRefsTo } from "./context.ts";
 import { guessDevice, getEvidenceFromExif, getEvidenceFromFilename, type ImageExif } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
+import { IMAGE_KINDS, type ImageKind } from "../shared/api.ts";
+
+/** Whether `source` is an image, which can be switched between photo and diary page. */
+const isImage = (source: Source) => Object.hasOwn(IMAGE_KINDS, source.kind);
 
 const E = defineErrors("main/sources", {
   deviceOtherSession: state(),
@@ -133,7 +137,7 @@ export function moveSources(
  *
  * @returns The session id.
  */
-export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[], kind: "diary" | "photo"): string {
+export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[], kind: ImageKind): string {
   const sessionId = getSessionOfSources(store, sourceIds);
   store.transaction(() => {
     for (const id of sourceIds) {
@@ -192,7 +196,6 @@ export function setDevicePerson(store: ProjectStore, deviceId: string, personId:
   return store.updateDevice(deviceId, { personId }).sessionId;
 }
 
-const IMAGE_KINDS = new Set(["photo", "diary"]);
 const AV_KINDS = new Set(["audio", "video"]);
 
 /**
@@ -210,7 +213,7 @@ export function setPartOf(store: ProjectStore, sourceId: string, mainId: string 
   if (main.partOf) main = store.getSource(main.partOf);
   if (main.id === sourceId) throw E.partOfSelf();
   if (main.sessionId !== source.sessionId) throw E.imagesOtherSessions();
-  if (!IMAGE_KINDS.has(source.kind) || !IMAGE_KINDS.has(main.kind)) {
+  if (!isImage(source) || !isImage(main)) {
     throw E.onlyImagesJoin();
   }
   store.transaction(() => {
@@ -232,9 +235,9 @@ export function setPartOf(store: ProjectStore, sourceId: string, mainId: string 
  * device left empty disappears. Time evidence is kept (a diary page is still positioned only by its margin notes); if a
  * new photo lacks some, it comes from EXIF and file names.
  */
-export function setSourceKind(store: ProjectStore, sourceId: string, kind: "diary" | "photo"): string {
+export function setSourceKind(store: ProjectStore, sourceId: string, kind: ImageKind): string {
   const source = store.getSource(sourceId);
-  if (!IMAGE_KINDS.has(source.kind)) throw E.onlyImagesSwitch();
+  if (!isImage(source)) throw E.onlyImagesSwitch();
   if (source.partOf) throw E.kindFromMainPage();
   if (source.kind === kind) return source.sessionId;
   const parts = store.listSources(source.sessionId).filter((candidate) => candidate.partOf === sourceId);
@@ -272,7 +275,7 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: "diar
 }
 
 /** Device for a reclassified image: an existing matching device, otherwise a new one as during collecting. */
-function chooseTargetDevice(store: ProjectStore, source: Source, kind: "diary" | "photo", from: Device | null): Device {
+function chooseTargetDevice(store: ProjectStore, source: Source, kind: ImageKind, from: Device | null): Device {
   const exif = (source.metadata.exif ?? null) as ImageExif | null;
   const guess = guessDevice(source.fileName, kind, exif, null);
   const devices = store.listDevices(source.sessionId);

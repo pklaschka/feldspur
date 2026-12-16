@@ -69,7 +69,7 @@ export function getChanges(draft: Draft, saved: Draft): SessionPatch | null {
   const patch: SessionPatch = {};
   const title = draft.title.trim();
   if (title && title !== saved.title) patch.title = title;
-  if (draft.date && draft.date !== saved.date) patch.date = draft.date;
+  if (draft.date && draft.date !== saved.date) patch.plainDateString = draft.date;
   if (draft.place.trim() !== saved.place) patch.place = draft.place.trim();
   if (draft.timeZone !== saved.timeZone) patch.timeZone = draft.timeZone;
   const minutes = parseMinutes(draft.lookback);

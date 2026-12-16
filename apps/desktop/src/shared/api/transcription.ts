@@ -28,6 +28,17 @@ export interface Region {
  */
 export type { DiaryMode } from "@feldspur/core/model";
 
+/** How an imported transcript (`importTranscript`) joins the lines a recording already has. */
+const TRANSCRIPT_IMPORT_MODES = {
+  /** The imported lines are added to the existing ones. */
+  append: true,
+  /** The imported lines take the place of the existing ones (“Mitschrift ersetzt”, transcript replaced). */
+  replace: true,
+} as const satisfies Record<string, true>;
+
+/** How an imported transcript joins the existing lines: a key of `TRANSCRIPT_IMPORT_MODES`. */
+export type TranscriptImportMode = keyof typeof TRANSCRIPT_IMPORT_MODES;
+
 /** Page numbering of a diary scan (`setPageNumbering`). */
 export interface PageNumberingInput {
   sourceId: string;
@@ -78,9 +89,9 @@ export interface DiaryEntryView {
   /** Running number in the session, by page and position on the page. */
   number: number;
   /** "10:12" or null */
-  notedAt: string | null;
-  /** Lookback, if a noted-at time is set. */
-  window: { fromPlainDateTimeMs: number; toPlainDateTimeMs: number } | null;
+  notedAtPlainTimeString: string | null;
+  /** The stretch the entry looks back on, ending at its noted-at time; null without a noted-at time. */
+  lookbackRange: { startPlainDateTimeMs: number; endPlainDateTimeMs: number } | null;
   /** Own lookback in minutes; null = the session's default. */
   lookbackMin: number | null;
   mode: DiaryMode;
@@ -125,13 +136,13 @@ export interface ContextView {
   /** Free-form “Entstanden” (created). */
   made: string;
   /** Noted-at time of a context entry, “13:05”; null = none. */
-  notedAt: string | null;
+  notedAtPlainTimeString: string | null;
   /** Where the item would land back in the chronology; null = then “without a time of day”. */
   wouldStartPlainDateTimeMs: number | null;
   /** Can be brought back into the chronology (not for text without a scan). */
   canReturn: boolean;
   /** Dated entries that refer here. */
-  mentionedBy: { entryId: string; number: number; notedAt: string; pageId: string | null }[];
+  mentionedBy: { entryId: string; number: number; notedAtPlainTimeString: string; pageId: string | null }[];
   /** Preview: whole image or frame on a page; null = nothing to show. */
   thumb: { sourceId: string; region: Region | null; previewable: boolean; isPdf: boolean } | null;
 }
@@ -145,7 +156,7 @@ export interface ContextDetails {
 /** Change a diary entry; only fields that are set are taken over. */
 export interface DiaryPatch {
   /** Noted-at time as a time of day (“10:12”); empty = remove. */
-  notedAt?: string;
+  notedAtPlainTimeString?: string;
   /** Title as a context item. */
   title?: string;
   lookbackMin?: number | null;

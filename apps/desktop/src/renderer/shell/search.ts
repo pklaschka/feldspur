@@ -118,7 +118,7 @@ const FIND: { [K in SpotKind]: (sessionView: SessionView, lookup: Lookup) => Hit
       return {
         kind: "diary",
         entry: entry.id,
-        plainDateTimeMs: entry.window?.toPlainDateTimeMs ?? null,
+        plainDateTimeMs: entry.lookbackRange?.endPlainDateTimeMs ?? null,
         label: `${(page && label.get(page.sourceId)) ?? searchWords.diary} · ${entry.number}`,
         text: [entry.shortText, entry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
       };

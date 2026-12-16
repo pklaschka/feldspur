@@ -6,7 +6,7 @@
  * day only follows from the source's position and moves along when the sync changes.
  */
 import type { ProjectStore, TranscriptLine } from "@feldspur/core";
-import type { TranscriptPatch } from "../shared/api.ts";
+import type { TranscriptImportMode, TranscriptPatch } from "../shared/api.ts";
 import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/transcript", {
@@ -68,7 +68,7 @@ export function importLines(
   store: ProjectStore,
   sourceId: string,
   lines: { atMediaMs: number; speaker: string; text: string }[],
-  mode: "append" | "replace",
+  mode: TranscriptImportMode,
 ): { sessionId: string; count: number; dropped: number } {
   const source = store.getSource(sourceId);
   if (!AUDIO_VIDEO_KINDS.has(source.kind)) throw E.notAv({ label: source.label });

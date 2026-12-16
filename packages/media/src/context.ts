@@ -50,7 +50,7 @@ export interface LabelledContextItem {
   /** Free text on when the item was made (“am Vorabend”); empty = none. */
   made: string;
   /** Noted-at time “13:05”; null = none. */
-  notedAt: string | null;
+  notedAtPlainTimeString: string | null;
   /** Times of day of the dated entries that refer here (“10:24”). */
   mentionedAt: string[];
   /** Images for the item: for photos the file with its parts, for diary entries the cut-outs. */
@@ -100,7 +100,7 @@ export function getLabelledContextItems(
         mode: text ? "full" : "scan",
         text,
         made: source.contextMade,
-        notedAt: null,
+        notedAtPlainTimeString: null,
         mentionedAt,
         images: source.kind === "photo" ? [source, ...parts].map((imageSource) => ({ sourceId: imageSource.id })) : [],
       };
@@ -126,7 +126,7 @@ export function getLabelledContextItems(
       mode: diaryEntry.mode,
       text,
       made: diaryEntry.contextMade,
-      notedAt:
+      notedAtPlainTimeString:
         diaryEntry.notedAtPlainDateTimeMs === null ? null : formatHoursAndMinutes(diaryEntry.notedAtPlainDateTimeMs),
       mentionedAt,
       images: diaryEntry.regions.map((region) => ({ sourceId: region.sourceId, region: region })),
@@ -143,7 +143,7 @@ export function formatContextHeadDetails(contextItem: LabelledContextItem): stri
   const first = contextItem.title ? ` · ${contextItem.find}${person}` : person;
   const rest = [
     contextItem.made ? `entstanden: ${contextItem.made}` : "",
-    contextItem.notedAt ? `notiert ${contextItem.notedAt}` : "",
+    contextItem.notedAtPlainTimeString ? `notiert ${contextItem.notedAtPlainTimeString}` : "",
     contextItem.mentionedAt.length ? `erwähnt um ${contextItem.mentionedAt.join(", ")}` : "",
   ].filter(Boolean);
   return first + rest.map((detail) => ` · ${detail}`).join("");

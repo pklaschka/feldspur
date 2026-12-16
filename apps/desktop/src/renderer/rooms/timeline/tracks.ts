@@ -109,8 +109,8 @@ function getDiaryItems(
   const pageById = new Map(pages.map((page) => [page.id, page]));
   return diary.flatMap((diaryEntry): TimelineItem[] => {
     const page = pageById.get(diaryEntry.regions[0]?.sourceId ?? "");
-    if (!page || !diaryEntry.window) return [];
-    const startAxisFraction = getAxisFraction(axisRange, diaryEntry.window.fromPlainDateTimeMs);
+    if (!page || !diaryEntry.lookbackRange) return [];
+    const startAxisFraction = getAxisFraction(axisRange, diaryEntry.lookbackRange.startPlainDateTimeMs);
     return [
       {
         kind: "diaryEntry",
@@ -118,7 +118,7 @@ function getDiaryItems(
         source: page,
         diaryEntry,
         startAxisFraction,
-        lengthAxisFraction: getAxisFraction(axisRange, diaryEntry.window.toPlainDateTimeMs) - startAxisFraction,
+        lengthAxisFraction: getAxisFraction(axisRange, diaryEntry.lookbackRange.endPlainDateTimeMs) - startAxisFraction,
       },
     ];
   });

@@ -139,9 +139,9 @@ export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number
   if (!segment) return 0;
   const linear = segment.kind === "episode" || plan.mode === "realtime";
   return linear
-    ? segment.fromPlainDateTimeMs +
-        Math.min(montageMs - segment.montageStartMs, segment.toPlainDateTimeMs - segment.fromPlainDateTimeMs)
-    : segment.fromPlainDateTimeMs;
+    ? segment.startPlainDateTimeMs +
+        Math.min(montageMs - segment.montageStartMs, segment.endPlainDateTimeMs - segment.startPlainDateTimeMs)
+    : segment.startPlainDateTimeMs;
 }
 
 /**
@@ -308,8 +308,8 @@ export function getViewerData(
       ...(segment.kind === "episode" && transcript.episodes ? { n: segment.episode.index } : {}),
       m0: Math.round(segment.montageStartMs),
       m1: Math.round(segment.montageStartMs + segment.montageMs),
-      c0: Math.round(segment.fromPlainDateTimeMs),
-      c1: Math.round(segment.toPlainDateTimeMs),
+      c0: Math.round(segment.startPlainDateTimeMs),
+      c1: Math.round(segment.endPlainDateTimeMs),
     })),
     audio: audioTracks.map((audioTrack) => audioTrack.title),
     lanes: getLanes(transcript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
@@ -398,7 +398,7 @@ function formatEntryHtml(
     const position = transcript.plan.segments
       .map((segment) => {
         const className = segment.kind === "episode" ? (segment.episode.index === episodeNumber ? "on" : "") : "gap";
-        return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.toPlainDateTimeMs - segment.fromPlainDateTimeMs) / 1000))} 1 0"></i>`;
+        return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.endPlainDateTimeMs - segment.startPlainDateTimeMs) / 1000))} 1 0"></i>`;
       })
       .join("");
     textHtml = `<h2>${escapeHtml(entry.head)}</h2><span class="body tabular-digits">${escapeHtml(entry.body)}</span><span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${position}</span>`;
