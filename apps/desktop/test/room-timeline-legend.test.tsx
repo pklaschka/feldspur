@@ -4,7 +4,6 @@
  * through the help's command, without the room knowing the shell.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { click, closeApps, openApp } from "./shell-app.tsx";
 
@@ -15,7 +14,7 @@ describe("legend of the time axis", () => {
     // Given
     const openCitationLink = vi.fn(async () => {});
     await openApp(`/session/${SESSION_ID}/timeline`, PROJECT, {
-      getSession: async () => VIEW as SessionView,
+      getSession: async () => VIEW,
       openCitationLink,
     });
     const legend = document.querySelector<HTMLElement>("main dialog")!;
