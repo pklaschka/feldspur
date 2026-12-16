@@ -82,7 +82,7 @@ describe("UI shell", () => {
     expect(history.location.pathname).toBe("/session/s2/timeline");
   });
 
-  it("lists overview, sessions and the project's settings in the bar and marks the open session", async () => {
+  it("lists overview, sessions, the project's settings and the handbook in the bar and marks the open session", async () => {
     const { host } = await openShell("/session/s1/material");
     const bar = host.querySelector('nav[aria-label="Projekt"]')!;
     expect(getTexts(bar, "a")).toEqual([
@@ -90,6 +90,7 @@ describe("UI shell", () => {
       "14.09.2026Zoo, erster Tag",
       "15.09.2026Zoo, zweiter Tag",
       "Projekt und Datensatz",
+      "Handbuch",
     ]);
     expect(bar.querySelector('[aria-current="page"]')?.textContent).toContain("Zoo, erster Tag");
     expect(bar.textContent).toContain("Feldspur 0.6.0");

@@ -69,6 +69,29 @@ describe("help menu", () => {
   });
 });
 
+describe("help at the foot of the bar", () => {
+  const getRailFoot = () => document.querySelector("nav")!;
+
+  it("opens the handbook at the section of the open room, from a link that names its address", async () => {
+    const openCitationLink = vi.fn(async () => {});
+    await openApp("/session/s1/material", PROJECT, { openCitationLink });
+    const handbookLink = [...getRailFoot().querySelectorAll("a")].find((link) => link.textContent === "Handbuch");
+    expect(handbookLink?.getAttribute("href")).toBe("https://purl.archive.org/feldspur#sec-einsammeln");
+    await click(handbookLink);
+    expect(openCitationLink).toHaveBeenCalledWith("https://purl.archive.org/feldspur#sec-einsammeln");
+  });
+
+  it("names the version and opens “Feldspur zitieren” from “Zitieren” next to it", async () => {
+    await openApp("/overview", PROJECT);
+    const citeButton = [...getRailFoot().querySelectorAll("button")].find(
+      (button) => button.textContent === "Zitieren",
+    );
+    expect(citeButton?.parentElement?.textContent).toMatch(/^Feldspur \d+\.\d+\.\d+.*Zitieren$/);
+    await click(citeButton);
+    expect(openDialog()?.querySelector("h1")?.textContent).toBe("Feldspur zitieren");
+  });
+});
+
 describe("all keys", () => {
   it("F1 opens the sheet with every command that has a key, also while typing", async () => {
     // Given: focus in a text field of the page

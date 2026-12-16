@@ -3109,6 +3109,11 @@ msgstr "Grün ist Ton, Blau ist Video. Die Länge ist die Dauer."
 msgid "Haben beide Geräte Ton, schlägt Feldspur den Anker vor und du hörst nach. Ohne Ton zeigst du den Moment selbst. Fertig ist die Aufgabe, wenn bei jedem Gerät eine Abweichung steht oder „Uhr stimmt“."
 msgstr "Haben beide Geräte Ton, schlägt Feldspur den Anker vor und du hörst nach. Ohne Ton zeigst du den Moment selbst. Fertig ist die Aufgabe, wenn bei jedem Gerät eine Abweichung steht oder „Uhr stimmt“."
 
+#. Entry at the foot of the bar: opens the handbook (the user guide, a web page) in the browser
+#: apps/desktop/src/renderer/shell/Rail.tsx
+msgid "Handbuch"
+msgstr "Handbuch"
+
 #. Command and entry in the help menu: opens the handbook (the user guide, a web page) in the system's browser
 #. Link on the start page: opens the handbook at “Erste Schritte” in the system's browser
 #: apps/desktop/src/renderer/commands/help.ts
@@ -5645,6 +5650,11 @@ msgstr "Zielgerät"
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Zitat kopieren"
 msgstr "Zitat kopieren"
+
+#. Link at the foot of the bar, next to the version: opens the dialog that says how to cite Feldspur
+#: apps/desktop/src/renderer/shell/Rail.tsx
+msgid "Zitieren"
+msgstr "Zitieren"
 
 #. Key figures: how many sessions are ticked; {chosenCount} of {sessionCount}
 #: apps/desktop/src/renderer/project/Metrics.tsx

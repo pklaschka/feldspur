@@ -15,7 +15,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `router.tsx`             | Nur die Adressen: welche Seite hinter welcher steht und was vorher geladen wird                                                                            |
 | `pages/`                 | Je Adresse eine Seite: Start, Rahmen, Übersicht, Projekt, Einsatz mit Raum, nicht gefunden                                                                 |
 | `Frame.tsx`              | `Frame`: Leiste, Griff, daneben die Seite. `Page`: Kopf und Hauptbereich einer Seite                                                                       |
-| `Rail.tsx`               | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“ und die Version                                                                    |
+| `Rail.tsx`               | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“, „Handbuch“, die Version und „Zitieren“                                            |
 | `ProjectMenu.tsx`        | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog                                                             |
 | `SessionHead.tsx`        | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                                                                                   |
 | `PageHead.tsx`           | Schlichter Kopf (Übersicht, Projekt) und `HeaderTools`: Rückgängig, Wiederholen, Suche, Hilfe                                                              |
