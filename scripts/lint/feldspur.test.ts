@@ -138,7 +138,7 @@ ${big}`,
       join(dir, "lint.json"),
       JSON.stringify({
         jsPlugins: [{ name: "feldspur", specifier: plugin }],
-        rules: Object.fromEntries(rules.map((r) => [`feldspur/${r}`, "error"])),
+        rules: Object.fromEntries(rules.map((rule) => [`feldspur/${rule}`, "error"])),
       }),
     );
     try {
@@ -153,8 +153,8 @@ ${big}`,
           shell: process.platform === "win32",
         },
       );
-    } catch (e) {
-      const failed = e as { stdout?: string; stderr?: string };
+    } catch (thrown) {
+      const failed = thrown as { stdout?: string; stderr?: string };
       output = `${failed.stdout ?? ""}${failed.stderr ?? ""}`;
     }
   }, 60_000);

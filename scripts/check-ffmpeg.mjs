@@ -46,8 +46,8 @@ export function parseList(text) {
   const names = new Set();
   for (const line of text.split("\n")) {
     // Lines like “ V....D mjpeg   Motion JPEG”: flag letters, then one name or several with commas (mov,mp4,m4a).
-    const m = /^\s*[A-Z.|d]{1,6}\s+([\w,]+)\s/.exec(line);
-    if (m) for (const n of m[1].split(",")) names.add(n);
+    const listedMatch = /^\s*[A-Z.|d]{1,6}\s+([\w,]+)\s/.exec(line);
+    if (listedMatch) for (const name of listedMatch[1].split(",")) names.add(name);
   }
   return names;
 }
@@ -57,7 +57,7 @@ export function missing(lists, required = REQUIRED) {
   const out = {};
   for (const [kind, need] of Object.entries(required)) {
     const have = lists[kind] ?? new Set();
-    const gone = need.filter((n) => !have.has(n));
+    const gone = need.filter((name) => !have.has(name));
     if (gone.length) out[kind] = gone;
   }
   return out;
@@ -92,8 +92,8 @@ export function checkFFmpeg(ffmpeg) {
     const run = (args) => {
       try {
         execFileSync(ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "pipe" });
-      } catch (e) {
-        problems.push(`ffmpeg ${args.join(" ")}\n${String(e.stderr ?? e.message).trim()}`);
+      } catch (error) {
+        problems.push(`ffmpeg ${args.join(" ")}\n${String(error.stderr ?? error.message).trim()}`);
       }
     };
     run([
