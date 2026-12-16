@@ -58,7 +58,7 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
           <Icon name="plus" />
           {newSessionCommand.label}
         </button>
-        <div className={styles.foot}>
+        <footer className={styles.footer}>
           <CollectingCard sessions={props.project.sessions} />
           <Link to="/project" className={styles.entry}>
             <Icon name="settings" />
@@ -68,7 +68,7 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
           </Link>
           <HandbookLink />
           <VersionLine />
-        </div>
+        </footer>
       </div>
       {props.edge}
     </nav>
@@ -142,9 +142,9 @@ function HandbookLink() {
  */
 function VersionLine(): ReactNode {
   const platform = usePlatform();
-  const { data } = useQuery(getCitationQuery(platform));
+  const { data: citationInfo } = useQuery(getCitationQuery(platform));
   const citeCommand = useCommandInfo(HELP_COMMANDS.cite);
-  const version = data?.version;
+  const version = citationInfo?.version;
   return (
     <p className={styles.version}>
       <span>{version && `${APP_NAME} ${version}`}</span>
