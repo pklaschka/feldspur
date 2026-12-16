@@ -21,10 +21,26 @@ export function getCurrentPlatform(): KeyPlatform {
   return detectPlatform() === "mac" ? "mac" : detectPlatform() === "windows" ? "windows" : "linux";
 }
 
+/** An open dialog makes the page behind it unreachable: the page's commands wait. */
+const OPEN_DIALOG_SELECTOR = "dialog[open]";
+/** A menu has keys of its own while the focus is in it. */
+const MENU_SELECTOR = "[role='menu']";
+
+/**
+ * Whether a dialog is open or a menu has the focus, so the commands' keys wait. Keys within text fields, on buttons
+ * and in the navigation of menus the library leaves to the control already (`ignoreInputs`); Esc has
+ * `useEscapeCommand`.
+ */
+function isKeyHeldByOverlay(): boolean {
+  return (
+    document.querySelector(OPEN_DIALOG_SELECTOR) !== null || document.activeElement?.closest(MENU_SELECTOR) != null
+  );
+}
+
 /**
  * Binds all command keys to the window and returns the function for unbinding. Every registered command is bound, even
- * if it does not currently apply: then the binding does not fire and the key stays with the browser. Registration in
- * `define.ts` rules out overlaps.
+ * if it does not currently apply: then the binding does not fire and the key stays with the browser. Nor does it fire
+ * while a dialog is open or a menu has the focus. Registration in `define.ts` rules out overlaps.
  */
 export function bindKeys(commands: readonly Command[], platform: KeyPlatform = getCurrentPlatform()): () => void {
   const manager = getHotkeyManager();
@@ -32,7 +48,7 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
     getKeysOn(command, platform).map((key) =>
       manager.register(key as RegisterableHotkey, () => void runCommand(command), {
         platform,
-        enabled: () => isActive(command),
+        enabled: () => isActive(command) && !isKeyHeldByOverlay(),
         // Not the library's "auto": that lets every key with Ctrl or Cmd through, and Ctrl+Z in a text field would
         // then undo a step of the project instead of the typing.
         ignoreInputs: !command.inInputs,
