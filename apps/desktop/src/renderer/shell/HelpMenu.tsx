@@ -16,7 +16,7 @@ import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
  * language it started with (`--lang`, `main/ui-locale.ts`), and the next start takes that from the UI. Unless Feldspur
  * started in the chosen language, a message says so, in that language. Choosing the language already shown does nothing.
  */
-function switchUiLocale(locale: Locale, i18n: I18n) {
+function switchUILocale(locale: Locale, i18n: I18n) {
   if (locale === i18n.locale) return;
   setLocale(locale);
   if (new Intl.Locale(navigator.language).language === locale) return;
@@ -56,7 +56,7 @@ export function HelpMenu() {
         label={t({ comment: "Heading in the help menu above the choice of the UI language", message: "Sprache" })}
       >
         {LOCALES.map((locale) => (
-          <MenuItem key={locale} checked={locale === i18n.locale} onSelect={() => switchUiLocale(locale, i18n)}>
+          <MenuItem key={locale} checked={locale === i18n.locale} onSelect={() => switchUILocale(locale, i18n)}>
             <span lang={locale}>{LOCALE_NAME[locale]}</span>
           </MenuItem>
         ))}

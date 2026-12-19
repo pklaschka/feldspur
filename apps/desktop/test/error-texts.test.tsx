@@ -258,16 +258,16 @@ describe("bridge", () => {
     };
     const api = addErrorRevival(
       createFakePlatform({
-        currentProject: () =>
+        getCurrentProject: () =>
           Promise.reject(new Error(`Error invoking remote method: Error: feldspur-error:${JSON.stringify(wire)}`)),
-        pathForFile: () => {
+        getPathForFile: () => {
           throw new Error("no path");
         },
       }),
     );
-    await expect(api.currentProject()).rejects.toMatchObject({ code: "main/state.noProject", kind: "state" });
+    await expect(api.getCurrentProject()).rejects.toMatchObject({ code: "main/state.noProject", kind: "state" });
     // Anything foreign, even if thrown immediately, becomes an unexpected error from the bridge
-    expect(() => api.pathForFile(new File([], "a"))).toThrow(
+    expect(() => api.getPathForFile(new File([], "a"))).toThrow(
       expect.objectContaining({ code: "unexpected", origin: "renderer/platform" }),
     );
     expect(reviveError("kaputt")).toMatchObject({ code: "unexpected", kind: "bug" });

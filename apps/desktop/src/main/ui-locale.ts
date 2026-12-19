@@ -4,7 +4,7 @@
  * ignores `lang` on the field; the switch `--lang` must be set before the app is ready, so before the UI could say
  * which language it shows.
  *
- * The UI therefore reports its language (`rememberUiLocale`) when it starts and whenever it changes, and the main
+ * The UI therefore reports its language (`rememberUILocale`) when it starts and whenever it changes, and the main
  * process keeps it in the app's user data folder for the next start. The UI's own choice stays in its `localStorage`
  * (`renderer/i18n/locale.ts`); this is only its echo. After a switch of language, date fields follow at the next start.
  */
@@ -14,15 +14,15 @@ import { app } from "electron";
 import { DEFAULT_UI_LOCALE } from "../shared/ui-locale.ts";
 
 /** Where the UI's language is kept for the next start: in the app's user data folder. */
-const getUiLocaleFilePath = () => join(app.getPath("userData"), "sprache.json");
+const getUILocaleFilePath = () => join(app.getPath("userData"), "sprache.json");
 
 /** A language code as Chromium takes it for `--lang` (“de”, “en”); anything else sent over IPC is ignored. */
 const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}$/;
 
 /** The language the UI reported last; German, the UI's own default, if it never did or the file is unreadable. */
-function getRememberedUiLocale(): string {
+function getRememberedUILocale(): string {
   try {
-    const stored = (JSON.parse(readFileSync(getUiLocaleFilePath(), "utf8")) as { locale?: unknown }).locale;
+    const stored = (JSON.parse(readFileSync(getUILocaleFilePath(), "utf8")) as { locale?: unknown }).locale;
     return typeof stored === "string" && LANGUAGE_CODE_PATTERN.test(stored) ? stored : DEFAULT_UI_LOCALE;
   } catch {
     return DEFAULT_UI_LOCALE;
@@ -30,8 +30,8 @@ function getRememberedUiLocale(): string {
 }
 
 /** Starts Chromium in the UI's last language. Call once, before the app is ready (`main.ts`). */
-export function applyRememberedUiLocale(): void {
-  app.commandLine.appendSwitch("lang", getRememberedUiLocale());
+export function applyRememberedUILocale(): void {
+  app.commandLine.appendSwitch("lang", getRememberedUILocale());
 }
 
 /**
@@ -40,11 +40,11 @@ export function applyRememberedUiLocale(): void {
  *
  * @param locale The UI's language code (“de”, “en”).
  */
-export function rememberUiLocale(locale: string): void {
-  if (!LANGUAGE_CODE_PATTERN.test(locale) || locale === getRememberedUiLocale()) return;
+export function rememberUILocale(locale: string): void {
+  if (!LANGUAGE_CODE_PATTERN.test(locale) || locale === getRememberedUILocale()) return;
   try {
-    mkdirSync(dirname(getUiLocaleFilePath()), { recursive: true });
-    writeFileSync(getUiLocaleFilePath(), JSON.stringify({ locale }));
+    mkdirSync(dirname(getUILocaleFilePath()), { recursive: true });
+    writeFileSync(getUILocaleFilePath(), JSON.stringify({ locale }));
   } catch {
     // Nothing is lost but the date format of the next start.
   }

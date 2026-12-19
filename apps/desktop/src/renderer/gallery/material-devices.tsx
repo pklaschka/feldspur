@@ -8,7 +8,7 @@ import {
 import { RESEARCHERS } from "./researchers.tsx";
 import type { GalleryState } from "./states.tsx";
 
-const withResearchers = { researchers: async () => RESEARCHERS };
+const withResearchers = { getResearchers: async () => RESEARCHERS };
 
 /** States of the room “Material” for a device's menu and what its entries open. */
 export const DEVICE_STATES: readonly GalleryState[] = [

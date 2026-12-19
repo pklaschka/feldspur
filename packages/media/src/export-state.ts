@@ -25,7 +25,7 @@ import { createSessionTranscript, formatEntryText, type SessionTranscript } from
 /**
  * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
  * change. 3: fields renamed for v0.6.0 (`…PlainDateTimeMs`, `continuesSourceId`, frames with `width`/`height`, the
- * volume setting `volumeMode`/`volumeManualGainDb`/`volumeCompress`); exports from before say “older version” instead
+ * volume setting `volumeMode`/`volumeManualGainDb`/`isVolumeCompressed`); exports from before say “older version” instead
  * of “content changed”. The volume fields and the montage segments' `startPlainDateTimeMs`/`endPlainDateTimeMs` joined
  * 3 while it was unreleased: no published version wrote a 3 without them.
  */

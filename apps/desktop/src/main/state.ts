@@ -54,22 +54,22 @@ export const getLastFailedPath = (): string | null => lastFailedPath;
 export const getMainWindow = (): BrowserWindow | null => mainWindow;
 
 /** An error on opening a project from outside the UI that the UI has not shown yet. */
-let openErrorFromOutside: WireError | null = null;
+let pendingExternalOpenError: WireError | null = null;
 
 /**
  * Hands an error on opening a project from outside the UI (double click, “Open with”, the Dock) to the UI, which
- * words and shows it: kept until the UI takes it (`takeOpenErrorFromOutside`), and the window is told, in case its UI
+ * words and shows it: kept until the UI takes it (`takePendingExternalOpenError`), and the window is told, in case its UI
  * is already listening. The UI asks once more when it starts, for an error from before the window was there.
  */
-export function reportOpenErrorFromOutside(error: unknown): void {
-  openErrorFromOutside = toWire(toFeldspurError(error, "main/state"));
-  mainWindow?.webContents.send(IPC.openFailedFromOutside);
+export function reportExternalOpenError(error: unknown): void {
+  pendingExternalOpenError = toWire(toFeldspurError(error, "main/state"));
+  mainWindow?.webContents.send(IPC.externalOpenFailed);
 }
 
 /** The error on opening from outside that the UI has not shown yet, or null; taking it clears it. */
-export function takeOpenErrorFromOutside(): WireError | null {
-  const error = openErrorFromOutside;
-  openErrorFromOutside = null;
+export function takePendingExternalOpenError(): WireError | null {
+  const error = pendingExternalOpenError;
+  pendingExternalOpenError = null;
   return error;
 }
 

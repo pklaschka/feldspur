@@ -288,7 +288,7 @@ describe("migrations of the project file", () => {
       expect(store.getSource("q1")).toMatchObject({
         volumeMode: "manual",
         volumeManualGainDb: 7.5,
-        volumeCompress: false,
+        isVolumeCompressed: false,
       });
       // And: the change log uses the same names, with the same values
       const changes = store.history
@@ -298,14 +298,14 @@ describe("migrations of the project file", () => {
       expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
         {
           table: "sources",
-          before: { volume_mode: "auto", volume_manual_gain_db: 0, volume_compress: 1 },
-          after: { volume_mode: "manual", volume_manual_gain_db: 7.5, volume_compress: 0 },
+          before: { volume_mode: "auto", volume_manual_gain_db: 0, is_volume_compressed: 1 },
+          after: { volume_mode: "manual", volume_manual_gain_db: 7.5, is_volume_compressed: 0 },
         },
         { table: "devices", before: { level_mode: "x" }, after: { level_mode: "y" } },
         {
           table: "sources",
           before: null,
-          after: { label: "A-02", volume_mode: "off", volume_manual_gain_db: -3, volume_compress: 1 },
+          after: { label: "A-02", volume_mode: "off", volume_manual_gain_db: -3, is_volume_compressed: 1 },
         },
       ]);
       // And: new changes are logged under the new names

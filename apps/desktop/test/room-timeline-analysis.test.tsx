@@ -144,18 +144,20 @@ describe("searching the audio tracks for suggestions", () => {
   it("draws the envelope anew after a search, though as many audio tracks are analysed as before", async () => {
     // Given: a session whose audio tracks are all analysed, the first with an envelope of three values
     const sourceId = Object.keys(ENVELOPES)[0]!;
-    const envelopes = vi.fn(async () => ({ [sourceId]: { rate: 4, loudnessValues: Uint8Array.from([10, 200, 40]) } }));
-    const app = await openSearchingApp({ getSession: vi.fn(async () => VIEW), envelopes });
+    const getEnvelopes = vi.fn(async () => ({
+      [sourceId]: { rate: 4, loudnessValues: Uint8Array.from([10, 200, 40]) },
+    }));
+    const app = await openSearchingApp({ getSession: vi.fn(async () => VIEW), getEnvelopes });
     const getCanvas = () => app.getRoom().querySelector<HTMLCanvasElement>(`[data-item-id="${sourceId}"] canvas`);
     expect(getCanvas()?.width).toBe(3);
     await click(app.getButton(SEARCH));
 
     // When: the search analyses the track anew (a newer kind of analysis) and its envelope has five values now
-    envelopes.mockResolvedValue({ [sourceId]: { rate: 4, loudnessValues: Uint8Array.from([10, 200, 40, 90, 30]) } });
+    getEnvelopes.mockResolvedValue({ [sourceId]: { rate: 4, loudnessValues: Uint8Array.from([10, 200, 40, 90, 30]) } });
     await app.endSearch({ sessionView: VIEW, analyzed: 1, failed: null });
 
     // Then
-    expect(envelopes).toHaveBeenCalledTimes(2);
+    expect(getEnvelopes).toHaveBeenCalledTimes(2);
     expect(getCanvas()?.width).toBe(5);
   });
 

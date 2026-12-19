@@ -67,7 +67,7 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
   if (isRecording(source)) return "recording";
   const hasDatedEntries =
     source.kind === "diary" &&
-    sessionView.diary.some(
+    sessionView.diaryEntries.some(
       (entry) =>
         entry.role === "timeline" &&
         entry.notedAtPlainTimeString &&

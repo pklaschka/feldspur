@@ -98,14 +98,14 @@ export const STATES: readonly GalleryState[] = [
     design: "start",
     group: "project",
     title: "Start with recently opened projects, one of them gone",
-    render: showApp("/", { currentProject: async () => null }),
+    render: showApp("/", { getCurrentProject: async () => null }),
   },
   {
     id: "start-first-time",
     design: "start-leer",
     group: "project",
     title: "Start the very first time: no project opened yet",
-    render: showApp("/", { currentProject: async () => null, recentProjects: async () => [] }),
+    render: showApp("/", { getCurrentProject: async () => null, getRecentProjects: async () => [] }),
   },
   {
     id: "start-open-failed",
@@ -114,7 +114,7 @@ export const STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [{ click: "main [data-project-row]" }],
       showApp("/", {
-        currentProject: async () => null,
+        getCurrentProject: async () => null,
         openRecent: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
       }),
     ),
@@ -130,7 +130,7 @@ export const STATES: readonly GalleryState[] = [
     id: "overview-empty",
     group: "project",
     title: "Overview of a project without sessions",
-    render: showApp("/overview", { currentProject: async () => ({ ...PROJECT, sessions: [] }) }),
+    render: showApp("/overview", { getCurrentProject: async () => ({ ...PROJECT, sessions: [] }) }),
   },
   {
     id: "project-open-failed",
@@ -147,7 +147,7 @@ export const STATES: readonly GalleryState[] = [
     group: "shell",
     title: "Undo and redo name their step",
     render: showApp(`/session/${SESSION_ID}/timeline`, {
-      historyState: async () => ({ undo: "Anker gesetzt: V-01", redo: "Notiz gelöscht", serial: 4 }),
+      getHistoryState: async () => ({ undo: "Anker gesetzt: V-01", redo: "Notiz gelöscht", serial: 4 }),
     }),
   },
   {
@@ -157,7 +157,7 @@ export const STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [{ click: 'button[aria-description="Notiz gelöscht"]' }],
       showApp(`/session/${SESSION_ID}/timeline`, {
-        historyState: async () => ({ undo: "Notiz gelöscht", redo: null, serial: 4 }),
+        getHistoryState: async () => ({ undo: "Notiz gelöscht", redo: null, serial: 4 }),
         undo: async () => ({
           label: "Notiz gelöscht",
           project: PROJECT,
@@ -213,7 +213,7 @@ export const STATES: readonly GalleryState[] = [
     group: "shell",
     title: "Cite Feldspur: DOI of this version looked up",
     render: showHelp("/overview", "> button:last-child", [], {
-      citationInfo: async () => ({
+      getCitationInfo: async () => ({
         ...CITATION,
         versionDoi: {
           doi: "10.5281/zenodo.24290000",
@@ -245,13 +245,15 @@ export const STATES: readonly GalleryState[] = [
     id: "start-loading",
     group: "shell",
     title: "Project still loading",
-    render: showApp("/", { currentProject: () => new Promise(() => {}) }),
+    render: showApp("/", { getCurrentProject: () => new Promise(() => {}) }),
   },
   {
     id: "start-error",
     group: "shell",
     title: "Project cannot be read",
-    render: showApp("/", { currentProject: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")) }),
+    render: showApp("/", {
+      getCurrentProject: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
+    }),
   },
   {
     id: "room-unknown",

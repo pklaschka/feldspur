@@ -8,8 +8,8 @@ import type { SessionPatch, SessionView } from "../../shared/api.ts";
 import { isSameDataset } from "./DatasetFields.tsx";
 import { toExtraRecord, type ExtraPair } from "./ExtraFields.tsx";
 
-/** Most minutes a diary entry may reach back: one day. */
-const LOOKBACK_MAX_MINUTES = 1440;
+/** Most minutes a diary entry may reach back. */
+const LOOKBACK_MAX_MINUTES = Temporal.Duration.from({ hours: 24 }).total("minutes");
 
 /** What the form holds while it is open. Texts as typed; `getSessionPatch` turns them into what is saved. */
 export interface SessionDetailsDraft {

@@ -38,3 +38,4 @@ export { TagInput } from "./TagInput.tsx";
 export { focusToasts, ToastRegion } from "./Toast.tsx";
 export { showToast } from "./toasts.ts";
 export { Tooltip, getTooltipProps } from "./Tooltip.tsx";
+export { getInvokerProps } from "./invoker.ts";

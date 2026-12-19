@@ -57,7 +57,7 @@ describe("the parts of “Projekt und Datensatz”", () => {
   });
 
   it("marks the part that is shown and leads to the others", async () => {
-    const { history } = await openApp("/project/dataset", PROJECT, { backups: async () => BACKUPS });
+    const { history } = await openApp("/project/dataset", PROJECT, { getBackups: async () => BACKUPS });
     await click(getMain().querySelector('nav a[href$="/project/backups"]'));
     expect(history.location.pathname).toBe("/project/backups");
     expect(getParts()).toEqual([
@@ -73,7 +73,7 @@ describe("the parts of “Projekt und Datensatz”", () => {
 
 describe("backups", () => {
   const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
-    openApp("/project/backups", PROJECT, { backups: async () => BACKUPS, ...calls });
+    openApp("/project/backups", PROJECT, { getBackups: async () => BACKUPS, ...calls });
   /** A row's text as it shows, without its copy sheet, which shows only when opened. */
   const getRows = () =>
     [...getMain().querySelectorAll("tbody tr")].map((row) =>
@@ -171,7 +171,7 @@ describe("backups", () => {
       list = { ...BACKUPS, backups: [created, ...BACKUPS.backups] };
       return created.path;
     });
-    await openPage({ backups: async () => list, createBackup });
+    await openPage({ getBackups: async () => list, createBackup });
     // When
     await click(getButton("Jetzt sichern"));
     // Then
@@ -194,7 +194,7 @@ describe("backups", () => {
 
   it("says so when there are none, and shows why the last automatic backup failed", async () => {
     await openPage({
-      backups: async () => ({
+      getBackups: async () => ({
         ...BACKUPS,
         backups: [],
         lastError: {

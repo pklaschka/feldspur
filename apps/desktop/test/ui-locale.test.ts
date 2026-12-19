@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 let userData = "";
 const appendSwitch = vi.fn();
 vi.mock("electron", () => ({ app: { getPath: () => userData, commandLine: { appendSwitch } } }));
-const { applyRememberedUiLocale, rememberUiLocale } = await import("../src/main/ui-locale.ts");
+const { applyRememberedUILocale, rememberUILocale } = await import("../src/main/ui-locale.ts");
 
 beforeEach(() => {
   userData = mkdtempSync(join(tmpdir(), "feldspur-ui-locale-"));
@@ -20,17 +20,17 @@ afterEach(() => rmSync(userData, { recursive: true, force: true }));
 
 describe("the language Chromium starts in", () => {
   it("is German before the UI ever said which language it shows", () => {
-    applyRememberedUiLocale();
+    applyRememberedUILocale();
     expect(appendSwitch).toHaveBeenCalledWith("lang", "de");
   });
 
   it("is the language the UI reported last", () => {
     // Given: the UI switched to English and back again, then to English
-    rememberUiLocale("en");
-    rememberUiLocale("de");
-    rememberUiLocale("en");
+    rememberUILocale("en");
+    rememberUILocale("de");
+    rememberUILocale("en");
     // When: the app starts again
-    applyRememberedUiLocale();
+    applyRememberedUILocale();
     // Then: Chromium starts in English
     expect(appendSwitch).toHaveBeenCalledWith("lang", "en");
   });
@@ -40,15 +40,15 @@ describe("the language Chromium starts in", () => {
     ${"en-US; rm -rf"} | ${"something that is no language code"}
     ${""}              | ${"nothing"}
   `("stays as it was when the UI sends $scenario", ({ reported }) => {
-    rememberUiLocale("en");
-    rememberUiLocale(reported);
-    applyRememberedUiLocale();
+    rememberUILocale("en");
+    rememberUILocale(reported);
+    applyRememberedUILocale();
     expect(appendSwitch).toHaveBeenCalledWith("lang", "en");
   });
 
   it("is German when the kept file cannot be read", () => {
     writeFileSync(join(userData, "sprache.json"), "{ not json");
-    applyRememberedUiLocale();
+    applyRememberedUILocale();
     expect(appendSwitch).toHaveBeenCalledWith("lang", "de");
   });
 });

@@ -6,6 +6,7 @@ import { AnchorLink } from "./AnchorLink.tsx";
 import { formatPercent } from "./axis.ts";
 import type { AnchorPointPlacement } from "./tracks.ts";
 import styles from "./AnchorMark.module.css";
+import { getInvokerProps } from "../../ui/index.ts";
 
 /** Properties of `AnchorMark`. */
 export interface AnchorMarkProps {
@@ -57,7 +58,7 @@ export const AnchorMark = memo(function AnchorMark({
           message: `Anker: ${firstLabel} = ${secondLabel} bei ${plainTimeString}`,
         })}
         // As the card's button, the browser does not take a click on the mark for a click elsewhere that closes the card.
-        {...{ commandfor: anchorCardId, command: "show-popover" }}
+        {...getInvokerProps(anchorCardId, "show-popover")}
         onClick={() => onOpen(anchor.id)}
       >
         <Icon name="anchor" />

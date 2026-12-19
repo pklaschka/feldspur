@@ -10,6 +10,7 @@ import { PlaybackButton } from "./PlaybackButton.tsx";
 import { PlaybackTimeField } from "./PlaybackTimeField.tsx";
 import { useEpisodesSwitchMutation } from "./useEpisodesSwitchMutation.ts";
 import styles from "./TimelineToolbar.module.css";
+import { getInvokerProps } from "../../ui/index.ts";
 
 /** The slider counts the zoom in this many steps from “everything fits” to closest. */
 const ZOOM_STEPS = 100;
@@ -56,7 +57,7 @@ export function TimelineToolbar({ viewport, axisRange, session }: TimelineToolba
           size="sm"
           icon="help"
           aria-haspopup="dialog"
-          {...{ commandfor: legendId, command: "toggle-popover" }}
+          {...getInvokerProps(legendId, "toggle-popover")}
         >
           {t({
             comment: "Button above the time axis that opens the small sheet explaining the shapes on the axis",

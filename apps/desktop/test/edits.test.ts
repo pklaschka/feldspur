@@ -524,19 +524,19 @@ describe("volume", () => {
     const { session, audio, photo } = seed();
     // Given: the audio is set to automatic, a photo has no volume
     expect(getSourceView(session.id, audio.id).volume).toMatchObject({
-      setting: { mode: "auto", compress: true },
+      setting: { mode: "auto", isCompressed: true },
       appliedGainDb: 0,
       isVolumeLevelMeasured: false,
     });
     expect(getSourceView(session.id, photo.id).volume).toBeNull();
     // When: 55 dB is set by hand, at most 40 apply
-    setVolumeSetting(store, audio.id, { mode: "manual", manualGainDb: 55, compress: false });
+    setVolumeSetting(store, audio.id, { mode: "manual", manualGainDb: 55, isCompressed: false });
     expect(getSourceView(session.id, audio.id).volume).toMatchObject({
-      setting: { mode: "manual", manualGainDb: 40, compress: false },
+      setting: { mode: "manual", manualGainDb: 40, isCompressed: false },
       appliedGainDb: 40,
     });
     // When: a photo is to get a volume setting, the app rejects it
-    expect(() => setVolumeSetting(store, photo.id, { mode: "auto", manualGainDb: 0, compress: true })).toThrow(
+    expect(() => setVolumeSetting(store, photo.id, { mode: "auto", manualGainDb: 0, isCompressed: true })).toThrow(
       "main/edits.noSound",
     );
   });

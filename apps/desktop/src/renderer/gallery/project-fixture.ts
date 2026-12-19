@@ -28,7 +28,7 @@ function createListedBackup(
     kind,
     createdAt,
     size,
-    latestChanges: { stepCount, newestStep },
+    changeSummary: { stepCount, newestStep },
     copyPath,
   };
 }

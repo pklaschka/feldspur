@@ -11,22 +11,22 @@ import { OVERVIEW } from "./overview-fixture.ts";
 
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
-  currentProject: async () => PROJECT,
-  recentProjects: async () => [...RECENT],
-  citationInfo: async () => CITATION,
-  historyState: async () => ({ undo: null, redo: null, serial: 0 }),
+  getCurrentProject: async () => PROJECT,
+  getRecentProjects: async () => [...RECENT],
+  getCitationInfo: async () => CITATION,
+  getHistoryState: async () => ({ undo: null, redo: null, serial: 0 }),
   getCollecting: async () => null,
   getAnalysisRun: async () => null,
   getFileCheckRun: async () => null,
   setMenu: async () => {},
   onMenuCommand: () => () => {},
-  takeOpenErrorFromOutside: async () => null,
+  takePendingExternalOpenError: async () => null,
   setNativeTexts: async () => {},
-  rememberUiLocale: async () => {},
+  rememberUILocale: async () => {},
   getSession: async () => VIEW,
-  envelopes: async () => ENVELOPES,
-  projectOverview: async () => OVERVIEW,
-  researchers: async () => [],
+  getEnvelopes: async () => ENVELOPES,
+  getProjectOverview: async () => OVERVIEW,
+  getResearchers: async () => [],
 };
 
 /** The whole app at one address, with the replies the main process would give in this state. */

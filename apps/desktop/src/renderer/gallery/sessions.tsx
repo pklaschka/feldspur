@@ -26,7 +26,7 @@ const OWN_DATASET = {
 function getKeepingDatasetCalls(): Partial<Platform> {
   let stored = OVERVIEW.dataset;
   return {
-    projectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
+    getProjectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
     setProjectDataset: async (dataset) => (stored = dataset),
   };
 }
@@ -56,13 +56,13 @@ const DATASET_STATES: readonly GalleryState[] = [
     design: "projekt",
     group: "project",
     title: "“Projekt und Datensatz”: dataset details",
-    render: showApp("/project/dataset", { researchers: async () => RESEARCHERS }),
+    render: showApp("/project/dataset", { getResearchers: async () => RESEARCHERS }),
   },
   {
     id: "project-settings-empty",
     group: "project",
     title: "“Projekt und Datensatz”: nothing entered yet",
-    render: showApp("/project/dataset", { projectOverview: async () => ({ ...OVERVIEW, dataset: {} }) }),
+    render: showApp("/project/dataset", { getProjectOverview: async () => ({ ...OVERVIEW, dataset: {} }) }),
   },
   {
     id: "project-settings-researchers",
@@ -71,7 +71,7 @@ const DATASET_STATES: readonly GalleryState[] = [
     title: "“Projekt und Datensatz”: creators chosen from “Forschende”, the menu open",
     render: showAfterSteps(
       [{ click: 'main [data-add] button[aria-haspopup="menu"]' }],
-      showApp("/project/dataset", { researchers: async () => RESEARCHERS }),
+      showApp("/project/dataset", { getResearchers: async () => RESEARCHERS }),
     ),
   },
   {
@@ -96,7 +96,7 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     design: "projekt-sicherungen",
     group: "project",
     title: "“Projekt und Datensatz”: backups",
-    render: showApp("/project/backups", { backups: async () => BACKUPS }),
+    render: showApp("/project/backups", { getBackups: async () => BACKUPS }),
   },
   {
     id: "project-backups-copy",
@@ -105,7 +105,7 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     title: "“Projekt und Datensatz”: the sheet that opens a backup as a copy, below its row",
     render: showAfterSteps(
       [{ click: "main tbody tr:nth-of-type(3) td > button" }],
-      showApp("/project/backups", { backups: async () => BACKUPS }),
+      showApp("/project/backups", { getBackups: async () => BACKUPS }),
     ),
   },
   {
@@ -113,7 +113,7 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     group: "project",
     title: "“Projekt und Datensatz”: no backups yet, and the last automatic one failed",
     render: showApp("/project/backups", {
-      backups: async () => ({
+      getBackups: async () => ({
         ...BACKUPS,
         backups: [],
         lastAutomaticAt: null,
@@ -163,7 +163,7 @@ export const SESSION_STATES: readonly GalleryState[] = [
     title: "Overview of a project without sessions: the first one, with a preview of the header",
     render: showAfterSteps(
       [{ type: "Wochenmarkt Südstadt", into: "main form input" }],
-      showApp("/overview", { currentProject: async () => ({ ...PROJECT, sessions: [] }) }),
+      showApp("/overview", { getCurrentProject: async () => ({ ...PROJECT, sessions: [] }) }),
     ),
   },
   {
@@ -183,7 +183,7 @@ export const SESSION_STATES: readonly GalleryState[] = [
     id: "overview-counting",
     group: "project",
     title: "Overview while the sessions are counted",
-    render: showApp("/overview", { projectOverview: () => new Promise(() => {}) }),
+    render: showApp("/overview", { getProjectOverview: () => new Promise(() => {}) }),
   },
   {
     id: "session-new",
@@ -206,7 +206,7 @@ export const SESSION_STATES: readonly GalleryState[] = [
     title: "Session details (“Einsatzdaten”), with the researchers who were present",
     render: showAfterSteps(
       [{ click: SESSION_MENU }, { click: getMenuEntrySelector(1) }],
-      showApp(ROOM, { researchers: async () => RESEARCHERS }),
+      showApp(ROOM, { getResearchers: async () => RESEARCHERS }),
     ),
   },
   {
@@ -268,7 +268,7 @@ function getDeletingSessionCalls(): Partial<Platform> {
   let historyState = { undo: null as string | null, redo: null, serial: 0 };
   const [openSession, deletedSession, ...rest] = PROJECT.sessions;
   return {
-    historyState: async () => historyState,
+    getHistoryState: async () => historyState,
     deleteSession: async () => {
       historyState = { undo: "Einsatz gelöscht", redo: null, serial: 1 };
       return {

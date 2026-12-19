@@ -39,7 +39,7 @@ export function NativeMenu() {
   }, [platform, i18n, locale, showErrorToast]);
   // Native date fields write dates in the language Chromium starts with: the next start takes this one.
   useEffect(() => {
-    platform.rememberUiLocale(locale).catch(showErrorToast);
+    platform.rememberUILocale(locale).catch(showErrorToast);
   }, [platform, locale, showErrorToast]);
   useEffect(
     () =>

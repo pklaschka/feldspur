@@ -30,14 +30,14 @@ export interface MaterialApi {
   /** The collecting run right now; `null` while none runs. */
   getCollecting(): Promise<Collecting | null>;
   /**
-   * Hears the collecting run in full every time it changes: started, progress, “Abbrechen” asked for, and `null`
+   * Listens to the collecting run in full every time it changes: started, progress, “Abbrechen” asked for, and `null`
    * once it is over (taken over, cancelled or failed).
    *
    * @returns Stops listening.
    */
   onCollecting(callback: (collecting: Collecting | null) => void): () => void;
   /** Make this device the session's reference clock. */
-  setReference(deviceId: string): Promise<SessionView>;
+  setAsReferenceClock(deviceId: string): Promise<SessionView>;
   renameDevice(deviceId: string, label: string): Promise<SessionView>;
   /** Convert the device's timestamps marked as UTC (true) or read them as local time (false). */
   setDeviceUtc(deviceId: string, utc: boolean): Promise<SessionView>;
@@ -105,7 +105,7 @@ export interface MaterialApi {
   /** The audio analysis that runs right now; `null` while none runs. */
   getAnalysisRun(): Promise<AnalysisRun | null>;
   /**
-   * Hears the running audio analysis in full every time it changes: started, progress, “Abbrechen” asked for, and
+   * Listens to the running audio analysis in full every time it changes: started, progress, “Abbrechen” asked for, and
    * `null` once it is over.
    *
    * @returns Stops listening.

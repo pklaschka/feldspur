@@ -69,14 +69,14 @@ export function createVolumeRouting(audioContext: AudioContext, appliedVolume: A
     const isSame =
       currentAppliedVolume !== undefined &&
       currentAppliedVolume?.gainDb === nextAppliedVolume?.gainDb &&
-      currentAppliedVolume?.compress === nextAppliedVolume?.compress;
+      currentAppliedVolume?.isCompressed === nextAppliedVolume?.isCompressed;
     if (isSame) return;
     currentAppliedVolume = nextAppliedVolume;
     for (const node of [input, compressor, limiter]) node.disconnect();
     input.gain.value = nextAppliedVolume ? toGain(nextAppliedVolume.gainDb) : 1;
     // Unchanged means untouched: no limiter either, as the montage applies no filter then.
     if (!nextAppliedVolume) input.connect(output);
-    else if (nextAppliedVolume.compress) input.connect(compressor).connect(limiter).connect(output);
+    else if (nextAppliedVolume.isCompressed) input.connect(compressor).connect(limiter).connect(output);
     else input.connect(limiter).connect(output);
   };
   setAppliedVolume(appliedVolume);

@@ -111,7 +111,7 @@ export function DeviceMenu(props: { device: DeviceView; sessionView: SessionView
             device={device}
             sessionView={sessionView}
             onShowDialog={setShownDialog}
-            onSetReference={() => changeSession((platform) => platform.setReference(deviceId))}
+            onSetAsReferenceClock={() => changeSession((platform) => platform.setAsReferenceClock(deviceId))}
           />
         )}
         <MenuSeparator />
@@ -150,7 +150,7 @@ function DeviceClockMenuItems(props: {
   device: DeviceView;
   sessionView: SessionView;
   onShowDialog: (deviceDialogKey: DeviceDialogKey) => void;
-  onSetReference: () => void;
+  onSetAsReferenceClock: () => void;
 }) {
   const { t } = useLingui();
   const { device, sessionView } = props;
@@ -177,7 +177,7 @@ function DeviceClockMenuItems(props: {
               })
             : undefined
         }
-        onSelect={props.onSetReference}
+        onSelect={props.onSetAsReferenceClock}
       >
         {t({ comment: "Entry in a device's menu in the room “Material”", message: "Als Referenzuhr nehmen" })}
       </MenuItem>

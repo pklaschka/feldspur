@@ -339,7 +339,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
     let serial = 0;
     const withoutProposal = { ...VIEW, proposals: [] };
     await openListening({
-      historyState: async () => ({ undo: "Analyse", redo: "Analyse", serial: ++serial }),
+      getHistoryState: async () => ({ undo: "Analyse", redo: "Analyse", serial: ++serial }),
       undo: async () => ({ label: "Analyse", project: PROJECT, sessionView: withoutProposal, target: null }),
       redo: async () => ({ label: "Analyse", project: PROJECT, sessionView: VIEW, target: null }),
     });
@@ -502,7 +502,7 @@ describe("listening to a set anchor", () => {
     // Given
     const app = await openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
-      historyState: async () => ({ undo: "Anker", redo: null, serial: 1 }),
+      getHistoryState: async () => ({ undo: "Anker", redo: null, serial: 1 }),
       undo: async () => ({ label: "Anker", project: PROJECT, sessionView: { ...VIEW, anchors: [] }, target: null }),
     });
     await click(getMenuItem("Mit A-01 anhören"));

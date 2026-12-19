@@ -53,7 +53,7 @@ async function renamePhone(newDeviceName: string) {
 }
 
 const openRoom = (renameDevice: (deviceId: string, label: string) => Promise<SessionView>, more = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => VIEW, researchers: async () => [], renameDevice, ...more });
+  openApp(ROOM, PROJECT, { getSession: async () => VIEW, getResearchers: async () => [], renameDevice, ...more });
 
 describe("the band „Nicht gespeichert“", () => {
   it("shows a change the project file did not take, with what to do, and no message besides", async () => {
@@ -154,7 +154,7 @@ describe("the band „Nicht gespeichert“", () => {
     // Given: a change of this project that was not saved
     const other: ProjectInfo = { path: "/tmp/Otter.feldspur", name: "Otter-Test", sessions: [] };
     const { host } = await openRoom(() => Promise.reject(createChangeNotSavedError()), {
-      recentProjects: async () => [
+      getRecentProjects: async () => [
         { path: other.path, name: other.name, openedAt: "", folder: "", missing: false, lastPlace: null },
       ],
       openRecent: async () => other,

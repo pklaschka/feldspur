@@ -65,7 +65,7 @@ function getAnchorSettingCalls() {
       isAnchorSet = true;
       return getViewWithCameraAnchored(VIEW, true);
     },
-    historyState: async () =>
+    getHistoryState: async () =>
       isAnchorSet ? { undo: "Anker gesetzt", redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
   };
 }
@@ -164,7 +164,7 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
         ],
         showApp(ROOM, {
           // The loud moment of each file lies where the anchor ties it, the camera's a little off.
-          waveformPeaks: async (sourceId, fromMediaMs, toMediaMs, bucketCount) =>
+          getWaveformPeaks: async (sourceId, fromMediaMs, toMediaMs, bucketCount) =>
             createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, sourceId === "a1" ? 370_000 : 300),
           alignRefine: async () => ({ positionInBMediaMs: 300, score: 0.9, distinctness: 2.4 }),
         }),
@@ -181,7 +181,7 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
         { click: `${TRIPOD_ROW_SELECTOR} [role="menuitem"]:nth-of-type(2)` },
       ],
       showApp(ROOM, {
-        waveformPeaks: async (sourceId, fromMediaMs, toMediaMs, bucketCount) =>
+        getWaveformPeaks: async (sourceId, fromMediaMs, toMediaMs, bucketCount) =>
           createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, sourceId === "a1" ? 370_000 : 300),
       }),
     ),

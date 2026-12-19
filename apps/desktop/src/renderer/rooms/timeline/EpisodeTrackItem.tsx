@@ -86,7 +86,7 @@ function EdgeGrip(props: {
   label: string;
   handlers: EdgeGripHandlers;
 }) {
-  // A span with the role, not `<input type="axisRange">`: the grip is the thumb alone, at one end of the bar it moves,
+  // A span with the role, not `<input type="range">`: the grip is the thumb alone, at one end of the bar it moves,
   // and the input would draw a track of its own across the axis.
   return (
     <span

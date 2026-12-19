@@ -71,12 +71,12 @@ export function getDiaryEntryViews(basis: SessionViewBasis): DiaryEntryView[] {
 }
 
 /** The picture of a context item: its photo or diary scan, with the frame of its entry if it has one. */
-function findContextThumb(basis: SessionViewBasis, labelledItem: LabelledContextItem): ContextView["thumb"] {
+function findContextThumbnail(basis: SessionViewBasis, labelledItem: LabelledContextItem): ContextView["thumbnail"] {
   const firstRegion = labelledItem.entry?.regions[0];
-  const thumbSource = labelledItem.source ?? (firstRegion ? basis.sourceById.get(firstRegion.sourceId) : undefined);
-  if (!thumbSource || (thumbSource.kind !== "photo" && thumbSource.kind !== "diary")) return null;
+  const thumbnailSource = labelledItem.source ?? (firstRegion ? basis.sourceById.get(firstRegion.sourceId) : undefined);
+  if (!thumbnailSource || (thumbnailSource.kind !== "photo" && thumbnailSource.kind !== "diary")) return null;
   return {
-    sourceId: thumbSource.id,
+    sourceId: thumbnailSource.id,
     region: firstRegion
       ? {
           page: firstRegion.page,
@@ -86,8 +86,8 @@ function findContextThumb(basis: SessionViewBasis, labelledItem: LabelledContext
           height: firstRegion.height,
         }
       : null,
-    previewable: isPreviewableImage(thumbSource.fileName),
-    isPdf: isPdf(thumbSource.fileName),
+    previewable: isPreviewableImage(thumbnailSource.fileName),
+    isPdf: isPdf(thumbnailSource.fileName),
   };
 }
 
@@ -127,6 +127,6 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
         pageId: firstRegion ? getPageId(basis, firstRegion.sourceId) : null,
       };
     }),
-    thumb: findContextThumb(basis, labelledItem),
+    thumbnail: findContextThumbnail(basis, labelledItem),
   }));
 }

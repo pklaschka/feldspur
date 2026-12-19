@@ -17,9 +17,9 @@ export const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 /** What the main process answers unless a test says otherwise. */
 const REPLIES: Partial<Platform> = {
-  recentProjects: async () => [],
-  citationInfo: async () => ({ version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null }),
-  historyState: async () => ({ undo: null, redo: null, serial: 0 }),
+  getRecentProjects: async () => [],
+  getCitationInfo: async () => ({ version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null }),
+  getHistoryState: async () => ({ undo: null, redo: null, serial: 0 }),
   getCollecting: async () => null,
   getAnalysisRun: async () => null,
   getFileCheckRun: async () => null,
@@ -27,9 +27,9 @@ const REPLIES: Partial<Platform> = {
   getSession: async (sessionId) => createSessionView(sessionId),
   setMenu: async () => {},
   onMenuCommand: () => () => {},
-  takeOpenErrorFromOutside: async () => null,
+  takePendingExternalOpenError: async () => null,
   setNativeTexts: async () => {},
-  rememberUiLocale: async () => {},
+  rememberUILocale: async () => {},
 };
 
 /**
@@ -56,7 +56,7 @@ export function createSessionView(sessionId: string, more: Partial<SessionView> 
     conflictGroups: [],
     anchors: [],
     placementsBeforeChange: [],
-    diary: [],
+    diaryEntries: [],
     context: [],
     transcript: [],
     notes: [],
@@ -118,8 +118,8 @@ export async function openApp(at: string, project: ProjectInfo | null, calls: Pa
   document.body.append(host);
   const history = createMemoryHistory({ initialEntries: [at] });
   const platform = createFakePlatform({
-    currentProject: async () => project,
-    projectOverview: async () => createEmptyOverview(project),
+    getCurrentProject: async () => project,
+    getProjectOverview: async () => createEmptyOverview(project),
     ...REPLIES,
     ...calls,
   });

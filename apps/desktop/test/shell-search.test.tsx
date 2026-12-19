@@ -66,7 +66,7 @@ const sessionView = createSessionView("s2", {
     },
   ],
   notes: [{ id: "n1", sourceId: "a1", fromMediaMs: 120_000, toMediaMs: null, text: "Hier noch abtippen", done: false }],
-  diary: [
+  diaryEntries: [
     {
       id: "e1",
       number: 2,
@@ -103,7 +103,7 @@ const indexLines = (...texts: string[]) =>
     {
       ...sessionView,
       notes: [],
-      diary: [],
+      diaryEntries: [],
       episodes: [],
       transcript: texts.map((text) => ({ ...sessionView.transcript[0]!, text })),
     },
@@ -158,7 +158,7 @@ describe("what a search finds", () => {
       {
         ...sessionView,
         notes: [],
-        diary: [],
+        diaryEntries: [],
         episodes: [],
         transcript: [{ ...sessionView.transcript[0]!, plainDateTimeMs: getPlainDateTimeMsAt(hh, mm, ss) }],
       },

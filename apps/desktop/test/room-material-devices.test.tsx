@@ -37,7 +37,7 @@ const choose = async (text: string) => {
 const pressKey = (field: Element, name: string) =>
   fire(field, new KeyboardEvent("keydown", { key: name, bubbles: true }));
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => sessionView, researchers: async () => RESEARCHERS, ...calls });
+  openApp(ROOM, PROJECT, { getSession: async () => sessionView, getResearchers: async () => RESEARCHERS, ...calls });
 
 describe("the menu of a device", () => {
   it("lists what can be done with the device and says what is set", async () => {
@@ -57,11 +57,11 @@ describe("the menu of a device", () => {
   });
 
   it("makes the device the session's reference clock", async () => {
-    const setReference = vi.fn(async () => VIEW);
-    await openRoom({ setReference });
+    const setAsReferenceClock = vi.fn(async () => VIEW);
+    await openRoom({ setAsReferenceClock });
     await click(getPhoneSheet().querySelector('header button[aria-haspopup="menu"]'));
     await click(getDeviceMenuEntries().find((entry) => entry.textContent === "Als Referenzuhr nehmen"));
-    expect(setReference).toHaveBeenCalledWith("phone");
+    expect(setAsReferenceClock).toHaveBeenCalledWith("phone");
   });
 
   it("leaves out what concerns a clock for the diary, which has none", async () => {
@@ -117,7 +117,7 @@ describe("renaming a device", () => {
     };
     await openApp(`${ROOM}?source=f12`, PROJECT, {
       getSession: async () => sessionView,
-      researchers: async () => RESEARCHERS,
+      getResearchers: async () => RESEARCHERS,
       renameDevice: async () => renamed,
     });
     expect(scrolled).toHaveBeenCalledTimes(1);

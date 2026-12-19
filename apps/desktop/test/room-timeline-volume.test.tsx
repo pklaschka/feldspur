@@ -28,7 +28,7 @@ const LIMITER_ON_ROUTE = `compressor ${LIMIT_DB} dB 1:20`;
 
 /** The volume of a recording as the view carries it; by default automatic, measured at −26 dBFS, so raised by 6 dB. */
 const createVolumeView = (more: Partial<VolumeView> = {}): VolumeView => ({
-  setting: { mode: "auto", manualGainDb: 0, compress: false },
+  setting: { mode: "auto", manualGainDb: 0, isCompressed: false },
   volumeLevelDb: -26,
   isVolumeLevelMeasured: true,
   appliedGainDb: 6,
@@ -52,12 +52,12 @@ function holdMeasurement(): { promise: Promise<SessionView>; resolve: (sessionVi
 
 describe("the volume a recording sounds with in the app", () => {
   it.each`
-    setting                                                    | volumeLevelDb | appliedVolume
-    ${{ mode: "auto", manualGainDb: 0, compress: false }}      | ${-26}        | ${{ gainDb: 6, compress: false }}
-    ${{ mode: "auto", manualGainDb: 0, compress: true }}       | ${-26}        | ${{ gainDb: 6, compress: true }}
-    ${{ mode: "manual", manualGainDb: -4.5, compress: false }} | ${-26}        | ${{ gainDb: -4.5, compress: false }}
-    ${{ mode: "off", manualGainDb: 12, compress: true }}       | ${-26}        | ${null}
-    ${{ mode: "auto", manualGainDb: 0, compress: false }}      | ${null}       | ${null}
+    setting                                                        | volumeLevelDb | appliedVolume
+    ${{ mode: "auto", manualGainDb: 0, isCompressed: false }}      | ${-26}        | ${{ gainDb: 6, isCompressed: false }}
+    ${{ mode: "auto", manualGainDb: 0, isCompressed: true }}       | ${-26}        | ${{ gainDb: 6, isCompressed: true }}
+    ${{ mode: "manual", manualGainDb: -4.5, isCompressed: false }} | ${-26}        | ${{ gainDb: -4.5, isCompressed: false }}
+    ${{ mode: "off", manualGainDb: 12, isCompressed: true }}       | ${-26}        | ${null}
+    ${{ mode: "auto", manualGainDb: 0, isCompressed: false }}      | ${null}       | ${null}
   `(
     "is what the montage video applies: $setting at $volumeLevelDb dBFS gives $appliedVolume",
     ({ setting, volumeLevelDb, appliedVolume }) => {
@@ -76,12 +76,12 @@ describe("the volume a recording sounds with in the app", () => {
 
     // Then
     const recorder = getPlayableRecordings(sessionView).find((recording) => recording.sourceId === "a1")!;
-    expect(recorder.appliedVolume).toEqual({ gainDb: 6, compress: false });
+    expect(recorder.appliedVolume).toEqual({ gainDb: 6, isCompressed: false });
     const pair = getStereoPair(
       { left: { sourceId: "a1", atMediaMs: 9_000 }, right: { sourceId: "v1", atMediaMs: 9_000 } },
       sessionView,
     )!;
-    expect(pair.left.appliedVolume).toEqual({ gainDb: 6, compress: false });
+    expect(pair.left.appliedVolume).toEqual({ gainDb: 6, isCompressed: false });
     expect(pair.right.appliedVolume).toBeNull();
   });
 });
@@ -97,11 +97,11 @@ describe("the routing of a player through its volume", () => {
   });
 
   it.each`
-    appliedVolume                      | route
-    ${{ gainDb: 6, compress: false }}  | ${["gain ×2.00", LIMITER_ON_ROUTE, "destination"]}
-    ${{ gainDb: 6, compress: true }}   | ${["gain ×2.00", COMPRESSOR_ON_ROUTE, LIMITER_ON_ROUTE, "destination"]}
-    ${{ gainDb: 0, compress: true }}   | ${[COMPRESSOR_ON_ROUTE, LIMITER_ON_ROUTE, "destination"]}
-    ${{ gainDb: -6, compress: false }} | ${["gain ×0.50", LIMITER_ON_ROUTE, "destination"]}
+    appliedVolume                          | route
+    ${{ gainDb: 6, isCompressed: false }}  | ${["gain ×2.00", LIMITER_ON_ROUTE, "destination"]}
+    ${{ gainDb: 6, isCompressed: true }}   | ${["gain ×2.00", COMPRESSOR_ON_ROUTE, LIMITER_ON_ROUTE, "destination"]}
+    ${{ gainDb: 0, isCompressed: true }}   | ${[COMPRESSOR_ON_ROUTE, LIMITER_ON_ROUTE, "destination"]}
+    ${{ gainDb: -6, isCompressed: false }} | ${["gain ×0.50", LIMITER_ON_ROUTE, "destination"]}
   `("sends a sound with $appliedVolume through $route", ({ appliedVolume, route }) => {
     // Given
     const player = document.createElement("audio");
@@ -128,10 +128,10 @@ describe("the routing of a player through its volume", () => {
   it("follows a changed setting without handing the player to Web Audio a second time", () => {
     // Given: a player that is raised and compressed
     const player = document.createElement("audio");
-    applyVolume(player, { gainDb: 6, compress: true });
+    applyVolume(player, { gainDb: 6, isCompressed: true });
 
     // When: the compressor is switched off, then the volume left unchanged
-    applyVolume(player, { gainDb: 12, compress: false });
+    applyVolume(player, { gainDb: 12, isCompressed: false });
 
     // Then
     expect(players.getRouteOf(player)).toEqual(["gain ×3.98", LIMITER_ON_ROUTE, "destination"]);
@@ -147,7 +147,7 @@ describe("the routing of a player through its volume", () => {
   it("takes a released player out of the audio graph", () => {
     // Given
     const player = document.createElement("audio");
-    applyVolume(player, { gainDb: 6, compress: false });
+    applyVolume(player, { gainDb: 6, isCompressed: false });
 
     // When
     releaseVolume(player);
@@ -159,11 +159,11 @@ describe("the routing of a player through its volume", () => {
   it("connects a released player again when it sounds again, without handing it to Web Audio a second time", () => {
     // Given: a raised player that was released
     const player = document.createElement("audio");
-    applyVolume(player, { gainDb: 6, compress: false });
+    applyVolume(player, { gainDb: 6, isCompressed: false });
     releaseVolume(player);
 
     // When
-    applyVolume(player, { gainDb: 6, compress: false });
+    applyVolume(player, { gainDb: 6, isCompressed: false });
 
     // Then
     expect(players.getRouteOf(player)).toEqual(["gain ×2.00", LIMITER_ON_ROUTE, "destination"]);
@@ -178,7 +178,7 @@ describe("the routing of a player through its volume", () => {
     expect(players.getRouteOf(leftPlayer)).toEqual(["pan -1", "destination"]);
 
     // When: the left one is raised, the right one stays as it is
-    setEarVolumes(leftPlayer, rightPlayer, { left: { gainDb: 6, compress: false }, right: null });
+    setEarVolumes(leftPlayer, rightPlayer, { left: { gainDb: 6, isCompressed: false }, right: null });
 
     // Then
     expect(players.getRouteOf(leftPlayer)).toEqual(["gain ×2.00", LIMITER_ON_ROUTE, "pan -1", "destination"]);
@@ -260,7 +260,7 @@ describe("listening in the room with the volume of the montage video", () => {
     // Given: the phone's video (right ear) is raised and compressed, the recorder (left ear) stays as it is
     const sessionView = createViewWithVolume(
       "v3",
-      createVolumeView({ setting: { mode: "auto", manualGainDb: 0, compress: true } }),
+      createVolumeView({ setting: { mode: "auto", manualGainDb: 0, isCompressed: true } }),
     );
     await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 

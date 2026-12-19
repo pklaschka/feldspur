@@ -625,7 +625,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   function setMissing(on: boolean) {
     state.missing = on;
     app.dataset.video = on ? "missing" : "ok";
-    if (on) setPlayingUi(false);
+    if (on) setPlayingUI(false);
   }
   video.addEventListener("error", () => setMissing(true));
   video.querySelector("source")?.addEventListener("error", () => setMissing(true));
@@ -642,7 +642,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (native && native.length > 1 && native.length === viewerData.audio.length) nativeOk = true;
     if (Math.abs(video.currentTime - state.time) > 0.3) video.currentTime = state.time;
   });
-  function setPlayingUi(on: boolean) {
+  function setPlayingUI(on: boolean) {
     state.playing = on;
     getElement("video").dataset.playing = String(on);
     getElement("play").setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
@@ -655,19 +655,19 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (state.missing) return;
     if (on) {
       if (state.time >= DURATION_SECONDS - 0.05) seek(0);
-      void video.play().catch(() => setPlayingUi(false));
+      void video.play().catch(() => setPlayingUI(false));
       engine?.audioContext.resume().catch(() => {});
     } else video.pause();
   }
   video.addEventListener("play", () => {
-    setPlayingUi(true);
+    setPlayingUI(true);
     requestAnimationFrame(tick);
   });
   video.addEventListener("pause", () => {
-    setPlayingUi(false);
+    setPlayingUI(false);
     stopEngine();
   });
-  video.addEventListener("ended", () => setPlayingUi(false));
+  video.addEventListener("ended", () => setPlayingUI(false));
   video.addEventListener("playing", () => restartEngine());
   video.addEventListener("waiting", () => stopEngine());
   video.addEventListener("seeking", () => stopEngine());

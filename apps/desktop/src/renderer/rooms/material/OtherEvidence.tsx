@@ -7,6 +7,7 @@ import type { SourceView } from "../../../shared/api.ts";
 import { getTooltipProps, Tooltip } from "../../ui/index.ts";
 import { BASIS_TEXT, getOtherBasisKinds } from "./basisText.ts";
 import styles from "./OtherEvidence.module.css";
+import { getInvokerProps } from "../../ui/index.ts";
 
 /**
  * “+1” after what a file's position rests on, when it has more evidence than that one (it was announced and continues
@@ -23,14 +24,13 @@ export function OtherEvidence(props: { source: SourceView; linkedFileLabel: stri
   const otherKindCount = otherKinds.length;
   if (otherKindCount === 0) return null;
   // The tooltip also opens on a press, so it can be read without a pointer that hovers (a toggletip).
-  const toggleTooltipInvoker = { commandfor: tooltipId, command: "toggle-popover" };
   return (
     <>
       <button
         type="button"
         className={styles.otherEvidence}
         {...getTooltipProps(tooltipId, true)}
-        {...toggleTooltipInvoker}
+        {...getInvokerProps(tooltipId, "toggle-popover")}
       >
         <span aria-hidden="true">+{otherKindCount}</span>
         <span data-visually-hidden>

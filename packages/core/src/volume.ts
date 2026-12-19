@@ -11,7 +11,7 @@
  * (`apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx`), and whatever lets a recording sound in the app
  * routes it through the same gain, compressor and limiter (`apps/desktop/src/renderer/platform/volumeRouting.ts`).
  * All of them ask `getAppliedVolume` what is done to the sound. The setting per source is saved in
- * `Source.volumeMode`, `volumeManualGainDb` and `volumeCompress` (`packages/core/src/model.ts`); `getVolumeSetting`
+ * `Source.volumeMode`, `volumeManualGainDb` and `isVolumeCompressed` (`packages/core/src/model.ts`); `getVolumeSetting`
  * is the one place that reads it from there.
  */
 import type { Source } from "./model.ts";
@@ -62,14 +62,14 @@ export interface VolumeSetting {
   /** The gain by hand, in dB. Only counts for “manual”, but is kept in the other modes. */
   manualGainDb: number;
   /** Whether the compressor raises quiet passages. */
-  compress: boolean;
+  isCompressed: boolean;
 }
 
 /** The volume setting of a source, from its three saved fields. */
 export function getVolumeSetting(
-  source: Pick<Source, "volumeMode" | "volumeManualGainDb" | "volumeCompress">,
+  source: Pick<Source, "volumeMode" | "volumeManualGainDb" | "isVolumeCompressed">,
 ): VolumeSetting {
-  return { mode: source.volumeMode, manualGainDb: source.volumeManualGainDb, compress: source.volumeCompress };
+  return { mode: source.volumeMode, manualGainDb: source.volumeManualGainDb, isCompressed: source.isVolumeCompressed };
 }
 
 /** Below this level (dBFS) the envelope is silence or noise and does not count for the volume level. */
@@ -125,14 +125,14 @@ export function getAppliedGainDb(volumeSetting: VolumeSetting, volumeLevelDb: nu
 
 /** Whether processing happens at all (otherwise pass the audio through unchanged). */
 function isVolumeApplied(volumeSetting: VolumeSetting, appliedGainDb: number): boolean {
-  return volumeSetting.mode !== "off" && (appliedGainDb !== 0 || volumeSetting.compress);
+  return volumeSetting.mode !== "off" && (appliedGainDb !== 0 || volumeSetting.isCompressed);
 }
 
 /** What is done to a source's sound, in the montage video and when listening in the app alike. */
 export interface AppliedVolume {
   gainDb: number;
   /** Whether the compressor (`COMPRESSOR`) raises quiet passages. */
-  compress: boolean;
+  isCompressed: boolean;
 }
 
 /**
@@ -144,7 +144,7 @@ export interface AppliedVolume {
  */
 export function getAppliedVolume(volumeSetting: VolumeSetting, volumeLevelDb: number | null): AppliedVolume | null {
   const gainDb = getAppliedGainDb(volumeSetting, volumeLevelDb);
-  return isVolumeApplied(volumeSetting, gainDb) ? { gainDb, compress: volumeSetting.compress } : null;
+  return isVolumeApplied(volumeSetting, gainDb) ? { gainDb, isCompressed: volumeSetting.isCompressed } : null;
 }
 
 /** dB → factor for the amplitude (+6 dB ≈ double). */

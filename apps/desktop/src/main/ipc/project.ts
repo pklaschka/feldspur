@@ -15,7 +15,7 @@ import type { TouchedRow } from "@feldspur/core";
 import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
 import type { DatasetInfo } from "@feldspur/core";
 import { getNativeText, setNativeTexts } from "../native-texts.ts";
-import { rememberUiLocale } from "../ui-locale.ts";
+import { rememberUILocale } from "../ui-locale.ts";
 import { handle } from "./handle.ts";
 import {
   IPC,
@@ -45,7 +45,7 @@ import {
   requireProjectInfo,
   requireStore,
   requireStillOpen,
-  takeOpenErrorFromOutside,
+  takePendingExternalOpenError,
 } from "../state.ts";
 import { defineErrors, type ErrorsOf, missing } from "@feldspur/core/errors";
 
@@ -118,7 +118,7 @@ function registerHistoryIpc(): void {
   handle(IPC.undo, (_event, sessionId: string | null) => stepThroughHistory(false, sessionId));
   handle(IPC.redo, (_event, sessionId: string | null) => stepThroughHistory(true, sessionId));
 
-  handle(IPC.historyState, () => getCurrentStore()?.history.getState() ?? { undo: null, redo: null, serial: 0 });
+  handle(IPC.getHistoryState, () => getCurrentStore()?.history.getState() ?? { undo: null, redo: null, serial: 0 });
   handle(IPC.changeLog, (_event, request: ChangeLogRequest) => {
     const store = getCurrentStore();
     return store ? getChangeLogSteps(store, request) : [];
@@ -139,7 +139,7 @@ function registerHistoryIpc(): void {
 
 /** Opening and creating a project file, and the list “Zuletzt geöffnet” (recent) with each project's last place. */
 function registerProjectFileIpc(): void {
-  handle(IPC.currentProject, () => getProjectInfo());
+  handle(IPC.getCurrentProject, () => getProjectInfo());
 
   handle(IPC.newProject, async () => {
     const dialogResult = await dialog.showSaveDialog(getParentWindow(), {
@@ -164,13 +164,13 @@ function registerProjectFileIpc(): void {
     return dialogResult.canceled || !path ? null : openStore(path, { create: false });
   });
 
-  handle(IPC.recentProjects, () => getRecentProjects());
+  handle(IPC.getRecentProjects, () => getRecentProjects());
   handle(IPC.openRecent, (_event, path: string) => {
     if (!existsSync(path)) throw E.projectNotFound({ path });
     return openStore(path, { create: false });
   });
   handle(IPC.forgetRecent, (_event, path: string) => forgetProject(path));
-  handle(IPC.takeOpenErrorFromOutside, () => takeOpenErrorFromOutside());
+  handle(IPC.takePendingExternalOpenError, () => takePendingExternalOpenError());
   // Not a change to the project: the place lives in the recent list on this machine (`recent.ts`).
   handle(IPC.rememberPlace, (_event, projectPath: string, place: PlaceInProject) =>
     rememberLastPlace(requireStore(), projectPath, place),
@@ -179,7 +179,7 @@ function registerProjectFileIpc(): void {
 
 /** The project overview: its sessions, the dataset details and the field calendar. */
 function registerOverviewIpc(): void {
-  handle(IPC.projectOverview, () => {
+  handle(IPC.getProjectOverview, () => {
     const store = requireStore();
     return {
       sessions: getOverviewSessions(store),
@@ -210,7 +210,7 @@ function registerOverviewIpc(): void {
  * application menu, the texts of native windows and undo in text fields.
  */
 function registerAppIpc(): void {
-  handle(IPC.citationInfo, () => getCitationInfo());
+  handle(IPC.getCitationInfo, () => getCitationInfo());
   handle(IPC.lookupCitationDoi, () => lookupCitationDoi());
   handle(IPC.cancelCitationLookup, () => cancelCitationLookup());
   handle(IPC.copyText, (_event, text: string) => clipboard.writeText(String(text)));
@@ -225,7 +225,7 @@ function registerAppIpc(): void {
   // Texts of the operating system's own windows, in the UI's language (`shared/native-texts.ts`).
   handle(IPC.setNativeTexts, (_event, texts: NativeTexts) => setNativeTexts(texts));
   // The UI's language for the start of the next window (`../ui-locale.ts`); anything but a language code is ignored.
-  handle(IPC.rememberUiLocale, (_event, locale: string) => rememberUiLocale(String(locale)));
+  handle(IPC.rememberUILocale, (_event, locale: string) => rememberUILocale(String(locale)));
   // Sent by the UI, so checked against the list like the menu's roles: anything else does nothing.
   handle(IPC.editText, (event, action: TextEdit) => {
     if (!Object.hasOwn(TEXT_EDITS, action)) return;

@@ -31,7 +31,7 @@ export interface ProjectApi {
   /** Open dialog; null on cancel. */
   openProject(): Promise<ProjectInfo | null>;
   /** Recently opened projects, newest first. */
-  recentProjects(): Promise<RecentProject[]>;
+  getRecentProjects(): Promise<RecentProject[]>;
   openRecent(path: string): Promise<ProjectInfo | null>;
   /** Remove an entry from “Zuletzt geöffnet” (recent; the file stays); returns the new list. */
   forgetRecent(path: string): Promise<RecentProject[]>;
@@ -47,9 +47,9 @@ export interface ProjectApi {
    * The error on opening a project from outside the UI (double click, “Open with”, the Dock) that the UI has not shown
    * yet, or null. Taking it clears it.
    */
-  takeOpenErrorFromOutside(): Promise<WireError | null>;
+  takePendingExternalOpenError(): Promise<WireError | null>;
   /** The researchers of the project with the devices they carried, in the order they were added. */
-  researchers(): Promise<ResearcherView[]>;
+  getResearchers(): Promise<ResearcherView[]>;
   /** Adds a researcher; an undo step. Reply: all researchers. */
   addResearcher(input: ResearcherInput): Promise<ResearcherView[]>;
   /** Changes what is entered for a researcher; an undo step. Reply: all researchers. */
@@ -62,7 +62,7 @@ export interface ProjectApi {
    */
   setResearcherPresent(researcherId: string, sessionId: string, present: boolean): Promise<ResearcherView[]>;
   /** Backups of the open project; null without a project. */
-  backups(): Promise<BackupOverview | null>;
+  getBackups(): Promise<BackupOverview | null>;
   /**
    * “Jetzt sichern” (back up now): writes a backup by hand into the backup folder, next to the automatic ones. Returns
    * the path of the written file.
@@ -85,7 +85,7 @@ export interface ProjectApi {
    * Version, release date and remembered DOI of the version for “Feldspur zitieren” (cite Feldspur). Queries nothing on
    * the network.
    */
-  citationInfo(): Promise<CitationInfo>;
+  getCitationInfo(): Promise<CitationInfo>;
   /** Look up the DOI of the running version on Zenodo (only on button press). */
   lookupCitationDoi(): Promise<CitationLookup>;
   cancelCitationLookup(): Promise<void>;
@@ -106,15 +106,15 @@ export interface ProjectApi {
    * The language the UI shows (“de”, “en”), kept for the next start: Chromium writes dates in native date fields in the
    * language it starts with (`main/ui-locale.ts`).
    */
-  rememberUiLocale(locale: string): Promise<void>;
+  rememberUILocale(locale: string): Promise<void>;
   /** A command was chosen in the application menu; `id` as sent with `setMenu`. Returns the unsubscribe function. */
   onMenuCommand(callback: (id: string) => void): () => void;
-  /** Says that opening a project from outside the UI failed; the error itself comes from `takeOpenErrorFromOutside`. */
-  onOpenFailedFromOutside(callback: () => void): () => void;
+  /** Says that opening a project from outside the UI failed; the error itself comes from `takePendingExternalOpenError`. */
+  onExternalOpenFailed(callback: () => void): () => void;
   /** Takes back or restores typing in the focused text field, as the field's own undo does. */
   editText(action: TextEdit): Promise<void>;
   /** The currently open project, null without one; this is how the UI finds its state on load. */
-  currentProject(): Promise<ProjectInfo | null>;
+  getCurrentProject(): Promise<ProjectInfo | null>;
   createSession(input: NewSessionInput): Promise<ProjectInfo>;
   updateSession(sessionId: string, patch: SessionPatch): Promise<{ sessionView: SessionView; project: ProjectInfo }>;
   /** Remove a session including sources, evidence, diary and transcript from the project (original files stay). */
@@ -123,7 +123,7 @@ export interface ProjectApi {
    * Key figures of all sessions for the overview: what went in, what the export yields and whether it already exists
    * like that. Describes the state in the project.
    */
-  projectOverview(): Promise<ProjectOverview>;
+  getProjectOverview(): Promise<ProjectOverview>;
   /**
    * Save dataset details for the whole project (issue #206); an undo step. Empty fields are dropped. Reply: the saved
    * details.
@@ -134,7 +134,7 @@ export interface ProjectApi {
   /** Show a file in the file manager. */
   showInFolder(path: string): Promise<void>;
   /** Path of a file dropped via drag & drop. No IPC: the bridge answers this itself (`webUtils`). */
-  pathForFile(file: File): string;
+  getPathForFile(file: File): string;
 }
 
 /** The session as a whole: fetch its view, undo and redo, change log. */
@@ -149,7 +149,7 @@ export interface SessionApi {
   /** Like `undo`, for redo. */
   redo(sessionId: string | null): Promise<HistoryResult>;
   /** Labels of the steps undo and redo would hit next; null = none. */
-  historyState(): Promise<{ undo: string | null; redo: string | null; serial: number }>;
+  getHistoryState(): Promise<{ undo: string | null; redo: string | null; serial: number }>;
   /**
    * Permanent change log of the project, newest steps first, each with the sessions it concerns; `before` pages
    * further back, `sessionId` and `query` narrow it.

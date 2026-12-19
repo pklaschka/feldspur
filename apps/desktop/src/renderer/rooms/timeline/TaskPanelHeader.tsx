@@ -5,6 +5,7 @@ import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { StereoPairCheckHeader } from "./StereoPairCheck.tsx";
 import { timeline } from "./store.ts";
 import styles from "./TaskPanelHeader.module.css";
+import { getInvokerProps } from "../../ui/index.ts";
 
 /**
  * The tasks of the room, in the order they are worked through, each with whether its tab can be chosen. Only the
@@ -68,11 +69,7 @@ export function TaskPanelHeader(props: TaskPanelHeaderProps) {
       />
       {onShowClocks ? <StereoPairCheckHeader /> : props.tools}
       <div className={styles.end}>
-        <LinkButton
-          className={styles.helpLink}
-          aria-haspopup="dialog"
-          {...{ commandfor: helpId, command: "toggle-popover" }}
-        >
+        <LinkButton className={styles.helpLink} aria-haspopup="dialog" {...getInvokerProps(helpId, "toggle-popover")}>
           <Trans comment="Link in the head of the task panel that opens a short explanation of the task at hand">
             Wie funktioniert das?
           </Trans>

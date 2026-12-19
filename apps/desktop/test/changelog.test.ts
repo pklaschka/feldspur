@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type BackupInfo, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { formatSessionChangeLogCsv, getBackupLatestChanges, getChangeLogSteps } from "../src/main/changelog.ts";
+import { formatSessionChangeLogCsv, getBackupChangeSummaries, getChangeLogSteps } from "../src/main/changelog.ts";
 import { MIGRATIONS } from "../../../packages/core/src/db/migrations.ts";
 import { addLine } from "../src/main/transcript.ts";
 import { formatStepLabel, TABLE_LABEL } from "../src/shared/changelog.ts";
@@ -168,9 +168,9 @@ describe("newest changes per backup", () => {
     const stepTimes = store.history.getLoggedStepTimes().map((stepTime) => stepTime.at);
     const backups = [stepTimes.at(-1)!, stepTimes.at(-2)!, stepTimes.at(-4)!].map(createBackupAt);
     // When
-    const listed = getBackupLatestChanges(store.history, backups);
+    const listed = getBackupChangeSummaries(store.history, backups);
     // Then: the newest holds the person, the one before it both lines, the oldest no count of its own
-    expect(listed.map((latestChanges) => [latestChanges.stepCount, latestChanges.newestStep?.label])).toEqual([
+    expect(listed.map((changeSummary) => [changeSummary.stepCount, changeSummary.newestStep?.label])).toEqual([
       [1, "Person hinzugefügt"],
       [2, "Zeile angelegt"],
       [null, "Wochenmarkt angelegt"],
@@ -184,7 +184,7 @@ describe("newest changes per backup", () => {
     // Given
     const backups = ["2020-01-01T10:00:00Z", "2020-01-01T09:00:00Z"].map(createBackupAt);
     // When
-    const listed = getBackupLatestChanges(store.history, backups);
+    const listed = getBackupChangeSummaries(store.history, backups);
     // Then
     expect(listed).toEqual([
       { stepCount: 0, newestStep: null },

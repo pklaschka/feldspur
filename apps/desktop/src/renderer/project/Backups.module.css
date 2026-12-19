@@ -32,7 +32,7 @@
     white-space: nowrap;
   }
 
-  .latestChanges {
+  .changeSummary {
     color: var(--muted);
   }
 

@@ -33,7 +33,7 @@ export const SESSION_KEY = "session";
 
 /** The open project with the list of its sessions; `null` while none is open. */
 export function getProjectQuery(platform: Platform) {
-  return queryOptions({ queryKey: PROJECT_KEY, queryFn: () => platform.currentProject() });
+  return queryOptions({ queryKey: PROJECT_KEY, queryFn: () => platform.getCurrentProject() });
 }
 
 /**
@@ -57,7 +57,7 @@ const OVERVIEW_KEY = ["overview"] as const;
  * so whoever shows them asks anew each time (`staleTime: 0`) and meanwhile shows the last count.
  */
 export function getProjectOverviewQuery(platform: Platform) {
-  return queryOptions({ queryKey: OVERVIEW_KEY, queryFn: () => platform.projectOverview(), staleTime: 0 });
+  return queryOptions({ queryKey: OVERVIEW_KEY, queryFn: () => platform.getProjectOverview(), staleTime: 0 });
 }
 
 const RESEARCHERS_KEY = [...OVERVIEW_KEY, "researchers"] as const;
@@ -67,7 +67,7 @@ const RESEARCHERS_KEY = [...OVERVIEW_KEY, "researchers"] as const;
  * redo, which count the project anew, also ask for them again.
  */
 export function getResearchersQuery(platform: Platform) {
-  return queryOptions({ queryKey: RESEARCHERS_KEY, queryFn: () => platform.researchers(), staleTime: 0 });
+  return queryOptions({ queryKey: RESEARCHERS_KEY, queryFn: () => platform.getResearchers(), staleTime: 0 });
 }
 
 /**
@@ -122,7 +122,7 @@ export function invalidateProjectOriginals(client: QueryClient): void {
 
 /** Backups of the open project, newest first. Feldspur writes them by itself, so every look asks anew. */
 export function getBackupsQuery(platform: Platform) {
-  return queryOptions({ queryKey: ["backups"], queryFn: () => platform.backups(), staleTime: 0 });
+  return queryOptions({ queryKey: ["backups"], queryFn: () => platform.getBackups(), staleTime: 0 });
 }
 
 /** This many steps of the change log per call; the next page starts before the oldest step already there. */
@@ -146,12 +146,12 @@ export function getChangeLogQuery(platform: Platform, filter: { sessionId?: stri
 
 /** Recently opened projects, newest first; for the start page and the project menu in the bar. */
 export function getRecentProjectsQuery(platform: Platform) {
-  return queryOptions({ queryKey: ["recent"], queryFn: () => platform.recentProjects() });
+  return queryOptions({ queryKey: ["recent"], queryFn: () => platform.getRecentProjects() });
 }
 
 /** Version and release date of the running app (and the DOI of this version once looked up). */
 export function getCitationQuery(platform: Platform) {
-  return queryOptions({ queryKey: ["citation"], queryFn: () => platform.citationInfo() });
+  return queryOptions({ queryKey: ["citation"], queryFn: () => platform.getCitationInfo() });
 }
 
 /**
@@ -159,7 +159,7 @@ export function getCitationQuery(platform: Platform) {
  * with every new step. The history belongs to the project, not to a session.
  */
 export function getHistoryQuery(platform: Platform) {
-  return queryOptions({ queryKey: HISTORY_KEY, queryFn: () => platform.historyState() });
+  return queryOptions({ queryKey: HISTORY_KEY, queryFn: () => platform.getHistoryState() });
 }
 
 /**
@@ -196,7 +196,7 @@ const getEnvelopesKey = (sessionId: string) => [SESSION_KEY, sessionId, "envelop
 export function getEnvelopesQuery(platform: Platform, sessionId: string, analyzedCount: number) {
   return queryOptions({
     queryKey: [...getEnvelopesKey(sessionId), analyzedCount],
-    queryFn: () => platform.envelopes(sessionId),
+    queryFn: () => platform.getEnvelopes(sessionId),
     enabled: analyzedCount > 0,
     staleTime: Infinity,
   });
@@ -223,7 +223,7 @@ export function getWaveformPeaksQuery(
 ) {
   return queryOptions({
     queryKey: ["waveformPeaks", sourceId, fromMediaMs, toMediaMs, bucketCount],
-    queryFn: () => platform.waveformPeaks(sourceId, fromMediaMs, toMediaMs, bucketCount),
+    queryFn: () => platform.getWaveformPeaks(sourceId, fromMediaMs, toMediaMs, bucketCount),
     staleTime: Infinity,
   });
 }

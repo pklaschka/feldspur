@@ -210,13 +210,13 @@ describe("texts of the system's own windows", () => {
 
 describe("the UI's language for native date fields", () => {
   it("is reported when the app starts and again when it changes", async () => {
-    const rememberUiLocale = vi.fn(async () => {});
-    await openApp("/overview", PROJECT, { rememberUiLocale });
-    expect(rememberUiLocale).toHaveBeenLastCalledWith("de");
+    const rememberUILocale = vi.fn(async () => {});
+    await openApp("/overview", PROJECT, { rememberUILocale: rememberUILocale });
+    expect(rememberUILocale).toHaveBeenLastCalledWith("de");
     await act(async () => {
       setLocale("en");
       await settle();
     });
-    expect(rememberUiLocale).toHaveBeenLastCalledWith("en");
+    expect(rememberUILocale).toHaveBeenLastCalledWith("en");
   });
 });

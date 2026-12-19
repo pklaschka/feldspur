@@ -318,6 +318,16 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `Temporal.PlainDate`. Nur gespeichertes JSON behält alte Schlüssel (`Interval.startMs`). (#376)
   Auch ein Wort wie `reading`, `estimate` oder `renderError` lässt Wortart oder Bezug offen: `fileMetadata`,
   `lagEstimate`, `errorWhileRendering`. (#368)
+- **Abkürzungen aus mehreren Wörtern behalten ihre Großbuchstaben.** `UI` steht für zwei Wörter (user interface) und
+  heißt auch mitten im Namen so: `rememberUILocale`, `switchUILocale`, nie `Ui`. Marken stehen wie die Marke
+  (`runFFmpeg`). `Id` ist dagegen ein gekürztes Wort (identifier) und bleibt `sourceId`. Die Lint-Regel
+  `feldspur/uppercase-ui` meldet `Ui`. (#408)
+- **Kürzel, die ein anderes Wort sind, werden ausgeschrieben.** `thumbnail`, nicht `thumb` (ein `thumb` ist der Griff
+  eines Schiebereglers); `normalize…` für das Angleichen von Text vor dem Vergleichen, nicht `fold…`. (#408)
+- **Wahrheitswerte sind kein Befehl.** Ein Schalter heißt nach dem Zustand (`isCompressed`), nicht nach dem Verb
+  (`compress`); die Spalte in der Datenbank heißt wie das Feld (`is_volume_compressed`). (#408)
+- **Was über die Brücke geht, beginnt mit einem Verb**, auch wenn es nur liefert: `getResearchers()`, `getBackups()`,
+  `getWaveformPeaks()`, nicht `researchers()`. Der IPC-Schlüssel heißt wie die Funktion. (#408)
 - **Wortart passt zur Sache.** Funktionen und Befehle sind Verben (`enterTime()`, `moveFiles()`); Werte, Zustände
   und Schlüssel sind Nomen oder Partizipien (`enteredTime`, Dialog `timeEntry`, `chosenPrecision`). Ein Wort, das
   Verb oder Nomen/Adjektiv sein kann (`move`, `close`, `open`, `set`, `follows`, `check`), steht nicht allein als

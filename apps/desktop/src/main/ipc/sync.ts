@@ -93,7 +93,7 @@ function registerAnalysisIpc(): void {
       });
     } catch (error) {
       if (!controller.signal.aborted) throw error;
-      // A switched project stops the analysis too; then that is what the UI hears.
+      // A switched project stops the analysis too; then the UI is told of that.
       requireStillOpen(store);
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
       return { sessionView: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
