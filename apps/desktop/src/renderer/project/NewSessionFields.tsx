@@ -60,6 +60,7 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
   const { session } = props;
   const { handleKeyDown, handleBlur } = useFinishNaming(session, props.onFinishedByKey);
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Enter, Escape and leaving the form finish the naming; the fields inside take the keys
     <form
       className={styles.newSessionFields}
       aria-label={t({
@@ -74,6 +75,7 @@ export function NewSessionFields(props: { session: ProjectSession; onFinishedByK
       <h1 data-visually-hidden>{session.title}</h1>
       <TextInput
         name="title"
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- the session was just created, and its name is what comes next
         autoFocus
         className={styles.titleInput}
         aria-label={t({

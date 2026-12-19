@@ -151,6 +151,7 @@ function NewDeviceNameField(props: { value: string; onChange: (newDeviceName: st
       error={props.showMissing && !props.value.trim() && <Trans>Gib dem neuen Gerät einen Namen.</Trans>}
     >
       <TextInput
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- the field appears because the person chose a new device
         autoFocus
         autoComplete="off"
         value={props.value}

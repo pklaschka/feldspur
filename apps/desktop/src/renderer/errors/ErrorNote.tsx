@@ -75,6 +75,7 @@ function Parts(props: {
   return (
     <ul
       className={styles.parts}
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a long list scrolls and must be reachable by keyboard (axe: scrollable-region-focusable)
       tabIndex={0}
       aria-label={t({
         comment: "List below an error message: what exactly did not work",
@@ -109,6 +110,7 @@ function Details(props: { text: string }) {
       <summary>
         <Trans comment="Expandable row below an error message: technical details of the error">Einzelheiten</Trans>
       </summary>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- long details scroll and must be reachable by keyboard (axe: scrollable-region-focusable) */}
       <pre tabIndex={0}>{props.text}</pre>
       <div className={styles.copy}>
         <Button size="sm" icon="copy" onClick={copy}>

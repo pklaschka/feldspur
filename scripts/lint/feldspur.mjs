@@ -101,7 +101,8 @@ function countLines(sourceCode, from, to) {
       const text = sourceCode.lines[line - 1] ?? "";
       const before = line === comment.loc.start.line ? text.slice(0, comment.loc.start.column) : "";
       const after = line === comment.loc.end.line ? text.slice(comment.loc.end.column) : "";
-      if (!before.trim() && !after.trim()) commentLines.add(line);
+      // A comment among JSX children stands in braces (`{/* … */}`); the line is still only a comment.
+      if (["", "{"].includes(before.trim()) && ["", "}"].includes(after.trim())) commentLines.add(line);
     }
   }
   let lineCount = 0;

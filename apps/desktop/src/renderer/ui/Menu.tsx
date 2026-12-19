@@ -161,6 +161,7 @@ export function MenuButton(props: MenuButtonProps) {
       onBeforeToggle={(event) => flushSync(() => setIsExpanded(event.newState === "open"))}
       onToggle={onMenuToggle}
     >
+      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the focus goes to the entries (roving focus), not to the menu around them */}
       <div role="menu" aria-labelledby={triggerId} onKeyDown={handleMenuKeyDown}>
         <MenuContext value={() => menuRef.current?.hidePopover()}>{props.children}</MenuContext>
       </div>

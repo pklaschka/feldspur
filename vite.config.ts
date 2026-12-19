@@ -104,6 +104,59 @@ export default defineConfig({
           "feldspur/key-names": "error",
         },
       },
+      {
+        // Accessibility of the markup, before axe sees it in the gallery (`vp run gallery`). Every jsx-a11y rule of
+        // Oxlint is on, except three that do not fit Feldspur (tried on 19.12.2026):
+        // - media-has-caption: field recordings have no captions; the transcript is what Feldspur writes.
+        // - control-has-associated-label: flags every `<td>`/`<th>` whose text comes from a component (`<Checkbox>`,
+        //   `<Trans>`), seven false reports and no true one.
+        // - prefer-tag-over-role: proposes `<output>` for `role="status"` and `<fieldset>` for every `role="group"`;
+        //   “the element first, then `role`” is a review rule in AGENTS.md instead.
+        files: ["apps/desktop/src/renderer/**"],
+        plugins: ["jsx-a11y"],
+        rules: {
+          "jsx-a11y/alt-text": "error",
+          "jsx-a11y/anchor-ambiguous-text": "error",
+          "jsx-a11y/anchor-has-content": "error",
+          "jsx-a11y/anchor-is-valid": "error",
+          "jsx-a11y/aria-activedescendant-has-tabindex": "error",
+          "jsx-a11y/aria-props": "error",
+          "jsx-a11y/aria-proptypes": "error",
+          "jsx-a11y/aria-role": "error",
+          "jsx-a11y/aria-unsupported-elements": "error",
+          "jsx-a11y/autocomplete-valid": "error",
+          "jsx-a11y/click-events-have-key-events": "error",
+          "jsx-a11y/heading-has-content": "error",
+          "jsx-a11y/html-has-lang": "error",
+          "jsx-a11y/iframe-has-title": "error",
+          "jsx-a11y/img-redundant-alt": "error",
+          "jsx-a11y/interactive-supports-focus": "error",
+          // The rule sees only the component, not the `<input>` inside; these are the fields from `ui`.
+          "jsx-a11y/label-has-associated-control": [
+            "error",
+            { controlComponents: ["TextInput", "TextArea", "Select", "PlainTimeInput", "TagInput"] },
+          ],
+          "jsx-a11y/lang": "error",
+          "jsx-a11y/mouse-events-have-key-events": "error",
+          "jsx-a11y/no-access-key": "error",
+          "jsx-a11y/no-aria-hidden-on-focusable": "error",
+          "jsx-a11y/no-autofocus": "error",
+          "jsx-a11y/no-distracting-elements": "error",
+          "jsx-a11y/no-interactive-element-to-noninteractive-role": "error",
+          "jsx-a11y/no-noninteractive-element-interactions": "error",
+          "jsx-a11y/no-noninteractive-element-to-interactive-role": "error",
+          "jsx-a11y/no-noninteractive-tabindex": "error",
+          "jsx-a11y/no-redundant-roles": "error",
+          "jsx-a11y/no-static-element-interactions": "error",
+          "jsx-a11y/role-has-required-aria-props": "error",
+          "jsx-a11y/role-supports-aria-props": "error",
+          "jsx-a11y/scope": "error",
+          "jsx-a11y/tabindex-no-positive": "error",
+          "jsx-a11y/media-has-caption": "off",
+          "jsx-a11y/control-has-associated-label": "off",
+          "jsx-a11y/prefer-tag-over-role": "off",
+        },
+      },
     ],
   },
   test: {

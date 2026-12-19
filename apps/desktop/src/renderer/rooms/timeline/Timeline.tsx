@@ -115,11 +115,13 @@ export function Timeline(props: TimelineProps) {
         message: "Zeitachse",
       })}
     >
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click on the axis is a shortcut for the pointer; by keyboard, the playback commands move the playhead */}
       <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
         <Ruler axisRange={axisRange} viewport={viewport} />
         {sessionView.session.episodes && (
           <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />
         )}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys and focus of the items inside are handled once for the list (roving tabindex, useItemFocus) */}
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const hasOpenAnchor = track.anchorPointPlacements.some(({ anchor }) => anchor.id === openAnchorId);

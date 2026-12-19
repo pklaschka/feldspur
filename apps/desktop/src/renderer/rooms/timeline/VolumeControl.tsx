@@ -100,6 +100,7 @@ function ManualGainSlider(props: { manualGainDb: number; onDraft: (gainDb: numbe
   const { manualGainDb, onRelease } = props;
   const [minGainDb, maxGainDb] = VOLUME_MANUAL_RANGE_DB;
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- only listens for the end of a change in the slider inside, which handles the keys itself
     <div className={styles.gain} onPointerUp={onRelease} onKeyUp={onRelease} onBlur={onRelease}>
       <Slider
         label={t({ comment: "Name of the slider that sets a recording's gain by hand", message: "Verstärkung" })}

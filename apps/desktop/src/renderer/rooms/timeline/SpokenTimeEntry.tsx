@@ -105,6 +105,7 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
   };
   const precisionQuestion = i18n._(PRECISION_QUESTION);
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape anywhere in the form closes it; the fields inside take the keys
     <form
       ref={form}
       className={styles.spokenTimeEntry}
