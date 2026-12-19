@@ -96,7 +96,7 @@ export const FieldSession = z.object({
   /**
    * The date follows the material: it is the day of the earliest placed recording and moves when an earlier one comes
    * in (`apps/desktop/src/main/material-date.ts`). Before any recording is placed, `date` is the day the session was
-   * created. Becomes false once a date is set by hand; sessions from before migration 23 are all dated by hand.
+   * created. Becomes false once a date is set by hand; sessions from before migration 25 are all dated by hand.
    */
   isDateFollowingMaterial: z.boolean().default(false),
 });
