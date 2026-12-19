@@ -7,9 +7,9 @@
 import type { ProjectStore, SourceKind } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 import { normalizeOrcid, isOrcidChecksumValid, parsePeople, getProjectDataset } from "@feldspur/media/dataset";
-import type { ResearcherInput, ResearcherRow } from "../shared/api.ts";
+import type { ResearcherInput, ResearcherView } from "../shared/api.ts";
 import { clipShort, getInitials, getPersonShort } from "./short.ts";
-import { findDominantKind } from "./view.ts";
+import { findDominantKind } from "./view-devices.ts";
 
 const E = defineErrors("main/researchers", {
   nameMissing: input(),
@@ -59,8 +59,8 @@ function getCarriedDevices(store: ProjectStore): CarriedDevice[] {
  * Devices of one researcher as the list names them: a device is created anew in every session, so those with the same
  * name and kind count as one, with the sessions it was carried in.
  */
-function groupDevices(devices: CarriedDevice[]): ResearcherRow["devices"] {
-  const groups = new Map<string, ResearcherRow["devices"][number]>();
+function groupDevices(devices: CarriedDevice[]): ResearcherView["devices"] {
+  const groups = new Map<string, ResearcherView["devices"][number]>();
   for (const { label, kind, sessionTitle } of devices) {
     const key = JSON.stringify([label, kind]);
     const group = groups.get(key) ?? { label, kind, sessions: [] };
@@ -76,9 +76,10 @@ function groupDevices(devices: CarriedDevice[]): ResearcherRow["devices"] {
  * `creator` follows what the dataset names: the people entered as “Urheber*innen”, or, as long as nobody is entered,
  * everyone who carried a device (the same default as `getProjectDataset` offers).
  */
-export function getResearcherRows(store: ProjectStore): ResearcherRow[] {
+export function getResearchers(store: ProjectStore): ResearcherView[] {
   const devices = getCarriedDevices(store);
   const entered = parsePeople(getProjectDataset(store).creators).map((person) => person.name);
+  const presentSessionIds = store.getPresentSessionIdsByPerson();
   return store.listPersons().map((person) => {
     const own = devices.filter((device) => device.personId === person.id);
     return {
@@ -88,6 +89,7 @@ export function getResearcherRows(store: ProjectStore): ResearcherRow[] {
       orcid: person.orcid,
       note: person.role,
       creator: entered.length ? entered.includes(person.name) : own.length > 0,
+      presentSessionIds: presentSessionIds.get(person.id) ?? [],
       devices: groupDevices(own),
     };
   });

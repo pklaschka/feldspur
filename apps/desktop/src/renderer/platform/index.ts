@@ -10,11 +10,18 @@ export {
   type FileCheckOutcome,
 } from "./file-check.ts";
 export { PlatformProvider, usePlatform } from "./context.tsx";
-export { findDeviceProposal, getDeviceClockState } from "./device-clock.ts";
+export { findAnchoredDevice, findDeviceProposal, getDeviceClockState } from "./device-clock.ts";
 export { createFakePlatform } from "./fake.ts";
 export { KIND_ICON } from "./kinds.ts";
 export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
 export { onPosition, playback, usePlayback } from "./playback.ts";
+export {
+  applyVolume,
+  createVolumeRouting,
+  getAppliedVolumeOfSource,
+  releaseVolume,
+  type VolumeRouting,
+} from "./volumeRouting.ts";
 export type { Platform } from "./platform.ts";
 export {
   getBackupsQuery,
@@ -23,6 +30,7 @@ export {
   createQueryClient,
   getEnvelopesQuery,
   getHistoryQuery,
+  invalidateEnvelopes,
   invalidateProjectOriginals,
   getProjectOriginalsQuery,
   getProjectOverviewQuery,
@@ -36,6 +44,7 @@ export {
   setResearchers,
   setSessionView,
   invalidateOtherSessionViews,
+  removeSessionQueries,
 } from "./queries.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";

@@ -8,19 +8,20 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
 import { contextKey } from "@feldspur/core/resolve";
 import {
-  PRECISION_MS,
+  PRECISION_UNCERTAINTY_MS,
   type Precision,
   type SessionView,
-  type SourceRow,
+  type SourceView,
   type TimeOrigin,
 } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
-import { formatDate, formatDurationShort } from "../../i18n/index.ts";
+import { formatDate, formatPrecisionChoice, formatUncertainty, PRECISION_QUESTION } from "../../i18n/index.ts";
 import {
   Button,
   PlainTimeInput,
   Dialog,
   Field,
+  FieldGroup,
   LinkButton,
   normalizePlainTimeString,
   Note,
@@ -47,24 +48,24 @@ const PRECISIONS = ["approx", "near", "rough"] as const satisfies readonly Preci
  * The dialog “Uhrzeit eintragen”: shows the file with what is known about when it was made, and asks for a time of
  * day, where it comes from and how precise it is. “Eintragen” saves as one undo step and closes; the file then lies
  * at that time on the timeline, marked as entered by hand. A file that may leave the chronology can be kept as
- * context instead. Open while `row` is given; the form starts fresh every time.
+ * context instead. Open while `source` is given; the form starts fresh every time.
  *
- * @param props.row The file to give a time; `undefined` keeps the dialog closed.
+ * @param props.source The file to give a time; `undefined` keeps the dialog closed.
  */
-export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView; onClose: () => void }) {
+export function TimeEntry(props: { source: SourceView | undefined; sessionView: SessionView; onClose: () => void }) {
   const { t } = useLingui();
   const formId = useId();
-  const { row, view } = props;
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
-  const fileLabel = row?.label ?? "";
-  const close = () => {
+  const { source, sessionView } = props;
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
+  const fileLabel = source?.label ?? "";
+  const closeDialog = () => {
     sessionChangeMutation.reset();
     props.onClose();
   };
   return (
     <Dialog
-      open={row !== undefined}
-      onClose={close}
+      open={source !== undefined}
+      onClose={closeDialog}
       dismiss="esc"
       title={t({
         comment: "Heading of the dialog that enters a time of day by hand; {fileLabel}: the file's short label",
@@ -72,12 +73,12 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
       })}
       actions={
         <>
-          {row && getContextChoice(row, view) === "offer" && (
+          {source && getContextChoice(source, sessionView) === "offer" && (
             <LinkButton
               className={styles.keepAsContext}
               onClick={() =>
-                sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {
-                  onSuccess: close,
+                sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(source.id), true), {
+                  onSuccess: closeDialog,
                 })
               }
             >
@@ -86,7 +87,7 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
               </Trans>
             </LinkButton>
           )}
-          <Button onClick={close}>
+          <Button onClick={closeDialog}>
             <Trans comment="Button that leaves a dialog without doing anything">Abbrechen</Trans>
           </Button>
           <Button variant="primary" type="submit" form={formId}>
@@ -95,38 +96,44 @@ export function TimeEntry(props: { row: SourceRow | undefined; view: SessionView
         </>
       }
     >
-      {row && (
-        <EntryForm id={formId} row={row} view={view} sessionChangeMutation={sessionChangeMutation} onDone={close} />
+      {source && (
+        <TimeEntryForm
+          id={formId}
+          source={source}
+          sessionView={sessionView}
+          sessionChangeMutation={sessionChangeMutation}
+          onDone={closeDialog}
+        />
       )}
     </Dialog>
   );
 }
 
 /** The dialog's form, made anew each time it opens. */
-function EntryForm(props: {
+function TimeEntryForm(props: {
   id: string;
-  row: SourceRow;
-  view: SessionView;
+  source: SourceView;
+  sessionView: SessionView;
   sessionChangeMutation: ReturnType<typeof useSessionChangeMutation>;
   onDone: () => void;
 }) {
-  const { row, view, sessionChangeMutation } = props;
+  const { source, sessionView, sessionChangeMutation } = props;
   const [typedTime, setTypedTime] = useState("");
   const [timeOrigin, setTimeOrigin] = useState<TimeOrigin>("estimated");
   // Null follows what is usual for the origin, until the person chooses.
   const [chosenPrecision, setChosenPrecision] = useState<Precision | null>(null);
-  const [submitTried, setSubmitTried] = useState(false);
+  const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const precision = chosenPrecision ?? TIME_ORIGINS[timeOrigin].usualPrecision;
   const plainTimeString = typedTime ? normalizePlainTimeString(typedTime) : null;
-  const submit = (event: FormEvent) => {
+  const submitForm = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitTried(true);
+    setHasTriedSubmit(true);
     if (plainTimeString === null || sessionChangeMutation.isPending) return;
     const manualTime = {
-      sourceId: row.id,
+      sourceId: source.id,
       kind: "manual",
       plainTimeString,
-      atMedia: "",
+      atMediaPosition: "",
       precision,
       origin: timeOrigin,
       note: "",
@@ -134,15 +141,15 @@ function EntryForm(props: {
     sessionChangeMutation.mutate((platform) => platform.addTimeEvidence(manualTime), { onSuccess: props.onDone });
   };
   return (
-    <form id={props.id} noValidate className={styles.timeEntry} onSubmit={submit}>
-      <TimeEntrySubject row={row} view={view} />
-      <div className={styles.fields}>
+    <form id={props.id} noValidate className={styles.timeEntry} onSubmit={submitForm}>
+      <TimeEntrySubject source={source} sessionView={sessionView} />
+      <div className={styles.entryFields}>
         <Field
           layout="row"
           label={<Trans comment="Entering a time by hand: label of the field for the time of day">Uhrzeit</Trans>}
-          error={submitTried && plainTimeString === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
+          error={hasTriedSubmit && plainTimeString === null && <Trans>Trag die Uhrzeit ein, zum Beispiel 11:05.</Trans>}
         >
-          <PlainTimeField value={typedTime} onChange={setTypedTime} sessionDate={view.session.date} />
+          <PlainTimeField value={typedTime} onChange={setTypedTime} sessionPlainDateString={sessionView.session.date} />
         </Field>
         <OriginAndPrecisionChoices
           timeOrigin={timeOrigin}
@@ -151,22 +158,24 @@ function EntryForm(props: {
           onPrecisionChange={setChosenPrecision}
         />
       </div>
-      {plainTimeString !== null && <EntryOutcome row={row} plainTimeString={plainTimeString} precision={precision} />}
+      {plainTimeString !== null && (
+        <EntryOutcomeNote source={source} plainTimeString={plainTimeString} precision={precision} />
+      )}
       {sessionChangeMutation.error && <ErrorNote error={sessionChangeMutation.error} />}
     </form>
   );
 }
 
 /** The time field with the day it is on beside it. */
-function PlainTimeField(props: { value: string; onChange: (value: string) => void; sessionDate: string }) {
+function PlainTimeField(props: { value: string; onChange: (value: string) => void; sessionPlainDateString: string }) {
   const { i18n } = useLingui();
-  const date = formatDate(props.sessionDate, i18n.locale);
+  const sessionDateText = formatDate(props.sessionPlainDateString, i18n.locale);
   return (
     <span className={styles.plainTimeField}>
       <PlainTimeInput data-autofocus value={props.value} onChange={props.onChange} />
       <span className={styles.sessionDate}>
-        <Trans comment="Entering a time by hand, beside the time field: the day of the session; {date}: a date">
-          am {date}
+        <Trans comment="Entering a time by hand, beside the time field: the day of the session; {sessionDateText}: a date">
+          am {sessionDateText}
         </Trans>
       </span>
     </span>
@@ -185,64 +194,55 @@ function OriginAndPrecisionChoices(props: {
     comment: "Entering a time by hand: question above three choices",
     message: "Woher weißt du sie?",
   });
-  const precisionQuestion = t({
-    comment: "Entering a time by hand: question above three choices",
-    message: "Wie genau?",
-  });
+  const precisionQuestion = i18n._(PRECISION_QUESTION);
   return (
     <>
-      <Field layout="row" label={originQuestion}>
+      <FieldGroup layout="row" label={originQuestion}>
         <Segmented
           size="sm"
           className={styles.segmentedChoice}
           label={originQuestion}
           value={props.timeOrigin}
           onChange={props.onTimeOriginChange}
-          options={Object.entries(TIME_ORIGINS).map(([value, { label }]) => ({
-            value: value as TimeOrigin,
-            label: i18n._(label),
+          options={Object.entries(TIME_ORIGINS).map(([timeOriginKey, { label: originLabel }]) => ({
+            value: timeOriginKey as TimeOrigin,
+            label: i18n._(originLabel),
           }))}
         />
-      </Field>
-      <Field layout="row" label={precisionQuestion}>
+      </FieldGroup>
+      <FieldGroup layout="row" label={precisionQuestion}>
         <Segmented
           size="sm"
           className={styles.segmentedChoice}
           label={precisionQuestion}
           value={props.precision}
           onChange={props.onPrecisionChange}
-          options={PRECISIONS.map((value) => {
-            const tolerance = formatDurationShort(PRECISION_MS[value], i18n.locale);
-            return {
-              value,
-              label: t({
-                comment: "Entering a time by hand: how precise the time is; {tolerance}: a length such as “5 Min.”",
-                message: `auf ${tolerance}`,
-              }),
-            };
-          })}
+          options={PRECISIONS.map((precision) => ({
+            value: precision,
+            label: formatPrecisionChoice(PRECISION_UNCERTAINTY_MS[precision], i18n),
+          }))}
         />
-      </Field>
+      </FieldGroup>
     </>
   );
 }
 
 /** What entering the time leads to, in one sentence: where the file will lie and how the log will name it. */
-function EntryOutcome(props: { row: SourceRow; plainTimeString: string; precision: Precision }) {
+function EntryOutcomeNote(props: { source: SourceView; plainTimeString: string; precision: Precision }) {
   const { i18n } = useLingui();
   const { plainTimeString } = props;
-  const tolerance = formatDurationShort(PRECISION_MS[props.precision], i18n.locale);
+  const uncertainty = formatUncertainty(PRECISION_UNCERTAINTY_MS[props.precision], i18n);
   return (
     <Note>
-      {props.row.kind === "photo" ? (
-        <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {tolerance}: e.g. “5 Min.”">
-          Das Foto liegt dann bei <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {tolerance}“.
-          So steht es auch im Begleitprotokoll.
+      {props.source.kind === "photo" ? (
+        <Trans comment="Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
+          Das Foto liegt dann bei <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {uncertainty}
+          “. So steht es auch im Begleitprotokoll.
         </Trans>
       ) : (
-        <Trans comment="Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {tolerance}: e.g. “5 Min.”">
-          Die Datei beginnt dann um <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {tolerance}“.
-          So steht es auch im Begleitprotokoll.
+        <Trans comment="Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”">
+          Die Datei beginnt dann um <strong>{plainTimeString}</strong> auf der Zeitachse, als „von Hand, ± {uncertainty}
+          “. So steht es auch im Begleitprotokoll.
         </Trans>
       )}
     </Note>

@@ -12,6 +12,9 @@ import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { encodeWire } from "@feldspur/core/errors";
 import {
   IPC,
+  type CallArgs,
+  type CallChannel,
+  type CallReply,
   type IpcReply,
   type ExportProgress,
   type FeldspurApi,
@@ -23,12 +26,15 @@ import {
 } from "../shared/api.ts";
 
 /**
- * A call to the main process. The reply comes in an envelope (`IpcReply`); an error in it is thrown here. Only the text
- * of an error survives `contextBridge`, so it travels packed inside it (`encodeWire`) and becomes a `FeldspurError`
- * again in `apps/desktop/src/renderer/platform/bridge.ts`.
+ * A call to the main process, typed by its channel against the method of `FeldspurApi` that sends on it (as the handler
+ * in `apps/desktop/src/main/ipc/` is). The reply comes in an envelope (`IpcReply`); an error in it is thrown here. Only
+ * the text of an error survives `contextBridge`, so it travels packed inside it (`encodeWire`) and becomes a
+ * `FeldspurError` again in `apps/desktop/src/renderer/platform/bridge.ts`.
  */
-async function call(channel: string, ...args: unknown[]): Promise<never> {
-  const reply = (await ipcRenderer.invoke(channel, ...args)) as IpcReply<never>;
+async function call<C extends CallChannel>(channel: C, ...args: CallArgs<C>): Promise<CallReply<C>> {
+  // What arrives over IPC is untyped; the handler replied with the same `CallReply<C>` (`handle` in
+  // main/ipc/handle.ts).
+  const reply = (await ipcRenderer.invoke(channel, ...args)) as IpcReply<CallReply<C>>;
   if (reply.ok) return reply.value;
   throw new Error(encodeWire(reply.error));
 }
@@ -36,31 +42,43 @@ async function call(channel: string, ...args: unknown[]): Promise<never> {
 const api: FeldspurApi = {
   newProject: () => call(IPC.newProject),
   openProject: () => call(IPC.openProject),
-  recentProjects: () => call(IPC.recentProjects),
+  getRecentProjects: () => call(IPC.getRecentProjects),
   openRecent: (path) => call(IPC.openRecent, path),
   forgetRecent: (path) => call(IPC.forgetRecent, path),
-  researchers: () => call(IPC.researchers),
+  rememberPlace: (projectPath, place) => call(IPC.rememberPlace, projectPath, place),
+  takePendingExternalOpenError: () => call(IPC.takePendingExternalOpenError),
+  getResearchers: () => call(IPC.getResearchers),
   addResearcher: (input) => call(IPC.addResearcher, input),
   updateResearcher: (id, input) => call(IPC.updateResearcher, id, input),
   removeResearcher: (id) => call(IPC.removeResearcher, id),
-  backups: () => call(IPC.backups),
+  setResearcherPresent: (researcherId, sessionId, present) =>
+    call(IPC.setResearcherPresent, researcherId, sessionId, present),
+  getBackups: () => call(IPC.getBackups),
   createBackup: () => call(IPC.createBackup),
-  openBackupCopy: (path) => call(IPC.openBackupCopy, path),
+  chooseBackupCopyPath: (suggestedPath) => call(IPC.chooseBackupCopyPath, suggestedPath),
+  openBackupCopy: (request) => call(IPC.openBackupCopy, request),
   showBackupFolder: () => call(IPC.showBackupFolder),
-  citationInfo: () => call(IPC.citationInfo),
+  getCitationInfo: () => call(IPC.getCitationInfo),
   lookupCitationDoi: () => call(IPC.lookupCitationDoi),
   cancelCitationLookup: () => call(IPC.cancelCitationLookup),
   copyText: (text) => call(IPC.copyText, text),
   copyTable: (html, text) => call(IPC.copyTable, html, text),
   openCitationLink: (url) => call(IPC.openCitationLink, url),
   setMenu: (menus) => call(IPC.setMenu, menus),
+  setNativeTexts: (texts) => call(IPC.setNativeTexts, texts),
+  rememberUILocale: (locale) => call(IPC.rememberUILocale, locale),
   onMenuCommand: (callback) => {
-    const listener = (_e: unknown, id: string) => callback(id);
+    const listener = (_event: unknown, id: string) => callback(id);
     ipcRenderer.on(IPC.menuCommand, listener);
     return () => ipcRenderer.removeListener(IPC.menuCommand, listener);
   },
+  onExternalOpenFailed: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on(IPC.externalOpenFailed, listener);
+    return () => ipcRenderer.removeListener(IPC.externalOpenFailed, listener);
+  },
   editText: (action) => call(IPC.editText, action),
-  currentProject: () => call(IPC.currentProject),
+  getCurrentProject: () => call(IPC.getCurrentProject),
   createSession: (input) => call(IPC.createSession, input),
   getSession: (id) => call(IPC.getSession, id),
   pickFiles: (what) => call(IPC.pickFiles, what),
@@ -68,11 +86,11 @@ const api: FeldspurApi = {
   cancelImport: (id) => call(IPC.cancelImport, id),
   getCollecting: () => call(IPC.getCollecting),
   onCollecting: (callback) => {
-    const listener = (_e: unknown, collecting: Collecting | null) => callback(collecting);
+    const listener = (_event: unknown, collecting: Collecting | null) => callback(collecting);
     ipcRenderer.on(IPC.collecting, listener);
     return () => ipcRenderer.removeListener(IPC.collecting, listener);
   },
-  setReference: (id) => call(IPC.setReference, id),
+  setAsReferenceClock: (id) => call(IPC.setAsReferenceClock, id),
   setDeviceUtc: (id, utc) => call(IPC.setDeviceUtc, id, utc),
   setDeviceTimeZone: (id, tz) => call(IPC.setDeviceTimeZone, id, tz),
   setDeviceDateShift: (id, days) => call(IPC.setDeviceDateShift, id, days),
@@ -100,14 +118,15 @@ const api: FeldspurApi = {
   addSourceNote: (id, note) => call(IPC.addSourceNote, id, note),
   updateSourceNote: (id, patch) => call(IPC.updateSourceNote, id, patch),
   deleteSourceNote: (id) => call(IPC.deleteSourceNote, id),
-  waveformPeaks: (id, fromMediaMs, toMediaMs, buckets) => call(IPC.waveformPeaks, id, fromMediaMs, toMediaMs, buckets),
+  getWaveformPeaks: (id, fromMediaMs, toMediaMs, buckets) =>
+    call(IPC.getWaveformPeaks, id, fromMediaMs, toMediaMs, buckets),
   setDeviceOffset: (id, offsetMs, dateShiftDays) => call(IPC.setDeviceOffset, id, offsetMs, dateShiftDays),
   setDiaryNote: (id, notePlainTimeString) => call(IPC.setDiaryNote, id, notePlainTimeString),
   analyze: (id) => call(IPC.analyze, id),
   cancelAnalyze: (id) => call(IPC.cancelAnalyze, id),
   getAnalysisRun: () => call(IPC.getAnalysisRun),
   onAnalysisRun: (callback) => {
-    const listener = (_e: unknown, run: AnalysisRun | null) => callback(run);
+    const listener = (_event: unknown, run: AnalysisRun | null) => callback(run);
     ipcRenderer.on(IPC.analysisRun, listener);
     return () => ipcRenderer.removeListener(IPC.analysisRun, listener);
   },
@@ -143,40 +162,40 @@ const api: FeldspurApi = {
   moveEpisodeEdge: (id, edge, from, to) => call(IPC.moveEpisodeEdge, id, edge, from, to),
   addEpisodeAround: (id, at) => call(IPC.addEpisodeAround, id, at),
   resetEpisodes: (id) => call(IPC.resetEpisodes, id),
-  envelopes: (id) => call(IPC.envelopes, id),
+  getEnvelopes: (id) => call(IPC.getEnvelopes, id),
   redo: (id) => call(IPC.redo, id),
-  historyState: () => call(IPC.historyState),
+  getHistoryState: () => call(IPC.getHistoryState),
   changeLog: (opts) => call(IPC.changeLog, opts),
   exportChangeLog: () => call(IPC.exportChangeLog),
-  pathForFile: (file) => webUtils.getPathForFile(file),
+  getPathForFile: (file) => webUtils.getPathForFile(file),
   importTranscript: (id, opts) => call(IPC.importTranscript, id, opts),
-  previewExport: (id, realtime) => call(IPC.previewExport, id, realtime),
-  exportStatus: (id, opts) => call(IPC.exportStatus, id, opts),
-  exportCard: (id, opts) => call(IPC.exportCard, id, opts),
+  getSessionTranscriptPreview: (id, realtime) => call(IPC.getSessionTranscriptPreview, id, realtime),
+  getExportStatus: (id, opts) => call(IPC.getExportStatus, id, opts),
+  getExportCard: (id, opts) => call(IPC.getExportCard, id, opts),
   openExportFile: (id, name) => call(IPC.openExportFile, id, name),
-  projectOverview: () => call(IPC.projectOverview),
+  getProjectOverview: () => call(IPC.getProjectOverview),
   setProjectDataset: (dataset) => call(IPC.setProjectDataset, dataset),
   saveFieldCalendar: (days) => call(IPC.saveFieldCalendar, days),
-  watchPreview: (id, realtime) => call(IPC.watchPreview, id, realtime),
+  getWatchPreview: (id, realtime) => call(IPC.getWatchPreview, id, realtime),
   setMontageFormat: (id, format) => call(IPC.setMontageFormat, id, format),
   exportSession: (id, opts) => call(IPC.exportSession, id, opts),
   cancelExport: (id) => call(IPC.cancelExport, id),
   onExportProgress: (callback) => {
-    const listener = (_e: unknown, p: ExportProgress) => callback(p);
+    const listener = (_event: unknown, progress: ExportProgress) => callback(progress);
     ipcRenderer.on(IPC.exportProgress, listener);
     return () => ipcRenderer.removeListener(IPC.exportProgress, listener);
   },
   exportProject: (ids, opts) => call(IPC.exportProject, ids, opts),
   cancelProjectExport: () => call(IPC.cancelProjectExport),
   onProjectExportProgress: (callback) => {
-    const listener = (_e: unknown, p: ProjectExportProgress) => callback(p);
+    const listener = (_event: unknown, progress: ProjectExportProgress) => callback(progress);
     ipcRenderer.on(IPC.projectExportProgress, listener);
     return () => ipcRenderer.removeListener(IPC.projectExportProgress, listener);
   },
   openProjectReadme: () => call(IPC.openProjectReadme),
   // Request and reply belong together via `id`; the main process waits for it (`askRenderer` in main/export.ts).
   onOverlayRequest: (render) => {
-    const listener = (_e: unknown, id: number, timeline: unknown, frames: unknown[], format: unknown) => {
+    const listener = (_event: unknown, id: number, timeline: unknown, frames: unknown[], format: unknown) => {
       render(timeline, frames, format).then(
         (pngs) => ipcRenderer.send(IPC.overlayReply, id, pngs, null),
         (err: unknown) => ipcRenderer.send(IPC.overlayReply, id, [], String(err)),
@@ -186,7 +205,7 @@ const api: FeldspurApi = {
     return () => ipcRenderer.removeListener(IPC.overlayRequest, listener);
   },
   onStillRequest: (render) => {
-    const listener = (_e: unknown, id: number, ref: unknown, pdf: boolean) => {
+    const listener = (_event: unknown, id: number, ref: unknown, pdf: boolean) => {
       render(ref, pdf).then(
         (jpeg) => ipcRenderer.send(IPC.stillReply, id, jpeg),
         () => ipcRenderer.send(IPC.stillReply, id, null),
@@ -206,14 +225,14 @@ const api: FeldspurApi = {
   checkFolder: (dir) => call(IPC.checkFolder, dir),
   cancelFolderCheck: () => call(IPC.cancelFolderCheck),
   onFolderCheckProgress: (callback) => {
-    const listener = (_e: unknown, p: FolderCheckProgress) => callback(p);
+    const listener = (_event: unknown, progress: FolderCheckProgress) => callback(progress);
     ipcRenderer.on(IPC.folderCheckProgress, listener);
     return () => ipcRenderer.removeListener(IPC.folderCheckProgress, listener);
   },
   getFileCheckRun: () => call(IPC.getFileCheckRun),
   cancelFileCheckRun: () => call(IPC.cancelFileCheckRun),
   onFileCheckRun: (callback) => {
-    const listener = (_e: unknown, run: FileCheckRun | null) => callback(run);
+    const listener = (_event: unknown, run: FileCheckRun | null) => callback(run);
     ipcRenderer.on(IPC.fileCheckRun, listener);
     return () => ipcRenderer.removeListener(IPC.fileCheckRun, listener);
   },

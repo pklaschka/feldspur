@@ -1,0 +1,9 @@
+/*
+ * The sentence that names a recording which cannot be played (`UnplayableRecordingStatus.tsx`).
+ */
+@layer app {
+  .unplayableRecordingStatus {
+    color: var(--bad);
+    font-size: var(--text-small);
+  }
+}

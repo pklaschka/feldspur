@@ -1,12 +1,11 @@
 /**
- * Room “Vorschau” (preview): watch the montage as it will later appear in the viewer. Still empty; the room is built in
- * stage 7 of the implementation plan (#251). What the old UI did well here in the small is listed in
- * `docs/redesign/bestandsliste.md`.
+ * Room “Vorschau” (preview): a placeholder for the room that is not built, where the montage can be watched as it
+ * appears in the viewer. What the old UI did well here in the small is listed in `docs/redesign/bestandsliste.md`.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Placeholder } from "../../ui/index.ts";
 
-/** Room “Vorschau” (preview) of a session; still a placeholder. */
+/** Room “Vorschau” (preview) of a session: a placeholder, since the room is not built. */
 export function PreviewRoom({ sessionId }: { sessionId: string }) {
   const { t } = useLingui();
   return (

@@ -20,7 +20,7 @@ export function Playhead({ axisRange }: { axisRange: AxisRange }) {
           ? null
           : getAxisFraction({ startPlainDateTimeMs, endPlainDateTimeMs }, positionPlainDateTimeMs);
       element.hidden = axisFraction === null || axisFraction < 0 || axisFraction > 1;
-      if (axisFraction !== null) element.style.setProperty("--at", formatPercent(axisFraction));
+      if (axisFraction !== null) element.style.setProperty("--axis-fraction", formatPercent(axisFraction));
     };
     writePosition(playback.get().positionPlainDateTimeMs);
     return onPosition(writePosition);

@@ -5,7 +5,7 @@
  * ones at once.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { ProposalRow, SessionView } from "../src/shared/api.ts";
+import type { ProposalView, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { findDeviceProposal, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { findClearProposals, isClearProposal } from "../src/renderer/rooms/timeline/proposals.ts";
@@ -16,10 +16,10 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 const PHONE = VIEW.devices.find((device) => device.id === "phone")!;
 const CAMERA = VIEW.devices.find((device) => device.id === "camera")!;
 const CLEAR_PROPOSAL = VIEW.proposals[0]!;
-const createProposal = (more: Partial<ProposalRow>): ProposalRow => ({ ...CLEAR_PROPOSAL, ...more });
+const createProposal = (more: Partial<ProposalView>): ProposalView => ({ ...CLEAR_PROPOSAL, ...more });
 
 /** The session after the suggestions for the named devices were accepted. */
-const createViewAfterAccepting = (proposals: ProposalRow[]): SessionView => ({
+const createViewAfterAccepting = (proposals: ProposalView[]): SessionView => ({
   ...VIEW,
   devices: VIEW.devices.map((device) =>
     proposals.some((proposal) => proposal.deviceId === device.id)
@@ -40,7 +40,7 @@ describe("suggestions for a device", () => {
     // Given
     const weak = createProposal({ anchorId: "weak", confidence: 0.3 });
     const strong = createProposal({ anchorId: "strong", confidence: 0.9 });
-    const withoutOffset = createProposal({ anchorId: "none", confidence: 1, impliedOffsetMs: null });
+    const withoutOffset = createProposal({ anchorId: "none", confidence: 1, anchorOffsetMs: null });
 
     // When
     const proposal = findDeviceProposal(PHONE, { proposals: [weak, withoutOffset, strong] });
@@ -88,6 +88,9 @@ describe("suggestions in the table of clocks", () => {
   const getRoom = () => document.querySelector("main")!;
   const getDeviceClockRow = (deviceLabel: string) =>
     [...getRoom().querySelectorAll("tbody tr")].find((row) => row.textContent.includes(deviceLabel))!;
+  /** The names of the devices whose tracks on the axis stand out. */
+  const getCurrentTrackNames = () =>
+    [...getRoom().querySelectorAll("li[data-current] h3")].map((deviceName) => deviceName.textContent);
   const getButton = (within: Element, text: string) =>
     [...within.querySelectorAll("button")].find((button) => button.textContent === text);
   const getMenuItem = (within: Element, text: string) =>
@@ -106,12 +109,47 @@ describe("suggestions in the table of clocks", () => {
     expect(getButton(row, "Uhr stimmt")).toBeUndefined();
   });
 
-  it("asks to listen first when the audio tracks matched only weakly", async () => {
+  it("sets off the track of the device whose row is set off, before and after accepting its suggestion", async () => {
     // Given
-    const view = { ...VIEW, proposals: [createProposal({ confidence: 0.3 })] };
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, confirmAnchor: async () => AFTER_ACCEPTING });
+
+    // Then: only the phone's track stands out, like its row
+    expect(getCurrentTrackNames()).toEqual(["Handy Testperson A"]);
 
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await click(getButton(getDeviceClockRow("Handy Testperson A"), "Übernehmen"));
+
+    // Then
+    expect(getDeviceClockRow("Handy Testperson A").getAttribute("aria-current")).toBe("true");
+    expect(getCurrentTrackNames()).toEqual(["Handy Testperson A"]);
+  });
+
+  it("sets off no track while the table of clocks is folded away", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW });
+
+    // When
+    await click(document.querySelector<HTMLElement>("main button[aria-controls]"));
+
+    // Then
+    expect(getCurrentTrackNames()).toEqual([]);
+  });
+
+  it("sets off neither row nor track while a file is selected, which then holds the attention", async () => {
+    // When
+    await openApp(`${ROOM}?source=${VIEW.sources[0]!.id}`, PROJECT, { getSession: async () => VIEW });
+
+    // Then
+    expect(getDeviceClockRow("Handy Testperson A").getAttribute("aria-current")).toBeNull();
+    expect(getCurrentTrackNames()).toEqual([]);
+  });
+
+  it("asks to listen first when the audio tracks matched only weakly", async () => {
+    // Given
+    const sessionView = { ...VIEW, proposals: [createProposal({ confidence: 0.3 })] };
+
+    // When
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 
     // Then
     expect(getDeviceClockRow("Handy Testperson A").textContent).toContain(
@@ -134,6 +172,20 @@ describe("suggestions in the table of clocks", () => {
     expect(row.textContent).toContain("eben übernommen");
     expect(row.getAttribute("aria-current")).toBe("true");
     expect(row.contains(document.activeElement)).toBe(true);
+  });
+
+  it("accepts a suggestion from the row's menu as well, for a narrow table that shows only the main button", async () => {
+    // Given
+    const confirmAnchor = vi.fn(async () => AFTER_ACCEPTING);
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, confirmAnchor });
+    expect(getMenuItem(getDeviceClockRow("Fotos Gehege"), "Vorschlag übernehmen")).toBeUndefined();
+
+    // When
+    await click(getMenuItem(getDeviceClockRow("Handy Testperson A"), "Vorschlag übernehmen"));
+
+    // Then
+    expect(confirmAnchor).toHaveBeenCalledExactlyOnceWith(CLEAR_PROPOSAL.anchorId);
+    expect(getDeviceClockRow("Handy Testperson A").textContent).toContain("eben übernommen");
   });
 
   it("discards a suggestion from the row's menu", async () => {
@@ -164,9 +216,9 @@ describe("suggestions in the table of clocks", () => {
     // Given: clear suggestions for the phone and the camera, a weak second one for the phone
     const forCamera = createProposal({ anchorId: "proposal-camera", deviceId: "camera" });
     const weak = createProposal({ anchorId: "proposal-weak", confidence: 0.2 });
-    const view = { ...VIEW, proposals: [CLEAR_PROPOSAL, weak, forCamera] };
+    const sessionView = { ...VIEW, proposals: [CLEAR_PROPOSAL, weak, forCamera] };
     const confirmAnchors = vi.fn(async () => AFTER_ACCEPTING);
-    await openApp(ROOM, PROJECT, { getSession: async () => view, confirmAnchors });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, confirmAnchors });
 
     // When
     await click(getButton(getRoom(), "Alle eindeutigen übernehmen"));
@@ -198,8 +250,8 @@ describe("suggestions in the table of clocks", () => {
     await openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
       confirmAnchor: async () => AFTER_ACCEPTING,
-      historyState: async () => ({ undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: ++serial }),
-      undo: async () => ({ label: "Vorschlag übernommen", project: PROJECT, view: VIEW, target: null }),
+      getHistoryState: async () => ({ undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: ++serial }),
+      undo: async () => ({ label: "Vorschlag übernommen", project: PROJECT, sessionView: VIEW, target: null }),
     });
     await click(getButton(getDeviceClockRow("Handy Testperson A"), "Übernehmen"));
 
@@ -217,16 +269,20 @@ describe("suggestions in the table of clocks", () => {
   });
 
   it("accepts all clear suggestions, says so in their rows and moves the focus on to the search", async () => {
-    // Given: clear suggestions for the phone and for the camera's photo F-009
+    // Given: clear suggestions for the phone and for the camera's photo F-009, and a second camera whose clock waits
     const forCamera = createProposal({
       anchorId: "proposal-camera",
       deviceId: "camera",
       b: { sourceId: "f9", atMediaMs: 0 },
     });
-    const view = { ...VIEW, proposals: [CLEAR_PROPOSAL, forCamera] };
+    const withWaitingCamera = (sessionView: SessionView): SessionView => ({
+      ...sessionView,
+      devices: [...sessionView.devices, { ...CAMERA, id: "second-camera", label: "Fotos Eingang" }],
+    });
+    const sessionView = withWaitingCamera({ ...VIEW, proposals: [CLEAR_PROPOSAL, forCamera] });
     await openApp(ROOM, PROJECT, {
-      getSession: async () => view,
-      confirmAnchors: async () => createViewAfterAccepting([CLEAR_PROPOSAL, forCamera]),
+      getSession: async () => sessionView,
+      confirmAnchors: async () => withWaitingCamera(createViewAfterAccepting([CLEAR_PROPOSAL, forCamera])),
     });
     const button = getButton(getRoom(), "Alle eindeutigen übernehmen")!;
     button.focus();
@@ -239,5 +295,29 @@ describe("suggestions in the table of clocks", () => {
     expect(getDeviceClockRow("Handy Testperson A").textContent).toContain("eben übernommen");
     expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("eben übernommen");
     expect(document.activeElement?.textContent).toBe("Vorschläge aus den Tonspuren suchen");
+  });
+
+  it("says “Die Zeitachse steht.” once the last clocks are synced, and gives it the focus of the vanished search", async () => {
+    // Given: clear suggestions for the phone and for the camera's photo F-009, the last two clocks to sync
+    const forCamera = createProposal({
+      anchorId: "proposal-camera",
+      deviceId: "camera",
+      b: { sourceId: "f9", atMediaMs: 0 },
+    });
+    const afterAccepting = createViewAfterAccepting([CLEAR_PROPOSAL, forCamera]);
+    const sessionView = { ...VIEW, proposals: [CLEAR_PROPOSAL, forCamera] };
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => sessionView,
+      confirmAnchors: async () => afterAccepting,
+    });
+    const button = getButton(getRoom(), "Alle eindeutigen übernehmen")!;
+    button.focus();
+
+    // When
+    await click(button);
+
+    // Then: the summary stands where the search stood, and has the focus
+    expect(getButton(getRoom(), "Vorschläge aus den Tonspuren suchen")).toBeUndefined();
+    expect(document.activeElement?.textContent).toBe("Die Zeitachse steht. 3 Uhren abgeglichen.");
   });
 });

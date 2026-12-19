@@ -27,7 +27,7 @@ function getSilentRecordingAddress(): string {
   const sampleCount = 1 + 3 * groupCount;
   const header = new DataView(new ArrayBuffer(45));
   const writeText = (offset: number, text: string) =>
-    [...text].forEach((character, index) => header.setUint8(offset + index, character.charCodeAt(0)));
+    [...text].forEach((character, characterIndex) => header.setUint8(offset + characterIndex, character.charCodeAt(0)));
   writeText(0, "RIFF");
   header.setUint32(4, 36 + sampleCount, true);
   writeText(8, "WAVEfmt ");
@@ -50,7 +50,7 @@ function getSilentRecordingAddress(): string {
 /** The gallery's picture, in place of every photo. */
 const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
 /** The photos of the session: they show the picture, where a silent recording would show nothing. */
-const PHOTO_IDS = new Set(VIEW.rows.filter((row) => row.kind === "photo").map((row) => row.id));
+const PHOTO_IDS = new Set(VIEW.sources.filter((source) => source.kind === "photo").map((source) => source.id));
 
 /** Shows the state with photos that show a picture and recordings whose players can be moved. */
 export function withPicturesAndPlayableRecordings(render: () => ReactNode): () => ReactNode {

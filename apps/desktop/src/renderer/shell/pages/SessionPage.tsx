@@ -20,21 +20,21 @@ export function SessionPage() {
   const { project } = useProject();
   // Selection, open interactions and playback position belong to the session: clear them on switching and leaving.
   useEffect(() => resetRoomStores, [sessionId]);
-  const session = project?.sessions.find((s) => s.id === sessionId);
+  const session = project?.sessions.find((candidate) => candidate.id === sessionId);
   const notFound = t({
     comment: "Heading when the address names a session that does not exist",
     message: "Nicht gefunden",
   });
   if (!session) {
     return (
-      <Page label={notFound} head={<PageHead title={notFound} />}>
+      <Page label={notFound} header={<PageHead title={notFound} />}>
         <NotFound inFrame />
       </Page>
     );
   }
   const openRoom = findRoom(room);
   return (
-    <Page label={openRoom ? i18n._(openRoom.label) : notFound} head={<SessionHead session={session} room={room} />}>
+    <Page label={openRoom ? i18n._(openRoom.label) : notFound} header={<SessionHead session={session} room={room} />}>
       <Outlet />
     </Page>
   );

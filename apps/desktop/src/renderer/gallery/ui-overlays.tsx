@@ -1,5 +1,5 @@
 /**
- * States of what lies above the page (stage 1 of the implementation plan, #251): dialog, menu and the short message
+ * States of what lies above the page: dialog, menu and the short message
  * with “Rückgängig” (undo). Each is shown open, as the check and the screenshots need it. Sample texts are made up.
  */
 import { useEffect, useState } from "react";
@@ -17,7 +17,7 @@ import {
   TextInput,
   ToastRegion,
 } from "../ui/index.ts";
-import { Column, Row, Spacer, Stage } from "./stage/index.ts";
+import { Column, Row, Spacer, Stage, ToastPlace } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
 // Developer page: the names are not in the catalog, so they are given as plain descriptors.
@@ -142,13 +142,18 @@ function Menus() {
 function Toasts() {
   // Shown on load and kept, so the check sees them; in the app a message goes after a while.
   useEffect(() => {
-    const first = showToast({ text: "Projektordner kopiert.", persistent: true });
+    const first = showToast({
+      tone: "bad",
+      text: "Das Projekt ließ sich nicht öffnen: Der Ordner fehlt.",
+      persistent: true,
+    });
     const second = showToast({
       text: "3 Dateien aus dem Einsatz entfernt.",
       action: { label: "Rückgängig", run: () => {} },
       persistent: true,
     });
     const third = showToast({
+      tone: "info",
       text: "Rückgängig gemacht: Notiz gelöscht",
       action: { label: "Wiederholen", run: () => {} },
       secondary: { label: "Zeigen", run: () => {} },
@@ -162,11 +167,12 @@ function Toasts() {
   }, []);
   return (
     <Stage title="Hinweis mit Rückgängig">
-      <Row label="After an action, at the lower edge; goes after a while unless pointer or focus rest on it">
+      <Row label="After an action, at the upper edge, with an icon for what it tells (failed, done, hint); goes after a while unless pointer or focus rest on it">
         <Button onClick={() => showToast({ text: "Notiz gelöscht.", action: { label: "Rückgängig", run: () => {} } })}>
           Notiz löschen
         </Button>
       </Row>
+      <ToastPlace />
       <ToastRegion />
     </Stage>
   );

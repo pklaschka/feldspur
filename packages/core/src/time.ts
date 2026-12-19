@@ -13,6 +13,7 @@
  * `convertPlainDateTimeMsToEpochMs`). Without Node; the UI uses the file too (`@feldspur/core/time`).
  */
 import { createBugError } from "./errors.ts";
+import type { SourceKind } from "./model.ts";
 
 /**
  * A point on the timeline: date and time of day as a clock at the session's place showed it, without a time zone.
@@ -22,9 +23,10 @@ import { createBugError } from "./errors.ts";
  * moments. Within a session, differences are plain durations (`bMs - aMs`), also across a daylight saving change.
  *
  * Names: a value of this type ends in `PlainDateTimeMs` (`startPlainDateTimeMs`, `notedAtPlainDateTimeMs`). Other
- * millisecond scales say theirs: `…EpochMs` (a moment, ms since 1970-01-01 00:00 UTC, as in `Temporal.Instant.epochMilliseconds`), `…FromDayStartMs` (since midnight of the session's date),
- * `…MediaMs` (position in a file, such as `atMediaMs`), `…DurationMs` or a bare `…Ms` for a span. Convert only with the helpers in
- * this file (`toPlainDateTime`, `convertEpochMsToPlainDateTimeMs`, `convertPlainDateTimeMsToEpochMs`).
+ * millisecond scales say theirs: `…EpochMs` (a moment, ms since 1970-01-01 00:00 UTC, as in
+ * `Temporal.Instant.epochMilliseconds`), `…FromDayStartMs` (since midnight of the session's date), `…MediaMs` (position
+ * in a file, such as `atMediaMs`), `…DurationMs` or a bare `…Ms` for a span. Convert only with the helpers in this file
+ * (`toPlainDateTime`, `convertEpochMsToPlainDateTimeMs`, `convertPlainDateTimeMsToEpochMs`).
  */
 export type PlainDateTimeMs = number;
 
@@ -63,6 +65,100 @@ export function addDays(plainDateTimeMs: PlainDateTimeMs, days: number): PlainDa
   return toPlainDateTimeMs(toPlainDateTime(whole).add({ days })) + (plainDateTimeMs - whole);
 }
 
+/** A span on the timeline from one point to another (both included). */
+export interface PlainDateTimeRange {
+  startPlainDateTimeMs: PlainDateTimeMs;
+  endPlainDateTimeMs: PlainDateTimeMs;
+}
+
+/** This far beyond the edge of the range a time is near, the neighbouring day is still a candidate (issue #152). */
+const NEAR_DAY_MARGIN_DURATION_MS = toMilliseconds({ hours: 3 });
+
+/**
+ * The day a time of day without a date means: if a session runs past midnight, “00:02” usually means the next day.
+ * Among the day before the session's, the session's and the day after, the one is chosen on which the time is closest
+ * to `nearPlainDateTimeRange` (the point in a file where the time was read or heard, by its current position, or the
+ * span of the session's recordings). Only days that `nearPlainDateTimeRange` touches (with a three-hour margin) are
+ * candidates; on a tie and without `nearPlainDateTimeRange`, the session's day is kept. Main process and UI both take a
+ * typed time this way, so the offset the UI shows while a time is typed is the one that is stored.
+ *
+ * @param sessionPlainDateString The session's date, “2026-09-14”.
+ */
+export function getPlainDateTimeMsNear(
+  sessionPlainDateString: string,
+  plainTime: Temporal.PlainTimeLike,
+  nearPlainDateTimeRange: PlainDateTimeRange | null,
+): PlainDateTimeMs {
+  const sessionDayPlainDateTimeMs = toPlainDateTimeMs(
+    Temporal.PlainDate.from(sessionPlainDateString).toPlainDateTime(Temporal.PlainTime.from(plainTime)),
+  );
+  if (!nearPlainDateTimeRange) return sessionDayPlainDateTimeMs;
+  const { startPlainDateTimeMs, endPlainDateTimeMs } = nearPlainDateTimeRange;
+  // Calendar days as "2026-09-14" compare in order as text.
+  const firstPlainDateString = toPlainDateString(startPlainDateTimeMs - NEAR_DAY_MARGIN_DURATION_MS);
+  const lastPlainDateString = toPlainDateString(endPlainDateTimeMs + NEAR_DAY_MARGIN_DURATION_MS);
+  const getDistanceDurationMs = (candidatePlainDateTimeMs: PlainDateTimeMs) =>
+    Math.max(startPlainDateTimeMs - candidatePlainDateTimeMs, candidatePlainDateTimeMs - endPlainDateTimeMs, 0);
+  let closestPlainDateTimeMs = sessionDayPlainDateTimeMs;
+  for (const candidatePlainDateTimeMs of [
+    addDays(sessionDayPlainDateTimeMs, -1),
+    addDays(sessionDayPlainDateTimeMs, 1),
+  ]) {
+    const candidatePlainDateString = toPlainDateString(candidatePlainDateTimeMs);
+    if (candidatePlainDateString < firstPlainDateString || candidatePlainDateString > lastPlainDateString) continue;
+    if (getDistanceDurationMs(candidatePlainDateTimeMs) < getDistanceDurationMs(closestPlainDateTimeMs))
+      closestPlainDateTimeMs = candidatePlainDateTimeMs;
+  }
+  return closestPlainDateTimeMs;
+}
+
+/**
+ * Kinds of files whose place spans the session's recordings. Diary pages do not count, because their place depends on
+ * times typed by hand; notes, tracks and other files carry no time of their own.
+ */
+const RECORDING_SPAN_KINDS: ReadonlySet<SourceKind> = new Set(["audio", "video", "photo"]);
+
+/** A file with its place on the timeline, as far as the day of a typed time needs it; `null`: no place yet. */
+export interface PlacedFile {
+  kind: SourceKind;
+  startPlainDateTimeMs: PlainDateTimeMs | null;
+  endPlainDateTimeMs: PlainDateTimeMs | null;
+}
+
+/**
+ * The span of the session's recordings (audio, video, photos) by their current place.
+ *
+ * @returns `null` as long as none of them is placed.
+ */
+export function getRecordingsPlainDateTimeRange(placedFiles: Iterable<PlacedFile>): PlainDateTimeRange | null {
+  let startPlainDateTimeMs = Infinity;
+  let endPlainDateTimeMs = -Infinity;
+  for (const placedFile of placedFiles) {
+    if (!RECORDING_SPAN_KINDS.has(placedFile.kind) || placedFile.startPlainDateTimeMs === null) continue;
+    startPlainDateTimeMs = Math.min(startPlainDateTimeMs, placedFile.startPlainDateTimeMs);
+    endPlainDateTimeMs = Math.max(endPlainDateTimeMs, placedFile.endPlainDateTimeMs ?? placedFile.startPlainDateTimeMs);
+  }
+  return startPlainDateTimeMs <= endPlainDateTimeMs ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
+}
+
+/**
+ * What a time of day typed for a point in a file is near (`getPlainDateTimeMsNear`): the point itself, by where its
+ * file lies now; for a file without a place, the span of the session's recordings. Main process and UI both take a
+ * typed time this way, so the offset the UI shows while a time is typed is the one that is stored.
+ *
+ * @param pointPlainDateTimeMs Where the point lies now; `null` while its file has no place.
+ * @param placedFiles The session's files with their places, for a point without one.
+ * @returns `null` when neither the point nor any recording has a place: then the session's day counts.
+ */
+export function getPlainDateTimeRangeNearPoint(
+  pointPlainDateTimeMs: PlainDateTimeMs | null,
+  placedFiles: Iterable<PlacedFile>,
+): PlainDateTimeRange | null {
+  if (pointPlainDateTimeMs !== null)
+    return { startPlainDateTimeMs: pointPlainDateTimeMs, endPlainDateTimeMs: pointPlainDateTimeMs };
+  return getRecordingsPlainDateTimeRange(placedFiles);
+}
+
 /**
  * Whole days from one calendar day ("2026-09-14") to another, negative if `to` lies before `from`.
  *
@@ -77,6 +173,15 @@ export function countDaysBetween(from: string, to: string): number | null {
 export function toMilliseconds(duration: Temporal.DurationLike): number {
   return Temporal.Duration.from(duration).total("milliseconds");
 }
+
+/**
+ * One second in milliseconds (`toMilliseconds({ seconds: 1 })`): for turning milliseconds into the seconds that media
+ * elements and Web Audio count in, and back.
+ */
+export const SECOND_DURATION_MS = toMilliseconds({ seconds: 1 });
+
+/** One minute in milliseconds (`toMilliseconds({ minutes: 1 })`): for turning milliseconds into minutes and back. */
+export const MINUTE_DURATION_MS = toMilliseconds({ minutes: 1 });
 
 /**
  * Date and time of day (month 1–12) → PlainDateTimeMs. Validates nothing; `isValidPlainDateTime` is for that. Fields
@@ -142,9 +247,9 @@ export function isPlainDateString(text: string): boolean {
 }
 
 /**
- * Midnight of a date given as `Temporal.PlainDate` text ("2026-09-14") as PlainDateTimeMs. Does not throw: a day the month does not have (31
- * February) overflows as in `createPlainDateTimeMs`; anything else (month 0 or 13, day 0, no date) yields NaN. Older project
- * files can contain such dates.
+ * Midnight of a date given as `Temporal.PlainDate` text ("2026-09-14") as PlainDateTimeMs. Does not throw: a day the
+ * month does not have (31 February) overflows as in `createPlainDateTimeMs`; anything else (month 0 or 13, day 0, no
+ * date) yields NaN. Older project files can contain such dates.
  */
 export function getDayStartPlainDateTimeMs(plainDateString: string): PlainDateTimeMs {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(plainDateString);
@@ -170,7 +275,7 @@ export function parsePlainDateTimeMs(text: string): PlainDateTimeMs {
   return createPlainDateTimeMs(...parts, Number(fraction.padEnd(3, "0")));
 }
 
-const pad = (value: number, w = 2) => String(value).padStart(w, "0");
+const pad = (value: number, width = 2) => String(value).padStart(width, "0");
 
 // No time (NaN, infinite): the display writes that out instead of throwing, as before with `Date`.
 const NO_PLAIN_TIME_STRING = "NaN:NaN:NaN";
@@ -188,22 +293,28 @@ export function formatPlainDateTimeMs(
   });
 }
 
-/** PlainDateTimeMs → "10:15:00". */
-export function toPlainTimeString(plainDateTimeMs: PlainDateTimeMs): string {
-  if (!Number.isFinite(plainDateTimeMs)) return NO_PLAIN_TIME_STRING;
-  return toPlainDateTime(plainDateTimeMs).toPlainTime().toString({ fractionalSecondDigits: 0 });
+/**
+ * PlainDateTimeMs → "10:15:00", or "10:15" with `{ smallestUnit: "minute" }` (cut off like a clock shows it, not
+ * rounded).
+ */
+export function toPlainTimeString(
+  plainDateTimeMs: PlainDateTimeMs,
+  // union: the units of Temporal's own `toString({ smallestUnit })` that a plain time string ends in
+  options: { smallestUnit?: "minute" | "second" } = {},
+): string {
+  const smallestUnit = options.smallestUnit ?? "second";
+  if (!Number.isFinite(plainDateTimeMs))
+    return smallestUnit === "minute" ? NO_PLAIN_TIME_STRING.slice(0, 5) : NO_PLAIN_TIME_STRING;
+  return toPlainDateTime(plainDateTimeMs).toPlainTime().toString({ smallestUnit });
 }
 
 /** Duration in ms → "−2:47" / "+0:04" / "1:02:03". */
 export function formatDuration(durationMs: number, options: { sign?: boolean } = {}): string {
   const sign = durationMs < 0 ? "−" : options.sign ? "+" : "";
-  let seconds = Math.round(Math.abs(durationMs) / 1000);
-  const days = Math.floor(seconds / 86_400);
-  seconds -= days * 86_400;
-  const hours = Math.floor(seconds / 3600);
-  seconds -= hours * 3600;
-  const minutes = Math.floor(seconds / 60);
-  seconds -= minutes * 60;
+  const { days, hours, minutes, seconds } = Temporal.Duration.from({ milliseconds: Math.abs(durationMs) }).round({
+    largestUnit: "day",
+    smallestUnit: "second",
+  });
   // From one day on (wrongly set clocks): „+3 Tage 2:00:00“.
   if (days) return `${sign}${days} ${days === 1 ? "Tag" : "Tage"} ${hours}:${pad(minutes)}:${pad(seconds)}`;
   return hours ? `${sign}${hours}:${pad(minutes)}:${pad(seconds)}` : `${sign}${minutes}:${pad(seconds)}`;

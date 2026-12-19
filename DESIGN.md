@@ -233,14 +233,16 @@ Software-Oberfläche.
 
 ### Hierarchy
 
-Die App kennt sechs Schriftgrößen und keine dazwischen: 12, 13, 14,5, 16, 22 und 30 px (nur die Zeile auf der
-Startseite). Sie folgen zwei Verhältnissen ab der Grundgröße 14,5 px, auf halbe Pixel gerundet: Text und
-Beschriftungen in kleinen Schritten (×1,1), Überschriften in großen (×1,375). Sie stehen als Variablen `--text-*` in `apps/desktop/src/renderer/styles/tokens.css`, wie alle Werte
+Die App kennt sieben Schriftgrößen und keine dazwischen: 12, 13, 14,5, 16, 18,5, 22 und 30 px (nur die Zeile auf
+der Startseite). Sie folgen zwei Verhältnissen ab der Grundgröße 14,5 px, auf halbe Pixel gerundet: Text und
+Beschriftungen in kleinen Schritten (×1,1), Überschriften in großen (×1,375); der Titel eines Dialogs steht einen
+halben großen Schritt (×√1,375) über dem Title. Sie stehen als Variablen `--text-*` in `apps/desktop/src/renderer/styles/tokens.css`, wie alle Werte
 dieses Dokuments; die Oberfläche schreibt ihr Aussehen in CSS Modules und nimmt die Werte von dort.
 
 - **Headline** (Source Serif 4, 600, 22 px, eng): Überschrift einer Ansicht. Alle Überschriften in der App in
   Serif, ausgeglichen umbrochen.
 - **Title** (Source Sans 3, 600, 16 px): Abschnittsüberschrift innerhalb einer Ansicht.
+- **Dialogtitel** (600, 18,5 px): Überschrift eines Dialogs; hebt ihn wie im Entwurf vom Blatt darunter ab.
 - **Body** (Source Sans 3, 400, 14,5px, Zeilenhöhe 1,5): Grundschrift der App. Erklärtext höchstens 68 Zeichen
   breit.
 - **Label** (Source Sans 3, 13 px; Etiketten 12 px): Nebentext, kleine Knöpfe, Legenden. Nie kleiner als 11px.

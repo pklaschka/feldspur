@@ -24,8 +24,8 @@ export const WITH_REMARKS: ImportResult = {
   found: {
     kinds: { video: 1, photo: 5 },
     devices: 1,
-    fromPlainDateTimeMs: 37_142_000,
-    toPlainDateTimeMs: 37_900_000,
+    startPlainDateTimeMs: 37_142_000,
+    endPlainDateTimeMs: 37_900_000,
     durationMs: 448_000,
   },
   warnings: [
@@ -49,7 +49,7 @@ export const WITH_REMARKS: ImportResult = {
   },
   skippedPaths: ["/Volumes/Feld/DSC_0090.MOV"],
   otherDays: [],
-  view: VIEW,
+  sessionView: VIEW,
 };
 
 /** Three photos taken over that the camera dates to the day after the session. */
@@ -60,5 +60,5 @@ export const WITH_OTHER_DAY: ImportResult = {
   warnings: [],
   skipped: null,
   skippedPaths: [],
-  otherDays: [{ date: "2026-09-15", sourceIds: ["f9", "f14", "f10"] }],
+  otherDays: [{ plainDateString: "2026-09-15", sourceIds: ["f9", "f14", "f10"] }],
 };

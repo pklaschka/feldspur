@@ -82,12 +82,12 @@ describe("a room's store", () => {
   });
 
   it("clears all room stores and playback when the session changes", () => {
-    const a = createRoomStore("a", start, step);
-    const b = createRoomStore("b", start, step);
-    a.send({ type: "select", id: "x" });
-    b.send({ type: "drag" });
+    const storeA = createRoomStore("a", start, step);
+    const storeB = createRoomStore("b", start, step);
+    storeA.send({ type: "select", id: "x" });
+    storeB.send({ type: "drag" });
     playback.seek(1);
     resetRoomStores();
-    expect([a.get(), b.get(), playback.get().positionPlainDateTimeMs]).toEqual([start, start, null]);
+    expect([storeA.get(), storeB.get(), playback.get().positionPlainDateTimeMs]).toEqual([start, start, null]);
   });
 });

@@ -66,8 +66,8 @@ export function getCollectedQuery(sessionId: string) {
 }
 
 /**
- * Puts in how a session's collecting run ended, as the main process answered it; `null` when a new one starts or the note
- * about the last one was read.
+ * Puts in how a session's collecting run ended, as the main process answered it; `null` when a new one starts or the
+ * note about the last one was read.
  */
 export function setCollected(client: QueryClient, sessionId: string, collected: Collected | null): void {
   client.setQueryData(getCollectedKey(sessionId), collected);
@@ -82,6 +82,6 @@ export function setCollected(client: QueryClient, sessionId: string, collected: 
 export function keepOtherDay(client: QueryClient, sessionId: string, plainDateString: string): void {
   const collected = client.getQueryData(getCollectedQuery(sessionId).queryKey);
   if (collected?.kind !== "done") return;
-  const otherDays = collected.otherDays.filter((day) => day.date !== plainDateString);
+  const otherDays = collected.otherDays.filter((day) => day.plainDateString !== plainDateString);
   setCollected(client, sessionId, { ...collected, otherDays });
 }

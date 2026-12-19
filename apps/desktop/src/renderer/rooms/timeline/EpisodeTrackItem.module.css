@@ -1,10 +1,10 @@
 /*
- * One episode in the episode track (`EpisodeTrackItem.tsx`), placed by its fraction of the axis: `--start` and `--length`.
+ * One episode in the episode track (`EpisodeTrackItem.tsx`), placed by its fraction of the axis: `--start-axis-fraction` and `--length-axis-fraction`.
  */
 @layer app {
   .episodeTrackItem {
-    --start: 0%;
-    --length: 0%;
+    --start-axis-fraction: 0%;
+    --length-axis-fraction: 0%;
     /* Width of the grip at each end, and the room it keeps to the bar's edges. */
     --grip-width: calc(1.25 * var(--grid));
     --grip-inset: calc(0.5 * var(--grid));
@@ -14,9 +14,9 @@
     display: flex;
     position: absolute;
     inset-block: var(--space-2);
-    inset-inline-start: var(--start);
+    inset-inline-start: var(--start-axis-fraction);
     align-items: center;
-    inline-size: var(--length);
+    inline-size: var(--length-axis-fraction);
     /* However far zoomed out: both grips stay there to take. */
     min-inline-size: calc(2 * var(--grip-width) + 3 * var(--grip-inset));
     overflow: hidden;

@@ -11,7 +11,7 @@ import {
   getZenodoVersionUrl,
 } from "../src/shared/citation.ts";
 
-const v050 = { version: "0.5.0", released: "2026-12-03", doi: ALL_VERSIONS_DOI };
+const v050 = { version: "0.5.0", releasePlainDateString: "2026-12-03", doi: ALL_VERSIONS_DOI };
 
 /** Made-up reply in the structure of the Zenodo API (`/api/records?q=conceptrecid:…&all_versions=true`). */
 const zenodo = {

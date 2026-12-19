@@ -4,7 +4,8 @@
  *
  * - `/`: the start, as long as no project is open; with a project it leads on to where work stopped.
  * - `/overview`: overview of the project.
- * - `/project/<part>`: a part of “Projekt und Datensatz” (dataset details, researchers, backups, change log, original files).
+ * - `/project/<part>`: a part of “Projekt und Datensatz” (dataset details, researchers, backups, change log, original
+ *   files).
  * - `/session/<session>/<room>`: a room of a session.
  *
  * Everything but the start sits in the frame (`Frame.tsx`) with the bar on the left.
@@ -24,7 +25,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import { Backups, ChangeLog, DatasetPart, Originals, Researchers } from "../project/index.ts";
+import { Backups, ChangeLog, DatasetPart, Originals, getChangeLogSearch, Researchers } from "../project/index.ts";
 import { getProjectQuery, getRecentProjectsQuery, getSessionViewQuery, type Platform } from "../platform/index.ts";
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
@@ -35,7 +36,7 @@ import { SessionPage } from "./pages/SessionPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { Pending } from "./Pending.tsx";
 import { FIRST_ROOM, findRoom } from "./rooms.ts";
-import { readSpot } from "./spot.ts";
+import { parseSpotSearch } from "./spot.ts";
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
 interface RouterContext {
@@ -44,7 +45,7 @@ interface RouterContext {
 }
 
 /** A project answers within a few milliseconds; only a wait longer than this shows “Lädt …”. */
-const PENDING_AFTER_MS = 200;
+const PENDING_DELAY_DURATION_MS = 200;
 
 /**
  * For the two routes right below the root: the project is fetched before the route is drawn, not by the first
@@ -54,7 +55,7 @@ const PENDING_AFTER_MS = 200;
 const WITH_PROJECT = {
   loader: ({ context }: { context: RouterContext }) =>
     context.queryClient.ensureQueryData(getProjectQuery(context.platform)),
-  pendingMs: PENDING_AFTER_MS,
+  pendingMs: PENDING_DELAY_DURATION_MS,
   pendingComponent: PendingPage,
 };
 
@@ -107,7 +108,13 @@ const researchersRoute = createRoute({
   component: Researchers,
 });
 const backupsRoute = createRoute({ getParentRoute: () => projectRoute, path: "backups", component: Backups });
-const logRoute = createRoute({ getParentRoute: () => projectRoute, path: "log", component: ChangeLog });
+const logRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: "log",
+  // Which steps the log shows: one session, a search.
+  validateSearch: getChangeLogSearch,
+  component: ChangeLog,
+});
 const originalsRoute = createRoute({ getParentRoute: () => projectRoute, path: "originals", component: Originals });
 
 const sessionRoute = createRoute({
@@ -129,7 +136,7 @@ const roomRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "$room",
   // A spot inside the room, as “Zeigen” and the search name it.
-  validateSearch: readSpot,
+  validateSearch: parseSpotSearch,
   // Every room shows the session's view; fetched here so the room draws at once (no placeholder flashes). An address
   // without a room behind it asks for nothing: it only says that the place does not exist.
   loader: ({ context, params }) =>

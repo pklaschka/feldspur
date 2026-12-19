@@ -15,37 +15,39 @@ import { HelpMenu } from "./HelpMenu.tsx";
 import styles from "./PageHead.module.css";
 
 /**
- * The tools at the right end of every header, in the same order everywhere. Undo and redo name in their tooltip the
- * step they would take back or do again; what they do is attached in `History.tsx`, the search in `Frame.tsx`.
+ * The tools at the right end of every header, in one order on every page: undo, redo, search, help (Zuri's choice
+ * for the session's header, design screen `zeitachse-uebernommen`; the overview's screen `uebersicht` shows the search
+ * first, but the tools stay where the hand expects them, see the shell's README). Undo and redo name in their tooltip
+ * the step they would take back or do again; what they do is attached in `History.tsx`, the search in `Frame.tsx`.
  * Inside a session the search button is just “Suchen”; outside one it says that it searches all sessions.
  */
-export function HeadTools() {
+export function HeaderTools() {
   const { t } = useLingui();
   // Read from the address like the search itself (`Search.tsx`), so both agree on whether a session is open.
   const { sessionId } = useParams({ strict: false });
   const platform = usePlatform();
   const { data: history } = useQuery(getHistoryQuery(platform));
-  const search = useCommandInfo(NAV_COMMANDS.search);
+  const searchCommandInfo = useCommandInfo(NAV_COMMANDS.search);
   return (
-    <div className={styles.tools}>
+    <div className={styles.headerTools}>
+      <CommandIconButton command={EDIT_COMMANDS.undo} icon="undo" detail={history?.undo ?? undefined} />
+      <CommandIconButton command={EDIT_COMMANDS.redo} icon="redo" detail={history?.redo ?? undefined} />
       {/* The key is part of the button, not a tooltip: the search is the one tool people look for by its key. */}
       <Button
         size="sm"
         icon="search"
-        className={styles.search}
-        onClick={search.run}
-        aria-keyshortcuts={search.ariaKeys}
+        className={styles.searchButton}
+        onClick={searchCommandInfo.run}
+        aria-keyshortcuts={searchCommandInfo.ariaKeys}
       >
         {sessionId
-          ? search.label
+          ? searchCommandInfo.label
           : t({
               comment: "Button in the header outside a session: opens the search over all sessions",
               message: "In allen Einsätzen suchen",
             })}
-        {search.keys && <Kbd>{search.keys}</Kbd>}
+        {searchCommandInfo.keys && <Kbd>{searchCommandInfo.keys}</Kbd>}
       </Button>
-      <CommandIconButton command={EDIT_COMMANDS.undo} icon="undo" detail={history?.undo ?? undefined} />
-      <CommandIconButton command={EDIT_COMMANDS.redo} icon="redo" detail={history?.redo ?? undefined} />
       <HelpMenu />
     </div>
   );
@@ -62,7 +64,7 @@ export function PageHead(props: { title: ReactNode; detail?: ReactNode }) {
     <header className={styles.pageHead}>
       <h1 className={styles.title}>{props.title}</h1>
       {props.detail && <p className={styles.detail}>{props.detail}</p>}
-      <HeadTools />
+      <HeaderTools />
     </header>
   );
 }

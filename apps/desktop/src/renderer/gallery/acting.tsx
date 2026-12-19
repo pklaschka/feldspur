@@ -11,19 +11,22 @@ import { OVERVIEW } from "./overview-fixture.ts";
 
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
-  currentProject: async () => PROJECT,
-  recentProjects: async () => [...RECENT],
-  citationInfo: async () => CITATION,
-  historyState: async () => ({ undo: null, redo: null, serial: 0 }),
+  getCurrentProject: async () => PROJECT,
+  getRecentProjects: async () => [...RECENT],
+  getCitationInfo: async () => CITATION,
+  getHistoryState: async () => ({ undo: null, redo: null, serial: 0 }),
   getCollecting: async () => null,
   getAnalysisRun: async () => null,
   getFileCheckRun: async () => null,
   setMenu: async () => {},
   onMenuCommand: () => () => {},
+  takePendingExternalOpenError: async () => null,
+  setNativeTexts: async () => {},
+  rememberUILocale: async () => {},
   getSession: async () => VIEW,
-  envelopes: async () => ENVELOPES,
-  projectOverview: async () => OVERVIEW,
-  researchers: async () => [],
+  getEnvelopes: async () => ENVELOPES,
+  getProjectOverview: async () => OVERVIEW,
+  getResearchers: async () => [],
 };
 
 /** The whole app at one address, with the replies the main process would give in this state. */
@@ -37,8 +40,8 @@ export function showApp(at: string, calls: Partial<Platform> = {}): () => ReactN
 }
 
 /**
- * One step towards a state that only appears after an action: a click, text typed into a field (or a value chosen in a list), leaving one, or the
- * start of a drag that is never dropped.
+ * One step towards a state that only appears after an action: a click, text typed into a field (or a value chosen in a
+ * list), leaving one, or the start of a drag that is never dropped.
  */
 export type Step = { click: string } | { type: string; into: string } | { leave: string } | { dragStart: string };
 
@@ -53,13 +56,13 @@ const getStepSelector = (step: Step) =>
 export function showAfterSteps(steps: readonly Step[], render: () => ReactNode): () => ReactNode {
   function Acted() {
     useEffect(() => {
-      let next = 0;
+      let nextStepIndex = 0;
       const timer = setInterval(() => {
-        const step = steps[next];
+        const step = steps[nextStepIndex];
         if (!step) return clearInterval(timer);
         const target = document.querySelector<HTMLElement>(getStepSelector(step));
         if (!target) return;
-        next++;
+        nextStepIndex++;
         if ("click" in step) return target.click();
         if ("leave" in step) return void target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
         if ("dragStart" in step) {

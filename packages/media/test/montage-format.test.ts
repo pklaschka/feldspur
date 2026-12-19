@@ -22,8 +22,8 @@ function probe(file: string) {
   const { streams } = probeJson(["-show_entries", "stream=codec_type,width,height,duration"]) as {
     streams: { codec_type: string; width?: number; height?: number; duration: string }[];
   };
-  const videoStream = streams.find((s) => s.codec_type === "video")!;
-  const audioStream = streams.find((s) => s.codec_type === "audio")!;
+  const videoStream = streams.find((stream) => stream.codec_type === "video")!;
+  const audioStream = streams.find((stream) => stream.codec_type === "audio")!;
   const { packets } = probeJson(["-select_streams", "v:0", "-show_entries", "packet=pts_time"]) as {
     packets: { pts_time: string }[];
   };
@@ -32,7 +32,7 @@ function probe(file: string) {
     height: videoStream.height,
     video: Number(videoStream.duration),
     audio: Number(audioStream.duration),
-    frames: packets.map((p) => Number(p.pts_time)).sort((x, y) => x - y),
+    frames: packets.map((packet) => Number(packet.pts_time)).sort((a, b) => a - b),
   };
 }
 
@@ -86,9 +86,9 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
     { timeout: 120_000 },
     async ({ width, height, frames }: { width: number; height: number; frames: number }) => {
       // Given: the project exports in this format
-      const format: MontageFormat = { height: height, fps: frames };
+      const format: MontageFormat = { height, fps: frames };
       const shots = planShots(transcript, frames);
-      expect(shots.map((p) => p.videos.length)).toEqual([0, 1, 0]);
+      expect(shots.map((shot) => shot.videos.length)).toEqual([0, 1, 0]);
       const asked: MontageFormat[] = [];
       const renderOverlay: OverlayRenderer = async (_head, frames, format) => {
         asked.push(format);
@@ -107,20 +107,20 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       // Then: the file has the chosen size, and the overlays were drawn in exactly this format
       expect([probed.width, probed.height]).toEqual([width, height]);
       expect(asked.length).toBeGreaterThan(0);
-      expect(asked.every((f) => f.height === height && f.fps === frames)).toBe(true);
+      expect(asked.every((askedFormat) => askedFormat.height === height && askedFormat.fps === frames)).toBe(true);
       // Then: with video as many frames per second as chosen, without video one per started second
-      const expected = shots.map((p) =>
-        p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / frames),
+      const expected = shots.map((shot) =>
+        shot.videos.length ? shot.endFrame - shot.startFrame : Math.ceil((shot.endFrame - shot.startFrame) / frames),
       );
-      expect(probed.frames.length).toBe(expected.reduce((a, b) => a + b, 0));
+      expect(probed.frames.length).toBe(expected.reduce((frameSum, frameCount) => frameSum + frameCount, 0));
       let callCount = 0;
-      for (const [i, p] of shots.entries()) {
-        for (let frameIndex = 0; frameIndex < expected[i]!; frameIndex++)
+      for (const [index, shot] of shots.entries()) {
+        for (let frameIndex = 0; frameIndex < expected[index]!; frameIndex++)
           expect(probed.frames[callCount + frameIndex]!).toBeCloseTo(
-            p.startFrame / frames + frameIndex * (p.videos.length ? 1 / frames : 1),
+            shot.startFrame / frames + frameIndex * (shot.videos.length ? 1 / frames : 1),
             2,
           );
-        callCount += expected[i]!;
+        callCount += expected[index]!;
       }
       // Then: image and audio end together, with the montage, with every ffmpeg version (also where libx264 puts the
       // DTS one frame
@@ -137,14 +137,14 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       // Given: the same session was already exported in 1280 × 720
       const cacheDir = join(dir, "zwischenspeicher-gemeinsam");
       await renderMontage(transcript, join(dir, "standard.mp4"), { workDir: join(dir, "a1"), cacheDir });
-      const before = readdirSync(cacheDir).filter((f) => !f.startsWith("audio-"));
+      const before = readdirSync(cacheDir).filter((fileName) => !fileName.startsWith("audio-"));
       // When: it is then exported in 640 × 360 at 25 frames/s (same frame boundaries, different size)
       const out = join(dir, "klein.mp4");
       await renderMontage(transcript, out, { workDir: join(dir, "a2"), cacheDir, format: { height: 360, fps: 25 } });
       // Then: the video has the new size, and none of the old segments was taken over
       expect([probe(out).width, probe(out).height]).toEqual([640, 360]);
-      const after = readdirSync(cacheDir).filter((f) => !f.startsWith("audio-"));
-      expect(after.some((f) => before.includes(f))).toBe(false);
+      const after = readdirSync(cacheDir).filter((fileName) => !fileName.startsWith("audio-"));
+      expect(after.some((fileName) => before.includes(fileName))).toBe(false);
     },
   );
 

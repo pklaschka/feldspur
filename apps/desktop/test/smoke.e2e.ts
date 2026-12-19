@@ -27,8 +27,8 @@ let failed = false;
 let sessionId = "";
 const page = await app.firstWindow();
 const logs: string[] = [];
-page.on("console", (m) => m.type() === "error" && logs.push(m.text()));
-page.on("pageerror", (e) => logs.push(String(e)));
+page.on("console", (message) => message.type() === "error" && logs.push(message.text()));
+page.on("pageerror", (error) => logs.push(String(error)));
 try {
   await page.setViewportSize({ width: 1280, height: 800 });
 
@@ -182,7 +182,7 @@ try {
     await parts.getByRole("link", { name: "Änderungsprotokoll" }).click();
     const log = page.getByRole("region", { name: "Änderungsprotokoll" });
     // Then: the newest step opens and shows a changed row with its area
-    await log.getByRole("listitem").first().locator("summary").click();
+    await log.getByRole("row").nth(1).locator("summary").click();
     await log.getByText("Projekt geändert").first().waitFor();
     await parts.getByRole("link", { name: "Sicherungen" }).click();
     await page.getByRole("region", { name: "So sichert Feldspur" }).getByText("Test-Sicherungen").waitFor();

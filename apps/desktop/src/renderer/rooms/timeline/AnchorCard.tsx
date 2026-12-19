@@ -1,15 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useRef } from "react";
-import type { AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
 import { useCommand, useCommandInfo } from "../../commands/index.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
-import { getDeviceClockState } from "../../platform/index.ts";
-import { Button, Icon, IconButton, Kbd, showToast } from "../../ui/index.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { formatDurationDigitsWithDays, formatUncertainty } from "../../i18n/index.ts";
+import { findAnchoredDevice, getDeviceClockState } from "../../platform/index.ts";
+import { Button, Icon, IconButton, Kbd } from "../../ui/index.ts";
+import { formatAnchorNote } from "./anchorNote.ts";
 import { findAnchorRefinement } from "./anchorRefinement.ts";
-import { timeline } from "./store.ts";
-import { findAnchoredDevice, findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
+import { timeline, type TaskPanelFlow } from "./store.ts";
+import { findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { useOpenAnchor } from "./useOpenAnchor.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
@@ -19,24 +20,25 @@ import styles from "./AnchorCard.module.css";
 export interface AnchorCardProps {
   /** Id of the card; the marks on the axis open it as its buttons. */
   id: string;
-  view: SessionView;
+  sessionView: SessionView;
   /** Called after the anchor was deleted, whose marks held the focus before the card took it. */
   onDeleted: () => void;
 }
 
 /**
  * The card of a set anchor (“Anker: A-01 = V-02”): a small sheet that floats at the anchor's mark on the time axis
- * and says which two files it ties at which moment, how it was found and what follows for the device's clock; “Anker
+ * and says which two files it ties at which moment, how it was found and how exactly, its note (or what the audio
+ * analysis found, `formatAnchorNote`), and what follows for the device's clock; “Anker
  * löschen” (Entf) removes it, which the message that follows can undo. Shows the anchor the address names
  * (`?anchor=`), so the menu of a device's clock can lead here as well; Esc, its close button and a click elsewhere
  * close it and take the anchor out of the address. An anchor that is gone (deleted, undone elsewhere) closes it too.
  */
-export function AnchorCard({ id, view, onDeleted }: AnchorCardProps) {
-  const card = useRef<HTMLDivElement>(null);
-  const { i18n } = useLingui();
-  const { anchor, closeAnchor } = useOpenAnchor(view, card);
+export function AnchorCard({ id, sessionView, onDeleted }: AnchorCardProps) {
+  const card = useRef<HTMLDialogElement>(null);
+  const showErrorToast = useErrorToast();
+  const { anchor, closeAnchor } = useOpenAnchor(sessionView, card);
   const hasAnchor = anchor !== null;
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   useCommand(
     TIMELINE_COMMANDS.removeAnchor,
     () => {
@@ -46,18 +48,17 @@ export function AnchorCard({ id, view, onDeleted }: AnchorCardProps) {
       sessionChangeMutation.mutate((platform) => platform.removeAnchor(anchor.id), {
         onSuccess: onDeleted,
         // The card stays open, and with it the focus.
-        onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+        onError: showErrorToast,
       });
     },
     hasAnchor,
   );
   const headingId = `${id}-heading`;
   return (
-    <div
+    <dialog
       id={id}
       ref={card}
       popover="auto"
-      role="dialog"
       tabIndex={-1}
       aria-labelledby={headingId}
       className={styles.anchorCard}
@@ -66,21 +67,29 @@ export function AnchorCard({ id, view, onDeleted }: AnchorCardProps) {
         else if (hasAnchor) closeAnchor();
       }}
     >
-      {anchor && <AnchorCardBody anchor={anchor} view={view} headingId={headingId} onClose={closeAnchor} />}
-    </div>
+      {anchor && (
+        <AnchorCardBody anchor={anchor} sessionView={sessionView} headingId={headingId} onClose={closeAnchor} />
+      )}
+    </dialog>
   );
 }
 
 /** What the card says about its anchor, with the button that closes the card and the one that deletes the anchor. */
-function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId: string; onClose: () => void }) {
-  const { t } = useLingui();
-  const { anchor, view, headingId, onClose } = props;
+function AnchorCardBody(props: {
+  anchor: AnchorView;
+  sessionView: SessionView;
+  headingId: string;
+  onClose: () => void;
+}) {
+  const { t, i18n } = useLingui();
+  const { anchor, sessionView, headingId, onClose } = props;
+  const anchorNote = formatAnchorNote(anchor, i18n);
   return (
     <>
       <div className={styles.head}>
         <h2 id={headingId} className={styles.heading}>
           <Icon name="anchor" />
-          <AnchorTitle anchor={anchor} view={view} />
+          <AnchorTitle anchor={anchor} sessionView={sessionView} />
         </h2>
         <IconButton
           icon="close"
@@ -90,15 +99,17 @@ function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId
           onClick={onClose}
         />
       </div>
-      <AnchorMomentSentence anchor={anchor} view={view} />
-      {anchor.note && <p className={styles.note}>{anchor.note}</p>}
-      <AnchoredClockSentence device={findAnchoredDevice(anchor, view)} view={view} />
+      <AnchorMomentSentence anchor={anchor} sessionView={sessionView} />
+      {anchorNote && <p className={styles.note}>{anchorNote}</p>}
+      <AnchoredClockSentence device={findAnchoredDevice(anchor, sessionView)} sessionView={sessionView} />
       <div className={styles.actions}>
-        {findAnchorRefinement(anchor, view, null) && <AnchorFlowButtons anchorId={anchor.id} onClose={onClose} />}
+        {findAnchorRefinement(anchor, sessionView, null) && (
+          <AnchorFlowButtons anchorId={anchor.id} onClose={onClose} />
+        )}
         <DeleteAnchorButton />
       </div>
       <p className={styles.hint}>
-        {hasOtherAnchorForSameDevice(anchor, view) ? (
+        {hasOtherAnchorForSameDevice(anchor, sessionView) ? (
           <Trans comment="Below “Anker löschen” on the card of an anchor whose device has further anchors: what deleting does">
             Die anderen Anker halten die Uhr abgeglichen. Löschen lässt sich rückgängig machen.
           </Trans>
@@ -117,18 +128,18 @@ function AnchorCardBody(props: { anchor: AnchorRow; view: SessionView; headingId
  * its flow in the task panel (`AnchorCheckFlow`, `AnchorRefinementFlow`).
  */
 function AnchorFlowButtons({ anchorId, onClose }: { anchorId: string; onClose: () => void }) {
-  const startFlow = (kind: "anchorCheck" | "anchorRefinement") => {
+  const startFlow = (flow: TaskPanelFlow) => {
     onClose();
-    timeline.send({ type: "startFlow", flow: { kind, anchorId } });
+    timeline.send({ type: "startFlow", flow });
   };
   return (
     <>
-      <Button size="sm" icon="headphones" onClick={() => startFlow("anchorCheck")}>
+      <Button size="sm" icon="headphones" onClick={() => startFlow({ kind: "anchorCheck", anchorId })}>
         <Trans comment="Button on the card of an anchor between two recordings: lets the two sound together in the task panel, as the anchor lays them">
           Anhören
         </Trans>
       </Button>
-      <Button size="sm" onClick={() => startFlow("anchorRefinement")}>
+      <Button size="sm" onClick={() => startFlow({ kind: "anchorRefinement", anchorId })}>
         <Trans comment="Button on the card of an anchor between two recordings: opens its fine alignment in the task panel">
           Fein abgleichen
         </Trans>
@@ -158,8 +169,8 @@ function DeleteAnchorButton() {
 }
 
 /** The card's title: the short labels of the two files the anchor ties (“Anker: A-01 = V-02”). */
-function AnchorTitle({ anchor, view }: { anchor: AnchorRow; view: SessionView }) {
-  const findLabel = (sourceId: string) => view.rows.find((row) => row.id === sourceId)?.label ?? "?";
+function AnchorTitle({ anchor, sessionView }: { anchor: AnchorView; sessionView: SessionView }) {
+  const findLabel = (sourceId: string) => sessionView.sources.find((source) => source.id === sourceId)?.label ?? "?";
   const firstLabel = findLabel(anchor.a.sourceId);
   const secondLabel = findLabel(anchor.b.sourceId);
   return (
@@ -170,27 +181,29 @@ function AnchorTitle({ anchor, view }: { anchor: AnchorRow; view: SessionView })
 }
 
 /**
- * The sentence that says when the anchor's moment is and how the anchor was found, by its kind; without the time
- * while neither file has a position on the axis.
+ * The sentence that says when the anchor's moment is, how the anchor was found and how exactly its two points meet
+ * (“auf 0,1 s genau”); without the time while neither file has a position on the axis.
  */
-function AnchorMomentSentence({ anchor, view }: { anchor: AnchorRow; view: SessionView }) {
-  const anchorPlainDateTimeMs = findAnchorPlainDateTimeMs(anchor, view);
-  if (anchorPlainDateTimeMs === null) return <AnchorKindSentence anchor={anchor} />;
+function AnchorMomentSentence({ anchor, sessionView }: { anchor: AnchorView; sessionView: SessionView }) {
+  const { i18n } = useLingui();
+  const anchorPlainDateTimeMs = findAnchorPlainDateTimeMs(anchor, sessionView);
+  const anchorPrecision = formatUncertainty(anchor.uncertaintyMs, i18n);
+  if (anchorPlainDateTimeMs === null) return <AnchorKindSentence anchor={anchor} anchorPrecision={anchorPrecision} />;
   const plainTimeString = toPlainTimeString(anchorPlainDateTimeMs);
   return (
     <p>
-      {/* lingui-set comment="On the card of an anchor: when its moment is and how the anchor was found; {plainTimeString}: time of day, hh:mm:ss, set bold" */}
+      {/* lingui-set comment="On the card of an anchor: when its moment is, how the anchor was found and how exactly; {plainTimeString}: time of day, hh:mm:ss, set bold; {anchorPrecision}: a short length with its unit, like 0,1 s" */}
       {anchor.kind === "audio-correlation" ? (
         <Trans>
-          Derselbe Moment um <b>{plainTimeString}</b>, über die Tonspur gefunden.
+          Derselbe Moment um <b>{plainTimeString}</b>, über die Tonspur gefunden, auf {anchorPrecision} genau.
         </Trans>
       ) : anchor.kind === "clap" ? (
         <Trans>
-          Derselbe Moment um <b>{plainTimeString}</b>, am Klatschen erkannt.
+          Derselbe Moment um <b>{plainTimeString}</b>, am Klatschen erkannt, auf {anchorPrecision} genau.
         </Trans>
       ) : (
         <Trans>
-          Derselbe Moment um <b>{plainTimeString}</b>, von Hand gezeigt.
+          Derselbe Moment um <b>{plainTimeString}</b>, von Hand gezeigt, auf {anchorPrecision} genau.
         </Trans>
       )}
       {/* lingui-reset */}
@@ -198,17 +211,22 @@ function AnchorMomentSentence({ anchor, view }: { anchor: AnchorRow; view: Sessi
   );
 }
 
-/** How the anchor was found, by its kind, for an anchor whose moment has no time on the axis yet. */
-function AnchorKindSentence({ anchor }: { anchor: AnchorRow }) {
+/**
+ * How the anchor was found, by its kind, and how exactly its two points meet, for an anchor whose moment has no time
+ * on the axis yet.
+ *
+ * @param props.anchorPrecision How exactly the points meet, with its unit (`formatUncertainty`).
+ */
+function AnchorKindSentence({ anchor, anchorPrecision }: { anchor: AnchorView; anchorPrecision: string }) {
   return (
     <p>
-      {/* lingui-set comment="On the card of an anchor whose files have no position on the time axis yet: how the anchor was found" */}
+      {/* lingui-set comment="On the card of an anchor whose files have no position on the time axis yet: how the anchor was found and how exactly; {anchorPrecision}: a short length with its unit, like 0,1 s" */}
       {anchor.kind === "audio-correlation" ? (
-        <Trans>Derselbe Moment in beiden Dateien, über die Tonspur gefunden.</Trans>
+        <Trans>Derselbe Moment in beiden Dateien, über die Tonspur gefunden, auf {anchorPrecision} genau.</Trans>
       ) : anchor.kind === "clap" ? (
-        <Trans>Derselbe Moment in beiden Dateien, am Klatschen erkannt.</Trans>
+        <Trans>Derselbe Moment in beiden Dateien, am Klatschen erkannt, auf {anchorPrecision} genau.</Trans>
       ) : (
-        <Trans>Derselbe Moment in beiden Dateien, von Hand gezeigt.</Trans>
+        <Trans>Derselbe Moment in beiden Dateien, von Hand gezeigt, auf {anchorPrecision} genau.</Trans>
       )}
       {/* lingui-reset */}
     </p>
@@ -219,25 +237,25 @@ function AnchorKindSentence({ anchor }: { anchor: AnchorRow }) {
  * What follows from the anchor for the clock of the device it sets, with whole days in front as in the table of
  * clocks; nothing when that device is not known or its clock is not synced.
  */
-function AnchoredClockSentence({ device, view }: { device: DeviceRow | null; view: SessionView }) {
+function AnchoredClockSentence({ device, sessionView }: { device: DeviceView | null; sessionView: SessionView }) {
   const { i18n } = useLingui();
   if (!device) return null;
-  const { kind, aheadOfReferenceMs } = getDeviceClockState(device, view);
+  const { kind, aheadOfReferenceMs } = getDeviceClockState(device, sessionView);
   if (kind !== "synced" || aheadOfReferenceMs === null) return null;
   const deviceLabel = device.label;
-  const offset = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
+  const clockOffsetDigits = formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale);
   return (
     <p className={styles.consequence}>
-      {/* lingui-set comment="On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {offset}: how far its clock is off, m:ss, with whole days in front" */}
+      {/* lingui-set comment="On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {clockOffsetDigits}: how far its clock is off, m:ss, with whole days in front" */}
       {aheadOfReferenceMs === 0 ? (
         <Trans>Daraus folgt: {deviceLabel} geht richtig.</Trans>
       ) : aheadOfReferenceMs < 0 ? (
         <Trans>
-          Daraus folgt: {deviceLabel} geht {offset} nach.
+          Daraus folgt: {deviceLabel} geht {clockOffsetDigits} nach.
         </Trans>
       ) : (
         <Trans>
-          Daraus folgt: {deviceLabel} geht {offset} vor.
+          Daraus folgt: {deviceLabel} geht {clockOffsetDigits} vor.
         </Trans>
       )}
       {/* lingui-reset */}

@@ -101,7 +101,7 @@ sie stattdessen als Kontext (@sec-kontext). Sie steht dann in der Kontext-Zeile 
 ### Lautstärke angleichen
 
 Verschiedene Geräte nehmen oft sehr unterschiedlich laut auf. In der Detailleiste einer Audio- oder Videoquelle
-stellst du unter **Lautstärke** ein, ob sie automatisch auf einen gleichen Sprachpegel gebracht wird (**automatisch**), um einen festen
+stellst du unter **Lautstärke** ein, ob sie automatisch auf einen gleichen Pegel gebracht wird (**automatisch**), um einen festen
 Wert in dB verstärkt wird (**von Hand**) oder unverändert bleibt (**aus**). **Leise Stellen anheben** schaltet zusätzlich einen Kompressor
 ein. Das gilt beim Abhören, beim Mitschreiben und im Montagevideo; die Originaldatei bleibt unverändert, und das
 Begleitprotokoll vermerkt die Verstärkung.

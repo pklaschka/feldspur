@@ -53,6 +53,12 @@ export default defineConfig({
         rules: { "feldspur/english-code": "error" },
       },
       {
+        // Names say what something is, single letters only where a convention makes them clear (AGENTS.md, “Namen
+        // sagen, was etwas ist”).
+        files: ["packages/**", "apps/**", "scripts/**", "handbuch/*.ts"],
+        rules: { "feldspur/no-single-letter-names": "error", "feldspur/uppercase-ui": "error" },
+      },
+      {
         // Errors with code and module instead of `new Error("sentence")`, IPC only via `handle`:
         // packages/core/src/errors.ts.
         files: ["packages/*/src/**", "apps/*/src/**"],
@@ -125,7 +131,11 @@ export default defineConfig({
           "jsx-a11y/iframe-has-title": "error",
           "jsx-a11y/img-redundant-alt": "error",
           "jsx-a11y/interactive-supports-focus": "error",
-          "jsx-a11y/label-has-associated-control": "error",
+          // The rule sees only the component, not the `<input>` inside; these are the fields from `ui`.
+          "jsx-a11y/label-has-associated-control": [
+            "error",
+            { controlComponents: ["TextInput", "TextArea", "Select", "PlainTimeInput", "TagInput"] },
+          ],
           "jsx-a11y/lang": "error",
           "jsx-a11y/mouse-events-have-key-events": "error",
           "jsx-a11y/no-access-key": "error",

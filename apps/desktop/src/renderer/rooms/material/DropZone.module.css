@@ -1,10 +1,10 @@
-/* The area that takes dropped files (`DropZone.tsx`): the whole room; `.hint` appears while files hover over it. */
+/* The area that takes dropped files (`DropZone.tsx`): the whole room; `.dropHint` appears while files hover over it. */
 @layer app {
   .dropZone {
     /* How far the frame stands in from the room's edges. */
-    --inset: var(--space-2);
+    --frame-inset: var(--space-2);
     /* The dashed frame is thicker than a line, so it reads at a glance. */
-    --frame: 2px;
+    --frame-width: 2px;
 
     position: relative;
     display: flex;
@@ -15,9 +15,9 @@
     &[data-over]::after {
       content: "";
       position: absolute;
-      inset: var(--inset);
+      inset: var(--frame-inset);
       z-index: 2;
-      border: var(--frame) dashed var(--accent);
+      border: var(--frame-width) dashed var(--accent);
       border-radius: var(--radius-surface);
       background-color: color-mix(in oklab, var(--accent-soft) 60%, transparent);
       pointer-events: none;
@@ -25,7 +25,7 @@
   }
 
   /* One line at the foot of the frame; it stays in view while the room is scrolled. */
-  .hint {
+  .dropHint {
     position: sticky;
     inset-block-end: var(--space-6);
     z-index: 3;

@@ -16,9 +16,9 @@ import { setSessionView, usePlatform, type Platform } from "../../platform/index
  */
 export function useSessionChangeMutation(sessionId: string) {
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (call: (platform: Platform) => Promise<SessionView>) => call(platform),
-    onSuccess: (view) => setSessionView(client, sessionId, view),
+    onSuccess: (sessionView) => setSessionView(queryClient, sessionId, sessionView),
   });
 }

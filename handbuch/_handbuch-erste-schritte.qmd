@@ -112,11 +112,11 @@ Die Sicherungen liegen in einem Ordner neben der Projektdatei, z. B. `Feldforsch
 vollständige Projektdatei mit Datum, Uhrzeit und Anlass im Namen. Von den automatischen bleiben die letzten zehn
 liegen, von denen vor einer Aktualisierung die letzten fünf. Eigene Sicherungen löscht Feldspur nie.
 
-Im Projektmenü oben links öffnet **Sicherungen…** die Liste, die neueste oben. **Sicherung erstellen…** legt eine
-eigene an, etwa vor einem größeren Umbau. **Als Kopie öffnen…** macht aus einer Sicherung ein eigenständiges Projekt
-unter neuem Dateinamen; die ursprüngliche Projektdatei und die Sicherung bleiben, wie sie sind. **Andere Datei als
-Kopie öffnen…** tut dasselbe mit einer Sicherung, die woanders liegt, und **Ordner zeigen** öffnet den
-Sicherungsordner.
+Unter **Projekt und Datensatz** zeigt **Sicherungen** die Liste, die neueste oben; ältere klappst du darunter auf.
+**Jetzt sichern** legt sofort eine eigene im Sicherungsordner an, etwa vor einem größeren Umbau, und **Ordner zeigen**
+öffnet diesen Ordner. **Als Kopie öffnen** macht aus einer Sicherung ein eigenständiges Projekt unter neuem Dateinamen;
+die ursprüngliche Projektdatei und die Sicherung bleiben, wie sie sind. **Sicherung als Kopie öffnen…** im Projektmenü
+oben links tut dasselbe mit einer Sicherung, die woanders liegt.
 
 Lässt sich eine Projektdatei nicht öffnen, weil sie unvollständig oder beschädigt ist, sagt eine Meldung, was nicht
 stimmt, und auf dem Startbildschirm steht **Sicherung als Kopie öffnen…** bereit.
@@ -126,7 +126,7 @@ stimmt, und auf dem Startbildschirm steht **Sicherung als Kopie öffnen…** ber
 Der Sicherungsordner liegt auf demselben Laufwerk wie das Projekt. Gegen einen Laptopverlust oder ein defektes
 Laufwerk hilft er nicht. Sichere den Projektordner deshalb zusätzlich wie deine Aufnahmen, etwa mit der Datensicherung
 deiner Hochschule oder auf einer zweiten Festplatte. Kopiere eine Projektdatei nur, wenn Feldspur sie nicht offen hat,
-oder nimm dafür **Sicherung erstellen…**. Fürs Archiv gehören Projektdatei und Originaldateien zusammen; die
+oder nimm dafür **Jetzt sichern**. Fürs Archiv gehören Projektdatei und Originaldateien zusammen; die
 automatischen Sicherungen brauchst du dort nicht.
 :::
 

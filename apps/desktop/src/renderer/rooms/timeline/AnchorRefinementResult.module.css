@@ -10,6 +10,15 @@
     inline-size: calc(64 * var(--grid));
     border-inline-start: var(--hairline) solid var(--line);
     padding-inline-start: var(--space-4);
+
+    /* Below the waveforms, where the task panel is too narrow for a column of its own. */
+    @container (inline-size < 46rem) {
+      inline-size: auto;
+      border-block-start: var(--hairline) solid var(--line);
+      border-inline-start: 0;
+      padding-block-start: var(--space-3);
+      padding-inline-start: 0;
+    }
   }
 
   /* Always there, so screen readers announce what a move comes to. */

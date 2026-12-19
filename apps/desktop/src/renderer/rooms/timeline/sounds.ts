@@ -3,13 +3,19 @@
  * playhead leads: it moves with the clock, and every recording under it is put at the matching point of its file.
  * So several devices play together as the axis lays them, which is how one hears whether the clocks fit.
  */
+import type { AppliedVolume } from "@feldspur/core/volume";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api.ts";
+import { getAppliedVolumeOfSource } from "../../platform/index.ts";
+import { isRecording } from "./anchorPoints.ts";
 
 /** A recording that can sound: an audio or video file with a position on the axis. */
 export interface PlayableRecording {
   sourceId: string;
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
+  /** What is done to its sound while it plays, as in the montage video; `null`: it sounds as in the file. */
+  appliedVolume: AppliedVolume | null;
 }
 
 /**
@@ -30,13 +36,19 @@ export interface Sound {
 const MAX_DRIFT_SECONDS = 0.25;
 
 /** The session's recordings that can sound: audio and video with a start and an end on the axis. */
-export function getPlayableRecordings(view: Pick<SessionView, "rows">): PlayableRecording[] {
-  return view.rows.flatMap((row) => {
-    const isRecording = row.kind === "audio" || row.kind === "video";
-    if (!isRecording || row.startPlainDateTimeMs === null || row.endPlainDateTimeMs === null) return [];
-    const { startPlainDateTimeMs, endPlainDateTimeMs } = row;
+export function getPlayableRecordings(sessionView: Pick<SessionView, "sources">): PlayableRecording[] {
+  return sessionView.sources.flatMap((source) => {
+    if (!isRecording(source) || source.startPlainDateTimeMs === null || source.endPlainDateTimeMs === null) return [];
+    const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
     return endPlainDateTimeMs > startPlainDateTimeMs
-      ? [{ sourceId: row.id, startPlainDateTimeMs, endPlainDateTimeMs }]
+      ? [
+          {
+            sourceId: source.id,
+            startPlainDateTimeMs,
+            endPlainDateTimeMs,
+            appliedVolume: getAppliedVolumeOfSource(source),
+          },
+        ]
       : [];
   });
 }
@@ -60,26 +72,29 @@ export function findRecordingsAt(
  * file stays silent until the playhead leaves the recording, instead of being started anew at every frame.
  *
  * @param sounds The sounds playing so far, by the id of their source.
- * @param createSound Makes the player for a source; called once per recording that comes under the playhead.
+ * @param createSound Makes the player for a recording; called once per recording that comes under the playhead.
+ * @param onRelease Told every sound that was stopped and forgotten, for whoever holds more of it than its file.
  */
-export function syncSounds(
-  sounds: Map<string, Sound>,
+export function syncSounds<PlayerSound extends Sound>(
+  sounds: Map<string, PlayerSound>,
   recordings: readonly PlayableRecording[],
   positionPlainDateTimeMs: number,
-  createSound: (sourceId: string) => Sound,
+  createSound: (recording: PlayableRecording) => PlayerSound,
+  onRelease?: (sound: PlayerSound) => void,
 ): void {
   const recordingsAtPosition = findRecordingsAt(recordings, positionPlainDateTimeMs);
   const sourceIdsAtPosition = new Set(recordingsAtPosition.map((recording) => recording.sourceId));
   for (const [sourceId, sound] of sounds) {
     if (sourceIdsAtPosition.has(sourceId)) continue;
     releaseSound(sound);
+    onRelease?.(sound);
     sounds.delete(sourceId);
   }
   for (const recording of recordingsAtPosition) {
-    const mediaSeconds = (positionPlainDateTimeMs - recording.startPlainDateTimeMs) / 1000;
+    const mediaSeconds = (positionPlainDateTimeMs - recording.startPlainDateTimeMs) / SECOND_DURATION_MS;
     const sound = sounds.get(recording.sourceId);
     if (!sound) {
-      const newSound = createSound(recording.sourceId);
+      const newSound = createSound(recording);
       sounds.set(recording.sourceId, newSound);
       newSound.currentTime = mediaSeconds;
       // A file that cannot play stays silent; the others go on.
@@ -90,9 +105,19 @@ export function syncSounds(
   }
 }
 
-/** Stops all sounds and forgets them. */
-export function stopSounds(sounds: Map<string, Sound>): void {
-  for (const sound of sounds.values()) releaseSound(sound);
+/**
+ * Stops all sounds and forgets them.
+ *
+ * @param onRelease Told every sound that was stopped, as in `syncSounds`.
+ */
+export function stopSounds<PlayerSound extends Sound>(
+  sounds: Map<string, PlayerSound>,
+  onRelease?: (sound: PlayerSound) => void,
+): void {
+  for (const sound of sounds.values()) {
+    releaseSound(sound);
+    onRelease?.(sound);
+  }
   sounds.clear();
 }
 

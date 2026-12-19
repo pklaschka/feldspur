@@ -7,12 +7,12 @@
  * the running audio sources. Photos and diary are in the session transcript, not in the video.
  *
  * Context: “Ausgeben” (export) step. Used by `packages/media/src/montage-video.ts` (ffmpeg),
- * `packages/media/src/fcpxml.ts` (Resolve edit list) and, via `@feldspur/media/layout`, by the UI:
- * `apps/desktop/src/renderer/overlay.ts` (overlays) and `apps/desktop/src/renderer/watch/player.ts` (preview in the
- * “Vorschau” step).
- * Whoever changes dimensions here changes all four at once.
+ * `packages/media/src/fcpxml.ts` (Resolve edit list) and, via `@feldspur/media/layout`, by the UI for the overlays and
+ * the preview (rooms “Ausgabe” and “Vorschau”).
+ * Whoever changes dimensions here changes all of them at once.
  *
- * Resolution and frame rate are selectable (issue #250, `MontageFormat`): all dimensions derive from `getMontageLayout`.
+ * Resolution and frame rate are selectable (issue #250, `MontageFormat`): all dimensions derive from
+ * `getMontageLayout`.
  */
 /** Selectable frame heights of the montage video (issue #250); the width follows at 16:9. */
 export const RESOLUTIONS = [360, 540, 720, 1080] as const;
@@ -23,7 +23,10 @@ export const FRAME_RATES = [10, 15, 25, 30] as const;
 export interface MontageFormat {
   /** Frame height in pixels, one of `RESOLUTIONS`. */
   height: number;
-  /** Frames per second, one of `FRAME_RATES`; the boundaries of the shots (`MontageShot.startFrame`/`endFrame`) depend on it too. */
+  /**
+   * Frames per second, one of `FRAME_RATES`; the boundaries of the shots (`MontageShot.startFrame`/`endFrame`) depend
+   * on it too.
+   */
   fps: number;
 }
 
@@ -33,8 +36,8 @@ export const DEFAULT_FORMAT: MontageFormat = { height: 720, fps: 25 };
 /** A stored or passed value as a valid format; anything unknown falls back to the default per part. */
 export function toValidMontageFormat(value: unknown): MontageFormat {
   const given = (value ?? {}) as Partial<Record<keyof MontageFormat, unknown>>;
-  const pick = (list: readonly number[], x: unknown, fallback: number) =>
-    typeof x === "number" && list.includes(x) ? x : fallback;
+  const pick = (list: readonly number[], requested: unknown, fallback: number) =>
+    typeof requested === "number" && list.includes(requested) ? requested : fallback;
   return {
     height: pick(RESOLUTIONS, given.height, DEFAULT_FORMAT.height),
     fps: pick(FRAME_RATES, given.fps, DEFAULT_FORMAT.fps),
@@ -83,7 +86,7 @@ export interface MontageLayout {
 const MIN_U = 0.8;
 const roundToEven = (size: number) => Math.round(size / 2) * 2;
 
-/** Layout of the montage frame in format `f`; in the default format exactly as before issue #250. */
+/** Layout of the montage frame in format `format`; in the default format exactly as before issue #250. */
 export function getMontageLayout(format: MontageFormat = DEFAULT_FORMAT): MontageLayout {
   const height = format.height;
   const width = getWidthFor(height);
@@ -123,9 +126,9 @@ export function getVideoTiles(tileCount: number, layout: MontageLayout = getMont
     ];
   }
   const tileHeight = Math.floor(main.height / 2 / 2) * 2;
-  return Array.from({ length: Math.min(tileCount, MAX_TILES) }, (_, i) => ({
-    x: main.x + (i % 2) * tileWidth,
-    y: main.y + Math.floor(i / 2) * tileHeight,
+  return Array.from({ length: Math.min(tileCount, MAX_TILES) }, (_, tileIndex) => ({
+    x: main.x + (tileIndex % 2) * tileWidth,
+    y: main.y + Math.floor(tileIndex / 2) * tileHeight,
     width: tileWidth,
     height: tileHeight,
   }));

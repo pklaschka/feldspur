@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import { playback, usePlayback } from "../../platform/index.ts";
 import {
   connectToEars,
+  setEarVolumes,
   findPointsInStep,
   getPointsInStep,
   setPlayerTime,
@@ -27,6 +29,8 @@ export interface StereoPairPlayerOptions {
  * left recording starts; while it sounds, the playhead follows it, so the red line shows where one listens.
  * Folding the task panel stops it, so nothing sounds out of sight; so does the end of either file.
  *
+ * Each recording sounds with the volume that applies to it (`StereoPairSide.appliedVolume`), as in the montage video.
+ *
  * The media elements are drawn by the caller (the video shows its picture) and take `leftPlayerProps` and
  * `rightPlayerProps`; they must allow `crossOrigin`, or the sound cannot be routed to one ear.
  *
@@ -36,8 +40,9 @@ export interface StereoPairPlayerOptions {
  *   whose file cannot be played (missing original, say), `null` while both can; `restart`: lets the two sound again
  *   from their starting points.
  */
-// long-function: one pair of players and its life; split into hooks, each part would need the players, the pending
-// start and the effect events handed over, and effect events must not be handed on.
+// long-function: starting, stopping, resuming and following the pair all use the same effect events (React forbids
+// handing those to another hook) and the same pending start; the parts without them are `useEarVolumes` and
+// `usePauseInFoldedTaskPanel`.
 export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerOptions = {}) {
   // Read one by one: the React Compiler skips a function that destructures with defaults.
   const autoStart = options.autoStart ?? true;
@@ -46,20 +51,19 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
   const [rightPlayer, setRightPlayer] = useState<HTMLMediaElement | null>(null);
   const [unplayableRecording, setUnplayableRecording] = useState<StereoPairSide | null>(null);
   // Calls off a start that still waits for the files to load.
-  const pendingStart = useRef<AbortController | null>(null);
+  const pendingStartRef = useRef<AbortController | null>(null);
   const isPlaying = usePlayback((state) => state.playing);
-  const isTaskPanelCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
   const startPoints = { leftMediaMs: pair.left.startMediaMs, rightMediaMs: pair.right.startMediaMs };
 
   const startAt = (points: Parameters<typeof startPlayers>[2]) => {
     if (!leftPlayer || !rightPlayer) return;
-    pendingStart.current?.abort();
-    const controller = new AbortController();
-    pendingStart.current = controller;
-    void startPlayers(leftPlayer, rightPlayer, points, controller.signal);
+    pendingStartRef.current?.abort();
+    const startAbortController = new AbortController();
+    pendingStartRef.current = startAbortController;
+    void startPlayers(leftPlayer, rightPlayer, points, startAbortController.signal);
   };
   const stop = () => {
-    pendingStart.current?.abort();
+    pendingStartRef.current?.abort();
     leftPlayer?.pause();
     rightPlayer?.pause();
   };
@@ -78,7 +82,7 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     () =>
       listenDurationMs !== null &&
       leftPlayer !== null &&
-      leftPlayer.currentTime * 1000 >= pair.left.startMediaMs + listenDurationMs,
+      leftPlayer.currentTime * SECOND_DURATION_MS >= pair.left.startMediaMs + listenDurationMs,
   );
 
   // Goes on where the pair stopped; from the start when it has not sounded yet or the left recording is over. A
@@ -120,6 +124,9 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     };
   }, [leftPlayer, rightPlayer]);
 
+  // After the routing above: the players are connected to the ears by then.
+  useEarVolumes(leftPlayer, rightPlayer, pair);
+
   // The pair does what the shared playback says.
   useEffect(() => {
     if (!leftPlayer || !rightPlayer) return;
@@ -127,24 +134,22 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     else stopAsAsked();
   }, [isPlaying, leftPlayer, rightPlayer]);
 
-  // Nothing sounds in a folded task panel.
-  useEffect(() => {
-    if (isTaskPanelCollapsed) playback.pause();
-  }, [isTaskPanelCollapsed]);
+  usePauseInFoldedTaskPanel();
 
   // While the two sound, the red line follows the left recording, and the two are kept in step.
   const { startPlainDateTimeMs } = pair.left;
   useEffect(() => {
     if (!isPlaying || !leftPlayer) return;
-    let frame = 0;
+    let animationFrameId = 0;
     const follow = () => {
-      if (startPlainDateTimeMs !== null) playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * 1000);
+      if (startPlainDateTimeMs !== null)
+        playback.tick(startPlainDateTimeMs + leftPlayer.currentTime * SECOND_DURATION_MS);
       restartInStep();
       if (hasListenedEnough()) playback.pause();
-      frame = requestAnimationFrame(follow);
+      animationFrameId = requestAnimationFrame(follow);
     };
-    frame = requestAnimationFrame(follow);
-    return () => cancelAnimationFrame(frame);
+    animationFrameId = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(animationFrameId);
   }, [isPlaying, leftPlayer, startPlainDateTimeMs]);
 
   const noteUnplayable = (recording: StereoPairSide) => {
@@ -158,4 +163,35 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     unplayableRecording,
     restart,
   };
+}
+
+/**
+ * Each recording with the volume that applies to it, also when its setting changes while the pair is shown. Call it
+ * after the players are routed to the ears.
+ */
+function useEarVolumes(
+  leftPlayer: HTMLMediaElement | null,
+  rightPlayer: HTMLMediaElement | null,
+  pair: StereoPair,
+): void {
+  // By value: every new view of the session brings new objects with the same numbers.
+  const leftGainDb = pair.left.appliedVolume?.gainDb ?? null;
+  const isLeftCompressed = pair.left.appliedVolume?.isCompressed ?? false;
+  const rightGainDb = pair.right.appliedVolume?.gainDb ?? null;
+  const isRightCompressed = pair.right.appliedVolume?.isCompressed ?? false;
+  useEffect(() => {
+    if (!leftPlayer || !rightPlayer) return;
+    setEarVolumes(leftPlayer, rightPlayer, {
+      left: leftGainDb === null ? null : { gainDb: leftGainDb, isCompressed: isLeftCompressed },
+      right: rightGainDb === null ? null : { gainDb: rightGainDb, isCompressed: isRightCompressed },
+    });
+  }, [leftPlayer, rightPlayer, leftGainDb, isLeftCompressed, rightGainDb, isRightCompressed]);
+}
+
+/** Nothing sounds in a folded task panel: folding it pauses the shared playback. */
+function usePauseInFoldedTaskPanel(): void {
+  const isTaskPanelCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
+  useEffect(() => {
+    if (isTaskPanelCollapsed) playback.pause();
+  }, [isTaskPanelCollapsed]);
 }

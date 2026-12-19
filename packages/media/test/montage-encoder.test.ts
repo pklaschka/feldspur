@@ -8,12 +8,12 @@ import { pickEncoder } from "../src/montage-video.ts";
 
 /** Output of `ffmpeg -encoders` with these video encoders. */
 const createEncoderList = (...names: string[]) =>
-  ["Encoders:", " ------", ...names.map((n) => ` V....D ${n}              ${n} (codec h264)`)].join("\n");
+  ["Encoders:", " ------", ...names.map((name) => ` V....D ${name}              ${name} (codec h264)`)].join("\n");
 /** A computer on which the encoders accept everything except argument lists with one of these words. */
 const createEncoderCheckRejecting =
   (...words: string[]) =>
   (encoderArgs: string[]) =>
-    Promise.resolve(!words.some((w) => encoderArgs.includes(w)));
+    Promise.resolve(!words.some((word) => encoderArgs.includes(word)));
 
 describe("Choosing the encoder for the montage video (issue #252)", () => {
   it("renders with VideoToolbox for quality instead of a fixed bit rate", async () => {

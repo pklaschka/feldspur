@@ -3,8 +3,8 @@ import type { EvidenceKind } from "@feldspur/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { EvidenceRow } from "../../../shared/api.ts";
-import { formatDurationShort, formatDurationDigitsWithDays } from "../../i18n/index.ts";
+import type { EvidenceView } from "../../../shared/api.ts";
+import { formatDurationDigitsWithDays, formatUncertainty } from "../../i18n/index.ts";
 import { Badge, Switch } from "../../ui/index.ts";
 import { getEvidenceTimes } from "./fileInspector.ts";
 import styles from "./EvidenceListItem.module.css";
@@ -27,7 +27,7 @@ const isNamedEvidenceKind = (kind: string): kind is keyof typeof EVIDENCE_KIND_T
 
 /** Properties of `EvidenceListItem`. */
 export interface EvidenceListItemProps {
-  evidence: EvidenceRow;
+  evidence: EvidenceView;
   /** Switches the evidence on or off for the file's place. */
   onEnabledChange: (evidenceId: string, isEnabled: boolean) => void;
 }
@@ -43,7 +43,7 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
   const kindName = isNamedEvidenceKind(evidence.kind)
     ? i18n._(EVIDENCE_KIND_TEXT[evidence.kind])
     : t({ comment: "Name of a piece of time evidence of a kind Feldspur has no name for", message: "Zeitbeleg" });
-  const tolerance = formatDurationShort(evidence.uncertaintyMs, i18n.locale);
+  const uncertainty = formatUncertainty(evidence.uncertaintyMs, i18n);
   return (
     <li className={styles.evidenceListItem}>
       <div className={styles.text}>
@@ -61,8 +61,8 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
       <p className={styles.standing}>
         {evidence.chosen ? (
           <Badge tone="accent">
-            <Trans comment="Badge at the end of a line of time evidence: the file's place rests on this one; {tolerance}: how exact, like “1 Sek.”">
-              gilt ± {tolerance}
+            <Trans comment="Badge at the end of a line of time evidence: the file's place rests on this one; {uncertainty}: how exact, like “1 s”">
+              gilt ± {uncertainty}
             </Trans>
           </Badge>
         ) : evidence.enabled ? (
@@ -76,12 +76,12 @@ export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItem
 }
 
 /** What the evidence states: the time it names and, for a device clock that is corrected, by how much. */
-function EvidenceSentence({ evidence }: { evidence: EvidenceRow }) {
+function EvidenceSentence({ evidence }: { evidence: EvidenceView }) {
   const { i18n } = useLingui();
   const evidenceTimes = getEvidenceTimes(evidence);
   if (!evidenceTimes) return null;
   const observedPlainTimeString = toPlainTimeString(evidenceTimes.observedPlainDateTimeMs);
-  const offset = formatDurationDigitsWithDays(Math.abs(evidenceTimes.deviceClockOffsetMs), i18n.locale);
+  const clockOffsetDigits = formatDurationDigitsWithDays(Math.abs(evidenceTimes.deviceClockOffsetMs), i18n.locale);
   return (
     <p className={styles.evidenceSentence}>
       {evidenceTimes.deviceClockOffsetMs === 0 ? (
@@ -89,12 +89,12 @@ function EvidenceSentence({ evidence }: { evidence: EvidenceRow }) {
           nennt {observedPlainTimeString}
         </Trans>
       ) : evidenceTimes.deviceClockOffsetMs > 0 ? (
-        <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs ahead; {offset}: like 2:47">
-          Gerät sagt {observedPlainTimeString}, es geht {offset} vor
+        <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs ahead; {clockOffsetDigits}: like 2:47">
+          Gerät sagt {observedPlainTimeString}, es geht {clockOffsetDigits} vor
         </Trans>
       ) : (
-        <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs behind; {offset}: like 2:47">
-          Gerät sagt {observedPlainTimeString}, es geht {offset} nach
+        <Trans comment="Below a piece of time evidence read off a device clock: the time the device shows, and how far its clock runs behind; {clockOffsetDigits}: like 2:47">
+          Gerät sagt {observedPlainTimeString}, es geht {clockOffsetDigits} nach
         </Trans>
       )}
     </p>

@@ -12,6 +12,12 @@ Modul unter der Kennung nach, in der Sprache der Oberfläche.
 - `ErrorNote`: die Meldung an der Stelle, an der der Fehler auftrat. Nimmt, was ein `catch`, eine Abfrage
   (`mutation.error`) oder der Router liefert.
 - `getShownError(error, i18n)`: Titel und Hinweis als Text, für eine eigene Stelle (am Feld, in einer Zeile).
+- `useErrorToast()`: die Funktion, die einen Fehler als kurze Meldung (`showToast` aus `ui`) zeigt, für `onError`
+  einer Mutation und `catch` in einem Handler, wo kein `ErrorNote` Platz hat. Titel und Hinweis stehen darin in
+  einer Zeile. `useErrorToast({ persistent: true })` für eine Meldung, die bleibt, bis man sie schließt. Im Rahmen
+  eines offenen Projekts zeigt sie keine Meldung für eine Änderung, die die Projektdatei nicht annahm
+  (`core/db/save.changeNotSaved`): die sagt das Band „Nicht gespeichert“ des Rahmens, mit „Erneut versuchen“.
+- `UnsavedChangesBandContext`: wahr innerhalb des Rahmens, dessen Band solche Änderungen meldet; `shell` setzt ihn.
 
 ## Der Weg eines Fehlers
 

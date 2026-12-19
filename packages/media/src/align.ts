@@ -4,8 +4,8 @@
  * both recordings match best. Resolution 2 ms, so much finer than the envelope
  * of the audio analysis (10 ms).
  *
- * Context: “Abgleichen” (sync) step, when setting an anchor (`SyncAnchor`) by hand. The UI
- * (`apps/desktop/src/renderer/FineAlign.tsx`) calls the main process via IPC `alignRefine`
+ * Context: room “Zeitachse” (time axis), when setting an anchor (`SyncAnchor`) by hand. The UI
+ * (`apps/desktop/src/renderer/rooms/timeline/AnchorRefinementFlow.tsx`) calls the main process via IPC `alignRefine`
  * (`apps/desktop/src/main/ipc/sync.ts`), which calls `refineAlignment`. Reading happens directly from the original
  * files (`readPeaks`, `packages/media/src/waveform.ts`), not from the stored envelope.
  */
@@ -27,7 +27,7 @@ export interface LagEstimate {
 /** Level in dB, silence clipped at −80 dB. */
 function toDb(rms: Float32Array): Float32Array {
   const out = new Float32Array(rms.length);
-  for (let i = 0; i < rms.length; i++) out[i] = rms[i]! > 1e-4 ? 20 * Math.log10(rms[i]!) : -80;
+  for (let index = 0; index < rms.length; index++) out[index] = rms[index]! > 1e-4 ? 20 * Math.log10(rms[index]!) : -80;
   return out;
 }
 
@@ -38,9 +38,9 @@ function toDb(rms: Float32Array): Float32Array {
  */
 function toFeature(db: Float32Array, step = 5): Float32Array {
   const out = new Float32Array(db.length);
-  for (let i = 0; i < db.length; i++) {
-    const rise = i >= step ? Math.max(0, db[i]! - db[i - step]!) : 0;
-    out[i] = rise + 0.1 * (db[i]! + 80);
+  for (let index = 0; index < db.length; index++) {
+    const rise = index >= step ? Math.max(0, db[index]! - db[index - step]!) : 0;
+    out[index] = rise + 0.1 * (db[index]! + 80);
   }
   return out;
 }
@@ -59,9 +59,9 @@ export function findBestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number
   meanA /= size;
   let normA = 0;
   const centeredA = new Float32Array(size);
-  for (let i = 0; i < size; i++) {
-    centeredA[i] = featuresA[i]! - meanA;
-    normA += centeredA[i]! * centeredA[i]!;
+  for (let index = 0; index < size; index++) {
+    centeredA[index] = featuresA[index]! - meanA;
+    normA += centeredA[index]! * centeredA[index]!;
   }
   normA = Math.sqrt(normA);
   if (normA === 0) return null;
@@ -69,9 +69,9 @@ export function findBestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number
   // Running sums for mean and length of each b section.
   const prefixSum = new Float64Array(featuresB.length + 1);
   const prefixSumOfSquares = new Float64Array(featuresB.length + 1);
-  for (let i = 0; i < featuresB.length; i++) {
-    prefixSum[i + 1] = prefixSum[i]! + featuresB[i]!;
-    prefixSumOfSquares[i + 1] = prefixSumOfSquares[i]! + featuresB[i]! * featuresB[i]!;
+  for (let index = 0; index < featuresB.length; index++) {
+    prefixSum[index + 1] = prefixSum[index]! + featuresB[index]!;
+    prefixSumOfSquares[index + 1] = prefixSumOfSquares[index]! + featuresB[index]! * featuresB[index]!;
   }
   const scores = new Float64Array(2 * maxLag + 1);
   for (let lag = -maxLag; lag <= maxLag; lag++) {
@@ -81,7 +81,7 @@ export function findBestLag(dbA: Float32Array, dbB: Float32Array, maxLag: number
     const varB = sumOfSquares - (sum * sum) / size;
     if (varB <= 0) continue;
     let dot = 0;
-    for (let i = 0; i < size; i++) dot += centeredA[i]! * featuresB[scoreIndex + i]!;
+    for (let index = 0; index < size; index++) dot += centeredA[index]! * featuresB[scoreIndex + index]!;
     // za has zero mean, so the mean of b drops out of the dot product.
     scores[scoreIndex] = dot / (normA * Math.sqrt(varB));
   }
@@ -107,7 +107,7 @@ export interface RefineInput {
   bPath: string;
   positionInBMediaMs: number;
   /** How far around `positionInBMediaMs` to search (ms, default 1500). */
-  searchMs?: number;
+  searchDurationMs?: number;
   /** This much around the point in A is compared (per side, in ms, default 4000). */
   windowMs?: number;
 }
@@ -122,7 +122,7 @@ export async function refineAlignment(
 ): Promise<{ positionInBMediaMs: number; score: number; distinctness: number } | null> {
   const toFrameGrid = (mediaMs: number) => Math.floor(mediaMs / ALIGN_FRAME_MS) * ALIGN_FRAME_MS;
   // Close to the start of the file (clap right after switching on): shorten search and window towards the front.
-  const search = toFrameGrid(Math.min(input.searchMs ?? 1500, Math.max(0, input.positionInBMediaMs)));
+  const search = toFrameGrid(Math.min(input.searchDurationMs ?? 1500, Math.max(0, input.positionInBMediaMs)));
   const window = input.windowMs ?? 4000;
   const lead = toFrameGrid(Math.max(0, Math.min(window, input.positionInAMediaMs, input.positionInBMediaMs - search)));
   const aFrom = input.positionInAMediaMs - lead;

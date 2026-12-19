@@ -1,8 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
-import type { DeviceClockState, DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import { findDeviceProposal, getDeviceClockState, type Platform } from "../../platform/index.ts";
+import { useSettle } from "../../ui/index.ts";
 import { DeviceClockActions } from "./DeviceClockActions.tsx";
 import { DeviceClockName } from "./DeviceClockName.tsx";
 import { DeviceClockBasis } from "./DeviceClockBasis.tsx";
@@ -23,36 +24,40 @@ export interface RowFocusRequest {
 
 /** Properties of `DeviceClockRow`. */
 export interface DeviceClockRowProps {
-  device: DeviceRow;
-  view: SessionView;
+  device: DeviceView;
+  sessionView: SessionView;
   /** Makes a change to the device's clock; the caller reports what fails. */
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
   /** Accepts the suggestion as the device's anchor. */
-  onAcceptProposal: (proposal: ProposalRow) => void;
+  onAcceptProposal: (proposal: ProposalView) => void;
   /** Turns the row into the fields for typing the offset. */
   onEditOffset: () => void;
   /**
-   * The row stands in for something that just left with the focus in it (the fields of `DeviceClockOffsetRow`, the button
-   * “Übernehmen”): the focus goes to the row's menu. A new object for each time, so the same row can take it again.
+   * The row stands in for something that just left with the focus in it (the fields of `DeviceClockOffsetRow`, the
+   * button “Übernehmen”): the focus goes to the row's menu. A new object for each time, so the same row can take it
+   * again.
    */
   focusRequest?: RowFocusRequest | null;
   /** The row to look at now: the next suggestion to decide, or the clock that was just synced. It is set off. */
   isCurrent?: boolean;
-  /** The device's suggestion was accepted a moment ago; the row says so. */
+  /** The device's clock was synced a moment ago; the row says so and settles (`useSettle`). */
   isJustSynced?: boolean;
 }
 
 /**
  * One device in the table of clocks: its name, how far its clock is off (“geht 2:47 vor”), what that follows from
- * (`DeviceClockBasis`), and at the end what can be done (`DeviceClockActions`). The reference clock has neither an offset nor
- * actions; another device's menu makes that one the reference. The current row is set off (`aria-current`).
+ * (`DeviceClockBasis`), and at the end what can be done (`DeviceClockActions`). The reference clock has neither an
+ * offset nor actions; another device's menu makes that one the reference. The current row is set off (`aria-current`).
  * With a `focusRequest` the row takes the focus on its menu button, as it appears or as the request comes.
  */
 export function DeviceClockRow(props: DeviceClockRowProps) {
-  const { device, view, onChange, onAcceptProposal, onEditOffset, focusRequest, isCurrent, isJustSynced } = props;
-  const deviceClockState = getDeviceClockState(device, view);
-  const proposal = findDeviceProposal(device, view);
+  const { device, sessionView, onChange, onAcceptProposal, onEditOffset, focusRequest, isCurrent, isJustSynced } =
+    props;
+  const deviceClockState = getDeviceClockState(device, sessionView);
+  const proposal = findDeviceProposal(device, sessionView);
+  // A clock synced a moment ago lets its row lie sage green for a moment, also as the row comes back from a flow.
   const row = useRef<HTMLTableRowElement>(null);
+  useSettle(row, isJustSynced ? device.offsetMs : null, true);
   useEffect(() => {
     // As the row comes back (it is new then, or turns into the one) or its “Übernehmen” goes: what held the focus left
     // the DOM with it, and the focus would otherwise fall to the page.
@@ -70,7 +75,7 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
       <td>
         <DeviceClockBasis
           device={device}
-          view={view}
+          sessionView={sessionView}
           deviceClockState={deviceClockState}
           proposal={proposal}
           isJustSynced={isJustSynced}
@@ -79,7 +84,7 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
       <td>
         <DeviceClockActions
           device={device}
-          sessionView={view}
+          sessionView={sessionView}
           deviceClockState={deviceClockState}
           proposal={proposal}
           onChange={onChange}
@@ -96,16 +101,18 @@ function DeviceClockOffset({ deviceClockState }: { deviceClockState: DeviceClock
   const { i18n } = useLingui();
   const aheadOfReferenceMs = deviceClockState.aheadOfReferenceMs ?? 0;
   if (deviceClockState.kind !== "synced") return <span className={styles.none}>–</span>;
-  const offset = <b className={styles.offset}>{formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale)}</b>;
+  const clockOffsetDigits = (
+    <b className={styles.offset}>{formatDurationDigitsWithDays(aheadOfReferenceMs, i18n.locale)}</b>
+  );
   if (aheadOfReferenceMs === 0)
     return <Trans comment="A device's clock shows the same time as the reference clock">geht richtig</Trans>;
   return aheadOfReferenceMs < 0 ? (
-    <Trans comment="A device's clock runs behind the reference clock by {offset} (m:ss, with whole days in front)">
-      geht {offset} nach
+    <Trans comment="A device's clock runs behind the reference clock by {clockOffsetDigits} (m:ss, with whole days in front)">
+      geht {clockOffsetDigits} nach
     </Trans>
   ) : (
-    <Trans comment="A device's clock runs ahead of the reference clock by {offset} (m:ss, with whole days in front)">
-      geht {offset} vor
+    <Trans comment="A device's clock runs ahead of the reference clock by {clockOffsetDigits} (m:ss, with whole days in front)">
+      geht {clockOffsetDigits} vor
     </Trans>
   );
 }

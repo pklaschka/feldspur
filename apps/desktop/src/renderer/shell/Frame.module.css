@@ -11,7 +11,7 @@
   }
 
   /* First stop of the Tab key; seen only while it has focus. */
-  .skip {
+  .skipLink {
     /* The link is a little lower than a button: it floats over the bar and must not cover its first entry. */
     --padding-block: 6px;
 
@@ -24,13 +24,15 @@
     background-color: var(--panel);
     box-shadow: var(--shadow-floating);
 
-    /* Out of sight until focused, as `[data-visually-hidden]` in base.css: the smallest box screen readers still read. */
+    /*
+     * Out of sight until focused, as `[data-visually-hidden]` in base.css: the smallest box screen readers still read.
+     */
     &:not(:focus) {
-      --speck: 1px;
+      --speck-size: 1px;
 
-      inline-size: var(--speck);
-      block-size: var(--speck);
-      margin: calc(-1 * var(--speck));
+      inline-size: var(--speck-size);
+      block-size: var(--speck-size);
+      margin: calc(-1 * var(--speck-size));
       padding: 0;
       overflow: hidden;
       clip-path: inset(50%);
@@ -45,8 +47,10 @@
     min-inline-size: 0;
   }
 
-  .main {
+  /* The short messages appear at its upper edge (`ui/Toast.module.css`). */
+  .mainArea {
     flex: 1;
+    anchor-name: --toast-place;
     min-block-size: 0;
     overflow: auto;
     outline: none;

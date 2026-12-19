@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { WaveformScale } from "@feldspur/core/waveform";
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { formatSecondsDigits } from "../../i18n/index.ts";
 import { Icon, toCSSVars } from "../../ui/index.ts";
 import { getRefinedDeviceClockMediaMs, getRefinementOffsetLimits, type AnchorRefinement } from "./anchorRefinement.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
@@ -35,11 +36,11 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
   // the right is a move of the point under the line to the left (`refinementOffsetMs` falls).
   const rightwardMoveDurationMs = -refinementOffsetMs;
   const { minRefinementOffsetMs, maxRefinementOffsetMs } = getRefinementOffsetLimits(anchorRefinement);
-  const moveSeconds = new Intl.NumberFormat(i18n.locale, {
+  const moveSeconds = formatSecondsDigits(rightwardMoveDurationMs, i18n.locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
     signDisplay: "exceptZero",
-  }).format(rightwardMoveDurationMs / 1000);
+  });
   const waveformDrag = useWaveformDragHandlers(refinementOffsetMs, visibleDurationMs, onMove);
   return (
     <div className={styles.anchorRefinementWaveforms}>
@@ -58,7 +59,7 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
         visibleDurationMs={visibleDurationMs}
         scale={scale}
         caption={<WaveformCaption point={deviceClockPoint} isMoved />}
-        // A strip with the role, not `<input type="axisRange">`: the waveform itself is what is dragged, and the input would draw
+        // A strip with the role, not `<input type="range">`: the waveform itself is what is dragged, and the input would draw
         // a track and a thumb of its own.
         stripProps={{
           ...waveformDrag,

@@ -40,10 +40,13 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 - **Aufzählungen** (`feldspur/enum-from-list`): kein Typ, der seine Werte von Hand aufzählt (`"a" | "b"`). Er
   kommt aus einer Tabelle (`{ … } as const satisfies Record<string, …>`, Typ `keyof typeof TABELLE`), in der jeder
   Wert seinen Kommentar hat und als Wert trägt, was der Code zu ihm braucht (die Klasse der Variante, wenn nur CSS ihn liest). Auch
-  `(typeof LISTE)[number]` aus einem Array meldet die Regel. Ausnahme mit Begründung: `// union: <warum>`.
+  `(typeof LISTE)[number]` aus einem Array meldet die Regel, ebenso eine Liste an Ort und Stelle (an einer
+  Eigenschaft, einem Parameter, in `useState<…>` oder `Record<…>`) und Texte neben den Schlüsseln einer Tabelle
+  (`keyof typeof TABELLE | "Home"`). Nicht gemeldet werden Namen von Eigenschaften in `Pick<…>` und `Omit<…>`.
+  Ausnahme mit Begründung: `// union: <warum>` über der Deklaration, der Eigenschaft oder der Anweisung.
 - **Eine Komponente je Datei** (vom Review geprüft): Eine exportierte Komponente, die man für sich einsetzt, hat ihre
   eigene `Name.tsx` mit `Name.module.css`. Zusammen bleiben nur Teile, die es allein nicht gibt (`Menu` mit
-  `MenuItem`, `Frame` mit `Page`, `PageHead` mit `HeadTools`, `Split` mit `Pane` in der Galerie), Spielarten eines
+  `MenuItem`, `Frame` mit `Page`, `PageHead` mit `HeaderTools`, `Split` mit `Pane` in der Galerie), Spielarten eines
   Aussehens, die ein Stylesheet teilen (`Button`, `IconButton`, `CommandButton`; `TextInput`, `TextArea`, `Select`;
   `Checkbox` und `RadioGroup`; `Field` und `FieldGroup`), und die Komponenten einer Route (Seite, Fehler, Warten).
   Der Kopf einer solchen Datei sagt, warum sie zusammen stehen. Teilen sich zwei eigenständige Komponenten Logik, wird

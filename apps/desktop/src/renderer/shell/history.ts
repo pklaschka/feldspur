@@ -3,8 +3,8 @@
  *
  * The history itself lives in the project file (`packages/core/src/db/history.ts`) and belongs to the whole project,
  * not to a session. The UI knows only the label of the top step in each direction and a counter. The main process
- * assigns the labels when a call registers with `handleUndoableChange(…)` (`apps/desktop/src/main/ipc/`). The names of the steps
- * that announce themselves are shared with it (`shared/steps.ts`).
+ * assigns the labels when a call registers with `handleUndoableChange(…)` (`apps/desktop/src/main/ipc/`). The names of
+ * the steps that announce themselves are shared with it (`shared/steps.ts`).
  */
 import type { HistoryTarget, SessionView } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
@@ -12,7 +12,7 @@ import type { RoomId } from "./rooms.ts";
 import { getRoom, type SpotSearch } from "./spot.ts";
 
 /** The names of the steps after which a message with “Rückgängig” appears, as the main process assigns them. */
-const NOTIFY: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
+const NOTIFYING_STEP_NAMES: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
 
 /**
  * Whether a new step with this label shows a message.
@@ -20,10 +20,13 @@ const NOTIFY: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
  * @param label Label of the step; often with an addition after a colon (“Lage bestätigt: F-003”), which does not count.
  */
 export function showsUndoMessage(label: string): boolean {
-  return NOTIFY.has(getStepName(label));
+  return NOTIFYING_STEP_NAMES.has(getStepName(label));
 }
 
-/** The name of a step: its label without the addition after a colon (“Vorschlag übernommen: Handy” → “Vorschlag übernommen”). */
+/**
+ * The name of a step: its label without the addition after a colon (“Vorschlag übernommen: Handy” → “Vorschlag
+ * übernommen”).
+ */
 export function getStepName(label: string): string {
   return label.split(":")[0]!;
 }
@@ -38,11 +41,11 @@ export interface ShownPlace {
  * Where “Zeigen” leads after undoing or redoing a step.
  *
  * @param target What the main process names as the changed spot; `null` if the step has none.
- * @param view The open session's view after the step; `null` when no session is open.
+ * @param sessionView The open session's view after the step; `null` when no session is open.
  * @returns The place, or `null` if the spot is not in the open session (the history spans the whole project).
  */
-export function placeOfTarget(target: HistoryTarget | null, view: SessionView | null): ShownPlace | null {
-  if (!target || !view?.rows.some((row) => row.id === target.sourceId)) return null;
+export function findShownPlace(target: HistoryTarget | null, sessionView: SessionView | null): ShownPlace | null {
+  if (!target || !sessionView?.sources.some((source) => source.id === target.sourceId)) return null;
   const room = getRoom(target.kind);
   // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`).
   if (target.kind === "diary") return { room, search: { entry: target.entryId } };

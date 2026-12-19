@@ -1,55 +1,38 @@
 /**
- * IPC calls for syncing: analysing audio tracks, device clocks, anchors (`SyncAnchor`), time evidence (`TimeEvidence`),
- * position and volume.
+ * IPC calls for syncing: analysing audio tracks, anchors (`SyncAnchor`), time evidence (`TimeEvidence`),
+ * position and volume. The calls for device clocks are in `device-clock.ts`.
  *
- * Counterparts in the UI (`apps/desktop/src/renderer/`): “Abgleichen” (sync) step (`Sync.tsx`), fine alignment
- * (`FineAlign.tsx`) and the sidebar for a source (`Inspector.tsx`, `inspector/`), which also resolves conflicts in
- * “Durchsehen” (review). The rules live in `../edits.ts`; a position is never stored here, only evidence and anchors
- * from which `packages/core/src/resolve.ts` recomputes it.
+ * Counterparts in the UI (`apps/desktop/src/renderer/`): the room “Zeitachse” (`rooms/timeline/`): suggestions and
+ * anchors, fine alignment (`AnchorRefinementFlow.tsx`) and the sidebar for a file (`FileInspector.tsx`), which also
+ * resolves conflicts; times by hand also in the room “Material” (`rooms/material/TimeEntry.tsx`). The rules live in
+ * `../edits.ts`, `../decisions.ts` and `../anchors.ts`; a position is never stored here, only evidence and anchors from
+ * which `packages/core/src/resolve.ts` recomputes it.
  */
-import { existsSync } from "node:fs";
-import type { ProjectStore, StampMeaning, VolumeSetting } from "@feldspur/core";
-import {
-  analyzeSession,
-  applyReread,
-  measureSource,
-  refineAlignment,
-  rereadChanges,
-  rereadSource,
-  type SourceFileMetadata,
-} from "@feldspur/media";
+import type { ProjectStore, VolumeSetting } from "@feldspur/core";
+import { analyzeSession, measureSource, refineAlignment } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { getCurrentAnalysisRun, reportAnalysisRun } from "../analysis-run.ts";
-import { setDeviceDateShift, setDeviceOffsetByHand, setDeviceStampMeaning } from "../device-clock.ts";
-import { IPC, type AnchorInput, type TimeEvidenceInput } from "../../shared/api.ts";
 import {
-  addManualAnchor,
-  addTimeEvidence,
-  clearDeviceChecks,
-  confirmAnchors,
-  confirmPlacement,
-  decideMany,
-  decidePlacement,
-  findProposalsToConfirm,
-  formatKindHolds,
-  getKindName,
+  IPC,
+  type AlignRefineInput,
+  type AnchorInput,
   type DecideInput,
-  removeEvidence,
-  replaceAnchor,
-  setVolumeSetting,
-  toggleEvidence,
-} from "../edits.ts";
+  type DecideManyInput,
+  type TimeEvidenceInput,
+} from "../../shared/api.ts";
+import { addTimeEvidence, removeEvidence, setVolumeSetting, toggleEvidence } from "../edits.ts";
+import { confirmPlacement, decideMany, decidePlacement } from "../decisions.ts";
+import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../anchors.ts";
 import { getSessionView } from "../view.ts";
 import { findUnreachableSourcesForAnalysis } from "../originals.ts";
-import { analyzing, getCurrentStore, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
-import { NOTIFYING_STEP } from "../../shared/steps.ts";
+import { runningAnalyses, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
+import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
-import { busy, defineErrors, type ErrorsOf, input, outside, state, toWire } from "@feldspur/core/errors";
+import { formatKindHolds, getKindName } from "../evidence-kind-text.ts";
+import { busy, defineErrors, type ErrorsOf, outside, toWire } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/sync", {
   analysisRunning: busy(),
-  projectSwitchedDuringAnalysis: state(),
-  timeZoneUnknown: input<{ given: string }>(),
   sourcesNotAnalyzed: outside<{ count: number; total: number }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
@@ -76,19 +59,30 @@ function getProposalConfirmedLabel(store: ProjectStore, anchorId: string): strin
     : NOTIFYING_STEP.proposalConfirmed;
 }
 
+/** Registers the calls for syncing, one group after the other. */
 export function registerSyncIpc(): void {
+  registerAnalysisIpc();
+  registerAnchorIpc();
+  registerPlacementIpc();
+  registerFineAlignmentAndVolumeIpc();
+}
+
+/**
+ * Analysing the audio tracks (“Vorschläge aus den Tonspuren suchen”). Like collecting, not an undo step: envelopes and
+ * anchor suggestions are created automatically.
+ */
+function registerAnalysisIpc(): void {
   handle(IPC.getAnalysisRun, () => getCurrentAnalysisRun());
   handle(IPC.cancelAnalyze, (_event, sessionId: string) => {
-    analyzing.get(sessionId)?.abort();
+    runningAnalyses.get(sessionId)?.abort();
     reportAnalysisRun((now) => (now.sessionId === sessionId ? { ...now, cancelling: true } : now));
   });
-  // Like collecting, not an undo step: envelopes and anchor suggestions are created automatically.
   handle(IPC.analyze, async (_event, sessionId: string) => {
     const store = requireStore();
     // One at a time, for all sessions: the UI shows one analysis.
-    if (analyzing.size > 0) throw E.analysisRunning();
+    if (runningAnalyses.size > 0) throw E.analysisRunning();
     const controller = new AbortController();
-    analyzing.set(sessionId, controller);
+    runningAnalyses.set(sessionId, controller);
     reportAnalysisRun({ sessionId, done: 0, total: 0, fileName: "", cancelling: false });
     let analysis;
     try {
@@ -99,111 +93,40 @@ export function registerSyncIpc(): void {
       });
     } catch (error) {
       if (!controller.signal.aborted) throw error;
-      if (getCurrentStore() !== store) throw E.projectSwitchedDuringAnalysis();
+      // A switched project stops the analysis too; then the UI is told of that.
+      requireStillOpen(store);
       // Cancelled: audio tracks already analysed stay stored and are skipped next time.
-      return { view: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
+      return { sessionView: getSessionView(store, sessionId), analyzed: 0, failed: null, cancelled: true };
     } finally {
-      analyzing.delete(sessionId);
+      runningAnalyses.delete(sessionId);
       reportAnalysisRun(null);
     }
     return {
-      view: getSessionView(store, sessionId),
+      sessionView: getSessionView(requireStillOpen(store), sessionId),
       analyzed: analysis.analyzed,
       // One aggregate error for all audio tracks that were not analysed; the analysis itself is finished anyway.
       failed: analysis.failed.length
         ? toWire(
             E.sourcesNotAnalyzed(
               { count: analysis.failed.length, total: analysis.total },
-              { errors: analysis.failed.map((f) => f.error) },
+              { errors: analysis.failed.map((failure) => failure.error) },
             ),
           )
         : null,
     };
   });
+}
 
-  // Device clocks: reference clock, offset, time zone, time evidence from the files.
-  handleSessionChange(
-    IPC.setReference,
-    "Referenzuhr gewählt",
-    (s, deviceId: string) => s.setReferenceDevice(deviceId).sessionId,
-  );
-  handleSessionChange(
-    IPC.setDeviceOffset,
-    "Uhrabweichung geändert",
-    (store, deviceId: string, offsetMs: number | null, dateShiftDays?: number) =>
-      setDeviceOffsetByHand(store, deviceId, offsetMs, dateShiftDays),
-  );
-  handleSessionChange(IPC.setDeviceDateShift, "Datum der Geräteuhr berichtigt", (s, deviceId: string, days: number) =>
-    setDeviceDateShift(s, deviceId, days),
-  );
-  handleSessionChange(
-    IPC.setDeviceStampMeaning,
-    "Lesart der Zeitstempel geändert",
-    (s, deviceId: string, stampMeaning: StampMeaning) => setDeviceStampMeaning(s, deviceId, stampMeaning),
-  );
-  handleSessionChange(
-    IPC.setDeviceTimeZone,
-    "Zeitzone geändert",
-    (store, deviceId: string, timeZone: string | null) => {
-      const zone = timeZone?.trim() || null;
-      if (zone) {
-        try {
-          new Intl.DateTimeFormat("de", { timeZone: zone });
-        } catch {
-          throw E.timeZoneUnknown({ given: zone });
-        }
-      }
-      return store.updateDevice(deviceId, { timeZone: zone }).sessionId;
-    },
-  );
-  handleSessionChange(
-    IPC.setDeviceUtc,
-    (s, deviceId: string, utc: boolean) =>
-      `Zeitstempel von ${s.getDevice(deviceId).label} als ${utc ? "UTC" : "Ortszeit"} gelesen`,
-    (s, deviceId: string, utc: boolean) => s.updateDevice(deviceId, { timestampsAreUtc: utc }).sessionId,
-  );
-  handle(IPC.rereadDevice, async (_event, deviceId: string) => {
-    const store = requireStore();
-    const device = store.getDevice(deviceId);
-    const sources = store.listSources(device.sessionId).filter((x) => x.deviceId === deviceId);
-    const fileMetadataList: SourceFileMetadata[] = [];
-    const missing: string[] = [];
-    // First read everything (takes time), then take over in one step: that step can be undone.
-    for (const source of sources) {
-      if (!existsSync(source.originalPath)) {
-        missing.push(source.label);
-        continue;
-      }
-      try {
-        fileMetadataList.push(await rereadSource(source));
-      } catch {
-        missing.push(source.label);
-      }
-    }
-    requireStillOpen(store);
-    // First check whether anything changes: an empty step in the history helps nobody.
-    const changed = rereadChanges(store, device.sessionId, fileMetadataList)
-      ? store.history.record(`${NOTIFYING_STEP.evidenceReread}: ${device.label}`, () =>
-          applyReread(store, device.sessionId, fileMetadataList),
-        )
-      : 0;
-    return { view: getSessionView(store, device.sessionId), changed, missing };
-  });
-  handleSessionChange(
-    IPC.clearDeviceChecks,
-    (s, deviceId: string) => `${NOTIFYING_STEP.checksCleared}: ${s.getDevice(deviceId).label}`,
-    (s, deviceId: string) => clearDeviceChecks(s, deviceId),
-  );
-
-  // Anchors: accept or discard suggestions from the analysis.
+/** Anchors: accept or discard suggestions from the analysis. */
+function registerAnchorIpc(): void {
   handleSessionChange(IPC.confirmAnchor, getProposalConfirmedLabel, (store, anchorId: string) => {
     const anchor = store.getAnchor(anchorId);
     store.confirmAnchor(anchorId);
     // Further suggestions for the same device are thereby settled: its clock is now synced.
-    const device = store.getSource(anchor.b.sourceId).deviceId;
-    for (const other of store.listAnchors(anchor.sessionId)) {
-      if (other.proposed && device && store.getSource(other.b.sourceId).deviceId === device)
-        store.deleteAnchor(other.id);
+    const deviceId = store.getSource(anchor.b.sourceId).deviceId;
+    for (const otherAnchor of store.listAnchors(anchor.sessionId)) {
+      if (otherAnchor.proposed && deviceId && store.getSource(otherAnchor.b.sourceId).deviceId === deviceId)
+        store.deleteAnchor(otherAnchor.id);
     }
     return anchor.sessionId;
   });
@@ -227,39 +150,52 @@ export function registerSyncIpc(): void {
     store.deleteAnchor(anchorId);
     return anchor.sessionId;
   });
+}
 
-  // Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence.
+/**
+ * The label of the step that decides a conflict: the file and which evidence holds (“Lage passt” when the place as it
+ * is holds), and whether it was decided before.
+ */
+function getConflictDecidedLabel(store: ProjectStore, decideInput: DecideInput): string {
+  const source = store.getSource(decideInput.sourceId);
+  const chosenEvidence = decideInput.evidenceId ? store.getEvidence(decideInput.evidenceId) : null;
+  const holdsText = chosenEvidence
+    ? formatKindHolds(
+        chosenEvidence.kind === "checked" ? (chosenEvidence.decision?.basisKind ?? "checked") : chosenEvidence.kind,
+      )
+    : "Lage passt";
+  const isDecidedAgain = store
+    .listEvidence(source.sessionId)
+    .some((evidence) => evidence.sourceId === source.id && evidence.kind === "checked" && evidence.decision);
+  const step = isDecidedAgain ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided;
+  return `${step}: ${source.label}, ${holdsText}`;
+}
+
+/** Position and time evidence of a source: confirm, resolve conflicts, enter a time of day, toggle evidence. */
+function registerPlacementIpc(): void {
   handleSessionChange(
     IPC.confirmPlacement,
-    (s, sourceId: string, _startMs: number) => `${NOTIFYING_STEP.placementConfirmed}: ${s.getSource(sourceId).label}`,
-    (s, sourceId: string, startPlainDateTimeMs: number) => confirmPlacement(s, sourceId, startPlainDateTimeMs),
+    (store, sourceId: string, _startPlainDateTimeMs: number) =>
+      `${NOTIFYING_STEP.placementConfirmed}: ${store.getSource(sourceId).label}`,
+    (store, sourceId: string, startPlainDateTimeMs: number) => confirmPlacement(store, sourceId, startPlainDateTimeMs),
   );
-  handleSessionChange(
-    IPC.decidePlacement,
-    (store, input: DecideInput) => {
-      const source = store.getSource(input.sourceId).label;
-      const kind = input.evidenceId ? store.getEvidence(input.evidenceId) : null;
-      const what = kind
-        ? formatKindHolds(kind.kind === "checked" ? (kind.decision?.basisKind ?? "checked") : kind.kind)
-        : "Lage passt";
-      const again = store
-        .listEvidence(store.getSource(input.sourceId).sessionId)
-        .some((e) => e.sourceId === input.sourceId && e.kind === "checked" && e.decision);
-      return `${again ? NOTIFYING_STEP.conflictDecidedAgain : NOTIFYING_STEP.conflictDecided}: ${source}, ${what}`;
-    },
-    (s, input: DecideInput) => decidePlacement(s, input),
+  handleSessionChange(IPC.decidePlacement, getConflictDecidedLabel, (store, decideInput: DecideInput) =>
+    decidePlacement(store, decideInput),
   );
   handleSessionChange(
     IPC.decideMany,
-    (store, input: { sourceIds: string[]; kind: string; reason: string }) => {
-      const first = input.sourceIds[0] ? store.getSource(input.sourceIds[0]) : null;
-      const device = first?.deviceId ? ` von ${store.getDevice(first.deviceId).label}` : "";
-      return `${NOTIFYING_STEP.conflictsDecided}: ${input.sourceIds.length} Dateien${device}, ${formatKindHolds(input.kind)}`;
+    (store, decideManyInput: DecideManyInput) => {
+      const firstSource = decideManyInput.sourceIds[0] ? store.getSource(decideManyInput.sourceIds[0]) : null;
+      const ofDevice = firstSource?.deviceId ? ` von ${store.getDevice(firstSource.deviceId).label}` : "";
+      const holdsText = formatKindHolds(decideManyInput.kind);
+      return `${NOTIFYING_STEP.conflictsDecided}: ${decideManyInput.sourceIds.length} Dateien${ofDevice}, ${holdsText}`;
     },
-    (s, input: { sourceIds: string[]; kind: string; reason: string }) => decideMany(s, input),
+    (store, decideManyInput: DecideManyInput) => decideMany(store, decideManyInput),
   );
-  handleSessionChange(IPC.addTimeEvidence, "Uhrzeit eingetragen", (s, input: TimeEvidenceInput) =>
-    addTimeEvidence(s, input),
+  handleSessionChange(
+    IPC.addTimeEvidence,
+    ROOM_ANNOUNCED_STEP.timeEntered,
+    (store, timeEvidenceInput: TimeEvidenceInput) => addTimeEvidence(store, timeEvidenceInput),
   );
 
   handleSessionChange(
@@ -268,7 +204,7 @@ export function registerSyncIpc(): void {
       const evidenceLabels = getEvidenceLabel(store, evidenceId);
       return `Zeitbeleg ${enabled ? "eingeschaltet" : "abgeschaltet"}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
     },
-    (s, evidenceId: string, enabled: boolean) => toggleEvidence(s, evidenceId, enabled),
+    (store, evidenceId: string, enabled: boolean) => toggleEvidence(store, evidenceId, enabled),
   );
 
   handleSessionChange(
@@ -279,41 +215,38 @@ export function registerSyncIpc(): void {
         ? `${NOTIFYING_STEP.decisionWithdrawn}: ${evidenceLabels.source}`
         : `${NOTIFYING_STEP.evidenceDeleted}: ${evidenceLabels.source}, ${evidenceLabels.kind}`;
     },
-    (s, evidenceId: string) => removeEvidence(s, evidenceId),
+    (store, evidenceId: string) => removeEvidence(store, evidenceId),
   );
+}
 
-  // Manual anchors and fine alignment (“Einrasten”, snap, only reads and writes nothing).
-  handleSessionChange(IPC.addAnchor, NOTIFYING_STEP.anchorSet, (s, input: AnchorInput) => addManualAnchor(s, input));
-  handleSessionChange(IPC.replaceAnchor, NOTIFYING_STEP.anchorChanged, (s, anchorId: string, input: AnchorInput) =>
-    replaceAnchor(s, anchorId, input),
+/**
+ * Anchors set by hand, fine alignment (“Einrasten”, snap, only reads and writes nothing) and the volume of a
+ * recording.
+ */
+function registerFineAlignmentAndVolumeIpc(): void {
+  handleSessionChange(IPC.addAnchor, NOTIFYING_STEP.anchorSet, (store, anchorInput: AnchorInput) =>
+    addManualAnchor(store, anchorInput),
   );
-  handle(
-    IPC.alignRefine,
-    (
-      _event,
-      i: {
-        aSourceId: string;
-        positionInAMediaMs: number;
-        bSourceId: string;
-        positionInBMediaMs: number;
-        searchMs: number;
-      },
-    ) => {
-      const store = requireStore();
-      return refineAlignment({
-        aPath: store.getSource(i.aSourceId).originalPath,
-        positionInAMediaMs: i.positionInAMediaMs,
-        bPath: store.getSource(i.bSourceId).originalPath,
-        positionInBMediaMs: i.positionInBMediaMs,
-        searchMs: i.searchMs,
-      });
-    },
+  handleSessionChange(
+    IPC.replaceAnchor,
+    NOTIFYING_STEP.anchorChanged,
+    (store, anchorId: string, anchorInput: AnchorInput) => replaceAnchor(store, anchorId, anchorInput),
   );
+  handle(IPC.alignRefine, (_event, alignRefineInput: AlignRefineInput) => {
+    const store = requireStore();
+    return refineAlignment({
+      aPath: store.getSource(alignRefineInput.aSourceId).originalPath,
+      positionInAMediaMs: alignRefineInput.positionInAMediaMs,
+      bPath: store.getSource(alignRefineInput.bSourceId).originalPath,
+      positionInBMediaMs: alignRefineInput.positionInBMediaMs,
+      searchDurationMs: alignRefineInput.searchDurationMs,
+    });
+  });
   // Volume. The measured volume level is an intermediate result and not an undo step.
   handleSessionChange(
     IPC.setVolumeSetting,
     "Lautstärke geändert",
-    (s, sourceId: string, volumeSetting: VolumeSetting) => setVolumeSetting(s, sourceId, volumeSetting),
+    (store, sourceId: string, volumeSetting: VolumeSetting) => setVolumeSetting(store, sourceId, volumeSetting),
   );
   handle(IPC.measureVolumeLevel, async (_event, sourceId: string) => {
     const store = requireStore();

@@ -33,7 +33,7 @@ export function PendingAnchorMark({ axisFraction, pointNumber }: PendingAnchorMa
       role="img"
       aria-label={label}
       className={styles.pendingAnchorMark}
-      style={toCSSVars({ at: formatPercent(axisFraction) })}
+      style={toCSSVars({ "axis-fraction": formatPercent(axisFraction) })}
       title={label}
     >
       <Icon name="anchor" />

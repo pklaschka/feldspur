@@ -2,9 +2,9 @@
  * Dataset details and the shared description of an export (issue #206, overall concept #202).
  *
  * Researchers enter the details once for the project, a session can override individual fields (`DatasetInfo` in
- * `packages/core/src/model.ts`). `mergeDataset` merges both. `getExportDescription` turns that, together with the session's
- * key figures and the export's files, into one data object from which the LIESMICH (`readme.ts`) and the metadata
- * (`ro-crate.ts`) are made. What one names, the other names the same way.
+ * `packages/core/src/model.ts`). `mergeDataset` merges both. `getExportDescription` turns that, together with the
+ * session's key figures and the export's files, into one data object from which the LIESMICH (`readme.ts`) and the
+ * metadata (`ro-crate.ts`) are made. What one names, the other names the same way.
  *
  * Feldspur judges nothing here and assumes nothing: empty fields stay empty. Only creators and title are prefilled from
  * the session data (researchers on the devices, title and date of the session), because RO-Crate needs a name and the
@@ -60,7 +60,7 @@ export function getDatasetLines(dataset: DatasetInfo): [string, string][] {
     const people = key === "creators" || key === "contributors";
     const text = people
       ? parsePeople(value)
-          .map((p) => (p.orcid ? `${p.name} (ORCID ${p.orcid})` : p.name))
+          .map((person) => (person.orcid ? `${person.name} (ORCID ${person.orcid})` : person.name))
           .join("; ")
       : value.replace(/\s*\n\s*/g, " ");
     return [[key === "title" ? "Titel des Datensatzes" : label, text]];
@@ -120,7 +120,7 @@ export function parsePeople(text: string | undefined): DatasetPerson[] {
         .replace(/^[\s,;]+|[\s,;]+$/g, "");
       return match ? { name, orcid: match[1]!.toUpperCase() } : { name };
     })
-    .filter((p) => p.name);
+    .filter((person) => person.name);
 }
 
 /**
@@ -129,9 +129,9 @@ export function parsePeople(text: string | undefined): DatasetPerson[] {
  */
 export function formatPeople(people: readonly DatasetPerson[]): string {
   return people
-    .map((p) => ({ name: p.name.replace(/\s+/g, " ").trim(), orcid: p.orcid }))
-    .filter((p) => p.name)
-    .map((p) => (p.orcid ? `${p.name}, ${p.orcid}` : p.name))
+    .map((person) => ({ name: person.name.replace(/\s+/g, " ").trim(), orcid: person.orcid }))
+    .filter((person) => person.name)
+    .map((person) => (person.orcid ? `${person.name}, ${person.orcid}` : person.name))
     .join("\n");
 }
 
@@ -164,7 +164,7 @@ export function toKeywordList(text: string | undefined): string[] {
     ...new Set(
       (text ?? "")
         .split(/[,;\n]/)
-        .map((k) => k.trim())
+        .map((keyword) => keyword.trim())
         .filter(Boolean),
     ),
   ];
@@ -326,8 +326,8 @@ export function getExportDescription(transcript: SessionTranscript, options: Des
     Temporal.Instant.fromEpochMilliseconds(Math.floor(convertPlainDateTimeMsToEpochMs(plainDateTimeMs, timeZone)))
       .toString({ smallestUnit: "millisecond" })
       .replace(/\.000Z$/, "Z");
-  const persons = new Map((options.persons ?? []).map((p) => [p.id, p.name]));
-  const devices = new Map(input.devices.map((x) => [x.id, x]));
+  const persons = new Map((options.persons ?? []).map((person) => [person.id, person.name]));
+  const devices = new Map(input.devices.map((device) => [device.id, device]));
   const getDevicePerson = (deviceId: Id | null) => {
     const personId = deviceId ? devices.get(deviceId)?.personId : null;
     return personId ? (persons.get(personId) ?? null) : null;
@@ -336,7 +336,7 @@ export function getExportDescription(transcript: SessionTranscript, options: Des
   const inExport = new Set(header.sources);
   const sources: DescribedSource[] = input.sources
     // Originals copied along belong to it, also pages of a diary page or sources without a position.
-    .filter((s) => inExport.has(s.label) || options.copies?.has(s.id))
+    .filter((source) => inExport.has(source.label) || options.copies?.has(source.id))
     .map((source) => {
       const placement = resolvedTimeline.placements.get(source.id);
       return {
@@ -356,15 +356,17 @@ export function getExportDescription(transcript: SessionTranscript, options: Des
         copy: options.copies?.get(source.id) ?? null,
       };
     });
-  const used = new Set(sources.map((s) => s.id));
+  const used = new Set(sources.map((source) => source.id));
   const described: DescribedDevice[] = input.devices
-    .map((x) => ({
-      id: x.id,
-      label: x.label,
-      person: getDevicePerson(x.id),
-      sources: input.sources.filter((s) => s.deviceId === x.id && used.has(s.id)).map((s) => s.id),
+    .map((device) => ({
+      id: device.id,
+      label: device.label,
+      person: getDevicePerson(device.id),
+      sources: input.sources
+        .filter((source) => source.deviceId === device.id && used.has(source.id))
+        .map((source) => source.id),
     }))
-    .filter((x) => x.sources.length);
+    .filter((device) => device.sources.length);
   // Without tail: the period is that of the session, not that of the video.
   const segments = getSessionSegments(transcript.plan);
   const creators = parsePeople(dataset.creators);
@@ -390,8 +392,8 @@ export function getExportDescription(transcript: SessionTranscript, options: Des
       montageId: header.montageId,
       modeLabel: header.modeLabel,
     },
-    start: segments.length ? toIsoInstant(segments[0]!.fromPlainDateTimeMs) : null,
-    end: segments.length ? toIsoInstant(segments.at(-1)!.toPlainDateTimeMs) : null,
+    start: segments.length ? toIsoInstant(segments[0]!.startPlainDateTimeMs) : null,
+    end: segments.length ? toIsoInstant(segments.at(-1)!.endPlainDateTimeMs) : null,
     devices: described,
     sources,
     files: options.files.map((name) => ({ name, role: getFileRole(name, options.format) })),

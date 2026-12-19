@@ -1,8 +1,8 @@
 /**
  * Commands that switch the project, and commands for its sessions. The first apply on the start page and, with a
  * project open, through the project menu in the bar; whoever shows the result (and a failure) attaches them. The
- * session commands are attached by `SessionActions.tsx`: creating one applies in every open project, the other three act
- * on the open session.
+ * session commands are attached by `SessionActions.tsx`: creating one applies in every open project, the other three
+ * act on the open session.
  */
 import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../commands/index.ts";
@@ -38,8 +38,9 @@ export const PROJECT_COMMANDS = defineCommands("app", {
 export const SESSION_COMMANDS = defineCommands("app", {
   newSession: {
     label: msg({
-      comment: "Command, button and menu entry: opens the dialog that creates a session (one day in the field)",
-      message: "Neuer Einsatz…",
+      comment:
+        "Command, button and menu entry: creates a session (one day in the field) and opens it with its name to type in the header",
+      message: "Neuer Einsatz",
     }),
     keys: ["Mod+Shift+N"],
     inInputs: true,

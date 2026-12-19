@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { findAnchorRefinement } from "./anchorRefinement.ts";
 import { getStereoPair, type StereoPair } from "./stereoPair.ts";
 import { timeline } from "./store.ts";
@@ -8,7 +8,7 @@ import { timeline } from "./store.ts";
 export interface ListenedAnchor {
   anchorId: string;
   /** The device whose clock the anchor sets. */
-  device: DeviceRow;
+  device: DeviceView;
   /** The recording the clock is measured against in the left ear, the recording of the device in the right. */
   pair: StereoPair;
 }
@@ -21,10 +21,10 @@ export interface ListenedAnchor {
  *
  * @returns `listenedAnchor`: the anchor and its pair, or `null`; `close`: leaves the pane.
  */
-export function useAnchorCheck(view: SessionView) {
+export function useAnchorCheck(sessionView: SessionView) {
   const flow = timeline.useValue((state) => state.taskPanelFlow);
   const listenedAnchorId = flow?.kind === "anchorCheck" ? flow.anchorId : null;
-  const listenedAnchor = listenedAnchorId === null ? null : findListenedAnchor(view, listenedAnchorId);
+  const listenedAnchor = listenedAnchorId === null ? null : findListenedAnchor(sessionView, listenedAnchorId);
   const isGone = listenedAnchorId !== null && listenedAnchor === null;
   useEffect(() => {
     if (isGone) timeline.send({ type: "endFlow" });
@@ -34,9 +34,9 @@ export function useAnchorCheck(view: SessionView) {
 }
 
 /** A set anchor by its id with its pair; `null` unless it ties two recordings that are both in the session. */
-function findListenedAnchor(view: SessionView, anchorId: string): ListenedAnchor | null {
-  const anchor = view.anchors.find((candidate) => candidate.id === anchorId);
-  const anchorRefinement = anchor ? findAnchorRefinement(anchor, view, null) : null;
+function findListenedAnchor(sessionView: SessionView, anchorId: string): ListenedAnchor | null {
+  const anchor = sessionView.anchors.find((candidate) => candidate.id === anchorId);
+  const anchorRefinement = anchor ? findAnchorRefinement(anchor, sessionView, null) : null;
   if (!anchorRefinement) return null;
   const { referencePoint, deviceClockPoint } = anchorRefinement;
   const pair = getStereoPair(
@@ -44,7 +44,7 @@ function findListenedAnchor(view: SessionView, anchorId: string): ListenedAnchor
       left: { sourceId: referencePoint.source.id, atMediaMs: referencePoint.atMediaMs },
       right: { sourceId: deviceClockPoint.source.id, atMediaMs: deviceClockPoint.atMediaMs },
     },
-    view,
+    sessionView,
   );
   return pair && { anchorId: anchorRefinement.anchorId, device: anchorRefinement.device, pair };
 }

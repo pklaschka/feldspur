@@ -53,9 +53,9 @@ function decode(file: string): Int16Array {
 }
 
 /** Mean deviation of two audio sequences in AAC block `block` (1024 samples, stereo). */
-function getDeviation(a: Int16Array, b: Int16Array, block: number): number {
+function getDeviation(samplesA: Int16Array, samplesB: Int16Array, block: number): number {
   let sum = 0;
-  for (let i = block * 2048; i < (block + 1) * 2048; i++) sum += (a[i]! - b[i]!) ** 2;
+  for (let index = block * 2048; index < (block + 1) * 2048; index++) sum += (samplesA[index]! - samplesB[index]!) ** 2;
   return Math.sqrt(sum / 2048);
 }
 
@@ -111,7 +111,8 @@ describe.skipIf(!hasFFmpeg())("Tonspur in Teilen kodieren", () => {
   it("several parts make one track with the same times and the same length", async () => {
     const out = join(dir, "teile.m4a");
     await encode(out, PART_BLOCKS);
-    const getPacketTimes = (file: string) => probePackets(file).map((l) => l.split(",").slice(0, 2).join());
+    const getPacketTimes = (file: string) =>
+      probePackets(file).map((packetLine) => packetLine.split(",").slice(0, 2).join());
     expect(getPacketTimes(out)).toEqual(getPacketTimes(direct));
     expect(probeDuration(out)).toBeCloseTo(20.3, 3);
     // Intermediate files are cleaned up.

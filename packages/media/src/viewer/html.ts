@@ -6,11 +6,11 @@
  * attaches behaviour. Everything is embedded (fonts, images, script), nothing is loaded later. The file must run in
  * every current browser, not only in Chromium (see AGENTS.md).
  *
- * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls `formatSessionTranscriptHtml`
- * when montage video and viewer are chosen, and writes the result as .html next to the video; the basis is
- * the same session transcript (`SessionTranscript`, `packages/media/src/session-transcript.ts`) as for the .docx.
- * This file runs in Node (main process) and builds the page; in the browser only what `viewerScript` embeds runs:
- * `runtime.ts` (behaviour) and `mp4-audio.ts` (reading audio tracks). Look: `style.ts`, fonts: `fonts.ts`.
+ * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls
+ * `formatSessionTranscriptHtml` when montage video and viewer are chosen, and writes the result as .html next to the
+ * video; the basis is the same session transcript (`SessionTranscript`, `packages/media/src/session-transcript.ts`) as
+ * for the .docx. This file runs in Node (main process) and builds the page; in the browser only what `viewerScript`
+ * embeds runs: `runtime.ts` (behaviour) and `mp4-audio.ts` (reading audio tracks). Look: `style.ts`, fonts: `fonts.ts`.
  * Described for researchers in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer (.html)”).
  */
 import { toPlainTimeString, type Id, type MontagePlan } from "@feldspur/core";
@@ -61,7 +61,10 @@ export interface ViewerOptions {
   app?: boolean;
 }
 
-/** The parts of the page individually: for the HTML file (`formatSessionTranscriptHtml`) and for the app (`getViewerParts`). */
+/**
+ * The parts of the page individually: for the HTML file (`formatSessionTranscriptHtml`) and for the app
+ * (`getViewerParts`).
+ */
 export interface ViewerParts {
   /** Text for `<title>`. */
   title: string;
@@ -116,7 +119,7 @@ export interface ViewerData {
 }
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ESC[c]!);
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => ESC[character]!);
 const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** Video time like “1:02:03”. */
@@ -126,20 +129,22 @@ function formatVideoTime(montageMs: number): string {
 }
 
 /**
- * Session time (`plainDateTimeMs`) at a position of the montage; in a card the start of the interval.
- * Inverse of `MontagePlan.toMontage`. In the browser `getPlainDateTimeMsAt` in `packages/media/src/viewer/runtime.ts` computes
- * the same from the embedded sections; both must match.
+ * Session time (`plainDateTimeMs`) at a position of the montage; in a card the start of the interval. Inverse of
+ * `MontagePlan.toMontage`. In the browser `getPlainDateTimeMsAt` in `packages/media/src/viewer/runtime.ts` computes the
+ * same from the embedded sections; both must match.
  */
 export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number): number {
   const segment =
-    plan.segments.find((s) => montageMs >= s.montageStartMs && montageMs < s.montageStartMs + s.montageMs) ??
-    plan.segments.at(-1);
+    plan.segments.find(
+      (planSegment) =>
+        montageMs >= planSegment.montageStartMs && montageMs < planSegment.montageStartMs + planSegment.montageMs,
+    ) ?? plan.segments.at(-1);
   if (!segment) return 0;
   const linear = segment.kind === "episode" || plan.mode === "realtime";
   return linear
-    ? segment.fromPlainDateTimeMs +
-        Math.min(montageMs - segment.montageStartMs, segment.toPlainDateTimeMs - segment.fromPlainDateTimeMs)
-    : segment.fromPlainDateTimeMs;
+    ? segment.startPlainDateTimeMs +
+        Math.min(montageMs - segment.montageStartMs, segment.endPlainDateTimeMs - segment.startPlainDateTimeMs)
+    : segment.startPlainDateTimeMs;
 }
 
 /**
@@ -201,15 +206,16 @@ function encodeWaveSection(
   const stepMs = Math.max(WAVE_STEP_MS, durationMs / WAVE_MAX);
   const valueCount = Math.max(1, Math.ceil(durationMs / stepMs));
   const out = Buffer.alloc(valueCount);
-  for (let i = 0; i < valueCount; i++) {
-    const fromIndex = Math.max(0, Math.floor(((fromMediaMs + i * stepMs) / 1000) * envelope.rate));
+  for (let valueIndex = 0; valueIndex < valueCount; valueIndex++) {
+    const fromIndex = Math.max(0, Math.floor(((fromMediaMs + valueIndex * stepMs) / 1000) * envelope.rate));
     const toIndex = Math.min(
       envelope.db.length,
-      Math.max(fromIndex + 1, Math.floor(((fromMediaMs + (i + 1) * stepMs) / 1000) * envelope.rate)),
+      Math.max(fromIndex + 1, Math.floor(((fromMediaMs + (valueIndex + 1) * stepMs) / 1000) * envelope.rate)),
     );
     let db = -Infinity;
-    for (let k = fromIndex; k < toIndex; k++) if (envelope.db[k]! > db) db = envelope.db[k]!;
-    out[i] = Math.round(Math.min(1, Math.max(0, 1 - (db + boostDb) / WAVE_FLOOR_DB)) * 255);
+    for (let envelopeIndex = fromIndex; envelopeIndex < toIndex; envelopeIndex++)
+      if (envelope.db[envelopeIndex]! > db) db = envelope.db[envelopeIndex]!;
+    out[valueIndex] = Math.round(Math.min(1, Math.max(0, 1 - (db + boostDb) / WAVE_FLOOR_DB)) * 255);
   }
   return { w: out.toString("base64"), ws: Math.round(stepMs) };
 }
@@ -221,8 +227,8 @@ function getLanes(
   envelopes: Map<Id, Envelope> | undefined,
   fps: number,
 ): ViewerData["lanes"] {
-  // The same montage shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that way
-  // the bars lie exactly where the recording can be heard in the video.
+  // The same montage shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that
+  // way the bars lie exactly where the recording can be heard in the video.
   const montageShots = planShots(transcript, fps);
   const frameMs = 1000 / fps;
   const clips = new Map<
@@ -251,7 +257,7 @@ function getLanes(
       const list = clips.get(device) ?? [];
       clips.set(device, list);
       // If the montage shot follows the previous one of the same source without a gap, they become one continuous bar.
-      const last = list.findLast((c) => c.label === audio.source.label);
+      const last = list.findLast((clip) => clip.label === audio.source.label);
       if (last && last.endFrame === montageShot.startFrame) last.endFrame = montageShot.endFrame;
       else
         list.push({
@@ -263,13 +269,13 @@ function getLanes(
           fromMediaMs: audio.fromMediaMs,
         });
     }
-  const referenceDeviceId = transcript.input.devices.find((d) => d.isReference)?.id;
+  const referenceDeviceId = transcript.input.devices.find((device) => device.isReference)?.id;
   return getDeviceTracks(transcript, montageShots).map((track) => ({
     title: track.title,
     kind: kinds.get(track.deviceId)?.has("video") ? "video" : "audio",
     ref: track.deviceId === referenceDeviceId,
     // Track 0 is the mix and belongs to no device, so search from 1.
-    audio: audioTracks.findIndex((t, k) => k > 0 && t.deviceId === track.deviceId),
+    audio: audioTracks.findIndex((audioTrack, index) => index > 0 && audioTrack.deviceId === track.deviceId),
     clips: (clips.get(track.deviceId) ?? [])
       .toSorted((a, b) => a.startFrame - b.startFrame)
       .map((clip) => ({
@@ -305,10 +311,10 @@ export function getViewerData(
       ...(segment.kind === "episode" && transcript.episodes ? { n: segment.episode.index } : {}),
       m0: Math.round(segment.montageStartMs),
       m1: Math.round(segment.montageStartMs + segment.montageMs),
-      c0: Math.round(segment.fromPlainDateTimeMs),
-      c1: Math.round(segment.toPlainDateTimeMs),
+      c0: Math.round(segment.startPlainDateTimeMs),
+      c1: Math.round(segment.endPlainDateTimeMs),
     })),
-    audio: audioTracks.map((t) => t.title),
+    audio: audioTracks.map((audioTrack) => audioTrack.title),
     lanes: getLanes(transcript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
   };
 }
@@ -342,9 +348,9 @@ function formatImagesHtml(
       )
       .join("")}</div>`;
   return `<div class="images">${refs
-    .map((imageRef, i) =>
+    .map((imageRef, index) =>
       formatImageButtonHtml(
-        stills[i] ?? null,
+        stills[index] ?? null,
         alt,
         `[Scan ${imageRef.region ? `S. ${imageRef.region.page + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
       ),
@@ -362,7 +368,7 @@ function formatImagesHtml(
 function formatEntryHtml(
   transcript: SessionTranscript,
   entry: SessionTranscriptEntry,
-  i: number,
+  entryIndex: number,
   stills: (Still | null)[],
   contextLookup: { keyToId: Map<string, string>; names: Map<string, string> },
   lastSourceName: { name: string },
@@ -391,11 +397,11 @@ function formatEntryHtml(
   if (entry.kind === "episode") {
     // Episode head with a small site map: one strip per section, as wide as its duration, this episode emphasized.
     const episodeNumber = Number(/\d+/.exec(entry.head)?.[0] ?? 0);
-    const episodeCount = transcript.plan.segments.filter((s) => s.kind === "episode").length;
+    const episodeCount = transcript.plan.segments.filter((segment) => segment.kind === "episode").length;
     const position = transcript.plan.segments
       .map((segment) => {
         const className = segment.kind === "episode" ? (segment.episode.index === episodeNumber ? "on" : "") : "gap";
-        return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.toPlainDateTimeMs - segment.fromPlainDateTimeMs) / 1000))} 1 0"></i>`;
+        return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.endPlainDateTimeMs - segment.startPlainDateTimeMs) / 1000))} 1 0"></i>`;
       })
       .join("");
     textHtml = `<h2>${escapeHtml(entry.head)}</h2><span class="body tabular-digits">${escapeHtml(entry.body)}</span><span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${position}</span>`;
@@ -422,15 +428,15 @@ function formatEntryHtml(
       textHtml += `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(entry.plainTimeString)} · </span>`;
     // The reference to context items is in the text at the end of the line (that is how the .docx needs it). Here it is
     // cut off and replaced by buttons that open the context window at that place.
-    const refs = (entry.contextRefs ?? []).filter((k) => contextLookup.keyToId.has(k));
-    const refText = ` → Kontext: ${refs.map((k) => contextLookup.names.get(k)).join("; ")}`;
+    const refs = (entry.contextRefs ?? []).filter((contextRef) => contextLookup.keyToId.has(contextRef));
+    const refText = ` → Kontext: ${refs.map((contextRef) => contextLookup.names.get(contextRef)).join("; ")}`;
     if (refs.length && body.endsWith(refText)) body = body.slice(0, -refText.length);
     textHtml += `<span class="body">${escapeHtml(body)}</span>`;
     if (refs.length)
       textHtml += `<span class="context-refs"> ${refs
         .map(
-          (k) =>
-            `<button class="context-ref" type="button" data-ctx="${contextLookup.keyToId.get(k)}" aria-label="Kontext zeigen: ${escapeHtml(contextLookup.names.get(k)!)}"><span class="context-mark" aria-hidden="true">→K</span>${escapeHtml(contextLookup.names.get(k)!)}</button>`,
+          (contextRef) =>
+            `<button class="context-ref" type="button" data-ctx="${contextLookup.keyToId.get(contextRef)}" aria-label="Kontext zeigen: ${escapeHtml(contextLookup.names.get(contextRef)!)}"><span class="context-mark" aria-hidden="true">→K</span>${escapeHtml(contextLookup.names.get(contextRef)!)}</button>`,
         )
         .join(" ")}</span>`;
     textHtml += formatImagesHtml(
@@ -446,7 +452,7 @@ function formatEntryHtml(
     lazy && entry.origin
       ? `<button class="edit" type="button" title="${escapeHtml(EDIT_HINT[entry.origin.kind])} (E)" aria-label="${escapeHtml(EDIT_HINT[entry.origin.kind])}">${formatSvg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}<span class="label">${EDIT_LABEL[entry.origin.kind]}</span></button>`
       : "";
-  return `<li class="transcript-line kind-${entry.kind}" data-i="${i}" data-m="${Math.round(entry.montageMs)}">${timeButton}${glyphSpan}<div class="line-content">${textHtml}</div>${edit}</li>`;
+  return `<li class="transcript-line kind-${entry.kind}" data-i="${entryIndex}" data-m="${Math.round(entry.montageMs)}">${timeButton}${glyphSpan}<div class="line-content">${textHtml}</div>${edit}</li>`;
 }
 
 /** Label of “Bearbeiten” (edit) per origin of the line: the button names the place it leads to. */
@@ -473,8 +479,8 @@ function formatContextDetailsHtml(details: string, mentions: number[]): string {
   if (!match || times.length !== mentions.length) return escapeHtml(text);
   return `${escapeHtml(match[1]!)}${times
     .map(
-      (t, i) =>
-        `<button class="tabular-digits" type="button" data-m="${Math.round(mentions[i]!)}" title="Zur Stelle im Einsatztranskript">${escapeHtml(t)}</button>`,
+      (plainTimeString, index) =>
+        `<button class="tabular-digits" type="button" data-m="${Math.round(mentions[index]!)}" title="Zur Stelle im Einsatztranskript">${escapeHtml(plainTimeString)}</button>`,
     )
     .join(", ")}`;
 }
@@ -494,8 +500,8 @@ function formatContextHtml(
 /** `@font-face` rules with the fonts from `packages/media/src/viewer/fonts.ts` as `data:` addresses. */
 function formatFontCSS(): string {
   return VIEWER_FONTS.map(
-    (f) =>
-      `@font-face{font-family:"${f.family}";font-weight:${f.weight};font-style:${f.style};font-display:swap;src:url(data:font/woff2;base64,${f.woff2}) format("woff2")}`,
+    (font) =>
+      `@font-face{font-family:"${font.family}";font-weight:${font.weight};font-style:${font.style};font-display:swap;src:url(data:font/woff2;base64,${font.woff2}) format("woff2")}`,
   ).join("\n");
 }
 
@@ -541,20 +547,30 @@ ${getViewerScript()}
 }
 
 /**
- * The page in parts. The HTML file joins them with the script; the app (`opts.app`) loads them into its
- * “Vorschau” (preview) step and calls `runViewer` itself (`apps/desktop/src/renderer/watch/frame.ts`).
+ * The page in parts. The HTML file joins them with the script; the app (`options.app`) loads them into its room
+ * “Vorschau” (preview) and calls `runViewer` itself.
  */
 export function getViewerParts(transcript: SessionTranscript, options: ViewerOptions): ViewerParts {
   const header = transcript.header;
   const lazy: ImageRef[] | undefined = options.app ? [] : undefined;
   const data = getViewerData(transcript, options);
   const date = formatDisplayDate(header.date);
-  const keyToId = new Map(transcript.context.map((c, i) => [c.key, `ctx-${i + 1}`]));
-  const names = new Map(transcript.context.map((c) => [c.key, c.head.replace(/^Kontext · /, "")]));
+  const keyToId = new Map(transcript.context.map((contextItem, index) => [contextItem.key, `ctx-${index + 1}`]));
+  const names = new Map(
+    transcript.context.map((contextItem) => [contextItem.key, contextItem.head.replace(/^Kontext · /, "")]),
+  );
   const lastSourceName = { name: "" };
   const lines = transcript.entries
-    .map((e, i) =>
-      formatEntryHtml(transcript, e, i, options.stills.get(e) ?? [], { keyToId, names }, lastSourceName, lazy),
+    .map((entry, index) =>
+      formatEntryHtml(
+        transcript,
+        entry,
+        index,
+        options.stills.get(entry) ?? [],
+        { keyToId, names },
+        lastSourceName,
+        lazy,
+      ),
     )
     .join("\n");
   const contextItems = transcript.context
@@ -563,12 +579,14 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
         contextItem,
         keyToId.get(contextItem.key)!,
         options.contextStills?.get(contextItem) ?? [],
-        transcript.entries.filter((e) => e.contextRefs?.includes(contextItem.key)).map((e) => e.montageMs),
+        transcript.entries
+          .filter((entry) => entry.contextRefs?.includes(contextItem.key))
+          .map((entry) => entry.montageMs),
         lazy,
       ),
     )
     .join("\n");
-  const extra = Object.entries(header.extra).filter(([k, v]) => k.trim() && v.trim());
+  const extra = Object.entries(header.extra).filter(([label, value]) => label.trim() && value.trim());
   const facts: [string, string][] = [
     ...(header.researchers.length ? [["Forschende", header.researchers.join(", ")] as [string, string]] : []),
     ...(header.reference ? [["Referenzuhr", header.reference] as [string, string]] : []),
@@ -580,7 +598,7 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
   ];
   const meta = [
     `Feldtag: ${date}${header.place ? `, ${header.place}` : ""}`,
-    ...facts.map(([k, v]) => `${k}: ${v}`),
+    ...facts.map(([label, value]) => `${label}: ${value}`),
     header.contextCount
       ? `Kontext: ${header.contextCount} ${header.contextCount === 1 ? "Stück" : "Stücke"} ohne Zeitmarke, im Fenster „Kontext“.`
       : "",
@@ -646,7 +664,7 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
       <div class="tooltip tabular-digits" id="tooltip"></div>
     </div>
     <div class="timeline-legend"><span><i class="legend-photo"></i>Foto</span><span><i class="legend-diary"></i>Tagebuch</span><span id="hit-legend" hidden><i class="legend-hit"></i>Treffer</span><span><i class="legend-gap"></i>Zwischenzeit</span><span>${FLAG}Referenzuhr</span></div>
-    <dl class="facts" id="facts">${facts.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd${k === "Montage" ? ' class="tabular-digits"' : ""}>${escapeHtml(v)}</dd>`).join("")}</dl>
+    <dl class="facts" id="facts">${facts.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd${label === "Montage" ? ' class="tabular-digits"' : ""}>${escapeHtml(value)}</dd>`).join("")}</dl>
     </div>
   </section>
 
@@ -674,7 +692,7 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
     </div>
     <div class="scroll" id="scroll" tabindex="-1">
       <p class="filtered" id="filtered" hidden><span id="filtered-text"></span> <button class="context-ref" type="button" id="show-all">alle zeigen</button></p>
-      <div class="meta" id="meta">${meta.map((m) => `<div>${escapeHtml(m)}</div>`).join("")}</div>
+      <div class="meta" id="meta">${meta.map((metaLine) => `<div>${escapeHtml(metaLine)}</div>`).join("")}</div>
       <ol class="transcript" id="transcript" data-line-time="plain-time">
 ${lines}
       </ol>
@@ -778,6 +796,6 @@ ${contextItems}
     css: `${formatFontCSS()}\n${VIEWER_CSS}${options.app ? `\n${VIEWER_APP_CSS}` : ""}`,
     body,
     images: lazy ?? [],
-    origins: options.app ? transcript.entries.map((e) => e.origin ?? null) : [],
+    origins: options.app ? transcript.entries.map((entry) => entry.origin ?? null) : [],
   };
 }

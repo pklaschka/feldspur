@@ -1,7 +1,10 @@
 /**
- * Dates, times and sizes as the UI writes them, in the UI language. Calendar days travel as ISO text (“2026-09-14”) and are read with
- * `Temporal`, so no time zone can shift them by a day.
+ * Dates, times and sizes as the UI writes them, in the UI language. Calendar days travel as ISO text (“2026-09-14”) and
+ * are read with `Temporal`, so no time zone can shift them by a day.
  */
+import type { I18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 
 /**
  * The language tag `Intl` formats with: British English for English, so the day comes before the month as in German
@@ -91,6 +94,27 @@ export function formatBytes(bytes: number, locale: string): string {
   );
 }
 
+/** How `formatSecondsDigits` writes the number: its decimals and whether it carries a sign. */
+type SecondsDigitsOptions = Pick<
+  Intl.NumberFormatOptions,
+  "minimumFractionDigits" | "maximumFractionDigits" | "signDisplay"
+>;
+
+/**
+ * Formats a short duration as a number of seconds, as the language writes numbers: “0,1” or “+0,30” in German, “0.1”
+ * or “+0.30” in English. Without the unit, which the sentence around it writes (“auf 0,1 s genau”), since `Intl`
+ * would write “Sek.” where the design has “s”. For what is shorter than a clock's digits can show: a ± uncertainty
+ * (`formatUncertainty`), a move in fine alignment.
+ *
+ * @param durationMs The duration in milliseconds; rounded to whole milliseconds.
+ * @param locale The UI language (`i18n.locale`).
+ * @param options Decimals and sign; without them up to three decimals, and a sign only for a negative number.
+ */
+export function formatSecondsDigits(durationMs: number, locale: string, options: SecondsDigitsOptions = {}): string {
+  const seconds = Temporal.Duration.from({ milliseconds: Math.round(durationMs) }).total("seconds");
+  return new Intl.NumberFormat(toIntlLocale(locale), options).format(seconds);
+}
+
 /** Two digits: 4 → “04”. */
 const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 
@@ -108,6 +132,7 @@ export interface DurationFractionOptions {
  * @param durationMs The duration in milliseconds.
  * @param largestUnit The largest unit that counts on: hours keep counting past 24 with `"hour"`.
  */
+// union: the two largest units of `Temporal.Duration.round` the formats here count up to
 const toDurationParts = (durationMs: number, largestUnit: "day" | "hour") =>
   Temporal.Duration.from({ milliseconds: Math.abs(durationMs) }).round({ largestUnit, smallestUnit: "second" });
 
@@ -124,16 +149,16 @@ const formatClockDigits = ({ hours, minutes, seconds }: Temporal.Duration) =>
  * `Intl.DurationFormat` with `style: "digital"` cannot do this: it writes “00:12” below an hour, and with days
  * it gives no usable text (“1 Tag:12:00”). So Temporal splits the duration and the digits are put together here.
  *
- * @param durationMs The duration in milliseconds. A negative duration is written without its minus sign; whoever shows it
- *   says in words whether it is ahead or behind.
+ * @param durationMs The duration in milliseconds. A negative duration is written without its minus sign; whoever shows
+ *   it says in words whether it is ahead or behind.
  * @param fraction Leave out for whole seconds.
  */
 export function formatDurationDigits(durationMs: number, fraction?: DurationFractionOptions): string {
   const fractionDigits = fraction?.fractionDigits ?? 0;
   if (!fraction || fractionDigits === 0) return formatClockDigits(toDurationParts(durationMs, "hour"));
   const unitsPerSecond = 10 ** fractionDigits;
-  const totalUnits = Math.round((Math.abs(durationMs) / 1000) * unitsPerSecond);
-  const wholeSecondsMs = Math.floor(totalUnits / unitsPerSecond) * 1000;
+  const totalUnits = Math.round((Math.abs(durationMs) / SECOND_DURATION_MS) * unitsPerSecond);
+  const wholeSecondsMs = Math.floor(totalUnits / unitsPerSecond) * SECOND_DURATION_MS;
   const decimalSign =
     new Intl.NumberFormat(fraction.locale).formatToParts(0.5).find((part) => part.type === "decimal")?.value ?? ".";
   const fractionText = String(totalUnits % unitsPerSecond).padStart(fractionDigits, "0");
@@ -163,6 +188,50 @@ export function formatDurationDigitsWithDays(durationMs: number, locale: string)
 }
 
 /**
+ * Formats a duration as a clock shows it, followed by the unit its first digits count: “19:04 Min.” below an hour,
+ * “1:19:04 Std.” from one hour on (“19:04 min”, “1:19:04 h” in English). For a length or a shift that stands in a
+ * sentence (“Kamera Stativ · 19:04 Min.”, “rückt 1:03 Min. später”). Without its sign, as `formatDurationDigits`.
+ *
+ * @param durationMs The duration in milliseconds.
+ * @param i18n The catalog of the UI language.
+ */
+export function formatDurationWithUnit(durationMs: number, i18n: I18n): string {
+  const parts = toDurationParts(durationMs, "hour");
+  return formatWithUnit(formatClockDigits(parts), parts.hours > 0, i18n);
+}
+
+/**
+ * Formats a duration like `formatDurationDigitsWithDays`, followed by the unit of the digits after the days: “1 Tag
+ * 0:12 Min.”, “1:00:12 Std.” (a camera set to another time zone is off by whole hours). For how far files move when a
+ * clock's offset changes.
+ *
+ * @param durationMs The duration in milliseconds; written without its sign.
+ * @param i18n The catalog of the UI language.
+ */
+export function formatDurationWithDaysAndUnit(durationMs: number, i18n: I18n): string {
+  const parts = toDurationParts(durationMs, "day");
+  return formatWithUnit(formatDurationDigitsWithDays(durationMs, i18n.locale), parts.hours > 0, i18n);
+}
+
+/** Puts the unit behind the digits of a duration: hours when they count hours, minutes otherwise. */
+function formatWithUnit(durationDigits: string, isHours: boolean, i18n: I18n): string {
+  return isHours
+    ? i18n._(
+        msg({
+          comment:
+            "A duration of an hour or more with its unit; {durationDigits}: hours, minutes and seconds like 1:19:04",
+          message: `${durationDigits} Std.`,
+        }),
+      )
+    : i18n._(
+        msg({
+          comment: "A duration below an hour with its unit; {durationDigits}: minutes and seconds like 19:04",
+          message: `${durationDigits} Min.`,
+        }),
+      );
+}
+
+/**
  * Formats a duration with short unit names, for summaries: “3 Std., 4 Min.” in German, “3 hr, 4 min” in English.
  * Rounded to whole minutes; a duration under one minute is given in seconds.
  *
@@ -170,11 +239,10 @@ export function formatDurationDigitsWithDays(durationMs: number, locale: string)
  * @param locale The UI language (`i18n.locale`).
  */
 export function formatDurationShort(durationMs: number, locale: string): string {
-  const totalSeconds = Math.round(durationMs / 1000);
-  const totalMinutes = Math.round(totalSeconds / 60);
+  const wholeSeconds = Temporal.Duration.from({ seconds: Math.round(durationMs / SECOND_DURATION_MS) });
   const parts =
-    totalSeconds < 60
-      ? { seconds: totalSeconds }
-      : { hours: Math.floor(totalMinutes / 60), minutes: totalMinutes % 60 };
+    Temporal.Duration.compare(wholeSeconds, { minutes: 1 }) < 0
+      ? wholeSeconds
+      : wholeSeconds.round({ largestUnit: "hour", smallestUnit: "minute" });
   return new Intl.DurationFormat(toIntlLocale(locale), { style: "short" }).format(parts);
 }

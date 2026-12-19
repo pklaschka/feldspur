@@ -3,12 +3,14 @@
  * stretch per recording (from the start of the file), never a time of day; so the adjustment moves along when the clock
  * sync changes later. Without Electron, so it can be tested directly.
  *
- * Belongs to the “Durchsehen” (review) step (timeline in `src/renderer/Review.tsx`), called from `ipc/review.ts`
+ * Belongs to the room “Zeitachse” (timeline, `src/renderer/rooms/timeline`), called from `ipc/review.ts`
  * (channels `episodes:…`). The episodes themselves are not stored: `getSessionEpisodes` in `packages/media` builds them
  * from the audio analysis and applies these adjustments. The UI speaks in times of day (ms); the conversion happens
  * here.
  */
-import { resolveTimeline, type Id, type ProjectStore } from "@feldspur/core";
+import { resolveTimeline, type EpisodeEdit, type Id, type ProjectStore } from "@feldspur/core";
+import { toMilliseconds, type PlainDateTimeRange } from "@feldspur/core/time";
+import type { EpisodeEdge } from "../shared/api.ts";
 import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/episodes", {
@@ -19,10 +21,13 @@ const E = defineErrors("main/episodes", {
 export type EpisodesErrors = ErrorsOf<typeof E>;
 
 /** Half the length of a mini episode around a loud spot. */
-const MINI_EPISODE_HALF_MS = 15_000;
+const MINI_EPISODE_HALF_DURATION_MS = toMilliseconds({ seconds: 15 });
 
-/** Recordings with audio that run between fromPlainDateTimeMs and toPlainDateTimeMs (time of day), with their position. */
-function findRunningAv(store: ProjectStore, sessionId: Id, fromPlainDateTimeMs: number, toPlainDateTimeMs: number) {
+/** A stretch shorter than this is a slip of the pointer, not an adjustment: nothing is stored. */
+const SHORTEST_EDIT_DURATION_MS = toMilliseconds({ milliseconds: 500 });
+
+/** Recordings with audio that run within `searchedRange`, with where they lie on the timeline. */
+function findRunningRecordingsWithAudio(store: ProjectStore, sessionId: Id, searchedRange: PlainDateTimeRange) {
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
   return input.sources.flatMap((source) => {
@@ -30,8 +35,8 @@ function findRunningAv(store: ProjectStore, sessionId: Id, fromPlainDateTimeMs: 
     const placement = resolvedTimeline.placements.get(source.id);
     if (
       !placement ||
-      placement.endPlainDateTimeMs <= fromPlainDateTimeMs ||
-      placement.startPlainDateTimeMs >= toPlainDateTimeMs
+      placement.endPlainDateTimeMs <= searchedRange.startPlainDateTimeMs ||
+      placement.startPlainDateTimeMs >= searchedRange.endPlainDateTimeMs
     )
       return [];
     return [
@@ -44,18 +49,15 @@ function findRunningAv(store: ProjectStore, sessionId: Id, fromPlainDateTimeMs: 
   });
 }
 
-/** Store a time-of-day stretch as an adjustment on all recordings running there. Returns the count. */
-function addEdit(
-  store: ProjectStore,
-  sessionId: Id,
-  fromPlainDateTimeMs: number,
-  toPlainDateTimeMs: number,
-  mode: "include" | "exclude",
-) {
-  const startPlainDateTimeMs = Math.round(Math.min(fromPlainDateTimeMs, toPlainDateTimeMs));
-  const endPlainDateTimeMs = Math.round(Math.max(fromPlainDateTimeMs, toPlainDateTimeMs));
-  if (endPlainDateTimeMs - startPlainDateTimeMs < 500) return 0;
-  const running = findRunningAv(store, sessionId, startPlainDateTimeMs, endPlainDateTimeMs);
+/**
+ * Store a stretch of the timeline as an adjustment on all recordings running there.
+ *
+ * @returns how many recordings got the adjustment; 0 if none runs there.
+ */
+function addEdit(store: ProjectStore, sessionId: Id, editRange: PlainDateTimeRange, mode: EpisodeEdit["mode"]): number {
+  const startPlainDateTimeMs = Math.round(editRange.startPlainDateTimeMs);
+  const endPlainDateTimeMs = Math.round(editRange.endPlainDateTimeMs);
+  const running = findRunningRecordingsWithAudio(store, sessionId, { startPlainDateTimeMs, endPlainDateTimeMs });
   for (const runningRecording of running) {
     store.addEpisodeEdit({
       sourceId: runningRecording.source.id,
@@ -69,34 +71,39 @@ function addEdit(
 }
 
 /**
- * Move a boundary. If an episode grows (start earlier, end later), the stretch is added, otherwise it is removed. If no
- * recording lies there, an episode cannot be enlarged: episodes only exist where something is running.
+ * Move the boundary `edge` of an episode from `edgePlainDateTimeMs` to `movedEdgePlainDateTimeMs`. If the episode grows
+ * (start earlier, end later), the stretch between the two is added, otherwise it is removed. If no recording lies
+ * there, an episode cannot be enlarged: episodes only exist where something is running. A move shorter than
+ * `SHORTEST_EDIT_DURATION_MS` stores nothing.
  */
 export function moveEpisodeEdge(
   store: ProjectStore,
   sessionId: Id,
-  edge: "start" | "end",
-  fromPlainDateTimeMs: number,
-  toPlainDateTimeMs: number,
+  edge: EpisodeEdge,
+  edgePlainDateTimeMs: number,
+  movedEdgePlainDateTimeMs: number,
 ): void {
-  if (!Number.isFinite(fromPlainDateTimeMs) || !Number.isFinite(toPlainDateTimeMs))
+  if (!Number.isFinite(edgePlainDateTimeMs) || !Number.isFinite(movedEdgePlainDateTimeMs))
     throw createBugError("main/episodes", "time of day is not a finite number");
-  const grow = edge === "start" ? toPlainDateTimeMs < fromPlainDateTimeMs : toPlainDateTimeMs > fromPlainDateTimeMs;
-  const editCount = addEdit(store, sessionId, fromPlainDateTimeMs, toPlainDateTimeMs, grow ? "include" : "exclude");
-  if (!editCount && grow) throw E.noRecordingThere();
+  const grows =
+    edge === "start" ? movedEdgePlainDateTimeMs < edgePlainDateTimeMs : movedEdgePlainDateTimeMs > edgePlainDateTimeMs;
+  const editRange = {
+    startPlainDateTimeMs: Math.min(edgePlainDateTimeMs, movedEdgePlainDateTimeMs),
+    endPlainDateTimeMs: Math.max(edgePlainDateTimeMs, movedEdgePlainDateTimeMs),
+  };
+  if (editRange.endPlainDateTimeMs - editRange.startPlainDateTimeMs < SHORTEST_EDIT_DURATION_MS) return;
+  const editCount = addEdit(store, sessionId, editRange, grows ? "include" : "exclude");
+  if (!editCount && grows) throw E.noRecordingThere();
 }
 
 /** Short episode around a time of day, from all recordings running there. */
 export function addEpisodeAround(store: ProjectStore, sessionId: Id, plainDateTimeMs: number): void {
   if (!Number.isFinite(plainDateTimeMs)) throw createBugError("main/episodes", "time of day is not a finite number");
-  const editCount = addEdit(
-    store,
-    sessionId,
-    plainDateTimeMs - MINI_EPISODE_HALF_MS,
-    plainDateTimeMs + MINI_EPISODE_HALF_MS,
-    "include",
-  );
-  if (!editCount) throw E.noRecordingAt();
+  const editRange = {
+    startPlainDateTimeMs: plainDateTimeMs - MINI_EPISODE_HALF_DURATION_MS,
+    endPlainDateTimeMs: plainDateTimeMs + MINI_EPISODE_HALF_DURATION_MS,
+  };
+  if (!addEdit(store, sessionId, editRange, "include")) throw E.noRecordingAt();
 }
 
 /** Envelopes for the timeline: four out of 100 values per second (the loudest each). */
@@ -104,17 +111,19 @@ export function getTimelineEnvelopes(
   store: ProjectStore,
   sessionId: Id,
 ): Record<string, { rate: number; loudnessValues: Uint8Array }> {
-  const out: Record<string, { rate: number; loudnessValues: Uint8Array }> = {};
+  const envelopeBySourceId: Record<string, { rate: number; loudnessValues: Uint8Array }> = {};
   for (const analysis of store.listAudioAnalyses(sessionId)) {
     const step = Math.max(1, Math.round(analysis.envelopeRate / 4));
     const bytes = analysis.envelope;
     const loudnessValues = new Uint8Array(Math.ceil(bytes.length / step));
-    for (let i = 0; i < loudnessValues.length; i++) {
+    for (let valueIndex = 0; valueIndex < loudnessValues.length; valueIndex++) {
       let peak = 0;
-      for (let j = i * step; j < Math.min(bytes.length, (i + 1) * step); j++) if (bytes[j]! > peak) peak = bytes[j]!;
-      loudnessValues[i] = peak;
+      const endByteIndex = Math.min(bytes.length, (valueIndex + 1) * step);
+      for (let byteIndex = valueIndex * step; byteIndex < endByteIndex; byteIndex++)
+        if (bytes[byteIndex]! > peak) peak = bytes[byteIndex]!;
+      loudnessValues[valueIndex] = peak;
     }
-    out[analysis.sourceId] = { rate: analysis.envelopeRate / step, loudnessValues };
+    envelopeBySourceId[analysis.sourceId] = { rate: analysis.envelopeRate / step, loudnessValues };
   }
-  return out;
+  return envelopeBySourceId;
 }

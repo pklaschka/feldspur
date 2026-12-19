@@ -21,18 +21,18 @@ import { getRoom } from "./spot.ts";
 import styles from "./Search.module.css";
 
 /** More hits than this nobody reads through; the line below the list says how to narrow the search. */
-const LIMIT = 60;
+const SHOWN_HIT_LIMIT = 60;
 
 /** Where the search looks, with the label of the choice next to the field. */
-const SCOPES = {
+const SEARCH_SCOPES = {
   /** Only in the session that is open; chosen first inside a session. */
   session: msg({ comment: "Search: only in the open session", message: "Dieser Einsatz" }),
   /** In all sessions of the project, the open one first; the only choice outside a session. */
   all: msg({ comment: "Search: in all sessions of the project", message: "Alle Einsätze" }),
 } as const satisfies Record<string, MessageDescriptor>;
 
-/** Where the search looks: the keys of `SCOPES`. */
-type Scope = keyof typeof SCOPES;
+/** Where the search looks: the keys of `SEARCH_SCOPES`. */
+type SearchScope = keyof typeof SEARCH_SCOPES;
 
 /**
  * The search dialog (Ctrl+K): one field that searches transcript lines, notes, diary entries, sources and episodes,
@@ -69,116 +69,204 @@ function useSearchWords(): SearchWords {
     }),
     done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
     diary: t({ comment: "Search: short name of a diary entry whose page is unknown", message: "Tagebuch" }),
-    episode: (index) =>
-      t({ comment: "Search: short name of an episode; {index}: its number", message: `Episode ${index}` }),
+    episode: (episodeNumber) =>
+      t({
+        comment: "Search: short name of an episode; {episodeNumber}: its number",
+        message: `Episode ${episodeNumber}`,
+      }),
   };
 }
 
-// long-function: field, scope, list and key hints share the query, the active hit and the list's id
+/**
+ * The inside of the open search dialog: the field with the choice where to search, the hits, the line that says how
+ * many there are, and the key hints. It holds the query, where to search and the active hit.
+ */
 function SearchBody(props: { project: ProjectInfo; onClose: () => void }) {
-  const { t, i18n } = useLingui();
-  const platform = usePlatform();
-  const navigate = useNavigate();
-  const { sessionId: openId } = useParams({ strict: false });
+  const { t } = useLingui();
+  const { sessionId: openSessionId } = useParams({ strict: false });
   const listId = useId();
-  const words = useSearchWords();
-  const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  const [scope, setScope] = useState<Scope>(openId ? "session" : "all");
-  // The open session first: what is nearest to the work at hand stands at the top.
-  const all = props.project.sessions;
-  const sessions =
-    scope === "session"
-      ? all.filter((s) => s.id === openId)
-      : [...all].sort((a, b) => +(b.id === openId) - +(a.id === openId));
-  // One index per session, built once per view (`indexSession`). The React Compiler keeps `combine` and the search
-  // below as they are while their inputs stay the same, so marking another hit with the pointer searches nothing again.
-  const indexes = useQueries({
-    queries: sessions.map((s) => getSessionViewQuery(platform, s.id)),
-    combine: (results) => results.map((result) => (result.data ? indexSession(result.data, words) : null)),
-  });
+  const [typedQuery, setTypedQuery] = useState("");
+  const [activeHitIndex, setActiveHitIndex] = useState(0);
+  const [searchScope, setSearchScope] = useState<SearchScope>(openSessionId ? "session" : "all");
   // Typing stays fluent in a long transcript: the list follows a moment later.
-  const asked = useDeferredValue(query);
-  const found = searchSessions(
-    sessions.map((s, i) => ({ id: s.id, index: indexes[i] ?? null })),
-    asked,
-    LIMIT,
+  const searchedQuery = useDeferredValue(typedQuery);
+  const { searchedSessions, searchResult, listedHits } = useSearchHits(
+    props.project,
+    openSessionId,
+    searchScope,
+    searchedQuery,
   );
-  const listed = getListedHits(found.groups);
-
-  const pick = (entry: ListedHit | undefined, inPreview: boolean) => {
-    if (!entry) return;
-    props.onClose();
-    void navigate({
-      to: "/session/$sessionId/$room",
-      params: { sessionId: entry.sessionId, room: inPreview ? "preview" : getRoom(entry.hit.kind) },
-      search: toSpot(entry.hit),
-    });
-  };
-  const onKeyDown = (event: KeyboardEvent) => {
-    // While an input method composes a character, its keys are not ours.
-    if (event.nativeEvent.isComposing) return;
-    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    if (step) {
-      event.preventDefault();
-      setActive(Math.max(0, Math.min(listed.length - 1, active + step)));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      pick(listed[active], event.altKey);
-    }
-  };
-  const start = (next: () => void) => {
-    next();
-    setActive(0);
-  };
-
+  const openHit = useOpenHit(props.onClose);
+  const handleKeyDown = (event: KeyboardEvent) =>
+    handleHitKey(event, listedHits, activeHitIndex, setActiveHitIndex, openHit);
+  // A new query or another scope starts the list over at its first hit.
+  const startOverWith =
+    <Changed,>(setChanged: (changed: Changed) => void) =>
+    (changed: Changed) => {
+      setChanged(changed);
+      setActiveHitIndex(0);
+    };
   return (
     <>
-      <search className={styles.search}>
-        <Icon name="search" />
-        <input
-          data-autofocus
-          role="combobox"
-          aria-label={t({ comment: "Name of the search field", message: "Suchen" })}
-          aria-expanded={listed.length > 0}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={listed.length ? getOptionId(listId, active) : undefined}
-          placeholder={t({
-            comment: "Placeholder of the search field: what can be found",
-            message: "Wort, Name oder Uhrzeit",
-          })}
-          value={query}
-          onChange={(event) => start(() => setQuery(event.target.value))}
-          onKeyDown={onKeyDown}
-        />
-        <Segmented
-          size="sm"
-          label={t({ comment: "Search: name of the choice where to search", message: "Suchen in" })}
-          value={scope}
-          onChange={(next) => start(() => setScope(next))}
-          options={(Object.keys(SCOPES) as Scope[]).map((value) => ({
-            value,
-            label: i18n._(SCOPES[value]),
-            disabled: value === "session" && !openId,
-          }))}
-        />
-        <Kbd>{t({ comment: "Label of the Escape key, as printed on the keyboard", message: "Esc" })}</Kbd>
-      </search>
+      <SearchField
+        listId={listId}
+        activeOptionId={listedHits.length ? getOptionId(listId, activeHitIndex) : undefined}
+        typedQuery={typedQuery}
+        onTypedQueryChange={startOverWith(setTypedQuery)}
+        searchScope={searchScope}
+        onSearchScopeChange={startOverWith(setSearchScope)}
+        canSearchOpenSession={Boolean(openSessionId)}
+        onKeyDown={handleKeyDown}
+      />
       <HitList
         id={listId}
         label={t({ comment: "Name of the list of search results", message: "Treffer" })}
-        groups={found.groups}
-        listed={listed}
-        sessions={all}
-        query={asked}
-        active={active}
-        onActive={setActive}
-        onPick={(entry) => pick(entry, false)}
+        hitGroups={searchResult.groups}
+        listedHits={listedHits}
+        sessions={props.project.sessions}
+        searchedQuery={searchedQuery}
+        activeHitIndex={activeHitIndex}
+        onActiveHitIndexChange={setActiveHitIndex}
+        onPick={(listedHit) => openHit(listedHit, false)}
       />
-      <SearchStatus query={asked} total={found.total} shown={listed.length} sessionCount={sessions.length} />
-      <KeyHints withHits={listed.length > 0} />
+      <SearchStatus
+        searchedQuery={searchedQuery}
+        hitCount={searchResult.total}
+        shownCount={listedHits.length}
+        sessionCount={searchedSessions.length}
+      />
+      <KeyHints withHits={listedHits.length > 0} />
     </>
+  );
+}
+
+/**
+ * The keys in the search field: ↑ ↓ move the active hit, Enter opens it, Alt+Enter opens it in the preview. Focus
+ * stays in the field all along.
+ */
+function handleHitKey(
+  event: KeyboardEvent,
+  listedHits: readonly ListedHit[],
+  activeHitIndex: number,
+  setActiveHitIndex: (activeHitIndex: number) => void,
+  openHit: (listedHit: ListedHit | undefined, inPreview: boolean) => void,
+) {
+  // While an input method composes a character, its keys are not ours.
+  if (event.nativeEvent.isComposing) return;
+  const hitStep = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+  if (hitStep) {
+    event.preventDefault();
+    setActiveHitIndex(Math.max(0, Math.min(listedHits.length - 1, activeHitIndex + hitStep)));
+  } else if (event.key === "Enter") {
+    event.preventDefault();
+    openHit(listedHits[activeHitIndex], event.altKey);
+  }
+}
+
+/**
+ * Opens a hit: closes the dialog and goes to the spot in the room where it is worked on, or with `inPreview` to the
+ * same spot in the preview. Does nothing without a hit.
+ */
+function useOpenHit(onClose: () => void) {
+  const navigate = useNavigate();
+  return (listedHit: ListedHit | undefined, inPreview: boolean) => {
+    if (!listedHit) return;
+    onClose();
+    void navigate({
+      to: "/session/$sessionId/$room",
+      params: { sessionId: listedHit.sessionId, room: inPreview ? "preview" : getRoom(listedHit.hit.kind) },
+      search: toSpot(listedHit.hit),
+    });
+  };
+}
+
+/**
+ * The hits for a query: the sessions searched (the open one first, or only it), each indexed once per view, and the
+ * hits found in them, numbered through all groups.
+ *
+ * @param openSessionId The session that is open, if any.
+ */
+function useSearchHits(
+  project: ProjectInfo,
+  openSessionId: string | undefined,
+  searchScope: SearchScope,
+  searchedQuery: string,
+) {
+  const platform = usePlatform();
+  const searchWords = useSearchWords();
+  const allSessions = project.sessions;
+  // The open session first: what is nearest to the work at hand stands at the top.
+  const searchedSessions =
+    searchScope === "session"
+      ? allSessions.filter((session) => session.id === openSessionId)
+      : [...allSessions].sort((a, b) => +(b.id === openSessionId) - +(a.id === openSessionId));
+  // One index per session, built once per view (`indexSession`). The React Compiler keeps `combine` and the search
+  // below as they are while their inputs stay the same, so marking another hit with the pointer searches nothing again.
+  const sessionIndexes = useQueries({
+    queries: searchedSessions.map((session) => getSessionViewQuery(platform, session.id)),
+    combine: (sessionViewQueries) =>
+      sessionViewQueries.map((sessionViewQuery) =>
+        sessionViewQuery.data ? indexSession(sessionViewQuery.data, searchWords) : null,
+      ),
+  });
+  const searchResult = searchSessions(
+    searchedSessions.map((session, sessionIndex) => ({ id: session.id, index: sessionIndexes[sessionIndex] ?? null })),
+    searchedQuery,
+    SHOWN_HIT_LIMIT,
+  );
+  return { searchedSessions, searchResult, listedHits: getListedHits(searchResult.groups) };
+}
+
+/**
+ * The search field with the choice where to search and the key that closes the dialog. The field is a combobox that
+ * controls the list of hits and names its active option.
+ *
+ * @param props.activeOptionId The id of the active hit's option; `undefined` while there are no hits.
+ * @param props.canSearchOpenSession Whether a session is open; without one only “Alle Einsätze” can be chosen.
+ */
+function SearchField(props: {
+  listId: string;
+  activeOptionId: string | undefined;
+  typedQuery: string;
+  onTypedQueryChange: (typedQuery: string) => void;
+  searchScope: SearchScope;
+  onSearchScopeChange: (searchScope: SearchScope) => void;
+  canSearchOpenSession: boolean;
+  onKeyDown: (event: KeyboardEvent) => void;
+}) {
+  const { t, i18n } = useLingui();
+  return (
+    <search className={styles.search}>
+      <Icon name="search" />
+      <input
+        data-autofocus
+        role="combobox"
+        aria-label={t({ comment: "Name of the search field", message: "Suchen" })}
+        aria-expanded={props.activeOptionId !== undefined}
+        aria-controls={props.listId}
+        aria-autocomplete="list"
+        aria-activedescendant={props.activeOptionId}
+        placeholder={t({
+          comment: "Placeholder of the search field: what can be found",
+          message: "Wort, Name oder Uhrzeit",
+        })}
+        value={props.typedQuery}
+        onChange={(event) => props.onTypedQueryChange(event.target.value)}
+        onKeyDown={props.onKeyDown}
+      />
+      <Segmented
+        size="sm"
+        label={t({ comment: "Search: name of the choice where to search", message: "Suchen in" })}
+        value={props.searchScope}
+        onChange={props.onSearchScopeChange}
+        options={(Object.keys(SEARCH_SCOPES) as SearchScope[]).map((searchScope) => ({
+          value: searchScope,
+          label: i18n._(SEARCH_SCOPES[searchScope]),
+          disabled: searchScope === "session" && !props.canSearchOpenSession,
+        }))}
+      />
+      <Kbd>{t({ comment: "Label of the Escape key, as printed on the keyboard", message: "Esc" })}</Kbd>
+    </search>
   );
 }
 

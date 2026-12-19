@@ -25,8 +25,8 @@ export function AnchorLink({ axisFraction, otherPointAxisFraction, trackCount }:
     <svg
       className={styles.anchorLink}
       style={toCSSVars({
-        start: formatPercent(Math.min(axisFraction, otherPointAxisFraction)),
-        length: formatPercent(Math.abs(otherPointAxisFraction - axisFraction)),
+        "start-axis-fraction": formatPercent(Math.min(axisFraction, otherPointAxisFraction)),
+        "length-axis-fraction": formatPercent(Math.abs(otherPointAxisFraction - axisFraction)),
         "track-count": String(trackCount),
       })}
       viewBox="0 0 1 1"

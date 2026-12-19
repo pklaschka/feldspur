@@ -24,7 +24,7 @@ const FILTER_LABEL = {
  * day, and files whose original is not at its place, each with its count. Only filters that have a file are offered.
  * Choosing one narrows every device's table; the choice is kept in the room's store until the session switches.
  *
- * @param props.counts How many files each filter lets through (`filterCounts`).
+ * @param props.counts How many files each filter lets through (`countFilterMatches`).
  */
 export function Filters(props: { counts: Record<FilterId, number> }) {
   const { i18n, t } = useLingui();

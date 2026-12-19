@@ -3,34 +3,34 @@
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { Button, Dialog, Field, RadioGroup, TextInput } from "../../ui/index.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./FileMove.module.css";
 
 /** The choice “a new device”; no device has this id. */
-const NEW_DEVICE = "";
+const NEW_DEVICE_CHOICE = "";
 
 /**
  * The dialog “Anderes Gerät”: a choice among the devices of the session and “Neues Gerät”, which asks for a name.
  * “Verschieben” moves the files as one undo step and closes; they then get the clock of their new device. A device
- * left without files disappears. Open while `rows` names files; the choice starts fresh every time.
+ * left without files disappears. Open while `sources` names files; the choice starts fresh every time.
  *
- * @param props.rows The files to move, one or several; an empty list keeps the dialog closed.
+ * @param props.sources The files to move, one or several; an empty list keeps the dialog closed.
  * @param props.startOnNewDevice Start on “Neues Gerät”, with the field for its name.
  */
 export function FileMove(props: {
-  rows: readonly SourceRow[];
+  sources: readonly SourceView[];
   startOnNewDevice?: boolean;
-  view: SessionView;
+  sessionView: SessionView;
   onClose: () => void;
 }) {
   const { t } = useLingui();
   const formId = useId();
-  const { rows } = props;
-  const fileLabel = rows[0]?.label ?? "";
-  const fileCount = rows.length;
+  const { sources } = props;
+  const fileLabel = sources[0]?.label ?? "";
+  const fileCount = sources.length;
   return (
     <Dialog
       open={fileCount > 0}
@@ -64,9 +64,9 @@ export function FileMove(props: {
       {fileCount > 0 && (
         <DeviceChoiceForm
           id={formId}
-          rows={rows}
+          sources={sources}
           startOnNewDevice={props.startOnNewDevice}
-          view={props.view}
+          sessionView={props.sessionView}
           onDone={props.onClose}
         />
       )}
@@ -80,52 +80,56 @@ export function FileMove(props: {
  */
 function DeviceChoiceForm(props: {
   id: string;
-  rows: readonly SourceRow[];
+  sources: readonly SourceView[];
   startOnNewDevice?: boolean;
-  view: SessionView;
+  sessionView: SessionView;
   onDone: () => void;
 }) {
   const { t } = useLingui();
-  const sessionChangeMutation = useSessionChangeMutation(props.view.session.id);
-  const [chosenDeviceId, setChosenDeviceId] = useState<string | null>(props.startOnNewDevice ? NEW_DEVICE : null);
+  const sessionChangeMutation = useSessionChangeMutation(props.sessionView.session.id);
+  const [chosenDeviceId, setChosenDeviceId] = useState<string | null>(
+    props.startOnNewDevice ? NEW_DEVICE_CHOICE : null,
+  );
   const [newDeviceName, setNewDeviceName] = useState("");
   // Messages about missing choices appear only once “Verschieben” was pressed.
-  const [submitTried, setSubmitTried] = useState(false);
-  const sourceIds = props.rows.map((row) => row.id);
+  const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
+  const sourceIds = props.sources.map((source) => source.id);
   // A device that already holds every chosen file is no place to move them to.
-  const sharedDeviceId = props.rows.every((row) => row.deviceId === props.rows[0]!.deviceId)
-    ? props.rows[0]!.deviceId
+  const sharedDeviceId = props.sources.every((source) => source.deviceId === props.sources[0]!.deviceId)
+    ? props.sources[0]!.deviceId
     : null;
-  const isIncomplete = chosenDeviceId === null || (chosenDeviceId === NEW_DEVICE && !newDeviceName.trim());
-  const submit = (event: FormEvent) => {
+  const isIncomplete = chosenDeviceId === null || (chosenDeviceId === NEW_DEVICE_CHOICE && !newDeviceName.trim());
+  const submitForm = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitTried(true);
+    setHasTriedSubmit(true);
     if (isIncomplete || sessionChangeMutation.isPending) return;
-    const target = chosenDeviceId === NEW_DEVICE ? { newLabel: newDeviceName.trim() } : chosenDeviceId;
-    sessionChangeMutation.mutate((platform) => platform.moveSources(sourceIds, target), { onSuccess: props.onDone });
+    const moveTarget = chosenDeviceId === NEW_DEVICE_CHOICE ? { newLabel: newDeviceName.trim() } : chosenDeviceId;
+    sessionChangeMutation.mutate((platform) => platform.moveSources(sourceIds, moveTarget), {
+      onSuccess: props.onDone,
+    });
   };
   const newDeviceOption = {
-    value: NEW_DEVICE,
+    value: NEW_DEVICE_CHOICE,
     label: t({ comment: "Moving a file: the choice that creates a device for it", message: "Neues Gerät" }),
   };
   return (
-    <form id={props.id} noValidate className={styles.fileMove} onSubmit={submit}>
+    <form id={props.id} noValidate className={styles.fileMove} onSubmit={submitForm}>
       <RadioGroup
         legend={t({ comment: "Moving a file: name of the group of choices", message: "Zielgerät" })}
         value={chosenDeviceId}
         onChange={setChosenDeviceId}
         options={[
-          ...props.view.allDevices
+          ...props.sessionView.allDevices
             .filter((device) => device.id !== sharedDeviceId)
             .map((device) => ({ value: device.id, label: device.label })),
           newDeviceOption,
         ]}
       />
-      {chosenDeviceId === NEW_DEVICE && (
-        <NewDeviceNameField value={newDeviceName} onChange={setNewDeviceName} showMissing={submitTried} />
+      {chosenDeviceId === NEW_DEVICE_CHOICE && (
+        <NewDeviceNameField value={newDeviceName} onChange={setNewDeviceName} showMissing={hasTriedSubmit} />
       )}
-      {submitTried && chosenDeviceId === null && (
-        <p role="alert" className={styles.missing}>
+      {hasTriedSubmit && chosenDeviceId === null && (
+        <p role="alert" className={styles.missingChoice}>
           <Trans>Wähl das Zielgerät.</Trans>
         </p>
       )}
@@ -139,7 +143,7 @@ function DeviceChoiceForm(props: {
  *
  * @param props.showMissing Say that the name is missing, once “Verschieben” was pressed.
  */
-function NewDeviceNameField(props: { value: string; onChange: (name: string) => void; showMissing: boolean }) {
+function NewDeviceNameField(props: { value: string; onChange: (newDeviceName: string) => void; showMissing: boolean }) {
   const { t } = useLingui();
   return (
     <Field

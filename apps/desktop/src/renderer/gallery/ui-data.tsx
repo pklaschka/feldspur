@@ -1,5 +1,5 @@
 /**
- * States of the building blocks for lists and layout from `ui` (stage 1 of the implementation plan, #251): table,
+ * States of the building blocks for lists and layout from `ui`: table,
  * scrolling list, the handle that resizes a side panel, the motion “settles”, and the line that unfolds details.
  * Sample data is made up.
  */
@@ -61,11 +61,11 @@ function Tables() {
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: 14 }, (_, index) => (
-              <tr key={index}>
-                <th scope="row">ZOOM{String(index + 1).padStart(4, "0")}.WAV</th>
-                <td data-align="end">{`10:${String(index * 4 + 2).padStart(2, "0")}:15`}</td>
-                <td data-align="end">{`03:${String((index * 7) % 60).padStart(2, "0")}`}</td>
+            {Array.from({ length: 14 }, (_, rowIndex) => (
+              <tr key={rowIndex}>
+                <th scope="row">ZOOM{String(rowIndex + 1).padStart(4, "0")}.WAV</th>
+                <td data-align="end">{`10:${String(rowIndex * 4 + 2).padStart(2, "0")}:15`}</td>
+                <td data-align="end">{`03:${String((rowIndex * 7) % 60).padStart(2, "0")}`}</td>
               </tr>
             ))}
           </tbody>
@@ -76,7 +76,7 @@ function Tables() {
 }
 
 function Lists() {
-  const files = Array.from({ length: 24 }, (_, index) => `PXL_20260914_10${String(index + 10)}07.mp4`);
+  const files = Array.from({ length: 24 }, (_, fileIndex) => `PXL_20260914_10${String(fileIndex + 10)}07.mp4`);
   return (
     <Stage title="Rollende Liste">
       <Row label="More follows: the lower edge fades" column>
@@ -111,7 +111,8 @@ function Lists() {
 function Panels() {
   const [width, setWidth] = useState(240);
   const [saved, setSaved] = useState(0);
-  const settled = useSettle<HTMLParagraphElement>(saved);
+  const settled = useRef<HTMLParagraphElement>(null);
+  useSettle(settled, saved);
   return (
     <Stage title="Griff zum Ziehen und „setzt sich“" wide>
       <Row label="Resizer: drag, ← → (Shift: larger steps), Home, End, double click sets back" column>
@@ -173,7 +174,9 @@ function Disclosures() {
   );
 }
 
-/** The states of table, scrolling list, progress bar, resizer, “settles” and disclosure, in the order of the overview. */
+/**
+ * The states of table, scrolling list, progress bar, resizer, “settles” and disclosure, in the order of the overview.
+ */
 export const UI_DATA: readonly GalleryState[] = [
   { id: "ui-table", group: "ui", title: "Table: chosen row, dense with fixed height", render: () => <Tables /> },
   { id: "ui-scroll-list", group: "ui", title: "Scrolling list with fading edge", render: () => <Lists /> },

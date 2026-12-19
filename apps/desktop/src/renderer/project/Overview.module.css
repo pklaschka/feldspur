@@ -8,7 +8,7 @@
     padding: var(--space-5) var(--space-6);
   }
 
-  .failed {
+  .error {
     /* A short column for the message. */
     --width: 36rem;
 
@@ -17,7 +17,7 @@
     padding: var(--space-8) var(--space-6);
   }
 
-  .loading {
+  .countingStatus {
     padding: var(--space-5) var(--space-6);
     color: var(--muted);
   }

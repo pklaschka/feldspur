@@ -10,7 +10,7 @@ import { getProjectOverviewQuery, usePlatform } from "../platform/index.ts";
 /**
  * The project's details and the call that saves them.
  *
- * @returns `dataset` and `researchers` (both `undefined` until read), `error` of reading, and `save`, a mutation
+ * @returns `dataset` (`undefined` until read), `error` of reading, and `saveMutation`, a mutation
  *   that takes the details and puts the saved ones into the cache.
  */
 export function useProjectDataset() {
@@ -23,5 +23,5 @@ export function useProjectDataset() {
     onSuccess: (dataset) =>
       client.setQueryData(query.queryKey, (old: ProjectOverview | undefined) => old && { ...old, dataset }),
   });
-  return { dataset: data?.dataset, researchers: data?.researchers, error, saveMutation };
+  return { dataset: data?.dataset, error, saveMutation };
 }

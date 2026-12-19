@@ -193,37 +193,44 @@ Seitennavigation in „Projekt und Datensatz“ (Zuri, 13.12.2026).
    (`schema.test.ts` vergleicht beide).
 2. Nur Zwischenergebnis oder Ausgabestand? Dann in `CACHE_TABLES` (`packages/core/src/db/history.ts`): leert den
    Verlauf nicht und fehlt im Änderungsprotokoll.
-3. Sonst einen deutschen Namen in `TABLE_LABEL` (`apps/desktop/src/shared/changelog.ts`, ein Test prüft das) und
-   prüfen, ob `filterSessionSteps` (`apps/desktop/src/main/changelog.ts`) die Zeilen dem richtigen Einsatz zuordnet
-   (`session_id` oder `source_id`).
+3. Sonst einen deutschen Namen für die CSV in `TABLE_LABEL` (`apps/desktop/src/shared/changelog.ts`, ein Test prüft
+   das) und den Namen der Oberfläche in `TABLE_TEXT` (`apps/desktop/src/renderer/project/changeLogTexts.ts`, der Typ
+   verlangt ihn) und prüfen, ob `filterSessionSteps` (`apps/desktop/src/main/changelog.ts`) die Zeilen dem richtigen
+   Einsatz zuordnet (`session_id` oder `source_id`).
 4. Gehört die Tabelle zu einem Einsatz: in die Löschliste von `deleteSession` (`packages/core/src/db/store.ts`).
 5. Bestimmt sie, was ausgegeben wird: in `getContentHash` (`packages/media/src/export-state.ts`), sonst bleibt eine
    veraltete Ausgabe „aktuell“.
 6. Nach dem Release, das die Stufe enthält: ihren Fingerabdruck in `FROZEN` (`packages/core/test/migrations.test.ts`)
    nachtragen.
 
-**Gespeichertes Feld umbenennen** (Spalte oder JSON-Schlüssel der Projektdatei):
+**Gespeichertes Feld oder gespeicherten Wert umbenennen** (Spalte, JSON-Schlüssel oder Wert einer Aufzählung in der
+Projektdatei):
 
 1. Neue Stufe am Ende von `packages/core/src/db/migrations.ts` (`ALTER TABLE … RENAME COLUMN`, JSON-Schlüssel per
    `json_set`/`json_remove`), dazu `schema.ts`. Einträge im Änderungsprotokoll (`change_log.before`/`after`) bekommen
-   dieselben neuen Namen, die Werte bleiben (Stufe 19 zeigt das Muster).
+   dieselben neuen Namen, die Werte bleiben (Stufe 19 zeigt das Muster). Ein umbenannter Wert wird mit
+   `UPDATE … WHERE` umgestellt, im Änderungsprotokoll mit `json_set` nur in den Einträgen seiner Tabelle, sonst
+   schreibt Rückgängig den alten Wert zurück (Stufe 22: Uhr `true` → `reference`).
 2. Ein Test in `packages/core/test/migrations.test.ts` öffnet eine Datei der vorigen Stufe und prüft jeden Wert unter
-   dem neuen Namen, auch im Änderungsprotokoll.
-3. Namen, die die Oberfläche aus dem Protokoll liest (`FIELD_LABEL`, `formatValue` in
-   `apps/desktop/src/shared/changelog.ts`, `findHistoryTarget` in `apps/desktop/src/main/ipc/project.ts`), nachziehen.
-4. Geht das Feld in die Montage-ID ein, bleibt die ID gleich: den alten Namen beim Bilden zurückübersetzen
+   dem neuen Namen (oder den neuen Wert), auch im Änderungsprotokoll.
+3. Namen, die die Oberfläche aus dem Protokoll liest (`FIELD_LABEL`, `getChangeLogValue` in
+   `apps/desktop/src/shared/changelog.ts`, `FIELD_TEXT` in `apps/desktop/src/renderer/project/changeLogTexts.ts`,
+   `findHistoryTarget` in `apps/desktop/src/main/ipc/project.ts`), nachziehen.
+4. Geht das Feld in die Montage-ID ein, bleibt die ID gleich: den alten Namen (oder Wert) beim Bilden zurückübersetzen
    (`toFrameAsInMontageId`). Geht es in den Fingerabdruck der Ausgabe ein, `FINGERPRINT_VERSION` erhöhen.
    `packages/media/test/stable-identifiers.test.ts` merkt beides.
 
 **Neuer IPC-Aufruf:** Kanal in `IPC` (`apps/desktop/src/shared/api/ipc.ts`) und Methode in der Teil-Schnittstelle
-seines Bereichs (`apps/desktop/src/shared/api/bridge.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter `apps/desktop/src/main/ipc/` mit `handle` anmelden (ändert er
-Daten: `handleUndoableChange` oder `handleSessionChange` aus `ipc/undoable.ts`). Offenes Projekt, Fenster und laufende Arbeiten nur über
+seines Bereichs (`apps/desktop/src/shared/api/bridge-*.ts`), Brücke in `apps/desktop/src/preload/preload.ts`, Handler in der passenden Datei unter
+`apps/desktop/src/main/ipc/` mit `handle` anmelden (ändert er Daten: `handleUndoableChange` oder `handleSessionChange`
+aus `ipc/undoable.ts`). Alle drei sind über den Kanal gegen die Methode in `FeldspurApi` typisiert; Argumente und
+Antwort prüft also `tsc`. Offenes Projekt, Fenster und laufende Arbeiten nur über
 `apps/desktop/src/main/state.ts`. Nach jedem `await` im Handler mit `requireStillOpen(store)` prüfen, ob noch dasselbe Projekt
 offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await runWhileOpen(store, …)` auf sie
 warten.
 
 **Neue Ausgabe-Option:** nur in `ExportRequestOptions` (`apps/desktop/src/shared/api/output.ts`) ergänzen;
-`ExportChoices` und `ExportRequest` leiten sich davon ab. Danach `exportSettings` (`apps/desktop/src/main/export.ts`) und, falls sie das
+`ExportChoices` und `ExportRequest` leiten sich davon ab. Danach `exportSettings` (`apps/desktop/src/main/export-settings.ts`) und, falls sie das
 Ergebnis ändert, den Fingerabdruck nachziehen.
 
 ## Aus Reviews gelernt
@@ -261,13 +268,18 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Namen sagen, was etwas ist.** Auch dort, wo eine Übereinkunft einen Platzhalter anbietet (`root`, `wrapper`,
   `data`, `items`): der Name nennt die Sache. Eine Konstante mit einem Selektor heißt `…_SELECTOR`, nicht wie das
   Element, das er findet. Ein Name muss an der Stelle verständlich sein, wo er benutzt wird, nicht nur
-  neben seiner Erklärung: `getContextChoice(row, view)` statt `contextOffer`, `newDeviceName` statt `name`,
+  neben seiner Erklärung: `getContextChoice(source, sessionView)` statt `contextOffer`, `newDeviceName` statt `name`,
   `submitTried` statt `checked`, `DifferenceSentence` statt `Difference` für eine Komponente, die immer einen ganzen
   Satz liefert (dann liest sich auch der Text drumherum). Probe: Versteht man den Aufruf ohne Doc-Kommentar und ohne
   die Definition? Das gilt auch für CSS-Variablen (`--picture-width` statt `--picture`, `--row-height` statt `--row`,
   `--session-transcript-card-color` statt `--st-card`), Platzhalter in
   übersetzten Texten (`{beforeTime}` statt `{aAt}`), Zustände (`typedTime`/`plainTimeString` statt `clock`/`time`) und
-  Einzelbuchstaben (nur in sehr kurzen Rückrufen wie `(a, b) => …` beim Sortieren). (#311, Stufe 2.5, #345, #347, #359)
+  Einzelbuchstaben (nur in sehr kurzen Rückrufen wie `(a, b) => …` beim Sortieren). Einzelbuchstaben prüft
+  `feldspur/no-single-letter-names` im ganzen Code; erlaubt bleiben `(a, b)` in einer Vergleichsfunktion zum Sortieren
+  (an `sort`/`toSorted` oder `compare…`), `i`/`j` als Zähler einer `for`-Schleife, `x`/`y` aus Koordinaten
+  (`{ x, y }`), `_` für einen nicht genutzten Parameter, `t` aus `useLingui()`, die Fehlertabelle
+  `E = defineErrors(…)` und Typparameter (`T`). Eine Summe in `reduce` heißt nach dem, was sie zählt (`byteSum`). (#311,
+  Stufe 2.5, #345, #347, #359)
 - **Klassen und IDs nennen das Ding, nicht einen Oberbegriff.** Eine Zeile des Einsatztranskripts heißt
   `transcript-line`, nicht `entry`; ihr Zeitknopf `line-time-button`, nicht `entry-time`. „keys“ sind keine
   Tastenkürzel (`keyboard-shortcuts`), „sound“ ist nicht die „Erweiterte Tonspurkontrolle“ (`track-control`), und zwei
@@ -288,8 +300,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Funktionen auf dem Text heißen `…PlainTimeString` (`normalizePlainTimeString`, `parsePlainTimeString` → `PlainTime`),
   wer aus einer anderen Form Text macht, nennt Ziel und Quelle (`toPlainTimeString(plainDateTimeMs)`, nicht
   `formatPlainTime`). Bei Feldern kein `to…`/`from…` vor einem Typnamen (`endPlainTimeString`), sonst liest es sich
-  als Funktion. Kebab-Namen folgen: `--session-transcript-plain-time-color`, `#current-plain-time`. (#376) Ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des ein Zeitpunkt ohne Zeitzone (Datum und Uhrzeit am Ort des
-  Einsatzes, Typ `PlainDateTimeMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
+  als Funktion. Kebab-Namen folgen: `--session-transcript-plain-time-color`, `#current-plain-time`. (#376) Ein Zeitpunkt ohne
+  Zeitzone (Datum und Uhrzeit am Ort des Einsatzes, Typ `PlainDateTimeMs`) heißt wie in Temporal „plain“: `plainDateTimeMs`, `?plainDateTimeMs=`. „local“ sagt das nicht,
   es klingt nach der Zeitzone des Rechners. Solche Zahlen tragen immer `Ms` im Namen (`getPlainDateTimeMsAt()`, nicht
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
@@ -306,14 +318,24 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `Temporal.PlainDate`. Nur gespeichertes JSON behält alte Schlüssel (`Interval.startMs`). (#376)
   Auch ein Wort wie `reading`, `estimate` oder `renderError` lässt Wortart oder Bezug offen: `fileMetadata`,
   `lagEstimate`, `errorWhileRendering`. (#368)
+- **Abkürzungen aus mehreren Wörtern behalten ihre Großbuchstaben.** `UI` steht für zwei Wörter (user interface) und
+  heißt auch mitten im Namen so: `rememberUILocale`, `switchUILocale`, nie `Ui`. Marken stehen wie die Marke
+  (`runFFmpeg`). `Id` ist dagegen ein gekürztes Wort (identifier) und bleibt `sourceId`. Die Lint-Regel
+  `feldspur/uppercase-ui` meldet `Ui`. (#408)
+- **Kürzel, die ein anderes Wort sind, werden ausgeschrieben.** `thumbnail`, nicht `thumb` (ein `thumb` ist der Griff
+  eines Schiebereglers); `normalize…` für das Angleichen von Text vor dem Vergleichen, nicht `fold…`. (#408)
+- **Wahrheitswerte sind kein Befehl.** Ein Schalter heißt nach dem Zustand (`isCompressed`), nicht nach dem Verb
+  (`compress`); die Spalte in der Datenbank heißt wie das Feld (`is_volume_compressed`). (#408)
+- **Was über die Brücke geht, beginnt mit einem Verb**, auch wenn es nur liefert: `getResearchers()`, `getBackups()`,
+  `getWaveformPeaks()`, nicht `researchers()`. Der IPC-Schlüssel heißt wie die Funktion. (#408)
 - **Wortart passt zur Sache.** Funktionen und Befehle sind Verben (`enterTime()`, `moveFiles()`); Werte, Zustände
   und Schlüssel sind Nomen oder Partizipien (`enteredTime`, Dialog `timeEntry`, `chosenPrecision`). Ein Wort, das
   Verb oder Nomen/Adjektiv sein kann (`move`, `close`, `open`, `set`, `follows`, `check`), steht nicht allein als
-  Wert oder Schlüssel: `moveDialog`, `isOpen`, `checkResult` Der Schlüssel eines Dialogs endet auf `Dialog` (`deviceDateDialog`,
+  Wert oder Schlüssel: `moveDialog`, `isOpen`, `checkResult`. Der Schlüssel eines Dialogs endet auf `Dialog` (`deviceDateDialog`,
   `deleteSessionDialog`), damit am Aufruf klar ist, dass ein Dialog gemeint ist; die Tabelle dieser Schlüssel heißt
   `…_DIALOG_KEYS`, nicht wie die Dialoge selbst. (#347, #364)
   Das gilt auch für Funktionen, die nur einen Wert liefern: der Name beginnt mit einem Verb. `get…` für alles,
-  was etwas liefert, ohne etwas zu ändern (`getProjectInfo()`, `getProjectFormat()`, `getResearcherRows()`), auch
+  was etwas liefert, ohne etwas zu ändern (`getProjectInfo()`, `getProjectFormat()`, `getResearchers()`), auch
   wenn es dafür liest, rechnet oder zusammensetzt; `find…` für eine Suche, die leer ausgehen kann
   (`findUnreachableSourcesForAnalysis()`); `format…` für Text für Menschen oder für das Stylesheet; `to…` nur für
   Umwandlungen in eine Form, die sich zurücklesen lässt oder einer Norm folgt (`toValidMontageFormat()`,
@@ -335,8 +357,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Ein Partizip auf „-ing“ ist ebenso wenig ein Ding: Ein laufender Aufruf, auf den der Test wartet, heißt nach dem, was
   er ist (`cancelledRun`, `cancelledScan`, nicht `running`/`scanning`); das Ergebnis heißt nicht wie eines seiner Felder
   (`idleAnalysis.idle`, nicht `idle.idle`). Ein Name aus Verb und Nomen lässt keine zweite Lesart: `recordExport` kann
-  „exportiere den Eintrag“ oder „halte die Ausgabe fest“ heißen, darum `saveLastExport()`. Liefert eine Hilfe eine
-  geänderte Kopie, heißt sie `get…With…` (`getEnvelopeWithClap()`), nicht `add…`; Wörter, die der Code abgelöst hat
+  „exportiere den Eintrag“ oder „halte die Ausgabe fest“ heißen, darum `saveLastExport()`. Auch eine Hilfe im Test, die
+  eine geänderte Kopie liefert, heißt `get…With…` (`getEnvelopeWithClap()`), nicht `add…`; Wörter, die der Code abgelöst hat
   („Stück“ für den Montageabschnitt), kommen auch in Tests nicht zurück (`createMontageShot()`). (#375)
 - **Anteile und Zeiträume sagen, wovon.** Ein Wert von 0 bis 1 heißt nach dem Ganzen, auf das er sich bezieht
   (`axisFraction` für die Zeitachse, `sliderFraction` für den Zoom-Regler), nicht `share`, `ratio` oder `fraction`
@@ -436,9 +458,9 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   setzt die Spalten ein:
   ```ts
   it.each`
-    file                         | clock
+    file                         | plainDateTime
     ${"IMG_20260914_104050.jpg"} | ${"2026-09-14T10:40:50.500"}
-  `("$file yields $clock", ({ file, clock }) => { … });
+  `("$file yields $plainDateTime", ({ file, plainDateTime }) => { … });
   ```
 - **Gliederung mit Kommentaren**, sobald ein Test mehr als eine Handlung hat: `// Given:` (Ausgangslage),
   `// When:` (Handlung), `// Then:` (Erwartung), ergänzend `// And:`, jeweils mit einem kurzen englischen Satz.
@@ -457,6 +479,9 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   Wurzel wird nach dem Test wieder abgebaut. Stand-ins des Hauptprozesses liefern vollständige Antworten
   (`createSessionView()`). Erwartete Logzeilen fängt der Test mit `vi.spyOn(console, …)` und prüft sie. Lokal sieht
   man die Ausgabe nur ohne Agent-Erkennung von Vitest: `AI_AGENT= CLAUDECODE= vp test run`. (#378)
+
+## Pull Requests, Labels und Versionen
+
 - Pull Requests: Titel auf Deutsch und für Nutzer*innen verständlich, denn daraus entsteht das Changelog. Genau ein
   Changelog-Label setzen (prüft `.github/workflows/changelog-label.yml`, Rubriken in `.github/release.yml`).
 - PR-Beschreibungen zeigen, was sich in Worten schwer fassen lässt, als Diagramm: Abläufe, Datenfluss, Zustände,

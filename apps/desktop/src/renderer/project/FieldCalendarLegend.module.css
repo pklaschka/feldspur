@@ -1,0 +1,28 @@
+/* The legend below the field calendar (`FieldCalendarLegend.tsx`): the sign and name of each kind, and what a tick means. */
+@layer app {
+  .fieldCalendarLegend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    margin-block-start: var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .legendKinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  .legendKind {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .legendTickRule {
+    margin-inline-start: auto;
+  }
+}

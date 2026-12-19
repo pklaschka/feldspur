@@ -1,11 +1,9 @@
 /*
- * A device with its files (`DeviceCard.tsx`): `.deviceCard` is the sheet, `.files` the table inside it, whose
+ * A device with its files (`DeviceCard.tsx`): `.deviceCard` is the sheet, `.fileTable` the table inside it, whose
  * columns are the same width in every device, so the eye can run down the page.
  */
 @layer app {
   .deviceCard {
-    /* The round ground behind the icon of the device's kind. */
-    --glyph: calc(6 * var(--grid));
     /* Widths of the columns that hold values of one shape; the file name takes the rest. */
     --label-width: 6.5rem;
     --length-width: 5.5rem;
@@ -24,9 +22,9 @@
   }
 
   /* Icon and name of the device; the icon sits on a soft ground in the colour of the device's kind. */
-  .name {
-    --kind: var(--kind-other);
-    --kind-soft: var(--sunken);
+  .deviceName {
+    --kind-color: var(--kind-other);
+    --kind-soft-color: var(--sunken);
 
     display: inline-flex;
     align-items: center;
@@ -36,33 +34,33 @@
       box-sizing: content-box;
       border-radius: var(--radius-round);
       padding: var(--space-1);
-      background-color: var(--kind-soft);
-      color: var(--kind);
+      background-color: var(--kind-soft-color);
+      color: var(--kind-color);
     }
 
     &[data-kind="video"] {
-      --kind: var(--kind-video);
-      --kind-soft: var(--kind-video-soft);
+      --kind-color: var(--kind-video);
+      --kind-soft-color: var(--kind-video-soft);
     }
 
     &[data-kind="audio"] {
-      --kind: var(--kind-audio);
-      --kind-soft: var(--kind-audio-soft);
+      --kind-color: var(--kind-audio);
+      --kind-soft-color: var(--kind-audio-soft);
     }
 
     &[data-kind="photo"] {
-      --kind: var(--kind-photo);
-      --kind-soft: var(--kind-photo-soft);
+      --kind-color: var(--kind-photo);
+      --kind-soft-color: var(--kind-photo-soft);
     }
 
     &[data-kind="diary"] {
-      --kind: var(--kind-diary);
-      --kind-soft: var(--kind-diary-soft);
+      --kind-color: var(--kind-diary);
+      --kind-soft-color: var(--kind-diary-soft);
     }
   }
 
   /* The line below the name: the clock, then what the device holds, parted by dots. */
-  .facts {
+  .deviceFacts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -75,7 +73,7 @@
     }
   }
 
-  .files {
+  .fileTable {
     /* Below this width the table scrolls sideways instead of cutting the file names down to nothing. */
     --least-width: 46rem;
 
@@ -98,8 +96,8 @@
 
   /* In a narrow window the columns of fixed shape give room to the file names. */
   @container (inline-size < 64rem) {
-    .files,
-    .more {
+    .fileTable,
+    .foldLine {
       --label-width: 5.5rem;
       --length-width: 4.5rem;
       --placement-width: 10.5rem;
@@ -148,12 +146,12 @@
     inline-size: var(--original-width);
   }
 
-  .moreColumn {
+  .menuColumn {
     inline-size: var(--more-width);
   }
 
   /* The line that unfolds the device's photos, in the file names' column. */
-  .more {
+  .foldLine {
     border-block-start: var(--hairline) solid var(--line);
     padding: var(--space-2) var(--space-4);
     padding-inline-start: calc(var(--label-width) + var(--space-3));

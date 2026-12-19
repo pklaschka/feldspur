@@ -17,9 +17,13 @@ import styles from "./OriginalFolders.module.css";
  *
  * @param props.folders The folders, sorted by path.
  * @param props.onSearch Searches for the originals that belong to the given folder.
- * @param props.busy A check or search runs; no second search starts.
+ * @param props.isBusy A check or search runs; no second search starts.
  */
-export function OriginalFolders(props: { folders: OriginalsFolder[]; onSearch: (dir: string) => void; busy: boolean }) {
+export function OriginalFolders(props: {
+  folders: OriginalsFolder[];
+  onSearch: (folderPath: string) => void;
+  isBusy: boolean;
+}) {
   const { t } = useLingui();
   return (
     <Table
@@ -50,7 +54,12 @@ export function OriginalFolders(props: { folders: OriginalsFolder[]; onSearch: (
       </thead>
       <tbody>
         {props.folders.map((folder) => (
-          <Folder key={folder.dir} folder={folder} onSearch={() => props.onSearch(folder.dir)} busy={props.busy} />
+          <OriginalFolderRow
+            key={folder.dir}
+            folder={folder}
+            onSearch={() => props.onSearch(folder.dir)}
+            isBusy={props.isBusy}
+          />
         ))}
       </tbody>
     </Table>
@@ -58,22 +67,22 @@ export function OriginalFolders(props: { folders: OriginalsFolder[]; onSearch: (
 }
 
 /** One folder as a row; the path is the row's header. */
-function Folder(props: { folder: OriginalsFolder; onSearch: () => void; busy: boolean }) {
+function OriginalFolderRow(props: { folder: OriginalsFolder; onSearch: () => void; isBusy: boolean }) {
   const { folder } = props;
   const foundCount = folder.fileCount - folder.missingCount;
   const { fileCount } = folder;
   return (
     <tr>
-      <th scope="row" className={styles.dir}>
-        <span className={styles.folder}>
+      <th scope="row" className={styles.folderCell}>
+        <span className={styles.folderLabel}>
           <Icon name="folder" />
-          <span className={styles.path}>{folder.dir}</span>
+          <span className={styles.folderPath}>{folder.dir}</span>
         </span>
       </th>
       <td>
-        <Sessions ids={folder.sessionIds} />
+        <FolderSessions sessionIds={folder.sessionIds} />
       </td>
-      <td data-align="end" className={styles.count}>
+      <td data-align="end" className={styles.fileCount}>
         {folder.missingCount > 0 ? (
           <Trans comment="Table of folders with originals: {foundCount} of {fileCount} files are found">
             {foundCount} von {fileCount}
@@ -90,18 +99,20 @@ function Folder(props: { folder: OriginalsFolder; onSearch: () => void; busy: bo
 }
 
 /** The sessions whose files lie in a folder: one with its day and title, all of them, or the days. */
-function Sessions(props: { ids: string[] }) {
+function FolderSessions(props: { sessionIds: string[] }) {
   const { i18n } = useLingui();
   const { project } = useProject();
   const allSessions = project?.sessions ?? [];
-  const sessions = allSessions.filter((session) => props.ids.includes(session.id));
-  if (sessions.length > 1 && sessions.length === allSessions.length) {
+  const folderSessions = allSessions.filter((session) => props.sessionIds.includes(session.id));
+  if (folderSessions.length > 1 && folderSessions.length === allSessions.length) {
     return (
       <Trans comment="Table of folders with originals: the folder holds files of every session">alle Einsätze</Trans>
     );
   }
-  const formatDayElement = (date: string) => <time dateTime={date}>{formatDay(date, i18n.locale)}</time>;
-  const onlySession = sessions.length === 1 ? sessions[0] : undefined;
+  const formatDayElement = (plainDateString: string) => (
+    <time dateTime={plainDateString}>{formatDay(plainDateString, i18n.locale)}</time>
+  );
+  const onlySession = folderSessions.length === 1 ? folderSessions[0] : undefined;
   if (onlySession) {
     return (
       <>
@@ -109,21 +120,21 @@ function Sessions(props: { ids: string[] }) {
       </>
     );
   }
-  return sessions.map((session, index) => (
+  return folderSessions.map((session, sessionIndex) => (
     <Fragment key={session.id}>
-      {index > 0 && ", "}
+      {sessionIndex > 0 && ", "}
       {formatDayElement(session.date)}
     </Fragment>
   ));
 }
 
 /** How the files of a folder stand: not found (with “Ordner suchen…”), changed, unchanged, or only the size known. */
-function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; busy: boolean }) {
+function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; isBusy: boolean }) {
   const { t } = useLingui();
-  const { missingCount, changedCount, uncheckedCount, dir } = props.folder;
+  const { missingCount, changedCount, uncheckedCount, dir: folderPath } = props.folder;
   if (missingCount + changedCount > 0) {
     return (
-      <span className={styles.state}>
+      <span className={styles.folderState}>
         {missingCount > 0 && (
           <Badge tone="bad">
             <Plural
@@ -144,13 +155,13 @@ function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; bus
             />
           </Badge>
         )}
-        {missingCount > 0 && !props.busy && (
+        {missingCount > 0 && !props.isBusy && (
           <LinkButton
             onClick={props.onSearch}
             aria-label={t({
               comment:
-                "Name of the link “Ordner suchen…” for screen readers; {dir}: the folder's old path. Keep the link's text in it",
-              message: `${dir}: Ordner suchen…`,
+                "Name of the link “Ordner suchen…” for screen readers; {folderPath}: the folder's old path. Keep the link's text in it",
+              message: `${folderPath}: Ordner suchen…`,
             })}
           >
             <Trans comment="Table of folders: link that opens a folder dialog to find the files of this folder">
@@ -163,7 +174,7 @@ function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; bus
   }
   if (uncheckedCount > 0) {
     return (
-      <span className={styles.muted}>
+      <span className={styles.sizeOnlyState}>
         <Trans comment="Table of folders: the size of every file is right, the checksums were not compared yet">
           Größe stimmt
         </Trans>
@@ -171,7 +182,7 @@ function FolderState(props: { folder: OriginalsFolder; onSearch: () => void; bus
     );
   }
   return (
-    <span className={styles.good}>
+    <span className={styles.unchangedState}>
       <Icon name="check" />
       <Trans comment="Table of folders: every file is the one that was collected">unverändert</Trans>
     </span>

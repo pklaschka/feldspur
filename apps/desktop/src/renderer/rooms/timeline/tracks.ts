@@ -4,29 +4,30 @@
  * and are only turned into fractions here.
  */
 import type {
-  AnchorRow,
+  AnchorView,
   DeviceClockState,
-  DeviceRow,
-  DiaryEntryRow,
+  DeviceView,
+  DiaryEntryView,
   SessionView,
-  SourceRow,
+  SourceView,
 } from "../../../shared/api.ts";
-import type { PlainDateTimeMs } from "@feldspur/core/time";
+import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 import { getDeviceClockState } from "../../platform/index.ts";
+import type { AnchorEndName } from "./anchors.ts";
 import { getAxisFraction, type AxisRange } from "./axis.ts";
 
 /** Something on a track. `startAxisFraction` and `lengthAxisFraction` are fractions of the axis (`getAxisFraction`). */
 export type TimelineItem =
   /** A file with a length: an audio or video recording, drawn as a bar. */
-  | { kind: "recording"; id: string; source: SourceRow; startAxisFraction: number; lengthAxisFraction: number }
+  | { kind: "recording"; id: string; source: SourceView; startAxisFraction: number; lengthAxisFraction: number }
   /** A file at one moment: a photo or anything else without a length, drawn as a diamond. */
-  | { kind: "moment"; id: string; source: SourceRow; startAxisFraction: number }
+  | { kind: "moment"; id: string; source: SourceView; startAxisFraction: number }
   /** A diary entry over the time it refers to; `source` is the page it starts on. */
   | {
       kind: "diaryEntry";
       id: string;
-      source: SourceRow;
-      diaryEntry: DiaryEntryRow;
+      source: SourceView;
+      diaryEntry: DiaryEntryView;
       startAxisFraction: number;
       lengthAxisFraction: number;
     };
@@ -38,7 +39,7 @@ export type TimelineItem =
 export interface AnchorPointPlacement {
   /** Unique among all points on the axis. */
   id: string;
-  anchor: AnchorRow;
+  anchor: AnchorView;
   /** Short labels of the anchor's two files (“A-01”, “V-02”), in the anchor's order; “?” for a file that is gone. */
   fileLabels: readonly [string, string];
   /** The moment as this point's file places it on the axis: its start plus where the point lies in it. */
@@ -62,11 +63,11 @@ export interface AnchorPointPlacement {
 /** A track of the time axis: a device with what lies on it. */
 export interface Track {
   /** `null` gathers the files that belong to no device. */
-  device: DeviceRow | null;
+  device: DeviceView | null;
   /** How the device's clock stands, for the head of the track; `null` for the files without a device. */
   deviceClockState: DeviceClockState | null;
   /** All files of the device, with or without a position. */
-  sources: SourceRow[];
+  sources: SourceView[];
   /** What has a position, in the order of time. */
   timelineItems: TimelineItem[];
   /** The points of the session's set anchors that point into files of this track. */
@@ -82,10 +83,10 @@ const TRACK_RANK_BY_KIND = {
   note: 4,
   gps: 5,
   other: 6,
-} as const satisfies Record<DeviceRow["kind"], number>;
+} as const satisfies Record<DeviceView["kind"], number>;
 
 /** A file as an item of its track; `null` for files without a position and for diary pages (their entries stand in). */
-function toTimelineItem(source: SourceRow, axisRange: AxisRange): TimelineItem | null {
+function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem | null {
   if (source.startPlainDateTimeMs === null || source.kind === "diary") return null;
   const startAxisFraction = getAxisFraction(axisRange, source.startPlainDateTimeMs);
   const hasLength = source.endPlainDateTimeMs !== null && source.endPlainDateTimeMs > source.startPlainDateTimeMs;
@@ -101,15 +102,15 @@ function toTimelineItem(source: SourceRow, axisRange: AxisRange): TimelineItem |
 
 /** The diary entries that start on one of these pages and have a time, as items. */
 function getDiaryItems(
-  pages: readonly SourceRow[],
-  diary: readonly DiaryEntryRow[],
+  pages: readonly SourceView[],
+  diary: readonly DiaryEntryView[],
   axisRange: AxisRange,
 ): TimelineItem[] {
   const pageById = new Map(pages.map((page) => [page.id, page]));
   return diary.flatMap((diaryEntry): TimelineItem[] => {
     const page = pageById.get(diaryEntry.regions[0]?.sourceId ?? "");
-    if (!page || !diaryEntry.window) return [];
-    const startAxisFraction = getAxisFraction(axisRange, diaryEntry.window.fromPlainDateTimeMs);
+    if (!page || !diaryEntry.lookbackRange) return [];
+    const startAxisFraction = getAxisFraction(axisRange, diaryEntry.lookbackRange.startPlainDateTimeMs);
     return [
       {
         kind: "diaryEntry",
@@ -117,7 +118,7 @@ function getDiaryItems(
         source: page,
         diaryEntry,
         startAxisFraction,
-        lengthAxisFraction: getAxisFraction(axisRange, diaryEntry.window.toPlainDateTimeMs) - startAxisFraction,
+        lengthAxisFraction: getAxisFraction(axisRange, diaryEntry.lookbackRange.endPlainDateTimeMs) - startAxisFraction,
       },
     ];
   });
@@ -127,17 +128,17 @@ function getDiaryItems(
  * The tracks of a session: the reference clock first, then the devices by kind, files without a device last in a
  * track of their own. A device without anything on the axis keeps its track, so its head can say what is missing.
  */
-export function getTracks(view: SessionView, axisRange: AxisRange): Track[] {
-  const devices = view.allDevices.toSorted(
+export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track[] {
+  const devices = sessionView.allDevices.toSorted(
     (a, b) => Number(b.isReference) - Number(a.isReference) || TRACK_RANK_BY_KIND[a.kind] - TRACK_RANK_BY_KIND[b.kind],
   );
-  const getTrack = (device: DeviceRow | null): Track => {
-    const sources = view.rows.filter((row) => row.deviceId === (device?.id ?? null));
+  const getTrack = (device: DeviceView | null): Track => {
+    const sources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
     const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
-    const timelineItems = [...fileItems, ...getDiaryItems(sources, view.diary, axisRange)];
+    const timelineItems = [...fileItems, ...getDiaryItems(sources, sessionView.diaryEntries, axisRange)];
     return {
       device,
-      deviceClockState: device && getDeviceClockState(device, view),
+      deviceClockState: device && getDeviceClockState(device, sessionView),
       sources,
       timelineItems: timelineItems.toSorted((a, b) => a.startAxisFraction - b.startAxisFraction),
       anchorPointPlacements: [],
@@ -145,36 +146,57 @@ export function getTracks(view: SessionView, axisRange: AxisRange): Track[] {
   };
   const trackWithoutDevice = getTrack(null);
   const tracks = [...devices.map(getTrack), ...(trackWithoutDevice.sources.length ? [trackWithoutDevice] : [])];
-  return getTracksWithAnchorPointPlacements(tracks, view, axisRange);
+  return getTracksWithAnchorPointPlacements(tracks, sessionView, axisRange);
+}
+
+/** Below this, two points of an anchor are the same moment as the axis writes it (hh:mm:ss, rounded). */
+const SAME_MOMENT_TOLERANCE_MS = toMilliseconds({ milliseconds: 500 });
+
+/**
+ * Whether both points of an anchor lie on the same track at the same moment, as when it ties two files of one device
+ * and agrees with its clock: two marks would lie on top of each other, so the track shows one. Apart, each keeps its
+ * mark, as where the anchor disagrees with the clock.
+ */
+function isOnePlace(points: readonly { trackIndex: number; momentPlainDateTimeMs: PlainDateTimeMs }[]): boolean {
+  const [firstPoint, secondPoint] = points;
+  return (
+    !!firstPoint &&
+    !!secondPoint &&
+    firstPoint.trackIndex === secondPoint.trackIndex &&
+    Math.abs(firstPoint.momentPlainDateTimeMs - secondPoint.momentPlainDateTimeMs) < SAME_MOMENT_TOLERANCE_MS
+  );
 }
 
 /**
  * The tracks with the points of the set anchors on them. A point whose file has no position, or is on no track, gets no
- * mark; the other point then stands alone. Two points on the same track get no line between them.
+ * mark; the other point then stands alone. Two points on the same track get no line between them, and at the same
+ * moment only one mark (`isOnePlace`).
  */
 function getTracksWithAnchorPointPlacements(
   tracks: readonly Track[],
-  view: Pick<SessionView, "rows" | "anchors">,
+  sessionView: Pick<SessionView, "sources" | "anchors">,
   axisRange: AxisRange,
 ): Track[] {
-  const findFileLabel = (sourceId: string) => view.rows.find((row) => row.id === sourceId)?.label ?? "?";
-  const findAnchorPointOnTracks = (anchor: AnchorRow, pointName: "a" | "b") => {
-    const point = anchor[pointName];
+  const findFileLabel = (sourceId: string) =>
+    sessionView.sources.find((source) => source.id === sourceId)?.label ?? "?";
+  const findAnchorPointOnTracks = (anchor: AnchorView, endName: AnchorEndName) => {
+    const point = anchor[endName];
     for (const [trackIndex, track] of tracks.entries()) {
-      const row = track.sources.find((candidate) => candidate.id === point.sourceId);
-      if (row?.startPlainDateTimeMs == null) continue;
-      const momentPlainDateTimeMs = row.startPlainDateTimeMs + point.atMediaMs;
+      const source = track.sources.find((candidate) => candidate.id === point.sourceId);
+      if (source?.startPlainDateTimeMs == null) continue;
+      const momentPlainDateTimeMs = source.startPlainDateTimeMs + point.atMediaMs;
       const axisFraction = getAxisFraction(axisRange, momentPlainDateTimeMs);
-      return { id: `${anchor.id}-${pointName}`, momentPlainDateTimeMs, axisFraction, trackIndex };
+      return { id: `${anchor.id}-${endName}`, momentPlainDateTimeMs, axisFraction, trackIndex };
     }
     return null;
   };
   const anchorPointPlacementsByTrack: AnchorPointPlacement[][] = tracks.map(() => []);
-  for (const anchor of view.anchors) {
+  for (const anchor of sessionView.anchors) {
     const fileLabels = [findFileLabel(anchor.a.sourceId), findFileLabel(anchor.b.sourceId)] as const;
-    const points = [findAnchorPointOnTracks(anchor, "a"), findAnchorPointOnTracks(anchor, "b")].flatMap(
+    const foundPoints = [findAnchorPointOnTracks(anchor, "a"), findAnchorPointOnTracks(anchor, "b")].flatMap(
       (point) => point ?? [],
     );
+    const points = isOnePlace(foundPoints) ? foundPoints.slice(0, 1) : foundPoints;
     for (const point of points) {
       const otherPoint = points.find((candidate) => candidate !== point);
       anchorPointPlacementsByTrack[point.trackIndex]!.push({
@@ -192,21 +214,62 @@ function getTracksWithAnchorPointPlacements(
   }));
 }
 
-/** The arrow keys and where they lead from an item: along its track, or to the nearest item of the next track. */
-const ARROW_KEY_MOVES = {
-  ArrowRight: { trackStep: 0, itemStep: 1 },
-  ArrowLeft: { trackStep: 0, itemStep: -1 },
-  ArrowDown: { trackStep: 1, itemStep: 0 },
-  ArrowUp: { trackStep: -1, itemStep: 0 },
-} as const satisfies Record<string, { trackStep: number; itemStep: number }>;
+/** Where an item stands on the axis: its track, and its place among the items of that track. */
+interface ItemPlace {
+  tracks: readonly Track[];
+  trackIndex: number;
+  timelineItems: readonly TimelineItem[];
+  itemIndex: number;
+}
+
+/** The item a number of steps along the same track; `null` past either end. */
+const findItemAlongTrack = ({ timelineItems, itemIndex }: ItemPlace, itemStep: 1 | -1) =>
+  timelineItems[itemIndex + itemStep]?.id ?? null;
+
+/**
+ * The item nearest in time on the next track in a direction that holds anything; `null` when no track there does.
+ */
+function findItemOnNextTrack({ tracks, trackIndex, timelineItems, itemIndex }: ItemPlace, trackStep: 1 | -1) {
+  const fromAxisFraction = timelineItems[itemIndex]!.startAxisFraction;
+  for (
+    let otherTrackIndex = trackIndex + trackStep;
+    otherTrackIndex >= 0 && otherTrackIndex < tracks.length;
+    otherTrackIndex += trackStep
+  ) {
+    const nearest = tracks[otherTrackIndex]!.timelineItems.toSorted(
+      (a, b) => Math.abs(a.startAxisFraction - fromAxisFraction) - Math.abs(b.startAxisFraction - fromAxisFraction),
+    )[0];
+    if (nearest) return nearest.id;
+  }
+  return null;
+}
+
+/**
+ * The keys that lead from one item on the axis to another, as `KeyboardEvent.key` names them, each with the item it
+ * leads to (its id, or `null` when there is nowhere to go).
+ */
+const ITEM_MOVES = {
+  /** The next item along the track. */
+  ArrowRight: (itemPlace) => findItemAlongTrack(itemPlace, 1),
+  /** The previous item along the track. */
+  ArrowLeft: (itemPlace) => findItemAlongTrack(itemPlace, -1),
+  /** The item nearest in time on the next track below that holds anything. */
+  ArrowDown: (itemPlace) => findItemOnNextTrack(itemPlace, 1),
+  /** The item nearest in time on the next track above that holds anything. */
+  ArrowUp: (itemPlace) => findItemOnNextTrack(itemPlace, -1),
+  /** The first item of the track. */
+  Home: ({ timelineItems }) => timelineItems[0]!.id,
+  /** The last item of the track. */
+  End: ({ timelineItems }) => timelineItems.at(-1)!.id,
+} as const satisfies Record<string, (itemPlace: ItemPlace) => string | null>;
 
 /** A key that leads from one item on the axis to another (`findItemIdForKey`). */
-export type ItemMoveKey = keyof typeof ARROW_KEY_MOVES | "Home" | "End";
+export type ItemMoveKey = keyof typeof ITEM_MOVES;
 
 /** Whether a key, as `KeyboardEvent.key` names it, leads from one item to another. */
 export const isItemMoveKey = (key: string): key is ItemMoveKey =>
   // `Object.hasOwn`, not `in`: “toString” and the like are no moves.
-  key === "Home" || key === "End" || Object.hasOwn(ARROW_KEY_MOVES, key);
+  Object.hasOwn(ITEM_MOVES, key);
 
 /**
  * The item a key leads to from the focused one. ← and → walk along the track, ↑ and ↓ change to the next track that
@@ -215,20 +278,11 @@ export const isItemMoveKey = (key: string): key is ItemMoveKey =>
  * @returns The id of the item to focus; `null` when there is nowhere to go.
  */
 export function findItemIdForKey(tracks: readonly Track[], fromItemId: string, key: ItemMoveKey): string | null {
-  const trackIndex = tracks.findIndex((track) => track.timelineItems.some((item) => item.id === fromItemId));
+  const trackIndex = tracks.findIndex((track) =>
+    track.timelineItems.some((timelineItem) => timelineItem.id === fromItemId),
+  );
   const timelineItems = tracks[trackIndex]?.timelineItems;
   if (!timelineItems) return null;
-  const itemIndex = timelineItems.findIndex((item) => item.id === fromItemId);
-  if (key === "Home") return timelineItems[0]!.id;
-  if (key === "End") return timelineItems.at(-1)!.id;
-  const move = ARROW_KEY_MOVES[key];
-  if (move.itemStep !== 0) return timelineItems[itemIndex + move.itemStep]?.id ?? null;
-  const fromAxisFraction = timelineItems[itemIndex]!.startAxisFraction;
-  for (let index = trackIndex + move.trackStep; index >= 0 && index < tracks.length; index += move.trackStep) {
-    const nearest = tracks[index]!.timelineItems.toSorted(
-      (a, b) => Math.abs(a.startAxisFraction - fromAxisFraction) - Math.abs(b.startAxisFraction - fromAxisFraction),
-    )[0];
-    if (nearest) return nearest.id;
-  }
-  return null;
+  const itemIndex = timelineItems.findIndex((timelineItem) => timelineItem.id === fromItemId);
+  return ITEM_MOVES[key]({ tracks, trackIndex, timelineItems, itemIndex });
 }

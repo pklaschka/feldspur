@@ -5,7 +5,7 @@
 import { Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useState } from "react";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { getTimedNeighbours } from "./fileTasks.ts";
 import styles from "./TimeEntrySubject.module.css";
@@ -15,30 +15,33 @@ import styles from "./TimeEntrySubject.module.css";
  * has so far, and the times of the files the same device made right before and after it. Those two frame when the
  * file was made, since a camera numbers its files in order. Part of the dialog “Uhrzeit eintragen”.
  */
-export function TimeEntrySubject(props: { row: SourceRow; view: SessionView }) {
-  const { row, view } = props;
+export function TimeEntrySubject(props: { source: SourceView; sessionView: SessionView }) {
+  const { source, sessionView } = props;
   // An original that is not at its place shows no picture; the dialog works without it.
-  const [pictureFailed, setPictureFailed] = useState(false);
-  const mediaAddress = useMediaAddress();
-  const deviceName = row.deviceLabel;
+  const [hasPictureFailed, setHasPictureFailed] = useState(false);
+  const getMediaAddress = useMediaAddress();
+  const deviceName = source.deviceLabel;
   return (
     <div className={styles.timeEntrySubject}>
-      {row.previewable && !pictureFailed && (
-        <img src={mediaAddress(row.id)} alt="" onError={() => setPictureFailed(true)} />
+      {source.previewable && !hasPictureFailed && (
+        <img src={getMediaAddress(source.id)} alt="" onError={() => setHasPictureFailed(true)} />
       )}
       <div className={styles.knownFacts}>
-        <p className={styles.fileName}>{row.fileName}</p>
+        <p className={styles.fileName}>{source.fileName}</p>
         <p>
-          {row.startPlainDateTimeMs === null ? (
+          {source.startPlainDateTimeMs === null ? (
             <Trans comment="Entering a time by hand, below the file name; {deviceName}: name of the device">
               {deviceName} · keine lesbare Uhrzeit in der Datei
             </Trans>
           ) : (
-            <CurrentTime deviceName={deviceName} currentTime={toPlainTimeString(row.startPlainDateTimeMs)} />
+            <CurrentPlacementSentence
+              deviceName={deviceName}
+              currentTime={toPlainTimeString(source.startPlainDateTimeMs)}
+            />
           )}
         </p>
         <p>
-          <NeighbourTimes row={row} view={view} />
+          <NeighbourTimes source={source} sessionView={sessionView} />
         </p>
       </div>
     </div>
@@ -46,7 +49,7 @@ export function TimeEntrySubject(props: { row: SourceRow; view: SessionView }) {
 }
 
 /** Where a file that already has a time lies so far. */
-function CurrentTime(props: { deviceName: string; currentTime: string }) {
+function CurrentPlacementSentence(props: { deviceName: string; currentTime: string }) {
   const { deviceName, currentTime } = props;
   return (
     <Trans comment="Entering a time by hand, below the file name; {deviceName}: name of the device, {currentTime}: time of day">
@@ -56,11 +59,11 @@ function CurrentTime(props: { deviceName: string; currentTime: string }) {
 }
 
 /** One sentence on the timed files of the same device right before and after this one by name. */
-function NeighbourTimes(props: { row: SourceRow; view: SessionView }) {
-  const { before, after } = getTimedNeighbours(props.row, props.view);
+function NeighbourTimes(props: { source: SourceView; sessionView: SessionView }) {
+  const { before, after } = getTimedNeighbours(props.source, props.sessionView);
   const [beforeLabel, afterLabel] = [before?.label ?? "", after?.label ?? ""];
-  const [beforeTime, afterTime] = [before, after].map((other) =>
-    other?.startPlainDateTimeMs == null ? "" : toPlainTimeString(other.startPlainDateTimeMs),
+  const [beforeTime, afterTime] = [before, after].map((neighbour) =>
+    neighbour?.startPlainDateTimeMs == null ? "" : toPlainTimeString(neighbour.startPlainDateTimeMs),
   );
   // lingui-set comment="Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day"
   if (before && after) {

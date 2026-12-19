@@ -7,28 +7,32 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import type { Platform } from "../src/renderer/platform/index.ts";
-import { showsUndoMessage, placeOfTarget } from "../src/renderer/shell/history.ts";
-import type { HistoryResult, ProjectInfo, SessionView } from "../src/shared/api.ts";
+import { showsUndoMessage, findShownPlace } from "../src/renderer/shell/history.ts";
+import type { HistoryResult, ProjectInfo } from "../src/shared/api.ts";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, getToasts } from "./shell-app.tsx";
 
-const project = {
+const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
-  sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
-} as ProjectInfo;
-const view = createSessionView("s1", { rows: [{ id: "a1" }] as SessionView["rows"] });
+  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+};
+const sessionView = createSessionView("s1", {
+  sources: [createSourceView({ id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV" })],
+});
 const createState = (undo: string | null, redo: string | null = null, serial = 1) => ({ undo, redo, serial });
 const createHistoryResult = (label: string | null, more: Partial<HistoryResult> = {}): HistoryResult => ({
   label,
   project,
-  view: null,
+  sessionView: null,
   target: null,
   ...more,
 });
 const getButton = (host: Element, name: string) =>
   host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
 const getToastButton = (name: string) =>
-  [...document.querySelectorAll<HTMLElement>("[data-toast] button")].find((b) => b.textContent === name);
+  [...document.querySelectorAll<HTMLElement>("[data-toast] button")].find((button) => button.textContent === name);
 const openShell = (at: string, calls: Partial<Platform>) => openApp(at, project, calls);
 
 describe("undo and redo in the header", () => {
@@ -36,14 +40,14 @@ describe("undo and redo in the header", () => {
   afterEach(closeApps);
 
   it("greys out both buttons while there is nothing to undo or redo", async () => {
-    const { host } = await openShell("/overview", { historyState: async () => createState(null) });
+    const { host } = await openShell("/overview", { getHistoryState: async () => createState(null) });
     expect(getButton(host, "Rückgängig").disabled).toBe(true);
     expect(getButton(host, "Wiederholen").disabled).toBe(true);
   });
 
   it("names on each button the step it would take back or do again", async () => {
     const { host } = await openShell("/overview", {
-      historyState: async () => createState("Quelle entfernt: A-01", "Anker gesetzt"),
+      getHistoryState: async () => createState("Quelle entfernt: A-01", "Anker gesetzt"),
     });
     expect(getButton(host, "Rückgängig").getAttribute("aria-description")).toBe("Quelle entfernt: A-01");
     expect(getButton(host, "Wiederholen").getAttribute("aria-description")).toBe("Anker gesetzt");
@@ -54,7 +58,7 @@ describe("undo and redo in the header", () => {
     const renamed = { ...project, sessions: [{ ...project.sessions[0]!, title: "Zoo" }] };
     const undo = vi.fn(async () => createHistoryResult("Einsatzdaten geändert", { project: renamed }));
     const { host } = await openShell("/session/s1/material", {
-      historyState: async () => createState("Einsatzdaten geändert"),
+      getHistoryState: async () => createState("Einsatzdaten geändert"),
       undo,
     });
     await press({ key: "z", code: "KeyZ", ctrlKey: true });
@@ -66,7 +70,7 @@ describe("undo and redo in the header", () => {
   it("does the step again from the message, and offers to undo it once more", async () => {
     const redo = vi.fn(async () => createHistoryResult("Einsatzdaten geändert"));
     const { host } = await openShell("/overview", {
-      historyState: async () => createState("Einsatzdaten geändert"),
+      getHistoryState: async () => createState("Einsatzdaten geändert"),
       undo: async () => createHistoryResult("Einsatzdaten geändert"),
       redo,
     });
@@ -79,9 +83,12 @@ describe("undo and redo in the header", () => {
 
   it("leads with “Zeigen” to the spot that changed, in the room where it is looked at", async () => {
     const { host, history } = await openShell("/session/s1/material", {
-      historyState: async () => createState("Notiz gelöscht"),
+      getHistoryState: async () => createState("Notiz gelöscht"),
       undo: async () =>
-        createHistoryResult("Notiz gelöscht", { view, target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 } }),
+        createHistoryResult("Notiz gelöscht", {
+          sessionView,
+          target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 },
+        }),
     });
     await click(getButton(host, "Rückgängig"));
     await click(getToastButton("Zeigen"));
@@ -91,9 +98,9 @@ describe("undo and redo in the header", () => {
 
   it("offers no “Zeigen” when the spot is in another session", async () => {
     const { host } = await openShell("/session/s1/material", {
-      historyState: async () => createState("Notiz gelöscht"),
+      getHistoryState: async () => createState("Notiz gelöscht"),
       undo: async () =>
-        createHistoryResult("Notiz gelöscht", { view, target: { kind: "note", sourceId: "elsewhere" } }),
+        createHistoryResult("Notiz gelöscht", { sessionView, target: { kind: "note", sourceId: "elsewhere" } }),
     });
     await click(getButton(host, "Rückgängig"));
     expect(getToasts()).toEqual(["Rückgängig gemacht: Notiz gelöschtWiederholen"]);
@@ -101,7 +108,10 @@ describe("undo and redo in the header", () => {
 
   it("leaves Ctrl+Z to a text field, where it takes back typing", async () => {
     const undo = vi.fn(async () => createHistoryResult("Quelle entfernt"));
-    const { host } = await openShell("/overview", { historyState: async () => createState("Quelle entfernt"), undo });
+    const { host } = await openShell("/overview", {
+      getHistoryState: async () => createState("Quelle entfernt"),
+      undo,
+    });
     const field = host.appendChild(document.createElement("input"));
     field.focus();
     await act(async () => {
@@ -112,7 +122,7 @@ describe("undo and redo in the header", () => {
 
   it("says why when a step cannot be undone right now", async () => {
     const { host } = await openShell("/overview", {
-      historyState: async () => createState("Quelle entfernt"),
+      getHistoryState: async () => createState("Quelle entfernt"),
       undo: () => Promise.reject(new Error("kaputt")),
     });
     await click(getButton(host, "Rückgängig"));
@@ -132,13 +142,15 @@ describe("message after a step that replaces asking beforehand", () => {
   ) {
     let now = createState(null, null, 1);
     const { host } = await openShell("/overview", {
-      historyState: async () => now,
+      getHistoryState: async () => now,
       openProject: async () => project,
       undo,
     });
     now = after;
     await click(
-      [...host.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.startsWith("Projekt öffnen…")),
+      [...host.querySelectorAll('[role="menuitem"]')].find((menuItem) =>
+        menuItem.textContent.startsWith("Projekt öffnen…"),
+      ),
     );
     return { host, undo };
   }
@@ -177,19 +189,19 @@ describe("history without React", () => {
     ${"note"}   | ${"transcription"}
     ${"source"} | ${"material"}
   `("shows a change of kind “$kind” in the room “$room”", ({ kind, room }) => {
-    expect(placeOfTarget({ kind, sourceId: "a1" }, view)).toEqual({ room, search: { source: "a1" } });
+    expect(findShownPlace({ kind, sourceId: "a1" }, sessionView)).toEqual({ room, search: { source: "a1" } });
   });
 
   it("shows a changed diary entry in the transcription, named in the address as the search names it", () => {
-    expect(placeOfTarget({ kind: "diary", entryId: "e1", sourceId: "a1" }, view)).toEqual({
+    expect(findShownPlace({ kind: "diary", entryId: "e1", sourceId: "a1" }, sessionView)).toEqual({
       room: "transcription",
       search: { entry: "e1" },
     });
   });
 
   it("gives no place without a target, without an open session or for a source elsewhere", () => {
-    expect(placeOfTarget(null, view)).toBeNull();
-    expect(placeOfTarget({ kind: "source", sourceId: "a1" }, null)).toBeNull();
-    expect(placeOfTarget({ kind: "source", sourceId: "b7" }, view)).toBeNull();
+    expect(findShownPlace(null, sessionView)).toBeNull();
+    expect(findShownPlace({ kind: "source", sourceId: "a1" }, null)).toBeNull();
+    expect(findShownPlace({ kind: "source", sourceId: "b7" }, sessionView)).toBeNull();
   });
 });

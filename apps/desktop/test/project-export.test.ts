@@ -28,9 +28,10 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { exportRunning } = await import("../src/main/export.ts");
-const { findFolderContainingLastProjectFolder, resolveProjectDir, runProjectExport } =
-  await import("../src/main/project-export.ts");
+const { isExportRunning } = await import("../src/main/export.ts");
+const { runProjectExport } = await import("../src/main/project-export.ts");
+const { findFolderContainingLastProjectFolder, resolveProjectDir } =
+  await import("../src/main/project-export-folder.ts");
 
 describe.skipIf(!hasFFmpeg())("export all sessions", () => {
   let dir: string;
@@ -52,26 +53,27 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     store.setMeta("name", "Marktstudie");
     const raw: string[] = [];
     const ids: string[] = [];
-    for (const [i, title] of ["Wochenmarkt", "Flohmarkt"].entries()) {
+    for (const [index, title] of ["Wochenmarkt", "Flohmarkt"].entries()) {
       const folder = join(dir, `roh-${++callCount}`);
       mkdirSync(folder);
       raw.push(join(folder, "C0001.MP4"));
-      makeSyncVideo(raw[i]!, { seconds: 2, creationTime: `2026-09-1${4 + i}T08:18:47.000000Z` });
-      const id = store.addSession({ title, date: `2026-09-1${4 + i}`, place: "Südstadt", extra: {} }).id;
+      makeSyncVideo(raw[index]!, { seconds: 2, creationTime: `2026-09-1${4 + index}T08:18:47.000000Z` });
+      const id = store.addSession({ title, date: `2026-09-1${4 + index}`, place: "Südstadt", extra: {} }).id;
       applyImport(store, id, await scanPaths([folder]));
       ids.push(id);
     }
     return { store, ids, raw, out: join(dir, `out-${callCount}`, "Marktstudie") };
   };
-  const getOutcomes = (r: { sessions: { outcome: string }[] }) => r.sessions.map((x) => x.outcome);
+  const getOutcomes = (projectExport: { sessions: { outcome: string }[] }) =>
+    projectExport.sessions.map((session) => session.outcome);
 
   it("writes one folder per session and above it a LIESMICH with all montage IDs", async () => {
     // Given: two sessions and a title for the dataset
     const { store, ids, out } = await createProject();
     setProjectDataset(store, { title: "Marktgespräche in der Südstadt" });
     const seen: ProjectExportProgress[] = [];
-    const watch = fakeWebContents((channel: string, p: ProjectExportProgress) => {
-      if (channel === IPC.projectExportProgress) seen.push(p);
+    const watch = fakeWebContents((channel: string, progress: ProjectExportProgress) => {
+      if (channel === IPC.projectExportProgress) seen.push(progress);
     });
     // When: both are exported into the project folder, with metadata
     const result = await runProjectExport(store, watch, ids, out, {
@@ -104,14 +106,14 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const crate = JSON.parse(readFileSync(join(out, "ro-crate-metadata.json"), "utf8")) as {
       "@graph": { "@id": string; hasPart?: { "@id": string }[] }[];
     };
-    expect(crate["@graph"].find((x) => x["@id"] === "./")!.hasPart!.map((x) => x["@id"])).toEqual([
+    expect(crate["@graph"].find((node) => node["@id"] === "./")!.hasPart!.map((part) => part["@id"])).toEqual([
       "LIESMICH.html",
       "Feldtag_2026-09-14_Wochenmarkt/",
       "Feldtag_2026-09-15_Flohmarkt/",
     ]);
     // And: the UI learned which session was being exported, and the app is free again afterwards
-    expect(seen.map((p) => p.sessionId)).toEqual([...ids, null]);
-    expect(exportRunning()).toBe(false);
+    expect(seen.map((progress) => progress.sessionId)).toEqual([...ids, null]);
+    expect(isExportRunning()).toBe(false);
     store.close();
   });
 
@@ -128,8 +130,8 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     // And: the session folders have their originals, but no project file of their own
     for (const id of ids) {
       const lastExport = store.getExportRecord(id)!;
-      expect(lastExport.files.some((f) => f.startsWith("Originale/"))).toBe(true);
-      expect(readdirSync(lastExport.dir).filter((f) => f.endsWith(".feldspur"))).toEqual([]);
+      expect(lastExport.files.some((file) => file.startsWith("Originale/"))).toBe(true);
+      expect(readdirSync(lastExport.dir).filter((fileName) => fileName.endsWith(".feldspur"))).toEqual([]);
     }
     // And: the copy can be opened and contains both sessions
     const exportedStore = ProjectStore.open(join(out, "Marktstudie.feldspur"));
@@ -147,7 +149,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
       return statSync(
         join(
           lastExport.dir,
-          lastExport.files.find((f) => f.endsWith(".docx"))!,
+          lastExport.files.find((file) => file.endsWith(".docx"))!,
         ),
       ).mtimeMs;
     };
@@ -175,7 +177,10 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const held = await runProjectExport(store, wc, ids, out, OPTS);
     // Then: the check of the originals stops at this session, and the old LIESMICH is gone
     expect(getOutcomes(held)).toEqual(["unchanged", "held"]);
-    expect(held.sessions[1]).toMatchObject({ blocking: false, detail: "1 Original ist verändert oder fehlt." });
+    expect(held.sessions[1]).toMatchObject({
+      blocking: false,
+      originalsCheckCounts: { blockingCount: 0, warningCount: 1 },
+    });
     expect(held.complete).toBe(false);
     expect(existsSync(join(out, "LIESMICH.html"))).toBe(false);
     // When: the finding for this session is deliberately overridden
@@ -226,7 +231,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const before = readFileSync(join(single, "LIESMICH.html"), "utf8");
     await expect(runProjectExport(store, wc, ids, single, OPTS)).rejects.toThrow("main/project-export.foreignReadme");
     expect(readFileSync(join(single, "LIESMICH.html"), "utf8")).toBe(before);
-    expect(exportRunning()).toBe(false);
+    expect(isExportRunning()).toBe(false);
     store.close();
   });
 });

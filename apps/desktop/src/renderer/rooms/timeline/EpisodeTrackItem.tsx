@@ -2,7 +2,8 @@ import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { toCSSVars } from "../../ui/index.ts";
 import { getAxisFraction, toHourMinutePlainTimeString, formatPercent } from "./axis.ts";
-import { clampEdgePlainDateTimeMs, type EpisodeEdge } from "./episodes.ts";
+import type { EpisodeEdge } from "../../../shared/api.ts";
+import { clampEdgePlainDateTimeMs } from "./episodes.ts";
 import { useEdgeMove, type EdgeGripHandlers, type EdgeMoveInput } from "./useEdgeMove.ts";
 import styles from "./EpisodeTrackItem.module.css";
 
@@ -17,7 +18,7 @@ export function EpisodeTrackItem(props: EpisodeTrackItemProps) {
   const { t } = useLingui();
   const { episode, axisRange } = props;
   const { shownEpisode, isMoving, getGripHandlers } = useEdgeMove(props);
-  const { index } = episode;
+  const episodeNumber = episode.index;
   const startPlainTimeString = toHourMinutePlainTimeString(shownEpisode.startPlainDateTimeMs);
   const endPlainTimeString = toHourMinutePlainTimeString(shownEpisode.endPlainDateTimeMs);
   const startAxisFraction = getAxisFraction(axisRange, shownEpisode.startPlainDateTimeMs);
@@ -28,11 +29,14 @@ export function EpisodeTrackItem(props: EpisodeTrackItemProps) {
       role="group"
       className={styles.episodeTrackItem}
       data-moving={isMoving || undefined}
-      style={toCSSVars({ start: formatPercent(startAxisFraction), length: formatPercent(lengthAxisFraction) })}
+      style={toCSSVars({
+        "start-axis-fraction": formatPercent(startAxisFraction),
+        "length-axis-fraction": formatPercent(lengthAxisFraction),
+      })}
       aria-label={t({
         comment:
-          "Read out for an episode on the time axis; {index}: its number; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm",
-        message: `Episode ${index}, ${startPlainTimeString} bis ${endPlainTimeString}`,
+          "Read out for an episode on the time axis; {episodeNumber}: its number; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm",
+        message: `Episode ${episodeNumber}, ${startPlainTimeString} bis ${endPlainTimeString}`,
       })}
     >
       <EdgeGrip
@@ -41,16 +45,17 @@ export function EpisodeTrackItem(props: EpisodeTrackItemProps) {
         maxPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "start", Infinity, axisRange)}
         plainDateTimeMs={shownEpisode.startPlainDateTimeMs}
         label={t({
-          comment: "Name of the grip at the start of an episode on the time axis; {index}: the episode's number",
-          message: `Anfang von Episode ${index}`,
+          comment:
+            "Name of the grip at the start of an episode on the time axis; {episodeNumber}: the episode's number",
+          message: `Anfang von Episode ${episodeNumber}`,
         })}
         handlers={getGripHandlers("start")}
       />
       <span className={styles.label} aria-hidden="true">
         {t({
           comment:
-            "Written on an episode's bar on the time axis; E is short for Episode; {index}: its number; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm",
-          message: `E${index} · ${startPlainTimeString} – ${endPlainTimeString}`,
+            "Written on an episode's bar on the time axis; E is short for Episode; {episodeNumber}: its number; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm",
+          message: `E${episodeNumber} · ${startPlainTimeString} – ${endPlainTimeString}`,
         })}
       </span>
       <EdgeGrip
@@ -59,8 +64,8 @@ export function EpisodeTrackItem(props: EpisodeTrackItemProps) {
         maxPlainDateTimeMs={clampEdgePlainDateTimeMs(episode, "end", Infinity, axisRange)}
         plainDateTimeMs={shownEpisode.endPlainDateTimeMs}
         label={t({
-          comment: "Name of the grip at the end of an episode on the time axis; {index}: the episode's number",
-          message: `Ende von Episode ${index}`,
+          comment: "Name of the grip at the end of an episode on the time axis; {episodeNumber}: the episode's number",
+          message: `Ende von Episode ${episodeNumber}`,
         })}
         handlers={getGripHandlers("end")}
       />
@@ -81,7 +86,7 @@ function EdgeGrip(props: {
   label: string;
   handlers: EdgeGripHandlers;
 }) {
-  // A span with the role, not `<input type="axisRange">`: the grip is the thumb alone, at one end of the bar it moves,
+  // A span with the role, not `<input type="range">`: the grip is the thumb alone, at one end of the bar it moves,
   // and the input would draw a track of its own across the axis.
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- the click is only kept from seeking on the axis; the keys come with `handlers` (onKeyDown)

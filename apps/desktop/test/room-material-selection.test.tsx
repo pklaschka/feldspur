@@ -4,16 +4,15 @@
  * boxes in the rows and above a device's files, the bar that appears, and what it does to all chosen files at once.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { getChosenRows, getKindToSwitchAllTo } from "../src/renderer/rooms/material/fileTasks.ts";
+import { getChosenSources, getKindToSwitchAllTo } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, fire, openApp, press, settle, settleAfter, type } from "./shell-app.tsx";
 
-const view = VIEW as SessionView;
+const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
-const getRows = (...ids: string[]) => getChosenRows(view, ids);
+const getSources = (...ids: string[]) => getChosenSources(sessionView, ids);
 
 beforeEach(() => setLocale("de"));
 afterEach(() => {
@@ -28,21 +27,21 @@ const count = () => getBar()?.querySelector('[role="status"]')?.textContent;
 const getBarButton = (text: string) =>
   [...getBar()!.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => view, ...calls });
+  openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 /** A click with Shift held, as the browser reports it to the box. */
 const shiftClick = (element: Element) =>
   fire(element, new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));
 
 describe("what several files can do together", () => {
   it("switches photos to diary pages and diary pages to photos, but not a mix", () => {
-    expect(getKindToSwitchAllTo(getRows("f14"))).toBe("diary");
-    expect(getKindToSwitchAllTo(getRows("t1", "t1b"))).toBe("photo");
-    expect(getKindToSwitchAllTo(getRows("f14", "t1"))).toBeNull();
-    expect(getKindToSwitchAllTo(getRows("f14", "v1"))).toBeNull();
+    expect(getKindToSwitchAllTo(getSources("f14"))).toBe("diary");
+    expect(getKindToSwitchAllTo(getSources("t1", "t1b"))).toBe("photo");
+    expect(getKindToSwitchAllTo(getSources("f14", "t1"))).toBeNull();
+    expect(getKindToSwitchAllTo(getSources("f14", "v1"))).toBeNull();
   });
 
   it("forgets chosen files that are no longer in the session", () => {
-    expect(getRows("v1", "gone").map((row) => row.id)).toEqual(["v1"]);
+    expect(getSources("v1", "gone").map((source) => source.id)).toEqual(["v1"]);
   });
 });
 
@@ -137,12 +136,12 @@ describe("choosing files in the list", () => {
 
   it("rolls a file into view that has just come into the list", async () => {
     // Given: a session that shows every file but one
-    const before = { ...view, rows: view.rows.filter((row) => row.id !== "v2") };
+    const before = { ...sessionView, sources: sessionView.sources.filter((source) => source.id !== "v2") };
     const scrolled: string[] = [];
     Element.prototype.scrollIntoView = function (this: Element) {
       scrolled.push(this.id);
     };
-    await openRoom({ getSession: async () => before, removeSources: async () => view });
+    await openRoom({ getSession: async () => before, removeSources: async () => sessionView });
     expect(scrolled).toEqual([]);
     // When: a step answers with a view that holds the missing file
     await click(getCheckbox("v1"));
@@ -154,7 +153,7 @@ describe("choosing files in the list", () => {
 
 describe("the bar of chosen files", () => {
   it("takes all chosen files out as one step and lets the selection go", async () => {
-    const removeSources = vi.fn(async (_ids: string[]) => view);
+    const removeSources = vi.fn(async (_ids: string[]) => sessionView);
     await openRoom({ removeSources });
     await click(getCheckbox("v1"));
     await click(getCheckbox("v2"));
@@ -165,7 +164,7 @@ describe("the bar of chosen files", () => {
   });
 
   it("puts them under another device, leaving out the one that holds them all", async () => {
-    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
     await openRoom({ moveSources });
     await click(getCheckbox("v1"));
     await click(getCheckbox("v2"));
@@ -184,7 +183,7 @@ describe("the bar of chosen files", () => {
   });
 
   it("asks for a name and creates one new device for all of them", async () => {
-    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
     await openRoom({ moveSources });
     await click(getCheckbox("v1"));
     await click(getCheckbox("v2"));
@@ -200,7 +199,7 @@ describe("the bar of chosen files", () => {
   });
 
   it("offers to treat images as diary pages only when all chosen files are photos", async () => {
-    const setSourcesKind = vi.fn(async (_ids: string[], _kind: "diary" | "photo") => view);
+    const setSourcesKind = vi.fn(async (_ids: string[], _kind: "diary" | "photo") => sessionView);
     await openRoom({ setSourcesKind });
     await click(getCheckbox("f14"));
     await click(getBarButton("Als Tagebuchseiten führen"));
@@ -253,7 +252,7 @@ describe("dragging the chosen files", () => {
 
   it("says on a device what letting go does, and moves the files there on the drop", async () => {
     // Given: two videos of the tripod's camera are chosen
-    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
     await openRoom({ moveSources });
     await click(getCheckbox("v1"));
     await click(getCheckbox("v2"));
@@ -270,7 +269,7 @@ describe("dragging the chosen files", () => {
   });
 
   it("takes no drop on the device that holds all chosen files, and none of files from the system", async () => {
-    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => view);
+    const moveSources = vi.fn(async (_ids: string[], _to: string | { newLabel: string }) => sessionView);
     await openRoom({ moveSources });
     await click(getCheckbox("v1"));
     await drag(getDevice(2), "drop", CHOSEN);

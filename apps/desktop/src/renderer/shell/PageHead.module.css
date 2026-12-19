@@ -1,6 +1,6 @@
 /*
  * Header of a page (`PageHead.tsx`): its title, a detail beside it, and at the right the tools every page has
- * (`.tools`: search, undo, redo, help).
+ * (`.headerTools`: undo, redo, search, help).
  */
 @layer app {
   .pageHead {
@@ -8,17 +8,18 @@
        padding and border in (`box-sizing: border-box`): the title line, the padding above and below it, and the line
        that closes the header. */
     --padding: var(--space-3);
-    --border: var(--hairline);
-    --height: calc(var(--head-line) + 2 * var(--padding) + var(--border));
+    --border-width: var(--hairline);
+    --height: calc(var(--head-line) + 2 * var(--padding) + var(--border-width));
 
     display: flex;
     flex: none;
     align-items: center;
     gap: var(--space-3);
     min-block-size: var(--height);
-    border-block-end: var(--border) solid var(--line);
+    border-block-end: var(--border-width) solid var(--line);
     padding: var(--padding) var(--space-6);
     background-color: var(--panel);
+    container-type: inline-size;
   }
 
   .title {
@@ -44,7 +45,7 @@
     white-space: nowrap;
   }
 
-  .tools {
+  .headerTools {
     display: flex;
     flex: none;
     align-items: center;
@@ -52,11 +53,19 @@
     margin-inline-start: auto;
   }
 
-  .search {
-    margin-inline-end: var(--space-1);
+  .searchButton {
+    margin-inline: var(--space-1);
 
     & > kbd {
       margin-inline-start: var(--space-1);
+
+      /*
+       * In a narrow header (`container-type` on `.pageHead` and on the session's header) the key gives way to the
+       * title.
+       */
+      @container (inline-size < 46rem) {
+        display: none;
+      }
     }
   }
 }

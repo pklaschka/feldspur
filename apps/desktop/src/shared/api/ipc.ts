@@ -1,10 +1,12 @@
 /**
- * Channel names of the calls between UI and main process.
+ * Channel names of the calls between UI and main process, and the types of their arguments and replies by channel
+ * (`CallArgs`, `CallReply`), which bridge and handlers share.
  *
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
+import type { FeldspurApi } from "./bridge.ts";
 
 /**
  * Envelope of every reply to a call: the value or the error (`packages/core/src/errors.ts`). The main process packs it
@@ -18,45 +20,55 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * (`apps/desktop/src/preload/preload.ts`) sends on the channel, the main process answers. The part before the colon
  * says where the handler is (files under `apps/desktop/src/main/ipc/`) and which step it belongs to:
  *
- * - `project.ts` (project, overview, history, dialogs): `project:`, `backup:`, `citation:`, `clipboard:`, `history:`
+ * - `project.ts` (project, overview, history, dialogs, menu): `project:`, `citation:`, `clipboard:`, `history:`,
+ *   `menu:`
+ * - `researchers.ts` (researchers of the project and who was present at a session): `researchers:`
+ * - `backups.ts` (listing and writing backups, opening one as a copy): `backup:`
  * - `sessions.ts` (session, collecting, arranging sources): `session:`, `import:`, `source:`, plus `device:rename`,
  *   `device:merge`, `device:remove` and `device:set-person`
- * - `sync.ts` (syncing): the remaining `device:`, `audio:`, `anchor:`, `evidence:`, `volume-setting:`,
- *   `volume-level:`
+ * - `sync.ts` (syncing): `audio:`, `anchor:`, `evidence:`, `volume-setting:`, `volume-level:`
+ * - `device-clock.ts` (syncing, device clocks): the remaining `device:`
  * - `review.ts` (reviewing, transcribing, diary, context): `episodes:`, `transcript:`, `waveform:`, `note:`, `diary:`,
  *   `context:`
  * - `export.ts` (exporting, originals of a session): `export:`, `originals:`, `shell:`
  * - `originals.ts` (originals of the whole project, taking a new version): `originals:project`,
  *   `originals:check-project`, `originals:search-project`, `originals:accept-version`
  *
- * Channels ending in `…:progress`, `…:state` and `…-state` are messages from the main process to the UI, not calls. `overlay:`
- * and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
- * `apps/desktop/src/main/export.ts`). The order of the entries has no meaning.
+ * Channels ending in `…:progress`, `…:state` and `…-state` are messages from the main process to the UI, not calls.
+ * `overlay:` and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
+ * `apps/desktop/src/main/export-renderer-bridge.ts`). The order of the entries has no meaning.
  */
 export const IPC = {
   newProject: "project:new",
   openProject: "project:open",
-  recentProjects: "project:recent",
+  getRecentProjects: "project:recent",
   openRecent: "project:open-recent",
   forgetRecent: "project:forget-recent",
-  researchers: "researchers:list",
+  rememberPlace: "project:remember-place",
+  takePendingExternalOpenError: "project:take-open-error",
+  getResearchers: "researchers:list",
   addResearcher: "researchers:add",
   updateResearcher: "researchers:update",
   removeResearcher: "researchers:remove",
-  backups: "backup:list",
+  setResearcherPresent: "researchers:set-present",
+  getBackups: "backup:list",
   createBackup: "backup:create",
+  chooseBackupCopyPath: "backup:choose-copy-path",
   openBackupCopy: "backup:open-copy",
   showBackupFolder: "backup:show-folder",
-  citationInfo: "citation:info",
+  getCitationInfo: "citation:info",
   lookupCitationDoi: "citation:lookup",
   cancelCitationLookup: "citation:cancel",
   copyText: "clipboard:write",
   copyTable: "clipboard:write-table",
   openCitationLink: "citation:open-link",
   setMenu: "menu:set",
+  setNativeTexts: "menu:set-native-texts",
+  rememberUILocale: "app:remember-ui-locale",
   menuCommand: "menu:command",
+  externalOpenFailed: "project:open-failed",
   editText: "menu:edit-text",
-  currentProject: "project:current",
+  getCurrentProject: "project:current",
   createSession: "session:create",
   getSession: "session:get",
   pickFiles: "import:pick",
@@ -64,7 +76,7 @@ export const IPC = {
   cancelImport: "import:cancel",
   getCollecting: "import:running",
   collecting: "import:state",
-  setReference: "device:set-reference",
+  setAsReferenceClock: "device:set-reference",
   setDeviceUtc: "device:set-utc",
   setDeviceTimeZone: "device:set-timezone",
   setDeviceDateShift: "device:set-date-shift",
@@ -90,7 +102,7 @@ export const IPC = {
   importTranscript: "transcript:import",
   updateTranscriptLine: "transcript:update",
   deleteTranscriptLine: "transcript:delete",
-  waveformPeaks: "waveform:peaks",
+  getWaveformPeaks: "waveform:peaks",
   addSourceNote: "note:add",
   updateSourceNote: "note:update",
   deleteSourceNote: "note:delete",
@@ -132,19 +144,19 @@ export const IPC = {
   moveEpisodeEdge: "episodes:move-edge",
   addEpisodeAround: "episodes:add-around",
   resetEpisodes: "episodes:reset",
-  envelopes: "episodes:envelopes",
+  getEnvelopes: "episodes:envelopes",
   redo: "history:redo",
-  historyState: "history:state",
+  getHistoryState: "history:state",
   changeLog: "history:change-log",
   exportChangeLog: "history:export-change-log",
-  previewExport: "export:preview",
-  exportStatus: "export:status",
-  exportCard: "export:card",
+  getSessionTranscriptPreview: "export:preview",
+  getExportStatus: "export:status",
+  getExportCard: "export:card",
   openExportFile: "export:open-file",
-  projectOverview: "project:overview",
+  getProjectOverview: "project:overview",
   setProjectDataset: "project:set-dataset",
   saveFieldCalendar: "project:save-field-calendar",
-  watchPreview: "export:watch",
+  getWatchPreview: "export:watch",
   setMontageFormat: "export:set-format",
   exportSession: "export:run",
   cancelExport: "export:cancel",
@@ -172,3 +184,28 @@ export const IPC = {
   cancelFolderCheck: "export:cancel-check-folder",
   folderCheckProgress: "export:check-folder-progress",
 } as const;
+
+/**
+ * A key of `IPC` whose channel the UI calls: the name of a method of `FeldspurApi` (channels for messages from the main
+ * process, such as `…:progress`, have no method and cannot be called).
+ */
+type CallKey = keyof typeof IPC & keyof FeldspurApi;
+
+/**
+ * The channel of a call: `IPC[key]`. The bridge sends on it (`call` in `apps/desktop/src/preload/preload.ts`), the main
+ * process answers it (`handle` in `apps/desktop/src/main/ipc/handle.ts`); both are typed by it against the same method
+ * of `FeldspurApi`, so a field renamed in `shared/api/` fails the type check on both sides.
+ */
+export type CallChannel = (typeof IPC)[CallKey];
+
+/** The key in `IPC` (and so the method of `FeldspurApi`) whose channel is `C`. */
+type CallKeyOf<C extends CallChannel> = { [K in CallKey]: (typeof IPC)[K] extends C ? K : never }[CallKey];
+
+/** The method of `FeldspurApi` the bridge sends on channel `C`. */
+type CallMethod<C extends CallChannel> = Extract<FeldspurApi[CallKeyOf<C>], (...args: never[]) => unknown>;
+
+/** The arguments the UI passes on channel `C`. */
+export type CallArgs<C extends CallChannel> = Parameters<CallMethod<C>>;
+
+/** What the UI receives on channel `C`: the value its promise holds. */
+export type CallReply<C extends CallChannel> = Awaited<ReturnType<CallMethod<C>>>;

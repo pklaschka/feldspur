@@ -30,14 +30,16 @@ const DEFAULT_EXCEPTIONS: Record<string, { drizzle: string; file: string; why: s
   },
 };
 
-const tables = (Object.values(schema) as unknown[]).filter((t): t is SQLiteTable => is(t, SQLiteTable));
+const tables = (Object.values(schema) as unknown[]).filter((value): value is SQLiteTable => is(value, SQLiteTable));
 
 /** Default value as SQLite names it in PRAGMA table_info. */
 function getDrizzleDefault(col: ReturnType<typeof getTableConfig>["columns"][number]): string | null {
   if (!col.hasDefault || col.default === undefined) return null;
   const defaultValue = col.default as unknown;
   if (is(defaultValue, SQL))
-    return (defaultValue.queryChunks as { value?: string[] }[]).map((c) => c.value?.join("") ?? "").join("");
+    return (defaultValue.queryChunks as { value?: string[] }[])
+      .map((queryChunk) => queryChunk.value?.join("") ?? "")
+      .join("");
   if (typeof defaultValue === "boolean") return defaultValue ? "1" : "0";
   if (typeof defaultValue === "number") return String(defaultValue);
   return `'${String(defaultValue)}'`;
@@ -69,33 +71,35 @@ describe("schema of the project file", () => {
         name: string;
       }[]
     )
-      .map((r) => r.name)
+      .map((table) => table.name)
       .sort();
-    expect(tables.map((t) => getTableConfig(t).name).sort()).toEqual(inFile);
+    expect(tables.map((table) => getTableConfig(table).name).sort()).toEqual(inFile);
   });
 
-  describe.each(tables.map((t) => [getTableConfig(t).name, t] as const))("%s", (name, table) => {
+  describe.each(tables.map((table) => [getTableConfig(table).name, table] as const))("%s", (name, table) => {
     const tableConfig = getTableConfig(table);
     const info = db.pragma(`table_info(${name})`) as Info[];
 
     it("has the same columns with type, NOT NULL, default and primary key", () => {
       const file = info
-        .map((c) => ({
-          name: c.name,
-          type: c.type.toLowerCase(),
-          notNull: c.notnull === 1 || c.pk > 0,
-          dflt: c.dflt_value,
-          pk: c.pk > 0,
+        .map((column) => ({
+          name: column.name,
+          type: column.type.toLowerCase(),
+          notNull: column.notnull === 1 || column.pk > 0,
+          dflt: column.dflt_value,
+          pk: column.pk > 0,
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
-      const pkCols = new Set(tableConfig.primaryKeys.flatMap((p) => p.columns.map((c) => c.name)));
+      const pkCols = new Set(
+        tableConfig.primaryKeys.flatMap((primaryKey) => primaryKey.columns.map((column) => column.name)),
+      );
       const drizzle = tableConfig.columns
-        .map((c) => ({
-          name: c.name,
-          type: c.getSQLType().toLowerCase(),
-          notNull: c.notNull || c.primary || pkCols.has(c.name),
-          dflt: DEFAULT_EXCEPTIONS[`${name}.${c.name}`]?.file ?? getDrizzleDefault(c),
-          pk: c.primary || pkCols.has(c.name),
+        .map((column) => ({
+          name: column.name,
+          type: column.getSQLType().toLowerCase(),
+          notNull: column.notNull || column.primary || pkCols.has(column.name),
+          dflt: DEFAULT_EXCEPTIONS[`${name}.${column.name}`]?.file ?? getDrizzleDefault(column),
+          pk: column.primary || pkCols.has(column.name),
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
       expect(drizzle).toEqual(file);
@@ -104,18 +108,23 @@ describe("schema of the project file", () => {
     it.each(
       Object.entries(DEFAULT_EXCEPTIONS)
         .filter(([key]) => key.startsWith(`${name}.`))
-        .map(([key, e]) => [key.slice(name.length + 1), e] as const),
+        .map(([key, exception]) => [key.slice(name.length + 1), exception] as const),
     )("deliberately differs for %s", (column, exception) => {
       // The exception only holds as long as both sides look exactly like this; if one changes, it must be justified
       // again.
-      expect(getDrizzleDefault(tableConfig.columns.find((c) => c.name === column)!)).toBe(exception.drizzle);
-      expect(info.find((c) => c.name === column)!.dflt_value).toBe(exception.file);
+      expect(getDrizzleDefault(tableConfig.columns.find((tableColumn) => tableColumn.name === column)!)).toBe(
+        exception.drizzle,
+      );
+      expect(info.find((columnInfo) => columnInfo.name === column)!.dflt_value).toBe(exception.file);
       expect(exception.why).not.toBe("");
     });
 
     it("has the same foreign keys", () => {
       const file = (db.pragma(`foreign_key_list(${name})`) as Fk[])
-        .map((f) => `${f.from} → ${f.table}.${f.to} (${f.on_delete.toLowerCase()})`)
+        .map(
+          (foreignKey) =>
+            `${foreignKey.from} → ${foreignKey.table}.${foreignKey.to} (${foreignKey.on_delete.toLowerCase()})`,
+        )
         .sort();
       const drizzle = tableConfig.foreignKeys
         .map((fk) => {
@@ -128,16 +137,16 @@ describe("schema of the project file", () => {
 
     it("has the same indexes", () => {
       const file = (db.pragma(`index_list(${name})`) as Idx[])
-        .filter((i) => i.origin === "c")
-        .map((i) => {
-          const cols = (db.pragma(`index_info(${i.name})`) as { name: string }[]).map((c) => c.name);
-          return `${i.name}${i.unique ? " unique" : ""} (${cols.join(", ")})`;
+        .filter((index) => index.origin === "c")
+        .map((index) => {
+          const cols = (db.pragma(`index_info(${index.name})`) as { name: string }[]).map((column) => column.name);
+          return `${index.name}${index.unique ? " unique" : ""} (${cols.join(", ")})`;
         })
         .sort();
       const drizzle = tableConfig.indexes
-        .map((i) => {
-          const cols = i.config.columns.map((c) => (c as { name: string }).name);
-          return `${i.config.name}${i.config.unique ? " unique" : ""} (${cols.join(", ")})`;
+        .map((index) => {
+          const cols = index.config.columns.map((column) => (column as { name: string }).name);
+          return `${index.config.name}${index.config.unique ? " unique" : ""} (${cols.join(", ")})`;
         })
         .sort();
       expect(drizzle).toEqual(file);

@@ -2,9 +2,10 @@
  * Session transcript as .docx for MAXQDA. Timestamps in the format #hh:mm:ss-z# (recognized in Zuri's test),
  * each line a paragraph of its own, images directly below their line.
  *
- * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls `createSessionTranscriptDocx`.
- * Content and order are already fixed (`SessionTranscript` from `packages/media/src/session-transcript.ts`); only the
- * Word file is made from it here. The viewer shows the same lines (`packages/media/src/viewer/html.ts`).
+ * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls
+ * `createSessionTranscriptDocx`. Content and order are already fixed (`SessionTranscript` from
+ * `packages/media/src/session-transcript.ts`); only the Word file is made from it here. The viewer shows the same lines
+ * (`packages/media/src/viewer/html.ts`).
  */
 import { AlignmentType, Document, HeadingLevel, ImageRun, Packer, Paragraph, TextRun } from "docx";
 import {
@@ -29,7 +30,8 @@ export interface DocxOptions {
 
 /**
  * Heading colours per kind of entry (hex without #). The preview in the app uses the same values for the light theme
- * (`apps/desktop/src/renderer/styles/tokens.css`, `--session-transcript-…-color`); no test ties them, so a change goes into both by hand.
+ * (`apps/desktop/src/renderer/styles/tokens.css`, `--session-transcript-…-color`); no test ties them, so a change goes
+ * into both by hand.
  */
 export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntry["kind"], string>> = {
   card: "6B7A80",
@@ -39,7 +41,9 @@ export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntr
   diary: "A8571F",
   sync: "107A5F",
 };
-/** Colour of a context item's heading line (like episodes: ink, neutral). Preview: --session-transcript-context-color. */
+/**
+ * Colour of a context item's heading line (like episodes: ink, neutral). Preview: --session-transcript-context-color.
+ */
 export const SESSION_TRANSCRIPT_CONTEXT_COLOR = "1D2B33";
 /** Colour of the time of day after the timestamp and of the heading lines. */
 export const SESSION_TRANSCRIPT_PLAIN_TIME_COLOR = "5F6B73";
@@ -62,8 +66,8 @@ function toEntryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)
   // spaces, a paragraph of its own would get a second timestamp.
   entry.body
     .split(/\r?\n/)
-    .forEach((line, i) =>
-      runs.push(new TextRun({ text: line, italics: entry.kind === "card", break: i > 0 ? 1 : undefined })),
+    .forEach((line, index) =>
+      runs.push(new TextRun({ text: line, italics: entry.kind === "card", break: index > 0 ? 1 : undefined })),
     );
   const out = [new Paragraph({ children: runs, spacing: { before: entry.kind === "episode" ? 240 : 60 } })];
   out.push(...toImageParagraphs(entry.images, stills, width));
@@ -73,8 +77,8 @@ function toEntryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)
 /** One paragraph per image; if the still is missing (null), a note pointing to the original file stands there. */
 function toImageParagraphs(images: ImageRef[], stills: (Still | null)[], width: number): Paragraph[] {
   const out: Paragraph[] = [];
-  images.forEach((ref, i) => {
-    const still = stills[i];
+  images.forEach((ref, index) => {
+    const still = stills[index];
     if (!still) {
       out.push(
         new Paragraph({
@@ -124,7 +128,7 @@ function toContextParagraphs(context: SessionTranscriptContext, stills: (Still |
       new Paragraph({
         children: context.body
           .split(/\r?\n/)
-          .map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : undefined })),
+          .map((line, index) => new TextRun({ text: line, break: index > 0 ? 1 : undefined })),
       }),
     );
   return out;
@@ -144,7 +148,9 @@ function toContextSection(transcript: SessionTranscript, options: DocxOptions, w
         }),
       ],
     }),
-    ...transcript.context.flatMap((c) => toContextParagraphs(c, options.contextStills?.get(c) ?? [], width)),
+    ...transcript.context.flatMap((contextItem) =>
+      toContextParagraphs(contextItem, options.contextStills?.get(contextItem) ?? [], width),
+    ),
     new Paragraph({ text: "" }),
     new Paragraph({ text: "Chronologie", heading: HeadingLevel.HEADING_2 }),
   ];
@@ -194,7 +200,7 @@ export async function createSessionTranscriptDocx(
           ),
           new Paragraph({ text: "" }),
           ...toContextSection(transcript, options, width),
-          ...transcript.entries.flatMap((e) => toEntryParagraphs(e, options.stills.get(e) ?? [], width)),
+          ...transcript.entries.flatMap((entry) => toEntryParagraphs(entry, options.stills.get(entry) ?? [], width)),
         ],
       },
     ],

@@ -4,99 +4,119 @@
  * dialog that searches one session or all of them and leads to the spot of a hit.
  */
 import { act } from "react";
+import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { highlight, indexSession, search, searchSessions, toSpot } from "../src/renderer/shell/search.ts";
+import { indexSession, search, searchSessions, toSpot } from "../src/renderer/shell/search.ts";
+import { getHighlightedParts } from "../src/renderer/shell/searchQuery.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
+import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
 
-const toPlainDateTimeMs = (hh: number, mm: number) => (hh * 60 + mm) * 60_000;
+/** A point in time on the made-up session day (1970-01-01, the day of `PlainDateTimeMs` 0). */
+const getPlainDateTimeMsAt = (hour: number, minute: number, second = 0) =>
+  createPlainDateTimeMs(1970, 1, 1, hour, minute, second);
 const WORDS = {
   language: "de",
   untyped: "(noch nicht abgetippt)",
   done: "erledigt",
   diary: "Tagebuch",
-  episode: (n: number) => `Episode ${n}`,
+  episode: (episodeNumber: number) => `Episode ${episodeNumber}`,
 };
 
 // Made-up example, no research data.
-const view = {
-  rows: [
-    {
+const sessionView = createSessionView("s2", {
+  sources: [
+    createSourceView({
       id: "a1",
       label: "A-01",
+      kind: "audio",
       deviceLabel: "Rekorder",
       fileName: "Marktplatz.wav",
       personName: "Kim",
-      startPlainDateTimeMs: toPlainDateTimeMs(10, 0),
-    },
-    {
+      startPlainDateTimeMs: getPlainDateTimeMsAt(10, 0),
+    }),
+    createSourceView({
       id: "t1",
       label: "T-01",
+      kind: "diary",
       deviceLabel: "Tagebuch",
       fileName: "Heft.pdf",
       personName: "",
       startPlainDateTimeMs: null,
-    },
+    }),
   ],
   transcript: [
     {
+      id: "l1",
       sourceId: "a1",
       atMediaMs: 5_000,
-      plainDateTimeMs: toPlainDateTimeMs(10, 0) + 5_000,
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 0, 5),
       speaker: "S1",
       text: "Wir treffen uns am Brunnen.",
     },
     {
+      id: "l2",
       sourceId: "a1",
       atMediaMs: 65_000,
-      plainDateTimeMs: toPlainDateTimeMs(10, 1) + 5_000,
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 1, 5),
       speaker: "S2",
       text: "Die Straße ist gesperrt.",
     },
   ],
   notes: [{ id: "n1", sourceId: "a1", fromMediaMs: 120_000, toMediaMs: null, text: "Hier noch abtippen", done: false }],
-  diary: [
+  diaryEntries: [
     {
       id: "e1",
       number: 2,
       shortText: "Gespräch über Brunnenfest",
       fullText: "",
-      notedAt: "10:30",
-      window: { fromPlainDateTimeMs: toPlainDateTimeMs(10, 15), toPlainDateTimeMs: toPlainDateTimeMs(10, 30) },
-      regions: [{ sourceId: "t1", pageLabel: "S. 1" }],
+      notedAtPlainTimeString: "10:30",
+      lookbackRange: {
+        startPlainDateTimeMs: getPlainDateTimeMsAt(10, 15),
+        endPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
+      },
+      lookbackMinutes: null,
+      mode: "short",
+      regions: [{ sourceId: "t1", pageNo: 1, pageNoOwn: false, x: 0, y: 0, width: 1, height: 1 }],
+      role: "timeline",
+      title: "",
+      contextMade: "",
+      refs: [],
+      contextPosition: null,
     },
   ],
   episodes: [
     {
       index: 1,
-      startPlainDateTimeMs: toPlainDateTimeMs(10, 0),
-      endPlainDateTimeMs: toPlainDateTimeMs(10, 30),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(10, 0),
+      endPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
       sourceLabels: ["A-01"],
     },
   ],
-} as unknown as SessionView;
+});
 
 /** The index of a session whose transcript has exactly these lines. */
 const indexLines = (...texts: string[]) =>
   indexSession(
     {
-      ...view,
+      ...sessionView,
       notes: [],
-      diary: [],
+      diaryEntries: [],
       episodes: [],
-      transcript: texts.map((text) => ({ ...view.transcript[0]!, text })),
+      transcript: texts.map((text) => ({ ...sessionView.transcript[0]!, text })),
     },
     WORDS,
   );
 
 describe("what a search finds", () => {
   // Given: a recording with two transcript lines, a note, a diary entry and an episode
-  const items = indexSession(view, WORDS);
+  const items = indexSession(sessionView, WORDS);
 
   it("finds transcript and diary regardless of case, and names where each hit points", () => {
     const { hits } = search(items, "brunnen", 60);
-    expect(hits.map((x) => [x.kind, x.label])).toEqual([
+    expect(hits.map((hit) => [hit.kind, hit.label])).toEqual([
       ["line", "A-01"],
       ["diary", "T-01 · 2"],
     ]);
@@ -119,9 +139,9 @@ describe("what a search finds", () => {
 
   it("finds by time of day and by file name", () => {
     // The diary stands at the time it was noted.
-    expect(search(items, "10:30", 60).hits.map((x) => x.kind)).toContain("diary");
-    expect(search(items, "10:15", 60).hits.map((x) => x.kind)).not.toContain("diary");
-    expect(search(items, "marktplatz", 60).hits.map((x) => x.kind)).toEqual(["source"]);
+    expect(search(items, "10:30", 60).hits.map((hit) => hit.kind)).toContain("diary");
+    expect(search(items, "10:15", 60).hits.map((hit) => hit.kind)).not.toContain("diary");
+    expect(search(items, "marktplatz", 60).hits.map((hit) => hit.kind)).toEqual(["source"]);
   });
 
   it.each`
@@ -136,11 +156,11 @@ describe("what a search finds", () => {
     const [hh, mm, ss] = clock as [number, number, number];
     const index = indexSession(
       {
-        ...view,
+        ...sessionView,
         notes: [],
-        diary: [],
+        diaryEntries: [],
         episodes: [],
-        transcript: [{ ...view.transcript[0]!, plainDateTimeMs: toPlainDateTimeMs(hh, mm) + ss * 1000 }],
+        transcript: [{ ...sessionView.transcript[0]!, plainDateTimeMs: getPlainDateTimeMsAt(hh, mm, ss) }],
       },
       WORDS,
     );
@@ -148,24 +168,24 @@ describe("what a search finds", () => {
   });
 
   it("finds an episode by any minute it runs through, and a time of day written in a text", () => {
-    expect(search(items, "10:15", 60).hits.map((x) => x.kind)).toEqual(["episode"]);
+    expect(search(items, "10:15", 60).hits.map((hit) => hit.kind)).toEqual(["episode"]);
     expect(search(indexLines("Treffpunkt um 23:59 am Tor"), "23:59", 60).total).toBe(1);
   });
 
   it("finds notes at their point in the recording and episodes by their number", () => {
     const [note] = search(items, "abtippen", 60).hits;
-    expect(note).toMatchObject({ kind: "note", plainDateTimeMs: toPlainDateTimeMs(10, 2) });
+    expect(note).toMatchObject({ kind: "note", plainDateTimeMs: getPlainDateTimeMsAt(10, 2) });
     expect(toSpot(note!)).toEqual({ source: "a1", at: 120_000 });
     expect(toSpot(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
   });
 
   it("builds the index of a view once and again when the language changes", () => {
-    expect(indexSession(view, { ...WORDS })).toBe(items);
-    expect(indexSession(view, { ...WORDS, language: "en" })).not.toBe(items);
+    expect(indexSession(sessionView, { ...WORDS })).toBe(items);
+    expect(indexSession(sessionView, { ...WORDS, language: "en" })).not.toBe(items);
   });
 
   it("counts all hits, even if only the first are returned", () => {
-    const many = indexLines(...Array.from({ length: 5 }, (_, i) => `Eintrag ${i}`));
+    const many = indexLines(...Array.from({ length: 5 }, (_, index) => `Eintrag ${index}`));
     expect(search(many, "eintrag", 3)).toMatchObject({ total: 5, hits: { length: 3 } });
   });
 
@@ -182,29 +202,33 @@ describe("what a search finds", () => {
       3,
     );
     expect(found.total).toBe(4);
-    expect(found.groups.map((g) => [g.sessionId, g.hits.length, g.total])).toEqual([
+    expect(found.groups.map((group) => [group.sessionId, group.hits.length, group.total])).toEqual([
       ["s1", 2, 2],
       ["s4", 1, 2],
     ]);
   });
 
   it("marks the matches in the text", () => {
-    expect(highlight("Am Brunnen", "brunnen")).toEqual([
+    expect(getHighlightedParts("Am Brunnen", "brunnen")).toEqual([
       { text: "Am ", hit: false },
       { text: "Brunnen", hit: true },
     ]);
   });
 });
 
-const project = {
+const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
   sessions: [
-    { id: "s1", title: "Markt, erster Tag", date: "2026-09-07", place: "" },
-    { id: "s2", title: "Markt, zweiter Tag", date: "2026-09-14", place: "" },
+    createProjectSession("s1", "Markt, erster Tag", "2026-09-07"),
+    createProjectSession("s2", "Markt, zweiter Tag", "2026-09-14"),
   ],
-} as ProjectInfo;
-const other = { ...view, transcript: [{ ...view.transcript[0]!, text: "Der Brunnen war letzte Woche trocken." }] };
+};
+const otherSessionView: SessionView = {
+  ...sessionView,
+  session: { ...sessionView.session, id: "s1" },
+  transcript: [{ ...sessionView.transcript[0]!, text: "Der Brunnen war letzte Woche trocken." }],
+};
 
 describe("search dialog", () => {
   beforeEach(() => setLocale("de"));
@@ -212,7 +236,7 @@ describe("search dialog", () => {
 
   const openSearch = async (at: string) => {
     const app = await openApp(at, project, {
-      getSession: async (id) => createSessionView(id, id === "s2" ? view : (other as SessionView)),
+      getSession: async (id) => (id === "s2" ? sessionView : otherSessionView),
     });
     await press({ key: "k", code: "KeyK", ctrlKey: true });
     const dialog = app.host.querySelector<HTMLDialogElement>("dialog[data-bare]")!;
@@ -241,14 +265,14 @@ describe("search dialog", () => {
       "Dieser Einsatz",
     );
     await act(async () => dialog.close());
-    await click([...host.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Suchen")));
+    await click([...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Suchen")));
     expect(dialog.open).toBe(true);
   });
 
   it("lists the hits of the open session and says how many there are", async () => {
     const { dialog, field, type, options } = await openSearch("/session/s2/material");
     await type("brunnen");
-    expect(options().map((o) => o.textContent)).toEqual([
+    expect(options().map((option) => option.textContent)).toEqual([
       "A-0110:00:05S1Wir treffen uns am Brunnen.",
       "T-01 · 210:30:00Gespräch über Brunnenfest",
     ]);
@@ -263,10 +287,9 @@ describe("search dialog", () => {
     const { dialog, type, options } = await openSearch("/session/s2/material");
     await click(dialog.querySelectorAll("input[type=radio]")[1]);
     await type("brunnen");
-    expect([...dialog.querySelectorAll('[role="group"]')].map((g) => g.firstElementChild?.textContent)).toEqual([
-      "14.09.2026 Markt, zweiter Tag2 Treffer",
-      "07.09.2026 Markt, erster Tag2 Treffer",
-    ]);
+    expect([...dialog.querySelectorAll('[role="group"]')].map((group) => group.firstElementChild?.textContent)).toEqual(
+      ["14.09.2026 Markt, zweiter Tag2 Treffer", "07.09.2026 Markt, erster Tag2 Treffer"],
+    );
     expect(options()).toHaveLength(4);
   });
 
@@ -276,7 +299,9 @@ describe("search dialog", () => {
     expect(here!.disabled).toBe(true);
     expect(all!.checked).toBe(true);
     expect(
-      [...host.querySelectorAll("button")].some((b) => b.textContent?.startsWith("In allen Einsätzen suchen")),
+      [...host.querySelectorAll("button")].some((button) =>
+        button.textContent?.startsWith("In allen Einsätzen suchen"),
+      ),
     ).toBe(true);
   });
 

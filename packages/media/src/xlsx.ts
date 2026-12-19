@@ -13,9 +13,9 @@ import { escapeXml } from "./xml.ts";
 export type Cell = string | number | null;
 
 /** Column name as in Excel: 0 → A, 25 → Z, 26 → AA. */
-export function getColumnName(i: number): string {
+export function getColumnName(columnIndex: number): string {
   let letters = "";
-  for (let rest = i + 1; rest > 0; rest = Math.floor((rest - 1) / 26))
+  for (let rest = columnIndex + 1; rest > 0; rest = Math.floor((rest - 1) / 26))
     letters = String.fromCharCode(65 + ((rest - 1) % 26)) + letters;
   return letters;
 }
@@ -108,7 +108,7 @@ function createZip(entries: { name: string; data: Buffer }[]): Buffer {
     central.push(dir, name);
     offset += local.length + name.length + packed.length;
   }
-  const dirSize = central.reduce((n, b) => n + b.length, 0);
+  const dirSize = central.reduce((byteSum, entry) => byteSum + entry.length, 0);
   const end = Buffer.alloc(22);
   end.writeUInt32LE(0x06054b50, 0);
   end.writeUInt16LE(entries.length, 8);

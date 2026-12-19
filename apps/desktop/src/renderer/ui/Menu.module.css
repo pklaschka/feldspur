@@ -9,7 +9,7 @@
     --max-width: 24rem;
     --window-gap: 1rem; /* room left to the window's edge */
     /* How far the list slides down as it opens (less than a dialog: it stays close to its button). */
-    --drop: 4px;
+    --opening-slide: 4px;
     /* An entry's height, so entries with and without an icon line up. */
     --item-height: 30px;
     /* Room below the small heading of a group, less than a step of the grid. */
@@ -31,7 +31,7 @@
     color: var(--ink);
     box-shadow: var(--shadow-floating);
     opacity: 0;
-    translate: 0 calc(-1 * var(--drop));
+    translate: 0 calc(-1 * var(--opening-slide));
     transition:
       opacity var(--motion) var(--ease-out),
       translate var(--motion) var(--ease-out),
@@ -51,7 +51,7 @@
 
       @starting-style {
         opacity: 0;
-        translate: 0 calc(-1 * var(--drop));
+        translate: 0 calc(-1 * var(--opening-slide));
       }
 
       /* The tooltip of an icon-only menu button would lie on the open list; the list says more than the name. */

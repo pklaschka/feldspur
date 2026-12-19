@@ -66,7 +66,7 @@ function createCollectedError() {
 
 /** Example values for the texts of the codes whose text needs some; the gallery shows them filled in. */
 const FAILURE_PARAMS = {
-  "main/state.cannotOpen": { file: "Zoo 2026.feldspur", problem: "Die Datei ist keine Projektdatei von Feldspur." },
+  "main/state.cannotOpen": { file: "Zoo 2026.feldspur", problem: "notFeldspur" },
   "main/session.dateFormat": { given: "12.3." },
 } as const satisfies Record<string, WireError["params"]>;
 
@@ -95,7 +95,7 @@ function note(code: string, kind: ErrorKind, error: () => unknown = () => create
 const KINDS: readonly GalleryState[] = [
   ["input", "Input does not fit (input)", "main/session.dateFormat", "input"] as const,
   ["busy", "Something else is running (busy)", "main/ipc/sessions.deleteWhileImport", "busy"] as const,
-  ["state", "Does not fit the current state (state)", "main/edits.placementChanged", "state"] as const,
+  ["state", "Does not fit the current state (state)", "main/decisions.placementChanged", "state"] as const,
   ["missing", "No longer there (missing)", "core/db.notFound", "missing"] as const,
   ["outside", "Environment does not cooperate (outside)", "main/state.cannotOpen", "outside"] as const,
   ["bug", "Unexpected (bug)", "unexpected", "bug"] as const,

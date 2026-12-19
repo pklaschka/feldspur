@@ -5,8 +5,7 @@
  *
  * The order matters: Lingui first resolves the macros (`Trans`, `t`, `msg`), then the React
  * Compiler compiles the components. The other way round, the compiler memoizes the still unresolved macros, and the
- * window shows
- * the message ID instead of the text (measured in stage 0 of the rebuild, #251).
+ * window shows the message ID instead of the text.
  *
  * The React Compiler memoizes values and JSX in a component by itself; nobody writes `useMemo` and `useCallback`
  * by hand here. What it does not replace is `memo` around the row of a long list: see

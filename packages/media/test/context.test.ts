@@ -26,7 +26,8 @@ const SETTINGS: ExportSettings = {
   videoHeight: 720,
   videoFps: 25,
 };
-const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => Date.UTC(2026, 8, 14, h, m, s);
+const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
+  Date.UTC(2026, 8, 14, hours, minutes, seconds);
 
 describe("Context in the session transcript (issue #108)", () => {
   let dir: string;
@@ -44,12 +45,12 @@ describe("Context in the session transcript (issue #108)", () => {
     const recorder = store.addDevice({ sessionId, label: "Rekorder", isReference: true, offsetBasis: "reference" });
     const handy = store.addDevice({ sessionId, label: "Handy", personId: person.id });
     const diary = store.addDevice({ sessionId, label: "Tagebuch", personId: person.id });
-    const fakeSha256 = (n: number) => String(n).repeat(64).slice(0, 64);
+    const fakeSha256 = (seedNumber: number) => String(seedNumber).repeat(64).slice(0, 64);
     const addTestSource = (
       kind: "audio" | "photo" | "diary" | "note",
       deviceId: string,
       fileName: string,
-      n: number,
+      seedNumber: number,
       durationMs: number | null = null,
     ) =>
       store.addSource({
@@ -59,7 +60,7 @@ describe("Context in the session transcript (issue #108)", () => {
         originalPath: join(dir, fileName),
         fileName,
         sizeBytes: 1,
-        sha256: fakeSha256(n),
+        sha256: fakeSha256(seedNumber),
         durationMs,
       }).id;
     const audio = addTestSource("audio", recorder.id, "ZOOM0001.m4a", 1, 30 * 60_000);
@@ -108,7 +109,8 @@ describe("Context in the session transcript (issue #108)", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  const mapKey = () => `entry:${store.listDiaryEntries(sessionId).find((e) => e.role === "context")!.id}`;
+  const mapKey = () =>
+    `entry:${store.listDiaryEntries(sessionId).find((diaryEntry) => diaryEntry.role === "context")!.id}`;
 
   it("context is at the front, without position in the video; references hang on the dated entry", () => {
     // When: the dated entry refers to the map
@@ -121,8 +123,8 @@ describe("Context in the session transcript (issue #108)", () => {
       details: " · Tagebuch T-01 (Testperson A) · entstanden: am Vorabend · erwähnt um 10:24",
       body: "Kurzform: Standplan",
     });
-    expect(transcript.entries.some((e) => formatEntryText(e).includes("Karte 2"))).toBe(true);
-    const diary = transcript.entries.find((e) => e.kind === "diary")!;
+    expect(transcript.entries.some((entry) => formatEntryText(entry).includes("Karte 2"))).toBe(true);
+    const diary = transcript.entries.find((entry) => entry.kind === "diary")!;
     expect(diary.body).toBe("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
     expect(transcript.header.contextCount).toBe(1);
   });
@@ -133,14 +135,14 @@ describe("Context in the session transcript (issue #108)", () => {
     store.updateSource(ids.note, { role: "context", contextOrder: 3, title: "Zwischenstand" });
     const transcript = createSessionTranscript(store, sessionId);
     // Then: photo with image, text file with content, both in the source list, the photo not in the chronology
-    expect(transcript.context.map((c) => c.head)).toEqual([
+    expect(transcript.context.map((contextItem) => contextItem.head)).toEqual([
       "Kontext · Karte 2: Standplan",
       "Kontext · Foto F-001, IMG_0007.jpg",
       "Kontext · Zwischenstand",
     ]);
     expect(transcript.context[1]!.images).toEqual([{ sourceId: ids.photo }]);
     expect(transcript.context[2]!.body).toBe("Volltext: Zwischenstand\nerste Runde");
-    expect(transcript.entries.some((e) => e.kind === "photo")).toBe(false);
+    expect(transcript.entries.some((entry) => entry.kind === "photo")).toBe(false);
     expect(transcript.header.sources).toContain("F-001");
     expect(transcript.header.sources).toContain("N-01");
   });
@@ -153,12 +155,12 @@ describe("Context in the session transcript (issue #108)", () => {
       .replace(/^﻿/, "")
       .trim()
       .split(/\r?\n/)
-      .map((r) => r.split(";"));
+      .map((line) => line.split(";"));
     // Then: companion log and variables show role, context and origin
     const head = rows[0]!;
     const getColumn = (row: string[], name: string) => row[head.indexOf(name)]?.replace(/^"|"$/g, "");
-    const photo = rows.find((r) => r[0] === "F-001")!;
-    const page = rows.find((r) => r[0] === "T-01")!;
+    const photo = rows.find((row) => row[0] === "F-001")!;
+    const page = rows.find((row) => row[0] === "T-01")!;
     expect(getColumn(photo, "Rolle")).toBe("Kontext");
     expect(getColumn(photo, "Zeit stammt aus")).toBe("Kontext, bewusst ohne Uhrzeit (Lage 09:41:12 ruht)");
     expect(getColumn(page, "Rolle")).toBe("Chronologie und Kontext");

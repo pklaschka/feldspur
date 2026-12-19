@@ -20,13 +20,13 @@ import styles from "./OriginalsAtRisk.module.css";
  * @param props.originals The project's originals; only `atRisk` and `total` are read.
  * @param props.onAcceptNewVersion Takes the changed file as it is now as the original.
  * @param props.onRelink Opens the file dialog to choose the original for one file.
- * @param props.busy A check or search runs; the buttons wait for it.
+ * @param props.isBusy A check or search runs; the buttons wait for it.
  */
 export function OriginalsAtRisk(props: {
   originals: ProjectOriginals;
   onAcceptNewVersion: (file: OriginalAtRisk) => void;
   onRelink: (file: OriginalAtRisk) => void;
-  busy: boolean;
+  isBusy: boolean;
 }) {
   const changedFiles = props.originals.atRisk.filter((file) => file.state === "changed");
   const missingFiles = props.originals.atRisk.filter((file) => file.state === "missing");
@@ -46,14 +46,14 @@ export function OriginalsAtRisk(props: {
             />
           }
         >
-          <ul className={styles.changed}>
+          <ul className={styles.changedFiles}>
             {changedFiles.map((file) => (
               <ChangedFile key={file.sourceId} file={file} {...props} />
             ))}
           </ul>
         </Note>
       )}
-      {missingFiles.length > 0 && <MissingFiles files={missingFiles} totalCount={props.originals.total} />}
+      {missingFiles.length > 0 && <MissingFilesNote missingFiles={missingFiles} totalCount={props.originals.total} />}
     </div>
   );
 }
@@ -63,31 +63,31 @@ function ChangedFile(props: {
   file: OriginalAtRisk;
   onAcceptNewVersion: (file: OriginalAtRisk) => void;
   onRelink: (file: OriginalAtRisk) => void;
-  busy: boolean;
+  isBusy: boolean;
 }) {
   const { t } = useLingui();
   const { file } = props;
-  const { label, fileName } = file;
+  const { label: fileLabel, fileName } = file;
   return (
-    <li className={styles.file}>
+    <li className={styles.changedFile}>
       <p>
-        <Trans comment="Page “Originaldateien”, a changed file, followed by sentences on it; {label}: short label, {fileName}: the file's name">
+        <Trans comment="Page “Originaldateien”, a changed file, followed by sentences on it; {fileLabel}: short label, {fileName}: the file's name">
           <strong>
-            {label} · {fileName}
+            {fileLabel} · {fileName}
           </strong>
           :
         </Trans>{" "}
         <DifferenceSentence file={file} /> <Trans>Zeiten und Mitschrift bleiben, wie sie sind.</Trans>
       </p>
-      <div className={styles.actions}>
+      <div className={styles.changedFileActions}>
         <Button
           size="sm"
-          disabled={props.busy}
+          disabled={props.isBusy}
           onClick={() => props.onAcceptNewVersion(file)}
           aria-label={t({
             comment:
-              "Name of the button “Neue Fassung übernehmen” for screen readers; {label}: the file's short label. Keep the button's text in it",
-            message: `${label}: Neue Fassung übernehmen`,
+              "Name of the button “Neue Fassung übernehmen” for screen readers; {fileLabel}: the file's short label. Keep the button's text in it",
+            message: `${fileLabel}: Neue Fassung übernehmen`,
           })}
         >
           <Trans comment="Button: takes the changed file as it is now as the original; can be undone">
@@ -96,12 +96,12 @@ function ChangedFile(props: {
         </Button>
         <Button
           size="sm"
-          disabled={props.busy}
+          disabled={props.isBusy}
           onClick={() => props.onRelink(file)}
           aria-label={t({
             comment:
-              "Name of the button “Ursprüngliche Datei suchen…” for screen readers; {label}: the file's short label. Keep the button's text in it",
-            message: `${label}: Ursprüngliche Datei suchen…`,
+              "Name of the button “Ursprüngliche Datei suchen…” for screen readers; {fileLabel}: the file's short label. Keep the button's text in it",
+            message: `${fileLabel}: Ursprüngliche Datei suchen…`,
           })}
         >
           <Trans comment="Button: opens a file dialog to choose an unchanged copy of the original">
@@ -115,10 +115,10 @@ function ChangedFile(props: {
 
 /** One full sentence on what differs in a changed file, as far as known (“Prüfsumme weicht ab.”). */
 function DifferenceSentence(props: { file: OriginalAtRisk }) {
-  const kind = props.file.mismatch?.kind;
-  if (kind === "checksum")
+  const mismatchKind = props.file.mismatch?.kind;
+  if (mismatchKind === "checksum")
     return <Trans comment="Page “Originaldateien”: why a file counts as changed">Prüfsumme weicht ab.</Trans>;
-  if (kind === "size")
+  if (mismatchKind === "size")
     return <Trans comment="Page “Originaldateien”: why a file counts as changed">Größe weicht ab.</Trans>;
   return (
     <Trans comment="Page “Originaldateien”: a file counts as changed, the reason is not known">
@@ -128,18 +128,21 @@ function DifferenceSentence(props: { file: OriginalAtRisk }) {
 }
 
 /** The red note: how many originals Feldspur does not find, where they belong, and the way there. */
-function MissingFiles(props: { files: OriginalAtRisk[]; totalCount: number }) {
+function MissingFilesNote(props: { missingFiles: OriginalAtRisk[]; totalCount: number }) {
   const { i18n, t } = useLingui();
   const { project } = useProject();
-  const missingCount = props.files.length;
+  const missingCount = props.missingFiles.length;
   const { totalCount } = props;
-  const firstFile = props.files[0];
-  const sessionIds = new Set(props.files.map((file) => file.sessionId));
+  const firstMissingFile = props.missingFiles[0];
+  const sessionIds = new Set(props.missingFiles.map((missingFile) => missingFile.sessionId));
   const sessionTitles = (project?.sessions ?? [])
     .filter((session) => sessionIds.has(session.id))
     .map((session) => {
-      const title = session.title;
-      return t({ comment: "A session's title in quotation marks, within a list of titles", message: `„${title}“` });
+      const sessionTitle = session.title;
+      return t({
+        comment: "A session's title in quotation marks, within a list of titles",
+        message: `„${sessionTitle}“`,
+      });
     });
   const sessionsText = new Intl.ListFormat(toIntlLocale(i18n.locale), { type: "conjunction" }).format(sessionTitles);
   return (
@@ -151,11 +154,11 @@ function MissingFiles(props: { files: OriginalAtRisk[]; totalCount: number }) {
         message: `${plural(totalCount, { one: `${missingCount} von # Originaldatei`, other: `${missingCount} von # Originaldateien` })} findet Feldspur nicht.`,
       })}
       actions={
-        firstFile && (
+        firstMissingFile && (
           <Link
             to="/session/$sessionId/$room"
-            params={{ sessionId: firstFile.sessionId, room: "material" }}
-            search={{ source: firstFile.sourceId }}
+            params={{ sessionId: firstMissingFile.sessionId, room: "material" }}
+            search={{ source: firstMissingFile.sourceId }}
           >
             <Trans comment="Link from the page “Originaldateien” to the first file not found in the room “Material”">
               Im Material zeigen

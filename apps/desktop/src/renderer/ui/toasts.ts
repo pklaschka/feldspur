@@ -1,11 +1,29 @@
 /**
- * The messages that follow an action (“3 Dateien entfernt”) and wait at the lower edge: who shows one, calls
- * `showToast`; `ToastRegion` draws what is listed here. Kept outside React so a handler anywhere can show a message
- * without passing anything through the tree.
+ * The messages that follow an action (“3 Dateien entfernt”) and wait at the upper edge of the page: who shows one,
+ * calls `showToast`; `ToastRegion` draws what is listed here. Kept outside React so a handler anywhere can show a
+ * message without passing anything through the tree.
  */
+import type { IconName } from "./Icon.tsx";
+
+/**
+ * What a message can tell, each with the icon that stands before its sentence, so it is not left to the words alone.
+ */
+export const TOAST_TONE_ICONS = {
+  /** Something was done. */
+  good: "check",
+  /** Something failed or was not found. */
+  bad: "warning",
+  /** A hint: nothing happened, and what to do instead. */
+  info: "info",
+} as const satisfies Record<string, IconName>;
+
+/** What a message tells. */
+type ToastTone = keyof typeof TOAST_TONE_ICONS;
 
 /** A message after an action. */
 export interface ToastInput {
+  /** What the message tells; without it, that something was done (`good`). */
+  tone?: ToastTone;
   /** A first sentence that is set bold: what happened. The message reads `lead`, then `text`. */
   lead?: string;
   /** One sentence that says what happened, or what followed from it when `lead` says what happened. */
@@ -26,29 +44,30 @@ export interface ToastEntry extends ToastInput {
 /** More than this many at once nobody reads; the oldest gives way. */
 const MOST = 3;
 
-let entries: readonly ToastEntry[] = [];
-let nextId = 1;
+let toastEntries: readonly ToastEntry[] = [];
+let nextToastId = 1;
 const listeners = new Set<() => void>();
 
-function set(next: readonly ToastEntry[]) {
-  entries = next;
+function setEntries(changedEntries: readonly ToastEntry[]) {
+  toastEntries = changedEntries;
   for (const listener of listeners) listener();
 }
 
 /** Shows a message; the returned function takes it away again. */
 export function showToast(input: ToastInput): () => void {
-  const id = nextId++;
-  set([...entries, { ...input, id }].slice(-MOST));
-  return () => dismissToast(id);
+  const toastId = nextToastId++;
+  setEntries([...toastEntries, { ...input, id: toastId }].slice(-MOST));
+  return () => dismissToast(toastId);
 }
 
 /** Takes one message away. */
-export function dismissToast(id: number): void {
-  if (entries.some((entry) => entry.id === id)) set(entries.filter((entry) => entry.id !== id));
+export function dismissToast(toastId: number): void {
+  if (toastEntries.some((entry) => entry.id === toastId))
+    setEntries(toastEntries.filter((entry) => entry.id !== toastId));
 }
 
 /** For `useSyncExternalStore`: the messages currently listed. */
-export const getCurrentToasts = (): readonly ToastEntry[] => entries;
+export const getCurrentToasts = (): readonly ToastEntry[] => toastEntries;
 
 /** For `useSyncExternalStore`: tells `listener` about every change. */
 export function subscribeToasts(listener: () => void): () => void {

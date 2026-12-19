@@ -1,24 +1,28 @@
 /*
- * The page “Projekt und Datensatz” (`ProjectSettings.tsx`): a row of tabs and below it the part that is open. The tabs
- * are links; the open one carries `aria-current`.
+ * The page “Projekt und Datensatz” (`ProjectSettings.tsx`): the navigation between the parts in a column at the side
+ * (`.parts`, as in the design) and beside it the part that is open (`.part`). The entries are links; the open one
+ * carries `aria-current`.
  */
 @layer app {
   .projectSettings {
+    /* Width of the navigation's column, as in the design. */
+    --parts-width: 13.75rem;
+
     display: grid;
-    gap: var(--space-4);
-    max-inline-size: var(--page-width);
-    margin-inline: auto;
-    padding: var(--space-5) var(--space-6);
+    grid-template-columns: var(--parts-width) minmax(0, 1fr);
+    min-block-size: 100%;
   }
 
-  .tabs {
+  .partNavigation {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: var(--space-1);
+    border-inline-end: var(--hairline) solid var(--line);
+    padding: var(--space-5) var(--space-2);
   }
 
-  .tab {
-    /* A tab is lower than a button: the row of tabs is a navigation, not a set of actions. */
+  .partLink {
+    /* An entry is lower than a button: the column is a navigation, not a set of actions. */
     --padding-block: 6px;
 
     border-radius: var(--radius-control);
@@ -36,5 +40,11 @@
       color: var(--ink);
       font-weight: var(--weight-strong);
     }
+  }
+
+  .openPart {
+    min-inline-size: 0;
+    max-inline-size: var(--page-width);
+    padding: var(--space-5) var(--space-6);
   }
 }

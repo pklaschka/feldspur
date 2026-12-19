@@ -2,6 +2,7 @@
  * Mounts the whole app for tests of the shell (`apps/desktop/src/renderer/shell`), with a stand-in for the main process
  * and an in-memory history. Call `closeApps()` in `afterEach`.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -12,13 +13,13 @@ import type { ProjectInfo, ProjectOverview, SessionView } from "../src/shared/ap
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** Lets router, queries and effects come to rest. */
-export const settle = () => new Promise((r) => setTimeout(r, 50));
+export const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 /** What the main process answers unless a test says otherwise. */
 const REPLIES: Partial<Platform> = {
-  recentProjects: async () => [],
-  citationInfo: async () => ({ version: "0.6.0", released: "2026-12-01", versionDoi: null }),
-  historyState: async () => ({ undo: null, redo: null, serial: 0 }),
+  getRecentProjects: async () => [],
+  getCitationInfo: async () => ({ version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null }),
+  getHistoryState: async () => ({ undo: null, redo: null, serial: 0 }),
   getCollecting: async () => null,
   getAnalysisRun: async () => null,
   getFileCheckRun: async () => null,
@@ -26,6 +27,9 @@ const REPLIES: Partial<Platform> = {
   getSession: async (sessionId) => createSessionView(sessionId),
   setMenu: async () => {},
   onMenuCommand: () => () => {},
+  takePendingExternalOpenError: async () => null,
+  setNativeTexts: async () => {},
+  rememberUILocale: async () => {},
 };
 
 /**
@@ -33,24 +37,46 @@ const REPLIES: Partial<Platform> = {
  * view, so a test that gives only part of one still gets the lists the others expect.
  */
 export function createSessionView(sessionId: string, more: Partial<SessionView> = {}): SessionView {
-  return {
-    session: { id: sessionId, extra: {} },
-    rows: [],
+  const emptySessionView: SessionView = {
+    session: {
+      id: sessionId,
+      title: "Einsatz",
+      date: "2026-09-14",
+      place: "",
+      timeZone: "Europe/Berlin",
+      diaryLookbackMs: toMilliseconds({ minutes: 15 }),
+      extra: {},
+      episodes: false,
+      dataset: {},
+    },
+    sources: [],
     allDevices: [],
     devices: [],
-    anchors: [],
     proposals: [],
-    diary: [],
-    ...more,
-  } as unknown as SessionView;
+    conflictGroups: [],
+    anchors: [],
+    placementsBeforeChange: [],
+    diaryEntries: [],
+    context: [],
+    transcript: [],
+    notes: [],
+    diaryLookbackMinutes: 15,
+    episodes: null,
+    gaps: [],
+    episodeEditCount: 0,
+    analyzedCount: 0,
+    avCount: 0,
+    montageFormat: { height: 720, fps: 25 },
+    projectDataset: {},
+  };
+  return { ...emptySessionView, ...more };
 }
 
 /** The overview's key figures for a project in which nothing has been collected yet. */
 export function createEmptyOverview(project: ProjectInfo | null): ProjectOverview {
   return {
-    citation: { version: "0.6.0", released: "2026-12-01", versionDoi: null },
+    citation: { version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null },
     dataset: {},
-    researchers: [],
     sessions: (project?.sessions ?? []).map((session) => ({
       sessionId: session.id,
       title: session.title,
@@ -92,8 +118,8 @@ export async function openApp(at: string, project: ProjectInfo | null, calls: Pa
   document.body.append(host);
   const history = createMemoryHistory({ initialEntries: [at] });
   const platform = createFakePlatform({
-    currentProject: async () => project,
-    projectOverview: async () => createEmptyOverview(project),
+    getCurrentProject: async () => project,
+    getProjectOverview: async () => createEmptyOverview(project),
     ...REPLIES,
     ...calls,
   });
@@ -113,12 +139,17 @@ export async function openApp(at: string, project: ProjectInfo | null, calls: Pa
 
 const mounted: (() => void)[] = [];
 
-/** Unmounts every app a test opened and closes the messages still showing. */
-export function closeApps(): void {
+/** Closes every message showing at the edge of the page with its close button (the last button of each). */
+export function closeToasts(): void {
   act(() => {
     for (const closeButton of document.querySelectorAll<HTMLElement>("[data-toast] button:last-of-type"))
       closeButton.click();
   });
+}
+
+/** Unmounts every app a test opened and closes the messages still showing. */
+export function closeApps(): void {
+  closeToasts();
   while (mounted.length) mounted.pop()!();
 }
 
@@ -140,7 +171,7 @@ export async function click(element: Element | null | undefined): Promise<void> 
   });
 }
 
-/** The messages showing at the lower edge, as text with the names of their buttons. */
+/** The messages showing at the upper edge, as text with the names of their buttons. */
 export const getToasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent);
 
 /** Types into a field the way React sees it. */

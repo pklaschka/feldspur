@@ -5,7 +5,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { getProjectQuery, usePlatform } from "../../platform/index.ts";
@@ -15,26 +15,26 @@ import { useSessionMoveMutation } from "./useSessionMoveMutation.ts";
 import styles from "./SessionMove.module.css";
 
 /** The choice “a new session”; no session has this id. */
-const NEW_SESSION = "";
+const NEW_SESSION_CHOICE = "";
 
 /**
  * The dialog “In anderen Einsatz legen”: a choice among the other sessions of the project and “Neuer Einsatz”, which
  * asks for a name and takes its day from the files. “Verlegen” moves the files as one undo step and closes. The
  * files keep their time evidence, transcript and notes and get new short labels there; anchors and follow-up links
- * to files that stay are cut, which the dialog says beforehand. Open while `rows` names files.
+ * to files that stay are cut, which the dialog says beforehand. Open while `sources` names files.
  *
- * @param props.rows The files to move, one or several; an empty list keeps the dialog closed.
+ * @param props.sources The files to move, one or several; an empty list keeps the dialog closed.
  * @param props.startOnNewSession Start on “Neuer Einsatz”, with the field for its name.
  */
 export function SessionMove(props: {
-  rows: readonly SourceRow[];
+  sources: readonly SourceView[];
   startOnNewSession?: boolean;
-  view: SessionView;
+  sessionView: SessionView;
   onClose: () => void;
 }) {
   const { t } = useLingui();
   const formId = useId();
-  const fileCount = props.rows.length;
+  const fileCount = props.sources.length;
   return (
     <Dialog
       open={fileCount > 0}
@@ -65,9 +65,9 @@ export function SessionMove(props: {
       {fileCount > 0 && (
         <SessionChoiceForm
           id={formId}
-          rows={props.rows}
+          sources={props.sources}
           startOnNewSession={props.startOnNewSession}
-          view={props.view}
+          sessionView={props.sessionView}
           onDone={props.onClose}
         />
       )}
@@ -85,10 +85,14 @@ function useSessionOptions(sessionId: string) {
   const platform = usePlatform();
   const { data: project } = useQuery(getProjectQuery(platform));
   const otherSessions = (project?.sessions ?? [])
-    .filter((other) => other.id !== sessionId)
-    .map((other) => ({ value: other.id, label: other.title, description: formatDate(other.date, i18n.locale) }));
+    .filter((otherSession) => otherSession.id !== sessionId)
+    .map((otherSession) => ({
+      value: otherSession.id,
+      label: otherSession.title,
+      description: formatDate(otherSession.date, i18n.locale),
+    }));
   const newSessionOption = {
-    value: NEW_SESSION,
+    value: NEW_SESSION_CHOICE,
     label: t({ comment: "Moving files: the choice that creates a session for them", message: "Neuer Einsatz" }),
     description: t({
       comment: "Moving files: below the choice of a new session",
@@ -101,28 +105,30 @@ function useSessionOptions(sessionId: string) {
 /** The dialog's form, made anew each time it opens, so nothing is chosen at first. */
 function SessionChoiceForm(props: {
   id: string;
-  rows: readonly SourceRow[];
+  sources: readonly SourceView[];
   startOnNewSession?: boolean;
-  view: SessionView;
+  sessionView: SessionView;
   onDone: () => void;
 }) {
   const { t } = useLingui();
-  const { session } = props.view;
-  const options = useSessionOptions(session.id);
+  const { session } = props.sessionView;
+  const sessionOptions = useSessionOptions(session.id);
   const sessionMoveMutation = useSessionMoveMutation(session.id);
-  const [chosenSessionId, setChosenSessionId] = useState<string | null>(props.startOnNewSession ? NEW_SESSION : null);
+  const [chosenSessionId, setChosenSessionId] = useState<string | null>(
+    props.startOnNewSession ? NEW_SESSION_CHOICE : null,
+  );
   const [newSessionTitle, setNewSessionTitle] = useState(props.startOnNewSession ? session.title : "");
   // Messages about missing choices appear only once the button was pressed.
-  const [submitTried, setSubmitTried] = useState(false);
-  const isIncomplete = chosenSessionId === null || (chosenSessionId === NEW_SESSION && !newSessionTitle.trim());
-  const submit = (event: FormEvent) => {
+  const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
+  const isIncomplete = chosenSessionId === null || (chosenSessionId === NEW_SESSION_CHOICE && !newSessionTitle.trim());
+  const submitForm = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitTried(true);
+    setHasTriedSubmit(true);
     if (isIncomplete || sessionMoveMutation.isPending) return;
     sessionMoveMutation.mutate(
       {
-        sourceIds: props.rows.map((row) => row.id),
-        target: chosenSessionId === NEW_SESSION ? { newTitle: newSessionTitle.trim() } : chosenSessionId,
+        sourceIds: props.sources.map((source) => source.id),
+        target: chosenSessionId === NEW_SESSION_CHOICE ? { newTitle: newSessionTitle.trim() } : chosenSessionId,
       },
       {
         // The step's own message (with “Rückgängig”) says what happened; the selection has nothing left to act on.
@@ -134,7 +140,7 @@ function SessionChoiceForm(props: {
     );
   };
   return (
-    <form id={props.id} noValidate className={styles.sessionMove} onSubmit={submit}>
+    <form id={props.id} noValidate className={styles.sessionMove} onSubmit={submitForm}>
       <RadioGroup
         legend={t({
           comment: "Moving files into another session: name of the group of choices",
@@ -142,28 +148,37 @@ function SessionChoiceForm(props: {
         })}
         value={chosenSessionId}
         onChange={setChosenSessionId}
-        options={options}
+        options={sessionOptions}
       />
-      {chosenSessionId === NEW_SESSION && (
+      {chosenSessionId === NEW_SESSION_CHOICE && (
         <NewSessionTitleField
           value={newSessionTitle}
-          showMissing={submitTried && !newSessionTitle.trim()}
+          showMissing={hasTriedSubmit && !newSessionTitle.trim()}
           onChange={setNewSessionTitle}
         />
       )}
-      <WhatIsLost />
-      {submitTried && chosenSessionId === null && (
-        <p role="alert" className={styles.missing}>
-          <Trans>Wähl den Zieleinsatz.</Trans>
-        </p>
-      )}
+      <WhatIsLostSentence />
+      {hasTriedSubmit && chosenSessionId === null && <MissingSessionNote />}
       {sessionMoveMutation.error && <ErrorNote error={sessionMoveMutation.error} />}
     </form>
   );
 }
 
+/** Says that no target session is chosen yet, once “Verlegen” was pressed without one. */
+function MissingSessionNote() {
+  return (
+    <p role="alert" className={styles.missingChoice}>
+      <Trans>Wähl den Zieleinsatz.</Trans>
+    </p>
+  );
+}
+
 /** The field for the name of the new session; says so once “Verlegen” was pressed without one. */
-function NewSessionTitleField(props: { value: string; showMissing: boolean; onChange: (name: string) => void }) {
+function NewSessionTitleField(props: {
+  value: string;
+  showMissing: boolean;
+  onChange: (newSessionTitle: string) => void;
+}) {
   const { t } = useLingui();
   return (
     <Field
@@ -185,9 +200,9 @@ function NewSessionTitleField(props: { value: string; showMissing: boolean; onCh
 }
 
 /** The sentence below the choices: what moving into another session gives up. */
-function WhatIsLost() {
+function WhatIsLostSentence() {
   return (
-    <p className={styles.cut}>
+    <p className={styles.lostLinks}>
       <Trans comment="Moving files into another session: what is lost, below the choices">
         Anker und Fortsetzungen zu Dateien, die hier bleiben, entfallen. Die Uhr des Geräts gleichst du im anderen
         Einsatz neu ab.

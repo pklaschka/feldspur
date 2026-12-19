@@ -7,10 +7,10 @@ const pattern =
 const error: string[] = [];
 
 function walk(folder: string) {
-  for (const e of Deno.readDirSync(folder)) {
-    const path = `${folder}/${e.name}`;
-    if (e.isDirectory) walk(path);
-    else if (/\.(html|css|js)$/.test(e.name) && pattern.test(Deno.readTextFileSync(path))) error.push(path);
+  for (const entry of Deno.readDirSync(folder)) {
+    const path = `${folder}/${entry.name}`;
+    if (entry.isDirectory) walk(path);
+    else if (/\.(html|css|js)$/.test(entry.name) && pattern.test(Deno.readTextFileSync(path))) error.push(path);
   }
 }
 

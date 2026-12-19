@@ -10,14 +10,17 @@ import { toAccelerator } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { ALL_COMMANDS } from "../src/renderer/shell/commands.ts";
 import { getAppMenus, getMenuAction } from "../src/renderer/shell/menu.ts";
+import { getNativeText, setNativeTexts } from "../src/main/native-texts.ts";
 import type { AppMenu, MenuEntry, ProjectInfo } from "../src/shared/api.ts";
+import { NATIVE_TEXT_KEYS, type NativeTexts } from "../src/shared/native-texts.ts";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { closeApps, openApp, settle } from "./shell-app.tsx";
 
-const PROJECT = {
+const PROJECT: ProjectInfo = {
   path: "/tmp/zoo.feldspur",
   name: "Zoobesuche",
-  sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
-} as unknown as ProjectInfo;
+  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+};
 
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
@@ -144,22 +147,76 @@ describe("choosing an entry", () => {
       setLocale("en");
       await settle();
     });
-    // Then:
+    // Then: the menu is sent again in English
     expect(findEntry(sent.at(-1)!, "app.keys")?.label).toBe("All shortcuts");
     // When: “All shortcuts” is chosen in the menu
     await act(async () => {
       choose("app.keys");
       await settle();
     });
-    // Then:
+    // Then: the sheet with all keys opens
     expect(document.querySelector("dialog[open] h1")?.textContent).toBe("All shortcuts");
     // When: undo is chosen while typing
     const field = document.createElement("input");
     document.body.append(field);
     field.focus();
     choose("app.undo");
-    // Then:
+    // Then: the typing in the field is undone, not a step of the project
     expect(editText).toHaveBeenCalledWith("undo");
     field.remove();
+  });
+  it("a menu the main process does not take is reported as a message, not lost", async () => {
+    // Given: a main process that refuses the menu
+    // When: the app sends it
+    await openApp("/overview", PROJECT, {
+      setMenu: async () => {
+        throw new TypeError("menu refused");
+      },
+    });
+    // Then: a message about the failure appears
+    expect(document.querySelectorAll('[data-toast][data-tone="bad"]').length).toBeGreaterThan(0);
+  });
+});
+
+describe("texts of the system's own windows", () => {
+  it("the app sends every text in its language, again in another language, keeping what the main process fills in", async () => {
+    // Given: the app, and the main process as the other end
+    const sent: NativeTexts[] = [];
+    await openApp("/overview", PROJECT, { setNativeTexts: async (texts) => void sent.push(texts) });
+    // Then: every text is there in German
+    expect(Object.keys(sent.at(-1)!).sort()).toEqual(Object.keys(NATIVE_TEXT_KEYS).sort());
+    expect(sent.at(-1)).toMatchObject({
+      newProject: "Neues Feldspur-Projekt",
+      chooseOriginalFile: "Originaldatei für {label} ({fileName}) wählen",
+    });
+    // When: the language changes
+    await act(async () => {
+      setLocale("en");
+      await settle();
+    });
+    // Then: the texts of the system's windows are sent again in English
+    expect(sent.at(-1)).toMatchObject({
+      newProject: "New Feldspur project",
+      chooseOriginalFile: "Choose the original file for {label} ({fileName})",
+    });
+    // When: the main process words the dialog for one original
+    setNativeTexts(sent.at(-1)!);
+    // Then: the sentence names the original and its file in English
+    expect(getNativeText("chooseOriginalFile", { label: "V-02", fileName: "clip.mp4" })).toBe(
+      "Choose the original file for V-02 (clip.mp4)",
+    );
+  });
+});
+
+describe("the UI's language for native date fields", () => {
+  it("is reported when the app starts and again when it changes", async () => {
+    const rememberUILocale = vi.fn(async () => {});
+    await openApp("/overview", PROJECT, { rememberUILocale: rememberUILocale });
+    expect(rememberUILocale).toHaveBeenLastCalledWith("de");
+    await act(async () => {
+      setLocale("en");
+      await settle();
+    });
+    expect(rememberUILocale).toHaveBeenLastCalledWith("en");
   });
 });

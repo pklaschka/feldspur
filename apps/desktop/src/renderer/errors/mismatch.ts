@@ -15,11 +15,12 @@ const MISMATCH_TEXT = {
   size: () => msg`Die Größe passt nicht zur Datei vom Einsammeln.`,
   checksum: () => msg`Die Größe stimmt, aber die Prüfsumme passt nicht: Es ist eine andere Datei.`,
   // lingui-reset
-  noAccess: (code: string) => {
-    return code
+  noAccess: (systemErrorCode: string) => {
+    return systemErrorCode
       ? msg({
-          comment: "Why a file is not taken as the original; {code}: error code of the operating system, e.g. EACCES",
-          message: `Feldspur darf die Datei nicht lesen (${code}).`,
+          comment:
+            "Why a file is not taken as the original; {systemErrorCode}: error code of the operating system, e.g. EACCES",
+          message: `Feldspur darf die Datei nicht lesen (${systemErrorCode}).`,
         })
       : msg({ comment: "Why a file is not taken as the original", message: "Feldspur darf die Datei nicht lesen." });
   },

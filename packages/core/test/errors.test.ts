@@ -124,10 +124,10 @@ describe("transfer", () => {
   });
 
   it("stops at cycles and chains that are too long", () => {
-    const a = new Error("a");
-    const b = new Error("b", { cause: a });
-    Object.assign(a, { cause: b });
-    expect(toCauseInfo(a)).toMatchObject({ message: "a", cause: { message: "b", cause: { message: /Kreis/ } } });
+    const errorA = new Error("a");
+    const errorB = new Error("b", { cause: errorA });
+    Object.assign(errorA, { cause: errorB });
+    expect(toCauseInfo(errorA)).toMatchObject({ message: "a", cause: { message: "b", cause: { message: /Kreis/ } } });
 
     // The same cause in two branches is not a cycle
     const shared = new Error("gemeinsam");
@@ -135,7 +135,7 @@ describe("transfer", () => {
     expect(twice.errors).toMatchObject([{ message: "gemeinsam" }, { message: "y", cause: { message: "gemeinsam" } }]);
 
     let deep: Error = new Error("Grund");
-    for (let i = 0; i < CAUSE_DEPTH + 5; i++) deep = new Error(`Stufe ${i}`, { cause: deep });
+    for (let level = 0; level < CAUSE_DEPTH + 5; level++) deep = new Error(`Stufe ${level}`, { cause: deep });
     let links = 0;
     for (let causeInfo = toCauseInfo(deep); causeInfo; causeInfo = causeInfo.cause!) links++;
     expect(links).toBe(CAUSE_DEPTH + 1);
@@ -143,7 +143,7 @@ describe("transfer", () => {
     // An already transferred chain inside an error of our own counts towards the depth too
     const carried = restoreFromWire(toWire(E.diskFull({}, { cause: deep })));
     let wrapped: Error = carried;
-    for (let i = 0; i < 3; i++) wrapped = new Error(`outer ${i}`, { cause: wrapped });
+    for (let level = 0; level < 3; level++) wrapped = new Error(`outer ${level}`, { cause: wrapped });
     links = 0;
     for (let causeInfo = toCauseInfo(wrapped); causeInfo; causeInfo = causeInfo.cause!) links++;
     expect(links).toBe(CAUSE_DEPTH + 1);
@@ -168,23 +168,23 @@ describe("transfer", () => {
 });
 
 describe("Aggregate errors", () => {
-  const S = defineErrors("media/import", {
+  const importErrors = defineErrors("media/import", {
     filesSkipped: outside<{ count: number; total: number }>(),
     fileUnreadable: outside<{ fileName: string }>(),
   });
 
   it("carries its individual errors; anything foreign in it becomes an unexpected error from the module", () => {
-    const one = S.fileUnreadable({ fileName: "a.wav" }, { cause: new Error("EACCES") });
-    const error = S.filesSkipped({ count: 2, total: 40 }, { errors: [one, new TypeError("kaputt")] });
+    const one = importErrors.fileUnreadable({ fileName: "a.wav" }, { cause: new Error("EACCES") });
+    const error = importErrors.filesSkipped({ count: 2, total: 40 }, { errors: [one, new TypeError("kaputt")] });
     expect(error.message).toBe('media/import.filesSkipped {"count":2,"total":40} [2 Einzelfehler]');
     expect(error.errors[0]).toBe(one);
     expect(error.errors[1]).toMatchObject({ code: UNEXPECTED, origin: "media/import", kind: "bug" });
   });
 
   it("arrives over IPC with all individual errors including causes", () => {
-    const sent = S.filesSkipped(
+    const sent = importErrors.filesSkipped(
       { count: 1, total: 3 },
-      { errors: [S.fileUnreadable({ fileName: "a.wav" }, { cause: new Error("EACCES") })] },
+      { errors: [importErrors.fileUnreadable({ fileName: "a.wav" }, { cause: new Error("EACCES") })] },
     );
     const got = restoreFromWire(JSON.parse(JSON.stringify(toWire(sent, "session:import"))));
     expect(got.errors).toHaveLength(1);

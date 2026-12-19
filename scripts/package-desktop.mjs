@@ -38,14 +38,18 @@ const version = process.env.FELDSPUR_VERSION || rootPkg.version;
 const electronVersion = require("electron/package.json").version;
 
 // If a prerequisite is missing, the script aborts with the command that provides it.
-const need = (p, hint) => {
-  if (!existsSync(p)) throw new Error(`Fehlt: ${p}\n→ ${hint}`);
-  return p;
+const requirePrerequisite = (path, hint) => {
+  if (!existsSync(path)) throw new Error(`Missing: ${path}\n→ ${hint}`);
+  return path;
 };
-need(join(desktop, "out", "main", "main.cjs"), "vp run @feldspur/desktop#build");
-const binding = need(join(desktop, "native", key, "better_sqlite3.node"), "vp run @feldspur/desktop#native");
+requirePrerequisite(join(desktop, "out", "main", "main.cjs"), "vp run @feldspur/desktop#build");
+const binding = requirePrerequisite(
+  join(desktop, "native", key, "better_sqlite3.node"),
+  "vp run @feldspur/desktop#native",
+);
 const ffmpegDir = join(desktop, "vendor", "ffmpeg", key);
-for (const t of ["ffmpeg", "ffprobe"]) need(join(ffmpegDir, `${t}${exe}`), "node scripts/fetch-ffmpeg.mjs");
+for (const tool of ["ffmpeg", "ffprobe"])
+  requirePrerequisite(join(ffmpegDir, `${tool}${exe}`), "node scripts/fetch-ffmpeg.mjs");
 
 const release = join(desktop, "release");
 const stage = join(release, "stage");
@@ -75,7 +79,7 @@ writeFileSync(
 mkdirSync(join(res, "native"), { recursive: true });
 cpSync(binding, join(res, "native", "better_sqlite3.node"));
 mkdirSync(join(res, "bin"), { recursive: true });
-for (const t of ["ffmpeg", "ffprobe"]) cpSync(join(ffmpegDir, `${t}${exe}`), join(res, "bin", `${t}${exe}`));
+for (const tool of ["ffmpeg", "ffprobe"]) cpSync(join(ffmpegDir, `${tool}${exe}`), join(res, "bin", `${tool}${exe}`));
 mkdirSync(join(res, "licenses"), { recursive: true });
 for (const [from, to] of [
   ["LICENSE.txt", "FFmpeg-LICENSE.txt"],
@@ -138,4 +142,4 @@ const files = await build({
     },
   },
 });
-console.log(files.map((f) => `→ ${f}`).join("\n"));
+console.log(files.map((file) => `→ ${file}`).join("\n"));

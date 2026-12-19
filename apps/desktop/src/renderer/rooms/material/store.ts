@@ -36,7 +36,10 @@ export interface MaterialState {
   unfoldedDeviceIds: string[];
   /** The dialog about a file that is open; the rows only say which, the room draws it once. */
   shownFileDialog: FileDialogRequest | null;
-  /** Ids of the chosen files, in the order they were chosen. May name files that are gone; `getChosenRows` drops them. */
+  /**
+   * Ids of the chosen files, in the order they were chosen. May name files that are gone; `getChosenSources` drops
+   * them.
+   */
   chosenIds: string[];
   /** The file chosen last by itself: a range (Shift) reaches from it to the next one. */
   rangeAnchorId: string | null;
@@ -48,7 +51,7 @@ export interface MaterialState {
 export type MaterialEvent =
   | { type: "setFilter"; filter: FilterId }
   /** Shows or folds the files of a device that the list leaves out by default. */
-  | { type: "setUnfolded"; deviceId: string; unfolded: boolean }
+  | { type: "setUnfolded"; deviceId: string; isUnfolded: boolean }
   /** Opens a dialog about one or more files; an open one gives way. */
   | { type: "openFileDialog"; dialog: FileDialogRequest }
   /** Closes the dialog about files that is open. */
@@ -63,13 +66,14 @@ export type MaterialEvent =
   /** Chooses this file and lets every other one go: a drag that starts on a file that is not chosen. */
   | { type: "chooseOnly"; id: string }
   /** Chooses several files at once or lets them go: the box above a device's files. */
-  | { type: "chooseAll"; ids: readonly string[]; chosen: boolean }
+  | { type: "chooseAll"; ids: readonly string[]; isChosen: boolean }
   /** Lets every file go. */
   | { type: "chooseNone" }
   /** A drag of the chosen files starts or ends (dropped anywhere, or given up). */
   | { type: "setDraggingChosen"; isDragging: boolean };
 
-const START: MaterialState = {
+/** The room as it opens: every file shown by the filter “all”, nothing chosen, no dialog. */
+const INITIAL_MATERIAL_STATE: MaterialState = {
   filter: "all",
   unfoldedDeviceIds: [],
   shownFileDialog: null,
@@ -98,19 +102,21 @@ export function step(state: MaterialState, event: MaterialEvent): void {
       state.shownFileDialog = null;
       return;
     case "setUnfolded": {
-      const rest = state.unfoldedDeviceIds.filter((id) => id !== event.deviceId);
-      state.unfoldedDeviceIds = event.unfolded ? [...rest, event.deviceId] : rest;
+      const otherDeviceIds = state.unfoldedDeviceIds.filter((deviceId) => deviceId !== event.deviceId);
+      state.unfoldedDeviceIds = event.isUnfolded ? [...otherDeviceIds, event.deviceId] : otherDeviceIds;
       return;
     }
     case "toggleChosen": {
       const wasChosen = state.chosenIds.includes(event.id);
-      state.chosenIds = wasChosen ? state.chosenIds.filter((id) => id !== event.id) : [...state.chosenIds, event.id];
+      state.chosenIds = wasChosen
+        ? state.chosenIds.filter((sourceId) => sourceId !== event.id)
+        : [...state.chosenIds, event.id];
       state.rangeAnchorId = wasChosen ? null : event.id;
       return;
     }
     case "chooseRangeTo": {
       const inRange = getIdsInRange(event.order, state.rangeAnchorId, event.id);
-      state.chosenIds = [...state.chosenIds, ...inRange.filter((id) => !state.chosenIds.includes(id))];
+      state.chosenIds = [...state.chosenIds, ...inRange.filter((sourceId) => !state.chosenIds.includes(sourceId))];
       return;
     }
     case "chooseOnly":
@@ -118,8 +124,8 @@ export function step(state: MaterialState, event: MaterialEvent): void {
       state.rangeAnchorId = event.id;
       return;
     case "chooseAll": {
-      const rest = state.chosenIds.filter((id) => !event.ids.includes(id));
-      state.chosenIds = event.chosen ? [...rest, ...event.ids] : rest;
+      const otherChosenIds = state.chosenIds.filter((sourceId) => !event.ids.includes(sourceId));
+      state.chosenIds = event.isChosen ? [...otherChosenIds, ...event.ids] : otherChosenIds;
       return;
     }
     case "chooseNone":
@@ -133,4 +139,4 @@ export function step(state: MaterialState, event: MaterialEvent): void {
 }
 
 /** The store of the room “Material”. */
-export const material = createRoomStore<MaterialState, MaterialEvent>("material", START, step);
+export const material = createRoomStore<MaterialState, MaterialEvent>("material", INITIAL_MATERIAL_STATE, step);

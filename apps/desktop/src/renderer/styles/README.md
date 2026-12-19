@@ -30,14 +30,14 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
 @layer app {
   .hitList {
     /* Measures only this block knows, named at the top of its rule. */
-    --mark: 18px;
+    --mark-size: 18px;
 
     display: grid;
     gap: var(--space-2);
 
     & .row {
       border-radius: var(--radius-row);
-      min-block-size: var(--mark);
+      min-block-size: var(--mark-size);
 
       &[aria-selected="true"] {
         background-color: var(--accent-soft);
@@ -70,10 +70,15 @@ Neben `Name.tsx` liegt `Name.module.css`. Nur `Name.tsx` bindet es ein: `import 
   neue Variable nach `tokens.css`.
 - **Jedes Maß hat einen Namen.** Ein Maß, das nur dieser Baustein kennt (die Größe eines Häkchens, die Breite einer
   Spalte), wird keine globale Variable, aber auch keine nackte Zahl: Es steht als Variable oben in der Hauptklasse
-  (`--mark: 18px;`) und wird darunter mit `var(--mark)` benutzt. So sieht man, wofür die Zahl steht und welche Maße
+  (`--mark-size: 18px;`) und wird darunter mit `var(--mark-size)` benutzt. So sieht man, wofür die Zahl steht und welche Maße
   zusammengehören. Ausgeschrieben bleiben nur `0`, das ganze Fenster (`100vw`) und `em`, die mit der Schrift
   wachsen. Auch ein Pixel hat einen Namen: eine Linie ist `var(--hairline)`, jeder andere sagt, wofür er da ist
-  (`--press: 1px` für den gedrückten Knopf).
+  (`--press-shift: 1px` für den gedrückten Knopf).
+  Der Name nennt Sache und Maß (`--mark-size`, `--row-height`, `--kind-color`, `--start-axis-fraction`), nie ein
+  Wort allein (`--at`, `--mark`, `--kind`): ein einzelnes Wort sagt weder, wovon es spricht, noch ob es eine Länge,
+  eine Farbe oder ein Anteil ist, und es verdeckt leicht ein Token gleichen Namens (`--line`, `--measure`). Nennt
+  die Variable nur die Eigenschaft, die sie in derselben Regel setzt (`--width` für `inline-size`, `--max-height`),
+  sagt die Regel den Rest.
 - **Gerechnet wird nur mit Namen.** In `calc()`, `clamp()`, `min()` und `max()` steht keine nackte Länge, auch
   nicht in einer Variablen, die rechnet. So sieht man an jeder Rechnung, woraus sie besteht.
 - **Inline-Stile setzen nur Variablen.** Was erst zur Laufzeit feststeht (eine Lage in Prozent, eine Breite aus den

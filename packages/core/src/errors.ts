@@ -172,7 +172,7 @@ export function toCauseInfo(cause: unknown, depth = 0, path: Set<unknown> = new 
   if (cause instanceof FeldspurError && cause.cause === undefined) {
     info.cause = cause.causeChain && trimChain(cause.causeChain, depth + 1);
   } else if (cause.cause !== undefined) info.cause = toCauseInfo(cause.cause, depth + 1, path);
-  if (nested.length) info.errors = nested.map((e) => toCauseInfo(e, depth + 1, path));
+  if (nested.length) info.errors = nested.map((nestedError) => toCauseInfo(nestedError, depth + 1, path));
   path.delete(cause);
   return info;
 }
@@ -183,7 +183,7 @@ function trimChain(cause: CauseInfo, depth: number): CauseInfo {
   return {
     ...cause,
     cause: cause.cause && trimChain(cause.cause, depth + 1),
-    errors: cause.errors?.map((x) => trimChain(x, depth + 1)),
+    errors: cause.errors?.map((nestedCause) => trimChain(nestedCause, depth + 1)),
   };
 }
 
@@ -236,7 +236,7 @@ export interface ErrorFactory<C extends string, P extends ErrorParams> {
   readonly code: C;
   /** Carries only the type of the values (for `ErrorsOf`); not present at runtime. */
   readonly paramsType?: P;
-  /** Is `e` this error? Also holds after transfer to the UI. */
+  /** Is `error` this error? Also holds after transfer to the UI. */
   is(error: unknown): error is FeldspurError;
 }
 
@@ -263,9 +263,12 @@ export function defineErrors<const O extends string, const D extends Record<stri
         params,
         detail: options?.detail,
         cause: options?.cause,
-        errors: options?.errors?.map((e) => toFeldspurError(e, origin)),
+        errors: options?.errors?.map((nestedError) => toFeldspurError(nestedError, origin)),
       });
-    out[name] = Object.assign(make, { code, is: (e: unknown) => e instanceof FeldspurError && e.code === code });
+    out[name] = Object.assign(make, {
+      code,
+      is: (error: unknown) => error instanceof FeldspurError && error.code === code,
+    });
   }
   return out as Factories<O, D>;
 }
@@ -307,7 +310,7 @@ export function toWire(error: FeldspurError, channel?: string): WireError {
     stack: error.stack,
     cause: error.causeChain,
     channel: channel ?? error.channel,
-    errors: error.errors.length ? error.errors.map((x) => toWire(x)) : undefined,
+    errors: error.errors.length ? error.errors.map((nestedError) => toWire(nestedError)) : undefined,
   };
 }
 
@@ -339,7 +342,7 @@ export function encodeWire(wireError: WireError): string {
   return WIRE_MARK + JSON.stringify(wireError);
 }
 
-/** Counterpart of `encodeWire`; null if `e` is not an error packed that way. */
+/** Counterpart of `encodeWire`; null if `error` is not an error packed that way. */
 export function decodeWire(error: unknown): FeldspurError | null {
   const text = error instanceof Error ? error.message : typeof error === "string" ? error : "";
   const at = text.indexOf(WIRE_MARK);

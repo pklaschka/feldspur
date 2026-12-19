@@ -1,10 +1,12 @@
 /*
- * “Zur Kontrolle anhören” in the task panel (`StereoPairCheck.tsx`): the picture of the recording on the left, beside it
- * what is listened to (a suggestion or a set anchor), which recording sounds in which ear, and the buttons.
+ * “Zur Kontrolle anhören” in the task panel (`StereoPairCheck.tsx`): the picture of the recording on the left, beside
+ * it what is listened to (a suggestion or a set anchor), which recording sounds in which ear, and the buttons.
  */
 @layer app {
   .stereoPairCheck {
     display: flex;
+    /* In a narrow task panel the text goes below the picture. */
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--space-4);
     border-block-start: var(--hairline) solid var(--line);
@@ -15,13 +17,15 @@
   .picture {
     position: relative;
     flex: none;
+    max-inline-size: 100%;
     overflow: hidden;
     border-radius: var(--radius-control);
-    background-color: var(--ink);
+    background-color: var(--picture-ground);
 
     & .video {
       display: block;
       block-size: calc(48 * var(--grid));
+      max-inline-size: 100%;
       aspect-ratio: 16 / 9;
       object-fit: contain;
     }
@@ -40,6 +44,7 @@
 
   .text {
     display: grid;
+    flex: 1 1 calc(60 * var(--grid));
     gap: var(--space-2);
     max-inline-size: calc(80 * var(--grid));
   }
@@ -77,11 +82,6 @@
   }
 
   /* Which file cannot be played; empty while both can, but always there, so screen readers announce it. */
-  .problem {
-    color: var(--bad);
-    font-size: var(--text-small);
-  }
-
   .actions {
     display: flex;
     flex-wrap: wrap;

@@ -1,11 +1,12 @@
 /**
  * Edit session details (title, date, place, time zone …) afterwards. Called from `ipc/sessions.ts` (`session:update`),
- * operated in `src/renderer/SessionDetails.tsx`. Without Electron, so it can be tested directly.
+ * operated in `src/renderer/project/SessionDetails.tsx`. Without Electron, so it can be tested directly.
  */
 import type { ProjectStore, TimeEvidence } from "@feldspur/core";
 import { addDays, countDaysBetween, isPlainDateString } from "@feldspur/core/time";
 import { cleanDataset } from "@feldspur/media";
 import type { SessionPatch } from "../shared/api.ts";
+import { getLookbackDurationMs } from "./lookback.ts";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 
 const E = defineErrors("main/session", {
@@ -40,11 +41,9 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
     if (!patch.title.trim()) throw E.titleEmpty();
     next.title = patch.title.trim();
   }
-  if (patch.date !== undefined) {
-    if (!isPlainDateString(patch.date)) {
-      throw E.dateFormat({ given: patch.date });
-    }
-    next.date = patch.date;
+  if (patch.plainDateString !== undefined) {
+    if (!isPlainDateString(patch.plainDateString)) throw E.dateFormat({ given: patch.plainDateString });
+    next.date = patch.plainDateString;
   }
   if (patch.place !== undefined) next.place = patch.place.trim();
   if (patch.timeZone !== undefined) {
@@ -55,17 +54,17 @@ export function updateSessionDetails(store: ProjectStore, sessionId: string, pat
     }
     next.timeZone = patch.timeZone;
   }
-  if (patch.diaryLookbackMin !== undefined) {
-    const lookbackMinutes = patch.diaryLookbackMin;
-    if (!Number.isFinite(lookbackMinutes) || lookbackMinutes < 0 || lookbackMinutes > 1440) throw E.lookback();
-    next.diaryLookbackMs = Math.round(lookbackMinutes * 60_000);
+  if (patch.diaryLookbackMinutes !== undefined) {
+    const lookbackDurationMs = getLookbackDurationMs(patch.diaryLookbackMinutes);
+    if (lookbackDurationMs === null) throw E.lookback();
+    next.diaryLookbackMs = lookbackDurationMs;
   }
   if (patch.episodes !== undefined) next.episodes = patch.episodes;
   if (patch.extra !== undefined) {
     next.extra = Object.fromEntries(
       Object.entries(patch.extra)
-        .map(([k, v]) => [k.trim(), v.trim()] as const)
-        .filter(([k]) => k),
+        .map(([fieldName, fieldValue]) => [fieldName.trim(), fieldValue.trim()] as const)
+        .filter(([fieldName]) => fieldName),
     );
   }
   if (patch.dataset !== undefined) next.dataset = cleanDataset(patch.dataset);

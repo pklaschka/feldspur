@@ -6,6 +6,7 @@
  * Types only, so the UI can import the file without pulling in SQLite.
  */
 import type { DbErrors } from "./db/store.ts";
+import type { SaveErrors } from "./db/save-failure.ts";
 import type { FilenameErrors } from "./filename.ts";
 
-export type CoreErrors = DbErrors & FilenameErrors;
+export type CoreErrors = DbErrors & SaveErrors & FilenameErrors;

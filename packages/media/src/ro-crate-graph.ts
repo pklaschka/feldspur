@@ -1,0 +1,140 @@
+/**
+ * The building blocks of Feldspur's RO-Crate 1.2 metadata, shared by the metadata of one session's export
+ * (`ro-crate.ts`) and of the project folder (`ro-crate-project.ts`): the profile, identifiers, file formats, the graph
+ * under construction with its head, and the software that made it.
+ */
+
+/** Address of the profile: the handbook section that describes it (persistent address). */
+export const PROFILE_URL = "https://purl.archive.org/feldspur#sec-ro-crate";
+/** Version of the profile; increases when what Feldspur writes into it changes. */
+const PROFILE_VERSION = "1.0";
+
+/**
+ * What stands in place of the license as long as none is entered: RO-Crate requires the field, Feldspur does not guess
+ * one.
+ */
+export const NO_LICENSE = "Keine Lizenz eingetragen.";
+
+/** A node of the graph: an object with its identifier. */
+export type Node = Record<string, unknown> & { "@id": string };
+/** A reference to the node with identifier `id`. */
+export const toRef = (id: string) => ({ "@id": id });
+
+/** File format by extension (IANA media type). */
+const MEDIA_TYPE: [RegExp, string][] = [
+  [/\.mp4$/i, "video/mp4"],
+  [/\.html$/i, "text/html"],
+  [/\.docx$/i, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+  [/\.xlsx$/i, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+  [/\.csv$/i, "text/csv"],
+  [/\.txt$/i, "text/plain"],
+  [/\.json$/i, "application/json"],
+  [/\.fcpxml$/i, "application/xml"],
+  [/\.(jpe?g)$/i, "image/jpeg"],
+  [/\.png$/i, "image/png"],
+  [/\.heic$/i, "image/heic"],
+  [/\.pdf$/i, "application/pdf"],
+  [/\.(m4a|aac)$/i, "audio/mp4"],
+  [/\.mp3$/i, "audio/mpeg"],
+  [/\.wav$/i, "audio/wav"],
+  [/\.mov$/i, "video/quicktime"],
+  [/\.gpx$/i, "application/gpx+xml"],
+  [/\.md$/i, "text/markdown"],
+];
+/** The IANA media type of a file by its name; undefined for an unknown extension. */
+export const findMediaType = (name: string) => MEDIA_TYPE.find(([pattern]) => pattern.test(name))?.[1];
+
+/**
+ * Identifier of a file in the folder: its path as a URI, each piece encoded on its own. `encodeURI` would leave “#” and
+ * “?”,
+ * and everything after them would no longer count as part of the name (“Markt_#2.docx”).
+ */
+export function toCrateId(path: string): string {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
+/** Identifier in the graph from a text: lower-case letters, digits and hyphens. */
+export function toSlug(text: string): string {
+  return (
+    text
+      .normalize("NFKD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/ß/g, "ss")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "x"
+  );
+}
+
+/** A graph under construction: append nodes, each identifier only once. */
+export function createGraph() {
+  const graph: Node[] = [];
+  const ids = new Set<string>();
+  /** Append a node; the same identifier only once (e.g. the same person as author and at a device). */
+  const add = (node: Node) => {
+    if (ids.has(node["@id"])) return toRef(node["@id"]);
+    ids.add(node["@id"]);
+    graph.push(node);
+    return toRef(node["@id"]);
+  };
+  /**
+   * A still free identifier: if two names yield the same one (“Kamera 1” and “Kamera-1”), the second gets a number.
+   * Otherwise the second node would be dropped, and whatever points to it would mean the first.
+   */
+  const getFreeId = (id: string) => {
+    let free = id;
+    for (let suffix = 2; ids.has(free); suffix++) free = `${id}-${suffix}`;
+    return free;
+  };
+  /** People by name: whoever is at a device without an ORCID iD is the same person as the author of the same name. */
+  const people = new Map<string, { "@id": string }>();
+  const getPersonNode = (person: { name: string; orcid?: string }) => {
+    const known = people.get(person.name);
+    if (known && !person.orcid) return known;
+    const made = add({
+      "@id": person.orcid ? `https://orcid.org/${person.orcid}` : getFreeId(`#person-${toSlug(person.name)}`),
+      "@type": "Person",
+      name: person.name,
+    });
+    if (!known) people.set(person.name, made);
+    return made;
+  };
+  return { graph, add, getFreeId, getPersonNode };
+}
+
+/**
+ * Appends the head every crate starts with, in this order: the metadata file itself, the dataset `root` and the
+ * profile. Their identifiers are taken first, so no file and no other node can carry them a second time.
+ */
+export function addCrateHead(add: (node: Node) => unknown, metadataFileName: string, root: Node): void {
+  add({
+    "@id": metadataFileName,
+    "@type": "CreativeWork",
+    conformsTo: toRef("https://w3id.org/ro/crate/1.2"),
+    about: toRef("./"),
+  });
+  add(root);
+  add({ "@id": PROFILE_URL, "@type": ["CreativeWork", "Profile"], name: "Feldspur-Ausgabe", version: PROFILE_VERSION });
+}
+
+/** The node for Feldspur itself, with version and address if known. */
+export function addSoftwareNode(
+  add: (node: Node) => { "@id": string },
+  software: { version: string; url: string } | undefined,
+): { "@id": string } {
+  return add({
+    "@id": software?.url ?? "https://purl.archive.org/feldspur/repo",
+    "@type": "SoftwareApplication",
+    name: "Feldspur",
+    ...(software ? { version: software.version } : {}),
+  });
+}
+
+/** The finished graph as JSON text (two spaces indentation, line ending at the end). */
+export function formatCrateJson(graph: Node[]): string {
+  const crate = {
+    "@context": ["https://w3id.org/ro/crate/1.2/context", { sha256: "https://w3id.org/ro/terms/workflow-run#sha256" }],
+    "@graph": graph,
+  };
+  return JSON.stringify(crate, null, 2) + "\n";
+}

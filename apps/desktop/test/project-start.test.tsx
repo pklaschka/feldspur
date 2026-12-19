@@ -5,17 +5,18 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { formatTimeOrDay } from "../src/renderer/project/Recent.tsx";
 import { guardStrayDrops } from "../src/renderer/shell/StrayDrop.tsx";
 import type { ProjectInfo, RecentProject } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, settle, getToasts } from "./shell-app.tsx";
 
-const PROJECT = {
+const PROJECT: ProjectInfo = {
   path: "/tmp/zoo.feldspur",
   name: "Zoobesuche",
-  sessions: [{ id: "s1", title: "Zoo, erster Tag", date: "2026-09-14", place: "Zoo" }],
-} as unknown as ProjectInfo;
+  sessions: [createProjectSession("s1", "Zoo, erster Tag", "2026-09-14")],
+};
 
 const createRecentProject = (name: string, missing = false): RecentProject => ({
   path: `/Beispiel/${name}.feldspur`,
@@ -23,6 +24,7 @@ const createRecentProject = (name: string, missing = false): RecentProject => ({
   openedAt: "2026-09-21T16:40:00Z",
   folder: "~/Forschung",
   missing,
+  lastPlace: null,
 });
 const RECENT = [
   createRecentProject("Zoo"),
@@ -33,59 +35,109 @@ const RECENT = [
 beforeEach(() => setLocale("de"));
 afterEach(closeApps);
 
-const getRows = () => [...document.querySelectorAll<HTMLElement>("main [data-row]")];
+const getRecentProjectRows = () => [...document.querySelectorAll<HTMLElement>("main [data-project-row]")];
 const getButton = (name: string) =>
-  [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === name);
+  [...document.querySelectorAll("main button")].find((button) => button.textContent.trim() === name);
 
 describe("start page", () => {
   it("names the app, offers a new project and opening one, and lists the recent projects", async () => {
-    await openApp("/", null, { recentProjects: async () => RECENT });
+    await openApp("/", null, { getRecentProjects: async () => RECENT });
     expect(document.querySelector("main h1")?.textContent).toBe("Feldspur");
     expect(getButton("Neues Projekt…")).toBeDefined();
     expect(getButton("Projekt öffnen…")).toBeDefined();
     expect(document.querySelector("main h2")?.textContent).toBe("Zuletzt geöffnet");
-    expect(getRows().map((row) => row.textContent)).toEqual([
+    expect(getRecentProjectRows().map((row) => row.textContent)).toEqual([
       "Zoo~/Forschung21.09.2026",
       "Otter-Test~/Forschung21.09.2026",
       "Verschwunden~/ForschungDatei nicht gefunden",
     ]);
   });
 
+  it.each`
+    lastPlace                                                                                                                                                                  | sentence
+    ${{ kind: "session", sessionId: "s1", room: "timeline", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}                                           | ${"zuletzt: 14.09. Zoo, erster Tag · Zeitachse"}
+    ${{ kind: "session", sessionId: "s1", room: "transcription", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14", sourceId: "v2", sourceLabel: "V-02" }} | ${"zuletzt: 14.09. Zoo, erster Tag · Transkription von V-02"}
+    ${{ kind: "session", sessionId: "s1", room: "attic", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}                                              | ${"zuletzt: 14.09. Zoo, erster Tag"}
+    ${{ kind: "project", part: "backups" }}                                                                                                                                    | ${"zuletzt: Projekt und Datensatz · Sicherungen"}
+    ${{ kind: "overview" }}                                                                                                                                                    | ${"zuletzt: Übersicht"}
+  `("says where work stopped in a recent project: “$sentence”", async ({ lastPlace, sentence }) => {
+    await openApp("/", null, { getRecentProjects: async () => [{ ...createRecentProject("Zoo"), lastPlace }] });
+    expect(getRecentProjectRows()[0]?.textContent).toBe(`Zoo~/Forschung${sentence}21.09.2026`);
+  });
+
+  it("says why a project opened from outside did not open, on start and when the main process tells", async () => {
+    // Given: an error kept from before the window was there, and one that comes later
+    const createOpenError = (file: string) => ({
+      code: "main/state.cannotOpen",
+      origin: "main/state",
+      kind: "outside" as const,
+      params: { file, problem: "notFeldspur" },
+      message: "main/state.cannotOpen",
+    });
+    let tellOpenFailed = () => {};
+    const takePendingExternalOpenError = vi
+      .fn()
+      .mockResolvedValueOnce(createOpenError("Alt.feldspur"))
+      .mockResolvedValueOnce(createOpenError("Neu.feldspur"));
+    // When
+    await openApp("/", null, {
+      takePendingExternalOpenError,
+      onExternalOpenFailed: (callback) => {
+        tellOpenFailed = callback;
+        return () => {};
+      },
+    });
+    await act(async () => {
+      tellOpenFailed();
+      await settle();
+    });
+    // Then
+    expect(getToasts()).toEqual([
+      expect.stringContaining(
+        "„Alt.feldspur“ lässt sich nicht öffnen. Das ist eine SQLite-Datei, aber kein Feldspur-Projekt.",
+      ),
+      expect.stringContaining("„Neu.feldspur“ lässt sich nicht öffnen."),
+    ]);
+    // And: both are marked as something that failed, not as something done
+    const tones = [...document.querySelectorAll<HTMLElement>("[data-toast]")].map((toast) => toast.dataset.tone);
+    expect(tones).toEqual(["bad", "bad"]);
+  });
+
   it("says what a project is while none has been opened yet", async () => {
     await openApp("/", null);
     expect(document.querySelector("main h2")?.textContent).toBe("Noch kein Projekt geöffnet.");
-    expect(getRows()).toEqual([]);
+    expect(getRecentProjectRows()).toEqual([]);
   });
 
   it("opens a recent project with one click, but not one whose file is gone", async () => {
     const openRecent = vi.fn(async () => PROJECT);
-    const { history } = await openApp("/", null, { recentProjects: async () => RECENT, openRecent });
+    const { history } = await openApp("/", null, { getRecentProjects: async () => RECENT, openRecent });
     // A missing project is no button
-    expect(getRows().map((row) => row.tagName)).toEqual(["BUTTON", "BUTTON", "DIV"]);
-    await click(getRows()[1]);
+    expect(getRecentProjectRows().map((row) => row.tagName)).toEqual(["BUTTON", "BUTTON", "DIV"]);
+    await click(getRecentProjectRows()[1]);
     expect(openRecent).toHaveBeenCalledWith("/Beispiel/Otter-Test.feldspur");
     expect(history.location.pathname).toBe("/overview");
   });
 
   it("takes an entry off the list, says so and keeps focus in the list", async () => {
     const forgetRecent = vi.fn(async () => [RECENT[0]!, RECENT[2]!]);
-    await openApp("/", null, { recentProjects: async () => RECENT, forgetRecent });
+    await openApp("/", null, { getRecentProjects: async () => RECENT, forgetRecent });
     // When: the second entry is taken off
     await click(document.querySelector('main button[aria-label="„Otter-Test“ aus der Liste nehmen"]'));
-    // Then:
+    // Then: the list forgets it, shows the two others, says so aloud, and the focus stays in the list
     expect(forgetRecent).toHaveBeenCalledWith("/Beispiel/Otter-Test.feldspur");
-    expect(getRows().map((row) => row.textContent?.slice(0, 5))).toEqual(["Zoo~/", "Versc"]);
+    expect(getRecentProjectRows().map((row) => row.textContent?.slice(0, 5))).toEqual(["Zoo~/", "Versc"]);
     expect(document.querySelector("[data-announcer]")?.textContent).toBe(
       "„Otter-Test“ steht nicht mehr in der Liste. Die Datei bleibt.",
     );
-    expect(document.activeElement?.hasAttribute("data-row")).toBe(true);
+    expect(document.activeElement?.hasAttribute("data-project-row")).toBe(true);
   });
 
   it("says so when an entry cannot be taken off, and keeps it", async () => {
     const forgetRecent = vi.fn(() => Promise.reject(new Error("read-only")));
-    await openApp("/", null, { recentProjects: async () => RECENT, forgetRecent });
+    await openApp("/", null, { getRecentProjects: async () => RECENT, forgetRecent });
     await click(document.querySelector('main button[aria-label="„Otter-Test“ aus der Liste nehmen"]'));
-    expect(getRows()).toHaveLength(3);
+    expect(getRecentProjectRows()).toHaveLength(3);
     expect(getToasts()).toEqual([expect.stringContaining("Das hat nicht geklappt")]);
   });
 
@@ -123,10 +175,10 @@ describe("when a project was last opened", () => {
   it("is the time of day for today and the calendar day otherwise, in English as a 24-hour clock", () => {
     const now = Temporal.Now.instant();
     expect(formatTimeOrDay(now.toString(), "de", "UTC")).toEqual({
-      today: true,
+      isToday: true,
       text: now.toZonedDateTimeISO("UTC").toPlainTime().toLocaleString("de", { hour: "2-digit", minute: "2-digit" }),
     });
-    expect(formatTimeOrDay("2026-09-21T16:40:00Z", "de", "UTC")).toEqual({ today: false, text: "21.09.2026" });
+    expect(formatTimeOrDay("2026-09-21T16:40:00Z", "de", "UTC")).toEqual({ isToday: false, text: "21.09.2026" });
     // Late in the evening in UTC is already the next day in Tokyo
     expect(formatTimeOrDay("2026-09-21T16:40:00Z", "de", "Asia/Tokyo")?.text).toBe("22.09.2026");
     expect(formatTimeOrDay("gestern", "de")).toBeNull();
@@ -194,10 +246,12 @@ describe("files dropped where nothing takes them", () => {
       await settle();
     });
     expect(getToasts()).toEqual([expect.stringContaining(says)]);
-    const buttons = [...document.querySelectorAll("[data-toast] button")].map((b) => b.textContent);
+    const buttons = [...document.querySelectorAll("[data-toast] button")].map((button) => button.textContent);
     expect(buttons.includes("Material öffnen")).toBe(action !== "");
     if (action) {
-      await click([...document.querySelectorAll("[data-toast] button")].find((b) => b.textContent === action));
+      await click(
+        [...document.querySelectorAll("[data-toast] button")].find((button) => button.textContent === action),
+      );
       expect(history.location.pathname).toBe("/session/s1/material");
     }
     await act(async () => void drag("drop", document.body));

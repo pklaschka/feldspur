@@ -15,15 +15,15 @@ import styles from "./CollectingCard.module.css";
  */
 export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
   const { i18n, t } = useLingui();
-  const { running } = useCollect();
-  if (!running) return null;
-  const session = props.sessions.find((s) => s.id === running.sessionId);
-  const { progress } = running;
-  const [done, total] = [progress?.done ?? 0, progress?.total ?? 0];
+  const { collectingRun } = useCollect();
+  if (!collectingRun) return null;
+  const session = props.sessions.find((projectSession) => projectSession.id === collectingRun.sessionId);
+  const { progress } = collectingRun;
+  const [readCount, fileCount] = [progress?.done ?? 0, progress?.total ?? 0];
   return (
     <Link
       to="/session/$sessionId/$room"
-      params={{ sessionId: running.sessionId, room: "material" }}
+      params={{ sessionId: collectingRun.sessionId, room: "material" }}
       className={styles.collectingCard}
     >
       <strong>
@@ -31,17 +31,17 @@ export function CollectingCard(props: { sessions: ProjectInfo["sessions"] }) {
           Einsammeln läuft
         </Trans>
       </strong>
-      <span className={styles.where}>
+      <span className={styles.sessionAndCount}>
         {session && <span>{`${formatDate(session.date, i18n.locale)} ${session.title}`}</span>}
         {progress?.phase === "reading" && (
           <span>
-            <Trans comment="On the card in the bar while collecting; {done}, {total}: counts of files">
-              {done} von {total} Dateien
+            <Trans comment="On the card in the bar while collecting; {readCount}, {fileCount}: counts of files">
+              {readCount} von {fileCount} Dateien
             </Trans>
           </span>
         )}
       </span>
-      <Progress label={t`Einsammeln`} value={getReadingFraction(progress)} className={styles.bar} />
+      <Progress label={t`Einsammeln`} value={getReadingFraction(progress)} className={styles.progressBar} />
     </Link>
   );
 }

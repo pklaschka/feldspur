@@ -37,8 +37,8 @@ describe("Waveform scale", () => {
     // When: two each are combined
     const merged = mergePeaks(peaks, 2);
     // Then: two buckets of 200 ms with the extremes of both
-    expect([...merged.min]).toEqual([-0.5, -0.2].map((v) => Math.fround(v)));
-    expect([...merged.max]).toEqual([0.2, 0.9].map((v) => Math.fround(v)));
+    expect([...merged.min]).toEqual([-0.5, -0.2].map((value) => Math.fround(value)));
+    expect([...merged.max]).toEqual([0.2, 0.9].map((value) => Math.fround(value)));
     expect(merged.bucketMs).toBe(200);
     expect(merged.rms[0]).toBeCloseTo(0.1, 5);
   });

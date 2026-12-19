@@ -382,4 +382,47 @@ export const MIGRATIONS: readonly string[] = [
       json_extract(after, '$.level_compress'))
     WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.level_compress') IS NOT NULL;
   `,
+  // 21: who was present at a session (= „Dabei waren“ in the session's details): researchers of the project, chosen
+  // per session. Deleting a session or a person deletes these rows explicitly first (`ProjectStore`), so the history
+  // logs every deletion; the foreign keys only guard against rows without their session or person.
+  `
+  CREATE TABLE session_persons (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+    PRIMARY KEY (session_id, person_id)
+  );
+  CREATE INDEX session_persons_person ON session_persons(person_id);
+  `,
+  // 22: the clock of a time that already is reference time is called “reference”, as in the code, instead of “true”
+  // (“true time”). Only the value changes; the change log gets it too, so undoing a step writes back the new value.
+  // Neither the montage ID nor the export fingerprint contains this value, so both stay the same.
+  `
+  UPDATE time_evidence SET clock = 'reference' WHERE clock = 'true';
+  UPDATE change_log SET before = json_set(before, '$.clock', 'reference')
+    WHERE table_name = 'time_evidence' AND json_valid(before) AND json_type(before, '$.clock') = 'text'
+      AND json_extract(before, '$.clock') = 'true';
+  UPDATE change_log SET after = json_set(after, '$.clock', 'reference')
+    WHERE table_name = 'time_evidence' AND json_valid(after) AND json_type(after, '$.clock') = 'text'
+      AND json_extract(after, '$.clock') = 'true';
+  `,
+  // 23: an anchor suggested from claps keeps how many claps matched, as a number; the card of the anchor says it in
+  // the language of the UI. Until now the audio analysis wrote it as a German sentence into the note. Notes stored
+  // before stay as they are (owner's decision), so older anchors keep their sentence and get no number.
+  `
+  ALTER TABLE sync_anchors ADD COLUMN matching_clap_count INTEGER;
+  `,
+  // 24: whether the compressor is on reads as a state, in the column as in the code (`Source.isVolumeCompressed`),
+  // instead of the verb “compress”. Only the name changes, never a value; the change log gets the same name, as in
+  // stage 20. The export fingerprint contains the name (`FINGERPRINT_VERSION` in `packages/media/src/export-state.ts`).
+  `
+  ALTER TABLE sources RENAME COLUMN volume_compress TO is_volume_compressed;
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.volume_compress'), '$.is_volume_compressed',
+      json_extract(before, '$.volume_compress'))
+    WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.volume_compress') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.volume_compress'), '$.is_volume_compressed',
+      json_extract(after, '$.volume_compress'))
+    WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.volume_compress') IS NOT NULL;
+  `,
 ];

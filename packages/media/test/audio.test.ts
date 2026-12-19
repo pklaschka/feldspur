@@ -18,14 +18,14 @@ import {
 function createEnvelope(parts: [number, number][]): Envelope {
   const db: number[] = [];
   for (const [seconds, level] of parts)
-    for (let i = 0; i < seconds * 100; i++) db.push(level + ((i * 7919) % 13) / 13 - 0.5);
+    for (let index = 0; index < seconds * 100; index++) db.push(level + ((index * 7919) % 13) / 13 - 0.5);
   return { rate: 100, db: Float32Array.from(db) };
 }
 
 function getEnvelopeWithClap(envelope: Envelope, atSec: number): Envelope {
   const db = Float32Array.from(envelope.db);
-  const i = Math.round(atSec * 100);
-  [-10, -14, -22, -30, -38, -44].forEach((v, k) => (db[i + k] = v));
+  const clapStartFrame = Math.round(atSec * 100);
+  [-10, -14, -22, -30, -38, -44].forEach((clapDb, clapFrame) => (db[clapStartFrame + clapFrame] = clapDb));
   return { rate: envelope.rate, db };
 }
 
@@ -34,8 +34,8 @@ function createTalk(seconds: number, seed: number): Envelope {
   const db: number[] = [];
   let randomState = seed;
   let level = -55;
-  for (let i = 0; i < seconds * 100; i++) {
-    if (i % 25 === 0) {
+  for (let index = 0; index < seconds * 100; index++) {
+    if (index % 25 === 0) {
       randomState = (randomState * 1103515245 + 12345) % 2 ** 31;
       level = randomState % 3 === 0 ? -55 : -30 + (randomState % 10);
     }
@@ -63,7 +63,7 @@ describe("Idle gaps", () => {
     expect(idleAnalysis.idle[0]!.startMediaMs).toBeLessThanOrEqual(65_000);
     expect(idleAnalysis.idle[0]!.endMediaMs).toBeGreaterThanOrEqual(655_000);
     expect(idleAnalysis.idle[0]!.endMediaMs).toBeLessThanOrEqual(660_000);
-    expect(idleAnalysis.loudInIdle.map((l) => l.atMediaMs)).toEqual([300_000]);
+    expect(idleAnalysis.loudInIdle.map((loudEvent) => loudEvent.atMediaMs)).toEqual([300_000]);
   });
 
   it("short silence is no idle gap", () => {
@@ -91,18 +91,18 @@ describe("Sync signals", () => {
       10,
     );
     // Then: only the clap counts as a sync signal
-    expect(detectTransients(envelope).map((t) => t.atMediaMs)).toEqual([10_000]);
+    expect(detectTransients(envelope).map((transient) => transient.atMediaMs)).toEqual([10_000]);
   });
 });
 
 describe("Audio track comparison", () => {
   it("finds the offset of two recordings of the same conversation", () => {
     // Given: a 5 min conversation on device A
-    const a = createTalk(300, 42);
+    const envelopeA = createTalk(300, 42);
     // B starts 73.4 s after A and is 60 s long, somewhat quieter.
-    const b: Envelope = { rate: 100, db: a.db.slice(7340, 13340).map((v) => v - 6) };
+    const envelopeB: Envelope = { rate: 100, db: envelopeA.db.slice(7340, 13340).map((db) => db - 6) };
     // When: B is compared against A
-    const estimate = estimateOffset(a, b)!;
+    const estimate = estimateOffset(envelopeA, envelopeB)!;
     // Then: 73.4 s offset to within 10 ms, with a clear peak
     expect(estimate.lagMs).toBeGreaterThanOrEqual(73_390);
     expect(estimate.lagMs).toBeLessThanOrEqual(73_410);
@@ -111,17 +111,19 @@ describe("Audio track comparison", () => {
 
   it("with a known expectation searches only in the window", () => {
     // Given: B starts 200 s after A
-    const a = createTalk(300, 7);
-    const b: Envelope = { rate: 100, db: a.db.slice(20_000, 26_000) };
+    const envelopeA = createTalk(300, 7);
+    const envelopeB: Envelope = { rate: 100, db: envelopeA.db.slice(20_000, 26_000) };
     // Then: with an expectation of 190 s ± 30 s the comparison finds 200 s
-    expect(estimateOffset(a, b, { expectedLagMs: 190_000, searchMs: 30_000 })!.lagMs).toBe(200_000);
+    expect(estimateOffset(envelopeA, envelopeB, { expectedLagMs: 190_000, searchDurationMs: 30_000 })!.lagMs).toBe(
+      200_000,
+    );
   });
 });
 
 it("packing and unpacking the envelope loses at most 0.2 dB, silence stays silence", () => {
   const envelope = createEnvelope([[2, -37.3]]);
   const back = unpackEnvelope(packEnvelope(envelope));
-  for (let i = 0; i < envelope.db.length; i++)
-    expect(Math.abs(back.db[i]! - envelope.db[i]!)).toBeLessThanOrEqual(0.21);
+  for (let index = 0; index < envelope.db.length; index++)
+    expect(Math.abs(back.db[index]! - envelope.db[index]!)).toBeLessThanOrEqual(0.21);
   expect(unpackEnvelope(packEnvelope({ rate: 100, db: Float32Array.of(DB_FLOOR) })).db[0]).toBe(DB_FLOOR);
 });

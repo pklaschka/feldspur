@@ -3,8 +3,8 @@
  * scale. The peaks themselves are read by `readPeaks` in @feldspur/media (`packages/media/src/waveform.ts`),
  * the main process passes them on via IPC (`apps/desktop/src/main/ipc/review.ts`).
  *
- * Drawn in the UI under “Mitschreiben” (transcribe) and in fine alignment
- * (`apps/desktop/src/renderer/Waveform.tsx`, `FineAlign.tsx`).
+ * Drawn in the UI on the time axis and in fine alignment (`apps/desktop/src/renderer/rooms/timeline/WaveformStrip.tsx`,
+ * `AnchorRefinementWaveforms.tsx`).
  */
 
 /** Peaks of a section: per bin smallest and largest sample and RMS (samples −1 … 1). */
@@ -56,10 +56,10 @@ export function mergePeaks(peaks: Peaks, buckets: number): Peaks {
     let low = 0;
     let high = 0;
     let sumOfSquares = 0;
-    for (let i = from; i < Math.min(until, peakCount); i++) {
-      low = Math.min(low, peaks.min[i]!);
-      high = Math.max(high, peaks.max[i]!);
-      sumOfSquares += peaks.rms[i]! * peaks.rms[i]!;
+    for (let index = from; index < Math.min(until, peakCount); index++) {
+      low = Math.min(low, peaks.min[index]!);
+      high = Math.max(high, peaks.max[index]!);
+      sumOfSquares += peaks.rms[index]! * peaks.rms[index]!;
     }
     out.min[bucket] = low;
     out.max[bucket] = high;

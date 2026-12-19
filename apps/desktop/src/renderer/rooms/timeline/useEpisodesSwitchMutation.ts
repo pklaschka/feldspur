@@ -9,12 +9,12 @@ import { setProject, setSessionView, usePlatform } from "../../platform/index.ts
  */
 export function useEpisodesSwitchMutation(sessionId: string) {
   const platform = usePlatform();
-  const client = useQueryClient();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (hasEpisodes: boolean) => platform.updateSession(sessionId, { episodes: hasEpisodes }),
-    onSuccess: (result) => {
-      setProject(client, result.project);
-      setSessionView(client, sessionId, result.view);
+    onSuccess: (sessionUpdate) => {
+      setProject(queryClient, sessionUpdate.project);
+      setSessionView(queryClient, sessionId, sessionUpdate.sessionView);
     },
   });
 }

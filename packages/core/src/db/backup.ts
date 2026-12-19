@@ -14,7 +14,7 @@
  *
  * Only the building blocks live here (names, folders, copying, checking). When to back up is decided by the main
  * process: automatically in `apps/desktop/src/main/backup.ts`, by hand and when restoring in
- * `apps/desktop/src/main/ipc/project.ts`, before upgrading an older file in `ProjectStore.open`
+ * `apps/desktop/src/main/ipc/backups.ts`, before upgrading an older file in `ProjectStore.open`
  * (`packages/core/src/db/store.ts`). `checkProjectFile` runs before an existing file is opened
  * (`apps/desktop/src/main/state.ts`).
  */
@@ -88,7 +88,9 @@ const getProjectBaseName = (projectPath: string) => basename(projectPath).replac
 /** Possible backup folders of a project, the one in `NAME_LANGUAGE` first. */
 function getBackupDirs(projectPath: string): string[] {
   const order: BackupLanguage[] = [NAME_LANGUAGE, NAME_LANGUAGE === "de" ? "en" : "de"];
-  return order.map((l) => join(dirname(projectPath), `${getProjectBaseName(projectPath)}-${FOLDER_NAMES[l]}`));
+  return order.map((language) =>
+    join(dirname(projectPath), `${getProjectBaseName(projectPath)}-${FOLDER_NAMES[language]}`),
+  );
 }
 
 /**
@@ -97,10 +99,10 @@ function getBackupDirs(projectPath: string): string[] {
  */
 export function getBackupDir(projectPath: string): string {
   const dirs = getBackupDirs(projectPath);
-  return dirs.find((d) => existsSync(d)) ?? dirs[0]!;
+  return dirs.find((dir) => existsSync(dir)) ?? dirs[0]!;
 }
 
-const pad = (value: number, w = 2) => String(value).padStart(w, "0");
+const pad = (value: number, width = 2) => String(value).padStart(width, "0");
 
 /** Timestamp for file names, from what the computer's clock shows: 2026-11-18_16-47-05. */
 export function formatFileStamp(dateTime: Temporal.PlainDateTime): string {
@@ -187,7 +189,7 @@ export function getBackups(projectPath: string): BackupInfo[] {
 export function rotateBackups(projectPath: string, kind: BackupKind, keep = BACKUP_KEEP[kind]): string[] {
   if (keep === null) return [];
   const old = getBackups(projectPath)
-    .filter((b) => b.kind === kind)
+    .filter((backup) => backup.kind === kind)
     .slice(keep);
   const removed: string[] = [];
   for (const backup of old) {
@@ -211,7 +213,8 @@ export function getNextBackupPath(
   const name = getBackupFileName(projectPath, kind, at);
   let path = join(dir, name);
   const suffix = KIND_NAMES[NAME_LANGUAGE][kind];
-  for (let i = 2; existsSync(path); i++) path = join(dir, name.replace(`_${suffix}.`, `-${i}_${suffix}.`));
+  for (let copyNumber = 2; existsSync(path); copyNumber++)
+    path = join(dir, name.replace(`_${suffix}.`, `-${copyNumber}_${suffix}.`));
   return path;
 }
 
@@ -233,10 +236,62 @@ export function vacuumInto(sqlite: Database.Database, dest: string): void {
   renameSync(part, dest);
 }
 
-/** Result of checking a project file before Feldspur opens it. */
+/**
+ * Why a file cannot be opened as a project, one entry per kind. The UI words each one (`PROJECT_FILE_PROBLEM_TEXT` in
+ * `apps/desktop/src/renderer/errors/texts/main.ts`); the values say what the check found.
+ */
+export const PROJECT_FILE_PROBLEMS = {
+  /** A folder or something else that is not a file. */
+  notAFile: "not a file",
+  /** Nothing at the path. */
+  notFound: "not found",
+  /** 0 bytes: probably never written to the end. */
+  empty: "empty",
+  /** The operating system refuses to read it (rights, drive). */
+  unreadable: "unreadable",
+  /** No SQLite header: another kind of file, or its beginning is damaged. */
+  notSqlite: "not SQLite",
+  /** Shorter than its header says: a copy or transfer that stopped. */
+  truncated: "truncated",
+  /** SQLite finds damaged pages, or cannot read the file as a database. */
+  damaged: "damaged",
+  /** Written by a newer Feldspur, with a schema this version does not know. */
+  newerVersion: "newer version",
+  /** An SQLite file, but no Feldspur project. */
+  notFeldspur: "not Feldspur",
+  /** Locked by another program. */
+  locked: "locked",
+  /** SQLite refuses for another reason. */
+  cannotOpen: "cannot open",
+} as const satisfies Record<string, string>;
+
+/** Why a file cannot be opened as a project: a key of `PROJECT_FILE_PROBLEMS`. */
+export type ProjectFileProblem = keyof typeof PROJECT_FILE_PROBLEMS;
+
+/**
+ * What a failed check found, as values the UI can word: the kind of problem (`PROJECT_FILE_PROBLEMS`) and, for a
+ * truncated file, how long it is and how long its header says it should be. The error that reports a failed check
+ * carries exactly these as its values.
+ */
+export type ProjectFileProblemValues =
+  | { problem: Exclude<ProjectFileProblem, "truncated"> }
+  | { problem: "truncated"; sizeBytes: number; expectedSizeBytes: number };
+
+/**
+ * Result of checking a project file before Feldspur opens it. A failed check carries what it found as values
+ * (`ProjectFileProblemValues`) and, for whoever gets the error reported, the message behind it (`detail`: SQLite's or
+ * the operating system's message, the schema version found; English or empty, never shown as a sentence).
+ */
 export type ProjectFileCheck =
   | { ok: true; name: string | null; schemaVersion: number }
-  | { ok: false; problem: string };
+  | { ok: false; problemValues: ProjectFileProblemValues; detail: string };
+
+/** A failed check without values beyond its kind. */
+const fail = (problem: Exclude<ProjectFileProblem, "truncated">, detail = ""): ProjectFileCheck => ({
+  ok: false,
+  problemValues: { problem },
+  detail,
+});
 
 const SQLITE_HEADER = "SQLite format 3\0";
 
@@ -253,41 +308,34 @@ function readHeader(path: string): Buffer {
 
 /**
  * Checks whether a file can be opened as a Feldspur project, without changing it: is it there, is it an SQLite file, is
- * it complete, does it pass SQLite's integrity check, and is it a Feldspur project from this or an older version? The
- * message is written for people (German, shown in the UI).
+ * it complete, does it pass SQLite's integrity check, and is it a Feldspur project from this or an older version? A
+ * failed check says why as a value; the UI words it.
  */
 export function checkProjectFile(path: string, options: { nativeBinding?: string } = {}): ProjectFileCheck {
-  let size: number;
+  let sizeBytes: number;
   try {
     const stats = statSync(path);
-    if (!stats.isFile()) return { ok: false, problem: "Das ist keine Datei." };
-    size = stats.size;
+    if (!stats.isFile()) return fail("notAFile");
+    sizeBytes = stats.size;
   } catch {
-    return { ok: false, problem: "Die Datei wurde nicht gefunden." };
+    return fail("notFound");
   }
-  if (size === 0)
-    return { ok: false, problem: "Die Datei ist leer (0 Byte). Vermutlich wurde sie nie fertig geschrieben." };
+  if (sizeBytes === 0) return fail("empty");
   let header: Buffer;
   try {
     header = readHeader(path);
   } catch (error) {
-    return { ok: false, problem: `Die Datei lässt sich nicht lesen (${(error as Error).message}).` };
+    return fail("unreadable", (error as Error).message);
   }
-  if (header.length < 100 || header.subarray(0, 16).toString("latin1") !== SQLITE_HEADER)
-    return {
-      ok: false,
-      problem: "Das ist keine Feldspur-Projektdatei (kein SQLite-Format) oder ihr Anfang ist beschädigt.",
-    };
+  if (header.length < 100 || header.subarray(0, 16).toString("latin1") !== SQLITE_HEADER) return fail("notSqlite");
   // Page size and page count from the header: if the file is shorter, it was truncated (e.g. a cancelled copy).
   const rawPage = header.readUInt16BE(16);
   const pageSize = rawPage === 1 ? 65536 : rawPage;
   const pages = header.readUInt32BE(28);
   const sizeValid = pages > 0 && header.readUInt32BE(24) === header.readUInt32BE(92);
-  if (sizeValid && size < pages * pageSize)
-    return {
-      ok: false,
-      problem: `Die Datei ist unvollständig: ${size.toLocaleString("de-DE")} statt ${(pages * pageSize).toLocaleString("de-DE")} Byte. Vermutlich wurde eine Kopie oder Übertragung abgebrochen.`,
-    };
+  const expectedSizeBytes = pages * pageSize;
+  if (sizeValid && sizeBytes < expectedSizeBytes)
+    return { ok: false, problemValues: { problem: "truncated", sizeBytes, expectedSizeBytes }, detail: "" };
 
   let db: Database.Database | null = null;
   try {
@@ -296,20 +344,12 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
       ...(options.nativeBinding ? { nativeBinding: options.nativeBinding } : {}),
     });
     const rows = db.pragma("quick_check(5)") as { quick_check: string }[];
-    const issues = rows.map((r) => r.quick_check).filter((m) => m !== "ok");
-    if (issues.length)
-      return {
-        ok: false,
-        problem: `Die Projektdatei ist beschädigt (SQLite meldet: ${issues.slice(0, 3).join("; ")}).`,
-      };
+    const issues = rows.map((row) => row.quick_check).filter((issue) => issue !== "ok");
+    if (issues.length) return fail("damaged", issues.slice(0, 3).join("; "));
     const version = db.pragma("user_version", { simple: true }) as number;
-    if (version > SCHEMA_VERSION)
-      return {
-        ok: false,
-        problem: `Die Projektdatei stammt aus einer neueren Feldspur-Version (Schema ${version}, unterstützt bis ${SCHEMA_VERSION}).`,
-      };
+    if (version > SCHEMA_VERSION) return fail("newerVersion", `schema ${version}, supported up to ${SCHEMA_VERSION}`);
     const hasMeta = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='project_meta'").get();
-    if (!hasMeta) return { ok: false, problem: "Das ist eine SQLite-Datei, aber kein Feldspur-Projekt." };
+    if (!hasMeta) return fail("notFeldspur");
     const meta = new Map(
       (db.prepare("SELECT key, value FROM project_meta").all() as { key: string; value: string }[]).map((row) => [
         row.key,
@@ -317,26 +357,30 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
       ]),
     );
     const format = meta.get("format");
-    if (format !== undefined && format !== FILE_FORMAT)
-      return { ok: false, problem: "Das ist eine SQLite-Datei, aber kein Feldspur-Projekt." };
+    if (format !== undefined && format !== FILE_FORMAT) return fail("notFeldspur", `format ${format}`);
     return { ok: true, name: meta.get("name") ?? null, schemaVersion: version };
   } catch (error) {
     const code = (error as { code?: string }).code ?? "";
-    if (code === "SQLITE_NOTADB" || code === "SQLITE_CORRUPT")
-      return { ok: false, problem: "Die Projektdatei ist beschädigt und lässt sich nicht lesen." };
-    if (code === "SQLITE_BUSY" || code === "SQLITE_LOCKED")
-      return { ok: false, problem: "Die Projektdatei ist gerade von einem anderen Programm gesperrt." };
-    return { ok: false, problem: `Die Projektdatei lässt sich nicht öffnen (${(error as Error).message}).` };
+    if (code === "SQLITE_NOTADB" || code === "SQLITE_CORRUPT") return fail("damaged", code);
+    if (code === "SQLITE_BUSY" || code === "SQLITE_LOCKED") return fail("locked", code);
+    return fail("cannotOpen", (error as Error).message);
   } finally {
     db?.close();
   }
 }
 
 /**
- * Copy a project file (e.g. a backup) as a new, self-contained file. Never onto itself; anything already at the target
- * is replaced (the save dialog asked before).
+ * Copy a project file (e.g. a backup) as a new, self-contained file. Never onto itself.
+ *
+ * @param options.exclusive Only into a new file: the name is claimed before writing (`wx`), so a file that is already
+ *   there, or appears there meanwhile, stays as it is, and Node's error `EEXIST` comes through. Without it, anything
+ *   already at the target is replaced (as after the save dialog asked).
  */
-export function copyProjectFile(source: string, dest: string, options: { nativeBinding?: string } = {}): void {
+export function copyProjectFile(
+  source: string,
+  dest: string,
+  options: { nativeBinding?: string; exclusive?: boolean } = {},
+): void {
   if (resolve(source) === resolve(dest))
     throw createBugError("core/db", "Source and target of the copy are the same file");
   const db = new Database(source, {
@@ -344,7 +388,17 @@ export function copyProjectFile(source: string, dest: string, options: { nativeB
     ...(options.nativeBinding ? { nativeBinding: options.nativeBinding } : {}),
   });
   try {
-    vacuumInto(db, dest);
+    if (options.exclusive) {
+      mkdirSync(dirname(dest), { recursive: true });
+      closeSync(openSync(dest, "wx"));
+    }
+    try {
+      vacuumInto(db, dest);
+    } catch (error) {
+      // The empty file that claimed the name goes again; an existing file is only ever replaced as a whole.
+      if (options.exclusive) rmSync(dest, { force: true });
+      throw error;
+    }
   } finally {
     db.close();
   }

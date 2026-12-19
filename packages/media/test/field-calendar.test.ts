@@ -19,18 +19,18 @@ const createDay = (
   marks: [
     {
       kind: "audio",
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+      endPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
     },
     {
       kind: "photo",
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
+      endPlainDateTimeMs: getPlainDateTimeMsAt(date, startPlainTimeString),
     },
     {
       kind: "diary",
-      fromPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
-      toPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+      startPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
+      endPlainDateTimeMs: getPlainDateTimeMsAt(date, endPlainTimeString),
     },
   ],
 });
@@ -74,7 +74,9 @@ describe("Field calendar", () => {
     const svg = createFieldCalendarSvg([createDay("2026-09-19", "Lang ".repeat(30), "10:00", "11:00")]);
     expect(svg).toMatch(/Lang Lang[^<]*…</);
     const width = Number(/width="(\d+)"/.exec(svg)![1]);
-    const hours = [...svg.matchAll(/<text x="([\d.]+)" y="\d+" text-anchor="middle"/g)].map((m) => Number(m[1]));
+    const hours = [...svg.matchAll(/<text x="([\d.]+)" y="\d+" text-anchor="middle"/g)].map((match) =>
+      Number(match[1]),
+    );
     const lastHour = Math.max(...hours);
     expect(width - lastHour).toBeGreaterThanOrEqual(20);
   });
