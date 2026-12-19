@@ -98,6 +98,7 @@ describe("Run in Oxlint", () => {
       "ui/export.ts": `/** Head of the file. */\nimport "react";\n\nexport const undocumented = 1;\n// only a line comment\nexport function alsoUndocumented() {}\n/** Documented. */\nexport const documented = 2;\n/** Documented. */\nexport interface Documented {}\nexport type { Documented as Forwarded };\n`,
       "ui/german.ts": `// Wenn: something happens\n// When: it is fine\nexport const größe = 1;\nexport const size = 2;\n`,
       "ui/long.ts": `export function long() {\n${createLongBody(61)}\n}\n`,
+      "ui/LongWithJsxComments.tsx": `export function LongWithJsxComments() {\n${createLongBody(54)}\n  return (\n    <>\n      {/* only a comment */}\n      {/* another comment */}\n    </>\n  );\n}\n`,
       "ui/long-justified.ts": `// long-function: a table that reads better in one piece\nexport function table() {\n${createLongBody(61)}\n}\n`,
       "ui/Styled.tsx": `import styles from "./Styled.module.css";\nexport const A = (p: { k: "a" }) => <p className={styles.styled}><b className={styles.missing} /><i className={styles[p.k]} /></p>;\n`,
       "ui/Styled.module.css": `@layer ui {\n  .styled {\n    & .unused {\n      margin: 0;\n    }\n  }\n}\n`,
@@ -159,34 +160,35 @@ ${big}`,
     output.split("\n").filter((l) => l.includes(`${file}:`) && l.includes(`feldspur(${rule})`)).length;
 
   it.each`
-    file                   | rule                    | hits
-    ${"across.ts"}         | ${"module-boundaries"}  | ${1}
-    ${"bridge.ts"}         | ${"no-bridge"}          | ${1}
-    ${"date.ts"}           | ${"no-date"}            | ${1}
-    ${"color.ts"}          | ${"no-raw-color"}       | ${1}
-    ${"motion.ts"}         | ${"no-raw-motion"}      | ${2}
-    ${"text.tsx"}          | ${"no-fixed-text"}      | ${2}
-    ${"keys.ts"}           | ${"library-homes"}      | ${3}
-    ${"binding.ts"}        | ${"library-homes"}      | ${0}
-    ${"store.ts"}          | ${"library-homes"}      | ${0}
-    ${"state.tsx"}         | ${"module-boundaries"}  | ${0}
-    ${"state.tsx"}         | ${"no-fixed-text"}      | ${0}
-    ${"Styled.tsx"}        | ${"css-module-classes"} | ${3}
-    ${"Fine.tsx"}          | ${"css-module-classes"} | ${0}
-    ${"Borrowed.tsx"}      | ${"css-module-classes"} | ${1}
-    ${"Loose.tsx"}         | ${"css-module-classes"} | ${1}
-    ${"union.ts"}          | ${"enum-from-list"}     | ${2}
-    ${"Flags.tsx"}         | ${"data-flags"}         | ${2}
-    ${"gallery.ts"}        | ${"module-boundaries"}  | ${1}
-    ${"error.ts"}          | ${"no-plain-error"}     | ${2}
-    ${"channel.ts"}        | ${"ipc-through-handle"} | ${1}
-    ${"export.ts"}         | ${"export-docs"}        | ${2}
-    ${"german.ts"}         | ${"english-code"}       | ${2}
-    ${"keys-named.ts"}     | ${"key-names"}          | ${1}
-    ${"long.ts"}           | ${"max-function-lines"} | ${1}
-    ${"long-justified.ts"} | ${"max-function-lines"} | ${0}
-    ${"file.ts"}           | ${"max-lines"}          | ${1}
-    ${"file-justified.ts"} | ${"max-lines"}          | ${0}
+    file                         | rule                    | hits
+    ${"across.ts"}               | ${"module-boundaries"}  | ${1}
+    ${"bridge.ts"}               | ${"no-bridge"}          | ${1}
+    ${"date.ts"}                 | ${"no-date"}            | ${1}
+    ${"color.ts"}                | ${"no-raw-color"}       | ${1}
+    ${"motion.ts"}               | ${"no-raw-motion"}      | ${2}
+    ${"text.tsx"}                | ${"no-fixed-text"}      | ${2}
+    ${"keys.ts"}                 | ${"library-homes"}      | ${3}
+    ${"binding.ts"}              | ${"library-homes"}      | ${0}
+    ${"store.ts"}                | ${"library-homes"}      | ${0}
+    ${"state.tsx"}               | ${"module-boundaries"}  | ${0}
+    ${"state.tsx"}               | ${"no-fixed-text"}      | ${0}
+    ${"Styled.tsx"}              | ${"css-module-classes"} | ${3}
+    ${"Fine.tsx"}                | ${"css-module-classes"} | ${0}
+    ${"Borrowed.tsx"}            | ${"css-module-classes"} | ${1}
+    ${"Loose.tsx"}               | ${"css-module-classes"} | ${1}
+    ${"union.ts"}                | ${"enum-from-list"}     | ${2}
+    ${"Flags.tsx"}               | ${"data-flags"}         | ${2}
+    ${"gallery.ts"}              | ${"module-boundaries"}  | ${1}
+    ${"error.ts"}                | ${"no-plain-error"}     | ${2}
+    ${"channel.ts"}              | ${"ipc-through-handle"} | ${1}
+    ${"export.ts"}               | ${"export-docs"}        | ${2}
+    ${"german.ts"}               | ${"english-code"}       | ${2}
+    ${"keys-named.ts"}           | ${"key-names"}          | ${1}
+    ${"long.ts"}                 | ${"max-function-lines"} | ${1}
+    ${"long-justified.ts"}       | ${"max-function-lines"} | ${0}
+    ${"LongWithJsxComments.tsx"} | ${"max-function-lines"} | ${0}
+    ${"file.ts"}                 | ${"max-lines"}          | ${1}
+    ${"file-justified.ts"}       | ${"max-lines"}          | ${0}
   `("$file: $rule fires $hits times", ({ file, rule, hits: expected }) => {
     expect(findHits(file, rule), output).toBe(expected);
   });

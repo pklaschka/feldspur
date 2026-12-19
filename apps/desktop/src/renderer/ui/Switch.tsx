@@ -23,6 +23,7 @@ export function Switch(props: SwitchProps) {
     <label className={cx(styles.switch, props.className)}>
       <input
         type="checkbox"
+        // eslint-disable-next-line jsx-a11y/role-has-required-aria-props -- the checkbox states its checked state itself; `aria-checked` on it is not allowed (ARIA in HTML)
         role="switch"
         className={styles.track}
         checked={props.checked}

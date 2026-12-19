@@ -58,6 +58,7 @@ export function SessionName(props: { session: ProjectSession }) {
       {/* The page keeps its heading while the name is a field. */}
       <h1 data-visually-hidden>{session.title}</h1>
       <TextInput
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- the field appears because the person chose to rename
         autoFocus
         aria-label={t({
           comment: "Name of the text field that replaces the session's name in the header while renaming",

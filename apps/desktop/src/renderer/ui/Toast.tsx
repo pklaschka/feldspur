@@ -80,6 +80,7 @@ export function ToastRegion() {
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- only notes where the focus came from, to return it there when the last message goes
     <div
       ref={region}
       role="region"

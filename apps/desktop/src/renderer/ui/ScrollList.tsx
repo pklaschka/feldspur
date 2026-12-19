@@ -35,6 +35,7 @@ export function ScrollList(props: ScrollListProps) {
         ref={list}
         role="group"
         aria-label={props.label}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a list that scrolls must be reachable by keyboard so it can be scrolled (axe: scrollable-region-focusable)
         tabIndex={overflows ? 0 : undefined}
         className={styles.list}
         style={toCSSVars({ "max-height": props.maxHeight })}

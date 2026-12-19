@@ -45,6 +45,7 @@ export function DeviceName(props: { name: string; renaming: boolean; onDone: (na
       {/* The sheet keeps its name while the name is a field. */}
       <span data-visually-hidden>{name}</span>
       <TextInput
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- the field appears because the person chose to rename
         autoFocus
         aria-label={t({
           comment: "Name of the text field that replaces a device's name while renaming",

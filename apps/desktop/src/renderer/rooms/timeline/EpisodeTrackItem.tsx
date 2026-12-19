@@ -84,6 +84,7 @@ function EdgeGrip(props: {
   // A span with the role, not `<input type="axisRange">`: the grip is the thumb alone, at one end of the bar it moves,
   // and the input would draw a track of its own across the axis.
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- the click is only kept from seeking on the axis; the keys come with `handlers` (onKeyDown)
     <span
       role="slider"
       tabIndex={0}

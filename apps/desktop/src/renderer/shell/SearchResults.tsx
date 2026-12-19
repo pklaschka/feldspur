@@ -106,6 +106,7 @@ function HitRow(props: {
 }) {
   const { hit } = props;
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- the focus stays in the search field, which walks the options via aria-activedescendant
     <div
       id={props.id}
       role="option"

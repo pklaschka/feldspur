@@ -174,6 +174,7 @@ function NewSessionTitleField(props: { value: string; showMissing: boolean; onCh
       error={props.showMissing && <Trans>Gib dem neuen Einsatz einen Namen.</Trans>}
     >
       <TextInput
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- the field appears because the person chose a new session
         autoFocus
         autoComplete="off"
         value={props.value}

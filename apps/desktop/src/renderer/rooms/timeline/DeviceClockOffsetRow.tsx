@@ -135,6 +135,7 @@ function OffsetFields(props: OffsetFieldsProps) {
       <TextInput
         className={styles.offsetInput}
         // The row turns into fields because the person chose to type: the field is where they continue.
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- the field appears because the person chose to type here
         autoFocus
         inputMode="numeric"
         value={props.text}

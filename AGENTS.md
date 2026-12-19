@@ -541,6 +541,11 @@ Für die neue Oberfläche (#251) gelten drei Leitplanken.
 - **Harte Prüfung:** Die Regeln des React Compilers aus `eslint-plugin-react-hooks` laufen in `vp lint` als
   `react-compiler/*` (JS-Plugin von Oxlint, `vite.config.ts`) für die ganze Oberfläche
   (`apps/desktop/src/renderer`). Eine Regel abzuschalten braucht eine Begründung in der Zeile.
+- **Barrierefreiheit im Markup:** Ebenso laufen dort die Regeln von `jsx-a11y` (Plugin von Oxlint, alle bis auf drei,
+  die Gründe stehen in `vite.config.ts`). Sie melden schon beim Schreiben, was axe sonst erst in der Galerie findet.
+  Ist ein Treffer gewollt (Fokus bleibt bei `aria-activedescendant` im Feld, ein scrollender Bereich braucht
+  `tabIndex`), steht darüber `// eslint-disable-next-line jsx-a11y/<regel> -- <warum>` (unter JSX-Kindern in
+  `{/* … */}`).
 - **Der React Compiler ist eingeschaltet** (`scripts/renderer-plugins.ts`): kein `useMemo`/`useCallback` von Hand.
   Die Zeile einer langen Liste liest selbst aus dem Store und steht in `memo`; das ersetzt der Compiler nicht
   (Messung in `apps/desktop/src/renderer/README.md`).

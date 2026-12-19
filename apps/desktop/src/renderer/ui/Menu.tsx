@@ -125,6 +125,7 @@ export function MenuButton(props: MenuButtonProps) {
         enterAt.current = undefined;
       }}
     >
+      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the focus goes to the entries (roving focus), not to the menu around them */}
       <div role="menu" aria-labelledby={triggerId} onKeyDown={onMenuKey}>
         <MenuContext value={() => menu.current?.hidePopover()}>{props.children}</MenuContext>
       </div>

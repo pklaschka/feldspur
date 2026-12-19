@@ -91,6 +91,7 @@ export function TagInput(props: TagInputProps) {
 
   return (
     // The frame looks like an input; a click into its empty part puts the caret into the field inside.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a click into the empty frame moves the caret into the field, which is reachable by keyboard itself
     <div
       className={cx(FIELD_FRAME, styles.tagInput)}
       onMouseDown={(event) => {
