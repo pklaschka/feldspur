@@ -85,7 +85,7 @@ describe("range of the axis", () => {
     }));
 
     // Then
-    expect(getAxisRange({ sources, diary: [] })).toBeNull();
+    expect(getAxisRange({ sources, diaryEntries: [] })).toBeNull();
   });
 
   it("turns a moment into a fraction of the axis and back", () => {
@@ -765,7 +765,7 @@ describe("room “Zeitachse”", () => {
     // When
     await openApp(ROOM, PROJECT, {
       getSession: async () => ({ ...sessionView, analyzedCount: 1 }),
-      envelopes: async () => envelopes,
+      getEnvelopes: async () => envelopes,
     });
 
     // Then
@@ -941,7 +941,7 @@ describe("room “Zeitachse”", () => {
     }));
 
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...sessionView, sources, diary: [] }) });
+    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...sessionView, sources, diaryEntries: [] }) });
 
     // Then
     const main = document.querySelector("main")!;

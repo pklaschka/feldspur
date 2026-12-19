@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import { toMilliseconds } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { formatDurationWithUnit, getPrecisionChoices, PRECISION_QUESTION } from "../../i18n/index.ts";
@@ -18,7 +18,7 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./SpokenTimeEntry.module.css";
 
 /** How often the sentence on the point follows the playhead while it plays: it names whole seconds only. */
-const SENTENCE_UPDATE_INTERVAL_DURATION_MS = SECOND_DURATION_MS;
+const SENTENCE_UPDATE_INTERVAL_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /**
  * Under “Zeitbelege”: the link “Uhrzeit eintragen oder Stelle mit Uhrzeit markieren” and, once followed, a short

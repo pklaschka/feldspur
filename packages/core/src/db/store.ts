@@ -440,7 +440,7 @@ export class ProjectStore {
         | "continuesSourceId"
         | "volumeMode"
         | "volumeManualGainDb"
-        | "volumeCompress"
+        | "isVolumeCompressed"
         | "firstPage"
         | "pageSpread"
         | "originalPath"

@@ -25,7 +25,7 @@ const chooseMenuItem = async (row: number, position: number) => {
   await click(getRows()[row]!.querySelectorAll('[role="menuitem"]')[position]!);
 };
 const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp("/project/researchers", PROJECT, { researchers: async () => RESEARCHERS, ...calls });
+  openApp("/project/researchers", PROJECT, { getResearchers: async () => RESEARCHERS, ...calls });
 
 describe("the list of researchers", () => {
   it("has a part of its own in the column of parts, after the dataset details", async () => {
@@ -50,7 +50,7 @@ describe("the list of researchers", () => {
   });
 
   it("says so when nobody is entered", async () => {
-    await openPage({ researchers: async () => [] });
+    await openPage({ getResearchers: async () => [] });
     expect(getMain().querySelector("table")).toBeNull();
     expect(getMain().textContent).toContain("Noch niemand eingetragen.");
   });

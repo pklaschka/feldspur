@@ -602,6 +602,21 @@ const rules = {
     },
   },
 
+  "uppercase-ui": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      return {
+        Identifier(node) {
+          if (!/(^|[a-z0-9])Ui(?![a-z])/.test(node.name)) return;
+          context.report({
+            node,
+            message: `\`${node.name}\`: “UI” is an abbreviation of two words (user interface) and keeps both capitals inside a name: \`${node.name.replace(/Ui(?![a-z])/g, "UI")}\` (AGENTS.md, “Namen sagen, was etwas ist”).`,
+          });
+        },
+      };
+    },
+  },
+
   "no-single-letter-names": {
     meta: { type: "suggestion", schema: [] },
     create(context) {

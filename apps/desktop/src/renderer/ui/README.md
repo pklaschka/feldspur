@@ -14,6 +14,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Knopf                   | `Button`, `IconButton`, `CommandButton`, `CommandIconButton` | Handlung auslösen. Je Ansicht höchstens ein `variant="primary"`                          |
 | Taste                   | `Kbd`                                                        | Tastenkürzel zeigen; den Text liefert `useCommandInfo().keys`                            |
 | Tooltip                 | `Tooltip`, `getTooltipProps`                                 | Kurze Klarstellung beim Überfahren oder Fokussieren                                      |
+| Popover-Knopf           | `getInvokerProps`                                            | Attribute für einen Knopf, der ein Popover oder einen Dialog ohne Skript öffnet          |
 | Marke                   | `Badge`                                                      | Zählung oder Zustand als Wort („3 zu prüfen“)                                            |
 | Knopf im Fließtext      | `LinkButton`                                                 | Handlung mitten im Satz, sieht aus wie ein Link („Handbuch“)                             |
 | Rubrik                  | `Caption`                                                    | Kleine Zeile in Großbuchstaben über einer Gruppe („Einsätze“)                            |

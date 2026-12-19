@@ -18,7 +18,7 @@ import { formatBytes, formatDateTime } from "../i18n/index.ts";
 import { getBackupsQuery, usePlatform } from "../platform/index.ts";
 import { Badge, Button, Icon, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
 import { BackupCopy } from "./BackupCopy.tsx";
-import { BackupLatestChangesSentence } from "./BackupLatestChangesSentence.tsx";
+import { BackupChangeSummarySentence } from "./BackupChangeSummarySentence.tsx";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./Backups.module.css";
 
@@ -212,8 +212,8 @@ function BackupRow(props: { backup: ListedBackup }) {
       <td>
         <Badge tone={backup.kind === "manual" ? "good" : "plain"}>{i18n._(BACKUP_REASON[backup.kind])}</Badge>
       </td>
-      <td className={styles.latestChanges}>
-        <BackupLatestChangesSentence latestChanges={backup.latestChanges} />
+      <td className={styles.changeSummary}>
+        <BackupChangeSummarySentence changeSummary={backup.changeSummary} />
       </td>
       <td data-align="end" className={styles.size}>
         {formatBytes(backup.size, i18n.locale)}

@@ -61,7 +61,7 @@ describe("UI shell", () => {
       lastPlace = place.kind === "session" ? { ...place, sessionTitle: "", sessionPlainDateString: "" } : place;
       return getRecent();
     });
-    const calls = { rememberPlace, recentProjects: async () => getRecent() };
+    const calls = { rememberPlace, getRecentProjects: async () => getRecent() };
     // When: someone works in the timeline of the second session
     const first = await openShell("/session/s1/material", project, calls);
     await act(async () => {
@@ -262,7 +262,7 @@ describe("UI shell", () => {
       lastPlace: null,
     });
     const { host, history } = await openShell("/session/s1/material", project, {
-      recentProjects: async () => [
+      getRecentProjects: async () => [
         createRecentProject(project.path, project.name),
         createRecentProject(other.path, other.name),
         createRecentProject("/tmp/Weg.feldspur", "Verschwunden", true),

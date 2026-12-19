@@ -27,7 +27,7 @@ import {
   type ProjectStore,
 } from "@feldspur/core";
 import type { BackupOverview, ListedBackup } from "../shared/api.ts";
-import { getBackupLatestChanges } from "./changelog.ts";
+import { getBackupChangeSummaries } from "./changelog.ts";
 import { log } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, outside, toWire, type WireError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
@@ -63,10 +63,10 @@ export function getBackupCopyPath(projectPath: string | null, backupPath: string
 /** The backups of the open project as “Sicherungen” lists them: newest first, each with its changes and copy path. */
 function getListedBackups(store: ProjectStore): ListedBackup[] {
   const backups = getBackups(store.path);
-  const latestChanges = getBackupLatestChanges(store.history, backups);
+  const changeSummaries = getBackupChangeSummaries(store.history, backups);
   return backups.map((backup, index) => ({
     ...backup,
-    latestChanges: latestChanges[index]!,
+    changeSummary: changeSummaries[index]!,
     copyPath: getBackupCopyPath(store.path, backup.path, Temporal.Instant.from(backup.createdAt).epochMilliseconds),
   }));
 }

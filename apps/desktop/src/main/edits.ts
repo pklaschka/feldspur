@@ -151,7 +151,7 @@ export function setVolumeSetting(store: ProjectStore, sourceId: Id, volumeSettin
     volumeMode: volumeSetting.mode,
     // Stored to a tenth of a decibel; finer steps cannot be heard.
     volumeManualGainDb: Math.round(manualGainDb * 10) / 10,
-    volumeCompress: volumeSetting.compress,
+    isVolumeCompressed: volumeSetting.isCompressed,
   });
   return source.sessionId;
 }

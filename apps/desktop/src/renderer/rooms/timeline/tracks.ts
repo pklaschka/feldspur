@@ -135,7 +135,7 @@ export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track
   const getTrack = (device: DeviceView | null): Track => {
     const sources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
     const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
-    const timelineItems = [...fileItems, ...getDiaryItems(sources, sessionView.diary, axisRange)];
+    const timelineItems = [...fileItems, ...getDiaryItems(sources, sessionView.diaryEntries, axisRange)];
     return {
       device,
       deviceClockState: device && getDeviceClockState(device, sessionView),

@@ -134,7 +134,7 @@ export const sources = sqliteTable(
       .notNull()
       .default("auto"),
     volumeManualGainDb: real("volume_manual_gain_db").notNull().default(0),
-    volumeCompress: bool("volume_compress").notNull().default(true),
+    isVolumeCompressed: bool("is_volume_compressed").notNull().default(true),
     firstPage: integer("first_page"),
     pageSpread: bool("page_spread").notNull().default(false),
     role: text("role", { enum: ["timeline", "context"] })

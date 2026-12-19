@@ -216,7 +216,7 @@ export const Source = z.object({
   volumeMode: z.enum(["auto", "manual", "off"]).default("auto"),
   volumeManualGainDb: z.number().default(0),
   /** Raise quiet passages (compressor). */
-  volumeCompress: z.boolean().default(true),
+  isVolumeCompressed: z.boolean().default(true),
   /**
    * Diary scans: page number in the notebook for the (first) image; null = not counted.
    * For PDFs every PDF page counts on. See pages.ts.

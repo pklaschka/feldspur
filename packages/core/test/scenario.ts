@@ -79,7 +79,7 @@ export function createTestMarket() {
     continuesSourceId: null,
     volumeMode: "auto",
     volumeManualGainDb: 0,
-    volumeCompress: true,
+    isVolumeCompressed: true,
     firstPage: null,
     pageSpread: false,
     role: "timeline",

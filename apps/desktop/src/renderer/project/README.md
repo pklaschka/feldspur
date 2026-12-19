@@ -76,8 +76,8 @@ Entwurfs vor den Einträgen fehlen, weil `ui` sie nicht hat (Abweichung).
   unter der Zeile ein Blatt (`BackupCopy.tsx`, Entwurf `projekt-sicherung-kopie`) mit dem vorgeschlagenen Ort der
   Kopie (`copyPath` aus dem Hauptprozess), „Speicherort ändern…“ fragt den Dialog des Systems. Die Liste wird bei jedem
   Öffnen neu gefragt, weil Feldspur von selbst sichert. Die Spalte „Letzte Änderungen in diesem Stand“
-  (`BackupLatestChangesSentence.tsx`) liest der Hauptprozess nach der Zeit aus dem Änderungsprotokoll des offenen Projekts,
-  ohne die Sicherungen zu öffnen (`getBackupLatestChanges` in `main/changelog.ts`, Kosten dort).
+  (`BackupChangeSummarySentence.tsx`) liest der Hauptprozess nach der Zeit aus dem Änderungsprotokoll des offenen Projekts,
+  ohne die Sicherungen zu öffnen (`getBackupChangeSummaries` in `main/changelog.ts`, Kosten dort).
 - **Änderungsprotokoll** (`ChangeLog.tsx`, Entwurf `projekt-protokoll`): eine Tabelle mit Wann, Einsatz, Was und
   Änderung; die letzte Zelle klappt die Werte vorher und nachher auf. Seitenweise geladen, als CSV speicherbar. Jeder Schritt nennt seine Einsätze, die der Hauptprozess aus `session_id` oder `source_id` der
   geänderten Zeilen bestimmt (`getChangeLogSteps` in `main/changelog.ts`); Einsatz und Suche stehen als

@@ -47,8 +47,8 @@ describe("“Projekt und Datensatz”", () => {
     let stored = dataset;
     const setProjectDataset = vi.fn(async (next: Dataset) => (stored = next));
     await openApp("/project", PROJECT, {
-      projectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
-      researchers: async () => RESEARCHERS,
+      getProjectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
+      getResearchers: async () => RESEARCHERS,
       setProjectDataset,
     });
     return setProjectDataset;
@@ -177,7 +177,7 @@ describe("“Projekt und Datensatz”", () => {
 
   it("shows why saving failed", async () => {
     await openApp("/project", PROJECT, {
-      projectOverview: async () => ({ ...OVERVIEW, dataset: {} }),
+      getProjectOverview: async () => ({ ...OVERVIEW, dataset: {} }),
       setProjectDataset: () => Promise.reject(new Error("kaputt")),
     });
     await click(getButton("CC0 1.0"));
@@ -196,7 +196,7 @@ describe("dataset details of one session", () => {
     }));
     await openApp(ROOM, PROJECT, {
       getSession: async () => sessionView,
-      projectOverview: async () => ({ ...OVERVIEW, dataset: project }),
+      getProjectOverview: async () => ({ ...OVERVIEW, dataset: project }),
       updateSession,
     });
     await click(

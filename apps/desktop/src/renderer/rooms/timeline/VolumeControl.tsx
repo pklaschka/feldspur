@@ -70,7 +70,7 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
         <ManualGainSlider manualGainDb={manualGainDb} onDraft={setDraftGainDb} onRelease={saveDraftGain} />
       )}
       {setting.mode !== "off" && (
-        <Switch checked={setting.compress} onChange={(compress) => changeVolumeSetting({ compress })}>
+        <Switch checked={setting.isCompressed} onChange={(isCompressed) => changeVolumeSetting({ isCompressed })}>
           <Trans comment="Switch in “Lautstärke im Montagevideo”: a compressor raises the quiet passages of the recording">
             Leise Stellen anheben
           </Trans>

@@ -40,14 +40,14 @@ describe("undo and redo in the header", () => {
   afterEach(closeApps);
 
   it("greys out both buttons while there is nothing to undo or redo", async () => {
-    const { host } = await openShell("/overview", { historyState: async () => createState(null) });
+    const { host } = await openShell("/overview", { getHistoryState: async () => createState(null) });
     expect(getButton(host, "Rückgängig").disabled).toBe(true);
     expect(getButton(host, "Wiederholen").disabled).toBe(true);
   });
 
   it("names on each button the step it would take back or do again", async () => {
     const { host } = await openShell("/overview", {
-      historyState: async () => createState("Quelle entfernt: A-01", "Anker gesetzt"),
+      getHistoryState: async () => createState("Quelle entfernt: A-01", "Anker gesetzt"),
     });
     expect(getButton(host, "Rückgängig").getAttribute("aria-description")).toBe("Quelle entfernt: A-01");
     expect(getButton(host, "Wiederholen").getAttribute("aria-description")).toBe("Anker gesetzt");
@@ -58,7 +58,7 @@ describe("undo and redo in the header", () => {
     const renamed = { ...project, sessions: [{ ...project.sessions[0]!, title: "Zoo" }] };
     const undo = vi.fn(async () => createHistoryResult("Einsatzdaten geändert", { project: renamed }));
     const { host } = await openShell("/session/s1/material", {
-      historyState: async () => createState("Einsatzdaten geändert"),
+      getHistoryState: async () => createState("Einsatzdaten geändert"),
       undo,
     });
     await press({ key: "z", code: "KeyZ", ctrlKey: true });
@@ -70,7 +70,7 @@ describe("undo and redo in the header", () => {
   it("does the step again from the message, and offers to undo it once more", async () => {
     const redo = vi.fn(async () => createHistoryResult("Einsatzdaten geändert"));
     const { host } = await openShell("/overview", {
-      historyState: async () => createState("Einsatzdaten geändert"),
+      getHistoryState: async () => createState("Einsatzdaten geändert"),
       undo: async () => createHistoryResult("Einsatzdaten geändert"),
       redo,
     });
@@ -83,7 +83,7 @@ describe("undo and redo in the header", () => {
 
   it("leads with “Zeigen” to the spot that changed, in the room where it is looked at", async () => {
     const { host, history } = await openShell("/session/s1/material", {
-      historyState: async () => createState("Notiz gelöscht"),
+      getHistoryState: async () => createState("Notiz gelöscht"),
       undo: async () =>
         createHistoryResult("Notiz gelöscht", {
           sessionView,
@@ -98,7 +98,7 @@ describe("undo and redo in the header", () => {
 
   it("offers no “Zeigen” when the spot is in another session", async () => {
     const { host } = await openShell("/session/s1/material", {
-      historyState: async () => createState("Notiz gelöscht"),
+      getHistoryState: async () => createState("Notiz gelöscht"),
       undo: async () =>
         createHistoryResult("Notiz gelöscht", { sessionView, target: { kind: "note", sourceId: "elsewhere" } }),
     });
@@ -108,7 +108,10 @@ describe("undo and redo in the header", () => {
 
   it("leaves Ctrl+Z to a text field, where it takes back typing", async () => {
     const undo = vi.fn(async () => createHistoryResult("Quelle entfernt"));
-    const { host } = await openShell("/overview", { historyState: async () => createState("Quelle entfernt"), undo });
+    const { host } = await openShell("/overview", {
+      getHistoryState: async () => createState("Quelle entfernt"),
+      undo,
+    });
     const field = host.appendChild(document.createElement("input"));
     field.focus();
     await act(async () => {
@@ -119,7 +122,7 @@ describe("undo and redo in the header", () => {
 
   it("says why when a step cannot be undone right now", async () => {
     const { host } = await openShell("/overview", {
-      historyState: async () => createState("Quelle entfernt"),
+      getHistoryState: async () => createState("Quelle entfernt"),
       undo: () => Promise.reject(new Error("kaputt")),
     });
     await click(getButton(host, "Rückgängig"));
@@ -139,7 +142,7 @@ describe("message after a step that replaces asking beforehand", () => {
   ) {
     let now = createState(null, null, 1);
     const { host } = await openShell("/overview", {
-      historyState: async () => now,
+      getHistoryState: async () => now,
       openProject: async () => project,
       undo,
     });

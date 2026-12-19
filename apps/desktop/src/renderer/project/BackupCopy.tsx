@@ -11,6 +11,7 @@ import { formatDateTime } from "../i18n/index.ts";
 import { getRecentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
 import { Button, Field, TextInput } from "../ui/index.ts";
 import styles from "./BackupCopy.module.css";
+import { getInvokerProps } from "../ui/index.ts";
 
 /**
  * The call that opens a backup as a copy; the copy then becomes the open project and joins the recent list. Without a
@@ -42,13 +43,11 @@ export function BackupCopy(props: { backup: ListedBackup }) {
   const sheetId = useId();
   const sheetRef = useRef<HTMLDialogElement>(null);
   const backupDateTime = formatDateTime(props.backup.createdAt, i18n.locale);
-  // As an object: React's types do not know the invoker attributes yet (as in `ui/Menu.tsx`).
-  const showSheet = { commandfor: sheetId, command: "show-popover" };
   return (
     <>
       <Button
         size="sm"
-        {...showSheet}
+        {...getInvokerProps(sheetId, "show-popover")}
         aria-label={t({
           comment:
             "Backups: name of the button of one row; {backupDateTime}: date and time of the backup. Must contain the button's visible text “Als Kopie öffnen” as it is translated",

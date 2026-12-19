@@ -25,7 +25,7 @@ export interface BackupOverview {
 /** A backup in the list of “Sicherungen”, with what it holds that the backup before it does not. */
 export interface ListedBackup extends BackupInfo {
   /** The column “Letzte Änderungen in diesem Stand”, from the change log of the open project. */
-  latestChanges: BackupLatestChanges;
+  changeSummary: BackupChangeSummary;
   /** Where a copy of it goes unless another place is chosen: next to the project, named after the backup's time. */
   copyPath: string;
 }
@@ -37,10 +37,10 @@ export interface BackupCopyRequest {
 }
 
 /**
- * The newest changes a backup holds, read from the change log of the open project by time (`getBackupLatestChanges`
+ * The newest changes a backup holds, read from the change log of the open project by time (`getBackupChangeSummaries`
  * in `apps/desktop/src/main/changelog.ts`), not from the backup file.
  */
-export interface BackupLatestChanges {
+export interface BackupChangeSummary {
   /**
    * Steps between the backup listed before it (the next older one) and this one; null for the oldest listed backup,
    * because the one before it may have been tidied away.

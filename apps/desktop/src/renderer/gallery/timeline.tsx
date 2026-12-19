@@ -26,7 +26,7 @@ const PLAYBACK_BUTTON_SELECTOR = 'main button[aria-keyshortcuts="Space"]';
 const VIEW_WITHOUT_POSITIONS: SessionView = {
   ...VIEW,
   sources: VIEW.sources.map((source) => ({ ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
-  diary: [],
+  diaryEntries: [],
 };
 
 /** “Zeichenerklärung” above the axis. */

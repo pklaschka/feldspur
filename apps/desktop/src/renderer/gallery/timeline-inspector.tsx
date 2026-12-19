@@ -59,7 +59,7 @@ export const VIEW_WITH_EVIDENCE: SessionView = {
           basisKind: "metadata",
           uncertaintyMs: 1000,
           volume: {
-            setting: { mode: "auto", manualGainDb: 0, compress: false },
+            setting: { mode: "auto", manualGainDb: 0, isCompressed: false },
             volumeLevelDb: -27.5,
             isVolumeLevelMeasured: true,
             appliedGainDb: 4.5,

@@ -4,17 +4,17 @@
  */
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { BackupLatestChanges } from "../../shared/api.ts";
+import type { BackupChangeSummary } from "../../shared/api.ts";
 import { formatStepName } from "./changeLogTexts.ts";
 
 /**
  * The newest changes in a backup as one line: the newest step and how many more came since the backup before it
  * (“Zeitbeleg gewählt und 11 weitere Änderungen”), or that none came. The values come from the main process
- * (`ListedBackup.latestChanges`); the step is named as the change log names it.
+ * (`ListedBackup.changeSummary`); the step is named as the change log names it.
  */
-export function BackupLatestChangesSentence(props: { latestChanges: BackupLatestChanges }) {
+export function BackupChangeSummarySentence(props: { changeSummary: BackupChangeSummary }) {
   const { i18n, t } = useLingui();
-  const { stepCount, newestStep } = props.latestChanges;
+  const { stepCount, newestStep } = props.changeSummary;
   if (stepCount === 0)
     return t({
       comment: "Backups: the backup holds no change that the backup before it does not hold",

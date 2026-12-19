@@ -236,5 +236,5 @@ export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | un
   if (!appliedVolume) return "unverändert";
   const { gainDb } = appliedVolume;
   const db = `${gainDb >= 0 ? "+" : "−"}${Math.abs(gainDb).toFixed(1).replace(".", ",")} dB`;
-  return appliedVolume.compress ? `${db}, Kompressor` : db;
+  return appliedVolume.isCompressed ? `${db}, Kompressor` : db;
 }

@@ -88,7 +88,7 @@ export function DeviceClockMenu(props: DeviceClockMenuProps) {
           comment: "Next to “Als Referenzuhr nehmen” in a device's menu: what choosing it does to the other clocks",
           message: "rechnet alle neu",
         })}
-        onSelect={() => onChange((platform) => platform.setReference(device.id))}
+        onSelect={() => onChange((platform) => platform.setAsReferenceClock(device.id))}
       >{t`Als Referenzuhr nehmen`}</MenuItem>
       {/* lingui-reset */}
     </MenuButton>

@@ -39,7 +39,7 @@ export function DropZone(props: { isBusy: boolean; onDrop: (paths: string[]) => 
         if (!hasFiles(event)) return;
         event.preventDefault();
         setIsFilesOver(false);
-        if (!props.isBusy) props.onDrop([...event.dataTransfer.files].map((file) => platform.pathForFile(file)));
+        if (!props.isBusy) props.onDrop([...event.dataTransfer.files].map((file) => platform.getPathForFile(file)));
       }}
     >
       {props.children}

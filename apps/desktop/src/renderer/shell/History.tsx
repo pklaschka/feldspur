@@ -113,7 +113,7 @@ export function History() {
  * @param undo Takes the newest step back.
  */
 function useNewStepAnnouncement(
-  history: Awaited<ReturnType<Platform["historyState"]>> | undefined,
+  history: Awaited<ReturnType<Platform["getHistoryState"]>> | undefined,
   undoLabel: string,
   undo: () => void,
 ) {

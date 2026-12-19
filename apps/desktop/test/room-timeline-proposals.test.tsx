@@ -250,7 +250,7 @@ describe("suggestions in the table of clocks", () => {
     await openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
       confirmAnchor: async () => AFTER_ACCEPTING,
-      historyState: async () => ({ undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: ++serial }),
+      getHistoryState: async () => ({ undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: ++serial }),
       undo: async () => ({ label: "Vorschlag übernommen", project: PROJECT, sessionView: VIEW, target: null }),
     });
     await click(getButton(getDeviceClockRow("Handy Testperson A"), "Übernehmen"));

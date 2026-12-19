@@ -505,7 +505,7 @@ msgid "{missingCount, plural, one {Sie gehört zum Einsatz {sessionsText}.} =2 {
 msgstr "{missingCount, plural, one {It belongs to the field session {sessionsText}.} =2 {Both belong to the field session {sessionsText}.} other {They all belong to the field session {sessionsText}.}}"
 
 #. Backups: the newest change a backup holds ({stepLabel}, as the change log names it) and how many more
-#: apps/desktop/src/renderer/project/BackupLatestChangesSentence.tsx
+#: apps/desktop/src/renderer/project/BackupChangeSummarySentence.tsx
 msgid "{moreCount, plural, one {{stepLabel} und # weitere Änderung} other {{stepLabel} und # weitere Änderungen}}"
 msgstr "{moreCount, plural, one {{stepLabel} and # more change} other {{stepLabel} and # more changes}}"
 
@@ -1077,7 +1077,7 @@ msgid "Alt Enter"
 msgstr "Alt Enter"
 
 #. Backups: the backup is older than the first step in the change log
-#: apps/desktop/src/renderer/project/BackupLatestChangesSentence.tsx
+#: apps/desktop/src/renderer/project/BackupChangeSummarySentence.tsx
 msgid "älter als das Änderungsprotokoll"
 msgstr "older than the change log"
 
@@ -3578,7 +3578,7 @@ msgid "kein Vorschlag"
 msgstr "no suggestion"
 
 #. Backups: the backup holds no change that the backup before it does not hold
-#: apps/desktop/src/renderer/project/BackupLatestChangesSentence.tsx
+#: apps/desktop/src/renderer/project/BackupChangeSummarySentence.tsx
 msgid "keine Änderung seit der Sicherung davor"
 msgstr "no change since the backup before"
 

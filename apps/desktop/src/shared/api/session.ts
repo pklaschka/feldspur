@@ -49,7 +49,7 @@ export interface SessionView {
    * (reading, undo, redo, calls that reply with more than the view).
    */
   placementsBeforeChange: PlacementBeforeChangeView[];
-  diary: DiaryEntryView[];
+  diaryEntries: DiaryEntryView[];
   /** Context items in the order of the session transcript (issue #108). */
   context: ContextView[];
   /** Transcript of all audio and video sources, sorted by point per source. */

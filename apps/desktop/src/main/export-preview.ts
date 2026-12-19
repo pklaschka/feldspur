@@ -81,7 +81,7 @@ export function getSessionTranscriptPreview(
 ): SessionTranscriptPreview {
   const transcript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
   return {
-    baseName: getBaseName(transcript),
+    fileNamePrefix: getBaseName(transcript),
     durationMs: transcript.plan.durationMs,
     episodeCount: transcript.episodes
       ? transcript.plan.segments.filter((segment) => segment.kind === "episode").length
@@ -94,7 +94,7 @@ export function getSessionTranscriptPreview(
     lines: transcript.entries.map(formatEntryText),
     entries: transcript.entries.map((entry) => ({
       kind: entry.kind,
-      timeMark: formatTimeMark(entry.montageMs),
+      timestamp: formatTimeMark(entry.montageMs),
       plainTimeString: entry.plainTimeString,
       head: entry.head,
       body: entry.body,

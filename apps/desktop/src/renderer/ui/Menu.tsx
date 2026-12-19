@@ -28,6 +28,7 @@ import { Icon, type IconName } from "./Icon.tsx";
 import { Kbd } from "./Kbd.tsx";
 import { cx } from "./cx.ts";
 import styles from "./Menu.module.css";
+import { getInvokerProps } from "./invoker.ts";
 
 /** Closes the menu an entry sits in. */
 const MenuContext = createContext<() => void>(() => {});
@@ -147,8 +148,7 @@ export function MenuButton(props: MenuButtonProps) {
     "aria-haspopup": "menu" as const,
     "aria-expanded": isExpanded,
     onKeyDown: onTriggerKeyDown,
-    commandfor: menuId,
-    command: "toggle-popover",
+    ...getInvokerProps(menuId, "toggle-popover"),
   };
   const menuList = (
     <div

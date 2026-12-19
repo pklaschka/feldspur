@@ -5,7 +5,7 @@
  */
 import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
-import { foldForComparing, parsePlainTimeStringRange, splitFoldedWords } from "./searchQuery.ts";
+import { normalizeForComparing, parsePlainTimeStringRange, splitNormalizedWords } from "./searchQuery.ts";
 import type { SpotKind, SpotSearch } from "./spot.ts";
 
 /** What every hit has, whatever it points at. */
@@ -61,8 +61,8 @@ export interface SearchWords {
 /** A findable entry together with what a query is compared against. */
 interface SearchEntry {
   hit: Hit;
-  /** Label, speaker and text in the form for comparing, folded once when the index is built. */
-  foldedText: string;
+  /** Label, speaker and text in the form for comparing, normalized once when the index is built. */
+  normalizedText: string;
   /**
    * Time of day the entry covers, as “hh:mm:ss” (compares like the time itself); `null` without a place on the
    * timeline. An episode covers its whole stretch, everything else one moment (both are equal). Compared as text,
@@ -111,7 +111,7 @@ const HIT_FINDERS: { [K in SpotKind]: (sessionView: SessionView, lookup: Lookup)
       };
     }),
   diary: (sessionView, { labelBySourceId, searchWords }) =>
-    sessionView.diary.map((diaryEntry) => {
+    sessionView.diaryEntries.map((diaryEntry) => {
       const firstPageRegion = diaryEntry.regions[0];
       return {
         kind: "diary",
@@ -146,7 +146,7 @@ const HIT_FINDERS: { [K in SpotKind]: (sessionView: SessionView, lookup: Lookup)
 const BUILT_SEARCH_INDEXES = new WeakMap<SessionView, { language: string; index: SearchIndex }>();
 
 /**
- * The index of one session: every findable entry with its text folded for comparing.
+ * The index of one session: every findable entry with its text normalized for comparing.
  *
  * Why a plain list in the renderer, searched from front to back: the session's view already holds every text there
  * is to find, so searching needs no round trip to the main process and no second copy of the data that could go
@@ -179,7 +179,7 @@ export function indexSession(sessionView: SessionView, searchWords: SearchWords)
           : toPlainTimeString(hit.endPlainDateTimeMs);
       return {
         hit,
-        foldedText: foldForComparing(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`),
+        normalizedText: normalizeForComparing(`${hit.label} ${hit.speaker ?? ""} ${hit.text}`),
         startPlainTimeString,
         endPlainTimeString,
       };
@@ -194,7 +194,7 @@ export function indexSession(sessionView: SessionView, searchWords: SearchWords)
  * @param limit At most this many hits are returned; `total` still counts all.
  */
 export function search(searchIndex: SearchIndex, query: string, limit: number): { hits: Hit[]; total: number } {
-  const queryTerms = splitFoldedWords(query);
+  const queryTerms = splitNormalizedWords(query);
   if (!queryTerms.length) return { hits: [], total: 0 };
   const hits: Hit[] = [];
   let total = 0;
@@ -211,7 +211,7 @@ export function search(searchIndex: SearchIndex, query: string, limit: number): 
  * second, and an episode that runs through it; it is also found where it is written in a text.
  */
 function matches(searchEntry: SearchEntry, term: string): boolean {
-  if (searchEntry.foldedText.includes(term)) return true;
+  if (searchEntry.normalizedText.includes(term)) return true;
   const timeRange = parsePlainTimeStringRange(term);
   return (
     timeRange !== null &&

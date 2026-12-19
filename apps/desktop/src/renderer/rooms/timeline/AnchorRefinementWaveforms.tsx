@@ -59,7 +59,7 @@ export function AnchorRefinementWaveforms(props: AnchorRefinementWaveformsProps)
         visibleDurationMs={visibleDurationMs}
         scale={scale}
         caption={<WaveformCaption point={deviceClockPoint} isMoved />}
-        // A strip with the role, not `<input type="axisRange">`: the waveform itself is what is dragged, and the input would draw
+        // A strip with the role, not `<input type="range">`: the waveform itself is what is dragged, and the input would draw
         // a track and a thumb of its own.
         stripProps={{
           ...waveformDrag,

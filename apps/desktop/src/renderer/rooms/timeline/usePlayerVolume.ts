@@ -13,11 +13,12 @@ import { applyVolume, getAppliedVolumeOfSource, releaseVolume } from "../../plat
 export function usePlayerVolume(player: HTMLMediaElement | null, source: Pick<SourceView, "volume">): void {
   const appliedVolume = getAppliedVolumeOfSource(source);
   const gainDb = appliedVolume?.gainDb;
-  const compress = appliedVolume?.compress;
+  const isCompressed = appliedVolume?.isCompressed;
   // By value: every new view of the session brings a new object with the same numbers.
   useEffect(() => {
-    if (player) applyVolume(player, gainDb === undefined || compress === undefined ? null : { gainDb, compress });
-  }, [player, gainDb, compress]);
+    if (player)
+      applyVolume(player, gainDb === undefined || isCompressed === undefined ? null : { gainDb, isCompressed });
+  }, [player, gainDb, isCompressed]);
   // Not with the volume above: a changed setting would take the player out of the graph for a moment.
   useEffect(() => {
     if (!player) return;

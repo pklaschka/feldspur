@@ -22,10 +22,10 @@ const invoke = (channel: string, ...args: unknown[]) =>
 describe("handle", () => {
   it("replies with the handler's value in the envelope", async () => {
     // Given: a handler for the list of recent projects
-    handle(IPC.recentProjects, () => []);
+    handle(IPC.getRecentProjects, () => []);
 
     // When: the UI calls it
-    const reply = await invoke(IPC.recentProjects);
+    const reply = await invoke(IPC.getRecentProjects);
 
     // Then: the value travels in the envelope
     expect(reply).toEqual({ ok: true, value: [] });

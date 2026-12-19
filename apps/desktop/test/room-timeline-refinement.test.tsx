@@ -42,7 +42,7 @@ describe("fine alignment in the task panel", () => {
   });
 
   const VIEW_WITH_INNER_ANCHOR: SessionView = { ...VIEW, anchors: [INNER_ANCHOR] };
-  const waveformPeaks = async (_sourceId: string, fromMediaMs: number) => createPeaks(fromMediaMs, [0.1], 1_000);
+  const getWaveformPeaks = async (_sourceId: string, fromMediaMs: number) => createPeaks(fromMediaMs, [0.1], 1_000);
   const getRoom = () => document.querySelector("main")!;
   const getTaskPanel = () => getRoom().querySelector('section[aria-label="Arbeitsbereich"]')!;
   const getButton = (text: string) =>
@@ -54,7 +54,7 @@ describe("fine alignment in the task panel", () => {
   const pressOnSlider = (key: string, shiftKey = false) =>
     fire(getSlider(), new KeyboardEvent("keydown", { key, shiftKey, bubbles: true }));
   const openRefinement = async (calls: Parameters<typeof openApp>[2] = {}) => {
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_INNER_ANCHOR, waveformPeaks, ...calls });
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_INNER_ANCHOR, getWaveformPeaks, ...calls });
     await click(getMenuItem("Fein abgleichen…"));
     // The numbers below are for a view of 5 s; the flow opens with 1 s.
     const fiveSecondsLabel = [...getTaskPanel().querySelectorAll("label")].find(
@@ -207,7 +207,7 @@ describe("fine alignment in the task panel", () => {
 
   it("keeps the waveform inside its recording", async () => {
     // Given: the anchor at the very start of the device's file
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, waveformPeaks });
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, getWaveformPeaks });
     await click(getMenuItem("Fein abgleichen…"));
 
     // When: the waveform is pushed to the right, where the file has no earlier point
@@ -288,7 +288,7 @@ describe("fine alignment in the task panel", () => {
 
   it("stops what the time axis played as it opens, so nothing sounds by itself", async () => {
     // Given: the time axis plays
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_INNER_ANCHOR, waveformPeaks });
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_INNER_ANCHOR, getWaveformPeaks });
     await settleAfter(() => playback.play());
 
     // When
@@ -305,7 +305,7 @@ describe("fine alignment in the task panel", () => {
     const photoAnchor = createAnchor({ b: { sourceId: photo.id, atMediaMs: 0 } });
 
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...VIEW, anchors: [photoAnchor] }), waveformPeaks });
+    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...VIEW, anchors: [photoAnchor] }), getWaveformPeaks });
 
     // Then
     expect(getMenuItem("Anker ansehen oder löschen…")).toBeDefined();
@@ -389,7 +389,7 @@ describe("fine alignment in the task panel", () => {
     // Given
     await openApp(`${ROOM}?anchor=${INNER_ANCHOR.id}`, PROJECT, {
       getSession: async () => VIEW_WITH_INNER_ANCHOR,
-      waveformPeaks,
+      getWaveformPeaks,
     });
     const card = [...getRoom().querySelectorAll("dialog")].find((dialog) =>
       dialog.textContent.includes("Anker: A-01"),
@@ -406,7 +406,7 @@ describe("fine alignment in the task panel", () => {
   it("aligns a suggestion from listening and replaces it with the refined anchor", async () => {
     // Given: the suggestion that the phone goes 0:12 ahead is listened to
     const replaceAnchor = vi.fn(async () => VIEW);
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, waveformPeaks, replaceAnchor });
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, getWaveformPeaks, replaceAnchor });
     const phoneRow = [...getTaskPanel().querySelectorAll("tbody tr")].find((row) =>
       row.textContent.includes("Handy Testperson A"),
     )!;
@@ -436,7 +436,7 @@ describe("fine alignment in the task panel", () => {
 
   it("shows where the suggestion puts the clock before anything is moved", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, waveformPeaks });
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW, getWaveformPeaks });
 
     // When
     await settleAfter(() =>
@@ -453,7 +453,7 @@ describe("fine alignment in the task panel", () => {
     const removeAnchor = vi.fn(async () => ({ ...VIEW, anchors: [] }));
     await openApp(`${ROOM}?anchor=${INNER_ANCHOR.id}`, PROJECT, {
       getSession: async () => VIEW_WITH_INNER_ANCHOR,
-      waveformPeaks,
+      getWaveformPeaks,
       removeAnchor,
     });
     await click(getMenuItem("Fein abgleichen…"));

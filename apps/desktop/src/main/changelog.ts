@@ -3,7 +3,7 @@
  *
  * - For the UI (`getChangeLogSteps`, the part “Änderungsprotokoll” of “Projekt und Datensatz”): page by page, each step
  *   with the sessions it concerns, narrowed to one session and to a search if asked.
- * - For the list of backups (`getBackupLatestChanges`): which steps each backup holds that the one before it does not.
+ * - For the list of backups (`getBackupChangeSummaries`): which steps each backup holds that the one before it does not.
  * - As CSV: one row per changed field, like the companion log (= „Begleitprotokoll“) with semicolons and a BOM, so that
  *   Excel and LibreOffice read umlauts correctly. Two users: “Änderungsprotokoll speichern” (save change log) for the
  *   whole project (`ipc/project.ts`) and the file `…_Aenderungsprotokoll.csv` in a session's output folder
@@ -15,7 +15,7 @@
  */
 import type { BackupInfo, ChangeEntry, ChangeStep, History, ProjectStore } from "@feldspur/core";
 import { formatExcelCsv } from "@feldspur/media/csv";
-import type { BackupLatestChanges, ChangeLogRequest, ChangeLogStep } from "../shared/api.ts";
+import type { BackupChangeSummary, ChangeLogRequest, ChangeLogStep } from "../shared/api.ts";
 import {
   formatDecision,
   formatFieldLabel,
@@ -212,7 +212,7 @@ export function getChangeLogSteps(store: ProjectStore, request: ChangeLogRequest
  *
  * @param backups Newest first, as `getBackups` lists them.
  */
-export function getBackupLatestChanges(history: History, backups: readonly BackupInfo[]): BackupLatestChanges[] {
+export function getBackupChangeSummaries(history: History, backups: readonly BackupInfo[]): BackupChangeSummary[] {
   const getEpochMs = (iso: string) => Temporal.Instant.from(iso).epochMilliseconds;
   const steps = history
     .getLoggedStepTimes()

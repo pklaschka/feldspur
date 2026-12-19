@@ -288,7 +288,7 @@ describe("migrations of the project file", () => {
       expect(store.getSource("q1")).toMatchObject({
         volumeMode: "manual",
         volumeManualGainDb: 7.5,
-        volumeCompress: false,
+        isVolumeCompressed: false,
       });
       // And: the change log uses the same names, with the same values
       const changes = store.history
@@ -298,14 +298,14 @@ describe("migrations of the project file", () => {
       expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
         {
           table: "sources",
-          before: { volume_mode: "auto", volume_manual_gain_db: 0, volume_compress: 1 },
-          after: { volume_mode: "manual", volume_manual_gain_db: 7.5, volume_compress: 0 },
+          before: { volume_mode: "auto", volume_manual_gain_db: 0, is_volume_compressed: 1 },
+          after: { volume_mode: "manual", volume_manual_gain_db: 7.5, is_volume_compressed: 0 },
         },
         { table: "devices", before: { level_mode: "x" }, after: { level_mode: "y" } },
         {
           table: "sources",
           before: null,
-          after: { label: "A-02", volume_mode: "off", volume_manual_gain_db: -3, volume_compress: 1 },
+          after: { label: "A-02", volume_mode: "off", volume_manual_gain_db: -3, is_volume_compressed: 1 },
         },
       ]);
       // And: new changes are logged under the new names
@@ -409,11 +409,11 @@ describe("migrations of the project file", () => {
     }
   });
 
-  it("keep the dates of existing sessions as set by hand when a date can follow the material (stage 24)", () => {
-    // Given: a project file at stage 23 with a session dated by hand and a recording on another day
+  it("keep the dates of existing sessions as set by hand when a date can follow the material (stage 25)", () => {
+    // Given: a project file at stage 24 with a session dated by hand and a recording on another day
     const db = new Database(file);
-    for (let stage = 0; stage < 23; stage++) db.exec(MIGRATIONS[stage]!);
-    db.pragma("user_version = 23");
+    for (let stage = 0; stage < 24; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 24");
     db.exec(`
       INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
       INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)

@@ -40,7 +40,7 @@ export function getSessionView(
   const { session } = basis.input;
   const sources = getSourceViews(basis);
   const allDevices = getDeviceViews(basis);
-  const diary = getDiaryEntryViews(basis);
+  const diaryEntries = getDiaryEntryViews(basis);
   return {
     session,
     transcript: getTranscriptViews(basis),
@@ -48,8 +48,8 @@ export function getSessionView(
     sources,
     anchors: getAnchorViews(basis),
     placementsBeforeChange: getPlacementsBeforeChange(sources, previousStartPlainDateTimeMsBySourceId),
-    diary,
-    context: getContextViews(basis, diary),
+    diaryEntries,
+    context: getContextViews(basis, diaryEntries),
     diaryLookbackMinutes: getLookbackMinutes(session.diaryLookbackMs),
     allDevices,
     devices: getDevicesWithClock(basis, allDevices),

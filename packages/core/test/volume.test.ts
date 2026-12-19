@@ -8,7 +8,7 @@ import { COMPRESSOR, getAppliedGainDb, VOLUME_TARGET_DB, getAppliedVolume, getVo
 const createSetting = (patch: Partial<Parameters<typeof getAppliedGainDb>[0]> = {}) => ({
   mode: "auto" as const,
   manualGainDb: 0,
-  compress: true,
+  isCompressed: true,
   ...patch,
 });
 
@@ -52,9 +52,9 @@ describe("gain", () => {
   it("the setting takes effect as soon as it is on and amplifies or compresses", () => {
     // -20 dBFS is the level “automatisch” matches to: no gain there, so only the compressor can be left to apply.
     expect(getAppliedVolume(createSetting({ mode: "off" }), -40)).toBeNull();
-    expect(getAppliedVolume(createSetting({ compress: false }), VOLUME_TARGET_DB)).toBeNull();
-    expect(getAppliedVolume(createSetting(), VOLUME_TARGET_DB)).toEqual({ gainDb: 0, compress: true });
-    expect(getAppliedVolume(createSetting({ compress: false }), -40)).toEqual({ gainDb: 20, compress: false });
+    expect(getAppliedVolume(createSetting({ isCompressed: false }), VOLUME_TARGET_DB)).toBeNull();
+    expect(getAppliedVolume(createSetting(), VOLUME_TARGET_DB)).toEqual({ gainDb: 0, isCompressed: true });
+    expect(getAppliedVolume(createSetting({ isCompressed: false }), -40)).toEqual({ gainDb: 20, isCompressed: false });
   });
 
   it("makeup gain as in Web Audio: (1 / gain at 0 dBFS)^0.6", () => {

@@ -184,7 +184,7 @@ describe("the message after accepting a suggestion", () => {
         isAccepted = true;
         return sessionView;
       },
-      historyState: async () =>
+      getHistoryState: async () =>
         isAccepted ? { undo: stepLabel, redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
     });
   };
@@ -251,7 +251,7 @@ describe("the message after the other ways that sync a clock", () => {
         isChanged = true;
         return answer;
       },
-      historyState: async () =>
+      getHistoryState: async () =>
         isChanged ? { undo: stepLabel, redo: null, serial: 1 } : { undo: null, redo: null, serial: 0 },
     };
   };
@@ -263,7 +263,7 @@ describe("the message after the other ways that sync a clock", () => {
     await openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
       confirmAnchor: async () => history.changed(VIEW_WITH_SYNCED_PHONE),
-      historyState: history.historyState,
+      getHistoryState: history.getHistoryState,
     });
     await click(getButton(getClockRow("Handy Testperson A"), "Anhören"));
 
@@ -298,7 +298,7 @@ describe("the message after the other ways that sync a clock", () => {
     await openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
       addAnchor: async () => history.changed(viewWithSyncedCamera),
-      historyState: history.historyState,
+      getHistoryState: history.getHistoryState,
     });
     await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
     await type(getTaskPanel().querySelector("select")!, "v1");
@@ -334,7 +334,7 @@ describe("the message after the other ways that sync a clock", () => {
     await openApp(ROOM, PROJECT, {
       getSession: async () => VIEW,
       addTimeEvidence: async () => history.changed(viewWithSyncedCamera),
-      historyState: history.historyState,
+      getHistoryState: history.getHistoryState,
     });
     await click(getButton(getClockRow("Fotos Gehege"), "Anker setzen"));
     await click(

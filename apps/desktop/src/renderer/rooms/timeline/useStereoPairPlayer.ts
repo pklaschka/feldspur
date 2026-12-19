@@ -176,16 +176,16 @@ function useEarVolumes(
 ): void {
   // By value: every new view of the session brings new objects with the same numbers.
   const leftGainDb = pair.left.appliedVolume?.gainDb ?? null;
-  const leftCompress = pair.left.appliedVolume?.compress ?? false;
+  const isLeftCompressed = pair.left.appliedVolume?.isCompressed ?? false;
   const rightGainDb = pair.right.appliedVolume?.gainDb ?? null;
-  const rightCompress = pair.right.appliedVolume?.compress ?? false;
+  const isRightCompressed = pair.right.appliedVolume?.isCompressed ?? false;
   useEffect(() => {
     if (!leftPlayer || !rightPlayer) return;
     setEarVolumes(leftPlayer, rightPlayer, {
-      left: leftGainDb === null ? null : { gainDb: leftGainDb, compress: leftCompress },
-      right: rightGainDb === null ? null : { gainDb: rightGainDb, compress: rightCompress },
+      left: leftGainDb === null ? null : { gainDb: leftGainDb, isCompressed: isLeftCompressed },
+      right: rightGainDb === null ? null : { gainDb: rightGainDb, isCompressed: isRightCompressed },
     });
-  }, [leftPlayer, rightPlayer, leftGainDb, leftCompress, rightGainDb, rightCompress]);
+  }, [leftPlayer, rightPlayer, leftGainDb, isLeftCompressed, rightGainDb, isRightCompressed]);
 }
 
 /** Nothing sounds in a folded task panel: folding it pauses the shared playback. */

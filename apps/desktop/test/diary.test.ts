@@ -67,12 +67,12 @@ describe("Typing up the diary", () => {
     });
     const sessionView = getSessionView(store, session.id);
     // Then: they are numbered by position on the page, top first
-    expect(sessionView.diary.map((diaryEntry) => [diaryEntry.number, diaryEntry.id])).toEqual([
+    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.number, diaryEntry.id])).toEqual([
       [1, upperEntry.id],
       [2, lowerEntry.id],
     ]);
     // Then: each lookback reaches back before its noted-at time, 15 minutes if not given
-    const [first, second] = sessionView.diary;
+    const [first, second] = sessionView.diaryEntries;
     expect(first!.lookbackRange).toEqual({
       startPlainDateTimeMs: expect.any(Number),
       endPlainDateTimeMs: expect.any(Number),
@@ -94,13 +94,13 @@ describe("Typing up the diary", () => {
     patchEntry(store, entry.id, { notedAtPlainTimeString: "15:00" });
     // Then: it names both pages, and page 2 also lies on the axis
     const sessionView = getSessionView(store, session.id);
-    expect(sessionView.diary[0]!.regions.map((region) => region.sourceId)).toEqual([p1.id, p2.id]);
+    expect(sessionView.diaryEntries[0]!.regions.map((region) => region.sourceId)).toEqual([p1.id, p2.id]);
     expect(sessionView.sources.find((source) => source.id === p2.id)!.startPlainDateTimeMs).not.toBeNull();
     // When: a frame is removed, one remains; if that is gone too, then the whole entry
     removeRegion(store, entry.id, 1);
-    expect(getSessionView(store, session.id).diary[0]!.regions).toHaveLength(1);
+    expect(getSessionView(store, session.id).diaryEntries[0]!.regions).toHaveLength(1);
     removeRegion(store, entry.id, 0);
-    expect(getSessionView(store, session.id).diary).toHaveLength(0);
+    expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
   it("double pages: first left, then right, with page numbers from the notebook", () => {
@@ -116,7 +116,7 @@ describe("Typing up the diary", () => {
     ]);
     // Then: left comes before right, with page numbers from the notebook
     const sessionView = getSessionView(store, session.id);
-    expect(sessionView.diary.map((diaryEntry) => [diaryEntry.id, diaryEntry.regions[0]!.pageNo])).toEqual([
+    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry.regions[0]!.pageNo])).toEqual([
       [left.id, 11],
       [right.id, 12],
       [next.id, 13],
@@ -128,7 +128,10 @@ describe("Typing up the diary", () => {
     // When: the numbering is removed, left still comes before right, without page numbers
     setPageNumbering(store, [{ sourceId: p1.id, firstPage: null, spread: true }]);
     expect(
-      getSessionView(store, session.id).diary.map((diaryEntry) => [diaryEntry.id, diaryEntry.regions[0]!.pageNo]),
+      getSessionView(store, session.id).diaryEntries.map((diaryEntry) => [
+        diaryEntry.id,
+        diaryEntry.regions[0]!.pageNo,
+      ]),
     ).toEqual([
       [left.id, null],
       [right.id, null],
@@ -145,11 +148,11 @@ describe("Typing up the diary", () => {
     setPageNumbering(store, [{ sourceId: p1.id, firstPage: 11, spread: true }]);
     // When: page 23 is entered on the entry, it applies
     setRegionPage(store, entry.id, 0, 23);
-    let region = getSessionView(store, session.id).diary[0]!.regions[0]!;
+    let region = getSessionView(store, session.id).diaryEntries[0]!.regions[0]!;
     expect(region).toMatchObject({ pageNo: 23, pageNoOwn: true });
     // When: it is deleted, the scan's numbering applies again
     setRegionPage(store, entry.id, 0, null);
-    region = getSessionView(store, session.id).diary[0]!.regions[0]!;
+    region = getSessionView(store, session.id).diaryEntries[0]!.regions[0]!;
     expect(region).toMatchObject({ pageNo: 11, pageNoOwn: false });
     expect(store.getDiaryEntry(entry.id).regions[0]).not.toHaveProperty("pageNo");
     // When: the frame does not exist, the app rejects it
@@ -177,7 +180,7 @@ describe("Typing up the diary", () => {
     // When: the noted-at time is cleared and the entry deleted, it is gone
     patchEntry(store, entry.id, { notedAtPlainTimeString: "" });
     deleteEntry(store, entry.id);
-    expect(getSessionView(store, session.id).diary).toHaveLength(0);
+    expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
   it("a new entry takes the form of the most recently created one, except “Nur Scan”", () => {
@@ -204,7 +207,7 @@ describe("Typing up the diary", () => {
       sha256: "3".padStart(64, "0"),
     });
     expect(createEntry(store, p3.id, { x: 0, y: 0, width: 1, height: 0.3 }).entry.mode).toBe("short");
-    expect(getSessionView(store, session.id).diary).toHaveLength(3);
+    expect(getSessionView(store, session.id).diaryEntries).toHaveLength(3);
   });
 
   it("move and resize frames, page and page number stay", () => {

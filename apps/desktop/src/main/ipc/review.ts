@@ -108,7 +108,7 @@ function registerEpisodeIpc(): void {
     store.clearEpisodeEdits(sessionId);
     return sessionId;
   });
-  handle(IPC.envelopes, (_event, sessionId: string) => getTimelineEnvelopes(requireStore(), sessionId));
+  handle(IPC.getEnvelopes, (_event, sessionId: string) => getTimelineEnvelopes(requireStore(), sessionId));
 }
 
 /**
@@ -164,7 +164,7 @@ function registerTranscriptAndNoteIpc(): void {
   handleSessionChange(IPC.deleteSourceNote, NOTIFYING_STEP.noteDeleted, (store, noteId: string) =>
     deleteNote(store, noteId),
   );
-  handle(IPC.waveformPeaks, (_event, sourceId: string, fromMediaMs: number, toMediaMs: number, buckets: number) => {
+  handle(IPC.getWaveformPeaks, (_event, sourceId: string, fromMediaMs: number, toMediaMs: number, buckets: number) => {
     const source = requireStore().getSource(sourceId);
     if (source.kind !== "audio" && source.kind !== "video") throw E.noSoundTrack({ label: source.label });
     return readPeaks(source.originalPath, fromMediaMs, toMediaMs, buckets);
@@ -222,7 +222,11 @@ function registerDiaryIpc(): void {
  * The label of the step that changes an entry's references to context items: the one item set or removed, or just
  * that the references changed.
  */
-function getEntryRefsLabel(store: ProjectStore, entryId: string, contextRefs: readonly string[]): string {
+function getDiaryEntryContextRefsStepLabel(
+  store: ProjectStore,
+  entryId: string,
+  contextRefs: readonly string[],
+): string {
   const refsBefore = store.getDiaryEntry(entryId).contextRefs;
   const addedRefs = contextRefs.filter((contextRef) => !refsBefore.includes(contextRef));
   const removedRefs = refsBefore.filter((contextRef) => !contextRefs.includes(contextRef));
@@ -260,8 +264,10 @@ function registerContextIpc(): void {
   handleSessionChange(IPC.sortContextByPage, "Kontext nach Seite geordnet", (store, sessionId: string) =>
     sortContextByPage(store, sessionId),
   );
-  handleSessionChange(IPC.setEntryRefs, getEntryRefsLabel, (store, entryId: string, contextRefs: string[]) =>
-    setEntryRefs(store, entryId, contextRefs),
+  handleSessionChange(
+    IPC.setEntryRefs,
+    getDiaryEntryContextRefsStepLabel,
+    (store, entryId: string, contextRefs: string[]) => setEntryRefs(store, entryId, contextRefs),
   );
   handleUndoableChange(
     IPC.createContextText,

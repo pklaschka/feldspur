@@ -32,7 +32,7 @@ beforeEach(() => {
 afterEach(closeApps);
 
 const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp("/overview", PROJECT, { projectOverview: async () => OVERVIEW, ...calls });
+  openApp("/overview", PROJECT, { getProjectOverview: async () => OVERVIEW, ...calls });
 /** The rows of the field calendar: the items of the first list on the page (the legend's list comes after it). */
 const getCalendarRows = () => [
   ...(document.querySelector("main ul")?.querySelectorAll<HTMLElement>(":scope > li:not([aria-hidden])") ?? []),
@@ -192,12 +192,12 @@ describe("key figures", () => {
 
 describe("overview while counting", () => {
   it("says that the sessions are being counted", async () => {
-    await openPage({ projectOverview: () => new Promise(() => {}) });
+    await openPage({ getProjectOverview: () => new Promise(() => {}) });
     expect(getStatuses()).toEqual(["Die Einsätze werden gezählt …"]);
   });
 
   it("shows the error when counting fails", async () => {
-    await openPage({ projectOverview: () => Promise.reject(new Error("kaputt")) });
+    await openPage({ getProjectOverview: () => Promise.reject(new Error("kaputt")) });
     await act(settle);
     expect(document.querySelector("main")?.textContent).toContain("Das hat nicht geklappt");
   });

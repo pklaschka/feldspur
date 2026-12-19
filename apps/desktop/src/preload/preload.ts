@@ -42,23 +42,23 @@ async function call<C extends CallChannel>(channel: C, ...args: CallArgs<C>): Pr
 const api: FeldspurApi = {
   newProject: () => call(IPC.newProject),
   openProject: () => call(IPC.openProject),
-  recentProjects: () => call(IPC.recentProjects),
+  getRecentProjects: () => call(IPC.getRecentProjects),
   openRecent: (path) => call(IPC.openRecent, path),
   forgetRecent: (path) => call(IPC.forgetRecent, path),
   rememberPlace: (projectPath, place) => call(IPC.rememberPlace, projectPath, place),
-  takeOpenErrorFromOutside: () => call(IPC.takeOpenErrorFromOutside),
-  researchers: () => call(IPC.researchers),
+  takePendingExternalOpenError: () => call(IPC.takePendingExternalOpenError),
+  getResearchers: () => call(IPC.getResearchers),
   addResearcher: (input) => call(IPC.addResearcher, input),
   updateResearcher: (id, input) => call(IPC.updateResearcher, id, input),
   removeResearcher: (id) => call(IPC.removeResearcher, id),
   setResearcherPresent: (researcherId, sessionId, present) =>
     call(IPC.setResearcherPresent, researcherId, sessionId, present),
-  backups: () => call(IPC.backups),
+  getBackups: () => call(IPC.getBackups),
   createBackup: () => call(IPC.createBackup),
   chooseBackupCopyPath: (suggestedPath) => call(IPC.chooseBackupCopyPath, suggestedPath),
   openBackupCopy: (request) => call(IPC.openBackupCopy, request),
   showBackupFolder: () => call(IPC.showBackupFolder),
-  citationInfo: () => call(IPC.citationInfo),
+  getCitationInfo: () => call(IPC.getCitationInfo),
   lookupCitationDoi: () => call(IPC.lookupCitationDoi),
   cancelCitationLookup: () => call(IPC.cancelCitationLookup),
   copyText: (text) => call(IPC.copyText, text),
@@ -66,19 +66,19 @@ const api: FeldspurApi = {
   openCitationLink: (url) => call(IPC.openCitationLink, url),
   setMenu: (menus) => call(IPC.setMenu, menus),
   setNativeTexts: (texts) => call(IPC.setNativeTexts, texts),
-  rememberUiLocale: (locale) => call(IPC.rememberUiLocale, locale),
+  rememberUILocale: (locale) => call(IPC.rememberUILocale, locale),
   onMenuCommand: (callback) => {
     const listener = (_event: unknown, id: string) => callback(id);
     ipcRenderer.on(IPC.menuCommand, listener);
     return () => ipcRenderer.removeListener(IPC.menuCommand, listener);
   },
-  onOpenFailedFromOutside: (callback) => {
+  onExternalOpenFailed: (callback) => {
     const listener = () => callback();
-    ipcRenderer.on(IPC.openFailedFromOutside, listener);
-    return () => ipcRenderer.removeListener(IPC.openFailedFromOutside, listener);
+    ipcRenderer.on(IPC.externalOpenFailed, listener);
+    return () => ipcRenderer.removeListener(IPC.externalOpenFailed, listener);
   },
   editText: (action) => call(IPC.editText, action),
-  currentProject: () => call(IPC.currentProject),
+  getCurrentProject: () => call(IPC.getCurrentProject),
   createSession: (input) => call(IPC.createSession, input),
   getSession: (id) => call(IPC.getSession, id),
   pickFiles: (what) => call(IPC.pickFiles, what),
@@ -90,7 +90,7 @@ const api: FeldspurApi = {
     ipcRenderer.on(IPC.collecting, listener);
     return () => ipcRenderer.removeListener(IPC.collecting, listener);
   },
-  setReference: (id) => call(IPC.setReference, id),
+  setAsReferenceClock: (id) => call(IPC.setAsReferenceClock, id),
   setDeviceUtc: (id, utc) => call(IPC.setDeviceUtc, id, utc),
   setDeviceTimeZone: (id, tz) => call(IPC.setDeviceTimeZone, id, tz),
   setDeviceDateShift: (id, days) => call(IPC.setDeviceDateShift, id, days),
@@ -118,7 +118,8 @@ const api: FeldspurApi = {
   addSourceNote: (id, note) => call(IPC.addSourceNote, id, note),
   updateSourceNote: (id, patch) => call(IPC.updateSourceNote, id, patch),
   deleteSourceNote: (id) => call(IPC.deleteSourceNote, id),
-  waveformPeaks: (id, fromMediaMs, toMediaMs, buckets) => call(IPC.waveformPeaks, id, fromMediaMs, toMediaMs, buckets),
+  getWaveformPeaks: (id, fromMediaMs, toMediaMs, buckets) =>
+    call(IPC.getWaveformPeaks, id, fromMediaMs, toMediaMs, buckets),
   setDeviceOffset: (id, offsetMs, dateShiftDays) => call(IPC.setDeviceOffset, id, offsetMs, dateShiftDays),
   setDiaryNote: (id, notePlainTimeString) => call(IPC.setDiaryNote, id, notePlainTimeString),
   analyze: (id) => call(IPC.analyze, id),
@@ -161,18 +162,18 @@ const api: FeldspurApi = {
   moveEpisodeEdge: (id, edge, from, to) => call(IPC.moveEpisodeEdge, id, edge, from, to),
   addEpisodeAround: (id, at) => call(IPC.addEpisodeAround, id, at),
   resetEpisodes: (id) => call(IPC.resetEpisodes, id),
-  envelopes: (id) => call(IPC.envelopes, id),
+  getEnvelopes: (id) => call(IPC.getEnvelopes, id),
   redo: (id) => call(IPC.redo, id),
-  historyState: () => call(IPC.historyState),
+  getHistoryState: () => call(IPC.getHistoryState),
   changeLog: (opts) => call(IPC.changeLog, opts),
   exportChangeLog: () => call(IPC.exportChangeLog),
-  pathForFile: (file) => webUtils.getPathForFile(file),
+  getPathForFile: (file) => webUtils.getPathForFile(file),
   importTranscript: (id, opts) => call(IPC.importTranscript, id, opts),
   getSessionTranscriptPreview: (id, realtime) => call(IPC.getSessionTranscriptPreview, id, realtime),
   getExportStatus: (id, opts) => call(IPC.getExportStatus, id, opts),
   getExportCard: (id, opts) => call(IPC.getExportCard, id, opts),
   openExportFile: (id, name) => call(IPC.openExportFile, id, name),
-  projectOverview: () => call(IPC.projectOverview),
+  getProjectOverview: () => call(IPC.getProjectOverview),
   setProjectDataset: (dataset) => call(IPC.setProjectDataset, dataset),
   saveFieldCalendar: (days) => call(IPC.saveFieldCalendar, days),
   getWatchPreview: (id, realtime) => call(IPC.getWatchPreview, id, realtime),

@@ -26,7 +26,7 @@ export type DeviceClockIpcErrors = ErrorsOf<typeof E>;
 /** Device clocks: reference clock, offset, time zone, reading the time evidence from the files anew. */
 export function registerDeviceClockIpc(): void {
   handleSessionChange(
-    IPC.setReference,
+    IPC.setAsReferenceClock,
     "Referenzuhr gewählt",
     (store, deviceId: string) => store.setReferenceDevice(deviceId).sessionId,
   );

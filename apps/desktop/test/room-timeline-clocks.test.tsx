@@ -277,15 +277,15 @@ describe("table of clocks", () => {
 
   it("makes another device the reference clock from its menu, and offers no typing where anchors give the offset", async () => {
     // Given
-    const setReference = vi.fn(async () => sessionView);
-    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, setReference });
+    const setAsReferenceClock = vi.fn(async () => sessionView);
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView, setAsReferenceClock });
     const tripodRow = getDeviceClockRow("Kamera Stativ");
 
     // When
     await click(getButton(tripodRow, "Als Referenzuhr nehmen"));
 
     // Then
-    expect(setReference).toHaveBeenCalledWith("tripod");
+    expect(setAsReferenceClock).toHaveBeenCalledWith("tripod");
     expect(getButton(tripodRow, "Abweichung von Hand ändern").disabled).toBe(true);
     expect(getDeviceClockRow("Rekorder").querySelector("button")).toBeNull();
   });

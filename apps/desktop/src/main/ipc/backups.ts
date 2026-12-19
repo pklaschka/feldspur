@@ -138,7 +138,7 @@ function openBackupCopy(request: BackupCopyRequest): ProjectInfo {
 
 /** Registers the calls for backups. */
 export function registerBackupsIpc(): void {
-  handle(IPC.backups, () => autoBackup.getOverview());
+  handle(IPC.getBackups, () => autoBackup.getOverview());
   // “Jetzt sichern” asks nothing: a backup by hand lies in the backup folder like the automatic ones and is kept.
   handle(IPC.createBackup, () => {
     const store = requireStore();

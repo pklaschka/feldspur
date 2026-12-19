@@ -224,7 +224,7 @@ export interface WatchPreview {
 export interface SessionTranscriptPreviewEntry {
   kind: SessionTranscriptKind;
   /** Time mark („Zeitmarke“) of the line in the montage, „#00:12:04-0#“. */
-  timeMark: string;
+  timestamp: string;
   plainTimeString: string;
   head: string;
   body: string;
@@ -236,7 +236,7 @@ export interface SessionTranscriptPreviewEntry {
  */
 export interface SessionTranscriptPreview {
   /** Common name prefix of all files of the export, also the name of the output folder. */
-  baseName: string;
+  fileNamePrefix: string;
   /** Length of the montage. */
   durationMs: number;
   /** Number of episodes and of the short cards for skipped gaps; both 0 without episodes. */

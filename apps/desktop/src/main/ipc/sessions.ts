@@ -152,7 +152,7 @@ async function scanForImport(sessionId: string, paths: string[], timeZone: strin
 async function importPaths(sessionId: string, paths: string[]): Promise<ImportResult> {
   const store = requireStore();
   const scanOutcome = await scanForImport(sessionId, paths, store.getSession(sessionId).timeZone);
-  // Switching the project cancels reading (`closeStore`); then the switch is what the UI hears, not a cancel.
+  // Switching the project cancels reading (`closeStore`); then the UI is told of the switch, not of a cancel.
   requireStillOpen(store);
   if ("cancelled" in scanOutcome) return scanOutcome;
   const { plan, skipped, skippedPaths } = scanOutcome;

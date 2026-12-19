@@ -110,7 +110,7 @@ export const VIEW: SessionView = {
     },
   ],
   notes: [],
-  diary: [
+  diaryEntries: [
     {
       id: "e2",
       number: 2,

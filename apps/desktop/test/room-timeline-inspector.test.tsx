@@ -121,13 +121,13 @@ describe("what the sidebar hands on", () => {
 
   it("changes one part of the volume setting and writes a gain with its sign", () => {
     // Given: the automatic setting
-    const setting = { mode: "auto", manualGainDb: 0, compress: false } as const;
+    const setting = { mode: "auto", manualGainDb: 0, isCompressed: false } as const;
 
     // Then: a change keeps the other parts; gains carry their sign
-    expect(getVolumeSettingWith(setting, { compress: true })).toEqual({
+    expect(getVolumeSettingWith(setting, { isCompressed: true })).toEqual({
       mode: "auto",
       manualGainDb: 0,
-      compress: true,
+      isCompressed: true,
     });
     expect(formatGainDb(4.5, "de")).toBe("+4,5 dB");
     expect(formatGainDb(0, "de")).toBe("0 dB");
@@ -376,7 +376,7 @@ describe("the sidebar of the selected file", () => {
     expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", {
       mode: "manual",
       manualGainDb: 0,
-      compress: false,
+      isCompressed: false,
     });
   });
 
@@ -477,7 +477,7 @@ describe("the sidebar of the selected file", () => {
     expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", {
       mode: "manual",
       manualGainDb: 0.5,
-      compress: false,
+      isCompressed: false,
     });
   });
 

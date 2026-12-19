@@ -19,17 +19,17 @@ import { NAV_COMMANDS } from "./commands.ts";
  * not open: the main process keeps the error and says when there is one; the sentence is written here. Asks once on
  * start too, for an error from before the window was there.
  */
-function useOpenErrorsFromOutside() {
+function useExternalOpenErrors() {
   const showLastingErrorToast = useErrorToast({ persistent: true });
   const platform = usePlatform();
   // A failed question is not shown: the next failed opening asks again.
   const { mutate: showOpenError } = useMutation({
-    mutationFn: () => platform.takeOpenErrorFromOutside(),
+    mutationFn: () => platform.takePendingExternalOpenError(),
     onSuccess: (openError) => openError && showLastingErrorToast(restoreFromWire(openError)),
   });
   useEffect(() => {
     showOpenError();
-    return platform.onOpenFailedFromOutside(() => showOpenError());
+    return platform.onExternalOpenFailed(() => showOpenError());
   }, [platform, showOpenError]);
 }
 
@@ -41,7 +41,7 @@ function useOpenErrorsFromOutside() {
  */
 export function Messages() {
   const { t } = useLingui();
-  useOpenErrorsFromOutside();
+  useExternalOpenErrors();
   useCommand(NAV_COMMANDS.messages, () => {
     // Say so when there is nothing to go to; otherwise the key would seem dead.
     if (!focusToasts()) {

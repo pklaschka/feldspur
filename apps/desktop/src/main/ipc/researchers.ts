@@ -10,7 +10,7 @@ import { handle } from "./handle.ts";
 import { handleUndoableChange } from "./undoable.ts";
 
 export function registerResearchersIpc(): void {
-  handle(IPC.researchers, () => getResearchers(requireStore()));
+  handle(IPC.getResearchers, () => getResearchers(requireStore()));
 
   handleUndoableChange(IPC.addResearcher, "Person hinzugefügt", (_event, input: ResearcherInput) => {
     const store = requireStore();

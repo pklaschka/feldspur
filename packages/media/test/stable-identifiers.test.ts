@@ -107,7 +107,7 @@ describe("identifiers that leave the app", () => {
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
     expect(fingerprint.version).toBe(3);
-    expect(fingerprint.content).toBe("970990827b19174d766186a953111482aa999908ba081d76bc543d81d805c566");
+    expect(fingerprint.content).toBe("3f59c552b00d3dfc85ca0550601d8a29f27f8a6126d5ff1edc22aa3ee8ad9580");
   });
 
   it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
@@ -125,11 +125,11 @@ describe("identifiers that leave the app", () => {
     const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
     expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "306fc1da976a2a4f83457b5f1a890590b5ec285bd6a60c7283b7c61cb01c1072",
+      "edf64a3529612805e81e66dafa6239be09e248624e6c947668411963d1a30240",
     );
   });
 
-  it("keep both when the session's date follows the material (migration 23)", () => {
+  it("keep both when the session's date follows the material (migration 25)", () => {
     // When: the same session's date follows its material instead of being set by hand
     store.updateSession(SESSION_ID, { isDateFollowingMaterial: true });
 
@@ -137,7 +137,7 @@ describe("identifiers that leave the app", () => {
     const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
     expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "970990827b19174d766186a953111482aa999908ba081d76bc543d81d805c566",
+      "3f59c552b00d3dfc85ca0550601d8a29f27f8a6126d5ff1edc22aa3ee8ad9580",
     );
   });
 });

@@ -54,7 +54,7 @@ export const RESEARCHERS: ResearcherView[] = [
   },
 ];
 
-const listed = { researchers: async () => RESEARCHERS };
+const listed = { getResearchers: async () => RESEARCHERS };
 const ADD = "main section header button";
 const ROW_MENU = 'main tbody tr:nth-of-type(2) button[aria-haspopup="menu"]';
 
@@ -79,7 +79,7 @@ export const RESEARCHER_STATES: readonly GalleryState[] = [
     id: "project-researchers-empty",
     group: "project",
     title: "“Projekt und Datensatz”: nobody entered yet",
-    render: showApp(PART, { researchers: async () => [] }),
+    render: showApp(PART, { getResearchers: async () => [] }),
   },
   {
     id: "project-researchers-menu",

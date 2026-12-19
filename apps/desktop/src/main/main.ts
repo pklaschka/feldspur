@@ -19,14 +19,14 @@ import { AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS } from "./backup.ts";
 import { registerIpc } from "./ipc/index.ts";
 import { getNativeText, setNativeTextsListener } from "./native-texts.ts";
 import { loadReactDevtools } from "./react-devtools.ts";
-import { applyRememberedUiLocale } from "./ui-locale.ts";
+import { applyRememberedUILocale } from "./ui-locale.ts";
 import {
   autoBackup,
   closeStore,
   getCurrentStore,
   getMainWindow,
   openStore,
-  reportOpenErrorFromOutside,
+  reportExternalOpenError,
   setWindow,
 } from "./state.ts";
 
@@ -127,7 +127,7 @@ function registerMediaProtocol(): void {
 // Tests: own user data folder, so that e.g. “Zuletzt geöffnet” (recent) takes nothing from the machine.
 if (process.env.FELDSPUR_USER_DATA) app.setPath("userData", process.env.FELDSPUR_USER_DATA);
 // Before the app is ready, and after the user data folder is set: native date fields write dates in the UI's language.
-applyRememberedUiLocale();
+applyRememberedUILocale();
 
 /** The about panel; its licence line in the UI's language, once the UI has sent its texts. */
 const setAboutPanel = () =>
@@ -159,7 +159,7 @@ app.on("second-instance", (_event, argv) => {
   try {
     openStore(path, { create: false });
   } catch (error) {
-    reportOpenErrorFromOutside(error);
+    reportExternalOpenError(error);
     return;
   }
   getMainWindow()?.webContents.reload();
@@ -185,7 +185,7 @@ void app.whenReady().then(async () => {
       failed = error;
     }
   createWindow();
-  if (failed !== null) reportOpenErrorFromOutside(failed);
+  if (failed !== null) reportExternalOpenError(failed);
   setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS).unref();
   // Clear caches of sessions not exported for a long time; an error here does no harm.
   void pruneMontageCache(getMontageCacheRoot()).catch(() => {});
@@ -204,7 +204,7 @@ app.on("open-file", (event, path) => {
   try {
     openStore(path, { create: false });
   } catch (error) {
-    reportOpenErrorFromOutside(error);
+    reportExternalOpenError(error);
     return;
   }
   getMainWindow()?.webContents.reload();

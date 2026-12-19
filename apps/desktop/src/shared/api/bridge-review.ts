@@ -71,7 +71,7 @@ export interface TranscriptionApi {
    * Waveform peaks of a section of an audio or video source (ms from the start of the file). Decodes only the window;
    * up to about 2 min and 4000 bins this is quick.
    */
-  waveformPeaks(sourceId: string, fromMediaMs: number, toMediaMs: number, buckets: number): Promise<Peaks>;
+  getWaveformPeaks(sourceId: string, fromMediaMs: number, toMediaMs: number, buckets: number): Promise<Peaks>;
 }
 
 /** Room “Zeitachse” (timeline): episodes and envelopes. */
@@ -91,5 +91,5 @@ export interface TimelineApi {
   /** Discard all manual adjustments to the episodes. */
   resetEpisodes(sessionId: string): Promise<SessionView>;
   /** Envelopes of the analysed audio tracks, four values per second (0–250, logarithmic). */
-  envelopes(sessionId: string): Promise<Record<string, { rate: number; loudnessValues: Uint8Array }>>;
+  getEnvelopes(sessionId: string): Promise<Record<string, { rate: number; loudnessValues: Uint8Array }>>;
 }

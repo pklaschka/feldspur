@@ -314,7 +314,7 @@ describe("the time axis while a clock changes", () => {
         isAccepted = true;
         return AFTER_ACCEPTING;
       },
-      historyState: async () =>
+      getHistoryState: async () =>
         isAccepted
           ? { undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: 1 }
           : { undo: null, redo: null, serial: 0 },

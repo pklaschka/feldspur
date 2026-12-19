@@ -476,7 +476,7 @@ describe("session details", () => {
       );
       return researchers;
     });
-    await openPage({ researchers: async () => researchers, setResearcherPresent });
+    await openPage({ getResearchers: async () => researchers, setResearcherPresent });
     const getPresent = () => [...openDialog()!.querySelectorAll("fieldset li > span")].map((chip) => chip.textContent);
     expect(getPresent()).toEqual(["TA · Testperson A", "TB · Testperson B"]);
 
@@ -538,7 +538,7 @@ describe("deleting a session", () => {
         return createSessionDeletion(S2, sourceCount, S1);
       },
       getSession: async () => createView(S1),
-      historyState: async () => historyStep,
+      getHistoryState: async () => historyStep,
     });
     const menu = document.querySelectorAll('nav [role="menu"]')[2]!;
     await click(

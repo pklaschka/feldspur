@@ -198,7 +198,7 @@ describe("collecting in the app", () => {
 
   it("takes files dropped on the room", async () => {
     // Given
-    const { main, host } = await openCollectingApp(NO_FILES, { pathForFile: (file: File) => `/Feld/${file.name}` });
+    const { main, host } = await openCollectingApp(NO_FILES, { getPathForFile: (file: File) => `/Feld/${file.name}` });
     const drop = new Event("drop", { bubbles: true, cancelable: true });
     Object.assign(drop, { dataTransfer: { types: ["Files"], files: [new File([], "a.wav"), new File([], "b.jpg")] } });
 

@@ -45,7 +45,7 @@ export interface AxisRange {
  *
  * @returns `null` while nothing in the session has a position.
  */
-export function getContentRange(sessionView: Pick<SessionView, "sources" | "diary">): AxisRange | null {
+export function getContentRange(sessionView: Pick<SessionView, "sources" | "diaryEntries">): AxisRange | null {
   let startPlainDateTimeMs = Infinity;
   let endPlainDateTimeMs = -Infinity;
   const includeStretch = (stretchStartPlainDateTimeMs: number, stretchEndPlainDateTimeMs: number) => {
@@ -57,7 +57,7 @@ export function getContentRange(sessionView: Pick<SessionView, "sources" | "diar
       includeStretch(source.startPlainDateTimeMs, source.endPlainDateTimeMs ?? source.startPlainDateTimeMs);
     }
   }
-  for (const entry of sessionView.diary) {
+  for (const entry of sessionView.diaryEntries) {
     if (entry.lookbackRange)
       includeStretch(entry.lookbackRange.startPlainDateTimeMs, entry.lookbackRange.endPlainDateTimeMs);
   }
@@ -70,7 +70,7 @@ export function getContentRange(sessionView: Pick<SessionView, "sources" | "diar
  *
  * @returns `null` while nothing in the session has a position.
  */
-export function getAxisRange(sessionView: Pick<SessionView, "sources" | "diary">): AxisRange | null {
+export function getAxisRange(sessionView: Pick<SessionView, "sources" | "diaryEntries">): AxisRange | null {
   const contentRange = getContentRange(sessionView);
   if (!contentRange) return null;
   return {

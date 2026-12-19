@@ -411,7 +411,21 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE sync_anchors ADD COLUMN matching_clap_count INTEGER;
   `,
-  // 24: a session's date can follow its material: while it does, it is the day of the earliest placed recording, until
+  // 24: whether the compressor is on reads as a state, in the column as in the code (`Source.isVolumeCompressed`),
+  // instead of the verb “compress”. Only the name changes, never a value; the change log gets the same name, as in
+  // stage 20. The export fingerprint contains the name (`FINGERPRINT_VERSION` in `packages/media/src/export-state.ts`).
+  `
+  ALTER TABLE sources RENAME COLUMN volume_compress TO is_volume_compressed;
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.volume_compress'), '$.is_volume_compressed',
+      json_extract(before, '$.volume_compress'))
+    WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.volume_compress') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.volume_compress'), '$.is_volume_compressed',
+      json_extract(after, '$.volume_compress'))
+    WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.volume_compress') IS NOT NULL;
+  `,
+  // 25: a session's date can follow its material: while it does, it is the day of the earliest placed recording, until
   // a date is set by hand (`apps/desktop/src/main/material-date.ts`). Sessions from before were all dated by hand, so
   // they start with 0 and their dates never move; neither the montage ID nor the export fingerprint contains the value.
   `

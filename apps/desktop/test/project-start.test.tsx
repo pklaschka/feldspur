@@ -41,7 +41,7 @@ const getButton = (name: string) =>
 
 describe("start page", () => {
   it("names the app, offers a new project and opening one, and lists the recent projects", async () => {
-    await openApp("/", null, { recentProjects: async () => RECENT });
+    await openApp("/", null, { getRecentProjects: async () => RECENT });
     expect(document.querySelector("main h1")?.textContent).toBe("Feldspur");
     expect(getButton("Neues Projekt…")).toBeDefined();
     expect(getButton("Projekt öffnen…")).toBeDefined();
@@ -61,7 +61,7 @@ describe("start page", () => {
     ${{ kind: "project", part: "backups" }}                                                                                                                                    | ${"zuletzt: Projekt und Datensatz · Sicherungen"}
     ${{ kind: "overview" }}                                                                                                                                                    | ${"zuletzt: Übersicht"}
   `("says where work stopped in a recent project: “$sentence”", async ({ lastPlace, sentence }) => {
-    await openApp("/", null, { recentProjects: async () => [{ ...createRecentProject("Zoo"), lastPlace }] });
+    await openApp("/", null, { getRecentProjects: async () => [{ ...createRecentProject("Zoo"), lastPlace }] });
     expect(getRecentProjectRows()[0]?.textContent).toBe(`Zoo~/Forschung${sentence}21.09.2026`);
   });
 
@@ -75,14 +75,14 @@ describe("start page", () => {
       message: "main/state.cannotOpen",
     });
     let tellOpenFailed = () => {};
-    const takeOpenErrorFromOutside = vi
+    const takePendingExternalOpenError = vi
       .fn()
       .mockResolvedValueOnce(createOpenError("Alt.feldspur"))
       .mockResolvedValueOnce(createOpenError("Neu.feldspur"));
     // When
     await openApp("/", null, {
-      takeOpenErrorFromOutside,
-      onOpenFailedFromOutside: (callback) => {
+      takePendingExternalOpenError,
+      onExternalOpenFailed: (callback) => {
         tellOpenFailed = callback;
         return () => {};
       },
@@ -111,7 +111,7 @@ describe("start page", () => {
 
   it("opens a recent project with one click, but not one whose file is gone", async () => {
     const openRecent = vi.fn(async () => PROJECT);
-    const { history } = await openApp("/", null, { recentProjects: async () => RECENT, openRecent });
+    const { history } = await openApp("/", null, { getRecentProjects: async () => RECENT, openRecent });
     // A missing project is no button
     expect(getRecentProjectRows().map((row) => row.tagName)).toEqual(["BUTTON", "BUTTON", "DIV"]);
     await click(getRecentProjectRows()[1]);
@@ -121,7 +121,7 @@ describe("start page", () => {
 
   it("takes an entry off the list, says so and keeps focus in the list", async () => {
     const forgetRecent = vi.fn(async () => [RECENT[0]!, RECENT[2]!]);
-    await openApp("/", null, { recentProjects: async () => RECENT, forgetRecent });
+    await openApp("/", null, { getRecentProjects: async () => RECENT, forgetRecent });
     // When: the second entry is taken off
     await click(document.querySelector('main button[aria-label="„Otter-Test“ aus der Liste nehmen"]'));
     // Then: the list forgets it, shows the two others, says so aloud, and the focus stays in the list
@@ -135,7 +135,7 @@ describe("start page", () => {
 
   it("says so when an entry cannot be taken off, and keeps it", async () => {
     const forgetRecent = vi.fn(() => Promise.reject(new Error("read-only")));
-    await openApp("/", null, { recentProjects: async () => RECENT, forgetRecent });
+    await openApp("/", null, { getRecentProjects: async () => RECENT, forgetRecent });
     await click(document.querySelector('main button[aria-label="„Otter-Test“ aus der Liste nehmen"]'));
     expect(getRecentProjectRows()).toHaveLength(3);
     expect(getToasts()).toEqual([expect.stringContaining("Das hat nicht geklappt")]);

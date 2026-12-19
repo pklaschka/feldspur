@@ -50,7 +50,7 @@ function getAcceptingCalls() {
       isAccepted = true;
       return VIEW_WITH_ACCEPTED_PROPOSAL;
     },
-    historyState: async () =>
+    getHistoryState: async () =>
       isAccepted
         ? { undo: "Vorschlag übernommen: Handy Testperson A", redo: null, serial: 1 }
         : { undo: null, redo: null, serial: 0 },
