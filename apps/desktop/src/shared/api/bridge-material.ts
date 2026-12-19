@@ -67,8 +67,9 @@ export interface MaterialApi {
   /** Put several files under another device at once (one undo step); { newLabel } creates one device for all. */
   moveSources(sourceIds: string[], target: string | { newLabel: string }): Promise<SessionView>;
   /**
-   * Move files into another session, or into a new one made for them (`{ newTitle }`; it gets the day of the
-   * earliest file). One undo step with a message. Anchors and follow-up links to files that stay are cut.
+   * Move files into another session, or into a new one made for them (`{ newTitle }`; its date follows the
+   * material, so it gets the day of the earliest recording). One undo step with a message. Anchors and follow-up links
+   * to files that stay are cut.
    */
   moveSourcesToSession(sourceIds: string[], target: string | { newTitle: string }): Promise<SessionMoved>;
   /** Treat several images as diary pages or as photos at once (one undo step). */

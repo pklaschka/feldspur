@@ -24,7 +24,8 @@ import {
   type SessionPatch,
 } from "../../shared/api.ts";
 import { getExportingSessionId } from "../export.ts";
-import { updateSessionDetails } from "../session.ts";
+import { updateSessionDateFromMaterial } from "../material-date.ts";
+import { createSession, updateSessionDetails } from "../session.ts";
 import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
 import { mergeDevices, removeDevice, setDevicePerson } from "../devices.ts";
 import { linkFollowUps, setFollows } from "../follow-ups.ts";
@@ -68,8 +69,7 @@ export function registerSessionsIpc(): void {
 /** Create, read, change and delete a session. */
 function registerSessionIpc(): void {
   handleUndoableChange(IPC.createSession, "Einsatz angelegt", (_event, newSession: NewSessionInput) => {
-    const { plainDateString, ...details } = newSession;
-    requireStore().addSession({ ...details, date: plainDateString });
+    createSession(requireStore(), newSession);
     return requireProjectInfo();
   });
   handle(IPC.getSession, (_event, sessionId: string) => getSessionView(requireStore(), sessionId));
@@ -158,6 +158,7 @@ async function importPaths(sessionId: string, paths: string[]): Promise<ImportRe
   const { plan, skipped, skippedPaths } = scanOutcome;
   const importResult = applyImport(store, sessionId, plan);
   linkFollowUps(store, sessionId);
+  updateSessionDateFromMaterial(store, sessionId);
   // Collecting moved originals again relinks them (same checksum = same file).
   const relinked = relinkDuplicates(
     store,

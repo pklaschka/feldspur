@@ -73,7 +73,7 @@ export type DatasetInfo = z.infer<typeof DatasetInfo>;
 export const FieldSession = z.object({
   id: Id,
   title: z.string().min(1),
-  /** Calendar day on which the session begins, "2026-09-14". */
+  /** Calendar day on which the session begins, "2026-09-14"; see `isDateFollowingMaterial` for where it comes from. */
   date: z.iso.date(),
   place: z.string().default(""),
   /** IANA time zone of the place, to convert UTC timestamps into local time. */
@@ -93,6 +93,12 @@ export const FieldSession = z.object({
   episodes: z.boolean().default(false),
   /** Dataset details only for this session (issue #206); whatever is missing comes from the project. */
   dataset: DatasetInfo.default({}),
+  /**
+   * The date follows the material: it is the day of the earliest placed recording and moves when an earlier one comes
+   * in (`apps/desktop/src/main/material-date.ts`). Before any recording is placed, `date` is the day the session was
+   * created. Becomes false once a date is set by hand; sessions from before migration 25 are all dated by hand.
+   */
+  isDateFollowingMaterial: z.boolean().default(false),
 });
 export type FieldSession = z.infer<typeof FieldSession>;
 

@@ -1,57 +1,87 @@
 /*
- * The header of a session just created (`NewSessionFields.tsx`): the name as a large field, date and place as small
- * fields with their labels above, and a hint at the end of the line.
+ * The header of a session just created (`NewSessionFields.tsx`): name, date and place as three fields of one height on
+ * one line, each saying inside itself what it is for, and a hint at the end of the line.
  */
 @layer app {
   .newSessionFields {
+    /* The line of the header: every field is as tall as the name. */
+    --field-height: 36px;
+
     display: flex;
     flex: 1;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     min-inline-size: 0;
     container-type: inline-size;
+
+    & input {
+      block-size: var(--field-height);
+    }
   }
 
   .titleInput {
-    /* As wide as a name usually is where there is room, and as tall as the line of the header. */
+    /* As wide as a name usually is where there is room. */
     --min-width: 7rem;
     --max-width: 22rem;
-    --height: 36px;
 
     flex: 1 1 var(--max-width);
     min-inline-size: var(--min-width);
     max-inline-size: var(--max-width);
-    block-size: var(--height);
     font-family: var(--font-reading);
     font-size: var(--text-headline);
     font-weight: var(--weight-strong);
   }
 
-  .smallField {
-    /* In a narrow window the place gives way first, down to a few letters; the date keeps the width of its field. */
+  .placeInput {
+    /* In a narrow window the place gives way first, down to a few letters. */
     --min-width: 4.5rem;
+    --width: 11rem;
 
-    display: grid;
-    flex: 0 1 auto;
+    flex: 0 1 var(--width);
     min-inline-size: var(--min-width);
+  }
 
-    &:has(input[type="date"]) {
-      flex: none;
+  /* The date field and the words shown in it while it is empty lie on top of each other; the wider one sets the width,
+     so the field does not jump when it is focused. */
+  .dateField {
+    display: grid;
+    flex: none;
+    align-items: center;
+
+    & > input,
+    & > .datePlaceholder {
+      grid-area: 1 / 1;
     }
 
     & > input {
+      justify-self: stretch;
       min-inline-size: 0;
+    }
+
+    /* Empty and not focused, the field shows the words instead of the browser's “TT.MM.JJJJ” and calendar button. */
+    &:has(.datePlaceholder):not(:focus-within) > input {
+      &::-webkit-datetime-edit,
+      &::-webkit-calendar-picker-indicator {
+        visibility: hidden;
+      }
+    }
+
+    &:focus-within > .datePlaceholder {
+      visibility: hidden;
     }
   }
 
-  .smallFieldLabel {
+  .datePlaceholder {
+    padding-inline: calc(var(--space-2) + var(--hairline));
     color: var(--muted);
-    font-size: var(--text-small);
+    white-space: nowrap;
+    pointer-events: none;
   }
 
   .namingHint {
     flex: 0 1 auto;
     min-inline-size: 0;
+    margin-inline-start: var(--space-1);
     color: var(--muted);
     font-size: var(--text-small);
 

@@ -22,9 +22,12 @@ sie wollen. Die Dialoge werden dort einmal gezeichnet, und die Befehle (`SESSION
 Strg+Umschalt+N, Einsatzdaten, Umbenennen mit F2, Löschen) hängen dort.
 
 - **Neuer Einsatz** (`SessionActions.tsx`, `NewSessionFields.tsx`; Entwurf `neu`): Der Befehl legt den Einsatz sofort
-  an, als „Neuer Einsatz“ mit dem heutigen Datum, und öffnet ihn im Material. Im Kopf stehen dann Name (markiert zum
-  Überschreiben), Datum und Ort als Felder; Enter oder Verlassen speichert, was sich geändert hat, Esc lässt den
-  Einsatz, wie er angelegt wurde. Rückgängig nimmt den ganzen Einsatz zurück. Im leeren Projekt steht stattdessen das
+  an, als „Neuer Einsatz“ ohne Datum, und öffnet ihn im Material. Sein Datum folgt dann dem Material: Bis eine Aufnahme
+  liegt, trägt er den Tag des Anlegens, danach den Tag der frühesten Aufnahme (`FieldSession.isDateFollowingMaterial`,
+  gesetzt im Hauptprozess, `main/material-date.ts`). Im Kopf stehen dann Name (markiert zum Überschreiben), Datum und
+  Ort als Felder; das Datum bleibt leer und zeigt „aus dem Material“. Enter oder Verlassen speichert, was sich geändert
+  hat; ein eingetipptes Datum (hier oder in „Einsatzdaten“) gilt als von Hand gesetzt und folgt dem Material nicht
+  mehr. Esc lässt den Einsatz, wie er angelegt wurde. Rückgängig nimmt den ganzen Einsatz zurück. Im leeren Projekt steht stattdessen das
   Formular `NewSessionForm.tsx` direkt in der Übersicht (`FirstSession.tsx`), daneben die Vorschau der Kopfzeile und
   die fünf Räume als Ausblick (#196).
 - **Einsatzdaten** (`SessionDetails.tsx`, das Formular `SessionDetailsForm.tsx`, Entwurf und Speichern in

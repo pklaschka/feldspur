@@ -86,6 +86,7 @@ describe("what is saved from the session's details", () => {
     plainDateString: "2026-09-14",
     place: "",
     timeZone: "Europe/Berlin",
+    isDateFollowingMaterial: false,
     lookbackMinutesText: "30",
     extraPairs: [],
     dataset: {},
@@ -109,6 +110,22 @@ describe("what is saved from the session's details", () => {
     ).toBeNull();
     expect(getSessionPatch({ ...saved, lookbackMinutesText: "1441" }, saved)).toBeNull();
     expect(getSessionPatch({ ...saved, lookbackMinutesText: "" }, saved)).toBeNull();
+  });
+
+  it("sets the date by hand when one is typed over a date that follows the material, even the same day", () => {
+    const followingMaterial = { ...saved, isDateFollowingMaterial: true };
+    expect(getSessionPatch(saved, followingMaterial)).toEqual({ plainDateString: "2026-09-14" });
+    expect(getSessionPatch({ ...saved, plainDateString: "2026-09-20" }, followingMaterial)).toEqual({
+      plainDateString: "2026-09-20",
+    });
+  });
+
+  it("goes back to a date that follows the material only when the draft from the opening is restored", () => {
+    const followingMaterial = { ...saved, isDateFollowingMaterial: true };
+    expect(getSessionPatch(followingMaterial, { ...saved, plainDateString: "2026-09-20" })).toEqual({
+      plainDateString: "2026-09-14",
+      isDateFollowingMaterial: true,
+    });
   });
 
   it("saves extra fields as a whole, without rows that have no name", () => {
@@ -160,7 +177,7 @@ describe("new session", () => {
     expect(findAddedSessionId(PROJECT, PROJECT)).toBeUndefined();
   });
 
-  const S3 = createSessionAt("s3", "Neuer Einsatz", getToday());
+  const S3 = { ...createSessionAt("s3", "Neuer Einsatz", getToday()), isDateFollowingMaterial: true };
   const getHeaderField = (name: string) => document.querySelector<HTMLInputElement>(`header input[name="${name}"]`)!;
   /** Creates a session with the key and opens it, as the project with the new session `S3`. */
   async function createWithKey(calls: Parameters<typeof openApp>[2] = {}) {
@@ -176,11 +193,17 @@ describe("new session", () => {
 
   it("is created at once with its key and opens in the material, its name chosen in the header", async () => {
     const { history, createSession } = await createWithKey();
-    expect(createSession).toHaveBeenCalledWith({ title: "Neuer Einsatz", plainDateString: getToday(), place: "" });
+    expect(createSession).toHaveBeenCalledWith({ title: "Neuer Einsatz", plainDateString: null, place: "" });
     expect(history.location.pathname).toBe("/session/s3/material");
     expect(document.activeElement).toBe(getHeaderField("title"));
     expect(getHeaderField("title").value).toBe("Neuer Einsatz");
-    expect(getHeaderField("date").value).toBe(getToday());
+    // And: the date is empty and says it comes from the material, the tooltip that it can be typed all the same
+    expect(getHeaderField("date").value).toBe("");
+    expect(getHeaderField("date").getAttribute("aria-label")).toBe("Datum");
+    expect(getHeaderField("date").nextElementSibling?.textContent).toBe("Datum: aus dem Material");
+    expect(document.getElementById(getHeaderField("date").getAttribute("aria-describedby")!)?.textContent).toBe(
+      "Feldspur liest das Datum aus dem Material. Du kannst es hier schon eintragen.",
+    );
     expect(document.querySelector("header form")?.textContent).toContain(
       "Gib dem Einsatz einen Namen. Alles andere kannst du später unter „Einsatzdaten“ nachtragen.",
     );
@@ -206,7 +229,7 @@ describe("new session", () => {
     // Then
     expect(updateSession).toHaveBeenCalledExactlyOnceWith("s3", {
       title: "Otter",
-      date: "2026-10-01",
+      plainDateString: "2026-10-01",
       place: "Gehege",
     });
     expect(document.querySelector("header form")).toBeNull();

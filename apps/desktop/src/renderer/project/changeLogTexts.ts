@@ -56,6 +56,7 @@ const FIELD_TEXT = {
   label: msg`Beschriftung`,
   offset_ms: msg`Uhrabweichung`,
   timestamps_are_utc: msg`Zeitstempel in UTC`,
+  is_date_following_material: msg`Datum aus dem Material`,
   matching_clap_count: msg`Passende Klatscher`,
   // lingui-reset
 } as const satisfies Record<LabelledField, MessageDescriptor>;

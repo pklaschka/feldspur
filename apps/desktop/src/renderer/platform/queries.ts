@@ -163,12 +163,24 @@ export function getHistoryQuery(platform: Platform) {
 }
 
 /**
- * Inserts the view of a session returned by a changing call (undo, redo, any edit in a room).
+ * Inserts the view of a session returned by a changing call (undo, redo, any edit in a room). A step that places a
+ * recording can move the date of a session that follows its material; then the project's list of sessions takes the
+ * new date too and is sorted anew, so the bar, the header and the overview show it.
  *
  * @param sessionId The session the view belongs to.
  */
 export function setSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void {
   client.setQueryData(getSessionViewKey(sessionId), sessionView);
+  const project = client.getQueryData<ProjectInfo | null>(PROJECT_KEY);
+  const listedSession = project?.sessions.find((session) => session.id === sessionView.session.id);
+  if (!project || !listedSession || listedSession.date === sessionView.session.date) return;
+  setProject(client, {
+    ...project,
+    // In the order of their dates, as the main process lists them.
+    sessions: project.sessions
+      .map((session) => (session === listedSession ? sessionView.session : session))
+      .toSorted((a, b) => a.date.localeCompare(b.date)),
+  });
 }
 
 const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;

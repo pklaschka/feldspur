@@ -116,16 +116,24 @@ export interface SessionDeletion {
 /** Details for a new session. */
 export interface NewSessionInput {
   title: string;
-  /** Calendar day, "2026-09-14". */
-  plainDateString: string;
+  /** Calendar day, "2026-09-14", set by hand; `null`: the date follows the material (`isDateFollowingMaterial`). */
+  plainDateString: string | null;
   place: string;
 }
 
 /** Change session details; only fields that are set are taken over. */
 export interface SessionPatch {
   title?: string;
-  /** New calendar day, "2026-09-14"; every time of the session moves along by whole days. */
+  /**
+   * New calendar day, "2026-09-14", set by hand: the date no longer follows the material. Every time typed by hand in
+   * the session moves along by whole days.
+   */
   plainDateString?: string;
+  /**
+   * The date follows the material again, as before it was set by hand: sent only when “Änderungen verwerfen” restores
+   * a session whose date followed the material when “Einsatzdaten” was opened. There is no other way back.
+   */
+  isDateFollowingMaterial?: true;
   place?: string;
   timeZone?: string;
   diaryLookbackMinutes?: number;

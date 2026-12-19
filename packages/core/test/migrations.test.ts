@@ -409,6 +409,35 @@ describe("migrations of the project file", () => {
     }
   });
 
+  it("keep the dates of existing sessions as set by hand when a date can follow the material (stage 25)", () => {
+    // Given: a project file at stage 24 with a session dated by hand and a recording on another day
+    const db = new Database(file);
+    for (let stage = 0; stage < 24; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 24");
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Rekorder');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          duration_ms, imported_at)
+        VALUES ('q1', 's1', 'd1', 'A-01', 'audio', '/raw/1.WAV', '1.WAV', 1, '${"1".repeat(64)}', 600000,
+          '2026-09-14T12:00:00.000Z');
+      INSERT INTO time_evidence (id, source_id, kind, clock, plain_date_time_ms, uncertainty_ms, detail)
+        VALUES ('read', 'q1', 'metadata', 'device', ${createPlainDateTimeMs(2026, 9, 13, 8, 0, 0)}, 1000, 'Aufnahmebeginn');
+    `);
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: the session counts as dated by hand and keeps its date, though its recording lies a day earlier
+      expect(store.getSession("s1")).toMatchObject({ date: "2026-09-14", isDateFollowingMaterial: false });
+    } finally {
+      store.close();
+    }
+  });
+
   it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, index) => index + 1))(
     "lift an empty file from state %i to today's without errors",
     (version) => {

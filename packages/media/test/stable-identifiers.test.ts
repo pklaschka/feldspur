@@ -128,4 +128,16 @@ describe("identifiers that leave the app", () => {
       "edf64a3529612805e81e66dafa6239be09e248624e6c947668411963d1a30240",
     );
   });
+
+  it("keep both when the session's date follows the material (migration 25)", () => {
+    // When: the same session's date follows its material instead of being set by hand
+    store.updateSession(SESSION_ID, { isDateFollowingMaterial: true });
+
+    // Then: whether the date was typed or read from the material says nothing about what is exported
+    const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
+    expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
+    expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
+      "3f59c552b00d3dfc85ca0550601d8a29f27f8a6126d5ff1edc22aa3ee8ad9580",
+    );
+  });
 });

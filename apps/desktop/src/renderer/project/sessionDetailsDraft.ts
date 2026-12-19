@@ -16,6 +16,8 @@ export interface SessionDetailsDraft {
   title: string;
   /** The day in the field as the date input gives it (`2026-09-14`), empty while none is typed. */
   plainDateString: string;
+  /** The date follows the material until one is typed (`FieldSession.isDateFollowingMaterial`). */
+  isDateFollowingMaterial: boolean;
   place: string;
   timeZone: string;
   /** How many minutes a diary entry reaches back, as typed. */
@@ -31,6 +33,7 @@ export function toSessionDetailsDraft(sessionView: SessionView): SessionDetailsD
   return {
     title: session.title,
     plainDateString: session.date,
+    isDateFollowingMaterial: session.isDateFollowingMaterial,
     place: session.place,
     timeZone: session.timeZone,
     lookbackMinutesText: String(sessionView.diaryLookbackMinutes),
@@ -58,9 +61,13 @@ export function getSessionPatch(draft: SessionDetailsDraft, savedDraft: SessionD
   const sessionPatch: SessionPatch = {};
   const title = draft.title.trim();
   if (title && title !== savedDraft.title) sessionPatch.title = title;
-  if (draft.plainDateString && draft.plainDateString !== savedDraft.plainDateString) {
+  // A date typed over one that followed the material is set by hand, even if it is the same day.
+  const isDateSetAnew = draft.isDateFollowingMaterial !== savedDraft.isDateFollowingMaterial;
+  if (draft.plainDateString && (draft.plainDateString !== savedDraft.plainDateString || isDateSetAnew)) {
     sessionPatch.plainDateString = draft.plainDateString;
   }
+  // Only “Änderungen verwerfen” goes back to a date that follows the material.
+  if (draft.isDateFollowingMaterial && !savedDraft.isDateFollowingMaterial) sessionPatch.isDateFollowingMaterial = true;
   if (draft.place.trim() !== savedDraft.place) sessionPatch.place = draft.place.trim();
   if (draft.timeZone !== savedDraft.timeZone) sessionPatch.timeZone = draft.timeZone;
   const lookbackMinutes = parseLookbackMinutes(draft.lookbackMinutesText);
