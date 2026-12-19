@@ -1,7 +1,7 @@
 /**
- * The mask of the normalized field (`PlainTimeInput.tsx`) as pure functions: what stands in the field after a keystroke, where
- * the caret belongs, what a finished entry means and how the arrow keys step. The value is always text (“hh:mm” or
- * “hh:mm:ss”), never a number; what the time means on the timeline is decided by whoever uses the field.
+ * The mask of the normalized field (`PlainTimeInput.tsx`) as pure functions: what stands in the field after a
+ * keystroke, where the caret belongs, what a finished entry means and how the arrow keys step. The value is always text
+ * (“hh:mm” or “hh:mm:ss”), never a number; what the time means on the timeline is decided by whoever uses the field.
  */
 
 /** Options of the normalized mask. */
@@ -34,9 +34,9 @@ export const getPlainTimeStringLength = (options: PlainTimeStringOptions = {}) =
 function fitPart(part: string, from: number, caret: number): { digits: string; mark: number; to: number } {
   let digits = "";
   let caretInDigits = -1;
-  for (let i = 0; i < part.length; i++) {
-    if (from + i === caret) caretInDigits = digits.length;
-    if (/\d/.test(part[i]!)) digits += part[i];
+  for (let charIndex = 0; charIndex < part.length; charIndex++) {
+    if (from + charIndex === caret) caretInDigits = digits.length;
+    if (/\d/.test(part[charIndex]!)) digits += part[charIndex];
   }
   if (from + part.length === caret) caretInDigits = digits.length;
   // Too long: the digit behind the caret is dropped (overwrite), otherwise the last one.
@@ -60,12 +60,12 @@ function fitPart(part: string, from: number, caret: number): { digits: string; m
 function maskInside(input: string, caret: number, parts: number): { value: string; caret: number } {
   const pieces: { text: string; from: number }[] = [];
   let from = 0;
-  for (let i = 0; i <= input.length; i++) {
-    if (i < input.length && !SEPARATOR.test(input[i]!)) continue;
+  for (let charIndex = 0; charIndex <= input.length; charIndex++) {
+    if (charIndex < input.length && !SEPARATOR.test(input[charIndex]!)) continue;
     // More separators than parts: the rest belongs to the last part.
-    if (pieces.length === parts - 1 && i < input.length) continue;
-    pieces.push({ text: input.slice(from, i), from });
-    from = i + 1;
+    if (pieces.length === parts - 1 && charIndex < input.length) continue;
+    pieces.push({ text: input.slice(from, charIndex), from });
+    from = charIndex + 1;
   }
   const fitted = pieces.map((piece) => fitPart(piece.text, piece.from, caret));
   let at = 0;
@@ -108,13 +108,17 @@ export function maskPlainTimeString(
     paddedCount = 1;
   }
   digits = digits.slice(0, 2 * parts);
-  let value = (digits.match(/\d{1,2}/g) ?? []).join(":");
+  let plainTimeString = (digits.match(/\d{1,2}/g) ?? []).join(":");
   // A typed separator after a full part stays, so one sees “10:” before the minutes come.
   const partFull = digits.length > 0 && digits.length % 2 === 0 && digits.length < 2 * parts;
-  if (partFull && SEPARATOR.test(input.at(-1) ?? "")) value += ":";
-  const digit = Math.min(before + paddedCount, digits.length);
-  const at = atEnd ? value.length : digit > 0 ? digit + Math.floor((digit - 1) / 2) : 0;
-  return { value, caret: at };
+  if (partFull && SEPARATOR.test(input.at(-1) ?? "")) plainTimeString += ":";
+  const digitsBeforeCaret = Math.min(before + paddedCount, digits.length);
+  const caretIndex = atEnd
+    ? plainTimeString.length
+    : digitsBeforeCaret > 0
+      ? digitsBeforeCaret + Math.floor((digitsBeforeCaret - 1) / 2)
+      : 0;
+  return { value: plainTimeString, caret: caretIndex };
 }
 
 /**

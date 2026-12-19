@@ -7,7 +7,7 @@
  * so only what really changed re-renders.
  */
 import { infiniteQueryOptions, MutationCache, QueryClient, queryOptions } from "@tanstack/react-query";
-import type { ProjectInfo, ProjectOriginals, ResearcherRow, SessionView } from "../../shared/api.ts";
+import type { ProjectInfo, ProjectOriginals, ResearcherView, SessionView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
 const HISTORY_KEY = ["history"] as const;
@@ -33,7 +33,7 @@ export const SESSION_KEY = "session";
 
 /** The open project with the list of its sessions; `null` while none is open. */
 export function getProjectQuery(platform: Platform) {
-  return queryOptions({ queryKey: PROJECT_KEY, queryFn: () => platform.currentProject() });
+  return queryOptions({ queryKey: PROJECT_KEY, queryFn: () => platform.getCurrentProject() });
 }
 
 /**
@@ -57,7 +57,7 @@ const OVERVIEW_KEY = ["overview"] as const;
  * so whoever shows them asks anew each time (`staleTime: 0`) and meanwhile shows the last count.
  */
 export function getProjectOverviewQuery(platform: Platform) {
-  return queryOptions({ queryKey: OVERVIEW_KEY, queryFn: () => platform.projectOverview(), staleTime: 0 });
+  return queryOptions({ queryKey: OVERVIEW_KEY, queryFn: () => platform.getProjectOverview(), staleTime: 0 });
 }
 
 const RESEARCHERS_KEY = [...OVERVIEW_KEY, "researchers"] as const;
@@ -67,14 +67,14 @@ const RESEARCHERS_KEY = [...OVERVIEW_KEY, "researchers"] as const;
  * redo, which count the project anew, also ask for them again.
  */
 export function getResearchersQuery(platform: Platform) {
-  return queryOptions({ queryKey: RESEARCHERS_KEY, queryFn: () => platform.researchers(), staleTime: 0 });
+  return queryOptions({ queryKey: RESEARCHERS_KEY, queryFn: () => platform.getResearchers(), staleTime: 0 });
 }
 
 /**
  * Inserts the researchers returned by a changing call. The sessions' views name who carried a device and the overview
  * names the dataset's creators, so both are asked for again.
  */
-export function setResearchers(client: QueryClient, researchers: ResearcherRow[]): void {
+export function setResearchers(client: QueryClient, researchers: ResearcherView[]): void {
   client.setQueryData(RESEARCHERS_KEY, researchers);
   // Only the views: notes such as how collecting ended lie under the same key and only live in the cache.
   invalidateOtherSessionViews(client, null);
@@ -122,7 +122,7 @@ export function invalidateProjectOriginals(client: QueryClient): void {
 
 /** Backups of the open project, newest first. Feldspur writes them by itself, so every look asks anew. */
 export function getBackupsQuery(platform: Platform) {
-  return queryOptions({ queryKey: ["backups"], queryFn: () => platform.backups(), staleTime: 0 });
+  return queryOptions({ queryKey: ["backups"], queryFn: () => platform.getBackups(), staleTime: 0 });
 }
 
 /** This many steps of the change log per call; the next page starts before the oldest step already there. */
@@ -131,11 +131,13 @@ const LOG_PAGE = 50;
 /**
  * The project's change log, newest steps first, page by page. Its key lies below that of the history, so it is asked
  * anew after every change, like the history.
+ *
+ * @param filter Only the steps of one session, only those that contain a text; each filter has its own pages.
  */
-export function getChangeLogQuery(platform: Platform) {
+export function getChangeLogQuery(platform: Platform, filter: { sessionId?: string; query?: string } = {}) {
   return infiniteQueryOptions({
-    queryKey: [...HISTORY_KEY, "log"],
-    queryFn: ({ pageParam }) => platform.changeLog({ limit: LOG_PAGE, before: pageParam }),
+    queryKey: [...HISTORY_KEY, "log", filter],
+    queryFn: ({ pageParam }) => platform.changeLog({ limit: LOG_PAGE, before: pageParam, ...filter }),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (last) => (last.length === LOG_PAGE ? last.at(-1)?.step : undefined),
     staleTime: 0,
@@ -144,12 +146,12 @@ export function getChangeLogQuery(platform: Platform) {
 
 /** Recently opened projects, newest first; for the start page and the project menu in the bar. */
 export function getRecentProjectsQuery(platform: Platform) {
-  return queryOptions({ queryKey: ["recent"], queryFn: () => platform.recentProjects() });
+  return queryOptions({ queryKey: ["recent"], queryFn: () => platform.getRecentProjects() });
 }
 
 /** Version and release date of the running app (and the DOI of this version once looked up). */
 export function getCitationQuery(platform: Platform) {
-  return queryOptions({ queryKey: ["citation"], queryFn: () => platform.citationInfo() });
+  return queryOptions({ queryKey: ["citation"], queryFn: () => platform.getCitationInfo() });
 }
 
 /**
@@ -157,7 +159,7 @@ export function getCitationQuery(platform: Platform) {
  * with every new step. The history belongs to the project, not to a session.
  */
 export function getHistoryQuery(platform: Platform) {
-  return queryOptions({ queryKey: HISTORY_KEY, queryFn: () => platform.historyState() });
+  return queryOptions({ queryKey: HISTORY_KEY, queryFn: () => platform.getHistoryState() });
 }
 
 /**
@@ -165,26 +167,47 @@ export function getHistoryQuery(platform: Platform) {
  *
  * @param sessionId The session the view belongs to.
  */
-export function setSessionView(client: QueryClient, sessionId: string, view: SessionView): void {
-  client.setQueryData(getSessionViewKey(sessionId), view);
+export function setSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void {
+  client.setQueryData(getSessionViewKey(sessionId), sessionView);
 }
 
 const getSessionViewKey = (sessionId: string) => [SESSION_KEY, sessionId, "view"] as const;
 
 /**
+ * Forgets everything the cache holds for a deleted session: its view, its envelopes, and the notes that live only in
+ * the cache (how collecting and the check of the originals ended, why the analysis failed). The broad prefix is meant
+ * here, unlike for invalidating (`invalidateOtherSessionViews`): nothing under it outlives the session, and undo
+ * brings the session back with a fresh view and without notes about runs before the deletion.
+ */
+export function removeSessionQueries(client: QueryClient, sessionId: string): void {
+  client.removeQueries({ queryKey: [SESSION_KEY, sessionId] });
+}
+
+const getEnvelopesKey = (sessionId: string) => [SESSION_KEY, sessionId, "envelopes"] as const;
+
+/**
  * The envelopes of a session's analysed sound tracks, by the id of their source: how loud each recording is over its
- * length, about four values per second. They change only when the analysis ran again, so the number of analysed tracks is
- * part of the key; without any there is nothing to ask for.
+ * length, about four values per second. Only the audio analysis writes them, and it says so (`invalidateEnvelopes`);
+ * the number of analysed tracks is part of the key as well, because undo and redo can bring tracks back or take them
+ * away. Without any analysed track there is nothing to ask for.
  *
  * @param analyzedCount How many sound tracks the session's view counts as analysed.
  */
 export function getEnvelopesQuery(platform: Platform, sessionId: string, analyzedCount: number) {
   return queryOptions({
-    queryKey: [SESSION_KEY, sessionId, "envelopes", analyzedCount],
-    queryFn: () => platform.envelopes(sessionId),
+    queryKey: [...getEnvelopesKey(sessionId), analyzedCount],
+    queryFn: () => platform.getEnvelopes(sessionId),
     enabled: analyzedCount > 0,
     staleTime: Infinity,
   });
+}
+
+/**
+ * Marks a session's envelopes as out of date, after an audio analysis: it may have analysed a track anew (a newer kind
+ * of analysis) without the number of analysed tracks changing.
+ */
+export function invalidateEnvelopes(client: QueryClient, sessionId: string): void {
+  void client.invalidateQueries({ queryKey: getEnvelopesKey(sessionId) });
 }
 
 /**
@@ -200,7 +223,7 @@ export function getWaveformPeaksQuery(
 ) {
   return queryOptions({
     queryKey: ["waveformPeaks", sourceId, fromMediaMs, toMediaMs, bucketCount],
-    queryFn: () => platform.waveformPeaks(sourceId, fromMediaMs, toMediaMs, bucketCount),
+    queryFn: () => platform.getWaveformPeaks(sourceId, fromMediaMs, toMediaMs, bucketCount),
     staleTime: Infinity,
   });
 }

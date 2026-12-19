@@ -5,13 +5,13 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { ImportResult, SessionMoved, SessionView } from "../src/shared/api.ts";
+import type { ImportResult, SessionMoved } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
-const view = VIEW as SessionView;
+const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/material`;
 type Target = string | { newTitle: string };
 
@@ -38,13 +38,13 @@ const getOtherDayNote = () =>
 
 /** The reply of the main process: the files are gone from this session. */
 const createSessionMoved = (ids: string[]): SessionMoved => ({
-  view: { ...view, rows: view.rows.filter((row) => !ids.includes(row.id)) },
+  sessionView: { ...sessionView, sources: sessionView.sources.filter((source) => !ids.includes(source.id)) },
   project: PROJECT,
   sessionId: "session-2",
 });
 const createMover = () => vi.fn(async (ids: string[], _target: Target) => createSessionMoved(ids));
 const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp(ROOM, PROJECT, { getSession: async () => view, ...calls });
+  openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 
 describe("moving chosen files into another session", () => {
   it("offers the other sessions with their day, and a new one", async () => {
@@ -116,7 +116,13 @@ describe("moving one file from its menu", () => {
 });
 
 describe("files of another day after collecting", () => {
-  const TALLY = { kinds: { photo: 3 }, devices: 1, fromPlainDateTimeMs: null, toPlainDateTimeMs: null, durationMs: 0 };
+  const TALLY = {
+    kinds: { photo: 3 },
+    devices: 1,
+    startPlainDateTimeMs: null,
+    endPlainDateTimeMs: null,
+    durationMs: 0,
+  };
   const createImportResult = (sourceIds: string[]): ImportResult => ({
     added: 3,
     duplicates: 0,
@@ -125,8 +131,8 @@ describe("files of another day after collecting", () => {
     warnings: [],
     skipped: null,
     skippedPaths: [],
-    otherDays: [{ date: "2026-09-15", sourceIds }],
-    view,
+    otherDays: [{ plainDateString: "2026-09-15", sourceIds }],
+    sessionView,
   });
   const collect = async (result: ImportResult, calls: Parameters<typeof openApp>[2] = {}) => {
     await openRoom({

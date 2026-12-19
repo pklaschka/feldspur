@@ -1,6 +1,7 @@
 /**
- * Maintaining sources and devices (`apps/desktop/src/main/sources.ts`): remove, assign to another device, merge
- * devices, join images into a page, detect follow-up recordings. Checked against the main process, without UI.
+ * Maintaining sources and devices (`apps/desktop/src/main/sources.ts`, `devices.ts`, `page-images.ts`,
+ * `follow-ups.ts`): remove, assign to another device, merge devices, join images into a page, detect follow-up
+ * recordings. Checked against the main process, without UI.
  */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,20 +9,10 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createEntry, patchEntry } from "../src/main/diary.ts";
-import {
-  linkFollowUps,
-  mergeDevices,
-  moveSource,
-  moveSources,
-  removeDevice,
-  removeSource,
-  removeSources,
-  setDevicePerson,
-  setFollows,
-  setPartOf,
-  setSourceKind,
-  setSourcesKind,
-} from "../src/main/sources.ts";
+import { mergeDevices, removeDevice, setDevicePerson } from "../src/main/devices.ts";
+import { linkFollowUps, setFollows } from "../src/main/follow-ups.ts";
+import { setPartOf, setSourceKind, setSourcesKind } from "../src/main/page-images.ts";
+import { moveSource, moveSources, removeSource, removeSources } from "../src/main/sources.ts";
 import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
@@ -57,7 +48,7 @@ function seed() {
   const a2 = addAudio("REC002.WAV", 3_600_000);
   const a3 = addAudio("REC003.WAV", 1_200_000);
   // The recorder writes the start of every file; a3 has a gap (restarted).
-  for (const [src, h] of [
+  for (const [src, hours] of [
     [a1, 9],
     [a2, 10],
     [a3, 11.5],
@@ -66,7 +57,7 @@ function seed() {
       sourceId: src.id,
       kind: "metadata",
       clock: "device",
-      plainDateTimeMs: Date.UTC(2026, 8, 14, Math.floor(h), (h % 1) * 60),
+      plainDateTimeMs: Date.UTC(2026, 8, 14, Math.floor(hours), (hours % 1) * 60),
       uncertaintyMs: 1000,
       detail: "Metadaten",
     });
@@ -99,7 +90,9 @@ describe("Maintaining sources", () => {
     const { session, a1, a2, p1, g1 } = seed();
     setFollows(store, a2.id, a1.id);
     // When: the view is built
-    const basisOf = Object.fromEntries(getSessionView(store, session.id).rows.map((r) => [r.id, r.basisKind]));
+    const basisOf = Object.fromEntries(
+      getSessionView(store, session.id).sources.map((source) => [source.id, source.basisKind]),
+    );
     // Then: evidence gives its kind, a follow-up recording says so, and what has no position has no basis
     expect(basisOf[a1.id]).toBe("metadata");
     expect(basisOf[a2.id]).toBe("follows");
@@ -111,8 +104,8 @@ describe("Maintaining sources", () => {
     const { session, p1b, diaryB } = seed();
     // When: the only page of a diary is removed, the diary is gone too
     removeSource(store, p1b.id);
-    expect(store.listSources(session.id).some((x) => x.id === p1b.id)).toBe(false);
-    expect(store.listDevices(session.id).some((d) => d.id === diaryB.id)).toBe(false);
+    expect(store.listSources(session.id).some((source) => source.id === p1b.id)).toBe(false);
+    expect(store.listDevices(session.id).some((device) => device.id === diaryB.id)).toBe(false);
   });
 
   it("moves a source into another or a new device", () => {
@@ -130,7 +123,7 @@ describe("Maintaining sources", () => {
     expect(
       store
         .listDevices(session.id)
-        .map((d) => d.label)
+        .map((device) => device.label)
         .sort(),
     ).toEqual(["Feldnotizen", "GoPro", "Rekorder", "Tagebuch"]);
   });
@@ -143,12 +136,12 @@ describe("Maintaining sources", () => {
     store.history.record("Dateien aus dem Einsatz genommen: 3", () => removeSources(store, [a1.id, a2.id, a3.id]));
 
     // Then: they and their empty device are gone
-    expect(store.listSources(session.id).filter((x) => x.deviceId === rec.id)).toHaveLength(0);
-    expect(store.listDevices(session.id).some((d) => d.id === rec.id)).toBe(false);
+    expect(store.listSources(session.id).filter((source) => source.deviceId === rec.id)).toHaveLength(0);
+    expect(store.listDevices(session.id).some((device) => device.id === rec.id)).toBe(false);
 
     // When: undone once, everything is back
     store.history.undo();
-    expect(store.listSources(session.id).filter((x) => x.deviceId === rec.id)).toHaveLength(3);
+    expect(store.listSources(session.id).filter((source) => source.deviceId === rec.id)).toHaveLength(3);
   });
 
   it("puts several files under one new device, or an existing one", () => {
@@ -156,11 +149,11 @@ describe("Maintaining sources", () => {
 
     // When: both videos and a recording go to a new device, it is created once and takes all three
     moveSources(store, [g1.id, g2.id, a3.id], { newLabel: "Leihkamera" });
-    const devices = store.listDevices(session.id).filter((d) => d.label === "Leihkamera");
+    const devices = store.listDevices(session.id).filter((device) => device.label === "Leihkamera");
     expect(devices).toHaveLength(1);
     for (const id of [g1.id, g2.id, a3.id]) expect(store.getSource(id).deviceId).toBe(devices[0]!.id);
     // Then: the GoPro, left empty, is gone
-    expect(store.listDevices(session.id).some((d) => d.label === "GoPro")).toBe(false);
+    expect(store.listDevices(session.id).some((device) => device.label === "GoPro")).toBe(false);
 
     // When: they go to the recorder, they lie there
     moveSources(store, [g1.id, g2.id], rec.id);
@@ -175,7 +168,7 @@ describe("Maintaining sources", () => {
     // When: the recorder is merged into the GoPro, all sources lie there and the GoPro becomes the reference clock
     mergeDevices(store, rec.id, gopro.id);
     expect(store.getSource(g1.id).deviceId).toBe(gopro.id);
-    expect(store.listSources(session.id).filter((x) => x.deviceId === gopro.id)).toHaveLength(5);
+    expect(store.listSources(session.id).filter((source) => source.deviceId === gopro.id)).toHaveLength(5);
     expect(store.getDevice(gopro.id).isReference).toBe(true);
     // When: a device is to be merged with itself, the app rejects it
     expect(() => mergeDevices(store, gopro.id, gopro.id)).toThrow();
@@ -187,13 +180,13 @@ describe("Maintaining sources", () => {
     // When: the recorder is taken out in one step
     store.history.record("Gerät aus dem Einsatz genommen", () => removeDevice(store, rec.id));
     // Then: the device and its files are gone, the others stay
-    expect(store.listDevices(session.id).map((d) => d.label)).toEqual(["Tagebuch", "Scan", "GoPro"]);
-    expect(store.listSources(session.id).map((x) => x.fileName)).not.toContain("REC001.WAV");
+    expect(store.listDevices(session.id).map((device) => device.label)).toEqual(["Tagebuch", "Scan", "GoPro"]);
+    expect(store.listSources(session.id).map((source) => source.fileName)).not.toContain("REC001.WAV");
     // When: undone
     store.history.undo();
     // Then: both are back
-    expect(store.listDevices(session.id).map((d) => d.label)).toContain("Rekorder");
-    expect(store.listSources(session.id).filter((x) => x.deviceId === rec.id)).toHaveLength(3);
+    expect(store.listDevices(session.id).map((device) => device.label)).toContain("Rekorder");
+    expect(store.listSources(session.id).filter((source) => source.deviceId === rec.id)).toHaveLength(3);
   });
 
   it("takes out a device whose page has further images", () => {
@@ -214,7 +207,7 @@ describe("Maintaining sources", () => {
     // When
     removeDevice(store, diaryA.id);
     // Then
-    expect(store.listDevices(session.id).map((d) => d.label)).toEqual(["Rekorder", "Scan", "GoPro"]);
+    expect(store.listDevices(session.id).map((device) => device.label)).toEqual(["Rekorder", "Scan", "GoPro"]);
   });
 
   it("names who carried a device, with the short label for the room", () => {
@@ -224,12 +217,12 @@ describe("Maintaining sources", () => {
     // When: the GoPro is theirs
     setDevicePerson(store, gopro.id, person.id);
     // Then: the view names them with their initials
-    const getRow = () => getSessionView(store, session.id).allDevices.find((d) => d.id === gopro.id)!;
-    expect(getRow()).toMatchObject({ personId: person.id, personName: "Testperson B", personShort: "TB" });
+    const getDeviceView = () => getSessionView(store, session.id).allDevices.find((device) => device.id === gopro.id)!;
+    expect(getDeviceView()).toMatchObject({ personId: person.id, personName: "Testperson B", personShort: "TB" });
     // When: nobody carries it
     setDevicePerson(store, gopro.id, null);
     // Then
-    expect(getRow()).toMatchObject({ personId: null, personName: "", personShort: "" });
+    expect(getDeviceView()).toMatchObject({ personId: null, personName: "", personShort: "" });
     // A person who does not exist cannot be named.
     expect(() => setDevicePerson(store, gopro.id, "nobody")).toThrow("core/db.notFound");
   });
@@ -240,8 +233,8 @@ describe("Maintaining sources", () => {
     setPartOf(store, p1b.id, p1.id);
     expect(store.getSource(p1b.id)).toMatchObject({ partOf: p1.id, deviceId: diaryA.id, kind: "diary" });
     // When: a page is to be attached to itself or audio to a page, the app rejects it
-    expect(() => setPartOf(store, p1.id, p1b.id)).toThrow("main/sources.partOfSelf");
-    expect(() => setPartOf(store, a1.id, p1.id)).toThrow("main/sources.onlyImagesJoin");
+    expect(() => setPartOf(store, p1.id, p1b.id)).toThrow("main/page-images.partOfSelf");
+    expect(() => setPartOf(store, a1.id, p1.id)).toThrow("main/page-images.onlyImagesJoin");
     // When: the link is undone, the image stands alone again
     setPartOf(store, p1b.id, null);
     expect(store.getSource(p1b.id).partOf).toBeNull();
@@ -266,7 +259,7 @@ describe("Maintaining sources", () => {
     // When: it is attached to a diary page, it is called T-03 and the empty device is gone
     setPartOf(store, file.id, p1.id);
     expect(store.getSource(file.id)).toMatchObject({ kind: "diary", label: "T-03" });
-    expect(store.listDevices(session.id).some((d) => d.id === photos.id)).toBe(false);
+    expect(store.listDevices(session.id).some((device) => device.id === photos.id)).toBe(false);
   });
 
   it("detects follow-up recordings by time and by GoPro name, but not across a gap", () => {
@@ -286,9 +279,9 @@ describe("Maintaining sources", () => {
     setFollows(store, a2.id, a1.id);
     setFollows(store, a3.id, a2.id);
     // When: this would create a cycle, a second continuation or a photo, the app rejects it
-    expect(() => setFollows(store, a1.id, a3.id)).toThrow("main/sources.followCycle");
-    expect(() => setFollows(store, a3.id, a1.id)).toThrow("main/sources.alreadyFollowed");
-    expect(() => setFollows(store, p1.id, a1.id)).toThrow("main/sources.onlyAvFollow");
+    expect(() => setFollows(store, a1.id, a3.id)).toThrow("main/follow-ups.followCycle");
+    expect(() => setFollows(store, a3.id, a1.id)).toThrow("main/follow-ups.alreadyFollowed");
+    expect(() => setFollows(store, p1.id, a1.id)).toThrow("main/follow-ups.onlyAvFollow");
     // When: the continuation is undone, a3 stands alone
     setFollows(store, a3.id, null);
     expect(store.getSource(a3.id).continuesSourceId).toBeNull();
@@ -348,7 +341,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(page).toMatchObject({ kind: "diary", label: "T-01", deviceId: devices[0]!.id });
     expect(store.getSource(part.id)).toMatchObject({ kind: "diary", label: "T-02", deviceId: devices[0]!.id });
     // When: only the additional image is to become a photo, the app rejects it
-    expect(() => setSourceKind(store, part.id, "photo")).toThrow("main/sources.kindFromMainPage");
+    expect(() => setSourceKind(store, part.id, "photo")).toThrow("main/page-images.kindFromMainPage");
 
     // When: undone, everything is as before, the phone is the reference clock again
     expect(store.history.undo()).toBe("Bildart geändert");
@@ -386,20 +379,23 @@ describe("treating an image as a diary page or a photo", () => {
 
   it("a diary page is positioned only by its margin notes; as a photo by EXIF again", () => {
     const { session, photo } = seedPhoto();
-    const getRow = () => getSessionView(store, session.id).rows.find((r) => r.id === photo.id)!;
+    const getSourceView = () => getSessionView(store, session.id).sources.find((source) => source.id === photo.id)!;
     // Given: the photo is positioned by its EXIF data
-    expect(getRow().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
+    expect(getSourceView().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
     // When: it becomes a diary page
     setSourceKind(store, photo.id, "diary");
     // Then: the page stays without a position, because the photo's capture time is not a noted-at time
-    expect(getRow().startPlainDateTimeMs).toBeNull();
-    expect(store.listEvidence(session.id).filter((e) => e.sourceId === photo.id)).toHaveLength(1);
+    expect(getSourceView().startPlainDateTimeMs).toBeNull();
+    expect(store.listEvidence(session.id).filter((evidence) => evidence.sourceId === photo.id)).toHaveLength(1);
     // When: a margin note with a noted-at time is added, the page is positioned by it and can no longer become a photo
     const entry = createEntry(store, photo.id, { x: 0, y: 0, width: 1, height: 1 }).entry;
-    patchEntry(store, entry.id, { notedAt: "14:30" });
-    expect(getRow().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
+    patchEntry(store, entry.id, { notedAtPlainTimeString: "14:30" });
+    expect(getSourceView().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
     expect(() => setSourceKind(store, photo.id, "photo")).toThrow(
-      expect.objectContaining({ code: "main/sources.hasDiaryEntries", params: expect.objectContaining({ count: 1 }) }),
+      expect.objectContaining({
+        code: "main/page-images.hasDiaryEntries",
+        params: expect.objectContaining({ count: 1 }),
+      }),
     );
 
     // When: the note is deleted and the page becomes a photo again
@@ -410,7 +406,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(back).toMatchObject({ kind: "photo", label: "F-001" }); // F-001 is free again
     // Then: like when collecting, it goes to the device named after the model from the EXIF data
     expect(store.getDevice(back.deviceId!)).toMatchObject({ matchKey: "model:fairphone fp5", label: "Fairphone FP5" });
-    expect(getRow().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
+    expect(getSourceView().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 10, 12, 34));
   });
 
   it("a file collected as a diary gets its time evidence back as a photo", () => {
@@ -434,12 +430,12 @@ describe("treating an image as a diary page or a photo", () => {
     expect(source.label).toBe("F-001");
     expect(store.getDevice(source.deviceId!).label).toMatch(/^Fotos/);
     expect(store.getDevice(diaryA.id).id).toBe(diaryA.id); // still has S01.jpg
-    const evidences = store.listEvidence(session.id).filter((e) => e.sourceId === scan.id);
-    expect(evidences.map((e) => e.kind)).toEqual(["filename"]);
+    const evidences = store.listEvidence(session.id).filter((evidence) => evidence.sourceId === scan.id);
+    expect(evidences.map((evidence) => evidence.kind)).toEqual(["filename"]);
   });
 
   it("only photos and diary pages can be switched", () => {
     const { a1 } = seed();
-    expect(() => setSourceKind(store, a1.id, "diary")).toThrow("main/sources.onlyImagesSwitch");
+    expect(() => setSourceKind(store, a1.id, "diary")).toThrow("main/page-images.onlyImagesSwitch");
   });
 });

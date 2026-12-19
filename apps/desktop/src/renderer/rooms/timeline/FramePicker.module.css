@@ -15,7 +15,7 @@
     aspect-ratio: 16 / 9;
     margin: 0;
     border-radius: var(--radius-control);
-    background-color: var(--ink);
+    background-color: var(--picture-ground);
   }
 
   .picture {
@@ -29,7 +29,7 @@
     display: grid;
     place-items: center;
     block-size: 100%;
-    color: var(--panel);
+    color: var(--picture-ground-ink);
   }
 
   .caption {

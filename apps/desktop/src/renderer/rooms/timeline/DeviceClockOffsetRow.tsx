@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { toMilliseconds } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays } from "../../i18n/index.ts";
 import type { Platform } from "../../platform/index.ts";
 import { Button, Kbd, Segmented, TextInput } from "../../ui/index.ts";
@@ -16,7 +16,7 @@ import styles from "./DeviceClockOffsetRow.module.css";
 
 /** Properties of `DeviceClockOffsetRow`. */
 export interface DeviceClockOffsetRowProps {
-  device: DeviceRow;
+  device: DeviceView;
   /** Makes the change to the device's clock; the caller reports what fails. */
   onChange: (call: (platform: Platform) => Promise<SessionView>) => void;
   /** Turns the row back into a plain one, after “Festhalten” as after “Abbrechen”. */
@@ -27,9 +27,9 @@ export interface DeviceClockOffsetRowProps {
  * The whole offset of a device as the field shows it: its offset and the days by which its clock's date was
  * corrected; `null` while neither is set.
  */
-function getAheadOfReferenceMs(device: DeviceRow): number | null {
+function getAheadOfReferenceMs(device: DeviceView): number | null {
   if (device.offsetMs === null && device.dateShiftDays === 0) return null;
-  return (device.offsetMs ?? 0) - toMilliseconds({ hours: 24 * device.dateShiftDays });
+  return (device.offsetMs ?? 0) - toMilliseconds({ days: device.dateShiftDays });
 }
 
 /**
@@ -103,7 +103,7 @@ export function DeviceClockOffsetRow({ device, onChange, onClose }: DeviceClockO
 
 /** Properties of `OffsetFields`. */
 interface OffsetFieldsProps {
-  device: DeviceRow;
+  device: DeviceView;
   text: string;
   direction: OffsetDirection;
   isInvalid: boolean;
@@ -120,7 +120,7 @@ interface OffsetFieldsProps {
 /** The field for the offset and the choice “geht vor” or “geht nach” beside it, in the cell “Abweichung”. */
 function OffsetFields(props: OffsetFieldsProps) {
   const { t } = useLingui();
-  const { label } = props.device;
+  const deviceLabel = props.device.label;
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key !== "Enter" && event.key !== "Escape") return;
@@ -141,8 +141,8 @@ function OffsetFields(props: OffsetFieldsProps) {
         aria-invalid={props.isInvalid || undefined}
         aria-describedby={props.hintId}
         aria-label={t({
-          comment: "Name of the field for typing how far a device's clock is off; {label}: the device's name",
-          message: `Abweichung der Uhr von ${label}`,
+          comment: "Name of the field for typing how far a device's clock is off; {deviceLabel}: the device's name",
+          message: `Abweichung der Uhr von ${deviceLabel}`,
         })}
         onChange={(event) => props.onTextChange(event.target.value)}
         onKeyDown={onKeyDown}
@@ -168,7 +168,11 @@ function OffsetFields(props: OffsetFieldsProps) {
  * The sentence next to the offset field: how to write an offset while there is none to read, what an emptied field
  * does, or how far the device's files would move.
  */
-function OffsetHint(props: { device: DeviceRow; typedAheadOfReferenceMs: number | null; isEmpty: boolean }): ReactNode {
+function OffsetHint(props: {
+  device: DeviceView;
+  typedAheadOfReferenceMs: number | null;
+  isEmpty: boolean;
+}): ReactNode {
   const { i18n } = useLingui();
   const { device, typedAheadOfReferenceMs } = props;
   const aheadOfReferenceMs = getAheadOfReferenceMs(device);
@@ -189,28 +193,28 @@ function OffsetHint(props: { device: DeviceRow; typedAheadOfReferenceMs: number 
     );
   }
   // A clock that runs ahead shows later times than it was: what it recorded moves earlier by the difference.
-  const moveDurationMs = (aheadOfReferenceMs ?? 0) - typedAheadOfReferenceMs;
+  const placementChangeDurationMs = (aheadOfReferenceMs ?? 0) - typedAheadOfReferenceMs;
   // Whole seconds, as the sentence writes them: a fraction alone moves nothing one could read.
-  const moveSeconds = Math.round(moveDurationMs / 1000);
-  const move = formatDurationDigitsWithDays(moveDurationMs, i18n.locale);
+  const placementChangeSeconds = Math.round(placementChangeDurationMs / SECOND_DURATION_MS);
+  const placementChangeDuration = formatDurationDigitsWithDays(placementChangeDurationMs, i18n.locale);
   // A plain name, so that the plural's placeholder reads {sourceCount} for translators and not {0}.
   const { sourceCount } = device;
   return (
     <>
-      {moveSeconds < 0 && (
+      {placementChangeSeconds < 0 && (
         <Plural
-          comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss"
+          comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {placementChangeDuration}: how far, m:ss"
           value={sourceCount}
-          one={`Die Datei rückt dann ${move} früher.`}
-          other={`Die # Dateien rücken dann ${move} früher.`}
+          one={`Die Datei rückt dann ${placementChangeDuration} früher.`}
+          other={`Die # Dateien rücken dann ${placementChangeDuration} früher.`}
         />
       )}
-      {moveSeconds > 0 && (
+      {placementChangeSeconds > 0 && (
         <Plural
-          comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {move}: how far, m:ss"
+          comment="Hint at the offset field: what keeping the entry does; #: number of the device's files; {placementChangeDuration}: how far, m:ss"
           value={sourceCount}
-          one={`Die Datei rückt dann ${move} später.`}
-          other={`Die # Dateien rücken dann ${move} später.`}
+          one={`Die Datei rückt dann ${placementChangeDuration} später.`}
+          other={`Die # Dateien rücken dann ${placementChangeDuration} später.`}
         />
       )}{" "}
       <Trans comment="Hint at the offset field of a clock, after what the entry does">

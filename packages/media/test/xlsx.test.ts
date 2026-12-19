@@ -75,7 +75,7 @@ describe("Document variables for MAXQDA", () => {
     },
     plan: {
       durationMs: 90_000,
-      segments: [{ fromPlainDateTimeMs: 10 * 3_600_000, toPlainDateTimeMs: 10 * 3_600_000 + 90_000 }],
+      segments: [{ startPlainDateTimeMs: 10 * 3_600_000, endPlainDateTimeMs: 10 * 3_600_000 + 90_000 }],
     },
     input: {
       session: { timeZone: "Europe/Berlin" },
@@ -94,7 +94,7 @@ describe("Document variables for MAXQDA", () => {
     // Then: first group and name, then the details; a duplicate name gets “(Einsatz)”, an empty one is dropped
     expect(head!.slice(0, 2)).toEqual(["Dokumentgruppe", "Dokumentname"]);
     expect(row!.slice(0, 2)).toEqual(["", "Feldtag_2026-09-14_Testmarkt"]);
-    const rowObject = Object.fromEntries(head!.map((k, i) => [k, row![i]]));
+    const rowObject = Object.fromEntries(head!.map((columnName, index) => [columnName, row![index]]));
     expect(rowObject).toMatchObject({
       Einsatz: "Testmarkt",
       Datum: "2026-09-14",

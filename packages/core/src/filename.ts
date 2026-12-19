@@ -132,17 +132,17 @@ const TOKEN: Record<string, string> = {
 /** Custom pattern like "REC_YYYYMMDD_hhmm" → RegExp. `*` stands for any characters. */
 export function compileFilenamePattern(pattern: string): RegExp {
   let out = "";
-  for (let i = 0; i < pattern.length;) {
-    const tok = Object.keys(TOKEN).find((t) => pattern.startsWith(t, i));
+  for (let index = 0; index < pattern.length;) {
+    const tok = Object.keys(TOKEN).find((token) => pattern.startsWith(token, index));
     if (tok) {
       out += TOKEN[tok];
-      i += tok.length;
-    } else if (pattern[i] === "*") {
+      index += tok.length;
+    } else if (pattern[index] === "*") {
       out += ".*?";
-      i++;
+      index++;
     } else {
-      out += pattern[i]!.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
-      i++;
+      out += pattern[index]!.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+      index++;
     }
   }
   for (const need of ["YYYY", "MM", "DD", "hh", "mm"]) {

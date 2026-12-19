@@ -14,7 +14,8 @@ export const CONTEXT_DEFAULTS = {
   contextRefs: [],
 } satisfies Pick<DiaryEntry, "role" | "contextOrder" | "title" | "contextMade" | "contextRefs">;
 
-export const getPlainDateTimeMsAt = (h: number, m: number, s = 0) => createPlainDateTimeMs(2026, 9, 14, h, m, s);
+export const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
+  createPlainDateTimeMs(2026, 9, 14, hours, minutes, seconds);
 
 export function createTestMarket() {
   const session: FieldSession = {
@@ -77,7 +78,7 @@ export function createTestMarket() {
     continuesSourceId: null,
     volumeMode: "auto",
     volumeManualGainDb: 0,
-    volumeCompress: true,
+    isVolumeCompressed: true,
     firstPage: null,
     pageSpread: false,
     role: "timeline",
@@ -104,7 +105,7 @@ export function createTestMarket() {
     id: `ev:${sourceId}:${kind}`,
     sourceId,
     kind,
-    clock: kind === "manual" || kind === "spoken" ? "true" : "device",
+    clock: kind === "manual" || kind === "spoken" ? "reference" : "device",
     atMediaMs: 0,
     plainDateTimeMs,
     epochMs: null,
@@ -135,6 +136,7 @@ export function createTestMarket() {
       enabled: true,
       proposed: false,
       confidence: null,
+      matchingClapCount: null,
     },
   ];
   const diaryEntries: DiaryEntry[] = [

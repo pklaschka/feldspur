@@ -13,10 +13,10 @@ import {
   getCalendarDays,
   getPlainDateTimeMsAt,
   formatFromDayStartMsLabel,
-  placeGroups,
+  groupSessionsByPlace,
   getAxisPercent,
 } from "../src/renderer/project/calendar.ts";
-import { click, closeApps, openApp, settle } from "./shell-app.tsx";
+import { click, closeApps, createSessionView, openApp, settle } from "./shell-app.tsx";
 
 const HOUR = 3_600_000;
 const [FIRST, SECOND, THIRD] = OVERVIEW.sessions as [
@@ -32,24 +32,30 @@ beforeEach(() => {
 afterEach(closeApps);
 
 const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
-  openApp("/overview", PROJECT, { projectOverview: async () => OVERVIEW, ...calls });
-const getRows = () => [...document.querySelectorAll<HTMLElement>("main ul > li:not([aria-hidden])")];
+  openApp("/overview", PROJECT, { getProjectOverview: async () => OVERVIEW, ...calls });
+/** The rows of the field calendar: the items of the first list on the page (the legend's list comes after it). */
+const getCalendarRows = () => [
+  ...(document.querySelector("main ul")?.querySelectorAll<HTMLElement>(":scope > li:not([aria-hidden])") ?? []),
+];
 const getSectionByHeading = (heading: string) =>
-  [...document.querySelectorAll("main section")].find((s) => s.querySelector("h2")?.textContent === heading)!;
-const getButton = (name: string) => [...document.querySelectorAll("main button")].find((b) => b.textContent === name);
+  [...document.querySelectorAll("main section")].find(
+    (section) => section.querySelector("h2")?.textContent === heading,
+  )!;
+const getButton = (name: string) =>
+  [...document.querySelectorAll("main button")].find((button) => button.textContent === name);
 const getStatuses = () =>
-  [...document.querySelectorAll('main [role="status"]')].map((s) => s.textContent).filter(Boolean);
+  [...document.querySelectorAll('main [role="status"]')].map((status) => status.textContent).filter(Boolean);
 
 describe("arithmetic of the field calendar", () => {
   it("groups the sessions by place, in the order of each place's first day, those without a place last", () => {
     const createSessionAt = (place: string, date: string) => ({ ...FIRST, place, date });
-    const groups = placeGroups([
+    const groups = groupSessionsByPlace([
       createSessionAt("", "2026-09-01"),
       createSessionAt("Zoo", "2026-09-02"),
       createSessionAt("Hafen", "2026-09-03"),
       createSessionAt(" Zoo ", "2026-09-04"),
     ]);
-    expect(groups.map((g) => [g.place, g.sessions.map((s) => s.date)])).toEqual([
+    expect(groups.map((group) => [group.place, group.sessions.map((session) => session.date)])).toEqual([
       ["Zoo", ["2026-09-02", "2026-09-04"]],
       ["Hafen", ["2026-09-03"]],
       ["", ["2026-09-01"]],
@@ -80,7 +86,7 @@ describe("field calendar", () => {
   it("shows one row per session with what was counted and what each still needs", async () => {
     await openPage();
     expect(getSectionByHeading("Feldkalender")).toBeDefined();
-    expect(getRows().map((row) => row.textContent)).toEqual([
+    expect(getCalendarRows().map((row) => row.textContent)).toEqual([
       expect.stringMatching(/Zoo, erster Tag14\.09\.2026 · Zoo8 Quellen · 96 ZeilenAusgabe aktuell$/),
       expect.stringMatching(
         /Zoo, zweiter Tag15\.09\.2026 · Zoo23 Quellen · 412 Zeilen2 Uhren ohne AbgleichZur ZeitachseAusgabe veraltetZur Ausgabe$/,
@@ -89,13 +95,13 @@ describe("field calendar", () => {
         /21\.09\.2026 · ElefantenhausNoch nichts auf der ZeitachseNoch kein MaterialMaterial einsammeln$/,
       ),
     ]);
-    const links = [...getRows()[1]!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    const links = [...getCalendarRows()[1]!.querySelectorAll("a")].map((link) => link.getAttribute("href"));
     expect(links).toEqual(["/session/session-2", "/session/session-2/timeline", "/session/session-2/output"]);
   });
 
   it("draws the marks of a day into its track", async () => {
     await openPage();
-    const track = getRows()[0]!.querySelector("button")!;
+    const track = getCalendarRows()[0]!.querySelector("button")!;
     expect(track.getAttribute("aria-label")).toBe(
       "14.09.2026 Zoo, erster Tag: Zeitachse an der angeklickten Uhrzeit öffnen",
     );
@@ -106,8 +112,8 @@ describe("field calendar", () => {
   });
 
   it("opens the session's timeline at the first mark when the track is chosen with the keyboard", async () => {
-    const { history } = await openPage({ getSession: async () => ({ rows: [], diary: [] }) as never });
-    await click(getRows()[0]!.querySelector("button"));
+    const { history } = await openPage({ getSession: async (sessionId) => createSessionView(sessionId) });
+    await click(getCalendarRows()[0]!.querySelector("button"));
     expect(history.location.pathname).toBe("/session/session-1/timeline");
     expect(history.location.search).toBe(`?plainDateTimeMs=${getDayStart("2026-09-14") + 10 * HOUR}`);
   });
@@ -115,10 +121,10 @@ describe("field calendar", () => {
   it("groups by place on request and remembers the choice", async () => {
     await openPage();
     await click(document.querySelector('main [role="switch"]'));
-    const captions = [...document.querySelectorAll("main ul > li")]
-      .filter((li) => !li.querySelector("a") && !li.hasAttribute("aria-hidden"))
+    const placeCaptions = getCalendarRows()
+      .filter((li) => !li.querySelector("a"))
       .map((li) => li.textContent);
-    expect(captions).toEqual(["Zoo2 Einsätze", "Elefantenhaus1 Einsatz"]);
+    expect(placeCaptions).toEqual(["Zoo2 Einsätze", "Elefantenhaus1 Einsatz"]);
     closeApps();
     await openPage();
     expect(document.querySelector<HTMLInputElement>('main [role="switch"]')?.checked).toBe(true);
@@ -127,7 +133,7 @@ describe("field calendar", () => {
   it("saves the sessions with a tick as a graphic and says where", async () => {
     const saveFieldCalendar = vi.fn(async () => "/Bilder/Feldkalender.svg");
     await openPage({ saveFieldCalendar });
-    await click(getRows()[2]!.querySelector('input[type="checkbox"]'));
+    await click(getCalendarRows()[2]!.querySelector('input[type="checkbox"]'));
     await click(getButton("Als Grafik speichern…"));
     expect(saveFieldCalendar).toHaveBeenCalledWith(getCalendarDays([FIRST, SECOND]));
     expect(getStatuses()).toEqual(["Gespeichert als Feldkalender.svgIm Ordner zeigen"]);
@@ -153,12 +159,12 @@ describe("key figures", () => {
 
   it("counts only the sessions with a tick", async () => {
     await openPage();
-    await click(getRows()[1]!.querySelector('input[type="checkbox"]'));
+    await click(getCalendarRows()[1]!.querySelector('input[type="checkbox"]'));
     const metrics = getSectionByHeading("Kennwerte für den Methodenteil");
     expect(metrics.textContent).toContain("zu 2 von 3 Einsätzen mit Häkchen");
     expect(metrics.textContent).not.toContain("FS-53SQ-KK2P-9RTA");
-    await click(getRows()[0]!.querySelector('input[type="checkbox"]'));
-    await click(getRows()[2]!.querySelector('input[type="checkbox"]'));
+    await click(getCalendarRows()[0]!.querySelector('input[type="checkbox"]'));
+    await click(getCalendarRows()[2]!.querySelector('input[type="checkbox"]'));
     expect(metrics.querySelectorAll("table")).toHaveLength(0);
     expect(metrics.textContent).toContain("Kein Einsatz hat ein Häkchen.");
     expect(getButton("Als Tabelle für Word kopieren")?.hasAttribute("disabled")).toBe(true);
@@ -186,12 +192,12 @@ describe("key figures", () => {
 
 describe("overview while counting", () => {
   it("says that the sessions are being counted", async () => {
-    await openPage({ projectOverview: () => new Promise(() => {}) });
+    await openPage({ getProjectOverview: () => new Promise(() => {}) });
     expect(getStatuses()).toEqual(["Die Einsätze werden gezählt …"]);
   });
 
   it("shows the error when counting fails", async () => {
-    await openPage({ projectOverview: () => Promise.reject(new Error("kaputt")) });
+    await openPage({ getProjectOverview: () => Promise.reject(new Error("kaputt")) });
     await act(settle);
     expect(document.querySelector("main")?.textContent).toContain("Das hat nicht geklappt");
   });

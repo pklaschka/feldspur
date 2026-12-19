@@ -27,43 +27,48 @@ export interface TimelineItemButtonProps {
   envelope?: Envelope;
   /** Id of the card that says more about the item under the pointer or in focus. */
   hoverCardId: string;
+  /**
+   * Where the item lay before its device's clock was synced a moment ago, as a fraction of the axis: it moves from
+   * there into its place, once. Not given for an item that did not just move.
+   */
+  previousStartAxisFraction?: number;
 }
 
 /**
  * Something on a track of the time axis, as a button at its fraction of the axis: a recording as a bar in the colour
  * of its kind with its short label, a photo as a diamond, a diary entry as a stretch that fades in towards the
- * moment it was noted. What Feldspur only assumes the place of is drawn dashed (hollow for a photo). A recording whose sound is
- * analysed shows its envelope behind the label. A click selects it, a double click opens it where one goes on
- * working with it. In `memo`,
+ * moment it was noted. What Feldspur only assumes the place of is drawn dashed (hollow for a photo). A recording whose
+ * sound is analysed shows its envelope behind the label. A file whose clock was just synced moves into its place once.
+ * A click selects it, a double click opens it where one goes on working with it. In `memo`,
  * so that selecting one item does not draw the hundreds of others anew.
  */
 export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
   const { t } = useLingui();
-  const { item } = props;
+  const { item, previousStartAxisFraction } = props;
   const { source } = item;
   const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs ?? 0);
   const endPlainTimeString = toPlainTimeString(source.endPlainDateTimeMs ?? source.startPlainDateTimeMs ?? 0);
-  const label = source.label;
+  const fileLabel = source.label;
   const fileName = source.fileName;
   let accessibleName: string;
-  let visibleLabel: string | null = label;
+  let visibleLabel: string | null = fileLabel;
   if (item.kind === "recording") {
     accessibleName = t({
       comment:
-        "Read out for a recording on the time axis; {label}: short label like V-01; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss",
-      message: `${label}, ${fileName}, ${startPlainTimeString} bis ${endPlainTimeString}`,
+        "Read out for a recording on the time axis; {fileLabel}: short label like V-01; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss",
+      message: `${fileLabel}, ${fileName}, ${startPlainTimeString} bis ${endPlainTimeString}`,
     });
   } else if (item.kind === "moment") {
     visibleLabel = null;
     accessibleName = t({
       comment:
-        "Read out for a photo on the time axis; {label}: short label like F-01; {startPlainTimeString}: time, hh:mm:ss",
-      message: `${label}, ${fileName}, ${startPlainTimeString}`,
+        "Read out for a photo on the time axis; {fileLabel}: short label like F-01; {startPlainTimeString}: time, hh:mm:ss",
+      message: `${fileLabel}, ${fileName}, ${startPlainTimeString}`,
     });
   } else {
     // An entry lies on the axis only with a noted-at time, so it is there.
-    const notedAtPlainTimeString = item.diaryEntry.notedAt ?? "";
-    const entryLabel = `${label} · ${item.diaryEntry.number}`;
+    const notedAtPlainTimeString = item.diaryEntry.notedAtPlainTimeString ?? "";
+    const entryLabel = `${fileLabel} · ${item.diaryEntry.number}`;
     visibleLabel = entryLabel;
     // The name starts with what is written on the item, so that speech control finds it by what one reads.
     accessibleName = t({
@@ -80,11 +85,14 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
       data-kind={source.kind}
       data-uncertain={isPlacementUncertain(item) || undefined}
       aria-label={accessibleName}
+      data-moving-into-place={previousStartAxisFraction !== undefined || undefined}
       aria-current={props.isSelected || undefined}
       tabIndex={props.isTabStop ? 0 : -1}
       style={toCSSVars({
-        start: formatPercent(item.startAxisFraction),
-        length: item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
+        "start-axis-fraction": formatPercent(item.startAxisFraction),
+        "length-axis-fraction": item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
+        "previous-start-axis-fraction":
+          previousStartAxisFraction === undefined ? undefined : formatPercent(previousStartAxisFraction),
       })}
       onClick={() => props.onSelect(item)}
       onDoubleClick={() => props.onOpen(item)}

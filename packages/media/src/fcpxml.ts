@@ -5,9 +5,9 @@
  * The overlays (time of day, origin) are missing; the time of day is in the markers.
  *
  * Context: “Ausgeben” (export) step, only with the option “Schnittliste für Resolve” (edit list for Resolve).
- * `exportSession` (`packages/media/src/export.ts`) calls `createMontageFcpxml` with the same shots the montage video is made
- * from (`planShots`, `packages/media/src/montage-video.ts`). The file refers to the original files at their current
- * location; it contains no material itself.
+ * `exportSession` (`packages/media/src/export.ts`) calls `createMontageFcpxml` with the same shots the montage video is
+ * made from (`planShots`, `packages/media/src/montage-video.ts`). The file refers to the original files at their
+ * current location; it contains no material itself.
  */
 import { pathToFileURL } from "node:url";
 import { DEFAULT_FORMAT, getMontageLayout, getVideoTiles, type Box, type MontageFormat } from "./layout.ts";
@@ -36,8 +36,8 @@ export interface FcpxmlOptions {
 }
 
 /**
- * FCPXML text of the montage. Per shot (`MontageShot`) one clip on the main track: the first video or, without video, a gap
- * (`gap`). Further videos lie on tracks above (lane 1, 2, …), audio on tracks below (lane −1, …).
+ * FCPXML text of the montage. Per shot (`MontageShot`) one clip on the main track: the first video or, without video, a
+ * gap (`gap`). Further videos lie on tracks above (lane 1, 2, …), audio on tracks below (lane −1, …).
  */
 export function createMontageFcpxml(
   transcript: SessionTranscript,
@@ -82,7 +82,10 @@ export function createMontageFcpxml(
   const formatMarkersIn = (shot: MontageShot, localStart: number) =>
     transcript.entries
       .filter(
-        (e) => e.kind !== "end" && toFrames(e.montageMs) >= shot.startFrame && toFrames(e.montageMs) < shot.endFrame,
+        (entry) =>
+          entry.kind !== "end" &&
+          toFrames(entry.montageMs) >= shot.startFrame &&
+          toFrames(entry.montageMs) < shot.endFrame,
       )
       .map((entry) => {
         const at = localStart + toFrames(entry.montageMs) - shot.startFrame;
@@ -98,15 +101,15 @@ export function createMontageFcpxml(
     // Connected clips live in the time of the main track clips: for the video from its start position.
     const base = main ? toFrames(main.fromMediaMs) : 0;
     const tiles = getVideoTiles(shot.videos.length, layout);
-    more.forEach((video, k) => {
+    more.forEach((video, index) => {
       const id = getAssetId(video.source.originalPath, video.source.fileName, "av", video.source.durationMs);
       children.push(
-        `          <asset-clip ref="${id}" lane="${k + 1}" offset="${formatFrameTime(base)}" start="${formatFrameTime(toFrames(video.fromMediaMs))}" duration="${formatFrameTime(length)}" srcEnable="video" name="${escapeXml(video.label)}">\n            ${transform(tiles[k + 1]!)}\n          </asset-clip>`,
+        `          <asset-clip ref="${id}" lane="${index + 1}" offset="${formatFrameTime(base)}" start="${formatFrameTime(toFrames(video.fromMediaMs))}" duration="${formatFrameTime(length)}" srcEnable="video" name="${escapeXml(video.label)}">\n            ${transform(tiles[index + 1]!)}\n          </asset-clip>`,
       );
     });
     // Audio of every running source on its own track, so it can be adjusted individually in Resolve.
     const sounds = options.audioMix === "main" ? shot.audios.slice(0, 1) : shot.audios;
-    sounds.forEach((audio, k) => {
+    sounds.forEach((audio, index) => {
       const source = audio.source;
       const id = getAssetId(
         source.originalPath,
@@ -115,7 +118,7 @@ export function createMontageFcpxml(
         source.durationMs,
       );
       children.push(
-        `          <asset-clip ref="${id}" lane="${-(k + 1)}" offset="${formatFrameTime(base)}" start="${formatFrameTime(toFrames(audio.fromMediaMs))}" duration="${formatFrameTime(length)}" srcEnable="audio" name="${escapeXml(audio.label)}"/>`,
+        `          <asset-clip ref="${id}" lane="${-(index + 1)}" offset="${formatFrameTime(base)}" start="${formatFrameTime(toFrames(audio.fromMediaMs))}" duration="${formatFrameTime(length)}" srcEnable="audio" name="${escapeXml(audio.label)}"/>`,
       );
     });
     children.push(...formatMarkersIn(shot, base));
@@ -138,7 +141,7 @@ export function createMontageFcpxml(
 <fcpxml version="1.9">
   <resources>
     <format id="r1"${formatName(format)} frameDuration="1/${fps}s" width="${frameWidth}" height="${frameHeight}"/>
-${[...assets.values()].map((a) => a.xml).join("\n")}
+${[...assets.values()].map((asset) => asset.xml).join("\n")}
   </resources>
   <library>
     <event name="Feldspur">

@@ -15,25 +15,26 @@ export function reviveError(error: unknown): FeldspurError {
 
 /** Wraps every call so that errors arrive as `FeldspurError`, whether thrown immediately or as a rejected `Promise`. */
 export function addErrorRevival(api: Platform): Platform {
-  const wrap =
+  const wrapWithRevival =
     (platformMethod: (...args: unknown[]) => unknown) =>
     (...args: unknown[]) => {
       try {
-        const result = platformMethod(...args);
-        return result instanceof Promise
-          ? result.catch((error: unknown) => {
+        const methodReturn = platformMethod(...args);
+        return methodReturn instanceof Promise
+          ? methodReturn.catch((error: unknown) => {
               throw reviveError(error);
             })
-          : result;
-      } catch (e) {
-        throw reviveError(e);
+          : methodReturn;
+      } catch (thrown) {
+        throw reviveError(thrown);
       }
     };
-  const out: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(api)) {
-    out[name] = typeof value === "function" ? wrap(value as (...args: unknown[]) => unknown) : value;
+  const revivingPlatform: Record<string, unknown> = {};
+  for (const [memberName, member] of Object.entries(api)) {
+    revivingPlatform[memberName] =
+      typeof member === "function" ? wrapWithRevival(member as (...args: unknown[]) => unknown) : member;
   }
-  return out as unknown as Platform;
+  return revivingPlatform as unknown as Platform;
 }
 
 /** The real interface to the main process, for starting the app in `apps/desktop/src/renderer/main.tsx`. */

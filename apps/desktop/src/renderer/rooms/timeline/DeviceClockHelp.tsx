@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useRef } from "react";
 import { getHandbookSectionUrl } from "../../../shared/handbook.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { IconButton, LinkButton } from "../../ui/index.ts";
 import styles from "./DeviceClockHelp.module.css";
@@ -16,6 +17,7 @@ const SYNC_SECTION = "sec-abgleichen";
 export function DeviceClockHelp({ id }: { id: string }) {
   const { t } = useLingui();
   const platform = usePlatform();
+  const showErrorToast = useErrorToast();
   const help = useRef<HTMLDialogElement>(null);
   const headingId = `${id}-heading`;
   return (
@@ -59,7 +61,9 @@ export function DeviceClockHelp({ id }: { id: string }) {
         </Trans>
       </p>
       <footer className={styles.links}>
-        <LinkButton onClick={() => void platform.openCitationLink(getHandbookSectionUrl(SYNC_SECTION))}>
+        <LinkButton
+          onClick={() => platform.openCitationLink(getHandbookSectionUrl(SYNC_SECTION)).catch(showErrorToast)}
+        >
           <Trans comment="Link below the explanation of syncing clocks: opens the handbook's section in the browser">
             Im Handbuch weiterlesen
           </Trans>

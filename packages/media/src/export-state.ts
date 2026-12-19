@@ -25,8 +25,9 @@ import { createSessionTranscript, formatEntryText, type SessionTranscript } from
 /**
  * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
  * change. 3: fields renamed for v0.6.0 (`…PlainDateTimeMs`, `continuesSourceId`, frames with `width`/`height`, the
- * volume setting `volumeMode`/`volumeManualGainDb`/`volumeCompress`); exports from before say “older version” instead
- * of “content changed”. The volume fields joined 3 while it was unreleased: no published version wrote a 3 without them.
+ * volume setting `volumeMode`/`volumeManualGainDb`/`isVolumeCompressed`); exports from before say “older version” instead
+ * of “content changed”. The volume fields and the montage segments' `startPlainDateTimeMs`/`endPlainDateTimeMs` joined
+ * 3 while it was unreleased: no published version wrote a 3 without them.
  */
 export const FINGERPRINT_VERSION = 3;
 
@@ -58,19 +59,28 @@ export function getFileStampText(path: string): string {
  * tables. If a new table of the project file determines what is exported, it must go in here (checklist in AGENTS.md).
  */
 function getContentHash(store: ProjectStore, sessionId: Id, transcript: SessionTranscript): string {
-  const levels = store.listAudioAnalyses(sessionId).map((a) => [a.sourceId, a.volumeLevelDb, a.version]);
+  const levels = store
+    .listAudioAnalyses(sessionId)
+    .map((analysis) => [analysis.sourceId, analysis.volumeLevelDb, analysis.version]);
   // Dataset details (issue #206) only if some are entered: that way the fingerprint otherwise stays as before.
   const dataset = getSessionDataset(store, sessionId);
   return getSha256(
     toStableJson({
       base: getBaseName(transcript),
       header: transcript.header,
-      entries: transcript.entries.map((e) => [e.montageMs, e.kind, formatEntryText(e), e.images]),
+      entries: transcript.entries.map((entry) => [entry.montageMs, entry.kind, formatEntryText(entry), entry.images]),
       // Context only if there is some: that way the fingerprint of sessions without context stays as before issue #108.
       ...(transcript.context.length ? { context: transcript.context } : {}),
       segments: transcript.plan.segments,
       durationMs: transcript.plan.durationMs,
-      placements: transcript.resolvedTimeline.placements,
+      // Without the clock a position follows (`Placement.clock`): it says nothing about what is exported, and leaving
+      // it out keeps the fingerprint of exports from before the field.
+      placements: new Map(
+        [...transcript.resolvedTimeline.placements].map(([sourceId, { clock: _clock, ...placement }]) => [
+          sourceId,
+          placement,
+        ]),
+      ),
       // Without the sources' context fields (issue #108): they change the fingerprint only via `context`.
       sources: transcript.input.sources.map(({ role: _r, contextOrder: _o, contextMade: _m, ...rest }) => rest),
       devices: transcript.input.devices,
@@ -185,7 +195,7 @@ export function compareExport(
     differences.push({ kind: "settings", text: `${head}: ${settingsDiff.join("; ")}.` });
   }
   // Originals: size and modification time per source, compared with the state at export.
-  const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((s) => [s.id, s]));
+  const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((source) => [source.id, source]));
   const getSourceLabel = (id: Id) => sources.get(id)?.label ?? "?";
   const changed: Id[] = [];
   const missing: Id[] = [];
@@ -223,6 +233,6 @@ export function compareExport(
     if (removed) parts.push(`${removed} ${removed === 1 ? "Quelle" : "Quellen"} entfernt`);
     differences.push({ kind: "sources", text: `Seitdem ${parts.join(", ")}.` });
   }
-  const missingFiles = exportRecord.files.filter((f) => !existsSync(join(exportRecord.dir, f)));
+  const missingFiles = exportRecord.files.filter((file) => !existsSync(join(exportRecord.dir, file)));
   return { record: exportRecord, differences, missingFiles };
 }

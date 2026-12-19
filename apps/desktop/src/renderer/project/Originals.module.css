@@ -10,12 +10,12 @@
   }
 
   /* Inside the sheet: what runs, what a search came to, the notes, the table, one below the other. */
-  .content {
+  .sheetContent {
     display: grid;
     gap: var(--space-3);
   }
 
-  .muted {
+  .mutedText {
     color: var(--muted);
   }
 
@@ -25,14 +25,14 @@
   }
 
   /* A running check or search, above the notes: one line and the bar. */
-  .running {
+  .runProgress {
     display: grid;
     gap: var(--space-2);
     font-variant-numeric: tabular-nums;
   }
 
   /* The sentence with the file in hand, and at its end the way to stop. */
-  .runningLine {
+  .runProgressLine {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -40,33 +40,33 @@
   }
 
   /* The file in hand, after the sentence; a long name breaks anywhere. */
-  .file {
+  .fileInHand {
     color: var(--ink-2);
     overflow-wrap: anywhere;
   }
 
-  .rejected {
+  .rejectedFiles {
     font-size: var(--text-small);
   }
 
   /* A path breaks anywhere rather than pushing the note wider than the sheet. */
-  .path {
+  .rejectedFilePath {
     overflow-wrap: anywhere;
   }
 
-  .checked {
+  .lastFullCheck {
     color: var(--muted);
     font-size: var(--text-small);
   }
 
   /* The two boxes below the sheet: side by side where both have room for a few lines of text. */
-  .cards {
+  .hints {
     /* Below this a box would hold only a few words per line. */
-    --card-min: 20rem;
+    --card-min-width: 20rem;
 
     display: grid;
     align-items: start;
     gap: var(--space-4);
-    grid-template-columns: repeat(auto-fit, minmax(var(--card-min), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(var(--card-min-width), 1fr));
   }
 }

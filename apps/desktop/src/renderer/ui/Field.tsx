@@ -66,7 +66,7 @@ export interface FieldProps {
 }
 
 /** A moment, so the announcement does not talk over the name of the field focus just moved to. */
-const ANNOUNCE_AFTER_MS = 400;
+const ANNOUNCE_DELAY_DURATION_MS = 400;
 
 /** Announces the text of an error when it appears or changes, but not one that was there from the start. */
 function useAnnouncedError(present: boolean) {
@@ -79,7 +79,7 @@ function useAnnouncedError(present: boolean) {
     const changed = text !== last.current;
     last.current = text;
     if (first || !changed || !text) return;
-    const timer = setTimeout(() => announce(text), ANNOUNCE_AFTER_MS);
+    const timer = setTimeout(() => announce(text), ANNOUNCE_DELAY_DURATION_MS);
     return () => clearTimeout(timer);
   });
   return element;

@@ -16,11 +16,11 @@
     color: var(--ink-2);
   }
 
-  .list {
+  .projectList {
     outline: none;
   }
 
-  .entry {
+  .projectEntry {
     display: flex;
     align-items: center;
     gap: var(--space-1);
@@ -30,7 +30,7 @@
     }
   }
 
-  .row {
+  .projectRow {
     display: flex;
     flex: 1;
     align-items: center;
@@ -51,12 +51,12 @@
     }
   }
 
-  .names {
+  .projectLabels {
     flex: 1;
     min-inline-size: 0;
   }
 
-  .name {
+  .projectName {
     display: block;
     overflow: hidden;
     font-weight: var(--weight-strong);
@@ -71,7 +71,17 @@
   }
 
   /* `dir="rtl"` in the markup cuts the path on the left; the text itself still starts at the left. */
-  .folder {
+  /* Where work stopped, below name and folder. */
+  .lastPlace {
+    display: block;
+    overflow: hidden;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .projectFolder {
     display: block;
     overflow: hidden;
     color: var(--muted);
@@ -81,7 +91,7 @@
     white-space: nowrap;
   }
 
-  .when {
+  .openedWhen {
     flex: none;
     color: var(--muted);
     font-size: var(--text-small);

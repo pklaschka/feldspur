@@ -19,12 +19,12 @@ describe("tail after the last event", () => {
     expect(tail).toMatchObject({
       kind: "card",
       tail: true,
-      fromPlainDateTimeMs: 640 * MIN,
-      toPlainDateTimeMs: 641 * MIN,
+      startPlainDateTimeMs: 640 * MIN,
+      endPlainDateTimeMs: 641 * MIN,
       montageMs: MIN,
     });
     // The tail does not belong to the session.
-    expect(getSessionSegments(plan).at(-1)!.toPlainDateTimeMs).toBe(640 * MIN);
+    expect(getSessionSegments(plan).at(-1)!.endPlainDateTimeMs).toBe(640 * MIN);
   });
 
   it("also extends if the last event lies shortly before the end of an episode", () => {
@@ -50,8 +50,8 @@ describe("tail after the last event", () => {
     expect(plan.durationMs).toBe(31 * MIN);
     expect(plan.segments.at(-1)).toMatchObject({
       tail: true,
-      fromPlainDateTimeMs: 640 * MIN,
-      toPlainDateTimeMs: 640 * MIN,
+      startPlainDateTimeMs: 640 * MIN,
+      endPlainDateTimeMs: 640 * MIN,
     });
   });
 

@@ -8,24 +8,27 @@
  */
 
 import { session as electronSession } from "electron";
+import { toMilliseconds } from "@feldspur/core/time";
 
 /**
  * How long the window waits for the extension at most. The first start downloads it, and a stalled connection must
  * not keep the window from opening; later starts load it from disk in well under a second.
  */
-const WAIT_MS = 15_000;
+const WAIT_SECONDS = 15;
+/** The same as a duration. */
+const WAIT_DURATION_MS = toMilliseconds({ seconds: WAIT_SECONDS });
 
 /**
- * Loads the extension; without network on the first start, or when it takes longer than `WAIT_MS`, development goes
- * on without it.
+ * Loads the extension; without network on the first start, or when it takes longer than `WAIT_DURATION_MS`, development
+ * goes on without it.
  *
  * Resolves only once the extension's service worker runs: the worker registers the script that announces React to the
  * panel, and a page loaded before that shows “this page doesn't have React” until it is reloaded.
  */
 export async function loadReactDevtools(): Promise<void> {
-  const late = new Promise<"late">((resolve) => setTimeout(resolve, WAIT_MS, "late").unref());
+  const late = new Promise<"late">((resolve) => setTimeout(resolve, WAIT_DURATION_MS, "late").unref());
   if ((await Promise.race([install(), late])) === "late") {
-    console.warn(`React DevTools not loaded within ${WAIT_MS / 1000} s; reload the window once they are there`);
+    console.warn(`React DevTools not loaded within ${WAIT_SECONDS} s; reload the window once they are there`);
   }
 }
 

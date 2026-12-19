@@ -5,10 +5,10 @@
 @layer ui {
   .segmented {
     /* The count beside a choice is one line this high, so it fits inside the segment. */
-    --count-line: 18px;
+    --count-line-height: 18px;
 
     /* The rounding inside the frame: that of the frame, less its border. */
-    --inner: calc(var(--radius-control) - var(--hairline));
+    --inner-radius: calc(var(--radius-control) - var(--hairline));
 
     display: inline-flex;
     flex: none;
@@ -50,14 +50,14 @@
 
     /* The outer segments follow the round corners of the frame, less its border. */
     &:first-child {
-      border-start-start-radius: var(--inner);
-      border-end-start-radius: var(--inner);
+      border-start-start-radius: var(--inner-radius);
+      border-end-start-radius: var(--inner-radius);
       box-shadow: none;
     }
 
     &:last-child {
-      border-start-end-radius: var(--inner);
-      border-end-end-radius: var(--inner);
+      border-start-end-radius: var(--inner-radius);
+      border-end-end-radius: var(--inner-radius);
     }
 
     &:hover:not(:has(:disabled, :checked)) {
@@ -124,7 +124,7 @@
     color: var(--warn);
     font-size: var(--text-label);
     font-weight: var(--weight-strong);
-    line-height: var(--count-line);
+    line-height: var(--count-line-height);
     font-variant-numeric: tabular-nums;
   }
 }

@@ -4,7 +4,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
-import type { ResearcherInput, ResearcherRow } from "../../shared/api.ts";
+import type { ResearcherInput, ResearcherView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { Button, Dialog, Field, TextInput } from "../ui/index.ts";
 import { useResearchers } from "./useResearchers.ts";
@@ -19,7 +19,7 @@ const BLANK: ResearcherInput = { name: "", short: "", orcid: "", note: "" };
  *
  * @param props.researcher The person to change; without it a new one is added.
  */
-export function ResearcherDialog(props: { open: boolean; researcher?: ResearcherRow; onClose: () => void }) {
+export function ResearcherDialog(props: { open: boolean; researcher?: ResearcherView; onClose: () => void }) {
   const { t } = useLingui();
   const formId = useId();
   return (
@@ -54,26 +54,26 @@ export function ResearcherDialog(props: { open: boolean; researcher?: Researcher
 }
 
 /** The dialog's form, made anew each time the dialog opens, so it starts from the person as they are now. */
-function ResearcherForm(props: { id: string; researcher?: ResearcherRow; onDone: () => void }) {
+function ResearcherForm(props: { id: string; researcher?: ResearcherView; onDone: () => void }) {
   const { t } = useLingui();
-  const { saveMutation } = useResearchers();
+  const { saveResearcherMutation } = useResearchers();
   const [draft, setDraft] = useState<ResearcherInput>(() => {
     if (!props.researcher) return BLANK;
     const { name, short, orcid, note } = props.researcher;
     return { name, short, orcid, note };
   });
-  const [submitTried, setSubmitTried] = useState(false);
+  const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const change = (part: Partial<ResearcherInput>) => setDraft({ ...draft, ...part });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitTried(true);
+    setHasTriedSubmit(true);
     // A second press while the first is on its way would add the person twice.
-    if (!draft.name.trim() || saveMutation.isPending) return;
-    saveMutation.mutate({ id: props.researcher?.id, input: draft }, { onSuccess: props.onDone });
+    if (!draft.name.trim() || saveResearcherMutation.isPending) return;
+    saveResearcherMutation.mutate({ researcherId: props.researcher?.id, input: draft }, { onSuccess: props.onDone });
   };
   return (
     <form id={props.id} noValidate className={styles.researcherDialog} onSubmit={submit}>
-      <NameAndShort draft={draft} nameMissing={submitTried && !draft.name.trim()} onChange={change} />
+      <NameAndShort draft={draft} nameMissing={hasTriedSubmit && !draft.name.trim()} onChange={change} />
       <Field
         label={t({ comment: "Researcher: label of the field for the ORCID iD", message: "ORCID iD" })}
         hint={<Trans>Freiwillig. 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097.</Trans>}
@@ -91,7 +91,7 @@ function ResearcherForm(props: { id: string; researcher?: ResearcherRow; onDone:
       >
         <TextInput autoComplete="off" value={draft.note} onChange={(event) => change({ note: event.target.value })} />
       </Field>
-      {saveMutation.error && <ErrorNote error={saveMutation.error} />}
+      {saveResearcherMutation.error && <ErrorNote error={saveResearcherMutation.error} />}
     </form>
   );
 }

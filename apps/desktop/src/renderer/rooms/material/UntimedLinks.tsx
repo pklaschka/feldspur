@@ -2,10 +2,10 @@
  * What a file without a time of day offers right in its row (`FileRow.tsx`), so the two ways out need no menu.
  */
 import { contextKey } from "@feldspur/core/resolve";
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { SessionView, SourceRow } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { LinkButton, showToast } from "../../ui/index.ts";
+import { Trans } from "@lingui/react/macro";
+import type { SessionView, SourceView } from "../../../shared/api.ts";
+import { useErrorToast } from "../../errors/index.ts";
+import { LinkButton } from "../../ui/index.ts";
 import { getContextChoice, acceptsTimeEvidence } from "./fileTasks.ts";
 import { material } from "./store.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
@@ -15,18 +15,18 @@ import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
  * eintragen” opens the dialog for a time by hand, “Als Kontext führen” keeps the file beside the chronology at once.
  * Each appears only where the file allows it; a recording cannot become context. Renders nothing when neither does.
  */
-export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
-  const { i18n } = useLingui();
-  const { row, view } = props;
-  const sessionChangeMutation = useSessionChangeMutation(view.session.id);
-  const offerTimeEntry = acceptsTimeEvidence(row);
-  const offerContext = getContextChoice(row, view) === "offer";
+export function UntimedLinks(props: { source: SourceView; sessionView: SessionView }) {
+  const showErrorToast = useErrorToast();
+  const { source, sessionView } = props;
+  const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
+  const offersTimeEntry = acceptsTimeEvidence(source);
+  const offersContext = getContextChoice(source, sessionView) === "offer";
   return (
     <>
-      {offerTimeEntry && (
+      {offersTimeEntry && (
         <LinkButton
           onClick={() =>
-            material.send({ type: "openFileDialog", dialog: { kind: "timeEntryDialog", sourceIds: [row.id] } })
+            material.send({ type: "openFileDialog", dialog: { kind: "timeEntryDialog", sourceIds: [source.id] } })
           }
         >
           <Trans comment="Link in the row of a file without a time of day: opens the dialog to enter one by hand">
@@ -34,11 +34,11 @@ export function UntimedLinks(props: { row: SourceRow; view: SessionView }) {
           </Trans>
         </LinkButton>
       )}
-      {offerContext && (
+      {offersContext && (
         <LinkButton
           onClick={() =>
-            sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(row.id), true), {
-              onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+            sessionChangeMutation.mutate((platform) => platform.setContext(contextKey.source(source.id), true), {
+              onError: showErrorToast,
             })
           }
         >

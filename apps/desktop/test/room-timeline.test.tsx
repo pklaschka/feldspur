@@ -3,6 +3,7 @@
  * Room “Zeitachse” (`apps/desktop/src/renderer/rooms/timeline`): the arithmetic of the axis (axisRange, zoom, ruler),
  * what lies on which track, where the arrow keys lead, and the room as the user meets it.
  */
+import { MINUTE_DURATION_MS, toPlainTimeString } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
@@ -55,11 +56,10 @@ import {
 } from "../src/renderer/rooms/timeline/tracks.ts";
 import { click, closeApps, fire, leave, openApp, settleAfter, type } from "./shell-app.tsx";
 
-const view = VIEW as SessionView;
+const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/timeline`;
-const MINUTE_MS = 60_000;
-const axisRange = getAxisRange(view)!;
-const tracks = getTracks(view, axisRange);
+const axisRange = getAxisRange(sessionView)!;
+const tracks = getTracks(sessionView, axisRange);
 /** The kinds of items on a track, each named once. */
 const getItemKinds = (timelineItems: readonly TimelineItem[]) => [...new Set(timelineItems.map((item) => item.kind))];
 const getTrackOfDevice = (label: string) => tracks.find((track) => track.device?.label === label)!;
@@ -67,21 +67,25 @@ const getTrackOfDevice = (label: string) => tracks.find((track) => track.device?
 describe("range of the axis", () => {
   it("spans everything with a position, with room on both sides, on round five minutes", () => {
     // When
-    const contentRange = getContentRange(view)!;
+    const contentRange = getContentRange(sessionView)!;
 
     // Then
     expect(axisRange.startPlainDateTimeMs).toBeLessThan(contentRange.startPlainDateTimeMs);
     expect(axisRange.endPlainDateTimeMs).toBeGreaterThan(contentRange.endPlainDateTimeMs);
-    expect(axisRange.startPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
-    expect(axisRange.endPlainDateTimeMs % (5 * MINUTE_MS)).toBe(0);
+    expect(axisRange.startPlainDateTimeMs % (5 * MINUTE_DURATION_MS)).toBe(0);
+    expect(axisRange.endPlainDateTimeMs % (5 * MINUTE_DURATION_MS)).toBe(0);
   });
 
   it("is missing while nothing has a position", () => {
     // Given
-    const rows = view.rows.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null }));
+    const sources = sessionView.sources.map((source) => ({
+      ...source,
+      startPlainDateTimeMs: null,
+      endPlainDateTimeMs: null,
+    }));
 
     // Then
-    expect(getAxisRange({ rows, diary: [] })).toBeNull();
+    expect(getAxisRange({ sources, diaryEntries: [] })).toBeNull();
   });
 
   it("turns a moment into a fraction of the axis and back", () => {
@@ -101,7 +105,7 @@ describe("range of the axis", () => {
 });
 
 describe("zoom of the axis", () => {
-  const hourRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 60 * MINUTE_MS };
+  const hourRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 60 * MINUTE_DURATION_MS };
 
   it("fits the whole axis into the visible width and never zooms further out", () => {
     // When
@@ -133,11 +137,11 @@ describe("zoom of the axis", () => {
 
   it("names only a handful of times on the minimap, however long the session is", () => {
     // Given
-    const tenHourRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 10 * 60 * MINUTE_MS };
+    const tenHourRange = { startPlainDateTimeMs: 0, endPlainDateTimeMs: 10 * 60 * MINUTE_DURATION_MS };
 
     // Then
-    expect(getOverviewTickStepDurationMs(hourRange)).toBe(15 * MINUTE_MS);
-    expect(getOverviewTickStepDurationMs(tenHourRange)).toBe(120 * MINUTE_MS);
+    expect(getOverviewTickStepDurationMs(hourRange)).toBe(15 * MINUTE_DURATION_MS);
+    expect(getOverviewTickStepDurationMs(tenHourRange)).toBe(120 * MINUTE_DURATION_MS);
   });
 
   it("maps the slider to the zoom and back, from “everything fits” to closest", () => {
@@ -163,8 +167,8 @@ describe("zoom of the axis", () => {
 
     // Then
     expect(closeStepDurationMs).toBeLessThan(farStepDurationMs);
-    expect(getTickPlainDateTimeMsList(hourRange, 15 * MINUTE_MS)).toEqual(
-      [0, 15, 30, 45].map((minutes) => minutes * MINUTE_MS),
+    expect(getTickPlainDateTimeMsList(hourRange, 15 * MINUTE_DURATION_MS)).toEqual(
+      [0, 15, 30, 45].map((minutes) => minutes * MINUTE_DURATION_MS),
     );
   });
 });
@@ -175,7 +179,7 @@ describe("tracks of the axis", () => {
     expect(tracks[0]!.device?.isReference).toBe(true);
     expect(tracks[0]!.deviceClockState?.kind).toBe("reference");
     expect(tracks.map((track) => track.device?.label).toSorted()).toEqual(
-      view.allDevices.map((device) => device.label).toSorted(),
+      sessionView.allDevices.map((device) => device.label).toSorted(),
     );
   });
 
@@ -197,11 +201,13 @@ describe("tracks of the axis", () => {
 
   it("leaves files without a time off the axis but keeps them with the track of their device", () => {
     // Given
-    const untimedRow = view.rows.find((row) => row.startPlainDateTimeMs === null && row.kind !== "diary")!;
-    const track = tracks.find((candidate) => candidate.sources.includes(untimedRow))!;
+    const untimedSource = sessionView.sources.find(
+      (source) => source.startPlainDateTimeMs === null && source.kind !== "diary",
+    )!;
+    const track = tracks.find((candidate) => candidate.sources.includes(untimedSource))!;
 
     // Then
-    expect(track.timelineItems.some((item) => item.id === untimedRow.id)).toBe(false);
+    expect(track.timelineItems.some((item) => item.id === untimedSource.id)).toBe(false);
   });
 });
 
@@ -241,14 +247,14 @@ describe("time typed at the playhead", () => {
     // Given
     const overnightRange = {
       startPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0),
-      endPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0) + 4 * 60 * MINUTE_MS,
+      endPlainDateTimeMs: getSessionPlainDateTimeMs(22, 0) + 4 * 60 * MINUTE_DURATION_MS,
     };
 
     // Then
     expect(findFirstOccurrenceInAxisRange(axisRange, "11:00")).toBe(getSessionPlainDateTimeMs(11, 0));
     expect(findFirstOccurrenceInAxisRange(axisRange, "11:00:30")).toBe(getSessionPlainDateTimeMs(11, 0, 30));
     expect(findFirstOccurrenceInAxisRange(overnightRange, "01:00")).toBe(
-      getSessionPlainDateTimeMs(22, 0) + 3 * 60 * MINUTE_MS,
+      getSessionPlainDateTimeMs(22, 0) + 3 * 60 * MINUTE_DURATION_MS,
     );
   });
 
@@ -290,12 +296,14 @@ describe("sounds under the playhead", () => {
     };
     return sound;
   };
-  const recordings = getPlayableRecordings(view);
+  const recordings = getPlayableRecordings(sessionView);
   const recorder = recordings.find((recording) => recording.sourceId === "a1")!;
 
   it("takes audio and video with a length, and nothing else", () => {
     // Then
-    const kinds = new Set(recordings.map((recording) => view.rows.find((row) => row.id === recording.sourceId)!.kind));
+    const kinds = new Set(
+      recordings.map((recording) => sessionView.sources.find((source) => source.id === recording.sourceId)!.kind),
+    );
     expect([...kinds].toSorted()).toEqual(["audio", "video"]);
     expect(findRecordingsAt(recordings, recorder.startPlainDateTimeMs - 1)).not.toContain(recorder);
     expect(findRecordingsAt(recordings, recorder.startPlainDateTimeMs)).toContain(recorder);
@@ -448,26 +456,26 @@ describe("boundary of an episode", () => {
     const startPulledPastEnd = clampEdgePlainDateTimeMs(
       episode,
       "start",
-      episode.endPlainDateTimeMs + MINUTE_MS,
+      episode.endPlainDateTimeMs + MINUTE_DURATION_MS,
       axisRange,
     );
     const endPulledOffAxis = clampEdgePlainDateTimeMs(
       episode,
       "end",
-      axisRange.endPlainDateTimeMs + MINUTE_MS,
+      axisRange.endPlainDateTimeMs + MINUTE_DURATION_MS,
       axisRange,
     );
     const startMovedInward = clampEdgePlainDateTimeMs(
       episode,
       "start",
-      episode.startPlainDateTimeMs + MINUTE_MS,
+      episode.startPlainDateTimeMs + MINUTE_DURATION_MS,
       axisRange,
     );
 
     // Then
     expect(startPulledPastEnd).toBeLessThan(episode.endPlainDateTimeMs);
     expect(endPulledOffAxis).toBe(axisRange.endPlainDateTimeMs);
-    expect(startMovedInward).toBe(episode.startPlainDateTimeMs + MINUTE_MS);
+    expect(startMovedInward).toBe(episode.startPlainDateTimeMs + MINUTE_DURATION_MS);
   });
 });
 
@@ -479,6 +487,7 @@ describe("what the room remembers", () => {
       isTaskPanelCollapsed: false,
       taskPanelFlow: null,
       pendingAnchor: null,
+      anchorFlowPlayedFileId: null,
       justSyncedDeviceIds: [],
     };
     const rememberedViewport = { pxPerMinute: 12, startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0) };
@@ -501,7 +510,7 @@ describe("room “Zeitachse”", () => {
 
   it("shows a track per device under “Gerät und Uhr” and says how each clock stands", async () => {
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 
     // Then
     const deviceNames = [...document.querySelectorAll("main li h3")].map((heading) => heading.textContent);
@@ -514,7 +523,7 @@ describe("room “Zeitachse”", () => {
 
   it("selects the clicked item, carries it in the address, and lets Tab reach only one item", async () => {
     // Given
-    const app = await openApp(ROOM, PROJECT, { getSession: async () => view });
+    const app = await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 
     // When
     await click(getTimelineItemButton("v2"));
@@ -527,7 +536,7 @@ describe("room “Zeitachse”", () => {
 
   it("moves the focus along the track with the arrow keys", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     await settleAfter(() => getTimelineItemButton("v1").focus());
 
     // When
@@ -540,7 +549,7 @@ describe("room “Zeitachse”", () => {
 
   it("puts the playhead where the time typed above the axis says, and shows it there", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     const field = document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!;
 
     // When
@@ -555,7 +564,7 @@ describe("room “Zeitachse”", () => {
 
   it("starts and stops playing with the button, which then names what it does", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     const getPlaybackButton = () => document.querySelector<HTMLElement>('main button[aria-keyshortcuts="Space"]')!;
 
     // When
@@ -575,7 +584,7 @@ describe("room “Zeitachse”", () => {
 
   it("leaves the playhead where it stands when the time field is left without typing", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     const field = document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!;
     const positionPlainDateTimeMs = getSessionPlainDateTimeMs(11, 0, 30) + 500;
     await settleAfter(() => playback.seek(positionPlainDateTimeMs));
@@ -589,9 +598,74 @@ describe("room “Zeitachse”", () => {
     expect(field.value).toBe("11:00:30");
   });
 
+  it("puts the playhead where a click on the tracks lands, but not for a click on a track's header", async () => {
+    // Given: tracks 800 px wide behind headers 200 px wide, the whole axis in view
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+    const scroller = document.querySelector<HTMLElement>('main section[aria-label="Zeitachse"] > div')!;
+    const header = scroller.querySelector<HTMLElement>("[data-track-header]")!;
+    Object.defineProperty(scroller, "clientWidth", { configurable: true, value: 1000 });
+    Object.defineProperty(header, "offsetWidth", { configurable: true, value: 200 });
+    await fire(scroller, new Event("scroll"));
+    const axisRange = getAxisRange(sessionView)!;
+    const middlePlainDateTimeMs = getPlainDateTimeMsAtAxisFraction(axisRange, 0.5);
+    const startPlainDateTimeMs = playback.get().positionPlainDateTimeMs;
+
+    // When: a click on a header whose open menu reaches over the tracks
+    await fire(header, new MouseEvent("click", { bubbles: true, clientX: 600 }));
+
+    // Then: the playhead stays
+    expect(playback.get().positionPlainDateTimeMs).toBe(startPlainDateTimeMs);
+
+    // When: a click in the middle of the tracks
+    await fire(scroller, new MouseEvent("click", { bubbles: true, clientX: 600 }));
+
+    // Then: the playhead is in the middle of the axis, and the time field says so
+    expect(playback.get().positionPlainDateTimeMs).toBe(middlePlainDateTimeMs);
+    expect(document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!.value).toBe(
+      toPlainTimeString(middlePlainDateTimeMs),
+    );
+  });
+
+  it("moves the visible part of a zoomed axis with the keys on the frame of the minimap, and says what it shows", async () => {
+    // Given: tracks 800 px wide behind headers 200 px wide, zoomed in all the way
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+    const scroller = document.querySelector<HTMLElement>('main section[aria-label="Zeitachse"] > div')!;
+    Object.defineProperty(scroller, "clientWidth", { configurable: true, value: 1000 });
+    Object.defineProperty(scroller.querySelector("[data-track-header]"), "offsetWidth", {
+      configurable: true,
+      value: 200,
+    });
+    await fire(scroller, new Event("scroll"));
+    await type(document.querySelector<HTMLInputElement>('main input[aria-label="Zeitachse vergrößern"]')!, "100");
+    const frame = document.querySelector<HTMLElement>('main [role="scrollbar"]')!;
+    const axisRange = getAxisRange(sessionView)!;
+
+    // When
+    await fire(frame, new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    await fire(scroller, new Event("scroll"));
+
+    // Then: the tracks show the end of the axis, and the frame says so
+    expect(scroller.scrollLeft).toBeGreaterThan(0);
+    expect(frame.getAttribute("aria-valuenow")).toBe("100");
+    expect(frame.getAttribute("aria-valuetext")).toMatch(
+      new RegExp(`bis ${toHourMinutePlainTimeString(axisRange.endPlainDateTimeMs)}$`),
+    );
+
+    // When
+    await fire(frame, new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    await fire(scroller, new Event("scroll"));
+
+    // Then: back at the start
+    expect(scroller.scrollLeft).toBe(0);
+    expect(frame.getAttribute("aria-valuenow")).toBe("0");
+    expect(frame.getAttribute("aria-valuetext")).toMatch(
+      new RegExp(`^Sichtbar von ${toHourMinutePlainTimeString(axisRange.startPlainDateTimeMs)} bis`),
+    );
+  });
+
   it("plays from the menu also while the time field has the focus", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     await settleAfter(() => document.querySelector<HTMLInputElement>('main input[inputmode="numeric"]')!.focus());
 
     // When
@@ -603,7 +677,7 @@ describe("room “Zeitachse”", () => {
 
   it("plays with the space bar on an item of the tracks instead of pressing it", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     await settleAfter(() => getTimelineItemButton("v2").focus());
 
     // When
@@ -619,9 +693,31 @@ describe("room “Zeitachse”", () => {
     expect(keyUp.defaultPrevented).toBe(true);
   });
 
+  it("leaves the space bar to another button that has the focus, so it presses that button", async () => {
+    // Given
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
+    const clockIsRightButton = [...document.querySelectorAll<HTMLElement>("main tbody button")].find(
+      (button) => button.textContent === "Uhr stimmt",
+    )!;
+    await settleAfter(() => clockIsRightButton.focus());
+
+    // When
+    await fire(clockIsRightButton, new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+
+    // Then: nothing plays
+    expect(playback.get().playing).toBe(false);
+
+    // When: the same key with the focus nowhere in particular
+    await settleAfter(() => clockIsRightButton.blur());
+    await fire(document.body, new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+
+    // Then
+    expect(playback.get().playing).toBe(true);
+  });
+
   it("opens a recording in the transcription on a double click", async () => {
     // Given
-    const app = await openApp(ROOM, PROJECT, { getSession: async () => view });
+    const app = await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
 
     // When
     await fire(getTimelineItemButton("v2"), new MouseEvent("dblclick", { bubbles: true }));
@@ -633,7 +729,7 @@ describe("room “Zeitachse”", () => {
 
   it("says more about the item under the pointer on one card for all items", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     const card = document.querySelector('main [role="tooltip"]')!;
 
     // When
@@ -648,7 +744,7 @@ describe("room “Zeitachse”", () => {
 
   it("says more about the item in keyboard focus on the same card", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     const card = document.querySelector('main [role="tooltip"]')!;
 
     // When
@@ -668,8 +764,8 @@ describe("room “Zeitachse”", () => {
 
     // When
     await openApp(ROOM, PROJECT, {
-      getSession: async () => ({ ...view, analyzedCount: 1 }),
-      envelopes: async () => envelopes,
+      getSession: async () => ({ ...sessionView, analyzedCount: 1 }),
+      getEnvelopes: async () => envelopes,
     });
 
     // Then
@@ -687,25 +783,26 @@ describe("room “Zeitachse”", () => {
     };
     const loudPlainDateTimeMs = getSessionPlainDateTimeMs(11, 1);
     const viewWithEpisodes: SessionView = {
-      ...view,
-      session: { ...view.session, episodes: true },
+      ...sessionView,
+      session: { ...sessionView.session, episodes: true },
       episodes: [firstEpisode],
       gaps: [
         {
           startPlainDateTimeMs: firstEpisode.endPlainDateTimeMs,
           endPlainDateTimeMs: getSessionPlainDateTimeMs(11, 5),
-          itemLabels: [],
+          sourceIds: [],
+          diaryEntryIds: [],
           loudAtPlainDateTimeMs: [loudPlainDateTimeMs],
         },
       ],
-      episodeEdits: 2,
+      episodeEditCount: 2,
     };
     const getByLabel = (label: string) => document.querySelector<HTMLElement>(`main [aria-label="${label}"]`)!;
 
     it("is left out for a session without episodes, and “Episoden zeigen” switches them on", async () => {
       // Given
-      const updateSession = vi.fn(async () => ({ view: viewWithEpisodes, project: PROJECT }));
-      await openApp(ROOM, PROJECT, { getSession: async () => view, updateSession });
+      const updateSession = vi.fn(async () => ({ sessionView: viewWithEpisodes, project: PROJECT }));
+      await openApp(ROOM, PROJECT, { getSession: async () => sessionView, updateSession });
       expect(getByLabel("Episode 1, 10:02 bis 10:58")).toBeNull();
 
       // When
@@ -812,7 +909,7 @@ describe("room “Zeitachse”", () => {
 
   it("explains the shapes of the axis in a legend, which the help menu opens too", async () => {
     // Given
-    await openApp(ROOM, PROJECT, { getSession: async () => view });
+    await openApp(ROOM, PROJECT, { getSession: async () => sessionView });
     const legend = document.querySelector<HTMLElement>("main dialog")!;
     const showPopover = vi.spyOn(legend, "showPopover");
 
@@ -837,10 +934,14 @@ describe("room “Zeitachse”", () => {
 
   it("says so when nothing has a position yet, and leads to “Material”", async () => {
     // Given
-    const rows = view.rows.map((row) => ({ ...row, startPlainDateTimeMs: null, endPlainDateTimeMs: null }));
+    const sources = sessionView.sources.map((source) => ({
+      ...source,
+      startPlainDateTimeMs: null,
+      endPlainDateTimeMs: null,
+    }));
 
     // When
-    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...view, rows, diary: [] }) });
+    await openApp(ROOM, PROJECT, { getSession: async () => ({ ...sessionView, sources, diaryEntries: [] }) });
 
     // Then
     const main = document.querySelector("main")!;

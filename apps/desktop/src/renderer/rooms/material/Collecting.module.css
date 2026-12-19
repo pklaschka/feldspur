@@ -7,20 +7,20 @@
   }
 
   /* The state and, at the end of the line, “Abbrechen”. */
-  .line {
+  .statusLine {
     display: flex;
     align-items: baseline;
     gap: var(--space-3);
   }
 
-  .state {
+  .statusSentence {
     flex: 1;
     min-inline-size: 0;
     font-variant-numeric: tabular-nums;
   }
 
   /* What follows the sentence: counts, the file in hand; parted by dots. */
-  .detail {
+  .readingDetail {
     color: var(--ink-2);
 
     & > * + *::before {
@@ -29,11 +29,11 @@
   }
 
   /* A long file name breaks anywhere rather than pushing “Abbrechen” out of the sheet. */
-  .file {
+  .fileInHand {
     overflow-wrap: anywhere;
   }
 
-  .aside {
+  .readSoFar {
     color: var(--muted);
     font-size: var(--text-small);
   }

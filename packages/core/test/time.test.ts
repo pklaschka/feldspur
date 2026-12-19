@@ -17,6 +17,8 @@ import {
   isPlainDateString,
   isValidPlainDateTime,
   createPlainDateTimeMs,
+  getPlainDateTimeMsNear,
+  getPlainDateTimeRangeNearPoint,
   convertPlainDateTimeMsToEpochMs,
   getNowIso,
   parsePlainDateTimeMs,
@@ -25,11 +27,15 @@ import {
 
 describe("Plain date and time", () => {
   it("reads and writes plain dates and times without loss", () => {
-    const t = parsePlainDateTimeMs("2026-09-14T10:15:00");
-    expect(t).toBe(createPlainDateTimeMs(2026, 9, 14, 10, 15));
-    expect(formatPlainDateTimeMs(t)).toBe("2026-09-14T10:15:00");
+    const plainDateTimeMs = parsePlainDateTimeMs("2026-09-14T10:15:00");
+    expect(plainDateTimeMs).toBe(createPlainDateTimeMs(2026, 9, 14, 10, 15));
+    expect(formatPlainDateTimeMs(plainDateTimeMs)).toBe("2026-09-14T10:15:00");
     expect(formatPlainDateTimeMs(parsePlainDateTimeMs("2026-09-14 10:15:00.25"))).toBe("2026-09-14T10:15:00.250");
-    expect(toPlainTimeString(t)).toBe("10:15:00");
+    expect(toPlainTimeString(plainDateTimeMs)).toBe("10:15:00");
+  });
+
+  it("writes a plain time to the minute by cutting off the seconds, as a clock shows it", () => {
+    expect(toPlainTimeString(parsePlainDateTimeMs("2026-09-14T10:15:59"), { smallestUnit: "minute" })).toBe("10:15");
   });
 
   it("rejects impossible dates", () => {
@@ -153,4 +159,71 @@ describe("Plain date and time", () => {
   it("stamps now as UTC with milliseconds", () => {
     expect(getNowIso()).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   });
+});
+
+describe("the day of a time without a date", () => {
+  const getPlainDateTimeMsOn = (day: number, hour: number, minute: number) =>
+    createPlainDateTimeMs(2026, 9, day, hour, minute);
+  const at = (plainDateTimeMs: number) => ({
+    startPlainDateTimeMs: plainDateTimeMs,
+    endPlainDateTimeMs: plainDateTimeMs,
+  });
+
+  it.each`
+    plainTime                   | near                                    | expectedDay | case
+    ${{ hour: 0, minute: 2 }}   | ${at(getPlainDateTimeMsOn(14, 23, 50))} | ${15}       | ${"just after midnight, near the evening"}
+    ${{ hour: 23, minute: 58 }} | ${at(getPlainDateTimeMsOn(15, 0, 10))}  | ${14}       | ${"just before midnight, near the night after"}
+    ${{ hour: 10, minute: 20 }} | ${at(getPlainDateTimeMsOn(12, 10, 19))} | ${14}       | ${"near a point days away, which no neighbouring day touches"}
+    ${{ hour: 0, minute: 30 }}  | ${null}                                 | ${14}       | ${"with nothing to be near"}
+  `("is the day $expectedDay for $case", ({ plainTime, near, expectedDay }) => {
+    expect(getPlainDateTimeMsNear("2026-09-14", plainTime, near)).toBe(
+      getPlainDateTimeMsOn(expectedDay, plainTime.hour, plainTime.minute),
+    );
+  });
+});
+
+describe("what a time typed for a point is near", () => {
+  const getPlainDateTimeMsOn = (day: number, hour: number, minute: number) =>
+    createPlainDateTimeMs(2026, 9, day, hour, minute);
+  /** The session's files: a recording into the night, a photo, and a diary page placed far away by a typed time. */
+  const PLACED_FILES = [
+    {
+      kind: "video",
+      startPlainDateTimeMs: getPlainDateTimeMsOn(14, 22, 0),
+      endPlainDateTimeMs: getPlainDateTimeMsOn(15, 0, 40),
+    },
+    {
+      kind: "photo",
+      startPlainDateTimeMs: getPlainDateTimeMsOn(14, 21, 30),
+      endPlainDateTimeMs: getPlainDateTimeMsOn(14, 21, 30),
+    },
+    {
+      kind: "diary",
+      startPlainDateTimeMs: getPlainDateTimeMsOn(13, 8, 0),
+      endPlainDateTimeMs: getPlainDateTimeMsOn(13, 8, 0),
+    },
+    { kind: "audio", startPlainDateTimeMs: null, endPlainDateTimeMs: null },
+  ] as const;
+
+  it.each`
+    pointPlainDateTimeMs                | placedFiles     | plainTime                  | expectedRange                                                           | expectedDay | case
+    ${getPlainDateTimeMsOn(14, 10, 0)}  | ${PLACED_FILES} | ${{ hour: 0, minute: 30 }} | ${[getPlainDateTimeMsOn(14, 10, 0), getPlainDateTimeMsOn(14, 10, 0)]}   | ${14}       | ${"a point that lies in the morning"}
+    ${getPlainDateTimeMsOn(14, 23, 50)} | ${PLACED_FILES} | ${{ hour: 0, minute: 30 }} | ${[getPlainDateTimeMsOn(14, 23, 50), getPlainDateTimeMsOn(14, 23, 50)]} | ${15}       | ${"a point that lies late in the evening"}
+    ${null}                             | ${PLACED_FILES} | ${{ hour: 0, minute: 30 }} | ${[getPlainDateTimeMsOn(14, 21, 30), getPlainDateTimeMsOn(15, 0, 40)]}  | ${15}       | ${"a file without a place, among recordings into the night"}
+    ${null}                             | ${[]}           | ${{ hour: 0, minute: 30 }} | ${null}                                                                 | ${14}       | ${"a file without a place, in a session without placed recordings"}
+  `(
+    "is $expectedRange for $case, so $plainTime means the day $expectedDay",
+    ({ pointPlainDateTimeMs, placedFiles, plainTime, expectedRange, expectedDay }) => {
+      // When
+      const near = getPlainDateTimeRangeNearPoint(pointPlainDateTimeMs, placedFiles);
+
+      // Then
+      expect(near).toEqual(
+        expectedRange && { startPlainDateTimeMs: expectedRange[0], endPlainDateTimeMs: expectedRange[1] },
+      );
+      expect(getPlainDateTimeMsNear("2026-09-14", plainTime, near)).toBe(
+        getPlainDateTimeMsOn(expectedDay, plainTime.hour, plainTime.minute),
+      );
+    },
+  );
 });

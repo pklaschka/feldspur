@@ -8,12 +8,12 @@
   }
 
   /* What the move costs: said quietly, it is rarely much. */
-  .cut {
+  .lostLinks {
     color: var(--muted);
     font-size: var(--text-small);
   }
 
-  .missing {
+  .missingChoice {
     color: var(--bad);
     font-size: var(--text-small);
   }

@@ -17,6 +17,7 @@
  * the log reach the UI via `apps/desktop/src/main/ipc/project.ts` (`apps/desktop/src/renderer/ChangeLog.tsx`).
  */
 import type Database from "better-sqlite3";
+import { getStepError } from "./save-failure.ts";
 
 /**
  * Tables that only hold intermediate results or the state of the last export. They are logged as well, but do not clear
@@ -73,14 +74,18 @@ export interface TouchedRow {
   row: Record<string, unknown>;
 }
 
-// Read table and rowid back from a logged inverse statement, to be able to show the affected row (`lastTouched`). The
-// statements have exactly the form the triggers below produce.
+// Read table and rowid back from a logged inverse statement, to be able to show the affected row
+// (`getLastTouchedRows`). The statements have exactly the form the triggers below produce.
 const STMT = /^(?:DELETE FROM|UPDATE|INSERT INTO) main\."((?:[^"]|"")+)"/;
 const ROWID = /(?:rowid=(\d+)$|VALUES\((\d+),)/;
 
 // Quote a name as an SQL identifier, or a text as an SQL string literal, safely.
 const toSqlIdentifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const toSqlStringLiteral = (text: string) => `'${text.replace(/'/g, "''")}'`;
+
+/** A row as the change log stores it (`before`, `after`: JSON of its columns); null where the row did not exist. */
+const parseLoggedRow = (json: string | null): Record<string, unknown> | null =>
+  json === null ? null : (JSON.parse(json) as Record<string, unknown>);
 
 /**
  * History of an open project file. The constructor creates temporary triggers for every table; new tables are therefore
@@ -110,16 +115,19 @@ export class History {
       if (table === LOG_TABLE) continue;
       const columnNames = (
         sqlite.prepare(`PRAGMA main.table_info(${toSqlIdentifier(table)})`).all() as { name: string }[]
-      ).map((c) => c.name);
+      ).map((column) => column.name);
       // Three triggers per table that assemble the inverse statement as text: after INSERT a DELETE, after UPDATE an
       // UPDATE with the old values, after DELETE an INSERT of the old row. quote() writes the values so that SQL can
       // read them again.
       const log = (sql: string) =>
         `INSERT INTO temp.undolog(table_name, sql) VALUES (${toSqlStringLiteral(table)}, ${sql});`;
       const oldValueAssignments = columnNames
-        .map((c) => `${toSqlStringLiteral(`${toSqlIdentifier(c)}=`)}||quote(OLD.${toSqlIdentifier(c)})`)
+        .map(
+          (columnName) =>
+            `${toSqlStringLiteral(`${toSqlIdentifier(columnName)}=`)}||quote(OLD.${toSqlIdentifier(columnName)})`,
+        )
         .join(`||','||`);
-      const values = columnNames.map((c) => `quote(OLD.${toSqlIdentifier(c)})`).join(`||','||`);
+      const values = columnNames.map((columnName) => `quote(OLD.${toSqlIdentifier(columnName)})`).join(`||','||`);
       sqlite.exec(`
         DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`undo_ins_${table}`)};
         DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`undo_upd_${table}`)};
@@ -145,12 +153,14 @@ export class History {
    */
   private changeTriggers(table: string, cols: string[]): void {
     const toJsonObjectSql = (row: "OLD" | "NEW") =>
-      `json_object(${cols.map((c) => `${toSqlStringLiteral(c)}, ${row}.${toSqlIdentifier(c)}`).join(", ")})`;
+      `json_object(${cols.map((columnName) => `${toSqlStringLiteral(columnName)}, ${row}.${toSqlIdentifier(columnName)}`).join(", ")})`;
     const toRowKeySql = (row: "OLD" | "NEW") =>
       cols.includes("id") ? `CAST(${row}."id" AS TEXT)` : `CAST(${row}.rowid AS TEXT)`;
-    const changed = cols.map((c) => `OLD.${toSqlIdentifier(c)} IS NOT NEW.${toSqlIdentifier(c)}`).join(" OR ");
-    const toLogInsertSql = (operation: string, k: string, before: string, after: string) =>
-      `INSERT INTO main.${LOG_TABLE}(at, table_name, op, row_key, before, after) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ${toSqlStringLiteral(table)}, '${operation}', ${k}, ${before}, ${after});`;
+    const changed = cols
+      .map((columnName) => `OLD.${toSqlIdentifier(columnName)} IS NOT NEW.${toSqlIdentifier(columnName)}`)
+      .join(" OR ");
+    const toLogInsertSql = (operation: string, rowKeySql: string, before: string, after: string) =>
+      `INSERT INTO main.${LOG_TABLE}(at, table_name, op, row_key, before, after) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ${toSqlStringLiteral(table)}, '${operation}', ${rowKeySql}, ${before}, ${after});`;
     this.sqlite.exec(`
       DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_ins_${table}`)};
       DROP TRIGGER IF EXISTS temp.${toSqlIdentifier(`log_upd_${table}`)};
@@ -187,7 +197,7 @@ export class History {
   }
 
   /** Permanent log, newest steps first. `before`: only steps before it (for paging). */
-  changeLog(options: { limit?: number; before?: number } = {}): ChangeStep[] {
+  getChangeLog(options: { limit?: number; before?: number } = {}): ChangeStep[] {
     if (!this.logging) return [];
     this.settle();
     const steps = this.sqlite
@@ -213,17 +223,48 @@ export class History {
       before: string | null;
       after: string | null;
     }[];
-    const stepByNumber = new Map(steps.map((s) => [s.step, { ...s, changes: [] as ChangeEntry[] }]));
-    const parse = (json: string | null) => (json === null ? null : (JSON.parse(json) as Record<string, unknown>));
+    const stepByNumber = new Map(steps.map((step) => [step.step, { ...step, changes: [] as ChangeEntry[] }]));
     for (const row of rows)
       stepByNumber.get(row.step)?.changes.push({
         table: row.table_name,
         op: row.op,
         rowKey: row.row_key,
-        before: parse(row.before),
-        after: parse(row.after),
+        before: parseLoggedRow(row.before),
+        after: parseLoggedRow(row.after),
       });
     return [...stepByNumber.values()];
+  }
+
+  /**
+   * Number and time (ISO, UTC, of its first change) of every step in the permanent log, oldest first, without labels
+   * and changes: for placing steps between two moments. One query that reads every log row but parses none.
+   */
+  getLoggedStepTimes(): { step: number; at: string }[] {
+    if (!this.logging) return [];
+    this.settle();
+    return this.sqlite
+      .prepare(`SELECT step, min(at) AS at FROM main.${LOG_TABLE} WHERE step IS NOT NULL GROUP BY step ORDER BY step`)
+      .all() as { step: number; at: string }[];
+  }
+
+  /**
+   * Every logged change to one table, oldest first, without their steps: for questions about rows across the whole
+   * log, such as which session a source belonged to before it was deleted. One query over the log; the changes of
+   * other tables are not read.
+   */
+  getLoggedChanges(table: string): ChangeEntry[] {
+    if (!this.logging) return [];
+    this.settle();
+    const rows = this.sqlite
+      .prepare(`SELECT op, row_key, before, after FROM main.${LOG_TABLE} WHERE table_name = ? ORDER BY id`)
+      .all(table) as { op: ChangeEntry["op"]; row_key: string; before: string | null; after: string | null }[];
+    return rows.map((row) => ({
+      table,
+      op: row.op,
+      rowKey: row.row_key,
+      before: parseLoggedRow(row.before),
+      after: parseLoggedRow(row.after),
+    }));
   }
 
   private maxSeq(): number {
@@ -243,13 +284,26 @@ export class History {
       .prepare("SELECT table_name FROM temp.undolog WHERE seq > ? GROUP BY table_name")
       .pluck()
       .all(this.seen) as string[];
-    if (real.some((t) => !CACHE_TABLES.has(t))) this.clear();
+    if (real.some((tableName) => !CACHE_TABLES.has(tableName))) this.clear();
     else this.sqlite.prepare("DELETE FROM temp.undolog WHERE seq > ?").run(this.seen);
     this.seen = this.maxSeq();
   }
 
-  /** Record an action as one step. If it changes nothing, no step is created. */
+  /**
+   * Record an action as one step. If it changes nothing, no step is created. If the storage refuses the write (drive
+   * gone, read-only, full, locked), the step is rolled back as a whole and fails with `core/db/save.changeNotSaved`
+   * (`save-failure.ts`), which names the step; any other error comes through as it is.
+   */
   record<T>(label: string, work: () => T): T {
+    try {
+      return this.recordStep(label, work);
+    } catch (thrown) {
+      throw getStepError(thrown, label, this.sqlite.name);
+    }
+  }
+
+  /** `record` without telling the storage's refusal apart from other errors. */
+  private recordStep<T>(label: string, work: () => T): T {
     this.settle();
     const from = this.seen + 1;
     const logFrom = this.maxLogId();
@@ -290,8 +344,16 @@ export class History {
     return step.label;
   }
 
+  /**
+   * How many steps were recorded so far (`HistoryState.serial`), without touching the project file: a caller can tell
+   * from it whether a step was recorded, even while the file cannot be written.
+   */
+  getRecordedStepCount(): number {
+    return this.serial;
+  }
+
   /** State for the UI. Checks along the way whether changes from outside have invalidated the history. */
-  state(): HistoryState {
+  getState(): HistoryState {
     this.settle();
     return {
       undo: this.undoStack.at(-1)?.label ?? null,
@@ -300,8 +362,39 @@ export class History {
     };
   }
 
+  /**
+   * Read the project as it stood before the last recorded step, without changing it: the step's inverse statements
+   * run inside a transaction (a savepoint, if one is open) that is always rolled back, so neither the data nor the
+   * history nor the change log keep anything of it. The main process uses this to tell the UI where files lay before
+   * a change (`handleSessionChange`).
+   *
+   * @returns What `read` returns; `null` when there is no step to look behind.
+   */
+  readBeforeLastStep<T>(read: () => T): T | null {
+    this.settle();
+    const step = this.undoStack.at(-1);
+    if (!step) return null;
+    const rollbackSignal = Symbol("rollback");
+    let result: T | null = null;
+    try {
+      this.sqlite.transaction(() => {
+        this.sqlite.pragma("defer_foreign_keys = ON");
+        const statements = this.sqlite
+          .prepare("SELECT sql FROM temp.undolog WHERE seq BETWEEN ? AND ? ORDER BY seq DESC")
+          .pluck()
+          .all(step.from, step.to) as string[];
+        for (const statement of statements) this.sqlite.exec(statement);
+        result = read();
+        throw rollbackSignal;
+      })();
+    } catch (thrown) {
+      if (thrown !== rollbackSignal) throw thrown;
+    }
+    return result;
+  }
+
   /** Rows the last undo or redo changed (in the order of the action). */
-  lastTouched(): TouchedRow[] {
+  getLastTouchedRows(): TouchedRow[] {
     return this.touched;
   }
 

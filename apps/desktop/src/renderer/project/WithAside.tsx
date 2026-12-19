@@ -16,12 +16,12 @@ import styles from "./WithAside.module.css";
 export function WithAside(props: { aside: ReactNode; note: ReactNode; children: ReactNode }) {
   return (
     <div className={styles.withAside}>
-      <div className={styles.columns}>
+      <div className={styles.asideColumns}>
         {props.children}
         {props.aside && (
-          <aside className={styles.aside}>
+          <aside className={styles.asideColumn}>
             {props.aside}
-            <p className={styles.note}>{props.note}</p>
+            <p className={styles.asideNote}>{props.note}</p>
           </aside>
         )}
       </div>

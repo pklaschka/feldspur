@@ -1,0 +1,15 @@
+/*
+ * The question whether the time is seen or heard at the point of a video (`ObservedTimeSenseChoice.tsx`), below the
+ * field with the time in the second pane of “Anker setzen”.
+ */
+@layer app {
+  /* Set off from the field with the time above it. */
+  .observedTimeSenseChoice {
+    margin-block-start: var(--space-2);
+  }
+
+  /* As wide as its two answers, not as the column. */
+  .choice {
+    align-self: flex-start;
+  }
+}

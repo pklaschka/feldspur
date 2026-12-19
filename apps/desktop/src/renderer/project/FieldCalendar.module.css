@@ -9,7 +9,7 @@
     container-type: inline-size;
   }
 
-  .tools {
+  .calendarTools {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -21,13 +21,13 @@
    * Columns: tick, day, track, facts. Where the sheet is narrow, track and facts stand below the day. A part of a row
    * names its column (`grid-column: track`) and so finds its place in both layouts.
    */
-  .days {
+  .sessionRows {
     /* In a wide view: fixed columns for the day and for the figures beside the track. */
     --day-width: 13rem;
     --facts-width: 15rem;
 
-    /* Where the pointer is, as a share of the axis; set by the script while a track is hovered (`data-hover`). */
-    --at: 0%;
+    /* Where the pointer is, as a percentage of the axis; set by the script while a track is hovered (`data-hover`). */
+    --pointer-axis-percent: 0%;
 
     display: grid;
     grid-template-columns: [tick] auto [day track facts] minmax(0, 1fr);
@@ -37,20 +37,20 @@
       grid-template-columns: [tick] auto [day] var(--day-width) [track] minmax(0, 1fr) [facts] var(--facts-width);
     }
 
-    /* Every entry spans the list; a row then takes the columns over (`.axis` here, `.calendarRow`). */
+    /* Every entry spans the list; a row then takes the columns over (`.axisRow` here, `.calendarRow`). */
     & > li {
       grid-column: 1 / -1;
     }
   }
 
   /* The row with the hours above the tracks. */
-  .axis {
+  .axisRow {
     display: grid;
     grid-template-columns: subgrid;
     padding-block-end: var(--space-1);
   }
 
-  .hours {
+  .hourLabels {
     /* One line of the hours' labels. */
     --height: 16px;
 
@@ -60,12 +60,12 @@
   }
 
   /* Centred on its place; at the edges flush with the track, so the hour does not stick out of the sheet. */
-  .hour {
-    /* Where the hour stands, as a share of the axis; set by the script. */
-    --tick: 0%;
+  .hourLabel {
+    /* Where the hour stands, as a percentage of the axis; set by the script. */
+    --hour-axis-percent: 0%;
 
     position: absolute;
-    inset-inline-start: var(--tick);
+    inset-inline-start: var(--hour-axis-percent);
     color: var(--muted);
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
@@ -83,13 +83,13 @@
   /* The clock time under the pointer; its text is set by the script. */
   .pointerLabel {
     /* The label is one line this high and stands a little above the hours, over their labels. */
-    --line: 20px;
-    --lift: 2px;
+    --label-line-height: 20px;
+    --label-lift: 2px;
 
     display: none;
     position: absolute;
-    inset-block-start: calc(-1 * var(--lift));
-    inset-inline-start: var(--at);
+    inset-block-start: calc(-1 * var(--label-lift));
+    inset-inline-start: var(--pointer-axis-percent);
     border-radius: var(--radius-row);
     padding-inline: var(--space-1);
     background-color: var(--ink);
@@ -97,59 +97,39 @@
     font-size: var(--text-label);
     font-variant-numeric: tabular-nums;
     font-weight: var(--weight-strong);
-    line-height: var(--line);
+    line-height: var(--label-line-height);
     translate: -50%;
 
-    .days[data-hover] & {
+    .sessionRows[data-hover] & {
       display: block;
     }
   }
 
   /* The line under the pointer in every track (`CalendarRow.tsx`), at the same place as the clock time above. */
-  .days [data-pointer] {
-    inset-inline-start: var(--at);
+  .sessionRows [data-pointer] {
+    inset-inline-start: var(--pointer-axis-percent);
   }
 
-  .days[data-hover] [data-pointer] {
+  .sessionRows[data-hover] [data-pointer] {
     display: block;
   }
 
   /* Caption of the sessions at one place, when the calendar is grouped. */
-  .place {
+  .placeHeading {
     border-block-start: var(--hairline) solid var(--line-2);
     padding-block: var(--space-3) var(--space-1);
     font-size: var(--text-small);
     font-weight: var(--weight-strong);
   }
 
-  .count {
+  .placeSessionCount {
     margin-inline-start: var(--space-2);
     color: var(--muted);
     font-weight: var(--weight-normal);
   }
 
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-4);
-    margin-block-start: var(--space-2);
-    color: var(--muted);
-    font-size: var(--text-small);
-  }
-
-  .kind {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .rule {
-    margin-inline-start: auto;
-  }
-
   /* Says where the graphic was saved, with the button that shows the file. */
-  .saved {
+  .savedStatus {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

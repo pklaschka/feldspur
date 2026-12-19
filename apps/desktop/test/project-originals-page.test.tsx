@@ -17,14 +17,17 @@ afterEach(closeApps);
 const getMain = () => document.querySelector("main")!;
 const getRows = () => [...getMain().querySelectorAll("tbody tr")];
 const getCells = (row: Element) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent);
-const getButton = (text: string) => [...getMain().querySelectorAll("button")].find((b) => b.textContent === text);
+const getButton = (text: string) =>
+  [...getMain().querySelectorAll("button")].find((button) => button.textContent === text);
 const getToasts = () => [...document.querySelectorAll("[data-toast]")].map((toast) => toast.textContent).join(" ");
 const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp("/project/originals", PROJECT, { getProjectOriginals: async () => AT_RISK, ...calls });
 
 describe("the folders and the originals at risk", () => {
-  it("has a tab of its own after the change log", async () => {
+  it("has a part of its own in the column of parts, after the change log", async () => {
     await openPage();
+    const partNames = [...getMain().querySelectorAll("nav a")].map((link) => link.textContent);
+    expect(partNames.slice(-2)).toEqual(["Änderungsprotokoll", "Originaldateien"]);
     expect(getMain().querySelector('nav a[aria-current="page"]')?.textContent).toBe("Originaldateien");
   });
 
@@ -61,7 +64,7 @@ describe("the folders and the originals at risk", () => {
 
   it("leads to the first missing file in the room “Material”", async () => {
     const { history } = await openPage();
-    await click([...getMain().querySelectorAll("a")].find((a) => a.textContent === "Im Material zeigen"));
+    await click([...getMain().querySelectorAll("a")].find((link) => link.textContent === "Im Material zeigen"));
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/material`);
     expect(history.location.search).toContain("source=v4");
   });
@@ -129,10 +132,10 @@ describe("checking and searching", () => {
 });
 
 describe("a changed file", () => {
-  const view: SessionView = VIEW;
+  const sessionView: SessionView = VIEW;
 
   it("takes the changed file as the new version", async () => {
-    const acceptOriginalVersion = vi.fn(async () => view);
+    const acceptOriginalVersion = vi.fn(async () => sessionView);
     const getProjectOriginals = vi.fn(async () => AT_RISK);
     await openPage({ acceptOriginalVersion, getProjectOriginals });
     await click(getMain().querySelector('[aria-label="V-02: Neue Fassung übernehmen"]'));
@@ -143,7 +146,7 @@ describe("a changed file", () => {
   });
 
   it("chooses the original file in the file dialog", async () => {
-    const relinkOriginal = vi.fn(async () => view);
+    const relinkOriginal = vi.fn(async () => sessionView);
     await openPage({ relinkOriginal });
     await click(getMain().querySelector('[aria-label="V-02: Ursprüngliche Datei suchen…"]'));
     expect(relinkOriginal).toHaveBeenCalledWith("v2");

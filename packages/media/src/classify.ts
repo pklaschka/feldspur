@@ -54,8 +54,8 @@ const EXT: Record<string, SourceKind> = {
 
 /**
  * Extensions the app window cannot show or play (handbook, “Formate”). Feldspur takes them over all the same and says
- * so; to look at them in Feldspur, the researcher converts them herself. Video inside MP4 or MOV is decided by the codec
- * (`isVideoCodecShownInApp`).
+ * so; to look at them in Feldspur, the researcher converts them herself. Video inside MP4 or MOV is decided by the
+ * codec (`isVideoCodecShownInApp`).
  */
 const NOT_SHOWN_EXTENSIONS = new Set(["mts", "m2ts", "avi", "wma", "amr", "heic", "heif", "tif", "tiff", "dng"]);
 

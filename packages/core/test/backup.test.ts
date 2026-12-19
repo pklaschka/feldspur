@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   openSync,
   readdirSync,
+  readFileSync,
   rmSync,
   statSync,
   truncateSync,
@@ -58,15 +59,15 @@ describe("file names and folders", () => {
     const seededStore = createSeededStore();
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     // When: two backups are created in the same second, the second gets a different name
-    const a = getNextBackupPath(project, "manual", at);
-    seededStore.backupTo(a);
-    const b = getNextBackupPath(project, "manual", at);
-    expect(b).not.toBe(a);
-    seededStore.backupTo(b);
+    const firstBackupPath = getNextBackupPath(project, "manual", at);
+    seededStore.backupTo(firstBackupPath);
+    const secondBackupPath = getNextBackupPath(project, "manual", at);
+    expect(secondBackupPath).not.toBe(firstBackupPath);
+    seededStore.backupTo(secondBackupPath);
     seededStore.close();
     // Then: the list names the newest first, with reason and local time
     const list = getBackups(project);
-    expect(list.map((x) => x.path)).toEqual([b, a]);
+    expect(list.map((backup) => backup.path)).toEqual([secondBackupPath, firstBackupPath]);
     expect(list[0]!.kind).toBe("manual");
     expect(new Date(list[0]!.createdAt).getHours()).toBe(16);
   });
@@ -92,13 +93,18 @@ describe("file names and folders", () => {
     seededStore.backupTo(join(getBackupDir(project), "Feldforschung_2026-11-18_10-03-00_manual.feldspur"));
     seededStore.close();
     // Then: all four are listed with their reason, newest first
-    expect(getBackups(project).map((b) => b.kind)).toEqual(["manual", "manual", "before-update", "automatic"]);
+    expect(getBackups(project).map((backup) => backup.kind)).toEqual([
+      "manual",
+      "manual",
+      "before-update",
+      "automatic",
+    ]);
   });
 
   it("keeps using an existing English folder", () => {
     // Given: only the English folder exists
     mkdirSync(join(dir, "Feldforschung-Backups"));
-    // Then: new backups go there, still with German names for now (#301)
+    // Then: new backups go there, and their file names stay German (#301)
     expect(getBackupDir(project)).toBe(join(dir, "Feldforschung-Backups"));
     const at = new Temporal.PlainDateTime(2026, 11, 18, 16, 47, 5);
     expect(getNextBackupPath(project, "manual", at)).toBe(
@@ -133,7 +139,7 @@ describe("Creating a backup", () => {
     seededStore.close();
     // Then: the backup contains the state from before, readable on its own
     const reopenedBackup = ProjectStore.open(dest);
-    expect(reopenedBackup.listSessions().map((x) => x.title)).toEqual(["Testmarkt"]);
+    expect(reopenedBackup.listSessions().map((session) => session.title)).toEqual(["Testmarkt"]);
     expect(reopenedBackup.getMeta("name")).toBe("Feldforschung");
     reopenedBackup.close();
   });
@@ -147,8 +153,10 @@ describe("Creating a backup", () => {
   it("thins out automatic backups, never manual ones", () => {
     // Given: four automatic backups and one by hand
     const seededStore = createSeededStore();
-    for (let i = 0; i < 4; i++)
-      seededStore.backupTo(getNextBackupPath(project, "automatic", new Temporal.PlainDateTime(2026, 11, 18, 10, i)));
+    for (let index = 0; index < 4; index++)
+      seededStore.backupTo(
+        getNextBackupPath(project, "automatic", new Temporal.PlainDateTime(2026, 11, 18, 10, index)),
+      );
     seededStore.backupTo(getNextBackupPath(project, "manual", new Temporal.PlainDateTime(2026, 11, 17)));
     seededStore.close();
     // When: thinned out to two automatic ones
@@ -156,8 +164,10 @@ describe("Creating a backup", () => {
     // Then: the two newest automatic ones and the one by hand remain; manual ones are never thinned out
     expect(removed).toHaveLength(2);
     const left = getBackups(project);
-    expect(left.filter((b) => b.kind === "automatic").map((b) => new Date(b.createdAt).getMinutes())).toEqual([3, 2]);
-    expect(left.filter((b) => b.kind === "manual")).toHaveLength(1);
+    expect(
+      left.filter((backup) => backup.kind === "automatic").map((backup) => new Date(backup.createdAt).getMinutes()),
+    ).toEqual([3, 2]);
+    expect(left.filter((backup) => backup.kind === "manual")).toHaveLength(1);
     expect(rotateBackups(project, "manual")).toEqual([]);
   });
 });
@@ -218,24 +228,21 @@ describe("checking a project file", () => {
     expect(checkProjectFile(project)).toEqual({ ok: true, name: "Feldforschung", schemaVersion: SCHEMA_VERSION });
   });
 
-  it("reports missing, empty and foreign files understandably", () => {
+  it("names the kind of problem for missing, empty and foreign files", () => {
     // When: the file is missing
-    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: expect.stringMatching(/nicht gefunden/) });
+    expect(checkProjectFile(project)).toMatchObject({ ok: false, problemValues: { problem: "notFound" } });
     // When: the file is empty
     writeFileSync(project, "");
-    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: expect.stringMatching(/leer/) });
+    expect(checkProjectFile(project)).toMatchObject({ ok: false, problemValues: { problem: "empty" } });
     // When: the file contains text
     writeFileSync(project, "This is a text, not a project. ".repeat(10));
-    expect(checkProjectFile(project)).toMatchObject({ ok: false, problem: expect.stringMatching(/kein SQLite/) });
+    expect(checkProjectFile(project)).toMatchObject({ ok: false, problemValues: { problem: "notSqlite" } });
     // When: the file is a foreign SQLite database
     rmSync(project);
     const other = new Database(project);
     other.exec("CREATE TABLE t (x)");
     other.close();
-    expect(checkProjectFile(project)).toMatchObject({
-      ok: false,
-      problem: expect.stringMatching(/kein Feldspur-Projekt/),
-    });
+    expect(checkProjectFile(project)).toMatchObject({ ok: false, problemValues: { problem: "notFeldspur" } });
   });
 
   it("detects a truncated file", () => {
@@ -244,9 +251,17 @@ describe("checking a project file", () => {
     const dest = getNextAutomaticBackupPath("automatic");
     seededStore.backupTo(dest);
     seededStore.close();
-    truncateSync(dest, Math.floor(statSync(dest).size / 2));
-    // Then: it counts as incomplete
-    expect(checkProjectFile(dest)).toMatchObject({ ok: false, problem: expect.stringMatching(/unvollständig/) });
+    const fullSizeBytes = statSync(dest).size;
+    truncateSync(dest, Math.floor(fullSizeBytes / 2));
+    // Then: it counts as incomplete, with how long it is and should be
+    expect(checkProjectFile(dest)).toMatchObject({
+      ok: false,
+      problemValues: {
+        problem: "truncated",
+        sizeBytes: Math.floor(fullSizeBytes / 2),
+        expectedSizeBytes: fullSizeBytes,
+      },
+    });
   });
 
   it("detects damaged pages", () => {
@@ -263,7 +278,7 @@ describe("checking a project file", () => {
     writeSync(fd, Buffer.alloc(pageSize, 0xab), 0, pageSize, pageSize * 2);
     closeSync(fd);
     // Then: it counts as damaged
-    expect(checkProjectFile(dest)).toMatchObject({ ok: false, problem: expect.stringMatching(/beschädigt/) });
+    expect(checkProjectFile(dest)).toMatchObject({ ok: false, problemValues: { problem: "damaged" } });
   });
 
   it("does not change the checked file", () => {
@@ -298,6 +313,21 @@ describe("open as copy", () => {
     ]);
   });
 
+  it("leaves a file already at the target as it is when only a new file may be written", () => {
+    // Given: a backup and a file under the name of the copy
+    const seededStore = createSeededStore();
+    const backup = getNextAutomaticBackupPath("automatic");
+    seededStore.backupTo(backup);
+    seededStore.close();
+    const takenPath = join(dir, "Vergeben.feldspur");
+    writeFileSync(takenPath, "andere Datei");
+    // When / Then: the copy fails with the system's code, and the file there is unchanged
+    expect(() => copyProjectFile(backup, takenPath, { exclusive: true })).toThrow(
+      expect.objectContaining({ code: "EEXIST" }),
+    );
+    expect(readFileSync(takenPath, "utf8")).toBe("andere Datei");
+  });
+
   it("replaces a damaged file including its old journal with a healthy copy", () => {
     // Given: a backup and next to it a damaged project file with a leftover journal
     const seededStore = createSeededStore();
@@ -312,6 +342,6 @@ describe("open as copy", () => {
     copyProjectFile(backup, broken);
     // Then: it is healthy, and neither journal nor half file remain
     expect(checkProjectFile(broken).ok).toBe(true);
-    expect(readdirSync(dir).filter((f) => f.startsWith("Kaputt"))).toEqual(["Kaputt.feldspur"]);
+    expect(readdirSync(dir).filter((fileName) => fileName.startsWith("Kaputt"))).toEqual(["Kaputt.feldspur"]);
   });
 });

@@ -15,7 +15,7 @@ import { hasFFmpeg, makeFieldDay } from "./fixtures.ts";
 /** Captures the log while `fn` runs. */
 async function recordLog(action: () => Promise<unknown>): Promise<string[]> {
   const lines: string[] = [];
-  const before = setLogSink((l) => lines.push(l));
+  const before = setLogSink((line) => lines.push(line));
   setLogEnabled(true);
   try {
     await action();
@@ -31,7 +31,7 @@ afterEach(() => setLogEnabled(false));
 describe("Work log", () => {
   it("stays silent as long as it is not switched on", () => {
     const lines: string[] = [];
-    const before = setLogSink((l) => lines.push(l));
+    const before = setLogSink((line) => lines.push(line));
     log("export", "writes something");
     setLogSink(before);
     expect(lines).toEqual([]);
@@ -89,10 +89,10 @@ describe.skipIf(!hasFFmpeg())("Work log when collecting and exporting", () => {
   });
 
   it("names every ffprobe call with command line and end", () => {
-    const start = collect.find((l) => / ffmpeg +#\d+ starts ffprobe .*ZOOM0004\.m4a/.test(l));
+    const start = collect.find((line) => / ffmpeg +#\d+ starts ffprobe .*ZOOM0004\.m4a/.test(line));
     expect(start).toBeDefined();
     const runNumber = start!.match(/#(\d+)/)![1];
-    expect(collect.some((l) => l.includes(`#${runNumber} done after`))).toBe(true);
+    expect(collect.some((line) => line.includes(`#${runNumber} done after`))).toBe(true);
   });
 
   it("names every written file with path and size when exporting", { timeout: 120_000 }, async () => {

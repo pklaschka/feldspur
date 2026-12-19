@@ -1,12 +1,14 @@
 /**
- * States of the gallery for sessions as a whole: the overview with and without sessions, the dialog that creates
- * one, its details, renaming in the header, the session's menu in the bar and the question before deleting.
+ * States of the gallery for sessions as a whole: the overview with and without sessions, a session just created and
+ * named in its header, its details, renaming in the header, the session's menu in the bar and the question before
+ * deleting.
  */
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
+import { createProjectSession, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
 import { BACKUPS, CHANGE_LOG } from "./project-fixture.ts";
+import { RESEARCHERS } from "./researchers.tsx";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/material`;
@@ -24,8 +26,26 @@ const OWN_DATASET = {
 function getKeepingDatasetCalls(): Partial<Platform> {
   let stored = OVERVIEW.dataset;
   return {
-    projectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
+    getProjectOverview: async () => ({ ...OVERVIEW, dataset: stored }),
     setProjectDataset: async (dataset) => (stored = dataset),
+  };
+}
+
+/**
+ * A stand-in that creates the session “Neuer Einsatz” without files, as the command does; dated on a fixed day instead
+ * of today, so the picture stays the same.
+ */
+function getNewSessionCalls(): Partial<Platform> {
+  const newSession = { ...createProjectSession("session-new", "Neuer Einsatz", "2026-09-28"), place: "" };
+  return {
+    createSession: async () => ({ ...PROJECT, sessions: [...PROJECT.sessions, newSession] }),
+    getSession: async () => ({
+      ...VIEW,
+      session: { ...VIEW.session, ...newSession },
+      sources: [],
+      allDevices: [],
+      devices: [],
+    }),
   };
 }
 
@@ -36,13 +56,23 @@ const DATASET_STATES: readonly GalleryState[] = [
     design: "projekt",
     group: "project",
     title: "“Projekt und Datensatz”: dataset details",
-    render: showApp("/project/dataset"),
+    render: showApp("/project/dataset", { getResearchers: async () => RESEARCHERS }),
   },
   {
     id: "project-settings-empty",
     group: "project",
-    title: "“Projekt und Datensatz”: nothing entered yet, with suggestions",
-    render: showApp("/project/dataset", { projectOverview: async () => ({ ...OVERVIEW, dataset: {} }) }),
+    title: "“Projekt und Datensatz”: nothing entered yet",
+    render: showApp("/project/dataset", { getProjectOverview: async () => ({ ...OVERVIEW, dataset: {} }) }),
+  },
+  {
+    id: "project-settings-researchers",
+    design: "projekt",
+    group: "project",
+    title: "“Projekt und Datensatz”: creators chosen from “Forschende”, the menu open",
+    render: showAfterSteps(
+      [{ click: 'main [data-add] button[aria-haspopup="menu"]' }],
+      showApp("/project/dataset", { getResearchers: async () => RESEARCHERS }),
+    ),
   },
   {
     id: "project-settings-saved",
@@ -66,14 +96,24 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     design: "projekt-sicherungen",
     group: "project",
     title: "“Projekt und Datensatz”: backups",
-    render: showApp("/project/backups", { backups: async () => BACKUPS }),
+    render: showApp("/project/backups", { getBackups: async () => BACKUPS }),
+  },
+  {
+    id: "project-backups-copy",
+    design: "projekt-sicherung-kopie",
+    group: "project",
+    title: "“Projekt und Datensatz”: the sheet that opens a backup as a copy, below its row",
+    render: showAfterSteps(
+      [{ click: "main tbody tr:nth-of-type(3) td > button" }],
+      showApp("/project/backups", { getBackups: async () => BACKUPS }),
+    ),
   },
   {
     id: "project-backups-failed",
     group: "project",
     title: "“Projekt und Datensatz”: no backups yet, and the last automatic one failed",
     render: showApp("/project/backups", {
-      backups: async () => ({
+      getBackups: async () => ({
         ...BACKUPS,
         backups: [],
         lastAutomaticAt: null,
@@ -99,6 +139,13 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     ),
   },
   {
+    id: "project-log-filtered",
+    design: "projekt-protokoll",
+    group: "project",
+    title: "“Projekt und Datensatz”: change log narrowed to one session and a search that nothing matches",
+    render: showApp(`/project/log?session=${SESSION_ID}&query=Gehege`, { changeLog: async () => [] }),
+  },
+  {
     id: "project-log-empty",
     group: "project",
     title: "“Projekt und Datensatz”: change log of a new project",
@@ -116,7 +163,7 @@ export const SESSION_STATES: readonly GalleryState[] = [
     title: "Overview of a project without sessions: the first one, with a preview of the header",
     render: showAfterSteps(
       [{ type: "Wochenmarkt Südstadt", into: "main form input" }],
-      showApp("/overview", { currentProject: async () => ({ ...PROJECT, sessions: [] }) }),
+      showApp("/overview", { getCurrentProject: async () => ({ ...PROJECT, sessions: [] }) }),
     ),
   },
   {
@@ -136,16 +183,14 @@ export const SESSION_STATES: readonly GalleryState[] = [
     id: "overview-counting",
     group: "project",
     title: "Overview while the sessions are counted",
-    render: showApp("/overview", { projectOverview: () => new Promise(() => {}) }),
+    render: showApp("/overview", { getProjectOverview: () => new Promise(() => {}) }),
   },
   {
     id: "session-new",
+    design: "neu",
     group: "project",
-    title: "New session: a name is missing",
-    render: showAfterSteps(
-      [{ click: "nav > div > button" }, { click: 'dialog[open] button[type="submit"]' }],
-      showApp("/overview"),
-    ),
+    title: "New session, just created: name, date and place as fields in its header",
+    render: showAfterSteps([{ click: "nav > div > button" }], showApp("/overview", getNewSessionCalls())),
   },
   {
     id: "session-menu",
@@ -158,8 +203,11 @@ export const SESSION_STATES: readonly GalleryState[] = [
     id: "session-details",
     design: "einsatzdaten",
     group: "project",
-    title: "Session details (“Einsatzdaten”)",
-    render: showAfterSteps([{ click: SESSION_MENU }, { click: getMenuEntrySelector(1) }], showApp(ROOM)),
+    title: "Session details (“Einsatzdaten”), with the researchers who were present",
+    render: showAfterSteps(
+      [{ click: SESSION_MENU }, { click: getMenuEntrySelector(1) }],
+      showApp(ROOM, { getResearchers: async () => RESEARCHERS }),
+    ),
   },
   {
     id: "session-details-invalid",
@@ -171,7 +219,7 @@ export const SESSION_STATES: readonly GalleryState[] = [
         { click: getMenuEntrySelector(1) },
         { type: "", into: "dialog[open] input" },
         { type: "lange", into: 'dialog[open] input[inputmode="decimal"]' },
-        { click: 'dialog[open] :is(fieldset, [role="group"]) button:not([aria-label])' },
+        { click: "dialog[open] fieldset:has(input) button:not([aria-label])" },
         { leave: "dialog[open] input" },
       ],
       showApp(ROOM),
@@ -198,4 +246,36 @@ export const SESSION_STATES: readonly GalleryState[] = [
     title: "Question before a session is deleted",
     render: showAfterSteps([{ click: SESSION_MENU }, { click: getMenuEntrySelector(3) }], showApp(ROOM)),
   },
+  {
+    id: "session-deleted",
+    design: "einsatz-geloescht",
+    group: "project",
+    title: "Message after a session without material was deleted, with “Rückgängig”",
+    render: showAfterSteps(
+      [
+        { click: 'nav li:nth-of-type(2) button[aria-haspopup="menu"]' },
+        { click: 'nav li:nth-of-type(2) [role="menu"] [role="menuitem"]:nth-of-type(3)' },
+        // “Einsatz löschen”: the last of the dialog's buttons
+        { click: "dialog[open] > div:last-child > button:last-child" },
+      ],
+      showApp(`/session/${SESSION_ID}/timeline`, getDeletingSessionCalls()),
+    ),
+  },
 ];
+
+/** A stand-in that deletes the second session, which had no files yet, as one step of the history. */
+function getDeletingSessionCalls(): Partial<Platform> {
+  let historyState = { undo: null as string | null, redo: null, serial: 0 };
+  const [openSession, deletedSession, ...rest] = PROJECT.sessions;
+  return {
+    getHistoryState: async () => historyState,
+    deleteSession: async () => {
+      historyState = { undo: "Einsatz gelöscht", redo: null, serial: 1 };
+      return {
+        project: { ...PROJECT, sessions: [openSession!, ...rest] },
+        deletedSessionTitle: deletedSession!.title,
+        deletedSessionSourceCount: 0,
+      };
+    },
+  };
+}

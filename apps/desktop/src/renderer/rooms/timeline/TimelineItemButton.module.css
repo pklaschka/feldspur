@@ -1,32 +1,37 @@
 /*
- * Something on a track of the time axis (`TimelineItemButton.tsx`), placed by its fraction of the axis: `--start` and `--length`.
+ * Something on a track of the time axis (`TimelineItemButton.tsx`), placed by its fraction of the axis: `--start-axis-fraction` and
+ * `--length-axis-fraction`.
  */
 @layer app {
   .timelineItemButton {
-    --start: 0%;
-    --length: 0%;
-    --kind: var(--kind-other);
-    --kind-soft: var(--panel-2);
+    --start-axis-fraction: 0%;
+    --length-axis-fraction: 0%;
+    /* Where a file whose clock was just synced lay before; it moves from there into its place. */
+    --previous-start-axis-fraction: var(--start-axis-fraction);
+    --kind-color: var(--kind-other);
+    --kind-soft-color: var(--panel-2);
     /* Room above and below an item inside its track. */
     --item-inset: calc(2.5 * var(--grid));
     /* Edge of a diamond; half of it is hung to the left, so its middle sits on the moment. */
     --diamond-size: calc(3 * var(--grid));
-    /* The dashed border of what lies at an assumed place, and the line that marks the noted-at time of a diary entry. */
+    /*
+     * The dashed border of what lies at an assumed place, and the line that marks the noted-at time of a diary entry.
+     */
     --uncertain-line-width: 1.5px;
     --noted-line-width: 2.5px;
 
     position: absolute;
     inset-block: var(--item-inset);
-    inset-inline-start: var(--start);
-    inline-size: var(--length);
+    inset-inline-start: var(--start-axis-fraction);
+    inline-size: var(--length-axis-fraction);
     /* However far zoomed out: an item stays something one can see and hit. */
     min-inline-size: var(--grid);
     overflow: hidden;
-    border: var(--hairline) solid color-mix(in oklch, var(--kind) 45%, transparent);
+    border: var(--hairline) solid color-mix(in oklch, var(--kind-color) 45%, transparent);
     border-radius: var(--radius-row);
     padding-inline: var(--space-1);
-    background-color: var(--kind-soft);
-    color: var(--kind);
+    background-color: var(--kind-soft-color);
+    color: var(--kind-color);
     font-size: var(--text-label);
     font-weight: var(--weight-strong);
     line-height: var(--leading-tight);
@@ -34,23 +39,23 @@
     cursor: pointer;
 
     &[data-kind="video"] {
-      --kind: var(--kind-video);
-      --kind-soft: var(--kind-video-soft);
+      --kind-color: var(--kind-video);
+      --kind-soft-color: var(--kind-video-soft);
     }
 
     &[data-kind="audio"] {
-      --kind: var(--kind-audio);
-      --kind-soft: var(--kind-audio-soft);
+      --kind-color: var(--kind-audio);
+      --kind-soft-color: var(--kind-audio-soft);
     }
 
     &[data-kind="photo"] {
-      --kind: var(--kind-photo);
-      --kind-soft: var(--kind-photo-soft);
+      --kind-color: var(--kind-photo);
+      --kind-soft-color: var(--kind-photo-soft);
     }
 
     &[data-kind="diary"] {
-      --kind: var(--kind-diary);
-      --kind-soft: var(--kind-diary-soft);
+      --kind-color: var(--kind-diary);
+      --kind-soft-color: var(--kind-diary-soft);
     }
 
     &[data-uncertain] {
@@ -61,6 +66,11 @@
     &[aria-current] {
       outline: var(--focus-width) solid var(--accent);
       outline-offset: var(--hairline);
+    }
+
+    /* Once, as the clock was synced; the outline at the old place stays (`TimelineItemGhost`). */
+    &[data-moving-into-place] {
+      animation: moveIntoPlace var(--motion-slow) var(--ease-out);
     }
 
     &:focus-visible {
@@ -77,12 +87,12 @@
     margin-block: auto;
     border: 0;
     padding: 0;
-    background-color: var(--kind);
+    background-color: var(--kind-color);
     rotate: 45deg;
     translate: -50% 0;
 
     &[data-uncertain] {
-      border: var(--uncertain-line-width) dashed var(--kind);
+      border: var(--uncertain-line-width) dashed var(--kind-color);
       background-color: var(--panel);
     }
   }
@@ -90,9 +100,9 @@
   /* A diary entry: fades in from the start of the time it looks back on, a line marks when it was noted. */
   .timelineItemButton[data-shape="diaryEntry"] {
     border: 0;
-    border-inline-end: var(--noted-line-width) solid var(--kind);
+    border-inline-end: var(--noted-line-width) solid var(--kind-color);
     border-radius: 0;
-    background: linear-gradient(to right, transparent, var(--kind-soft) 70%);
+    background: linear-gradient(to right, transparent, var(--kind-soft-color) 70%);
     font-weight: var(--weight-normal);
     text-align: end;
   }
@@ -103,5 +113,11 @@
     padding-block-start: var(--hairline);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  @keyframes moveIntoPlace {
+    from {
+      inset-inline-start: var(--previous-start-axis-fraction);
+    }
   }
 }

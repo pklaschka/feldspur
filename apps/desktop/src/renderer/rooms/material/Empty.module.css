@@ -2,12 +2,12 @@
 @layer app {
   .empty {
     /* The measure of the invitation and of the text inside and below it. */
-    --measure: 40rem;
-    --text-measure: 27rem;
+    --width: 40rem;
+    --text-max-width: 27rem;
 
     display: grid;
     gap: var(--space-4);
-    inline-size: min(100%, var(--measure));
+    inline-size: min(100%, var(--width));
     margin: auto;
     padding-block: var(--space-6);
   }
@@ -22,29 +22,29 @@
     background-color: var(--panel);
 
     & > p {
-      max-inline-size: var(--text-measure);
+      max-inline-size: var(--text-max-width);
     }
   }
 
   .heading {
-    max-inline-size: var(--text-measure);
+    max-inline-size: var(--text-max-width);
     font-size: var(--text-headline);
     text-wrap: balance;
   }
 
-  .buttons {
+  .collectButtons {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
     margin-block-start: var(--space-2);
   }
 
-  .after {
-    max-inline-size: var(--text-measure);
+  .roomsOutlook {
+    max-inline-size: var(--text-max-width);
     color: var(--ink-2);
   }
 
-  .links {
+  .handbookLink {
     font-size: var(--text-small);
   }
 }

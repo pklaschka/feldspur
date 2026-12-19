@@ -12,6 +12,7 @@ import { trackFileCheckRun, cancelFileCheckRun } from "../file-check-run.ts";
 import { getProjectOriginals, checkProjectOriginals } from "../project-originals.ts";
 import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { getSessionView } from "../view.ts";
+import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 
 export function registerOriginalsIpc(): void {
@@ -38,8 +39,8 @@ export function registerOriginalsIpc(): void {
   handle(IPC.searchProjectOriginals, async (_event, dir?: string) => {
     const store = requireStore();
     const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: "Ordner mit den Originalen wählen",
-      buttonLabel: "Hier suchen",
+      title: getNativeText("chooseOriginalsFolder"),
+      buttonLabel: getNativeText("searchHere"),
       defaultPath: dir,
       properties: ["openDirectory"],
     });

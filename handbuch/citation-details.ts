@@ -16,12 +16,17 @@ try {
 }
 
 const asOf = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "Europe/Berlin" }).format(new Date());
-const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const esc = (text: string) =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 const meta = (name: string) => {
-  const m = new RegExp(`<meta name="${name}" content="([^"]*)"`).exec(html);
-  if (!m) throw new Error(`citation-details.ts: ${name} missing in ${file}`);
-  return m[1]!; // already escaped
+  const match = new RegExp(`<meta name="${name}" content="([^"]*)"`).exec(html);
+  if (!match) throw new Error(`citation-details.ts: ${name} missing in ${file}`);
+  return match[1]!; // already escaped
 };
 
 function replace(pattern: RegExp, replacement: string, what: string) {
@@ -52,7 +57,7 @@ replace(
 // citation_author is “first name(s) surname”.
 const names = meta("citation_author").split(" ");
 const surname = names.pop()!;
-const initials = names.map((n) => `${n[0]}.`).join(" ");
+const initials = names.map((name) => `${name[0]}.`).join(" ");
 const url = meta("citation_fulltext_html_url");
 replace(
   /(<div id="ref-[^"]*" class="csl-entry quarto-appendix-citeas"[^>]*>)[\s\S]*?(<\/div>)/,

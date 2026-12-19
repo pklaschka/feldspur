@@ -10,19 +10,34 @@
  */
 
 /** An episode on the timeline (times of day in ms) with the short labels of the recordings running in it. */
-export interface EpisodeRow {
+export interface EpisodeView {
   index: number;
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
   sourceLabels: string[];
 }
 
+/**
+ * The two boundaries of an episode (`moveEpisodeEdge`), each with the field of `EpisodeView` that holds where it lies.
+ */
+export const EPISODE_EDGE_FIELDS = {
+  /** Where the episode begins. */
+  start: "startPlainDateTimeMs",
+  /** Where it ends. */
+  end: "endPlainDateTimeMs",
+} as const satisfies Record<string, keyof EpisodeView>;
+
+/** One of the two boundaries of an episode: a key of `EPISODE_EDGE_FIELDS`. */
+export type EpisodeEdge = keyof typeof EPISODE_EDGE_FIELDS;
+
 /** Time between two episodes, with whatever else exists in that time. */
-export interface GapRow {
+export interface GapView {
   startPlainDateTimeMs: number;
   endPlainDateTimeMs: number;
-  /** Photos, diary in the gap. */
-  itemLabels: string[];
+  /** The files in the gap (photos, notes …), by id; the UI names them. */
+  sourceIds: string[];
+  /** The diary entries in the gap, by id. */
+  diaryEntryIds: string[];
   /** Loud spots within idle gaps (watchdog), as times of day. */
   loudAtPlainDateTimeMs: number[];
 }

@@ -1,7 +1,6 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { SourceRow } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
-import { showToast } from "../../ui/index.ts";
+import { Trans } from "@lingui/react/macro";
+import type { SourceView } from "../../../shared/api.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { EvidenceListItem } from "./EvidenceListItem.tsx";
 import { getEvidenceInListOrder } from "./fileInspector.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
@@ -13,8 +12,8 @@ import styles from "./EvidenceList.module.css";
  * step can be undone. A file without evidence says so; a diary page, which has none (its place follows from its
  * entries), says where its place comes from.
  */
-export function EvidenceList({ source, sessionId }: { source: SourceRow; sessionId: string }) {
-  const { i18n } = useLingui();
+export function EvidenceList({ source, sessionId }: { source: SourceView; sessionId: string }) {
+  const showErrorToast = useErrorToast();
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   if (source.evidence.length === 0) {
     return (
@@ -34,7 +33,7 @@ export function EvidenceList({ source, sessionId }: { source: SourceRow; session
   const changeEnabled = (evidenceId: string, isEnabled: boolean) => {
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate((platform) => platform.setEvidenceEnabled(evidenceId, isEnabled), {
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   };
   return (

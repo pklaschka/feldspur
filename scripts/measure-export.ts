@@ -33,7 +33,7 @@ import {
   type OverlayRenderer,
 } from "@feldspur/media";
 
-const { width: W, height: H } = getMontageLayout();
+const { width: MONTAGE_WIDTH, height: MONTAGE_HEIGHT } = getMontageLayout();
 const minutes = Number(process.env.MEASUREMENT_MINUTES ?? 20);
 /** Share of the montage in which a video runs, in percent. The rest is only audio. */
 const videoShare = Number(process.env.MEASUREMENT_VIDEO_SHARE ?? 40);
@@ -47,26 +47,26 @@ const runFFmpeg = (...args: string[]) => execFileSync("ffmpeg", ["-v", "error", 
 /** H.264 encoder for the invented material: like a phone, about 12 Mbit/s. */
 function getSourceEncoder(): string[] {
   const list = execFileSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8" });
-  const has = (n: string) => new RegExp(`^\\s*V\\S*\\s+${n}\\s`, "m").test(list);
-  if (has("libx264")) return ["-c:v", "libx264", "-preset", "veryfast", "-b:v", "12M"];
-  if (has("h264_videotoolbox")) return ["-c:v", "h264_videotoolbox", "-b:v", "12M"];
-  if (has("libopenh264")) return ["-c:v", "libopenh264", "-b:v", "12M"];
+  const hasEncoder = (encoderName: string) => new RegExp(`^\\s*V\\S*\\s+${encoderName}\\s`, "m").test(list);
+  if (hasEncoder("libx264")) return ["-c:v", "libx264", "-preset", "veryfast", "-b:v", "12M"];
+  if (hasEncoder("h264_videotoolbox")) return ["-c:v", "h264_videotoolbox", "-b:v", "12M"];
+  if (hasEncoder("libopenh264")) return ["-c:v", "libopenh264", "-b:v", "12M"];
   return ["-c:v", "h264_mf", "-b:v", "12M"];
 }
 
 /**
- * Reference session of length L: audio from 0 to L. The videos lie at the start, in a section of length V
- * (V = L × video share): video A runs its first three quarters, video B from the middle to the end, so for one quarter
+ * Reference session of `minutes` length: audio throughout. The videos lie at the start, in a section of the video share of
+ * that length: video A runs its first three quarters, video B from the middle to the end, so for one quarter
  * both run. After that only the audio runs, as on a field day on which the camera only runs at times.
  */
 function makeMaterial() {
-  const done = join(raw, `.fertig-${minutes}-${videoShare}`);
+  const done = join(raw, `.done-${minutes}-${videoShare}`);
   if (existsSync(done)) return;
   rmSync(raw, { recursive: true, force: true });
   mkdirSync(join(raw, "Zoom"), { recursive: true });
   mkdirSync(join(raw, "HandyA"), { recursive: true });
   mkdirSync(join(raw, "HandyB"), { recursive: true });
-  const L = minutes * 60;
+  const durationS = minutes * 60;
   const startInstant = Temporal.Instant.from("2026-09-14T08:00:00Z");
   const toIsoTime = (seconds: number) =>
     startInstant.add({ milliseconds: seconds * 1000 }).toString({ fractionalSecondDigits: 6 });
@@ -76,7 +76,7 @@ function makeMaterial() {
     "-f",
     "lavfi",
     "-i",
-    `aevalsrc=exprs='0.01*(random(0)-0.5)+lt(mod(t,7),3)*0.2*sin(2*PI*220*t)|0.01*(random(1)-0.5)+lt(mod(t,5),2)*0.2*sin(2*PI*330*t)':s=48000:d=${L}`,
+    `aevalsrc=exprs='0.01*(random(0)-0.5)+lt(mod(t,7),3)*0.2*sin(2*PI*220*t)|0.01*(random(1)-0.5)+lt(mod(t,5),2)*0.2*sin(2*PI*330*t)':s=48000:d=${durationS}`,
     "-c:a",
     "pcm_s16le",
     // Field recorders write local time into the BWF header; 10:00 summer time is 08:00 UTC.
@@ -108,36 +108,37 @@ function makeMaterial() {
       `creation_time=${toIsoTime(from)}`,
       file,
     );
-  const V = Math.round((L * videoShare) / 100);
-  createTestVideo(join(raw, "HandyA", "VID_A001.mp4"), 0, 0.75 * V, 0);
-  createTestVideo(join(raw, "HandyB", "VID_B001.mp4"), 0.5 * V, V, 120);
+  const videoSectionS = Math.round((durationS * videoShare) / 100);
+  createTestVideo(join(raw, "HandyA", "VID_A001.mp4"), 0, 0.75 * videoSectionS, 0);
+  createTestVideo(join(raw, "HandyB", "VID_B001.mp4"), 0.5 * videoSectionS, videoSectionS, 120);
   writeFileSync(done, "");
   console.error(`Material erzeugt in ${((performance.now() - started) / 1000).toFixed(1)} s`);
 }
 
 /** Rows of a PNG (RGBA, one filter byte before each row): that way an image can be packed without copying. */
-const ROW = W * 4 + 1;
+const PNG_ROW_BYTES = MONTAGE_WIDTH * 4 + 1;
 
 /** Paint a rectangle into the PNG rows. */
 function fillRect(
   rows: Buffer,
-  x0: number,
-  y0: number,
-  w: number,
-  h: number,
-  c: readonly [number, number, number, number],
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  rgba: readonly [number, number, number, number],
 ) {
-  for (let y = y0; y < Math.min(H, y0 + h); y++)
-    for (let x = x0; x < Math.min(W, x0 + w); x++) rows.set(c, y * ROW + 1 + x * 4);
+  for (let pixelY = top; pixelY < Math.min(MONTAGE_HEIGHT, top + height); pixelY++)
+    for (let pixelX = left; pixelX < Math.min(MONTAGE_WIDTH, left + width); pixelX++)
+      rows.set(rgba, pixelY * PNG_ROW_BYTES + 1 + pixelX * 4);
 }
 
 /** What is the same in every overlay: header and footer bar, “text” as blocks. */
 const BASE = (() => {
-  const rows = Buffer.alloc(ROW * H);
-  fillRect(rows, 0, 0, W, 52, [28, 20, 14, 240]);
-  fillRect(rows, 0, 684, W, 36, [28, 20, 14, 240]);
-  for (let k = 0; k < 40; k++) fillRect(rows, 300 + k * 22, 20, 16, 12, [201, 183, 162, 255]);
-  for (let k = 0; k < 30; k++) fillRect(rows, 52 + k * 30, 696, 22, 10, [245, 236, 223, 255]);
+  const rows = Buffer.alloc(PNG_ROW_BYTES * MONTAGE_HEIGHT);
+  fillRect(rows, 0, 0, MONTAGE_WIDTH, 52, [28, 20, 14, 240]);
+  fillRect(rows, 0, 684, MONTAGE_WIDTH, 36, [28, 20, 14, 240]);
+  for (let block = 0; block < 40; block++) fillRect(rows, 300 + block * 22, 20, 16, 12, [201, 183, 162, 255]);
+  for (let block = 0; block < 30; block++) fillRect(rows, 52 + block * 30, 696, 22, 10, [245, 236, 223, 255]);
   return rows;
 })();
 
@@ -146,14 +147,21 @@ const BASE = (() => {
  * cell.
  * Costs a few milliseconds per image, about as much as drawing in the UI (around 5 ms there).
  */
-function encodeOverlayPng(f: OverlayFrame): Buffer {
+function encodeOverlayPng(frame: OverlayFrame): Buffer {
   const rows = Buffer.from(BASE);
-  const digits = String(Math.floor(f.plainDateTimeMs / 1000)).padStart(6, "0");
-  for (const [i, d] of [...digits].entries())
-    for (let k = 0; k < 7; k++)
-      if ((Number(d) + k * 3) % 5 < 3)
-        fillRect(rows, 16 + i * 20 + (k % 2) * 8, 10 + Math.floor(k / 2) * 9, 7, 7, [245, 236, 223, 255]);
-  for (const t of f.tiles.keys()) fillRect(rows, 10 + t * 640, 640, 420, 26, [28, 20, 14, 240]);
+  const digits = String(Math.floor(frame.plainDateTimeMs / 1000)).padStart(6, "0");
+  for (const [digitIndex, digit] of [...digits].entries())
+    for (let segment = 0; segment < 7; segment++)
+      if ((Number(digit) + segment * 3) % 5 < 3)
+        fillRect(
+          rows,
+          16 + digitIndex * 20 + (segment % 2) * 8,
+          10 + Math.floor(segment / 2) * 9,
+          7,
+          7,
+          [245, 236, 223, 255],
+        );
+  for (const tileIndex of frame.tiles.keys()) fillRect(rows, 10 + tileIndex * 640, 640, 420, 26, [28, 20, 14, 240]);
   const createPngChunk = (type: string, data: Buffer) => {
     const head = Buffer.alloc(8);
     head.writeUInt32BE(data.length);
@@ -163,8 +171,8 @@ function encodeOverlayPng(f: OverlayFrame): Buffer {
     return Buffer.concat([head, data, tail]);
   };
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(W, 0);
-  ihdr.writeUInt32BE(H, 4);
+  ihdr.writeUInt32BE(MONTAGE_WIDTH, 0);
+  ihdr.writeUInt32BE(MONTAGE_HEIGHT, 4);
   ihdr.writeUInt8(8, 8);
   ihdr.writeUInt8(6, 9);
   return Buffer.concat([
@@ -177,9 +185,9 @@ function encodeOverlayPng(f: OverlayFrame): Buffer {
 
 const renderOverlay: OverlayRenderer = async (_head, frames) => {
   const out: Buffer[] = [];
-  for (const f of frames) {
-    out.push(encodeOverlayPng(f));
-    await new Promise((r) => setImmediate(r));
+  for (const frame of frames) {
+    out.push(encodeOverlayPng(frame));
+    await new Promise((resolve) => setImmediate(resolve));
   }
   return out;
 };
@@ -215,16 +223,17 @@ async function run(name: string, store: ProjectStore, sessionId: string, cacheDi
   let pictureAt = 0;
   let soundAt = 0;
   setLogEnabled(true);
-  const prev = setLogSink((line) => {
-    if (/Abschnitt .* wird gerechnet/.test(line)) computed++;
-    if (/Abschnitt .* aus dem Zwischenspeicher/.test(line)) cached++;
-    if (/setzt \d+ Abschnitte/.test(line)) joinAt = performance.now();
-    if (/Abschnitte fertig nach/.test(line)) pictureAt = performance.now();
-    if (/Ton fertig nach/.test(line)) soundAt = performance.now();
+  const previousLogSink = setLogSink((line) => {
+    // The lines of the montage log (`packages/media/src/montage-video.ts`).
+    if (/segment .* is being rendered/.test(line)) computed++;
+    if (/segment .* from the cache/.test(line)) cached++;
+    if (/joins \d+ segments/.test(line)) joinAt = performance.now();
+    if (/segments done after/.test(line)) pictureAt = performance.now();
+    if (/audio done after/.test(line)) soundAt = performance.now();
     if (process.env.MEASUREMENT_LOG) process.stderr.write(`${line}\n`);
   });
   const started = performance.now();
-  const r = await exportSession(store, sessionId, out, {
+  const exportResult = await exportSession(store, sessionId, out, {
     overlay: renderOverlay,
     cacheDir,
     deviceTracks: true,
@@ -238,16 +247,16 @@ async function run(name: string, store: ProjectStore, sessionId: string, cacheDi
     },
   });
   const ended = performance.now();
-  setLogSink(prev);
+  setLogSink(previousLogSink);
   // Step until the start of the next one (the UI shows the same sequence).
   const order = [...firstAt.entries()].sort((a, b) => a[1] - b[1]);
   const steps: Record<string, number> = {};
-  for (const [k, [step, at]] of order.entries()) {
-    const next = order[k + 1]?.[1] ?? ended;
+  for (const [stepIndex, [step, at]] of order.entries()) {
+    const next = order[stepIndex + 1]?.[1] ?? ended;
     steps[step] = (next - at) / 1000;
   }
   const montageStart = firstAt.get("Montagevideo") ?? started;
-  const mp4 = r.files.find((f) => f.endsWith(".mp4"))!;
+  const mp4 = exportResult.files.find((file) => file.endsWith(".mp4"))!;
   return {
     name,
     totalS: (ended - started) / 1000,
@@ -287,19 +296,19 @@ async function main() {
   );
   const cacheDir = join(root, "zwischenspeicher");
   rmSync(cacheDir, { recursive: true, force: true });
-  const enc = await findVideoEncoder();
+  const videoEncoder = await findVideoEncoder();
   const runs: Run[] = [];
   runs.push(await run("first export", store, sessionId, cacheDir));
   runs.push(await run("unchanged", store, sessionId, cacheDir));
   // Shift video B by 40 ms (as after a new anchor computation): the montage ID changes, nothing else.
-  const b = store.listSources(sessionId).find((s) => s.fileName === "VID_B001.mp4")!;
-  const what = createSessionTranscript(store, sessionId).resolvedTimeline.placements.get(b.id)!;
+  const videoB = store.listSources(sessionId).find((source) => source.fileName === "VID_B001.mp4")!;
+  const placementB = createSessionTranscript(store, sessionId).resolvedTimeline.placements.get(videoB.id)!;
   store.addEvidence({
-    sourceId: b.id,
+    sourceId: videoB.id,
     kind: "manual",
-    clock: "true",
+    clock: "reference",
     atMediaMs: 0,
-    plainDateTimeMs: what.startPlainDateTimeMs + 40,
+    plainDateTimeMs: placementB.startPlainDateTimeMs + 40,
     uncertaintyMs: 0,
     detail: "measurement: 40 ms later",
   });
@@ -309,26 +318,26 @@ async function main() {
     platform: `${platform()}-${arch()}`,
     cpu: cpus()[0]?.model ?? "?",
     cores: availableParallelism(),
-    encoder: enc.join(" "),
+    encoder: videoEncoder.join(" "),
     ffmpeg: execFileSync("ffmpeg", ["-version"], { encoding: "utf8" }).split("\n")[0],
     minutes,
     videoShare,
     runs,
   };
   writeFileSync(join(root, "measurement.json"), JSON.stringify(info, null, 2));
-  const formatSeconds = (x: number) => `${x.toFixed(1).replace(".", ",")} s`;
+  const formatSeconds = (seconds: number) => `${seconds.toFixed(1).replace(".", ",")} s`;
   console.log(`\n## Export measurement, ${info.platform}, ${info.cores} cores (${info.cpu})`);
   console.log(
     `Encoder: \`${info.encoder}\`, ${info.ffmpeg}, montage ${minutes} min, of which ${videoShare} % with video\n`,
   );
-  const formatOptionalSeconds = (x: number | null) => (x === null ? "–" : formatSeconds(x));
+  const formatOptionalSeconds = (seconds: number | null) => (seconds === null ? "–" : formatSeconds(seconds));
   console.log(
     "| Run | total | image and audio | of which image | of which audio | joining | rendered/taken over | loudness | checksums | size | image track |",
   );
   console.log("|---|---|---|---|---|---|---|---|---|---|---|");
-  for (const r of runs)
+  for (const measuredRun of runs)
     console.log(
-      `| ${r.name} | ${formatSeconds(r.totalS)} | ${formatSeconds(r.sectionsS)} | ${formatOptionalSeconds(r.pictureS)} | ${formatOptionalSeconds(r.soundS)} | ${formatSeconds(r.joinS)} | ${r.computed}/${r.cached} | ${formatSeconds(r.steps["Lautstärke messen"] ?? 0)} | ${formatSeconds(r.steps["Prüfsummen"] ?? 0)} | ${(r.bytes / 1e6).toFixed(1)} MB | ${r.videoS.toFixed(2).replace(".", ",")} s, ${r.frames} frames |`,
+      `| ${measuredRun.name} | ${formatSeconds(measuredRun.totalS)} | ${formatSeconds(measuredRun.sectionsS)} | ${formatOptionalSeconds(measuredRun.pictureS)} | ${formatOptionalSeconds(measuredRun.soundS)} | ${formatSeconds(measuredRun.joinS)} | ${measuredRun.computed}/${measuredRun.cached} | ${formatSeconds(measuredRun.steps["Lautstärke messen"] ?? 0)} | ${formatSeconds(measuredRun.steps["Prüfsummen"] ?? 0)} | ${(measuredRun.bytes / 1e6).toFixed(1)} MB | ${measuredRun.videoS.toFixed(2).replace(".", ",")} s, ${measuredRun.frames} frames |`,
     );
   store.close();
   if (!keep) rmSync(root, { recursive: true, force: true });

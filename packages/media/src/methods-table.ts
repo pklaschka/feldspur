@@ -98,8 +98,8 @@ export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: 
       sum.files += row.files;
       sum.durationMs += row.durationMs;
       if (row.entries !== undefined) sum.entries = (sum.entries ?? 0) + row.entries;
-      for (const [k, basisCount] of Object.entries(row.basis) as [MethodsBasis, number][])
-        sum.basis[k] = (sum.basis[k] ?? 0) + basisCount;
+      for (const [basis, basisCount] of Object.entries(row.basis) as [MethodsBasis, number][])
+        sum.basis[basis] = (sum.basis[basis] ?? 0) + basisCount;
       for (const correctionMs of row.correctionsMs)
         if (!sum.correctionsMs.includes(correctionMs)) sum.correctionsMs.push(correctionMs);
     }
@@ -114,11 +114,11 @@ export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: 
  * clock correction.
  */
 export function formatBasisText(row: MethodsMaterialRow): string {
-  const used = BASIS_TEXT.filter(([k]) => row.basis[k]);
+  const used = BASIS_TEXT.filter(([basis]) => row.basis[basis]);
   let text =
     used.length === 1
       ? used[0]![1]
-      : used.map(([k, label]) => `${label} (${row.basis[k]})`).join(", ") ||
+      : used.map(([basis, label]) => `${label} (${row.basis[basis]})`).join(", ") ||
         (row.kind === "diary" ? "notierte Uhrzeit" : "–");
   const corrections = [...row.correctionsMs].sort((a, b) => a - b);
   if (corrections.length === 1) text += `; Uhr um ${formatCorrection(corrections[0]!)} korrigiert`;
@@ -135,7 +135,7 @@ function countText(row: MethodsMaterialRow): string {
 
 /** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”. */
 function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
-  const dates = sessions.map((s) => s.date).sort();
+  const dates = sessions.map((session) => session.date).sort();
   const first = dates[0];
   const last = dates.at(-1);
   if (!first || !last) return "keinem Einsatz";
@@ -163,7 +163,7 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
 
 /** Sessions from which something can be exported (at least one source with a time of day). */
 export const filterSessionsWithOutput = <T extends MethodsNumbers>(sessions: T[]): T[] =>
-  sessions.filter((s) => s.output.durationMs > 0);
+  sessions.filter((session) => session.output.durationMs > 0);
 
 /** Output: per session the session transcript and, if it is exported too, the montage video. */
 export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
@@ -206,7 +206,7 @@ export function formatMethodsMarkdown(tables: MethodsTable[], software: string):
       "",
       `| ${table.head.map(toMarkdownCell).join(" | ")} |`,
       `| ${table.head.map(() => "---").join(" | ")} |`,
-      ...table.rows.map((r) => `| ${r.map(toMarkdownCell).join(" | ")} |`),
+      ...table.rows.map((row) => `| ${row.map(toMarkdownCell).join(" | ")} |`),
     ].join("\n"),
   );
   return [...blocks, software].join("\n\n") + "\n";
@@ -221,9 +221,9 @@ export function formatMethodsHtml(tables: MethodsTable[], software: string): str
     (table) =>
       `<p><b>${esc(table.caption)}</b></p>\n` +
       `<table style="border-collapse:collapse">` +
-      `<thead><tr>${table.head.map((h) => `<th style="${cell}">${esc(h)}</th>`).join("")}</tr></thead>` +
+      `<thead><tr>${table.head.map((heading) => `<th style="${cell}">${esc(heading)}</th>`).join("")}</tr></thead>` +
       `<tbody>${table.rows
-        .map((r) => `<tr>${r.map((c) => `<td style="${cell}">${esc(c)}</td>`).join("")}</tr>`)
+        .map((row) => `<tr>${row.map((tableCell) => `<td style="${cell}">${esc(tableCell)}</td>`).join("")}</tr>`)
         .join("")}</tbody></table>\n`,
   );
   return `${blocks.join("")}<p>${esc(software)}</p>\n`;
@@ -232,8 +232,8 @@ export function formatMethodsHtml(tables: MethodsTable[], software: string): str
 /** Tables as text with tabs: the fallback if the target does not accept HTML (also for spreadsheets). */
 export function formatMethodsPlainText(tables: MethodsTable[], software: string): string {
   const clean = (text: string) => text.replace(/[\t\n]+/g, " ");
-  const blocks = tables.map((t) =>
-    [t.caption, [t.head, ...t.rows].map((r) => r.map(clean).join("\t")).join("\n")].join("\n"),
+  const blocks = tables.map((table) =>
+    [table.caption, [table.head, ...table.rows].map((row) => row.map(clean).join("\t")).join("\n")].join("\n"),
   );
   return [...blocks, software].join("\n\n") + "\n";
 }

@@ -37,7 +37,7 @@ export type CitationFormat = keyof typeof FORMAT_LABEL;
 
 export const getDoiUrl = (doi: string) => `https://doi.org/${doi}`;
 
-const toBareVersion = (v: string) => v.trim().replace(/^v/i, "");
+const toBareVersion = (version: string) => version.trim().replace(/^v/i, "");
 
 /**
  * Search for exactly this Feldspur version in the public Zenodo API (without a token). The search targets the version
@@ -65,14 +65,14 @@ export interface CitationPart {
 /** What a citation needs: the version and the DOI to be named (of the version or of all versions). */
 export interface CitationInput {
   version: string;
-  /** Release date of the version, `YYYY-MM-DD`. */
-  released: string;
+  /** Release date of the version, "2026-12-03". */
+  releasePlainDateString: string;
   doi: string;
 }
 
 /** The citation in the requested format, in pieces (for display) and as text (for copying). */
 export function getCitationParts(format: CitationFormat, citation: CitationInput): CitationPart[] {
-  const year = citation.released.slice(0, 4);
+  const year = Temporal.PlainDate.from(citation.releasePlainDateString).year;
   const url = getDoiUrl(citation.doi);
   if (format === "doi") return [{ text: url, doi: true }];
   if (format === "apa")
@@ -104,7 +104,7 @@ export function getCitationParts(format: CitationFormat, citation: CitationInput
 /** The same citation as plain text: for copying and for the software line (`methods-table.ts`). */
 export function formatCitation(format: CitationFormat, citation: CitationInput): string {
   return getCitationParts(format, citation)
-    .map((p) => p.text)
+    .map((citationPart) => citationPart.text)
     .join("");
 }
 

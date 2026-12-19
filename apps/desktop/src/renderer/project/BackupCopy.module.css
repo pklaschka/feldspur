@@ -1,0 +1,52 @@
+/*
+ * The sheet that opens a backup as a copy (`BackupCopy.tsx`): a `<dialog popover="auto">` floating below the row's
+ * button, ending at its right edge; in the top layer of the browser, so it needs no z-index.
+ */
+@layer app {
+  .backupCopy {
+    /* As wide as the design's sheet, never wider than the window. */
+    --sheet-width: 30rem;
+    --window-gap: 2rem;
+
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block;
+    inset: auto;
+    inline-size: min(var(--sheet-width), calc(100vw - var(--window-gap)));
+    margin: var(--space-2) 0;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    padding: var(--space-4);
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-floating);
+    /* It stands in the table's last cell, which aligns to the end; the sheet reads from the start. */
+    text-align: start;
+
+    &:popover-open {
+      display: grid;
+      gap: var(--space-3);
+    }
+  }
+
+  .heading {
+    font-family: var(--font-reading);
+    font-size: var(--text-dialog-title);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+    overflow-wrap: anywhere;
+  }
+
+  .copyExplanation {
+    color: var(--ink-2);
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  /* “Abbrechen” and “Kopie öffnen” stand at the right, apart from “Speicherort ändern…”. */
+  .cancel {
+    margin-inline-start: auto;
+  }
+}

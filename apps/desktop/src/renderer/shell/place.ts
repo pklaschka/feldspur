@@ -1,66 +1,107 @@
 /**
- * What the frame remembers on this machine: the place last open in each project (so reopening a project leads back to
- * where work stopped) and the width of the bar. Pure functions around `readStored`/`writeStored`; without storage the
- * defaults apply.
+ * Places inside a project, and what the frame remembers on this machine: the place last open in each project (so
+ * reopening a project leads back to where work stopped; kept by the main process in its recent list, `main/recent.ts`)
+ * and the width of the bar (`readStored`/`writeStored`; without storage the default applies).
  */
-import type { ProjectInfo } from "../../shared/api.ts";
+import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../../shared/api.ts";
 import { readStored, writeStored } from "../platform/index.ts";
 import { isProjectPart, type ProjectPart } from "../project/index.ts";
 import { findRoom } from "./rooms.ts";
 
-/** A place inside an open project, in the shape the router's `navigate` and `Link` take. */
+/**
+ * A place inside an open project, in the shape the router's `navigate` and `Link` take. A room that works on one file
+ * at a time (`RoomEntry.labelWithFile`) keeps that file as part of the place (`search.source`).
+ */
 export type Place =
   | { to: "/overview" }
   | { to: `/project/${ProjectPart}` }
-  | { to: "/session/$sessionId/$room"; params: { sessionId: string; room: string } };
+  | {
+      to: "/session/$sessionId/$room";
+      params: { sessionId: string; room: string };
+      search: { source?: string };
+    };
 
-const placeKey = (projectPath: string) => `feldspur.place:${projectPath}`;
+/** An address inside the frame as the router has it: the path and the values after the `?`. */
+interface AddressInFrame {
+  /** Path of the address, such as `/session/s1/timeline` or `/project/log`. */
+  pathname: string;
+  /** The values after the `?`, as the router read them. */
+  search: Record<string, unknown>;
+}
 
 /**
- * Reads the place out of an address inside the frame.
+ * Finds the place an address inside the frame names.
  *
- * @param pathname Path of the address, such as `/session/s1/timeline` or `/project/log`.
  * @param project The open project; a session that is not (or no longer) in it gives no place.
  * @returns The place, or `null` if the address names none that exists.
  */
-export function placeOf(pathname: string, project: ProjectInfo): Place | null {
+export function findPlace(address: AddressInFrame, project: ProjectInfo): Place | null {
+  const { pathname, search } = address;
   if (pathname === "/overview") return { to: "/overview" };
   const segments = pathname.split("/").slice(1);
   if (segments[0] === "project") {
     // A place remembered before the parts had their own addresses.
     if (segments.length === 1) return { to: "/project/dataset" };
-    const [, part, ...rest] = segments;
-    return part !== undefined && isProjectPart(part) && rest.length === 0 ? { to: `/project/${part}` } : null;
+    const [, part, ...restSegments] = segments;
+    return part !== undefined && isProjectPart(part) && restSegments.length === 0 ? { to: `/project/${part}` } : null;
   }
-  const [section, sessionId, room] = segments;
-  if (section !== "session" || !sessionId || !room) return null;
-  if (!project.sessions.some((s) => s.id === sessionId) || !findRoom(room)) return null;
-  return { to: "/session/$sessionId/$room", params: { sessionId, room } };
+  const [firstSegment, sessionId, room] = segments;
+  if (firstSegment !== "session" || !sessionId || !room) return null;
+  const roomEntry = findRoom(room);
+  if (!project.sessions.some((session) => session.id === sessionId) || !roomEntry) return null;
+  // Only a room that works on one file keeps it; elsewhere `?source=` marks something inside the place.
+  const keptSource = roomEntry.labelWithFile && typeof search.source === "string" ? search.source : undefined;
+  return {
+    to: "/session/$sessionId/$room",
+    params: { sessionId, room },
+    search: keptSource === undefined ? {} : { source: keptSource },
+  };
 }
 
-/** Remembers the place for this project; addresses that name no place are skipped. */
-export function rememberPlace(project: ProjectInfo, pathname: string): void {
-  if (placeOf(pathname, project)) writeStored(placeKey(project.path), pathname);
+/** The place as the main process keeps it (`rememberPlace`). */
+export function toPlaceInProject(place: Place): PlaceInProject {
+  if (place.to === "/overview") return { kind: "overview" };
+  if (place.to === "/session/$sessionId/$room") {
+    const { source } = place.search;
+    return { kind: "session", ...place.params, ...(source !== undefined && { sourceId: source }) };
+  }
+  return { kind: "project", part: place.to.slice("/project/".length) };
 }
 
-/** Where the project opens: the remembered place if it still exists, otherwise the overview. */
-export function startPlace(project: ProjectInfo): Place {
-  return placeOf(readStored(placeKey(project.path)) ?? "", project) ?? { to: "/overview" };
+/** The address of a place the main process kept, such as `/session/s1/transcription?source=v2`. */
+function getLastPlaceAddress(lastPlace: LastPlace): AddressInFrame {
+  if (lastPlace.kind === "overview") return { pathname: "/overview", search: {} };
+  if (lastPlace.kind === "project") return { pathname: `/project/${lastPlace.part}`, search: {} };
+  return {
+    pathname: `/session/${lastPlace.sessionId}/${lastPlace.room}`,
+    search: lastPlace.sourceId === undefined ? {} : { source: lastPlace.sourceId },
+  };
+}
+
+/**
+ * Where the project opens: where work stopped in it, if that place still exists, otherwise the overview.
+ *
+ * @param recentProjects The recent list, whose entry for the project holds the place (`RecentProject.lastPlace`).
+ */
+export function getStartPlace(project: ProjectInfo, recentProjects: readonly RecentProject[]): Place {
+  const lastPlace = recentProjects.find((recentProject) => recentProject.path === project.path)?.lastPlace;
+  return (lastPlace && findPlace(getLastPlaceAddress(lastPlace), project)) ?? { to: "/overview" };
 }
 
 /** Width of the bar in CSS pixels: narrowest, widest and the one it starts with (as in the design). */
 export const RAIL_WIDTH = { min: 176, max: 360, initial: 216 } as const;
 
-const RAIL_KEY = "feldspur.railWidth";
+/** Where the width of the bar is remembered on this machine (`localStorage`). */
+const RAIL_WIDTH_STORAGE_KEY = "feldspur.railWidth";
 
 /** The remembered width of the bar, kept inside its limits. */
 export function getStoredRailWidth(): number {
-  const stored = Number(readStored(RAIL_KEY));
-  if (!Number.isFinite(stored) || stored <= 0) return RAIL_WIDTH.initial;
-  return Math.max(RAIL_WIDTH.min, Math.min(RAIL_WIDTH.max, Math.round(stored)));
+  const storedRailWidth = Number(readStored(RAIL_WIDTH_STORAGE_KEY));
+  if (!Number.isFinite(storedRailWidth) || storedRailWidth <= 0) return RAIL_WIDTH.initial;
+  return Math.max(RAIL_WIDTH.min, Math.min(RAIL_WIDTH.max, Math.round(storedRailWidth)));
 }
 
 /** Remembers the width of the bar on this machine. */
-export function storeRailWidth(width: number): void {
-  writeStored(RAIL_KEY, String(width));
+export function storeRailWidth(railWidth: number): void {
+  writeStored(RAIL_WIDTH_STORAGE_KEY, String(railWidth));
 }

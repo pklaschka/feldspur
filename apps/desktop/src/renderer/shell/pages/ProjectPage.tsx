@@ -1,6 +1,6 @@
 /**
- * The page at `/project`: “Projekt und Datensatz”, with the path of the project file in the header; below it the tabs
- * and the part the address names (`/project/<part>`).
+ * The page at `/project`: “Projekt und Datensatz”, with the path of the project file in the header; below it the
+ * navigation between the parts and the part the address names (`/project/<part>`).
  */
 import { useLingui } from "@lingui/react/macro";
 import { ProjectSettings, useProject } from "../../project/index.ts";
@@ -17,13 +17,15 @@ export function ProjectPage() {
     message: "Projekt und Datensatz",
   });
   return (
-    <Page label={title} head={<PageHead title={title} detail={project?.path} />}>
+    <Page label={title} header={<PageHead title={title} detail={project?.path} />}>
       <ProjectSettings />
     </Page>
   );
 }
 
-/** An address below `/project` that names no part: the message stands where the part would be, below the tabs. */
+/**
+ * An address below `/project` that names no part: the message stands where the part would be, beside the navigation.
+ */
 export function ProjectPartNotFound() {
   return <NotFound inFrame />;
 }

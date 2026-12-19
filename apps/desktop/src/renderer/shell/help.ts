@@ -7,13 +7,13 @@ import type { Command } from "../commands/index.ts";
 import type { RoomId } from "./rooms.ts";
 
 /** Anchor of the handbook's beginning; where it opens outside a room. */
-const START = "sec-handbuch";
+const HANDBOOK_START_ANCHOR = "sec-handbuch";
 
 /**
  * Per room, the anchor of the handbook's section that describes the work there. The handbook still names the steps
  * as v0.5.0 did.
  */
-const SECTION = {
+const ROOM_HANDBOOK_ANCHOR = {
   material: "sec-einsammeln",
   timeline: "sec-abgleichen",
   transcription: "sec-mitschreiben",
@@ -24,17 +24,33 @@ const SECTION = {
 /**
  * Address at which the handbook opens: at the section for the open room, otherwise at its beginning.
  *
- * @param room Id of the open room from the address (`rooms.ts`); `undefined` outside a session. An id no room has
+ * @param roomId Id of the open room from the address (`rooms.ts`); `undefined` outside a session. An id no room has
  *   leads to the beginning as well.
  */
-export function getHandbookUrl(room: string | undefined): string {
-  const known = room !== undefined && Object.hasOwn(SECTION, room);
-  return getHandbookSectionUrl(known ? SECTION[room as RoomId] : START);
+export function getHandbookUrl(roomId: string | undefined): string {
+  const isKnownRoom = roomId !== undefined && Object.hasOwn(ROOM_HANDBOOK_ANCHOR, roomId);
+  return getHandbookSectionUrl(isKnownRoom ? ROOM_HANDBOOK_ANCHOR[roomId as RoomId] : HANDBOOK_START_ANCHOR);
 }
+
+/**
+ * The groups on the “Alle Tasten” sheet in their order, each with the scope its commands are registered under.
+ *
+ * @param roomId Id of the open room; `undefined` outside a session.
+ * @returns The scope, or `null` when the group has no commands here.
+ */
+const KEY_SECTION_SCOPES = {
+  /** The commands of the open room; outside a session there are none. */
+  room: (roomId) => (roomId ? `rooms/${roomId}` : null),
+  /** The commands that apply everywhere. */
+  app: () => "app",
+} as const satisfies Record<string, (roomId: string | undefined) => string | null>;
+
+/** Which group on the “Alle Tasten” sheet a section is. */
+type KeySectionId = keyof typeof KEY_SECTION_SCOPES;
 
 /** A group on the “Alle Tasten” sheet: the commands of the open room, or those that apply everywhere. */
 export interface KeySection {
-  id: "room" | "app";
+  id: KeySectionId;
   commands: readonly Command[];
 }
 
@@ -43,13 +59,16 @@ export interface KeySection {
  * everywhere. Commands without a key and those of other rooms are left out, and so is a group that would be empty.
  *
  * @param commands All registered commands (`ALL_COMMANDS`).
- * @param room Id of the open room; its commands are registered under the scope `rooms/<id>`.
+ * @param roomId Id of the open room; its commands are registered under the scope `rooms/<id>`.
  */
-export function getKeySections(commands: readonly Command[], room: string | undefined): KeySection[] {
-  const withKey = commands.filter((command) => command.keys.length > 0);
-  const sections: KeySection[] = [
-    { id: "room", commands: room ? withKey.filter((command) => command.scope === `rooms/${room}`) : [] },
-    { id: "app", commands: withKey.filter((command) => command.scope === "app") },
-  ];
-  return sections.filter((section) => section.commands.length > 0);
+export function getKeySections(commands: readonly Command[], roomId: string | undefined): KeySection[] {
+  const commandsWithKey = commands.filter((command) => command.keys.length > 0);
+  const keySections = (Object.keys(KEY_SECTION_SCOPES) as KeySectionId[]).map((sectionId): KeySection => {
+    const scope = KEY_SECTION_SCOPES[sectionId](roomId);
+    return {
+      id: sectionId,
+      commands: scope === null ? [] : commandsWithKey.filter((command) => command.scope === scope),
+    };
+  });
+  return keySections.filter((keySection) => keySection.commands.length > 0);
 }

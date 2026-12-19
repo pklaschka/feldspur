@@ -10,6 +10,16 @@
     inline-size: calc(64 * var(--grid));
     border-inline-start: var(--hairline) solid var(--line);
     padding-inline-start: var(--space-4);
+
+    /* Below the panes, where the task panel is too narrow for a column of its own. */
+    @container (inline-size < 52rem) {
+      grid-column: 1 / -1;
+      inline-size: auto;
+      border-block-start: var(--hairline) solid var(--line);
+      border-inline-start: 0;
+      padding-block-start: var(--space-3);
+      padding-inline-start: 0;
+    }
   }
 
   /* Empty while the second point is missing, but always there, so screen readers announce the result. */

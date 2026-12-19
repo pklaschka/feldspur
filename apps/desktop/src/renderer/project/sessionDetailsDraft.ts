@@ -1,0 +1,74 @@
+/**
+ * What the dialog “Einsatzdaten” holds while it is open (the draft), and what of it differs from the project and can
+ * be saved.
+ */
+import type { DatasetInfo } from "@feldspur/core/model";
+import { cleanDataset } from "@feldspur/media/dataset";
+import type { SessionPatch, SessionView } from "../../shared/api.ts";
+import { isSameDataset } from "./DatasetFields.tsx";
+import { toExtraRecord, type ExtraPair } from "./ExtraFields.tsx";
+
+/** Most minutes a diary entry may reach back. */
+const LOOKBACK_MAX_MINUTES = Temporal.Duration.from({ hours: 24 }).total("minutes");
+
+/** What the form holds while it is open. Texts as typed; `getSessionPatch` turns them into what is saved. */
+export interface SessionDetailsDraft {
+  title: string;
+  /** The day in the field as the date input gives it (`2026-09-14`), empty while none is typed. */
+  plainDateString: string;
+  place: string;
+  timeZone: string;
+  /** How many minutes a diary entry reaches back, as typed. */
+  lookbackMinutesText: string;
+  extraPairs: ExtraPair[];
+  /** Dataset details that hold for this session only; an empty field counts as in the project. */
+  dataset: DatasetInfo;
+}
+
+/** The form's fields filled with what the project holds for the session, the diary lookback as text for its field. */
+export function toSessionDetailsDraft(sessionView: SessionView): SessionDetailsDraft {
+  const { session } = sessionView;
+  return {
+    title: session.title,
+    plainDateString: session.date,
+    place: session.place,
+    timeZone: session.timeZone,
+    lookbackMinutesText: String(sessionView.diaryLookbackMinutes),
+    extraPairs: Object.entries(session.extra),
+    dataset: session.dataset,
+  };
+}
+
+/** Minutes from the text of the field; a comma counts as a decimal point. `null` for anything but 0 to 1440. */
+export function parseLookbackMinutes(lookbackMinutesText: string): number | null {
+  const minutes = Number(lookbackMinutesText.trim().replace(",", "."));
+  const isInRange = Number.isFinite(minutes) && minutes >= 0 && minutes <= LOOKBACK_MAX_MINUTES;
+  return lookbackMinutesText.trim() && isInRange ? minutes : null;
+}
+
+/**
+ * What differs between the form and the project, as the fields to save.
+ *
+ * @param draft The form as typed.
+ * @param savedDraft The same fields as the project has them (`toSessionDetailsDraft(sessionView)`).
+ * @returns Only fields that changed and can be saved: a name left empty, a missing date and a reach that is no
+ *   number of minutes stay out (their field says what is wrong). `null` if nothing is left.
+ */
+export function getSessionPatch(draft: SessionDetailsDraft, savedDraft: SessionDetailsDraft): SessionPatch | null {
+  const sessionPatch: SessionPatch = {};
+  const title = draft.title.trim();
+  if (title && title !== savedDraft.title) sessionPatch.title = title;
+  if (draft.plainDateString && draft.plainDateString !== savedDraft.plainDateString) {
+    sessionPatch.plainDateString = draft.plainDateString;
+  }
+  if (draft.place.trim() !== savedDraft.place) sessionPatch.place = draft.place.trim();
+  if (draft.timeZone !== savedDraft.timeZone) sessionPatch.timeZone = draft.timeZone;
+  const lookbackMinutes = parseLookbackMinutes(draft.lookbackMinutesText);
+  if (lookbackMinutes !== null && lookbackMinutes !== parseLookbackMinutes(savedDraft.lookbackMinutesText)) {
+    sessionPatch.diaryLookbackMinutes = lookbackMinutes;
+  }
+  const extra = toExtraRecord(draft.extraPairs);
+  if (JSON.stringify(extra) !== JSON.stringify(toExtraRecord(savedDraft.extraPairs))) sessionPatch.extra = extra;
+  if (!isSameDataset(draft.dataset, savedDraft.dataset)) sessionPatch.dataset = cleanDataset(draft.dataset);
+  return Object.keys(sessionPatch).length ? sessionPatch : null;
+}

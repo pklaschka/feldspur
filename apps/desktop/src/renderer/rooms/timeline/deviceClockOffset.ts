@@ -3,7 +3,7 @@
  * correction of the clock's date) and the rest (the offset proper).
  *
  * Times: `…DurationMs` and `…OffsetMs` are lengths in milliseconds. An offset is positive for a clock that runs
- * ahead (`DeviceRow.offsetMs`).
+ * ahead (`DeviceView.offsetMs`).
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { parseDigitsDurationMs } from "../../../shared/duration-digits.ts";
@@ -19,12 +19,14 @@ export const OFFSET_SIGN_BY_DIRECTION = {
 /** Which way a clock is off: a key of `OFFSET_SIGN_BY_DIRECTION`. */
 export type OffsetDirection = keyof typeof OFFSET_SIGN_BY_DIRECTION;
 
-const DAY_DURATION_MS = toMilliseconds({ hours: 24 });
+/** One day, for the whole days typed in front of an offset. */
+const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 
 /**
  * Days in front, named with a letter or word of German or English (“1 T”, “2 d”, “1 Tag”, “2 days”, as
- * `formatDurationDigitsWithDays` writes them), then “m:ss” or “h:mm:ss” with an optional fraction of a second, or digits only.
- * The rest may be left out after days (“1 T”). Only these words count as days, so “5 min” is no offset of five days.
+ * `formatDurationDigitsWithDays` writes them), then “m:ss” or “h:mm:ss” with an optional fraction of a second, or
+ * digits only. The rest may be left out after days (“1 T”). Only these words count as days, so “5 min” is no offset of
+ * five days.
  */
 const TYPED_OFFSET =
   /^(?:(\d+)\s*(?:t|tag|tage|tagen|d|day|days)\s*)?(?:(\d+)|(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?)?$/iu;

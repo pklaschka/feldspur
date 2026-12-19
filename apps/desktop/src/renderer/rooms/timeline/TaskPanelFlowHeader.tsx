@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Button, LinkButton } from "../../ui/index.ts";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import styles from "./TaskPanelFlowHeader.module.css";
+import { getInvokerProps } from "../../ui/index.ts";
 
 /** Properties of `TaskPanelFlowHeader`. */
 export interface TaskPanelFlowHeaderProps {
@@ -48,11 +49,7 @@ export function TaskPanelFlowHeader({ title, hint, onBack }: TaskPanelFlowHeader
         {title}
       </h2>
       <p className={styles.hint}>{hint}</p>
-      <LinkButton
-        className={styles.helpLink}
-        aria-haspopup="dialog"
-        {...{ commandfor: helpId, command: "toggle-popover" }}
-      >
+      <LinkButton className={styles.helpLink} aria-haspopup="dialog" {...getInvokerProps(helpId, "toggle-popover")}>
         <Trans comment="Link in the head of the task panel that opens a short explanation of the task at hand">
           Wie funktioniert das?
         </Trans>

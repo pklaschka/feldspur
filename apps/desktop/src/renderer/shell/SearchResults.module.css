@@ -115,10 +115,10 @@
   .searched {
     /* The words searched for, in a short line close below the sentence. */
     --width: 46ch;
-    --gap: 6px;
+    --margin-block-start: 6px;
 
     max-inline-size: var(--width);
-    margin-block-start: var(--gap);
+    margin-block-start: var(--margin-block-start);
     color: var(--ink-2);
   }
 }

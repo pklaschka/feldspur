@@ -84,18 +84,18 @@ describe("page numbering in the diary", () => {
     expect(getRegionPageNo(scan(), { x: 0, width: 1 })).toBeNull();
   });
 
-  const a = { sourceId: "a", page: 0, x: 0, width: 0.4 };
+  const region = { sourceId: "a", page: 0, x: 0, width: 0.4 };
   it("suggests no page without a previous entry", () => {
-    expect(suggestPageNo(null, { region: a, spread: false })).toBeNull();
+    expect(suggestPageNo(null, { region, spread: false })).toBeNull();
   });
 
   it.each`
-    scenario                          | next                       | spread   | proposal
-    ${"gleicher Scan, gleiche Seite"} | ${{ ...a, x: 0.1 }}        | ${false} | ${4}
-    ${"spread from left to right"}    | ${{ ...a, x: 0.6 }}        | ${true}  | ${5}
-    ${"next PDF page"}                | ${{ ...a, page: 1 }}       | ${false} | ${5}
-    ${"next scan"}                    | ${{ ...a, sourceId: "b" }} | ${false} | ${5}
+    scenario                          | next                            | spread   | proposal
+    ${"gleicher Scan, gleiche Seite"} | ${{ ...region, x: 0.1 }}        | ${false} | ${4}
+    ${"spread from left to right"}    | ${{ ...region, x: 0.6 }}        | ${true}  | ${5}
+    ${"next PDF page"}                | ${{ ...region, page: 1 }}       | ${false} | ${5}
+    ${"next scan"}                    | ${{ ...region, sourceId: "b" }} | ${false} | ${5}
   `("suggests after page 4: $scenario → p. $proposal", ({ next, spread, proposal }) => {
-    expect(suggestPageNo({ region: a, pageNo: 4, spread: spread }, { region: next, spread: spread })).toBe(proposal);
+    expect(suggestPageNo({ region, pageNo: 4, spread }, { region: next, spread })).toBe(proposal);
   });
 });

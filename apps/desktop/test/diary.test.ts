@@ -52,24 +52,36 @@ describe("Typing up the diary", () => {
   it("two entries on one page, each with its own time", () => {
     const { session, p1 } = seed();
     // When: one entry each with its own time is created at the bottom and at the top of the page
-    const a = createEntry(store, p1.id, { x: 0.1, y: 0.5, width: 0.8, height: 0.3 }).entry;
-    const b = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.8, height: 0.3 }).entry;
-    patchEntry(store, a.id, { notedAt: "14:23", shortText: "Streit am Käsestand", mode: "short" });
-    patchEntry(store, b.id, { notedAt: "14:05", lookbackMin: 5, fullText: "Ankunft, viel los.", mode: "full" });
-    const view = getSessionView(store, session.id);
+    const lowerEntry = createEntry(store, p1.id, { x: 0.1, y: 0.5, width: 0.8, height: 0.3 }).entry;
+    const upperEntry = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.8, height: 0.3 }).entry;
+    patchEntry(store, lowerEntry.id, {
+      notedAtPlainTimeString: "14:23",
+      shortText: "Streit am Käsestand",
+      mode: "short",
+    });
+    patchEntry(store, upperEntry.id, {
+      notedAtPlainTimeString: "14:05",
+      lookbackMinutes: 5,
+      fullText: "Ankunft, viel los.",
+      mode: "full",
+    });
+    const sessionView = getSessionView(store, session.id);
     // Then: they are numbered by position on the page, top first
-    expect(view.diary.map((d) => [d.number, d.id])).toEqual([
-      [1, b.id],
-      [2, a.id],
+    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.number, diaryEntry.id])).toEqual([
+      [1, upperEntry.id],
+      [2, lowerEntry.id],
     ]);
     // Then: each lookback reaches back before its noted-at time, 15 minutes if not given
-    const [first, second] = view.diary;
-    expect(first!.window).toEqual({ fromPlainDateTimeMs: expect.any(Number), toPlainDateTimeMs: expect.any(Number) });
-    expect(toPlainTimeString(first!.window!.fromPlainDateTimeMs)).toBe("14:00:00");
-    expect(toPlainTimeString(second!.window!.fromPlainDateTimeMs)).toBe("14:08:00"); // 15 Min. Standard
+    const [first, second] = sessionView.diaryEntries;
+    expect(first!.lookbackRange).toEqual({
+      startPlainDateTimeMs: expect.any(Number),
+      endPlainDateTimeMs: expect.any(Number),
+    });
+    expect(toPlainTimeString(first!.lookbackRange!.startPlainDateTimeMs)).toBe("14:00:00");
+    expect(toPlainTimeString(second!.lookbackRange!.startPlainDateTimeMs)).toBe("14:08:00"); // 15 Min. Standard
     expect(second!.shortText).toBe("Streit am Käsestand");
     // Then: the page stands from the first to the last noted-at time
-    const page = view.rows.find((r) => r.id === p1.id)!;
+    const page = sessionView.sources.find((source) => source.id === p1.id)!;
     expect(toPlainTimeString(page.startPlainDateTimeMs!)).toBe("14:05:00");
     expect(toPlainTimeString(page.endPlainDateTimeMs!)).toBe("14:23:00");
   });
@@ -79,16 +91,16 @@ describe("Typing up the diary", () => {
     // When: an entry starts at the bottom of page 1 and continues at the top of page 2
     const entry = createEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).entry;
     addRegion(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
-    patchEntry(store, entry.id, { notedAt: "15:00" });
+    patchEntry(store, entry.id, { notedAtPlainTimeString: "15:00" });
     // Then: it names both pages, and page 2 also lies on the axis
-    const view = getSessionView(store, session.id);
-    expect(view.diary[0]!.regions.map((r) => r.pageLabel)).toEqual(["T-01", "T-02"]);
-    expect(view.rows.find((r) => r.id === p2.id)!.startPlainDateTimeMs).not.toBeNull();
+    const sessionView = getSessionView(store, session.id);
+    expect(sessionView.diaryEntries[0]!.regions.map((region) => region.sourceId)).toEqual([p1.id, p2.id]);
+    expect(sessionView.sources.find((source) => source.id === p2.id)!.startPlainDateTimeMs).not.toBeNull();
     // When: a frame is removed, one remains; if that is gone too, then the whole entry
     removeRegion(store, entry.id, 1);
-    expect(getSessionView(store, session.id).diary[0]!.regions).toHaveLength(1);
+    expect(getSessionView(store, session.id).diaryEntries[0]!.regions).toHaveLength(1);
     removeRegion(store, entry.id, 0);
-    expect(getSessionView(store, session.id).diary).toHaveLength(0);
+    expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
   it("double pages: first left, then right, with page numbers from the notebook", () => {
@@ -103,16 +115,28 @@ describe("Typing up the diary", () => {
       { sourceId: p2.id, firstPage: 13, spread: true },
     ]);
     // Then: left comes before right, with page numbers from the notebook
-    const view = getSessionView(store, session.id);
-    expect(view.diary.map((d) => [d.id, d.regions[0]!.pageLabel])).toEqual([
-      [left.id, "T-01 · S. 11"],
-      [right.id, "T-01 · S. 12"],
-      [next.id, "T-02 · S. 13"],
+    const sessionView = getSessionView(store, session.id);
+    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry.regions[0]!.pageNo])).toEqual([
+      [left.id, 11],
+      [right.id, 12],
+      [next.id, 13],
     ]);
-    expect(view.rows.find((r) => r.id === p1.id)).toMatchObject({ firstPage: 11, pageSpread: true });
-    // When: the numbering is removed, short label and half remain
+    expect(sessionView.sources.find((source) => source.id === p1.id)).toMatchObject({
+      firstPage: 11,
+      pageSpread: true,
+    });
+    // When: the numbering is removed, left still comes before right, without page numbers
     setPageNumbering(store, [{ sourceId: p1.id, firstPage: null, spread: true }]);
-    expect(getSessionView(store, session.id).diary[1]!.regions[0]!.pageLabel).toBe("T-01 rechts");
+    expect(
+      getSessionView(store, session.id).diaryEntries.map((diaryEntry) => [
+        diaryEntry.id,
+        diaryEntry.regions[0]!.pageNo,
+      ]),
+    ).toEqual([
+      [left.id, null],
+      [right.id, null],
+      [next.id, 13],
+    ]);
     // When: the first page number is negative, the app rejects it
     expect(() => setPageNumbering(store, [{ sourceId: p1.id, firstPage: -1, spread: false }])).toThrow();
   });
@@ -124,12 +148,12 @@ describe("Typing up the diary", () => {
     setPageNumbering(store, [{ sourceId: p1.id, firstPage: 11, spread: true }]);
     // When: page 23 is entered on the entry, it applies
     setRegionPage(store, entry.id, 0, 23);
-    let region = getSessionView(store, session.id).diary[0]!.regions[0]!;
-    expect(region).toMatchObject({ pageLabel: "T-01 · S. 23", pageNo: 23, pageNoOwn: true });
+    let region = getSessionView(store, session.id).diaryEntries[0]!.regions[0]!;
+    expect(region).toMatchObject({ pageNo: 23, pageNoOwn: true });
     // When: it is deleted, the scan's numbering applies again
     setRegionPage(store, entry.id, 0, null);
-    region = getSessionView(store, session.id).diary[0]!.regions[0]!;
-    expect(region).toMatchObject({ pageLabel: "T-01 · S. 11", pageNo: 11, pageNoOwn: false });
+    region = getSessionView(store, session.id).diaryEntries[0]!.regions[0]!;
+    expect(region).toMatchObject({ pageNo: 11, pageNoOwn: false });
     expect(store.getDiaryEntry(entry.id).regions[0]).not.toHaveProperty("pageNo");
     // When: the frame does not exist, the app rejects it
     expect(() => setRegionPage(store, entry.id, 3, 1)).toThrow();
@@ -151,25 +175,25 @@ describe("Typing up the diary", () => {
     const { session, p1 } = seed();
     const entry = createEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 1 }).entry;
     // When: noted-at time or lookback are unreadable, the app rejects them
-    expect(() => patchEntry(store, entry.id, { notedAt: "später" })).toThrow();
-    expect(() => patchEntry(store, entry.id, { lookbackMin: -3 })).toThrow();
+    expect(() => patchEntry(store, entry.id, { notedAtPlainTimeString: "später" })).toThrow();
+    expect(() => patchEntry(store, entry.id, { lookbackMinutes: -3 })).toThrow();
     // When: the noted-at time is cleared and the entry deleted, it is gone
-    patchEntry(store, entry.id, { notedAt: "" });
+    patchEntry(store, entry.id, { notedAtPlainTimeString: "" });
     deleteEntry(store, entry.id);
-    expect(getSessionView(store, session.id).diary).toHaveLength(0);
+    expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
   it("a new entry takes the form of the most recently created one, except “Nur Scan”", () => {
     const { session, p1, p2 } = seed();
     // When: the first entry is created, then in short form
-    const a = createEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 0.3 }).entry;
-    expect(a.mode).toBe("short");
+    const firstEntry = createEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 0.3 }).entry;
+    expect(firstEntry.mode).toBe("short");
     // When: it is switched to full text, the next one comes as full text
-    patchEntry(store, a.id, { mode: "full" });
-    const b = createEntry(store, p1.id, { x: 0, y: 0.4, width: 1, height: 0.3 }).entry;
-    expect(b.mode).toBe("full");
+    patchEntry(store, firstEntry.id, { mode: "full" });
+    const secondEntry = createEntry(store, p1.id, { x: 0, y: 0.4, width: 1, height: 0.3 }).entry;
+    expect(secondEntry.mode).toBe("full");
     // When: the second one is switched to “Nur Scan” (scan only)
-    patchEntry(store, b.id, { mode: "scan" });
+    patchEntry(store, secondEntry.id, { mode: "scan" });
     // When: one is created on the next page, the last typed-up one counts, not the scan
     expect(createEntry(store, p2.id, { x: 0, y: 0, width: 1, height: 0.3 }).entry.mode).toBe("full");
     // When: one is created in another session, then short form again
@@ -183,7 +207,7 @@ describe("Typing up the diary", () => {
       sha256: "3".padStart(64, "0"),
     });
     expect(createEntry(store, p3.id, { x: 0, y: 0, width: 1, height: 0.3 }).entry.mode).toBe("short");
-    expect(getSessionView(store, session.id).diary).toHaveLength(3);
+    expect(getSessionView(store, session.id).diaryEntries).toHaveLength(3);
   });
 
   it("move and resize frames, page and page number stay", () => {

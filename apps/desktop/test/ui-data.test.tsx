@@ -3,6 +3,7 @@
  * The building blocks for lists and layout (`apps/desktop/src/renderer/ui`): what a table and a scrolling list tell a
  * screen reader, how the handle of a side panel answers to keys and dragging, and when a place “settles”.
  */
+import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Resizer, ScrollList, Table, useSettle } from "../src/renderer/ui/index.ts";
 import { interact, mount } from "./ui-render.tsx";
@@ -145,7 +146,9 @@ describe("Resizer", () => {
 
 describe("“Settles”", () => {
   function Saved({ count }: { count: number }) {
-    return <p ref={useSettle<HTMLParagraphElement>(count)}>Wochenmarkt</p>;
+    const place = useRef<HTMLParagraphElement>(null);
+    useSettle(place, count);
+    return <p ref={place}>Wochenmarkt</p>;
   }
 
   it("not when a place first appears, but every time its value changes", async () => {
@@ -156,5 +159,28 @@ describe("“Settles”", () => {
     expect(/settle/.test(place.className)).toBe(false);
     await mounted!.update(<Saved count={1} />);
     expect(/settle/.test(place.className)).toBe(true);
+  });
+
+  it("also as a place appears when asked to, and never for a value that turns to nothing", async () => {
+    // Given
+    function JustSynced({ offsetMs }: { offsetMs: number | null }) {
+      const place = useRef<HTMLParagraphElement>(null);
+      useSettle(place, offsetMs, true);
+      return <p ref={place}>Handy</p>;
+    }
+
+    // When: the place appears with a value
+    const host = await show(<JustSynced offsetMs={12_000} />);
+    const place = host.querySelector("p")!;
+
+    // Then
+    expect(/settle/.test(place.className)).toBe(true);
+
+    // When: the value turns to nothing after the place lost its settling
+    place.className = "";
+    await mounted!.update(<JustSynced offsetMs={null} />);
+
+    // Then
+    expect(/settle/.test(place.className)).toBe(false);
   });
 });

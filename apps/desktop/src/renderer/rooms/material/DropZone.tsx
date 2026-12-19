@@ -4,46 +4,47 @@ import { usePlatform } from "../../platform/index.ts";
 import { Icon } from "../../ui/index.ts";
 import styles from "./DropZone.module.css";
 
+/** Whether the drag carries files from outside the window, not text or a dragged row. */
 const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
 
 /**
  * The area of the room “Material” that takes dropped files and folders: the whole room. While files hover over it, a
- * frame and one line say that they can be dropped; on the drop, their paths go to `onDrop`. While `busy` (a collecting run
+ * frame and one line say that they can be dropped; on the drop, their paths go to `onDrop`. While `isBusy` (a collecting run
  * runs) the area takes nothing and the pointer shows “not here”. It is marked `data-dropzone`, so the window's guard
  * against stray files (`shell/StrayDrop`) leaves it alone.
  *
  * @param props.onDrop Receives the paths of the dropped files and folders.
  */
-export function DropZone(props: { busy: boolean; onDrop: (paths: string[]) => void; children: ReactNode }) {
+export function DropZone(props: { isBusy: boolean; onDrop: (paths: string[]) => void; children: ReactNode }) {
   const platform = usePlatform();
-  const [over, setOver] = useState(false);
-  const allow = (event: DragEvent) => {
+  const [isFilesOver, setIsFilesOver] = useState(false);
+  const allowDrop = (event: DragEvent) => {
     if (!hasFiles(event)) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = props.busy ? "none" : "copy";
-    setOver(!props.busy);
+    event.dataTransfer.dropEffect = props.isBusy ? "none" : "copy";
+    setIsFilesOver(!props.isBusy);
   };
   return (
     <div
       data-dropzone
-      data-over={over || undefined}
+      data-over={isFilesOver || undefined}
       className={styles.dropZone}
-      onDragEnter={allow}
-      onDragOver={allow}
+      onDragEnter={allowDrop}
+      onDragOver={allowDrop}
       // Leaving for a child of the area is not leaving.
       onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false);
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsFilesOver(false);
       }}
       onDrop={(event) => {
         if (!hasFiles(event)) return;
         event.preventDefault();
-        setOver(false);
-        if (!props.busy) props.onDrop([...event.dataTransfer.files].map((file) => platform.pathForFile(file)));
+        setIsFilesOver(false);
+        if (!props.isBusy) props.onDrop([...event.dataTransfer.files].map((file) => platform.getPathForFile(file)));
       }}
     >
       {props.children}
-      {over && (
-        <p className={styles.hint}>
+      {isFilesOver && (
+        <p className={styles.dropHint}>
           <Icon name="plus" />
           <Trans comment="Shown while files are dragged over the room “Material”">
             Loslassen, um die Dateien einzusammeln

@@ -230,6 +230,24 @@ describe("Messages after an action", () => {
     expect(getTexts(host)).toEqual([]);
   });
 
+  it("say with an icon before the sentence what they tell: done unless told otherwise", async () => {
+    const { host } = await renderRegion();
+    // When: one message of each kind is shown
+    await interact(() => {
+      showToast({ text: "Gespeichert.", persistent: true });
+      showToast({ tone: "bad", text: "Der Ordner fehlt.", persistent: true });
+      showToast({ tone: "info", text: "Öffne zuerst ein Projekt.", persistent: true });
+    });
+    // Then: each starts with an icon, and the kind can be told from the message
+    const toasts = [...host.querySelectorAll<HTMLElement>("[data-toast]")];
+    expect(toasts.map((toast) => toast.dataset.tone)).toEqual(["good", "bad", "info"]);
+    expect(toasts.map((toast) => toast.firstElementChild?.tagName)).toEqual(["svg", "svg", "svg"]);
+    expect(new Set(toasts.map((toast) => toast.firstElementChild?.innerHTML)).size).toBe(3);
+    await interact(() => {
+      for (const close of host.querySelectorAll<HTMLButtonElement>('[aria-label="Meldung schließen"]')) close.click();
+    });
+  });
+
   it("go after a while, unless focus rests on them or they are meant to stay", async () => {
     vi.useFakeTimers();
     const { host } = await renderRegion();

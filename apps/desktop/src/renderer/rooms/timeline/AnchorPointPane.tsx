@@ -16,7 +16,8 @@ export interface AnchorPointPaneProps {
 
 /**
  * The frame of the two panes of “Anker setzen” (`DeviceClockPointPane`, `ReferencePointPane`): a numbered heading,
- * below it the file on the left and what it says about the time at the point on the right. Without a file, the time at the point stands alone.
+ * below it the file on the left and what it says about the time at the point on the right. Without a file, the time
+ * at the point stands alone.
  */
 export function AnchorPointPane({ stepNumber, heading, controls, file, timeAtPoint }: AnchorPointPaneProps) {
   return (
@@ -36,5 +37,9 @@ export function AnchorPointPane({ stepNumber, heading, controls, file, timeAtPoi
 
 /** The time a file says at its point, set large within `timeAtPoint` of an `AnchorPointPane`. */
 export function AnchorPointTime({ plainTimeString }: { plainTimeString: string }) {
-  return <b className={styles.time}>{plainTimeString}</b>;
+  return (
+    <time className={styles.time} dateTime={plainTimeString}>
+      {plainTimeString}
+    </time>
+  );
 }

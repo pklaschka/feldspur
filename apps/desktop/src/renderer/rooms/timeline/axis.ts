@@ -3,14 +3,20 @@
  * where a zoom leaves the visible stretch. Pure functions without React or DOM. Moments are `PlainDateTimeMs` (date and
  * time at the session's place), lengths on screen are CSS pixels, and the zoom is counted in pixels per minute.
  */
-import { addDays, toMilliseconds, toPlainDateTime, toPlainDateTimeMs, toPlainTimeString } from "@feldspur/core/time";
+import {
+  addDays,
+  MINUTE_DURATION_MS,
+  toMilliseconds,
+  toPlainDateTime,
+  toPlainDateTimeMs,
+  toPlainTimeString,
+} from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api.ts";
 
-const MINUTE_MS = toMilliseconds({ minutes: 1 });
 /** Room before the first and after the last file, so nothing sticks to the edge. */
-const RANGE_MARGIN_MS = toMilliseconds({ minutes: 2 });
+const RANGE_MARGIN_DURATION_MS = toMilliseconds({ minutes: 2 });
 /** The axis starts and ends on a multiple of this, so the ruler begins with a round time. */
-const RANGE_STEP_MS = toMilliseconds({ minutes: 5 });
+const RANGE_STEP_DURATION_MS = toMilliseconds({ minutes: 5 });
 
 /** Closest zoom: this many pixels for a minute. */
 export const MAX_PX_PER_MINUTE = 240;
@@ -39,20 +45,21 @@ export interface AxisRange {
  *
  * @returns `null` while nothing in the session has a position.
  */
-export function getContentRange(view: Pick<SessionView, "rows" | "diary">): AxisRange | null {
+export function getContentRange(sessionView: Pick<SessionView, "sources" | "diaryEntries">): AxisRange | null {
   let startPlainDateTimeMs = Infinity;
   let endPlainDateTimeMs = -Infinity;
-  const includeStretch = (fromPlainDateTimeMs: number, toPlainDateTimeMs: number) => {
-    startPlainDateTimeMs = Math.min(startPlainDateTimeMs, fromPlainDateTimeMs);
-    endPlainDateTimeMs = Math.max(endPlainDateTimeMs, toPlainDateTimeMs);
+  const includeStretch = (stretchStartPlainDateTimeMs: number, stretchEndPlainDateTimeMs: number) => {
+    startPlainDateTimeMs = Math.min(startPlainDateTimeMs, stretchStartPlainDateTimeMs);
+    endPlainDateTimeMs = Math.max(endPlainDateTimeMs, stretchEndPlainDateTimeMs);
   };
-  for (const row of view.rows) {
-    if (row.startPlainDateTimeMs !== null) {
-      includeStretch(row.startPlainDateTimeMs, row.endPlainDateTimeMs ?? row.startPlainDateTimeMs);
+  for (const source of sessionView.sources) {
+    if (source.startPlainDateTimeMs !== null) {
+      includeStretch(source.startPlainDateTimeMs, source.endPlainDateTimeMs ?? source.startPlainDateTimeMs);
     }
   }
-  for (const entry of view.diary) {
-    if (entry.window) includeStretch(entry.window.fromPlainDateTimeMs, entry.window.toPlainDateTimeMs);
+  for (const entry of sessionView.diaryEntries) {
+    if (entry.lookbackRange)
+      includeStretch(entry.lookbackRange.startPlainDateTimeMs, entry.lookbackRange.endPlainDateTimeMs);
   }
   return Number.isFinite(startPlainDateTimeMs) ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
 }
@@ -63,13 +70,16 @@ export function getContentRange(view: Pick<SessionView, "rows" | "diary">): Axis
  *
  * @returns `null` while nothing in the session has a position.
  */
-export function getAxisRange(view: Pick<SessionView, "rows" | "diary">): AxisRange | null {
-  const contentRange = getContentRange(view);
+export function getAxisRange(sessionView: Pick<SessionView, "sources" | "diaryEntries">): AxisRange | null {
+  const contentRange = getContentRange(sessionView);
   if (!contentRange) return null;
   return {
     startPlainDateTimeMs:
-      Math.floor((contentRange.startPlainDateTimeMs - RANGE_MARGIN_MS) / RANGE_STEP_MS) * RANGE_STEP_MS,
-    endPlainDateTimeMs: Math.ceil((contentRange.endPlainDateTimeMs + RANGE_MARGIN_MS) / RANGE_STEP_MS) * RANGE_STEP_MS,
+      Math.floor((contentRange.startPlainDateTimeMs - RANGE_MARGIN_DURATION_MS) / RANGE_STEP_DURATION_MS) *
+      RANGE_STEP_DURATION_MS,
+    endPlainDateTimeMs:
+      Math.ceil((contentRange.endPlainDateTimeMs + RANGE_MARGIN_DURATION_MS) / RANGE_STEP_DURATION_MS) *
+      RANGE_STEP_DURATION_MS,
   };
 }
 
@@ -92,7 +102,7 @@ export const formatPercent = (axisFraction: number) => `${Number((axisFraction *
 
 /** How wide the whole axis is at a zoom. */
 export const getAxisWidthPx = (axisRange: AxisRange, pxPerMinute: number) =>
-  (getAxisDurationMs(axisRange) / MINUTE_MS) * pxPerMinute;
+  (getAxisDurationMs(axisRange) / MINUTE_DURATION_MS) * pxPerMinute;
 
 /**
  * The zoom at which the whole axis just fits into the visible width; one cannot zoom out further.
@@ -100,7 +110,7 @@ export const getAxisWidthPx = (axisRange: AxisRange, pxPerMinute: number) =>
  * @param visibleWidthPx Width of the part of the tracks one sees, without their heads.
  */
 export const getFitPxPerMinute = (axisRange: AxisRange, visibleWidthPx: number) =>
-  Math.max(MIN_PX_PER_MINUTE, visibleWidthPx / (getAxisDurationMs(axisRange) / MINUTE_MS));
+  Math.max(MIN_PX_PER_MINUTE, visibleWidthPx / (getAxisDurationMs(axisRange) / MINUTE_DURATION_MS));
 
 /** A zoom kept between “everything fits” and the closest one. */
 export const clampPxPerMinute = (pxPerMinute: number, fitPxPerMinute: number) =>
@@ -148,7 +158,7 @@ export function getWheelZoomFactor(deltaY: number, deltaMode: number, isPinch: b
 export function getTickStepDurationMs(pxPerMinute: number): number {
   const minutes =
     TICK_STEPS_MINUTES.find((step) => step * pxPerMinute >= TICK_MIN_DISTANCE_PX) ?? TICK_STEPS_MINUTES.at(-1)!;
-  return minutes * MINUTE_MS;
+  return minutes * MINUTE_DURATION_MS;
 }
 
 /** The minimap names at most this many times, however long the session is. */
@@ -161,11 +171,11 @@ const OVERVIEW_TICK_STEPS_MINUTES = [15, 30, 60, 120, 240, 480, 1440] as const;
  * names no more than a handful of times.
  */
 export function getOverviewTickStepDurationMs(axisRange: AxisRange): number {
-  const durationMinutes = getAxisDurationMs(axisRange) / MINUTE_MS;
+  const durationMinutes = getAxisDurationMs(axisRange) / MINUTE_DURATION_MS;
   const minutes =
     OVERVIEW_TICK_STEPS_MINUTES.find((step) => durationMinutes / step <= OVERVIEW_TICK_COUNT) ??
     OVERVIEW_TICK_STEPS_MINUTES.at(-1)!;
-  return minutes * MINUTE_MS;
+  return minutes * MINUTE_DURATION_MS;
 }
 
 /** The times the ruler names, as `PlainDateTimeMs`: every multiple of the step inside the axis. */
@@ -183,7 +193,8 @@ export function getTickPlainDateTimeMsList(axisRange: AxisRange, tickStepDuratio
 }
 
 /** Hours and minutes of a moment, as the ruler and the minimap write it: “10:00”. */
-export const toHourMinutePlainTimeString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs).slice(0, 5);
+export const toHourMinutePlainTimeString = (plainDateTimeMs: number) =>
+  toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
 
 /**
  * Where a time of day (typed at the playhead, without a date) first occurs on the axis: the time on the axis's first

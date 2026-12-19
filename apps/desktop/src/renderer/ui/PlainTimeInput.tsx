@@ -35,6 +35,23 @@ export interface PlainTimeInputProps {
   className?: string;
 }
 
+/**
+ * Puts the caret where the typing happened after the mask changed the value, instead of at the end.
+ *
+ * @returns The ref for the field, and `caretRef`: set its `current` to the caret's place before the value changes (`null`:
+ *   nothing to do).
+ */
+function useCaretAfterMask(value: string) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caretRef = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (caretRef.current === null || document.activeElement !== inputRef.current) return;
+    inputRef.current!.setSelectionRange(caretRef.current, caretRef.current);
+    caretRef.current = null;
+  }, [value]);
+  return { inputRef, caretRef };
+}
+
 /** A field for a time of day with a mask. */
 export function PlainTimeInput(props: PlainTimeInputProps) {
   const { t } = useLingui();
@@ -42,24 +59,14 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
   const options = { seconds };
   const valid = normalizePlainTimeString(value, options) !== null;
   const field = useFieldAttributes({ "aria-invalid": !valid || undefined });
-  const input = useRef<HTMLInputElement>(null);
-  // Where the caret belongs after the next render; null: nothing to do.
-  const caret = useRef<number | null>(null);
-  // After the mask, put the caret where the typing happened instead of at the end.
-  useLayoutEffect(() => {
-    if (caret.current === null || document.activeElement !== input.current) return;
-    input.current!.setSelectionRange(caret.current, caret.current);
-    caret.current = null;
-  }, [value]);
-
+  const { inputRef, caretRef } = useCaretAfterMask(value);
   // What Enter already reported, so leaving the field afterwards does not report the same time again.
-  const reported = useRef<string | null>(null);
-
+  const reportedTimeRef = useRef<string | null>(null);
   const commit = () => {
     const normalized = normalizePlainTimeString(value, options);
     if (normalized === null) return; // no time: leave it and mark it, commit nothing
-    if (normalized === value && normalized === reported.current) return;
-    reported.current = normalized;
+    if (normalized === value && normalized === reportedTimeRef.current) return;
+    reportedTimeRef.current = normalized;
     onChange(normalized);
     onCommit?.(normalized);
   };
@@ -69,7 +76,7 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
       {...rest}
       {...field}
       aria-invalid={!valid || field["aria-invalid"] || undefined}
-      ref={input}
+      ref={inputRef}
       type="text"
       inputMode="numeric"
       autoComplete="off"
@@ -85,8 +92,8 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
       onChange={(event) => {
         const element = event.target;
         const masked = maskPlainTimeString(element.value, element.selectionStart ?? element.value.length, options);
-        caret.current = masked.caret;
-        reported.current = null;
+        caretRef.current = masked.caret;
+        reportedTimeRef.current = null;
         onChange(masked.value);
       }}
       onKeyDown={(event) => {
@@ -97,7 +104,7 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
           commit();
         } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
           event.preventDefault();
-          reported.current = null;
+          reportedTimeRef.current = null;
           onChange(stepPlainTimeString(value, (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1), options));
         }
       }}

@@ -1,6 +1,6 @@
 /*
- * The part “Sicherungen” (`Backups.tsx`): messages, below them the sheet with the list of backups and beside it the
- * box that says how Feldspur backs up.
+ * The part “Sicherungen” (`Backups.tsx`): messages, below them the sheet with the list of backups (and the way to the
+ * older ones below it) and beside it the box that says how Feldspur backs up.
  */
 @layer app {
   .backups {
@@ -13,37 +13,50 @@
     gap: var(--space-3);
   }
 
-  /* Says where the backup just written lies; takes no room while it says nothing. */
-  .written {
-    color: var(--good);
-    font-size: var(--text-small);
-
-    &:empty {
-      display: none;
-    }
-  }
-
-  .none {
+  .noBackupsSentence {
     color: var(--muted);
   }
 
-  .when {
-    font-variant-numeric: tabular-nums;
+  /* The row whose copy sheet is open stands out, as the sheet hangs below it. */
+  .backupRow:has(:popover-open) {
+    background-color: var(--accent-soft);
   }
 
-  .how {
+  /* Date and time, and the size, stay on one line each; the changes take what is left. */
+  .createdAt {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .size {
+    white-space: nowrap;
+  }
+
+  .changeSummary {
+    color: var(--muted);
+  }
+
+  .backupSchedule {
     display: grid;
     gap: var(--space-2);
   }
 
-  .last {
+  .lastAutomaticBackup {
     color: var(--muted);
   }
 
-  /* The folder with the backups: a path, which may break anywhere. */
-  .folder {
+  /* The folder with the backups, behind its icon: a path, which may break anywhere. */
+  .backupFolder {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
     color: var(--muted);
     font-size: var(--text-small);
     overflow-wrap: anywhere;
+
+    & > svg {
+      flex: none;
+      align-self: center;
+    }
   }
 }

@@ -12,25 +12,25 @@ import { Button, Note } from "../../ui/index.ts";
  * “In neuen Einsatz legen” opens the dialog that moves them (with a new session chosen); “Hier lassen” takes the
  * question away for good.
  *
- * @param props.days The days to ask about, each with the files that are still in the session.
- * @param props.sessionDate The session's calendar day, “2026-09-14”.
+ * @param props.otherDays The days to ask about, each with the files that are still in the session.
+ * @param props.sessionPlainDateString The session's calendar day, “2026-09-14”.
  * @param props.onMoveDay Called with the day whose files are to go into a session of their own.
  * @param props.onKeepDay Called with the day whose files stay.
  */
 export function OtherDays(props: {
-  days: readonly OtherDay[];
-  sessionDate: string;
-  onMoveDay: (day: OtherDay) => void;
-  onKeepDay: (day: OtherDay) => void;
+  otherDays: readonly OtherDay[];
+  sessionPlainDateString: string;
+  onMoveDay: (otherDay: OtherDay) => void;
+  onKeepDay: (otherDay: OtherDay) => void;
 }) {
   const { i18n } = useLingui();
-  const sessionDateText = formatDate(props.sessionDate, i18n.locale);
-  return props.days.map((day) => {
-    const fileCount = day.sourceIds.length;
-    const dayText = formatDate(day.date, i18n.locale);
+  const sessionDateText = formatDate(props.sessionPlainDateString, i18n.locale);
+  return props.otherDays.map((otherDay) => {
+    const fileCount = otherDay.sourceIds.length;
+    const dayText = formatDate(otherDay.plainDateString, i18n.locale);
     return (
       <Note
-        key={day.date}
+        key={otherDay.plainDateString}
         role="status"
         title={
           <Plural
@@ -42,12 +42,12 @@ export function OtherDays(props: {
         }
         actions={
           <>
-            <Button size="sm" onClick={() => props.onMoveDay(day)}>
+            <Button size="sm" onClick={() => props.onMoveDay(otherDay)}>
               <Trans comment="Button in the note about files of another day: opens the dialog that moves them">
                 In neuen Einsatz legen…
               </Trans>
             </Button>
-            <Button size="sm" onClick={() => props.onKeepDay(day)}>
+            <Button size="sm" onClick={() => props.onKeepDay(otherDay)}>
               <Trans comment="Button in the note about files of another day: they stay, the note goes">
                 Hier lassen
               </Trans>

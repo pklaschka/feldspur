@@ -1,21 +1,22 @@
 import { Trans } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { AnchorRow, DeviceClockState, DeviceRow, ProposalRow, SessionView } from "../../../shared/api.ts";
+import type { AnchorView, DeviceClockState, DeviceView, ProposalView, SessionView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
+import { findAnchoredDevice } from "../../platform/index.ts";
 import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
 import { hasFruitlessAnalysis, isClearProposal } from "./proposals.ts";
 import styles from "./DeviceClockBasis.module.css";
 
 /** Properties of `DeviceClockBasis`. */
 export interface DeviceClockBasisProps {
-  device: DeviceRow;
-  view: SessionView;
+  device: DeviceView;
+  sessionView: SessionView;
   deviceClockState: DeviceClockState;
   /** The suggestion that counts for the device; `null`: none waits. */
-  proposal: ProposalRow | null;
+  proposal: ProposalView | null;
   /**
    * The device's clock was synced here a moment ago: a suggestion accepted, an anchor set, or a time said aloud in one
-   * of its recordings. The cell says so after the anchors.
+   * of its recordings or read off one of its photos. The cell says so after the anchors.
    */
   isJustSynced?: boolean;
 }
@@ -27,14 +28,14 @@ export interface DeviceClockBasisProps {
  * offset where the audio tracks gave one.
  */
 export function DeviceClockBasis(props: DeviceClockBasisProps) {
-  const { device, view, deviceClockState, proposal, isJustSynced } = props;
+  const { device, sessionView, deviceClockState, proposal, isJustSynced } = props;
   if (deviceClockState.kind === "reference") {
     return (
       <div className={styles.deviceClockBasis}>
         <Badge tone="good">
           <Trans comment="Badge on the device all other clocks are measured against">Referenzuhr</Trans>
         </Badge>
-        <p>
+        <p className={styles.sentence}>
           <Trans comment="Next to the badge “Referenzuhr” in the table of clocks">
             Alle anderen Uhren werden an ihr gemessen.
           </Trans>
@@ -44,11 +45,13 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
   }
   if (deviceClockState.kind === "proposed")
     return <ProposedBasis deviceClockState={deviceClockState} proposal={proposal} />;
-  if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} view={view} />;
-  const ownSourceIds = new Set(view.rows.filter((row) => row.deviceId === device.id).map((row) => row.id));
-  const anchors = view.anchors.filter(
-    (anchor) => ownSourceIds.has(anchor.a.sourceId) || ownSourceIds.has(anchor.b.sourceId),
-  );
+  if (deviceClockState.kind !== "synced") return <UnsyncedBasis device={device} sessionView={sessionView} />;
+  // “Anker setzen” with a time read or heard at the point: said in a recording (“spoken”), or read off a photo, which
+  // sets the clock like an offset typed by hand (“manual”). Typing an offset in the table syncs nothing “just now”.
+  const isFromObservedTime = device.offsetBasis === "spoken" || device.offsetBasis === "manual";
+  // The anchors that set this clock, as many as its state counts; one that measures another device against a file of
+  // this one belongs to that device's row.
+  const anchors = sessionView.anchors.filter((anchor) => findAnchoredDevice(anchor, sessionView)?.id === device.id);
   return (
     <div className={styles.deviceClockBasis}>
       {anchors.length > 0 && (
@@ -56,17 +59,20 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
           {anchors.map((anchor) => (
             <li key={anchor.id} className={styles.anchor}>
               <Icon name="anchor" />
-              <AnchorSentence anchor={anchor} view={view} />
+              <AnchorSentence anchor={anchor} sessionView={sessionView} />
             </li>
           ))}
         </ul>
       )}
-      {isJustSynced && (anchors.length > 0 || device.offsetBasis === "spoken") && (
-        <JustSyncedNote isSetByHand={anchors.some(isSetByHand) || device.offsetBasis === "spoken"} />
+      {isJustSynced && (anchors.length > 0 || isFromObservedTime) && (
+        <JustSyncedNote isSetByHand={anchors.some(isSetByHand) || isFromObservedTime} />
       )}
-      {device.offsetBasis === "manual" && (
+      {/* Typed by hand, or, once “eben gesetzt” is over, an anchor set by hand (design `zeitachse-fertig`). */}
+      {(device.offsetBasis === "manual" || (!isJustSynced && anchors.some(isSetByHand))) && (
         <p>
-          <Trans comment="In the table of clocks: the offset of this clock was typed by hand">von Hand</Trans>
+          <Trans comment="In the table of clocks: the offset of this clock was typed by hand, or its anchor was set by hand">
+            von Hand
+          </Trans>
         </p>
       )}
       {device.offsetBasis === "spoken" && (
@@ -81,7 +87,7 @@ export function DeviceClockBasis(props: DeviceClockBasisProps) {
 }
 
 /** Whether an anchor was set by hand (“Anker setzen”) rather than accepted from a suggestion. */
-function isSetByHand(anchor: AnchorRow): boolean {
+function isSetByHand(anchor: AnchorView): boolean {
   return anchor.kind === "manual";
 }
 
@@ -111,7 +117,7 @@ function ProposedBasis({
   proposal,
 }: {
   deviceClockState: DeviceClockState;
-  proposal: ProposalRow | null;
+  proposal: ProposalView | null;
 }) {
   return (
     <div className={styles.deviceClockBasis}>
@@ -137,8 +143,8 @@ function ProposedBasis({
  * The cell of a clock without a sync and without a suggestion: “nicht abgeglichen”, or “kein Vorschlag” once all its
  * audio tracks were compared and matched nothing.
  */
-function UnsyncedBasis({ device, view }: { device: DeviceRow; view: SessionView }) {
-  if (hasFruitlessAnalysis(device, view)) return <NoProposal />;
+function UnsyncedBasis({ device, sessionView }: { device: DeviceView; sessionView: SessionView }) {
+  if (hasFruitlessAnalysis(device, sessionView)) return <NoProposal />;
   return (
     <div className={styles.deviceClockBasis}>
       <Badge tone="warn">
@@ -147,7 +153,7 @@ function UnsyncedBasis({ device, view }: { device: DeviceRow; view: SessionView 
         </Trans>
       </Badge>
       {device.kind === "photo" && (
-        <p>
+        <p className={styles.sentence}>
           <Trans comment="In the table of clocks next to “nicht abgeglichen” for a device that records no sound">
             Kein Ton, also kein Vorschlag
           </Trans>
@@ -180,23 +186,23 @@ function NoProposal() {
  * “A-01 = V-02 bei 10:36:10” with the time of day of the moment, or, while the first file has no place on the axis,
  * each file with its point (“A-01 bei 6:10 = V-02 bei 0:00”).
  */
-function AnchorSentence({ anchor, view }: { anchor: AnchorRow; view: SessionView }) {
-  const rowA = view.rows.find((row) => row.id === anchor.a.sourceId);
-  const labelA = rowA?.label ?? "?";
-  const labelB = view.rows.find((row) => row.id === anchor.b.sourceId)?.label ?? "?";
-  if (rowA?.startPlainDateTimeMs != null) {
-    const plainTimeString = toPlainTimeString(rowA.startPlainDateTimeMs + anchor.a.atMediaMs);
+function AnchorSentence({ anchor, sessionView }: { anchor: AnchorView; sessionView: SessionView }) {
+  const sourceA = sessionView.sources.find((source) => source.id === anchor.a.sourceId);
+  const firstFileLabel = sourceA?.label ?? "?";
+  const secondFileLabel = sessionView.sources.find((source) => source.id === anchor.b.sourceId)?.label ?? "?";
+  if (sourceA?.startPlainDateTimeMs != null) {
+    const plainTimeString = toPlainTimeString(sourceA.startPlainDateTimeMs + anchor.a.atMediaMs);
     return (
-      <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({labelA}, {labelB}: short names like A-01), at a time of day">
-        {labelA} = {labelB} bei {plainTimeString}
+      <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({firstFileLabel}, {secondFileLabel}: short names like A-01), at a time of day">
+        {firstFileLabel} = {secondFileLabel} bei {plainTimeString}
       </Trans>
     );
   }
-  const pointA = formatDurationDigits(anchor.a.atMediaMs);
-  const pointB = formatDurationDigits(anchor.b.atMediaMs);
+  const firstAtMediaDigits = formatDurationDigits(anchor.a.atMediaMs);
+  const secondAtMediaDigits = formatDurationDigits(anchor.b.atMediaMs);
   return (
-    <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({labelA}, {labelB}: short names like A-01), each at a point from the file's start (m:ss)">
-      {labelA} bei {pointA} = {labelB} bei {pointB}
+    <Trans comment="Mark of an anchor in the table of clocks: the same moment in two files ({firstFileLabel}, {secondFileLabel}: short names like A-01), each at a point from the file's start (m:ss)">
+      {firstFileLabel} bei {firstAtMediaDigits} = {secondFileLabel} bei {secondAtMediaDigits}
     </Trans>
   );
 }

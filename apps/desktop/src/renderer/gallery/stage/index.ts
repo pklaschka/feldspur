@@ -12,3 +12,4 @@ export { Pane, Split } from "./Split.tsx";
 export { Spacer } from "./Spacer.tsx";
 export { Stage } from "./Stage.tsx";
 export { Tile, Tiles } from "./Tiles.tsx";
+export { ToastPlace } from "./ToastPlace.tsx";

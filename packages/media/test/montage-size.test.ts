@@ -18,7 +18,7 @@ function createMontageShot(min: number, { videos = 0, audios = [] as string[] } 
     title: "",
     body: "",
     videos: Array.from({ length: videos }, () => createMediaRef()),
-    audios: audios.map((d) => createMediaRef(d)),
+    audios: audios.map((audio) => createMediaRef(audio)),
   } as MontageShot;
 }
 const estimateBytes = (shots: MontageShot[], format = DEFAULT_FORMAT) =>

@@ -1,9 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
-import type { SourceRow } from "../../../shared/api.ts";
-import { formatErrorLine } from "../../errors/index.ts";
+import type { SourceView } from "../../../shared/api.ts";
+import { useErrorToast } from "../../errors/index.ts";
 import { playback } from "../../platform/index.ts";
-import { Button, MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
+import { Button, MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
 import { getTranscriptionOpenTarget } from "./open.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
@@ -11,7 +11,7 @@ import styles from "./FileActions.module.css";
 
 /** Properties of `FileActions`. */
 export interface FileActionsProps {
-  source: SourceRow;
+  source: SourceView;
   sessionId: string;
   /** Called once the file is out of the session: the sidebar closes and the focus needs a new place. */
   onRemoved: () => void;
@@ -24,10 +24,11 @@ export interface FileActionsProps {
  * the sidebar stays and a message says why.
  */
 export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
+  const showErrorToast = useErrorToast();
   const navigate = useNavigate();
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
-  const { label } = source;
+  const fileLabel = source.label;
   const transcribe = () => {
     const { room, search } = getTranscriptionOpenTarget(source, playback.get().positionPlainDateTimeMs);
     void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room }, search });
@@ -43,7 +44,7 @@ export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) 
     if (sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate((platform) => platform.removeSource(source.id), {
       onSuccess: onRemoved,
-      onError: (error) => showToast({ text: formatErrorLine(error, i18n) }),
+      onError: showErrorToast,
     });
   };
   return (
@@ -61,8 +62,8 @@ export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) 
         size="sm"
         align="end"
         label={t({
-          comment: "Name of the button with three dots in the sidebar of a file; {label}: the file's short label",
-          message: `Mehr zu ${label}`,
+          comment: "Name of the button with three dots in the sidebar of a file; {fileLabel}: the file's short label",
+          message: `Mehr zu ${fileLabel}`,
         })}
       >
         {/* lingui-set comment="Entry in the menu “⋯” in the sidebar of a file on the time axis" */}

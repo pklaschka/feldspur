@@ -64,11 +64,11 @@
 
   /* A time on the ruler, written to the right of its line. */
   .time {
-    --at: 0%;
+    --axis-fraction: 0%;
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--at);
+    inset-inline-start: var(--axis-fraction);
     align-content: center;
     padding-inline-start: var(--space-1);
     font-variant-numeric: tabular-nums;
@@ -92,11 +92,11 @@
   }
 
   .gridLine {
-    --at: 0%;
+    --axis-fraction: 0%;
 
     position: absolute;
     inset-block: 0;
-    inset-inline-start: var(--at);
+    inset-inline-start: var(--axis-fraction);
     border-inline-start: var(--hairline) solid var(--line);
   }
 

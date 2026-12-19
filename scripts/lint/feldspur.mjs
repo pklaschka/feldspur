@@ -4,7 +4,8 @@
  * one
  * bridge to the main process, Temporal instead of Date, guideline lengths, colours only via variables and libraries in
  * their place.
- * Two rules apply to the app's whole code: errors with a code instead of `new Error`, and IPC only via `handle`.
+ * Some rules apply to the app's whole code: errors with a code instead of `new Error`, IPC only via `handle`, code in
+ * English and names that say what something is (no single letters).
  *
  * Every message names its reason and, where there is a justified exception, the way to it. The
  * rules are explained in `apps/desktop/src/renderer/README.md`, tested in `scripts/lint/feldspur.test.ts`.
@@ -94,24 +95,25 @@ export function boundaryProblem(file, source) {
 
 /** Lines with content between two line numbers (1-based, inclusive): without empty lines and comments. */
 function countLines(sourceCode, from, to) {
-  const comment = new Set();
-  for (const c of sourceCode.getAllComments()) {
-    for (let l = c.loc.start.line; l <= c.loc.end.line; l++) {
-      const text = sourceCode.lines[l - 1] ?? "";
-      const before = l === c.loc.start.line ? text.slice(0, c.loc.start.column) : "";
-      const after = l === c.loc.end.line ? text.slice(c.loc.end.column) : "";
-      if (!before.trim() && !after.trim()) comment.add(l);
+  const commentLines = new Set();
+  for (const comment of sourceCode.getAllComments()) {
+    for (let line = comment.loc.start.line; line <= comment.loc.end.line; line++) {
+      const text = sourceCode.lines[line - 1] ?? "";
+      const before = line === comment.loc.start.line ? text.slice(0, comment.loc.start.column) : "";
+      const after = line === comment.loc.end.line ? text.slice(comment.loc.end.column) : "";
+      if (!before.trim() && !after.trim()) commentLines.add(line);
     }
   }
-  let n = 0;
-  for (let l = from; l <= to; l++) if ((sourceCode.lines[l - 1] ?? "").trim() && !comment.has(l)) n++;
-  return n;
+  let lineCount = 0;
+  for (let line = from; line <= to; line++)
+    if ((sourceCode.lines[line - 1] ?? "").trim() && !commentLines.has(line)) lineCount++;
+  return lineCount;
 }
 
 /** Justification after a marker (`long-file: …`); empty does not count. */
 function reason(comment, word) {
-  const m = new RegExp(`${word}:\\s*(\\S.*)`).exec(comment.value);
-  return m ? m[1].trim() : null;
+  const reasonMatch = new RegExp(`${word}:\\s*(\\S.*)`).exec(comment.value);
+  return reasonMatch ? reasonMatch[1].trim() : null;
 }
 
 const inRenderer = (context) => context.filename.replaceAll("\\", "/").includes(RENDERER);
@@ -169,14 +171,14 @@ const rules = {
       const max = context.options[0] ?? 300;
       return {
         Program(node) {
-          const sc = context.sourceCode;
-          const n = countLines(sc, 1, sc.lines.length);
-          if (n <= max) return;
-          if (sc.getAllComments().some((c) => reason(c, "long-file"))) return;
+          const { sourceCode } = context;
+          const lineCount = countLines(sourceCode, 1, sourceCode.lines.length);
+          if (lineCount <= max) return;
+          if (sourceCode.getAllComments().some((comment) => reason(comment, "long-file"))) return;
           context.report({
             node,
             loc: { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } },
-            message: `The file has ${n} lines (guideline ${max}, without empty lines and comments). Long files usually contain more than one task and are hard to survey and review. Split where a task can stand on its own. If the file reads better in one piece, say so with a justification: \`// long-file: <why>\`.`,
+            message: `The file has ${lineCount} lines (guideline ${max}, without empty lines and comments). Long files usually contain more than one task and are hard to survey and review. Split where a task can stand on its own. If the file reads better in one piece, say so with a justification: \`// long-file: <why>\`.`,
           });
         },
       };
@@ -188,9 +190,9 @@ const rules = {
     create(context) {
       const max = context.options[0] ?? 60;
       const check = (node) => {
-        const sc = context.sourceCode;
-        const n = countLines(sc, node.loc.start.line, node.loc.end.line);
-        if (n <= max) return;
+        const { sourceCode } = context;
+        const lineCount = countLines(sourceCode, node.loc.start.line, node.loc.end.line);
+        if (lineCount <= max) return;
         // The justification stands directly above the function: before the function itself or before the statement it
         // is in.
         let anchor = node;
@@ -201,13 +203,13 @@ const rules = {
         ) {
           anchor = anchor.parent;
         }
-        const before = [...sc.getCommentsBefore(anchor), ...sc.getCommentsBefore(node)];
-        if (before.some((c) => reason(c, "long-function"))) return;
-        const name = node.id?.name ?? node.parent?.id?.name ?? node.parent?.key?.name ?? "Die Funktion";
+        const before = [...sourceCode.getCommentsBefore(anchor), ...sourceCode.getCommentsBefore(node)];
+        if (before.some((comment) => reason(comment, "long-function"))) return;
+        const name = node.id?.name ?? node.parent?.id?.name ?? node.parent?.key?.name ?? "The function";
         context.report({
           node,
           loc: { start: node.loc.start, end: { line: node.loc.start.line, column: node.loc.start.column + 8 } },
-          message: `${name} has ${n} lines (guideline ${max}, without empty lines and comments). A long function or component usually does several things; named parts read more easily and can be tested individually. If it reads better in one piece, say so directly above it with a justification: \`// long-function: <why>\`.`,
+          message: `${name} has ${lineCount} lines (guideline ${max}, without empty lines and comments). A long function or component usually does several things; named parts read more easily and can be tested individually. If it reads better in one piece, say so directly above it with a justification: \`// long-function: <why>\`.`,
         });
       };
       return { FunctionDeclaration: check, FunctionExpression: check, ArrowFunctionExpression: check };
@@ -261,26 +263,55 @@ const rules = {
     meta: { type: "problem", schema: [] },
     create(context) {
       if (!inRenderer(context)) return {};
-      const sc = context.sourceCode ?? context.getSourceCode();
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      const isText = (part) => part.type === "TSLiteralType" && typeof part.literal?.value === "string";
+      const isNothing = (part) => part.type === "TSNullKeyword" || part.type === "TSUndefinedKeyword";
+      const isKeyof = (part) => part.type === "TSTypeOperator" && part.operator === "keyof";
+      // Two or more texts, perhaps with `null` or `undefined` beside them, or texts added to the keys of a table
+      // (`keyof typeof MOVES | "Home"`): the values, or some of them, are listed by hand.
+      const isByHand = (type) => {
+        if (type?.type !== "TSUnionType") return false;
+        const textCount = type.types.filter(isText).length;
+        const others = type.types.filter((part) => !isText(part) && !isNothing(part));
+        if (textCount > 1 && others.length === 0) return true;
+        return textCount > 0 && others.length > 0 && others.every(isKeyof);
+      };
+      // `// union: <why>` above the declaration, the member or the statement that holds the type.
+      const isExplained = (node) => {
+        for (let ancestor = node; ancestor && ancestor.type !== "Program"; ancestor = ancestor.parent) {
+          if (sourceCode.getCommentsBefore(ancestor).some((comment) => reason(comment, "union"))) return true;
+        }
+        return false;
+      };
+      // `Pick<T, "a" | "b">`, `Omit<…>`: names of properties of an existing type, not a new enumeration.
+      const isKeysOfType = (node) => {
+        const reference = node.parent?.parent;
+        const name = reference?.typeName?.name ?? reference?.expression?.name;
+        return node.parent?.type === "TSTypeParameterInstantiation" && ["Pick", "Omit"].includes(name);
+      };
+      const report = (node, name, what) =>
+        context.report({
+          node,
+          message: `${name} ${what}. An enumeration comes from a table of values (\`{ … } as const satisfies Record<string, …>\`, type \`keyof typeof TABLE\`), whose value is what the code needs per entry (the attribute it sets, its name, how it joins keys). If a table with exactly these keys exists already, it is the list. Each value carries its own comment, and a new one is added in one place. If the type only mirrors values defined elsewhere, say so above it: \`// union: <why>\`.`,
+        });
       return {
         TSTypeAliasDeclaration(node) {
           const type = node.typeAnnotation;
-          const text = (part) => part.type === "TSLiteralType" && typeof part.literal?.value === "string";
-          const byHand = type?.type === "TSUnionType" && type.types.length > 1 && type.types.every(text);
+          const byHand = isByHand(type);
           // `(typeof LIST)[number]`: the values sit in an array, which says nothing about them but their names.
           const fromArray =
             type?.type === "TSIndexedAccessType" &&
             type.indexType?.type === "TSNumberKeyword" &&
             type.objectType?.type === "TSTypeQuery";
-          if (!byHand && !fromArray) return;
-          const anchor = node.parent?.type === "ExportNamedDeclaration" ? node.parent : node;
-          if (sc.getCommentsBefore(anchor).some((c) => reason(c, "union"))) return;
-          const name = node.id.name;
-          const what = byHand ? "lists its values by hand" : "takes its values from an array";
-          context.report({
-            node: node.id,
-            message: `${name} ${what}. An enumeration comes from a table of values (\`{ … } as const satisfies Record<string, …>\`, type \`keyof typeof TABLE\`), whose value is what the code needs per entry (the attribute it sets, its name, how it joins keys). If a table with exactly these keys exists already, it is the list. Each value carries its own comment, and a new one is added in one place. If the type only mirrors values defined elsewhere, say so above it: \`// union: <why>\`.`,
-          });
+          if ((!byHand && !fromArray) || isExplained(node)) return;
+          report(node.id, node.id.name, byHand ? "lists its values by hand" : "takes its values from an array");
+        },
+        // The same list written in place: a property, a parameter, a type argument (`useState<"a" | "b">`).
+        TSUnionType(node) {
+          if (node.parent?.type === "TSTypeAliasDeclaration" || node.parent?.type === "TSUnionType") return;
+          if (isKeysOfType(node)) return;
+          if (!isByHand(node) || isExplained(node)) return;
+          report(node, "This type", "lists its values by hand in place");
         },
       };
     },
@@ -504,10 +535,10 @@ const rules = {
           if (!node.declaration) return;
           const documented = context.sourceCode
             .getCommentsBefore(node)
-            .some((c) => c.type === "Block" && c.value.startsWith("*"));
+            .some((comment) => comment.type === "Block" && comment.value.startsWith("*"));
           if (documented) return;
-          const d = node.declaration;
-          const name = d.id?.name ?? d.declarations?.[0]?.id?.name ?? "The export";
+          const { declaration } = node;
+          const name = declaration.id?.name ?? declaration.declarations?.[0]?.id?.name ?? "The export";
           context.report({
             node,
             loc: { start: node.loc.start, end: { line: node.loc.start.line, column: node.loc.start.column + 6 } },
@@ -525,18 +556,19 @@ const rules = {
         "Code is in English (AGENTS.md, “Sprache”): names, comments, test names. The UI stays German, in Lingui macros; a German term may be explained in parentheses.";
       return {
         Program() {
-          for (const c of context.sourceCode.getAllComments())
-            if (GERMAN_MARKER.test(c.value))
+          for (const comment of context.sourceCode.getAllComments())
+            if (GERMAN_MARKER.test(comment.value))
               context.report({
-                loc: c.loc,
+                loc: comment.loc,
                 message: `Test structure in German. Write \`// Given:\`, \`// When:\`, \`// Then:\`, \`// And:\`. ${why}`,
               });
         },
         Identifier(node) {
           // Keys of data that leaves the app (e.g. German column names in the .xlsx) are values, not names.
-          const p = node.parent;
+          const { parent } = node;
           const isKey =
-            (p?.type === "Property" && p.key === node) || (p?.type === "MemberExpression" && p.property === node);
+            (parent?.type === "Property" && parent.key === node) ||
+            (parent?.type === "MemberExpression" && parent.property === node);
           if (UMLAUT.test(node.name) && !isKey)
             context.report({ node, message: `“${node.name}” is not an English name. ${why}` });
         },
@@ -553,8 +585,8 @@ const rules = {
         "Fixed text in the UI. Every text stands in a Lingui macro (`<Trans>…</Trans>`, `t`…``, `msg`…``), so it lands in the catalog and can be translated. Names that are never translated come in as a constant (e.g. `APP_NAME` from i18n/index.ts).";
       const hasWords = (text) => typeof text === "string" && /\p{L}{2}/u.test(text);
       const inMacro = (node) => {
-        for (let n = node.parent; n; n = n.parent) {
-          if (n.type === "JSXElement" && MACRO_ELEMENTS.has(n.openingElement.name.name)) return true;
+        for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) {
+          if (ancestor.type === "JSXElement" && MACRO_ELEMENTS.has(ancestor.openingElement.name.name)) return true;
         }
         return false;
       };
@@ -565,6 +597,115 @@ const rules = {
         JSXAttribute(node) {
           if (!TEXT_ATTRIBUTES.has(node.name.name) || node.value?.type !== "Literal") return;
           if (hasWords(node.value.value)) context.report({ node: node.value, message });
+        },
+      };
+    },
+  },
+
+  "uppercase-ui": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      return {
+        Identifier(node) {
+          if (!/(^|[a-z0-9])Ui(?![a-z])/.test(node.name)) return;
+          context.report({
+            node,
+            message: `\`${node.name}\`: “UI” is an abbreviation of two words (user interface) and keeps both capitals inside a name: \`${node.name.replace(/Ui(?![a-z])/g, "UI")}\` (AGENTS.md, “Namen sagen, was etwas ist”).`,
+          });
+        },
+      };
+    },
+  },
+
+  "no-single-letter-names": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const report = (identifier) =>
+        context.report({
+          node: identifier,
+          message: `\`${identifier.name}\` does not say what it is. A name says what something is at the place where it is used (AGENTS.md, “Namen sagen, was etwas ist”): name it after its type or role there (\`source\`, \`device\`, \`entry\`, \`index\`, \`error\` …). Single letters stay only for \`(a, b)\` in a sort comparator, \`i\`/\`j\` as counters of a \`for\` loop, \`x\`/\`y\` taken from coordinates, \`_\` for an ignored parameter, \`t\` from \`useLingui()\` and the error table \`E = defineErrors(…)\`.`,
+        });
+      /** Checks every name a pattern declares (`[key, value]`, `{ id, ...rest }`) unless `isAllowed` lets it stay. */
+      const checkPattern = (pattern, isAllowed) => {
+        if (!pattern) return;
+        if (pattern.type === "Identifier") {
+          if (pattern.name.length === 1 && pattern.name !== "_" && !isAllowed(pattern)) report(pattern);
+        } else if (pattern.type === "ObjectPattern") {
+          for (const property of pattern.properties)
+            checkPattern(property.type === "RestElement" ? property.argument : property.value, isAllowed);
+        } else if (pattern.type === "ArrayPattern") {
+          for (const element of pattern.elements) checkPattern(element, isAllowed);
+        } else if (pattern.type === "RestElement") checkPattern(pattern.argument, isAllowed);
+        else if (pattern.type === "AssignmentPattern") checkPattern(pattern.left, isAllowed);
+        else if (pattern.type === "TSParameterProperty") checkPattern(pattern.parameter, isAllowed);
+      };
+      /** `{ x }` or `{ y }`: the coordinate keeps the name of its property. */
+      const isCoordinate = (identifier) =>
+        (identifier.name === "x" || identifier.name === "y") &&
+        identifier.parent?.type === "Property" &&
+        identifier.parent.shorthand;
+      /** `const { t } = useLingui()`. */
+      const isLinguiT = (identifier, declarator) =>
+        identifier.name === "t" &&
+        identifier.parent?.type === "Property" &&
+        identifier.parent.shorthand &&
+        declarator?.init?.type === "CallExpression" &&
+        declarator.init.callee.name === "useLingui";
+      /** A function with exactly the parameters `(a, b)` that sorts: passed to `sort`/`toSorted` or named `compare…`. */
+      const isComparator = (fn) => {
+        const names = fn.params.map((param) => param.name);
+        if (names.length !== 2 || names[0] !== "a" || names[1] !== "b") return false;
+        const { parent } = fn;
+        if (parent?.type === "CallExpression" && parent.arguments.includes(fn))
+          return ["sort", "toSorted"].includes(parent.callee.property?.name);
+        const name = fn.id?.name ?? (parent?.type === "VariableDeclarator" ? parent.id.name : "");
+        return (name ?? "").startsWith("compare");
+      };
+      const checkVariable = (node) => {
+        const inForHead = node.parent?.parent?.type === "ForStatement" && node.parent.parent.init === node.parent;
+        const isErrorTable =
+          node.id.name === "E" && node.init?.type === "CallExpression" && node.init.callee.name === "defineErrors";
+        checkPattern(
+          node.id,
+          (identifier) =>
+            isErrorTable ||
+            isCoordinate(identifier) ||
+            isLinguiT(identifier, node) ||
+            (inForHead && (identifier.name === "i" || identifier.name === "j")),
+        );
+      };
+      const checkFunction = (node) => {
+        if (node.id) checkPattern(node.id, () => false);
+        const comparator = isComparator(node);
+        for (const param of node.params ?? node.parameters ?? [])
+          checkPattern(
+            param,
+            (identifier) =>
+              isCoordinate(identifier) || (comparator && (identifier.name === "a" || identifier.name === "b")),
+          );
+      };
+      const checkSignature = (node) => {
+        for (const param of node.params ?? node.parameters ?? []) checkPattern(param, () => false);
+      };
+      return {
+        VariableDeclarator: checkVariable,
+        FunctionDeclaration: checkFunction,
+        FunctionExpression: checkFunction,
+        ArrowFunctionExpression: checkFunction,
+        TSDeclareFunction: checkFunction,
+        TSFunctionType: checkSignature,
+        TSConstructorType: checkSignature,
+        TSMethodSignature: checkSignature,
+        TSCallSignatureDeclaration: checkSignature,
+        TSConstructSignatureDeclaration: checkSignature,
+        TSIndexSignature: checkSignature,
+        CatchClause: (node) => checkPattern(node.param, () => false),
+        ClassDeclaration: (node) => checkPattern(node.id, () => false),
+        ImportDefaultSpecifier: (node) => checkPattern(node.local, () => false),
+        ImportNamespaceSpecifier: (node) => checkPattern(node.local, () => false),
+        // A name imported as it is exported comes from the library or module (`z` from zod); only an alias is ours.
+        ImportSpecifier: (node) => {
+          if (node.imported.name !== node.local.name) checkPattern(node.local, () => false);
         },
       };
     },

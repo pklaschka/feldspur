@@ -9,13 +9,12 @@
  * The DOM types apply to the whole package through the reference above; please do not use them in Node code anyway.
  *
  * Context: part of the viewer from the “Ausgeben” (export) step. `viewerScript` (`packages/media/src/viewer/html.ts`)
- * embeds the function. In the app the same function runs in the “Vorschau” (preview) step (issue #131): there
- * `apps/desktop/src/renderer/watch/frame.ts` calls it in a frame of its own and gives it, with `ViewerHost`, a
- * playback from the originals instead of the montage video. The HTML skeleton with all IDs and the data (`viewerData`,
- * type `ViewerData`) come from `html.ts`, the look from `style.ts`. Structure below: helpers, state (`state`), lines,
- * context, images, timeline, video, audio tracks, search, view, keyboard shortcuts, start. There is no framework: the script
- * sets `data-` attributes and CSS variables, the CSS does the rest.
- * Comments inside the function can end up in the exported HTML file, so keep them sparse there.
+ * embeds the function. In the app the same function runs in the room “Vorschau” (preview, issue #131): there the UI calls it in a frame of its own and gives it, with `ViewerHost`, a playback from the originals
+ * instead of the montage video. The HTML skeleton with all IDs and the data (`viewerData`, type `ViewerData`) come from
+ * `html.ts`, the look from `style.ts`. Structure below: helpers, state (`state`), lines, context, images, timeline,
+ * video, audio tracks, search, view, keyboard shortcuts, start. There is no framework: the script sets `data-`
+ * attributes and CSS variables, the CSS does the rest. Comments inside the function can end up in the exported HTML
+ * file, so keep them sparse there.
  */
 import type { ViewerData } from "./html.ts";
 import type { Mp4AudioInfo, Mp4AudioTrack, readMp4Audio } from "./mp4-audio.ts";
@@ -33,8 +32,8 @@ export interface ViewerHost {
 /**
  * Entry point of the viewer, called once when the page loads. `readMp4` is `readMp4Audio`
  * (`packages/media/src/viewer/mp4-audio.ts`), passed as an argument because the function must not know anything from
- * outside.
- * Times without suffix are seconds of video time here (like `video.currentTime`), the data in `viewerData` on the other hand ms.
+ * outside. Times without suffix are seconds of video time here (like `video.currentTime`), the data in `viewerData` on
+ * the other hand ms.
  */
 export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void {
   // ───── Hilfen ─────
@@ -56,7 +55,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const getPlainDateTimeMsAt = (seconds: number) => {
     const montageMs = seconds * 1000;
     const segment =
-      viewerData.segments.find((x) => montageMs >= x.m0 && montageMs < x.m1) ??
+      viewerData.segments.find((viewerSegment) => montageMs >= viewerSegment.m0 && montageMs < viewerSegment.m1) ??
       viewerData.segments[viewerData.segments.length - 1];
     if (!segment) return 0;
     return segment.k === "c" ? segment.c0 : segment.c0 + Math.min(montageMs - segment.m0, segment.c1 - segment.c0);
@@ -181,7 +180,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     ["tech", "Beginn, Sync, Leerlauf", "var(--session-transcript-start-color)"],
   ];
   for (const [group, label, color] of GROUPS) {
-    const count = entries.filter((e) => (GROUP_OF[e.kind] ?? e.kind) === group).length;
+    const count = entries.filter((entry) => (GROUP_OF[entry.kind] ?? entry.kind) === group).length;
     if (!count) continue;
     const chip = createElement("label", "kind");
     const box = createElement("input") as HTMLInputElement;
@@ -202,7 +201,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   function showFilterState() {
     const uncheckedBoxes = [...getElement("chips").querySelectorAll<HTMLInputElement>("input:not(:checked)")];
-    const hiddenCount = uncheckedBoxes.reduce((a, b) => a + Number(b.dataset.n), 0);
+    const hiddenCount = uncheckedBoxes.reduce(
+      (hiddenSum, uncheckedBox) => hiddenSum + Number(uncheckedBox.dataset.n),
+      0,
+    );
     getElement("hidden-count").hidden = getElement("filtered").hidden = !uncheckedBoxes.length;
     getElement("hidden-count").textContent = `−${hiddenCount}`;
     getElement("filtered-text").textContent = `${hiddenCount} Zeilen sind ausgeblendet.`;
@@ -369,7 +371,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
         // Envelope of the recording; only the visible section is drawn (drawWaves).
         const binary = atob(clip.w);
         const data = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) data[i] = binary.charCodeAt(i);
+        for (let byteIndex = 0; byteIndex < binary.length; byteIndex++) data[byteIndex] = binary.charCodeAt(byteIndex);
         const startSeconds = clip.m0 / 1000;
         const durationSeconds = Math.max(0.001, (clip.m1 - clip.m0) / 1000);
         clipElement.insertAdjacentHTML(
@@ -398,7 +400,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const toggleSet = (set: Set<number>, value: number) => (set.has(value) ? set.delete(value) : set.add(value));
   const isAudible = (laneIndex: number) =>
     !state.mute.has(laneIndex) && (!state.solo.size || state.solo.has(laneIndex));
-  const controllable = lanes.filter((l) => l.lane.audio > 0);
+  const controllable = lanes.filter((laneRow) => laneRow.lane.audio > 0);
   // Device tracks exist only if the video has them (from two devices with audio).
   getElement("track-control-button").hidden = controllable.length < 2;
 
@@ -456,7 +458,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
           Math.max(fromIndex + 1, Math.floor(((barIndex + 1) * bar) / wave.step)),
         );
         let peak = 0;
-        for (let i = fromIndex; i < toIndex; i++) if (wave.data[i]! > peak) peak = wave.data[i]!;
+        for (let waveIndex = fromIndex; waveIndex < toIndex; waveIndex++)
+          if (wave.data[waveIndex]! > peak) peak = wave.data[waveIndex]!;
         const halfHeight = (0.05 + (peak / 255) * 0.95) * 46;
         path += `M${((barIndex + 0.5) * bar).toFixed(3)} ${(50 - halfHeight).toFixed(1)}V${(50 + halfHeight).toFixed(1)}`;
       }
@@ -480,7 +483,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     grid.textContent = "";
     if (!state.trackWidth) return;
     const viewLength = state.viewTo - state.viewFrom;
-    const step = STEPS.find((s) => (s / viewLength) * state.trackWidth >= 78) ?? STEPS[STEPS.length - 1]!;
+    const step =
+      STEPS.find((stepSeconds) => (stepSeconds / viewLength) * state.trackWidth >= 78) ?? STEPS[STEPS.length - 1]!;
     // In real time round by time of day (full quarter hours), otherwise by video time.
     const offset = viewerData.realtime ? (getPlainDateTimeMsAt(0) / 1000) % step : 0;
     for (let time = Math.ceil((state.viewFrom + offset) / step) * step - offset; time <= state.viewTo; time += step) {
@@ -621,7 +625,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   function setMissing(on: boolean) {
     state.missing = on;
     app.dataset.video = on ? "missing" : "ok";
-    if (on) setPlayingUi(false);
+    if (on) setPlayingUI(false);
   }
   video.addEventListener("error", () => setMissing(true));
   video.querySelector("source")?.addEventListener("error", () => setMissing(true));
@@ -638,7 +642,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (native && native.length > 1 && native.length === viewerData.audio.length) nativeOk = true;
     if (Math.abs(video.currentTime - state.time) > 0.3) video.currentTime = state.time;
   });
-  function setPlayingUi(on: boolean) {
+  function setPlayingUI(on: boolean) {
     state.playing = on;
     getElement("video").dataset.playing = String(on);
     getElement("play").setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
@@ -651,19 +655,19 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (state.missing) return;
     if (on) {
       if (state.time >= DURATION_SECONDS - 0.05) seek(0);
-      void video.play().catch(() => setPlayingUi(false));
+      void video.play().catch(() => setPlayingUI(false));
       engine?.audioContext.resume().catch(() => {});
     } else video.pause();
   }
   video.addEventListener("play", () => {
-    setPlayingUi(true);
+    setPlayingUI(true);
     requestAnimationFrame(tick);
   });
   video.addEventListener("pause", () => {
-    setPlayingUi(false);
+    setPlayingUI(false);
     stopEngine();
   });
-  video.addEventListener("ended", () => setPlayingUi(false));
+  video.addEventListener("ended", () => setPlayingUI(false));
   video.addEventListener("playing", () => restartEngine());
   video.addEventListener("waiting", () => stopEngine());
   video.addEventListener("seeking", () => stopEngine());
@@ -700,7 +704,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     state.follow = saved.follow;
     getElement("sheet").dataset.follows = String(saved.follow);
     getElement("follow").setAttribute("aria-checked", String(saved.follow));
-    const anchor = saved.top ? entries.find((e) => e.time >= saved.top!.t - 0.0005 && isVisible(e))?.item : undefined;
+    const anchor = saved.top
+      ? entries.find((entry) => entry.time >= saved.top!.t - 0.0005 && isVisible(entry))?.item
+      : undefined;
     const current = state.currentIndex >= 0 ? entries[state.currentIndex]!.item : undefined;
     const item = anchor ?? (saved.follow ? current : undefined);
     if (!item) return updateBackButton();
@@ -874,7 +880,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       noting = false;
       const scrollerTop = scroller.getBoundingClientRect().top;
       const entry = entries.find(
-        (x) => x.item.offsetParent !== null && x.item.getBoundingClientRect().bottom > scrollerTop,
+        (shownEntry) =>
+          shownEntry.item.offsetParent !== null && shownEntry.item.getBoundingClientRect().bottom > scrollerTop,
       );
       anchor = entry ? { li: entry.item, dy: getOffsetInScroller(entry.item) } : null;
     });
@@ -1007,7 +1014,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     enabled: boolean;
   }
   const getNativeTracks = () =>
-    (video as unknown as { audioTracks?: { length: number; [i: number]: NativeTrack } }).audioTracks;
+    (video as unknown as { audioTracks?: { length: number; [trackIndex: number]: NativeTrack } }).audioTracks;
   // The browser offers the video's audio tracks itself (set as soon as the video is loaded).
   let nativeOk = !!host;
   const canUseEngine = () =>
@@ -1026,7 +1033,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     cache: Map<string, Promise<{ buffer: AudioBuffer; start: number } | null>>;
     sources: Set<AudioBufferSourceNode>;
     scheduled: Set<string>;
-    /** The video time `videoSeconds` plays at the audio time `audioSeconds` (seconds of `audioContext`); null = stopped. */
+    /**
+     * The video time `videoSeconds` plays at the audio time `audioSeconds` (seconds of `audioContext`); null = stopped.
+     */
     anchor: { audioSeconds: number; videoSeconds: number } | null;
     /** Counts up at every stop: blocks requested for an earlier run are discarded. */
     generation: number;
@@ -1089,15 +1098,15 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const decodeFrom = Math.max(0, fromIndex - 2);
     let from = Infinity;
     let to = 0;
-    for (let i = decodeFrom; i < toIndex; i++) {
-      from = Math.min(from, track.offsets[i]!);
-      to = Math.max(to, track.offsets[i]! + track.sizes[i]!);
+    for (let packetIndex = decodeFrom; packetIndex < toIndex; packetIndex++) {
+      from = Math.min(from, track.offsets[packetIndex]!);
+      to = Math.max(to, track.offsets[packetIndex]! + track.sizes[packetIndex]!);
     }
     const bytes = new Uint8Array(await engine.file.slice(from, to).arrayBuffer());
     const decoded: AudioData[] = [];
     let failed: unknown = null;
     const decoder = new AudioDecoder({
-      output: (d) => decoded.push(d),
+      output: (audioData) => decoded.push(audioData),
       error: (err) => (failed = err),
     });
     decoder.configure({
@@ -1106,20 +1115,20 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       numberOfChannels: track.channels,
       ...(track.config ? { description: track.config } : {}),
     });
-    for (let i = decodeFrom; i < toIndex; i++) {
-      const offset = track.offsets[i]! - from;
+    for (let packetIndex = decodeFrom; packetIndex < toIndex; packetIndex++) {
+      const offset = track.offsets[packetIndex]! - from;
       decoder.decode(
         new EncodedAudioChunk({
           type: "key",
-          timestamp: Math.round(track.times[i]! * 1e6),
-          duration: Math.round(track.durations[i]! * 1e6),
-          data: bytes.subarray(offset, offset + track.sizes[i]!),
+          timestamp: Math.round(track.times[packetIndex]! * 1e6),
+          duration: Math.round(track.durations[packetIndex]! * 1e6),
+          data: bytes.subarray(offset, offset + track.sizes[packetIndex]!),
         }),
       );
     }
     await decoder.flush().catch((err) => (failed = err));
     if (decoder.state !== "closed") decoder.close();
-    const keep = decoded.filter((d) => d.timestamp >= track.times[fromIndex]! * 1e6 - 500);
+    const keep = decoded.filter((audioData) => audioData.timestamp >= track.times[fromIndex]! * 1e6 - 500);
     for (const chunk of decoded) if (!keep.includes(chunk)) chunk.close();
     if (failed || !keep.length) {
       for (const chunk of keep) chunk.close();
@@ -1127,7 +1136,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     }
     const first = keep[0]!;
     const channels = first.numberOfChannels;
-    const frameCount = keep.reduce((a, d) => a + d.numberOfFrames, 0);
+    const frameCount = keep.reduce((frameSum, audioData) => frameSum + audioData.numberOfFrames, 0);
     const buffer = engine.audioContext.createBuffer(channels, frameCount, first.sampleRate);
     let frameOffset = 0;
     for (const chunk of keep) {
@@ -1153,7 +1162,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return pending;
   }
   /** Audio tracks that should be audible right now (indices in the video). */
-  const getWantedTracks = () => lanes.filter((l, n) => l.lane.audio > 0 && isAudible(n)).map((l) => l.lane.audio);
+  const getWantedTracks = () =>
+    lanes
+      .filter((laneRow, laneIndex) => laneRow.lane.audio > 0 && isAudible(laneIndex))
+      .map((laneRow) => laneRow.lane.audio);
   /** Schedules the next seconds of audio (every 200 ms) and restarts when image and audio drift apart. */
   function scheduleAudio() {
     const active = engine;
@@ -1216,8 +1228,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
 
   /** Applies solo and mute: buttons, labels, the browser's audio tracks or own playback. */
   function applyMix() {
-    const solos = lanes.filter((_, n) => state.solo.has(n));
-    const mutes = lanes.filter((_, n) => state.mute.has(n));
+    const solos = lanes.filter((_, laneIndex) => state.solo.has(laneIndex));
+    const mutes = lanes.filter((_, laneIndex) => state.mute.has(laneIndex));
     const custom = state.trackControl === "free" && (solos.length > 0 || mutes.length > 0);
     lanes.forEach((item, laneIndex) => {
       item.soloButton?.setAttribute("aria-pressed", String(state.solo.has(laneIndex)));
@@ -1225,7 +1237,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       item.row.dataset.audible = String(!custom || (item.lane.audio > 0 && isAudible(laneIndex)));
     });
     getElement("mix-reset").hidden = !solos.length && !mutes.length;
-    const formatNames = (laneList: typeof lanes) => laneList.map((l) => l.lane.title).join(", ");
+    const formatNames = (laneList: typeof lanes) => laneList.map((laneRow) => laneRow.lane.title).join(", ");
     getElement("mix-state").textContent =
       custom && state.rate !== 1 && !nativeOk
         ? `Bei ${String(state.rate).replace(".", ",")}× ist die Mischung zu hören`
@@ -1240,10 +1252,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       const list = getNativeTracks();
       if (list) {
         const want = new Set(custom ? getWantedTracks() : [0]);
-        for (let k = 0; k < list.length; k++) list[k]!.enabled = want.has(k);
+        for (let trackIndex = 0; trackIndex < list.length; trackIndex++)
+          list[trackIndex]!.enabled = want.has(trackIndex);
       }
     }
-    if (engine) engine.gains.forEach((g, k) => (g.gain.value = getWantedTracks().includes(k) ? 1 : 0));
+    if (engine)
+      engine.gains.forEach(
+        (gainNode, trackIndex) => (gainNode.gain.value = getWantedTracks().includes(trackIndex) ? 1 : 0),
+      );
     host?.mix(custom ? getWantedTracks() : null);
     applyVolume();
     restartEngine();
@@ -1274,9 +1290,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   function showTrackControlStep(stepNumber: number) {
     trackControlDialog.dataset.at = String(stepNumber);
-    [...getElement("track-control-steps").children].forEach((item, i) => {
-      item.classList.toggle("done", i + 1 < stepNumber);
-      if (i + 1 === stepNumber) item.setAttribute("aria-current", "step");
+    [...getElement("track-control-steps").children].forEach((item, index) => {
+      item.classList.toggle("done", index + 1 < stepNumber);
+      if (index + 1 === stepNumber) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     });
     if (stepNumber !== 2) getElement("track-control-error").hidden = true;
@@ -1377,7 +1393,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       void engine.audioContext.close().catch(() => {});
     }
     engine = createEngine(file, info);
-    if (handle) await requestVideoStore("readwrite", (s) => s.put(handle, videoKey));
+    if (handle) await requestVideoStore("readwrite", (store) => store.put(handle, videoKey));
     setTrackControl("free");
     return true;
   }
@@ -1443,13 +1459,13 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       if (!entry.body) continue;
       const matchCount = fillText(entry.body, entry.text);
       if (matchCount && isVisible(entry))
-        entry.body.querySelectorAll("mark").forEach((m) => state.hits.push({ entry, mark: m }));
+        entry.body.querySelectorAll("mark").forEach((mark) => state.hits.push({ entry, mark: mark }));
     }
     let contextMatchCount = 0;
     for (const item of contextItems) if (item.body) contextMatchCount += fillText(item.body, item.text);
     getElement("marks")
       .querySelectorAll(".hit")
-      .forEach((n) => n.remove());
+      .forEach((hitMark) => hitMark.remove());
     for (const hit of state.hits) {
       const tick = createElement("i", "tick hit");
       tick.style.left = formatPercent(hit.entry.time);
@@ -1463,7 +1479,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       ? (state.hits.length ? `${state.hits.length} Treffer` : "kein Treffer") +
         (contextMatchCount ? ` · ${contextMatchCount} im Kontext` : "")
       : "";
-    getElement("empty").style.display = entries.some((e) => e.kind !== "episode" && e.kind !== "end" && isVisible(e))
+    getElement("empty").style.display = entries.some(
+      (entry) => entry.kind !== "episode" && entry.kind !== "end" && isVisible(entry),
+    )
       ? "none"
       : "block";
     // Invalid value, so `update` determines the current line anew (visibility may have changed).
@@ -1508,12 +1526,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       if (!button) return;
       getElement(id)
         .querySelectorAll("button")
-        .forEach((x) => x.setAttribute("aria-pressed", String(x === button)));
+        .forEach((groupButton) => groupButton.setAttribute("aria-pressed", String(groupButton === button)));
       onChoose(button.dataset.value ?? "");
     });
   }
-  setUpToggleGroup("font-size", (v) => document.documentElement.style.setProperty("--font-scale", v));
-  setUpToggleGroup("line-time-format", (v) => (transcriptList.dataset.lineTime = v));
+  setUpToggleGroup("font-size", (fontScale) => document.documentElement.style.setProperty("--font-scale", fontScale));
+  setUpToggleGroup("line-time-format", (lineTimeFormat) => (transcriptList.dataset.lineTime = lineTimeFormat));
   setUpToggleGroup("theme", (value) => {
     if (value) document.documentElement.dataset.theme = value;
     else delete document.documentElement.dataset.theme;
@@ -1546,10 +1564,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     const onButton = target.closest("button, summary, a");
     const stepLine = (direction: number) => {
-      let i = state.currentIndex;
-      do i += direction;
-      while (entries[i] && (entries[i]!.kind === "episode" || !isVisible(entries[i]!)));
-      if (entries[i]) seek(entries[i]!.time, true);
+      let lineIndex = state.currentIndex;
+      do lineIndex += direction;
+      while (entries[lineIndex] && (entries[lineIndex]!.kind === "episode" || !isVisible(entries[lineIndex]!)));
+      if (entries[lineIndex]) seek(entries[lineIndex]!.time, true);
     };
     const getCenter = () =>
       state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2;
@@ -1574,15 +1592,17 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       ArrowUp: () => stepLine(-1),
       ArrowDown: () => stepLine(1),
       n: () => {
-        const episodeStarts = viewerData.segments.filter((s) => s.k === "e").map((s) => s.m0 / 1000);
+        const episodeStarts = viewerData.segments
+          .filter((segment) => segment.k === "e")
+          .map((segment) => segment.m0 / 1000);
         const target = event.shiftKey
-          ? episodeStarts.filter((t) => t < state.time - 2).pop()
-          : episodeStarts.find((t) => t > state.time + 0.5);
+          ? episodeStarts.filter((episodeStart) => episodeStart < state.time - 2).pop()
+          : episodeStarts.find((episodeStart) => episodeStart > state.time + 0.5);
         if (target !== undefined) seek(target, true);
       },
       F7: () => {
-        const i = RATES.indexOf(state.rate) + (event.shiftKey ? 1 : -1);
-        if (RATES[i]) setRate(RATES[i]);
+        const rateIndex = RATES.indexOf(state.rate) + (event.shiftKey ? 1 : -1);
+        if (RATES[rateIndex]) setRate(RATES[rateIndex]);
       },
       m: () => getElement("mute").click(),
       f: () => toggleFullscreen(),
@@ -1631,7 +1651,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   });
   // Already granted once? Then only ask briefly (Chrome, Edge).
   if (controllable.length >= 2 && "showOpenFilePicker" in window && canUseEngine())
-    void requestVideoStore<FileSystemFileHandle>("readonly", (s) => s.get(videoKey)).then(async (handle) => {
+    void requestVideoStore<FileSystemFileHandle>("readonly", (store) => store.get(videoKey)).then(async (handle) => {
       if (!handle) return;
       state.knownHandle = handle;
       const queryPermission = (handle as unknown as { queryPermission?: (options: unknown) => Promise<string> })

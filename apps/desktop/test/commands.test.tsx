@@ -59,10 +59,10 @@ describe("rules for keys", () => {
 
   it("finds overlaps between a room and the whole app, not between two rooms", () => {
     const app = defineCommands("app", { search: { label: msg`Suchen`, keys: ["Mod+K"] } });
-    const a = defineCommands("rooms/a", { paste: { label: msg`Kleben`, keys: ["Mod+K"] } });
-    const b = defineCommands("rooms/b", { cut: { label: msg`Kappen`, keys: ["Mod+K"] } });
-    expect(findConflicts([...Object.values(a), ...Object.values(b)])).toEqual([]);
-    expect(findConflicts([...Object.values(app), ...Object.values(a)])).toEqual([
+    const commandsA = defineCommands("rooms/a", { paste: { label: msg`Kleben`, keys: ["Mod+K"] } });
+    const commandsB = defineCommands("rooms/b", { cut: { label: msg`Kappen`, keys: ["Mod+K"] } });
+    expect(findConflicts([...Object.values(commandsA), ...Object.values(commandsB)])).toEqual([]);
+    expect(findConflicts([...Object.values(app), ...Object.values(commandsA)])).toEqual([
       { key: "Mod+K", ids: ["app.search", "rooms/a.paste"] },
     ]);
   });
@@ -112,6 +112,66 @@ describe("Actions", () => {
     detach();
     unbind();
     expect(callCount).toBe(1);
+  });
+});
+
+describe("keys that belong to something else", () => {
+  const { save } = defineCommands("test-overlay", { save: { label: msg`Sichern`, keys: ["Mod+S"] } });
+  /** Presses Ctrl+S with the focus on `target`; says whether a command took the key. */
+  const pressSaveOn = (target: Element) => {
+    const event = new KeyboardEvent("keydown", {
+      key: "s",
+      code: "KeyS",
+      ctrlKey: true,
+      cancelable: true,
+      bubbles: true,
+    });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it.each`
+    overlay                                                           | scenario
+    ${'<dialog open><button type="button">OK</button></dialog>'}      | ${"an open dialog"}
+    ${'<div role="menu"><button role="menuitem">Eins</button></div>'} | ${"a menu with the focus in it"}
+  `("wait while $scenario holds the keys, and apply again afterwards", ({ overlay }) => {
+    // Given: a command with a handler, and the overlay with the focus in it
+    const unbind = bindKeys([save], "linux");
+    let callCount = 0;
+    const detach = attachHandler(save, () => callCount++);
+    const host = document.createElement("div");
+    host.innerHTML = overlay;
+    document.body.append(host);
+    const button = host.querySelector("button")!;
+    button.focus();
+    // When: the key is pressed
+    // Then: the command does not run and the key stays with the browser
+    expect(pressSaveOn(button)).toBe(false);
+    // When: the overlay is gone
+    host.remove();
+    // Then: the key runs the command again
+    expect(pressSaveOn(document.body)).toBe(true);
+    detach();
+    unbind();
+    expect(callCount).toBe(1);
+  });
+  it("leave Space on a button to the button", () => {
+    const { play } = defineCommands("test-space", { play: { label: msg`Abspielen`, keys: ["Space"] } });
+    const unbind = bindKeys([play], "linux");
+    let callCount = 0;
+    const detach = attachHandler(play, () => callCount++);
+    const button = document.createElement("button");
+    document.body.append(button);
+    const pressSpaceOn = (target: Element) =>
+      target.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true, cancelable: true }));
+    // When: Space on the button, then on the page
+    pressSpaceOn(button);
+    pressSpaceOn(document.body);
+    // Then: only the press on the page plays
+    expect(callCount).toBe(1);
+    button.remove();
+    detach();
+    unbind();
   });
 });
 

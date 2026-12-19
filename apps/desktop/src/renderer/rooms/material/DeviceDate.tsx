@@ -6,7 +6,7 @@ import { addDays, countDaysBetween, toPlainDateString } from "@feldspur/core/tim
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState, type FormEvent } from "react";
-import type { DeviceRow, SessionView } from "../../../shared/api.ts";
+import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { formatDate } from "../../i18n/index.ts";
 import { Button, Dialog, Field, LinkButton, TextInput } from "../../ui/index.ts";
@@ -19,12 +19,12 @@ import styles from "./DeviceDate.module.css";
  *
  * @returns The calendar day (“2020-01-01”), or `null` if none of the device's files has a time.
  */
-export function findDayShownByClock(device: DeviceRow, view: SessionView): string | null {
-  const starts = view.rows.flatMap((row) =>
-    row.deviceId === device.id && row.startPlainDateTimeMs !== null ? [row.startPlainDateTimeMs] : [],
+export function findPlainDateStringShownByClock(device: DeviceView, sessionView: SessionView): string | null {
+  const sourceStartPlainDateTimeMsList = sessionView.sources.flatMap((source) =>
+    source.deviceId === device.id && source.startPlainDateTimeMs !== null ? [source.startPlainDateTimeMs] : [],
   );
-  if (starts.length === 0) return null;
-  return toPlainDateString(addDays(Math.min(...starts), -device.dateShiftDays));
+  if (sourceStartPlainDateTimeMsList.length === 0) return null;
+  return toPlainDateString(addDays(Math.min(...sourceStartPlainDateTimeMsList), -device.dateShiftDays));
 }
 
 /**
@@ -33,11 +33,16 @@ export function findDayShownByClock(device: DeviceRow, view: SessionView): strin
  * closes; the times of day stay, and so does the clock's offset. The day the clock showed takes the correction back.
  * The caller holds `open` and offers the dialog only for a device with a file that has a time.
  */
-export function DeviceDate(props: { device: DeviceRow; view: SessionView; open: boolean; onClose: () => void }) {
+export function DeviceDate(props: {
+  device: DeviceView;
+  sessionView: SessionView;
+  open: boolean;
+  onClose: () => void;
+}) {
   const { t } = useLingui();
   const formId = useId();
-  const { label } = props.device;
-  const clockDay = findDayShownByClock(props.device, props.view);
+  const deviceLabel = props.device.label;
+  const clockPlainDateString = findPlainDateStringShownByClock(props.device, props.sessionView);
   return (
     <Dialog
       open={props.open}
@@ -47,9 +52,9 @@ export function DeviceDate(props: { device: DeviceRow; view: SessionView; open: 
         message: "Datum der Geräteuhr war falsch",
       })}
       description={
-        <Trans comment="Wrong date of a device's clock: sentence below the heading; {label}: the device's name">
-          Stand die Uhr von {label} auf einem falschen Tag, etwa nach einem Batteriewechsel, trag hier den richtigen
-          ein. Die Uhrzeiten bleiben, wie sie sind.
+        <Trans comment="Wrong date of a device's clock: sentence below the heading; {deviceLabel}: the device's name">
+          Stand die Uhr von {deviceLabel} auf einem falschen Tag, etwa nach einem Batteriewechsel, trag hier den
+          richtigen ein. Die Uhrzeiten bleiben, wie sie sind.
         </Trans>
       }
       actions={
@@ -63,12 +68,12 @@ export function DeviceDate(props: { device: DeviceRow; view: SessionView; open: 
         </>
       }
     >
-      {props.open && clockDay && (
+      {props.open && clockPlainDateString && (
         <CorrectDayForm
           id={formId}
-          clockDay={clockDay}
+          clockPlainDateString={clockPlainDateString}
           device={props.device}
-          view={props.view}
+          sessionView={props.sessionView}
           onDone={props.onClose}
         />
       )}
@@ -79,22 +84,22 @@ export function DeviceDate(props: { device: DeviceRow; view: SessionView; open: 
 /** The dialog's form, made anew each time it opens, so it starts from the device as it is now. */
 function CorrectDayForm(props: {
   id: string;
-  clockDay: string;
-  device: DeviceRow;
-  view: SessionView;
+  clockPlainDateString: string;
+  device: DeviceView;
+  sessionView: SessionView;
   onDone: () => void;
 }) {
   const { i18n, t } = useLingui();
-  const { device, clockDay } = props;
-  const { session } = props.view;
+  const { device, clockPlainDateString } = props;
+  const { session } = props.sessionView;
   const sessionChangeMutation = useSessionChangeMutation(session.id);
   // A clock that was corrected before starts on the day it was moved to, an untouched one on the session's day.
-  const initialDay = device.dateShiftDays
-    ? Temporal.PlainDate.from(clockDay).add({ days: device.dateShiftDays }).toString()
+  const initialPlainDateString = device.dateShiftDays
+    ? Temporal.PlainDate.from(clockPlainDateString).add({ days: device.dateShiftDays }).toString()
     : session.date;
-  const [correctDay, setCorrectDay] = useState(initialDay);
-  const correctionDays = countDaysBetween(clockDay, correctDay);
-  const submit = (event: FormEvent) => {
+  const [correctPlainDateString, setCorrectPlainDateString] = useState(initialPlainDateString);
+  const correctionDays = countDaysBetween(clockPlainDateString, correctPlainDateString);
+  const submitForm = (event: FormEvent) => {
     event.preventDefault();
     if (correctionDays === null || sessionChangeMutation.isPending) return;
     if (correctionDays === device.dateShiftDays) return props.onDone();
@@ -102,10 +107,10 @@ function CorrectDayForm(props: {
       onSuccess: props.onDone,
     });
   };
-  const clockDayText = formatDate(clockDay, i18n.locale);
+  const clockDayText = formatDate(clockPlainDateString, i18n.locale);
   const correctionText = useCorrectionText(correctionDays ?? 0, device.sourceCount);
   return (
-    <form id={props.id} className={styles.deviceDate} onSubmit={submit}>
+    <form id={props.id} className={styles.deviceDate} onSubmit={submitForm}>
       <p>
         <Trans comment="Wrong date of a device's clock; {clockDayText}: the day its clock shows for the earliest file">
           Nach der Geräteuhr beginnt die erste Datei am <strong>{clockDayText}</strong>.
@@ -119,13 +124,13 @@ function CorrectDayForm(props: {
           data-autofocus
           type="date"
           required
-          value={correctDay}
-          onChange={(event) => setCorrectDay(event.target.value)}
+          value={correctPlainDateString}
+          onChange={(event) => setCorrectPlainDateString(event.target.value)}
         />
       </Field>
-      {device.dateShiftDays !== 0 && correctDay !== clockDay && (
+      {device.dateShiftDays !== 0 && correctPlainDateString !== clockPlainDateString && (
         <p>
-          <LinkButton onClick={() => setCorrectDay(clockDay)}>
+          <LinkButton onClick={() => setCorrectPlainDateString(clockPlainDateString)}>
             <Trans comment="Link in the dialog for a wrong date: puts the day the device's clock showed into the field">
               Wieder das Datum der Geräteuhr nehmen
             </Trans>

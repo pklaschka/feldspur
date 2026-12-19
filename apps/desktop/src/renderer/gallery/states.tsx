@@ -1,7 +1,7 @@
 /**
  * All states of the state gallery. A state shows a building block or the whole app at one place, with a stand-in
- * instead of the main process (`createFakePlatform`) and the sample data from `fixtures.ts`. The page (`Index.tsx`) lists
- * them, the check run (`apps/desktop/test/gallery.a11y.ts`) opens each one individually.
+ * instead of the main process (`createFakePlatform`) and the sample data from `fixtures.ts`. The page (`Index.tsx`)
+ * lists them, the check run (`apps/desktop/test/gallery.a11y.ts`) opens each one individually.
  */
 import type { ReactNode } from "react";
 import type { Platform } from "../platform/index.ts";
@@ -15,9 +15,11 @@ import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
 import { UI_BASICS } from "./ui-basics.tsx";
+import { UI_CHOICES } from "./ui-choices.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
 import { UI_DATA } from "./ui-data.tsx";
 import { UI_OVERLAYS } from "./ui-overlays.tsx";
+import { UNSAVED_CHANGES_STATES } from "./unsaved-changes.tsx";
 
 /** A building block on its own sits in `main`, so the page has a main area as in the app. */
 export interface GalleryState {
@@ -86,6 +88,7 @@ export const STATES: readonly GalleryState[] = [
     ),
   },
   ...UI_BASICS,
+  ...UI_CHOICES,
   ...UI_FIELDS,
   ...UI_OVERLAYS,
   ...UI_DATA,
@@ -95,23 +98,23 @@ export const STATES: readonly GalleryState[] = [
     design: "start",
     group: "project",
     title: "Start with recently opened projects, one of them gone",
-    render: showApp("/", { currentProject: async () => null }),
+    render: showApp("/", { getCurrentProject: async () => null }),
   },
   {
     id: "start-first-time",
     design: "start-leer",
     group: "project",
     title: "Start the very first time: no project opened yet",
-    render: showApp("/", { currentProject: async () => null, recentProjects: async () => [] }),
+    render: showApp("/", { getCurrentProject: async () => null, getRecentProjects: async () => [] }),
   },
   {
     id: "start-open-failed",
     group: "project",
     title: "Start: a recent project cannot be opened",
     render: showAfterSteps(
-      [{ click: "main [data-row]" }],
+      [{ click: "main [data-project-row]" }],
       showApp("/", {
-        currentProject: async () => null,
+        getCurrentProject: async () => null,
         openRecent: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
       }),
     ),
@@ -127,7 +130,7 @@ export const STATES: readonly GalleryState[] = [
     id: "overview-empty",
     group: "project",
     title: "Overview of a project without sessions",
-    render: showApp("/overview", { currentProject: async () => ({ ...PROJECT, sessions: [] }) }),
+    render: showApp("/overview", { getCurrentProject: async () => ({ ...PROJECT, sessions: [] }) }),
   },
   {
     id: "project-open-failed",
@@ -144,7 +147,7 @@ export const STATES: readonly GalleryState[] = [
     group: "shell",
     title: "Undo and redo name their step",
     render: showApp(`/session/${SESSION_ID}/timeline`, {
-      historyState: async () => ({ undo: "Anker gesetzt: V-01", redo: "Notiz gelöscht", serial: 4 }),
+      getHistoryState: async () => ({ undo: "Anker gesetzt: V-01", redo: "Notiz gelöscht", serial: 4 }),
     }),
   },
   {
@@ -154,11 +157,11 @@ export const STATES: readonly GalleryState[] = [
     render: showAfterSteps(
       [{ click: 'button[aria-description="Notiz gelöscht"]' }],
       showApp(`/session/${SESSION_ID}/timeline`, {
-        historyState: async () => ({ undo: "Notiz gelöscht", redo: null, serial: 4 }),
+        getHistoryState: async () => ({ undo: "Notiz gelöscht", redo: null, serial: 4 }),
         undo: async () => ({
           label: "Notiz gelöscht",
           project: PROJECT,
-          view: VIEW,
+          sessionView: VIEW,
           target: { kind: "note", sourceId: "a1", atMediaMs: 61_000 },
         }),
       }),
@@ -210,12 +213,12 @@ export const STATES: readonly GalleryState[] = [
     group: "shell",
     title: "Cite Feldspur: DOI of this version looked up",
     render: showHelp("/overview", "> button:last-child", [], {
-      citationInfo: async () => ({
+      getCitationInfo: async () => ({
         ...CITATION,
         versionDoi: {
           doi: "10.5281/zenodo.24290000",
           url: "https://zenodo.org/records/24290000",
-          checkedAt: "2026-12-08T09:00:00",
+          checkedAt: "2026-12-08T09:00:00Z",
         },
       }),
     }),
@@ -228,6 +231,7 @@ export const STATES: readonly GalleryState[] = [
       lookupCitationDoi: async () => ({ state: "offline" }),
     }),
   },
+  ...UNSAVED_CHANGES_STATES,
   ...SESSION_STATES,
   ...RESEARCHER_STATES,
   ...PROJECT_ORIGINALS_STATES,
@@ -241,13 +245,15 @@ export const STATES: readonly GalleryState[] = [
     id: "start-loading",
     group: "shell",
     title: "Project still loading",
-    render: showApp("/", { currentProject: () => new Promise(() => {}) }),
+    render: showApp("/", { getCurrentProject: () => new Promise(() => {}) }),
   },
   {
     id: "start-error",
     group: "shell",
     title: "Project cannot be read",
-    render: showApp("/", { currentProject: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")) }),
+    render: showApp("/", {
+      getCurrentProject: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
+    }),
   },
   {
     id: "room-unknown",

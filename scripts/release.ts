@@ -28,41 +28,43 @@ const PRE_ORDER = ["alpha", "beta", "rc"];
 
 /** Parses “0.2.0”, “v0.2.0” or “0.2.0-rc.1”; everything else is an error with an understandable text. */
 export function parseVersion(text: string): Version {
-  const m = VERSION_RE.exec(text.trim().replace(/^v/, ""));
-  if (!m) throw new Error(`“${text}” is not a valid version (e.g. 0.2.0 or 0.2.0-rc.1)`);
+  const versionMatch = VERSION_RE.exec(text.trim().replace(/^v/, ""));
+  if (!versionMatch) throw new Error(`“${text}” is not a valid version (e.g. 0.2.0 or 0.2.0-rc.1)`);
   return {
-    major: Number(m[1]),
-    minor: Number(m[2]),
-    patch: Number(m[3]),
-    pre: m[4] ? [m[4], Number(m[5])] : null,
+    major: Number(versionMatch[1]),
+    minor: Number(versionMatch[2]),
+    patch: Number(versionMatch[3]),
+    pre: versionMatch[4] ? [versionMatch[4], Number(versionMatch[5])] : null,
   };
 }
 
 /** Vorabversion (alpha, beta, rc) statt Release? */
-export const isPrerelease = (v: string): boolean => parseVersion(v).pre !== null;
+export const isPrerelease = (version: string): boolean => parseVersion(version).pre !== null;
 
 /** Semver-Reihenfolge: 0.2.0-alpha.1 < 0.2.0-rc.1 < 0.2.0 < 0.2.1. */
 export function compareVersions(a: string, b: string): number {
-  const x = parseVersion(a);
-  const y = parseVersion(b);
-  const core = x.major - y.major || x.minor - y.minor || x.patch - y.patch;
+  const versionA = parseVersion(a);
+  const versionB = parseVersion(b);
+  const core = versionA.major - versionB.major || versionA.minor - versionB.minor || versionA.patch - versionB.patch;
   if (core !== 0) return core;
-  if (!x.pre || !y.pre) return (x.pre ? -1 : 0) - (y.pre ? -1 : 0);
-  return PRE_ORDER.indexOf(x.pre[0]) - PRE_ORDER.indexOf(y.pre[0]) || x.pre[1] - y.pre[1];
+  if (!versionA.pre || !versionB.pre) return (versionA.pre ? -1 : 0) - (versionB.pre ? -1 : 0);
+  return PRE_ORDER.indexOf(versionA.pre[0]) - PRE_ORDER.indexOf(versionB.pre[0]) || versionA.pre[1] - versionB.pre[1];
 }
 
 /** Only tags that look like app versions (v1.2.3, v1.2.3-rc.1), sorted ascending. */
 export function findVersionTags(tags: string[]): string[] {
   return tags
-    .map((t) => t.trim())
-    .filter((t) => t.startsWith("v") && VERSION_RE.test(t.slice(1)))
+    .map((tag) => tag.trim())
+    .filter((tag) => tag.startsWith("v") && VERSION_RE.test(tag.slice(1)))
     .sort((a, b) => compareVersions(a, b));
 }
 
 /** Collect against which tag? Release: last release (combines all pre-releases). Pre-release: last tag. */
 export function findPreviousTag(tags: string[], version: string): string | null {
   const final = !isPrerelease(version);
-  const older = findVersionTags(tags).filter((t) => compareVersions(t, version) < 0 && (!final || !isPrerelease(t)));
+  const older = findVersionTags(tags).filter(
+    (tag) => compareVersions(tag, version) < 0 && (!final || !isPrerelease(tag)),
+  );
   return older.at(-1) ?? null;
 }
 
@@ -119,27 +121,29 @@ export function updateChangelog(current: string | null, version: string, date: s
   const firstSection = text.search(/^## /m);
   const head = (firstSection === -1 ? text : text.slice(0, firstSection)).trimEnd();
   const rest = firstSection === -1 ? "" : text.slice(firstSection);
-  const sections = rest.split(/^(?=## )/m).filter((s) => s.trim() !== "");
+  const sections = rest.split(/^(?=## )/m).filter((section) => section.trim() !== "");
 
   const base = version.replace(/-.*/, "");
-  const keep = sections.filter((s) => {
-    const v = /^## \[?v?([^\]\s]+)/.exec(s)?.[1];
-    if (!v) return true;
-    if (v === version) return false;
-    return isPrerelease(version) || !(v.startsWith(`${base}-`) && VERSION_RE.test(v));
+  const keep = sections.filter((section) => {
+    const sectionVersion = /^## \[?v?([^\]\s]+)/.exec(section)?.[1];
+    if (!sectionVersion) return true;
+    if (sectionVersion === version) return false;
+    return isPrerelease(version) || !(sectionVersion.startsWith(`${base}-`) && VERSION_RE.test(sectionVersion));
   });
   const label = isPrerelease(version) ? " (Vorabversion)" : "";
   const section = `## ${version} – ${date}${label}\n\n${notes.trim()}\n`;
-  return [head, section, ...keep.map((s) => s.trimEnd() + "\n")].join("\n\n").replace(/\n{3,}/g, "\n\n");
+  return [head, section, ...keep.map((keptSection) => keptSection.trimEnd() + "\n")]
+    .join("\n\n")
+    .replace(/\n{3,}/g, "\n\n");
 }
 
 /** Use text literally in a regular expression. */
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Get a version's section from CHANGELOG.md. */
 export function getChangelogSection(changelog: string, version: string): string {
   const sections = changelog.replace(/\r\n/g, "\n").split(/^(?=## )/m);
-  const hit = sections.find((s) => new RegExp(`^## \\[?v?${escapeRegExp(version)}[\\]\\s]`).test(s));
+  const hit = sections.find((section) => new RegExp(`^## \\[?v?${escapeRegExp(version)}[\\]\\s]`).test(section));
   if (!hit) throw new Error(`No section for ${version} in CHANGELOG.md`);
   return hit.replace(/^## .*\n/, "").trim();
 }
@@ -192,34 +196,33 @@ export function formatGermanDate(plainDateString: string): string {
  */
 export function bumpFiles(root: string, version: string, date: string): string[] {
   const touched: string[] = [];
-  const edit = (rel: string, fn: (s: string) => string) => {
-    const p = join(root, rel);
-    const before = readFileSync(p, "utf8");
-    const after = fn(before);
+  const edit = (rel: string, getEdited: (text: string) => string) => {
+    const path = join(root, rel);
+    const before = readFileSync(path, "utf8");
+    const after = getEdited(before);
     if (after !== before) {
-      writeFileSync(p, after);
+      writeFileSync(path, after);
       touched.push(rel);
     }
   };
-  const setJsonVersion = (s: string) => s.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`);
+  const setJsonVersion = (text: string) => text.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`);
   edit("package.json", setJsonVersion);
   edit("apps/desktop/package.json", setJsonVersion);
   edit(".zenodo.json", setJsonVersion);
   // Citation examples: “(Version x)” for the program, “(Stand: …)” for the text, in building block and generated
   // README.
-  const setCiteExamples = (s: string) =>
-    s
+  const setCiteExamples = (text: string) =>
+    text
       .replace(/\(Version [^)\s]+\)/g, `(Version ${version})`)
       .replace(/\(Stand: [^)]+\)/g, `(Stand: ${formatGermanDate(date)})`);
   edit("handbuch/_zitieren.qmd", setCiteExamples);
-  edit("README.qmd", (s) => s.replace(/^date: .*$/m, `date: ${date}`));
-  edit("README.md", (s) => setCiteExamples(s).replace(/^Stand: .*$/m, `Stand: ${formatGermanDate(date)}`));
-  edit("CITATION.cff", (s) => {
-    let t = s.replace(/^version:.*$/m, `version: ${version}`);
-    t = /^date-released:/m.test(t)
-      ? t.replace(/^date-released:.*$/m, `date-released: "${date}"`)
-      : t.replace(/^(version:.*)$/m, `$1\ndate-released: "${date}"`);
-    return t;
+  edit("README.qmd", (text) => text.replace(/^date: .*$/m, `date: ${date}`));
+  edit("README.md", (text) => setCiteExamples(text).replace(/^Stand: .*$/m, `Stand: ${formatGermanDate(date)}`));
+  edit("CITATION.cff", (text) => {
+    const withVersion = text.replace(/^version:.*$/m, `version: ${version}`);
+    return /^date-released:/m.test(withVersion)
+      ? withVersion.replace(/^date-released:.*$/m, `date-released: "${date}"`)
+      : withVersion.replace(/^(version:.*)$/m, `$1\ndate-released: "${date}"`);
   });
   return touched;
 }
@@ -232,15 +235,15 @@ function getGitTags(root: string): string[] {
 function main(argv: string[]): void {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const [cmd, version, file] = argv;
-  if (!cmd || !version) throw new Error("Aufruf: release.ts check|previous-tag|prepare|body <version> [datei]");
-  const v = version.replace(/^v/, "");
+  if (!cmd || !version) throw new Error("Usage: release.ts check|previous-tag|prepare|body <version> [file]");
+  const bareVersion = version.replace(/^v/, "");
   switch (cmd) {
     case "check":
-      checkNewVersion(getGitTags(root), v);
-      console.log(`${v} is new (${isPrerelease(v) ? "pre-release" : "release"})`);
+      checkNewVersion(getGitTags(root), bareVersion);
+      console.log(`${bareVersion} is new (${isPrerelease(bareVersion) ? "pre-release" : "release"})`);
       break;
     case "previous-tag":
-      console.log(findPreviousTag(getGitTags(root), v) ?? "");
+      console.log(findPreviousTag(getGitTags(root), bareVersion) ?? "");
       break;
     case "prepare": {
       if (!file) throw new Error("prepare needs the file with the notes");
@@ -253,15 +256,15 @@ function main(argv: string[]): void {
       } catch {
         current = null;
       }
-      writeFileSync(changelogPath, updateChangelog(current, v, releasePlainDateString, notes));
-      console.log(["CHANGELOG.md", ...bumpFiles(root, v, releasePlainDateString)].join("\n"));
+      writeFileSync(changelogPath, updateChangelog(current, bareVersion, releasePlainDateString, notes));
+      console.log(["CHANGELOG.md", ...bumpFiles(root, bareVersion, releasePlainDateString)].join("\n"));
       break;
     }
     case "body": {
       if (!file) throw new Error("body needs the output file");
       const repo = process.env.GITHUB_REPOSITORY ?? "pklaschka/feldspur";
-      const notes = getChangelogSection(readFileSync(join(root, "CHANGELOG.md"), "utf8"), v);
-      writeFileSync(file, releaseBody(v, notes, repo));
+      const notes = getChangelogSection(readFileSync(join(root, "CHANGELOG.md"), "utf8"), bareVersion);
+      writeFileSync(file, releaseBody(bareVersion, notes, repo));
       break;
     }
     default:
@@ -272,8 +275,8 @@ function main(argv: string[]): void {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
     main(process.argv.slice(2));
-  } catch (e) {
-    console.error(`::error::${(e as Error).message}`);
+  } catch (error) {
+    console.error(`::error::${(error as Error).message}`);
     process.exit(1);
   }
 }

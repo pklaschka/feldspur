@@ -6,12 +6,12 @@
   }
 
   /* The row header is not centred. */
-  .dir {
+  .folderCell {
     text-align: start;
   }
 
   /* The path with a folder in front; inside the cell, so the cell stays a table cell. */
-  .folder {
+  .folderLabel {
     display: flex;
     align-items: baseline;
     gap: var(--space-2);
@@ -24,28 +24,28 @@
   }
 
   /* A long path breaks anywhere rather than pushing the other columns out. */
-  .path {
+  .folderPath {
     overflow-wrap: anywhere;
   }
 
-  .count {
+  .fileCount {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  .state {
+  .folderState {
     display: inline-flex;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-2);
   }
 
-  .muted {
+  .sizeOnlyState {
     color: var(--muted);
   }
 
   /* Inline, so the word keeps the row's baseline; the mark sits centred in front of it. */
-  .good {
+  .unchangedState {
     color: var(--muted);
 
     & > svg {

@@ -19,5 +19,5 @@ const formatCsvCell = (value: unknown): string => {
 
 /** Rows as CSV text; the first row is usually the column headers. */
 export function formatExcelCsv(rows: readonly (readonly unknown[])[]): string {
-  return `﻿${rows.map((r) => r.map(formatCsvCell).join(";")).join("\r\n")}\r\n`;
+  return `﻿${rows.map((row) => row.map(formatCsvCell).join(";")).join("\r\n")}\r\n`;
 }

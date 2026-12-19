@@ -1,14 +1,16 @@
 /**
  * Fine alignment of an anchor (“Feinabgleich”): the two recordings of the anchor as two waveforms over each other, the
- * lower one moved until the peaks coincide. Which end stands still and which moves, what part of each file the waveforms
- * show, how far the device's clock is off after the move, and how the refined anchor is handed to the main process.
+ * lower one moved until the peaks coincide. Which end stands still and which moves, what part of each file the
+ * waveforms show, how far the device's clock is off after the move, and how the refined anchor is handed to the main
+ * process.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { getPeakLevel, type Peaks, type WaveformScale } from "@feldspur/core/waveform";
-import type { AnchorInput, AnchorRow, DeviceRow, SessionView } from "../../../shared/api.ts";
-import { findAnchoredDevice } from "./anchors.ts";
-import { isRecording, type AnchorPoint } from "./anchorPoints.ts";
-import type { StereoPair } from "./stereoPair.ts";
+import type { AnchorInput, AnchorView, DeviceView, SessionView } from "../../../shared/api.ts";
+import { findAnchoredDevice } from "../../platform/index.ts";
+import type { AnchorEndName } from "./anchors.ts";
+import { isRecording, toMediaPosition, type AnchorPoint } from "./anchorPoints.ts";
+import { getStereoPairSide, type StereoPair } from "./stereoPair.ts";
 
 /** How much time the waveforms show from edge to edge, per choice of “Ausschnitt”, the closest first. */
 export const VISIBLE_DURATIONS_MS = {
@@ -21,8 +23,8 @@ export const VISIBLE_DURATIONS_MS = {
 export type VisibleDuration = keyof typeof VISIBLE_DURATIONS_MS;
 
 /**
- * A waveform is drawn over five times what is visible, two parts to each side of it, so that moving the waveform shifts a
- * finished picture instead of drawing a new one.
+ * A waveform is drawn over five times what is visible, two parts to each side of it, so that moving the waveform shifts
+ * a finished picture instead of drawing a new one.
  */
 export const WAVEFORM_PICTURE_OVERSCAN_FACTOR = 5;
 
@@ -46,9 +48,9 @@ export interface AnchorRefinement {
   /** The point in the recording of the device whose clock the anchor sets: its waveform is moved. */
   deviceClockPoint: AnchorPoint;
   /** Which of the anchor's two ends the device's point is; the refined anchor keeps the order of the ends. */
-  deviceClockEndName: "a" | "b";
+  deviceClockEndName: AnchorEndName;
   /** The device whose clock the anchor sets. */
-  device: DeviceRow;
+  device: DeviceView;
   /** How far the device's clock is off as the anchor stands, before any move; `null` if that is not known. */
   previousAnchorOffsetMs: number | null;
   note: string;
@@ -61,17 +63,17 @@ export interface AnchorRefinement {
  * @returns `null` when one of the two files is gone, is no recording, or the device the anchor sets is not known.
  */
 export function findAnchorRefinement(
-  anchor: Pick<AnchorRow, "id" | "a" | "b" | "note">,
-  view: Pick<SessionView, "rows" | "allDevices">,
+  anchor: Pick<AnchorView, "id" | "a" | "b" | "note">,
+  sessionView: Pick<SessionView, "sources" | "allDevices">,
   previousAnchorOffsetMs: number | null,
 ): AnchorRefinement | null {
-  const device = findAnchoredDevice(anchor, view);
-  const firstSource = view.rows.find((source) => source.id === anchor.a.sourceId);
-  const secondSource = view.rows.find((source) => source.id === anchor.b.sourceId);
+  const device = findAnchoredDevice(anchor, sessionView);
+  const firstSource = sessionView.sources.find((source) => source.id === anchor.a.sourceId);
+  const secondSource = sessionView.sources.find((source) => source.id === anchor.b.sourceId);
   if (!device || !firstSource || !secondSource || !isRecording(firstSource) || !isRecording(secondSource)) return null;
   const firstPoint = { source: firstSource, atMediaMs: anchor.a.atMediaMs };
   const secondPoint = { source: secondSource, atMediaMs: anchor.b.atMediaMs };
-  const deviceClockEndName = firstSource.deviceId === device.id ? "a" : "b";
+  const deviceClockEndName: AnchorEndName = firstSource.deviceId === device.id ? "a" : "b";
   return {
     anchorId: anchor.id,
     referencePoint: deviceClockEndName === "a" ? secondPoint : firstPoint,
@@ -92,8 +94,9 @@ export function getRefinedAnchorOffsetMs(previousAnchorOffsetMs: number, refinem
 }
 
 /**
- * The part of a file the picture of a waveform covers: `WAVEFORM_PICTURE_OVERSCAN_FACTOR` times what is visible, around a centre that jumps in
- * steps of what is visible. So the picture is fetched anew only when the waveform was moved a whole view further.
+ * The part of a file the picture of a waveform covers: `WAVEFORM_PICTURE_OVERSCAN_FACTOR` times what is visible, around
+ * a centre that jumps in steps of what is visible. So the picture is fetched anew only when the waveform was moved a
+ * whole view further.
  *
  * @param pointMediaMs The point of the file under the middle line.
  * @returns Start and length of that part, in ms from the start of the file; the start may lie before the file.
@@ -105,8 +108,8 @@ export function getPictureMediaRange(pointMediaMs: number, visibleDurationMs: nu
 }
 
 /**
- * The shape of a waveform as its picture shows it: how high the waveform stands in each pixel column, 0 … 1, the loudest
- * column at 1, so devices that record at different levels compare equally well.
+ * The shape of a waveform as its picture shows it: how high the waveform stands in each pixel column, 0 … 1, the
+ * loudest column at 1, so devices that record at different levels compare equally well.
  *
  * @param peaks The peaks of the file around the picture; `null` while they load.
  * @param pictureMediaRange The part of the file the picture covers (`getPictureMediaRange`); pixel columns outside
@@ -172,9 +175,6 @@ export function clampRefinementOffsetMs(refinement: AnchorRefinement, refinement
   return maxRefinementOffsetMs === null ? atLeastMinimum : Math.min(maxRefinementOffsetMs, atLeastMinimum);
 }
 
-/** A point of a file as the main process reads it: seconds with a decimal point, to the millisecond. */
-const toMediaSeconds = (mediaMs: number) => (mediaMs / 1000).toFixed(3);
-
 /**
  * The refined anchor as the main process takes it (`platform.replaceAnchor`): the same two files in the same order,
  * the device's point moved, exact to two hundredths of a second.
@@ -189,9 +189,9 @@ export function toRefinedAnchorInput(refinement: AnchorRefinement, refinementOff
     deviceClockEndName === "a" ? [refinedPoint, referencePoint] : [referencePoint, refinedPoint];
   return {
     aSourceId: firstPoint.source.id,
-    aAt: toMediaSeconds(firstPoint.atMediaMs),
+    aAtMediaPosition: toMediaPosition(firstPoint.atMediaMs),
     bSourceId: secondPoint.source.id,
-    bAt: toMediaSeconds(secondPoint.atMediaMs),
+    bAtMediaPosition: toMediaPosition(secondPoint.atMediaMs),
     precision: "exact",
     uncertaintyMs: REFINED_UNCERTAINTY_MS,
     note: refinement.note,
@@ -206,16 +206,8 @@ export function getRefinementStereoPair(refinement: AnchorRefinement, refinement
   const { referencePoint, deviceClockPoint } = refinement;
   const refinedMediaMs = getRefinedDeviceClockMediaMs(refinement, refinementOffsetMs);
   const leadInDurationMs = Math.max(0, Math.min(LISTEN_MARGIN_DURATION_MS, referencePoint.atMediaMs, refinedMediaMs));
-  const toSide = ({ source }: AnchorPoint, startMediaMs: number) => ({
-    sourceId: source.id,
-    label: source.label,
-    deviceLabel: source.deviceLabel,
-    isVideo: source.kind === "video",
-    startMediaMs,
-    startPlainDateTimeMs: source.startPlainDateTimeMs,
-  });
   return {
-    left: toSide(referencePoint, referencePoint.atMediaMs - leadInDurationMs),
-    right: toSide(deviceClockPoint, refinedMediaMs - leadInDurationMs),
+    left: getStereoPairSide(referencePoint.source, referencePoint.atMediaMs - leadInDurationMs),
+    right: getStereoPairSide(deviceClockPoint.source, refinedMediaMs - leadInDurationMs),
   };
 }

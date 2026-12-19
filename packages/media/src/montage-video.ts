@@ -26,17 +26,25 @@
  *
  * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls `renderMontage` with the
  * finished session transcript (`SessionTranscript`). The path inside: `planShots` splits the montage into shots
- * (`MontageShot`), `chunks` splits long shots into segments of at most one minute, each segment is rendered individually and
- * stored in the cache, at the end one ffmpeg run joins image, audio and chapters. The `OverlayRenderer` is provided by
- * the main process (`askRendererForOverlays` in `apps/desktop/src/main/export.ts`); drawing happens in
- * `apps/desktop/src/renderer/overlay.ts`. `planShots` is also the basis for the preview (`montage-preview.ts`), the
- * Resolve edit list (`fcpxml.ts`) and the viewer (`viewer/html.ts`).
+ * (`MontageShot`), `chunks` splits long shots into segments of at most one minute, each segment is rendered
+ * individually and stored in the cache, at the end one ffmpeg run joins image, audio and chapters. The
+ * `OverlayRenderer` is provided by the main process (`askRendererForOverlays` in
+ * `apps/desktop/src/main/export-renderer-bridge.ts`); the UI draws them.
+ * `planShots` is also the basis for the preview (`montage-preview.ts`), the Resolve edit list (`fcpxml.ts`) and the
+ * viewer (`viewer/html.ts`).
  */
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
-import { toPlainTimeString, getSessionSegments, type Id, type Placement, type Source } from "@feldspur/core";
+import {
+  toPlainTimeString,
+  getSessionSegments,
+  type AppliedVolume,
+  type Id,
+  type Placement,
+  type Source,
+} from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
 import {
   DEFAULT_FORMAT,
@@ -48,7 +56,7 @@ import {
   type MontageFormat,
 } from "./layout.ts";
 import { encodeAacParts, createLimiter } from "./aac-parts.ts";
-import { getAppliedVolumeFFmpegFilter, type AppliedVolume } from "./audio.ts";
+import { getAppliedVolumeFFmpegFilter } from "./audio.ts";
 import { log, logSince } from "./log.ts";
 import { probeMedia } from "./probe.ts";
 import { PROBE_TIMEOUT_MS, runTool, STALL_MS, ToolError } from "./process.ts";
@@ -144,7 +152,8 @@ export interface MontageShot {
  */
 let hwaccel = true;
 
-const removeHwaccel = (args: string[]) => args.filter((a, k) => a !== "-hwaccel" && args[k - 1] !== "-hwaccel");
+const removeHwaccel = (args: string[]) =>
+  args.filter((arg, index) => arg !== "-hwaccel" && args[index - 1] !== "-hwaccel");
 
 /** ffmpeg with progress: reports the output time already written in ms. */
 async function runFFmpegWithProgress(
@@ -221,13 +230,15 @@ export function estimateMontageBytes(
     const frames = shot.endFrame - shot.startFrame;
     video += countBytes(shot.videos.length ? videoKbps : stillKbps, frames);
     if (shot.audios.length) video += countBytes(MIX_KBPS, frames);
-    for (const id of new Set(shot.audios.map((a) => a.source.deviceId).filter((d): d is Id => !!d)))
+    for (const id of new Set(
+      shot.audios.map((audio) => audio.source.deviceId).filter((deviceId): deviceId is Id => !!deviceId),
+    ))
       perDevice.set(id, (perDevice.get(id) ?? 0) + countBytes(DEVICE_TRACK_KBPS, frames));
   }
   const tracks = [...perDevice.values()];
   return {
     video: Math.round(video),
-    deviceTracks: tracks.length >= 2 ? Math.round(tracks.reduce((a, b) => a + b, 0)) : 0,
+    deviceTracks: tracks.length >= 2 ? Math.round(tracks.reduce((byteSum, trackBytes) => byteSum + trackBytes, 0)) : 0,
   };
 }
 
@@ -238,7 +249,9 @@ export function estimateMontageBytes(
  */
 const MAX_VIDEO_KBPS = 8000;
 
-/** Upper limit of the image bit rate in format `f`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format. */
+/**
+ * Upper limit of the image bit rate in format `format`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format.
+ */
 function getMaxVideoKbps(format: MontageFormat): number {
   return Math.round((MAX_VIDEO_KBPS * getPictureScale(format)) / 100) * 100;
 }
@@ -338,10 +351,12 @@ export function findVideoEncoder(format: MontageFormat = DEFAULT_FORMAT): Promis
 /** Shots of the montage: boundaries where a recording begins or ends, in frames at `fps` frames per second. */
 export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_FORMAT.fps): MontageShot[] {
   const { input, resolvedTimeline, plan } = transcript;
-  const devices = new Map(input.devices.map((d) => [d.id, d]));
+  const devices = new Map(input.devices.map((device) => [device.id, device]));
   const place = (id: Id) => resolvedTimeline.placements.get(id);
-  const recordings = input.sources.filter((s) => (s.kind === "audio" || s.kind === "video") && place(s.id));
-  const refDevice = input.devices.find((d) => d.isReference)?.id;
+  const recordings = input.sources.filter(
+    (source) => (source.kind === "audio" || source.kind === "video") && place(source.id),
+  );
+  const refDevice = input.devices.find((device) => device.isReference)?.id;
   const toFrame = (montageMs: number) => Math.round(montageMs / getFrameDurationMs(fps));
   const isCovering = (source: Source, plainDateTimeMs: PlainDateTimeMs) => {
     const placement = place(source.id)!;
@@ -356,12 +371,12 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
   for (const seg of plan.segments) {
     // Short card for a skipped interval.
     if (seg.kind === "card" && plan.mode !== "realtime") {
-      const card = transcript.entries.find((e) => e.kind === "card" && e.montageMs === seg.montageStartMs);
+      const card = transcript.entries.find((entry) => entry.kind === "card" && entry.montageMs === seg.montageStartMs);
       shots.push({
         startFrame: toFrame(seg.montageStartMs),
         endFrame: toFrame(seg.montageStartMs + seg.montageMs),
         kind: "card",
-        startPlainDateTimeMs: seg.fromPlainDateTimeMs,
+        startPlainDateTimeMs: seg.startPlainDateTimeMs,
         title: seg.tail ? "Nachlauf" : "Zwischenzeit übersprungen",
         body: card ? `${card.plainTimeString}\n${card.body}` : "",
         videos: [],
@@ -371,8 +386,8 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
     }
 
     // Episode (or interval in real time): cut points at the start and end of every recording.
-    const from = seg.fromPlainDateTimeMs;
-    const to = seg.toPlainDateTimeMs;
+    const from = seg.startPlainDateTimeMs;
+    const to = seg.endPlainDateTimeMs;
     const toMontageMs = (plainDateTimeMs: PlainDateTimeMs) => seg.montageStartMs + (plainDateTimeMs - from);
     const cuts = new Set<number>([from, to]);
     for (const recording of recordings) {
@@ -383,28 +398,28 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
         cuts.add(recordingPlacement.endPlainDateTimeMs);
     }
     const sorted = [...cuts].sort((a, b) => a - b);
-    for (let i = 0; i + 1 < sorted.length; i++) {
-      const cutPlainDateTimeMs = sorted[i]!;
-      const nextCutPlainDateTimeMs = sorted[i + 1]!;
+    for (let index = 0; index + 1 < sorted.length; index++) {
+      const cutPlainDateTimeMs = sorted[index]!;
+      const nextCutPlainDateTimeMs = sorted[index + 1]!;
       const startFrame = toFrame(toMontageMs(cutPlainDateTimeMs));
       const endFrame = toFrame(toMontageMs(nextCutPlainDateTimeMs));
       if (endFrame <= startFrame) continue;
       // Between two cut points the same runs everywhere; the middle avoids edge cases exactly on the boundary.
       const mid = (cutPlainDateTimeMs + nextCutPlainDateTimeMs) / 2;
-      const running = recordings.filter((s) => isCovering(s, mid));
+      const running = recordings.filter((recording) => isCovering(recording, mid));
       const videos = running
-        .filter((s) => s.kind === "video")
-        .sort((x, y) => place(x.id)!.startPlainDateTimeMs - place(y.id)!.startPlainDateTimeMs)
+        .filter((recording) => recording.kind === "video")
+        .sort((a, b) => place(a.id)!.startPlainDateTimeMs - place(b.id)!.startPlainDateTimeMs)
         .slice(0, MAX_TILES);
-      const audioOnly = running.filter((s) => s.kind === "audio");
+      const audioOnly = running.filter((recording) => recording.kind === "audio");
       // Main source: the audio recording of the reference device, otherwise the longest audio recording, otherwise the
       // first video.
       const mainAudio =
-        audioOnly.find((s) => s.deviceId === refDevice) ??
-        audioOnly.toSorted((x, y) => getPlacementLength(place(y.id)!) - getPlacementLength(place(x.id)!))[0] ??
+        audioOnly.find((recording) => recording.deviceId === refDevice) ??
+        audioOnly.toSorted((a, b) => getPlacementLength(place(b.id)!) - getPlacementLength(place(a.id)!))[0] ??
         videos[0];
-      const sounding = running.filter((s) => s.kind === "audio" || s.kind === "video");
-      const audios = mainAudio ? [mainAudio, ...sounding.filter((s) => s !== mainAudio)] : sounding;
+      const sounding = running.filter((recording) => recording.kind === "audio" || recording.kind === "video");
+      const audios = mainAudio ? [mainAudio, ...sounding.filter((recording) => recording !== mainAudio)] : sounding;
       const toMediaRef = (source: Source): MediaRef => ({
         source,
         fromMediaMs: cutPlainDateTimeMs - place(source.id)!.startPlainDateTimeMs,
@@ -430,8 +445,8 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
   }
   // Make gapless (rounding): every shot ends where the next begins.
   shots.sort((a, b) => a.startFrame - b.startFrame);
-  for (let i = 0; i + 1 < shots.length; i++) shots[i]!.endFrame = shots[i + 1]!.startFrame;
-  return shots.filter((p) => p.endFrame > p.startFrame);
+  for (let index = 0; index + 1 < shots.length; index++) shots[index]!.endFrame = shots[index + 1]!.startFrame;
+  return shots.filter((shot) => shot.endFrame > shot.startFrame);
 }
 
 const getPlacementLength = (placement: Placement) => placement.endPlainDateTimeMs - placement.startPlainDateTimeMs;
@@ -462,9 +477,9 @@ export function getDeviceTracks(
       sounding.get(id)!.add(audio.source.label);
     }
   return transcript.input.devices
-    .filter((d) => sounding.has(d.id))
+    .filter((device) => sounding.has(device.id))
     .toSorted((a, b) => Number(b.isReference) - Number(a.isReference))
-    .map((d) => ({ deviceId: d.id, title: d.label, labels: [...sounding.get(d.id)!].sort() }));
+    .map((device) => ({ deviceId: device.id, title: device.label, labels: [...sounding.get(device.id)!].sort() }));
 }
 
 /** Name of the first audio track, depending on the mix. */
@@ -485,7 +500,7 @@ function getOverlayFrameAt(shot: MontageShot, offsetMs: number, fps: number): Ov
     fileName: mediaRef.source.fileName,
     plainDateTimeMs: mediaRef.fromMediaMs + offsetMs,
   });
-  const shown = new Set(shot.videos.map((v) => v.source.id));
+  const shown = new Set(shot.videos.map((video) => video.source.id));
   return {
     montageMs: shot.startFrame * getFrameDurationMs(fps) + offsetMs,
     plainDateTimeMs: shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + offsetMs,
@@ -493,7 +508,7 @@ function getOverlayFrameAt(shot: MontageShot, offsetMs: number, fps: number): Ov
     title: shot.title,
     body: shot.body,
     tiles: shot.videos.map(toOverlayMedia),
-    sounds: shot.audios.filter((a) => !shown.has(a.source.id)).map(toOverlayMedia),
+    sounds: shot.audios.filter((audio) => !shown.has(audio.source.id)).map(toOverlayMedia),
   };
 }
 
@@ -501,7 +516,7 @@ function getOverlayFrameAt(shot: MontageShot, offsetMs: number, fps: number): Ov
 function getOverlayFrames(shot: MontageShot, fps: number): OverlayFrame[] {
   // Computed in whole frames: (f1 − f0) · 1000 / fps would yield 1000.0000000000002 ms for 30 frames at 30 frames/s.
   const seconds = Math.ceil((shot.endFrame - shot.startFrame) / fps);
-  return Array.from({ length: seconds }, (_, k) => getOverlayFrameAt(shot, k * 1000, fps));
+  return Array.from({ length: seconds }, (_, second) => getOverlayFrameAt(shot, second * 1000, fps));
 }
 
 export interface MontageVideoOptions {
@@ -568,8 +583,8 @@ function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {
         startFrame,
         endFrame: Math.min(shot.endFrame, startFrame + most),
         startPlainDateTimeMs: shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + skippedMs,
-        videos: shot.videos.map((v) => ({ ...v, fromMediaMs: v.fromMediaMs + skippedMs })),
-        audios: shot.audios.map((v) => ({ ...v, fromMediaMs: v.fromMediaMs + skippedMs })),
+        videos: shot.videos.map((video) => ({ ...video, fromMediaMs: video.fromMediaMs + skippedMs })),
+        audios: shot.audios.map((audio) => ({ ...audio, fromMediaMs: audio.fromMediaMs + skippedMs })),
       });
     }
     return out;
@@ -584,7 +599,7 @@ function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {
 async function runInPool<T>(
   items: T[],
   limit: number,
-  work: (item: T, i: number) => Promise<void>,
+  work: (item: T, index: number) => Promise<void>,
   signal?: AbortSignal,
   onError?: (failure: unknown) => void,
 ): Promise<void> {
@@ -593,8 +608,8 @@ async function runInPool<T>(
   const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
     while (next < items.length && !failed) {
       signal?.throwIfAborted();
-      const i = next++;
-      await work(items[i]!, i).catch((failure: unknown) => {
+      const index = next++;
+      await work(items[index]!, index).catch((failure: unknown) => {
         failed = true;
         onError?.(failure);
         throw failure;
@@ -602,7 +617,7 @@ async function runInPool<T>(
     }
   });
   const settled = await Promise.allSettled(workers);
-  const error = settled.find((r) => r.status === "rejected");
+  const error = settled.find((workerResult) => workerResult.status === "rejected");
   if (error) throw error.reason;
 }
 
@@ -696,8 +711,8 @@ export async function renderMontage(
   };
   const getShotAudio = async (shot: MontageShot) => {
     const wanted = options.audioMix === "main" ? shot.audios.slice(0, 1) : shot.audios;
-    const ok = await Promise.all(wanted.map((a) => hasSound(a.source)));
-    return wanted.filter((_, k) => ok[k]);
+    const ok = await Promise.all(wanted.map((audio) => hasSound(audio.source)));
+    return wanted.filter((_, index) => ok[index]);
   };
 
   // Audio alongside: per shot PCM with exact length, then AAC in parts at the same time (`aac-parts.ts`), across all
@@ -711,10 +726,10 @@ export async function renderMontage(
       .update(
         JSON.stringify(
           await Promise.all(
-            shots.map(async (shot, i) => [
+            shots.map(async (shot, index) => [
               shot.endFrame - shot.startFrame,
               await Promise.all(
-                sounds[i]!.map(async (audio) => [
+                sounds[index]!.map(async (audio) => [
                   await getFileId(audio.source.originalPath),
                   audio.fromMediaMs,
                   options.appliedVolumes?.get(audio.source.id) ?? null,
@@ -733,15 +748,15 @@ export async function renderMontage(
     }
     log("montage", `mixes audio anew: ${cached}`);
     const aList: string[] = [];
-    for (const [i, shot] of shots.entries()) {
+    for (const [shotIndex, shot] of shots.entries()) {
       signal?.throwIfAborted();
       const durS = ((shot.endFrame - shot.startFrame) * oneFrameMs) / 1000;
-      const aOut = join(dir, `${tag}-${i}.pcm`);
+      const aOut = join(dir, `${tag}-${shotIndex}.pcm`);
       const samples = Math.round(durS * RATE);
       // Exactly as long as the shot's image to the sample: pad audio that is too short with silence, cut audio that is
       // too long.
       const fit = `apad,atrim=end_sample=${samples}`;
-      const source = sounds[i]!;
+      const source = sounds[shotIndex]!;
       if (!source.length) {
         await runFFmpeg(
           ["-f", "lavfi", "-i", `anullsrc=r=${RATE}:cl=stereo`, "-af", `atrim=end_sample=${samples}`, ...RAW, aOut],
@@ -751,7 +766,7 @@ export async function renderMontage(
         // Several devices on top of each other: added at equal loudness, a limiter catches peaks.
         const args: string[] = [];
         const filters: string[] = [];
-        for (const [k, audio] of source.entries()) {
+        for (const [audioIndex, audio] of source.entries()) {
           args.push(
             "-ss",
             (audio.fromMediaMs / 1000).toFixed(3),
@@ -762,12 +777,12 @@ export async function renderMontage(
           );
           const volumeFilter = getAppliedVolumeFFmpegFilter(options.appliedVolumes?.get(audio.source.id) ?? null);
           filters.push(
-            `[${k}:a]aresample=${RATE},aformat=sample_fmts=fltp:channel_layouts=stereo${volumeFilter ? `,${volumeFilter}` : ""}[a${k}]`,
+            `[${audioIndex}:a]aresample=${RATE},aformat=sample_fmts=fltp:channel_layouts=stereo${volumeFilter ? `,${volumeFilter}` : ""}[a${audioIndex}]`,
           );
         }
         const mix =
           source.length > 1
-            ? `${source.map((_, k) => `[a${k}]`).join("")}amix=inputs=${source.length}:normalize=0:duration=longest,alimiter=limit=0.95,`
+            ? `${source.map((_, audioIndex) => `[a${audioIndex}]`).join("")}amix=inputs=${source.length}:normalize=0:duration=longest,alimiter=limit=0.95,`
             : "[a0]";
         filters.push(`${mix}aformat=sample_fmts=s16:channel_layouts=stereo,${fit}[out]`);
         await runFFmpeg([...args, "-filter_complex", filters.join(";"), "-map", "[out]", ...RAW, aOut], signal);
@@ -788,23 +803,25 @@ export async function renderMontage(
   const audioDone = (async () => {
     const all = await Promise.all(
       shots.map(async (shot) => {
-        const ok = await Promise.all(shot.audios.map((a) => hasSound(a.source)));
-        return shot.audios.filter((_, k) => ok[k]);
+        const ok = await Promise.all(shot.audios.map((audio) => hasSound(audio.source)));
+        return shot.audios.filter((_, index) => ok[index]);
       }),
     );
-    const withSound = devices.filter((d) => all.some((list) => list.some((a) => a.source.deviceId === d.deviceId)));
+    const withSound = devices.filter((device) =>
+      all.some((list) => list.some((audio) => audio.source.deviceId === device.deviceId)),
+    );
     const [mix, ...files] = await Promise.all([
       renderTrack("a", await Promise.all(shots.map(getShotAudio)), `${MIX_KBPS}k`),
-      ...(withSound.length >= 2 ? withSound : []).map((deviceTrack, k) =>
+      ...(withSound.length >= 2 ? withSound : []).map((deviceTrack, trackIndex) =>
         renderTrack(
-          `g${k}`,
-          all.map((list) => list.filter((a) => a.source.deviceId === deviceTrack.deviceId)),
+          `g${trackIndex}`,
+          all.map((list) => list.filter((audio) => audio.source.deviceId === deviceTrack.deviceId)),
           `${DEVICE_TRACK_KBPS}k`,
         ),
       ),
     ]);
     log("montage", `audio done after ${logSince(started)}`);
-    return { mix: mix!, perDevice: files.map((file, k) => ({ track: withSound[k]!, file })) };
+    return { mix: mix!, perDevice: files.map((file, trackIndex) => ({ track: withSound[trackIndex]!, file })) };
   })();
   // If the audio fails, terminate everything right away; the error comes when joining or in the catch below.
   audioDone.catch(fail);
@@ -822,7 +839,9 @@ export async function renderMontage(
       for (const frames of doneFrames.values()) doneCount += frames;
       // Report the position before the progress: whoever passes on both together thus has the new position with the
       // progress.
-      const unfinishedIndex = parts.findIndex((p, i) => (doneFrames.get(i) ?? 0) < p.endFrame - p.startFrame);
+      const unfinishedIndex = parts.findIndex(
+        (part, partIndex) => (doneFrames.get(partIndex) ?? 0) < part.endFrame - part.startFrame,
+      );
       const openPart = parts[unfinishedIndex];
       if (openPart)
         options.onPosition?.({
@@ -840,7 +859,7 @@ export async function renderMontage(
     await runInPool(
       parts,
       parallel,
-      async (part, i) => {
+      async (part, partIndex) => {
         const frameCount = part.endFrame - part.startFrame;
         const durS = (frameCount * oneFrameMs) / 1000;
         const frames = options.overlay ? getOverlayFrames(part, fps) : null;
@@ -852,9 +871,9 @@ export async function renderMontage(
               frameCount,
               kind: part.kind,
               videos: await Promise.all(
-                part.videos.map(async (v) => ({
-                  id: await getFileId(v.source.originalPath),
-                  fromMediaMs: v.fromMediaMs,
+                part.videos.map(async (video) => ({
+                  id: await getFileId(video.source.originalPath),
+                  fromMediaMs: video.fromMediaMs,
                 })),
               ),
               // The position in the video does not belong to the image: segments stay valid if something changes before
@@ -868,21 +887,21 @@ export async function renderMontage(
           )
           .digest("hex");
         const vOut = join(cacheDir, `${key}.mp4`);
-        vFiles[i] = vOut;
+        vFiles[partIndex] = vOut;
         used.add(`${key}.mp4`);
-        const what = `Abschnitt ${i + 1}/${parts.length} (${durS.toFixed(1).replace(".", ",")} s, ${part.videos.length} ${part.videos.length === 1 ? "Video" : "Videos"})`;
+        const what = `segment ${partIndex + 1}/${parts.length} (${durS.toFixed(1)} s, ${part.videos.length} ${part.videos.length === 1 ? "video" : "videos"})`;
         if (await isFilePresent(vOut)) {
           log("montage", `${what} from the cache: ${vOut}`);
-          doneFrames.set(i, frameCount);
+          doneFrames.set(partIndex, frameCount);
           report();
           return;
         }
 
         log(
           "montage",
-          `${what} is being rendered: ${part.videos.map((v) => v.source.originalPath).join(", ") || "overlays only"}`,
+          `${what} is being rendered: ${part.videos.map((video) => video.source.originalPath).join(", ") || "overlays only"}`,
         );
-        const pdir = join(dir, `p${i}`);
+        const pdir = join(dir, `p${partIndex}`);
         await mkdir(pdir, { recursive: true });
         // Without video the image changes at most once per second (the time of day): then only one frame per second is
         // created too, which stands for one second in the finished video (issue #249). Encoding 24 of 25 frames that
@@ -905,8 +924,8 @@ export async function renderMontage(
         let input = 1;
         // Simultaneous videos side by side, each fitted into its cell.
         const tiles = getVideoTiles(part.videos.length, layout);
-        for (const [k, video] of part.videos.entries()) {
-          const box = tiles[k]!;
+        for (const [tileIndex, video] of part.videos.entries()) {
+          const box = tiles[tileIndex]!;
           args.push("-hwaccel", "auto", "-ss", (video.fromMediaMs / 1000).toFixed(3), "-t", durS.toFixed(3));
           args.push("-i", video.source.originalPath);
           filters.push(
@@ -919,7 +938,9 @@ export async function renderMontage(
         if (options.overlay && frames) {
           const pngs = await options.overlay(header, frames, format);
           signal?.throwIfAborted();
-          await Promise.all(pngs.map((b, j) => writeFile(join(pdir, `o${String(j).padStart(5, "0")}.png`), b)));
+          await Promise.all(
+            pngs.map((png, pngIndex) => writeFile(join(pdir, `o${String(pngIndex).padStart(5, "0")}.png`), png)),
+          );
           args.push("-framerate", String(still ? fps : 1), "-i", join(pdir, "o%05d.png"));
           filters.push(
             // First convert into the overlay's format, then multiply: otherwise ffmpeg converts the same image 25
@@ -952,9 +973,10 @@ export async function renderMontage(
           "-an",
           segmentVideoPath,
         ];
-        // ffmpeg reports the time before the stills are stretched (`getStillTimes`): there every frame counts `fps` times.
+        // ffmpeg reports the time before the stills are stretched (`getStillTimes`): there every frame counts `fps`
+        // times.
         const reportProgress = (writtenMs: number) => {
-          doneFrames.set(i, Math.min(frameCount, Math.round(writtenMs / oneFrameMs) * (still ? fps : 1)));
+          doneFrames.set(partIndex, Math.min(frameCount, Math.round(writtenMs / oneFrameMs) * (still ? fps : 1)));
           report();
         };
         // Several segments run at the same time: each remembers whether it started with hardware decoding.
@@ -967,7 +989,7 @@ export async function renderMontage(
           // Otherwise once without hardware decoding, also after a stall (hanging driver). If that was not the cause,
           // this run fails too, and its error names the reason without the drivers' messages.
           log("montage", `${what}: failed with hardware decoding (${error.message}), rendering again without`);
-          doneFrames.set(i, 0);
+          doneFrames.set(partIndex, 0);
           report();
           await runFFmpegWithProgress(removeHwaccel(full), reportProgress, signal);
           if (hwaccel) log("montage", "hardware decoding does not work here, switched off until restart");
@@ -980,7 +1002,7 @@ export async function renderMontage(
         // when the system is still creating or releasing files in the folder. The working folder is removed at the end
         // anyway.
         await rm(pdir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});
-        doneFrames.set(i, frameCount);
+        doneFrames.set(partIndex, frameCount);
         report();
       },
       signal,
@@ -992,8 +1014,8 @@ export async function renderMontage(
     await writeFile(
       join(dir, "v.txt"),
       vFiles
-        .map((videoFile, i) => {
-          const durS = ((parts[i]!.endFrame - parts[i]!.startFrame) * oneFrameMs) / 1000;
+        .map((videoFile, index) => {
+          const durS = ((parts[index]!.endFrame - parts[index]!.startFrame) * oneFrameMs) / 1000;
           return `file '${videoFile.replace(/'/g, "'\\''")}'\nduration ${durS.toFixed(6)}`;
         })
         .join("\n"),
@@ -1005,7 +1027,7 @@ export async function renderMontage(
     // Track 1 carries the mix and is the default; the device tracks follow, not marked as default.
     const tracks = [
       { file: audio.mix, title: formatMixTrackTitle(options.audioMix) },
-      ...audio.perDevice.map((d) => ({ file: d.file, title: d.track.title })),
+      ...audio.perDevice.map((deviceAudio) => ({ file: deviceAudio.file, title: deviceAudio.track.title })),
     ];
     const meta = 1 + tracks.length;
     // If the montage ends without video, its last still stands until the end. Older ffmpeg versions (6.x) read the
@@ -1016,7 +1038,9 @@ export async function renderMontage(
     // Where DTS and PTS are equal everywhere (the app's ffmpeg), nothing changes.
     const tail = parts.at(-1);
     const packets = parts.reduce(
-      (n, p) => n + (p.videos.length ? p.endFrame - p.startFrame : Math.ceil((p.endFrame - p.startFrame) / fps)),
+      (frameSum, part) =>
+        frameSum +
+        (part.videos.length ? part.endFrame - part.startFrame : Math.ceil((part.endFrame - part.startFrame) / fps)),
       0,
     );
     const lastStill =
@@ -1036,19 +1060,19 @@ export async function renderMontage(
         "0",
         "-i",
         join(dir, "v.txt"),
-        ...tracks.flatMap((t) => ["-i", t.file]),
+        ...tracks.flatMap((track) => ["-i", track.file]),
         "-i",
         join(dir, "meta.txt"),
         "-map",
         "0:v",
-        ...tracks.flatMap((_, k) => ["-map", `${k + 1}:a`]),
-        ...tracks.flatMap((track, k) => [
-          `-metadata:s:a:${k}`,
+        ...tracks.flatMap((_, trackIndex) => ["-map", `${trackIndex + 1}:a`]),
+        ...tracks.flatMap((track, trackIndex) => [
+          `-metadata:s:a:${trackIndex}`,
           `title=${track.title}`,
-          `-metadata:s:a:${k}`,
+          `-metadata:s:a:${trackIndex}`,
           `handler_name=${track.title}`,
-          `-disposition:a:${k}`,
-          k === 0 ? "default" : "0",
+          `-disposition:a:${trackIndex}`,
+          trackIndex === 0 ? "default" : "0",
         ]),
         "-map_metadata",
         String(meta),
@@ -1080,7 +1104,10 @@ export async function renderMontage(
     return {
       audioTracks: [
         { title: tracks[0]!.title },
-        ...audio.perDevice.map((d) => ({ title: d.track.title, deviceId: d.track.deviceId })),
+        ...audio.perDevice.map((deviceAudio) => ({
+          title: deviceAudio.track.title,
+          deviceId: deviceAudio.track.deviceId,
+        })),
       ],
     };
   } catch (errorWhileRendering) {
@@ -1102,7 +1129,7 @@ async function isFilePresent(path: string): Promise<boolean> {
 
 /** Chapters per episode and card (only with episodes), plus title and origin as metadata. */
 function formatChapterFile(transcript: SessionTranscript): string {
-  const escapeChapterText = (text: string) => text.replace(/[=;#\\\n]/g, (c) => `\\${c}`);
+  const escapeChapterText = (text: string) => text.replace(/[=;#\\\n]/g, (character) => `\\${character}`);
   const header = transcript.header;
   const lines = [
     ";FFMETADATA1",
@@ -1113,8 +1140,8 @@ function formatChapterFile(transcript: SessionTranscript): string {
   for (const segment of transcript.episodes ? getSessionSegments(transcript.plan) : []) {
     const title =
       segment.kind === "episode"
-        ? `Episode ${segment.episode.index} · ${toPlainTimeString(segment.fromPlainDateTimeMs)}–${toPlainTimeString(segment.toPlainDateTimeMs)}`
-        : `Zwischentafel · ${toPlainTimeString(segment.fromPlainDateTimeMs)}`;
+        ? `Episode ${segment.episode.index} · ${toPlainTimeString(segment.startPlainDateTimeMs)}–${toPlainTimeString(segment.endPlainDateTimeMs)}`
+        : `Zwischentafel · ${toPlainTimeString(segment.startPlainDateTimeMs)}`;
     lines.push(
       "[CHAPTER]",
       "TIMEBASE=1/1000",

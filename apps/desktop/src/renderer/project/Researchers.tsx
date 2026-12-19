@@ -7,7 +7,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import type { ResearcherRow } from "../../shared/api.ts";
+import type { ResearcherView } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { KIND_ICON } from "../platform/index.ts";
 import { Badge, Button, MenuButton, MenuItem, Sheet, Table } from "../ui/index.ts";
@@ -17,7 +17,7 @@ import { WithAside } from "./WithAside.tsx";
 import styles from "./Researchers.module.css";
 
 /** What the dialog is open for: a new person, or the one to change; `null` while it is closed. */
-type Editing = { researcher?: ResearcherRow } | null;
+type ResearcherDialogState = { researcher?: ResearcherView } | null;
 
 /**
  * The part “Forschende” of “Projekt und Datensatz”: the researchers of the open project as a table (short label, name
@@ -26,17 +26,17 @@ type Editing = { researcher?: ResearcherRow } | null;
  * names show up. Takes no props: it reads the researchers itself.
  */
 export function Researchers() {
-  const { researchers, error, removeMutation } = useResearchers();
-  const [editing, setEditing] = useState<Editing>(null);
-  const failed = error ?? removeMutation.error;
+  const { researchers, error, removeResearcherMutation } = useResearchers();
+  const [researcherDialogState, setResearcherDialogState] = useState<ResearcherDialogState>(null);
+  const shownError = error ?? removeResearcherMutation.error;
   // A section of the page “Projekt und Datensatz” without a name of its own: the sheet inside is the named region
   // “Forschende”, a second region with the same name would only repeat it.
   return (
     <section className={styles.researchers}>
       {/* Above the sheet, not inside it: a message is a box of its own. */}
-      {failed && <ErrorNote error={failed} />}
+      {shownError && <ErrorNote error={shownError} />}
       <WithAside
-        aside={<WhereNamesShow />}
+        aside={<WhereNamesShowNote />}
         note={
           <Trans>
             Personen, die in den Aufnahmen sprechen, gehören nicht hierher. Ihre Kürzel vergibst du beim Mitschreiben.
@@ -47,7 +47,7 @@ export function Researchers() {
           heading={<Trans comment="Heading of the list of researchers of a project">Forschende</Trans>}
           description={<Trans>Wer im Feld war und welches Gerät geführt hat.</Trans>}
           actions={
-            <Button variant="primary" icon="plus" onClick={() => setEditing({})}>
+            <Button variant="primary" icon="plus" onClick={() => setResearcherDialogState({})}>
               <Trans comment="Button that opens the dialog to add a researcher">Person hinzufügen</Trans>
             </Button>
           }
@@ -55,30 +55,34 @@ export function Researchers() {
           {researchers && (
             <ResearcherList
               researchers={researchers}
-              onEdit={(researcher) => setEditing({ researcher })}
-              onRemove={(id) => removeMutation.mutate(id)}
+              onEdit={(researcher) => setResearcherDialogState({ researcher })}
+              onRemove={(researcherId) => removeResearcherMutation.mutate(researcherId)}
             />
           )}
-          <p className={styles.how}>
+          <p className={styles.deviceAssignmentHint}>
             <Trans>Ein Gerät ordnest du im Raum „Material“ zu, über die drei Punkte am Gerät.</Trans>
           </p>
         </Sheet>
       </WithAside>
-      <ResearcherDialog open={editing !== null} researcher={editing?.researcher} onClose={() => setEditing(null)} />
+      <ResearcherDialog
+        open={researcherDialogState !== null}
+        researcher={researcherDialogState?.researcher}
+        onClose={() => setResearcherDialogState(null)}
+      />
     </section>
   );
 }
 
 /** The researchers as a table, or a sentence when there are none yet. */
 function ResearcherList(props: {
-  researchers: ResearcherRow[];
-  onEdit: (researcher: ResearcherRow) => void;
-  onRemove: (id: string) => void;
+  researchers: ResearcherView[];
+  onEdit: (researcher: ResearcherView) => void;
+  onRemove: (researcherId: string) => void;
 }) {
   const { t } = useLingui();
   if (props.researchers.length === 0) {
     return (
-      <p className={styles.muted}>
+      <p className={styles.absentValue}>
         <Trans>
           Noch niemand eingetragen. Feldspur kommt auch ohne Namen aus; mit ihnen steht an jedem Gerät, wer es geführt
           hat.
@@ -88,14 +92,14 @@ function ResearcherList(props: {
   }
   return (
     <Table
-      className={styles.list}
+      className={styles.researcherTable}
       captionHidden
       caption={t({ comment: "Researchers: name of the table for screen readers", message: "Forschende des Projekts" })}
     >
-      <ListHead />
+      <ResearcherListHeader />
       <tbody>
         {props.researchers.map((researcher) => (
-          <ResearcherLine
+          <ResearcherRow
             key={researcher.id}
             researcher={researcher}
             onEdit={() => props.onEdit(researcher)}
@@ -108,7 +112,7 @@ function ResearcherList(props: {
 }
 
 /** The head of the table: one name per column; the column of the menus is named for screen readers only. */
-function ListHead() {
+function ResearcherListHeader() {
   return (
     <thead>
       <tr>
@@ -135,34 +139,34 @@ function ListHead() {
 }
 
 /** One researcher as a row of the table; the name is the row's header. */
-function ResearcherLine(props: { researcher: ResearcherRow; onEdit: () => void; onRemove: () => void }) {
+function ResearcherRow(props: { researcher: ResearcherView; onEdit: () => void; onRemove: () => void }) {
   const { researcher } = props;
   return (
     <tr>
       <td>
-        <span className={styles.short}>{researcher.short}</span>
+        <span className={styles.shortLabel}>{researcher.short}</span>
       </td>
-      <th scope="row" className={styles.who}>
-        <span className={styles.name}>{researcher.name}</span>
-        <Remark researcher={researcher} />
+      <th scope="row" className={styles.researcherCell}>
+        <span className={styles.researcherName}>{researcher.name}</span>
+        <ResearcherRemark researcher={researcher} />
       </th>
-      <td className={researcher.orcid ? styles.orcid : styles.muted}>
+      <td className={researcher.orcid ? styles.orcid : styles.absentValue}>
         {researcher.orcid || (
           <Trans comment="Researchers: stands where a person has no ORCID iD">nicht eingetragen</Trans>
         )}
       </td>
       <td>
-        <Devices devices={researcher.devices} />
+        <CarriedDevices devices={researcher.devices} />
       </td>
       <td data-align="end">
-        <RowMenu {...props} />
+        <ResearcherMenu {...props} />
       </td>
     </tr>
   );
 }
 
 /** The line below a name: that the dataset names the person as a creator, and the remark entered for them. */
-function Remark(props: { researcher: ResearcherRow }) {
+function ResearcherRemark(props: { researcher: ResearcherView }) {
   const { creator, note } = props.researcher;
   if (!creator && !note) return null;
   return (
@@ -177,28 +181,28 @@ function Remark(props: { researcher: ResearcherRow }) {
 }
 
 /** The devices a researcher carried as badges, or a few words when there are none. */
-function Devices(props: { devices: ResearcherRow["devices"] }) {
+function CarriedDevices(props: { devices: ResearcherView["devices"] }) {
   const { t } = useLingui();
   if (props.devices.length === 0) {
     return (
-      <span className={styles.muted}>
+      <span className={styles.absentValue}>
         <Trans comment="Researchers: stands where a person carried no device">kein Gerät zugeordnet</Trans>
       </span>
     );
   }
   return (
-    <ul className={styles.devices}>
-      {props.devices.map(({ label, kind, sessions }) => {
-        const count = sessions.length;
+    <ul className={styles.carriedDevices}>
+      {props.devices.map(({ label: deviceLabel, kind, sessions }) => {
+        const sessionCount = sessions.length;
         return (
-          <li key={`${kind} ${label}`}>
+          <li key={`${kind} ${deviceLabel}`}>
             <Badge icon={KIND_ICON[kind]}>
-              {count === 1
-                ? label
+              {sessionCount === 1
+                ? deviceLabel
                 : t({
                     comment:
-                      "Researchers: a device that was carried in several sessions; {label}: its name, {count}: how many sessions (2 or more)",
-                    message: `${label} · ${plural(count, { one: "# Einsatz", other: "# Einsätze" })}`,
+                      "Researchers: a device that was carried in several sessions; {deviceLabel}: its name, {sessionCount}: how many sessions (2 or more)",
+                    message: `${deviceLabel} · ${plural(sessionCount, { one: "# Einsatz", other: "# Einsätze" })}`,
                   })}
             </Badge>
           </li>
@@ -209,9 +213,9 @@ function Devices(props: { devices: ResearcherRow["devices"] }) {
 }
 
 /** The menu at the end of a row (“Mehr zu …”): changes the person or removes them. */
-function RowMenu(props: { researcher: ResearcherRow; onEdit: () => void; onRemove: () => void }) {
+function ResearcherMenu(props: { researcher: ResearcherView; onEdit: () => void; onRemove: () => void }) {
   const { t } = useLingui();
-  const { name } = props.researcher;
+  const researcherName = props.researcher.name;
   return (
     <MenuButton
       iconOnly
@@ -219,8 +223,9 @@ function RowMenu(props: { researcher: ResearcherRow; onEdit: () => void; onRemov
       size="sm"
       align="end"
       label={t({
-        comment: "Name of the button with three dots at the end of a researcher's row; {name}: the person's name",
-        message: `Mehr zu ${name}`,
+        comment:
+          "Name of the button with three dots at the end of a researcher's row; {researcherName}: the person's name",
+        message: `Mehr zu ${researcherName}`,
       })}
     >
       <MenuItem icon="pen" onSelect={props.onEdit}>
@@ -237,13 +242,13 @@ function RowMenu(props: { researcher: ResearcherRow; onEdit: () => void; onRemov
 }
 
 /** The box beside the list: where the names entered here show up. */
-function WhereNamesShow() {
+function WhereNamesShowNote() {
   return (
     <Sheet
       quiet
       heading={<Trans comment="Heading of the note on where researchers' names appear">Wo die Namen auftauchen</Trans>}
     >
-      <div className={styles.where}>
+      <div className={styles.whereNamesShow}>
         <p>
           <Trans>Im Einsatztranskript und im Begleitprotokoll steht zu jedem Gerät, wer es geführt hat.</Trans>
         </p>

@@ -4,7 +4,7 @@
  * and measures here; colour marks states (output stale, clock not synced), never amounts.
  *
  * A project without sessions shows the form for the first one instead (`FirstSession`). The numbers are counted by
- * the main process every time the overview opens (`getProjectOverview`).
+ * the main process every time the overview opens (`projectOverview`).
  */
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
@@ -31,38 +31,38 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
   const platform = usePlatform();
   const navigate = useNavigate();
   const { project } = useProject();
-  const overview = useQuery({ ...getProjectOverviewQuery(platform), enabled: Boolean(project?.sessions.length) });
+  const overviewQuery = useQuery({ ...getProjectOverviewQuery(platform), enabled: Boolean(project?.sessions.length) });
   // Sessions without a tick (ids): they do not count in key figures and graphic. Not remembered.
-  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
+  const [skippedSessionIds, setSkippedSessionIds] = useState<ReadonlySet<string>>(new Set());
   if (!project) return null;
   if (!project.sessions.length) return <FirstSession rooms={props.rooms} />;
-  if (overview.error) {
+  if (overviewQuery.error) {
     return (
-      <div className={styles.failed}>
-        <ErrorNote error={overview.error} />
+      <div className={styles.error}>
+        <ErrorNote error={overviewQuery.error} />
       </div>
     );
   }
-  if (!overview.data) {
+  if (!overviewQuery.data) {
     return (
-      <p role="status" className={styles.loading}>
+      <p role="status" className={styles.countingStatus}>
         <Trans comment="Overview: shown while the main process counts the sessions' key figures">
           Die Einsätze werden gezählt …
         </Trans>
       </p>
     );
   }
-  const sessions = overview.data.sessions.toSorted((a, b) => a.date.localeCompare(b.date));
+  const sessions = overviewQuery.data.sessions.toSorted((a, b) => a.date.localeCompare(b.date));
   return (
     <div className={styles.overview}>
       <FieldCalendar
         sessions={sessions}
-        skipped={skipped}
-        onToggle={(sessionId, chosen) => {
-          const next = new Set(skipped);
-          if (chosen) next.delete(sessionId);
-          else next.add(sessionId);
-          setSkipped(next);
+        skippedSessionIds={skippedSessionIds}
+        onChosenChange={(sessionId, isChosen) => {
+          const changedSkippedSessionIds = new Set(skippedSessionIds);
+          if (isChosen) changedSkippedSessionIds.delete(sessionId);
+          else changedSkippedSessionIds.add(sessionId);
+          setSkippedSessionIds(changedSkippedSessionIds);
         }}
         onOpenAt={(sessionId, plainDateTimeMs) =>
           void navigate({
@@ -76,9 +76,9 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
         <CommandButton size="sm" icon="plus" command={SESSION_COMMANDS.newSession} />
       </div>
       <Metrics
-        total={sessions.length}
-        chosen={sessions.filter((session) => !skipped.has(session.sessionId))}
-        citation={overview.data.citation}
+        sessionCount={sessions.length}
+        chosenSessions={sessions.filter((session) => !skippedSessionIds.has(session.sessionId))}
+        citationInfo={overviewQuery.data.citation}
       />
     </div>
   );
