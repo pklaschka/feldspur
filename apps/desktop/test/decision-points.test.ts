@@ -1,0 +1,209 @@
+/**
+ * The points of the task “Zu entscheiden” (`apps/desktop/src/renderer/rooms/timeline/decisions/decisionPoints.ts`):
+ * what counts as a point, in which order, what the tab counts and where “Nächster Punkt” leads.
+ */
+import { describe, expect, it } from "vite-plus/test";
+import type { SessionView, SourceView } from "../src/shared/api.ts";
+import { VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { createSourceView, getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
+import {
+  countDecidedPoints,
+  countOpenDecisionPoints,
+  filterDecisionPoints,
+  findAdjacentOpenPoint,
+  findDecisionPointOfFile,
+  findFirstOpenPoint,
+  getDecisionPoints,
+  getOpenPointIdsAfter,
+} from "../src/renderer/rooms/timeline/decisions/decisionPoints.ts";
+
+const PHONE = { deviceId: "phone", deviceLabel: "Handy Testperson A" };
+
+const createConflictVideo = (number: number, differenceMs: number, more: Partial<SourceView> = {}) =>
+  createSourceView({
+    id: `c${number}`,
+    label: `V-${10 + number}`,
+    kind: "video",
+    fileName: `clip${number}.mp4`,
+    startPlainDateTimeMs: getSessionPlainDateTimeMs(11, number),
+    status: "check",
+    placementClock: "reference",
+    conflict: { state: "open", severity: "strong", worstDifferenceMs: differenceMs, count: 1, staleBecause: [] },
+    ...PHONE,
+    ...more,
+  });
+
+const createDecision = (at: string) => ({ evidenceId: `checked-${at}`, at, reason: "", basisKind: "filename", basisId: null });
+
+const createView = (sources: SourceView[], more: Partial<SessionView> = {}): SessionView => ({ ...VIEW, sources, ...more });
+
+const getSummary = (sessionView: SessionView) =>
+  getDecisionPoints(sessionView).map((point) => `${point.kind}:${point.id}`);
+
+describe("points of “Zu entscheiden”", () => {
+  it("finds in the sample session the contradiction of V-03, the photo without a time and the photos that wait for their clock", () => {
+    // Given: the photos of the unsynced camera lie uncertain, as the main process marks them
+    const sessionView = createView(
+      VIEW.sources.map((source) =>
+        source.deviceId === "camera" && source.startPlainDateTimeMs !== null ? { ...source, status: "check" } : source,
+      ),
+    );
+
+    // Then
+    expect(getSummary(sessionView)).toEqual(["conflict:v3", "untimed:f14", "waitsForClock:camera"]);
+    const waiting = getDecisionPoints(sessionView).find((point) => point.kind === "waitsForClock")!;
+    expect(waiting.kind === "waitsForClock" && waiting.sources).toHaveLength(8);
+    // And: what waits for a clock is counted by “Uhren”, not here
+    expect(countOpenDecisionPoints(sessionView)).toBe(2);
+  });
+
+  it("puts the largest distance first, whatever its sign", () => {
+    const sessionView = createView([
+      createConflictVideo(1, 60_000),
+      createConflictVideo(2, -448_000),
+      createConflictVideo(3, 120_000),
+    ]);
+    expect(getSummary(sessionView)).toEqual(["conflict:c2", "conflict:c3", "conflict:c1"]);
+  });
+
+  it("counts similar contradictions of one device as one point that opens its first file", () => {
+    // Given: 40 videos of the phone with the same contradiction, and one of its own
+    const groupVideos = Array.from({ length: 40 }, (_, index) => createConflictVideo(index + 1, 7_200_000));
+    const sessionView = createView([...groupVideos, createConflictVideo(50, 30_000)], {
+      conflictGroups: [
+        {
+          key: "phone:metadata:filename",
+          deviceId: "phone",
+          deviceLabel: "Handy Testperson A",
+          usedKind: "metadata",
+          otherKind: "filename",
+          sourceIds: groupVideos.map((video) => video.id),
+          differenceMs: 7_200_000,
+          severity: "strong",
+          cause: "hours",
+        },
+      ],
+    });
+
+    // Then
+    expect(getSummary(sessionView)).toEqual(["conflict:c1", "conflict:c50"]);
+    expect(countOpenDecisionPoints(sessionView)).toBe(2);
+    const groupPoint = getDecisionPoints(sessionView)[0]!;
+    expect(groupPoint.kind === "conflict" && groupPoint.sources).toHaveLength(40);
+    // And: any file of the group leads to the group's point
+    expect(findDecisionPointOfFile(getDecisionPoints(sessionView), "c17")?.id).toBe("c1");
+  });
+
+  it("keeps a group whose files are decided but one as a single point of that file", () => {
+    const videos = [
+      createConflictVideo(1, 7_200_000, {
+        status: "ok",
+        conflict: { state: "decided", severity: "strong", worstDifferenceMs: 7_200_000, count: 1, staleBecause: [] },
+        decision: createDecision("2026-09-15T10:00:00"),
+      }),
+      createConflictVideo(2, 7_200_000),
+    ];
+    const sessionView = createView(videos, {
+      conflictGroups: [
+        {
+          key: "g",
+          deviceId: "phone",
+          deviceLabel: "Handy Testperson A",
+          usedKind: "metadata",
+          otherKind: "filename",
+          sourceIds: ["c1", "c2"],
+          differenceMs: 7_200_000,
+          severity: "strong",
+          cause: null,
+        },
+      ],
+    });
+    const points = getDecisionPoints(sessionView);
+    expect(getSummary(sessionView)).toEqual(["conflict:c2", "decided:c1"]);
+    expect(points[0]!.kind === "conflict" && points[0].group).toBeNull();
+  });
+
+  it.each`
+    scenario                                         | given                                                                                              | expected
+    ${"an uncertain place no clock settles"}         | ${{ status: "check", placementClock: "reference" }}                                               | ${["uncertain:x"]}
+    ${"a certain place"}                             | ${{ status: "ok" }}                                                                                | ${[]}
+    ${"a scan of the diary without a time"}          | ${{ kind: "diary", status: "unplaced", startPlainDateTimeMs: null }}                               | ${[]}
+    ${"a further image of a page"}                   | ${{ status: "check", partOf: "t1" }}                                                               | ${[]}
+    ${"a contradiction to check again"}              | ${{ status: "check", conflict: { state: "stale", severity: "clear", worstDifferenceMs: 90_000, count: 1, staleBecause: [] }, decision: createDecision("2026-09-15T10:00:00") }} | ${["conflict:x"]}
+    ${"a confirmed place"}                           | ${{ status: "ok", decision: createDecision("2026-09-15T10:00:00") }}                               | ${["decided:x"]}
+    ${"a file kept as context"}                      | ${{ status: "context", startPlainDateTimeMs: null }}                                               | ${[]}
+  `("$scenario gives $expected", ({ given, expected }) => {
+    const source = createSourceView({
+      id: "x",
+      label: "F-001",
+      kind: "photo",
+      fileName: "x.jpg",
+      startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 0),
+      ...given,
+    });
+    expect(getSummary(createView([source]))).toEqual(expected);
+  });
+
+  it("shows under each filter its kind, under “Alle” everything not decided, and counts decisions apart", () => {
+    const sessionView = createView([
+      createConflictVideo(1, 60_000),
+      createSourceView({ id: "u", label: "F-002", kind: "photo", fileName: "u.jpg" }),
+      createSourceView({
+        id: "d",
+        label: "F-003",
+        kind: "photo",
+        fileName: "d.jpg",
+        startPlainDateTimeMs: getSessionPlainDateTimeMs(11, 30),
+        decision: createDecision("2026-09-15T10:00:00"),
+      }),
+    ]);
+    const points = getDecisionPoints(sessionView);
+    const getIds = (filter: Parameters<typeof filterDecisionPoints>[1]) =>
+      filterDecisionPoints(points, filter).map((point) => point.id);
+    expect(getIds(undefined)).toEqual(["c1", "u"]);
+    expect(getIds("conflict")).toEqual(["c1"]);
+    expect(getIds("untimed")).toEqual(["u"]);
+    expect(getIds("decided")).toEqual(["d"]);
+    expect(countDecidedPoints(sessionView)).toBe(1);
+  });
+});
+
+describe("“Nächster Punkt”", () => {
+  const sessionView = createView([
+    createConflictVideo(1, 300_000),
+    createConflictVideo(2, 200_000),
+    createSourceView({ id: "u", label: "F-002", kind: "photo", fileName: "u.jpg" }),
+  ]);
+  const points = getDecisionPoints(sessionView);
+
+  it.each`
+    current | step  | expected
+    ${null} | ${1}  | ${"c1"}
+    ${null} | ${-1} | ${"u"}
+    ${"c1"} | ${1}  | ${"c2"}
+    ${"u"}  | ${1}  | ${"c1"}
+    ${"c1"} | ${-1} | ${"u"}
+    ${"a1"} | ${1}  | ${"c1"}
+  `("from $current with step $step leads to $expected", ({ current, step, expected }) => {
+    expect(findAdjacentOpenPoint(points, current, step)?.id).toBe(expected);
+  });
+
+  it("leads nowhere when nothing is open", () => {
+    expect(findAdjacentOpenPoint([], null, 1)).toBeNull();
+  });
+
+  it("moves on after a decision in the order seen before, skipping what is settled meanwhile", () => {
+    // Given: the order after c1 as the researcher saw it
+    const orderedIds = getOpenPointIdsAfter(points, "c1");
+    expect(orderedIds).toEqual(["c2", "u"]);
+
+    // When: the decision settled c1 and, as it was for the whole device, c2 as well
+    const pointsAfterwards = getDecisionPoints(
+      createView(sessionView.sources.filter((source) => source.id === "u")),
+    );
+
+    // Then
+    expect(findFirstOpenPoint(orderedIds, pointsAfterwards)?.id).toBe("u");
+    expect(findFirstOpenPoint(orderedIds, [])).toBeNull();
+  });
+});
