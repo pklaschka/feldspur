@@ -55,7 +55,7 @@ export function DiaryTask() {
         sessionView={sessionView}
         help={DiaryHelp}
         tools={
-          <>
+          <div className={styles.headerTools}>
             <TaskLead placement="inHeader">
               <Trans comment="In the head of the task panel, after the tabs: what the task “Tagebuch” is about. The first sentence is set bold.">
                 <b>Dann das Tagebuch.</b> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später.
@@ -66,7 +66,7 @@ export function DiaryTask() {
                 Eintrag ohne Scan
               </Trans>
             </Button>
-          </>
+          </div>
         }
       />
       <DiaryTaskBody

@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   editRegionBox,
+  getContinuationRegionBox,
   getFileRegionBox,
   getRegionBoxBetween,
   getShownRegionBox,
@@ -102,5 +103,32 @@ describe("a frame on a page shown turned", () => {
     // Then
     expect(getRoundedBox(shownBox)).toEqual(shown);
     expect(getRoundedBox(getFileRegionBox(shownBox, quarterTurns))).toEqual(BOX);
+  });
+});
+
+describe("continuing an entry on the next scan page", () => {
+  const UPRIGHT_PAGE = { quarterTurns: 0, isSpread: false };
+  const UPRIGHT_SPREAD = { quarterTurns: 0, isSpread: true };
+
+  it.each`
+    case                                  | lastBox                                         | lastPage          | nextPage          | expected
+    ${"page to page: same column"}        | ${{ x: 0.2, y: 0.5, width: 0.6, height: 0.5 }}  | ${UPRIGHT_PAGE}   | ${UPRIGHT_PAGE}   | ${{ x: 0.2, y: 0, width: 0.6, height: 0.25 }}
+    ${"right page of a spread to a page"} | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.5 }} | ${UPRIGHT_SPREAD} | ${UPRIGHT_PAGE}   | ${{ x: 0.2, y: 0, width: 0.7, height: 0.25 }}
+    ${"spread to spread: the left page"}  | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.5 }} | ${UPRIGHT_SPREAD} | ${UPRIGHT_SPREAD} | ${{ x: 0.1, y: 0, width: 0.35, height: 0.25 }}
+    ${"page to spread: half as wide"}     | ${{ x: 0.2, y: 0.5, width: 0.6, height: 0.5 }}  | ${UPRIGHT_PAGE}   | ${UPRIGHT_SPREAD} | ${{ x: 0.1, y: 0, width: 0.3, height: 0.25 }}
+  `("$case", ({ lastBox, lastPage, nextPage, expected }) => {
+    expect(getRoundedBox(getContinuationRegionBox(lastBox, lastPage, nextPage))).toEqual(expected);
+  });
+
+  it("lies at the top of the page as shown, whatever way the next page is turned", () => {
+    for (const quarterTurns of [0, 1, 2, 3]) {
+      const fileBox = getContinuationRegionBox(BOX, UPRIGHT_PAGE, { quarterTurns, isSpread: false });
+      expect(getRoundedBox(getShownRegionBox(fileBox, quarterTurns))).toEqual({
+        x: 0.2,
+        y: 0,
+        width: 0.4,
+        height: 0.25,
+      });
+    }
   });
 });

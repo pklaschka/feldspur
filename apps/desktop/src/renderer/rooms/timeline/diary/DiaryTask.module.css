@@ -22,7 +22,21 @@
     }
   }
 
-  /* “+ Eintrag ohne Scan” stands at the right end of the head, before the help link, as in the design. */
+  /*
+   * The sentence and “+ Eintrag ohne Scan” between the tabs and the help link: they take what the head leaves, and
+   * the sentence is cut short before the help link has to go to a second line.
+   */
+  .headerTools {
+    --header-tools-min-width: 12rem;
+
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: var(--header-tools-min-width);
+  }
+
+  /* At the right end of the head, before the help link, as in the design. */
   .withoutScanButton {
     flex: none;
     margin-inline-start: auto;

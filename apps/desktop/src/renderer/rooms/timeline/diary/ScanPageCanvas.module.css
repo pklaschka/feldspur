@@ -40,7 +40,9 @@
 
     inline-size: calc(var(--fitted-width) * var(--zoom-factor));
     overflow: hidden;
-    border: var(--hairline) solid var(--line-2);
+    /* An outline, not a border: a border would make the clip a fraction higher than the stage, which then scrolls. */
+    outline: var(--hairline) solid var(--line-2);
+    outline-offset: calc(-1 * var(--hairline));
     border-radius: var(--radius-row);
     box-shadow: var(--shadow-sheet);
 

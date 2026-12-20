@@ -29,13 +29,16 @@ const SPREAD_PICTURE_ADDRESS = new URL("./diary-spread.svg", import.meta.url).hr
 /** The choice “Rechts” of the switch “Beide Seiten | Links | Rechts” above the scan: its third radio button. */
 const RIGHT_SIDE_SELECTOR = 'main section [role="radiogroup"] label:nth-of-type(3)';
 
+/** From this scan page on the PDF of the fixture shows single pages (S. 8, S. A1); before it double pages. */
+const FIRST_SINGLE_PAGE_INDEX = 3;
+
 /**
- * Paints the drawn double page onto the canvas in place of a PDF page: the gallery has neither the file nor the worker
- * of pdf.js.
+ * Paints a drawn page onto the canvas in place of a PDF page, a double page or a single one as the fixture says: the
+ * gallery has neither the file nor the worker of pdf.js.
  */
-const paintSpreadPicture: PaintPdfPage = async (canvas, _pdfPage, widthPx, signal) => {
+const paintPagePicture: PaintPdfPage = async (canvas, pdfPage, widthPx, signal) => {
   const picture = new Image();
-  picture.src = SPREAD_PICTURE_ADDRESS;
+  picture.src = pdfPage.pageIndex < FIRST_SINGLE_PAGE_INDEX ? SPREAD_PICTURE_ADDRESS : PAGE_PICTURE_ADDRESS;
   await picture.decode();
   signal.throwIfAborted();
   canvas.width = widthPx;
@@ -47,7 +50,7 @@ const paintSpreadPicture: PaintPdfPage = async (canvas, _pdfPage, widthPx, signa
 function withScanPictures(render: () => ReactNode): () => ReactNode {
   return () => (
     <MediaAddressProvider value={() => PAGE_PICTURE_ADDRESS}>
-      <PdfPagePainterProvider value={paintSpreadPicture}>{render()}</PdfPagePainterProvider>
+      <PdfPagePainterProvider value={paintPagePicture}>{render()}</PdfPagePainterProvider>
     </MediaAddressProvider>
   );
 }
@@ -70,7 +73,10 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     design: "zeitachse-tagebuch-rechts",
     group: "rooms/timeline",
     title: "Task “Tagebuch”: the right page of a double page in full width, the rest scrolls",
-    render: showAfterSteps([{ click: RIGHT_SIDE_SELECTOR }], showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`)),
+    render: showAfterSteps(
+      [{ click: RIGHT_SIDE_SELECTOR }],
+      showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`),
+    ),
   },
   {
     id: "timeline-diary-context-entry",
