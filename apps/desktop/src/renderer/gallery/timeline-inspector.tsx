@@ -92,8 +92,11 @@ export const VIEW_WITH_LONG_RECORDING: SessionView = {
   ),
 };
 
-/** “Groß ansehen” in the sidebar, in German and in English. */
-const ENLARGE_BUTTON_SELECTOR = 'aside button[aria-label="Groß ansehen"], aside button[aria-label="View large"]';
+/**
+ * “Groß ansehen” on the picture in the sidebar, in any language: the button that opens a dialog right after the picture,
+ * which is hidden from screen readers (`FilePicture`).
+ */
+const ENLARGE_BUTTON_SELECTOR = 'aside [aria-hidden="true"] + button[aria-haspopup="dialog"]';
 
 /** The states of the sidebar. */
 export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [

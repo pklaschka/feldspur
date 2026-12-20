@@ -3,31 +3,33 @@ import { useRef, useState } from "react";
 import type { SourceView } from "../../../shared/api.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Icon, IconButton, Lightbox } from "../../ui/index.ts";
+import { ScanPagePicture } from "./diary/ScanPagePicture.tsx";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
 import styles from "./FilePicture.module.css";
 
 /**
  * The picture of a file in its sidebar (`FileInspector`): a photo or scan itself, a video at the frame under the
  * playhead, running along while the axis plays (silent; the sound comes from the axis), a sign for sound and anything
- * else. A photo, scan or video has “Groß ansehen” in its corner, which shows it large in a `Lightbox`: a photo or an
- * image scan there with “Lupe” (key L), a video in step with the playhead too. The picture itself is hidden from screen readers: the heading names the file.
+ * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
+ * video has “Groß ansehen” in its corner, which shows it large in a `Lightbox`: a photo or a scan (image or PDF) there
+ * with “Lupe” (key L), a video in step with the playhead too. The picture itself is hidden from screen readers: the
+ * heading names the file.
  */
 export function FilePicture({ source }: { source: SourceView }) {
   const { t } = useLingui();
   const [isLarge, setIsLarge] = useState(false);
   const { label: fileLabel, fileName } = source;
-  const isPicture = source.previewable && !source.isPdf;
-  const isVideo = !isPicture && source.kind === "video";
+  const kind = getFileMediaKind(source);
   return (
     <div className={styles.filePicture}>
       <div className={styles.picture} aria-hidden="true">
-        {isPicture || isVideo ? (
-          <FileMedia source={source} />
+        {kind !== null ? (
+          <FileMedia source={source} kind={kind} />
         ) : (
           <Icon name={source.kind === "audio" ? "mic" : "file"} />
         )}
       </div>
-      {(isPicture || isVideo) && (
+      {kind !== null && (
         <>
           <IconButton
             icon="enlarge"
@@ -37,19 +39,20 @@ export function FilePicture({ source }: { source: SourceView }) {
               comment: "Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large",
               message: "Groß ansehen",
             })}
+            aria-haspopup="dialog"
             onClick={() => setIsLarge(true)}
           />
           <Lightbox
             open={isLarge}
             onClose={() => setIsLarge(false)}
-            isMagnifiable={isPicture}
+            isMagnifiable={kind !== "video"}
             title={
               <Trans comment="Heading of a file's picture shown large: its short label like V-02 and its file name">
                 {fileLabel} · {fileName}
               </Trans>
             }
           >
-            <FileMedia source={source} />
+            <FileMedia source={source} kind={kind} />
           </Lightbox>
         </>
       )}
@@ -57,21 +60,54 @@ export function FilePicture({ source }: { source: SourceView }) {
   );
 }
 
-/** The photo or scan as an image, or the video in step with the playhead. */
-function FileMedia({ source }: { source: SourceView }) {
+/** How a file's picture is shown in its sidebar; `null` for a file without one (sound, a document). */
+const FILE_MEDIA_KINDS = {
+  /** A photo or an image scan: the image itself. */
+  picture: "picture",
+  /** A PDF scan of the diary: its first scan page, drawn by pdf.js. */
+  pdfScan: "pdfScan",
+  /** A video, at the frame under the playhead. */
+  video: "video",
+} as const satisfies Record<string, string>;
+
+/** How a file's picture is shown (`FILE_MEDIA_KINDS`). */
+type FileMediaKind = keyof typeof FILE_MEDIA_KINDS;
+
+/** How the picture of a file is shown in its sidebar; `null` when it has none. */
+function getFileMediaKind(source: SourceView): FileMediaKind | null {
+  if (source.isPdf) return source.kind === "diary" ? "pdfScan" : null;
+  if (source.previewable) return "picture";
+  return source.kind === "video" ? "video" : null;
+}
+
+/** How many device pixels wide the first page of a PDF scan is drawn: enough for the lightbox on a large screen. */
+const PDF_SCAN_RESOLUTION_WIDTH_PX = 1800;
+
+/** The photo or scan as an image, a PDF scan's first page drawn into a canvas, or the video in step with the playhead. */
+function FileMedia({ source, kind }: { source: SourceView; kind: FileMediaKind }) {
   const getMediaAddress = useMediaAddress();
   const mediaAddress = getMediaAddress(source.id);
   const video = useRef<HTMLVideoElement>(null);
   const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
-  const isVideo = !(source.previewable && !source.isPdf);
   useVideoAtPlayhead(
     video,
-    isVideo && startPlainDateTimeMs !== null && endPlainDateTimeMs !== null
+    kind === "video" && startPlainDateTimeMs !== null && endPlainDateTimeMs !== null
       ? { startPlainDateTimeMs, endPlainDateTimeMs }
       : null,
   );
+  if (kind === "pdfScan") {
+    return (
+      <ScanPagePicture
+        scan={source}
+        pageIndex={0}
+        resolutionWidthPx={PDF_SCAN_RESOLUTION_WIDTH_PX}
+        // The canvas keeps its proportions by itself (`object-fit`); the lightbox reads them from it.
+        onMeasured={() => undefined}
+      />
+    );
+  }
   // Without `autoplay` and `controls`: the playhead leads, the video follows (`useVideoAtPlayhead`).
-  return isVideo ? (
+  return kind === "video" ? (
     <video ref={video} src={mediaAddress} preload="metadata" muted playsInline />
   ) : (
     <img src={mediaAddress} alt="" />

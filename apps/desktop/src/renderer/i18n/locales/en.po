@@ -1079,6 +1079,7 @@ msgstr "5 s"
 #. Button: stops the check of all originals; what was read so far counts
 #. Button: stops the collecting run; nothing is taken over
 #. Button: stops the running lookup on Zenodo
+#. Link in the sentence about a further frame of a diary entry: the next frame drawn is a new entry again
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
@@ -1095,6 +1096,7 @@ msgstr "5 s"
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/ExtraFrameNote.tsx
 #: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
@@ -2342,6 +2344,11 @@ msgstr "The field session disappears from the project, with its sources, time ev
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Der Moment war um"
 msgstr "The moment was at"
+
+#. Announced to screen readers after “Weiteren Rahmen ziehen” on the card of a diary entry; {entryLabel} is the entry's short label such as “T-02 · 2”
+#: apps/desktop/src/renderer/rooms/timeline/diary/useExtraFrame.ts
+msgid "Der nächste Rahmen auf dieser Scanseite gehört zu {entryLabel}. Esc bricht ab."
+msgstr "The next frame on this scan page belongs to {entryLabel}. Esc cancels."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Ordner der Sicherungen lässt sich nicht öffnen."
@@ -5553,6 +5560,11 @@ msgstr "Source"
 msgid "Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist."
 msgstr "In “Type up diary”, frame only what is context."
 
+#. Link in the sentence about a further frame of a diary entry: puts the frame in next to the entry's frame, to be adjusted with the arrow keys
+#: apps/desktop/src/renderer/rooms/timeline/diary/ExtraFrameNote.tsx
+msgid "Rahmen einsetzen"
+msgstr "Insert frame"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Rahmen gehen nur auf Tagebuchseiten."
 msgstr "Frames only work on diary pages."
@@ -6781,6 +6793,11 @@ msgstr "Further details"
 msgid "Weitere Bilder einer Seite haben die Art ihrer Hauptseite."
 msgstr "Further images of a page have the kind of their main page."
 
+#. Link on the card of a diary entry on a scan page: the next frame drawn on the scan belongs to this entry instead of becoming a new one, for an entry that stands in two places of the same page
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryCard.tsx
+msgid "Weiteren Rahmen ziehen"
+msgstr "Draw another frame"
+
 #. Filter above the list of a session's files; a count follows the word
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Weiteres"
@@ -7106,6 +7123,11 @@ msgstr "Drag everything here that this field session produced."
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
 msgid "Zieh auf dem Scan einen Rahmen um den nächsten Eintrag."
 msgstr "Draw a frame around the next entry on the scan."
+
+#. Above the scan in the task “Tagebuch” after “Weiteren Rahmen ziehen” on the card of an entry; {entryLabel} is the entry's short label such as “T-02 · 2”. The two links after it put the frame in with the keyboard and cancel
+#: apps/desktop/src/renderer/rooms/timeline/diary/ExtraFrameNote.tsx
+msgid "Zieh auf dem Scan einen weiteren Rahmen für {entryLabel}. Esc bricht ab."
+msgstr "Draw another frame for {entryLabel} on the scan. Esc cancels."
 
 #. Hint in the second pane of “Anker setzen”
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
