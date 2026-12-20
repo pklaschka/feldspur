@@ -14,7 +14,7 @@ interface CatalogMessage {
 }
 
 /** The messages of a `.po` file; the header (empty id) is left out. */
-function readCatalog(path: string): CatalogMessage[] {
+function readCatalog(path: URL): CatalogMessage[] {
   return readFileSync(path, "utf8")
     .split(/\n\n+/)
     .map((block) => block.split("\n"))
@@ -25,7 +25,7 @@ function readCatalog(path: string): CatalogMessage[] {
     .filter((message) => message.id !== "");
 }
 
-const catalog = readCatalog(new URL("../src/renderer/i18n/locales/de.po", import.meta.url).pathname);
+const catalog = readCatalog(new URL("../src/renderer/i18n/locales/de.po", import.meta.url));
 
 /** The names of the placeholders of a message: `{name}`, and the value of `{count, plural, …}`. */
 const getPlaceholders = (id: string) => [...id.matchAll(/\{(\w+)[,}]/g)].map((match) => match[1]!);
