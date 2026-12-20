@@ -1,18 +1,65 @@
 /**
  * Smoke test of the desktop app: starts Electron with a fresh project and walks through the shell of the new UI (#251):
- * overview, session, the five rooms, back. Grows with every room that is built.
+ * overview, session, the five rooms, back; then files are collected into a second session (generated pictures: a
+ * diary scan, a photo with a time in its name, one without) and the three tasks of the time axis and the list “Offen”
+ * are opened with them. Grows with every room that is built.
  *
  *   vp run e2e                                     (Linux without a display: xvfb-run -a …)
  *   FELDSPUR_SCREENSHOT=shot.png …                 stores a screenshot
  *   FELDSPUR_E2E_APP=release/…/feldspur vpx test/smoke.e2e.ts   checks the finished package
  */
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { deflateSync } from "node:zlib";
 import { _electron as electron } from "playwright-core";
 import { step } from "./step.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-"));
+
+/** CRC-32 of a PNG chunk (type and data), as the format asks for. */
+function getPngCrc(bytes: Buffer): number {
+  let crc = 0xffff_ffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb8_8320 : crc >>> 1;
+  }
+  return (crc ^ 0xffff_ffff) >>> 0;
+}
+
+/** A plain grey PNG picture of `width` × `height` pixels, made on the spot: the test needs no files of its own. */
+function createGreyPng(width: number, height: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const typeAndData = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(getPngCrc(typeAndData));
+    return Buffer.concat([length, typeAndData, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 0, 0, 0, 0], 8); // 8 bits, greyscale, no interlacing
+  // Each row starts with its filter byte (0 = none).
+  const rows = Buffer.alloc((width + 1) * height, 0xc8);
+  for (let row = 0; row < height; row++) rows[row * (width + 1)] = 0;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(rows)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+/** Pictures to collect: a diary scan by its name, a photo with a time in its name, one without any time. */
+const materialDir = join(dir, "Material");
+mkdirSync(materialDir);
+const materialPaths = ["Tagebuch_Seite_1.png", "IMG_20260914_104050.png", "Marktstand.png"].map((fileName) => {
+  const path = join(materialDir, fileName);
+  writeFileSync(path, createGreyPng(64, 90));
+  return path;
+});
 // FELDSPUR_E2E_APP=<executable> checks the finished package instead of the development state.
 const packaged = process.env.FELDSPUR_E2E_APP;
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
@@ -186,6 +233,46 @@ try {
     await log.getByText("Projekt geändert").first().waitFor();
     await parts.getByRole("link", { name: "Sicherungen" }).click();
     await page.getByRole("region", { name: "So sichert Feldspur" }).getByText("Test-Sicherungen").waitFor();
+  });
+
+  await step("Files are collected into a new session through the system's dialog", async () => {
+    // Given: a second session; the system's dialog answers with the generated pictures
+    await page.getByRole("navigation", { name: "Projekt" }).getByRole("button", { name: "Neuer Einsatz" }).click();
+    await page.getByRole("heading", { name: /^Zieh alles hierher/ }).waitFor();
+    await app.evaluate(({ dialog }, filePaths) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths });
+    }, materialPaths);
+    // When
+    await page.getByRole("button", { name: "Dateien einsammeln…" }).click();
+    // Then: the room lists them
+    await page.getByText("Marktstand.png").first().waitFor({ timeout: 30_000 });
+  });
+
+  await step("The time axis opens its three tasks at their addresses, with the keys 1 to 3", async () => {
+    await page.getByRole("navigation", { name: "Räume" }).getByRole("link", { name: "Zeitachse" }).click();
+    const tasks = page.getByRole("region", { name: "Arbeitsbereich" });
+    await tasks.getByRole("link", { name: /^Uhren/ }).waitFor();
+    await page.waitForURL(/\/timeline\/clocks/);
+    // When: “2” opens the diary, with the scan's page
+    await page.keyboard.press("2");
+    await page.waitForURL(/\/timeline\/diary/);
+    await tasks.getByText("Tagebuch_Seite_1.png").first().waitFor();
+    // When: “3” opens what only the researcher can decide: the photo without a time
+    await page.keyboard.press("3");
+    await page.waitForURL(/\/timeline\/decisions/);
+    await tasks.getByRole("region", { name: "Punkte zu entscheiden" }).getByText("ohne Uhrzeit").first().waitFor();
+    // When: “1” goes back to the clocks
+    await page.keyboard.press("1");
+    await page.waitForURL(/\/timeline\/clocks/);
+  });
+
+  await step("F6 opens the list “Offen” with the session's points, and closes it again", async () => {
+    await page.keyboard.press("F6");
+    const sheet = page.getByRole("dialog", { name: /Punkte? offen$/ });
+    await sheet.waitFor();
+    await sheet.getByRole("heading", { name: "Zeitachse · Zu entscheiden" }).waitFor();
+    await page.keyboard.press("F6");
+    await sheet.waitFor({ state: "hidden" });
   });
 
   if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT });
