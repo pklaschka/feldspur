@@ -1,0 +1,53 @@
+/*
+ * The band of times in the sidebar of a contradiction (`EvidenceBand.tsx`): one mark per piece of evidence.
+ */
+@layer app {
+  .evidenceBand {
+    --band-height: calc(7.5 * var(--grid));
+    --mark-width: 3px;
+    --mark-inset: 3px;
+
+    position: relative;
+    block-size: var(--band-height);
+    margin-block: var(--space-2) var(--space-1);
+    overflow: hidden;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-row);
+    background-color: var(--panel-2);
+  }
+
+  /* A mark: a stroke in its colour, the kind and time right of it. */
+  .mark {
+    --mark-color: var(--warn);
+
+    display: flex;
+    position: absolute;
+    inset-block: var(--mark-inset);
+    inset-inline-start: var(--mark-position);
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--muted);
+    font-size: var(--text-label);
+    white-space: nowrap;
+
+    &::before {
+      content: "";
+      align-self: stretch;
+      inline-size: var(--mark-width);
+      border-radius: var(--radius-round);
+      background-color: var(--mark-color);
+    }
+
+    &[data-kind="video"] {
+      --mark-color: var(--kind-video);
+    }
+
+    &[data-kind="audio"] {
+      --mark-color: var(--kind-audio);
+    }
+
+    &[data-kind="photo"] {
+      --mark-color: var(--kind-photo);
+    }
+  }
+}

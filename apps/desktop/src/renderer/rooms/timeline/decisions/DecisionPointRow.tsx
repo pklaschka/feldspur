@@ -9,7 +9,7 @@ import { getContextChoice } from "../../../files/index.ts";
 import { formatDurationWithUnit, formatUncertainty } from "../../../i18n/index.ts";
 import { Badge, Button, LinkButton } from "../../../ui/index.ts";
 import { getEvidenceKindName } from "../evidenceKindText.ts";
-import { getChoiceDistanceMs, getConflictChoices } from "./conflictChoices.ts";
+import { getConflictChoices } from "./conflictChoices.ts";
 import type { DecisionPoint, FileDecisionPoint } from "./decisionPoints.ts";
 import { DecisionPointSubject } from "./DecisionPointSubject.tsx";
 import { formatFileCount } from "./pointText.ts";
@@ -85,14 +85,8 @@ const OpenMark = () => (
 /** A contradiction of one file, or of several files of one device alike. */
 function ConflictRow({ point, isOpen, onOpen }: RowProps<"conflict">) {
   const { i18n } = useLingui();
-  const choices = getConflictChoices(point.source);
-  const distanceText = formatDurationWithUnit(point.distanceMs || getChoiceDistanceMs(choices), i18n);
-  const isStale = point.source.conflict.state === "stale";
-  const [usedChoice, otherChoice] = choices;
-  const usedKindName = usedChoice ? getEvidenceKindName(usedChoice.kind, i18n) : "";
-  const otherKindName = otherChoice ? getEvidenceKindName(otherChoice.kind, i18n) : "";
+  const distanceText = formatDurationWithUnit(point.distanceMs, i18n);
   const fileCount = point.sources.length;
-  const deviceLabel = point.group?.deviceLabel ?? "";
   return (
     <>
       <Badge tone="bad" className={styles.badge}>
@@ -110,23 +104,7 @@ function ConflictRow({ point, isOpen, onOpen }: RowProps<"conflict">) {
         isOpen={isOpen}
         onOpen={() => onOpen(point)}
       >
-        {point.group ? (
-          <Trans comment="Row of a group of similar contradictions in the list of points to decide, after the count of files; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”">
-            von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten
-          </Trans>
-        ) : isStale ? (
-          <Trans comment="Row in the list of points to decide, after the file's short label: a decision needs a second look">
-            Seit deiner Entscheidung hat sich ein Zeitbeleg geändert
-          </Trans>
-        ) : choices.length === 2 ? (
-          <Trans comment="Row of a contradiction in the list of points to decide, after the file's short label; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”">
-            {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten
-          </Trans>
-        ) : (
-          <Trans comment="Row of a contradiction in the list of points to decide, after the file's short label">
-            Zeitbelege nennen verschiedene Uhrzeiten
-          </Trans>
-        )}
+        <ConflictSentence point={point} />
       </DecisionPointSubject>
       <RowActions>
         {isOpen ? (
@@ -149,6 +127,37 @@ function ConflictRow({ point, isOpen, onOpen }: RowProps<"conflict">) {
         )}
       </RowActions>
     </>
+  );
+}
+
+/** What a contradiction's row says: which kinds of evidence disagree, or that a decision needs a second look. */
+function ConflictSentence({ point }: { point: RowProps<"conflict">["point"] }) {
+  const { i18n } = useLingui();
+  const choices = getConflictChoices(point.source);
+  const [usedChoice, otherChoice] = choices;
+  const usedKindName = usedChoice ? getEvidenceKindName(usedChoice.kind, i18n) : "";
+  const otherKindName = otherChoice ? getEvidenceKindName(otherChoice.kind, i18n) : "";
+  const deviceLabel = point.group?.deviceLabel ?? "";
+  if (point.group)
+    return (
+      <Trans comment="Row of a group of similar contradictions in the list of points to decide, after the count of files; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”">
+        von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten
+      </Trans>
+    );
+  if (point.source.conflict.state === "stale")
+    return (
+      <Trans comment="Row in the list of points to decide, after the file's short label: a decision needs a second look">
+        Seit deiner Entscheidung hat sich ein Zeitbeleg geändert
+      </Trans>
+    );
+  return choices.length === 2 ? (
+    <Trans comment="Row of a contradiction in the list of points to decide, after the file's short label; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”">
+      {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten
+    </Trans>
+  ) : (
+    <Trans comment="Row of a contradiction in the list of points to decide, after the file's short label">
+      Zeitbelege nennen verschiedene Uhrzeiten
+    </Trans>
   );
 }
 

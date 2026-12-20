@@ -6,7 +6,7 @@ import { ErrorNote } from "../../../errors/index.ts";
 import { isRecording, TimeEntry } from "../../../files/index.ts";
 import { formatDurationWithUnit, formatUncertainty } from "../../../i18n/index.ts";
 import { playback } from "../../../platform/index.ts";
-import { announce, Button, Caption, Checkbox, Kbd, TextArea } from "../../../ui/index.ts";
+import { announce, Button, Caption, Checkbox, Kbd, RadioGroup, TextArea } from "../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import { getEvidenceKindName } from "../evidenceKindText.ts";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
@@ -25,6 +25,8 @@ const NOTABLE_UNCERTAINTY_MS = 2000;
 /** Properties of `ConflictDecisionForm`. */
 export interface ConflictDecisionFormProps {
   point: Extract<DecisionPoint, { kind: "conflict" }>;
+  /** What the reason field starts with: the reason of the earlier decision when it is looked at anew. */
+  initialReason?: string;
   choices: readonly ConflictChoice[];
   sessionView: SessionView;
   /** Called with the session's new view once the decision is stored: the selection moves on. */
@@ -39,15 +41,15 @@ export interface ConflictDecisionFormProps {
  * on now; an error stays below the buttons.
  */
 // long-function: one form whose parts share the picked choice and the reason
-export function ConflictDecisionForm({ point, choices, sessionView, onDecided }: ConflictDecisionFormProps) {
+export function ConflictDecisionForm(props: ConflictDecisionFormProps) {
+  const { point, choices, sessionView, onDecided } = props;
   const { i18n, t } = useLingui();
   const { source, group } = point;
-  const groupName = useId();
   const reasonId = useId();
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const keyHint = useDecisionKeyHint();
   const [pickedId, setPickedId] = useState<string>(choices.find((choice) => choice.isCurrent)?.evidenceId ?? NONE);
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(props.initialReason ?? "");
   const [isForAll, setIsForAll] = useState(true);
   const [isTimeEntryOpen, setIsTimeEntryOpen] = useState(false);
   const pickedChoice = choices.find((choice) => choice.evidenceId === pickedId);
@@ -94,82 +96,45 @@ export function ConflictDecisionForm({ point, choices, sessionView, onDecided }:
   const fileCountText = formatFileCount(point.sources, i18n);
   return (
     <div className={styles.conflictDecisionForm}>
-      <fieldset className={styles.choices}>
-        <Caption as="legend" className={styles.caption}>
-          <Trans comment="Heading above the choices in the sidebar of a contradiction">Welche Uhrzeit gilt?</Trans>
-        </Caption>
-        {choices.map((choice) => {
-          const kindName = getEvidenceKindName(choice.kind, i18n);
-          const timeText = formatPointTime(choice.startPlainDateTimeMs);
-          const distanceText = formatDurationWithUnit(Math.abs(choice.moveMs), i18n);
-          const precision =
-            choice.uncertaintyMs > NOTABLE_UNCERTAINTY_MS ? formatUncertainty(choice.uncertaintyMs, i18n) : null;
-          return (
-            <label key={choice.evidenceId} className={styles.choice}>
-              <input
-                type="radio"
-                name={groupName}
-                checked={pickedId === choice.evidenceId}
-                onChange={() => setPickedId(choice.evidenceId)}
-              />
-              <span className={styles.text}>
-                <strong>
-                  <Trans comment="A choice in the sidebar of a contradiction; {kindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12">
-                    {kindName}: Beginn {timeText}
-                  </Trans>
-                </strong>
-                <span className={styles.consequence}>
-                  {choice.isCurrent ? (
-                    <Trans comment="Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03">
-                      dann bleibt {fileLabel}, wo es jetzt liegt
-                    </Trans>
-                  ) : choice.moveMs > 0 ? (
-                    <Trans comment="Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03; {distanceText}: like 7:28 Min.">
-                      dann rückt {fileLabel} um {distanceText} nach hinten
-                    </Trans>
-                  ) : (
-                    <Trans comment="Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03; {distanceText}: like 7:28 Min.">
-                      dann rückt {fileLabel} um {distanceText} nach vorn
-                    </Trans>
-                  )}
-                  {precision !== null && (
-                    <>
-                      {" "}
-                      <Trans comment="After what follows from a choice in the sidebar of a contradiction: how precise the place would be; {precision}: like ±5 Min.">
-                        und liegt auf {precision} genau
-                      </Trans>
-                    </>
-                  )}
-                </span>
-              </span>
-            </label>
-          );
-        })}
-        <label className={styles.choice}>
-          <input type="radio" name={groupName} checked={pickedId === NONE} onChange={() => setPickedId(NONE)} />
-          <span className={styles.text}>
-            <strong>
-              <Plural
-                comment="The last choice in the sidebar of a contradiction: none of the pieces of evidence applies"
-                value={choices.length}
-                _2="Keine der beiden"
-                other="Keine davon"
-              />
-            </strong>
-            <span className={styles.consequence}>
-              {isRecording(source) ? (
-                <Trans comment="Below the choice “Keine der beiden” in the sidebar of a contradiction of a recording">
-                  Uhrzeit von Hand eintragen oder Ansage markieren
-                </Trans>
-              ) : (
-                <Trans comment="Below the choice “Keine der beiden” in the sidebar of a contradiction of a photo">
-                  Uhrzeit von Hand eintragen
-                </Trans>
-              )}
-            </span>
-          </span>
-        </label>
-      </fieldset>
+      <RadioGroup
+        cards
+        legend={
+          <Caption>
+            <Trans comment="Heading above the choices in the sidebar of a contradiction">Welche Uhrzeit gilt?</Trans>
+          </Caption>
+        }
+        value={pickedId}
+        onChange={setPickedId}
+        options={[
+          ...choices.map((choice) => ({
+            value: choice.evidenceId,
+            label: <ChoiceLabel choice={choice} />,
+            description: <ChoiceConsequence choice={choice} fileLabel={fileLabel} />,
+          })),
+          {
+            value: NONE,
+            label: (
+              <strong>
+                <Plural
+                  comment="The last choice in the sidebar of a contradiction: none of the pieces of evidence applies"
+                  value={choices.length}
+                  _2="Keine der beiden"
+                  other="Keine davon"
+                />
+              </strong>
+            ),
+            description: isRecording(source) ? (
+              <Trans comment="Below the choice “Keine der beiden” in the sidebar of a contradiction of a recording">
+                Uhrzeit von Hand eintragen oder Ansage markieren
+              </Trans>
+            ) : (
+              <Trans comment="Below the choice “Keine der beiden” in the sidebar of a contradiction of a photo">
+                Uhrzeit von Hand eintragen
+              </Trans>
+            ),
+          },
+        ]}
+      />
       {group && pickedChoice && (
         <Checkbox className={styles.forAll} checked={isForAll} onChange={setIsForAll}>
           <Trans comment="Box in the sidebar of a group of similar contradictions; {fileCountText}: a count like “40 Videos”; {deviceLabel}: name of the device">
@@ -233,5 +198,52 @@ export function ConflictDecisionForm({ point, choices, sessionView, onDecided }:
         onClose={() => setIsTimeEntryOpen(false)}
       />
     </div>
+  );
+}
+
+/** “Dateiname: Beginn 10:24:12”: the kind of a piece of evidence and where the file would begin if it applied. */
+function ChoiceLabel({ choice }: { choice: ConflictChoice }) {
+  const { i18n } = useLingui();
+  const kindName = getEvidenceKindName(choice.kind, i18n);
+  const timeText = formatPointTime(choice.startPlainDateTimeMs);
+  return (
+    <strong>
+      <Trans comment="A choice in the sidebar of a contradiction; {kindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12">
+        {kindName}: Beginn {timeText}
+      </Trans>
+    </strong>
+  );
+}
+
+/** What follows from a choice: the file stays or moves by so much, and how precise its place would be. */
+function ChoiceConsequence({ choice, fileLabel }: { choice: ConflictChoice; fileLabel: string }) {
+  const { i18n } = useLingui();
+  const distanceText = formatDurationWithUnit(Math.abs(choice.moveMs), i18n);
+  const precision =
+    choice.uncertaintyMs > NOTABLE_UNCERTAINTY_MS ? formatUncertainty(choice.uncertaintyMs, i18n) : null;
+  return (
+    <>
+      {choice.isCurrent ? (
+        <Trans comment="Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03">
+          dann bleibt {fileLabel}, wo es jetzt liegt
+        </Trans>
+      ) : choice.moveMs > 0 ? (
+        <Trans comment="Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03; {distanceText}: like 7:28 Min.">
+          dann rückt {fileLabel} um {distanceText} nach hinten
+        </Trans>
+      ) : (
+        <Trans comment="Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03; {distanceText}: like 7:28 Min.">
+          dann rückt {fileLabel} um {distanceText} nach vorn
+        </Trans>
+      )}
+      {precision !== null && (
+        <>
+          {" "}
+          <Trans comment="After what follows from a choice in the sidebar of a contradiction: how precise the place would be; {precision}: like ±5 Min.">
+            und liegt auf {precision} genau
+          </Trans>
+        </>
+      )}
+    </>
   );
 }

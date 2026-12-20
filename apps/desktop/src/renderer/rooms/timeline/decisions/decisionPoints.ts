@@ -165,13 +165,27 @@ export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
   ];
 }
 
+/** A point with a sidebar of its own (`ConflictInspector`): a contradiction, or a decision with its reason. */
+// union: picks two of the kinds of `DECISION_POINT_KINDS`
+export type InspectedDecisionPoint = Extract<DecisionPoint, { kind: "conflict" | "decided" }>;
+
 /**
  * Whether the room shows the sidebar of a contradiction (`ConflictInspector`) for an open point, in place of the
  * sidebar of the file: for a contradiction and for a decision, which it shows with its reason. A file without a time
  * and an uncertain place are settled in their rows; their file keeps its usual sidebar.
  */
-export const hasConflictInspector = (point: FileDecisionPoint): boolean =>
+export const hasConflictInspector = (point: FileDecisionPoint): point is InspectedDecisionPoint =>
   point.kind === "conflict" || point.kind === "decided";
+
+/**
+ * The point the sidebar of a contradiction shows for a selected file, while the task “Zu entscheiden” is open.
+ *
+ * @returns `null` when the file has no such point: it then keeps the sidebar of a file.
+ */
+export function findInspectedDecisionPoint(sessionView: SessionView, sourceId: string): InspectedDecisionPoint | null {
+  const point = findDecisionPointOfFile(getDecisionPoints(sessionView), sourceId);
+  return point && hasConflictInspector(point) ? point : null;
+}
 
 /** Whether a point waits for the researcher: a contradiction, a file without a time, an uncertain position. */
 export const isOpenDecisionPoint = (point: DecisionPoint): point is FileDecisionPoint =>

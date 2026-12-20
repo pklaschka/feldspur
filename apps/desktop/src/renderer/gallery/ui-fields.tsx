@@ -80,6 +80,31 @@ function Sliders() {
   );
 }
 
+/** `RadioGroup` with `cards`: each choice framed, the chosen one tinted. */
+function CardChoices() {
+  const [cut, setCut] = useState("realtime");
+  return (
+    <RadioGroup
+      cards
+      legend="Welche Uhrzeit gilt? (as cards)"
+      value={cut}
+      onChange={setCut}
+      options={[
+        {
+          value: "realtime",
+          label: "Dateiname: Beginn 10:24:12",
+          description: "dann bleibt V-03, wo es jetzt liegt",
+        },
+        {
+          value: "episodes",
+          label: "Metadaten: Beginn 10:31:40",
+          description: "dann rückt V-03 um 7:28 Min. nach hinten",
+        },
+      ]}
+    />
+  );
+}
+
 function Choices() {
   const [viewer, setViewer] = useState(true);
   const [crate, setCrate] = useState(false);
@@ -129,6 +154,7 @@ function Choices() {
           },
         ]}
       />
+      <CardChoices />
     </Stage>
   );
 }

@@ -99,7 +99,7 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const keyHint = useDecisionKeyHint();
   const [timeEntrySource, setTimeEntrySource] = useState<SourceView>();
-  const list = useListFocus(openPoint);
+  const listRef = useListFocus(openPoint);
   /** Makes a change and, once it is stored, moves on from the point it settled. */
   const settle = (point: FileDecisionPoint, change: SessionChange) => {
     const moveOn = planMoveOn(point.id);
@@ -142,7 +142,7 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
   const shownPoints = filterDecisionPoints(points, filter);
   return (
     <section
-      ref={list.ref}
+      ref={listRef}
       tabIndex={-1}
       className={styles.decisionsTask}
       aria-label={t({
@@ -151,7 +151,7 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
       })}
     >
       <DecisionPointFilters points={points} filter={filter} />
-      <DecisionKeyHint keyHint={keyHint} className={styles.hint} onDismissed={() => list.ref.current?.focus()} />
+      <DecisionKeyHint keyHint={keyHint} className={styles.hint} onDismissed={() => listRef.current?.focus()} />
       {sessionChangeMutation.error != null && (
         <div className={styles.error}>
           <ErrorNote error={sessionChangeMutation.error} />
@@ -181,7 +181,7 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
  * Lets the focus follow the selection where the list is its place: onto the row of an open point without a sidebar of
  * its own, or onto the list itself when no point is left (`pointFocus.ts`).
  *
- * @returns `ref` for the list's region.
+ * @returns The ref for the list's region.
  */
 function useListFocus(openPoint: FileDecisionPoint | null) {
   const ref = useRef<HTMLElement>(null);
@@ -196,7 +196,7 @@ function useListFocus(openPoint: FileDecisionPoint | null) {
       ref.current?.querySelector<HTMLElement>(`[data-point-id="${CSS.escape(rowPointId)}"] button`)?.focus();
     }
   }, [focusSerial, rowPointId, isListTarget]);
-  return { ref };
+  return ref;
 }
 
 /** What the list says when it has no row: nothing is left to decide, or the filter shows nothing. */

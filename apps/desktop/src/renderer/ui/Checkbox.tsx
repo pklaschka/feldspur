@@ -65,6 +65,11 @@ export interface RadioGroupProps<T extends string> {
   value: T | null;
   onChange: (value: T) => void;
   options: readonly RadioOption<T>[];
+  /**
+   * Draws each choice as a framed card, the chosen one tinted: for a weighty choice whose options each carry a
+   * sentence on what follows (“Welche Uhrzeit gilt?”). Without it the choices are plain lines.
+   */
+  cards?: boolean;
   className?: string;
 }
 
@@ -78,7 +83,7 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
     <fieldset className={cx(styles.radioGroup, props.className)}>
       <legend>{props.legend}</legend>
       {props.options.map((option) => (
-        <label key={option.value} className={styles.option}>
+        <label key={option.value} className={props.cards ? styles.card : styles.option}>
           <input
             type="radio"
             className={styles.dot}
