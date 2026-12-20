@@ -169,7 +169,7 @@ describe("UI shell", () => {
       (button) => button.textContent === "Weiter zur Zeitachse",
     )!;
     const tooltip = document.getElementById(onward.getAttribute("aria-describedby")!);
-    expect(tooltip?.textContent).toBe("Alles da? Dann die Uhren abgleichen Strg+2");
+    expect(tooltip?.textContent).toBe("Alles da? Dann die Uhren abgleichen Strg2");
     expect(onward.getAttribute("aria-keyshortcuts")).toBe("Control+2");
   });
 
@@ -231,7 +231,7 @@ describe("UI shell", () => {
     )!;
     const tooltip = document.getElementById(tab.getAttribute("aria-describedby")!)!;
     expect(tooltip.getAttribute("role")).toBe("tooltip");
-    expect(tooltip.textContent).toBe("Geräte auf eine gemeinsame Zeit bringenStrg+2");
+    expect(tooltip.textContent).toBe("Geräte auf eine gemeinsame Zeit bringenStrg2");
   });
 
   it("opens the overview with Ctrl and 0", async () => {
@@ -280,7 +280,7 @@ describe("UI shell", () => {
       openRecent: async () => other,
     });
     const menu = host.querySelector('nav[aria-label="Projekt"] [role="menu"]')!;
-    expect(getTexts(menu, '[role="menuitem"]')).toEqual(["Otter-Test", "Projekt öffnen…Strg+O", "Neues Projekt…"]);
+    expect(getTexts(menu, '[role="menuitem"]')).toEqual(["Otter-Test", "Projekt öffnen…StrgO", "Neues Projekt…"]);
     // When: someone picks the other project
     await act(async () => {
       menu.querySelector<HTMLElement>('[role="menuitem"]')!.click();

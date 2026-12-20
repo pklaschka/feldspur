@@ -39,7 +39,7 @@ export function PlaybackButton() {
       ) : (
         <Trans comment="Button above the time axis: plays all recordings under the playhead together">Abspielen</Trans>
       )}
-      {command.keys && <Kbd>{command.keys}</Kbd>}
+      {command.keys && <Kbd keys={command.keyParts} />}
     </Button>
   );
 }

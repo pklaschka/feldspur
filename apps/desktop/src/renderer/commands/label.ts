@@ -23,11 +23,15 @@ const NAMES: Record<string, MessageDescriptor> = {
   // lingui-reset
 };
 
-/** `Strg+Umschalt+Z`, on the Mac `⇧⌘Z`. */
-export function formatKeyLabel(key: string, platform: KeyPlatform, layout: LayoutMap, i18n: I18n): string {
-  const parts = getKeyParts(key, platform, layout).map((part) => {
+/** The keys of a shortcut one by one, each as printed on its key: `["Strg", "Umschalt", "Z"]`, on the Mac `["⇧", "⌘", "Z"]`. */
+export function getKeyLabelParts(key: string, platform: KeyPlatform, layout: LayoutMap, i18n: I18n): string[] {
+  return getKeyParts(key, platform, layout).map((part) => {
     const name = NAMES[part];
     return name ? i18n._(name) : part.length === 1 ? part.toUpperCase() : part;
   });
-  return parts.join(KEY_JOINER[platform]);
+}
+
+/** `Strg+Umschalt+Z`, on the Mac `⇧⌘Z`: the keys as one text, such as for the application menu. */
+export function formatKeyLabel(key: string, platform: KeyPlatform, layout: LayoutMap, i18n: I18n): string {
+  return getKeyLabelParts(key, platform, layout, i18n).join(KEY_JOINER[platform]);
 }

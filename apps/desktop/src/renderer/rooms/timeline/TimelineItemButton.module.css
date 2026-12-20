@@ -85,7 +85,10 @@
       z-index: 1;
     }
 
+    /* Beneath every bar of the lane (`z-index: -1` in the lane's stacking context): where it reaches over a neighbour,
+       a click there still finds the neighbour. */
     &::before {
+      z-index: -1;
       position: absolute;
       inset-block: 0;
       inset-inline-start: 50%;

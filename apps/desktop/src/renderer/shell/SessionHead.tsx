@@ -119,7 +119,7 @@ function OnwardButton(props: { sessionId: string; roomId: string; onward: Onward
           {commandInfo.keys && (
             <>
               {" "}
-              <Kbd>{commandInfo.keys}</Kbd>
+              <Kbd keys={commandInfo.keyParts} />
             </>
           )}
         </>
@@ -160,7 +160,7 @@ function RoomTab(props: { sessionId: string; roomId: string; command: Command })
           too little). */}
       <Tooltip id={tooltipId} describes>
         {workSummary && i18n._(workSummary)}
-        {commandInfo.keys && <Kbd className={styles.roomTabKeys}>{commandInfo.keys}</Kbd>}
+        {commandInfo.keys && <Kbd className={styles.roomTabKeys} keys={commandInfo.keyParts} />}
       </Tooltip>
     </>
   );

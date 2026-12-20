@@ -163,7 +163,7 @@ function DeleteAnchorButton() {
       aria-keyshortcuts={command.ariaKeys}
     >
       {command.label}
-      {command.keys && <Kbd>{command.keys}</Kbd>}
+      {command.keys && <Kbd keys={command.keyParts} />}
     </Button>
   );
 }

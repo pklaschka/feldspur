@@ -79,8 +79,8 @@ function KeyRow(props: { command: Command }) {
   return (
     <div className={styles.keyRow}>
       <dt>
-        {keyLabels.map((keyLabel) => (
-          <Kbd key={keyLabel}>{keyLabel}</Kbd>
+        {keyLabels.map((keyParts) => (
+          <Kbd key={keyParts.join(" ")} keys={keyParts} />
         ))}
       </dt>
       <dd>{t(props.command.label)}</dd>

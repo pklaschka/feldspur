@@ -150,9 +150,11 @@ describe("all keys", () => {
       (row) => row.querySelector("dd")?.textContent === "Wiederholen",
     );
     // happy-dom reports no Mac, so the customary second key of Windows and Linux is listed too
-    expect([...(redo?.querySelectorAll("kbd") ?? [])].map((key) => key.textContent)).toEqual([
-      "Strg+Umschalt+Z",
-      "Strg+Y",
+    // One box per key, the keys pressed together inside one combination
+    const combinations = [...(redo?.querySelectorAll("dt > kbd") ?? [])];
+    expect(combinations.map((combination) => [...combination.children].map((key) => key.textContent))).toEqual([
+      ["Strg", "Umschalt", "Z"],
+      ["Strg", "Y"],
     ]);
   });
 

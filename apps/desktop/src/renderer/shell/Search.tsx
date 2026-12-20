@@ -285,7 +285,12 @@ function KeyHints(props: { withHits: boolean }) {
             <Trans comment="Search, key hint after “Enter”">springt an die Stelle</Trans>
           </span>
           <span>
-            <Kbd>{t({ comment: "Labels of the keys Alt and Enter pressed together", message: "Alt Enter" })}</Kbd>{" "}
+            <Kbd
+              keys={[
+                t({ comment: "Label of the Alt key, as printed on the keyboard", message: "Alt" }),
+                t({ comment: "Label of the Enter key, as printed on the keyboard", message: "Enter" }),
+              ]}
+            />{" "}
             <Trans comment="Search, key hint after “Alt Enter”">zeigt sie in der Vorschau</Trans>
           </span>
         </>

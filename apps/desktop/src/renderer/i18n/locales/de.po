@@ -1096,10 +1096,10 @@ msgstr "Als weiteres Bild zu einer Seite"
 msgid "Als weiteres Bild zu einer Seite…"
 msgstr "Als weiteres Bild zu einer Seite…"
 
-#. Labels of the keys Alt and Enter pressed together
+#. Label of the Alt key, as printed on the keyboard
 #: apps/desktop/src/renderer/shell/Search.tsx
-msgid "Alt Enter"
-msgstr "Alt Enter"
+msgid "Alt"
+msgstr "Alt"
 
 #. Backups: the backup is older than the first step in the change log
 #: apps/desktop/src/renderer/project/BackupChangeSummarySentence.tsx
@@ -2640,6 +2640,7 @@ msgstr "Ende"
 msgid "Ende von Episode {episodeNumber}"
 msgstr "Ende von Episode {episodeNumber}"
 
+#. Label of the Enter key, as printed on the keyboard
 #. Label of the Enter key, as printed on the keyboard
 #. Name of the Enter key, shown on the button it presses
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx

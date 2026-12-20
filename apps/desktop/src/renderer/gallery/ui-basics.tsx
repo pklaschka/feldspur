@@ -76,7 +76,7 @@ function Buttons() {
         <IconButton icon="more" label="Weitere Aktionen" />
         <IconButton icon="help" label="Hilfe" variant="default" />
         <IconButton icon="close" label="Schließen" size="sm" />
-        <IconButton icon="play" label="Abspielen" keys="Leertaste" variant="default" />
+        <IconButton icon="play" label="Abspielen" keys={["Leertaste"]} variant="default" />
       </Row>
       <Row label="From a command (name, key, active or not)">
         <CommandIconButton command={COMMANDS.undo} icon="undo" />
@@ -142,9 +142,9 @@ function Badges() {
         <Badge icon="lock">immer dabei</Badge>
       </Row>
       <Row label="Key">
-        <Kbd>Strg+K</Kbd>
+        <Kbd keys={["Strg", "K"]} />
         <Kbd>Leertaste</Kbd>
-        <Kbd>⇧⌘Z</Kbd>
+        <Kbd keys={["⇧", "⌘", "Z"]} />
         <Kbd>F1</Kbd>
       </Row>
       <Row label="LinkButton">
