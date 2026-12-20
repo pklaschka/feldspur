@@ -8,7 +8,8 @@ import { cx } from "./cx.ts";
 import styles from "./LinkButton.module.css";
 
 /**
- * A button inside running text that looks like the links around it: terracotta and underlined.
+ * A button inside running text that looks like the links around it: terracotta and underlined. As a switch for a mode
+ * (`aria-pressed`), it looks pressed while the mode is on, like the toggles of `Button`.
  *
  * @param props Everything a `<button>` takes, except its `type`, which is always `button`.
  */

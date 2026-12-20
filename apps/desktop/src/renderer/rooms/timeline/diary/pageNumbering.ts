@@ -81,6 +81,14 @@ export function getRowsCountingFromFirst(rows: readonly PageNumberingRow[]): Pag
   return rows.map((row, rowIndex) => (rowIndex === 0 ? row : { ...row, typedPageLabel: "" }));
 }
 
+/**
+ * Whether “Fortlaufend ab S. … zählen” has anything to do: more than one page, and a first label that can be counted
+ * on (“4”, “A1”, “2–3”; not “Umschlag”, after which the other pages would lose their labels).
+ */
+export function canCountFromFirst(rows: readonly PageNumberingRow[]): boolean {
+  return rows.length > 1 && getCountedRows(getRowsCountingFromFirst(rows))[1]?.pageLabel != null;
+}
+
 /** The rows as the main process takes them (`setScanPageNumbering`). */
 export function toScanPageNumberingInput(rows: readonly PageNumberingRow[]): ScanPageNumberingInput[] {
   return toScanPageNumbering(rows);

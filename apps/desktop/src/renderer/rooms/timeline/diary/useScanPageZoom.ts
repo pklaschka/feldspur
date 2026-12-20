@@ -7,6 +7,8 @@ const ZOOM_STEP_FACTOR = 1.25;
 /** How much one pixel of the wheel zooms, as the exponent of e; a line of a wheel that reports lines counts more. */
 const WHEEL_ZOOM_PER_PIXEL = 0.004;
 const WHEEL_ZOOM_PER_LINE = 0.05;
+/** The zoom factor is rounded to this fraction (a hundred-thousandth), finer than any step of wheel or touchpad. */
+const ZOOM_ROUNDING = 100_000;
 
 /** A point in the visible part of the scrolling element, in CSS pixels from its top left corner. */
 interface PointInStage {
@@ -42,7 +44,12 @@ export function useScanPageZoom(): ScanPageZoom {
   );
   const zoomTo = (nextZoomFactor: number, at?: PointInStage) => {
     const stage = stageRef.current;
-    const clampedZoomFactor = Math.min(MAX_ZOOM_FACTOR, Math.max(1, Math.round(nextZoomFactor * 100) / 100));
+    // Rounded only against float noise (steps in and out land on 1 again): a touchpad pinches in steps of a few
+    // thousandths, which rounding to hundredths swallowed, so the page never zoomed.
+    const clampedZoomFactor = Math.min(
+      MAX_ZOOM_FACTOR,
+      Math.max(1, Math.round(nextZoomFactor * ZOOM_ROUNDING) / ZOOM_ROUNDING),
+    );
     if (stage && clampedZoomFactor !== zoomFactor) {
       const point = at ?? { x: stage.clientWidth / 2, y: stage.clientHeight / 2 };
       anchoredSpotRef.current = {

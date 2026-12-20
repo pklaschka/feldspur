@@ -92,6 +92,25 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(tracks[0]!.textContent).toContain("3 Scanseiten offen");
   });
 
+  it("keeps the row of recordings to compare in a session without recordings, and says so", async () => {
+    // Given: a session with only the diary and photos
+    const viewWithoutRecordings: SessionView = {
+      ...DIARY_VIEW,
+      sources: DIARY_VIEW.sources.filter((source) => source.kind !== "audio" && source.kind !== "video"),
+    };
+
+    // When
+    await openApp(SPREAD, PROJECT, { getSession: async () => viewWithoutRecordings });
+
+    // Then: the row stands, empty, and tells screen readers that no recording lies on the axis
+    const comparisonRow = [...getTimeline().querySelectorAll("h3")].find(
+      (heading) => heading.textContent === "Aufnahmen, zum Vergleich",
+    );
+    expect(comparisonRow).toBeDefined();
+    expect(comparisonRow!.parentElement!.querySelectorAll("[data-kind]")).toHaveLength(0);
+    expect(comparisonRow!.parentElement!.textContent).toContain("Keine Aufnahme auf der Achse.");
+  });
+
   it("shows the whole axis again in another task", async () => {
     // When
     await openDiaryTask(`/session/${SESSION_ID}/timeline/clocks`);
@@ -229,6 +248,10 @@ describe("task “Tagebuch”: around the scan", () => {
     await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`);
     const getLens = () => getTaskPanel().querySelector('canvas[aria-hidden="true"]');
     expect(getLens()).toBeNull();
+    // And: the button says what the magnifier does, as in the design's tooltip
+    expect(getButton("Lupe")!.getAttribute("aria-description")).toBe(
+      "Zeigt die Stelle unter dem Zeiger doppelt so groß",
+    );
 
     // When
     await press({ key: "l", code: "KeyL" });

@@ -94,6 +94,10 @@ export function ScanPageToolbar(props: ScanPageToolbarProps) {
           size="sm"
           icon="zoom"
           pressed={props.isMagnifierOn}
+          detail={t({
+            comment: "Tooltip of the button “Lupe” above a diary scan, before its key L",
+            message: "Zeigt die Stelle unter dem Zeiger doppelt so groß",
+          })}
         >
           <Trans comment="Button above a diary scan: switches a magnifier on that shows the spot under the pointer twice as large">
             Lupe

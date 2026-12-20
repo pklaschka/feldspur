@@ -194,6 +194,16 @@ describe("Whether an entry goes on", () => {
     expect(getEntryView(session.id, entry.id).continuation).toBeNull();
   });
 
+  it("asks to go on on the scan that follows in the list, T-100 after T-99", () => {
+    // Given: the scans are called T-99 and T-100, and an entry reaches the bottom of T-99
+    const { session, p1, p2 } = seed();
+    store.updateSource(p1.id, { label: "T-99" });
+    store.updateSource(p2.id, { label: "T-100" });
+    const entry = createEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).entry;
+    // Then: it goes on on T-100
+    expect(getEntryView(session.id, entry.id).continuation).toMatchObject({ nextSourceId: p2.id });
+  });
+
   it("does not ask for a frame above the bottom edge or on the last scan", () => {
     const { session, p1, p2 } = seed();
     const upperEntry = createEntry(store, p1.id, { x: 0, y: 0.1, width: 1, height: 0.3 }).entry;

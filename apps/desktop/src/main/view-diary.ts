@@ -62,11 +62,12 @@ function findNextScanPage(
   if (nextPage)
     return { nextSourceId: scanPage.sourceId, nextPageIndex: nextPage.pageIndex, nextPageLabel: nextPage.pageLabel };
   const scan = basis.sourceById.get(scanPage.sourceId);
-  // Scans are sorted by short label, the order they were collected in; a notebook belongs to one device.
-  const nextScanId = [...basis.countedScanPagesBySourceId.keys()].find((sourceId) => {
-    const candidate = basis.sourceById.get(sourceId)!;
-    return candidate.deviceId === scan?.deviceId && candidate.label > (scan?.label ?? "");
-  });
+  // The next scan of the device as the list of scans has them (`getDiaryScansInListOrder`: by short label as a number,
+  // “T-100” after “T-99”, the order they were collected in); a notebook belongs to one device.
+  const scanIdsInListOrder = [...basis.countedScanPagesBySourceId.keys()];
+  const nextScanId = scanIdsInListOrder
+    .slice(scanIdsInListOrder.indexOf(scanPage.sourceId) + 1)
+    .find((sourceId) => basis.sourceById.get(sourceId)!.deviceId === scan?.deviceId);
   const nextScanFirstPage = nextScanId && basis.countedScanPagesBySourceId.get(nextScanId)?.[0];
   return nextScanFirstPage
     ? { nextSourceId: nextScanId, nextPageIndex: 0, nextPageLabel: nextScanFirstPage.pageLabel }
