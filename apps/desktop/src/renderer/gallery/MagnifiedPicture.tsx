@@ -16,7 +16,7 @@ export function MagnifiedPicture() {
   return (
     <Stage title="Magnifier">
       <Row label="Resting on a spot, twice as large">
-        <div className={styles.pictureArea}>
+        <div className={styles.magnifiedPicture}>
           <img className={styles.picture} src={PICTURE_ADDRESS} alt="Beispielfoto" data-magnified-picture />
           <Magnifier getMagnifiedElement={getPicture} restingPoint={{ x: 0.4, y: 0.5 }} />
         </div>

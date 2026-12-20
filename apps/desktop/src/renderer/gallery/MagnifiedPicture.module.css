@@ -3,7 +3,7 @@
  * picture.
  */
 @layer app {
-  .pictureArea {
+  .magnifiedPicture {
     /* Wide enough for the lens to sit inside. */
     --picture-width: 30rem;
 
