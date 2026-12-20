@@ -5,7 +5,13 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { SessionView } from "../../../shared/api.ts";
-import { findDeviceProposal, getDeviceClockState, type OpenPoint, type OpenPointContext, type OpenPointGroup } from "../../platform/index.ts";
+import {
+  findDeviceProposal,
+  getDeviceClockState,
+  type OpenPoint,
+  type OpenPointContext,
+  type OpenPointGroup,
+} from "../../platform/index.ts";
 import { formatDurationDigitsWithDays, formatLabelList } from "../../i18n/index.ts";
 import { getDecisionPoints, isOpenDecisionPoint } from "./decisions/decisionPoints.ts";
 import { TIMELINE_TASKS } from "./tasks.ts";
@@ -74,7 +80,10 @@ function getClockPoints(sessionView: SessionView, locale: string): OpenPoint[] {
                   message: `<0>${deviceName}</0>: Vorschlag ${clockOffsetDigits} vor`,
                 }),
           action: {
-            label: msg({ comment: "Link at a point in the list “Offen”: leads to the suggestion", message: "Vorschlag prüfen" }),
+            label: msg({
+              comment: "Link at a point in the list “Offen”: leads to the suggestion",
+              message: "Vorschlag prüfen",
+            }),
             to,
           },
         },
@@ -90,7 +99,10 @@ function getClockPoints(sessionView: SessionView, locale: string): OpenPoint[] {
           message: `Uhr von <0>${deviceName}</0> nicht abgeglichen`,
         }),
         action: {
-          label: msg({ comment: "Link at a point in the list “Offen”: leads to the table of clocks", message: "Anker setzen" }),
+          label: msg({
+            comment: "Link at a point in the list “Offen”: leads to the table of clocks",
+            message: "Anker setzen",
+          }),
           to,
         },
       },
@@ -120,7 +132,10 @@ function getScanPagePoints(sessionView: SessionView): OpenPoint[] {
         }),
       }),
       action: {
-        label: msg({ comment: "Link at a point in the list “Offen”: leads to the scan page in the diary", message: "Einordnen" }),
+        label: msg({
+          comment: "Link at a point in the list “Offen”: leads to the scan page in the diary",
+          message: "Einordnen",
+        }),
         to: {
           to: TIMELINE_TASKS.diary.to,
           params: { sessionId: sessionView.session.id },
@@ -172,7 +187,10 @@ const DECISION_POINT_TEXTS = {
     }),
     label: msg({ comment: "Link at a point in the list “Offen”: leads to the uncertain file", message: "Lage prüfen" }),
   }),
-} as const satisfies Record<string, (pointCount: number, labelsText: string) => Pick<OpenPoint, "text"> & { label: MessageDescriptor }>;
+} as const satisfies Record<
+  string,
+  (pointCount: number, labelsText: string) => Pick<OpenPoint, "text"> & { label: MessageDescriptor }
+>;
 
 /** A kind of decision that waits for the researcher: the keys of `DECISION_POINT_TEXTS`. */
 type OpenDecisionKind = keyof typeof DECISION_POINT_TEXTS;

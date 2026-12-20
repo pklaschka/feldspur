@@ -141,7 +141,13 @@ export function getViewWithNothingToDecide(sessionView: SessionView): SessionVie
       ...(source.conflict.state === "open" && { conflict: VIEW.sources[0]!.conflict, status: "ok" as const }),
       ...(source.status === "unplaced" && { status: "context" as const, role: "context" as const }),
       ...(DECIDED_SOURCE_IDS.has(source.id) && {
-        decision: { evidenceId: `checked-${source.id}`, at: DECIDED_AT, reason: "", basisKind: "checked", basisId: null },
+        decision: {
+          evidenceId: `checked-${source.id}`,
+          at: DECIDED_AT,
+          reason: "",
+          basisKind: "checked",
+          basisId: null,
+        },
       }),
     })),
   };
@@ -151,6 +157,10 @@ export function getViewWithNothingToDecide(sessionView: SessionView): SessionVie
 export function getViewWithEveryScanPageSorted(sessionView: SessionView): SessionView {
   return {
     ...sessionView,
-    scanPages: sessionView.scanPages.map((scanPage) => ({ ...scanPage, state: "sorted", hasNoEntry: scanPage.entryIds.length === 0 })),
+    scanPages: sessionView.scanPages.map((scanPage) => ({
+      ...scanPage,
+      state: "sorted",
+      hasNoEntry: scanPage.entryIds.length === 0,
+    })),
   };
 }

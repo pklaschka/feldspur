@@ -155,7 +155,11 @@ function OpenCountHeader(props: { headingId: string; openCount: number }) {
 }
 
 /** The head of the list when nothing is open: “Nichts offen.”, why, and the way on to the output. */
-function NothingOpen(props: { headingId: string; sessionId: string; onLeave: (event: { currentTarget: Element }) => void }) {
+function NothingOpen(props: {
+  headingId: string;
+  sessionId: string;
+  onLeave: (event: { currentTarget: Element }) => void;
+}) {
   const navigate = useNavigate();
   return (
     <header className={styles.nothingOpen}>

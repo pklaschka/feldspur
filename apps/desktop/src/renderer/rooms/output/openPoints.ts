@@ -54,7 +54,10 @@ export function getOutputOpenPoints(sessionView: SessionView, context: OpenPoint
             message: `Ausgabe vom ${exportDateText} ist <0>veraltet</0>`,
           }),
           action: {
-            label: msg({ comment: "Link at a point in the list “Offen”: leads to the room “Ausgabe”", message: "Erneut ausgeben" }),
+            label: msg({
+              comment: "Link at a point in the list “Offen”: leads to the room “Ausgabe”",
+              message: "Erneut ausgeben",
+            }),
             to: { to: "/session/$sessionId/$room", params: { sessionId: sessionView.session.id, room: "output" } },
           },
         },

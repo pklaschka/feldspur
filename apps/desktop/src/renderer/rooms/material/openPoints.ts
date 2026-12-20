@@ -39,7 +39,8 @@ export function getMaterialOpenPoints(sessionView: SessionView, context: OpenPoi
           }),
           action: {
             label: msg({
-              comment: "Link at a point in the list “Offen”: leads to the room “Material”, where originals are searched",
+              comment:
+                "Link at a point in the list “Offen”: leads to the room “Material”, where originals are searched",
               message: "Originale suchen…",
             }),
             to: { to: "/session/$sessionId/$room", params: { sessionId: sessionView.session.id, room: "material" } },

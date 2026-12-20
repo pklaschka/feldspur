@@ -29,11 +29,18 @@ const NOTES: SourceNoteView[] = [
     text: "noch mitschreiben, Gespräch am Brunnen",
     done: false,
   },
-  { id: "note-t2", sourceId: "t2", fromMediaMs: null, toMediaMs: null, text: "S. 3: Name unleserlich, nachfragen", done: false },
+  {
+    id: "note-t2",
+    sourceId: "t2",
+    fromMediaMs: null,
+    toMediaMs: null,
+    text: "S. 3: Name unleserlich, nachfragen",
+    done: false,
+  },
 ];
 
 /** The last export, on 16 September, from before the session changed. */
-const STALE_EXPORT: ExportStatus = {
+export const STALE_EXPORT: ExportStatus = {
   record: {
     sessionId: SESSION_ID,
     exportedAt: "2026-09-16T15:00:00.000Z",
@@ -65,7 +72,7 @@ const STALE_EXPORT: ExportStatus = {
  * The session with something open in every room: two missing originals, two clocks, three scan pages, a contradiction
  * and a file without a time, and its export out of date; with two notes.
  */
-const VIEW_WITH_OPEN_POINTS: SessionView = { ...DIARY_VIEW, notes: NOTES };
+export const VIEW_WITH_OPEN_POINTS: SessionView = { ...DIARY_VIEW, notes: NOTES };
 
 /**
  * The session with its time axis done: every clock synced, every scan page sorted, nothing left to decide. The two
@@ -76,7 +83,9 @@ export const VIEW_WITH_TIMELINE_DONE: SessionView = getViewWithNothingToDecide(
     ...VIEW_WITH_EVERY_CLOCK_SYNCED,
     // The diary's scans as the diary shows them.
     sources: VIEW_WITH_EVERY_CLOCK_SYNCED.sources.map((source) =>
-      source.kind === "diary" ? (DIARY_VIEW.sources.find((diarySource) => diarySource.id === source.id) ?? source) : source,
+      source.kind === "diary"
+        ? (DIARY_VIEW.sources.find((diarySource) => diarySource.id === source.id) ?? source)
+        : source,
     ),
     diaryEntries: DIARY_VIEW.diaryEntries,
     scanPages: DIARY_VIEW.scanPages,
@@ -84,7 +93,7 @@ export const VIEW_WITH_TIMELINE_DONE: SessionView = getViewWithNothingToDecide(
 );
 
 /** The same session with nothing open at all: the originals found again, the export never made. */
-const VIEW_WITH_NOTHING_OPEN: SessionView = {
+export const VIEW_WITH_NOTHING_OPEN: SessionView = {
   ...VIEW_WITH_TIMELINE_DONE,
   sources: VIEW_WITH_TIMELINE_DONE.sources.map((source) => ({ ...source, file: "ok" })),
   notes: NOTES,
@@ -96,7 +105,8 @@ export const TIMELINE_OPEN_POINT_STATES: GalleryState[] = [
     id: "timeline-open-points",
     design: "zeitachse-offen",
     group: "rooms/timeline",
-    title: "The list “Offen” opened below “10 offen”: points of every room, each with its link, and the researcher's notes",
+    title:
+      "The list “Offen” opened below “10 offen”: points of every room, each with its link, and the researcher's notes",
     render: showAfterSteps(
       [{ click: OPEN_POINTS_BUTTON_SELECTOR }],
       showApp(ROOM, { getSession: async () => VIEW_WITH_OPEN_POINTS, getExportStatus: async () => STALE_EXPORT }),
