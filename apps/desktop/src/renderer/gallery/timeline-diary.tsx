@@ -56,8 +56,11 @@ const paintPagePicture: PaintPdfPage = async (canvas, pdfPage, widthPx, signal) 
   canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height);
 };
 
-/** Shows the state with drawn pages in place of the diary scans. */
-function withScanPictures(render: () => ReactNode): () => ReactNode {
+/**
+ * Shows the state with drawn pages in place of the diary scans: images and PDF pages (the gallery has neither the files
+ * nor the worker of pdf.js). Also for other rooms' states that show a diary scan, such as the sidebar of a file.
+ */
+export function withScanPictures(render: () => ReactNode): () => ReactNode {
   return () => (
     <MediaAddressProvider value={() => PAGE_PICTURE_ADDRESS}>
       <PdfPagePainterProvider value={paintPagePicture}>{render()}</PdfPagePainterProvider>
