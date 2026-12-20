@@ -246,6 +246,7 @@ offene Aufgabe in `data-task`), und hat drei Spalten, die jede für sich rollen:
 | „Titel“ eines Kontext-Eintrags                                 | `DiaryEntryTitleField`                                  | ebenso                                                                                                                                        |
 | „Art des Eintrags“, „Hängt an“                                 | `DiaryEntryKindChoice`, Namen `DIARY_ENTRY_KIND_LABELS` | stellt die Art in einem Schritt um (`setDiaryEntryKind`)                                                                                      |
 | „Geht der Eintrag auf S. 4 weiter?“                            | `ContinuationPrompt`                                    | „Ja“ legt einen Rahmen oben auf die nächste Scanseite (`getContinuationRegionBox`), „Nein“ hält das Ende fest                                 |
+| „Weiteren Rahmen ziehen“ (Karte), Satz über der Scanseite      | `useExtraFrame`, `ExtraFrameNote`                       | der nächste aufgezogene Rahmen gehört zum gewählten Eintrag; „Rahmen einsetzen“ (Tastatur, `getExtraRegionBox`), „Abbrechen“, Esc             |
 
 Reine Rechnung, einzeln getestet: `scanPages.ts` (Gruppen der Liste, der Ort aus der Adresse `DiaryPlace`, Einträge
 und Rahmen eines Orts, Ziele einer Randnotiz), `regionEdit.ts` (Rahmen verschieben, ändern, drehen, fortsetzen; aus
@@ -264,6 +265,17 @@ ersetzt die Adresse, statt den Verlauf des Fensters zu füllen.
 | Rahmen wie gezeigt  | `shownBox`, `getShownRegionBox` | auf der gedrehten Seite; damit rechnen Zeiger und Tasten  |
 | Punkt auf der Seite | `PagePoint`                     | Zeiger als Anteil von Breite und Höhe der gezeigten Seite |
 | Zoom                | `zoomFactor`                    | 1 = die ganze Scanseite passt; bis 6                      |
+
+**Mehrere Rahmen eines Eintrags auf derselben Scanseite** (Zuri, 20.12.2026; etwa linke und rechte Seite einer
+Doppelseite): „Weiteren Rahmen ziehen“ auf der Karte schaltet `useExtraFrame` ein. Der nächste aufgezogene Rahmen geht
+dann per `addDiaryRegion` an diesen Eintrag statt per `createDiaryEntry` an einen neuen; danach ist der Zustand wieder
+aus (ein Rahmen je Klick). Über der Scanseite steht so lange `ExtraFrameNote`, der Rahmen trägt schon beim Aufziehen
+das Fähnchen des Eintrags. Ohne Zeiger setzt „Rahmen einsetzen“ einen Rahmen gleicher Größe auf die andere Hälfte der
+Doppelseite bzw. darunter (`getExtraRegionBox`), der mit den Pfeiltasten zurechtgerückt wird. Der Zustand gilt nur für
+die Scanseite, auf der er begann; Blättern oder Löschen des Eintrags beendet ihn. Esc ist dafür kein Befehl, weil Esc
+im Raum schon `closeFileInspector` gehört (eine Taste je Bereich); wie beim Ziehen an der Achse (`useEdgeMove`) hört
+der Zustand Esc selbst. Der Hauptprozess (`addRegion`) setzt den Rahmen hinter den letzten Rahmen des Eintrags auf
+derselben Scanseite, also vor eine Fortsetzung auf der nächsten.
 
 Während ein Rahmen gezogen oder mit Pfeiltasten gerückt wird, zeichnet `useRegionEditing` ihn dort, wo er hinkommt, und
 hält ihn, bis die gespeicherte Lage zurück ist (kein Zurückspringen). Gespeichert wird beim Loslassen (Zeiger oder

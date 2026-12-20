@@ -56,6 +56,13 @@ Sitzt ein Rahmen nicht ganz, korrigierst du ihn, statt einen neuen anzulegen:
 Der letzte Rahmen eines Eintrags nimmt den Eintrag mit. Jeder Schritt lässt sich rückgängig machen. Notierzeit und
 Art bleiben am Eintrag, wenn du nur den Rahmen änderst.
 
+Steht ein Eintrag an zwei Stellen derselben Scanseite, etwa unten links auf einer Doppelseite und oben rechts weiter,
+bekommt er einen **weiteren Rahmen**: Wähl den Eintrag und klick auf seiner Karte **Weiteren Rahmen ziehen**. Über dem
+Scan steht dann **Zieh auf dem Scan einen weiteren Rahmen für T-02 · 1.** Der nächste Rahmen, den du aufziehst, gehört zu
+diesem Eintrag und trägt dasselbe Fähnchen; danach ist jeder neue Rahmen wieder ein neuer Eintrag. [Esc]{.kbd} oder
+**Abbrechen** nimmt das zurück. Mit der Tastatur setzt **Rahmen einsetzen** einen Rahmen gleicher Größe auf die andere
+Seite der Doppelseite (bei einer Einzelseite darunter); den rückst du am Fähnchen mit den Pfeiltasten zurecht.
+
 Zum Entziffern zoomst du mit [Strg/⌘]{.kbd} + Mausrad oder mit den Tasten [+]{.kbd} und [−]{.kbd}; [0]{.kbd} zeigt
 wieder die ganze Scanseite. Liegt ein Scan quer, dreht ihn **Scan um 90° drehen**. Die Rahmen drehen sich mit.
 
