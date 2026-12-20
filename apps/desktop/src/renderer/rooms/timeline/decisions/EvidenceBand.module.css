@@ -14,6 +14,19 @@
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius-row);
     background-color: var(--panel-2);
+
+    /* More than two marks: one below the other, each on its own line. */
+    &[data-stacked] {
+      display: grid;
+      gap: var(--space-1);
+      block-size: auto;
+      padding: var(--mark-inset) var(--space-2);
+
+      & > .mark {
+        position: static;
+        min-block-size: calc(var(--band-height) - 2 * var(--mark-inset) - 2 * var(--hairline));
+      }
+    }
   }
 
   /* A mark: a stroke in its colour, the kind and time right of it. */

@@ -10,6 +10,9 @@ import styles from "./EvidenceBand.module.css";
 const FIRST_MARK_FRACTION = 0.06;
 const MARK_STEP_FRACTION = 0.96;
 
+/** Up to this many marks stand side by side; more would run into each other and stand one below the other. */
+const MAX_MARKS_IN_A_ROW = 2;
+
 /** Properties of `EvidenceBand`. */
 export interface EvidenceBandProps {
   /** The pieces of evidence that name different times; at least two for the band to say anything. */
@@ -21,7 +24,8 @@ export interface EvidenceBandProps {
 /**
  * The band in the sidebar of a contradiction: the times the pieces of evidence name, earliest first, each as a mark
  * with its kind and time (“Dateiname 10:24:12”, “Metadaten 10:31:40”). The marks stand in the order of time at even
- * steps, not to scale: two times seconds apart would else fall onto each other. The mark of the piece the place
+ * steps, not to scale: two times seconds apart would else fall onto each other. More than two stand one below the
+ * other. The mark of the piece the place
  * rests on bears the colour of the file's kind, the others the warning colour; a list for screen readers.
  */
 export function EvidenceBand({ choices, sourceKind }: EvidenceBandProps) {
@@ -29,7 +33,7 @@ export function EvidenceBand({ choices, sourceKind }: EvidenceBandProps) {
   const ordered = choices.toSorted((first, second) => first.startPlainDateTimeMs - second.startPlainDateTimeMs);
   const stepFraction = MARK_STEP_FRACTION / Math.max(2, ordered.length);
   return (
-    <ul className={styles.evidenceBand}>
+    <ul className={styles.evidenceBand} data-stacked={ordered.length > MAX_MARKS_IN_A_ROW || undefined}>
       {ordered.map((choice, index) => (
         <li
           key={choice.evidenceId}
