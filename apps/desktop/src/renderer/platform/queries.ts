@@ -162,6 +162,9 @@ export function getHistoryQuery(platform: Platform) {
   return queryOptions({ queryKey: HISTORY_KEY, queryFn: () => platform.getHistoryState() });
 }
 
+/** Key of the state of a session's last export (`getExportStatusQuery`), which `setSessionView` marks as out of date. */
+const getExportStatusKey = (sessionId: string) => [SESSION_KEY, sessionId, "exportStatus"] as const;
+
 /**
  * Inserts the view of a session returned by a changing call (undo, redo, any edit in a room). A step that places a
  * recording can move the date of a session that follows its material; then the project's list of sessions takes the
@@ -246,8 +249,6 @@ export function getWaveformPeaksQuery(
 export function getSessionViewQuery(platform: Platform, sessionId: string) {
   return queryOptions({ queryKey: getSessionViewKey(sessionId), queryFn: () => platform.getSession(sessionId) });
 }
-
-const getExportStatusKey = (sessionId: string) => [SESSION_KEY, sessionId, "exportStatus"] as const;
 
 /**
  * The session's last export compared with the session as it is now (`getExportStatus`); `null` if it was never

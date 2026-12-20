@@ -28,27 +28,39 @@ export function StaleDecisionNote({ source }: { source: SourceView }) {
         )}
       </p>
       <ul className={styles.changes}>
-        {source.conflict.staleBecause.map((change) => {
-          const evidence = source.evidence.find((candidate) => candidate.id === change.evidenceId);
-          const kindName = getEvidenceKindName(evidence?.kind ?? "", i18n);
-          const timeText = evidence?.compare ? formatPointTime(evidence.compare.startPlainDateTimeMs) : "–";
-          const currentText = formatDurationWithUnit(Math.abs(change.currentDifferenceMs), i18n);
-          const decidedText = formatDurationWithUnit(Math.abs(change.decidedDifferenceMs ?? 0), i18n);
-          return (
-            <li key={change.evidenceId}>
-              {change.decidedDifferenceMs === null ? (
-                <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {kindName}: like “Metadaten”; {timeText}: like 10:31:40">
-                  Neu: {kindName} nennt Beginn {timeText}.
-                </Trans>
-              ) : (
-                <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {kindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.">
-                  {kindName} weicht jetzt um {currentText} ab statt um {decidedText}.
-                </Trans>
-              )}
-            </li>
-          );
-        })}
+        {source.conflict.staleBecause.map((change) => (
+          <li key={change.evidenceId}>
+            <StaleChangeSentence change={change} source={source} />
+          </li>
+        ))}
       </ul>
     </Note>
+  );
+}
+
+/**
+ * One change since the decision: a piece of evidence that is new (“Neu: Metadaten nennt Beginn 10:31:40.”), or one
+ * that deviates by another amount than back then.
+ */
+function StaleChangeSentence(props: { change: SourceView["conflict"]["staleBecause"][number]; source: SourceView }) {
+  const { change, source } = props;
+  const { i18n } = useLingui();
+  // The view sends the evidence of every change along; without it the general name “Zeitbeleg” stands.
+  const evidence = source.evidence.find((candidate) => candidate.id === change.evidenceId);
+  const kindName = getEvidenceKindName(evidence?.kind ?? "", i18n);
+  if (change.decidedDifferenceMs === null) {
+    const timeText = evidence?.compare ? formatPointTime(evidence.compare.startPlainDateTimeMs) : "–";
+    return (
+      <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {kindName}: like “Metadaten”; {timeText}: like 10:31:40">
+        Neu: {kindName} nennt Beginn {timeText}.
+      </Trans>
+    );
+  }
+  const currentText = formatDurationWithUnit(Math.abs(change.currentDifferenceMs), i18n);
+  const decidedText = formatDurationWithUnit(Math.abs(change.decidedDifferenceMs), i18n);
+  return (
+    <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {kindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.">
+      {kindName} weicht jetzt um {currentText} ab statt um {decidedText}.
+    </Trans>
   );
 }

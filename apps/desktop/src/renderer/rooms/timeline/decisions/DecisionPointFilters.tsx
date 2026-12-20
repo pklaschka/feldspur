@@ -24,9 +24,9 @@ export function DecisionPointFilters(props: {
   const { i18n, t } = useLingui();
   const navigate = useNavigate();
   const openCount = points.filter(isOpenDecisionPoint).length;
+  const countPointsOf = (value: DecisionPointFilter) => filterDecisionPoints(points, value).length;
   const shownFilters = FILTERS.filter(
-    (candidate) =>
-      candidate !== "uncertain" || candidate === filter || filterDecisionPoints(points, candidate).length > 0,
+    (candidate) => candidate !== "uncertain" || candidate === filter || countPointsOf(candidate) > 0,
   );
   const chips: { value: DecisionPointFilter | typeof ALL; label: string }[] = [
     {
@@ -38,7 +38,7 @@ export function DecisionPointFilters(props: {
     },
     ...shownFilters.map((value) => ({
       value,
-      label: `${i18n._(DECISION_POINT_FILTERS[value])} ${filterDecisionPoints(points, value).length}`,
+      label: `${i18n._(DECISION_POINT_FILTERS[value])} ${countPointsOf(value)}`,
     })),
   ];
   return (
