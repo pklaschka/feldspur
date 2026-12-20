@@ -4,8 +4,8 @@
  */
 @layer app {
   .diaryTask {
-    --scan-page-list-width: 10.5rem;
-    --entry-list-width: 19rem;
+    --scan-page-list-width: 10.25rem;
+    --entry-list-width: 18.75rem;
 
     display: grid;
     flex: 1;

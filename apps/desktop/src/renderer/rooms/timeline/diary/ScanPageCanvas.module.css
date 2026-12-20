@@ -24,6 +24,12 @@
     overflow: auto;
     container-type: size;
     border-radius: var(--radius-row);
+
+    /* One half of a double page always scrolls vertically: its scrollbar has its place from the start, so the page is
+       as wide as what is left and nothing scrolls sideways. */
+    &:is([data-side="left"], [data-side="right"]) {
+      scrollbar-gutter: stable;
+    }
   }
 
   .sideClip {

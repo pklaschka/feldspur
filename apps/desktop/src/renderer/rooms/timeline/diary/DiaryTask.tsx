@@ -29,13 +29,6 @@ import { useDiaryPlace } from "./useDiaryPlace.ts";
 import styles from "./DiaryTask.module.css";
 
 /**
- * What other parts of the task “Tagebuch” hang into the bar above the scan page: the sheet of the page numbering and
- * the magnifier are built apart from the task and reach it through these (`ScanPageToolbar` says what each does).
- * While one is missing, its control in the bar rests.
- */
-export type DiaryTaskSlots = Pick<ScanPageViewProps, "onOpenPageNumbering" | "isMagnifierOn" | "onToggleMagnifier">;
-
-/**
  * The task “Tagebuch”, the content of the task panel at `/session/<session>/timeline/diary` (a child route of the
  * room): the head with the tabs, the sentence on what the task is about (“Dann das Tagebuch.”), “+ Eintrag ohne Scan”
  * and “Wie funktioniert das?”; below it three columns, the scan pages of the session (`ScanPageList`), the scan page

@@ -100,7 +100,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   removeDiaryFrame: {
     label: msg({
       comment:
-        "Command in the task “Tagebuch”: removes the frame on the scan whose flag has the keyboard focus; an entry that loses its only frame stays as an entry without scan",
+        "Command in the task “Tagebuch”: removes the frame on the scan whose flag has the keyboard focus; the last frame of an entry takes the entry with it",
       message: "Rahmen löschen",
     }),
     keys: ["Backspace"],
