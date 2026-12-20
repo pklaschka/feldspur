@@ -140,14 +140,7 @@ export function Timeline(props: TimelineProps) {
     >
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click on the axis is a shortcut for the pointer; by keyboard, the playback commands move the playhead */}
       <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
-        <Ruler axisRange={axisRange} viewport={viewport} focus={focus} />
-        {focus === "diary" ? (
-          <ComparisonTrack tracks={props.tracks} />
-        ) : (
-          sessionView.session.episodes && (
-            <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />
-          )
-        )}
+        <RowsAboveTracks {...props} />
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys and focus of the items inside are handled once for the list (roving tabindex, useItemFocus) */}
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
@@ -180,6 +173,26 @@ export function Timeline(props: TimelineProps) {
       <TimelineItemHoverCard id={hoverCardId} tracks={tracks} container={trackElements} />
       <AnchorCard id={anchorCardId} sessionView={sessionView} onDeleted={itemFocus.focusTabStop} />
     </section>
+  );
+}
+
+/**
+ * What lies above the tracks: the ruler, then the episode track of a session that forms episodes, or, while the task
+ * “Tagebuch” is open, the row “Aufnahmen, zum Vergleich” with the recordings of all tracks.
+ */
+function RowsAboveTracks(props: TimelineProps) {
+  const { sessionView, axisRange, viewport, focus } = props;
+  return (
+    <>
+      <Ruler axisRange={axisRange} viewport={viewport} focus={focus} />
+      {focus === "diary" ? (
+        <ComparisonTrack tracks={props.tracks} />
+      ) : (
+        sessionView.session.episodes && (
+          <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />
+        )
+      )}
+    </>
   );
 }
 

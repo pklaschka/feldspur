@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import styles from "./Magnifier.module.css";
 
 /** A point on the picture as shown: fractions of its width (`x`) and height (`y`), 0 … 1 from the top left. */
-export interface MagnifierPoint {
+interface MagnifierPoint {
   x: number;
   y: number;
 }
