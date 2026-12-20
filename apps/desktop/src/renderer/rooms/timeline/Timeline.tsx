@@ -52,8 +52,14 @@ export interface TimelineProps {
   focus?: "diary";
 }
 
-/** Whether a track is that of a diary, the only kind the axis keeps while the task “Tagebuch” is open. */
-const isDiaryTrack = (track: Track) => track.device?.kind === "diary";
+/**
+ * Whether a track carries the diary, the only kind the axis keeps while the task “Tagebuch” is open: that of a diary,
+ * or the track without a device once entries without a scan lie in it (a session without any diary scan,
+ * `getTracks`), else the axis would show none of the entries.
+ */
+const isDiaryTrack = (track: Track) =>
+  track.device?.kind === "diary" ||
+  (track.device === null && track.timelineItems.some((timelineItem) => timelineItem.kind === "diaryEntry"));
 
 /** The id of the selected item as the address names it: a file by `source`, a diary entry by `entry`. */
 function getSelectedItemId(search: { source?: string; entry?: string }): string | null {
