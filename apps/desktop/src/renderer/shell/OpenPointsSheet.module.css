@@ -40,6 +40,10 @@
     font-size: var(--text-small);
   }
 
+  .nothingOpen {
+    padding-block-start: var(--space-1);
+  }
+
   .nothingOpenHeading {
     font-family: var(--font-reading);
     font-size: var(--text-headline);

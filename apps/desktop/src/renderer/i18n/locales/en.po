@@ -156,6 +156,11 @@ msgstr "{count, plural, one {# entry} other {# entries}}"
 msgid "{dateTimeString} UTC"
 msgstr "{dateTimeString} UTC"
 
+#. Last part after “Die Zeitachse steht.”: how many points the researcher decided
+#: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
+msgid "{decidedPointCount, plural, one {# Punkt entschieden.} other {# Punkte entschieden.}}"
+msgstr "{decidedPointCount, plural, one {# point decided.} other {# points decided.}}"
+
 #. Under a file's name in its sidebar: its device and its length; {durationText}: length with its unit like 19:04 Min.
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
 msgid "{deviceLabel} · {durationText}"
@@ -579,6 +584,11 @@ msgstr "{missingCount, plural, one {# missing} other {# missing}}"
 msgid "{missingCount, plural, one {# Original} other {# Originale}} nicht gefunden: {missingLabelsText}. Ihre Zeitbelege bleiben, wie sie sind."
 msgstr "{missingCount, plural, one {# original} other {# originals}} not found: {missingLabelsText}. Their time evidence stays as it is."
 
+#. Point in the list “Offen”: originals Feldspur does not find; {labelsText}: their short labels like V-04 und V-05; <0>…</0> is bold
+#: apps/desktop/src/renderer/rooms/material/openPoints.ts
+msgid "{missingCount, plural, one {<0>#</0> Originaldatei fehlt, {labelsText}} other {<0>#</0> Originaldateien fehlen, {labelsText}}}"
+msgstr "{missingCount, plural, one {<0>#</0> original file missing, {labelsText}} other {<0>#</0> original files missing, {labelsText}}}"
+
 #. Note in the room “Material”: originals not at their place; “findet nicht” rather than “fehlt”, usually only the disk is not attached
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "{missingCount, plural, one {Feldspur findet # Originaldatei nicht.} other {Feldspur findet # Originaldateien nicht.}}"
@@ -619,6 +629,21 @@ msgstr "{openCount, plural, =0 {First: every clock is synced} one {First: # cloc
 msgid "{openCount, plural, =0 {Zuletzt: Nichts, das nur du entscheiden kannst} one {Zuletzt: # Punkt, den nur du entscheiden kannst} other {Zuletzt: # Punkte, die nur du entscheiden kannst}}"
 msgstr "{openCount, plural, =0 {Last: nothing only you can decide} one {Last: # point only you can decide} other {Last: # points only you can decide}}"
 
+#. Button in the header of a session: how many things are still to be done; opens the list “Offen”
+#: apps/desktop/src/renderer/shell/OpenPointsButton.tsx
+msgid "{openCount, plural, one {# offen} other {# offen}}"
+msgstr "{openCount, plural, one {# open} other {# open}}"
+
+#. Heading of the list “Offen”: how many things are still to be done in the session
+#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
+msgid "{openCount, plural, one {# Punkt offen} other {# Punkte offen}}"
+msgstr "{openCount, plural, one {# point open} other {# points open}}"
+
+#. Point in the list “Offen”: scan pages of a diary scan still to sort; {scanLabel}: the scan's short label like T-02; <0>…</0> is bold
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
+msgid "{openPageCount, plural, one {<0>#</0> Scanseite von {scanLabel} nicht eingeordnet} other {<0>#</0> Scanseiten von {scanLabel} nicht eingeordnet}}"
+msgstr "{openPageCount, plural, one {<0>#</0> scan page of {scanLabel} not sorted} other {<0>#</0> scan pages of {scanLabel} not sorted}}"
+
 #. Name of the “+1” after the time evidence a file's position rests on; #: how many more it has
 #: apps/desktop/src/renderer/rooms/material/OtherEvidence.tsx
 msgid "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
@@ -633,6 +658,21 @@ msgstr "{otherKindName} and {usedKindName} name different times"
 #: apps/desktop/src/renderer/project/PersonRow.tsx
 msgid "{personLabel} entfernen"
 msgstr "Remove {personLabel}"
+
+#. Point in the list “Offen”: files whose place on the time axis is uncertain; {labelsText}: their short labels; <0>…</0> is bold
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
+msgid "{pointCount, plural, one {<0># Lage</0> unsicher, {labelsText}} other {<0># Lagen</0> unsicher, {labelsText}}}"
+msgstr "{pointCount, plural, one {<0># placement</0> uncertain, {labelsText}} other {<0># placements</0> uncertain, {labelsText}}}"
+
+#. Point in the list “Offen”: files without a time of day; {labelsText}: short labels of the files like F-014; <0>…</0> is bold
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
+msgid "{pointCount, plural, one {<0># Quelle</0> ohne Uhrzeit, {labelsText}} other {<0># Quellen</0> ohne Uhrzeit, {labelsText}}}"
+msgstr "{pointCount, plural, one {<0># source</0> without a time, {labelsText}} other {<0># sources</0> without a time, {labelsText}}}"
+
+#. Point in the list “Offen”: contradictions between time evidence; {labelsText}: short labels of the files like V-03; <0>…</0> is bold
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
+msgid "{pointCount, plural, one {<0># Widerspruch</0>, {labelsText}} other {<0># Widersprüche</0>, {labelsText}}}"
+msgstr "{pointCount, plural, one {<0># conflict</0>, {labelsText}} other {<0># conflicts</0>, {labelsText}}}"
 
 #. Toast after the audio tracks were compared; {proposalCount}: suggestions that wait in the table
 #: apps/desktop/src/renderer/rooms/timeline/useAnalysis.ts
@@ -743,6 +783,11 @@ msgstr "Remove {shownName}"
 msgid "{skippedCount, plural, one {Eine} other {#}} von {fileCount} Dateien {skippedCount, plural, one {ließ} other {ließen}} sich nicht einsammeln."
 msgstr "{skippedCount, plural, one {One} other {#}} of {fileCount} files could not be collected."
 
+#. After “Die Zeitachse steht. 3 Uhren abgeglichen,”: how many scan pages of the diary are sorted
+#: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
+msgid "{sortedScanPageCount, plural, one {# Scanseite eingeordnet,} other {# Scanseiten eingeordnet,}}"
+msgstr "{sortedScanPageCount, plural, one {# scan page sorted,} other {# scan pages sorted,}}"
+
 #. Field calendar, facts of a session: how many sources it has
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "{sourceCount, plural, one {# Quelle} other {# Quellen}}"
@@ -757,6 +802,11 @@ msgstr "{sourceCount, plural, one {The file then moves {placementChangeDuration}
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 msgid "{sourceCount, plural, one {Die Datei rückt dann {placementChangeDuration} später.} other {Die # Dateien rücken dann {placementChangeDuration} später.}}"
 msgstr "{sourceCount, plural, one {The file then moves {placementChangeDuration} later.} other {The # files then move {placementChangeDuration} later.}}"
+
+#. A work note in the list “Offen”: the short label of its file like A-01, the point in the file it starts at (m:ss), then the note's text
+#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
+msgid "{sourceLabel} ab {fromMediaTimeText} {noteText}"
+msgstr "{sourceLabel} from {fromMediaTimeText} {noteText}"
 
 #. {sourceLabel}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -788,6 +838,11 @@ msgstr "{sourceLabel} is not a diary scan."
 msgid "{sourceLabel} ist keine Ton- oder Videoaufnahme."
 msgstr "{sourceLabel} is not an audio or video recording."
 
+#. A work note in the list “Offen”: the short label of its file like T-02, then the note's text
+#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
+msgid "{sourceLabel}: {noteText}"
+msgstr "{sourceLabel}: {noteText}"
+
 #. {sourceLabel}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{sourceLabel}: Diese Datei ist nicht das Original."
@@ -803,10 +858,10 @@ msgstr "{startPlainTimeString} – {endPlainTimeString}"
 msgid "{startPlainTimeString} – {endPlainTimeString} · {durationText}"
 msgstr "{startPlainTimeString} – {endPlainTimeString} · {durationText}"
 
-#. After “Die Zeitachse steht.” in the head of the task panel: how many clocks are synced
+#. After “Die Zeitachse steht.”: how many clocks are synced; followed by the scan pages and the decisions
 #: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
-msgid "{syncedClockCount, plural, one {# Uhr abgeglichen.} other {# Uhren abgeglichen.}}"
-msgstr "{syncedClockCount, plural, one {# clock synced.} other {# clocks synced.}}"
+msgid "{syncedClockCount, plural, one {# Uhr abgeglichen,} other {# Uhren abgeglichen,}}"
+msgstr "{syncedClockCount, plural, one {# clock synced,} other {# clocks synced,}}"
 
 #. Button on a tag; {tagText} is its text
 #: apps/desktop/src/renderer/ui/TagInput.tsx
@@ -877,6 +932,16 @@ msgstr "↪ continued?"
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "± {seconds} s"
 msgstr "± {seconds} s"
+
+#. Point in the list “Offen”: the audio analysis suggests the device's clock runs behind by {clockOffsetDigits} (m:ss); <0>…</0> is bold
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
+msgid "<0>{deviceName}</0>: Vorschlag {clockOffsetDigits} nach"
+msgstr "<0>{deviceName}</0>: suggestion {clockOffsetDigits} behind"
+
+#. Point in the list “Offen”: the audio analysis suggests the device's clock runs ahead by {clockOffsetDigits} (m:ss); <0>…</0> is bold
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
+msgid "<0>{deviceName}</0>: Vorschlag {clockOffsetDigits} vor"
+msgstr "<0>{deviceName}</0>: suggestion {clockOffsetDigits} ahead"
 
 #. Page “Originaldateien”, a changed file, followed by sentences on it; {fileLabel}: short label, {fileName}: the file's name
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
@@ -1147,6 +1212,11 @@ msgstr "All field sessions"
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
 msgid "Alle Forschenden stehen schon da"
 msgstr "All researchers are already listed"
+
+#. Below “Nichts offen.” in the list “Offen”
+#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
+msgid "Alle Originale liegen an ihrem Ort, jede Uhr ist abgeglichen, jede Scanseite eingeordnet, jeder Punkt entschieden."
+msgstr "Every original is in its place, every clock is synced, every scan page sorted, every point decided."
 
 #. Note after checking every original again, when all are in order
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
@@ -1455,8 +1525,10 @@ msgstr "Delete anchor"
 
 #. Button in the table of clocks: opens the flow that sets an anchor for this device by hand
 #. Button that sets the anchor from the two points shown
+#. Link at a point in the list “Offen”: leads to the table of clocks
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
 msgid "Anker setzen"
 msgstr "Set anchor"
 
@@ -1658,7 +1730,9 @@ msgstr "from a time said aloud"
 msgid "Ausblenden"
 msgstr "Hide"
 
+#. Heading in the list “Offen”: the room “Ausgabe”
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
+#: apps/desktop/src/renderer/rooms/output/openPoints.ts
 #: apps/desktop/src/renderer/rooms/output/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Ausgabe"
@@ -1676,10 +1750,20 @@ msgstr "Output missing from folder"
 msgid "Ausgabe veraltet"
 msgstr "Output out of date"
 
+#. Point in the list “Offen”: the last export no longer matches the session; {exportDateText}: its date like 16.09.2026; <0>…</0> is bold
+#: apps/desktop/src/renderer/rooms/output/openPoints.ts
+msgid "Ausgabe vom {exportDateText} ist <0>veraltet</0>"
+msgstr "Output of {exportDateText} is <0>out of date</0>"
+
 #. Title of the system's folder dialog that checks an export folder
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Ausgabeordner prüfen"
 msgstr "Check export folder"
+
+#. Beside the heading of the list “Offen”: open points do not keep anyone from exporting
+#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
+msgid "Ausgeben geht trotzdem"
+msgstr "You can output anyway"
 
 #. Name of the sidebar that shows the file selected on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
@@ -2187,6 +2271,11 @@ msgstr "Before it comes {beforeLabel} at {beforeTime}; nothing more from this de
 msgid "dB"
 msgstr "dB"
 
+#. Heading in the list “Offen” above the researcher's own work notes, which are not counted
+#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
+msgid "Deine Notizen · zählen nicht mit"
+msgstr "Your notes · not counted"
+
 #. {missingPlaceholder}: the missing placeholder of the pattern, e.g. “YYYY”
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Dem Muster „{fileNamePattern}“ fehlt {missingPlaceholder}."
@@ -2576,7 +2665,7 @@ msgstr "The waves coincide."
 msgid "Die Zeit kommt von der Hauptseite."
 msgstr "The time comes from the main page."
 
-#. In the head of the task panel once every clock of the session is synced
+#. In the head of the task panel once all three tasks of the room “Zeitachse” are done
 #: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
 msgid "Die Zeitachse steht."
 msgstr "The timeline is in place."
@@ -2887,6 +2976,11 @@ msgstr "switched on"
 msgid "Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, in der LIESMICH und in den Metadaten."
 msgstr "Once for the project, all optional. Every export names them in its header, in the README (LIESMICH) and in the metadata."
 
+#. Link at a point in the list “Offen”: leads to the scan page in the diary
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
+msgid "Einordnen"
+msgstr "Sort"
+
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 #: apps/desktop/src/renderer/rooms/material/CollectingCard.tsx
 msgid "Einsammeln"
@@ -3049,8 +3143,10 @@ msgstr "Del"
 msgid "Entfernen"
 msgstr "Remove"
 
+#. Link at a point in the list “Offen”: leads to the contradiction
 #. Link at the end of the row of a contradiction: opens the sidebar that decides it
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
 msgid "Entscheiden"
 msgstr "Decide"
 
@@ -3157,6 +3253,11 @@ msgstr "found: the start"
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "erledigt"
 msgstr "done"
+
+#. Link at a point in the list “Offen”: leads to the room “Ausgabe”
+#: apps/desktop/src/renderer/rooms/output/openPoints.ts
+msgid "Erneut ausgeben"
+msgstr "Output again"
 
 #. Button: asks Zenodo once more for the DOI of this version
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
@@ -4296,6 +4397,11 @@ msgstr "Placement needs checking"
 msgid "Lage passt"
 msgstr "Placement is right"
 
+#. Link at a point in the list “Offen”: leads to the uncertain file
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
+msgid "Lage prüfen"
+msgstr "Check placement"
+
 #. Badge in the sidebar of a file on the time axis: Feldspur only assumes its place
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
 msgid "Lage unsicher"
@@ -4409,6 +4515,11 @@ msgstr "Left page in full width. Scroll down for the rest."
 msgid "Links"
 msgstr "Left"
 
+#. Command and key sheet entry: opens and closes the list “Offen” of the session in the header
+#: apps/desktop/src/renderer/shell/commands.ts
+msgid "Liste „Offen“"
+msgstr "“Open” list"
+
 #. Session details: button that copies the project's people into the session
 #: apps/desktop/src/renderer/project/AddPersonArea.tsx
 msgid "Liste des Projekts übernehmen"
@@ -4446,7 +4557,9 @@ msgstr "Some phones and cameras only write the time when they close the file."
 msgid "Markiert ist die Stelle unter dem Abspielkopf, {positionInRecording} nach Beginn der Aufnahme."
 msgstr "The point under the playhead is marked, {positionInRecording} after the start of the recording."
 
+#. Heading in the list “Offen”: the room “Material”
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
+#: apps/desktop/src/renderer/rooms/material/openPoints.ts
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Material"
 msgstr "Material"
@@ -4583,6 +4696,11 @@ msgstr "With a time"
 #: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
 msgid "Mitschreiben"
 msgstr "Transcribe"
+
+#. Beside “Zur Ausgabe” in the list “Offen”: what the list does not count
+#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
+msgid "Mitschreiben und Abtippen zählt diese Liste nicht."
+msgstr "This list does not count transcribing and typing up."
 
 #. Tooltip of “Weiter zur Transkription” in the header, before the key that opens the room
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -4793,6 +4911,16 @@ msgstr "Nothing left to decide. No conflict between time evidence, no file witho
 msgid "Nichts Neues eingesammelt."
 msgstr "Nothing new collected."
 
+#. Button in the header of a session when nothing is left to do; opens the list “Offen”
+#: apps/desktop/src/renderer/shell/OpenPointsButton.tsx
+msgid "Nichts offen"
+msgstr "Nothing open"
+
+#. Heading of the list “Offen” when nothing is left to do in the session
+#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
+msgid "Nichts offen."
+msgstr "Nothing open."
+
 #. Person of a device: the choice that names nobody
 #: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
 msgid "Niemand"
@@ -4973,7 +5101,9 @@ msgid "Öffne zuerst ein Projekt. Dateien sammelst du dann in einem Einsatz ein.
 msgstr "Open a project first. You then collect files in a field session."
 
 #. Backups: column with the button per row, for screen readers
+#. Link at a work note in the list “Offen”: opens the note where it was written
 #: apps/desktop/src/renderer/project/Backups.tsx
+#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
 msgid "Öffnen"
 msgstr "Open"
 
@@ -5169,8 +5299,10 @@ msgstr "Check originals"
 
 #. Button: opens a folder dialog and looks there for originals Feldspur does not find
 #. Command and button: opens the system's dialog to choose a folder in which Feldspur looks for original files that are missing or changed
+#. Link at a point in the list “Offen”: leads to the room “Material”, where originals are searched
 #: apps/desktop/src/renderer/project/Originals.tsx
 #: apps/desktop/src/renderer/rooms/material/commands.ts
+#: apps/desktop/src/renderer/rooms/material/openPoints.ts
 msgid "Originale suchen…"
 msgstr "Find originals…"
 
@@ -6074,6 +6206,11 @@ msgstr "Clock is right"
 msgid "Uhr von {deviceLabel} stimmt"
 msgstr "Clock of {deviceLabel} is right"
 
+#. Point in the list “Offen”: a device's clock has no anchor yet; <0>…</0> is bold
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
+msgid "Uhr von <0>{deviceName}</0> nicht abgeglichen"
+msgstr "Clock of <0>{deviceName}</0> not synced"
+
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Uhrabweichung"
@@ -6110,6 +6247,7 @@ msgstr "Time at the playhead"
 msgid "Uhrzeit an dieser Stelle"
 msgstr "Time at this point"
 
+#. Link at a point in the list “Offen”: leads to the file without a time
 #. Link at the end of a row in the list of points to decide: opens the dialog that enters a time of day by hand
 #. Link in the row of a file without a time of day: opens the dialog to enter one by hand
 #. Link under “Zeitbelege” in the sidebar of a photo or scan: opens a form for a time of day
@@ -6117,6 +6255,7 @@ msgstr "Time at this point"
 #: apps/desktop/src/renderer/rooms/material/UntimedLinks.tsx
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 msgid "Uhrzeit eintragen"
 msgstr "Enter time of day"
@@ -6396,6 +6535,11 @@ msgstr "Preview"
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Vorschlag"
 msgstr "Suggestion"
+
+#. Link at a point in the list “Offen”: leads to the suggestion
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
+msgid "Vorschlag prüfen"
+msgstr "Check suggestion"
 
 #. Entry in a device's menu in the table of clocks: accepts the suggested offset of the clock as an anchor
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
@@ -6769,17 +6913,23 @@ msgstr "Time (UTC)"
 msgid "Zeitachse"
 msgstr "Timeline"
 
+#. Heading in the list “Offen”: the room “Zeitachse” and, after the dot, its task (the name of its tab)
 #. Start page, where work stopped: the room “Zeitachse” and, after the dot, the task open in it (the name of its tab)
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Zeitachse · Tagebuch"
 msgstr "Timeline · Diary"
 
+#. Heading in the list “Offen”: the room “Zeitachse” and, after the dot, its task (the name of its tab)
 #. Start page, where work stopped: the room “Zeitachse” and, after the dot, the task open in it (the name of its tab)
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Zeitachse · Uhren"
 msgstr "Timeline · Clocks"
 
+#. Heading in the list “Offen”: the room “Zeitachse” and, after the dot, its task (the name of its tab)
 #. Start page, where work stopped: the room “Zeitachse” and, after the dot, the task open in it (the name of its tab)
+#: apps/desktop/src/renderer/rooms/timeline/openPoints.ts
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Zeitachse · Zu entscheiden"
 msgstr "Timeline · To decide"
@@ -7016,7 +7166,9 @@ msgstr "Go to the start"
 msgid "Zuordnen"
 msgstr "Assign"
 
+#. Button in the list “Offen” when nothing is open: opens the room “Ausgabe”
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
+#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
 msgid "Zur Ausgabe"
 msgstr "Go to Output"
 
