@@ -10,7 +10,7 @@ import { useEscapeCommand } from "../../../commands/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { isRecording } from "../../../files/index.ts";
 import { formatDateTime, formatDurationWithUnit } from "../../../i18n/index.ts";
-import { announce, Badge, Button, CommandIconButton, Note } from "../../../ui/index.ts";
+import { announce, Badge, Button, CommandIconButton } from "../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import { getEvidenceKindName } from "../evidenceKindText.ts";
 import { useShowClocksTask } from "../useOpenTask.ts";
@@ -25,6 +25,7 @@ import {
 } from "./decisionPoints.ts";
 import { EvidenceBand } from "./EvidenceBand.tsx";
 import { LikelyCauseNote } from "./LikelyCauseNote.tsx";
+import { StaleDecisionNote } from "./StaleDecisionNote.tsx";
 import { requestPointFocus, takePointFocusRequest, usePointFocusSerial } from "./pointFocus.ts";
 import { formatFileCount, formatPointTime } from "./pointText.ts";
 import { useDecisionPoints } from "./useDecisionPoints.ts";
@@ -152,7 +153,7 @@ function OpenConflict({ point, choices, sessionView }: PointBodyProps<"conflict"
   return (
     <>
       <ConflictHeading point={point} choiceCount={choices.length} />
-      {isStale && <StaleNote source={source} />}
+      {isStale && <StaleDecisionNote source={source} />}
       <EvidenceBand choices={choices} sourceKind={source.kind} />
       <DistanceLine source={source} choices={choices} />
       {cause && device && (
@@ -227,50 +228,6 @@ function DistanceLine({ source, choices }: { source: SourceView; choices: readon
         </Trans>
       )}
     </p>
-  );
-}
-
-/** What changed since the decision, for a contradiction to be looked at anew. */
-function StaleNote({ source }: { source: SourceView }) {
-  const { i18n } = useLingui();
-  const decidedAt = source.decision?.at ?? null;
-  const decidedAtText = decidedAt === null ? null : formatDateTime(decidedAt, i18n.locale);
-  return (
-    <Note tone="warn" className={styles.note}>
-      <p>
-        {decidedAtText === null ? (
-          <Trans comment="Sidebar of a contradiction whose decision needs a second look">
-            Seit deiner Entscheidung hat sich etwas geändert:
-          </Trans>
-        ) : (
-          <Trans comment="Sidebar of a contradiction whose decision needs a second look; {decidedAtText}: day and time of the decision">
-            Seit deiner Entscheidung vom {decidedAtText} hat sich etwas geändert:
-          </Trans>
-        )}
-      </p>
-      <ul className={styles.changes}>
-        {source.conflict.staleBecause.map((change) => {
-          const evidence = source.evidence.find((candidate) => candidate.id === change.evidenceId);
-          const kindName = getEvidenceKindName(evidence?.kind ?? "", i18n);
-          const timeText = evidence?.compare ? formatPointTime(evidence.compare.startPlainDateTimeMs) : "–";
-          const currentText = formatDurationWithUnit(Math.abs(change.currentDifferenceMs), i18n);
-          const decidedText = formatDurationWithUnit(Math.abs(change.decidedDifferenceMs ?? 0), i18n);
-          return (
-            <li key={change.evidenceId}>
-              {change.decidedDifferenceMs === null ? (
-                <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {kindName}: like “Metadaten”; {timeText}: like 10:31:40">
-                  Neu: {kindName} nennt Beginn {timeText}.
-                </Trans>
-              ) : (
-                <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {kindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.">
-                  {kindName} weicht jetzt um {currentText} ab statt um {decidedText}.
-                </Trans>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </Note>
   );
 }
 

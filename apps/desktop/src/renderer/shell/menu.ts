@@ -174,7 +174,7 @@ function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
 }
 
 /**
- * The menu “Ansicht”: the overview and the rooms, the tasks of the time axis, playback, the messages, and the size of
+ * The menu “Ansicht”: the overview and the rooms, the tasks of the time axis with the steps through the points to decide, playback, the messages, and the size of
  * the window's content.
  */
 function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
@@ -185,6 +185,9 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS["task.clocks"]),
     toCommandEntry(TIMELINE_COMMANDS["task.diary"]),
     toCommandEntry(TIMELINE_COMMANDS["task.decisions"]),
+    toCommandEntry(TIMELINE_COMMANDS["decisions.nextPoint"]),
+    toCommandEntry(TIMELINE_COMMANDS["decisions.previousPoint"]),
+    toCommandEntry(TIMELINE_COMMANDS["decisions.confirm"]),
     SEPARATOR,
     toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
     toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),

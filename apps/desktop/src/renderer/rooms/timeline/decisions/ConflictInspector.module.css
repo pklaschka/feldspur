@@ -70,15 +70,6 @@
     font-size: var(--text-small);
   }
 
-  .note {
-    margin-block-start: var(--space-3);
-  }
-
-  .changes {
-    padding-inline-start: var(--space-4);
-    list-style: disc;
-  }
-
   .reason {
     margin-block-start: var(--space-3);
   }

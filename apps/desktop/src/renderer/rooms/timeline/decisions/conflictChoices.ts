@@ -52,7 +52,7 @@ const LENGTH_MATCH_TOLERANCE_MS = toMilliseconds({ seconds: 2 });
 /**
  * What probably causes a contradiction, each kind with whether a button can fix it for the whole device.
  */
-export const LIKELY_CAUSE_KINDS = {
+const LIKELY_CAUSE_KINDS = {
   /** The metadata name the end of the recording: the difference is exactly its length. Fix: read them as the end. */
   stampIsEnd: { hasFix: true },
   /** In the device's other reading (UTC or local time) the two fit. Fix: switch the reading. */
@@ -64,7 +64,7 @@ export const LIKELY_CAUSE_KINDS = {
 } as const satisfies Record<string, { hasFix: boolean }>;
 
 /** A kind of probable cause: the keys of `LIKELY_CAUSE_KINDS`. */
-export type LikelyCauseKind = keyof typeof LIKELY_CAUSE_KINDS;
+type LikelyCauseKind = keyof typeof LIKELY_CAUSE_KINDS;
 
 /** The probable cause of a contradiction, with what its sentence needs. */
 export type LikelyCause =

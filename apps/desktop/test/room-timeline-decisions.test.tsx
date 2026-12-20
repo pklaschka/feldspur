@@ -81,7 +81,11 @@ describe("task “Zu entscheiden”", () => {
     const { history } = await openTask("", VIEW_TO_DECIDE);
 
     // When
-    await click(getChips().find((chip) => chip.textContent.startsWith("Entschieden"))?.querySelector("input"));
+    await click(
+      getChips()
+        .find((chip) => chip.textContent.startsWith("Entschieden"))
+        ?.querySelector("input"),
+    );
 
     // Then
     expect(history.location.search).toContain("filter=decided");
@@ -125,9 +129,9 @@ describe("task “Zu entscheiden”", () => {
       "Metadaten: Beginn 10:31:40dann rückt V-03 um 7:28 Min. nach hinten",
       "Keine der beidenUhrzeit von Hand eintragen oder Ansage markieren",
     ]);
-    expect(inspector.querySelector<HTMLInputElement>("fieldset input:checked")!.closest("label")!.textContent).toContain(
-      "Dateiname",
-    );
+    expect(
+      inspector.querySelector<HTMLInputElement>("fieldset input:checked")!.closest("label")!.textContent,
+    ).toContain("Dateiname");
     expect(getRow("v3").textContent).toContain("gerade geöffnet");
   });
 
@@ -249,9 +253,9 @@ describe("task “Zu entscheiden”", () => {
     expect(inspector.textContent).toContain("hat sich etwas geändert:");
     expect(inspector.textContent).toContain("Neu: Angesagte Uhrzeit nennt Beginn 10:25:47.");
     expect(inspector.querySelector("textarea")!.value).toBe("Pixel schreibt das Aufnahmeende in die Metadaten.");
-    expect(inspector.querySelector<HTMLInputElement>("fieldset input:checked")!.closest("label")!.textContent).toContain(
-      "Dateiname",
-    );
+    expect(
+      inspector.querySelector<HTMLInputElement>("fieldset input:checked")!.closest("label")!.textContent,
+    ).toContain("Dateiname");
     expect(getRow("v3").textContent).toContain("Seit deiner Entscheidung hat sich ein Zeitbeleg geändert");
   });
 

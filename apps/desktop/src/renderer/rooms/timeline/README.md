@@ -1,8 +1,8 @@
 # Raum „Zeitachse“
 
 **Wofür:** alles, was ein Einsatz hält, auf einer Achse der Zeit sehen, die Uhren der Geräte abgleichen, das Tagebuch
-einordnen und Widersprüche entscheiden, jede dieser drei Aufgaben unter ihrer eigenen Adresse. „Tagebuch“ und „Zu
-entscheiden“ zeigen bisher nur ihren einleitenden Satz. Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
+einordnen und Widersprüche entscheiden, jede dieser drei Aufgaben unter ihrer eigenen Adresse. „Tagebuch“ zeigt
+bisher nur seinen einleitenden Satz. Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
 `zeitachse…`).
 
 **Nach außen** (`index.ts`): die Raum-Komponente `TimelineRoom`, die Befehle `TIMELINE_COMMANDS`, die Aufgaben
@@ -29,7 +29,7 @@ entscheiden“ zeigen bisher nur ihren einleitenden Satz. Vorlage ist der Entwur
 | `TaskPanel.tsx`, `TaskPanelHeader.tsx`, `TaskTabs.tsx`, `TaskLead.tsx`, `tasks.ts`, `useTaskCommands.ts`, `useOpenTask.ts`, `useTaskSessionView.ts`                                                                                                                                                                  | Arbeitsbereich unter den Spuren: Aufgaben als Links mit Zahl und Tooltip, Tasten 1 bis 3, Kopf mit Werkzeugen, Hilfe und Einklappen je Aufgabe         |
 | `DeviceClockTask.tsx`, `DeviceClockTaskTools.tsx`, `AnalysisErrorNote.tsx`, `DeviceClockHelp.tsx`, `deviceClockProgress.ts`, `TimelineDoneSummary.tsx`                                                                                                                                                               | Aufgabe „Uhren“ (`…/timeline/clocks`): Abläufe an der Stelle der Tabelle, Suche, „Wie funktioniert das?“                                               |
 | `diary/`                                                                                                                                                                                                                                                                                                             | Aufgabe „Tagebuch“ (`…/timeline/diary`): `DiaryTask.tsx`, Zahl `diaryProgress.ts`, Werte nach dem `?` `diaryTaskSearch.ts`                             |
-| `decisions/`                                                                                                                                                                                                                                                                                                         | Aufgabe „Zu entscheiden“ (`…/timeline/decisions`): `DecisionsTask.tsx`, Zahl `decisionPoints.ts`, Werte nach dem `?` `decisionsTaskSearch.ts`          |
+| `decisions/`                                                                                                                                                                                                                                                                                                         | Aufgabe „Zu entscheiden“ (`…/timeline/decisions`): Liste der Punkte, Seitenleiste des Widerspruchs, Tasten; siehe „Zu entscheiden“ unten               |
 | `DeviceClockTable.tsx`, `DeviceClockRow.tsx`, `DeviceClockName.tsx`, `DeviceClockBasis.tsx`, `DeviceClockMenu.tsx`, `DeviceClockOffsetRow.tsx`, `deviceClockOffset.ts`                                                                                                                                               | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                                                           |
 | `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                                                                                                                                                                                               | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                                                              |
 | `proposals.ts`, `useCurrentDeviceId.ts`, `DeviceClockActions.tsx`, `ClearProposalsButton.tsx`                                                                                                                                                                                                                        | Vorschläge in der Uhrentabelle: „Übernehmen“, „Vorschlag verwerfen“ (Menü), „Alle eindeutigen übernehmen“                                              |
@@ -177,11 +177,11 @@ das Blatt selbst, beim Schließen gibt der Browser ihn zurück. Der Befehl
 
 ## Arbeitsbereich und Uhren
 
-Unter den Spuren liegt der Arbeitsbereich mit den Aufgaben des Raums als Reiter. Gebaut ist „Uhren“; „Tagebuch“ und
-„Zu entscheiden“ zeigen bisher nur ihren einleitenden Satz. Die Zahl am Reiter zählt, was in der Aufgabe offen ist
+Unter den Spuren liegt der Arbeitsbereich mit den Aufgaben des Raums als Reiter. Gebaut sind „Uhren“ und „Zu entscheiden“;
+„Tagebuch“ zeigt bisher nur seinen einleitenden Satz. Die Zahl am Reiter zählt, was in der Aufgabe offen ist
 (`countOpen` in `tasks.ts`): die Uhren ohne Abgleich (`deviceClockProgress.ts`), die Scanseiten ohne Einordnung
-(`countOpenScanPages`) und die Punkte, die nur die Forschenden entscheiden (`countOpenDecisionPoints`); die beiden
-letzten liefern 0, bis ihre Aufgabe gebaut ist. Der Tooltip sagt es als Satz mit der Taste („Dann: 3 Scanseiten noch
+(`countOpenScanPages`) und die Punkte, die nur die Forschenden entscheiden (`countOpenDecisionPoints`); die Zahl
+der Scanseiten liefert 0, bis ihre Aufgabe gebaut ist. Der Tooltip sagt es als Satz mit der Taste („Dann: 3 Scanseiten noch
 nicht eingeordnet“). Ob der Bereich eingeklappt ist, merkt sich `store.ts`.
 
 Ist jede Uhr abgeglichen (`isEveryDeviceClockSynced`), steht der Raum wie im Entwurf `zeitachse-fertig`: Im Kopf des
@@ -216,6 +216,36 @@ Zeile. Wo Anker oder eine angesagte Uhrzeit die Abweichung geben, gehen sie eine
 in `platform`, auch für „1 Anker“ im Kopf der Spur); ein Anker, der ein anderes Gerät an einer Datei dieses Geräts misst,
 steht in der Zeile des anderen. Nach „eben gesetzt“ sagt die Zeile bei einem von Hand gesetzten Anker „von Hand“. Ein Anker steht als „A-01 = V-02 bei 10:36:10“ (Uhrzeit des Moments); den
 deutschen Satz `AnchorView.description` aus dem Hauptprozess zeigt die Tabelle nicht.
+
+## Zu entscheiden
+
+Ordner `decisions/`, Bildschirme `zeitachse-pruefen` und `uhrzeit-eintragen`. Was nur die Forschenden klären können,
+Punkt für Punkt.
+
+| Datei                                                                                                                    | Was sie tut                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `decisionPoints.ts`                                                                                                      | reine Rechnung, EINE Quelle für Liste, „Nächster Punkt“, Zahl am Reiter und die Liste „Offen“: Arten, Reihenfolge, Zählung, Filter, nächster Punkt |
+| `decisionsTaskSearch.ts`                                                                                                 | `?filter=` der Aufgabe; der offene Punkt ist `?source=` des Raums                                                                                  |
+| `useDecisionPoints.ts`, `pointFocus.ts`                                                                                  | offener Punkt aus der Adresse, „Nächster/Voriger Punkt“, nach einer Entscheidung weiter zum nächsten offenen Punkt; wohin der Fokus dabei geht     |
+| `DecisionsTask.tsx`, `DecisionPointFilters.tsx`, `DecisionPointRow.tsx`, `DecisionPointSubject.tsx`, `DecisionsHelp.tsx` | Kopf mit „Nächster Punkt“, Leitsatz, Filter mit Zahlen, Zeile je Punkt mit ihren Handlungen, leerer Zustand, „Wie funktioniert das?“               |
+| `ConflictInspector.tsx`, `EvidenceBand.tsx`, `LikelyCauseNote.tsx`, `ConflictDecisionForm.tsx`, `conflictChoices.ts`     | Seitenleiste des Widerspruchs: Band mit den Uhrzeiten, Abstand, wahrscheinliche Ursache mit Knopf fürs Gerät, „Welche Uhrzeit gilt?“               |
+| `DecisionKeyHint.tsx`                                                                                                    | einmaliger Tastenhinweis nach drei Bestätigungen mit der Maus (`ui/OneTimeHint`, `platform/useOneTimeHint`)                                        |
+| `pointText.ts`, `../evidenceKindText.ts`                                                                                 | Wörter, die Liste und Seitenleiste teilen                                                                                                          |
+
+- **Arten von Punkten** (`DecisionPointKind`): `conflict` (offen oder neu zu prüfen; gleichartige eines Geräts aus
+  `conflictGroups` als eine Zeile), `untimed`, `uncertain` zählen als offen; `waitsForClock` (liegt unsicher, bis die
+  Uhr abgeglichen ist) zählt nicht und führt zu „Uhren“; `decided` steht nur unter dem Filter „Entschieden“.
+- **Seitenleiste:** Solange die Aufgabe offen ist und die gewählte Datei (`?source=`) ein Widerspruch oder eine
+  Entscheidung ist, zeigt `Room.tsx` `ConflictInspector` statt `FileInspector` (`findInspectedDecisionPoint`). Drei
+  Zustände: offen, entschieden (mit „Entscheidung zurücknehmen“), neu prüfen (sagt, was sich geändert hat, und
+  beginnt mit der alten Wahl und Begründung). Datei ohne Uhrzeit und unsichere Lage werden in ihrer Zeile erledigt
+  („Uhrzeit eintragen“ ist der Dialog `TimeEntry` aus `files`) und behalten die Seitenleiste der Datei.
+- **Tasten:** `decisions.nextPoint` (N), `decisions.previousPoint` (Umschalt N), `decisions.confirm` (Strg/⌘ Enter,
+  auch aus dem Feld „Begründung“): hält die Entscheidung fest bzw. bestätigt eine unsichere Lage („Lage passt“) und
+  geht zum nächsten offenen Punkt. N ist als Lage gebunden (`[KeyN]`), weil `defineCommands` einen bloßen Buchstaben
+  ablehnt.
+- **Für die Liste „Offen“:** `getDecisionPoints(sessionView).filter(isOpenDecisionPoint)` sind die offenen Punkte eines
+  Einsatzes, in der Reihenfolge der Liste; ein Punkt öffnet sich unter `…/timeline/decisions?source=<point.id>`.
 
 ## Schmales Fenster
 
