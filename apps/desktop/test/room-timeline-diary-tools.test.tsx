@@ -183,7 +183,7 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(setScanPageNumbering).not.toHaveBeenCalled();
   });
 
-  it("zooms the scan page with + and back with 0, and with Ctrl and the wheel", async () => {
+  it("zooms the scan page with +, out with − and back with 0, and with Ctrl and the wheel", async () => {
     // Given
     await openDiaryTask(SPREAD);
     const getZoomFactor = () =>
@@ -192,9 +192,18 @@ describe("task “Tagebuch”: around the scan", () => {
 
     // When
     await press({ code: "Equal", key: "=" });
+    const zoomedInOnce = Number(getZoomFactor());
+    await press({ code: "Equal", key: "=" });
 
     // Then
-    expect(Number(getZoomFactor())).toBeGreaterThan(1);
+    expect(zoomedInOnce).toBeGreaterThan(1);
+    expect(Number(getZoomFactor())).toBeGreaterThan(zoomedInOnce);
+
+    // When: − once
+    await press({ code: "Minus", key: "-" });
+
+    // Then
+    expect(Number(getZoomFactor())).toBeCloseTo(zoomedInOnce);
 
     // When
     await press({ code: "Digit0", key: "0" });

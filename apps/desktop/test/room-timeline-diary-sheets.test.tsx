@@ -1,0 +1,114 @@
+// @vitest-environment happy-dom
+/**
+ * Room “Zeitachse”, the task “Tagebuch”: counting on into the following scans from the sheet “Seitenzählung”, and the
+ * help behind “Wie funktioniert das?”. The rest of the sheet is in `room-timeline-diary-tools.test.tsx`.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
+import { DIARY_VIEW, IMAGE_SCAN_ID, PDF_SCAN_ID } from "../src/renderer/gallery/timeline-diary-fixture.ts";
+import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
+import type { SessionView } from "../src/shared/api.ts";
+import { click, closeApps, openApp } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
+
+// happy-dom cannot run pdf.js: every PDF page fails to draw, and the page says so in the picture's place.
+vi.mock("pdfjs-dist", () => ({
+  GlobalWorkerOptions: {},
+  getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
+}));
+
+const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
+/** The image scan T-01, which the PDF scan T-02 follows. */
+const IMAGE_SCAN_PAGE = `${DIARY_TASK}?scan=${IMAGE_SCAN_ID}&page=0`;
+
+/** The session with its two diary scans from the given notebooks (devices). */
+const getViewWithNotebooks = (imageNotebook: string, pdfNotebook: string): SessionView => ({
+  ...DIARY_VIEW,
+  sources: DIARY_VIEW.sources.map((source) =>
+    source.id === IMAGE_SCAN_ID
+      ? { ...source, deviceId: imageNotebook }
+      : source.id === PDF_SCAN_ID
+        ? { ...source, deviceId: pdfNotebook }
+        : source,
+  ),
+});
+/** Both diary scans from the same notebook: the PDF follows the image. */
+const VIEW_WITH_ONE_NOTEBOOK = getViewWithNotebooks("notebook", "notebook");
+
+const getButton = (name: string) =>
+  [...document.querySelectorAll("main button")].find(
+    (button) => button.getAttribute("aria-label") === name || button.textContent === name,
+  );
+const getPageNumberingSheet = () => document.querySelector<HTMLDialogElement>("dialog[popover]:has(table)");
+
+const openDiaryTask = (at: string, sessionView: SessionView, calls: Partial<Platform> = {}) =>
+  openApp(at, PROJECT, { getSession: async () => sessionView, ...calls });
+
+describe("task “Tagebuch”: sheets", () => {
+  beforeEach(() => standInForPlayersAndWebAudio());
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("takes the numbering over and counts on into the following scans of the notebook with one button", async () => {
+    // Given
+    const calls: string[] = [];
+    const setScanPageNumbering = vi.fn(async (sourceId: string) => {
+      calls.push(`setScanPageNumbering ${sourceId}`);
+      return VIEW_WITH_ONE_NOTEBOOK;
+    });
+    const continuePageNumbering = vi.fn(async (sourceId: string) => {
+      calls.push(`continuePageNumbering ${sourceId}`);
+      return VIEW_WITH_ONE_NOTEBOOK;
+    });
+    await openDiaryTask(IMAGE_SCAN_PAGE, VIEW_WITH_ONE_NOTEBOOK, { setScanPageNumbering, continuePageNumbering });
+    await click(getButton("Seitenzählung…"));
+
+    // When
+    await click(getButton("In den folgenden Scans weiterzählen"));
+
+    // Then: first the numbering of this scan, then counting on from it; the sheet is gone
+    expect(calls).toEqual([`setScanPageNumbering ${IMAGE_SCAN_ID}`, `continuePageNumbering ${IMAGE_SCAN_ID}`]);
+    expect(getPageNumberingSheet()).toBeNull();
+  });
+
+  it.each`
+    scenario                                 | at                                            | sessionView
+    ${"the last scan of the notebook"}       | ${`${DIARY_TASK}?scan=${PDF_SCAN_ID}&page=0`} | ${VIEW_WITH_ONE_NOTEBOOK}
+    ${"a scan whose next is another device"} | ${IMAGE_SCAN_PAGE}                            | ${getViewWithNotebooks("first", "second")}
+  `("offers no counting on into following scans for $scenario", async ({ at, sessionView }) => {
+    // Given
+    await openDiaryTask(at, sessionView);
+
+    // When
+    await click(getButton("Seitenzählung…"));
+
+    // Then
+    expect(getPageNumberingSheet()).not.toBeNull();
+    expect(getButton("In den folgenden Scans weiterzählen")).toBeUndefined();
+  });
+
+  it("explains the task behind “Wie funktioniert das?” and leads on to its section of the handbook", async () => {
+    // Given
+    const openCitationLink = vi.fn(async () => undefined);
+    await openDiaryTask(IMAGE_SCAN_PAGE, DIARY_VIEW, { openCitationLink });
+    const helpLink = getButton("Wie funktioniert das?")!;
+
+    // Then: the link opens the sheet it names, which explains the task
+    const help = document.getElementById(helpLink.getAttribute("commandfor")!)!;
+    expect(helpLink.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(help.querySelector("h2")!.textContent).toBe("So ordnest du das Tagebuch ein");
+    expect(help.textContent).toContain("Zieh um jeden Eintrag einen Rahmen");
+
+    // When
+    await click(
+      [...help.querySelectorAll("button")].find((button) => button.textContent === "Im Handbuch weiterlesen")!,
+    );
+
+    // Then
+    expect(openCitationLink).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("#sec-tagebuch"));
+  });
+});
