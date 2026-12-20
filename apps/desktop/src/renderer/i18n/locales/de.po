@@ -4167,6 +4167,11 @@ msgstr "kein Eintrag"
 msgid "Kein Eintrag"
 msgstr "Kein Eintrag"
 
+#. Status of a scan page in the list of the task “Tagebuch”: frames are drawn on it, but only of context entries or margin notes, none with a time
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+msgid "kein Eintrag mit Uhrzeit"
+msgstr "kein Eintrag mit Uhrzeit"
+
 #. Researchers: stands where a person carried no device
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "kein Gerät zugeordnet"
@@ -5944,12 +5949,10 @@ msgstr "SVG-Grafik"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
-#. Search: short name of a diary entry whose page is unknown
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/project/FieldCalendarLegend.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 #: apps/desktop/src/renderer/rooms/timeline/tasks.ts
-#: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Tagebuch"
 msgstr "Tagebuch"
 

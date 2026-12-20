@@ -54,11 +54,13 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
     const element = sheet.current!;
     element.showPopover({ source: link });
     element.querySelector("input")?.focus();
-    return () => {
-      if (element.matches(":popover-open")) element.hidePopover();
-    };
+    // Closing a closed popover would throw; `togglePopover(false)` does nothing then.
+    return () => void element.togglePopover(false);
   }, [link]);
-  const close = () => sheet.current?.hidePopover();
+  const close = () => {
+    sheet.current?.togglePopover(false);
+    onClose();
+  };
   const changeAndClose = (change: SessionChange) => {
     close();
     props.onChange(change);

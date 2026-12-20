@@ -12,6 +12,11 @@ import styles from "./ScanPageList.module.css";
 export interface ScanPageListProps {
   /** The diary scans with their scan pages (`getScanGroups`). */
   scanGroups: readonly ScanGroup[];
+  /**
+   * The entries “Mit Uhrzeit”, the only ones a scan page counts in its status (“2 Einträge”), as in the design:
+   * context and margin notes are named on the right, but not counted.
+   */
+  timedEntryIds: ReadonlySet<string>;
   /** How many entries have no scan; with none the group “Ohne Scan” is left out. */
   entryWithoutScanCount: number;
   /** What the task shows, marked in the list; `null` while it shows nothing. */
@@ -47,6 +52,7 @@ export function ScanPageList(props: ScanPageListProps) {
                 <ScanPageListItem
                   scanPage={scanPage}
                   numberInScan={scanPageIndex + 1}
+                  timedEntryIds={props.timedEntryIds}
                   isShown={place?.kind === "scanPage" && place.scanPage === scanPage}
                   onShow={() => props.onShowScanPage(scanPage)}
                 />
@@ -99,12 +105,14 @@ interface ScanPageListItemProps {
   numberInScan: number;
   /** Whether the task shows this scan page. */
   isShown: boolean;
+  /** The entries “Mit Uhrzeit” of the session, which the status counts. */
+  timedEntryIds: ReadonlySet<string>;
   onShow: () => void;
 }
 
 /**
  * One scan page in the list: a small sheet (two halves for a double page, dashed while the page is open), its label in
- * the notebook (“S. 2–3”) and below it where it stands: “2 Einträge”, “Forts., 1 Eintrag” where an entry of the page
+ * the notebook (“S. 2–3”) and below it where it stands: “2 Einträge” (entries with a time), “Forts., 1 Eintrag” where an entry of the page
  * before goes on here, “Fortsetzung” where that is all, “kein Eintrag” for a page marked so, “noch offen” with a dot
  * for one still to be sorted.
  */
@@ -133,17 +141,24 @@ function ScanPageListItem(props: ScanPageListItemProps) {
             </Trans>
           )}
         </b>
-        <span className={styles.status}>{getStatus(scanPage)}</span>
+        <span className={styles.status}>{getStatus(scanPage, props.timedEntryIds)}</span>
       </span>
       {isOpen && <span className={styles.openDot} aria-hidden />}
     </button>
   );
 }
 
-/** The second line of a scan page in the list: where it stands. */
-function getStatus(scanPage: ScanPageView): ReactNode {
+/**
+ * The second line of a scan page in the list: where it stands. Counted are the entries “Mit Uhrzeit” that begin here;
+ * a page with context or margin notes only says so instead of “0 Einträge”.
+ */
+function getStatus(scanPage: ScanPageView, timedEntryIds: ReadonlySet<string>): ReactNode {
   const continuedCount = scanPage.continuedEntryIds.length;
   const ownCount = scanPage.entryIds.length - continuedCount;
+  const continuedEntryIds = new Set(scanPage.continuedEntryIds);
+  const ownTimedCount = scanPage.entryIds.filter(
+    (entryId) => timedEntryIds.has(entryId) && !continuedEntryIds.has(entryId),
+  ).length;
   if (scanPage.hasNoEntry) {
     return (
       <Trans comment="Status of a scan page in the list of the task “Tagebuch”: it was marked as holding no diary entry">
@@ -165,12 +180,19 @@ function getStatus(scanPage: ScanPageView): ReactNode {
       </Trans>
     );
   }
-  if (continuedCount > 0) {
+  if (ownTimedCount === 0) {
     return (
-      <Trans comment="Status of a scan page in the list of the task “Tagebuch”: an entry of the page before goes on here (“Forts.” = “Fortsetzung”), and after the comma how many entries begin here">
-        Forts., <EntryCount count={ownCount} />
+      <Trans comment="Status of a scan page in the list of the task “Tagebuch”: frames are drawn on it, but only of context entries or margin notes, none with a time">
+        kein Eintrag mit Uhrzeit
       </Trans>
     );
   }
-  return <EntryCount count={ownCount} />;
+  if (continuedCount > 0) {
+    return (
+      <Trans comment="Status of a scan page in the list of the task “Tagebuch”: an entry of the page before goes on here (“Forts.” = “Fortsetzung”), and after the comma how many entries begin here">
+        Forts., <EntryCount count={ownTimedCount} />
+      </Trans>
+    );
+  }
+  return <EntryCount count={ownTimedCount} />;
 }

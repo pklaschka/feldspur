@@ -1,0 +1,87 @@
+/**
+ * What the sheet “Seitenzählung” holds while it is open (`rooms/timeline/diary/pageNumbering.ts`): the rows it opens
+ * with, and what typing and ticking change.
+ */
+import { describe, expect, it } from "vite-plus/test";
+import {
+  getCountedRows,
+  getInitialRows,
+  getRowsCountingFromFirst,
+  getRowsWithSpread,
+  getRowsWithTypedLabel,
+  toScanPageNumberingInput,
+} from "../src/renderer/rooms/timeline/diary/pageNumbering.ts";
+import type { ScanPageView } from "../src/shared/api.ts";
+
+/** A scan page of one scan as the session's view has it. */
+const createScanPage = (pageIndex: number, ownPageLabel: string | null, isSpread: boolean): ScanPageView => ({
+  sourceId: "t2",
+  pageIndex,
+  pageLabel: null,
+  ownPageLabel,
+  isSpread,
+  quarterTurns: 0,
+  hasNoEntry: false,
+  entryIds: [],
+  continuedEntryIds: [],
+  state: "open",
+});
+
+const getLabels = (rows: Parameters<typeof getCountedRows>[0]) =>
+  getCountedRows(rows).map((countedRow) => countedRow.pageLabel);
+
+describe("page numbering sheet", () => {
+  it("opens with the labels entered and enters a double page only where counting alone would say otherwise", () => {
+    // Given: “2–3”, then two pages counted on as double pages, then a single page counted on, then “A1”
+    const rows = getInitialRows([
+      createScanPage(0, "2–3", true),
+      createScanPage(1, null, true),
+      createScanPage(2, null, false),
+      createScanPage(3, null, false),
+      createScanPage(4, "A1", false),
+    ]);
+
+    // Then
+    expect(rows.map((row) => [row.typedPageLabel, row.isSpread])).toEqual([
+      ["2–3", null],
+      ["", null],
+      ["", false],
+      ["", null],
+      ["A1", null],
+    ]);
+    expect(getLabels(rows)).toEqual(["2–3", "4–5", "6", "7", "A1"]);
+  });
+
+  it("lets a typed label decide about the double page, and the box override it", () => {
+    // Given
+    const rows = getInitialRows([createScanPage(0, "1", false), createScanPage(1, null, false)]);
+
+    // When: a range is typed on the first page
+    const withRange = getRowsWithTypedLabel(rows, 0, "4–5");
+
+    // Then: both pages are double pages
+    expect(getCountedRows(withRange).map((countedRow) => countedRow.isSpread)).toEqual([true, true]);
+    expect(getLabels(withRange)).toEqual(["4–5", "6–7"]);
+
+    // When: the second page is ticked off as a double page
+    const withSinglePage = getRowsWithSpread(withRange, 1, false);
+
+    // Then
+    expect(getLabels(withSinglePage)).toEqual(["4–5", "6"]);
+  });
+
+  it("empties every label but the first for “Fortlaufend ab S. … zählen”, and hands empty fields over as none", () => {
+    // Given
+    const rows = getInitialRows([createScanPage(0, "2", false), createScanPage(1, "9", false)]);
+
+    // When
+    const countingRows = getRowsCountingFromFirst(rows);
+
+    // Then
+    expect(getLabels(countingRows)).toEqual(["2", "3"]);
+    expect(toScanPageNumberingInput(countingRows)).toEqual([
+      { pageIndex: 0, ownPageLabel: "2", isSpread: null },
+      { pageIndex: 1, ownPageLabel: null, isSpread: null },
+    ]);
+  });
+});

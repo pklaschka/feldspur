@@ -1,0 +1,215 @@
+// @vitest-environment happy-dom
+/**
+ * Room “Zeitachse”, the task “Tagebuch” with what lies around the scan: the narrow time axis while the task is open
+ * (`focus="diary"`), the sheet “Seitenzählung”, the magnifier, the way back to typing up, and switching the session
+ * without leaving the task.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
+import {
+  DIARY_VIEW,
+  ENTRY_ON_IMAGE,
+  ENTRY_REACHING_EDGE,
+  PDF_SCAN_ID,
+} from "../src/renderer/gallery/timeline-diary-fixture.ts";
+import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
+import type { SessionView } from "../src/shared/api.ts";
+import { click, closeApps, openApp, press, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
+
+// happy-dom cannot run pdf.js: every PDF page fails to draw, and the page says so in the picture's place.
+vi.mock("pdfjs-dist", () => ({
+  GlobalWorkerOptions: {},
+  getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
+}));
+
+const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
+const SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&page=0`;
+
+const getTimeline = () => document.querySelector('main section[aria-label="Zeitachse"]')!;
+const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
+const getButton = (name: string) =>
+  [...document.querySelectorAll("main button")].find(
+    (button) => button.getAttribute("aria-label") === name || button.textContent === name,
+  );
+/** “Abspielen” at the start of the bar above the tracks; its name ends with the key. */
+const getPlayButton = () =>
+  [...document.querySelectorAll("main button")].find((button) => button.textContent.startsWith("Abspielen"));
+const getPageNumberingSheet = () => document.querySelector<HTMLDialogElement>("dialog[popover]:has(table)");
+const getPageLabelInputs = () => [...getPageNumberingSheet()!.querySelectorAll<HTMLInputElement>('input[type="text"]')];
+
+/** A call of the main process that answers with a session's view, and remembers how it was called. */
+const createViewCall = (sessionView: SessionView = DIARY_VIEW) => vi.fn(async (..._args: unknown[]) => sessionView);
+
+const openDiaryTask = (at: string, calls: Partial<Platform> = {}) =>
+  openApp(at, PROJECT, { getSession: async () => DIARY_VIEW, ...calls });
+
+describe("task “Tagebuch”: around the scan", () => {
+  beforeEach(() => standInForPlayersAndWebAudio());
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("narrows the time axis to the diary and the recordings to compare while the task is open", async () => {
+    // When
+    await openDiaryTask(SPREAD);
+
+    // Then: no bar above the tracks, the ruler names the stretch in sight, one row of recordings, only the diary
+    expect(getPlayButton()).toBeUndefined();
+    expect(getTimeline().querySelector("h2")!.textContent).toMatch(/^\d{2}:\d{2} – \d{2}:\d{2}$/);
+    const comparisonRow = [...getTimeline().querySelectorAll("h3")].find(
+      (heading) => heading.textContent === "Aufnahmen, zum Vergleich",
+    );
+    expect(comparisonRow).toBeDefined();
+    expect(getTimeline().textContent).toMatch(/\d+ Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt\./);
+    const tracks = [...getTimeline().querySelectorAll("ul > li")];
+    expect(tracks.map((track) => track.querySelector("h3")!.textContent)).toEqual(["Tagebuch"]);
+    expect(tracks[0]!.hasAttribute("data-current")).toBe(true);
+    expect(tracks[0]!.textContent).toContain("3 Scanseiten offen");
+  });
+
+  it("shows the whole axis again in another task", async () => {
+    // When
+    await openDiaryTask(`/session/${SESSION_ID}/timeline/clocks`);
+
+    // Then
+    expect(getPlayButton()).toBeDefined();
+    expect(getTimeline().querySelector("h2")!.textContent).toBe("Gerät und Uhr");
+  });
+
+  it("shows an entry clicked on the axis on its scan page, leaving the scan page named before", async () => {
+    // Given
+    const { history } = await openDiaryTask(`${SPREAD}&returnTo=transcription`);
+
+    // When
+    await click(getTimeline().querySelector(`[data-item-id="entry-${ENTRY_ON_IMAGE.id}"]`));
+
+    // Then
+    const search = new URLSearchParams(history.location.search);
+    expect(search.get("entry")).toBe(ENTRY_ON_IMAGE.id);
+    expect(search.has("scan")).toBe(false);
+    expect(search.has("page")).toBe(false);
+    expect(search.get("returnTo")).toBe("transcription");
+    expect(getTaskPanel().querySelector('nav[aria-label="Scanseiten"] [aria-current]')!.textContent).toContain("S. 1");
+  });
+
+  it("numbers the pages of a scan in the sheet below its link, counting on from what is typed", async () => {
+    // Given
+    const setScanPageNumbering = createViewCall();
+    await openDiaryTask(SPREAD, { setScanPageNumbering });
+
+    // When
+    await click(getButton("Seitenzählung…"));
+
+    // Then: a row per scan page, entered labels as values, counted ones as placeholders
+    expect(getPageNumberingSheet()!.querySelector("h2")!.textContent).toBe("Seitenzählung von Heft_Markt.pdf");
+    expect(getPageLabelInputs().map((input) => input.value || `(${input.placeholder})`)).toEqual([
+      "2–3",
+      "(4–5)",
+      "(6–7)",
+      "8",
+      "A1",
+    ]);
+
+    // When: page 2 is called “10”, a single page
+    await type(getPageLabelInputs()[1]!, "10");
+
+    // Then: the page after it counts on as a single page too
+    expect(getPageLabelInputs()[2]!.placeholder).toBe("11");
+    const spreadBoxes = [...getPageNumberingSheet()!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    expect(spreadBoxes.map((box) => box.checked)).toEqual([true, false, false, false, false]);
+
+    // When
+    await click(getButton("Übernehmen"));
+
+    // Then: one call with every scan page; the sheet is gone
+    expect(setScanPageNumbering).toHaveBeenCalledWith(PDF_SCAN_ID, [
+      { pageIndex: 0, ownPageLabel: "2–3", isSpread: null },
+      { pageIndex: 1, ownPageLabel: "10", isSpread: null },
+      { pageIndex: 2, ownPageLabel: null, isSpread: null },
+      { pageIndex: 3, ownPageLabel: "8", isSpread: null },
+      { pageIndex: 4, ownPageLabel: "A1", isSpread: null },
+    ]);
+    expect(getPageNumberingSheet()).toBeNull();
+  });
+
+  it("counts on from the first page with “Fortlaufend ab S. 2 zählen”, and changes nothing on “Abbrechen”", async () => {
+    // Given
+    const setScanPageNumbering = createViewCall();
+    await openDiaryTask(SPREAD, { setScanPageNumbering });
+    await click(getButton("Seitenzählung…"));
+
+    // When
+    await click(getButton("Fortlaufend ab S. 2 zählen"));
+
+    // Then
+    expect(getPageLabelInputs().map((input) => input.value || `(${input.placeholder})`)).toEqual([
+      "2–3",
+      "(4–5)",
+      "(6–7)",
+      "(8–9)",
+      "(10–11)",
+    ]);
+
+    // When
+    await click(getButton("Abbrechen"));
+
+    // Then
+    expect(getPageNumberingSheet()).toBeNull();
+    expect(setScanPageNumbering).not.toHaveBeenCalled();
+  });
+
+  it("switches the magnifier on and off with its button and the key L", async () => {
+    // Given
+    await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`);
+    const getLens = () => getTaskPanel().querySelector('canvas[aria-hidden="true"]');
+    expect(getLens()).toBeNull();
+
+    // When
+    await press({ key: "l", code: "KeyL" });
+
+    // Then
+    expect(getButton("Lupe")!.getAttribute("aria-pressed")).toBe("true");
+    expect(getLens()).not.toBeNull();
+
+    // When
+    await click(getButton("Lupe"));
+
+    // Then
+    expect(getButton("Lupe")!.getAttribute("aria-pressed")).toBe("false");
+    expect(getLens()).toBeNull();
+  });
+
+  it("says where someone came from typing up, and leads back to the entry there", async () => {
+    // Given
+    const { history } = await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}&returnTo=transcription`);
+
+    // Then
+    expect(getTaskPanel().textContent).toContain(
+      "Du kommst vom Abtippen. Rück den Rahmen von T-02 · 2 zurecht, dein Text bleibt.",
+    );
+    expect(getTaskPanel().textContent).not.toContain("Dann das Tagebuch.");
+
+    // When
+    await click(getButton("Zurück zum Abtippen"));
+
+    // Then
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/transcription`);
+    expect(new URLSearchParams(history.location.search).get("entry")).toBe(ENTRY_REACHING_EDGE.id);
+  });
+
+  it("keeps the task when another session is chosen in the bar", async () => {
+    // Given
+    const { history } = await openDiaryTask(SPREAD);
+    const otherSession = PROJECT.sessions[1]!;
+
+    // When
+    await click([...document.querySelectorAll("a")].find((link) => link.textContent.includes(otherSession.title)));
+
+    // Then
+    expect(history.location.pathname).toBe(`/session/${otherSession.id}/timeline/diary`);
+  });
+});

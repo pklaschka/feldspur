@@ -68,14 +68,14 @@ describe("task “Tagebuch”", () => {
     vi.restoreAllMocks();
   });
 
-  it("lists the scan pages of every scan with where each stands, and counts the open ones on its tab", async () => {
+  it("lists the scan pages of every scan with where each stands (entries with a time counted, not context), and counts the open ones on its tab", async () => {
     // When
     await openDiaryTask(DIARY_TASK);
 
     // Then
     expect(getScanPageButtons().map((button) => button.textContent)).toEqual([
       "S. 11 Eintrag",
-      "S. 2–33 Einträge",
+      "S. 2–32 Einträge",
       "S. 4–51 Eintrag",
       "S. 6–7noch offen",
       "S. 8noch offen",
@@ -159,15 +159,6 @@ describe("task “Tagebuch”", () => {
 
     // Then
     expect(getTaskPanel().querySelector('[role="radiogroup"][aria-label="Gezeigte Seite"]')).toBeNull();
-  });
-
-  it("keeps page numbering and magnifier at rest until their parts hang themselves in", async () => {
-    // When
-    await openDiaryTask(SPREAD);
-
-    // Then
-    expect(getButton("Seitenzählung…")!.getAttribute("aria-disabled")).toBe("true");
-    expect(getButton("Lupe")!.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("turns the scan page a quarter turn clockwise", async () => {

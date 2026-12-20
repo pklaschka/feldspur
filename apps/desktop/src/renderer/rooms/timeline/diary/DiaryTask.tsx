@@ -207,6 +207,9 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
   return (
     <div className={styles.diaryTask}>
       <ScanPageList
+        timedEntryIds={
+          new Set(sessionView.diaryEntries.filter(({ kind }) => kind === "timed").map((diaryEntry) => diaryEntry.id))
+        }
         scanGroups={getScanGroups(sessionView)}
         entryWithoutScanCount={getEntriesWithoutScan(sessionView).length}
         place={place}

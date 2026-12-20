@@ -49,7 +49,7 @@ function createTimedEntry(
 }
 
 /** The entry on the image scan. */
-const ENTRY_ON_IMAGE = createTimedEntry(
+export const ENTRY_ON_IMAGE = createTimedEntry(
   {
     id: "e1",
     number: 1,

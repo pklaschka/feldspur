@@ -54,8 +54,6 @@ export interface SearchWords {
   done: string;
   /** Short name of an episode. */
   episode: (episodeNumber: number) => string;
-  /** Short name of a diary entry whose page is unknown. */
-  diary: string;
 }
 
 /** A findable entry together with what a query is compared against. */
@@ -110,17 +108,15 @@ const HIT_FINDERS: { [K in SpotKind]: (sessionView: SessionView, lookup: Lookup)
         text: note.done ? `${note.text} · ${searchWords.done}` : note.text,
       };
     }),
-  diary: (sessionView, { labelBySourceId, searchWords }) =>
-    sessionView.diaryEntries.map((diaryEntry) => {
-      const firstPageRegion = diaryEntry.regions[0];
-      return {
-        kind: "diary",
-        entry: diaryEntry.id,
-        plainDateTimeMs: diaryEntry.lookbackRange?.endPlainDateTimeMs ?? null,
-        label: `${(firstPageRegion && labelBySourceId.get(firstPageRegion.sourceId)) ?? searchWords.diary} · ${diaryEntry.number}`,
-        text: [diaryEntry.shortText, diaryEntry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
-      };
-    }),
+  // The label is the entry's own, as on the axis and in the task “Tagebuch” (“T-02 · 2”, “K 2”, “T · 3”).
+  diary: (sessionView, { searchWords }) =>
+    sessionView.diaryEntries.map((diaryEntry) => ({
+      kind: "diary",
+      entry: diaryEntry.id,
+      plainDateTimeMs: diaryEntry.lookbackRange?.endPlainDateTimeMs ?? null,
+      label: diaryEntry.label,
+      text: [diaryEntry.shortText, diaryEntry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
+    })),
   // What a position rests on is not searched: it arrives as a kind (`basisKind`), and its sentence differs per
   // language.
   source: (sessionView) =>
