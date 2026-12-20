@@ -428,19 +428,22 @@ function formatEntryHtml(
       textHtml += `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(entry.plainTimeString)} · </span>`;
     // The reference to context items is in the text at the end of the entry's own text (that is how the .docx needs
     // it; margin notes may follow on lines of their own). Here it is cut out and replaced by buttons that open the
-    // context window at that place.
+    // context window at that place: right after the entry's own text, before its margin notes. The text after the
+    // buttons is a second `.body`, so that the search finds margin notes too (`runtime.ts` searches every `.body`).
     const refs = (entry.contextRefs ?? []).filter((contextRef) => contextLookup.keyToId.has(contextRef));
     const refText = ` → Kontext: ${refs.map((contextRef) => contextLookup.names.get(contextRef)).join("; ")}`;
     const refTextIndex = refs.length ? body.lastIndexOf(refText) : -1;
-    if (refTextIndex >= 0) body = body.slice(0, refTextIndex) + body.slice(refTextIndex + refText.length);
-    textHtml += `<span class="body">${escapeHtml(body)}</span>`;
-    if (refs.length)
+    const ownText = refTextIndex >= 0 ? body.slice(0, refTextIndex) : body;
+    const textAfterRefs = refTextIndex >= 0 ? body.slice(refTextIndex + refText.length) : "";
+    textHtml += `<span class="body">${escapeHtml(ownText)}</span>`;
+    if (refTextIndex >= 0)
       textHtml += `<span class="context-refs"> ${refs
         .map(
           (contextRef) =>
             `<button class="context-ref" type="button" data-ctx="${contextLookup.keyToId.get(contextRef)}" aria-label="Kontext zeigen: ${escapeHtml(contextLookup.names.get(contextRef)!)}"><span class="context-mark" aria-hidden="true">→K</span>${escapeHtml(contextLookup.names.get(contextRef)!)}</button>`,
         )
         .join(" ")}</span>`;
+    if (textAfterRefs) textHtml += `<span class="body">${escapeHtml(textAfterRefs)}</span>`;
     textHtml += formatImagesHtml(
       entry.images,
       stills,
