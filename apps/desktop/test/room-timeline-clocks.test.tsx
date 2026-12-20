@@ -153,7 +153,7 @@ describe("table of clocks", () => {
     expect(getDeviceClockRow("Kamera Stativ").textContent).toContain("A-01 = V-01 bei 10:08:10");
     expect(getDeviceClockRow("Handy Testperson A").textContent).toContain("Vorschlag: 0:12 vor");
     expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("nicht abgeglichenKein Ton, also kein Vorschlag");
-    expect(document.querySelector('main [role="radiogroup"][aria-label="Aufgabe"]')!.textContent).toContain("Uhren2");
+    expect(document.querySelector('main nav[aria-label="Aufgabe"]')!.textContent).toContain("Uhren2");
   });
 
   it("names in a row only the anchors that set its clock, not one that measures another device against its file", async () => {

@@ -192,9 +192,10 @@ describe("history without React", () => {
     expect(findShownPlace({ kind, sourceId: "a1" }, sessionView)).toEqual({ room, search: { source: "a1" } });
   });
 
-  it("shows a changed diary entry in the transcription, named in the address as the search names it", () => {
+  it("shows a changed diary entry in the task “Tagebuch” of the time axis, named in the address as the search names it", () => {
     expect(findShownPlace({ kind: "diary", entryId: "e1", sourceId: "a1" }, sessionView)).toEqual({
-      room: "transcription",
+      room: "timeline",
+      task: "diary",
       search: { entry: "e1" },
     });
   });

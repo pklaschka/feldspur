@@ -363,7 +363,7 @@ describe("renaming a session", () => {
     await click(
       [...menus[2]!.querySelectorAll('[role="menuitem"]')].find((menuItem) => menuItem.textContent.startsWith("Umb")),
     );
-    expect(history.location.pathname).toBe("/session/s2/timeline");
+    expect(history.location.pathname).toBe("/session/s2/timeline/clocks");
     expect(document.querySelector<HTMLInputElement>("header input")?.value).toBe("Zoo, zweiter Tag");
   });
 });
