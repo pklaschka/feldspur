@@ -7,8 +7,13 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import type { Platform } from "../src/renderer/platform/index.ts";
+import {
+  DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN,
+  ENTRY_ON_IMAGE,
+  ENTRY_WITHOUT_SCAN,
+} from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { showsUndoMessage, findShownPlace } from "../src/renderer/shell/history.ts";
-import type { HistoryResult, ProjectInfo } from "../src/shared/api.ts";
+import type { DiaryEntryView, HistoryResult, ProjectInfo } from "../src/shared/api.ts";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, getToasts } from "./shell-app.tsx";
@@ -101,7 +106,7 @@ describe("undo and redo in the header", () => {
       getHistoryState: async () => createState("Tagebucheintrag geändert"),
       undo: async () =>
         createHistoryResult("Tagebucheintrag geändert", {
-          sessionView,
+          sessionView: { ...sessionView, diaryEntries: [{ ...ENTRY_ON_IMAGE, id: "e1" }] },
           target: { kind: "diary", entryId: "e1", sourceId: "a1" },
         }),
     });
@@ -207,12 +212,26 @@ describe("history without React", () => {
     expect(findShownPlace({ kind, sourceId: "a1" }, sessionView)).toEqual({ room, search: { source: "a1" } });
   });
 
-  it("shows a changed diary entry in the task “Tagebuch” of the time axis, named in the address as the search names it", () => {
-    expect(findShownPlace({ kind: "diary", entryId: "e1", sourceId: "a1" }, sessionView)).toEqual({
-      room: "timeline",
-      task: "diary",
-      search: { entry: "e1" },
-    });
+  it.each`
+    scenario            | diaryEntry            | sourceId
+    ${"on a scan"}      | ${ENTRY_ON_IMAGE}     | ${ENTRY_ON_IMAGE.regions[0]!.sourceId}
+    ${"without a scan"} | ${ENTRY_WITHOUT_SCAN} | ${null}
+  `(
+    "shows a changed diary entry $scenario in the task “Tagebuch” of the time axis, named as the search names it",
+    ({ diaryEntry, sourceId }: { diaryEntry: DiaryEntryView; sourceId: string | null }) => {
+      const entryId = diaryEntry.id;
+      expect(findShownPlace({ kind: "diary", entryId, sourceId }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN)).toEqual({
+        room: "timeline",
+        task: "diary",
+        search: { entry: entryId },
+      });
+    },
+  );
+
+  it("shows no diary entry that the step took away", () => {
+    expect(
+      findShownPlace({ kind: "diary", entryId: "gone", sourceId: null }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),
+    ).toBeNull();
   });
 
   it("gives no place without a target, without an open session or for a source elsewhere", () => {

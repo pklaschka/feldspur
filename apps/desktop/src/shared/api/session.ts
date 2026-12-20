@@ -129,8 +129,8 @@ export type HistoryTarget =
       kind: "diary";
       /** The diary entry; “Zeigen” leads to it like the search does. */
       entryId: string;
-      /** The scan its first area is on; only shown when this source belongs to the open session. */
-      sourceId: string;
+      /** The scan its first frame is on; `null` for an entry without a scan (= „Eintrag ohne Scan“). */
+      sourceId: string | null;
     };
 
 /** Reply to moving files into another session. */

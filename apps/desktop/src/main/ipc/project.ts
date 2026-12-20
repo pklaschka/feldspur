@@ -94,6 +94,9 @@ function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView): Histor
       const entryId = toStringOrNull(row.id);
       if (regionSourceId && entryId && known.has(regionSourceId))
         return { kind: "diary", entryId, sourceId: regionSourceId };
+      // An entry without a scan (= „Eintrag ohne Scan“) belongs to the open session by its own session id.
+      if (!regionSourceId && entryId && row.session_id === sessionView.session.id)
+        return { kind: "diary", entryId, sourceId: null };
     }
   }
   // Otherwise the source concerned (time evidence, anchors, episode adjustments, the source itself).

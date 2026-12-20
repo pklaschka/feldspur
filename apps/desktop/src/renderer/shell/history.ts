@@ -38,13 +38,19 @@ export type ShownPlace = RoomPlace & { search: SpotSearch };
  *
  * @param target What the main process names as the changed spot; `null` if the step has none.
  * @param sessionView The open session's view after the step; `null` when no session is open.
- * @returns The place, or `null` if the spot is not in the open session (the history spans the whole project).
+ * @returns The place, or `null` if the spot is not in the open session (the history spans the whole project) or no
+ *   longer there (an entry whose creation was undone).
  */
 export function findShownPlace(target: HistoryTarget | null, sessionView: SessionView | null): ShownPlace | null {
-  if (!target || !sessionView?.sources.some((source) => source.id === target.sourceId)) return null;
+  if (!target || !sessionView) return null;
   const place = getPlace(target.kind);
-  // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`).
-  if (target.kind === "diary") return { ...place, search: { entry: target.entryId } };
+  // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`); also one without a
+  // scan, and none that the step took away.
+  if (target.kind === "diary") {
+    const isEntryThere = sessionView.diaryEntries.some((diaryEntry) => diaryEntry.id === target.entryId);
+    return isEntryThere ? { ...place, search: { entry: target.entryId } } : null;
+  }
+  if (!sessionView.sources.some((source) => source.id === target.sourceId)) return null;
   const { sourceId: source, atMediaMs: at } = target;
   return { ...place, search: at === undefined ? { source } : { source, at } };
 }
