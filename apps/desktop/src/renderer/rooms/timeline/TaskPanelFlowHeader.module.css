@@ -53,5 +53,11 @@
     margin-inline-start: auto;
     font-size: var(--text-small);
     anchor-name: --task-panel-help-link;
+    /* Not underlined, as in the design (`link small how`): it stands in the head line, not in running text. */
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }

@@ -3179,6 +3179,8 @@ msgstr "Ende von Episode {episodeNumber}"
 #. Label of the Enter key, as printed on the keyboard
 #. Label of the Enter key, as printed on the keyboard
 #. Name of the Enter key, shown on the button it presses
+#. Name of the Enter key, shown on the button it presses
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Enter"

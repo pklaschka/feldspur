@@ -22,6 +22,7 @@ import {
   Dialog,
   Field,
   FieldGroup,
+  Kbd,
   LinkButton,
   normalizePlainTimeString,
   Note,
@@ -92,6 +93,9 @@ export function TimeEntry(props: { source: SourceView | undefined; sessionView: 
           </Button>
           <Button variant="primary" type="submit" form={formId}>
             <Trans comment="Button that saves the time of day entered by hand">Eintragen</Trans>
+            <Kbd>
+              <Trans comment="Name of the Enter key, shown on the button it presses">Enter</Trans>
+            </Kbd>
           </Button>
         </>
       }
