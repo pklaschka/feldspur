@@ -38,7 +38,7 @@ Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
 | `TaskPanelFlowHeader.tsx`                                                                                                                                                                                                                                                                                            | Kopf eines Ablaufs im Arbeitsbereich: Titel und ein Satz, wahlweise mit Weg zurück zu „Uhren“                                                          |
 | `anchors.ts`, `AnchorMark.tsx`, `AnchorLink.tsx`, `AnchorCard.tsx`, `anchorNote.ts`, `useOpenAnchor.ts`                                                                                                                                                                                                              | Gesetzte Anker auf der Achse: Marke an jedem Ende, gestrichelte Linie dazwischen, Karte zum Ansehen und Löschen; ihre Notiz oder was die Analyse fand. |
 | `anchorRefinement.ts`, `useAnchorRefinement.ts`, `AnchorRefinementFlow.tsx`, `AnchorRefinementWaveforms.tsx`, `WaveformPicture.tsx`, `devicePixelSize.ts`, `AnchorRefinementControls.tsx`, `AnchorRefinementResult.tsx`                                                                                              | Feinabgleich eines Ankers im Arbeitsbereich: zwei Wellen, die untere wird gezogen; automatisch ausrichten, anhören, übernehmen.                        |
-| `EmptyTimelineMessage.tsx`                                                                                                                                                                                                                                                                                           | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                                                            |
+| `EmptyTimelineMessage.tsx`                                                                                                                                                                                                                                                                                           | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material; darunter der Arbeitsbereich                                               |
 | `store.ts`                                                                                                                                                                                                                                                                                                           | was der Raum sich merkt: Zoom und Rollstand beim Verlassen, offener Ablauf, Anker im Entstehen, eben abgeglichene Uhren                                |
 | `placementPreview.ts`, `useGetPlacementPreview.ts`, `usePendingAnchorOnAxis.ts`, `TimelineItemGhost.tsx`, `PendingAnchorMark.tsx`, `PlacementChangeLabel.tsx`                                                                                                                                                        | Vorschau auf der Achse, wenn sich eine Uhr ändert: erste Stelle, Umrisse vorher oder nachher, „rückt … Min. später“                                    |
 
@@ -190,6 +190,18 @@ noch eine Suche, bleibt sie stehen), der Satz über der Tabelle fällt weg, der 
 Transkription“ im Kopf des Einsatzes wird der Hauptknopf: `shell` fragt dafür `RoomEntry.isWorkDone` mit derselben
 Funktion. Verschwindet die Suche mit dem Fokus (nach „Alle eindeutigen übernehmen“), nimmt ihn der Satz. Scanseiten und
 Entscheidungen, die der Satz im Entwurf auch zählt, zählt er nicht, weil der Raum diese Aufgaben nicht hat.
+
+**Leerer Einsatz (Zuri, 20.12.2026):** Liegt nichts auf der Achse (keine Datei, oder keine mit Uhrzeit), steht
+`EmptyTimelineMessage` („Noch liegt nichts auf der Zeitachse.“) an der Stelle von Minimap, Leiste und Spuren, und der
+Arbeitsbereich darunter arbeitet wie sonst: gleiche Adressen, Tasten 1 bis 3. So erreicht auch, wer nur ein
+ungescanntes Papiertagebuch hat, „+ Eintrag ohne Scan“. Ohne Gerät steht unter „Uhren“ ein Satz statt einer leeren
+Tabelle (`DeviceClockTable`); „Tagebuch“ und „Zu entscheiden“ haben ihre leeren Zustände schon. „Die Zeitachse steht.“
+erscheint nicht, weil `isEveryDeviceClockSynced` ein Gerät verlangt. `TimelineRoomContent` zeichnet beide Fälle mit
+denselben Kindern an denselben Plätzen (fehlende Teile als leerer Platz), damit `TaskPanel` nicht neu eingehängt wird,
+wenn der erste Eintrag seine Uhrzeit bekommt und die Achse darüber erscheint: Karte und Fokus bleiben.
+`useTimelineViewport` liefert dafür `null`, bis die Achse einen Zeitraum hat, `usePlayer` bleibt ohne Inhalt still.
+Einträge ohne Scan liegen ohne Tagebuch-Gerät auf der Spur ohne Gerät; im Tagebuch-Modus (`focus="diary"`) bleibt diese
+Spur dann stehen (`isDiaryTrack` in `Timeline.tsx`), sonst zeigte die Achse keinen Eintrag.
 
 **Aufgaben in der Adresse (Zuri, Review #391, umgesetzt in Stufe 5):** Jede Aufgabe ist eine Kind-Route der Zeitachse
 (`/session/$sessionId/timeline/clocks`, `diary`, `decisions`), die in `shell/router.tsx` neben dem allgemeinen `$room`

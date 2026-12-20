@@ -137,7 +137,9 @@ zurücknehmen**.
 
 Für Notizen, die du nicht gescannt hast, legt **+ Eintrag ohne Scan** im Kopf der Aufgabe einen Eintrag "Mit
 Uhrzeit" ohne Rahmen an. Solche Einträge stehen am Ende der Liste links in der Gruppe **Ohne Scan**. Du trägst ein,
-wann sie notiert wurden; den Text tippst du später in der Transkription.
+wann sie notiert wurden; den Text tippst du später in der Transkription. Das geht auch in einem Einsatz ganz ohne
+Dateien: Unter "Noch liegt nichts auf der Zeitachse." steht der Arbeitsbereich schon, und sobald ein Eintrag seine
+Uhrzeit hat, liegt er auf der Zeitachse.
 
 ### Seitenzählung und Doppelseiten {#sec-seitenzaehlung}
 
