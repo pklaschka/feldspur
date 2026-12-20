@@ -187,9 +187,9 @@ describe("State of scan pages", () => {
   });
 
   it.each`
-    how                             | drawFrame
-    ${"as a new entry"}             | ${(pdfId: string) => createEntry(store, pdfId, { page: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
-    ${"as a further frame of one"}  | ${(pdfId: string) => addRegion(store, createEntry(store, pdfId, { page: 0, x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry.id, pdfId, { page: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
+    how                            | drawFrame
+    ${"as a new entry"}            | ${(pdfId: string) => createEntry(store, pdfId, { page: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
+    ${"as a further frame of one"} | ${(pdfId: string) => addRegion(store, createEntry(store, pdfId, { page: 0, x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry.id, pdfId, { page: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
   `(
     "a frame drawn $how on a page marked as having no entry takes the mark away in the same step",
     ({ drawFrame }: { drawFrame: (pdfId: string) => void }) => {

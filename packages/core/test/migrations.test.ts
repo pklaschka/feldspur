@@ -541,7 +541,11 @@ describe("migrations of the project file", () => {
         role: "timeline",
         regions: [{ sourceId: "q1", page: 1, x: 0.6, y: 0.1, width: 0.3, height: 0.2 }],
       });
-      expect(store.getDiaryEntry("k1")).toMatchObject({ role: "context", title: "Lageplan", marginNoteOfEntryId: null });
+      expect(store.getDiaryEntry("k1")).toMatchObject({
+        role: "context",
+        title: "Lageplan",
+        marginNoteOfEntryId: null,
+      });
       // And: the pages are called as in v0.5 (second double page of the PDF “8–9”, its right half “9”; the image “4”)
       const scanPages = store.listScanPages("s1");
       const pdfScan = getPagedScan({ id: "q1", label: "T-01", fileName: "Heft.pdf" }, scanPages);
