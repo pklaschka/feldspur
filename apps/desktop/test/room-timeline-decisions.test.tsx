@@ -16,7 +16,7 @@ import {
   VIEW_WITH_GROUP,
 } from "../src/renderer/gallery/timeline-decisions.tsx";
 import type { Platform } from "../src/renderer/platform/index.ts";
-import { resetOneTimeHints, resetRoomStores } from "../src/renderer/platform/index.ts";
+import { playback, resetOneTimeHints, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, press, settle, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
@@ -51,6 +51,7 @@ describe("task “Zu entscheiden”", () => {
   afterEach(() => {
     closeApps();
     resetRoomStores();
+    playback.reset();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -135,6 +136,21 @@ describe("task “Zu entscheiden”", () => {
     expect(getRow("v3").textContent).toContain("gerade geöffnet");
   });
 
+  it("plays the axis from where the file of a contradiction lies with “Anhören”", async () => {
+    // Given: the contradiction of a video is open
+    await openTask("?source=v3", VIEW_TO_DECIDE);
+    const video = VIEW_TO_DECIDE.sources.find((source) => source.id === "v3")!;
+
+    // When
+    await click(getButton(getInspector()!, "Anhören"));
+
+    // Then: the playhead runs from the file's start
+    const startPlainDateTimeMs = video.startPlainDateTimeMs!;
+    expect(playback.get().positionPlainDateTimeMs).toBeGreaterThanOrEqual(startPlainDateTimeMs);
+    expect(playback.get().positionPlainDateTimeMs).toBeLessThan(startPlainDateTimeMs + 1000);
+    expect(playback.get().playing).toBe(true);
+  });
+
   it("stores the decision with its reason and moves on to the next open point", async () => {
     // Given
     const decidePlacement = vi.fn(async () => VIEW_DECIDED);
@@ -157,6 +173,34 @@ describe("task “Zu entscheiden”", () => {
     expect(getInspector()).toBeNull();
     expect(getRows().map((row) => row.getAttribute("data-point-id"))).toEqual(["f14", "camera"]);
     expect(document.activeElement?.closest("li")).toBe(getRow("f14"));
+  });
+
+  it("says so and puts the focus on the list when the last point is decided", async () => {
+    // Given
+    const decidePlacement = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
+    const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+
+    // When
+    await click(getButton(getInspector()!, "Entscheidung festhalten"));
+
+    // Then
+    expect(history.location.search).not.toContain("source=");
+    expect(getInspector()).toBeNull();
+    expect(getList().textContent).toContain("Nichts mehr zu entscheiden.");
+    expect(document.activeElement).toBe(getList());
+  });
+
+  it("keeps the point open and says what went wrong when the decision cannot be stored", async () => {
+    // Given
+    const decidePlacement = vi.fn(async () => Promise.reject(new Error("kaputt")));
+    const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+
+    // When
+    await click(getButton(getInspector()!, "Entscheidung festhalten"));
+
+    // Then
+    expect(history.location.search).toContain("source=v3");
+    expect(getInspector()!.querySelector('[role="alert"]')).not.toBeNull();
   });
 
   it("stores the decision with Mod+Enter, also from the reason field", async () => {
@@ -241,6 +285,19 @@ describe("task “Zu entscheiden”", () => {
     expect(removeEvidence).toHaveBeenCalledWith("checked-v3");
     expect(getInspector()!.querySelector("h2")!.textContent).toBe("Zwei Zeitbelege nennen verschiedene Uhrzeiten.");
     expect(document.activeElement).toBe(getInspector());
+  });
+
+  it("takes a decision back from its row and keeps the focus in the list", async () => {
+    // Given
+    const removeEvidence = vi.fn(async () => VIEW_TO_DECIDE);
+    await openTask("?filter=decided", VIEW_DECIDED, { removeEvidence });
+
+    // When
+    await click(getButton(getRow("v3"), "Zurücknehmen"));
+
+    // Then
+    expect(removeEvidence).toHaveBeenCalledWith("checked-v3");
+    expect(document.activeElement).toBe(getList());
   });
 
   it("says what changed since a decision that needs a second look, and starts from that decision", async () => {

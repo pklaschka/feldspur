@@ -64,7 +64,8 @@ export const DEVICE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: merging a device with another, sent without a choice",
     render: showAfterSteps(
-      [{ click: DEVICE_MENU }, { click: getDeviceEntrySelector(5) }, { click: 'dialog[open] button[type="submit"]' }],
+      // Entry 6: “Mit anderem Gerät zusammenlegen…”, the first after the separator.
+      [{ click: DEVICE_MENU }, { click: getDeviceEntrySelector(6) }, { click: 'dialog[open] button[type="submit"]' }],
       showApp(ROOM),
     ),
   },

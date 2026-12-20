@@ -74,7 +74,8 @@ export const TIMELINE_CLOCK_STATES: GalleryState[] = [
     render: showAfterSteps(
       [
         { click: `${PHOTOS_ROW_SELECTOR} button[aria-haspopup="menu"]` },
-        { click: `${PHOTOS_ROW_SELECTOR} [role="menuitem"]` },
+        // “Abweichung von Hand eintragen”, after “Anker setzen…” and “Uhr stimmt” of a clock not synced yet.
+        { click: `${PHOTOS_ROW_SELECTOR} [role="menuitem"]:nth-of-type(3)` },
         { type: "103", into: `${PHOTOS_ROW_SELECTOR} input` },
         // “geht nach”, as in the design.
         { click: `${PHOTOS_ROW_SELECTOR} [role="radiogroup"] label:last-child input` },

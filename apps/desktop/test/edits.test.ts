@@ -680,6 +680,47 @@ describe("Deciding a contradiction", () => {
     expect(result.conflict.state).toBe("stale");
   });
 
+  it("a decision looked at anew replaces the earlier one; taking it back leaves the contradiction open", () => {
+    const { session, mk } = seedConflicted();
+    const { src, exif } = mk(0);
+    // Given: a decision for the EXIF time, then an announced time that contradicts it
+    decidePlacement(store, {
+      sourceId: src.id,
+      evidenceId: exif.id,
+      expectedStartPlainDateTimeMs: getSourceView(session.id, src.id).startPlainDateTimeMs!,
+      reason: "alt",
+    });
+    const spoken = store.addEvidence({
+      sourceId: src.id,
+      kind: "spoken",
+      clock: "reference",
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 31, 10),
+      uncertaintyMs: 1000,
+      detail: "angesagt",
+    });
+    const stale = getSourceView(session.id, src.id);
+    expect(stale.conflict.state).toBe("stale");
+    // When: the announced time is chosen anew
+    decidePlacement(store, {
+      sourceId: src.id,
+      evidenceId: spoken.id,
+      expectedStartPlainDateTimeMs: stale.startPlainDateTimeMs!,
+      reason: "neu",
+    });
+    // Then: only the new decision is stored, and it applies
+    const checked = store.listEvidence(session.id).filter((evidence) => evidence.kind === "checked");
+    expect(checked).toHaveLength(1);
+    const decided = getSourceView(session.id, src.id);
+    expect(decided.conflict.state).toBe("decided");
+    expect(decided.decision).toMatchObject({ reason: "neu", basisKind: "spoken", basisId: spoken.id });
+    expect(toPlainTimeString(decided.startPlainDateTimeMs!)).toBe("10:31:10");
+    // When: it is taken back, the earlier decision does not come back: the contradiction is open
+    store.deleteEvidence(decided.decision!.evidenceId);
+    const takenBack = getSourceView(session.id, src.id);
+    expect(takenBack.decision).toBeNull();
+    expect(takenBack.conflict.state).toBe("open");
+  });
+
   it("a moved position is not resolved", () => {
     const { session, mk } = seedConflicted();
     const { src, exif } = mk(0);
