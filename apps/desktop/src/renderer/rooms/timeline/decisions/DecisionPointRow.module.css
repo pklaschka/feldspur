@@ -50,6 +50,15 @@
     }
   }
 
+  /* The actions read as links in the accent colour, underlined only under the pointer, as in the design. */
+  .actionLink {
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
   .clockIsRight {
     margin-inline-end: var(--space-2);
   }
