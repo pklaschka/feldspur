@@ -71,7 +71,7 @@ function getAnchorSettingCalls() {
 }
 
 /** “Anker setzen” in the flow, the button before “Abbrechen”. */
-const SET_ANCHOR_BUTTON_SELECTOR = 'main section[aria-label="Arbeitsbereich"] button:has(> svg):has(+ button)';
+const SET_ANCHOR_BUTTON_SELECTOR = 'main section[data-task] button:has(> svg):has(+ button)';
 
 /** The photos with their clock 1:03 behind, as the time read in the photo says. */
 const withPhotoClockSetFromObservedTime = (device: DeviceView): DeviceView =>
@@ -112,7 +112,7 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
         [
           { click: `${PHOTOS_ROW_SELECTOR} td:last-child button:first-of-type` },
           // The same moment is shown in the tripod's video, so the axis shows where the photos would move.
-          { type: "v1", into: 'main section[aria-label="Arbeitsbereich"] select' },
+          { type: "v1", into: 'main section[data-task] select' },
         ],
         showApp(ROOM),
       ),
@@ -128,7 +128,7 @@ export const TIMELINE_ANCHOR_STATES: GalleryState[] = [
       showAfterSteps(
         [
           { click: `${PHOTOS_ROW_SELECTOR} td:last-child button:first-of-type` },
-          { type: "v1", into: 'main section[aria-label="Arbeitsbereich"] select' },
+          { type: "v1", into: 'main section[data-task] select' },
           { click: SET_ANCHOR_BUTTON_SELECTOR },
         ],
         showApp(ROOM, getAnchorSettingCalls()),

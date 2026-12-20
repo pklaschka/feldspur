@@ -14,10 +14,11 @@ import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
 
 const TASK = `/session/${SESSION_ID}/timeline/decisions`;
 
-/** The sidebar of the open point, for the steps that act in it. */
-const INSPECTOR = 'aside[aria-label="Geöffneter Punkt"]';
-/** The list of points in the task panel. */
-const LIST = 'section[aria-label="Punkte zu entscheiden"]';
+// Selectors without the UI's words, so the steps act alike in German and in English.
+/** The sidebar of the open point, for the steps that act in it: the room's only sidebar. */
+const INSPECTOR_SELECTOR = "main aside";
+/** The task panel showing “Zu entscheiden”, which holds the list of points. */
+const TASK_PANEL_SELECTOR = 'section[data-task="decisions"]';
 
 /** How far the metadata of V-03 lie behind its file name: the video's length, 7:28. */
 const CONFLICT_DIFFERENCE_MS = 448_000;
@@ -249,7 +250,7 @@ export const TIMELINE_DECISION_STATES: GalleryState[] = [
       "Task “Zu entscheiden”: the list of points with the contradiction of V-03 open in the sidebar, a reason typed",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
-        [{ type: "Pixel schreibt das Aufnahmeende in die Metadaten.", into: `${INSPECTOR} textarea` }],
+        [{ type: "Pixel schreibt das Aufnahmeende in die Metadaten.", into: `${INSPECTOR_SELECTOR} textarea` }],
         showTask("?source=v3", VIEW_TO_DECIDE),
       ),
     ),
@@ -262,8 +263,8 @@ export const TIMELINE_DECISION_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { type: "Pixel schreibt das Aufnahmeende in die Metadaten.", into: `${INSPECTOR} textarea` },
-          { click: `${LIST} li[data-point-id="f14"] button[aria-haspopup="dialog"]` },
+          { type: "Pixel schreibt das Aufnahmeende in die Metadaten.", into: `${INSPECTOR_SELECTOR} textarea` },
+          { click: `${TASK_PANEL_SELECTOR} li[data-point-id="f14"] button[aria-haspopup="dialog"]` },
           { type: "1105", into: "dialog[open] form input[type=text]" },
         ],
         showTask("?source=v3", VIEW_TO_DECIDE),
@@ -300,7 +301,7 @@ export const TIMELINE_DECISION_STATES: GalleryState[] = [
     title: "Task “Zu entscheiden”: “Keine der beiden” chosen, the main button leads to “Uhrzeit eintragen”",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
-        [{ click: `${INSPECTOR} fieldset label:last-of-type input` }],
+        [{ click: `${INSPECTOR_SELECTOR} fieldset label:last-of-type input` }],
         showTask("?source=v3", VIEW_TO_DECIDE),
       ),
     ),
@@ -317,7 +318,7 @@ export const TIMELINE_DECISION_STATES: GalleryState[] = [
     title: "Task “Zu entscheiden”: “Wie funktioniert das?” open",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
-        [{ click: 'section[aria-label="Arbeitsbereich"] button[aria-haspopup="dialog"]' }],
+        [{ click: `${TASK_PANEL_SELECTOR} button[aria-haspopup="dialog"]` }],
         showTask("", VIEW_TO_DECIDE),
       ),
     ),

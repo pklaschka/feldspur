@@ -16,8 +16,8 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 /** The row of the phone in the table of clocks, whose suggestion waits. */
 const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
 
-/** The sidebar, for the steps that act in it. */
-const INSPECTOR = 'aside[aria-label="Ausgewählte Datei"]';
+/** The sidebar, for the steps that act in it: the room's only sidebar (named without the UI's words). */
+const INSPECTOR_SELECTOR = "main aside";
 
 /** A piece of evidence of the tripod camera's second video as the view lists it. */
 function createEvidence(
@@ -92,8 +92,8 @@ export const VIEW_WITH_LONG_RECORDING: SessionView = {
   ),
 };
 
-/** “Groß ansehen” in the sidebar, in German and in English. */
-const ENLARGE_BUTTON_SELECTOR = 'aside button[aria-label="Groß ansehen"], aside button[aria-label="View large"]';
+/** “Groß ansehen” in the sidebar: the button right before the dialog it opens (named without the UI's words). */
+const ENLARGE_BUTTON_SELECTOR = "main aside button:has(+ dialog)";
 
 /** The states of the sidebar. */
 export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
@@ -162,8 +162,8 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { click: `${INSPECTOR} ul + button` },
-          { type: "10:35:20", into: `${INSPECTOR} form input[inputmode="numeric"]` },
+          { click: `${INSPECTOR_SELECTOR} ul + button` },
+          { type: "10:35:20", into: `${INSPECTOR_SELECTOR} form input[inputmode="numeric"]` },
         ],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
@@ -175,7 +175,7 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     title: "Sidebar of a video with “Lautstärke im Montagevideo” unfolded",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
-        [{ click: `${INSPECTOR} details:first-of-type summary` }],
+        [{ click: `${INSPECTOR_SELECTOR} details:first-of-type summary` }],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
     ),
@@ -186,7 +186,7 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     title: "Sidebar of a video whose volume level is not measured yet: “Pegel messen” under the sentence",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
-        [{ click: `${INSPECTOR} details:first-of-type summary` }],
+        [{ click: `${INSPECTOR_SELECTOR} details:first-of-type summary` }],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_UNMEASURED_VOLUME }),
       ),
     ),
@@ -198,8 +198,8 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { click: `${INSPECTOR} details:first-of-type summary` },
-          { click: `${INSPECTOR} details:first-of-type p + div button` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type summary` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type p + div button` },
         ],
         showApp(`${ROOM}?source=v2`, {
           getSession: async () => VIEW_WITH_UNMEASURED_VOLUME,
@@ -216,8 +216,8 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { click: `${INSPECTOR} details:first-of-type summary` },
-          { click: `${INSPECTOR} details:first-of-type p + div button:last-child` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type summary` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type p + div button:last-child` },
         ],
         showMeasuringAll(),
       ),
@@ -230,8 +230,8 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { click: `${INSPECTOR} details:first-of-type summary` },
-          { click: `${INSPECTOR} details:first-of-type p + div button` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type summary` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type p + div button` },
         ],
         showApp(`${ROOM}?source=v2`, {
           getSession: async () => VIEW_WITH_UNMEASURED_VOLUME,

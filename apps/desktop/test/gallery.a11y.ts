@@ -19,6 +19,7 @@ import { cpus } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { _electron as electron, type Page } from "playwright-core";
+import { WAITING_STEP_ATTRIBUTE } from "../src/renderer/gallery/waitingStep.ts";
 
 interface Violation {
   id: string;
@@ -106,6 +107,8 @@ async function compareWithDesign(page: Page, base: string, { id, design }: View)
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto(`${base}?state=${id}&lang=de`);
   await page.locator("#root > *").first().waitFor();
+  const stuckStep = await findStuckStep(page);
+  if (stuckStep !== null) findings.push(`${id}: step never found its element: ${stuckStep}`);
   await page.waitForTimeout(150);
   const right = (await page.screenshot()).toString("base64");
   const caption = (text: string) => `<p style="margin:0 0 8px;font:600 20px sans-serif;color:#fff">${text}</p>`;
@@ -117,6 +120,27 @@ async function compareWithDesign(page: Page, base: string, { id, design }: View)
   );
   await page.screenshot({ path: join(compare!, `${id}--${design}.png`) });
   runs++;
+}
+
+/** How long a step of a state may wait for its element before the state counts as not reached. */
+const STEP_TIMEOUT_MS = 5000;
+
+/**
+ * Waits until the steps of a state are taken (`showAfterSteps`).
+ *
+ * @returns The selector of the step whose element never came; `null` when all are taken or the state has none.
+ */
+async function findStuckStep(page: Page): Promise<string | null> {
+  try {
+    await page.waitForFunction(
+      (attribute) => !document.documentElement.hasAttribute(attribute),
+      WAITING_STEP_ATTRIBUTE,
+      { timeout: STEP_TIMEOUT_MS },
+    );
+    return null;
+  } catch {
+    return page.evaluate((attribute) => document.documentElement.getAttribute(attribute), WAITING_STEP_ATTRIBUTE);
+  }
 }
 
 /** Opens one view in `page`, runs axe over it and notes its findings. */
@@ -132,6 +156,8 @@ async function check(page: Page, base: string, { id, lang, scheme }: View): Prom
   if (id === "start-error") await page.getByRole("alert").waitFor();
   // “Lädt …” only appears when the answer takes noticeably long; happy-dom never shows it, so it is checked here.
   if (id === "start-loading") await page.locator("main").waitFor();
+  const stuckStep = await findStuckStep(page);
+  if (stuckStep !== null) findings.push(`${name}: step never found its element: ${stuckStep}`);
   await page.waitForTimeout(150);
   await page.evaluate(axeSource);
   const violations = await page.evaluate(async () => {
