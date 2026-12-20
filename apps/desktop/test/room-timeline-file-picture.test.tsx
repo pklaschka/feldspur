@@ -87,6 +87,23 @@ describe("the picture in a file's sidebar", () => {
     expect(play).toHaveBeenCalled();
   });
 
+  it("keeps a video that ended before the end of its place on its last frame, instead of starting it over", async () => {
+    // Given: the axis plays inside the video, whose file has just ended (it is a little shorter than its place)
+    await openSidebarOf(VIDEO.id);
+    const video = getSidebar().querySelector("video")!;
+    // The axis's own players share the stand-in `play`; only the calls on this video count.
+    const play = vi.spyOn(video, "play").mockResolvedValue();
+    vi.spyOn(video, "paused", "get").mockReturnValue(true);
+    vi.spyOn(video, "ended", "get").mockReturnValue(true);
+
+    // When
+    await settleAfter(() => playback.seek(VIDEO.endPlainDateTimeMs! - 500));
+    await settleAfter(() => playback.play());
+
+    // Then
+    expect(play.mock.contexts).not.toContain(video);
+  });
+
   it.each`
     kind       | sourceId
     ${"video"} | ${VIDEO.id}
