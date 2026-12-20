@@ -6,7 +6,7 @@ import { useId, useState, type FormEvent } from "react";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { Button, Dialog, Field, RadioGroup, TextInput } from "../../ui/index.ts";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useSessionChangeMutation } from "../../files/index.ts";
 import styles from "./FileMove.module.css";
 
 /** The choice “a new device”; no device has this id. */

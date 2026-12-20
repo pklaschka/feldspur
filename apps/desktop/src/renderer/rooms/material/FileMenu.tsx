@@ -8,10 +8,10 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
-import { getContextChoice, isImage, isRecording, getPages, getPredecessors, acceptsTimeEvidence } from "./fileTasks.ts";
+import { isImage, getPages, getPredecessors } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { acceptsTimeEvidence, getContextChoice, isRecording, useSessionChangeMutation } from "../../files/index.ts";
 
 /**
  * The button “⋯” at the end of a file's row with its menu: enter a time of day by hand, put the file under another

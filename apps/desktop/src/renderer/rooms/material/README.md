@@ -15,7 +15,6 @@ aller Befehle in `shell`) und `CollectingCard`, die Karte „Einsammeln läuft�
 | `DeviceMenu.tsx`, `DeviceName.tsx`                                 | Menü „⋯“ am Gerät; Umbenennen an Ort und Stelle                                       |
 | `DevicePerson.tsx`, `DeviceClock.tsx`, `DeviceMerge.tsx`           | die Dialoge des Menüs: Person, Zeitzone/UTC/Lesart, zusammenlegen                     |
 | `DeviceDate.tsx`                                                   | Dialog „Datum der Geräteuhr war falsch“: alle Dateien des Geräts um ganze Tage        |
-| `useSessionChangeMutation.ts`                                      | eine Mutation für alle Änderungen an einem Gerät; die Antwort ist die neue Sicht      |
 | `FileRow.tsx`                                                      | eine Datei: Kurzzeichen, Länge, Lage, Zeitbeleg, Zustand des Originals                |
 | `collect.ts`, `collectText.ts`                                     | Einsammeln starten, verfolgen, abbrechen (`useCollect`); die Sätze dazu               |
 | `DropZone.tsx`, `Empty.tsx`                                        | der ganze Raum nimmt abgelegte Dateien; Einladung im leeren Einsatz                   |
@@ -61,7 +60,8 @@ Ergebnis einer Suche.
   Esc hebt die Auswahl auf (Befehl `chooseNone`), solange kein Dialog und kein Menü darüber liegt.
 - Eine Datei, die neu in der Liste steht (nach dem Einsammeln, nach „Rückgängig“), rollt in den Blick
   (`useScrollToNewFile`); beim Öffnen des Raums und beim Wechsel des Einsatzes bewegt sich nichts.
-- „Uhrzeit eintragen“ (`TimeEntry`) fragt Uhrzeit, Herkunft und Genauigkeit ab; die Genauigkeit folgt der Herkunft,
+- „Uhrzeit eintragen“ (`TimeEntry` aus dem Modul `files`, weil die Zeitachse denselben Dialog zeigt; von dort
+  kommt auch `useSessionChangeMutation`) fragt Uhrzeit, Herkunft und Genauigkeit ab; die Genauigkeit folgt der Herkunft,
   bis jemand sie wählt. Eine Datei ohne Uhrzeit bietet den Dialog und „Als Kontext führen“ gleich in ihrer Zeile an
   (`UntimedLinks`). Sekundengenaue Zeiten kommen über Anker und Marken auf der Zeitachse, nicht von Hand.
   Je Zeile drei Dialoge wären bei mehreren hundert Dateien zu viel. Die Dialoge der Geräte hängen am Gerät.

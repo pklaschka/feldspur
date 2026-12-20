@@ -16,7 +16,7 @@ import { FoldLabel } from "./FoldLabel.tsx";
 import { getDeviceClockState, KIND_ICON } from "../../platform/index.ts";
 import { material } from "./store.ts";
 import { useDropTarget } from "./useDropTarget.ts";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useSessionChangeMutation } from "../../files/index.ts";
 import styles from "./DeviceCard.module.css";
 
 /** What a list of files needs to know about the chosen ones. */

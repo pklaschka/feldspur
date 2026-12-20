@@ -4,7 +4,7 @@
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): the room “Zeitachse” (`rooms/timeline/`): suggestions and
  * anchors, fine alignment (`AnchorRefinementFlow.tsx`) and the sidebar for a file (`FileInspector.tsx`), which also
- * resolves conflicts; times by hand also in the room “Material” (`rooms/material/TimeEntry.tsx`). The rules live in
+ * resolves conflicts; times by hand also in the room “Material” (`files/TimeEntry.tsx`). The rules live in
  * `../edits.ts`, `../decisions.ts` and `../anchors.ts`; a position is never stored here, only evidence and anchors from
  * which `packages/core/src/resolve.ts` recomputes it.
  */

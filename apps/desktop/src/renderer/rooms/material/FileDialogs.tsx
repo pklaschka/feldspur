@@ -11,8 +11,8 @@ import { FileMove } from "./FileMove.tsx";
 import { getPages, getPredecessors } from "./fileTasks.ts";
 import { SessionMove } from "./SessionMove.tsx";
 import { material } from "./store.ts";
-import { TimeEntry } from "./TimeEntry.tsx";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+
+import { TimeEntry, useSessionChangeMutation } from "../../files/index.ts";
 
 /** A file as a choice names it: short label and file name. */
 const toFileChoice = (source: SourceView) => ({ value: source.id, label: source.label, description: source.fileName });

@@ -17,7 +17,7 @@ import { DeviceClock } from "./DeviceClock.tsx";
 import { DeviceDate, findPlainDateStringShownByClock } from "./DeviceDate.tsx";
 import { DeviceMerge } from "./DeviceMerge.tsx";
 import { DevicePerson } from "./DevicePerson.tsx";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useSessionChangeMutation } from "../../files/index.ts";
 
 /** The keys of the menu's dialogs, one per dialog; at most one dialog is open. */
 const DEVICE_DIALOG_KEYS = {

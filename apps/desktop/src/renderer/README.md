@@ -7,7 +7,8 @@ nach außen nur seine `index.ts` und hat eine eigene `README.md`.
 | ---------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                               | alles                                          |
 | `project`  | Start, Übersicht, Projekt und Datensatz                                                      | `errors`, `ui`, `commands`, `i18n`, `platform` |
-| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `output` | `errors`, `ui`, `commands`, `i18n`, `platform` |
+| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `output` | `files`, `errors`, `ui`, `commands`, `i18n`, `platform` |
+| `files`    | Was mehr als ein Raum mit einer Datei des Einsatzes tut („Uhrzeit eintragen“)                | `errors`, `ui`, `commands`, `i18n`, `platform` |
 | `errors`   | Fehler zeigen: Text für Menschen je Kennung, Meldung mit Einzelheiten                        | `ui`, `i18n`, `platform`                       |
 | `ui`       | Bausteine ohne Wissen über Einsätze oder den Hauptprozess                                    | `commands`, `i18n`                             |
 | `commands` | Befehlsregister, Tastenbindung, Layouts                                                      | `i18n`                                         |

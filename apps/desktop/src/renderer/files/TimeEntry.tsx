@@ -13,9 +13,9 @@ import {
   type SessionView,
   type SourceView,
   type TimeOrigin,
-} from "../../../shared/api.ts";
-import { ErrorNote } from "../../errors/index.ts";
-import { formatDate, formatPrecisionChoice, formatUncertainty, PRECISION_QUESTION } from "../../i18n/index.ts";
+} from "../../shared/api.ts";
+import { ErrorNote } from "../errors/index.ts";
+import { formatDate, formatPrecisionChoice, formatUncertainty, PRECISION_QUESTION } from "../i18n/index.ts";
 import {
   Button,
   PlainTimeInput,
@@ -26,7 +26,7 @@ import {
   normalizePlainTimeString,
   Note,
   Segmented,
-} from "../../ui/index.ts";
+} from "../ui/index.ts";
 import { getContextChoice } from "./fileTasks.ts";
 import styles from "./TimeEntry.module.css";
 import { TimeEntrySubject } from "./TimeEntrySubject.tsx";

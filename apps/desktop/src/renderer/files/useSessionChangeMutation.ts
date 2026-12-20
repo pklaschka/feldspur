@@ -4,8 +4,8 @@
  * undone.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SessionView } from "../../../shared/api.ts";
-import { setSessionView, usePlatform, type Platform } from "../../platform/index.ts";
+import type { SessionView } from "../../shared/api.ts";
+import { setSessionView, usePlatform, type Platform } from "../platform/index.ts";
 
 /**
  * One mutation for all changes to a session's devices and files (rename, person, time zone, merge, move, remove).
