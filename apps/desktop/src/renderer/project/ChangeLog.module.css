@@ -14,6 +14,32 @@
   }
 
   /*
+   * Columns of fixed width: with widths from their content, opening the changes of a step or choosing another session
+   * made every column jump (Zuri's test, 20.12.2026). “Änderung” takes what the others leave.
+   */
+  .stepTable {
+    --time-column-width: 10rem;
+    --session-column-width: 9rem;
+    --step-label-column-width: 12rem;
+
+    & table {
+      table-layout: fixed;
+    }
+  }
+
+  .timeColumn {
+    inline-size: var(--time-column-width);
+  }
+
+  .sessionColumn {
+    inline-size: var(--session-column-width);
+  }
+
+  .stepLabelColumn {
+    inline-size: var(--step-label-column-width);
+  }
+
+  /*
    * Says that nothing is there or nothing fits. While it says nothing it stays in place for screen readers (a live
    * region that comes and goes is often not read out) but out of the flow, so the grid gives it no gap.
    */

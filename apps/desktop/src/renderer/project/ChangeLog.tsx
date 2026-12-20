@@ -115,6 +115,7 @@ function ChangeLogTable(props: { steps: readonly ChangeLogStep[]; sessions: read
   const { t } = useLingui();
   return (
     <Table
+      className={styles.stepTable}
       captionHidden
       caption={t({
         comment: "Change log: name of the table for screen readers",
@@ -123,13 +124,13 @@ function ChangeLogTable(props: { steps: readonly ChangeLogStep[]; sessions: read
     >
       <thead>
         <tr>
-          <th>
+          <th className={styles.timeColumn}>
             <Trans comment="Change log: column with the moment of a step">Wann</Trans>
           </th>
-          <th>
+          <th className={styles.sessionColumn}>
             <Trans comment="Change log: column with the sessions a step concerns">Einsatz</Trans>
           </th>
-          <th>
+          <th className={styles.stepLabelColumn}>
             <Trans comment="Change log: column with what was done in a step">Was</Trans>
           </th>
           <th>
