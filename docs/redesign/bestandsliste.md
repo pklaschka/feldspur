@@ -80,7 +80,7 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 | [x] | Originale: Hinweis, wenn welche fehlen oder verändert sind; neuer Pfad gilt nur bei passender Prüfsumme | `Originals.tsx`                  | `rooms/material`                                                                                |
 | [x] | Text für „Originale nicht am Platz“ (#194)                                                              | `Originals.tsx`                  | `rooms/material`                                                                                |
 | [ ] | Große Vorschau: Bilder zwischen „einpassen“ und „Originalgröße“, alle Bilder einer Seite                | `Preview.tsx`                    | Stufe 8.5: bekommt erst einen Bildschirm in der Attrappe, dann gebaut (Entscheidung 16.12.2026) |
-| [ ] | Seitenzählung eines Scans lässt sich über die folgenden Scans fortsetzen                                | `PageNumbering.tsx`              | `rooms/timeline` (Tagebuch, Stufe 5)                                                            |
+| [x] | Seitenzählung eines Scans lässt sich über die folgenden Scans fortsetzen                                | `PageNumbering.tsx`              | `rooms/timeline/diary` (`PageNumberingSheet`, „In den folgenden Scans weiterzählen“, Stufe 5)   |
 | [ ] | Arbeitsnotizen zu einer Datei, mit Strecke oder für die ganze Datei; Enter speichert                    | `Notes.tsx`                      | `rooms/transcription` (Notizen, Stufe 6)                                                        |
 
 ## Zeitachse: Uhren (`rooms/timeline`, Stufe 4)
@@ -120,7 +120,7 @@ Abschnitt „Arbeitsbereich und Uhren“.
 | [x] | „Entschieden“ zeigt bewusste Entscheidungen mit Begründung                                           | `review/CheckList.tsx`                  | `rooms/timeline`                                                                                     |
 | [x] | Widerspruch in drei Zuständen: offen, entschieden, neu prüfen; die Folge jeder Wahl steht dabei      | `inspector/ConflictPanel.tsx`           | `rooms/timeline`, „Zu entscheiden“                                                                   |
 | [x] | Liste, „Nächste →“ und Stand des Einsatzes zählen aus derselben Quelle                               | `inspector/status.ts`                   | `rooms/timeline`; `status.ts` wird übernommen                                                        |
-| [ ] | Kontext-Zeile über der Zeitachse, einklappbar, ← wandert                                             | `context/ContextStrip.tsx`              | `rooms/timeline`                                                                                     |
+| [x] | Kontext-Zeile über der Zeitachse, einklappbar, ← wandert                                             | `context/ContextStrip.tsx`              | entfällt, Zuri 20.12.2026: Kontext steht in Transkription und Vorschau                               |
 | [ ] | Detailleiste ohne Auswahl: Stand des Einsatzes und was als Nächstes zu tun ist                       | `inspector/Summary.tsx`                 | `shell`, Liste „Offen“ für den ganzen Einsatz                                                        |
 
 ## Transkription (`rooms/transcription`, Stufe 6)

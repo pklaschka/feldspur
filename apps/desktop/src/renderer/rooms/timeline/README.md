@@ -20,7 +20,7 @@ Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
 | `timelineViewport.ts`, `useTimelineViewport.ts`                                                                                                                                                                                                                                                                      | `TimelineViewport`: Zoom und Rollen außerhalb von React; der Hook legt sie je Einsatz an, merkt sie sich und hält die Abspielmarke im Bild             |
 | `Minimap.tsx`                                                                                                                                                                                                                                                                                                        | der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                                                                             |
 | `TimelineToolbar.tsx`                                                                                                                                                                                                                                                                                                | Leiste über der Achse: Abspielen, Uhrzeit, „Episoden zeigen“, Zeichenerklärung, Zoom                                                                   |
-| `Timeline.tsx`, `TimelineTrack.tsx`, `TimelineItemButton.tsx`                                                                                                                                                                                                                                                        | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                                                                 |
+| `Timeline.tsx`, `TimelineTrack.tsx`, `TimelineItemButton.tsx`, `ComparisonTrack.tsx`                                                                                                                                                                                                                                 | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                                                                 |
 | `envelope.ts`, `EnvelopeCanvas.tsx`                                                                                                                                                                                                                                                                                  | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                                                                  |
 | `TimelineItemHoverCard.tsx`                                                                                                                                                                                                                                                                                          | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                                                                 |
 | `open.ts`                                                                                                                                                                                                                                                                                                            | wohin ein Doppelklick führt                                                                                                                            |
@@ -64,6 +64,7 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Karte beim Überfahren eines Dings                                                 | `TimelineItemHoverCard`                                                                                                                                                                                                      |
 | Uhrstand unter dem Gerätenamen (auch im Material)                                 | `DeviceClockStatus` (in `ui`, Typ `DeviceClockState` in `shared/api`)                                                                                                                                                        |
 | Zeile „Episoden“ über den Spuren                                                  | `EpisodeTrack`, eine Episode darin `EpisodeTrackItem`                                                                                                                                                                        |
+| Zeile „Aufnahmen, zum Vergleich“ im Tagebuch-Modus (`focus="diary"`)              | `ComparisonTrack` (Vorschlag aus dem Konzept, noch nicht von Zuri gewählt)                                                                                                                                                   |
 | Laute Stelle in einer Lücke                                                       | `LoudSpotMark`                                                                                                                                                                                                               |
 | Arbeitsbereich unter den Spuren mit Reitern                                       | `TaskPanel` (in der Oberfläche „Arbeitsbereich“)                                                                                                                                                                             |
 | Uhrentabelle im Arbeitsbereich                                                    | `DeviceClockTable`, `DeviceClockRow`, `DeviceClockName`, `DeviceClockBasis`, `DeviceClockMenu`, …                                                                                                                            |
@@ -219,7 +220,8 @@ deutschen Satz `AnchorView.description` aus dem Hauptprozess zeigt die Tabelle n
 ## Aufgabe „Tagebuch“
 
 Ordner `diary/` (Unterordner, weil der Raum sonst zu viele Dateien flach hätte; nach außen weiter nur `index.ts` des
-Raums). Vorlage: Bildschirme `zeitachse-tagebuch` und `zeitachse-tagebuch-rechts`. Im ersten Durchgang bekommt jeder
+Raums). Vorlage: Bildschirme `zeitachse-tagebuch`, `zeitachse-tagebuch-rechts`, `zeitachse-tagebuch-lupe`,
+`seitenzaehlung` und `zeitachse-tagebuch-zurueck`. Im ersten Durchgang bekommt jeder
 Eintrag seinen Rahmen und seine Uhrzeit; abgetippt wird in der Transkription.
 
 Der Arbeitsbereich füllt in dieser Aufgabe die Höhe, die das Fenster unter den Spuren lässt (`TaskPanel` nennt die
@@ -235,6 +237,8 @@ offene Aufgabe in `data-task`), und hat drei Spalten, die jede für sich rollen:
 | Ein Rahmen mit Fähnchen und Griffen                            | `RegionFrame`                                           | das Fähnchen ist der Knopf des Rahmens: wählt, verschiebt, nimmt die Tasten                                                                   |
 | Rechts: „Auf dieser Scanseite“                                 | `ScanPageEntryList`                                     | Einträge als Zeilen, der gewählte als Karte; Hinweis zum Aufziehen; „Auf dieser Scanseite steht kein Eintrag“                                 |
 | Zeile eines Eintrags                                           | `DiaryEntryLine`                                        | Label und Stand („notiert 10:23 · bezieht sich auf …“, „Uhrzeit fehlt“)                                                                       |
+| Blatt „Seitenzählung von …“                                    | `PageNumberingSheet`, Rechnung `pageNumbering.ts`       | je Scanseite Feld und „Doppelseite“, weiterzählen, übernehmen                                                                                 |
+| Lupe über der Scanseite                                        | `Magnifier` (aus `ui`)                                  | folgt dem Zeiger, sonst dem Rahmen mit dem Fokus                                                                                              |
 | Karte des gewählten Eintrags                                   | `DiaryEntryCard`                                        | „Gespeichert“ (`SavedMark` aus `ui`), ×, Felder je Art, Art, Fortsetzungsfrage                                                                |
 | „Notiert um“, „Bezieht sich auf“                               | `DiaryEntryTimeFields`                                  | speichern beim Verlassen, Esc verwirft                                                                                                        |
 | „Titel“ eines Kontext-Eintrags                                 | `DiaryEntryTitleField`                                  | ebenso                                                                                                                                        |
@@ -269,11 +273,35 @@ Pfeile verschieben, Umschalt + Pfeile ändern die Größe (rechte und untere Kan
 (`removeDiaryFrame`; Entf gehört im Raum sonst dem Anker, darum nimmt das Fähnchen die Taste selbst). Der letzte
 Rahmen nimmt seinen Eintrag mit (so der Hauptprozess).
 
-**Einhängepunkte für die Nachbarpakete** (Knöpfe sind da und ruhen mit `aria-disabled`, bis etwas übergeben wird):
-`ScanPageView`/`ScanPageToolbar` nehmen `onOpenPageNumbering` (Blatt „Seitenzählung“, `PageNumberingSheet`) sowie
-`isMagnifierOn` und `onToggleMagnifier` (Lupe, `ui/Magnifier`, Taste L als Befehl noch anzulegen). `DiaryTask` reicht
-sie durch, sobald es die Teile gibt. Die Lupe gehört über `.picture` in `ScanPageCanvas`. Der Rückweg vom Abtippen
-(`?returnTo=transcription`) ist in `diaryTaskSearch.ts` gelesen, im Kopf aber noch nicht gezeigt.
+**Seitenzählung** (`PageNumberingSheet`, Bildschirm `seitenzaehlung`): ein Blatt (`<dialog popover="auto">`) unter dem
+Link „Seitenzählung…“, kein modaler Dialog; `showPopover({ source })` hängt es an den Link und gibt ihm beim Schließen
+den Fokus zurück. Je Scanseite ein Feld „Seite im Tagebuch“ (leer zählt von der Scanseite davor weiter, der Platzhalter
+zeigt, wohin) und das Kästchen „Doppelseite“ (eine Spanne im Feld setzt es von selbst). Gezählt wird mit derselben
+Rechnung wie im Hauptprozess (`getScanPageLabels` aus `@feldspur/core/pages`, über `pageNumbering.ts`). „Übernehmen“
+schickt alle Scanseiten in einem Schritt (`setScanPageNumbering`); „In den folgenden Scans weiterzählen“ übernimmt erst
+und zählt dann weiter (`continuePageNumbering`, zwei Schritte im Verlauf), nur wenn Scans desselben Geräts folgen.
+
+**Lupe** (Bildschirm `zeitachse-tagebuch-lupe`): Knopf „Lupe“ und Taste L (`toggleScanPageMagnifier`, als Lage
+`[KeyL]`, auch im Menü „Ansicht“) schalten `ui/Magnifier` über der Scanseite ein. Die Linse folgt dem Zeiger, ohne
+dass React neu zeichnet; ohne Zeiger steht sie auf dem Rahmen, dessen Fähnchen den Fokus hat, sonst auf dem gewählten
+Eintrag. Sie bleibt beim Blättern an, bis sie ausgeschaltet wird.
+
+**Rückweg vom Abtippen** (Bildschirm `zeitachse-tagebuch-zurueck`): Mit `?returnTo=transcription` sagt der Kopf „Du
+kommst vom Abtippen. Rück den Rahmen von T-02 · 2 zurecht, dein Text bleibt.“, und „← Zurück zum Abtippen“ öffnet
+`/session/<session>/transcription?entry=<Eintrag>`. Der Weg hin ist die Adresse
+`/session/<session>/timeline/diary?entry=<Eintrag>&returnTo=transcription`; die Transkription (Stufe 6) hat dafür noch
+keine Stelle.
+
+**Achse im Tagebuch-Modus** (`Timeline` mit `focus="diary"`, gesetzt von `Room.tsx`, solange die Aufgabe offen ist):
+keine Leiste über den Spuren; der Kopf des Lineals nennt den sichtbaren Zeitraum („10:00 – 11:00“); statt der Episoden die
+Zeile „Aufnahmen, zum Vergleich“ (`ComparisonTrack`: dünne Striche je Aufnahme, Ton oben, Video darunter, nicht bedienbar,
+für Screenreader ein Satz mit der Zahl); von den Spuren nur die des Tagebuchs, hervorgehoben, mit „3 Scanseiten offen“.
+Minimap und Abspielmarke bleiben. So hat der Arbeitsbereich bei 1440 × 900 die Höhe wie im Entwurf. Ein Klick auf einen
+Eintrag setzt `?entry=` und leert `scan`/`page` (sonst bliebe die genannte Scanseite stehen, `findDiaryPlace`), der
+Rückweg bleibt.
+
+**Liste links:** Der Stand zählt wie im Entwurf nur Einträge „Mit Uhrzeit“ („2 Einträge“ bei T-02 · 1, K 2, T-02 · 2);
+eine Scanseite nur mit Kontext oder Randnotizen sagt „kein Eintrag mit Uhrzeit“.
 
 ## Zu entscheiden
 
