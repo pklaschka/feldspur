@@ -1,0 +1,16 @@
+/* The picture of a scan page (`ScanPagePicture.tsx`): it fills the box its parent gives it. */
+@layer app {
+  .scanPagePicture {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    user-select: none;
+  }
+
+  /* In the place of a PDF page that cannot be drawn. */
+  .failure {
+    padding: var(--space-4);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

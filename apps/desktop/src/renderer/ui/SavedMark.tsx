@@ -1,11 +1,14 @@
 /**
- * The mark “Gespeichert” of a form that saves by itself (“Projekt und Datensatz”, the dialog “Einsatzdaten”). The same
- * word is announced to screen readers after each save (`SAVED`), so what is seen and what is heard agree.
+ * The mark “Gespeichert” of a form that saves by itself (“Projekt und Datensatz”, the dialog “Einsatzdaten”, the card
+ * of a diary entry). The same word is announced to screen readers after each save (`SAVED`), so what is seen and what
+ * is heard agree.
  */
 import { useRef } from "react";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { cx, Icon, useSettle } from "../ui/index.ts";
+import { cx } from "./cx.ts";
+import { Icon } from "./Icon.tsx";
+import { useSettle } from "./settle.ts";
 import styles from "./SavedMark.module.css";
 
 /** “Gespeichert”, after a form saved by itself; shown by `SavedMark` and announced. */

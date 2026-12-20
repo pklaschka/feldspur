@@ -1,0 +1,176 @@
+/**
+ * The left column of the task “Tagebuch”: every scan of the session with its scan pages, and the entries without a
+ * scan (design `zeitachse-tagebuch`).
+ */
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import type { ReactNode } from "react";
+import type { ScanPageView } from "../../../../shared/api.ts";
+import type { DiaryPlace, ScanGroup } from "./scanPages.ts";
+import styles from "./ScanPageList.module.css";
+
+/** Properties of `ScanPageList`. */
+export interface ScanPageListProps {
+  /** The diary scans with their scan pages (`getScanGroups`). */
+  scanGroups: readonly ScanGroup[];
+  /** How many entries have no scan; with none the group “Ohne Scan” is left out. */
+  entryWithoutScanCount: number;
+  /** What the task shows, marked in the list; `null` while it shows nothing. */
+  place: DiaryPlace | null;
+  onShowScanPage: (scanPage: ScanPageView) => void;
+  onShowEntriesWithoutScan: () => void;
+}
+
+/**
+ * The list of scan pages: one group per scan, headed by its short label and file name (“T-02 Heft_Markt.pdf”), with
+ * one `ScanPageListItem` per scan page; after them the group “Ohne Scan” while there are such entries. The one shown
+ * is marked (`aria-current`). A navigation region, so it is found by its name.
+ */
+export function ScanPageList(props: ScanPageListProps) {
+  const { t } = useLingui();
+  const { place, entryWithoutScanCount } = props;
+  return (
+    <nav
+      className={styles.scanPageList}
+      aria-label={t({
+        comment: "Name of the list at the left of the task “Tagebuch”: all scanned pages of the field diary",
+        message: "Scanseiten",
+      })}
+    >
+      {props.scanGroups.map(({ scan, scanPages }) => (
+        <section key={scan.id} className={styles.group}>
+          <h3 className={styles.groupHeading} title={scan.fileName}>
+            <b className={styles.scanLabel}>{scan.label}</b> {scan.fileName}
+          </h3>
+          <ul className={styles.items}>
+            {scanPages.map((scanPage, scanPageIndex) => (
+              <li key={scanPage.pageIndex}>
+                <ScanPageListItem
+                  scanPage={scanPage}
+                  numberInScan={scanPageIndex + 1}
+                  isShown={place?.kind === "scanPage" && place.scanPage === scanPage}
+                  onShow={() => props.onShowScanPage(scanPage)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {entryWithoutScanCount > 0 && (
+        <section className={styles.group}>
+          <h3 className={styles.groupHeading}>
+            <Trans comment="Heading in the list of scan pages of the task “Tagebuch”: the diary entries that were typed without a scan">
+              Ohne Scan
+            </Trans>
+          </h3>
+          <button
+            type="button"
+            className={styles.item}
+            aria-current={place?.kind === "withoutScan" ? "true" : undefined}
+            onClick={props.onShowEntriesWithoutScan}
+          >
+            <span className={styles.texts}>
+              <b>
+                <EntryCount count={entryWithoutScanCount} />
+              </b>
+            </span>
+          </button>
+        </section>
+      )}
+    </nav>
+  );
+}
+
+/** “1 Eintrag”, “2 Einträge”. */
+function EntryCount({ count }: { count: number }) {
+  return (
+    <Plural
+      comment="How many diary entries a scan page (or the group of entries without a scan) holds; {count} is that number"
+      value={count}
+      one="# Eintrag"
+      other="# Einträge"
+    />
+  );
+}
+
+/** Properties of `ScanPageListItem`. */
+export interface ScanPageListItemProps {
+  scanPage: ScanPageView;
+  /** Where the scan page stands in its scan, counted from 1: its name while it has no page label. */
+  numberInScan: number;
+  /** Whether the task shows this scan page. */
+  isShown: boolean;
+  onShow: () => void;
+}
+
+/**
+ * One scan page in the list: a small sheet (two halves for a double page, dashed while the page is open), its label in
+ * the notebook (“S. 2–3”) and below it where it stands: “2 Einträge”, “Forts., 1 Eintrag” where an entry of the page
+ * before goes on here, “Fortsetzung” where that is all, “kein Eintrag” for a page marked so, “noch offen” with a dot
+ * for one still to be sorted.
+ */
+export function ScanPageListItem(props: ScanPageListItemProps) {
+  const { scanPage, numberInScan } = props;
+  const pageLabel = scanPage.pageLabel;
+  const isOpen = scanPage.state === "open";
+  return (
+    <button
+      type="button"
+      className={styles.item}
+      data-open={isOpen || undefined}
+      aria-current={props.isShown ? "true" : undefined}
+      onClick={props.onShow}
+    >
+      <span className={styles.sheet} data-spread={scanPage.isSpread || undefined} aria-hidden />
+      <span className={styles.texts}>
+        <b>
+          {pageLabel === null ? (
+            <Trans comment="Name of a scan page in the list of the task “Tagebuch” while it has no page number of the notebook: its position in the scan">
+              Scanseite {numberInScan}
+            </Trans>
+          ) : (
+            <Trans comment="Name of a scan page in the list of the task “Tagebuch”: “S.” = “Seite”, {pageLabel} is its page number in the notebook such as “2–3” or “A1”">
+              S. {pageLabel}
+            </Trans>
+          )}
+        </b>
+        <span className={styles.status}>{getStatus(scanPage)}</span>
+      </span>
+      {isOpen && <span className={styles.openDot} aria-hidden />}
+    </button>
+  );
+}
+
+/** The second line of a scan page in the list: where it stands. */
+function getStatus(scanPage: ScanPageView): ReactNode {
+  const continuedCount = scanPage.continuedEntryIds.length;
+  const ownCount = scanPage.entryIds.length - continuedCount;
+  if (scanPage.hasNoEntry) {
+    return (
+      <Trans comment="Status of a scan page in the list of the task “Tagebuch”: it was marked as holding no diary entry">
+        kein Eintrag
+      </Trans>
+    );
+  }
+  if (ownCount === 0 && continuedCount > 0) {
+    return (
+      <Trans comment="Status of a scan page in the list of the task “Tagebuch”: an entry of the page before goes on here, and no entry begins here">
+        Fortsetzung
+      </Trans>
+    );
+  }
+  if (scanPage.entryIds.length === 0) {
+    return (
+      <Trans comment="Status of a scan page in the list of the task “Tagebuch”: no frame drawn on it yet">
+        noch offen
+      </Trans>
+    );
+  }
+  if (continuedCount > 0) {
+    return (
+      <Trans comment="Status of a scan page in the list of the task “Tagebuch”: an entry of the page before goes on here (“Forts.” = “Fortsetzung”), and after the comma how many entries begin here">
+        Forts., <EntryCount count={ownCount} />
+      </Trans>
+    );
+  }
+  return <EntryCount count={ownCount} />;
+}

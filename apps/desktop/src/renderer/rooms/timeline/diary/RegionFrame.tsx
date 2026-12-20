@@ -1,0 +1,155 @@
+/**
+ * One frame (“Rahmen”) of a diary entry on a scan page, as `ScanPageCanvas` draws it over the picture.
+ */
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useId } from "react";
+import { getTooltipProps, toCSSVars, Tooltip } from "../../../ui/index.ts";
+import { formatPercent } from "../axis.ts";
+import {
+  isRegionNudgeKey,
+  REGION_EDIT_MODES,
+  REGION_HANDLES,
+  type RegionBox,
+  type RegionNudgeKey,
+} from "./regionEdit.ts";
+import { getFrameFlagText, type RegionOnScanPage } from "./scanPages.ts";
+import styles from "./RegionFrame.module.css";
+
+/** Names the frame a handle or flag belongs to, for the pointer handling of the canvas: `<entry id>#<region index>`. */
+export const REGION_KEY_ATTRIBUTE = "data-region-key";
+/** Says how a pointer that goes down on this element edits the frame (`RegionEditMode`). */
+export const REGION_EDIT_ATTRIBUTE = "data-region-edit";
+
+/** The key of a frame as `REGION_KEY_ATTRIBUTE` holds it. */
+export const getRegionKey = (regionOnScanPage: Pick<RegionOnScanPage, "diaryEntry" | "regionIndex">) =>
+  `${regionOnScanPage.diaryEntry.id}#${regionOnScanPage.regionIndex}`;
+
+/** Properties of `RegionFrame`. */
+export interface RegionFrameProps {
+  regionOnScanPage: RegionOnScanPage;
+  /** Where the frame is drawn, on the page as shown (turned, and while it is dragged). */
+  shownBox: RegionBox;
+  /** Whether its entry is the selected one: then it carries handles at corners and edges. */
+  isSelected: boolean;
+  onSelect: () => void;
+  /** An arrow key on the frame's flag: move it, or with Shift change its size. */
+  onNudge: (key: RegionNudgeKey, isResizing: boolean) => void;
+  /** The arrow key was let go. */
+  onNudgeEnd: () => void;
+  /** Delete on the frame's flag. */
+  onRemove: () => void;
+}
+
+/**
+ * A frame around a diary entry on a scan page: a border at its place, with the entry's number as a flag at the top
+ * left (“2”, for context “K 2” and a dashed border) and, where the entry goes on, a flag at the bottom right (“↪ S. 4?”
+ * while that is asked, “↪ weiter auf S. 4” once it does). The flag is the frame's button: it selects the entry, is
+ * the grip that moves the frame, and takes the keys (arrows move, with Shift they resize, Delete removes). The frame
+ * of the selected entry has handles at corners and edges. The area inside catches no pointer, so further frames can be
+ * drawn in it; dragging itself is handled by the canvas, which finds flag and handles by their attributes
+ * (`REGION_KEY_ATTRIBUTE`, `REGION_EDIT_ATTRIBUTE`).
+ */
+export function RegionFrame(props: RegionFrameProps) {
+  const { t } = useLingui();
+  const { regionOnScanPage, shownBox, isSelected } = props;
+  const { diaryEntry, continuedOnPageLabel, isContinuationAsked } = regionOnScanPage;
+  const regionKey = getRegionKey(regionOnScanPage);
+  const tooltipId = useId();
+  const entryLabel = diaryEntry.label;
+  return (
+    <div
+      className={styles.regionFrame}
+      data-selected={isSelected || undefined}
+      data-entry-kind={diaryEntry.kind}
+      data-continued={continuedOnPageLabel !== undefined || isContinuationAsked || undefined}
+      style={toCSSVars({
+        "frame-left": formatPercent(shownBox.x),
+        "frame-top": formatPercent(shownBox.y),
+        "frame-width": formatPercent(shownBox.width),
+        "frame-height": formatPercent(shownBox.height),
+      })}
+    >
+      <button
+        type="button"
+        className={styles.flag}
+        {...{ [REGION_KEY_ATTRIBUTE]: regionKey, [REGION_EDIT_ATTRIBUTE]: "move" }}
+        aria-label={t({
+          comment:
+            "Name of the button on a frame drawn around a diary entry on a scan; {entryLabel} is the entry's short label such as “T-02 · 2” or “K 2”",
+          message: `Rahmen von ${entryLabel}`,
+        })}
+        aria-pressed={isSelected}
+        {...getTooltipProps(tooltipId, true)}
+        onClick={props.onSelect}
+        onKeyDown={(event) => {
+          if (isRegionNudgeKey(event.key)) {
+            event.preventDefault();
+            event.stopPropagation();
+            props.onNudge(event.key, event.shiftKey);
+          } else if (event.key === "Delete") {
+            // Backspace does the same as the command “Rahmen löschen” (`ScanPageCanvas`); Delete is taken by another
+            // command of the room and is handled here.
+            event.preventDefault();
+            event.stopPropagation();
+            props.onRemove();
+          }
+        }}
+        onKeyUp={(event) => {
+          if (isRegionNudgeKey(event.key)) props.onNudgeEnd();
+        }}
+      >
+        {getFrameFlagText(diaryEntry)}
+      </button>
+      <Tooltip id={tooltipId} describes>
+        <Trans comment="Tooltip of the flag on a frame around a diary entry: how the frame is moved, resized and removed">
+          Am Fähnchen ziehen verschiebt den Rahmen, die Griffe ändern die Größe. Mit der Tastatur: Pfeiltasten
+          verschieben, mit Umschalt ändern sie die Größe, Entf löscht.
+        </Trans>
+      </Tooltip>
+      {(continuedOnPageLabel !== undefined || isContinuationAsked) && (
+        <ContinuationFlag
+          pageLabel={isContinuationAsked ? (diaryEntry.continuation?.nextPageLabel ?? null) : (continuedOnPageLabel ?? null)}
+          isAsked={isContinuationAsked}
+        />
+      )}
+      {isSelected &&
+        REGION_HANDLES.map((handle) => (
+          <span
+            key={handle}
+            aria-hidden
+            className={styles.handle}
+            data-handle={handle}
+            {...{ [REGION_KEY_ATTRIBUTE]: regionKey, [REGION_EDIT_ATTRIBUTE]: handle }}
+            style={toCSSVars({ "handle-cursor": REGION_EDIT_MODES[handle] })}
+          />
+        ))}
+    </div>
+  );
+}
+
+/** The flag at the bottom right of a frame whose entry goes on, or may go on, on the next page. */
+function ContinuationFlag({ pageLabel, isAsked }: { pageLabel: string | null; isAsked: boolean }) {
+  return (
+    <span className={styles.continuationFlag}>
+      {pageLabel === null ? (
+        isAsked ? (
+          <Trans comment="Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on the next scan page, which has no page label">
+            ↪ weiter?
+          </Trans>
+        ) : (
+          <Trans comment="Flag at the bottom right of a frame on a scan: the entry goes on on the next scan page, which has no page label">
+            ↪ weiter
+          </Trans>
+        )
+      ) : isAsked ? (
+        <Trans comment="Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {pageLabel} is its label such as “4” or “A1”">
+          ↪ S. {pageLabel}?
+        </Trans>
+      ) : (
+        <Trans comment="Flag at the bottom right of a frame on a scan: the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {pageLabel} is its label such as “4” or “A1”">
+          ↪ weiter auf S. {pageLabel}
+        </Trans>
+      )}
+    </span>
+  );
+}

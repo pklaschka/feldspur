@@ -3,10 +3,9 @@ import { useRef, useState } from "react";
 import type { SessionView } from "../../shared/api.ts";
 import { getTimeZones, formatZoneName } from "../i18n/index.ts";
 import { ErrorNote } from "../errors/index.ts";
-import { announce, Button, Dialog, Field, Select, TextInput } from "../ui/index.ts";
+import { announce, Button, Dialog, Field, SAVED, SavedMark, Select, TextInput } from "../ui/index.ts";
 import { ExtraFields } from "./ExtraFields.tsx";
 import { PresentResearchers } from "./PresentResearchers.tsx";
-import { SAVED, SavedMark } from "./SavedMark.tsx";
 import { SessionDataset } from "./SessionDataset.tsx";
 import {
   getSessionPatch,

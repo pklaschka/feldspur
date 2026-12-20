@@ -1,0 +1,78 @@
+/*
+ * The card of the selected diary entry (`DiaryEntryCard.tsx` with its parts `DiaryEntryTimeFields.tsx` and
+ * `DiaryEntryKindChoice.tsx`): a sheet in the soft accent colour, labels in a narrow column at the left.
+ */
+@layer app {
+  .diaryEntryCard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-block: var(--space-2);
+    border-radius: var(--radius-control);
+    padding: var(--space-3);
+    background-color: var(--accent-soft);
+    font-size: var(--text-small);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* “T-02 · 2” in the diary's colour, as on the time axis. */
+  .label {
+    color: var(--kind-diary);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+  }
+
+  .deleteButton {
+    margin-inline-start: auto;
+  }
+
+  .timeFields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  /* A field of the card: the label in a column as narrow as the card allows. */
+  .field {
+    --label-width: 6.25rem;
+
+    align-items: center;
+    gap: 0 var(--space-2);
+  }
+
+  /* “Art des Eintrags”: the label above the switch, which takes the full width. */
+  .kindField {
+    gap: var(--space-1);
+  }
+
+  .notedAtInput {
+    --noted-at-width: 4.5rem;
+
+    inline-size: var(--noted-at-width);
+  }
+
+  /* “[15] Min. davor, ab 10:41”: the note goes below the field where the card is narrow. */
+  .lookback {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .lookbackInput {
+    --lookback-width: 2.75rem;
+
+    inline-size: var(--lookback-width);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lookbackNote {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+}

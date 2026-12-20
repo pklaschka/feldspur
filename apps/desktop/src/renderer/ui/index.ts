@@ -27,6 +27,7 @@ export { Progress } from "./Progress.tsx";
 export { Caption } from "./Caption.tsx";
 export { LinkButton } from "./LinkButton.tsx";
 export { Resizer } from "./Resizer.tsx";
+export { SAVED, SavedMark } from "./SavedMark.tsx";
 export { ScrollList } from "./ScrollList.tsx";
 export { Segmented, SegmentedLink, SegmentedNav } from "./Segmented.tsx";
 export { useSettle } from "./settle.ts";

@@ -1,5 +1,5 @@
 /* The word “Gespeichert” with a tick (`SavedMark.tsx`); padded, so the colour of “settles” has a margin around it. */
-@layer app {
+@layer ui {
   .savedMark {
     display: flex;
     align-items: center;
