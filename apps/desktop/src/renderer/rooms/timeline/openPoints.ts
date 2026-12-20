@@ -244,7 +244,8 @@ function getConflictGroupPoint(
     }),
     action: {
       label: msg({
-        comment: "Link at a point in the list “Offen”: leads to a group of similar contradictions, decided for all alike",
+        comment:
+          "Link at a point in the list “Offen”: leads to a group of similar contradictions, decided for all alike",
         message: plural(fileCount, { one: "Für # entscheiden", other: "Für alle # entscheiden" }),
       }),
       to,
