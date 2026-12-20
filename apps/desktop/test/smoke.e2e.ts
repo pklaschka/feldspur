@@ -1,7 +1,7 @@
 /**
  * Smoke test of the desktop app: starts Electron with a fresh project and walks through the shell of the new UI (#251):
  * overview, session, the five rooms, back; then files are collected into a second session (generated files: a diary
- * scan as picture and one as a PDF of two pages, a photo with a time in its name, one with only its file date) and the
+ * scan as picture and one as a PDF of twelve pages, a photo with a time in its name, one with only its file date) and the
  * three tasks of the time axis and the list “Offen” are opened with them. The PDF shows that pdf.js works in the built
  * app: the main process counts its pages, the window draws one. Grows with every room that is built.
  *
@@ -86,11 +86,13 @@ function createBoxesPdf(pageCount: number): Buffer {
   return Buffer.from(pdf, "latin1");
 }
 
-/** The diary scan as PDF that the smoke test collects: two scan pages. */
+/** The diary scan as PDF that the smoke test collects. */
 const PDF_SCAN_NAME = "Tagebuch_Heft.pdf";
+/** Its pages: twelve, as the notebook of T-02 (scenario T-02); each becomes a scan page. */
+const PDF_SCAN_PAGE_COUNT = 12;
 
 /**
- * The files to collect: a diary scan by its name, a diary scan as a PDF of two pages, a photo with a time in its name,
+ * The files to collect: a diary scan by its name, a diary scan as a PDF of twelve pages, a photo with a time in its name,
  * one with nothing but its file date. All are dated to the photo's day, so collecting asks nothing about other days.
  */
 function createPicturesToCollect(): string[] {
@@ -106,7 +108,7 @@ function createPicturesToCollect(): string[] {
     return path;
   });
   const pdfPath = join(materialDir, PDF_SCAN_NAME);
-  writeFileSync(pdfPath, createBoxesPdf(2));
+  writeFileSync(pdfPath, createBoxesPdf(PDF_SCAN_PAGE_COUNT));
   utimesSync(pdfPath, fileEpochSeconds, fileEpochSeconds);
   return [...pictures, pdfPath];
 }
@@ -122,7 +124,8 @@ const app = await electron.launch(
 );
 let failed = false;
 let sessionId = "";
-// What the main process writes: pdf.js must not warn there (e.g. that it lacks DOMMatrix or Path2D; it warns on stdout).
+// What the main process writes: pdf.js must not warn there (e.g. that it lacks DOMMatrix or Path2D; it warns with
+// `console.warn`, which ends on stderr).
 const mainProcessOutput: string[] = [];
 for (const stream of [app.process().stdout, app.process().stderr]) {
   stream?.on("data", (chunk: Buffer) => mainProcessOutput.push(String(chunk)));
@@ -312,12 +315,15 @@ try {
     await page.keyboard.press("2");
     await page.waitForURL(/\/timeline\/diary/);
     await tasks.getByText("Tagebuch_Seite_1.png").first().waitFor();
-    // And: the PDF scan has the two scan pages pdf.js counted in the main process
+    // And: the PDF scan has the twelve scan pages pdf.js counted in the main process
     const scanPageList = tasks.getByRole("navigation", { name: "Scanseiten" });
     const pdfScanGroup = scanPageList.locator("section").filter({ hasText: PDF_SCAN_NAME });
-    await pdfScanGroup.getByRole("button", { name: /^Scanseite 2/ }).waitFor();
+    await pdfScanGroup
+      .getByRole("listitem")
+      .nth(PDF_SCAN_PAGE_COUNT - 1)
+      .waitFor();
     const pdfScanPageCount = await pdfScanGroup.getByRole("listitem").count();
-    if (pdfScanPageCount !== 2) throw new Error(`Scan pages of the PDF: ${pdfScanPageCount}`);
+    if (pdfScanPageCount !== PDF_SCAN_PAGE_COUNT) throw new Error(`Scan pages of the PDF: ${pdfScanPageCount}`);
     // When: its second scan page is shown, pdf.js draws it in the window
     await pdfScanGroup.getByRole("button", { name: /^Scanseite 2/ }).click();
     const pdfPage = tasks.getByRole("img", { name: `Scan ${PDF_SCAN_NAME}` });
@@ -344,6 +350,41 @@ try {
     await page.keyboard.press("1");
     await page.waitForURL(/\/timeline\/clocks/);
   });
+
+  await step(
+    "Every scan page is paged through and marked as holding no entry; the diary's tab counts down to 0",
+    async () => {
+      // Given: the diary at its first scan page; the tab counts the picture's scan page and the twelve of the PDF
+      await page.keyboard.press("2");
+      await page.waitForURL(/\/timeline\/diary/);
+      const tasks = page.getByRole("region", { name: "Arbeitsbereich" });
+      const diaryTab = tasks.getByRole("navigation", { name: "Aufgabe" }).getByRole("link", { name: /^Tagebuch/ });
+      const scanPageCount = 1 + PDF_SCAN_PAGE_COUNT;
+      const readTabText = async () => (await diaryTab.textContent())?.trim();
+      if ((await readTabText()) !== `Tagebuch${scanPageCount}`) throw new Error(`Tab before: ${await readTabText()}`);
+      await tasks.getByRole("navigation", { name: "Scanseiten" }).getByRole("button").first().click();
+      const markEmptyButton = tasks.getByRole("button", { name: "Auf dieser Scanseite steht kein Eintrag" });
+      const markedNote = tasks.getByText(/^Als leer markiert/);
+      for (let scanPageIndex = 0; scanPageIndex < scanPageCount; scanPageIndex++) {
+        // When: the scan page is marked as empty
+        await markEmptyButton.click();
+        await markedNote.waitFor();
+        // Then: the tab counts one less (no number once nothing is open)
+        const openCount = scanPageCount - scanPageIndex - 1;
+        await page.waitForFunction(
+          ([expected]) =>
+            [...document.querySelectorAll('nav[aria-label="Aufgabe"] a')].some(
+              (link) => link.textContent?.trim() === expected,
+            ),
+          [openCount > 0 ? `Tagebuch${openCount}` : "Tagebuch"],
+        );
+        if (openCount === 0) break;
+        // When: Page Down turns to the next scan page, which is still open
+        await page.keyboard.press("PageDown");
+        await markEmptyButton.waitFor();
+      }
+    },
+  );
 
   await step("F6 opens the list “Offen” with the session's points, and closes it again", async () => {
     await page.keyboard.press("F6");
