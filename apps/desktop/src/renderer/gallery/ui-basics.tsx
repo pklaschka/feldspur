@@ -16,6 +16,7 @@ import {
   IconButton,
   Kbd,
   Note,
+  OneTimeHint,
   Sheet,
   Tooltip,
   getTooltipProps,
@@ -207,6 +208,17 @@ function Notes() {
   );
 }
 
+function OneTimeHints() {
+  return (
+    <Stage title="Einmaliger Hinweis">
+      <OneTimeHint shown onDismiss={() => {}}>
+        Schneller geht es mit der Tastatur: <Kbd keys={["Strg", "Enter"]} /> hält fest und geht zum nächsten Punkt.{" "}
+        <Kbd>N</Kbd> springt weiter, ohne festzuhalten.
+      </OneTimeHint>
+    </Stage>
+  );
+}
+
 function Icons() {
   return (
     <Stage title="Zeichen">
@@ -228,5 +240,11 @@ export const UI_BASICS: readonly GalleryState[] = [
   { id: "ui-badge", group: "ui", title: "Badge, key and caption", render: () => <Badges /> },
   { id: "ui-sheet", group: "ui", title: "Sheet", render: () => <Sheets /> },
   { id: "ui-note", group: "ui", title: "Note in place", render: () => <Notes /> },
+  {
+    id: "ui-one-time-hint",
+    group: "ui",
+    title: "One-time hint: a tip with “Verstanden”, after which it never shows again",
+    render: () => <OneTimeHints />,
+  },
   { id: "ui-icon", group: "ui", title: "Icons", render: () => <Icons /> },
 ];

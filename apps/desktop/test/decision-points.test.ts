@@ -120,7 +120,8 @@ describe("points of “Zu entscheiden”", () => {
     });
     const points = getDecisionPoints(sessionView);
     expect(getSummary(sessionView)).toEqual(["conflict:c2", "decided:c1"]);
-    expect(points[0]!.kind === "conflict" && points[0].group).toBeNull();
+    const first = points[0];
+    expect(first?.kind === "conflict" && first.group).toBeNull();
   });
 
   it.each`

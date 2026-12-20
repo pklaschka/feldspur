@@ -154,7 +154,7 @@ export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
     .map((source) => ({ kind: "uncertain", id: source.id, source }));
   const decidedPoints: DecisionPoint[] = sources
     .filter((source) => source.decision !== null && !hasOpenConflict(source))
-    .toSorted((a, b) => (b.decision?.at ?? "").localeCompare(a.decision?.at ?? ""))
+    .toSorted((first, second) => (second.decision?.at ?? "").localeCompare(first.decision?.at ?? ""))
     .map((source) => ({ kind: "decided", id: source.id, source }));
   return [
     ...getConflictPoints(sources, sessionView),
@@ -164,6 +164,14 @@ export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
     ...decidedPoints,
   ];
 }
+
+/**
+ * Whether the room shows the sidebar of a contradiction (`ConflictInspector`) for an open point, in place of the
+ * sidebar of the file: for a contradiction and for a decision, which it shows with its reason. A file without a time
+ * and an uncertain place are settled in their rows; their file keeps its usual sidebar.
+ */
+export const hasConflictInspector = (point: FileDecisionPoint): boolean =>
+  point.kind === "conflict" || point.kind === "decided";
 
 /** Whether a point waits for the researcher: a contradiction, a file without a time, an uncertain position. */
 export const isOpenDecisionPoint = (point: DecisionPoint): point is FileDecisionPoint =>

@@ -1,9 +1,9 @@
 /*
- * “Wie funktioniert das?” (`DeviceClockHelp.tsx`): a `<dialog popover="auto">` in the top layer, hung at its link in
+ * “Wie funktioniert das?” (`TaskHelp.tsx`): a `<dialog popover="auto">` in the top layer, hung at its link in
  * the head of the task panel (`TaskPanelHeader.module.css` names the anchor).
  */
 @layer app {
-  .deviceClockHelp {
+  .taskHelp {
     /* Width of the sheet, and the room it leaves to the window's edge. */
     --help-width: 29rem;
     --window-gap: 1rem;

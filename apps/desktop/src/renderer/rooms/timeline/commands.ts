@@ -7,8 +7,9 @@ import { defineCommands } from "../../commands/index.ts";
 
 /**
  * Playing what lies under the playhead, the legend of the axis, deleting the anchor whose card is open, closing the
- * sidebar of the selected file, and going to one of the room's tasks (`1`, `2`, `3`, in the order of the tabs; as
- * positions, since digits lie behind Shift on some layouts).
+ * sidebar of the selected file, going to one of the room's tasks (`1`, `2`, `3`, in the order of the tabs; as
+ * positions, since digits lie behind Shift on some layouts), and in the task “Zu entscheiden” stepping through the
+ * points (`N`, Shift `N`) and storing a decision (`Mod+Enter`).
  */
 export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   togglePlayback: {
@@ -48,4 +49,30 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   "task.diary": { label: msg`Aufgabe „Tagebuch“`, keys: ["[Digit2]"] },
   "task.decisions": { label: msg`Aufgabe „Zu entscheiden“`, keys: ["[Digit3]"] },
   // lingui-reset
+  "decisions.nextPoint": {
+    label: msg({
+      comment:
+        "Command and button in the task “Zu entscheiden” of the room “Zeitachse”: selects the next point that waits for a decision",
+      message: "Nächster Punkt",
+    }),
+    keys: ["N"],
+  },
+  "decisions.previousPoint": {
+    label: msg({
+      comment:
+        "Command in the task “Zu entscheiden” of the room “Zeitachse”: selects the previous point that waits for a decision",
+      message: "Voriger Punkt",
+    }),
+    keys: ["Shift+N"],
+  },
+  "decisions.confirm": {
+    label: msg({
+      comment:
+        "Command in the task “Zu entscheiden” of the room “Zeitachse”: stores the decision on the open point (or confirms its uncertain place) and goes on to the next point",
+      message: "Festhalten und weiter",
+    }),
+    keys: ["Mod+Enter"],
+    // The reason is typed in a text field right above the button; the key holds there too.
+    inInputs: true,
+  },
 });

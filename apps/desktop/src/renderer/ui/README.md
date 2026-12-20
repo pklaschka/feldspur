@@ -21,6 +21,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Meldung statt Ansicht   | `MessagePage`                                                | Steht allein im Hauptbereich: Fehler, Adresse ohne Ziel                                       |
 | Blatt                   | `Sheet`                                                      | Papierfläche auf dem Grund, auf Wunsch mit Überschrift                                        |
 | Hinweis (an der Stelle) | `Note`                                                       | Sagt, was hier der Fall ist, und bietet den nächsten Schritt                                  |
+| Einmaliger Hinweis      | `OneTimeHint`                                                | Tipp, der einmal erscheint und nach „Verstanden“ nie wieder; gemerkt mit `useOneTimeHint` aus `platform` |
 | Umschalter              | `Switch`, `Segmented`                                        | An oder aus, sofort wirksam; eine Wahl aus wenigen in einer zusammenhängenden Reihe           |
 | Navigation als Reihe    | `SegmentedNav`, `SegmentedLink`                              | Wie `Segmented`, aber Links zu Adressen (Aufgaben der Zeitachse), markiert per `aria-current` |
 | Zeichen                 | `Icon`                                                       | Linienzeichen neben einem Wort, nie allein                                                    |

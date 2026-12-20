@@ -1,0 +1,46 @@
+/*
+ * The body of the task “Zu entscheiden” (`DecisionsTask.tsx`): filters, key hint, the list of points.
+ */
+@layer app {
+  .decisionsTask {
+    /* The list scrolls inside the task panel from this height on, so the axis above keeps its room. */
+    --list-max-height: calc(60 * var(--grid));
+
+    padding-block-end: var(--space-3);
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--accent);
+      outline-offset: calc(-1 * var(--focus-width));
+    }
+  }
+
+  /* “Nächster Punkt” in the head: it pushes itself, help and folding to the right end. */
+  .tools {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: flex-end;
+    min-inline-size: 0;
+
+    & kbd {
+      margin-inline-start: var(--space-2);
+    }
+  }
+
+  .hint,
+  .error {
+    margin: 0 var(--space-4) var(--space-3);
+  }
+
+  .list {
+    max-block-size: var(--list-max-height);
+    overflow-y: auto;
+    font-size: var(--text-small);
+  }
+
+  .empty {
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-4);
+    color: var(--muted);
+  }
+}

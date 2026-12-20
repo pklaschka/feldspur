@@ -1,0 +1,18 @@
+/*
+ * “Wahrscheinliche Ursache” in the sidebar of a contradiction (`LikelyCauseNote.tsx`).
+ */
+@layer app {
+  .likelyCauseNote {
+    margin-block-start: var(--space-3);
+
+    & button {
+      margin-block: var(--space-2);
+    }
+  }
+
+  /* What the fix covers, below its button. */
+  .reach {
+    color: var(--ink-2);
+    font-size: var(--text-label);
+  }
+}
