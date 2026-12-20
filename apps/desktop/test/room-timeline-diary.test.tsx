@@ -248,20 +248,23 @@ describe("task “Tagebuch”", () => {
     ${"Notiert um"}       | ${ENTRY_REACHING_EDGE}     | ${"1101"}   | ${{ notedAtPlainTimeString: "11:01" }}
     ${"Bezieht sich auf"} | ${ENTRY_REACHING_EDGE}     | ${"30"}     | ${{ lookbackMinutes: 30 }}
     ${"Titel"}            | ${CONTEXT_ENTRY_ON_SPREAD} | ${"Skizze"} | ${{ title: "Skizze" }}
-  `("saves “$field” once on Enter and then leaving it (one step in the history)", async ({ field, entry, typed, patch }) => {
-    // Given: the saved value does not come back before the field is left
-    const patchDiaryEntry = createViewCall();
-    await openDiaryTask(`${SPREAD}&entry=${entry.id}`, { patchDiaryEntry });
-    const input = getFieldOfCard(field);
+  `(
+    "saves “$field” once on Enter and then leaving it (one step in the history)",
+    async ({ field, entry, typed, patch }) => {
+      // Given: the saved value does not come back before the field is left
+      const patchDiaryEntry = createViewCall();
+      await openDiaryTask(`${SPREAD}&entry=${entry.id}`, { patchDiaryEntry });
+      const input = getFieldOfCard(field);
 
-    // When
-    await type(input, typed);
-    await fire(input, new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    await leave(input);
+      // When
+      await type(input, typed);
+      await fire(input, new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await leave(input);
 
-    // Then
-    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(entry.id, patch);
-  });
+      // Then
+      expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(entry.id, patch);
+    },
+  );
 
   it("changes the kind of an entry in one step", async () => {
     // Given

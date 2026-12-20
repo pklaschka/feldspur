@@ -120,6 +120,33 @@ describe("Numbering of scan pages", () => {
     ]);
   });
 
+  it("counts a scan without device on into nothing, not into other scans without device", () => {
+    // Given: two image scans without device (only a project file edited elsewhere has such), the first labelled “12”
+    const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+    const base = { sessionId: session.id, deviceId: null, originalPath: "/x", sizeBytes: 1, metadata: {} };
+    const addImageScan = (label: string, digit: string) =>
+      store.addSource({
+        ...base,
+        kind: "diary",
+        label,
+        fileName: `${label}.jpg`,
+        sha256: digit.padStart(64, "0"),
+        durationMs: null,
+      });
+    const firstScan = addImageScan("T-01", "4");
+    const secondScan = addImageScan("T-02", "5");
+    setScanPageNumbering(store, firstScan.id, [{ pageIndex: 0, ownPageLabel: "12", isSpread: null }]);
+
+    // When
+    continuePageNumbering(store, firstScan.id);
+
+    // Then: the second scan keeps no label of its own
+    expect(getPageLabels(session.id)).toEqual([
+      [firstScan.id, 0, "12"],
+      [secondScan.id, 0, null],
+    ]);
+  });
+
   it("a PDF read as having no page still shows as one scan page", () => {
     // Given
     const { session, pdf } = seed();

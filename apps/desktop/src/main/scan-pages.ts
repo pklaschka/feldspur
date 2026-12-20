@@ -101,11 +101,14 @@ export function continuePageNumbering(store: ProjectStore, sourceId: Id): Id {
     if (pageCount === null) throw E.pageCountUnknown({ label: scan.label });
     return { id: scan.id, scanPages: scanPages.filter((scanPage) => scanPage.sourceId === scan.id), pageCount };
   };
-  // The scans after this one as the task “Tagebuch” lists them.
+  // The scans after this one of the same notebook (device), as the task “Tagebuch” lists them. Collecting always puts
+  // a file under a device, and no step of the app takes it away again (a device is deleted only once it holds no
+  // file), so a diary scan without device comes only from a project file edited elsewhere. Such a scan counts as a
+  // notebook of its own: it counts on into nothing, rather than into every other scan without device.
   const diaryScans = getDiaryScansInListOrder(store.listSources(source.sessionId));
   const following = diaryScans
     .slice(diaryScans.findIndex((scan) => scan.id === source.id) + 1)
-    .filter((scan) => scan.deviceId === source.deviceId);
+    .filter((scan) => source.deviceId !== null && scan.deviceId === source.deviceId);
   const continued = getContinuedPageLabels(toCountedScan(source), following.map(toCountedScan));
   store.transaction(() => {
     for (const { id, ownPageLabel, isSpread } of continued) store.updateScanPage(id, 0, { ownPageLabel, isSpread });

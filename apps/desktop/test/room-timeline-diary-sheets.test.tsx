@@ -24,7 +24,7 @@ const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
 const IMAGE_SCAN_PAGE = `${DIARY_TASK}?scan=${IMAGE_SCAN_ID}&page=0`;
 
 /** The session with its two diary scans from the given notebooks (devices). */
-const getViewWithNotebooks = (imageNotebook: string, pdfNotebook: string): SessionView => ({
+const getViewWithNotebooks = (imageNotebook: string | null, pdfNotebook: string | null): SessionView => ({
   ...DIARY_VIEW,
   sources: DIARY_VIEW.sources.map((source) =>
     source.id === IMAGE_SCAN_ID
@@ -81,6 +81,7 @@ describe("task “Tagebuch”: sheets", () => {
     scenario                                 | at                                            | sessionView
     ${"the last scan of the notebook"}       | ${`${DIARY_TASK}?scan=${PDF_SCAN_ID}&page=0`} | ${VIEW_WITH_ONE_NOTEBOOK}
     ${"a scan whose next is another device"} | ${IMAGE_SCAN_PAGE}                            | ${getViewWithNotebooks("first", "second")}
+    ${"a scan without device"}               | ${IMAGE_SCAN_PAGE}                            | ${getViewWithNotebooks(null, null)}
   `("offers no counting on into following scans for $scenario", async ({ at, sessionView }) => {
     // Given
     await openDiaryTask(at, sessionView);
