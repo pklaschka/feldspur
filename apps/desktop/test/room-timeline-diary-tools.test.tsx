@@ -243,6 +243,32 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(Number(getZoomFactor())).toBeGreaterThan(1);
   });
 
+  it("counts every turn of the wheel, also several before the page is drawn anew (a touchpad pinching fast)", async () => {
+    // Given
+    await openDiaryTask(SPREAD);
+    const zoomedPage = getTaskPanel().querySelector<HTMLElement>('[style*="--zoom-factor"]')!;
+    const createCtrlWheelEvent = () => {
+      const wheelEvent = new WheelEvent("wheel", { deltaY: -50, bubbles: true, cancelable: true });
+      // happy-dom leaves the modifier keys of a `WheelEvent` out of its init.
+      Object.defineProperty(wheelEvent, "ctrlKey", { value: true });
+      return wheelEvent;
+    };
+    await act(async () => {
+      zoomedPage.dispatchEvent(createCtrlWheelEvent());
+    });
+    const zoomFactorAfterOneTurn = Number(zoomedPage.style.getPropertyValue("--zoom-factor"));
+    await press({ code: "Digit0", key: "0" });
+
+    // When: two turns before React draws
+    await act(async () => {
+      zoomedPage.dispatchEvent(createCtrlWheelEvent());
+      zoomedPage.dispatchEvent(createCtrlWheelEvent());
+    });
+
+    // Then: twice the step of one turn (as factors, multiplied)
+    expect(Number(zoomedPage.style.getPropertyValue("--zoom-factor"))).toBeCloseTo(zoomFactorAfterOneTurn ** 2, 3);
+  });
+
   it("switches the magnifier on and off with its button and the key L", async () => {
     // Given
     await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`);

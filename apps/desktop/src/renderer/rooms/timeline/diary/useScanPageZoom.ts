@@ -42,6 +42,9 @@ export function useScanPageZoom(): ScanPageZoom {
   const anchoredSpotRef = useRef<{ contentFractionX: number; contentFractionY: number; point: PointInStage } | null>(
     null,
   );
+  // The zoom factor last asked for, which several wheel events between two renders (a touchpad pinches fast) build on;
+  // the state alone would give each of them the same old factor and swallow all but the last.
+  const requestedZoomFactorRef = useRef(1);
   const zoomTo = (nextZoomFactor: number, at?: PointInStage) => {
     const stage = stageRef.current;
     // Rounded only against float noise (steps in and out land on 1 again): a touchpad pinches in steps of a few
@@ -50,7 +53,10 @@ export function useScanPageZoom(): ScanPageZoom {
       MAX_ZOOM_FACTOR,
       Math.max(1, Math.round(nextZoomFactor * ZOOM_ROUNDING) / ZOOM_ROUNDING),
     );
-    if (stage && clampedZoomFactor !== zoomFactor) {
+    if (clampedZoomFactor === requestedZoomFactorRef.current) return;
+    requestedZoomFactorRef.current = clampedZoomFactor;
+    // A spot already waiting for the layout stays: it was measured before the first of these zooms.
+    if (stage && !anchoredSpotRef.current) {
       const point = at ?? { x: stage.clientWidth / 2, y: stage.clientHeight / 2 };
       anchoredSpotRef.current = {
         contentFractionX: (stage.scrollLeft + point.x) / Math.max(1, stage.scrollWidth),
@@ -73,7 +79,7 @@ export function useScanPageZoom(): ScanPageZoom {
     event.preventDefault();
     const stageBounds = stageRef.current!.getBoundingClientRect();
     const zoomPerUnit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_ZOOM_PER_LINE : WHEEL_ZOOM_PER_PIXEL;
-    zoomTo(zoomFactor * Math.exp(-event.deltaY * zoomPerUnit), {
+    zoomTo(requestedZoomFactorRef.current * Math.exp(-event.deltaY * zoomPerUnit), {
       x: event.clientX - stageBounds.left,
       y: event.clientY - stageBounds.top,
     });
@@ -89,8 +95,8 @@ export function useScanPageZoom(): ScanPageZoom {
   return {
     zoomFactor,
     stageRef,
-    zoomIn: () => zoomTo(zoomFactor * ZOOM_STEP_FACTOR),
-    zoomOut: () => zoomTo(zoomFactor / ZOOM_STEP_FACTOR),
+    zoomIn: () => zoomTo(requestedZoomFactorRef.current * ZOOM_STEP_FACTOR),
+    zoomOut: () => zoomTo(requestedZoomFactorRef.current / ZOOM_STEP_FACTOR),
     resetZoom: () => zoomTo(1),
     canZoomIn: zoomFactor < MAX_ZOOM_FACTOR,
     canZoomOut: zoomFactor > 1,
