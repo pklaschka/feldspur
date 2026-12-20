@@ -111,7 +111,7 @@ function ConflictRow({ point, isOpen, onOpen }: RowProps<"conflict">) {
         {isOpen ? (
           <OpenMark />
         ) : (
-          <LinkButton onClick={() => onOpen(point)}>
+          <LinkButton className={styles.actionLink} onClick={() => onOpen(point)}>
             {point.group ? (
               <Plural
                 comment="Link at the end of the row of a group of similar contradictions: opens the sidebar that decides all of them alike"
@@ -178,7 +178,7 @@ function UntimedRow({ point, isOpen, sessionView, onOpen, onEnterTime, onKeepAsC
       <RowActions>
         <EnterTimeLink onClick={() => onEnterTime(point.source)} />
         {getContextChoice(point.source, sessionView) === "offer" && (
-          <LinkButton onClick={() => onKeepAsContext(point)}>
+          <LinkButton className={styles.actionLink} onClick={() => onKeepAsContext(point)}>
             <Trans comment="Link at the end of the row of a file without a time: keeps it as context, out of the chronology">
               Als Kontext führen
             </Trans>
@@ -190,7 +190,7 @@ function UntimedRow({ point, isOpen, sessionView, onOpen, onEnterTime, onKeepAsC
 }
 
 const EnterTimeLink = ({ onClick }: { onClick: () => void }) => (
-  <LinkButton aria-haspopup="dialog" onClick={onClick}>
+  <LinkButton className={styles.actionLink} aria-haspopup="dialog" onClick={onClick}>
     <Trans comment="Link at the end of a row in the list of points to decide: opens the dialog that enters a time of day by hand">
       Uhrzeit eintragen
     </Trans>
@@ -221,7 +221,7 @@ function UncertainRow({ point, isOpen, onOpen, onEnterTime, onConfirmPlace }: Ro
         )}
       </DecisionPointSubject>
       <RowActions>
-        <LinkButton onClick={(event) => onConfirmPlace(point, event.detail > 0)}>
+        <LinkButton className={styles.actionLink} onClick={(event) => onConfirmPlace(point, event.detail > 0)}>
           <Trans comment="Link at the end of the row of a file with an uncertain place: the researcher has looked, the place is right">
             Lage passt
           </Trans>
@@ -272,7 +272,7 @@ function WaitingRow({ point, onClockIsRight, onShowClocks }: RowProps<"waitsForC
             Uhr von {deviceLabel} stimmt
           </Trans>
         </Button>
-        <LinkButton onClick={onShowClocks}>
+        <LinkButton className={styles.actionLink} onClick={onShowClocks}>
           <Trans comment="Link at the end of a row in the list of points to decide: leads to the task “Uhren”">
             Zu den Uhren
           </Trans>
@@ -315,7 +315,7 @@ function DecidedRow({ point, isOpen, onOpen, onTakeBack }: RowProps<"decided">) 
         )}
       </DecisionPointSubject>
       <RowActions>
-        <LinkButton onClick={() => onTakeBack(point)}>
+        <LinkButton className={styles.actionLink} onClick={() => onTakeBack(point)}>
           <Trans comment="Link at the end of the row of a decided point: takes the decision back">Zurücknehmen</Trans>
         </LinkButton>
       </RowActions>

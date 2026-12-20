@@ -35,7 +35,7 @@ export function useOpenPoints(sessionId: string): OpenPointsOfSession | null {
   });
   if (!sessionView) return null;
   const rooms: readonly RoomEntry[] = ROOMS;
-  const context = { locale: i18n.locale, exportStatus };
+  const context = { locale: i18n.locale, i18n, exportStatus };
   const groups = rooms.flatMap((room) => room.getOpenPoints?.(sessionView, context) ?? []);
   return { sessionView, groups, openCount: countOpenPoints(groups) };
 }

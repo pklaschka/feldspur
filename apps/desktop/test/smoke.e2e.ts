@@ -1,11 +1,13 @@
 /**
  * Smoke test of the desktop app: starts Electron with a fresh project and walks through the shell of the new UI (#251):
- * overview, session, the five rooms, back; then files are collected into a second session (generated pictures: a
- * diary scan, a photo with a time in its name, one with only its file date) and the three tasks of the time axis and the list “Offen”
- * are opened with them. Grows with every room that is built.
+ * overview, session, the five rooms, back; then files are collected into a second session (generated files: a diary
+ * scan as picture and one as a PDF of two pages, a photo with a time in its name, one with only its file date) and the
+ * three tasks of the time axis and the list “Offen” are opened with them. The PDF shows that pdf.js works in the built
+ * app: the main process counts its pages, the window draws one. Grows with every room that is built.
  *
  *   vp run e2e                                     (Linux without a display: xvfb-run -a …)
  *   FELDSPUR_SCREENSHOT=shot.png …                 stores a screenshot
+ *   FELDSPUR_E2E_MAIN_OUTPUT=1 …                   prints what the main process wrote
  *   FELDSPUR_E2E_APP=release/…/feldspur vpx test/smoke.e2e.ts   checks the finished package
  */
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
@@ -57,21 +59,56 @@ function createGreyPng(width: number, height: number, grey: number): Buffer {
 }
 
 /**
- * The pictures to collect: a diary scan by its name, a photo with a time in its name, one with nothing but its file
- * date. All are dated to the photo's day, so collecting asks nothing about other days.
+ * A PDF of `pageCount` pages, each with a dark box on light paper, written by hand: the test needs no PDF library.
+ * Collecting counts its pages with pdf.js in the main process; the task “Tagebuch” draws them with pdf.js.
+ */
+function createBoxesPdf(pageCount: number): Buffer {
+  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", ""];
+  const pageIds: number[] = [];
+  for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+    const stream = `0.96 0.94 0.88 rg 0 0 420 595 re f\n0.15 0.15 0.2 rg ${40 + pageIndex * 20} 300 200 160 re f`;
+    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    const contentId = objects.length;
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 595] /Contents ${contentId} 0 R >>`);
+    pageIds.push(objects.length);
+  }
+  objects[1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageCount} >>`;
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((body, objectIndex) => {
+    const offset = pdf.length;
+    pdf += `${objectIndex + 1} 0 obj\n${body}\nendobj\n`;
+    return offset;
+  });
+  const xrefOffset = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  return Buffer.from(pdf, "latin1");
+}
+
+/** The diary scan as PDF that the smoke test collects: two scan pages. */
+const PDF_SCAN_NAME = "Tagebuch_Heft.pdf";
+
+/**
+ * The files to collect: a diary scan by its name, a diary scan as a PDF of two pages, a photo with a time in its name,
+ * one with nothing but its file date. All are dated to the photo's day, so collecting asks nothing about other days.
  */
 function createPicturesToCollect(): string[] {
   const materialDir = join(dir, "Material");
   mkdirSync(materialDir);
   const fileEpochSeconds =
     Temporal.PlainDateTime.from("2026-09-14T10:52").toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds / 1000;
-  return ["Tagebuch_Seite_1.png", "IMG_20260914_104050.png", "Marktstand.png"].map((fileName, fileIndex) => {
+  const pictures = ["Tagebuch_Seite_1.png", "IMG_20260914_104050.png", "Marktstand.png"].map((fileName, fileIndex) => {
     const path = join(materialDir, fileName);
     // Different greys, so collecting does not take them for copies of one file.
     writeFileSync(path, createGreyPng(64, 90, 160 + fileIndex * 30));
     utimesSync(path, fileEpochSeconds, fileEpochSeconds);
     return path;
   });
+  const pdfPath = join(materialDir, PDF_SCAN_NAME);
+  writeFileSync(pdfPath, createBoxesPdf(2));
+  utimesSync(pdfPath, fileEpochSeconds, fileEpochSeconds);
+  return [...pictures, pdfPath];
 }
 // FELDSPUR_E2E_APP=<executable> checks the finished package instead of the development state.
 const packaged = process.env.FELDSPUR_E2E_APP;
@@ -85,6 +122,11 @@ const app = await electron.launch(
 );
 let failed = false;
 let sessionId = "";
+// What the main process writes: pdf.js must not warn there (e.g. that it lacks DOMMatrix or Path2D; it warns on stdout).
+const mainProcessOutput: string[] = [];
+for (const stream of [app.process().stdout, app.process().stderr]) {
+  stream?.on("data", (chunk: Buffer) => mainProcessOutput.push(String(chunk)));
+}
 const page = await app.firstWindow();
 const logs: string[] = [];
 page.on("console", (message) => message.type() === "error" && logs.push(message.text()));
@@ -270,6 +312,30 @@ try {
     await page.keyboard.press("2");
     await page.waitForURL(/\/timeline\/diary/);
     await tasks.getByText("Tagebuch_Seite_1.png").first().waitFor();
+    // And: the PDF scan has the two scan pages pdf.js counted in the main process
+    const scanPageList = tasks.getByRole("navigation", { name: "Scanseiten" });
+    const pdfScanGroup = scanPageList.locator("section").filter({ hasText: PDF_SCAN_NAME });
+    await pdfScanGroup.getByRole("button", { name: /^Scanseite 2/ }).waitFor();
+    const pdfScanPageCount = await pdfScanGroup.getByRole("listitem").count();
+    if (pdfScanPageCount !== 2) throw new Error(`Scan pages of the PDF: ${pdfScanPageCount}`);
+    // When: its second scan page is shown, pdf.js draws it in the window
+    await pdfScanGroup.getByRole("button", { name: /^Scanseite 2/ }).click();
+    const pdfPage = tasks.getByRole("img", { name: `Scan ${PDF_SCAN_NAME}` });
+    await pdfPage.waitFor();
+    // Then: the canvas holds the page: light paper with the dark box
+    await page.waitForFunction(
+      (name) => {
+        const canvas = document.querySelector<HTMLCanvasElement>(`canvas[aria-label="${name}"]`);
+        const context = canvas && canvas.width > 0 ? canvas.getContext("2d") : null;
+        if (!canvas || !context) return false;
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+        let darkPixelCount = 0;
+        for (let i = 0; i < data.length; i += 4) if ((data[i] ?? 255) < 80 && (data[i + 3] ?? 0) > 0) darkPixelCount++;
+        return darkPixelCount > 100;
+      },
+      `Scan ${PDF_SCAN_NAME}`,
+      { timeout: 15_000 },
+    );
     // When: “3” opens what only the researcher can decide
     await page.keyboard.press("3");
     await page.waitForURL(/\/timeline\/decisions/);
@@ -290,6 +356,12 @@ try {
 
   if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT });
   if (logs.length) throw new Error("Errors in the UI console");
+  if (process.env.FELDSPUR_E2E_MAIN_OUTPUT) console.log(mainProcessOutput.join(""));
+  const pdfjsWarnings = mainProcessOutput
+    .join("")
+    .split("\n")
+    .filter((line) => /^Warning: |pdf\.js|DOMMatrix|Path2D/.test(line));
+  if (pdfjsWarnings.length) throw new Error(`pdf.js warns in the main process:\n${pdfjsWarnings.join("\n")}`);
   console.log("Rauchtest ok");
 } catch (error) {
   failed = true;

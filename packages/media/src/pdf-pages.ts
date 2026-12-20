@@ -22,14 +22,31 @@ export type PdfPagesErrors = ErrorsOf<typeof E>;
 let pdfjsLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
 
 /**
+ * What pdf.js warns about while it loads in Node without `@napi-rs/canvas` (the packaged app has no node_modules): it
+ * cannot draw then. This module only counts pages and never draws, so these warnings say nothing here.
+ */
+const DRAWING_SETUP_WARNING =
+  /^Warning: Cannot (load "@napi-rs\/canvas"|polyfill `(DOMMatrix|Path2D)`|access the `require`)/;
+
+/**
  * pdf.js for Node. Its worker runs in this process: pdf.js finds it as `globalThis.pdfjsWorker` instead of loading a
- * worker file by path, which the bundled main process would not have.
+ * worker file by path, which the bundled main process would not have. The warnings about drawing that pdf.js writes
+ * while its module loads (`DRAWING_SETUP_WARNING`) are held back; every other warning passes.
  */
 function loadPdfjs() {
   pdfjsLoading ??= (async () => {
     const worker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
     (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;
-    return import("pdfjs-dist/legacy/build/pdf.mjs");
+    const consoleWarn = console.warn;
+    console.warn = (...args: unknown[]) => {
+      if (typeof args[0] === "string" && DRAWING_SETUP_WARNING.test(args[0])) return;
+      consoleWarn(...args);
+    };
+    try {
+      return await import("pdfjs-dist/legacy/build/pdf.mjs");
+    } finally {
+      console.warn = consoleWarn;
+    }
   })();
   return pdfjsLoading;
 }

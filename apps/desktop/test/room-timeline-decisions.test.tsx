@@ -16,6 +16,7 @@ import {
   VIEW_WITH_GROUP,
 } from "../src/renderer/gallery/timeline-decisions.tsx";
 import type { Platform } from "../src/renderer/platform/index.ts";
+import { getDecisionPoints } from "../src/renderer/rooms/timeline/decisions/decisionPoints.ts";
 import { playback, resetOneTimeHints, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, press, settle, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
@@ -30,8 +31,20 @@ const getInspector = () => getRoom().querySelector('aside[aria-label="Geöffnete
 const getButton = (within: Element, text: string) =>
   [...within.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
 const getChips = () => [...getList().querySelectorAll('[role="radiogroup"] label, fieldset label')];
+const getUncertainIds = (sessionView: SessionView) =>
+  getDecisionPoints(sessionView)
+    .filter((point) => point.kind === "uncertain")
+    .map((point) => point.id);
 const openTask = (search: string, sessionView: SessionView, calls: Partial<Platform> = {}) =>
   openApp(`${TASK}${search}`, PROJECT, { getSession: async () => sessionView, ...calls });
+
+/** Lets a key go, as the browser reports it. */
+async function release(init: KeyboardEventInit): Promise<void> {
+  await act(async () => {
+    document.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, ...init }));
+    await settle();
+  });
+}
 
 /** A mouse click as the browser reports it: `detail` counts the clicks, a key press on a button gives 0. */
 async function clickWithMouse(element: Element | null | undefined): Promise<void> {
@@ -216,6 +229,31 @@ describe("task “Zu entscheiden”", () => {
     expect(decidePlacement).toHaveBeenCalledWith(expect.objectContaining({ evidenceId: "ev-v3-filename", reason: "" }));
   });
 
+  it("stores once while Mod+Enter is held down, so the next point is not settled as well, and again after letting go", async () => {
+    // Given: the group is open; after its decision the contradiction of V-03 comes next
+    const decideMany = vi.fn(async () => VIEW_WITH_GROUP);
+    const decidePlacement = vi.fn(async () => VIEW_WITH_GROUP);
+    const { history } = await openTask("?source=g1", VIEW_WITH_GROUP, { decideMany, decidePlacement });
+
+    // When: the key is held down, the keyboard repeats it
+    await press({ key: "Enter", code: "Enter", ctrlKey: true });
+    expect(history.location.search).toContain("source=v3");
+    await press({ key: "Enter", code: "Enter", ctrlKey: true, repeat: true });
+    await press({ key: "Enter", code: "Enter", ctrlKey: true, repeat: true });
+
+    // Then: only the group is decided
+    expect(decideMany).toHaveBeenCalledTimes(1);
+    expect(decidePlacement).not.toHaveBeenCalled();
+
+    // When: let go and pressed again
+    await release({ key: "Enter", code: "Enter", ctrlKey: true });
+    await release({ key: "Control", code: "ControlLeft" });
+    await press({ key: "Enter", code: "Enter", ctrlKey: true });
+
+    // Then
+    expect(decidePlacement).toHaveBeenCalledTimes(1);
+  });
+
   it("steps through the open points with N and back with Shift+N, all the way round", async () => {
     // Given
     const { history } = await openTask("", VIEW_TO_DECIDE);
@@ -336,6 +374,31 @@ describe("task “Zu entscheiden”", () => {
     });
   });
 
+  it("falls back to the file's sidebar when its point vanishes while it is open, as after undo in the header", async () => {
+    // Given: the contradiction of V-03 is open; undoing the last step settles it
+    const undo = vi.fn(async () => ({
+      label: "Beleg geändert",
+      project: PROJECT,
+      sessionView: VIEW_NOTHING_TO_DECIDE,
+      target: null,
+    }));
+    const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, {
+      getHistoryState: async () => ({ undo: "Beleg geändert", redo: null, serial: 1 }),
+      undo,
+    });
+    expect(getInspector()).not.toBeNull();
+
+    // When
+    await press({ key: "z", code: "KeyZ", ctrlKey: true });
+
+    // Then: the file stays selected and shows its usual sidebar; the list says nothing is left
+    expect(undo).toHaveBeenCalledWith(SESSION_ID);
+    expect(getInspector()).toBeNull();
+    expect(getRoom().querySelector('aside[aria-label="Ausgewählte Datei"]')!.textContent).toContain("V-03");
+    expect(history.location.search).toContain("source=v3");
+    expect(getRows()).toEqual([]);
+  });
+
   it("settles a file without a time in its row: enter a time or keep it as context", async () => {
     // Given
     const setContext = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
@@ -364,6 +427,57 @@ describe("task “Zu entscheiden”", () => {
 
     // Then
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/clocks`);
+  });
+
+  it("confirms uncertain places one after another with Mod+Enter and “Lage passt”, each moving on (L-01)", async () => {
+    // Given: the camera's clock is synced, so its photos are uncertain places of their own
+    const withSyncedCamera = (sessionView: SessionView): SessionView => ({
+      ...sessionView,
+      devices: sessionView.devices.map((device) => (device.id === "camera" ? { ...device, offsetMs: 0 } : device)),
+    });
+    const uncertainIds = getUncertainIds(withSyncedCamera(VIEW_TO_DECIDE));
+    expect(uncertainIds.length).toBeGreaterThan(2);
+    const [firstId, secondId, thirdId] = uncertainIds as [string, string, string];
+    const withConfirmed = (...sourceIds: string[]) =>
+      withSyncedCamera({
+        ...VIEW_TO_DECIDE,
+        sources: VIEW_TO_DECIDE.sources.map((source) =>
+          sourceIds.includes(source.id) ? { ...source, status: "ok" } : source,
+        ),
+      });
+    const confirmPlacement = vi
+      .fn()
+      .mockResolvedValueOnce(withConfirmed(firstId))
+      .mockResolvedValueOnce(withConfirmed(firstId, secondId));
+    const { history } = await openTask(`?source=${firstId}`, withSyncedCamera(VIEW_TO_DECIDE), { confirmPlacement });
+
+    // When
+    await press({ key: "Enter", code: "Enter", ctrlKey: true });
+
+    // Then: the place is confirmed as it lies, and the next uncertain place is open
+    const firstStart = VIEW_TO_DECIDE.sources.find((source) => source.id === firstId)!.startPlainDateTimeMs;
+    expect(confirmPlacement).toHaveBeenLastCalledWith(firstId, firstStart);
+    expect(history.location.search).toContain(`source=${secondId}`);
+
+    // When: the next one is confirmed with the mouse, in its row
+    await click(getButton(getRow(secondId), "Lage passt"));
+
+    // Then
+    expect(confirmPlacement).toHaveBeenCalledTimes(2);
+    expect(history.location.search).toContain(`source=${thirdId}`);
+  });
+
+  it("takes a device's clock as right from the row of what waits for it, which settles its files (L-06)", async () => {
+    // Given
+    const setDeviceOffset = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
+    await openTask("", VIEW_TO_DECIDE, { setDeviceOffset });
+
+    // When
+    await click(getButton(getRow("camera"), "Uhr von"));
+
+    // Then
+    expect(setDeviceOffset).toHaveBeenCalledWith("camera", 0);
+    expect(getList().querySelector('li[data-point-id="camera"]')).toBeNull();
   });
 
   it("shows the hint on the keys once, after three decisions with the mouse, and never again after “Verstanden”", async () => {

@@ -42,6 +42,11 @@ export interface CommandInput {
   extraKeys?: Partial<Record<KeyPlatform, readonly string[]>>;
   /** Also applies while typing in a text field. If not set, text input takes precedence. */
   inInputs?: boolean;
+  /**
+   * Runs once per press: a key held down does not repeat it until all its keys were let go. For commands that store
+   * something and move on (“Festhalten und weiter”), where a held key would settle point after point.
+   */
+  ignoresKeyRepeat?: boolean;
 }
 
 /** A registered command with id and scope. */

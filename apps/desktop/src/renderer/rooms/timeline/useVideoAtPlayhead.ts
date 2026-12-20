@@ -50,8 +50,10 @@ function followPlayhead(video: HTMLVideoElement, range: RecordingRange | null, i
     const targetSeconds = isInside ? (positionPlainDateTimeMs - range.startPlainDateTimeMs) / SECOND_DURATION_MS : 0;
     if (Math.abs(video.currentTime - targetSeconds) > MAX_DRIFT_SECONDS) video.currentTime = targetSeconds;
     if (isInside && isPlaying) {
-      // A video that cannot play (missing original, unknown format) simply stays on its frame; the axis says why.
-      if (video.paused) video.play().catch(() => {});
+      // A video that cannot play (missing original, unknown format) simply stays on its frame; the axis says why. One
+      // that ended (its file a little shorter than its place on the axis) stays on its last frame: `play()` would start
+      // it over from the beginning.
+      if (video.paused && !video.ended) video.play().catch(() => {});
     } else if (!video.paused) {
       video.pause();
     }

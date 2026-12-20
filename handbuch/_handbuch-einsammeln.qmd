@@ -29,7 +29,7 @@ werden nicht doppelt übernommen. Landen Dateien anderswo im Fenster, übernimmt
 **Beginn oder Ende?** MP4-Dateien sagen nicht, ob `creation_time` den Aufnahmebeginn meint oder das Speichern der
 Datei. Viele Android-Handys, etwa Google Pixel, schreiben das **Ende**. Feldspur erkennt das an allen Videos eines
 Geräts gemeinsam, auch wenn du sie nach und nach einsammelst: Passt die Uhrzeit im Dateinamen plus Länge dazu, oder
-würden sich die Clips sonst überlappen, gilt der Stempel als Ende. In der Detailleiste steht dann **Metadaten
+würden sich die Clips sonst überlappen, gilt der Stempel als Ende. In der Seitenleiste steht dann **Metadaten
 (Aufnahmeende …)**.
 
 **UTC im Dateinamen:** Pixel-Handys benennen Dateien nach der Uhrzeit in UTC. Feldspur rechnet sie in die Zeitzone
@@ -111,7 +111,7 @@ Wenn alles eingesammelt ist, geht es mit **Weiter: Uhren abgleichen →** zum Ab
 
 Feldspur kopiert nichts: Es merkt sich, wo jedes Original liegt, und liest es dort. Verschiebst du den Ordner mit den
 Aufnahmen, steckst ein Laufwerk um oder öffnest das Projekt auf einem anderen Rechner, findet Feldspur die Dateien
-nicht mehr. Dann steht unter den Schritten **„Feldspur findet 2 Originaldateien nicht.“** und in der Detailleiste der
+nicht mehr. Dann steht unter den Schritten **„Feldspur findet 2 Originaldateien nicht.“** und in der Seitenleiste der
 Quelle ein Hinweis. Im Projekt ist dabei nichts verloren: Zeiten, Mitschrift, Notizen und Tagebuchtexte bleiben
 vollständig. Nur Vorschau, Tonanalyse und Ausgabe brauchen die Originale.
 

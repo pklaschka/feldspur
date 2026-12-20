@@ -13,7 +13,7 @@ prüfst du, ob jede Aufnahme zur richtigen Uhrzeit liegt. Das Ergebnis spielst d
 - Das **Mausrad** zoomt an der Mausposition, mit [Umschalt]{.kbd} (oder waagerechtem Wischen) verschiebst du die Achse.
   Du kannst sie auch mit gedrückter **mittlerer Maustaste** (Mausrad drücken) ziehen.
   Regler und Lupen zoomen um die Abspielposition; **Einpassen** zeigt wieder den ganzen Einsatz.
-- Ein Klick auf eine Quelle öffnet sie in der Detailleiste.
+- Ein Klick auf eine Quelle öffnet sie in der Seitenleiste.
 - Ein **Doppelklick** öffnet das Element dort, wo du damit weiterarbeitest:
   - **Audio, Video:** Mitschreiben an der geklickten Stelle (@sec-mitschreiben).
   - **Tagebucheintrag:** die Aufgabe "Tagebuch" auf seiner Scanseite, der Eintrag ist gewählt (@sec-tagebuch).
@@ -21,7 +21,7 @@ prüfst du, ob jede Aufnahme zur richtigen Uhrzeit liegt. Das Ergebnis spielst d
   - **Episode, Zwischenzeit:** zoomt auf ihre Länge.
 
   Notizdateien, GPS und Texte ohne Scan öffnet der
-  Doppelklick nicht; sie stehen in der Detailleiste.
+  Doppelklick nicht; sie stehen in der Seitenleiste.
 - Tagebuchbalken zeigen ihre Kurzform oder die erste Zeile, Clips zeigen ihre Mitschrift-Zeilen als Striche. Fährst
   du mit der Maus darüber, steht der Text dabei.
 
@@ -133,7 +133,7 @@ Video läuft dort ebenso mit. [Esc]{.kbd} oder das Kreuz schließt es wieder.
 
 ### Lautstärke angleichen
 
-Verschiedene Geräte nehmen oft sehr unterschiedlich laut auf. In der Detailleiste einer Audio- oder Videoquelle
+Verschiedene Geräte nehmen oft sehr unterschiedlich laut auf. In der Seitenleiste einer Audio- oder Videoquelle
 stellst du unter **Lautstärke** ein, ob sie automatisch auf einen gleichen Pegel gebracht wird (**automatisch**), um einen festen
 Wert in dB verstärkt wird (**von Hand**) oder unverändert bleibt (**aus**). **Leise Stellen anheben** schaltet zusätzlich einen Kompressor
 ein. Das gilt beim Abhören, beim Mitschreiben und im Montagevideo; die Originaldatei bleibt unverändert, und das
