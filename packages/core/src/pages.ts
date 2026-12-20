@@ -174,7 +174,8 @@ export function getContinuedPageLabels(
 ): { id: string; ownPageLabel: string | null; isSpread: boolean }[] {
   const joinedScanPages: ScanPageNumbering[] = [...start.scanPages];
   const firstPageIndexById = new Map<string, number>();
-  let pageOffset = start.pageCount;
+  // A scan has a page at least (a PDF that could not be counted counts as one), as for the following scans.
+  let pageOffset = Math.max(1, start.pageCount);
   for (const scan of following) {
     firstPageIndexById.set(scan.id, pageOffset);
     for (const scanPage of scan.scanPages)
@@ -267,8 +268,9 @@ export function suggestPageNo(
   if (!previous) return null;
   const sameScan =
     previous.region.sourceId === current.region.sourceId && (previous.region.page ?? 0) === (current.region.page ?? 0);
-  const prevSide = previous.spread ? getPageSide(previous.region) : "both";
-  const curSide = current.spread ? getPageSide(current.region) : "both";
-  if (sameScan && (prevSide === curSide || curSide === "both" || prevSide === "both")) return previous.pageNo;
+  const previousSide = previous.spread ? getPageSide(previous.region) : "both";
+  const currentSide = current.spread ? getPageSide(current.region) : "both";
+  if (sameScan && (previousSide === currentSide || currentSide === "both" || previousSide === "both"))
+    return previous.pageNo;
   return previous.pageNo + 1;
 }
