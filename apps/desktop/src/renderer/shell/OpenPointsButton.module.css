@@ -8,7 +8,8 @@
       color: var(--good);
     }
 
-    &[aria-expanded="true"] {
+    /* Dark while its list is open, unless nothing is open: then it stays quiet (designs `zeitachse-offen`, `offen-leer`). */
+    &[aria-expanded="true"]:not([data-nothing-open]) {
       border-color: var(--ink);
       background-color: var(--ink);
       color: var(--panel);

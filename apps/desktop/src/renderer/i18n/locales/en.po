@@ -803,6 +803,11 @@ msgstr "{sourceCount, plural, one {The file then moves {placementChangeDuration}
 msgid "{sourceCount, plural, one {Die Datei rückt dann {placementChangeDuration} später.} other {Die # Dateien rücken dann {placementChangeDuration} später.}}"
 msgstr "{sourceCount, plural, one {The file then moves {placementChangeDuration} later.} other {The # files then move {placementChangeDuration} later.}}"
 
+#. A work note in the list “Offen”: the short label of its file like T-02, then the note's text
+#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
+msgid "{sourceLabel} {noteText}"
+msgstr "{sourceLabel} {noteText}"
+
 #. A work note in the list “Offen”: the short label of its file like A-01, the point in the file it starts at (m:ss), then the note's text
 #: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
 msgid "{sourceLabel} ab {fromMediaTimeText} {noteText}"
@@ -837,11 +842,6 @@ msgstr "{sourceLabel} is not a diary scan."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{sourceLabel} ist keine Ton- oder Videoaufnahme."
 msgstr "{sourceLabel} is not an audio or video recording."
-
-#. A work note in the list “Offen”: the short label of its file like T-02, then the note's text
-#: apps/desktop/src/renderer/shell/OpenPointsSheet.tsx
-msgid "{sourceLabel}: {noteText}"
-msgstr "{sourceLabel}: {noteText}"
 
 #. {sourceLabel}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -1750,7 +1750,7 @@ msgstr "Output missing from folder"
 msgid "Ausgabe veraltet"
 msgstr "Output out of date"
 
-#. Point in the list “Offen”: the last export no longer matches the session; {exportDateText}: its date like 16.09.2026; <0>…</0> is bold
+#. Point in the list “Offen”: the last export no longer matches the session; {exportDateText}: its day like 16.09.; <0>…</0> is bold
 #: apps/desktop/src/renderer/rooms/output/openPoints.ts
 msgid "Ausgabe vom {exportDateText} ist <0>veraltet</0>"
 msgstr "Output of {exportDateText} is <0>out of date</0>"

@@ -47,7 +47,11 @@ export function getTimelineOpenPoints(sessionView: SessionView, context: OpenPoi
 /** One point per clock that waits: with a suggestion “… : Vorschlag 0:12 vor”, without “Uhr von … nicht abgeglichen”. */
 function getClockPoints(sessionView: SessionView, locale: string): OpenPoint[] {
   const to = { to: TIMELINE_TASKS.clocks.to, params: { sessionId: sessionView.session.id } } as const;
-  return sessionView.devices.flatMap((device): OpenPoint[] => {
+  // Clocks without a suggestion first: they need the researcher's hand, a suggestion only a look (design).
+  const devices = sessionView.devices.toSorted(
+    (a, b) => Number(findDeviceProposal(a, sessionView) !== null) - Number(findDeviceProposal(b, sessionView) !== null),
+  );
+  return devices.flatMap((device): OpenPoint[] => {
     const clockState = getDeviceClockState(device, sessionView);
     const deviceName = device.label;
     if (clockState.kind === "proposed" && findDeviceProposal(device, sessionView)) {

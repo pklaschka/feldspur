@@ -21,7 +21,7 @@ export function TimelineDoneSummary(props: { doneCounts: TimelineDoneCounts; tak
     if (takesLostFocus && document.activeElement === document.body) summary.current?.focus();
   }, [takesLostFocus]);
   return (
-    <p ref={summary} tabIndex={-1} className={styles.timelineDoneSummary}>
+    <p ref={summary} tabIndex={-1} className={styles.timelineDoneSummary} data-timeline-done>
       <strong className={styles.headline}>
         <Trans comment="In the head of the task panel once all three tasks of the room “Zeitachse” are done">
           Die Zeitachse steht.

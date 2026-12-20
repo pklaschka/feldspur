@@ -29,7 +29,7 @@ const NOTES: SourceNoteView[] = [
     text: "noch mitschreiben, Gespräch am Brunnen",
     done: false,
   },
-  { id: "note-t2", sourceId: "t2", fromMediaMs: null, toMediaMs: null, text: "S. 3 Name unleserlich, nachfragen", done: false },
+  { id: "note-t2", sourceId: "t2", fromMediaMs: null, toMediaMs: null, text: "S. 3: Name unleserlich, nachfragen", done: false },
 ];
 
 /** The last export, on 16 September, from before the session changed. */

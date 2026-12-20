@@ -4,7 +4,7 @@
  */
 import { msg } from "@lingui/core/macro";
 import type { ExportStatus, SessionView } from "../../../shared/api.ts";
-import { formatDate } from "../../i18n/index.ts";
+import { formatDay } from "../../i18n/index.ts";
 import type { OpenPointContext, OpenPointGroup } from "../../platform/index.ts";
 
 /**
@@ -39,7 +39,7 @@ export function getOutputOpenPoints(sessionView: SessionView, context: OpenPoint
   const exportPlainDate = Temporal.Instant.from(exportStatus.record.exportedAt)
     .toZonedDateTimeISO(Temporal.Now.timeZoneId())
     .toPlainDate();
-  const exportDateText = formatDate(exportPlainDate.toString(), context.locale);
+  const exportDateText = formatDay(exportPlainDate.toString(), context.locale);
   return [
     {
       id: "output",
@@ -50,7 +50,7 @@ export function getOutputOpenPoints(sessionView: SessionView, context: OpenPoint
           count: 1,
           text: msg({
             comment:
-              "Point in the list “Offen”: the last export no longer matches the session; {exportDateText}: its date like 16.09.2026; <0>…</0> is bold",
+              "Point in the list “Offen”: the last export no longer matches the session; {exportDateText}: its day like 16.09.; <0>…</0> is bold",
             message: `Ausgabe vom ${exportDateText} ist <0>veraltet</0>`,
           }),
           action: {

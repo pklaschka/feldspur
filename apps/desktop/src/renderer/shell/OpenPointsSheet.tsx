@@ -239,7 +239,7 @@ function NoteRow(props: {
       >
         {fromMediaTimeText === null ? (
           <Trans comment="A work note in the list “Offen”: the short label of its file like T-02, then the note's text">
-            {sourceLabel}: {noteText}
+            {sourceLabel} {noteText}
           </Trans>
         ) : (
           <Trans comment="A work note in the list “Offen”: the short label of its file like A-01, the point in the file it starts at (m:ss), then the note's text">

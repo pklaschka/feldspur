@@ -20,6 +20,11 @@
     background-color: var(--panel);
     color: var(--ink);
     box-shadow: var(--shadow-floating);
+
+    /* It takes the focus only so that Tab starts inside it; the sheet itself is no control. */
+    &:focus {
+      outline: none;
+    }
   }
 
   .header {
@@ -96,8 +101,15 @@
     min-inline-size: 0;
   }
 
+  /* The way to the point's place, in the colour of links but without underline, as in the design. */
   .rowLink {
     flex: none;
+    color: var(--accent);
+    text-decoration: none;
     white-space: nowrap;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }

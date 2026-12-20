@@ -23,6 +23,11 @@
     gap: var(--space-3);
     margin-inline-start: auto;
 
+    /* Right after “Die Zeitachse steht.”, as in the design (`zeitachse-fertig`). */
+    [data-timeline-done] + & {
+      margin-inline-start: 0;
+    }
+
     [data-listening] > & {
       margin-inline-start: 0;
     }
