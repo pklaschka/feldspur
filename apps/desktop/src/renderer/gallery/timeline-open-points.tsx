@@ -1,0 +1,136 @@
+/**
+ * States of the gallery for the list “Offen” in the header of a session and the end of the time axis: the list with
+ * points in every room, the list with nothing open, and the time axis whose three tasks are done. Listed by
+ * `timeline.tsx` among the room's states.
+ */
+import type { ExportStatus, SessionView, SourceNoteView } from "../../shared/api.ts";
+import { showAfterSteps, showApp } from "./acting.tsx";
+import { SESSION_ID } from "./fixtures.ts";
+import type { GalleryState } from "./states.tsx";
+import { DIARY_VIEW } from "./timeline-diary-fixture.ts";
+import {
+  getViewWithEveryScanPageSorted,
+  getViewWithNothingToDecide,
+  VIEW_WITH_EVERY_CLOCK_SYNCED,
+} from "./timeline-views.ts";
+
+const ROOM = `/session/${SESSION_ID}/timeline/clocks`;
+
+/** The button “10 offen” in the header, which F6 opens too. */
+const OPEN_POINTS_BUTTON_SELECTOR = 'header button[aria-keyshortcuts="F6"]';
+
+/** The researcher's two work notes, as the design shows them below the list. */
+const NOTES: SourceNoteView[] = [
+  {
+    id: "note-a1",
+    sourceId: "a1",
+    fromMediaMs: 750_000,
+    toMediaMs: null,
+    text: "noch mitschreiben, Gespräch am Brunnen",
+    done: false,
+  },
+  {
+    id: "note-t2",
+    sourceId: "t2",
+    fromMediaMs: null,
+    toMediaMs: null,
+    text: "S. 3: Name unleserlich, nachfragen",
+    done: false,
+  },
+];
+
+/** The last export, on 16 September, from before the session changed. */
+export const STALE_EXPORT: ExportStatus = {
+  record: {
+    sessionId: SESSION_ID,
+    exportedAt: "2026-09-16T15:00:00.000Z",
+    dir: "/Volumes/Feld/Ausgabe",
+    files: [],
+    durationMs: 0,
+    options: {
+      video: true,
+      resolve: false,
+      mixAudio: true,
+      realtime: true,
+      deviceTracks: false,
+      viewer: true,
+      readme: true,
+      changeLog: true,
+      manifest: true,
+      roCrate: false,
+      originals: false,
+      videoHeight: 720,
+      videoFps: 25,
+    },
+    fingerprint: { version: 1, content: "", originals: {} },
+  },
+  differences: [{ kind: "content", text: "" }],
+  missingFiles: [],
+};
+
+/**
+ * The session with something open in every room: two missing originals, two clocks, three scan pages, a contradiction
+ * and a file without a time, and its export out of date; with two notes.
+ */
+export const VIEW_WITH_OPEN_POINTS: SessionView = { ...DIARY_VIEW, notes: NOTES };
+
+/**
+ * The session with its time axis done: every clock synced, every scan page sorted, nothing left to decide. The two
+ * originals are still missing and the export out of date, so the header says “3 offen” as in the design.
+ */
+export const VIEW_WITH_TIMELINE_DONE: SessionView = getViewWithNothingToDecide(
+  getViewWithEveryScanPageSorted({
+    ...VIEW_WITH_EVERY_CLOCK_SYNCED,
+    // The diary's scans as the diary shows them.
+    sources: VIEW_WITH_EVERY_CLOCK_SYNCED.sources.map((source) =>
+      source.kind === "diary"
+        ? (DIARY_VIEW.sources.find((diarySource) => diarySource.id === source.id) ?? source)
+        : source,
+    ),
+    diaryEntries: DIARY_VIEW.diaryEntries,
+    scanPages: DIARY_VIEW.scanPages,
+  }),
+);
+
+/** The same session with nothing open at all: the originals found again, the export never made. */
+export const VIEW_WITH_NOTHING_OPEN: SessionView = {
+  ...VIEW_WITH_TIMELINE_DONE,
+  sources: VIEW_WITH_TIMELINE_DONE.sources.map((source) => ({ ...source, file: "ok" })),
+  notes: NOTES,
+};
+
+/** The states of the list “Offen” and of the finished time axis. */
+export const TIMELINE_OPEN_POINT_STATES: GalleryState[] = [
+  {
+    id: "timeline-open-points",
+    design: "zeitachse-offen",
+    group: "rooms/timeline",
+    title:
+      "The list “Offen” opened below “10 offen”: points of every room, each with its link, and the researcher's notes",
+    render: showAfterSteps(
+      [{ click: OPEN_POINTS_BUTTON_SELECTOR }],
+      showApp(ROOM, { getSession: async () => VIEW_WITH_OPEN_POINTS, getExportStatus: async () => STALE_EXPORT }),
+    ),
+  },
+  {
+    id: "timeline-nothing-open",
+    design: "offen-leer",
+    group: "rooms/timeline",
+    title: "The list “Offen” with nothing open: “Nichts offen.”, the way on to the output, and the notes",
+    render: showAfterSteps(
+      [{ click: OPEN_POINTS_BUTTON_SELECTOR }],
+      showApp(ROOM, { getSession: async () => VIEW_WITH_NOTHING_OPEN }),
+    ),
+  },
+  {
+    id: "timeline-done",
+    design: "zeitachse-fertig",
+    group: "rooms/timeline",
+    title:
+      "All three tasks done: the head of the task panel says “Die Zeitachse steht.” with what each task got done, and “Weiter zur Transkription” is the main button",
+    render: showApp(ROOM, {
+      getSession: async () => VIEW_WITH_TIMELINE_DONE,
+      getExportStatus: async () => STALE_EXPORT,
+    }),
+  },
+];

@@ -2,3 +2,4 @@
 export { MaterialRoom } from "./Room.tsx";
 export { CollectingCard } from "./CollectingCard.tsx";
 export { MATERIAL_COMMANDS } from "./commands.ts";
+export { getMaterialOpenPoints } from "./openPoints.ts";

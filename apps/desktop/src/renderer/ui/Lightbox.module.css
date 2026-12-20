@@ -1,0 +1,70 @@
+/*
+ * Lightbox (`Lightbox.tsx`): a modal `<dialog>` nearly as large as the window, on a dark scrim; the picture or video
+ * inside keeps its proportions and fills what room there is.
+ */
+@layer ui {
+  .lightbox {
+    /* The room the lightbox leaves to the window's edge. */
+    --window-gap: 2rem;
+
+    display: none;
+    flex-direction: column;
+    gap: var(--space-2);
+    inline-size: calc(100vw - var(--window-gap));
+    max-inline-size: none;
+    block-size: calc(100dvh - var(--window-gap));
+    max-block-size: none;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-floating);
+
+    &[open] {
+      display: flex;
+    }
+
+    &::backdrop {
+      background-color: var(--scrim);
+    }
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .title {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  .content {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-block-size: 0;
+    overflow: hidden;
+    border-radius: var(--radius-row);
+    background-color: var(--panel-2);
+
+    & img,
+    & video {
+      max-inline-size: 100%;
+      max-block-size: 100%;
+      object-fit: contain;
+    }
+  }
+}

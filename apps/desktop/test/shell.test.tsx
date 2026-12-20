@@ -106,7 +106,9 @@ describe("UI shell", () => {
 
   it("names date, title and place of the session in the header", async () => {
     const { host } = await openShell("/session/s1/material");
-    expect(getTexts(getHead(host)!, "p, h1")).toEqual(["14.09.2026", "Zoo, erster Tag", "Zoo"]);
+    // The list “Offen” hangs in the header too, closed; its sentences do not count.
+    const sessionIdentity = getHead(host)!.querySelector("h1")!.parentElement!;
+    expect(getTexts(sessionIdentity, "p, h1")).toEqual(["14.09.2026", "Zoo, erster Tag", "Zoo"]);
   });
 
   it.each`

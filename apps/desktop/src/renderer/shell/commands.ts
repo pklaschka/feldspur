@@ -50,6 +50,14 @@ export const NAV_COMMANDS = defineCommands("app", {
     keys: ["Mod+K"],
     inInputs: true,
   },
+  openPoints: {
+    label: msg({
+      comment: "Command and key sheet entry: opens and closes the list “Offen” of the session in the header",
+      message: "Liste „Offen“",
+    }),
+    keys: ["F6"],
+    inInputs: true,
+  },
   // With Shift so the letter arrives as itself on every system (on the Mac, Option and a letter types a symbol).
   messages: {
     label: msg({

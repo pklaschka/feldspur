@@ -6,12 +6,14 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { ComponentType } from "react";
 import type { SessionView } from "../../shared/api.ts";
-import { MaterialRoom } from "../rooms/material/index.ts";
-import { OutputRoom } from "../rooms/output/index.ts";
+import type { OpenPointContext, OpenPointGroup } from "../platform/index.ts";
+import { getMaterialOpenPoints, MaterialRoom } from "../rooms/material/index.ts";
+import { getOutputOpenPoints, OutputRoom } from "../rooms/output/index.ts";
 import { PreviewRoom } from "../rooms/preview/index.ts";
 import {
-  isEveryDeviceClockSynced,
   TIMELINE_TASKS,
+  getTimelineOpenPoints,
+  isTimelineWorkDone,
   TimelineRoom,
   type TimelineTaskId,
 } from "../rooms/timeline/index.ts";
@@ -51,6 +53,12 @@ export interface RoomEntry {
    * next room is the header's main button. A room without it never makes the way on stand out.
    */
   isWorkDone?: (sessionView: SessionView) => boolean;
+  /**
+   * What is still to be done in the room for the session, as groups of the list “Offen” in the header
+   * (`OpenPointsSheet`): each room names its own points, `shell` puts them together and counts them. A room without it
+   * reports nothing.
+   */
+  getOpenPoints?: (sessionView: SessionView, context: OpenPointContext) => OpenPointGroup[];
   /** The room's page, below the session's header; it loads the session's view itself. */
   Component: ComponentType<{ sessionId: string }>;
 }
@@ -65,6 +73,7 @@ export const ROOMS = [
       comment: "Half a sentence after a room's name on what happens there",
       message: "Dateien des Tages einsammeln",
     }),
+    getOpenPoints: getMaterialOpenPoints,
     Component: MaterialRoom,
   },
   {
@@ -98,7 +107,8 @@ export const ROOMS = [
         message: "Zeitachse · Zu entscheiden",
       }),
     } satisfies Record<TimelineTaskId, MessageDescriptor>,
-    isWorkDone: isEveryDeviceClockSynced,
+    isWorkDone: isTimelineWorkDone,
+    getOpenPoints: getTimelineOpenPoints,
     Component: TimelineRoom,
   },
   {
@@ -152,6 +162,7 @@ export const ROOMS = [
       comment: "Half a sentence after a room's name on what happens there",
       message: "Einsatztranskript und Montagevideo erstellen",
     }),
+    getOpenPoints: getOutputOpenPoints,
     Component: OutputRoom,
   },
   // lingui-reset

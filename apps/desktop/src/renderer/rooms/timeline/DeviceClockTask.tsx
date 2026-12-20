@@ -10,11 +10,11 @@ import { AnchorCheckFlow } from "./AnchorCheckFlow.tsx";
 import { AnchorFlow } from "./AnchorFlow.tsx";
 import { AnchorRefinementFlow } from "./AnchorRefinementFlow.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
-import { isEveryDeviceClockSynced } from "./deviceClockProgress.ts";
 import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
 import { DeviceClockTaskTools } from "./DeviceClockTaskTools.tsx";
 import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
 import { TaskLead } from "./TaskLead.tsx";
+import { isTimelineWorkDone } from "./timelineProgress.ts";
 import { TaskPanelHeader } from "./TaskPanelHeader.tsx";
 import { timeline } from "./store.ts";
 import { useAnalysis } from "./useAnalysis.ts";
@@ -31,7 +31,7 @@ const setJustSyncedDevices = (deviceIds: readonly string[]) =>
  * The task “Uhren”, the content of the task panel at `/session/<session>/timeline/clocks` (a child route of the room):
  * the head with the tabs, “Vorschläge aus den Tonspuren suchen” (`AnalysisSearch`), “Wie funktioniert das?” and the
  * button that folds the panel; below it a sentence on what the task is about, what went wrong in the last search, if
- * anything, and the table of clocks. Once every clock is synced, the head says “Die Zeitachse steht.” in the place of
+ * anything, and the table of clocks. Once all three tasks are done, the head says “Die Zeitachse steht.” in the place of
  * the search, and the sentence goes. While a suggestion is listened to (“Anhören” in its row), the pane
  * `ProposalCheckFlow` takes the place of the table and the head says “Zur Kontrolle anhören”; “Uhren” leads back. A
  * set anchor is listened to in the same place (`AnchorCheckFlow`). While an anchor is set (“Anker setzen” in a row),
@@ -105,8 +105,8 @@ function TableWithHeader(props: {
   const bodyId = useId();
   const isCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
   const analysis = useAnalysis(sessionView.session.id);
-  // Once every clock is synced, the head says so in the place of the search, unless a search still runs.
-  const isDone = isEveryDeviceClockSynced(sessionView) && analysis.currentRun === null;
+  // Once all three tasks are done, the head says so in the place of the search, unless a search still runs.
+  const isDone = isTimelineWorkDone(sessionView) && analysis.currentRun === null;
   // The suggestion or the set anchor that is listened to takes the place of the table.
   const proposalCheck = useProposalCheck(sessionView, (deviceId) => onDevicesSynced([deviceId]));
   const anchorCheck = useAnchorCheck(sessionView);
@@ -170,13 +170,13 @@ function useLastListenedDeviceId(listenedDeviceId: string | null): string | null
 }
 
 /**
- * The body of the task “Uhren”: a sentence that says what it is about (not once every clock is synced, when the head
+ * The body of the task “Uhren”: a sentence that says what it is about (not once all three tasks are done, when the head
  * says so), what went wrong in the last search for suggestions, if anything, and the table of clocks.
  */
 function DeviceClockTaskBody(
   props: DeviceClockTableProps & {
     analysis: ReturnType<typeof useAnalysis>;
-    /** Whether every clock is synced; the table then stands without the sentence above it, as in the design. */
+    /** Whether all three tasks of the room are done; the table then stands without the sentence above it, as in the design. */
     isDone: boolean;
   },
 ) {

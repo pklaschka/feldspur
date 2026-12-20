@@ -27,6 +27,7 @@ const REPLIES: Partial<Platform> = {
   getEnvelopes: async () => ENVELOPES,
   getProjectOverview: async () => OVERVIEW,
   getResearchers: async () => [],
+  getExportStatus: async () => null,
 };
 
 /** The whole app at one address, with the replies the main process would give in this state. */

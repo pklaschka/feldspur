@@ -118,6 +118,7 @@ const PATHS = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  enlarge: <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />,
   copy: (
     <>
       <rect x="8" y="8" width="12" height="12" rx="2" />

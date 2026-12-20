@@ -175,14 +175,16 @@ function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
 }
 
 /**
- * The menu “Ansicht”: the overview and the rooms, the tasks of the time axis with the steps through the points to
- * decide, the scan page of the task “Tagebuch” (paging, zoom, turning, magnifier), playback, the messages, and the size of
+ * The menu “Ansicht”: the overview and the rooms, the list “Offen”, the tasks of the time axis with the steps through
+ * the points to decide, the scan page of the task “Tagebuch” (paging, zoom, turning, magnifier), playback, the
+ * messages, and the size of
  * the window's content.
  */
 function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   return [
     toCommandEntry(NAV_COMMANDS.overview),
     ...Object.values(ROOM_COMMANDS).map(toCommandEntry),
+    toCommandEntry(NAV_COMMANDS.openPoints),
     SEPARATOR,
     toCommandEntry(TIMELINE_COMMANDS["task.clocks"]),
     toCommandEntry(TIMELINE_COMMANDS["task.diary"]),

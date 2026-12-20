@@ -16,6 +16,7 @@ import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
 import { TIMELINE_DIARY_STATES } from "./timeline-diary.tsx";
 import { TIMELINE_DECISION_STATES } from "./timeline-decisions.tsx";
 import { TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";
+import { TIMELINE_OPEN_POINT_STATES } from "./timeline-open-points.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
@@ -133,6 +134,7 @@ export const TIMELINE_STATES: GalleryState[] = [
   ...TIMELINE_INSPECTOR_STATES,
   ...TIMELINE_DIARY_STATES,
   ...TIMELINE_DECISION_STATES,
+  ...TIMELINE_OPEN_POINT_STATES,
   {
     id: "timeline-playhead",
     group: "rooms/timeline",

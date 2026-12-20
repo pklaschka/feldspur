@@ -15,7 +15,7 @@ import { STATES } from "./states.tsx";
 const searchParams = new URLSearchParams(location.search);
 const stateId = searchParams.get("state");
 const state = STATES.find((galleryState) => galleryState.id === stateId);
-const requestedLocale = searchParams.get("requestedLocale") as Locale | null;
+const requestedLocale = searchParams.get("lang") as Locale | null;
 setLocale(requestedLocale && LOCALES.includes(requestedLocale) ? requestedLocale : "de");
 
 /** A drawn market stall in place of every original: the gallery has no files to show. */

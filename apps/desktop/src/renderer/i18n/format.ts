@@ -246,3 +246,18 @@ export function formatDurationShort(durationMs: number, locale: string): string 
       : wholeSeconds.round({ largestUnit: "hour", smallestUnit: "minute" });
   return new Intl.DurationFormat(toIntlLocale(locale), { style: "short" }).format(parts);
 }
+
+/** How many short labels a list names before it stops with “…”: a row of the list “Offen” stays one line. */
+const MAX_NAMED_LABELS = 3;
+
+/**
+ * Formats short labels of files as a list in the UI language: “V-04 und V-05”, “V-01, V-02 und V-03” (“V-04 and
+ * V-05” in English). More than three are cut after the third with “…”.
+ *
+ * @param labels The labels in the order they are named; an empty list gives the empty string.
+ * @param locale The UI language (`i18n.locale`).
+ */
+export function formatLabelList(labels: readonly string[], locale: string): string {
+  if (labels.length > MAX_NAMED_LABELS) return `${labels.slice(0, MAX_NAMED_LABELS).join(", ")} …`;
+  return new Intl.ListFormat(locale, { type: "conjunction" }).format(labels);
+}

@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ProposalView, SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { getViewWithNothingToDecide } from "../src/renderer/gallery/timeline-views.ts";
 import { findDeviceProposal, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { findClearProposals, isClearProposal } from "../src/renderer/rooms/timeline/proposals.ts";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
@@ -304,8 +305,9 @@ describe("suggestions in the table of clocks", () => {
       deviceId: "camera",
       b: { sourceId: "f9", atMediaMs: 0 },
     });
-    const afterAccepting = createViewAfterAccepting([CLEAR_PROPOSAL, forCamera]);
-    const sessionView = { ...VIEW, proposals: [CLEAR_PROPOSAL, forCamera] };
+    // And: nothing left to decide, so syncing the clocks is the last that is open
+    const afterAccepting = getViewWithNothingToDecide(createViewAfterAccepting([CLEAR_PROPOSAL, forCamera]));
+    const sessionView = getViewWithNothingToDecide({ ...VIEW, proposals: [CLEAR_PROPOSAL, forCamera] });
     await openApp(ROOM, PROJECT, {
       getSession: async () => sessionView,
       confirmAnchors: async () => afterAccepting,
@@ -318,6 +320,8 @@ describe("suggestions in the table of clocks", () => {
 
     // Then: the summary stands where the search stood, and has the focus
     expect(getButton(getRoom(), "Vorschläge aus den Tonspuren suchen")).toBeUndefined();
-    expect(document.activeElement?.textContent).toBe("Die Zeitachse steht. 3 Uhren abgeglichen.");
+    expect(document.activeElement?.textContent).toBe(
+      "Die Zeitachse steht. 3 Uhren abgeglichen, 0 Scanseiten eingeordnet, 5 Punkte entschieden.",
+    );
   });
 });

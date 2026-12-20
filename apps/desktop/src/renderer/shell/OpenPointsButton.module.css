@@ -1,0 +1,18 @@
+/*
+ * “10 offen” in the header of a session (`OpenPointsButton.tsx`): in the tone of a warning while something is open,
+ * quiet with a green tick when nothing is, and dark while its list is open, as in the design.
+ */
+@layer app {
+  .openPointsButton {
+    &[data-nothing-open] {
+      color: var(--good);
+    }
+
+    /* Dark while its list is open, unless nothing is open: then it stays quiet (designs `zeitachse-offen`, `offen-leer`). */
+    &[aria-expanded="true"]:not([data-nothing-open]) {
+      border-color: var(--ink);
+      background-color: var(--ink);
+      color: var(--panel);
+    }
+  }
+}

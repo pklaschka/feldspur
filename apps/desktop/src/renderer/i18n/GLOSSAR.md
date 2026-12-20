@@ -23,6 +23,9 @@ sollen dasselbe Wort benutzen.
 | Widerspruch              | conflict                   |                               | zwischen Zeitbelegen                                                                      |
 | Lage                     | placement                  | `Placement`                   | wo eine Quelle auf der Zeitachse liegt                                                    |
 | Punkt (zu entscheiden)   | point                      | `DecisionPoint`               | Widerspruch, Datei ohne Uhrzeit, unsichere Lage; „Nächster Punkt“ = „Next point“          |
+| Liste „Offen“            | “Open” list                | `OpenPointsSheet`             | Knopf „3 offen“ = „3 open“, „Nichts offen“ = „Nothing open“                               |
+| Punkt (offen)            | open point                 | `OpenPoint`                   | eine Zeile der Liste „Offen“, von einem Raum gemeldet                                     |
+| Groß ansehen             | view large                 | `Lightbox`                    | Bild oder Video fast fensterfüllend                                                       |
 | Entscheidung festhalten  | record decision            | `decidePlacement`             | welcher Zeitbeleg gilt; „zurücknehmen“ = „take back“                                      |
 | Wahrscheinliche Ursache  | probable cause             | `LikelyCause`                 | warum sich Zeitbelege widersprechen                                                       |
 | Abstand                  | distance                   | `distanceMs`                  | zwischen den Uhrzeiten zweier Zeitbelege                                                  |

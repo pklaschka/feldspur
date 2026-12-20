@@ -171,6 +171,8 @@ export function getHistoryQuery(platform: Platform) {
  */
 export function setSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void {
   client.setQueryData(getSessionViewKey(sessionId), sessionView);
+  // Any change of the session can make its last export stale, or current again after undo.
+  void client.invalidateQueries({ queryKey: getExportStatusKey(sessionId), exact: true });
   const project = client.getQueryData<ProjectInfo | null>(PROJECT_KEY);
   const listedSession = project?.sessions.find((session) => session.id === sessionView.session.id);
   if (!project || !listedSession || listedSession.date === sessionView.session.date) return;
@@ -243,4 +245,19 @@ export function getWaveformPeaksQuery(
 /** The whole of one session as the UI shows it: sources, transcript, diary, notes, episodes. */
 export function getSessionViewQuery(platform: Platform, sessionId: string) {
   return queryOptions({ queryKey: getSessionViewKey(sessionId), queryFn: () => platform.getSession(sessionId) });
+}
+
+const getExportStatusKey = (sessionId: string) => [SESSION_KEY, sessionId, "exportStatus"] as const;
+
+/**
+ * The session's last export compared with the session as it is now (`getExportStatus`); `null` if it was never
+ * exported. Asked with the montage video as the setting: who reads it here only asks whether the session's content
+ * changed since, not whether the settings did. Every new view of the session (`setSessionView`) marks it as out of
+ * date, since any change can make the export stale.
+ */
+export function getExportStatusQuery(platform: Platform, sessionId: string) {
+  return queryOptions({
+    queryKey: getExportStatusKey(sessionId),
+    queryFn: () => platform.getExportStatus(sessionId, { video: true }),
+  });
 }
