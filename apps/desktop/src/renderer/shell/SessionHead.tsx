@@ -133,7 +133,7 @@ function OnwardButton(props: { sessionId: string; roomId: string; onward: Onward
   );
 }
 
-/** A room's tab. Click and key go through the same command; the key appears as a tooltip. */
+/** A room's tab. Click and key go through the same command; the tooltip says what happens in the room and its key. */
 function RoomTab(props: { sessionId: string; roomId: string; command: Command }) {
   const navigate = useNavigate();
   const tooltipId = useId();
@@ -143,22 +143,25 @@ function RoomTab(props: { sessionId: string; roomId: string; command: Command })
   } as const;
   useCommand(props.command, () => void navigate(roomLinkTarget));
   const commandInfo = useCommandInfo(props.command);
+  const { i18n } = useLingui();
+  const workSummary = findRoom(props.roomId)?.workSummary;
   return (
     <>
       <Link
         {...roomLinkTarget}
-        {...(commandInfo.keys ? getTooltipProps(tooltipId) : undefined)}
+        {...getTooltipProps(tooltipId, true)}
         aria-keyshortcuts={commandInfo.ariaKeys}
         data-label={commandInfo.label}
         className={styles.roomTab}
       >
         <span>{commandInfo.label}</span>
       </Link>
-      {commandInfo.keys && (
-        <Tooltip id={tooltipId}>
-          <Kbd>{commandInfo.keys}</Kbd>
-        </Tooltip>
-      )}
+      {/* What happens in the room, and below it the key that opens it (Zuri's test, 20.12.2026: the key alone said
+          too little). */}
+      <Tooltip id={tooltipId} describes>
+        {workSummary && i18n._(workSummary)}
+        {commandInfo.keys && <Kbd className={styles.roomTabKeys}>{commandInfo.keys}</Kbd>}
+      </Tooltip>
     </>
   );
 }

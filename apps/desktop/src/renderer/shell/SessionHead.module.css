@@ -95,6 +95,13 @@
     }
   }
 
+  /* The key under the half sentence in the tooltip of a room's tab. */
+  .roomTabKeys {
+    display: block;
+    inline-size: fit-content;
+    margin-block-start: var(--space-1);
+  }
+
   .roomTab {
     /* Narrower in a small window, so tabs and “Weiter zu …” still share one row at 900 px. */
     --padding-min: 8px;

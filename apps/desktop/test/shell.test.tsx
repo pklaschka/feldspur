@@ -224,6 +224,14 @@ describe("UI shell", () => {
     expect(current?.getAttribute("aria-keyshortcuts")).toBe("Control+2");
   });
 
+  it("says in the tooltip of a room's tab what happens there, and below it the key", async () => {
+    const { host } = await openShell("/session/s1/material");
+    const tab = [...host.querySelectorAll('nav[aria-label="Räume"] a')].find((link) => link.textContent === "Zeitachse")!;
+    const tooltip = document.getElementById(tab.getAttribute("aria-describedby")!)!;
+    expect(tooltip.getAttribute("role")).toBe("tooltip");
+    expect(tooltip.textContent).toBe("Geräte auf eine gemeinsame Zeit bringenStrg+2");
+  });
+
   it("opens the overview with Ctrl and 0", async () => {
     const { history } = await openShell("/session/s1/material");
     await press({ key: "0", code: "Digit0", ctrlKey: true });
