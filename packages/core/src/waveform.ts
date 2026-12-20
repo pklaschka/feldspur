@@ -3,7 +3,7 @@
  * scale. The peaks themselves are read by `readPeaks` in @feldspur/media (`packages/media/src/waveform.ts`),
  * the main process passes them on via IPC (`apps/desktop/src/main/ipc/review.ts`).
  *
- * Drawn in the UI on the time axis and in fine alignment (`apps/desktop/src/renderer/rooms/timeline/WaveformStrip.tsx`,
+ * Drawn in the UI on the time axis and in fine alignment (`apps/desktop/src/renderer/rooms/timeline/WaveformPicture.tsx`,
  * `AnchorRefinementWaveforms.tsx`).
  */
 
@@ -19,6 +19,12 @@ export interface Peaks {
   max: Float32Array;
   rms: Float32Array;
 }
+
+/**
+ * At most this many bins per request for peaks: what `readPeaks` cuts a request down to, and so the widest a picture
+ * of a waveform is drawn (five views of fine alignment on a screen 3200 device pixels wide).
+ */
+export const MAX_PEAK_BUCKETS = 16_384;
 
 /** Height of the peaks: “linear” = as measured, “log” = in dB, so quiet parts stay visible. */
 export type WaveformScale = "linear" | "log";

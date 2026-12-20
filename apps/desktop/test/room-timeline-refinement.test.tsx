@@ -101,6 +101,77 @@ describe("fine alignment in the task panel", () => {
     expect(getSlider().getAttribute("aria-valuenow")).toBe("-10");
   });
 
+  it("shows a fifth of a second at its closest, where a key step is a single millisecond", async () => {
+    // Given
+    const alignRefine = vi.fn(async () => null);
+    await openRefinement({ alignRefine });
+
+    // When
+    const closestLabel = [...getTaskPanel().querySelectorAll("label")].find(
+      (candidate) => candidate.textContent === "0,2 s",
+    )!;
+    await click(closestLabel.querySelector("input")!);
+    await pressOnSlider("ArrowLeft");
+
+    // Then
+    expect(getSlider().getAttribute("aria-valuenow")).toBe("-1");
+
+    // When: the search looks around the waveform, never closer than a quarter of a second
+    await click(getButton("Automatisch ausrichten"));
+
+    // Then
+    expect(alignRefine).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ searchDurationMs: 250 }));
+  });
+
+  it("asks for the peaks of five views around each point, a peak for every column of the picture", async () => {
+    // Given
+    const getPeaks = vi.fn(getWaveformPeaks);
+
+    // When: 5 s are visible; without layout a picture is 3000 columns wide
+    await openRefinement({ getWaveformPeaks: getPeaks });
+
+    // Then: the recording that stands still around 6:10, the device's around 1:00
+    expect(getPeaks).toHaveBeenCalledWith(ANCHOR.a.sourceId, 357_500, 382_500, 3000);
+    expect(getPeaks).toHaveBeenCalledWith(ANCHOR.b.sourceId, 47_500, 72_500, 3000);
+  });
+
+  it("lays both waveforms into the area that is dragged and names each beside it", async () => {
+    // When
+    await openRefinement();
+
+    // Then: two pictures in the slider, the dragged one marked; the captions outside, where they are read out
+    const pictures = [...getSlider().querySelectorAll("canvas")];
+    expect(pictures.map((picture) => picture.hasAttribute("data-moved"))).toEqual([false, true]);
+    expect(getSlider().textContent).toBe("");
+    expect(getSlider().parentElement!.textContent).toBe("A-01Rekorder · bleibt stehenV-01Kamera Stativ · ziehen");
+  });
+
+  it("runs the playhead across the waveforms while “Anhören” sounds, and takes it away afterwards", async () => {
+    // Given: 5 s are visible around 6:10 of the recording that stands still
+    await openRefinement();
+    const getPlayhead = () => getSlider().querySelector<HTMLElement>("[data-playhead]")!;
+    expect(getPlayhead().hidden).toBe(true);
+    await click(getButton("Anhören: A-01 linkes Ohr, V-01 rechtes"));
+    const [leftPlayer] = [...getTaskPanel().querySelectorAll("audio")];
+
+    // When: the left recording reached half a second after the moment
+    await settleAfter(() => {
+      leftPlayer!.currentTime = 370.5;
+    });
+
+    // Then: a tenth of the area to the right of the middle
+    expect(getPlayhead().hidden).toBe(false);
+    expect(getPlayhead().style.getPropertyValue("--axis-fraction")).toBe("60%");
+
+    // When: the listen is over
+    await settleAfter(() => {
+      leftPlayer!.currentTime = 371.5;
+    });
+
+    // Then
+    expect(getPlayhead().hidden).toBe(true);
+  });
+
   it("says what this anchor alone made of the clock, also when the device's clock follows another anchor", async () => {
     // Given: the tripod camera's clock follows its first anchor (2:47 ahead); the one aligned here says 2:50
     const otherAnchor = createAnchor({ id: "anchor-0" });

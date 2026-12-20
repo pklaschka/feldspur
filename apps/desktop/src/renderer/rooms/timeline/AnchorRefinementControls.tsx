@@ -74,6 +74,7 @@ function VisibleDurationChoice(props: {
         onChange={props.onChange}
         options={[
           // lingui-set comment="Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show"
+          { value: "fifthOfASecond", label: t`0,2 s` },
           { value: "oneSecond", label: t`1 s` },
           { value: "fiveSeconds", label: t`5 s` },
           { value: "thirtySeconds", label: t`30 s` },

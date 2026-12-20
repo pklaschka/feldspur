@@ -5,44 +5,63 @@
  * audio analysis (audio.ts).
  *
  * Context: the main process uses it to answer the UI's requests for a section
- * (`apps/desktop/src/main/ipc/review.ts`, drawn in `apps/desktop/src/renderer/rooms/timeline/WaveformStrip.tsx`), and
+ * (`apps/desktop/src/main/ipc/review.ts`, drawn in `apps/desktop/src/renderer/rooms/timeline/WaveformPicture.tsx`), and
  * `packages/media/src/align.ts` compares two sections with it for the fine alignment. The type `Peaks` and the
  * scale for drawing are in `packages/core/src/waveform.ts`, so the UI can use them without Node.
  */
-import type { Peaks } from "@feldspur/core";
+import { MAX_PEAK_BUCKETS, type Peaks } from "@feldspur/core";
 import { runTool, STALL_MS } from "./process.ts";
 
 export type { Peaks } from "@feldspur/core";
 
-/** At most this many buckets per request. */
-export const MAX_PEAK_BUCKETS = 8192;
+/**
+ * The highest sample rate a section is decoded at unless the caller asks for more: enough to compare two recordings
+ * (`packages/media/src/align.ts`) and for a waveform that shows seconds.
+ */
+const DEFAULT_MAX_PEAK_SAMPLE_RATE = 16_000;
+
+/**
+ * The highest sample rate for a waveform that is drawn pixel by pixel over a fraction of a second (fine alignment at
+ * its closest): what recorders and cameras store, so a column of the picture holds samples of its own instead of
+ * sharing them with its neighbours.
+ */
+export const FINE_MAX_PEAK_SAMPLE_RATE = 48_000;
 
 /**
  * Sample rate for decoding a section of `sectionDurationMs`: enough values per bucket for the peaks to be right, but
  * coarse enough for long sections to be quick.
+ *
+ * @param maxSampleRate The rate is never higher than this, in Hz; only short sections with many buckets reach it.
  */
-export function getPeakSampleRate(sectionDurationMs: number, buckets: number): number {
+export function getPeakSampleRate(
+  sectionDurationMs: number,
+  buckets: number,
+  maxSampleRate = DEFAULT_MAX_PEAK_SAMPLE_RATE,
+): number {
   const sectionDurationSeconds = Math.max(0.001, sectionDurationMs / 1000);
   const wanted = Math.ceil((buckets * 32) / sectionDurationSeconds);
   const minimumSampleRate = sectionDurationSeconds > 600 ? 500 : 4000;
-  return Math.min(16_000, Math.max(minimumSampleRate, wanted));
+  return Math.min(maxSampleRate, Math.max(minimumSampleRate, wanted));
 }
 
 /**
  * Peaks of the section `fromMediaMs` to `toMediaMs` (ms from the start of the file) in `buckets` buckets. If the
  * section reaches past the end of the file, the buckets after it stay empty (0).
+ *
+ * @param options.maxSampleRate The highest sample rate to decode at, in Hz (`getPeakSampleRate`); by default coarse
+ *   enough for any section to be quick, `FINE_MAX_PEAK_SAMPLE_RATE` for a picture of a fraction of a second.
  */
 export async function readPeaks(
   path: string,
   fromMediaMs: number,
   toMediaMs: number,
   buckets: number,
-  options: { signal?: AbortSignal } = {},
+  options: { signal?: AbortSignal; maxSampleRate?: number } = {},
 ): Promise<Peaks> {
   const from = Math.max(0, Math.round(fromMediaMs));
   const to = Math.max(from + 1, Math.round(toMediaMs));
   const bucketCount = Math.max(1, Math.min(MAX_PEAK_BUCKETS, Math.round(buckets)));
-  const rate = getPeakSampleRate(to - from, bucketCount);
+  const rate = getPeakSampleRate(to - from, bucketCount, options.maxSampleRate);
   const total = Math.max(1, Math.round(((to - from) / 1000) * rate));
   const min = new Float32Array(bucketCount);
   const max = new Float32Array(bucketCount);

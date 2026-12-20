@@ -780,6 +780,11 @@ msgstr "<0>The clocks first.</0> Every device needs an anchor or “Clock is rig
 
 #. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
+msgid "0,2 s"
+msgstr "0.2 s"
+
+#. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "1 s"
 msgstr "1 s"
 
