@@ -57,6 +57,12 @@ export function findShownPlace(target: HistoryTarget | null, sessionView: Sessio
       ? { room: "timeline", task: "diary", search: { scan: target.sourceId, page: target.pageIndex } }
       : null;
   }
+  // A decision on a contradiction or an uncertain position: its point in the task “Zu entscheiden” (`?source=` is the
+  // open point there), where it can be decided again.
+  if (target.kind === "decision") {
+    const isSourceThere = sessionView.sources.some((source) => source.id === target.sourceId);
+    return isSourceThere ? { room: "timeline", task: "decisions", search: { source: target.sourceId } } : null;
+  }
   const place = getPlace(target.kind);
   // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`); also one without a
   // scan, and none that the step took away.

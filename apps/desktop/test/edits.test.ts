@@ -16,6 +16,7 @@ import { addManualAnchor, confirmAnchors, pickBestPerDevice, replaceAnchor } fro
 import { createEntry, patchEntry } from "../src/main/diary.ts";
 import { updateSessionDetails } from "../src/main/session.ts";
 import { getSessionView } from "../src/main/view.ts";
+import { findHistoryTarget } from "../src/main/history-target.ts";
 import { addDays } from "@feldspur/core/time";
 import {
   createObservedTimeEvidenceInput,
@@ -106,6 +107,20 @@ describe("checking positions", () => {
     expect(clearDeviceChecks(store, cam.id)).toBe(session.id);
     expect(getDevice().checkedCount).toBe(0);
     expect(getSourceView(session.id, video.id).status).toBe("check");
+  });
+
+  it("leads “Zeigen” after undoing a confirmation to its point in “Zu entscheiden”, not to the file", () => {
+    // Given: an uncertain position confirmed as one step
+    const { session, video } = seed();
+    const startPlainDateTimeMs = getSourceView(session.id, video.id).startPlainDateTimeMs!;
+    store.history.record("Lage bestätigt", () => confirmPlacement(store, video.id, startPlainDateTimeMs));
+    // When
+    store.history.undo();
+    // Then
+    expect(findHistoryTarget(store.history.getLastTouchedRows(), getSessionView(store, session.id))).toEqual({
+      kind: "decision",
+      sourceId: video.id,
+    });
   });
 
   it("confirm an uncertain position, withdraw it and replace it with a manual entry", () => {

@@ -263,6 +263,15 @@ describe("history without React", () => {
     ).toBeNull();
   });
 
+  it("shows a changed decision at its point in the task “Zu entscheiden”, and none for a file no longer there", () => {
+    expect(findShownPlace({ kind: "decision", sourceId: "a1" }, sessionView)).toEqual({
+      room: "timeline",
+      task: "decisions",
+      search: { source: "a1" },
+    });
+    expect(findShownPlace({ kind: "decision", sourceId: "b7" }, sessionView)).toBeNull();
+  });
+
   it("shows no diary entry that the step took away", () => {
     expect(
       findShownPlace({ kind: "diary", entryId: "gone", sourceId: null }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),

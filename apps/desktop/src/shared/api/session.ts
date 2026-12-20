@@ -138,6 +138,14 @@ export type HistoryTarget =
       sourceId: string;
       /** Which scan page of the scan, counted from 0 (`ScanPageView.pageIndex`). */
       pageIndex: number;
+    }
+  | {
+      kind: "decision";
+      /**
+       * The file whose decision changed (= „Entscheidung festhalten“, „Lage passt“, „Entscheidung zurücknehmen“);
+       * “Zeigen” leads to its point in the task “Zu entscheiden”, not to the file in the material.
+       */
+      sourceId: string;
     };
 
 /** Reply to moving files into another session. */
