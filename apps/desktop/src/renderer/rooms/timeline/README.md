@@ -1,8 +1,8 @@
 # Raum „Zeitachse“
 
 **Wofür:** alles, was ein Einsatz hält, auf einer Achse der Zeit sehen, die Uhren der Geräte abgleichen, das Tagebuch
-einordnen und Widersprüche entscheiden, jede dieser drei Aufgaben unter ihrer eigenen Adresse. „Tagebuch“ und „Zu
-entscheiden“ zeigen bisher nur ihren einleitenden Satz. Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
+einordnen und Widersprüche entscheiden, jede dieser drei Aufgaben unter ihrer eigenen Adresse. „Zu entscheiden“ zeigt bisher nur
+seinen einleitenden Satz. Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
 `zeitachse…`).
 
 **Nach außen** (`index.ts`): die Raum-Komponente `TimelineRoom`, die Befehle `TIMELINE_COMMANDS`, die Aufgaben
@@ -27,8 +27,8 @@ entscheiden“ zeigen bisher nur ihren einleitenden Satz. Vorlage ist der Entwur
 | `episodes.ts`, `EpisodeTrack.tsx`, `EpisodeTrackItem.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useSessionChangeMutation.ts`, `useEpisodesSwitchMutation.ts`                                                                                                                                                        | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“                                      |
 | `Legend.tsx`                                                                                                                                                                                                                                                                                                         | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                                                               |
 | `TaskPanel.tsx`, `TaskPanelHeader.tsx`, `TaskTabs.tsx`, `TaskLead.tsx`, `tasks.ts`, `useTaskCommands.ts`, `useOpenTask.ts`, `useTaskSessionView.ts`                                                                                                                                                                  | Arbeitsbereich unter den Spuren: Aufgaben als Links mit Zahl und Tooltip, Tasten 1 bis 3, Kopf mit Werkzeugen, Hilfe und Einklappen je Aufgabe         |
-| `DeviceClockTask.tsx`, `DeviceClockTaskTools.tsx`, `AnalysisErrorNote.tsx`, `DeviceClockHelp.tsx`, `deviceClockProgress.ts`, `TimelineDoneSummary.tsx`                                                                                                                                                               | Aufgabe „Uhren“ (`…/timeline/clocks`): Abläufe an der Stelle der Tabelle, Suche, „Wie funktioniert das?“                                               |
-| `diary/`                                                                                                                                                                                                                                                                                                             | Aufgabe „Tagebuch“ (`…/timeline/diary`): `DiaryTask.tsx`, Zahl `diaryProgress.ts`, Werte nach dem `?` `diaryTaskSearch.ts`                             |
+| `DeviceClockTask.tsx`, `DeviceClockTaskTools.tsx`, `AnalysisErrorNote.tsx`, `DeviceClockHelp.tsx`, `TaskHelp.tsx`, `deviceClockProgress.ts`, `TimelineDoneSummary.tsx`                                                                                                                                               | Aufgabe „Uhren“ (`…/timeline/clocks`): Abläufe an der Stelle der Tabelle, Suche, „Wie funktioniert das?“                                               |
+| `diary/`                                                                                                                                                                                                                                                                                                             | Aufgabe „Tagebuch“ (`…/timeline/diary`): Scanseiten, Rahmen, Einträge; Aufbau im Abschnitt „Aufgabe ‚Tagebuch‘“                                        |
 | `decisions/`                                                                                                                                                                                                                                                                                                         | Aufgabe „Zu entscheiden“ (`…/timeline/decisions`): `DecisionsTask.tsx`, Zahl `decisionPoints.ts`, Werte nach dem `?` `decisionsTaskSearch.ts`          |
 | `DeviceClockTable.tsx`, `DeviceClockRow.tsx`, `DeviceClockName.tsx`, `DeviceClockBasis.tsx`, `DeviceClockMenu.tsx`, `DeviceClockOffsetRow.tsx`, `deviceClockOffset.ts`                                                                                                                                               | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                                                           |
 | `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                                                                                                                                                                                               | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                                                              |
@@ -177,8 +177,8 @@ das Blatt selbst, beim Schließen gibt der Browser ihn zurück. Der Befehl
 
 ## Arbeitsbereich und Uhren
 
-Unter den Spuren liegt der Arbeitsbereich mit den Aufgaben des Raums als Reiter. Gebaut ist „Uhren“; „Tagebuch“ und
-„Zu entscheiden“ zeigen bisher nur ihren einleitenden Satz. Die Zahl am Reiter zählt, was in der Aufgabe offen ist
+Unter den Spuren liegt der Arbeitsbereich mit den Aufgaben des Raums als Reiter. Gebaut sind „Uhren“ und „Tagebuch“ (eigener
+Abschnitt unten); „Zu entscheiden“ zeigt bisher nur seinen einleitenden Satz. Die Zahl am Reiter zählt, was in der Aufgabe offen ist
 (`countOpen` in `tasks.ts`): die Uhren ohne Abgleich (`deviceClockProgress.ts`), die Scanseiten ohne Einordnung
 (`countOpenScanPages`) und die Punkte, die nur die Forschenden entscheiden (`countOpenDecisionPoints`); die beiden
 letzten liefern 0, bis ihre Aufgabe gebaut ist. Der Tooltip sagt es als Satz mit der Taste („Dann: 3 Scanseiten noch
@@ -216,6 +216,65 @@ Zeile. Wo Anker oder eine angesagte Uhrzeit die Abweichung geben, gehen sie eine
 in `platform`, auch für „1 Anker“ im Kopf der Spur); ein Anker, der ein anderes Gerät an einer Datei dieses Geräts misst,
 steht in der Zeile des anderen. Nach „eben gesetzt“ sagt die Zeile bei einem von Hand gesetzten Anker „von Hand“. Ein Anker steht als „A-01 = V-02 bei 10:36:10“ (Uhrzeit des Moments); den
 deutschen Satz `AnchorView.description` aus dem Hauptprozess zeigt die Tabelle nicht.
+
+## Aufgabe „Tagebuch“
+
+Ordner `diary/` (Unterordner, weil der Raum sonst zu viele Dateien flach hätte; nach außen weiter nur `index.ts` des
+Raums). Vorlage: Bildschirme `zeitachse-tagebuch` und `zeitachse-tagebuch-rechts`. Im ersten Durchgang bekommt jeder
+Eintrag seinen Rahmen und seine Uhrzeit; abgetippt wird in der Transkription.
+
+Der Arbeitsbereich füllt in dieser Aufgabe die Höhe, die das Fenster unter den Spuren lässt (`TaskPanel` nennt die
+offene Aufgabe in `data-task`), und hat drei Spalten, die jede für sich rollen:
+
+| Teil auf dem Bildschirm                                        | Name im Code                                            | Was es tut                                                                                                                                    |
+| -------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aufgabe mit Kopf („Dann das Tagebuch.“, „+ Eintrag ohne Scan“) | `DiaryTask`, Hilfe `DiaryHelp` (über `TaskHelp`)        | setzt die Spalten zusammen; was eine Handlung in einer Spalte in den anderen bewirkt (neuer Eintrag gewählt, Fortsetzung zeigt nächste Seite) |
+| Links: Scans mit ihren Scanseiten, Gruppe „Ohne Scan“          | `ScanPageList`, `ScanPageListItem`                      | Miniatur, „S. 2–3“, Stand („2 Einträge“, „Forts., 1 Eintrag“, „kein Eintrag“, „noch offen“)                                                   |
+| Mitte: Leiste und Scanseite                                    | `ScanPageView`                                          | hält Zoom und gezeigte Hälfte je Scanseite (neuer `key` je Scanseite), hängt die Befehle der Leiste an                                        |
+| Leiste über dem Scan                                           | `ScanPageToolbar`                                       | ‹ ›, „Scanseite 1 von 5 · S. 2–3“, „Seitenzählung…“, „Beide Seiten \| Links \| Rechts“, „Lupe“, „Scan um 90° drehen“                          |
+| Scanseite mit Rahmen                                           | `ScanPageCanvas`, Bild `ScanPagePicture`                | Bild oder PDF-Seite (pdf.js über `platform`, `usePdfPagePainter`), Rahmen aufziehen, ziehen, per Tastatur ändern                              |
+| Ein Rahmen mit Fähnchen und Griffen                            | `RegionFrame`                                           | das Fähnchen ist der Knopf des Rahmens: wählt, verschiebt, nimmt die Tasten                                                                   |
+| Rechts: „Auf dieser Scanseite“                                 | `ScanPageEntryList`                                     | Einträge als Zeilen, der gewählte als Karte; Hinweis zum Aufziehen; „Auf dieser Scanseite steht kein Eintrag“                                 |
+| Zeile eines Eintrags                                           | `DiaryEntryLine`                                        | Label und Stand („notiert 10:23 · bezieht sich auf …“, „Uhrzeit fehlt“)                                                                       |
+| Karte des gewählten Eintrags                                   | `DiaryEntryCard`                                        | „Gespeichert“ (`SavedMark` aus `ui`), ×, Felder je Art, Art, Fortsetzungsfrage                                                                |
+| „Notiert um“, „Bezieht sich auf“                               | `DiaryEntryTimeFields`                                  | speichern beim Verlassen, Esc verwirft                                                                                                        |
+| „Titel“ eines Kontext-Eintrags                                 | `DiaryEntryTitleField`                                  | ebenso                                                                                                                                        |
+| „Art des Eintrags“, „Hängt an“                                 | `DiaryEntryKindChoice`, Namen `DIARY_ENTRY_KIND_LABELS` | stellt die Art in einem Schritt um (`setDiaryEntryKind`)                                                                                      |
+| „Geht der Eintrag auf S. 4 weiter?“                            | `ContinuationPrompt`                                    | „Ja“ legt einen Rahmen oben auf die nächste Scanseite (`getContinuationRegionBox`), „Nein“ hält das Ende fest                                 |
+
+Reine Rechnung, einzeln getestet: `scanPages.ts` (Gruppen der Liste, der Ort aus der Adresse `DiaryPlace`, Einträge
+und Rahmen eines Orts, Ziele einer Randnotiz), `regionEdit.ts` (Rahmen verschieben, ändern, drehen, fortsetzen; aus
+v0.5 übernommen), `diaryProgress.ts` (Zahl am Reiter: `ScanPageView.state === "open"`, entschieden vom Hauptprozess).
+
+**Ort in der Adresse** (`useDiaryPlace`): `?scan=<sourceId>&page=<pageIndex>` nennt die Scanseite, `?entry=` den
+gewählten Eintrag (derselbe Wert wie auf der Achse). Ohne `scan` zeigt die Aufgabe die Scanseite des gewählten
+Eintrags, sonst die erste offene, sonst die erste; ein Eintrag ohne Rahmen führt zur Gruppe „Ohne Scan“. Blättern
+ersetzt die Adresse, statt den Verlauf des Fensters zu füllen.
+
+**Rahmen** sind Anteile 0 … 1 der Scanseite, gespeichert in den Koordinaten der Datei (ungedreht):
+
+| Maß                 | Name                            | Bedeutung                                                 |
+| ------------------- | ------------------------------- | --------------------------------------------------------- |
+| Rahmen in der Datei | `fileBox`, `getFileRegionBox`   | wie gespeichert, unabhängig von `quarterTurns`            |
+| Rahmen wie gezeigt  | `shownBox`, `getShownRegionBox` | auf der gedrehten Seite; damit rechnen Zeiger und Tasten  |
+| Punkt auf der Seite | `PagePoint`                     | Zeiger als Anteil von Breite und Höhe der gezeigten Seite |
+| Zoom                | `zoomFactor`                    | 1 = die ganze Scanseite passt; bis 6                      |
+
+Während ein Rahmen gezogen oder mit Pfeiltasten gerückt wird, zeichnet `useRegionEditing` ihn dort, wo er hinkommt, und
+hält ihn, bis die gespeicherte Lage zurück ist (kein Zurückspringen). Gespeichert wird beim Loslassen (Zeiger oder
+Taste), jeder Schritt steht im Verlauf (Rückgängig).
+
+**Tasten:** Bild ↑ / Bild ↓ blättern (`previousScanPage`, `nextScanPage`, auch in Feldern); `+` `−` `0` zoomen (als
+Lage gebunden: `[Equal]`, `[Minus]`, `[Digit0]`), Strg/⌘ + Mausrad zoomt am Zeiger. Auf dem Fähnchen eines Rahmens:
+Pfeile verschieben, Umschalt + Pfeile ändern die Größe (rechte und untere Kante), Entf und Rücktaste löschen
+(`removeDiaryFrame`; Entf gehört im Raum sonst dem Anker, darum nimmt das Fähnchen die Taste selbst). Der letzte
+Rahmen nimmt seinen Eintrag mit (so der Hauptprozess).
+
+**Einhängepunkte für die Nachbarpakete** (Knöpfe sind da und ruhen mit `aria-disabled`, bis etwas übergeben wird):
+`ScanPageView`/`ScanPageToolbar` nehmen `onOpenPageNumbering` (Blatt „Seitenzählung“, `PageNumberingSheet`) sowie
+`isMagnifierOn` und `onToggleMagnifier` (Lupe, `ui/Magnifier`, Taste L als Befehl noch anzulegen). `DiaryTask` reicht
+sie durch, sobald es die Teile gibt. Die Lupe gehört über `.picture` in `ScanPageCanvas`. Der Rückweg vom Abtippen
+(`?returnTo=transcription`) ist in `diaryTaskSearch.ts` gelesen, im Kopf aber noch nicht gezeigt.
 
 ## Schmales Fenster
 
