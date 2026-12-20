@@ -76,12 +76,6 @@ msgstr "„Originale suchen…“ durchsucht einen Ordner und erkennt jede Datei
 msgid "(noch nicht abgetippt)"
 msgstr "(noch nicht abgetippt)"
 
-#. The last choice in the sidebar of a contradiction: none of the pieces of evidence applies
-#. placeholder {0}: choices.length
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
-msgid "{0, plural, =2 {Keine der beiden} other {Keine davon}}"
-msgstr "{0, plural, =2 {Keine der beiden} other {Keine davon}}"
-
 #. How many anchors tie a device's recordings to other recordings
 #: apps/desktop/src/renderer/ui/DeviceClockStatus.tsx
 msgid "{anchorCount, plural, one {# Anker} other {# Anker}}"
@@ -136,6 +130,11 @@ msgstr "{changedCount, plural, one {Sie ist nicht mehr die Datei vom Einsammeln:
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
 msgid "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bestätigungen entfernen (# Dateien)}}"
 msgstr "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bestätigungen entfernen (# Dateien)}}"
+
+#. The last choice in the sidebar of a contradiction: none of the pieces of evidence applies
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "{choiceCount, plural, =2 {Keine der beiden} other {Keine davon}}"
+msgstr "{choiceCount, plural, =2 {Keine der beiden} other {Keine davon}}"
 
 #. Heading in the sidebar of a contradiction; the count is that of the pieces of time evidence that disagree
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx

@@ -52,6 +52,7 @@ export function ConflictDecisionForm(props: ConflictDecisionFormProps) {
   const [reason, setReason] = useState(props.initialReason ?? "");
   const [isForAll, setIsForAll] = useState(true);
   const [isTimeEntryOpen, setIsTimeEntryOpen] = useState(false);
+  const choiceCount = choices.length;
   const pickedChoice = choices.find((choice) => choice.evidenceId === pickedId);
   const startPlainDateTimeMs = source.startPlainDateTimeMs;
   const decide = (isMouseClick: boolean) => {
@@ -117,7 +118,7 @@ export function ConflictDecisionForm(props: ConflictDecisionFormProps) {
               <strong>
                 <Plural
                   comment="The last choice in the sidebar of a contradiction: none of the pieces of evidence applies"
-                  value={choices.length}
+                  value={choiceCount}
                   _2="Keine der beiden"
                   other="Keine davon"
                 />
