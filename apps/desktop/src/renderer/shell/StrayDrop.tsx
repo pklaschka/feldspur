@@ -11,6 +11,7 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { getProjectQuery, usePlatform } from "../platform/index.ts";
 import { showToast } from "../ui/index.ts";
+import { useOpenRoomId } from "./useOpenRoomId.ts";
 
 /** An element that takes dropped files itself. */
 const DROPZONE_SELECTOR = "[data-dropzone]";
@@ -58,7 +59,8 @@ export function StrayDrop() {
   const { t } = useLingui();
   const platform = usePlatform();
   const navigate = useNavigate();
-  const { sessionId, room } = useParams({ strict: false });
+  const { sessionId } = useParams({ strict: false });
+  const room = useOpenRoomId();
   const { data: project } = useQuery(getProjectQuery(platform));
   const tell = useEffectEvent(() => {
     if (!project)

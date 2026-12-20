@@ -6,8 +6,9 @@ import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../../commands/index.ts";
 
 /**
- * Playing what lies under the playhead, the legend of the axis, deleting the anchor whose card is open, and closing the
- * sidebar of the selected file.
+ * Playing what lies under the playhead, the legend of the axis, deleting the anchor whose card is open, closing the
+ * sidebar of the selected file, and going to one of the room's tasks (`1`, `2`, `3`, in the order of the tabs; as
+ * positions, since digits lie behind Shift on some layouts).
  */
 export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   togglePlayback: {
@@ -42,4 +43,9 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     }),
     keys: ["Escape"],
   },
+  // lingui-set comment="Command in the room “Zeitachse”: shows one of the room's tasks in the task panel below the tracks; the task's name is the name of its tab"
+  "task.clocks": { label: msg`Aufgabe „Uhren“`, keys: ["[Digit1]"] },
+  "task.diary": { label: msg`Aufgabe „Tagebuch“`, keys: ["[Digit2]"] },
+  "task.decisions": { label: msg`Aufgabe „Zu entscheiden“`, keys: ["[Digit3]"] },
+  // lingui-reset
 });

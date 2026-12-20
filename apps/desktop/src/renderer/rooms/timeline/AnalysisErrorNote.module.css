@@ -1,0 +1,11 @@
+/*
+ * What went wrong in the last search for suggestions (`AnalysisErrorNote.tsx`), with “Ausblenden” below.
+ */
+@layer app {
+  .analysisErrorNote {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-4);
+  }
+}

@@ -95,7 +95,8 @@ function AttentionBadges(props: { session: OverviewSession }) {
           />
         </Badge>
       )}
-      <Link {...getRoomLinkTarget(session.sessionId, "timeline")}>
+      {/* The clocks are the first task of the time axis, and the badges are about them. */}
+      <Link to="/session/$sessionId/timeline/clocks" params={{ sessionId: session.sessionId }}>
         <Trans>Zur Zeitachse</Trans>
       </Link>
     </>

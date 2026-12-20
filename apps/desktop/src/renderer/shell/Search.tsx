@@ -17,7 +17,7 @@ import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
 import { indexSession, searchSessions, toSpot, type SearchWords } from "./search.ts";
 import { HitList, getListedHits, getOptionId, SearchStatus, type ListedHit } from "./SearchResults.tsx";
-import { getRoom } from "./spot.ts";
+import { getPlace, getPlaceAddress } from "./spot.ts";
 import styles from "./Search.module.css";
 
 /** More hits than this nobody reads through; the line below the list says how to narrow the search. */
@@ -172,11 +172,8 @@ function useOpenHit(onClose: () => void) {
   return (listedHit: ListedHit | undefined, inPreview: boolean) => {
     if (!listedHit) return;
     onClose();
-    void navigate({
-      to: "/session/$sessionId/$room",
-      params: { sessionId: listedHit.sessionId, room: inPreview ? "preview" : getRoom(listedHit.hit.kind) },
-      search: toSpot(listedHit.hit),
-    });
+    const place = inPreview ? { room: "preview" as const } : getPlace(listedHit.hit.kind);
+    void navigate(getPlaceAddress(listedHit.sessionId, place, toSpot(listedHit.hit)));
   };
 }
 

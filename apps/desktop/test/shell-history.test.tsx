@@ -96,6 +96,21 @@ describe("undo and redo in the header", () => {
     expect(history.location.search).toBe("?source=a1&at=61000");
   });
 
+  it("leads with “Zeigen” to a diary entry in the task “Tagebuch” of the time axis", async () => {
+    const { host, history } = await openShell("/session/s1/material", {
+      getHistoryState: async () => createState("Tagebucheintrag geändert"),
+      undo: async () =>
+        createHistoryResult("Tagebucheintrag geändert", {
+          sessionView,
+          target: { kind: "diary", entryId: "e1", sourceId: "a1" },
+        }),
+    });
+    await click(getButton(host, "Rückgängig"));
+    await click(getToastButton("Zeigen"));
+    expect(history.location.pathname).toBe("/session/s1/timeline/diary");
+    expect(history.location.search).toBe("?entry=e1");
+  });
+
   it("offers no “Zeigen” when the spot is in another session", async () => {
     const { host } = await openShell("/session/s1/material", {
       getHistoryState: async () => createState("Notiz gelöscht"),
@@ -192,9 +207,10 @@ describe("history without React", () => {
     expect(findShownPlace({ kind, sourceId: "a1" }, sessionView)).toEqual({ room, search: { source: "a1" } });
   });
 
-  it("shows a changed diary entry in the transcription, named in the address as the search names it", () => {
+  it("shows a changed diary entry in the task “Tagebuch” of the time axis, named in the address as the search names it", () => {
     expect(findShownPlace({ kind: "diary", entryId: "e1", sourceId: "a1" }, sessionView)).toEqual({
-      room: "transcription",
+      room: "timeline",
+      task: "diary",
       search: { entry: "e1" },
     });
   });

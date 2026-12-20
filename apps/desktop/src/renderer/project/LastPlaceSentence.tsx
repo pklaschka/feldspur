@@ -9,11 +9,15 @@ import { formatDay } from "../i18n/index.ts";
 import { findProjectPartLabel } from "./ProjectSettings.tsx";
 
 /**
- * The name of a room as a place where work stopped, untranslated: “Zeitachse”, or “Transkription von V-02” with the
- * short label of the file open in it; `undefined` for a room this version does not know. The rooms belong to the
- * shell, which passes this in.
+ * The name of a room as a place where work stopped, untranslated: “Zeitachse”, “Zeitachse · Tagebuch” with the task
+ * open in it, or “Transkription von V-02” with the short label of the file open in it; `undefined` for a room this
+ * version does not know. The rooms belong to the shell, which passes this in.
  */
-export type FindRoomPlaceLabel = (roomId: string, sourceLabel: string | undefined) => MessageDescriptor | undefined;
+export type FindRoomPlaceLabel = (
+  roomId: string,
+  sourceLabel: string | undefined,
+  taskId: string | undefined,
+) => MessageDescriptor | undefined;
 
 /**
  * The sentence “zuletzt: …” for the place where work stopped: the overview, a part of “Projekt und Datensatz”, or a
@@ -44,12 +48,12 @@ export function LastPlaceSentence(props: { lastPlace: LastPlace; findRoomPlaceLa
   }
   const sessionDayText = formatDay(lastPlace.sessionPlainDateString, i18n.locale);
   const { sessionTitle } = lastPlace;
-  const roomLabel = props.findRoomPlaceLabel(lastPlace.room, lastPlace.sourceLabel);
+  const roomLabel = props.findRoomPlaceLabel(lastPlace.room, lastPlace.sourceLabel, lastPlace.task);
   const roomName = roomLabel ? i18n._(roomLabel) : "";
   return roomName
     ? t({
         comment:
-          "Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse” or “Transkription von V-02”",
+          "Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse”, “Zeitachse · Tagebuch” or “Transkription von V-02”",
         message: `zuletzt: ${sessionDayText} ${sessionTitle} · ${roomName}`,
       })
     : t({

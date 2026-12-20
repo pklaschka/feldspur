@@ -1,5 +1,6 @@
 /*
- * The head line of the task panel (`TaskPanelHeader.tsx`): tabs, tools, help and folding in one row.
+ * The head line of the task panel (`TaskPanelHeader.tsx`): tabs, tools, help and folding in one row. The explanation
+ * of every task hangs below its link (`--task-panel-help-link`, as in `DeviceClockHelp.module.css`).
  */
 @layer app {
   .taskPanelHeader {
@@ -37,7 +38,7 @@
     align-items: center;
     min-block-size: var(--link-target-height);
     font-size: var(--text-small);
-    anchor-name: --clock-help-link;
+    anchor-name: --task-panel-help-link;
   }
 
   .collapseButton[aria-expanded="false"] {

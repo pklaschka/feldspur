@@ -23,6 +23,7 @@ sollen dasselbe Wort benutzen.
 | Widerspruch            | conflict            |                            | zwischen Zeitbelegen                                                                      |
 | Lage                   | placement           | `Placement`                | wo eine Quelle auf der Zeitachse liegt                                                    |
 | Zeitachse              | timeline            |                            | auch Name des Raums                                                                       |
+| Aufgabe (Zeitachse)    | task                | `TimelineTaskId`           | „Uhren“, „Tagebuch“, „Zu entscheiden“: Reiter im Arbeitsbereich, Teil der Adresse         |
 | Abspielmarke           | playhead            | `Playhead`                 | Linie an der Stelle, die gerade abgespielt wird                                           |
 | Handbuch               | handbook            | `handbook`                 | nicht „manual“: das heißt im Code „von Hand“                                              |
 | Episode                | episode             | `Episode`                  |                                                                                           |

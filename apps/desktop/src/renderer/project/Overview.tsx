@@ -66,8 +66,8 @@ export function Overview(props: { rooms: readonly RoomOutlook[] }) {
         }}
         onOpenAt={(sessionId, plainDateTimeMs) =>
           void navigate({
-            to: "/session/$sessionId/$room",
-            params: { sessionId, room: "timeline" },
+            to: "/session/$sessionId/timeline/clocks",
+            params: { sessionId },
             search: plainDateTimeMs === undefined ? {} : { plainDateTimeMs: Math.round(plainDateTimeMs) },
           })
         }

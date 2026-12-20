@@ -11,12 +11,14 @@ import { Page } from "../Frame.tsx";
 import { PageHead } from "../PageHead.tsx";
 import { findRoom } from "../rooms.ts";
 import { SessionHead } from "../SessionHead.tsx";
+import { useOpenRoomId } from "../useOpenRoomId.ts";
 import { NotFound } from "./NotFound.tsx";
 
 /** Header of the session the address names and, below it, the open room (the child route). */
 export function SessionPage() {
   const { i18n, t } = useLingui();
-  const { sessionId = "", room = "" } = useParams({ strict: false });
+  const { sessionId = "" } = useParams({ strict: false });
+  const room = useOpenRoomId() ?? "";
   const { project } = useProject();
   // Selection, open interactions and playback position belong to the session: clear them on switching and leaving.
   useEffect(() => resetRoomStores, [sessionId]);

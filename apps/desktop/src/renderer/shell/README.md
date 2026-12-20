@@ -25,7 +25,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `SearchResults.tsx`      | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                                                                               |
 | `search.ts`              | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                                                                               |
 | `searchQuery.ts`         | Die Anfrage selbst: Wörter in der Form zum Vergleichen, Uhrzeiten, markierte Stellen eines Treffers                                                        |
-| `spot.ts`                | Eine Stelle in einem Einsatz als Teil der Adresse: Raum und `?source=…&at=…`                                                                               |
+| `spot.ts`                | Eine Stelle in einem Einsatz als Teil der Adresse: Ort (Raum, bei der Zeitachse mit Aufgabe) und `?source=…&at=…`                                          |
+| `useOpenRoomId.ts`       | Welcher Raum offen ist, aus `$room` oder der eigenen Route der Zeitachse                                                                                   |
 | `useSeekToSpot.ts`       | Die Stelle in der Adresse setzt den gemeinsamen Abspielstand dorthin, in jedem Raum (Suche, Feldkalender, „Zeigen“)                                        |
 | `HelpMenu.tsx`           | Das „?“ im Kopf: Handbuch, Alle Tasten, Sprache, Feldspur zitieren                                                                                         |
 | `Help.tsx`               | Hängt die Hilfe-Befehle an und zeichnet den offenen Dialog (einmal im Rahmen)                                                                              |
@@ -52,7 +53,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 - **`router.tsx` setzt nur zusammen.** Was eine Seite zeigt, steht in `pages/`. Eine Seite verbindet Kopf und
   Hauptbereich mit dem Inhalt aus `project` oder einem Raum; was über das Projekt selbst etwas sagt (etwa die Zeile
   „3 Einsätze · 14.09. bis 21.09.“), gehört nach `project`.
-- **Die Reiter sind Links, keine ARIA-Reiterliste.** Jeder Raum hat eine eigene Adresse; `aria-current="page"`
+- **Die Reiter sind Links, keine ARIA-Reiterliste.** Jeder Raum hat eine eigene Adresse (die Zeitachse eine eigene
+  Route mit ihren Aufgaben als Kindern, `getRoomAddress` in `rooms.ts` führt hin); `aria-current="page"`
   markiert den offenen. Der Strich darunter gleitet über Anker-Positionierung (`shell.css`).
 - **Ein Kopf je Seite trägt die `h1`.** Was im Hauptbereich steht, beginnt bei `h2`.
 - **Die Werkzeuge im Kopf stehen überall in derselben Reihenfolge:** Rückgängig, Wiederholen, Suche, Hilfe
@@ -64,8 +66,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   ankommt, verwirft der Hauptprozess), wenn eine Navigation angekommen ist, nicht bei jedem Zeichnen; der Hauptprozess
   behält ihn mit Name und Tag des Einsatzes am Eintrag in „Zuletzt geöffnet“. Zum Ort gehört nur, was in der Adresse
   steht: Ein Raum, der an einer Datei arbeitet (`labelWithFile` in `rooms.ts`, heute die Transkription), behält sie
-  (`?source=`), der Hauptprozess legt ihr Kürzel dazu („Transkription von V-02“). Die Aufgabe der Zeitachse („Uhren“)
-  steht noch nicht in der Adresse und fehlt deshalb im Satz. `/` führt mit offenem Projekt dorthin
+  (`?source=`), der Hauptprozess legt ihr Kürzel dazu („Transkription von V-02“). Die Aufgabe der Zeitachse steht in der Adresse
+  und darum auch im Ort und im Satz („Zeitachse · Tagebuch“, `taskPlaceLabels` in `rooms.ts`). `/` führt mit offenem Projekt dorthin
   zurück (`getStartPlace`), sonst zur Übersicht; die Startseite schreibt daraus „zuletzt: …“.
 - **Projektwechsel:** `setProject` leert den Zwischenspeicher des alten Projekts, der Rahmen geht über `/` zum Ort des
   neuen. Bis dahin steht die Leiste allein.
@@ -88,7 +90,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   Schritt im Tooltip. Nach jeder Änderung (jeder Mutation) wird der Stand des Verlaufs neu gefragt. Schritte, die
   eine frühere Nachfrage ersetzen (`history.ts`, `NOTIFY`), melden sich mit „Rückgängig“; nach Rückgängig sagt ein
   Hinweis, was zurückgenommen wurde, mit „Wiederholen“ und, wenn die Stelle im offenen Einsatz liegt, „Zeigen“.
-  „Zeigen“ führt über die Adresse: `/session/<Einsatz>/<Raum>?source=<Quelle>&at=<ms>`. In Textfeldern bleibt
+  „Zeigen“ führt über die Adresse: `/session/<Einsatz>/<Raum>?source=<Quelle>&at=<ms>`, ein Tagebucheintrag
+  `/session/<Einsatz>/timeline/diary?entry=<Eintrag>` (`getPlaceAddress` in `spot.ts`). In Textfeldern bleibt
   `Strg+Z` beim Feld.
 
 - **Die Suche** durchsucht, was in den Ansichten der Einsätze schon steht (Transkription, Notizen, Tagebuch, Quellen,

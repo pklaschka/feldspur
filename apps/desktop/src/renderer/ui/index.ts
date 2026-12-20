@@ -28,7 +28,7 @@ export { Caption } from "./Caption.tsx";
 export { LinkButton } from "./LinkButton.tsx";
 export { Resizer } from "./Resizer.tsx";
 export { ScrollList } from "./ScrollList.tsx";
-export { Segmented } from "./Segmented.tsx";
+export { Segmented, SegmentedLink, SegmentedNav } from "./Segmented.tsx";
 export { useSettle } from "./settle.ts";
 export { Sheet } from "./Sheet.tsx";
 export { Slider } from "./Slider.tsx";

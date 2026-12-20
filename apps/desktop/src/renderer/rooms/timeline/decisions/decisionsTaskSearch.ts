@@ -1,0 +1,39 @@
+/**
+ * The part after the `?` that only the task “Zu entscheiden” reads (`/session/<session>/timeline/decisions`). Which
+ * point is open is the room's `?source=` (the file the point is about), which stands beside these.
+ */
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+
+/**
+ * The filters above the list of points, each with the name on its mark (“Alle 2 | Widerspruch 1 | ohne Uhrzeit 1 |
+ * Entschieden 3” in the design). Without a filter the list shows all points still to decide (“Alle”).
+ */
+const DECISION_POINT_FILTERS = {
+  // lingui-set comment="Filter mark above the list of points to decide in the room “Zeitachse”, followed by a count"
+  /** Contradictions between two pieces of time evidence. */
+  conflict: msg`Widerspruch`,
+  /** Files without a time. */
+  untimed: msg`ohne Uhrzeit`,
+  /** Points already decided, to look at or take back. */
+  decided: msg`Entschieden`,
+  // lingui-reset
+} as const satisfies Record<string, MessageDescriptor>;
+
+/** A filter of the list of points: the keys of `DECISION_POINT_FILTERS`. */
+type DecisionPointFilter = keyof typeof DECISION_POINT_FILTERS;
+
+/** The values after the `?` that belong to the task “Zu entscheiden”. Without them the list shows every open point. */
+export interface DecisionsTaskSearch {
+  /** Which points the list shows; missing: all still to decide. */
+  filter?: DecisionPointFilter;
+}
+
+/** Reads the values of the task “Zu entscheiden” out of the raw values after the `?`; whatever does not fit is dropped. */
+export function parseDecisionsTaskSearch(search: Record<string, unknown>): DecisionsTaskSearch {
+  return isDecisionPointFilter(search.filter) ? { filter: search.filter } : {};
+}
+
+function isDecisionPointFilter(value: unknown): value is DecisionPointFilter {
+  return typeof value === "string" && Object.hasOwn(DECISION_POINT_FILTERS, value);
+}

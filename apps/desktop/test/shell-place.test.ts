@@ -19,6 +19,12 @@ const createSessionTarget = (room: string, search = {}) => ({
   params: { sessionId: "s1", room },
   search,
 });
+/** The place of a task of the room “Zeitachse” in session `s1`. */
+const createTimelineTarget = (task: string) => ({
+  to: `/session/$sessionId/timeline/${task}`,
+  params: { sessionId: "s1" },
+  search: {},
+});
 /** An address inside the frame, with the values after its `?`. */
 const getAddress = (pathname: string, search = {}) => ({ pathname, search });
 
@@ -26,17 +32,22 @@ describe("place remembered per project", () => {
   beforeEach(() => localStorage.clear());
 
   it.each`
-    address                   | place                              | scenario
-    ${"/overview"}            | ${{ to: "/overview" }}             | ${"the overview"}
-    ${"/project/log"}         | ${{ to: "/project/log" }}          | ${"a part of the project's settings"}
-    ${"/project"}             | ${{ to: "/project/dataset" }}      | ${"the page as remembered before its parts had addresses"}
-    ${"/project/attic"}       | ${null}                            | ${"a part that does not exist"}
-    ${"/project/log/extra"}   | ${null}                            | ${"an address below a part"}
-    ${"/session/s1/timeline"} | ${createSessionTarget("timeline")} | ${"a room of a session"}
-    ${"/session/s9/timeline"} | ${null}                            | ${"a session that is not in the project"}
-    ${"/session/s1/basement"} | ${null}                            | ${"a room that does not exist"}
-    ${"/session/s1"}          | ${null}                            | ${"a session without a room"}
-    ${"/"}                    | ${null}                            | ${"the start"}
+    address                               | place                             | scenario
+    ${"/overview"}                        | ${{ to: "/overview" }}            | ${"the overview"}
+    ${"/project/log"}                     | ${{ to: "/project/log" }}         | ${"a part of the project's settings"}
+    ${"/project"}                         | ${{ to: "/project/dataset" }}     | ${"the page as remembered before its parts had addresses"}
+    ${"/project/attic"}                   | ${null}                           | ${"a part that does not exist"}
+    ${"/project/log/extra"}               | ${null}                           | ${"an address below a part"}
+    ${"/session/s1/preview"}              | ${createSessionTarget("preview")} | ${"a room of a session"}
+    ${"/session/s1/timeline/diary"}       | ${createTimelineTarget("diary")}  | ${"a task of the time axis"}
+    ${"/session/s1/timeline"}             | ${createTimelineTarget("clocks")} | ${"the time axis as remembered before its tasks had addresses"}
+    ${"/session/s1/timeline/attic"}       | ${null}                           | ${"a task that does not exist"}
+    ${"/session/s1/preview/diary"}        | ${null}                           | ${"an address below a room without tasks"}
+    ${"/session/s1/timeline/diary/extra"} | ${null}                           | ${"an address below a task"}
+    ${"/session/s9/timeline"}             | ${null}                           | ${"a session that is not in the project"}
+    ${"/session/s1/basement"}             | ${null}                           | ${"a room that does not exist"}
+    ${"/session/s1"}                      | ${null}                           | ${"a session without a room"}
+    ${"/"}                                | ${null}                           | ${"the start"}
   `("reads “$address” as $scenario", ({ address, place }) => {
     expect(findPlace(getAddress(address), project)).toEqual(place);
   });
@@ -44,7 +55,7 @@ describe("place remembered per project", () => {
   it.each`
     room               | place                                                     | scenario
     ${"transcription"} | ${createSessionTarget("transcription", { source: "v2" })} | ${"keeps the file it works on"}
-    ${"timeline"}      | ${createSessionTarget("timeline")}                        | ${"leaves out the file marked inside it"}
+    ${"preview"}       | ${createSessionTarget("preview")}                         | ${"leaves out the file marked inside it"}
   `("reads the room $room with “?source=” as a place that $scenario", ({ room, place }) => {
     expect(findPlace(getAddress(`/session/s1/${room}`, { source: "v2", at: 5000 }), project)).toEqual(place);
   });
@@ -67,12 +78,14 @@ describe("place remembered per project", () => {
   });
 
   it.each`
-    lastPlace                                 | start
-    ${SESSION_PLACE}                          | ${createSessionTarget("preview")}
-    ${{ kind: "project", part: "backups" }}   | ${{ to: "/project/backups" }}
-    ${{ kind: "overview" }}                   | ${{ to: "/overview" }}
-    ${{ ...SESSION_PLACE, room: "basement" }} | ${{ to: "/overview" }}
-    ${{ kind: "project", part: "attic" }}     | ${{ to: "/overview" }}
+    lastPlace                                                    | start
+    ${SESSION_PLACE}                                             | ${createSessionTarget("preview")}
+    ${{ kind: "project", part: "backups" }}                      | ${{ to: "/project/backups" }}
+    ${{ kind: "overview" }}                                      | ${{ to: "/overview" }}
+    ${{ ...SESSION_PLACE, room: "basement" }}                    | ${{ to: "/overview" }}
+    ${{ kind: "project", part: "attic" }}                        | ${{ to: "/overview" }}
+    ${{ ...SESSION_PLACE, room: "timeline", task: "decisions" }} | ${createTimelineTarget("decisions")}
+    ${{ ...SESSION_PLACE, room: "timeline" }}                    | ${createTimelineTarget("clocks")}
   `(
     "opens a project where work stopped ($lastPlace.kind), or at the overview if that place is not known",
     ({ lastPlace, start }) => {
@@ -89,10 +102,11 @@ describe("place remembered per project", () => {
   });
 
   it.each`
-    address                   | place
-    ${"/overview"}            | ${{ kind: "overview" }}
-    ${"/project/log"}         | ${{ kind: "project", part: "log" }}
-    ${"/session/s1/timeline"} | ${{ kind: "session", sessionId: "s1", room: "timeline" }}
+    address                         | place
+    ${"/overview"}                  | ${{ kind: "overview" }}
+    ${"/project/log"}               | ${{ kind: "project", part: "log" }}
+    ${"/session/s1/preview"}        | ${{ kind: "session", sessionId: "s1", room: "preview" }}
+    ${"/session/s1/timeline/diary"} | ${{ kind: "session", sessionId: "s1", room: "timeline", task: "diary" }}
   `("reports “$address” to the main process as $place.kind", ({ address, place }) => {
     expect(toPlaceInProject(findPlace(getAddress(address), project)!)).toEqual(place);
   });

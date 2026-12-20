@@ -8,8 +8,7 @@
  */
 import type { HistoryTarget, SessionView } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
-import type { RoomId } from "./rooms.ts";
-import { getRoom, type SpotSearch } from "./spot.ts";
+import { getPlace, type RoomPlace, type SpotSearch } from "./spot.ts";
 
 /** The names of the steps after which a message with “Rückgängig” appears, as the main process assigns them. */
 const NOTIFYING_STEP_NAMES: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
@@ -31,11 +30,8 @@ export function getStepName(label: string): string {
   return label.split(":")[0]!;
 }
 
-/** Where a step changed something: a room of the open session and the spot in it. */
-export interface ShownPlace {
-  room: RoomId;
-  search: SpotSearch;
-}
+/** Where a step changed something: a place in the open session (room, and task where the room has tasks) and the spot in it. */
+export type ShownPlace = RoomPlace & { search: SpotSearch };
 
 /**
  * Where “Zeigen” leads after undoing or redoing a step.
@@ -46,9 +42,9 @@ export interface ShownPlace {
  */
 export function findShownPlace(target: HistoryTarget | null, sessionView: SessionView | null): ShownPlace | null {
   if (!target || !sessionView?.sources.some((source) => source.id === target.sourceId)) return null;
-  const room = getRoom(target.kind);
+  const place = getPlace(target.kind);
   // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`).
-  if (target.kind === "diary") return { room, search: { entry: target.entryId } };
+  if (target.kind === "diary") return { ...place, search: { entry: target.entryId } };
   const { sourceId: source, atMediaMs: at } = target;
-  return { room, search: at === undefined ? { source } : { source, at } };
+  return { ...place, search: at === undefined ? { source } : { source, at } };
 }

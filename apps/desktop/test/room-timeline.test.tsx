@@ -446,13 +446,14 @@ describe("double click on an item", () => {
     expect(getOpenTarget(recording, null).search.at).toBe(0);
   });
 
-  it("opens a diary entry in the transcription and shows a photo in the material", () => {
+  it("opens a diary entry in the task “Tagebuch” and shows a photo in the material", () => {
     // Given
     const photo = tracks.flatMap((track) => track.timelineItems).find((item) => item.kind === "moment")!;
 
     // Then
     expect(getOpenTarget(findTimelineItem("entry-e2"), null)).toEqual({
-      room: "transcription",
+      room: "timeline",
+      task: "diary",
       search: { entry: "e2" },
     });
     expect(getOpenTarget(photo, null)).toEqual({ room: "material", search: { source: photo.id } });

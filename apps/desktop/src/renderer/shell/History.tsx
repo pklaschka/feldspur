@@ -25,6 +25,7 @@ import {
 import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
 import { getStepName, showsUndoMessage, findShownPlace } from "./history.ts";
+import { getPlaceAddress } from "./spot.ts";
 
 /** The message after a step was taken back (`undo`) or done again (`redo`), with what the step did. */
 const STEP_DONE_TEXT = {
@@ -78,12 +79,7 @@ export function History() {
         secondary: shownPlace
           ? {
               label: t({ comment: "Button in a message: leads to the spot that changed", message: "Zeigen" }),
-              run: () =>
-                void navigate({
-                  to: "/session/$sessionId/$room",
-                  params: { sessionId: sessionId!, room: shownPlace.room },
-                  search: shownPlace.search,
-                }),
+              run: () => void navigate(getPlaceAddress(sessionId!, shownPlace, shownPlace.search)),
             }
           : undefined,
       });

@@ -94,7 +94,7 @@ function TimelineRoomContent({ sessionView, axisRange }: { sessionView: SessionV
             viewport={viewport}
             envelopes={envelopes}
           />
-          <TaskPanel sessionView={sessionView} />
+          <TaskPanel sessionId={sessionView.session.id} />
         </div>
         {inspectedFile && (
           <FileInspector
