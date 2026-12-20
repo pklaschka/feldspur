@@ -1,3 +1,4 @@
+// long-file: one row variant per kind of point (`DecisionPointRow`), compared best side by side; each is short
 /**
  * One row of the list of the task “Zu entscheiden”: a mark that says what kind of point it is, the file with a
  * sentence on what is open, and at the end what can be done about it right in the row.

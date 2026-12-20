@@ -1,3 +1,4 @@
+// long-file: the states of one task with the few views they need; split up, a state would lose its view
 /**
  * States of the gallery for the task “Zu entscheiden” of the room “Zeitachse”: the list of points, the sidebar of a
  * contradiction in its three states, a group of similar contradictions, and the dialog “Uhrzeit eintragen” opened

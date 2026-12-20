@@ -1,3 +1,4 @@
+// long-file: the sidebar in its three states (open, decided, to check again), which share heading and choices
 /**
  * The sidebar of a contradiction in the task “Zu entscheiden” (design `zeitachse-pruefen`): the pieces of time
  * evidence side by side, what probably causes the contradiction, and the decision. It stands where the sidebar of a
