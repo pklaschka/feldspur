@@ -36,6 +36,7 @@ import type {
   SyncAnchor,
   TimeEvidence,
 } from "./model.ts";
+import { getDiaryEntryKind } from "./model.ts";
 import {
   addDays,
   formatDuration,
@@ -164,7 +165,8 @@ export interface Placement {
    * Which clock the position's time comes from: "device" when it is what the device's clock showed, corrected by the
    * clock's offset, so that the position moves when the clock is synced anew (also a confirmation that follows such
    * evidence, a follow-up recording or further image of a page that hangs on such a file); "reference" when it is a time
-   * that already is reference time (entered, announced, from an anchor with another device's file, a diary note).
+   * that already is reference time (entered, announced, from an anchor with another device's file, a diary
+   * entry's noted-at time).
    */
   clock: EvidenceClock;
   /** Applied device clock correction (−offset). */
@@ -646,10 +648,12 @@ function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, pl
   const pageOf = new Map(input.sources.map((source) => [source.id, source.partOf ?? source.id]));
   for (const source of input.sources) {
     if (source.kind !== "diary" || source.partOf) continue;
-    // Context entries do not fix a page and are not missing either: they do not belong in the chronology.
+    // Context entries and margin notes do not fix a page and are not missing either: they do not belong in the
+    // chronology on their own.
     const entries = input.diaryEntries.filter(
       (diaryEntry) =>
-        diaryEntry.role !== "context" && diaryEntry.regions.some((region) => pageOf.get(region.sourceId) === source.id),
+        getDiaryEntryKind(diaryEntry) === "timed" &&
+        diaryEntry.regions.some((region) => pageOf.get(region.sourceId) === source.id),
     );
     const placed = entries
       .map((diaryEntry) => diary.get(diaryEntry.id))
@@ -665,7 +669,7 @@ function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, pl
       clock: "reference",
       basis: {
         kind: "diary",
-        detail: placed.length === 1 ? "Randnotiz im Tagebuch" : `${placed.length} Randnotizen im Tagebuch`,
+        detail: placed.length === 1 ? "Notierzeit im Tagebuch" : `${placed.length} Notierzeiten im Tagebuch`,
       },
       deviceCorrectionMs: 0,
       status: missing ? "check" : "ok",
@@ -688,10 +692,10 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   const derived: TimeEvidence[] = [];
   const hasReference = input.devices.some((device) => device.isReference);
 
-  // Diary entries depend only on the noted-at time, not on devices.
+  // Diary entries depend only on the noted-at time, not on devices. Context entries and margin notes have no position.
   const diary = new Map<Id, DiaryPlacement>();
   for (const diaryEntry of input.diaryEntries) {
-    if (diaryEntry.notedAtPlainDateTimeMs === null || diaryEntry.role === "context") continue;
+    if (diaryEntry.notedAtPlainDateTimeMs === null || getDiaryEntryKind(diaryEntry) !== "timed") continue;
     const back = diaryEntry.lookbackMs ?? session.diaryLookbackMs;
     diary.set(diaryEntry.id, {
       entryId: diaryEntry.id,
@@ -1108,7 +1112,7 @@ export function getContextItems(
     });
   }
   for (const diaryEntry of input.diaryEntries) {
-    if (diaryEntry.role !== "context") continue;
+    if (getDiaryEntryKind(diaryEntry) !== "context") continue;
     const it = { key: contextKey.entry(diaryEntry.id), entryId: diaryEntry.id };
     raw.push({
       ...it,

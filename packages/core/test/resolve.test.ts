@@ -577,6 +577,30 @@ describe("follow-up recordings and pages from several images", () => {
     ]);
     expect(part.basis.kind).toBe("part");
   });
+
+  it("a margin note neither places its page nor lies on the axis, and is no context item", () => {
+    // Given: a margin note on page 1 that belongs to entry d1, with a time left over from before
+    const input = createTestMarket();
+    const before = resolveTimeline(input).placements.get("Tagebuch_S01.jpg")!;
+    input.diaryEntries.push({
+      id: "note",
+      sessionId: "s1",
+      regions: [{ sourceId: "Tagebuch_S01.jpg", page: 0, x: 0.7, y: 0, width: 0.3, height: 0.2 }],
+      notedAtPlainDateTimeMs: getPlainDateTimeMsAt(11, 59),
+      lookbackMs: null,
+      mode: "short",
+      shortText: "",
+      fullText: "",
+      ...CONTEXT_DEFAULTS,
+      marginNoteOfEntryId: "d1",
+    });
+    // When: Feldspur computes the timeline
+    const timeline = resolveTimeline(input);
+    // Then: the page lies as before, and the note has neither a place on the axis nor in the context
+    expect(timeline.placements.get("Tagebuch_S01.jpg")).toEqual(before);
+    expect(timeline.diary.has("note")).toBe(false);
+    expect(timeline.context.some((contextItem) => contextItem.entryId === "note")).toBe(false);
+  });
 });
 
 describe("which clock a position follows", () => {

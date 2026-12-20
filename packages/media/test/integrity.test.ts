@@ -47,8 +47,6 @@ function createSource(name: string, content: string, kind: Source["kind"] = "aud
     volumeMode: "auto",
     volumeManualGainDb: 0,
     isVolumeCompressed: true,
-    firstPage: null,
-    pageSpread: false,
     role: "timeline",
     contextOrder: null,
     contextMade: "",

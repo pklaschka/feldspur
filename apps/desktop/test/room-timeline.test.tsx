@@ -199,6 +199,34 @@ describe("tracks of the axis", () => {
     }
   });
 
+  it("puts an entry without a scan on the diary's track, or on the track without a device if there is no diary", () => {
+    // Given: an entry without a scan that has a time
+    const entryWithoutScan = {
+      ...sessionView.diaryEntries[0]!,
+      id: "e9",
+      number: 3,
+      label: "T · 3",
+      regions: [],
+    };
+    const sessionViewWithEntry: SessionView = {
+      ...sessionView,
+      diaryEntries: [...sessionView.diaryEntries, entryWithoutScan],
+    };
+    // When: the session has a diary device, then the entry lies on its track, without a file
+    const diaryTrack = getTracks(sessionViewWithEntry, axisRange).find((track) => track.device?.kind === "diary")!;
+    expect(diaryTrack.timelineItems.find((item) => item.id === "entry-e9")).toMatchObject({ source: null });
+    // When: the session has no diary device, then the entry gets the track of the files without a device
+    const sessionViewWithoutDiary: SessionView = {
+      ...sessionViewWithEntry,
+      allDevices: sessionView.allDevices.filter((device) => device.kind !== "diary"),
+      sources: sessionView.sources.filter((source) => source.kind !== "diary"),
+      diaryEntries: [entryWithoutScan],
+    };
+    const tracksWithoutDiary = getTracks(sessionViewWithoutDiary, axisRange);
+    expect(tracksWithoutDiary.at(-1)).toMatchObject({ device: null });
+    expect(tracksWithoutDiary.at(-1)!.timelineItems.map((item) => item.id)).toEqual(["entry-e9"]);
+  });
+
   it("leaves files without a time off the axis but keeps them with the track of their device", () => {
     // Given
     const untimedSource = sessionView.sources.find(
@@ -397,10 +425,16 @@ describe("envelope of a recording", () => {
 describe("double click on an item", () => {
   const findTimelineItem = (itemId: string) =>
     tracks.flatMap((track) => track.timelineItems).find((item) => item.id === itemId)!;
+  /** An item of the axis that is a file; the test fails if it is a diary entry or missing. */
+  const findFileItem = (itemId: string) => {
+    const item = findTimelineItem(itemId);
+    if (item?.kind !== "recording" && item?.kind !== "moment") return expect.unreachable("a file on the axis");
+    return item;
+  };
 
   it("opens a recording for transcribing at the point under the playhead", () => {
     // Given
-    const recording = findTimelineItem("v2");
+    const recording = findFileItem("v2");
     const startPlainDateTimeMs = recording.source.startPlainDateTimeMs!;
 
     // Then
@@ -426,7 +460,7 @@ describe("double click on an item", () => {
 
   it("shows a file with a length that is neither sound nor video in the material", () => {
     // Given: a GPS track lies on the axis as a bar, like a recording
-    const recording = findTimelineItem("v2");
+    const recording = findFileItem("v2");
     const gpsTrack = { ...recording, id: "g1", source: { ...recording.source, id: "g1", kind: "gps" as const } };
 
     // Then

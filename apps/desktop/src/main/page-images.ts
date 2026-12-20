@@ -59,8 +59,8 @@ export function setPartOf(store: ProjectStore, sourceId: string, mainId: string 
  * Treat an image as a diary page or as a photo. The assessment during collecting depends on the file name and camera
  * EXIF; photographed notebook pages therefore often end up among the photos. New short label; further images of the
  * page follow. The device is chosen as during collecting: diary for pages, for photos by model or file name family. A
- * device left empty disappears. Time evidence is kept (a diary page is still positioned only by its margin notes); if a
- * new photo lacks some, it comes from EXIF and file names.
+ * device left empty disappears. Time evidence is kept (a diary page is still positioned only by the noted-at times of
+ * its entries); if a new photo lacks some, it comes from EXIF and file names.
  */
 export function setSourceKind(store: ProjectStore, sourceId: string, kind: ImageKind): string {
   const source = store.getSource(sourceId);

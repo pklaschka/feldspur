@@ -144,8 +144,6 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
       ...getPlacedAnalysis(basis, source, placement),
       previewable: (source.kind === "photo" || source.kind === "diary") && isPreviewableImage(source.fileName),
       isPdf: isPdf(source.fileName),
-      firstPage: source.firstPage,
-      pageSpread: source.pageSpread,
       id: source.id,
       label: source.label,
       kind: source.kind,

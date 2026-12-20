@@ -1,29 +1,95 @@
 /**
  * Page numbering of diary scans (`packages/core/src/pages.ts`): labels like “T-01 · S. 7”, double pages, PDFs,
- * numbering across several scans and suggestions for a frame's page number.
+ * labels counted on over scan pages, numbering across several scans and suggestions for a frame's page number.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
-  getContinuedPages,
+  getContinuedPageLabels,
   getDiaryPageLabel,
   getPageSide,
-  getRegionPageNo,
   getPageSideSortKey,
+  getRegionPageLabel,
+  getScanPageLabels,
+  getSpreadOfLabel,
   suggestPageNo,
+  type ScanPageNumbering,
 } from "../src/pages.ts";
 
-const scan = (over: Partial<{ fileName: string; firstPage: number | null; pageSpread: boolean }> = {}) => ({
+/** What is entered for one scan page: a label, a double page, or both. */
+const enter = (pageIndex: number, ownPageLabel: string | null, isSpread: boolean | null = null): ScanPageNumbering => ({
+  pageIndex,
+  ownPageLabel,
+  isSpread,
+});
+
+const scan = (scanPages: ScanPageNumbering[] = [], fileName = "Tagebuch_S01.jpg") => ({
   label: "T-01",
-  fileName: "Tagebuch_S01.jpg",
-  firstPage: null,
-  pageSpread: false,
-  ...over,
+  fileName,
+  scanPages,
+});
+
+/** The labels of the scan pages, in page order. */
+const getLabels = (scanPages: ScanPageNumbering[], pageCount: number) =>
+  getScanPageLabels(scanPages, pageCount).map((countedPage) => countedPage.pageLabel);
+
+describe("labels of scan pages", () => {
+  it.each`
+    entered                             | labels
+    ${[enter(0, "4")]}                  | ${["4", "5", "6"]}
+    ${[enter(0, "6–7")]}                | ${["6–7", "8–9", "10–11"]}
+    ${[enter(0, "A1")]}                 | ${["A1", "A2", "A3"]}
+    ${[enter(0, "Umschlag")]}           | ${["Umschlag", null, null]}
+    ${[enter(1, "1")]}                  | ${[null, "1", "2"]}
+    ${[enter(0, "1"), enter(2, "A1")]}  | ${["1", "2", "A1"]}
+    ${[enter(0, "12a"), enter(2, "3")]} | ${["12a", null, "3"]}
+  `("count on from $entered as $labels", ({ entered, labels }) => {
+    expect(getLabels(entered, 3)).toEqual(labels);
+  });
+
+  it("counts double pages in twos, from the page where they are entered on", () => {
+    expect(getScanPageLabels([enter(0, "1"), enter(1, null, true)], 3)).toEqual([
+      { pageIndex: 0, pageLabel: "1", isSpread: false },
+      { pageIndex: 1, pageLabel: "2–3", isSpread: true },
+      { pageIndex: 2, pageLabel: "4–5", isSpread: true },
+    ]);
+  });
+
+  it("counts double pages with a prefix before both numbers", () => {
+    expect(getLabels([enter(0, "A1–A2", true)], 2)).toEqual(["A1–A2", "A3–A4"]);
+  });
+
+  it.each`
+    label         | isSpread
+    ${"6–7"}      | ${true}
+    ${"6-7"}      | ${true}
+    ${"A1–2"}     | ${true}
+    ${"6"}        | ${false}
+    ${"Umschlag"} | ${null}
+  `("a page entered as “$label” is a double page: $isSpread", ({ label, isSpread }) => {
+    expect(getSpreadOfLabel(label, null)).toBe(isSpread);
+  });
+
+  it("continues numbering across following scans, as if they were one notebook", () => {
+    // Given: a double page from 1 on, then an image, a PDF of three pages and an image
+    const start = { scanPages: [enter(0, "1–2", true)], pageCount: 1 };
+    const following = [
+      { id: "b", scanPages: [], pageCount: 1 },
+      { id: "c", scanPages: [enter(0, "99")], pageCount: 3 },
+      { id: "d", scanPages: [], pageCount: 1 },
+    ];
+    // Then: each following scan begins where the one before ends; a label entered before is replaced
+    expect(getContinuedPageLabels(start, following)).toEqual([
+      { id: "b", ownPageLabel: "3–4", isSpread: true },
+      { id: "c", ownPageLabel: "5–6", isSpread: true },
+      { id: "d", ownPageLabel: "11–12", isSpread: true },
+    ]);
+  });
 });
 
 describe("page numbering in the diary", () => {
   it("stays at the short label without details (PDF with page number)", () => {
     expect(getDiaryPageLabel(scan(), { x: 0, width: 1 })).toBe("T-01");
-    expect(getDiaryPageLabel(scan({ fileName: "Scan.pdf" }), { page: 1, x: 0, width: 1 })).toBe("T-01 S. 2");
+    expect(getDiaryPageLabel(scan([], "Scan.pdf"), { page: 1, x: 0, width: 1 })).toBe("T-01 S. 2");
   });
 
   it.each`
@@ -37,51 +103,39 @@ describe("page numbering in the diary", () => {
   });
 
   it("names the side of a double page in the short label", () => {
-    expect(getDiaryPageLabel(scan({ pageSpread: true }), { x: 0.6, width: 0.3 })).toBe("T-01 rechts");
+    expect(getDiaryPageLabel(scan([enter(0, null, true)]), { x: 0.6, width: 0.3 })).toBe("T-01 rechts");
   });
 
-  it("counts double pages from the entered page", () => {
-    const scanFile = scan({ pageSpread: true, firstPage: 7 });
+  it("names the half of a double page a frame lies on", () => {
+    const scanFile = scan([enter(0, "7–8", true)]);
     expect(getDiaryPageLabel(scanFile, { x: 0, width: 0.45 })).toBe("T-01 · S. 7");
     expect(getDiaryPageLabel(scanFile, { x: 0.55, width: 0.45 })).toBe("T-01 · S. 8");
     expect(getDiaryPageLabel(scanFile, { x: 0, width: 1 })).toBe("T-01 · S. 7–8");
     expect(getDiaryPageLabel(scanFile)).toBe("T-01 · S. 7–8");
   });
 
-  it("counts on per page in PDFs", () => {
-    const scanFile = scan({ fileName: "Heft.pdf", pageSpread: true, firstPage: 1 });
-    expect(getDiaryPageLabel(scanFile, { page: 2, x: 0.6, width: 0.3 })).toBe("T-01 · S. 6");
-    expect(getDiaryPageLabel(scan({ fileName: "Heft.pdf", firstPage: 10 }), { page: 2, x: 0, width: 1 })).toBe(
-      "T-01 · S. 12",
+  it("counts on per page in PDFs, also with labels that are no plain number", () => {
+    expect(getDiaryPageLabel(scan([enter(0, "1–2", true)], "Heft.pdf"), { page: 2, x: 0.6, width: 0.3 })).toBe(
+      "T-01 · S. 6",
     );
+    expect(getDiaryPageLabel(scan([enter(0, "10")], "Heft.pdf"), { page: 2, x: 0, width: 1 })).toBe("T-01 · S. 12");
+    expect(getDiaryPageLabel(scan([enter(0, "A1")], "Heft.pdf"), { page: 1, x: 0, width: 1 })).toBe("T-01 · S. A2");
   });
 
   it("takes the left page first on double pages, then the right one", () => {
-    expect(getPageSideSortKey({ pageSpread: true }, { x: 0.6, width: 0.3 })).toBe(1);
-    expect(getPageSideSortKey({ pageSpread: true }, { x: 0.1, width: 0.3 })).toBe(0);
-    expect(getPageSideSortKey({ pageSpread: false }, { x: 0.6, width: 0.3 })).toBe(0);
-  });
-
-  it("continues numbering across following scans", () => {
-    expect(
-      getContinuedPages({ firstPage: 1, pageSpread: true, pdfPages: 1 }, [
-        { id: "b", pdfPages: 1 },
-        { id: "c", pdfPages: 3 },
-        { id: "d", pdfPages: 1 },
-      ]),
-    ).toEqual([
-      { id: "b", firstPage: 3 },
-      { id: "c", firstPage: 5 },
-      { id: "d", firstPage: 11 },
-    ]);
+    expect(getPageSideSortKey({ isSpread: true }, { x: 0.6, width: 0.3 })).toBe(1);
+    expect(getPageSideSortKey({ isSpread: true }, { x: 0.1, width: 0.3 })).toBe(0);
+    expect(getPageSideSortKey({ isSpread: false }, { x: 0.6, width: 0.3 })).toBe(0);
   });
 
   it("takes a page number entered on the entry before the scan's numbering", () => {
-    const scanFile = scan({ fileName: "Heft.pdf", pageSpread: true, firstPage: 1 });
-    expect(getDiaryPageLabel(scanFile, { page: 2, x: 0.6, width: 0.3, pageNo: 9 })).toBe("T-01 · S. 9");
-    expect(getRegionPageNo(scanFile, { page: 2, x: 0.6, width: 0.3 })).toBe(6);
-    expect(getRegionPageNo(scanFile, { page: 2, x: 0, width: 1 })).toBeNull(); // across both halves
-    expect(getRegionPageNo(scan(), { x: 0, width: 1 })).toBeNull();
+    const scanPages = [enter(0, "1–2", true)];
+    expect(getDiaryPageLabel(scan(scanPages, "Heft.pdf"), { page: 2, x: 0.6, width: 0.3, pageNo: 9 })).toBe(
+      "T-01 · S. 9",
+    );
+    expect(getRegionPageLabel(scanPages, { page: 2, x: 0.6, width: 0.3 })).toBe("6");
+    expect(getRegionPageLabel(scanPages, { page: 2, x: 0, width: 1 })).toBe("5–6");
+    expect(getRegionPageLabel([], { x: 0, width: 1 })).toBeNull();
   });
 
   const region = { sourceId: "a", page: 0, x: 0, width: 0.4 };

@@ -47,6 +47,7 @@ function clip(fileName: string, durationMs: number, creationTime: string): Impor
     deviceLabel: "Kamera",
     evidence: [...getEvidenceFromMediaTags(media), ...getEvidenceFromFilename(fileName)],
     warnings: [],
+    pdfPageCount: null,
   };
 }
 

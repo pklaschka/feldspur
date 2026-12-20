@@ -24,6 +24,7 @@ import type { BackupIpcErrors } from "../main/ipc/backups.ts";
 import type { DeviceClockIpcErrors } from "../main/ipc/device-clock.ts";
 import type { ProjectIpcErrors } from "../main/ipc/project.ts";
 import type { ReviewIpcErrors } from "../main/ipc/review.ts";
+import type { ScanPagesErrors } from "../main/scan-pages.ts";
 import type { SessionsIpcErrors } from "../main/ipc/sessions.ts";
 import type { SyncIpcErrors } from "../main/ipc/sync.ts";
 import type { NotesErrors } from "../main/notes.ts";
@@ -58,6 +59,7 @@ export type MainErrors = AnchorsErrors &
   BackupIpcErrors &
   DeviceClockIpcErrors &
   ReviewIpcErrors &
+  ScanPagesErrors &
   SessionsIpcErrors &
   SyncIpcErrors &
   NotesErrors &

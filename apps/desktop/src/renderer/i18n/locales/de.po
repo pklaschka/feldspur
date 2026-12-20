@@ -678,10 +678,10 @@ msgstr "{sourceLabel} hat keine Tonspur."
 msgid "{sourceLabel} hat keinen Ton."
 msgstr "{sourceLabel} hat keinen Ton."
 
-#. {sourceLabel}: short name of a recording or image as assigned by Feldspur
+#. {sourceLabel}: short name of a file as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "{sourceLabel} ist keine Tagebuchseite."
-msgstr "{sourceLabel} ist keine Tagebuchseite."
+msgid "{sourceLabel} ist kein Tagebuch-Scan."
+msgstr "{sourceLabel} ist kein Tagebuch-Scan."
 
 #. {sourceLabel}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -1110,6 +1110,10 @@ msgstr "älter als das Änderungsprotokoll"
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 msgid "am {sessionDateText}"
 msgstr "am {sessionDateText}"
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "An diesem Eintrag kann keine Randnotiz hängen."
+msgstr "An diesem Eintrag kann keine Randnotiz hängen."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "An dieser Stelle läuft keine Aufnahme."
@@ -1613,6 +1617,10 @@ msgstr "Bitte erneut ausgeben."
 msgid "Bitte erst die Einträge löschen, dann als Foto behandeln."
 msgstr "Bitte erst die Einträge löschen, dann als Foto behandeln."
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Bitte gleich noch einmal versuchen."
+msgstr "Bitte gleich noch einmal versuchen."
+
 #. Hint after a message that the session has changed in the meantime
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Bitte noch einmal ansehen."
@@ -2049,6 +2057,10 @@ msgstr "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, al
 msgid "Die Datei bleibt deshalb unverändert ({backupFailureReason})."
 msgstr "Die Datei bleibt deshalb unverändert ({backupFailureReason})."
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Die Datei fehlt oder ist kein lesbares PDF."
+msgstr "Die Datei fehlt oder ist kein lesbares PDF."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Datei gehört zu keinem Gerät."
 msgstr "Die Datei gehört zu keinem Gerät."
@@ -2186,8 +2198,18 @@ msgid "Die Seite gehört zu einem anderen Einsatz."
 msgstr "Die Seite gehört zu einem anderen Einsatz."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Die Seiten gehören zu verschiedenen Einsätzen."
-msgstr "Die Seiten gehören zu verschiedenen Einsätzen."
+msgid "Die Seite im Tagebuch darf höchstens {maxLength} Zeichen lang sein."
+msgstr "Die Seite im Tagebuch darf höchstens {maxLength} Zeichen lang sein."
+
+#. {fileName}: file name of a PDF
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Die Seiten von {fileName} ließen sich nicht zählen."
+msgstr "Die Seiten von {fileName} ließen sich nicht zählen."
+
+#. {sourceLabel}: short name of a file as assigned by Feldspur
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Seiten von {sourceLabel} sind noch nicht gezählt."
+msgstr "Die Seiten von {sourceLabel} sind noch nicht gezählt."
 
 #. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
@@ -2235,13 +2257,13 @@ msgstr "Die Uhrzeit hast du von Hand eingetragen."
 
 #. Sidebar of a file on the time axis, below its time: why the file lies there
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
-msgid "Die Uhrzeit steht als Randnotiz im Tagebuch."
-msgstr "Die Uhrzeit steht als Randnotiz im Tagebuch."
+msgid "Die Uhrzeit steht im Dateinamen."
+msgstr "Die Uhrzeit steht im Dateinamen."
 
 #. Sidebar of a file on the time axis, below its time: why the file lies there
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
-msgid "Die Uhrzeit steht im Dateinamen."
-msgstr "Die Uhrzeit steht im Dateinamen."
+msgid "Die Uhrzeit steht im Tagebuch als Notierzeit der Einträge."
+msgstr "Die Uhrzeit steht im Tagebuch als Notierzeit der Einträge."
 
 #. Sidebar of a file on the time axis, below its time: why the file lies there
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
@@ -2275,6 +2297,10 @@ msgstr "Die Zeitbelege stimmen schon mit den Dateien überein."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
 msgstr "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Diese Scanseite gibt es nicht."
+msgstr "Diese Scanseite gibt es nicht."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Diese Sicherung lässt sich nicht öffnen."
@@ -2335,6 +2361,11 @@ msgstr "Doppelklick: im Tagebuch öffnen"
 #: apps/desktop/src/renderer/rooms/timeline/TimelineItemHoverCard.tsx
 msgid "Doppelklick: mitschreiben"
 msgstr "Doppelklick: mitschreiben"
+
+#. Change log: name of a changed field, in front of its value before and after
+#: apps/desktop/src/renderer/project/changeLogTexts.ts
+msgid "Doppelseite"
+msgstr "Doppelseite"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Dort läuft keine Aufnahme."
@@ -2480,6 +2511,18 @@ msgstr "Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097.
 msgid "Eine Person braucht einen Namen."
 msgstr "Eine Person braucht einen Namen."
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Eine Randnotiz braucht einen Eintrag mit Uhrzeit, an dem sie hängt."
+msgstr "Eine Randnotiz braucht einen Eintrag mit Uhrzeit, an dem sie hängt."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Eine Randnotiz hat keine eigene Uhrzeit."
+msgstr "Eine Randnotiz hat keine eigene Uhrzeit."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Eine Scanseite lässt sich nur in Vierteldrehungen drehen."
+msgstr "Eine Scanseite lässt sich nur in Vierteldrehungen drehen."
+
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Eine Sicherung kann die Projektdatei nicht ersetzen."
 msgstr "Eine Sicherung kann die Projektdatei nicht ersetzen."
@@ -2617,6 +2660,11 @@ msgstr "Einsatztranskript"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Einsatztranskript und Montagevideo erstellen"
 msgstr "Einsatztranskript und Montagevideo erstellen"
+
+#. Change log: name of a changed field, in front of its value before and after
+#: apps/desktop/src/renderer/project/changeLogTexts.ts
+msgid "Eintrag endet hier"
+msgstr "Eintrag endet hier"
 
 #. Button that adds the typed time of day as evidence for the file
 #. Button that saves the time of day entered by hand
@@ -3091,6 +3139,11 @@ msgstr "Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit 
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "geändert"
 msgstr "geändert"
+
+#. Change log: name of a changed field, in front of its value before and after
+#: apps/desktop/src/renderer/project/changeLogTexts.ts
+msgid "Gedreht"
+msgstr "Gedreht"
 
 #. In a device's head; {researcherLabel}: initials or name of the researcher who carried the device
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
@@ -3590,6 +3643,11 @@ msgstr "Jetzt sichern"
 msgid "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
 msgstr "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
 
+#. Change log: name of a changed field, in front of its value before and after
+#: apps/desktop/src/renderer/project/changeLogTexts.ts
+msgid "Kein Eintrag"
+msgstr "Kein Eintrag"
+
 #. Researchers: stands where a person carried no device
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "kein Gerät zugeordnet"
@@ -3639,10 +3697,6 @@ msgstr "Keine Quellen gewählt."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Keine Schreibrechte im Ordner „{folderPath}“."
 msgstr "Keine Schreibrechte im Ordner „{folderPath}“."
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Keine Seiten angegeben."
-msgstr "Keine Seiten angegeben."
 
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
 msgid "Keine Uhrzeit gefunden. Trag sie auf der Zeitachse ein oder führ die Datei als Kontext."
@@ -4258,6 +4312,11 @@ msgstr "Noch niemand eingetragen. Feldspur kommt auch ohne Namen aus; mit ihnen 
 msgid "Noch ohne Uhrzeit. Die Datei liegt deshalb nicht auf der Zeitachse."
 msgstr "Noch ohne Uhrzeit. Die Datei liegt deshalb nicht auf der Zeitachse."
 
+#. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
+#: apps/desktop/src/renderer/rooms/material/basisText.ts
+msgid "Notierzeit im Tagebuch"
+msgstr "Notierzeit im Tagebuch"
+
 #. Change log: name of the area of the project a change was made in
 #. Label of the field for a note on an anchor set by hand
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
@@ -4689,11 +4748,6 @@ msgstr "Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist."
 msgid "Rahmen gehen nur auf Tagebuchseiten."
 msgstr "Rahmen gehen nur auf Tagebuchseiten."
 
-#. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#: apps/desktop/src/renderer/rooms/material/basisText.ts
-msgid "Randnotiz im Tagebuch"
-msgstr "Randnotiz im Tagebuch"
-
 #. Name of the row of tabs with the five rooms of a session
 #: apps/desktop/src/renderer/shell/SessionHead.tsx
 msgid "Räume"
@@ -4748,6 +4802,11 @@ msgstr "rückt {placementChangeDuration} früher"
 msgid "rückt {placementChangeDuration} später"
 msgstr "rückt {placementChangeDuration} später"
 
+#. Change log: name of the area of the project a change was made in
+#: apps/desktop/src/renderer/project/changeLogTexts.ts
+msgid "Scanseite"
+msgstr "Scanseite"
+
 #. Tooltip of “Automatisch ausrichten” in fine alignment
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Schiebt die untere Welle auf den nächsten passenden Ausschlag"
@@ -4794,6 +4853,11 @@ msgstr "Seite"
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Seite als Kontext führen"
 msgstr "Seite als Kontext führen"
+
+#. Change log: name of a changed field, in front of its value before and after
+#: apps/desktop/src/renderer/project/changeLogTexts.ts
+msgid "Seite im Tagebuch"
+msgstr "Seite im Tagebuch"
 
 #. Command in the room “Zeitachse” and button in the sidebar of the selected file: closes the sidebar, which unselects the file
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
@@ -5103,8 +5167,8 @@ msgid "Tagebucheintrag"
 msgstr "Tagebucheintrag"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
-msgstr "Tagebuchseiten bekommen ihre Zeit über die Randnotiz."
+msgid "Tagebuchseiten bekommen ihre Zeit über die Notierzeit ihrer Einträge."
+msgstr "Tagebuchseiten bekommen ihre Zeit über die Notierzeit ihrer Einträge."
 
 #. Name of the navigation between the parts of the page
 #: apps/desktop/src/renderer/project/ProjectSettings.tsx

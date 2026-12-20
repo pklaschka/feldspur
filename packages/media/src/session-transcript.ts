@@ -28,6 +28,8 @@ import {
   type ResolveResult,
   type Source,
   getDiaryPageLabel,
+  getPagedScan,
+  type DiaryEntry,
 } from "@feldspur/core";
 import { getSessionEpisodes } from "./analyze.ts";
 import { formatContextBody, formatContextHeadDetails, getLabelledContextItems } from "./context.ts";
@@ -366,7 +368,8 @@ export function createSessionTranscript(
   }
 
   // Context: before the chronology, without time mark (issue #108).
-  const labelledItems = getLabelledContextItems(input, resolvedTimeline, persons);
+  const scanPages = store.listScanPages(sessionId);
+  const labelledItems = getLabelledContextItems(input, resolvedTimeline, persons, scanPages);
   const labelledItemByKey = new Map(labelledItems.map((labelledItem) => [labelledItem.item.key, labelledItem]));
   const context: SessionTranscriptContext[] = labelledItems.map((contextItem) => ({
     key: contextItem.item.key,
@@ -383,6 +386,14 @@ export function createSessionTranscript(
     const notedAtB = resolvedTimeline.diary.get(entryB.id)?.notedAtPlainDateTimeMs ?? Infinity;
     return notedAtA - notedAtB;
   });
+  // Margin notes (= „Randnotizen“) have no position of their own; they go with the entry they belong to.
+  const marginNotesByEntryId = new Map<Id, DiaryEntry[]>();
+  for (const marginNote of input.diaryEntries)
+    if (marginNote.marginNoteOfEntryId !== null)
+      marginNotesByEntryId.set(marginNote.marginNoteOfEntryId, [
+        ...(marginNotesByEntryId.get(marginNote.marginNoteOfEntryId) ?? []),
+        marginNote,
+      ]);
   for (const diaryEntry of numbered) {
     const diaryPlacement = resolvedTimeline.diary.get(diaryEntry.id);
     if (!diaryPlacement) continue;
@@ -391,22 +402,27 @@ export function createSessionTranscript(
     // The first frame determines under which page the entry is listed; parts of a page count toward the page.
     const first = diaryEntry.regions[0] ? sourceById.get(diaryEntry.regions[0].sourceId) : undefined;
     const page = first?.partOf ? sourceById.get(first.partOf) : first;
-    const text =
-      diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
-    const modeLabel = diaryEntry.mode === "full" ? "Volltext" : diaryEntry.mode === "short" ? "Kurzform" : "nur Scan";
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
     const refKeys = [...new Set(diaryEntry.contextRefs)].filter((contextRef) => labelledItemByKey.has(contextRef));
     const refs = refKeys.map((refKey) => labelledItemByKey.get(refKey)!.name);
     const refText = refs.length ? ` → Kontext: ${refs.join("; ")}` : "";
+    const marginNotes = marginNotesByEntryId.get(diaryEntry.id) ?? [];
     push(
       {
         montageMs: at,
         kind: "diary",
         plainTimeString: `${formatHoursAndMinutes(diaryPlacement.notedAtPlainDateTimeMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.startPlainDateTimeMs)}–${formatHoursAndMinutes(diaryPlacement.endPlainDateTimeMs)})`,
         plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
-        head: `Tagebuch ${first && diaryEntry.regions[0] ? getDiaryPageLabel(first, diaryEntry.regions[0]) : (page?.label ?? "?")}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
-        body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
-        images: diaryEntry.regions.map((region) => ({ sourceId: region.sourceId, region: region })),
+        // An entry without a scan (= „Eintrag ohne Scan“) names no page.
+        head: `Tagebuch${first && diaryEntry.regions[0] ? ` ${getDiaryPageLabel(getPagedScan(first, scanPages), diaryEntry.regions[0])}` : ""}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
+        // Margin notes as additions below the entry, each on a line of its own, with their frames after the entry's.
+        body:
+          formatDiaryEntryText(diaryEntry) +
+          refText +
+          marginNotes.map((marginNote) => `\nRandnotiz: ${formatDiaryEntryText(marginNote)}`).join(""),
+        images: [diaryEntry, ...marginNotes].flatMap((imageEntry) =>
+          imageEntry.regions.map((region) => ({ sourceId: region.sourceId, region: region })),
+        ),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
         ...(page
           ? {
@@ -552,6 +568,14 @@ export function createSessionTranscript(
     input,
     resolvedTimeline,
   };
+}
+
+/** The text of a diary entry as the session transcript writes it: its form, and its text if it is typed up. */
+function formatDiaryEntryText(diaryEntry: DiaryEntry): string {
+  const text =
+    diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
+  const modeLabel = diaryEntry.mode === "full" ? "Volltext" : diaryEntry.mode === "short" ? "Kurzform" : "nur Scan";
+  return text ? `${modeLabel}: ${text}` : modeLabel;
 }
 
 /** One line of the session transcript as text (without images), as it appears in the document. */

@@ -93,3 +93,56 @@ describe("Tail after the last event", () => {
     store.close();
   });
 });
+
+describe("Diary entries in the session transcript", () => {
+  it("lists margin notes below their entry, names the page by its label, and an entry without a scan by none", () => {
+    // Given: a diary scan labelled “A1” with an entry at 10:05 and its margin note, and an entry without a scan
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+    const device = store.addDevice({ sessionId, label: "Tagebuch" });
+    const page = store.addSource({
+      sessionId,
+      deviceId: device.id,
+      originalPath: "/x",
+      sizeBytes: 1,
+      metadata: {},
+      kind: "diary",
+      fileName: "S01.jpg",
+      sha256: fakeSha256(1),
+      durationMs: null,
+    });
+    store.updateScanPage(page.id, 0, { ownPageLabel: "A1", isSpread: false });
+    const entry = store.addDiaryEntry({
+      sessionId,
+      regions: [{ sourceId: page.id, page: 0, x: 0, y: 0, width: 0.7, height: 0.3 }],
+      notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 5),
+      mode: "short",
+      shortText: "Ankunft",
+    });
+    store.addDiaryEntry({
+      sessionId,
+      regions: [{ sourceId: page.id, page: 0, x: 0.75, y: 0, width: 0.25, height: 0.2 }],
+      notedAtPlainDateTimeMs: null,
+      mode: "short",
+      shortText: "Regen",
+      marginNoteOfEntryId: entry.id,
+    });
+    store.addDiaryEntry({
+      sessionId,
+      regions: [],
+      notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
+      mode: "short",
+      shortText: "Nachgetragen",
+    });
+    // When: the session transcript is built
+    const transcript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+    // Then: the margin note stands below its entry with its frame, and is no line of its own
+    const diaryLines = transcript.entries.filter((transcriptEntry) => transcriptEntry.kind === "diary");
+    expect(diaryLines.map((diaryLine) => [diaryLine.head, diaryLine.body])).toEqual([
+      ["Tagebuch T-01 · S. A1 (Tagebuch)", "Kurzform: Ankunft\nRandnotiz: Kurzform: Regen"],
+      ["Tagebuch", "Kurzform: Nachgetragen"],
+    ]);
+    expect(diaryLines[0]!.images.map((image) => image.region?.x)).toEqual([0, 0.75]);
+    store.close();
+  });
+});

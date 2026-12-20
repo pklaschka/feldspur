@@ -1,6 +1,6 @@
 /**
  * Changes researchers make by hand: entering times of day, marking announced times, switching evidence off, setting
- * volume and page numbers. Without Electron, so it can be tested directly.
+ * and volume. Without Electron, so it can be tested directly.
  *
  * `ipc/sync.ts` and `ipc/review.ts` register these functions as undo steps. Reading typed times and positions lives in
  * `typed-times.ts`, decisions on conflicts and confirmations in `decisions.ts`, anchors set by hand and accepting
@@ -18,12 +18,7 @@ import {
 } from "@feldspur/core";
 import { getPlacedFiles, parseMediaPosition, parsePlainTimeStringNear } from "./typed-times.ts";
 import { dropChecks } from "./decisions.ts";
-import {
-  PRECISION_UNCERTAINTY_MS,
-  type PageNumberingInput,
-  type TimeEvidenceInput,
-  type TimeOrigin,
-} from "../shared/api.ts";
+import { PRECISION_UNCERTAINTY_MS, type TimeEvidenceInput, type TimeOrigin } from "../shared/api.ts";
 import { getPlainDateTimeRangeNearPoint, type PlainDateTimeMs } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
 
@@ -36,10 +31,6 @@ const E = defineErrors("main/edits", {
   spokenTimeNeedsSound: state(),
   readEvidenceOnlyDisable: state(),
   noSound: state<{ label: string }>(),
-  noPages: input(),
-  notDiaryPage: state<{ label: string }>(),
-  pageNumber: input(),
-  pagesOtherSessions: state(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type EditsErrors = ErrorsOf<typeof E>;
@@ -154,29 +145,4 @@ export function setVolumeSetting(store: ProjectStore, sourceId: Id, volumeSettin
     isVolumeCompressed: volumeSetting.isCompressed,
   });
   return source.sessionId;
-}
-
-/** The highest page number accepted for a notebook page. */
-const HIGHEST_PAGE_NUMBER = 99_999;
-
-/** Whether `pageNumber` can stand on a notebook page: a whole number from 0 to `HIGHEST_PAGE_NUMBER`. */
-function isPageNumber(pageNumber: number): boolean {
-  return Number.isInteger(pageNumber) && pageNumber >= 0 && pageNumber <= HIGHEST_PAGE_NUMBER;
-}
-
-/** Set the page numbering of diary scans; all in one step. */
-export function setPageNumbering(store: ProjectStore, items: PageNumberingInput[]): Id {
-  if (!items.length) throw E.noPages();
-  let sessionId: Id | null = null;
-  store.transaction(() => {
-    for (const item of items) {
-      const source = store.getSource(item.sourceId);
-      if (source.kind !== "diary") throw E.notDiaryPage({ label: source.label });
-      if (item.firstPage !== null && !isPageNumber(item.firstPage)) throw E.pageNumber();
-      if (sessionId && source.sessionId !== sessionId) throw E.pagesOtherSessions();
-      sessionId = source.sessionId;
-      store.updateSource(item.sourceId, { firstPage: item.firstPage, pageSpread: item.spread });
-    }
-  });
-  return sessionId!;
 }

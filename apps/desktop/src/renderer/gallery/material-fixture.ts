@@ -53,8 +53,6 @@ export function createSourceView(
     loudAtPlainDateTimeMs: [],
     previewable: given.kind === "photo",
     isPdf: false,
-    firstPage: null,
-    pageSpread: false,
     status: timed ? "ok" : "unplaced",
     role: "timeline",
     entryCount: 0,

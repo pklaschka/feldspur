@@ -14,6 +14,7 @@ import { readdir, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import {
   convertEpochMsToPlainDateTimeMs,
+  isPdfName,
   type Device,
   type Id,
   type ProjectStore,
@@ -31,6 +32,7 @@ import {
 import { refineClipTimes } from "./clip-times.ts";
 import { computeFileSha256 } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
+import { countPdfPages } from "./pdf-pages.ts";
 import { probeMedia, readImageExif, type ImageExif, type MediaProbe } from "./probe.ts";
 import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/core/errors";
 import { toMilliseconds, type PlainDateTimeRange } from "@feldspur/core/time";
@@ -62,6 +64,8 @@ export interface ImportCandidate {
   evidence: EvidenceDraft[];
   /** What reading the file could not find out; the UI writes the sentence. */
   warnings: ImportWarning[];
+  /** How many pages a PDF has (= its scan pages); null for any other file and for a PDF pdf.js cannot open. */
+  pdfPageCount: number | null;
 }
 
 /**
@@ -400,6 +404,7 @@ export async function inspectFile(
     kind = classify(fileName, { hasCameraExif: !!(exif?.model || exif?.dateTimeOriginal) });
   }
 
+  const pdfPageCount = isPdfName(fileName) ? await findPdfPageCount(path) : null;
   const evidence = isEvidenceUsefulFor(kind) ? getTimeEvidence(fileName, probe, exif) : [];
   if (isEvidenceUsefulFor(kind) && evidence.length === 0) warnings.push("noTime");
 
@@ -420,7 +425,18 @@ export async function inspectFile(
     deviceLabel: device.label,
     evidence,
     warnings,
+    pdfPageCount,
   };
+}
+
+/** The page count of a PDF being collected; null if pdf.js cannot open it (it is collected all the same). */
+async function findPdfPageCount(path: string): Promise<number | null> {
+  try {
+    return await countPdfPages(path);
+  } catch (error) {
+    log("collect", `${basename(path)}: cannot count its pages: ${getErrorLine((error as Error).cause)}`);
+    return null;
+  }
 }
 
 /** One line for the log: what came out of reading a file. */
@@ -651,6 +667,7 @@ export function applyImport(
         metadata: candidate.metadata,
       });
       for (const draft of candidate.evidence) store.addEvidence({ ...draft, sourceId: source.id });
+      if (candidate.pdfPageCount !== null) store.saveScanPageCount(source.id, source.sha256, candidate.pdfPageCount);
       log(
         "collect",
         `takes over ${source.label} ${candidate.path} (${candidate.evidence.length} ${candidate.evidence.length === 1 ? "time evidence" : "pieces of time evidence"})`,
@@ -772,6 +789,7 @@ const toCandidate = (
   deviceLabel: "",
   evidence: fileMetadata.evidence,
   warnings: [],
+  pdfPageCount: null,
 });
 
 /** What “Zeitbelege neu lesen” (re-read time evidence) would change, without writing it. */

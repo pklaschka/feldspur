@@ -48,6 +48,7 @@ function createCandidate(fileName: string, probe: MediaProbe, deviceKey = "model
     deviceLabel: "Testhandy",
     evidence: [...getEvidenceFromMediaTags(probe), ...getEvidenceFromFilename(fileName)],
     warnings: [],
+    pdfPageCount: null,
   };
 }
 

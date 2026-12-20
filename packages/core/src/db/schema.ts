@@ -7,7 +7,8 @@
  * the fields of the same name in `packages/core/src/model.ts`; here they are camelCase, in the file snake_case. Tables:
  * `sessions` = Einsätze, `sources` = Quellen, `devices` = Geräte, `time_evidence` = Zeitbelege, `sync_anchors` = Anker,
  * `diary_entries` = Tagebucheinträge, `transcript_lines` = Mitschrift, `source_notes` = working notes (Arbeitsnotizen),
- * `episode_edits` = episodes by hand, `session_persons` = who was present at a session (= „Dabei waren“).
+ * `episode_edits` = episodes by hand, `session_persons` = who was present at a session (= „Dabei waren“),
+ * `scan_pages` = scan pages (= „Scanseiten“) of diary scans, `scan_page_counts` = PDF page counts (cache).
  */
 import { sql } from "drizzle-orm";
 import type { Decision, ExportFingerprint, ExportSettings } from "../model.ts";
@@ -135,8 +136,6 @@ export const sources = sqliteTable(
       .default("auto"),
     volumeManualGainDb: real("volume_manual_gain_db").notNull().default(0),
     isVolumeCompressed: bool("is_volume_compressed").notNull().default(true),
-    firstPage: integer("first_page"),
-    pageSpread: bool("page_spread").notNull().default(false),
     role: text("role", { enum: ["timeline", "context"] })
       .notNull()
       .default("timeline"),
@@ -233,9 +232,44 @@ export const diaryEntries = sqliteTable(
     contextRefs: json<string[]>("context_refs")
       .notNull()
       .default(sql`'[]'`),
+    marginNoteOfEntryId: text("margin_note_of_entry_id").references((): AnySQLiteColumn => diaryEntries.id, {
+      onDelete: "set null",
+    }),
+    isEndConfirmed: bool("is_end_confirmed").notNull().default(false),
   },
   (table) => [index("diary_session").on(table.sessionId)],
 );
+
+/**
+ * What is entered for one scan page (= „Scanseite“: an image or a PDF page of a diary scan); a row only where something
+ * is entered (`ScanPage` in `packages/core/src/model.ts`).
+ */
+export const scanPages = sqliteTable(
+  "scan_pages",
+  {
+    sourceId: text("source_id")
+      .notNull()
+      .references(() => sources.id, { onDelete: "cascade" }),
+    pageIndex: integer("page_index").notNull(),
+    ownPageLabel: text("own_page_label"),
+    isSpread: bool("is_spread"),
+    hasNoEntry: bool("has_no_entry").notNull().default(false),
+    quarterTurns: integer("quarter_turns").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.sourceId, table.pageIndex] })],
+);
+
+/**
+ * Cached page count of a PDF scan, read with pdf.js when collecting (`packages/media/src/pdf-pages.ts`); valid for the
+ * file with this checksum. Can be read again at any time.
+ */
+export const scanPageCounts = sqliteTable("scan_page_counts", {
+  sourceId: text("source_id")
+    .primaryKey()
+    .references(() => sources.id, { onDelete: "cascade" }),
+  sha256: text("sha256").notNull(),
+  pageCount: integer("page_count").notNull(),
+});
 
 export const transcriptLines = sqliteTable(
   "transcript_lines",

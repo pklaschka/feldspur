@@ -1,0 +1,141 @@
+/**
+ * Scan pages of diary scans (`apps/desktop/src/main/scan-pages.ts`, `view-scan-pages.ts`): numbering, counting on into
+ * the following scans, pages without an entry and turned pages, checked against the main process with a project file
+ * in a throwaway folder.
+ */
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ProjectStore } from "@feldspur/core";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { createEntry, patchEntry } from "../src/main/diary.ts";
+import {
+  continuePageNumbering,
+  setScanPageEmpty,
+  setScanPageNumbering,
+  setScanPageRotation,
+} from "../src/main/scan-pages.ts";
+import { getSessionView } from "../src/main/view.ts";
+
+let dir: string;
+let store: ProjectStore;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "feldspur-scan-pages-"));
+  store = ProjectStore.create(join(dir, "t.feldspur"), { name: "Test" });
+});
+afterEach(() => {
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+/** Made-up session with a diary of a PDF with three pages and an image after it, plus a photo. */
+function seed() {
+  const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+  const device = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
+  const base = { sessionId: session.id, originalPath: "/x", sizeBytes: 1, metadata: {}, durationMs: null };
+  const pdf = store.addSource({
+    ...base,
+    deviceId: device.id,
+    kind: "diary",
+    fileName: "Heft.pdf",
+    sha256: "1".padStart(64, "0"),
+  });
+  const image = store.addSource({
+    ...base,
+    deviceId: device.id,
+    kind: "diary",
+    fileName: "S04.jpg",
+    sha256: "2".padStart(64, "0"),
+  });
+  const photo = store.addSource({
+    ...base,
+    deviceId: null,
+    kind: "photo",
+    fileName: "IMG.jpg",
+    sha256: "3".padStart(64, "0"),
+  });
+  return { session, pdf, image, photo };
+}
+
+/** Label of every scan page of the session, by scan and page. */
+const getPageLabels = (sessionId: string) =>
+  getSessionView(store, sessionId).scanPages.map((scanPage) => [
+    scanPage.sourceId,
+    scanPage.pageIndex,
+    scanPage.pageLabel,
+  ]);
+
+describe("Numbering of scan pages", () => {
+  it("counts on within a scan and, on request, into the following scans", () => {
+    // Given: the PDF's three pages are counted
+    const { session, pdf, image } = seed();
+    store.saveScanPageCount(pdf.id, pdf.sha256, 3);
+    // When: its first page is labelled “A1”
+    setScanPageNumbering(store, pdf.id, [{ pageIndex: 0, ownPageLabel: " A1 ", isSpread: false }]);
+    // Then: the PDF counts on, the image after it does not yet
+    expect(getPageLabels(session.id)).toEqual([
+      [pdf.id, 0, "A1"],
+      [pdf.id, 1, "A2"],
+      [pdf.id, 2, "A3"],
+      [image.id, 0, null],
+    ]);
+    // When: counted on into the following scans, then the image goes on where the PDF ends
+    continuePageNumbering(store, pdf.id);
+    expect(getPageLabels(session.id).at(-1)).toEqual([image.id, 0, "A4"]);
+  });
+
+  it("a range as label makes a double page, a single number a single page", () => {
+    const { session, image } = seed();
+    // When
+    setScanPageNumbering(store, image.id, [{ pageIndex: 0, ownPageLabel: "6–7", isSpread: false }]);
+    // Then
+    expect(getSessionView(store, session.id).scanPages.at(-1)).toMatchObject({
+      ownPageLabel: "6–7",
+      pageLabel: "6–7",
+      isSpread: true,
+    });
+  });
+
+  it("rejects pages that do not exist, too long labels, files that are no diary scan and uncounted PDFs", () => {
+    const { pdf, image, photo } = seed();
+    expect(() => setScanPageNumbering(store, image.id, [{ pageIndex: 1, ownPageLabel: "2", isSpread: null }])).toThrow(
+      "main/scan-pages.pageIndex",
+    );
+    expect(() =>
+      setScanPageNumbering(store, image.id, [{ pageIndex: 0, ownPageLabel: "1".repeat(41), isSpread: null }]),
+    ).toThrow("main/scan-pages.pageLabelTooLong");
+    expect(() => setScanPageEmpty(store, photo.id, 0, true)).toThrow("main/scan-pages.notDiaryScan");
+    // A PDF whose pages are not counted yet cannot pass its end on.
+    expect(() => continuePageNumbering(store, pdf.id)).toThrow("main/scan-pages.pageCountUnknown");
+  });
+});
+
+describe("State of scan pages", () => {
+  it("a page is open until it has an entry with a time or is marked as having none", () => {
+    // Given: the PDF's three pages are counted, with an entry on the first
+    const { session, pdf } = seed();
+    store.saveScanPageCount(pdf.id, pdf.sha256, 3);
+    const entry = createEntry(store, pdf.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).entry;
+    const getStates = () => getSessionView(store, session.id).scanPages.map((scanPage) => scanPage.state);
+    // Then: all pages are open, the first one because its entry has no time yet
+    expect(getStates()).toEqual(["open", "open", "open", "open"]);
+    // When: the entry gets a time and the second page is marked as having no entry
+    patchEntry(store, entry.id, { notedAtPlainTimeString: "10:30" });
+    setScanPageEmpty(store, pdf.id, 1, true);
+    // Then
+    expect(getStates()).toEqual(["sorted", "sorted", "open", "open"]);
+    expect(getSessionView(store, session.id).scanPages[0]).toMatchObject({
+      entryIds: [entry.id],
+      continuedEntryIds: [],
+    });
+  });
+
+  it("a page keeps how far it is turned", () => {
+    const { session, image } = seed();
+    // When
+    setScanPageRotation(store, image.id, 0, 3);
+    // Then
+    expect(getSessionView(store, session.id).scanPages.at(-1)!.quarterTurns).toBe(3);
+    expect(() => setScanPageRotation(store, image.id, 0, 4)).toThrow("main/scan-pages.quarterTurns");
+  });
+});

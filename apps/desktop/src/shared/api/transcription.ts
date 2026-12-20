@@ -10,7 +10,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
-import type { DiaryMode, Role } from "@feldspur/core/model";
+import type { DiaryEntryKind, DiaryMode, QuarterTurns, Role } from "@feldspur/core/model";
 
 /** Frame on a scanned page, relative 0 … 1. */
 export interface Region {
@@ -28,6 +28,12 @@ export interface Region {
  */
 export type { DiaryMode } from "@feldspur/core/model";
 
+/**
+ * Kind of a diary entry (= „Art des Eintrags“): „Mit Uhrzeit“ (`timed`), „Kontext“ (`context`) or „Randnotiz“
+ * (`marginNote`); the list is `DiaryEntryKind` in `packages/core/src/model.ts`.
+ */
+export type { DiaryEntryKind } from "@feldspur/core/model";
+
 /** How an imported transcript (`importTranscript`) joins the lines a recording already has. */
 const TRANSCRIPT_IMPORT_MODES = {
   /** The imported lines are added to the existing ones. */
@@ -39,12 +45,62 @@ const TRANSCRIPT_IMPORT_MODES = {
 /** How an imported transcript joins the existing lines: a key of `TRANSCRIPT_IMPORT_MODES`. */
 export type TranscriptImportMode = keyof typeof TRANSCRIPT_IMPORT_MODES;
 
-/** Page numbering of a diary scan (`setPageNumbering`). */
-export interface PageNumberingInput {
+/** What is entered for one scan page in the page numbering (`setScanPageNumbering`). */
+export interface ScanPageNumberingInput {
+  /** Image or PDF page of the scan, from 0. */
+  pageIndex: number;
+  /**
+   * How the page is called in the notebook (“4”, “6–7”, “A1”); null or empty = counted on from the scan page before.
+   * A range makes the page a double page, a single number a single page.
+   */
+  ownPageLabel: string | null;
+  /** The scan page shows a double page; null = like the scan page before. */
+  isSpread: boolean | null;
+}
+
+/** Whether a scan page still needs work in the task “Tagebuch” (= „noch offen“) or is sorted. */
+const SCAN_PAGE_STATES = {
+  /** Neither a frame nor marked as empty, or an entry “Mit Uhrzeit” begins here without a time. */
+  open: true,
+  /** Every entry beginning here has its time or is context or a margin note, or the page is marked as empty. */
+  sorted: true,
+} as const satisfies Record<string, true>;
+
+/** The state of a scan page: a key of `SCAN_PAGE_STATES`. */
+export type ScanPageState = keyof typeof SCAN_PAGE_STATES;
+
+/**
+ * A scan page (= „Scanseite“): one image or PDF page of a diary scan (further images of a page, `partOf`, are no scan
+ * pages of their own).
+ */
+export interface ScanPageView {
   sourceId: string;
-  /** Notebook page number; null = do not count. */
-  firstPage: number | null;
-  spread: boolean;
+  /** Image or PDF page of the scan, from 0. */
+  pageIndex: number;
+  /** How the page is called in the notebook, entered or counted on (“4”, “8–9”); null = not counted. */
+  pageLabel: string | null;
+  /** The label entered on this page; null = counted on from the page before. */
+  ownPageLabel: string | null;
+  /** The page shows a double page (entered or like the page before). */
+  isSpread: boolean;
+  /** How far the page is shown turned clockwise, 0 to 3 quarter turns. */
+  quarterTurns: QuarterTurns;
+  /** Marked „Auf dieser Scanseite steht kein Eintrag“. */
+  hasNoEntry: boolean;
+  /** Entries with a frame on this page, in reading order. */
+  entryIds: string[];
+  /** Of `entryIds`, those only continued here (their first frame lies on an earlier page). */
+  continuedEntryIds: string[];
+  state: ScanPageState;
+}
+
+/** Where a diary entry probably goes on (= „Fortsetzung“), asked as long as nobody said yes or no. */
+export interface DiaryEntryContinuation {
+  /** The scan of the next scan page (the same scan for the next PDF page). */
+  nextSourceId: string;
+  nextPageIndex: number;
+  /** Label of the next scan page; null = not counted. */
+  nextPageLabel: string | null;
 }
 
 /**
@@ -101,12 +157,32 @@ export interface DiaryEntryView {
   shortText: string;
   fullText: string;
   /**
-   * The frames, each on its scan. pageNo = notebook page number (by hand or from the scan's numbering), null = unknown;
-   * the UI writes the label of the place (`getDiaryPageLabel` in `packages/core/src/pages.ts`).
+   * The frames, each on its scan, in the order they were drawn. `pageNo` = notebook page number entered by hand on the
+   * frame, null = none; `pageLabel` = the label of the page the frame lies on (by hand, or from the scan's numbering,
+   * on a double page the half), null = not counted.
    */
-  regions: (Region & { sourceId: string; pageNo: number | null; pageNoOwn: boolean })[];
+  regions: (Region & { sourceId: string; pageNo: number | null; pageLabel: string | null })[];
   /** Chronology or context (issue #108). */
   role: Role;
+  /** „Mit Uhrzeit“, „Kontext“ or „Randnotiz“ (derived from `role` and `marginNoteOfEntryId`). */
+  kind: DiaryEntryKind;
+  /** For a margin note: the entry with a time it belongs to; null otherwise. */
+  marginNoteOfEntryId: string | null;
+  /** The margin notes belonging to this entry, in reading order. */
+  marginNoteIds: string[];
+  /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“). */
+  isEndConfirmed: boolean;
+  /**
+   * Short label as on the time axis: scan and number on it (“T-02 · 2”), for context “K” and its position (“K 2”),
+   * without a scan “T” and the running number (“T · 3”).
+   */
+  label: string;
+  /**
+   * Set while it is asked whether the entry goes on (= „Geht der Eintrag auf S. 4 weiter?“): its last frame reaches the
+   * bottom edge (`CONTINUATION_EDGE` in `packages/core/src/pages.ts`), there is a next scan page without a frame of the
+   * entry, and nobody confirmed that it ends here. null otherwise.
+   */
+  continuation: DiaryEntryContinuation | null;
   /** Title as a context item; empty = location. */
   title: string;
   /** Free-form “Entstanden” (created) as a context item. */

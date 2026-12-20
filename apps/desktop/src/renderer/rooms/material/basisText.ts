@@ -18,7 +18,7 @@ export const BASIS_TEXT = {
   anchor: () => msg`Anker`,
   manual: () => msg`Von Hand eingetragen`,
   checked: () => msg`Von dir geprüft`,
-  diary: () => msg`Randnotiz im Tagebuch`,
+  diary: () => msg`Notierzeit im Tagebuch`,
   // lingui-reset
   follows: (linkedFileLabel) =>
     msg({

@@ -151,6 +151,48 @@ describe("Project file", () => {
     store.close();
   });
 
+  it("keeps a row only for scan pages where something is entered, and undoes a change", () => {
+    // Given: a diary scan
+    const store = ProjectStore.open(":memory:");
+    const { session, page } = seed(store);
+    // When: its second page gets a label and is turned
+    store.history.record("Seitenzählung geändert", () => {
+      store.updateScanPage(page.id, 1, { ownPageLabel: "A1" });
+      store.updateScanPage(page.id, 1, { quarterTurns: 1 });
+    });
+    // Then: that page has a row with both, the first page none
+    expect(store.listScanPages(session.id)).toEqual([
+      { sourceId: page.id, pageIndex: 1, ownPageLabel: "A1", isSpread: null, hasNoEntry: false, quarterTurns: 1 },
+    ]);
+    expect(store.getScanPage(page.id, 0)).toMatchObject({ ownPageLabel: null, quarterTurns: 0 });
+    // When: everything is taken back on the page, its row goes
+    store.history.record("Seitenzählung geändert", () =>
+      store.updateScanPage(page.id, 1, { ownPageLabel: null, quarterTurns: 0 }),
+    );
+    expect(store.listScanPages(session.id)).toEqual([]);
+    // When: that is undone, the row is back as it was
+    store.history.undo();
+    expect(store.getScanPage(page.id, 1)).toMatchObject({ ownPageLabel: "A1", quarterTurns: 1 });
+    store.close();
+  });
+
+  it("uses a PDF page count only for the file it was read from, and forgets pages with their session", () => {
+    // Given: a diary scan with a counted page count and a label on a scan page
+    const store = ProjectStore.open(":memory:");
+    const { session, page } = seed(store);
+    store.saveScanPageCount(page.id, page.sha256, 5);
+    store.updateScanPage(page.id, 0, { hasNoEntry: true });
+    // Then: the count is known
+    expect(store.getScanPageCounts(session.id)).toEqual(new Map([[page.id, 5]]));
+    // When: the original is replaced by another file, the count no longer applies
+    store.updateSource(page.id, { sha256: fakeSha256(9) });
+    expect(store.getScanPageCounts(session.id)).toEqual(new Map());
+    // When: the session is deleted, its scan pages go with it
+    store.deleteSession(session.id);
+    expect(store.listScanPages(session.id)).toEqual([]);
+    store.close();
+  });
+
   it("removes a source with evidence, anchors, frames and empty device", () => {
     const store = ProjectStore.create(join(dir, "del.feldspur"), { name: "x" });
     const { session, cam, video, page, audio } = seed(store);

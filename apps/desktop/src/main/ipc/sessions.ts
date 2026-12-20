@@ -8,7 +8,7 @@
  * `scanPaths`/`applyImport` from `packages/media` and `../sources.ts`, `../session.ts`.
  */
 import { dialog } from "electron";
-import { applyImport, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
+import { applyImport, countMissingScanPages, ScanCache, scanPaths, type ScanProgress } from "@feldspur/media";
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import { getCurrentCollecting, reportCollecting } from "../collecting.ts";
@@ -40,6 +40,7 @@ import {
   requireProjectInfo,
   requireStillOpen,
   requireStore,
+  runWhileOpen,
 } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
@@ -58,6 +59,9 @@ export type SessionsIpcErrors = ErrorsOf<typeof E>;
 /** Files already read completely: a second attempt after a cancel does not have to read them again. */
 const scanCache = new ScanCache();
 
+/** Checksums of PDFs whose pages could not be counted; not tried again until the app restarts. */
+const uncountablePdfSha256 = new Set<string>();
+
 /** Registers the calls for sessions, one group after the other. */
 export function registerSessionsIpc(): void {
   registerSessionIpc();
@@ -72,7 +76,13 @@ function registerSessionIpc(): void {
     createSession(requireStore(), newSession);
     return requireProjectInfo();
   });
-  handle(IPC.getSession, (_event, sessionId: string) => getSessionView(requireStore(), sessionId));
+  handle(IPC.getSession, async (_event, sessionId: string) => {
+    const store = requireStore();
+    // PDFs collected before their pages were counted (migration 26), or whose original was replaced, get their count
+    // the first time their session is shown; after that it comes from the cache table.
+    await runWhileOpen(store, countMissingScanPages(store, sessionId, uncountablePdfSha256));
+    return getSessionView(store, sessionId);
+  });
   handleUndoableChange(IPC.updateSession, "Einsatzdaten geändert", (_event, sessionId: string, patch: SessionPatch) => {
     const store = requireStore();
     updateSessionDetails(store, sessionId, patch);

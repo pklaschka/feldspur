@@ -431,4 +431,50 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE sessions ADD COLUMN is_date_following_material INTEGER NOT NULL DEFAULT 0;
   `,
+  // 26: scan pages (= „Scanseiten“): what is entered per image or PDF page of a diary scan gets a row of its own, only
+  // where something is entered: the page's label in the notebook (“4”, “6–7”, “A1”; null = counted on from the page
+  // before), whether it shows a double page (null = like the page before), that no entry stands on it, and how far it is
+  // turned. The page numbering of a scan moves there: `first_page` becomes the label of its first page (a double page
+  // as the range “n–n+1”), `page_spread` its `is_spread`, and both columns go, in the change log too (keys removed from
+  // rows of sources, as in stages 19 and 20). The labels counted on from it are the same as the page numbers before, so
+  // the session transcript and the montage ID stay as they were. Plus the PDF page counts as a cache, and per diary
+  // entry the entry a margin note (= „Randnotiz“, an entry without its own time) belongs to and whether the researcher
+  // said that an entry ends on its page.
+  `
+  CREATE TABLE scan_pages (
+    source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+    page_index INTEGER NOT NULL,
+    own_page_label TEXT,
+    is_spread INTEGER,
+    has_no_entry INTEGER NOT NULL DEFAULT 0,
+    quarter_turns INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (source_id, page_index)
+  );
+  INSERT INTO scan_pages (source_id, page_index, own_page_label, is_spread)
+    SELECT id, 0,
+      CASE
+        WHEN first_page IS NULL THEN NULL
+        WHEN page_spread THEN first_page || '–' || (first_page + 1)
+        ELSE CAST(first_page AS TEXT)
+      END,
+      CASE WHEN page_spread THEN 1 ELSE 0 END
+    FROM sources WHERE first_page IS NOT NULL OR page_spread;
+  ALTER TABLE sources DROP COLUMN first_page;
+  ALTER TABLE sources DROP COLUMN page_spread;
+  UPDATE change_log SET before = json_remove(before, '$.first_page', '$.page_spread')
+    WHERE table_name = 'sources' AND json_valid(before)
+      AND (json_type(before, '$.first_page') IS NOT NULL OR json_type(before, '$.page_spread') IS NOT NULL);
+  UPDATE change_log SET after = json_remove(after, '$.first_page', '$.page_spread')
+    WHERE table_name = 'sources' AND json_valid(after)
+      AND (json_type(after, '$.first_page') IS NOT NULL OR json_type(after, '$.page_spread') IS NOT NULL);
+
+  CREATE TABLE scan_page_counts (
+    source_id TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,
+    sha256 TEXT NOT NULL,
+    page_count INTEGER NOT NULL
+  );
+
+  ALTER TABLE diary_entries ADD COLUMN margin_note_of_entry_id TEXT REFERENCES diary_entries(id) ON DELETE SET NULL;
+  ALTER TABLE diary_entries ADD COLUMN is_end_confirmed INTEGER NOT NULL DEFAULT 0;
+  `,
 ];

@@ -34,6 +34,47 @@ export interface TimelineItemButtonProps {
   previousStartAxisFraction?: number;
 }
 
+/** What is read out for an item and what is written on it: the file's label, or the diary entry's label. */
+function useTimelineItemNames(item: TimelineItem): { accessibleName: string; visibleLabel: string | null } {
+  const { t } = useLingui();
+  let accessibleName: string;
+  let visibleLabel: string | null;
+  if (item.kind !== "diaryEntry") {
+    const { source } = item;
+    const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs ?? 0);
+    const endPlainTimeString = toPlainTimeString(source.endPlainDateTimeMs ?? source.startPlainDateTimeMs ?? 0);
+    const fileLabel = source.label;
+    const fileName = source.fileName;
+    visibleLabel = fileLabel;
+    if (item.kind === "recording") {
+      accessibleName = t({
+        comment:
+          "Read out for a recording on the time axis; {fileLabel}: short label like V-01; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss",
+        message: `${fileLabel}, ${fileName}, ${startPlainTimeString} bis ${endPlainTimeString}`,
+      });
+    } else {
+      visibleLabel = null;
+      accessibleName = t({
+        comment:
+          "Read out for a photo on the time axis; {fileLabel}: short label like F-01; {startPlainTimeString}: time, hh:mm:ss",
+        message: `${fileLabel}, ${fileName}, ${startPlainTimeString}`,
+      });
+    }
+  } else {
+    // An entry lies on the axis only with a noted-at time, so it is there.
+    const notedAtPlainTimeString = item.diaryEntry.notedAtPlainTimeString ?? "";
+    const entryLabel = item.diaryEntry.label;
+    visibleLabel = entryLabel;
+    // The name starts with what is written on the item, so that speech control finds it by what one reads.
+    accessibleName = t({
+      comment:
+        "Read out for a diary entry on the time axis; {entryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm",
+      message: `${entryLabel}, Tagebucheintrag, notiert um ${notedAtPlainTimeString}`,
+    });
+  }
+  return { accessibleName, visibleLabel };
+}
+
 /**
  * Something on a track of the time axis, as a button at its fraction of the axis: a recording as a bar in the colour
  * of its kind with its short label, a photo as a diamond, a diary entry as a stretch that fades in towards the
@@ -43,46 +84,14 @@ export interface TimelineItemButtonProps {
  * so that selecting one item does not draw the hundreds of others anew.
  */
 export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
-  const { t } = useLingui();
   const { item, previousStartAxisFraction } = props;
-  const { source } = item;
-  const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs ?? 0);
-  const endPlainTimeString = toPlainTimeString(source.endPlainDateTimeMs ?? source.startPlainDateTimeMs ?? 0);
-  const fileLabel = source.label;
-  const fileName = source.fileName;
-  let accessibleName: string;
-  let visibleLabel: string | null = fileLabel;
-  if (item.kind === "recording") {
-    accessibleName = t({
-      comment:
-        "Read out for a recording on the time axis; {fileLabel}: short label like V-01; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss",
-      message: `${fileLabel}, ${fileName}, ${startPlainTimeString} bis ${endPlainTimeString}`,
-    });
-  } else if (item.kind === "moment") {
-    visibleLabel = null;
-    accessibleName = t({
-      comment:
-        "Read out for a photo on the time axis; {fileLabel}: short label like F-01; {startPlainTimeString}: time, hh:mm:ss",
-      message: `${fileLabel}, ${fileName}, ${startPlainTimeString}`,
-    });
-  } else {
-    // An entry lies on the axis only with a noted-at time, so it is there.
-    const notedAtPlainTimeString = item.diaryEntry.notedAtPlainTimeString ?? "";
-    const entryLabel = `${fileLabel} · ${item.diaryEntry.number}`;
-    visibleLabel = entryLabel;
-    // The name starts with what is written on the item, so that speech control finds it by what one reads.
-    accessibleName = t({
-      comment:
-        "Read out for a diary entry on the time axis; {entryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm",
-      message: `${entryLabel}, Tagebucheintrag, notiert um ${notedAtPlainTimeString}`,
-    });
-  }
+  const { accessibleName, visibleLabel } = useTimelineItemNames(item);
   return (
     <button
       type="button"
       className={styles.timelineItemButton}
       data-shape={item.kind}
-      data-kind={source.kind}
+      data-kind={item.kind === "diaryEntry" ? "diary" : item.source.kind}
       data-uncertain={isPlacementUncertain(item) || undefined}
       aria-label={accessibleName}
       data-moving-into-place={previousStartAxisFraction !== undefined || undefined}

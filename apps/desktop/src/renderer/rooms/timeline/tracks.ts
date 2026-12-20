@@ -22,11 +22,14 @@ export type TimelineItem =
   | { kind: "recording"; id: string; source: SourceView; startAxisFraction: number; lengthAxisFraction: number }
   /** A file at one moment: a photo or anything else without a length, drawn as a diamond. */
   | { kind: "moment"; id: string; source: SourceView; startAxisFraction: number }
-  /** A diary entry over the time it refers to; `source` is the page it starts on. */
+  /**
+   * A diary entry over the time it refers to; `source` is the scan it starts on, `null` for an entry without a scan
+   * (= „Eintrag ohne Scan“).
+   */
   | {
       kind: "diaryEntry";
       id: string;
-      source: SourceView;
+      source: SourceView | null;
       diaryEntry: DiaryEntryView;
       startAxisFraction: number;
       lengthAxisFraction: number;
@@ -100,22 +103,28 @@ function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem 
   };
 }
 
-/** The diary entries that start on one of these pages and have a time, as items. */
+/**
+ * The diary entries that start on one of these pages and have a time, as items; with `hasEntriesWithoutScan` also the
+ * entries without a scan that have a time.
+ */
 function getDiaryItems(
   pages: readonly SourceView[],
   diary: readonly DiaryEntryView[],
   axisRange: AxisRange,
+  hasEntriesWithoutScan: boolean,
 ): TimelineItem[] {
   const pageById = new Map(pages.map((page) => [page.id, page]));
   return diary.flatMap((diaryEntry): TimelineItem[] => {
-    const page = pageById.get(diaryEntry.regions[0]?.sourceId ?? "");
-    if (!page || !diaryEntry.lookbackRange) return [];
+    const firstRegion = diaryEntry.regions[0];
+    const page = firstRegion ? pageById.get(firstRegion.sourceId) : undefined;
+    const isOnThisTrack = firstRegion ? !!page : hasEntriesWithoutScan;
+    if (!isOnThisTrack || !diaryEntry.lookbackRange) return [];
     const startAxisFraction = getAxisFraction(axisRange, diaryEntry.lookbackRange.startPlainDateTimeMs);
     return [
       {
         kind: "diaryEntry",
         id: `entry-${diaryEntry.id}`,
-        source: page,
+        source: page ?? null,
         diaryEntry,
         startAxisFraction,
         lengthAxisFraction: getAxisFraction(axisRange, diaryEntry.lookbackRange.endPlainDateTimeMs) - startAxisFraction,
@@ -132,10 +141,19 @@ export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track
   const devices = sessionView.allDevices.toSorted(
     (a, b) => Number(b.isReference) - Number(a.isReference) || TRACK_RANK_BY_KIND[a.kind] - TRACK_RANK_BY_KIND[b.kind],
   );
+  // Entries without a scan belong to no file: they lie in the track of the (first) diary, or, in a session without a
+  // diary device, in the track of the files without a device, which then shows even without files.
+  const diaryDeviceId = devices.find((device) => device.kind === "diary")?.id ?? null;
   const getTrack = (device: DeviceView | null): Track => {
     const sources = sessionView.sources.filter((source) => source.deviceId === (device?.id ?? null));
     const fileItems = sources.flatMap((source) => toTimelineItem(source, axisRange) ?? []);
-    const timelineItems = [...fileItems, ...getDiaryItems(sources, sessionView.diaryEntries, axisRange)];
+    const diaryItems = getDiaryItems(
+      sources,
+      sessionView.diaryEntries,
+      axisRange,
+      (device?.id ?? null) === diaryDeviceId,
+    );
+    const timelineItems = [...fileItems, ...diaryItems];
     return {
       device,
       deviceClockState: device && getDeviceClockState(device, sessionView),
@@ -145,7 +163,8 @@ export function getTracks(sessionView: SessionView, axisRange: AxisRange): Track
     };
   };
   const trackWithoutDevice = getTrack(null);
-  const tracks = [...devices.map(getTrack), ...(trackWithoutDevice.sources.length ? [trackWithoutDevice] : [])];
+  const hasTrackWithoutDevice = trackWithoutDevice.sources.length > 0 || trackWithoutDevice.timelineItems.length > 0;
+  const tracks = [...devices.map(getTrack), ...(hasTrackWithoutDevice ? [trackWithoutDevice] : [])];
   return getTracksWithAnchorPointPlacements(tracks, sessionView, axisRange);
 }
 

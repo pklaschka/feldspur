@@ -58,6 +58,7 @@ export function createSessionView(sessionId: string, more: Partial<SessionView> 
     anchors: [],
     placementsBeforeChange: [],
     diaryEntries: [],
+    scanPages: [],
     context: [],
     transcript: [],
     notes: [],

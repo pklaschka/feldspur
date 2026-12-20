@@ -79,6 +79,13 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     title: msg({ comment: "{toolName}: ffmpeg or ffprobe", message: `${toolName} lässt sich nicht starten.` }),
     hint: msg`Feldspur bringt das Programm mit. Die Einzelheiten nennen den Grund.`,
   }),
+  "media/pdf-pages.pdfUnreadable": ({ fileName }) => ({
+    title: msg({
+      comment: "{fileName}: file name of a PDF",
+      message: `Die Seiten von ${fileName} ließen sich nicht zählen.`,
+    }),
+    hint: msg`Die Datei fehlt oder ist kein lesbares PDF.`,
+  }),
   "media/stills.stillUnreadable": ({ fileName }) => ({
     title: msg({
       comment: "{fileName}: file name of a video",

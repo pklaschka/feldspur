@@ -10,6 +10,8 @@
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import {
   getDiaryPageLabel,
+  getPagedScan,
+  type ScanPage,
   toPlainTimeString,
   type ContextItem,
   type DiaryEntry,
@@ -67,6 +69,7 @@ export function getLabelledContextItems(
   input: ResolveInput,
   resolvedTimeline: ResolveResult,
   persons: Map<Id, string>,
+  scanPages: readonly ScanPage[],
 ): LabelledContextItem[] {
   const sourceById = new Map(input.sources.map((source) => [source.id, source]));
   const devices = new Map(input.devices.map((device) => [device.id, device]));
@@ -110,7 +113,9 @@ export function getLabelledContextItems(
     const first = diaryEntry.regions[0] ? sourceById.get(diaryEntry.regions[0].sourceId) : undefined;
     const page = first?.partOf ? sourceById.get(first.partOf) : first;
     const find =
-      first && diaryEntry.regions[0] ? `Tagebuch ${getDiaryPageLabel(first, diaryEntry.regions[0])}` : "Text ohne Scan";
+      first && diaryEntry.regions[0]
+        ? `Tagebuch ${getDiaryPageLabel(getPagedScan(first, scanPages), diaryEntry.regions[0])}`
+        : "Text ohne Scan";
     const text =
       diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
     return {

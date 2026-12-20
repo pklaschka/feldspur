@@ -14,11 +14,12 @@ import { FINE_MAX_PEAK_SAMPLE_RATE, parseTranscript, readPeaks, TRANSCRIPT_EXTEN
 import {
   IPC,
   type ContextDetails,
+  type DiaryEntryKind,
   type DiaryPatch,
   type EpisodeEdge,
   type FeldspurApi,
-  type PageNumberingInput,
   type Region,
+  type ScanPageNumberingInput,
   type TranscriptImportMode,
   type TranscriptPatch,
   type SourceNoteInput,
@@ -36,9 +37,19 @@ import {
 } from "../context.ts";
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
-import { addRegion, createEntry, deleteEntry, moveRegion, patchEntry, removeRegion, setRegionPage } from "../diary.ts";
-import { setPageNumbering } from "../edits.ts";
-import { parsePlainTimeStringNear, getSessionPlainDateTimeRange } from "../typed-times.ts";
+import {
+  addRegion,
+  confirmEntryEnd,
+  createEntry,
+  createEntryWithoutScan,
+  deleteEntry,
+  moveRegion,
+  patchEntry,
+  removeRegion,
+  setEntryKind,
+  setRegionPage,
+} from "../diary.ts";
+import { continuePageNumbering, setScanPageEmpty, setScanPageNumbering, setScanPageRotation } from "../scan-pages.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
 import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
 import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";
@@ -49,34 +60,10 @@ import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 import { defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/ipc/review", {
-  notDiaryPage: state(),
   noSoundTrack: state<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ReviewIpcErrors = ErrorsOf<typeof E>;
-
-/**
- * Margin note of a diary page: the noted-at time of its first entry. If the page has none yet, one is created covering
- * the whole page (frame without dimensions). An empty time withdraws the noted-at time. Returns the session id.
- */
-function setDiaryNote(store: ProjectStore, sourceId: string, notePlainTimeString: string): string {
-  const source = store.getSource(sourceId);
-  if (source.kind !== "diary") throw E.notDiaryPage();
-  const session = store.getSession(source.sessionId);
-  const entries = store
-    .listDiaryEntries(session.id)
-    .filter((diaryEntry) => diaryEntry.regions.some((region) => region.sourceId === sourceId));
-  const notedAtPlainDateTimeMs = notePlainTimeString.trim()
-    ? parsePlainTimeStringNear(session.date, notePlainTimeString, getSessionPlainDateTimeRange(store, session.id), {
-        seconds: false,
-      })
-    : null;
-  const first = entries[0];
-  if (first) store.updateDiaryEntry(first.id, { notedAtPlainDateTimeMs });
-  else if (notedAtPlainDateTimeMs !== null)
-    store.addDiaryEntry({ sessionId: session.id, regions: [{ sourceId }], notedAtPlainDateTimeMs });
-  return session.id;
-}
 
 /** Registers the calls for reviewing and transcribing, one group after the other. */
 export function registerReviewIpc(): void {
@@ -179,18 +166,17 @@ function registerTranscriptAndNoteIpc(): void {
   );
 }
 
-/** Diary: margin note, entries with frames, page numbering. */
+/** Diary: entries with frames or without a scan, their kind and end, scan pages and their numbering. */
 function registerDiaryIpc(): void {
-  handleSessionChange(
-    IPC.setDiaryNote,
-    "Randnotiz eingetragen",
-    (store, sourceId: string, notePlainTimeString: string) => setDiaryNote(store, sourceId, notePlainTimeString),
-  );
-
   handleUndoableChange(IPC.createDiaryEntry, "Tagebucheintrag angelegt", (_event, sourceId: string, region: Region) => {
     const store = requireStore();
     const createdEntry = createEntry(store, sourceId, region);
     return { sessionView: getSessionView(store, createdEntry.sessionId), entryId: createdEntry.entry.id };
+  });
+  handleUndoableChange(IPC.createDiaryEntryWithoutScan, "Eintrag ohne Scan angelegt", (_event, sessionId: string) => {
+    const store = requireStore();
+    const createdEntry = createEntryWithoutScan(store, sessionId);
+    return { sessionView: getSessionView(store, sessionId), entryId: createdEntry.id };
   });
   handleSessionChange(
     IPC.addDiaryRegion,
@@ -216,9 +202,50 @@ function registerDiaryIpc(): void {
   handleSessionChange(IPC.patchDiaryEntry, "Tagebucheintrag geändert", (store, entryId: string, patch: DiaryPatch) =>
     patchEntry(store, entryId, patch),
   );
+  handleSessionChange(
+    IPC.setDiaryEntryKind,
+    (_store, _entryId: string, kind: DiaryEntryKind) => DIARY_ENTRY_KIND_STEP_LABEL[kind],
+    (store, entryId: string, kind: DiaryEntryKind, marginNoteOfEntryId?: string) =>
+      setEntryKind(store, entryId, kind, marginNoteOfEntryId),
+  );
+  handleSessionChange(
+    IPC.confirmDiaryEntryEnd,
+    (_store, _entryId: string, isEndConfirmed: boolean) =>
+      isEndConfirmed ? "Eintrag endet hier" : "Fortsetzung wieder gefragt",
+    (store, entryId: string, isEndConfirmed: boolean) => confirmEntryEnd(store, entryId, isEndConfirmed),
+  );
+  registerScanPageIpc();
+}
 
-  handleSessionChange(IPC.setPageNumbering, "Seitenzählung geändert", (store, items: PageNumberingInput[]) =>
-    setPageNumbering(store, items),
+/** The labels of the steps that change an entry's kind, by the kind it gets. */
+const DIARY_ENTRY_KIND_STEP_LABEL = {
+  timed: "Als Eintrag mit Uhrzeit geführt",
+  context: "Als Kontext geführt",
+  marginNote: "Als Randnotiz geführt",
+} as const satisfies Record<DiaryEntryKind, string>;
+
+/** Scan pages: numbering, no entry, turning. */
+function registerScanPageIpc(): void {
+  handleSessionChange(
+    IPC.setScanPageNumbering,
+    "Seitenzählung geändert",
+    (store, sourceId: string, pages: ScanPageNumberingInput[]) => setScanPageNumbering(store, sourceId, pages),
+  );
+  handleSessionChange(IPC.continuePageNumbering, "In den folgenden Scans weitergezählt", (store, sourceId: string) =>
+    continuePageNumbering(store, sourceId),
+  );
+  handleSessionChange(
+    IPC.setScanPageEmpty,
+    (_store, _sourceId: string, _pageIndex: number, hasNoEntry: boolean) =>
+      hasNoEntry ? "Scanseite ohne Eintrag" : "Scanseite wieder offen",
+    (store, sourceId: string, pageIndex: number, hasNoEntry: boolean) =>
+      setScanPageEmpty(store, sourceId, pageIndex, hasNoEntry),
+  );
+  handleSessionChange(
+    IPC.setScanPageRotation,
+    "Scanseite gedreht",
+    (store, sourceId: string, pageIndex: number, quarterTurns: number) =>
+      setScanPageRotation(store, sourceId, pageIndex, quarterTurns),
   );
 }
 
