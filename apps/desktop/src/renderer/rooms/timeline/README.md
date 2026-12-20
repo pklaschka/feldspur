@@ -297,8 +297,9 @@ keine Stelle.
 **Achse im Tagebuch-Modus** (`Timeline` mit `focus="diary"`, gesetzt von `Room.tsx`, solange die Aufgabe offen ist):
 keine Leiste über den Spuren; der Kopf des Lineals nennt den sichtbaren Zeitraum („10:00 – 11:00“); statt der Episoden die
 Zeile „Aufnahmen, zum Vergleich“ (`ComparisonTrack`: dünne Striche je Aufnahme, Ton oben, Video darunter, nicht bedienbar,
-für Screenreader ein Satz mit der Zahl); von den Spuren nur die des Tagebuchs, hervorgehoben, mit „3 Scanseiten offen“.
-Minimap und Abspielmarke bleiben. So hat der Arbeitsbereich bei 1440 × 900 die Höhe wie im Entwurf. Ein Klick auf einen
+für Screenreader ein Satz mit der Zahl); von den Spuren nur die des Tagebuchs, hervorgehoben. Der Kopf einer
+Tagebuchspur sagt in jedem Modus „4 Einträge“ mit der Marke „3 Scanseiten offen“, sind alle eingeordnet „6 Scanseiten ·
+9 Einträge“ (`getScanPageCounts` je Spur aus den Scans des Geräts). Minimap und Abspielmarke bleiben. So hat der Arbeitsbereich bei 1440 × 900 die Höhe wie im Entwurf. Ein Klick auf einen
 Eintrag setzt `?entry=` und leert `scan`/`page` (sonst bliebe die genannte Scanseite stehen, `findDiaryPlace`), der
 Rückweg bleibt.
 

@@ -14,7 +14,7 @@ import {
 } from "./axis.ts";
 import { AnchorCard } from "./AnchorCard.tsx";
 import { ComparisonTrack } from "./ComparisonTrack.tsx";
-import { countOpenScanPages } from "./diary/diaryProgress.ts";
+import { getScanPageCounts } from "./diary/diaryProgress.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
 import type { Envelope } from "./envelope.ts";
 import { EpisodeTrack } from "./EpisodeTrack.tsx";
@@ -129,7 +129,6 @@ export function Timeline(props: TimelineProps) {
   const hoverCardId = useId();
   const seekToPointer = getSeekToPointer(viewport, axisRange);
   const itemFocus = useItemFocus(tracks, selectedItemId);
-  const openScanPageCount = countOpenScanPages(sessionView);
   return (
     <section
       className={styles.timeline}
@@ -145,6 +144,8 @@ export function Timeline(props: TimelineProps) {
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
             const hasOpenAnchor = track.anchorPointPlacements.some(({ anchor }) => anchor.id === openAnchorId);
+            const scanPageCounts =
+              track.device?.kind === "diary" ? getScanPageCounts(sessionView.scanPages, track.sources) : undefined;
             return (
               <TimelineTrack
                 key={track.device?.id ?? "withoutDevice"}
@@ -160,7 +161,8 @@ export function Timeline(props: TimelineProps) {
                 onOpenAnchor={openAnchor}
                 placementPreview={getPlacementPreview(track)}
                 isCurrent={focus === "diary" || track.device?.id === currentDeviceId}
-                openScanPageCount={focus === "diary" ? openScanPageCount : undefined}
+                scanPageCount={scanPageCounts?.scanPageCount}
+                openScanPageCount={scanPageCounts?.openScanPageCount}
               />
             );
           })}

@@ -40,9 +40,11 @@ export interface TimelineTrackProps {
    * (`useCurrentDeviceId`), or the diary while the task “Tagebuch” is open.
    */
   isCurrent: boolean;
+  /** For a diary's track: how many scan pages its scans have. `undefined` for every other track. */
+  scanPageCount?: number;
   /**
-   * For the diary's track while the task “Tagebuch” is open: how many scan pages are not sorted yet, shown as
-   * “3 Scanseiten offen” beside the number of entries (none at 0). `undefined` everywhere else.
+   * For a diary's track: how many of its scan pages are not sorted yet, shown as “3 Scanseiten offen” beside the
+   * number of entries; at 0 the head says “6 Scanseiten · 9 Einträge” instead. `undefined` for every other track.
    */
   openScanPageCount?: number;
 }
@@ -65,7 +67,11 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
       // and during “Anker setzen” the one whose anchor is being set.
       data-current={props.isCurrent || placementPreview?.pendingAnchorPoint?.pointNumber === 1 || undefined}
     >
-      <TimelineTrackHeader track={track} openScanPageCount={props.openScanPageCount} />
+      <TimelineTrackHeader
+        track={track}
+        scanPageCount={props.scanPageCount ?? 0}
+        openScanPageCount={props.openScanPageCount ?? 0}
+      />
       <div className={styles.trackLane}>
         {track.timelineItems.map((timelineItem) => (
           <TimelineItemButton
@@ -97,13 +103,11 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
 
 /**
  * The header of a track, which stays in place while the track lane scrolls: the icon of the device's kind, its name,
- * and how its clock stands (for a diary: how many entries it holds and, while the task “Tagebuch” is open, how many
- * scan pages are still open).
+ * and how its clock stands (for a diary: its entries and scan pages, `DiaryTrackSummary`).
  */
-function TimelineTrackHeader({ track, openScanPageCount }: { track: Track; openScanPageCount?: number }) {
-  const { device, deviceClockState } = track;
+function TimelineTrackHeader(props: { track: Track; scanPageCount: number; openScanPageCount: number }) {
+  const { device, deviceClockState } = props.track;
   const kind = device?.kind ?? "other";
-  const entryCount = track.timelineItems.filter((timelineItem) => timelineItem.kind === "diaryEntry").length;
   return (
     <div className={styles.trackHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
       <span className={styles.kindIcon} data-kind={kind}>
@@ -115,30 +119,59 @@ function TimelineTrackHeader({ track, openScanPageCount }: { track: Track; openS
         </h3>
         <div className={styles.deviceClock}>
           {kind === "diary" ? (
-            <>
-              <Plural
-                comment="In the head of the diary's track: how many of its entries lie on the time axis"
-                value={entryCount}
-                one="# Eintrag"
-                other="# Einträge"
-              />
-              {openScanPageCount !== undefined && openScanPageCount > 0 && (
-                <Badge tone="warn">
-                  <Plural
-                    comment="Badge in the head of the diary's track while the task “Tagebuch” is open: how many scan pages (images or PDF pages of the diary) are not sorted yet"
-                    value={openScanPageCount}
-                    one="# Scanseite offen"
-                    other="# Scanseiten offen"
-                  />
-                </Badge>
-              )}
-            </>
+            <DiaryTrackSummary {...props} />
           ) : (
             deviceClockState && <DeviceClockStatus deviceClockState={deviceClockState} showAnchorIcon />
           )}
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * What the head of a diary's track says in place of a clock, as in the design: while scan pages are open, the entries
+ * on the axis and a badge “3 Scanseiten offen”; once all are sorted, “6 Scanseiten · 9 Einträge”; without scans only
+ * the entries.
+ */
+function DiaryTrackSummary(props: { track: Track; scanPageCount: number; openScanPageCount: number }) {
+  const { scanPageCount, openScanPageCount } = props;
+  const entryCount = props.track.timelineItems.filter((timelineItem) => timelineItem.kind === "diaryEntry").length;
+  const entries = (
+    <Plural
+      comment="In the head of the diary's track: how many of its entries lie on the time axis"
+      value={entryCount}
+      one="# Eintrag"
+      other="# Einträge"
+    />
+  );
+  if (openScanPageCount > 0) {
+    return (
+      <>
+        {entries}
+        <Badge tone="warn">
+          <Plural
+            comment="Badge in the head of the diary's track: how many scan pages (images or PDF pages of the diary) are not sorted yet"
+            value={openScanPageCount}
+            one="# Scanseite offen"
+            other="# Scanseiten offen"
+          />
+        </Badge>
+      </>
+    );
+  }
+  if (scanPageCount === 0) return entries;
+  return (
+    <>
+      <Plural
+        comment="In the head of the diary's track once every scan page is sorted, before “· 9 Einträge”: how many scan pages (images or PDF pages) its scans have"
+        value={scanPageCount}
+        one="# Scanseite"
+        other="# Scanseiten"
+      />
+      {" · "}
+      {entries}
+    </>
   );
 }
 

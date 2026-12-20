@@ -649,7 +649,7 @@ msgstr "{openCount, plural, one {# Punkt offen} other {# Punkte offen}}"
 msgid "{openPageCount, plural, one {<0>#</0> Scanseite von {scanLabel} nicht eingeordnet} other {<0>#</0> Scanseiten von {scanLabel} nicht eingeordnet}}"
 msgstr "{openPageCount, plural, one {<0>#</0> Scanseite von {scanLabel} nicht eingeordnet} other {<0>#</0> Scanseiten von {scanLabel} nicht eingeordnet}}"
 
-#. Badge in the head of the diary's track while the task “Tagebuch” is open: how many scan pages (images or PDF pages of the diary) are not sorted yet
+#. Badge in the head of the diary's track: how many scan pages (images or PDF pages of the diary) are not sorted yet
 #: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
 msgid "{openScanPageCount, plural, one {# Scanseite offen} other {# Scanseiten offen}}"
 msgstr "{openScanPageCount, plural, one {# Scanseite offen} other {# Scanseiten offen}}"
@@ -750,6 +750,11 @@ msgstr "{reusedCount, plural, one {# schon beim letzten Versuch gelesen} other {
 #: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
 msgid "{savedCount, plural, =1 {Die Änderung „{stepLabel}“ steht jetzt in der Projektdatei.} other {# Änderungen stehen jetzt in der Projektdatei.}}"
 msgstr "{savedCount, plural, =1 {Die Änderung „{stepLabel}“ steht jetzt in der Projektdatei.} other {# Änderungen stehen jetzt in der Projektdatei.}}"
+
+#. In the head of the diary's track once every scan page is sorted, before “· 9 Einträge”: how many scan pages (images or PDF pages) its scans have
+#: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
+msgid "{scanPageCount, plural, one {# Scanseite} other {# Scanseiten}}"
+msgstr "{scanPageCount, plural, one {# Scanseite} other {# Scanseiten}}"
 
 #. Change log: a position in a file, in seconds from its start
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
