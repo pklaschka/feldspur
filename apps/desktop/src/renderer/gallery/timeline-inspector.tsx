@@ -105,6 +105,17 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     ),
   },
   {
+    id: "timeline-file-lightbox",
+    group: "rooms/timeline",
+    title: "The selected video shown large behind “Groß ansehen” in its sidebar (`ui/Lightbox`)",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [{ click: 'aside button[aria-label="Groß ansehen"]' }],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
+    ),
+  },
+  {
     id: "timeline-file-inspector-clock-menu",
     group: "rooms/timeline",
     title:

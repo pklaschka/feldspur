@@ -135,8 +135,9 @@ function GroupHeading(props: { id: string; heading: ReactNode }) {
 /** The head of the list while something is open: “10 Punkte offen” and that exporting works anyway. */
 function OpenCountHeader(props: { headingId: string; openCount: number }) {
   const { openCount } = props;
+  // A plain box, not a header: inside the session's header that would be a second banner.
   return (
-    <header className={styles.header}>
+    <div className={styles.header}>
       <h2 id={props.headingId} className={styles.heading}>
         <Plural
           comment="Heading of the list “Offen”: how many things are still to be done in the session"
@@ -150,7 +151,7 @@ function OpenCountHeader(props: { headingId: string; openCount: number }) {
           Ausgeben geht trotzdem
         </Trans>
       </p>
-    </header>
+    </div>
   );
 }
 
@@ -162,7 +163,7 @@ function NothingOpen(props: {
 }) {
   const navigate = useNavigate();
   return (
-    <header className={styles.nothingOpen}>
+    <div className={styles.nothingOpen}>
       <h2 id={props.headingId} className={styles.nothingOpenHeading}>
         <Trans comment="Heading of the list “Offen” when nothing is left to do in the session">Nichts offen.</Trans>
       </h2>
@@ -190,7 +191,7 @@ function NothingOpen(props: {
           </Trans>
         </p>
       </div>
-    </header>
+    </div>
   );
 }
 

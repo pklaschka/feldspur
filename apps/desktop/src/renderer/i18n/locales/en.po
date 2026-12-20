@@ -393,6 +393,11 @@ msgstr "{fileCount, plural, one {Feldspur is looking for files: # found.} other 
 msgid "{fileCount, plural, one {Für # entscheiden} other {Für alle # entscheiden}}"
 msgstr "{fileCount, plural, one {Decide for #} other {Decide for all #}}"
 
+#. Heading of a file's picture shown large: its short label like V-02 and its file name
+#: apps/desktop/src/renderer/rooms/timeline/FilePicture.tsx
+msgid "{fileLabel} · {fileName}"
+msgstr "{fileLabel} · {fileName}"
+
 #. Name of the box that chooses a file for a step on several; {fileLabel}: the file's short label
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 msgid "{fileLabel} auswählen"
@@ -3879,6 +3884,11 @@ msgstr "Applies to all files of this device with such a timestamp."
 msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 msgstr "Applies to all times of this field session: timestamps in UTC are shown in this local time."
 
+#. Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large
+#: apps/desktop/src/renderer/rooms/timeline/FilePicture.tsx
+msgid "Groß ansehen"
+msgstr "View large"
+
 #. Backups: column with the size of the file
 #. Sidebar of a file, unfolded “Datei und Prüfsumme”: name of a line
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -5643,6 +5653,7 @@ msgstr "Keywords"
 
 #. Button that closes a dialog which only reports something
 #. Button with a cross in the corner of a dialog
+#. Button with a cross in the corner of a picture shown large
 #. Name of the button that closes the card of an anchor
 #. Name of the button that closes the legend of the time axis
 #. Name of the button that closes the short explanation of a task of the time axis
@@ -5651,6 +5662,7 @@ msgstr "Keywords"
 #: apps/desktop/src/renderer/rooms/timeline/TaskHelp.tsx
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 #: apps/desktop/src/renderer/ui/Dialog.tsx
+#: apps/desktop/src/renderer/ui/Lightbox.tsx
 msgid "Schließen"
 msgstr "Close"
 

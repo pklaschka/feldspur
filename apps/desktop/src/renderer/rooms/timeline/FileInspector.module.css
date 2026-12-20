@@ -60,24 +60,6 @@
     font-size: var(--text-small);
   }
 
-  .picture {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 16 / 9;
-    margin-block-start: var(--space-3);
-    overflow: hidden;
-    border-radius: var(--radius-row);
-    background-color: var(--panel-2);
-    color: var(--muted);
-
-    & img,
-    & video {
-      inline-size: 100%;
-      block-size: 100%;
-      object-fit: contain;
-    }
-  }
-
   /* A `Caption` that opens a section. */
   .sectionHeading {
     margin-block: var(--space-4) var(--space-2);
