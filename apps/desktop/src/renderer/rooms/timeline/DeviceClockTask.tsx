@@ -10,7 +10,7 @@ import { AnchorCheckFlow } from "./AnchorCheckFlow.tsx";
 import { AnchorFlow } from "./AnchorFlow.tsx";
 import { AnchorRefinementFlow } from "./AnchorRefinementFlow.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
-import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
+import { DeviceClockTable, NoDeviceClockNote, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
 import { DeviceClockTaskTools } from "./DeviceClockTaskTools.tsx";
 import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
 import { TaskLead } from "./TaskLead.tsx";
@@ -171,7 +171,8 @@ function useLastListenedDeviceId(listenedDeviceId: string | null): string | null
 
 /**
  * The body of the task “Uhren”: a sentence that says what it is about (not once all three tasks are done, when the head
- * says so), what went wrong in the last search for suggestions, if anything, and the table of clocks.
+ * says so), what went wrong in the last search for suggestions, if anything, and the table of clocks, or, in a session
+ * without a device with a clock, a sentence in its place.
  */
 function DeviceClockTaskBody(
   props: DeviceClockTableProps & {
@@ -192,12 +193,16 @@ function DeviceClockTaskBody(
         </TaskLead>
       )}
       {analysis.error != null && <AnalysisErrorNote error={analysis.error} onDismiss={analysis.dismissError} />}
-      <DeviceClockTable
-        sessionView={sessionView}
-        justSyncedDeviceIds={justSyncedDeviceIds}
-        onProposalsAccepted={onProposalsAccepted}
-        initialFocusDeviceId={initialFocusDeviceId}
-      />
+      {sessionView.devices.length === 0 ? (
+        <NoDeviceClockNote />
+      ) : (
+        <DeviceClockTable
+          sessionView={sessionView}
+          justSyncedDeviceIds={justSyncedDeviceIds}
+          onProposalsAccepted={onProposalsAccepted}
+          initialFocusDeviceId={initialFocusDeviceId}
+        />
+      )}
     </>
   );
 }
