@@ -90,7 +90,7 @@ const CONFIRMED_PHOTO_IDS = ["f1", "f2", "f3"];
  * other, the photo F-014 without a time, the photos of the unsynced camera uncertain until its clock is synced, and
  * three places confirmed earlier.
  */
-const VIEW_TO_DECIDE: SessionView = {
+export const VIEW_TO_DECIDE: SessionView = {
   ...VIEW,
   devices: VIEW.devices.map(withPhoneReadingStart),
   allDevices: VIEW.allDevices.map(withPhoneReadingStart),
@@ -119,7 +119,7 @@ const VIEW_TO_DECIDE: SessionView = {
 };
 
 /** The same session after V-03 was decided: its file name applies, the metadata still disagree. */
-const VIEW_DECIDED: SessionView = {
+export const VIEW_DECIDED: SessionView = {
   ...VIEW_TO_DECIDE,
   sources: VIEW_TO_DECIDE.sources.map((source) =>
     source.id === "v3"
@@ -141,7 +141,7 @@ const VIEW_DECIDED: SessionView = {
 };
 
 /** The same session after an announced time was marked in the decided V-03: the decision needs a second look. */
-const VIEW_STALE: SessionView = {
+export const VIEW_STALE: SessionView = {
   ...VIEW_DECIDED,
   sources: VIEW_DECIDED.sources.map((source) =>
     source.id === "v3"
@@ -209,7 +209,7 @@ const GROUP_VIDEOS: SourceView[] = Array.from({ length: GROUP_SIZE }, (_, videoI
 });
 
 /** The session with forty videos of one device that contradict themselves alike: one row, one decision for all. */
-const VIEW_WITH_GROUP: SessionView = {
+export const VIEW_WITH_GROUP: SessionView = {
   ...VIEW_TO_DECIDE,
   sources: [...VIEW_TO_DECIDE.sources, ...GROUP_VIDEOS],
   conflictGroups: [
@@ -228,7 +228,7 @@ const VIEW_WITH_GROUP: SessionView = {
 };
 
 /** The session with nothing left to decide: no contradiction, every file has a time, every clock is synced. */
-const VIEW_NOTHING_TO_DECIDE: SessionView = {
+export const VIEW_NOTHING_TO_DECIDE: SessionView = {
   ...VIEW,
   sources: VIEW.sources
     .filter((source) => source.status !== "unplaced")

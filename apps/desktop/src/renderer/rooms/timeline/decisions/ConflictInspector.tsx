@@ -46,7 +46,7 @@ export interface ConflictInspectorProps {
  * and “Welche Uhrzeit gilt?” (`ConflictDecisionForm`). A decided point shows what applies with its reason and
  * “Entscheidung zurücknehmen”; one to be looked at anew says what changed. After a decision the selection moves on
  * to the next open point and the focus follows (`pointFocus.ts`). Esc or its close button closes it. Give it the
- * point's id and state as `key`, so the form starts fresh for each point.
+ * point's id as `key`, so the form starts fresh for each point.
  */
 export function ConflictInspector({ point, sessionView, onClose }: ConflictInspectorProps) {
   const { t } = useLingui();
@@ -77,7 +77,8 @@ export function ConflictInspector({ point, sessionView, onClose }: ConflictInspe
       {point.kind === "decided" ? (
         <DecidedPoint point={point} choices={choices} sessionView={sessionView} />
       ) : (
-        <OpenConflict point={point} choices={choices} sessionView={sessionView} />
+        // A new state starts the form afresh: open again after a decision was taken back, or to be looked at anew.
+        <OpenConflict key={source.conflict.state} point={point} choices={choices} sessionView={sessionView} />
       )}
     </aside>
   );

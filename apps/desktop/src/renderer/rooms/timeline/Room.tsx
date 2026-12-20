@@ -116,7 +116,7 @@ function RoomInspector({ sessionView }: { sessionView: SessionView }) {
   const inspectedPoint = isDecisionsTaskOpen ? findInspectedDecisionPoint(sessionView, inspectedFile.id) : null;
   return inspectedPoint ? (
     <ConflictInspector
-      key={`${inspectedPoint.id}:${inspectedPoint.source.conflict.state}`}
+      key={inspectedPoint.id}
       point={inspectedPoint}
       sessionView={sessionView}
       onClose={closeInspector}
