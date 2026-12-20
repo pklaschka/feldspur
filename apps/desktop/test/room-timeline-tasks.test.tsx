@@ -41,6 +41,20 @@ describe("tasks of the time axis", () => {
     expect(getTab("Uhren").getAttribute("aria-current")).toBe("page");
   });
 
+  it("leads from the tab “Zeitachse” in the head back to the task open last", async () => {
+    // Given: the diary was open, then the room “Material”
+    const { history } = await openRoom(`${ROOM}/diary`);
+    await click(document.querySelector('a[data-label="Material"]'));
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/material`);
+
+    // When
+    await click(document.querySelector('a[data-label="Zeitachse"]'));
+
+    // Then
+    expect(history.location.pathname).toBe(`${ROOM}/diary`);
+    expect(getTab("Tagebuch").getAttribute("aria-current")).toBe("page");
+  });
+
   it("shows its tasks as links with what is open in each, a tooltip that says so and the task's key", async () => {
     // When
     await openRoom(`${ROOM}/clocks`);

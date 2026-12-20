@@ -32,8 +32,10 @@ import {
   DecisionsTask,
   DeviceClockTask,
   DiaryTask,
+  getLastOpenTimelineTaskId,
   parseDecisionsTaskSearch,
   parseDiaryTaskSearch,
+  TIMELINE_TASKS,
 } from "../rooms/timeline/index.ts";
 import { getProjectQuery, getRecentProjectsQuery, getSessionViewQuery, type Platform } from "../platform/index.ts";
 import { FramePage } from "./pages/FramePage.tsx";
@@ -167,12 +169,13 @@ const timelineRoute = createRoute({
   errorComponent: RoomFailed,
 });
 
-// The room without a task in the address shows the first task, keeping the spot.
+// The room without a task in the address (its tab in the head) shows the task open last, at first “Uhren”, keeping the
+// spot.
 const timelineIndexRoute = createRoute({
   getParentRoute: () => timelineRoute,
   path: "/",
   beforeLoad: ({ params, search }) => {
-    throw redirect({ to: "/session/$sessionId/timeline/clocks", params, search });
+    throw redirect({ to: TIMELINE_TASKS[getLastOpenTimelineTaskId()].to, params, search });
   },
 });
 

@@ -1,10 +1,12 @@
 /**
  * State of the room “Zeitachse” that is not part of the project: where the time axis stood (zoom, scroll position)
- * when the room was last left, whether the task panel is folded, and which flow stands in the place of its task.
+ * when the room was last left, which task was open last, whether the task panel is folded, and which flow stands in
+ * the place of its task.
  * Cleared when the session switches (`resetRoomStores`).
  */
 import { createRoomStore } from "../../platform/index.ts";
 import type { StoredAnchorPoint } from "./anchorPoints.ts";
+import type { TimelineTaskId } from "./tasks.ts";
 import type { RememberedViewport } from "./timelineViewport.ts";
 
 /**
@@ -36,6 +38,11 @@ export interface PendingAnchor {
 export interface TimelineState {
   /** Zoom and scroll position of the time axis when the room was last left; `null` before that. */
   rememberedViewport: RememberedViewport | null;
+  /**
+   * The task that was open last in the room (“Uhren” before any): the room opens it again when its address names no
+   * task, as behind the tab “Zeitachse” in the head (`getLastOpenTimelineTaskId`).
+   */
+  lastOpenTaskId: TimelineTaskId;
   /** The task panel below the tracks is folded to its head, to leave the tracks more room. */
   isTaskPanelCollapsed: boolean;
   /**
@@ -62,6 +69,8 @@ export interface TimelineState {
 export type TimelineEvent =
   /** The room is left: keeps where the time axis stood, so it opens there again. */
   | { type: "rememberViewport"; rememberedViewport: RememberedViewport }
+  /** A task of the room was opened: the room opens it again when the address names none. */
+  | { type: "rememberOpenTask"; taskId: TimelineTaskId }
   /** The task panel is folded to its head, or unfolded again. */
   | { type: "toggleTaskPanel" }
   /** A flow starts (“Anhören” on a suggestion, “Anker setzen” on a device): it takes the place of the task and of a
@@ -78,6 +87,7 @@ export type TimelineEvent =
 
 const START: TimelineState = {
   rememberedViewport: null,
+  lastOpenTaskId: "clocks",
   isTaskPanelCollapsed: false,
   taskPanelFlow: null,
   pendingAnchor: null,
@@ -90,6 +100,9 @@ export function step(state: TimelineState, event: TimelineEvent): void {
   switch (event.type) {
     case "rememberViewport":
       state.rememberedViewport = event.rememberedViewport;
+      break;
+    case "rememberOpenTask":
+      state.lastOpenTaskId = event.taskId;
       break;
     case "toggleTaskPanel":
       state.isTaskPanelCollapsed = !state.isTaskPanelCollapsed;
@@ -125,3 +138,11 @@ export const hasNoRecordingToPlay = (state: TimelineState): boolean =>
 
 /** The store of the room “Zeitachse”. */
 export const timeline = createRoomStore<TimelineState, TimelineEvent>("timeline", START, step);
+
+/**
+ * The task of the room that was open last in this session, “Uhren” before any: where the room's address without a task
+ * leads (`shell/router.tsx`), so the tab “Zeitachse” in the head goes back to the task worked on.
+ */
+export function getLastOpenTimelineTaskId(): TimelineTaskId {
+  return timeline.get().lastOpenTaskId;
+}

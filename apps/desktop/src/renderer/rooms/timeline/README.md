@@ -193,7 +193,9 @@ Entscheidungen, die der Satz im Entwurf auch zählt, zählt er nicht, weil der R
 
 **Aufgaben in der Adresse (Zuri, Review #391, umgesetzt in Stufe 5):** Jede Aufgabe ist eine Kind-Route der Zeitachse
 (`/session/$sessionId/timeline/clocks`, `diary`, `decisions`), die in `shell/router.tsx` neben dem allgemeinen `$room`
-steht; ohne Aufgabe leitet sie auf `clocks` um und behält, was nach dem `?` steht. Die Reiter sind `Link`s in einem
+steht; ohne Aufgabe leitet sie auf die zuletzt offene Aufgabe um (`getLastOpenTimelineTaskId` aus `store.ts`, im
+Einsatz gemerkt von `TaskPanel`, anfangs `clocks`) und behält, was nach dem `?` steht. So öffnet der Reiter
+„Zeitachse“ im Kopf wieder die Aufgabe, an der gearbeitet wurde. Die Reiter sind `Link`s in einem
 `<nav>` mit `aria-current`, keine ARIA-Reiter (Modern Web Guidance, „tabs“: kein Reitermuster für Navigation), der
 Inhalt des Bereichs ist ein `<Outlet />`. Die Tasten 1, 2 und 3 wechseln die Aufgabe (`useTaskCommands`). Jede Aufgabe
 zeichnet ihren Kopf selbst (`TaskPanelHeader` mit `tools`, `help` und `bodyId`), liest die Ansicht des Einsatzes mit

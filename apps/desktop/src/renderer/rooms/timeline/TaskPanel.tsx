@@ -11,13 +11,17 @@ import styles from "./TaskPanel.module.css";
  * route of the room with its own head (`TaskPanelHeader`: the tasks as tabs, the task's tools and help): “Uhren”
  * (`DeviceClockTask`), “Tagebuch” (`DiaryTask`) and “Zu entscheiden” (`DecisionsTask`). The keys `1` to `3` show the
  * tasks while the room is open. The sheet says which task it shows (`data-task`), since “Tagebuch” takes all the
- * height the window leaves. Leaving the room forgets the clocks that were just synced.
+ * height the window leaves. It remembers the task shown, which the room opens again when its address names none.
+ * Leaving the room forgets the clocks that were just synced.
  */
 export function TaskPanel({ sessionId }: { sessionId: string }) {
   const { t } = useLingui();
   useTaskCommands(sessionId);
   const openTask = useOpenTask();
   useEffect(() => () => timeline.send({ type: "setJustSyncedDevices", deviceIds: [] }), []);
+  useEffect(() => {
+    if (openTask) timeline.send({ type: "rememberOpenTask", taskId: openTask });
+  }, [openTask]);
   return (
     <section
       className={styles.taskPanel}
