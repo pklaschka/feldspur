@@ -8,6 +8,7 @@ import type { ScanPageView, SourceView } from "../../../../shared/api.ts";
 import { Button, Checkbox, TextInput } from "../../../ui/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import {
+  canCountFromFirst,
   getCountedRows,
   getInitialRows,
   getRowsCountingFromFirst,
@@ -68,8 +69,6 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
   const numbering = toScanPageNumberingInput(rows);
   // “Fortlaufend ab S. 2 zählen” names the first page of the notebook, also when the first scan page is “2–3”.
   const firstPageLabel = countedRows[0]?.pageLabel?.split(/\s*[-–—]\s*/)[0] ?? null;
-  // Offered only where the first label can be counted on (“4”, “A1”; not “Umschlag”) and there is a page to count.
-  const canCountFromFirst = rows.length > 1 && getCountedRows(getRowsCountingFromFirst(rows))[1]?.pageLabel != null;
   const fileName = scan.fileName;
   return (
     <dialog
@@ -160,7 +159,7 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
           </tbody>
         </table>
         <footer className={styles.footer}>
-          {canCountFromFirst && (
+          {canCountFromFirst(rows) && (
             <Button size="sm" onClick={() => setRows(getRowsCountingFromFirst(rows))}>
               <Trans comment="Button in the sheet “Seitenzählung”: empties every label but the first, so all pages count on from it; {firstPageLabel}: the first page's label, such as 2">
                 Fortlaufend ab S. {firstPageLabel} zählen

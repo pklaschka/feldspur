@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
+  canCountFromFirst,
   getCountedRows,
   getInitialRows,
   getRowsCountingFromFirst,
@@ -84,4 +85,34 @@ describe("page numbering sheet", () => {
       { pageIndex: 1, ownPageLabel: null, isSpread: null },
     ]);
   });
+
+  it("takes over the numbering of scenario T-04: 3, 4, 5, 6–7, A1, typed on three of five scan pages", () => {
+    // Given: five scan pages that know no numbering yet
+    let rows = getInitialRows([0, 1, 2, 3, 4].map((pageIndex) => createScanPage(pageIndex, null, false)));
+
+    // When: “3” is typed on the first, “6–7” on the fourth and “A1” on the fifth
+    rows = getRowsWithTypedLabel(rows, 0, "3");
+    rows = getRowsWithTypedLabel(rows, 3, "6–7");
+    rows = getRowsWithTypedLabel(rows, 4, "A1");
+
+    // Then: the pages in between count on, the fourth is a double page
+    expect(getLabels(rows)).toEqual(["3", "4", "5", "6–7", "A1"]);
+    expect(getCountedRows(rows).map((countedRow) => countedRow.isSpread)).toEqual([false, false, false, true, false]);
+  });
+
+  it.each`
+    firstLabel    | pageCount | isOffered
+    ${"2"}        | ${2}      | ${true}
+    ${"A1"}       | ${2}      | ${true}
+    ${"Umschlag"} | ${2}      | ${false}
+    ${"2"}        | ${1}      | ${false}
+  `(
+    "offers “Fortlaufend ab S. … zählen” after “$firstLabel” on $pageCount scan pages: $isOffered",
+    ({ firstLabel, pageCount, isOffered }: { firstLabel: string; pageCount: number; isOffered: boolean }) => {
+      const scanPages = Array.from({ length: pageCount }, (_, pageIndex) =>
+        createScanPage(pageIndex, pageIndex === 0 ? firstLabel : null, false),
+      );
+      expect(canCountFromFirst(getInitialRows(scanPages))).toBe(isOffered);
+    },
+  );
 });
