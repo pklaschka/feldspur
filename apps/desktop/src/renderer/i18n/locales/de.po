@@ -4600,9 +4600,11 @@ msgid "Loslassen, um die Dateien einzusammeln"
 msgstr "Loslassen, um die Dateien einzusammeln"
 
 #. Button above a diary scan: switches a magnifier on that shows the spot under the pointer twice as large
+#. Button above a picture shown large: switches a magnifier on that shows the spot under the pointer twice as large
 #. Command in the task “Tagebuch”: switches the magnifier on or off, a round lens that shows the spot of the scan under the pointer twice as large
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageToolbar.tsx
+#: apps/desktop/src/renderer/ui/Lightbox.tsx
 msgid "Lupe"
 msgstr "Lupe"
 

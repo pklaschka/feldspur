@@ -9,8 +9,8 @@ import styles from "./FilePicture.module.css";
 /**
  * The picture of a file in its sidebar (`FileInspector`): a photo or scan itself, a video at the frame under the
  * playhead, running along while the axis plays (silent; the sound comes from the axis), a sign for sound and anything
- * else. A photo, scan or video has “Groß ansehen” in its corner, which shows it large in a `Lightbox`; a video runs
- * there in step with the playhead too. The picture itself is hidden from screen readers: the heading names the file.
+ * else. A photo, scan or video has “Groß ansehen” in its corner, which shows it large in a `Lightbox`: a photo or an
+ * image scan there with “Lupe” (key L), a video in step with the playhead too. The picture itself is hidden from screen readers: the heading names the file.
  */
 export function FilePicture({ source }: { source: SourceView }) {
   const { t } = useLingui();
@@ -42,6 +42,7 @@ export function FilePicture({ source }: { source: SourceView }) {
           <Lightbox
             open={isLarge}
             onClose={() => setIsLarge(false)}
+            isMagnifiable={isPicture}
             title={
               <Trans comment="Heading of a file's picture shown large: its short label like V-02 and its file name">
                 {fileLabel} · {fileName}

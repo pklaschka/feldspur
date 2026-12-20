@@ -50,8 +50,8 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 `Magnifier` liegt als letztes Kind in dem Element, das das gezeigte Bild genau bedeckt (positioniert), und folgt dem
 Zeiger darüber selbst, ohne React neu zu zeichnen. Ohne Zeiger steht die Linse an `restingPoint` (die Stelle der
 Tastatur), mit `null` ist sie verborgen. Sie kopiert aus dem Element, das `getMagnifiedElement` liefert (`<img>`,
-`<canvas>`, `<video>`), auch gedreht (`quarterTurns`). Genutzt in der Aufgabe „Tagebuch“; für Fotos (groß ansehen)
-gedacht.
+`<canvas>`, `<video>`), auch gedreht (`quarterTurns`). Genutzt in der Aufgabe „Tagebuch“ und in der `Lightbox`
+(Fotos und Bild-Scans, „Groß ansehen“ in der Seitenleiste einer Datei).
 
 `Placeholder` steht für einen Bereich, der nicht gebaut ist: Titel und ein Satz, wofür er da ist.
 
@@ -103,8 +103,10 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   Überschrift, kein Kreuz, kein Innenabstand, oben im Fenster. `title` benennt ihn weiterhin.
 - **`Lightbox`** ist ein modaler `<dialog>` (`closedby="any"`: Esc und Klick daneben schließen) für ein Bild oder
   Video in groß („Groß ansehen“, Zeichen `enlarge`). Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
-  Inhalt (`children`) wird nur gezeichnet, solange er offen ist. Eine spätere Lupe (`Magnifier`) legt sich einfach um
-  das Bild im Inhalt: Die Lightbox gibt nur Fläche, Titel und Schließen vor und weiß nichts vom Bild.
+  Inhalt (`children`) wird nur gezeichnet, solange er offen ist. Mit `isMagnifiable` (ein einzelnes `<img>` als
+  Inhalt) steht im Kopf „Lupe“ (Taste L): Die Lightbox zieht das Bild dann auf die größte Fläche in seinen
+  Proportionen und legt den `Magnifier` darüber; ohne Zeiger steht die Linse in der Mitte. Die Taste hört die
+  Lightbox selbst, denn solange ein Dialog offen ist, warten die Tasten der Befehle (`commands/binding.ts`).
 - **`MenuGroup`** fasst Einträge unter einer kleinen Überschrift zusammen (die Sprachen im Hilfe-Menü).
 - **`MenuButton`** öffnet ein `popover="auto"` über `commandfor`; Lage am Knopf und Ausweichen am Fensterrand macht
   die Anker-Positionierung. Die Pfeiltasten stehen im Baustein, bis `focusgroup` in Electron ankommt. Einträge für

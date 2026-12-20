@@ -51,6 +51,7 @@
     }
   }
 
+  /* A container, so that a picture under the magnifier can be as large as the room (`100cqi`, `100cqb`). */
   .content {
     display: grid;
     flex: 1;
@@ -59,12 +60,35 @@
     overflow: hidden;
     border-radius: var(--radius-row);
     background-color: var(--panel-2);
+    container-type: size;
 
     & img,
     & video {
       max-inline-size: 100%;
       max-block-size: 100%;
       object-fit: contain;
+    }
+  }
+
+  /*
+   * Wraps the picture exactly, as large as the room allows in the picture's proportions (`--picture-aspect-ratio`,
+   * written once the picture has loaded), so the lens (`Magnifier`) lies over the picture and nowhere beside it.
+   */
+  .magnifiedArea {
+    --picture-aspect-ratio: 3 / 2;
+    --room-width: 100cqi;
+    --room-height: 100cqb;
+
+    position: relative;
+    inline-size: min(var(--room-width), var(--room-height) * var(--picture-aspect-ratio));
+    aspect-ratio: var(--picture-aspect-ratio);
+
+    & img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      max-inline-size: none;
+      max-block-size: none;
     }
   }
 }

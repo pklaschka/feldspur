@@ -97,6 +97,42 @@ describe("the picture in a file's sidebar", () => {
     expect(lightbox.open).toBe(false);
   });
 
+  it("lays the magnifier over a photo shown large, by “Lupe” and by the key L, but offers none for a video", async () => {
+    // Given
+    await openSidebarOf(PHOTO.id);
+    await click(getEnlargeButton());
+    const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
+    const magnifierButton = [...lightbox.querySelectorAll("button")].find((button) => button.textContent === "Lupe")!;
+
+    // When
+    await click(magnifierButton);
+
+    // Then
+    expect(magnifierButton.getAttribute("aria-pressed")).toBe("true");
+    expect(lightbox.querySelector("canvas")).not.toBeNull();
+
+    // When: L inside the lightbox, where the commands' keys wait
+    await settleAfter(() =>
+      lightbox
+        .querySelector("h1")!
+        .dispatchEvent(new KeyboardEvent("keydown", { code: "KeyL", key: "l", bubbles: true })),
+    );
+
+    // Then
+    expect(magnifierButton.getAttribute("aria-pressed")).toBe("false");
+    expect(lightbox.querySelector("canvas")).toBeNull();
+
+    // When: a video shown large
+    await click(lightbox.querySelector('button[aria-label="Schließen"]'));
+    closeApps();
+    await openSidebarOf(VIDEO.id);
+    await click(getEnlargeButton());
+
+    // Then
+    const videoLightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
+    expect([...videoLightbox.querySelectorAll("button")].some((button) => button.textContent === "Lupe")).toBe(false);
+  });
+
   it("offers no “Groß ansehen” for a sound recording", async () => {
     await openSidebarOf(VIEW_WITH_EVIDENCE.sources.find((source) => source.kind === "audio")!.id);
     expect(getEnlargeButton()).toBeNull();

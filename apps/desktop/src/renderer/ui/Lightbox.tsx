@@ -1,14 +1,26 @@
 /**
  * Lightbox (= „Groß ansehen“): one picture or video as large as the window allows, above everything else. Built on the
  * platform like `Dialog` (Modern Web Guidance, “dialog”): a native `<dialog>` opened with `showModal()`, so the page
- * behind is inert, Esc closes it and the focus goes back to where it was. What it shows comes as `children`, so the
- * caller can lay a magnifier over a picture (`ui/Magnifier`, once it exists, wraps the `<img>`) or hand in a video it
- * keeps in step with the playhead.
+ * behind is inert, Esc closes it and the focus goes back to where it was. What it shows comes as `children`: a picture
+ * the lightbox can lay its magnifier over (`isMagnifiable`), or a video the caller keeps in step with the playhead.
  */
-import { useLingui } from "@lingui/react/macro";
-import { useEffect, useId, useRef, type ReactNode } from "react";
-import { IconButton } from "./Button.tsx";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { toCSSVars } from "./cssVars.ts";
+import { Button, IconButton } from "./Button.tsx";
+import { Kbd } from "./Kbd.tsx";
+import { Magnifier } from "./Magnifier.tsx";
 import styles from "./Lightbox.module.css";
+
+/**
+ * The key that switches the magnifier, by position like the command “Lupe” in the task “Tagebuch” (`[KeyL]`). Within
+ * the lightbox the commands' keys wait (an open dialog holds them, `commands/binding.ts`), so it listens itself.
+ */
+const MAGNIFIER_KEY_CODE = "KeyL";
+/** The key as printed, for the tooltip of “Lupe”. */
+const MAGNIFIER_KEY_LABEL = "L";
+/** Where the lens stands while the pointer is not over the picture: its middle, so the keyboard alone sees it too. */
+const PICTURE_MIDDLE = { x: 0.5, y: 0.5 };
 
 /** Properties of `Lightbox`. */
 export interface LightboxProps {
@@ -18,6 +30,11 @@ export interface LightboxProps {
   onClose: () => void;
   /** What is shown, such as the file's short label and name; the heading and the name for screen readers. */
   title: ReactNode;
+  /**
+   * Whether “Lupe” (key L) is offered: a lens that shows the spot under the pointer twice as large (`Magnifier`). Only
+   * for a single `<img>` or `<canvas>` as `children`, which it magnifies.
+   */
+  isMagnifiable?: boolean;
   /** The picture or video, which fills the room below the heading and keeps its proportions. */
   children: ReactNode;
 }
@@ -25,13 +42,21 @@ export interface LightboxProps {
 /**
  * A picture or video shown large above the page (“Groß ansehen”): a heading with the cross, below it the content as
  * large as the window allows. Esc, a click beside it and the cross close it; the focus then goes back to the control
- * that opened it. Opening moves the focus to the heading.
+ * that opened it. Opening moves the focus to the heading. With `isMagnifiable`, “Lupe” in the heading (or the key L)
+ * lays a lens over the picture; without a pointer it stands in the middle.
  */
 export function Lightbox(props: LightboxProps) {
-  const { open, onClose } = props;
+  const { open, onClose, isMagnifiable = false } = props;
   const { t } = useLingui();
   const lightbox = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const [isMagnifierOn, setMagnifierOn] = useState(false);
+  const toggleMagnifierByKey = (event: KeyboardEvent<HTMLDialogElement>) => {
+    const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
+    if (!isMagnifiable || hasModifier || event.code !== MAGNIFIER_KEY_CODE) return;
+    event.preventDefault();
+    setMagnifierOn(!isMagnifierOn);
+  };
   useEffect(() => {
     const element = lightbox.current;
     if (!element) return;
@@ -46,12 +71,16 @@ export function Lightbox(props: LightboxProps) {
       className={styles.lightbox}
       // Also fires when the caller closes it; only a lightbox left by the person is reported.
       onClose={() => open && onClose()}
+      onKeyDown={toggleMagnifierByKey}
     >
       <div className={styles.header}>
         {/* Where the focus starts: not the cross, whose tooltip would then stand open. */}
         <h1 id={titleId} tabIndex={-1} autoFocus className={styles.title}>
           {props.title}
         </h1>
+        {isMagnifiable && (
+          <MagnifierButton isMagnifierOn={isMagnifierOn} onToggle={() => setMagnifierOn(!isMagnifierOn)} />
+        )}
         <IconButton
           icon="close"
           size="sm"
@@ -59,7 +88,68 @@ export function Lightbox(props: LightboxProps) {
           onClick={() => lightbox.current?.requestClose()}
         />
       </div>
-      {open && <div className={styles.content}>{props.children}</div>}
+      {open && (
+        <div className={styles.content}>
+          {isMagnifiable ? (
+            <MagnifiedArea isMagnifierOn={isMagnifierOn}>{props.children}</MagnifiedArea>
+          ) : (
+            props.children
+          )}
+        </div>
+      )}
     </dialog>
+  );
+}
+
+/**
+ * The picture under the magnifier, as large as the room allows in its own proportions: the area is exactly the
+ * picture, so the lens lies over the picture and maps the pointer to the right spot of it (`Magnifier` relies on it).
+ * The proportions are read from the picture once it has loaded.
+ */
+function MagnifiedArea(props: { isMagnifierOn: boolean; children: ReactNode }) {
+  const magnifiedArea = useRef<HTMLDivElement>(null);
+  const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
+  const getMagnifiedPicture = () => magnifiedArea.current?.querySelector("img, canvas") ?? null;
+  useEffect(() => {
+    const picture = magnifiedArea.current?.querySelector("img");
+    if (!picture) return;
+    const measure = () => {
+      if (picture.naturalWidth > 0 && picture.naturalHeight > 0) {
+        setPictureAspectRatio(picture.naturalWidth / picture.naturalHeight);
+      }
+    };
+    measure();
+    picture.addEventListener("load", measure);
+    return () => picture.removeEventListener("load", measure);
+  }, []);
+  return (
+    <div
+      ref={magnifiedArea}
+      className={styles.magnifiedArea}
+      style={toCSSVars({
+        "picture-aspect-ratio": pictureAspectRatio === null ? undefined : String(pictureAspectRatio),
+      })}
+    >
+      {props.children}
+      {props.isMagnifierOn && <Magnifier getMagnifiedElement={getMagnifiedPicture} restingPoint={PICTURE_MIDDLE} />}
+    </div>
+  );
+}
+
+/** “Lupe” in the heading of the lightbox, pressed while the magnifier is on; its tooltip shows the key. */
+function MagnifierButton(props: { isMagnifierOn: boolean; onToggle: () => void }) {
+  return (
+    <Button
+      size="sm"
+      icon="zoom"
+      pressed={props.isMagnifierOn}
+      aria-keyshortcuts={MAGNIFIER_KEY_LABEL}
+      onClick={props.onToggle}
+      tooltip={<Kbd keys={[MAGNIFIER_KEY_LABEL]} />}
+    >
+      <Trans comment="Button above a picture shown large: switches a magnifier on that shows the spot under the pointer twice as large">
+        Lupe
+      </Trans>
+    </Button>
   );
 }
