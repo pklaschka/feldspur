@@ -1,12 +1,13 @@
 /**
  * States of the gallery for the room “Zeitachse”: the time axis zoomed
- * in as the design shows it, with a file the address points at, a session in which nothing has a position, and a
+ * in as the design shows it, with a file the address points at, a session in which nothing has a position (with and
+ * without files, and with nothing but one entry without a scan), and a
  * long day with as many files as the large test project holds, a session that forms episodes, the legend, and the
  * tasks “Tagebuch” and “Zu entscheiden” in the task panel. The
  * states of the table of clocks, of anchors and of the sidebar live in their own files and are listed here.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { SessionView, SourceView } from "../../shared/api.ts";
+import type { DiaryEntryView, SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
@@ -14,6 +15,7 @@ import type { GalleryState } from "./states.tsx";
 import { TIMELINE_CLOCK_STATES } from "./timeline-clocks.tsx";
 import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
 import { TIMELINE_DIARY_STATES } from "./timeline-diary.tsx";
+import { ENTRY_WITHOUT_SCAN } from "./timeline-diary-fixture.ts";
 import { TIMELINE_DECISION_STATES } from "./timeline-decisions.tsx";
 import { TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";
 import { TIMELINE_OPEN_POINT_STATES } from "./timeline-open-points.tsx";
@@ -31,6 +33,36 @@ const VIEW_WITHOUT_POSITIONS: SessionView = {
   ...VIEW,
   sources: VIEW.sources.map((source) => ({ ...source, startPlainDateTimeMs: null, endPlainDateTimeMs: null })),
   diaryEntries: [],
+};
+
+/** A session in which nothing has been collected yet: no file, no device, no diary (only its title and day). */
+const VIEW_WITHOUT_FILES: SessionView = {
+  ...VIEW,
+  analyzedCount: 0,
+  avCount: 0,
+  sources: [],
+  allDevices: [],
+  devices: [],
+  anchors: [],
+  proposals: [],
+  transcript: [],
+  diaryEntries: [],
+};
+
+/** The diary entry of the empty session, made with “+ Eintrag ohne Scan” and noted at 10:40. */
+const ENTRY_WITHOUT_SCAN_WITH_TIME: DiaryEntryView = {
+  ...ENTRY_WITHOUT_SCAN,
+  notedAtPlainTimeString: "10:40",
+  lookbackRange: {
+    startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 25),
+    endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 40),
+  },
+};
+
+/** The session without files once its first entry without a scan has a time: the only thing on the axis. */
+const VIEW_WITH_ONLY_ENTRY_WITHOUT_SCAN: SessionView = {
+  ...VIEW_WITHOUT_FILES,
+  diaryEntries: [ENTRY_WITHOUT_SCAN_WITH_TIME],
 };
 
 /** “Zeichenerklärung” above the axis. */
@@ -179,8 +211,29 @@ export const TIMELINE_STATES: GalleryState[] = [
   {
     id: "timeline-empty",
     group: "rooms/timeline",
-    title: "Time axis of a session in which nothing has a position yet",
+    title: "Time axis of a session whose files have no time yet: the message, below it the task panel",
     render: showApp(ROOM, { getSession: async () => VIEW_WITHOUT_POSITIONS }),
+  },
+  {
+    // No design shows it: Zuri chose it on 20.12.2026 (a diary on paper only, not scanned yet).
+    id: "timeline-empty-session",
+    group: "rooms/timeline",
+    title: "Time axis of a session without any file: the message, below it the task panel, “Uhren” without a device",
+    render: showApp(ROOM, { getSession: async () => VIEW_WITHOUT_FILES }),
+  },
+  {
+    id: "timeline-empty-session-diary",
+    group: "rooms/timeline",
+    title: "Session without any file, task “Tagebuch”: “+ Eintrag ohne Scan” at hand",
+    render: showApp(`${ROOM}/diary`, { getSession: async () => VIEW_WITHOUT_FILES }),
+  },
+  {
+    id: "timeline-only-entry-without-scan",
+    group: "rooms/timeline",
+    title: "Session without any file whose one entry without a scan has a time: it alone lies on the axis",
+    render: showApp(`${ROOM}/diary?entry=${ENTRY_WITHOUT_SCAN.id}`, {
+      getSession: async () => VIEW_WITH_ONLY_ENTRY_WITHOUT_SCAN,
+    }),
   },
   {
     id: "timeline-many",
