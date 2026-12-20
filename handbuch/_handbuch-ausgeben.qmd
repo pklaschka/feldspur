@@ -156,7 +156,7 @@ Ausgaben:
 | **Montage**             | - eine Quelle kommt dazu, fällt weg oder wird Kontext                                |
 | (Blöcke 1 und 2)        | - eine Quelle liegt auf der Zeitachse anders (neuer Abgleich, andere Uhrkorrektur,   |
 |                         |   Uhrzeit von Hand)                                                                  |
-|                         | - eine Tagebuchseite bekommt ihre erste oder eine frühere Randnotiz                  |
+|                         | - eine Tagebuchseite bekommt ihre erste oder eine frühere Notierzeit                 |
 |                         | - du schaltest Episoden ein oder aus oder gibst anders aus (in Echtzeit, nach        |
 |                         |   Episoden)                                                                          |
 |                         | - die Länge der Montage ändert sich                                                  |
