@@ -426,11 +426,13 @@ function formatEntryHtml(
     }
     if (entry.kind === "card" && entry.plainTimeString)
       textHtml += `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(entry.plainTimeString)} · </span>`;
-    // The reference to context items is in the text at the end of the line (that is how the .docx needs it). Here it is
-    // cut off and replaced by buttons that open the context window at that place.
+    // The reference to context items is in the text at the end of the entry's own text (that is how the .docx needs
+    // it; margin notes may follow on lines of their own). Here it is cut out and replaced by buttons that open the
+    // context window at that place.
     const refs = (entry.contextRefs ?? []).filter((contextRef) => contextLookup.keyToId.has(contextRef));
     const refText = ` → Kontext: ${refs.map((contextRef) => contextLookup.names.get(contextRef)).join("; ")}`;
-    if (refs.length && body.endsWith(refText)) body = body.slice(0, -refText.length);
+    const refTextIndex = refs.length ? body.lastIndexOf(refText) : -1;
+    if (refTextIndex >= 0) body = body.slice(0, refTextIndex) + body.slice(refTextIndex + refText.length);
     textHtml += `<span class="body">${escapeHtml(body)}</span>`;
     if (refs.length)
       textHtml += `<span class="context-refs"> ${refs

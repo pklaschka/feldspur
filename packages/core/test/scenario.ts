@@ -5,14 +5,19 @@
 import type { Device, DiaryEntry, FieldSession, Source, SyncAnchor, TimeEvidence } from "../src/model.ts";
 import { createPlainDateTimeMs, type PlainDateTimeMs } from "../src/time.ts";
 
-/** New fields for context (issue #108) with their defaults: everything in the chronology. */
+/** Fields of a diary entry that a test seldom sets, with their defaults: a timed entry in the chronology. */
 export const CONTEXT_DEFAULTS = {
   role: "timeline",
   contextOrder: null,
   title: "",
   contextMade: "",
   contextRefs: [],
-} satisfies Pick<DiaryEntry, "role" | "contextOrder" | "title" | "contextMade" | "contextRefs">;
+  marginNoteOfEntryId: null,
+  isEndConfirmed: false,
+} satisfies Pick<
+  DiaryEntry,
+  "role" | "contextOrder" | "title" | "contextMade" | "contextRefs" | "marginNoteOfEntryId" | "isEndConfirmed"
+>;
 
 export const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
   createPlainDateTimeMs(2026, 9, 14, hours, minutes, seconds);
@@ -80,8 +85,6 @@ export function createTestMarket() {
     volumeMode: "auto",
     volumeManualGainDb: 0,
     isVolumeCompressed: true,
-    firstPage: null,
-    pageSpread: false,
     role: "timeline",
     contextOrder: null,
     contextMade: "",
