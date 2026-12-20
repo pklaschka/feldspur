@@ -976,6 +976,7 @@ msgid "5 s"
 msgstr "5 s"
 
 #. Button in fine alignment that leaves without changing the anchor
+#. Button in the sheet “Seitenzählung”: closes it without changing anything
 #. Button in “Anker setzen” that leaves without setting an anchor
 #. Button that closes the form for a time of day without adding anything
 #. Button that gives up typing a clock's offset
@@ -1009,6 +1010,7 @@ msgstr "5 s"
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Abbrechen"
@@ -2685,8 +2687,11 @@ msgstr "Doppelklick: im Tagebuch öffnen"
 msgid "Doppelklick: mitschreiben"
 msgstr "Doppelklick: mitschreiben"
 
+#. Box in a row of the sheet “Seitenzählung”: the scan page shows two pages of the notebook side by side
 #. Change log: name of a changed field, in front of its value before and after
+#. Column heading in the sheet “Seitenzählung”, read out only: the column holds the box “Doppelseite”
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
 msgid "Doppelseite"
 msgstr "Doppelseite"
 
@@ -3464,6 +3469,11 @@ msgstr "Forschende des Projekts"
 msgid "Forschende eintragen und bearbeiten"
 msgstr "Forschende eintragen und bearbeiten"
 
+#. Button in the sheet “Seitenzählung”: empties every label but the first, so all pages count on from it; {firstPageLabel}: the first page's label, such as 2
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+msgid "Fortlaufend ab S. {firstPageLabel} zählen"
+msgstr "Fortlaufend ab S. {firstPageLabel} zählen"
+
 #. Status of a scan page in the list of the task “Tagebuch”: an entry of the page before goes on here (“Forts.” = “Fortsetzung”), and after the comma how many entries begin here
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
 msgid "Forts., <0/>"
@@ -4038,6 +4048,11 @@ msgstr "In anderen Einsatz legen…"
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben, als Urheber*innen, solange du dort niemanden einträgst."
 msgstr "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben, als Urheber*innen, solange du dort niemanden einträgst."
+
+#. Button in the sheet “Seitenzählung”: takes the numbering over and counts on into the following diary scans of the same device
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+msgid "In den folgenden Scans weiterzählen"
+msgstr "In den folgenden Scans weiterzählen"
 
 #. After a search for originals that found none
 #. After a search for originals that found none
@@ -5492,7 +5507,9 @@ msgid "Scan verkleinern"
 msgstr "Scan verkleinern"
 
 #. Change log: name of the area of the project a change was made in
+#. Column heading in the sheet “Seitenzählung”: the number of the image or PDF page in the scan file
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
 msgid "Scanseite"
 msgstr "Scanseite"
 
@@ -5584,9 +5601,16 @@ msgid "Seite als Kontext führen"
 msgstr "Seite als Kontext führen"
 
 #. Change log: name of a changed field, in front of its value before and after
+#. Column heading in the sheet “Seitenzählung”: how the page is called in the notebook, such as 4, 6–7 or A1
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
 msgid "Seite im Tagebuch"
 msgstr "Seite im Tagebuch"
+
+#. Name of a field in the sheet “Seitenzählung”: how the scan page is called in the notebook; empty counts on from the page before
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+msgid "Seite im Tagebuch für Scanseite {scanPageNumber}"
+msgstr "Seite im Tagebuch für Scanseite {scanPageNumber}"
 
 #. Command in the room “Zeitachse” and button in the sidebar of the selected file: closes the sidebar, which unselects the file
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
@@ -5596,6 +5620,11 @@ msgstr "Seitenleiste schließen"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Seitenzahl bitte als ganze Zahl ab 0."
 msgstr "Seitenzahl bitte als ganze Zahl ab 0."
+
+#. Heading of the sheet in which the pages of a diary scan get the page numbers of the notebook; {fileName}: the scan's file, such as Heft_Markt.pdf
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+msgid "Seitenzählung von {fileName}"
+msgstr "Seitenzählung von {fileName}"
 
 #. Link above a diary scan: opens the sheet in which the pages of the scan get the page numbers of the notebook
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageToolbar.tsx
@@ -5717,6 +5746,10 @@ msgstr "So entscheidest du"
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockHelp.tsx
 msgid "So gleichst du die Uhren ab"
 msgstr "So gleichst du die Uhren ab"
+
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+msgid "So heißen die Seiten in Zitaten und im Einsatztranskript. Feldspur zählt weiter, bis du etwas anderes einträgst."
+msgstr "So heißen die Seiten in Zitaten und im Einsatztranskript. Feldspur zählt weiter, bis du etwas anderes einträgst."
 
 #. Heading of the short explanation of the task “Tagebuch” of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryHelp.tsx
@@ -6038,8 +6071,10 @@ msgstr "Über Feldspur"
 msgid "Überall"
 msgstr "Überall"
 
+#. Button in the sheet “Seitenzählung”: saves the page labels and closes the sheet
 #. Button that saves the settings of a device's clock
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
 msgid "Übernehmen"
 msgstr "Übernehmen"
 

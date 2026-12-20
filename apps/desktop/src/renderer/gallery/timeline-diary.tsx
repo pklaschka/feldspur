@@ -29,6 +29,9 @@ const SPREAD_PICTURE_ADDRESS = new URL("./diary-spread.svg", import.meta.url).hr
 /** The choice “Rechts” of the switch “Beide Seiten | Links | Rechts” above the scan: its third radio button. */
 const RIGHT_SIDE_SELECTOR = 'main section [role="radiogroup"] label:nth-of-type(3)';
 
+/** The link “Seitenzählung…” above the scan (the other link that opens a dialog, “Wie funktioniert das?”, is an invoker). */
+const PAGE_NUMBERING_LINK_SELECTOR = 'main button[aria-haspopup="dialog"]:not([commandfor])';
+
 /** From this scan page on the PDF of the fixture shows single pages (S. 8, S. A1); before it double pages. */
 const FIRST_SINGLE_PAGE_INDEX = 3;
 
@@ -75,6 +78,16 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     title: "Task “Tagebuch”: the right page of a double page in full width, the rest scrolls",
     render: showAfterSteps(
       [{ click: RIGHT_SIDE_SELECTOR }],
+      showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`),
+    ),
+  },
+  {
+    id: "timeline-diary-page-numbering",
+    design: "seitenzaehlung",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch”: the sheet “Seitenzählung” of the PDF scan, open below its link",
+    render: showAfterSteps(
+      [{ click: PAGE_NUMBERING_LINK_SELECTOR }],
       showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`),
     ),
   },

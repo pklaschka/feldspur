@@ -29,7 +29,7 @@ export interface ScanPageViewProps {
   /** Makes a change to the session (move or remove a frame, turn the scan); resolves once it is saved. */
   onChange: (change: SessionChange) => Promise<unknown>;
   /** Opens the sheet of the page numbering; see `ScanPageToolbar`. */
-  onOpenPageNumbering?: () => void;
+  onOpenPageNumbering?: (link: HTMLElement) => void;
   /** State and switch of the magnifier; see `ScanPageToolbar`. */
   isMagnifierOn?: boolean;
   onToggleMagnifier?: () => void;

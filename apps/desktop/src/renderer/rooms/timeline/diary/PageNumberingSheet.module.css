@@ -1,0 +1,87 @@
+/*
+ * The sheet “Seitenzählung von …” (`PageNumberingSheet.tsx`): a `<dialog popover="auto">` in the top layer, hung below
+ * the link “Seitenzählung…” that opened it (`showPopover({ source })` makes the link its anchor).
+ */
+@layer app {
+  .pageNumberingSheet {
+    /* Width of the sheet, and the room it leaves to the window's edge. */
+    --sheet-width: 30rem;
+    --window-gap: 1rem;
+    /* The field “Seite im Tagebuch”: room for “12–13” or “A10”. */
+    --page-label-input-width: 5rem;
+
+    position-area: block-end;
+    position-try-fallbacks:
+      flip-block,
+      block-end span-inline-end,
+      block-end span-inline-start;
+    inset: auto;
+    inline-size: min(var(--sheet-width), calc(100vw - var(--window-gap)));
+    max-block-size: calc(100vh - var(--window-gap));
+    margin: var(--space-1) 0;
+    overflow-y: auto;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-floating);
+    font-size: var(--text-small);
+    line-height: var(--leading-body);
+  }
+
+  .heading {
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+  }
+
+  .description {
+    margin-block-start: var(--space-1);
+    color: var(--muted);
+  }
+
+  .table {
+    inline-size: 100%;
+    margin-block-start: var(--space-3);
+    border-collapse: collapse;
+
+    & th,
+    & td {
+      border-block-end: var(--hairline) solid var(--line);
+      padding: var(--space-1) var(--space-2);
+      text-align: start;
+    }
+
+    & thead th {
+      font-size: var(--text-label);
+      font-weight: var(--weight-strong);
+    }
+  }
+
+  /* “1”, “2”: the number of the scan page in front of its row. */
+  .scanPageNumber {
+    font-weight: var(--weight-normal);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pageLabelInput {
+    inline-size: var(--page-label-input-width);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* “Fortlaufend ab S. 2 zählen” and “In den folgenden Scans weiterzählen” at the left, “Abbrechen” and “Übernehmen” at the right. */
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+
+  .end {
+    display: flex;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+}

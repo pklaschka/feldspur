@@ -13,6 +13,7 @@ import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { useTaskSessionView } from "../useTaskSessionView.ts";
 import { DiaryHelp } from "./DiaryHelp.tsx";
 import { getContinuationRegionBox, type RegionBox } from "./regionEdit.ts";
+import { PageNumberingSheet } from "./PageNumberingSheet.tsx";
 import { ScanPageEntryList } from "./ScanPageEntryList.tsx";
 import { ScanPageList } from "./ScanPageList.tsx";
 import {
@@ -21,6 +22,8 @@ import {
   getEntriesAtPlace,
   getEntriesWithoutScan,
   getScanGroups,
+  getScanPagesOfScan,
+  hasFollowingScansOfDevice,
   type DiaryPlace,
 } from "./scanPages.ts";
 import { ScanPageView, type ScanPageViewProps } from "./ScanPageView.tsx";
@@ -100,6 +103,8 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
   const { sessionView, diaryPlace, createMutation } = props;
   const { place, selectedEntryId } = diaryPlace;
   const changeMutation = useSessionChangeMutation(sessionView.session.id);
+  // The link “Seitenzählung…” while its sheet is open below it; `null` while it is closed.
+  const [pageNumberingLink, setPageNumberingLink] = useState<HTMLElement | null>(null);
   if (!place) {
     return (
       <div className={styles.diaryTask}>
@@ -164,6 +169,7 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
           onShowNeighbour={getNeighbourHandlers(sessionView, place, diaryPlace.showScanPage)}
           onDrawRegion={(fileBox) => drawRegion(place, fileBox)}
           onChange={(change) => changeMutation.mutateAsync(change).catch(() => undefined)}
+          onOpenPageNumbering={setPageNumberingLink}
         />
       ) : (
         <p className={styles.note}>
@@ -172,6 +178,17 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
             du später in der Transkription.
           </Trans>
         </p>
+      )}
+      {pageNumberingLink && place.kind === "scanPage" && (
+        <PageNumberingSheet
+          key={place.scan.id}
+          scan={place.scan}
+          scanPages={getScanPagesOfScan(sessionView, place.scan.id)}
+          link={pageNumberingLink}
+          hasFollowingScans={hasFollowingScansOfDevice(sessionView, place.scan)}
+          onChange={(change) => changeMutation.mutate(change)}
+          onClose={() => setPageNumberingLink(null)}
+        />
       )}
       <ScanPageEntryList
         sessionView={sessionView}

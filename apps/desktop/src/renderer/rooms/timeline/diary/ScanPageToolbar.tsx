@@ -16,10 +16,10 @@ export interface ScanPageToolbarProps {
   shownSide: ScanPageSide;
   onShownSideChange: (shownSide: ScanPageSide) => void;
   /**
-   * Opens the sheet “Seitenzählung von …” for the scan shown. While nothing is given, the link rests
-   * (`aria-disabled`): the sheet is a part of its own that hangs itself in here.
+   * Opens the sheet “Seitenzählung von …” for the scan shown, below the link it is given. While nothing is given, the
+   * link rests (`aria-disabled`).
    */
-  onOpenPageNumbering?: () => void;
+  onOpenPageNumbering?: (link: HTMLElement) => void;
   /** Whether the magnifier is on; the button shows it as pressed. */
   isMagnifierOn?: boolean;
   /** Switches the magnifier on and off. While nothing is given, the button rests (`aria-disabled`), as the link does. */
@@ -69,7 +69,7 @@ export function ScanPageToolbar(props: ScanPageToolbarProps) {
         className={styles.pageNumberingLink}
         aria-haspopup="dialog"
         aria-disabled={onOpenPageNumbering ? undefined : true}
-        onClick={onOpenPageNumbering}
+        onClick={(event) => onOpenPageNumbering?.(event.currentTarget)}
       >
         <Trans comment="Link above a diary scan: opens the sheet in which the pages of the scan get the page numbers of the notebook">
           Seitenzählung…
