@@ -742,9 +742,9 @@ describe("checking times of day", () => {
     );
   });
 
-  it("allows no seconds for margin notes", () => {
+  it("allows no seconds for noted-at times", () => {
     expect(parsePlainTimeString("10:15", { seconds: false }).toString()).toBe("10:15:00");
-    // When: a margin note has seconds, the app rejects it, pointing to hh:mm
+    // When: a noted-at time has seconds, the app rejects it, pointing to hh:mm
     expect(() => parsePlainTimeString("10:15:30", { seconds: false })).toThrow(
       expect.objectContaining({
         code: "main/typed-times.plainTimeInvalid",
@@ -879,7 +879,7 @@ describe("session past midnight (issue #152)", () => {
     expect(parsePlainTimeStringNear("2026-09-14", "00:30", null)).toBe(getPlainDateTimeMsAt(14, 0, 30));
   });
 
-  it("margin note and announced time after midnight land on the next day", () => {
+  it("noted-at time and announced time after midnight land on the next day", () => {
     // Given: a session on 14 Sep, audio from 23:55, video from 0:03 the next day, one diary page
     const session = store.addSession({ title: "Nacht", date: "2026-09-14", place: "", extra: {} });
     const rec = store.addDevice({ sessionId: session.id, label: "Rekorder" });
@@ -913,7 +913,7 @@ describe("session past midnight (issue #152)", () => {
     store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getPlainDateTimeMsAt(14, 23, 55) });
     store.addEvidence({ ...evidence, sourceId: video.id, plainDateTimeMs: getPlainDateTimeMsAt(15, 0, 3) });
 
-    // When: a margin note is noted at 00:02, then on the next day
+    // When: an entry is noted at 00:02, then on the next day
     const entry = createEntry(store, page.id, { x: 0, y: 0, width: 1, height: 1 }).entry.id;
     patchEntry(store, entry, { notedAtPlainTimeString: "00:02" });
     expect(store.getDiaryEntry(entry).notedAtPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 2));

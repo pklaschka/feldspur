@@ -17,7 +17,7 @@ import type { ConflictGroupView, SourceView } from "./material.ts";
 import type { AnchorView, DeviceView, ProposalView } from "./clocks.ts";
 import type { ProjectInfo } from "./project.ts";
 import type { EpisodeView, GapView } from "./timeline.ts";
-import type { ContextView, DiaryEntryView, SourceNoteView, TranscriptView } from "./transcription.ts";
+import type { ContextView, DiaryEntryView, ScanPageView, SourceNoteView, TranscriptView } from "./transcription.ts";
 
 /** Where a file lay before the change that moved it (`SessionView.placementsBeforeChange`). */
 export interface PlacementBeforeChangeView {
@@ -49,7 +49,13 @@ export interface SessionView {
    * (reading, undo, redo, calls that reply with more than the view).
    */
   placementsBeforeChange: PlacementBeforeChangeView[];
+  /** Diary entries in reading order: by scan, scan page and place on it; entries without a scan last. */
   diaryEntries: DiaryEntryView[];
+  /**
+   * Every scan page of every diary scan (= „Scanseiten“), by scan and page. A PDF whose pages are not counted yet shows
+   * its first page only, until the count read in the background arrives with a new view.
+   */
+  scanPages: ScanPageView[];
   /** Context items in the order of the session transcript (issue #108). */
   context: ContextView[];
   /** Transcript of all audio and video sources, sorted by point per source. */

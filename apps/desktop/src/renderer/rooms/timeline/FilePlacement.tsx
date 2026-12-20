@@ -20,7 +20,7 @@ const PLACEMENT_REASON_TEXT = {
   anchor: () => msg`Ein Anker legt die Datei an diese Stelle.`,
   manual: () => msg`Die Uhrzeit hast du von Hand eingetragen.`,
   checked: () => msg`Du hast die Lage geprüft.`,
-  diary: () => msg`Die Uhrzeit steht als Randnotiz im Tagebuch.`,
+  diary: () => msg`Die Uhrzeit steht im Tagebuch als Notierzeit der Einträge.`,
   // lingui-reset
   follows: (linkedFileLabel) =>
     msg({

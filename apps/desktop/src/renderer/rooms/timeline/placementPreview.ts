@@ -50,7 +50,10 @@ export interface TrackPlacementPreview {
 }
 
 /** The files of a track that lie on the axis as bars or diamonds; diary entries follow no device clock. */
-const getFileItems = (track: Track) => track.timelineItems.filter((timelineItem) => timelineItem.kind !== "diaryEntry");
+const getFileItems = (track: Track) =>
+  track.timelineItems.filter(
+    (timelineItem): timelineItem is Exclude<TimelineItem, { kind: "diaryEntry" }> => timelineItem.kind !== "diaryEntry",
+  );
 
 /**
  * Whether a file's place follows its device's clock, so that an anchor for the clock moves it, as the main process
@@ -100,7 +103,8 @@ export function getPendingAnchorPlacementPreview(
   }
   const { anchorOffsetMs } = pendingAnchor;
   // A file lies at what its device's clock showed plus the clock's correction; the anchor replaces the correction.
-  const getShiftDurationMs = (item: TimelineItem) => -(anchorOffsetMs ?? 0) - item.source.correctionMs;
+  const getShiftDurationMs = (item: Exclude<TimelineItem, { kind: "diaryEntry" }>) =>
+    -(anchorOffsetMs ?? 0) - item.source.correctionMs;
   // Files placed by a true time stay; a move too small to be written as “0:01” is none.
   const movedItems =
     anchorOffsetMs === null
@@ -170,4 +174,4 @@ export function getPreviousStartAxisFractionByItemId(
 }
 
 /** Whether Feldspur only assumes where a file lies: drawn dashed (hollow for a photo) until its clock is synced. */
-export const isPlacementUncertain = (item: TimelineItem): boolean => item.source.status === "check";
+export const isPlacementUncertain = (item: TimelineItem): boolean => item.source?.status === "check";

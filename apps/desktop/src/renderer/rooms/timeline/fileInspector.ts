@@ -56,7 +56,7 @@ export function createTimeEvidenceInput(
     : { ...typedTime, kind: "manual", atMediaPosition: "", origin: "read", syncDevice: false };
 }
 
-/** Whether a file takes a time of day as evidence: not a diary page, whose time is its margin note. */
+/** Whether a file takes a time of day as evidence: not a diary page, whose time is the noted-at time of its entries. */
 export const acceptsTimeEvidence = (source: Pick<SourceView, "kind" | "partOf">): boolean =>
   source.kind !== "diary" && !source.partOf;
 

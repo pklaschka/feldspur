@@ -16,7 +16,7 @@ import {
   removeRegion,
   setRegionPage,
 } from "../src/main/diary.ts";
-import { setPageNumbering } from "../src/main/edits.ts";
+import { continuePageNumbering, setScanPageNumbering } from "../src/main/scan-pages.ts";
 import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
@@ -103,57 +103,53 @@ describe("Typing up the diary", () => {
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
-  it("double pages: first left, then right, with page numbers from the notebook", () => {
+  it("double pages: first left, then right, with page labels from the notebook", () => {
     const { session, p1, p2 } = seed();
     // Given: top right was created before bottom left, plus an entry on the next double page
     const right = createEntry(store, p1.id, { x: 0.55, y: 0.05, width: 0.4, height: 0.3 }).entry;
     const left = createEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.3 }).entry;
     const next = createEntry(store, p2.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
-    // When: the notebook is counted as double pages from page 11
-    setPageNumbering(store, [
-      { sourceId: p1.id, firstPage: 11, spread: true },
-      { sourceId: p2.id, firstPage: 13, spread: true },
-    ]);
-    // Then: left comes before right, with page numbers from the notebook
+    // When: the first scan is labelled as double page 11–12 and the numbering is counted on
+    setScanPageNumbering(store, p1.id, [{ pageIndex: 0, ownPageLabel: "11–12", isSpread: null }]);
+    continuePageNumbering(store, p1.id);
+    // Then: left comes before right, each with the half of the double page it stands on
     const sessionView = getSessionView(store, session.id);
-    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry.regions[0]!.pageNo])).toEqual([
-      [left.id, 11],
-      [right.id, 12],
-      [next.id, 13],
+    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry.regions[0]!.pageLabel])).toEqual([
+      [left.id, "11"],
+      [right.id, "12"],
+      [next.id, "13"],
     ]);
-    expect(sessionView.sources.find((source) => source.id === p1.id)).toMatchObject({
-      firstPage: 11,
-      pageSpread: true,
-    });
-    // When: the numbering is removed, left still comes before right, without page numbers
-    setPageNumbering(store, [{ sourceId: p1.id, firstPage: null, spread: true }]);
+    expect(sessionView.scanPages.map((scanPage) => [scanPage.sourceId, scanPage.pageLabel])).toEqual([
+      [p1.id, "11–12"],
+      [p2.id, "13–14"],
+    ]);
+    // When: the label is removed, left still comes before right, without page labels
+    setScanPageNumbering(store, p1.id, [{ pageIndex: 0, ownPageLabel: null, isSpread: true }]);
     expect(
       getSessionView(store, session.id).diaryEntries.map((diaryEntry) => [
         diaryEntry.id,
-        diaryEntry.regions[0]!.pageNo,
+        diaryEntry.regions[0]!.pageLabel,
       ]),
     ).toEqual([
       [left.id, null],
       [right.id, null],
-      [next.id, 13],
+      [next.id, "13"],
     ]);
-    // When: the first page number is negative, the app rejects it
-    expect(() => setPageNumbering(store, [{ sourceId: p1.id, firstPage: -1, spread: false }])).toThrow();
   });
 
   it("page number by hand on the entry, also overriding the scan's numbering", () => {
     const { session, p1 } = seed();
     const entry = createEntry(store, p1.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
-    // Given: the scan counts from page 11
-    setPageNumbering(store, [{ sourceId: p1.id, firstPage: 11, spread: true }]);
+    // Given: the scan is double page 11–12
+    setScanPageNumbering(store, p1.id, [{ pageIndex: 0, ownPageLabel: "11–12", isSpread: null }]);
     // When: page 23 is entered on the entry, it applies
     setRegionPage(store, entry.id, 0, 23);
     let region = getSessionView(store, session.id).diaryEntries[0]!.regions[0]!;
-    expect(region).toMatchObject({ pageNo: 23, pageNoOwn: true });
+    expect(region).toMatchObject({ pageNo: 23, pageLabel: "23" });
     // When: it is deleted, the scan's numbering applies again
     setRegionPage(store, entry.id, 0, null);
     region = getSessionView(store, session.id).diaryEntries[0]!.regions[0]!;
-    expect(region).toMatchObject({ pageNo: 11, pageNoOwn: false });
+    expect(region).toMatchObject({ pageNo: null, pageLabel: "11" });
     expect(store.getDiaryEntry(entry.id).regions[0]).not.toHaveProperty("pageNo");
     // When: the frame does not exist, the app rejects it
     expect(() => setRegionPage(store, entry.id, 3, 1)).toThrow();

@@ -122,7 +122,6 @@ const api: FeldspurApi = {
   getWaveformPeaks: (id, fromMediaMs, toMediaMs, buckets) =>
     call(IPC.getWaveformPeaks, id, fromMediaMs, toMediaMs, buckets),
   setDeviceOffset: (id, offsetMs, dateShiftDays) => call(IPC.setDeviceOffset, id, offsetMs, dateShiftDays),
-  setDiaryNote: (id, notePlainTimeString) => call(IPC.setDiaryNote, id, notePlainTimeString),
   analyze: (id) => call(IPC.analyze, id),
   cancelAnalyze: (id) => call(IPC.cancelAnalyze, id),
   getAnalysisRun: () => call(IPC.getAnalysisRun),
@@ -144,7 +143,11 @@ const api: FeldspurApi = {
   replaceAnchor: (id, input) => call(IPC.replaceAnchor, id, input),
   alignRefine: (input) => call(IPC.alignRefine, input),
   setVolumeSetting: (id, volumeSetting) => call(IPC.setVolumeSetting, id, volumeSetting),
-  setPageNumbering: (items) => call(IPC.setPageNumbering, items),
+  setScanPageNumbering: (sourceId, pages) => call(IPC.setScanPageNumbering, sourceId, pages),
+  continuePageNumbering: (sourceId) => call(IPC.continuePageNumbering, sourceId),
+  setScanPageEmpty: (sourceId, pageIndex, hasNoEntry) => call(IPC.setScanPageEmpty, sourceId, pageIndex, hasNoEntry),
+  setScanPageRotation: (sourceId, pageIndex, quarterTurns) =>
+    call(IPC.setScanPageRotation, sourceId, pageIndex, quarterTurns),
   measureVolumeLevel: (id) => call(IPC.measureVolumeLevel, id),
   measureVolumeLevels: (id) => call(IPC.measureVolumeLevels, id),
   onVolumeLevelsMeasurement: (callback) => {
@@ -153,6 +156,10 @@ const api: FeldspurApi = {
     return () => ipcRenderer.removeListener(IPC.volumeLevelsMeasurement, listener);
   },
   createDiaryEntry: (sourceId, region) => call(IPC.createDiaryEntry, sourceId, region),
+  createDiaryEntryWithoutScan: (sessionId) => call(IPC.createDiaryEntryWithoutScan, sessionId),
+  setDiaryEntryKind: (entryId, kind, marginNoteOfEntryId) =>
+    call(IPC.setDiaryEntryKind, entryId, kind, marginNoteOfEntryId),
+  confirmDiaryEntryEnd: (entryId, isEndConfirmed) => call(IPC.confirmDiaryEntryEnd, entryId, isEndConfirmed),
   addDiaryRegion: (entryId, sourceId, region) => call(IPC.addDiaryRegion, entryId, sourceId, region),
   removeDiaryRegion: (entryId, index) => call(IPC.removeDiaryRegion, entryId, index),
   moveDiaryRegion: (entryId, index, region) => call(IPC.moveDiaryRegion, entryId, index, region),

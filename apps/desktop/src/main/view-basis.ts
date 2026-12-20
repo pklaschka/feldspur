@@ -3,8 +3,11 @@
  * resolution and the lookups built once from both. Each part (`view-sources.ts`, `view-devices.ts`, `view-anchors.ts`,
  * `view-episodes.ts`, `view-diary.ts`, `view-notes.ts`) takes it instead of loading or resolving anything itself.
  */
+import { getScanPageCount } from "./scan-pages.ts";
 import {
   findDeviceClockEvidence,
+  getScanPageLabel,
+  getScanPageLabels,
   getDeviceClockStartPlainDateTimeMs,
   resolveTimeline,
   type AudioAnalysis,
@@ -15,6 +18,8 @@ import {
   type ProjectStore,
   type ResolveInput,
   type ResolveResult,
+  type CountedScanPage,
+  type ScanPage,
   type Source,
   type TimeEvidence,
 } from "@feldspur/core";
@@ -34,6 +39,13 @@ export interface SessionViewBasis {
   deviceById: Map<Id, Device>;
   /** Each file's time evidence, stored and derived from anchors (`ResolveResult.derivedEvidence`). */
   evidenceBySourceId: Map<Id, TimeEvidence[]>;
+  /** What is entered for the scan pages of the session's diary scans. */
+  scanPages: ScanPage[];
+  /**
+   * The scan pages of each diary scan (main files only) with their labels, by source id; a PDF whose pages are not
+   * counted yet has its first page only.
+   */
+  countedScanPagesBySourceId: Map<Id, CountedScanPage[]>;
 }
 
 /** Loads a session and resolves its timeline once, for all parts of its view. */
@@ -42,6 +54,19 @@ export function getSessionViewBasis(store: ProjectStore, sessionId: Id): Session
   const resolvedTimeline = resolveTimeline(input);
   const persons = store.listPersons();
   const analyses = store.listAudioAnalyses(sessionId);
+  const scanPages = store.listScanPages(sessionId);
+  const scanPageCounts = store.getScanPageCounts(sessionId);
+  const countedScanPagesBySourceId = new Map(
+    input.sources
+      .filter((source) => source.kind === "diary" && !source.partOf)
+      .map((scan) => [
+        scan.id,
+        getScanPageLabels(
+          scanPages.filter((scanPage) => scanPage.sourceId === scan.id),
+          getScanPageCount(scan, scanPageCounts) ?? 1,
+        ),
+      ]),
+  );
   const evidenceBySourceId = new Map<Id, TimeEvidence[]>();
   for (const evidenceItem of [...input.evidence, ...resolvedTimeline.derivedEvidence]) {
     evidenceBySourceId.set(evidenceItem.sourceId, [
@@ -61,7 +86,28 @@ export function getSessionViewBasis(store: ProjectStore, sessionId: Id): Session
     sourceById: new Map(input.sources.map((source) => [source.id, source])),
     deviceById: new Map(input.devices.map((device) => [device.id, device])),
     evidenceBySourceId,
+    scanPages,
+    countedScanPagesBySourceId,
   };
+}
+
+/**
+ * The scan page a frame lies on: the main file of a further image, and the page of the frame. Beyond the counted
+ * pages of a PDF (pages not counted yet) the label is counted on from what is entered.
+ */
+export function getCountedScanPageOf(
+  basis: SessionViewBasis,
+  region: { sourceId: Id; page?: number },
+): CountedScanPage & { sourceId: Id } {
+  const sourceId = getPageId(basis, region.sourceId);
+  const pageIndex = region.page ?? 0;
+  const countedPage =
+    basis.countedScanPagesBySourceId.get(sourceId)?.[pageIndex] ??
+    getScanPageLabel(
+      basis.scanPages.filter((scanPage) => scanPage.sourceId === sourceId),
+      pageIndex,
+    );
+  return { ...countedPage, sourceId };
 }
 
 /** The id of the page a file belongs to: the main file of a further image or PDF page, otherwise the file itself. */

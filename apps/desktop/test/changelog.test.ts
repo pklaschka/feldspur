@@ -198,7 +198,7 @@ describe("labels in the change log", () => {
     const tables = [...MIGRATIONS.join("\n").matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/g)].map(
       (tableMatch) => tableMatch[1]!,
     );
-    const without = new Set(["audio_analysis", "export_records", "change_log"]);
+    const without = new Set(["audio_analysis", "export_records", "scan_page_counts", "change_log"]);
     expect(tables.filter((table) => !without.has(table) && !(table in TABLE_LABEL))).toEqual([]);
     expect(Object.keys(TABLE_LABEL).filter((table) => !tables.includes(table))).toEqual([]);
   });

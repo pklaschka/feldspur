@@ -6,9 +6,10 @@ import type { Peaks } from "@feldspur/core";
 import type { SessionView } from "./session.ts";
 import type {
   ContextDetails,
+  DiaryEntryKind,
   DiaryPatch,
-  PageNumberingInput,
   Region,
+  ScanPageNumberingInput,
   SourceNoteInput,
   TranscriptImportMode,
   TranscriptPatch,
@@ -17,12 +18,33 @@ import type { EpisodeEdge } from "./timeline.ts";
 
 /** Room “Transkription” (transcription): taking notes, diary, context, notes, import of finished transcripts. */
 export interface TranscriptionApi {
-  /** Set the margin note of a diary page ("10:12"); empty = remove. Creates an entry covering the whole page. */
-  setDiaryNote(sourceId: string, notePlainTimeString: string): Promise<SessionView>;
-  /** Set the page numbering of diary scans (several at once, e.g. when continuing the count). */
-  setPageNumbering(items: PageNumberingInput[]): Promise<SessionView>;
+  /**
+   * Set the numbering of a diary scan's pages (= „Seitenzählung … Übernehmen“), all in one step; pages not named keep
+   * theirs. A range as label (“6–7”) makes its page a double page, a single number a single page.
+   */
+  setScanPageNumbering(sourceId: string, pages: ScanPageNumberingInput[]): Promise<SessionView>;
+  /**
+   * Count on in the following scans of the same device (= „In den folgenden Scans weiterzählen“): each one's first
+   * page gets the label after the last page of the scan before it.
+   */
+  continuePageNumbering(sourceId: string): Promise<SessionView>;
+  /** Mark a scan page as without entry (= „Auf dieser Scanseite steht kein Eintrag“), or take that back. */
+  setScanPageEmpty(sourceId: string, pageIndex: number, hasNoEntry: boolean): Promise<SessionView>;
+  /** Turn a scan page (= „Scan um 90° drehen“): 0 to 3 quarter turns clockwise; frames stay as stored. */
+  setScanPageRotation(sourceId: string, pageIndex: number, quarterTurns: number): Promise<SessionView>;
   /** New diary entry with a frame; also returns the entry's id. */
   createDiaryEntry(sourceId: string, region: Region): Promise<{ sessionView: SessionView; entryId: string }>;
+  /** New entry „Mit Uhrzeit“ without a frame (= „Eintrag ohne Scan“); also returns the entry's id. */
+  createDiaryEntryWithoutScan(sessionId: string): Promise<{ sessionView: SessionView; entryId: string }>;
+  /**
+   * Change the kind of an entry (= „Art des Eintrags“) in one step. A margin note loses its noted-at time and belongs
+   * to `marginNoteOfEntryId`, or without it to the nearest entry „Mit Uhrzeit“ (fails with
+   * `main/diary.marginNoteNeedsEntry` if there is none). An entry that becomes context or a margin note lets go of its
+   * own margin notes, which become entries „Mit Uhrzeit“ without a time.
+   */
+  setDiaryEntryKind(entryId: string, kind: DiaryEntryKind, marginNoteOfEntryId?: string): Promise<SessionView>;
+  /** Answer the continuation question: true = „Nein, der Eintrag endet hier“, false = ask again. */
+  confirmDiaryEntryEnd(entryId: string, isEndConfirmed: boolean): Promise<SessionView>;
   /** Extend an entry by a frame, also on another page. */
   addDiaryRegion(entryId: string, sourceId: string, region: Region): Promise<SessionView>;
   /** Remove a frame; the last frame takes the entry with it. */

@@ -9,8 +9,8 @@
  *
  * This file only composes; each part of the view has its own file: files (`view-sources.ts`), devices and conflict
  * groups (`view-devices.ts`), anchors and suggestions (`view-anchors.ts`), episodes and gaps (`view-episodes.ts`),
- * diary and context (`view-diary.ts`), transcript and work notes (`view-notes.ts`). What they share is loaded once in
- * `view-basis.ts`.
+ * diary and context (`view-diary.ts`), scan pages (`view-scan-pages.ts`), transcript and work notes
+ * (`view-notes.ts`). What they share is loaded once in `view-basis.ts`.
  */
 import type { Id, PlainDateTimeMs, ProjectStore } from "@feldspur/core";
 import { getProjectDataset } from "@feldspur/media";
@@ -23,6 +23,7 @@ import { getContextViews, getDiaryEntryViews } from "./view-diary.ts";
 import { getLookbackMinutes } from "./lookback.ts";
 import { getEpisodeAndGapViews } from "./view-episodes.ts";
 import { getSourceNoteViews, getTranscriptViews } from "./view-notes.ts";
+import { getScanPageViews } from "./view-scan-pages.ts";
 import { getPlacementsBeforeChange, getSourceViews } from "./view-sources.ts";
 
 /**
@@ -49,6 +50,7 @@ export function getSessionView(
     anchors: getAnchorViews(basis),
     placementsBeforeChange: getPlacementsBeforeChange(sources, previousStartPlainDateTimeMsBySourceId),
     diaryEntries,
+    scanPages: getScanPageViews(basis, diaryEntries),
     context: getContextViews(basis, diaryEntries),
     diaryLookbackMinutes: getLookbackMinutes(session.diaryLookbackMs),
     allDevices,

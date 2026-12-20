@@ -10,7 +10,7 @@ import type { MainErrors } from "../../../shared/error-codes.ts";
 import { getMismatchText } from "../mismatch.ts";
 import type { ErrorTexts } from "../types.ts";
 
-const DIARY_TIME = { title: msg`Tagebuchseiten bekommen ihre Zeit über die Randnotiz.` };
+const DIARY_TIME = { title: msg`Tagebuchseiten bekommen ihre Zeit über die Notierzeit ihrer Einträge.` };
 const PAGE_NUMBER = { title: msg`Seitenzahl bitte als ganze Zahl ab 0.` };
 const LOOKBACK = { title: msg`Bezugszeitraum bitte zwischen 0 und 1440 Minuten.` };
 const NOT_DIARY_PAGE = { title: msg`Das ist keine Tagebuchseite.` };
@@ -73,6 +73,11 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/diary.regionNotFound": { title: msg`Diesen Rahmen gibt es nicht mehr.` },
   "main/diary.pageNumber": PAGE_NUMBER,
   "main/diary.lookback": LOOKBACK,
+  "main/diary.marginNoteNeedsEntry": {
+    title: msg`Eine Randnotiz braucht einen Eintrag mit Uhrzeit, an dem sie hängt.`,
+  },
+  "main/diary.marginNoteHostInvalid": { title: msg`An diesem Eintrag kann keine Randnotiz hängen.` },
+  "main/diary.marginNoteHasNoTime": { title: msg`Eine Randnotiz hat keine eigene Uhrzeit.` },
 
   "main/typed-times.plainTimeInvalid": ({ given: typedText, format: expectedNotation }) => ({
     title: msg({
@@ -128,15 +133,24 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       message: `${sourceLabel} hat keinen Ton.`,
     }),
   }),
-  "main/edits.noPages": { title: msg`Keine Seiten angegeben.` },
-  "main/edits.notDiaryPage": ({ label: sourceLabel }) => ({
+  "main/scan-pages.notDiaryScan": ({ label: sourceLabel }) => ({
     title: msg({
-      comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
-      message: `${sourceLabel} ist keine Tagebuchseite.`,
+      comment: "{sourceLabel}: short name of a file as assigned by Feldspur",
+      message: `${sourceLabel} ist kein Tagebuch-Scan.`,
     }),
   }),
-  "main/edits.pageNumber": PAGE_NUMBER,
-  "main/edits.pagesOtherSessions": { title: msg`Die Seiten gehören zu verschiedenen Einsätzen.` },
+  "main/scan-pages.pageIndex": { title: msg`Diese Scanseite gibt es nicht.` },
+  "main/scan-pages.pageLabelTooLong": ({ maxLength }) => ({
+    title: msg`Die Seite im Tagebuch darf höchstens ${maxLength} Zeichen lang sein.`,
+  }),
+  "main/scan-pages.quarterTurns": { title: msg`Eine Scanseite lässt sich nur in Vierteldrehungen drehen.` },
+  "main/scan-pages.pageCountUnknown": ({ label: sourceLabel }) => ({
+    title: msg({
+      comment: "{sourceLabel}: short name of a file as assigned by Feldspur",
+      message: `Die Seiten von ${sourceLabel} sind noch nicht gezählt.`,
+    }),
+    hint: msg`Bitte gleich noch einmal versuchen.`,
+  }),
 
   "main/episodes.noRecordingThere": {
     title: msg`Dort läuft keine Aufnahme.`,
@@ -189,7 +203,6 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   }),
   "main/ipc/backups.openDuringExport": OPEN_DURING_EXPORT,
 
-  "main/ipc/review.notDiaryPage": NOT_DIARY_PAGE,
   "main/ipc/review.noSoundTrack": ({ label: sourceLabel }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",

@@ -1,40 +1,117 @@
 /**
- * The session's diary and context in its view (`view.ts`): the diary entries, numbered by page and place on the page
- * (`DiaryEntryView`), and the context items in the order of the session transcript (`ContextView`, issue #108).
+ * The session's diary and context in its view (`view.ts`): the diary entries in reading order, numbered and labelled
+ * as on the time axis, with margin notes and the question whether an entry goes on (`DiaryEntryView`), and the context
+ * items in the order of the session transcript (`ContextView`, issue #108).
  */
-import { getPageSideSortKey, getRegionPageNo, toPlainTimeString, type DiaryEntry, type Id } from "@feldspur/core";
+import {
+  CONTINUATION_EDGE,
+  getDiaryEntryKind,
+  getPageSideSortKey,
+  getRegionPageLabel,
+  toPlainTimeString,
+  type DiaryEntry,
+  type Id,
+} from "@feldspur/core";
 import { getLabelledContextItems, type LabelledContextItem } from "@feldspur/media";
-import type { ContextView, DiaryEntryView } from "../shared/api.ts";
-import { getPageId, isPdf, isPreviewableImage, type SessionViewBasis } from "./view-basis.ts";
+import type { ContextView, DiaryEntryContinuation, DiaryEntryView } from "../shared/api.ts";
+import { getCountedScanPageOf, getPageId, isPdf, isPreviewableImage, type SessionViewBasis } from "./view-basis.ts";
 import { getLookbackMinutes } from "./lookback.ts";
 
 /**
- * Where an entry stands in the numbering: by page (main file, then its further images and PDF pages), on a double page
- * first the left, then the right page, then by place on the page from top to bottom.
+ * Where an entry stands in reading order: by scan (main file, then its further images), scan page, on a double page
+ * first the left, then the right page, then by place on the page from top to bottom. Entries without a scan come last,
+ * in the order they were made.
  */
 function getDiaryEntrySortKey(basis: SessionViewBasis, diaryEntry: DiaryEntry): string {
   const firstRegion = diaryEntry.regions[0];
-  const source = basis.sourceById.get(firstRegion?.sourceId ?? "");
+  if (!firstRegion) return "~";
+  const source = basis.sourceById.get(firstRegion.sourceId);
   const mainSource = source?.partOf ? basis.sourceById.get(source.partOf) : source;
-  const pageText = String(firstRegion?.page ?? 0).padStart(4, "0");
-  const pageSide = source && firstRegion ? getPageSideSortKey(source, firstRegion) : 0;
+  const pageText = String(firstRegion.page ?? 0).padStart(4, "0");
+  const pageSide = getPageSideSortKey(getCountedScanPageOf(basis, firstRegion), firstRegion);
   const partLabel = source?.partOf ? source.label : "";
-  const yText = (firstRegion?.y ?? 0).toFixed(4);
-  const xText = (firstRegion?.x ?? 0).toFixed(4);
+  const yText = firstRegion.y.toFixed(4);
+  const xText = firstRegion.x.toFixed(4);
   return `${mainSource?.label ?? "~"}:${partLabel}:${pageText}:${pageSide}:${yText}:${xText}`;
 }
 
-/** An entry as the view shows it, with its running number. */
-function getDiaryEntryView(basis: SessionViewBasis, diaryEntry: DiaryEntry, number: number): DiaryEntryView {
+/** The label of an entry as the time axis writes it: “T-02 · 2”, “K 2”, “T · 3”. */
+function getDiaryEntryLabel(
+  basis: SessionViewBasis,
+  diaryEntry: DiaryEntry,
+  number: number,
+  contextPosition: number | null,
+): string {
+  if (contextPosition !== null) return `K ${contextPosition}`;
+  const firstRegion = diaryEntry.regions[0];
+  const scan = firstRegion && basis.sourceById.get(getPageId(basis, firstRegion.sourceId));
+  return `${scan?.label ?? "T"} · ${number}`;
+}
+
+/** The scan page after the given one: the next page of the scan, or the first of the device's next scan. */
+function findNextScanPage(
+  basis: SessionViewBasis,
+  scanPage: { sourceId: Id; pageIndex: number },
+): DiaryEntryContinuation | null {
+  const countedPages = basis.countedScanPagesBySourceId.get(scanPage.sourceId) ?? [];
+  const nextPage = countedPages[scanPage.pageIndex + 1];
+  if (nextPage)
+    return { nextSourceId: scanPage.sourceId, nextPageIndex: nextPage.pageIndex, nextPageLabel: nextPage.pageLabel };
+  const scan = basis.sourceById.get(scanPage.sourceId);
+  // Scans are sorted by short label, the order they were collected in; a notebook belongs to one device.
+  const nextScanId = [...basis.countedScanPagesBySourceId.keys()].find((sourceId) => {
+    const candidate = basis.sourceById.get(sourceId)!;
+    return candidate.deviceId === scan?.deviceId && candidate.label > (scan?.label ?? "");
+  });
+  const nextScanFirstPage = nextScanId && basis.countedScanPagesBySourceId.get(nextScanId)?.[0];
+  return nextScanFirstPage
+    ? { nextSourceId: nextScanId, nextPageIndex: 0, nextPageLabel: nextScanFirstPage.pageLabel }
+    : null;
+}
+
+/**
+ * Whether to ask if the entry goes on: its last frame reaches the bottom edge, there is a next scan page, no frame of
+ * the entry lies there yet, and nobody said it ends here.
+ */
+function findContinuation(basis: SessionViewBasis, diaryEntry: DiaryEntry): DiaryEntryContinuation | null {
+  const lastRegion = diaryEntry.regions.at(-1);
+  if (!lastRegion || diaryEntry.isEndConfirmed || lastRegion.y + lastRegion.height < CONTINUATION_EDGE) return null;
+  const continuation = findNextScanPage(basis, getCountedScanPageOf(basis, lastRegion));
+  if (!continuation) return null;
+  const isAlreadyContinued = diaryEntry.regions.some((region) => {
+    const regionPage = getCountedScanPageOf(basis, region);
+    return regionPage.sourceId === continuation.nextSourceId && regionPage.pageIndex === continuation.nextPageIndex;
+  });
+  return isAlreadyContinued ? null : continuation;
+}
+
+/**
+ * An entry as the view shows it, with its running number.
+ *
+ * @param marginNoteIds The margin notes belonging to the entry, in reading order.
+ */
+function getDiaryEntryView(
+  basis: SessionViewBasis,
+  diaryEntry: DiaryEntry,
+  number: number,
+  marginNoteIds: string[],
+): DiaryEntryView {
   const { resolvedTimeline } = basis;
   const diaryPlacement = resolvedTimeline.diary.get(diaryEntry.id);
+  const contextPosition =
+    resolvedTimeline.context.find((contextItem) => contextItem.entryId === diaryEntry.id)?.position ?? null;
   return {
     role: diaryEntry.role,
+    kind: getDiaryEntryKind(diaryEntry),
+    marginNoteOfEntryId: diaryEntry.marginNoteOfEntryId,
+    marginNoteIds,
+    isEndConfirmed: diaryEntry.isEndConfirmed,
+    label: getDiaryEntryLabel(basis, diaryEntry, number, contextPosition),
+    continuation: findContinuation(basis, diaryEntry),
     title: diaryEntry.title,
     contextMade: diaryEntry.contextMade,
     refs: diaryEntry.contextRefs,
-    contextPosition:
-      resolvedTimeline.context.find((contextItem) => contextItem.entryId === diaryEntry.id)?.position ?? null,
+    contextPosition,
     id: diaryEntry.id,
     number,
     notedAtPlainTimeString:
@@ -52,22 +129,34 @@ function getDiaryEntryView(basis: SessionViewBasis, diaryEntry: DiaryEntry, numb
     shortText: diaryEntry.shortText,
     fullText: diaryEntry.fullText,
     regions: diaryEntry.regions.map((region) => {
-      const source = basis.sourceById.get(region.sourceId);
-      return {
-        ...region,
-        pageNo: source ? getRegionPageNo(source, region) : (region.pageNo ?? null),
-        pageNoOwn: region.pageNo != null,
-      };
+      const scanId = getPageId(basis, region.sourceId);
+      const scanPages = basis.scanPages.filter((scanPage) => scanPage.sourceId === scanId);
+      return { ...region, pageNo: region.pageNo ?? null, pageLabel: getRegionPageLabel(scanPages, region) };
     }),
   };
 }
 
-/** The session's diary entries, numbered by page and place on the page (`getDiaryEntrySortKey`). */
-export function getDiaryEntryViews(basis: SessionViewBasis): DiaryEntryView[] {
+/** The session's diary entries in reading order (`getDiaryEntrySortKey`). */
+export function getDiaryEntriesInReadingOrder(basis: SessionViewBasis): DiaryEntry[] {
   return basis.input.diaryEntries
     .map((diaryEntry) => ({ diaryEntry, sortKey: getDiaryEntrySortKey(basis, diaryEntry) }))
     .sort((a, b) => a.sortKey.localeCompare(b.sortKey))
-    .map(({ diaryEntry }, entryIndex) => getDiaryEntryView(basis, diaryEntry, entryIndex + 1));
+    .map(({ diaryEntry }) => diaryEntry);
+}
+
+/** The session's diary entries in reading order, numbered in that order. */
+export function getDiaryEntryViews(basis: SessionViewBasis): DiaryEntryView[] {
+  const sortedEntries = getDiaryEntriesInReadingOrder(basis);
+  const marginNoteIdsByEntryId = new Map<Id, string[]>();
+  for (const marginNote of sortedEntries)
+    if (marginNote.marginNoteOfEntryId !== null)
+      marginNoteIdsByEntryId.set(marginNote.marginNoteOfEntryId, [
+        ...(marginNoteIdsByEntryId.get(marginNote.marginNoteOfEntryId) ?? []),
+        marginNote.id,
+      ]);
+  return sortedEntries.map((diaryEntry, entryIndex) =>
+    getDiaryEntryView(basis, diaryEntry, entryIndex + 1, marginNoteIdsByEntryId.get(diaryEntry.id) ?? []),
+  );
 }
 
 /** The picture of a context item: its photo or diary scan, with the frame of its entry if it has one. */
@@ -101,7 +190,7 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
   const numberByEntryId = new Map<Id, number>(
     diaryEntryViews.map((diaryEntryView) => [diaryEntryView.id, diaryEntryView.number]),
   );
-  const contextItems = getLabelledContextItems(input, basis.resolvedTimeline, basis.personNameById);
+  const contextItems = getLabelledContextItems(input, basis.resolvedTimeline, basis.personNameById, basis.scanPages);
   return contextItems.map((labelledItem) => ({
     key: labelledItem.item.key,
     position: labelledItem.item.position,

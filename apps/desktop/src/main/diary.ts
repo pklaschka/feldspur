@@ -2,14 +2,24 @@
  * Type up diary (= „Tagebuch abtippen“): entries as frames on scanned pages, with noted-at time, short form and full
  * text. An entry can run across several pages.
  *
- * Called from `ipc/review.ts` (channels `diary:…`), for the room “Transkription”
- * (`src/renderer/rooms/transcription/`). Frames (`Region`) are stored relative to the page,
+ * Called from `ipc/review.ts` (channels `diary:…`), for the room “Transkription” (`src/renderer/rooms/transcription/`)
+ * and the task “Tagebuch” of the room “Zeitachse”. Frames (`Region`) are stored relative to the page,
  * from 0 to 1, so they do not depend on the image size. An entry's noted-at time determines, via the lookback, where it
  * stands in the chronology (`packages/core/src/resolve.ts`).
  */
-import { contextKey, type DiaryEntry, type Id, type ProjectStore } from "@feldspur/core";
+import {
+  contextKey,
+  getDiaryEntryKind,
+  type DiaryEntry,
+  type DiaryEntryKind,
+  type Id,
+  type ProjectStore,
+} from "@feldspur/core";
 import type { DiaryPatch, Region } from "../shared/api.ts";
-import { dropRefsTo } from "./context.ts";
+import { dropRefsTo, setDiaryEntryContext } from "./context.ts";
+import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
+import { getCountedScanPageOf, getSessionViewBasis } from "./view-basis.ts";
+import { getDiaryEntriesInReadingOrder } from "./view-diary.ts";
 import { parsePlainTimeStringNear, getSessionPlainDateTimeRange } from "./typed-times.ts";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 import { getLookbackDurationMs } from "./lookback.ts";
@@ -21,6 +31,9 @@ const E = defineErrors("main/diary", {
   regionNotFound: missing(),
   pageNumber: input(),
   lookback: input(),
+  marginNoteNeedsEntry: state(),
+  marginNoteHostInvalid: state(),
+  marginNoteHasNoTime: state(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type DiaryErrors = ErrorsOf<typeof E>;
@@ -116,10 +129,14 @@ export function setRegionPage(store: ProjectStore, entryId: Id, index: number, p
   return diaryEntry.sessionId;
 }
 
-/** Delete an entry, including other entries' references to it as a context item. Returns the session id. */
+/**
+ * Delete an entry, including other entries' references to it as a context item. Its margin notes become entries of
+ * their own again, without a time (`releaseMarginNotes`). Returns the session id.
+ */
 export function deleteEntry(store: ProjectStore, entryId: Id): Id {
   const diaryEntry = store.getDiaryEntry(entryId);
   store.transaction(() => {
+    releaseMarginNotes(store, entryId);
     store.deleteDiaryEntry(entryId);
     dropRefsTo(store, diaryEntry.sessionId, [contextKey.entry(entryId)]);
   });
@@ -134,6 +151,7 @@ export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch):
   const diaryEntry = store.getDiaryEntry(entryId);
   const session = store.getSession(diaryEntry.sessionId);
   const next: Partial<DiaryEntry> = {};
+  if (patch.notedAtPlainTimeString?.trim() && diaryEntry.marginNoteOfEntryId !== null) throw E.marginNoteHasNoTime();
   if (patch.notedAtPlainTimeString !== undefined) {
     next.notedAtPlainDateTimeMs = patch.notedAtPlainTimeString.trim()
       ? parsePlainTimeStringNear(
@@ -153,5 +171,83 @@ export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch):
   if (patch.shortText !== undefined) next.shortText = patch.shortText;
   if (patch.fullText !== undefined) next.fullText = patch.fullText;
   store.updateDiaryEntry(entryId, next);
+  return diaryEntry.sessionId;
+}
+
+/**
+ * New entry „Mit Uhrzeit“ without a frame (= „Eintrag ohne Scan“), e.g. for a note that was never scanned. It takes
+ * its form from the most recently created typed-up entry, as `createEntry` does.
+ */
+export function createEntryWithoutScan(store: ProjectStore, sessionId: Id): DiaryEntry {
+  store.getSession(sessionId);
+  const typed = store.listDiaryEntries(sessionId).filter((diaryEntry) => diaryEntry.mode !== "scan");
+  return store.addDiaryEntry({
+    sessionId,
+    regions: [],
+    notedAtPlainDateTimeMs: null,
+    mode: typed.at(-1)?.mode ?? "short",
+  });
+}
+
+/**
+ * Answer whether an entry goes on (= „Nein, der Eintrag endet hier“, or taking that back). Returns the session id.
+ */
+export function confirmEntryEnd(store: ProjectStore, entryId: Id, isEndConfirmed: boolean): Id {
+  const diaryEntry = store.getDiaryEntry(entryId);
+  store.updateDiaryEntry(entryId, { isEndConfirmed });
+  return diaryEntry.sessionId;
+}
+
+/**
+ * The entry a margin note is to belong to: the one named, or the nearest timed entry (`findMarginNoteHost`).
+ *
+ * @throws `marginNoteNeedsEntry` if there is no timed entry; `marginNoteHostInvalid` if the named one is no timed entry
+ *   of the same session.
+ */
+function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId: Id | undefined): Id {
+  if (hostId !== undefined) {
+    const host = store.getDiaryEntry(hostId);
+    if (host.id === diaryEntry.id || host.sessionId !== diaryEntry.sessionId || getDiaryEntryKind(host) !== "timed")
+      throw E.marginNoteHostInvalid();
+    return host.id;
+  }
+  const basis = getSessionViewBasis(store, diaryEntry.sessionId);
+  const entriesInReadingOrder = getDiaryEntriesInReadingOrder(basis).map((candidate) => ({
+    id: candidate.id,
+    isTimed: getDiaryEntryKind(candidate) === "timed",
+    frames: candidate.regions.map((region) => {
+      const scanPage = getCountedScanPageOf(basis, region);
+      return { ...region, scanId: scanPage.sourceId, pageIndex: scanPage.pageIndex };
+    }),
+  }));
+  const host = findMarginNoteHost(entriesInReadingOrder, diaryEntry.id);
+  if (!host) throw E.marginNoteNeedsEntry();
+  return host.id;
+}
+
+/**
+ * Change the kind of an entry (= „Art des Eintrags“) in one step: „Mit Uhrzeit“, „Kontext“ or „Randnotiz“. A margin
+ * note loses its noted-at time and belongs to the entry named, or to the nearest timed entry (`findMarginNoteHost`).
+ * An entry that becomes context or a margin note lets go of its own margin notes (`releaseMarginNotes`).
+ *
+ * @param marginNoteOfEntryId Only for “marginNote”: the entry it belongs to; omitted = the nearest timed entry.
+ * @returns The session id.
+ */
+export function setEntryKind(store: ProjectStore, entryId: Id, kind: DiaryEntryKind, marginNoteOfEntryId?: Id): Id {
+  const diaryEntry = store.getDiaryEntry(entryId);
+  store.transaction(() => {
+    if (kind === "context") {
+      setDiaryEntryContext(store, diaryEntry, true);
+      return;
+    }
+    setDiaryEntryContext(store, diaryEntry, false);
+    if (kind === "timed") {
+      store.updateDiaryEntry(entryId, { marginNoteOfEntryId: null });
+      return;
+    }
+    const hostId = getMarginNoteHostId(store, store.getDiaryEntry(entryId), marginNoteOfEntryId);
+    releaseMarginNotes(store, entryId);
+    store.updateDiaryEntry(entryId, { marginNoteOfEntryId: hostId, notedAtPlainDateTimeMs: null });
+  });
   return diaryEntry.sessionId;
 }

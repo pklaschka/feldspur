@@ -377,7 +377,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(store.getSource(photo.id).deviceId).toBe(diary.id);
   });
 
-  it("a diary page is positioned only by its margin notes; as a photo by EXIF again", () => {
+  it("a diary page is positioned only by the noted-at times of its entries; as a photo by EXIF again", () => {
     const { session, photo } = seedPhoto();
     const getSourceView = () => getSessionView(store, session.id).sources.find((source) => source.id === photo.id)!;
     // Given: the photo is positioned by its EXIF data
@@ -387,7 +387,7 @@ describe("treating an image as a diary page or a photo", () => {
     // Then: the page stays without a position, because the photo's capture time is not a noted-at time
     expect(getSourceView().startPlainDateTimeMs).toBeNull();
     expect(store.listEvidence(session.id).filter((evidence) => evidence.sourceId === photo.id)).toHaveLength(1);
-    // When: a margin note with a noted-at time is added, the page is positioned by it and can no longer become a photo
+    // When: an entry with a noted-at time is added, the page is positioned by it and can no longer become a photo
     const entry = createEntry(store, photo.id, { x: 0, y: 0, width: 1, height: 1 }).entry;
     patchEntry(store, entry.id, { notedAtPlainTimeString: "14:30" });
     expect(getSourceView().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 14, 30));

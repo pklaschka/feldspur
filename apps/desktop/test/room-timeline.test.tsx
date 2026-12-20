@@ -397,10 +397,16 @@ describe("envelope of a recording", () => {
 describe("double click on an item", () => {
   const findTimelineItem = (itemId: string) =>
     tracks.flatMap((track) => track.timelineItems).find((item) => item.id === itemId)!;
+  /** An item of the axis that is a file; the test fails if it is a diary entry or missing. */
+  const findFileItem = (itemId: string) => {
+    const item = findTimelineItem(itemId);
+    if (item?.kind !== "recording" && item?.kind !== "moment") return expect.unreachable("a file on the axis");
+    return item;
+  };
 
   it("opens a recording for transcribing at the point under the playhead", () => {
     // Given
-    const recording = findTimelineItem("v2");
+    const recording = findFileItem("v2");
     const startPlainDateTimeMs = recording.source.startPlainDateTimeMs!;
 
     // Then
@@ -426,7 +432,7 @@ describe("double click on an item", () => {
 
   it("shows a file with a length that is neither sound nor video in the material", () => {
     // Given: a GPS track lies on the axis as a bar, like a recording
-    const recording = findTimelineItem("v2");
+    const recording = findFileItem("v2");
     const gpsTrack = { ...recording, id: "g1", source: { ...recording.source, id: "g1", kind: "gps" as const } };
 
     // Then

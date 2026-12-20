@@ -52,7 +52,7 @@ export interface SourceView {
   deviceLabel: string;
   personName: string;
   /**
-   * What the position rests on: the kind of the time evidence used, “diary” (margin note), “follows” (follow-up
+   * What the position rests on: the kind of the time evidence used, “diary” (noted-at times of its entries), “follows” (follow-up
    * recording, see `continuesSourceId`) or “part” (further image of a page, see `partOf`); null = no position yet. The
    * UI writes the sentence.
    */
@@ -96,10 +96,6 @@ export interface SourceView {
   previewable: boolean;
   /** PDF file (scan), displayed with pdf.js. */
   isPdf: boolean;
-  /** Diary: notebook page number for the (first) image; null = not numbered. */
-  firstPage: number | null;
-  /** Diary: every image shows a double page. */
-  pageSpread: boolean;
   status: SourceStatus;
   /** Role of the source itself (diary pages: always “timeline”; they become context through their entries). */
   role: Role;

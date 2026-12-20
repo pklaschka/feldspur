@@ -15,6 +15,7 @@ import {
   getContextItems,
   contextKey,
   getDiaryPageLabel,
+  getPagedScan,
   type ContextItem,
   type DiaryEntry,
   type Id,
@@ -22,6 +23,7 @@ import {
   type Source,
 } from "@feldspur/core";
 import type { ContextDetails } from "../shared/api.ts";
+import { releaseMarginNotes } from "./margin-notes.ts";
 import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
 const E = defineErrors("main/context", {
@@ -97,7 +99,8 @@ function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): str
     .filter((diaryEntryOnPage) => diaryEntryOnPage.regions.some((region) => region.sourceId === firstRegion.sourceId))
     .sort((a, b) => (a.regions[0]?.y ?? 0) - (b.regions[0]?.y ?? 0) || (a.regions[0]?.x ?? 0) - (b.regions[0]?.x ?? 0));
   const numberOnPage = entriesOnPage.findIndex((diaryEntryOnPage) => diaryEntryOnPage.id === diaryEntry.id) + 1;
-  const pageLabel = getDiaryPageLabel(source.partOf ? store.getSource(source.partOf) : source, firstRegion);
+  const scan = source.partOf ? store.getSource(source.partOf) : source;
+  const pageLabel = getDiaryPageLabel(getPagedScan(scan, store.listScanPages(diaryEntry.sessionId)), firstRegion);
   return entriesOnPage.length > 1 ? `${pageLabel}, Eintrag ${numberOnPage}` : pageLabel;
 }
 
@@ -117,20 +120,40 @@ export function setContext(store: ProjectStore, key: string, isContext: boolean)
     });
     return sessionId;
   }
+  if (target.kind === "entry") {
+    if (!isContext && !target.entry.regions.length && target.entry.role === "context") throw E.textStaysContext();
+    setDiaryEntryContext(store, target.entry, isContext);
+    return sessionId;
+  }
   store.transaction(() => {
-    if (target.kind === "source") {
-      if (AUDIO_VIDEO_KINDS.has(target.source.kind)) throw E.avNotContext();
-      if ((target.source.role === "context") === isContext) return;
-      store.updateSource(target.source.id, { role: isContext ? "context" : "timeline" });
-    } else {
-      if ((target.entry.role === "context") === isContext) return;
-      if (!isContext && !target.entry.regions.length) throw E.textStaysContext();
-      store.updateDiaryEntry(target.entry.id, { role: isContext ? "context" : "timeline" });
-    }
-    const previousContextOrder = target.kind === "source" ? target.source.contextOrder : target.entry.contextOrder;
-    renumberContext(store, sessionId, isContext ? toCanonicalKey(target) : null, previousContextOrder);
+    if (AUDIO_VIDEO_KINDS.has(target.source.kind)) throw E.avNotContext();
+    if ((target.source.role === "context") === isContext) return;
+    store.updateSource(target.source.id, { role: isContext ? "context" : "timeline" });
+    renumberContext(store, sessionId, isContext ? toCanonicalKey(target) : null, target.source.contextOrder);
   });
   return sessionId;
+}
+
+/**
+ * Make a diary entry context or bring it back into the chronology, keeping the context positions without gaps. A
+ * context item stands for itself: it is no margin note, and its own margin notes become entries again
+ * (`releaseMarginNotes`). Does nothing if the entry already has that role.
+ */
+export function setDiaryEntryContext(store: ProjectStore, diaryEntry: DiaryEntry, isContext: boolean): void {
+  if ((diaryEntry.role === "context") === isContext) return;
+  store.transaction(() => {
+    if (isContext) releaseMarginNotes(store, diaryEntry.id);
+    store.updateDiaryEntry(diaryEntry.id, {
+      role: isContext ? "context" : "timeline",
+      ...(isContext ? { marginNoteOfEntryId: null } : {}),
+    });
+    renumberContext(
+      store,
+      diaryEntry.sessionId,
+      isContext ? contextKey.entry(diaryEntry.id) : null,
+      diaryEntry.contextOrder,
+    );
+  });
 }
 
 /**
@@ -167,7 +190,7 @@ function findEntriesOnPage(store: ProjectStore, page: Source): DiaryEntry[] {
 }
 
 /**
- * Whole diary page as context: without entries, one is created covering the whole page (as for a margin note); entries
+ * Whole diary page as context: without entries, one is created covering the whole page; entries
  * without a time of day become context. Dated entries stay where they are: then it only works via the typing view.
  */
 function makePageContext(store: ProjectStore, sourceId: Id): Id {
@@ -190,9 +213,14 @@ function makePageContext(store: ProjectStore, sourceId: Id): Id {
       });
     entries
       .filter((diaryEntry) => diaryEntry.role !== "context")
-      .forEach((diaryEntry, entryIndex) =>
-        store.updateDiaryEntry(diaryEntry.id, { role: "context", contextOrder: orderedCount + 1 + entryIndex }),
-      );
+      .forEach((diaryEntry, entryIndex) => {
+        releaseMarginNotes(store, diaryEntry.id);
+        store.updateDiaryEntry(diaryEntry.id, {
+          role: "context",
+          marginNoteOfEntryId: null,
+          contextOrder: orderedCount + 1 + entryIndex,
+        });
+      });
     renumberContext(store, page.sessionId, null, null);
   });
   return page.sessionId;
