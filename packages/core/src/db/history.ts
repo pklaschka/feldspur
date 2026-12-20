@@ -23,7 +23,7 @@ import { getStepError } from "./save-failure.ts";
  * Tables that only hold intermediate results or the state of the last export. They are logged as well, but do not clear
  * the history and do not appear in the change log.
  */
-const CACHE_TABLES = new Set(["audio_analysis", "export_records"]);
+const CACHE_TABLES = new Set(["audio_analysis", "export_records", "scan_page_counts"]);
 /** The permanent change log itself: never undone, never logged. */
 const LOG_TABLE = "change_log";
 /** Keep at most this many steps. */

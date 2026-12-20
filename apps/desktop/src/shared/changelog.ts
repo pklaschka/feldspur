@@ -37,6 +37,8 @@ export const TABLE_LABEL = {
   episode_edits: "Episoden-Anpassung",
   /** Which researchers were present at a session. */
   session_persons: "Dabei waren",
+  /** What is entered for a scan page of a diary scan: its label, double page, no entry, turn. */
+  scan_pages: "Scanseite",
 } as const satisfies Record<string, string>;
 
 /** A table of the project file that the change log names. */
@@ -72,6 +74,16 @@ export const FIELD_LABEL = {
   is_date_following_material: "Datum aus dem Material",
   /** How many claps matched for an anchor suggested from claps. */
   matching_clap_count: "Passende Klatscher",
+  /** How a scan page is called in the notebook. */
+  own_page_label: "Seite im Tagebuch",
+  /** Whether a scan page shows a double page. */
+  is_spread: "Doppelseite",
+  /** No entry stands on a scan page. */
+  has_no_entry: "Kein Eintrag",
+  /** How far a scan page is turned, in quarter turns. */
+  quarter_turns: "Gedreht",
+  /** A diary entry ends on its page. */
+  is_end_confirmed: "Eintrag endet hier",
 } as const satisfies Record<string, string>;
 
 /** A column of the project file that the change log names. */
