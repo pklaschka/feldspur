@@ -16,6 +16,7 @@ import {
   VIEW_WITH_GROUP,
 } from "../src/renderer/gallery/timeline-decisions.tsx";
 import type { Platform } from "../src/renderer/platform/index.ts";
+import { getDecisionPoints } from "../src/renderer/rooms/timeline/decisions/decisionPoints.ts";
 import { playback, resetOneTimeHints, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, press, settle, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
@@ -30,6 +31,10 @@ const getInspector = () => getRoom().querySelector('aside[aria-label="Geöffnete
 const getButton = (within: Element, text: string) =>
   [...within.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
 const getChips = () => [...getList().querySelectorAll('[role="radiogroup"] label, fieldset label')];
+const getUncertainIds = (sessionView: SessionView) =>
+  getDecisionPoints(sessionView)
+    .filter((point) => point.kind === "uncertain")
+    .map((point) => point.id);
 const openTask = (search: string, sessionView: SessionView, calls: Partial<Platform> = {}) =>
   openApp(`${TASK}${search}`, PROJECT, { getSession: async () => sessionView, ...calls });
 
@@ -389,6 +394,57 @@ describe("task “Zu entscheiden”", () => {
 
     // Then
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/clocks`);
+  });
+
+  it("confirms uncertain places one after another with Mod+Enter and “Lage passt”, each moving on (L-01)", async () => {
+    // Given: the camera's clock is synced, so its photos are uncertain places of their own
+    const withSyncedCamera = (sessionView: SessionView): SessionView => ({
+      ...sessionView,
+      devices: sessionView.devices.map((device) => (device.id === "camera" ? { ...device, offsetMs: 0 } : device)),
+    });
+    const uncertainIds = getUncertainIds(withSyncedCamera(VIEW_TO_DECIDE));
+    expect(uncertainIds.length).toBeGreaterThan(2);
+    const [firstId, secondId, thirdId] = uncertainIds as [string, string, string];
+    const withConfirmed = (...sourceIds: string[]) =>
+      withSyncedCamera({
+        ...VIEW_TO_DECIDE,
+        sources: VIEW_TO_DECIDE.sources.map((source) =>
+          sourceIds.includes(source.id) ? { ...source, status: "ok" } : source,
+        ),
+      });
+    const confirmPlacement = vi
+      .fn()
+      .mockResolvedValueOnce(withConfirmed(firstId))
+      .mockResolvedValueOnce(withConfirmed(firstId, secondId));
+    const { history } = await openTask(`?source=${firstId}`, withSyncedCamera(VIEW_TO_DECIDE), { confirmPlacement });
+
+    // When
+    await press({ key: "Enter", code: "Enter", ctrlKey: true });
+
+    // Then: the place is confirmed as it lies, and the next uncertain place is open
+    const firstStart = VIEW_TO_DECIDE.sources.find((source) => source.id === firstId)!.startPlainDateTimeMs;
+    expect(confirmPlacement).toHaveBeenLastCalledWith(firstId, firstStart);
+    expect(history.location.search).toContain(`source=${secondId}`);
+
+    // When: the next one is confirmed with the mouse, in its row
+    await click(getButton(getRow(secondId), "Lage passt"));
+
+    // Then
+    expect(confirmPlacement).toHaveBeenCalledTimes(2);
+    expect(history.location.search).toContain(`source=${thirdId}`);
+  });
+
+  it("takes a device's clock as right from the row of what waits for it, which settles its files (L-06)", async () => {
+    // Given
+    const setDeviceOffset = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
+    await openTask("", VIEW_TO_DECIDE, { setDeviceOffset });
+
+    // When
+    await click(getButton(getRow("camera"), "Uhr von"));
+
+    // Then
+    expect(setDeviceOffset).toHaveBeenCalledWith("camera", 0);
+    expect(getList().querySelector('li[data-point-id="camera"]')).toBeNull();
   });
 
   it("shows the hint on the keys once, after three decisions with the mouse, and never again after “Verstanden”", async () => {
