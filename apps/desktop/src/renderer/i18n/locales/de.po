@@ -706,8 +706,8 @@ msgstr "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versu
 
 #. For screen readers, in the row “Aufnahmen, zum Vergleich” above the diary's track: the lines of the recordings are not read out
 #: apps/desktop/src/renderer/rooms/timeline/ComparisonTrack.tsx
-msgid "{recordingCount, plural, zero {Keine Aufnahme auf der Achse.} one {# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt.} other {# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt.}}"
-msgstr "{recordingCount, plural, zero {Keine Aufnahme auf der Achse.} one {# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt.} other {# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt.}}"
+msgid "{recordingCount, plural, =0 {Keine Aufnahme auf der Achse.} one {# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt.} other {# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt.}}"
+msgstr "{recordingCount, plural, =0 {Keine Aufnahme auf der Achse.} one {# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt.} other {# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt.}}"
 
 #. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
 #: apps/desktop/src/renderer/rooms/timeline/UnplayableRecordingStatus.tsx

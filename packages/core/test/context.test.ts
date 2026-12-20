@@ -161,6 +161,22 @@ describe("context: deliberately without time of day", () => {
     ]);
   });
 
+  it("order by location counts short labels as numbers: a photo F-100 after F-99", () => {
+    // Given: two photos as context, called F-100 and F-99
+    const input = createTestMarket();
+    const photoA = input.sources.find((source) => source.id === "IMG_0231.jpg")!;
+    const photoB = input.sources.find((source) => source.id === "IMG_0232.jpg")!;
+    Object.assign(photoA, { role: "context", label: "F-100" });
+    Object.assign(photoB, { role: "context", label: "F-99" });
+    // When: Feldspur computes the timeline
+    const timeline = resolveTimeline(input);
+    // Then: F-99 comes first
+    expect(timeline.context.map((contextItem) => contextItem.key)).toEqual([
+      "source:IMG_0232.jpg",
+      "source:IMG_0231.jpg",
+    ]);
+  });
+
   it("references: only from dated entries, by noted-at time", () => {
     // Given: two dated entries refer to the map, one twice
     const input = createMarketWithMap();

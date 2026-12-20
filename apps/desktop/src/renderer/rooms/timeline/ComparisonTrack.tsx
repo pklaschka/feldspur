@@ -21,9 +21,10 @@ function getComparedRecordings(tracks: readonly Track[]): ComparedRecording[] {
 
 /**
  * One low row of the time axis in the mode `focus="diary"`: every audio and video recording of the session as a thin
- * line where it lies, sound above, video below, in the colour of its kind. It only shows when something was recorded
- * while the diary was written; nothing in it can be clicked or reached by Tab. Screen readers hear one sentence with
- * the number of recordings instead of the lines. Takes the place of the episode track (second row of the grid).
+ * line where it lies, sound above, video below, in the colour of its kind. The row stands also in a session without
+ * recordings (empty, so the axis keeps its rows); nothing in it can be clicked or reached by Tab. Screen readers hear
+ * one sentence with the number of recordings instead of the lines (“Keine Aufnahme auf der Achse.” without any). Takes
+ * the place of the episode track (second row of the grid).
  */
 export function ComparisonTrack({ tracks }: { tracks: readonly Track[] }) {
   const recordings = getComparedRecordings(tracks);
@@ -40,7 +41,7 @@ export function ComparisonTrack({ tracks }: { tracks: readonly Track[] }) {
           <Plural
             comment="For screen readers, in the row “Aufnahmen, zum Vergleich” above the diary's track: the lines of the recordings are not read out"
             value={recordingCount}
-            zero="Keine Aufnahme auf der Achse."
+            _0="Keine Aufnahme auf der Achse."
             one="# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt."
             other="# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt."
           />

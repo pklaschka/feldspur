@@ -35,6 +35,9 @@ import { getSessionEpisodes } from "./analyze.ts";
 import { formatContextBody, formatContextHeadDetails, getLabelledContextItems } from "./context.ts";
 import { getDatasetLines, getSessionDataset } from "./dataset.ts";
 
+/** Orders short labels by their number where they have one: “A-99” before “A-100”, not after it as text would. */
+const SHORT_LABEL_COLLATOR = new Intl.Collator("de", { numeric: true });
+
 /**
  * Kind of a line of the chronology:
  * - card: interval between episodes (card) or idle gap
@@ -267,7 +270,7 @@ export function createSessionTranscript(
   for (const seg of plan.segments) {
     if (seg.kind === "episode") {
       if (!named) continue;
-      const names = seg.episode.sourceIds.map(getSourceLabel).sort();
+      const names = seg.episode.sourceIds.map(getSourceLabel).toSorted(SHORT_LABEL_COLLATOR.compare);
       push({
         montageMs: seg.montageStartMs,
         kind: "episode",

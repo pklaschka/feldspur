@@ -1079,17 +1079,26 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
 const LAST = "\uffff";
 const compareByCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** Width to which every number in a short label is padded for sorting: “T-99” before “T-100”. */
+const LABEL_NUMBER_DIGITS = 6;
+
+/** A short label as it sorts by code: every number padded with zeros, so “T-100” comes after “T-99”. */
+const toSortableLabel = (label: string) => label.replace(/\d+/g, (digits) => digits.padStart(LABEL_NUMBER_DIGITS, "0"));
+
 /** Sort key by location: short label of the page, additional image, PDF page, position on the page. */
 function findKey(input: ResolveInput, item: { entryId?: Id; sourceId?: Id }): string {
   const byId = new Map(input.sources.map((inputSource) => [inputSource.id, inputSource]));
   // As in the notebook: first the diary by page and position, then photos and notes by short label.
-  if (item.sourceId) return `1:${byId.get(item.sourceId)?.label ?? LAST}`;
+  if (item.sourceId) {
+    const label = byId.get(item.sourceId)?.label;
+    return `1:${label === undefined ? LAST : toSortableLabel(label)}`;
+  }
   const diaryEntry = input.diaryEntries.find((inputEntry) => inputEntry.id === item.entryId);
   const first = diaryEntry?.regions[0];
   if (!first) return LAST; // text without scan: after everything with a location
   const source = byId.get(first.sourceId);
   const main = source?.partOf ? byId.get(source.partOf) : source;
-  return `0:${main?.label ?? LAST}:${source?.partOf ? source.label : ""}:${String(first.page).padStart(4, "0")}:${first.y.toFixed(4)}:${first.x.toFixed(4)}`;
+  return `0:${main ? toSortableLabel(main.label) : LAST}:${source?.partOf ? toSortableLabel(source.label) : ""}:${String(first.page).padStart(4, "0")}:${first.y.toFixed(4)}:${first.x.toFixed(4)}`;
 }
 
 /** The session's context items in export order: desired position, then location. */
