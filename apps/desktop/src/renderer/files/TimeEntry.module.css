@@ -37,5 +37,11 @@
   .keepAsContext {
     margin-inline-end: auto;
     align-self: center;
+    /* Not underlined, as in the design (`link`): it stands in the row of buttons, not in running text. */
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
