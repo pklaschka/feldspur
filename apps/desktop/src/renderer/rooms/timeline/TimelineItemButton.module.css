@@ -81,12 +81,21 @@
       animation: moveIntoPlace var(--motion-slow) var(--ease-out);
     }
 
+    /*
+     * Raised so the focus ring is not hidden under a neighbour. Raised, the item is a stacking context of its own and
+     * its hit area would lie over the neighbour's end, so it shrinks to the bar while the item has the focus.
+     */
     &:focus-visible {
       z-index: 1;
+
+      &::before {
+        inline-size: 100%;
+      }
     }
 
     /* Beneath every bar of the lane (`z-index: -1` in the lane's stacking context): where it reaches over a neighbour,
-       a click there still finds the neighbour. */
+       a click there still finds the neighbour. `container-type: inline-size` adds no layout containment, so it does
+       not make the item a stacking context of its own. */
     &::before {
       z-index: -1;
       position: absolute;
