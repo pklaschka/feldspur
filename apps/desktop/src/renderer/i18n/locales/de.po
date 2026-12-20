@@ -619,6 +619,11 @@ msgstr "{openCount, plural, =0 {Zuerst: Jede Uhr ist abgeglichen} one {Zuerst: #
 msgid "{openCount, plural, =0 {Zuletzt: Nichts, das nur du entscheiden kannst} one {Zuletzt: # Punkt, den nur du entscheiden kannst} other {Zuletzt: # Punkte, die nur du entscheiden kannst}}"
 msgstr "{openCount, plural, =0 {Zuletzt: Nichts, das nur du entscheiden kannst} one {Zuletzt: # Punkt, den nur du entscheiden kannst} other {Zuletzt: # Punkte, die nur du entscheiden kannst}}"
 
+#. Badge in the head of the diary's track while the task “Tagebuch” is open: how many scan pages (images or PDF pages of the diary) are not sorted yet
+#: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
+msgid "{openScanPageCount, plural, one {# Scanseite offen} other {# Scanseiten offen}}"
+msgstr "{openScanPageCount, plural, one {# Scanseite offen} other {# Scanseiten offen}}"
+
 #. Name of the “+1” after the time evidence a file's position rests on; #: how many more it has
 #: apps/desktop/src/renderer/rooms/material/OtherEvidence.tsx
 msgid "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
@@ -653,6 +658,11 @@ msgstr "{readCount} von {fileCount} Dateien"
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 msgstr "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
+
+#. For screen readers, in the row “Aufnahmen, zum Vergleich” above the diary's track: the lines of the recordings are not read out
+#: apps/desktop/src/renderer/rooms/timeline/ComparisonTrack.tsx
+msgid "{recordingCount, plural, zero {Keine Aufnahme auf der Achse.} one {# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt.} other {# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt.}}"
+msgstr "{recordingCount, plural, zero {Keine Aufnahme auf der Achse.} one {# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt.} other {# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt.}}"
 
 #. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
 #: apps/desktop/src/renderer/rooms/timeline/UnplayableRecordingStatus.tsx
@@ -794,7 +804,9 @@ msgid "{sourceLabel}: Diese Datei ist nicht das Original."
 msgstr "{sourceLabel}: Diese Datei ist nicht das Original."
 
 #. A range on the timeline; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm:ss
+#. Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/Timeline.tsx
 msgid "{startPlainTimeString} – {endPlainTimeString}"
 msgstr "{startPlainTimeString} – {endPlainTimeString}"
 
@@ -1617,6 +1629,11 @@ msgstr "Aufnahme davor"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Aufnahmen abtippen"
 msgstr "Aufnahmen abtippen"
+
+#. Name of the row above the diary's track while the task “Tagebuch” is open: thin lines that show where recordings lie, only to compare with the diary entries
+#: apps/desktop/src/renderer/rooms/timeline/ComparisonTrack.tsx
+msgid "Aufnahmen, zum Vergleich"
+msgstr "Aufnahmen, zum Vergleich"
 
 #. At the end of a line of time evidence: it is switched off and does not count
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx

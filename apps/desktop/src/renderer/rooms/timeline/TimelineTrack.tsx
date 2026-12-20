@@ -1,7 +1,7 @@
 import { Plural, Trans } from "@lingui/react/macro";
 import { memo } from "react";
 import { KIND_ICON } from "../../platform/index.ts";
-import { DeviceClockStatus, Icon } from "../../ui/index.ts";
+import { Badge, DeviceClockStatus, Icon } from "../../ui/index.ts";
 import { AnchorMark } from "./AnchorMark.tsx";
 import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
 import type { Envelope } from "./envelope.ts";
@@ -35,8 +35,16 @@ export interface TimelineTrackProps {
   onOpenAnchor: (anchorId: string) => void;
   /** What the track shows while its device's clock changes or just changed; `null` for every other track. */
   placementPreview: TrackPlacementPreview | null;
-  /** The track's device is the one whose row the table of clocks sets off (`useCurrentDeviceId`). */
+  /**
+   * The track's device is the one being worked on: the one whose row the table of clocks sets off
+   * (`useCurrentDeviceId`), or the diary while the task “Tagebuch” is open.
+   */
   isCurrent: boolean;
+  /**
+   * For the diary's track while the task “Tagebuch” is open: how many scan pages are not sorted yet, shown as
+   * “3 Scanseiten offen” beside the number of entries (none at 0). `undefined` everywhere else.
+   */
+  openScanPageCount?: number;
 }
 
 /**
@@ -57,7 +65,7 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
       // and during “Anker setzen” the one whose anchor is being set.
       data-current={props.isCurrent || placementPreview?.pendingAnchorPoint?.pointNumber === 1 || undefined}
     >
-      <TimelineTrackHeader track={track} />
+      <TimelineTrackHeader track={track} openScanPageCount={props.openScanPageCount} />
       <div className={styles.trackLane}>
         {track.timelineItems.map((timelineItem) => (
           <TimelineItemButton
@@ -89,9 +97,10 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
 
 /**
  * The header of a track, which stays in place while the track lane scrolls: the icon of the device's kind, its name,
- * and how its clock stands (for a diary: how many entries it holds).
+ * and how its clock stands (for a diary: how many entries it holds and, while the task “Tagebuch” is open, how many
+ * scan pages are still open).
  */
-function TimelineTrackHeader({ track }: { track: Track }) {
+function TimelineTrackHeader({ track, openScanPageCount }: { track: Track; openScanPageCount?: number }) {
   const { device, deviceClockState } = track;
   const kind = device?.kind ?? "other";
   const entryCount = track.timelineItems.filter((timelineItem) => timelineItem.kind === "diaryEntry").length;
@@ -106,12 +115,24 @@ function TimelineTrackHeader({ track }: { track: Track }) {
         </h3>
         <div className={styles.deviceClock}>
           {kind === "diary" ? (
-            <Plural
-              comment="In the head of the diary's track: how many of its entries lie on the time axis"
-              value={entryCount}
-              one="# Eintrag"
-              other="# Einträge"
-            />
+            <>
+              <Plural
+                comment="In the head of the diary's track: how many of its entries lie on the time axis"
+                value={entryCount}
+                one="# Eintrag"
+                other="# Einträge"
+              />
+              {openScanPageCount !== undefined && openScanPageCount > 0 && (
+                <Badge tone="warn">
+                  <Plural
+                    comment="Badge in the head of the diary's track while the task “Tagebuch” is open: how many scan pages (images or PDF pages of the diary) are not sorted yet"
+                    value={openScanPageCount}
+                    one="# Scanseite offen"
+                    other="# Scanseiten offen"
+                  />
+                </Badge>
+              )}
+            </>
           ) : (
             deviceClockState && <DeviceClockStatus deviceClockState={deviceClockState} showAnchorIcon />
           )}
