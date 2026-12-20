@@ -98,5 +98,8 @@
 
   .trackLane {
     position: relative;
+    /* Its own stacking context: the hit areas of short items (`TimelineItemButton.module.css`) lie in it beneath every
+       bar, above the lane's ground. */
+    isolation: isolate;
   }
 }

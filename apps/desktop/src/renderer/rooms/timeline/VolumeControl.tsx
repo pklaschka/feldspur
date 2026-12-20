@@ -2,14 +2,16 @@ import { VOLUME_MANUAL_RANGE_DB } from "@feldspur/core/volume";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { VolumeMode, VolumeSetting } from "@feldspur/core/volume";
 import type { VolumeView } from "../../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../../errors/index.ts";
-import { announce, Button, Segmented, Slider, Switch } from "../../ui/index.ts";
+import { getVolumeLevelsMeasurementQuery } from "../../platform/index.ts";
+import { announce, Button, Progress, Segmented, Slider, Switch } from "../../ui/index.ts";
 import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
-import { useVolumeLevelMeasureMutation } from "./useVolumeLevelMeasureMutation.ts";
+import { useAllVolumeLevelsMeasureMutation, useVolumeLevelMeasureMutation } from "./useVolumeLevelMeasureMutation.ts";
 import styles from "./VolumeControl.module.css";
 
 /** The ways a recording's volume is set (`VolumeMode`), in the words of the sidebar. */
@@ -53,6 +55,9 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
     setting,
   );
   const explanation = useRef<HTMLParagraphElement>(null);
+  // Here, not in the measurement below: that one goes once this recording has its level, its note about other files
+  // that failed must stay.
+  const measureAll = useAllVolumeLevelsMeasureMutation(sessionId);
   return (
     <div className={styles.volumeControl}>
       <Segmented
@@ -84,9 +89,11 @@ export function VolumeControl({ sourceId, sessionId, volume }: VolumeControlProp
           sourceId={sourceId}
           sessionId={sessionId}
           // The button goes with the measurement; the focus it held moves to the sentence that now says the result.
+          measureAll={measureAll}
           onMeasured={() => explanation.current?.focus()}
         />
       )}
+      {measureAll.error && !measureAll.isMeasuringAll && <ErrorNote error={measureAll.error} />}
     </div>
   );
 }
@@ -120,11 +127,18 @@ function ManualGainSlider(props: { manualGainDb: number; onDraft: (gainDb: numbe
 }
 
 /**
- * “Pegel messen” under the sentence that says the volume level is not measured yet: starts the measurement, rests
- * and says so while it runs (also when the sidebar was closed and opened again meanwhile), and says below itself why
- * it failed. Once the level is measured, `VolumeControl` leaves it out.
+ * “Pegel messen” and “Alle Dateien messen” under the sentence that says the volume level is not measured yet. The
+ * first measures this recording: it rests and says so while it runs (also when the sidebar was closed and opened again
+ * meanwhile), and says below itself why it failed. The second measures every recording of the session that has no
+ * level yet; what it could not measure, `VolumeControl` says. Once the level is measured, `VolumeControl` leaves both
+ * out.
  */
-function VolumeLevelMeasurement(props: { sourceId: string; sessionId: string; onMeasured: () => void }) {
+function VolumeLevelMeasurement(props: {
+  sourceId: string;
+  sessionId: string;
+  measureAll: ReturnType<typeof useAllVolumeLevelsMeasureMutation>;
+  onMeasured: () => void;
+}) {
   const { t } = useLingui();
   const { measureMutation, isMeasuring } = useVolumeLevelMeasureMutation(props.sessionId, props.sourceId);
   const measure = () => {
@@ -143,19 +157,104 @@ function VolumeLevelMeasurement(props: { sourceId: string; sessionId: string; on
   };
   return (
     <div className={styles.measurement}>
-      {/* Rests with `aria-disabled`, so it keeps the focus while it measures. */}
-      <Button size="sm" aria-disabled={isMeasuring || undefined} onClick={measure}>
-        {isMeasuring ? (
-          <Trans comment="Button in “Lautstärke im Montagevideo” while the recording's volume level is being measured, which takes a while">
-            Pegel wird gemessen …
-          </Trans>
-        ) : (
-          <Trans comment="Button in “Lautstärke im Montagevideo”: measures how loud the recording is (any sound, not only speech), so “automatisch” can match it to the others">
-            Pegel messen
-          </Trans>
-        )}
-      </Button>
+      <div className={styles.measurementButtons}>
+        {/* Rests with `aria-disabled`, so it keeps the focus while it measures. */}
+        <Button size="sm" aria-disabled={isMeasuring || undefined} onClick={measure}>
+          {isMeasuring ? (
+            <Trans comment="Button in “Lautstärke im Montagevideo” while the recording's volume level is being measured, which takes a while">
+              Pegel wird gemessen …
+            </Trans>
+          ) : (
+            <Trans comment="Button in “Lautstärke im Montagevideo”: measures how loud the recording is (any sound, not only speech), so “automatisch” can match it to the others">
+              Pegel messen
+            </Trans>
+          )}
+        </Button>
+        <AllVolumeLevelsMeasurementButton
+          sessionId={props.sessionId}
+          sourceId={props.sourceId}
+          measureAll={props.measureAll}
+          onMeasured={props.onMeasured}
+        />
+      </div>
+      {props.measureAll.isMeasuringAll && <VolumeLevelsMeasurementProgress sessionId={props.sessionId} />}
       {measureMutation.error && !isMeasuring && <ErrorNote error={measureMutation.error} />}
+    </div>
+  );
+}
+
+/**
+ * “Alle Dateien messen”: measures every recording of the session that is on “automatisch” and has no volume level yet,
+ * one after the other. Rests with `aria-disabled` while it runs; once done, it says so to screen readers and hands
+ * the focus on (`onMeasured`) like “Pegel messen”. `VolumeControl` says what failed.
+ */
+function AllVolumeLevelsMeasurementButton(props: {
+  sessionId: string;
+  sourceId: string;
+  measureAll: ReturnType<typeof useAllVolumeLevelsMeasureMutation>;
+  onMeasured: () => void;
+}) {
+  const { t } = useLingui();
+  const { measureAllMutation, isMeasuringAll } = props.measureAll;
+  const measureAll = () => {
+    if (isMeasuringAll) return;
+    measureAllMutation.mutate(props.sessionId, {
+      onSuccess: ({ sessionView, failed }) => {
+        // What failed is said by the note that `VolumeControl` shows (an alert).
+        if (!failed)
+          announce(
+            t({
+              comment: "Read out by screen readers once “Alle Dateien messen” has measured every recording",
+              message: "Alle Pegel gemessen.",
+            }),
+          );
+        // The button goes with the measurement once this recording has its level; the focus moves to the sentence.
+        const source = sessionView.sources.find(({ id }) => id === props.sourceId);
+        if (source?.volume?.isVolumeLevelMeasured) props.onMeasured();
+      },
+    });
+  };
+  return (
+    <Button size="sm" aria-disabled={isMeasuringAll || undefined} onClick={measureAll}>
+      {isMeasuringAll ? (
+        <Trans comment="Button in “Lautstärke im Montagevideo” while the volume level of every recording of the session is being measured">
+          Alle werden gemessen …
+        </Trans>
+      ) : (
+        <Trans comment="Button in “Lautstärke im Montagevideo”: measures the volume level of every recording of the session that has none yet">
+          Alle Dateien messen
+        </Trans>
+      )}
+    </Button>
+  );
+}
+
+/**
+ * How far “Alle Dateien messen” has come: a bar, and which file of how many it measures. Before the first report of
+ * the run the bar only says that something runs.
+ */
+function VolumeLevelsMeasurementProgress(props: { sessionId: string }) {
+  const { t } = useLingui();
+  const { data: measurement } = useQuery(getVolumeLevelsMeasurementQuery(props.sessionId));
+  const totalCount = measurement?.total ?? 0;
+  const fileNumber = (measurement?.done ?? 0) + 1;
+  const fileName = measurement?.fileName ?? "";
+  return (
+    <div className={styles.measurementProgress}>
+      <Progress
+        label={t({
+          comment: "Name of the progress bar while “Alle Dateien messen” measures the recordings of the session",
+          message: "Pegel aller Aufnahmen",
+        })}
+        value={totalCount > 0 ? (measurement?.done ?? 0) / totalCount : undefined}
+      />
+      {fileName && (
+        <p className={styles.measurementStep}>
+          <Trans comment="While “Alle Dateien messen” runs; {fileNumber}: the recording in hand, counted from 1; {totalCount}: all recordings it measures; {fileName}: the file in hand">
+            Aufnahme {fileNumber} von {totalCount} · <span className={styles.fileName}>{fileName}</span>
+          </Trans>
+        </p>
+      )}
     </div>
   );
 }
@@ -209,7 +308,8 @@ function VolumeEffectSentence({ volume }: { volume: VolumeView }) {
   if (!volume.isVolumeLevelMeasured) {
     return (
       <Trans comment="Under the volume setting “automatisch” while the recording's volume level is not measured yet">
-        Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt.
+        Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt. Feldspur misst
+        ihn von selbst vor dem Ausgeben und beim Suchen nach Vorschlägen aus den Tonspuren.
       </Trans>
     );
   }

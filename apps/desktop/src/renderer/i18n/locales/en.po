@@ -233,6 +233,11 @@ msgstr "{episodeEditCount} by hand"
 msgid "{existingFilePath} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen."
 msgstr "{existingFilePath} stays as it is. Choose another name with “Change location…”."
 
+#. Aggregate error after “Alle Dateien messen”; below it, one sentence of its own per recording
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{failedCount, plural, one {Eine} other {#}} von {recordingCount} Aufnahmen {failedCount, plural, one {ließ} other {ließen}} sich nicht messen."
+msgstr "{failedCount, plural, one {One} other {#}} of {recordingCount} recordings could not be measured."
+
 #. Aggregate error after the audio track analysis; below it, one sentence of its own per recording
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{failedCount, plural, one {Eine} other {#}} von {recordingCount} Tonspuren {failedCount, plural, one {ließ} other {ließen}} sich nicht analysieren."
@@ -780,6 +785,11 @@ msgstr "<0>The clocks first.</0> Every device needs an anchor or “Clock is rig
 
 #. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
+msgid "0,2 s"
+msgstr "0.2 s"
+
+#. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
+#: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "1 s"
 msgstr "1 s"
 
@@ -921,6 +931,11 @@ msgstr "Everything else has been collected. What did not work is listed below."
 msgid "Alle anderen Uhren werden an ihr gemessen."
 msgstr "All other clocks are measured against it."
 
+#. Button in “Lautstärke im Montagevideo”: measures the volume level of every recording of the session that has none yet
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Alle Dateien messen"
+msgstr "Measure all files"
+
 #. Name of the box above a device's files that chooses all of them; {deviceLabel}: the device
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 msgid "Alle Dateien von {deviceLabel} auswählen"
@@ -968,6 +983,11 @@ msgstr "All originals are there and unchanged."
 msgid "Alle Originale sind wieder da."
 msgstr "All originals are back."
 
+#. Read out by screen readers once “Alle Dateien messen” has measured every recording
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Alle Pegel gemessen."
+msgstr "All levels measured."
+
 #. Button: reads every original of the project again and compares its checksum
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "Alle Prüfsummen prüfen"
@@ -982,6 +1002,11 @@ msgstr "All shortcuts"
 #: apps/desktop/src/renderer/shell/KeySheet.tsx
 msgid "Alle Tasten: {roomName}"
 msgstr "All shortcuts: {roomName}"
+
+#. Button in “Lautstärke im Montagevideo” while the volume level of every recording of the session is being measured
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Alle werden gemessen …"
+msgstr "Measuring all …"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -1071,10 +1096,10 @@ msgstr "As a further image of a page"
 msgid "Als weiteres Bild zu einer Seite…"
 msgstr "As a further image of a page…"
 
-#. Labels of the keys Alt and Enter pressed together
+#. Label of the Alt key, as printed on the keyboard
 #: apps/desktop/src/renderer/shell/Search.tsx
-msgid "Alt Enter"
-msgstr "Alt Enter"
+msgid "Alt"
+msgstr "Alt"
 
 #. Backups: the backup is older than the first step in the change log
 #: apps/desktop/src/renderer/project/BackupChangeSummarySentence.tsx
@@ -1243,6 +1268,7 @@ msgid "Anker setzen"
 msgstr "Set anchor"
 
 #. Entry in a device's menu in the table of clocks in the room “Zeitachse”
+#. Entry in a device's menu in the table of clocks in the room “Zeitachse”
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "Anker setzen…"
 msgstr "Set anchor…"
@@ -1352,6 +1378,11 @@ msgstr "Task"
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Aufnahme"
 msgstr "Recording"
+
+#. While “Alle Dateien messen” runs; {fileNumber}: the recording in hand, counted from 1; {totalCount}: all recordings it measures; {fileName}: the file in hand
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Aufnahme {fileNumber} von {totalCount} · <0>{fileName}</0>"
+msgstr "Recording {fileNumber} of {totalCount} · <0>{fileName}</0>"
 
 #. Continuing a recording: name of the group of choices
 #: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
@@ -1905,8 +1936,8 @@ msgstr "The backup folder cannot be opened."
 
 #. Under the volume setting “automatisch” while the recording's volume level is not measured yet
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
-msgid "Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt."
-msgstr "The level has not been measured yet. Until then the recording is made neither louder nor quieter."
+msgid "Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt. Feldspur misst ihn von selbst vor dem Ausgeben und beim Suchen nach Vorschlägen aus den Tonspuren."
+msgstr "The level has not been measured yet. Until then the recording is made neither louder nor quieter. Feldspur measures it by itself before output and when searching the audio tracks for suggestions."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Rahmen ist zu klein."
@@ -2615,6 +2646,7 @@ msgid "Ende von Episode {episodeNumber}"
 msgstr "End of episode {episodeNumber}"
 
 #. Label of the Enter key, as printed on the keyboard
+#. Label of the Enter key, as printed on the keyboard
 #. Name of the Enter key, shown on the button it presses
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
@@ -2717,6 +2749,11 @@ msgstr "Try again"
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Erschienen"
 msgstr "Released"
+
+#. Next to “Anker setzen…” in the menu of a device whose offset was given by hand: the anchor will replace that offset
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
+msgid "ersetzt die Angabe von Hand"
+msgstr "replaces the offset entered by hand"
 
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 msgid "Erst wenn alles gelesen ist, kommt es in den Einsatz, auf einmal. Abbrechen hinterlässt nichts."
@@ -2858,6 +2895,10 @@ msgstr "Feldspur only reads the originals and changes none of them."
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "Feldspur merkt sich, wo die Originale liegen, und rührt sie nie an."
 msgstr "Feldspur remembers where the originals are and never touches them."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur misst gerade die Pegel dieses Einsatzes."
+msgstr "Feldspur is measuring the levels of this session right now."
 
 #. While every original is read again; {currentNumber}: the file in hand, {fileCount}: count of files
 #: apps/desktop/src/renderer/ui/FileCheckRunHeadline.tsx
@@ -4499,6 +4540,11 @@ msgstr "Place, optional"
 msgid "Passende Klatscher"
 msgstr "Matching claps"
 
+#. Name of the progress bar while “Alle Dateien messen” measures the recordings of the session
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Pegel aller Aufnahmen"
+msgstr "Levels of all recordings"
+
 #. Read out by screen readers once “Pegel messen” has measured a recording's volume level
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Pegel gemessen."
@@ -4829,6 +4875,10 @@ msgstr "Showing {visibleStartPlainTimeString} to {visibleEndPlainTimeString}"
 #: apps/desktop/src/renderer/rooms/timeline/Minimap.tsx
 msgid "Sichtbarer Ausschnitt der Zeitachse"
 msgstr "Visible part of the timeline"
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Sie bleiben, wie sie sind. Alle anderen sind gemessen."
+msgstr "They stay as they are. All others are measured."
 
 #. Page “Originaldateien”: the sessions the files not found belong to; {sessionsText}: their titles in quotes, joined with “und”
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx

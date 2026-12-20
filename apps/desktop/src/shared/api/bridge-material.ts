@@ -2,7 +2,15 @@
 import type { WireError } from "@feldspur/core/errors";
 import type { StampMeaning, VolumeSetting } from "@feldspur/core";
 import type { FolderCheck } from "@feldspur/media";
-import type { DecideInput, DecideManyInput, Collecting, ImageKind, PickKind, TimeEvidenceInput } from "./material.ts";
+import type {
+  DecideInput,
+  DecideManyInput,
+  Collecting,
+  ImageKind,
+  PickKind,
+  TimeEvidenceInput,
+  VolumeLevelsMeasurement,
+} from "./material.ts";
 import type { AlignRefineInput, AlignResult, AnchorInput, AnalysisRun } from "./clocks.ts";
 import type {
   FolderCheckProgress,
@@ -142,6 +150,18 @@ export interface MaterialApi {
   setVolumeSetting(sourceId: string, volumeSetting: VolumeSetting): Promise<SessionView>;
   /** Measure the volume level of a source (decodes the whole file). */
   measureVolumeLevel(sourceId: string): Promise<SessionView>;
+  /**
+   * Measure the volume level of every recording of a session on “automatisch” that has none yet (decodes each whole
+   * file, one after the other). Finds no suggestions for the clocks. `failed`: one aggregate error for the files that
+   * could not be read, which stay unmeasured; `null` when every file was measured.
+   */
+  measureVolumeLevels(sessionId: string): Promise<{ sessionView: SessionView; failed: WireError | null }>;
+  /**
+   * Listens to how far “Alle Dateien messen” has come (`measureVolumeLevels`): before each file and once all are done.
+   *
+   * @returns Stops listening.
+   */
+  onVolumeLevelsMeasurement(callback: (measurement: VolumeLevelsMeasurement) => void): () => void;
   /**
    * Check all originals of a session: present, size and SHA-256 as when collected. video = with montage video (then
    * missing audio and video files also block the export).

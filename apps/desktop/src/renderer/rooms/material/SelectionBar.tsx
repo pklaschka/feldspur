@@ -156,7 +156,7 @@ function LetGoButton(props: { onLetGo: () => void }) {
       aria-keyshortcuts={chooseNoneCommandInfo.ariaKeys}
     >
       {chooseNoneCommandInfo.label}
-      {chooseNoneCommandInfo.keys && <Kbd>{chooseNoneCommandInfo.keys}</Kbd>}
+      {chooseNoneCommandInfo.keys && <Kbd keys={chooseNoneCommandInfo.keyParts} />}
     </Button>
   );
 }

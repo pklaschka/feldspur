@@ -228,6 +228,18 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: msg`Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysiert.`,
   }),
 
+  "main/ipc/sync.volumeLevelsMeasuring": {
+    title: msg`Feldspur misst gerade die Pegel dieses Einsatzes.`,
+    hint: msg`Sobald das fertig ist, geht es weiter.`,
+  },
+  "main/ipc/sync.volumeLevelsNotMeasured": ({ count: failedCount, total: recordingCount }) => ({
+    title: msg({
+      comment: "Aggregate error after “Alle Dateien messen”; below it, one sentence of its own per recording",
+      message: `${plural(failedCount, { one: "Eine", other: "#" })} von ${recordingCount} Aufnahmen ${plural(failedCount, { one: "ließ", other: "ließen" })} sich nicht messen.`,
+    }),
+    hint: msg`Sie bleiben, wie sie sind. Alle anderen sind gemessen.`,
+  }),
+
   "main/notes.noteEmpty": { title: msg`Die Notiz ist leer.` },
 
   "main/file-check-run.fileCheckRunning": {

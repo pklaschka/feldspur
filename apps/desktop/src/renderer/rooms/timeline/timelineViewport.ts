@@ -6,6 +6,7 @@
  * every item. React hears only of what it draws differently (the step of the ruler); whoever follows the viewport
  * itself (the minimap, the slider) subscribes and writes to its own element.
  */
+import { attachMiddleButtonPan } from "./middleButtonPan.ts";
 import {
   clampPxPerMinute,
   getAxisWidthPx,
@@ -88,7 +89,7 @@ export class TimelineViewport {
 
   /**
    * Binds the viewport to the scrolling element of the tracks: measures it, follows its size, its scrolling and
-   * the wheel.
+   * the wheel, and lets the middle mouse button drag the view (`attachMiddleButtonPan`).
    *
    * @returns Lets go of the element again.
    */
@@ -106,8 +107,10 @@ export class TimelineViewport {
     resizeObserver.observe(element);
     element.addEventListener("scroll", this.publishSnapshot, { passive: true });
     element.addEventListener("wheel", this.onWheel, { passive: false });
+    const detachMiddleButtonPan = attachMiddleButtonPan(element);
     return () => {
       resizeObserver.disconnect();
+      detachMiddleButtonPan();
       element.removeEventListener("scroll", this.publishSnapshot);
       element.removeEventListener("wheel", this.onWheel);
       this.scroller = null;

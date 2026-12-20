@@ -310,6 +310,35 @@ describe("table of clocks", () => {
     expect(document.querySelector("main")!.textContent).toContain("Anker für Fotos Gehege");
   });
 
+  it.each`
+    howByHand
+    ${"taken as right"}
+    ${"typed"}
+  `("still offers an anchor for a clock whose offset was $howByHand, which then comes first", async ({ howByHand }) => {
+    // Given: the photos' clock stands by hand
+    const offsetMs = howByHand === "typed" ? 103_000 : 0;
+    const clockByHand = {
+      ...sessionView,
+      devices: sessionView.devices.map((device) =>
+        device.label === "Fotos Gehege" ? { ...device, offsetMs, offsetBasis: "manual" as const } : device,
+      ),
+      proposals: [],
+    };
+    await openApp(ROOM, PROJECT, { getSession: async () => clockByHand });
+
+    // Then: its menu offers the anchor and says it replaces the offset by hand
+    const anchorItem = [...getDeviceClockRow("Fotos Gehege").querySelectorAll('[role="menuitem"]')].find((menuItem) =>
+      menuItem.textContent.startsWith("Anker setzen…"),
+    )!;
+    expect(anchorItem.textContent).toContain("ersetzt die Angabe von Hand");
+
+    // When
+    await click(anchorItem);
+
+    // Then: setting the anchor takes the place of the table
+    expect(document.querySelector("main")!.textContent).toContain("Anker für Fotos Gehege");
+  });
+
   it("says once every clock is synced that the timeline stands, and makes the way on the header's main button", async () => {
     // Given: every clock but the reference synced
     const everyClockSynced = {

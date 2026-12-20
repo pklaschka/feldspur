@@ -16,4 +16,10 @@
     line-height: var(--key-line-height);
     white-space: nowrap;
   }
+
+  /* Keys pressed together: one box per key, close side by side. */
+  .keyCombination {
+    display: inline-flex;
+    gap: calc(var(--space-1) / 2);
+  }
 }

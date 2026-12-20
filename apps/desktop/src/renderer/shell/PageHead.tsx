@@ -46,7 +46,7 @@ export function HeaderTools() {
               comment: "Button in the header outside a session: opens the search over all sessions",
               message: "In allen Einsätzen suchen",
             })}
-        {searchCommandInfo.keys && <Kbd>{searchCommandInfo.keys}</Kbd>}
+        {searchCommandInfo.keys && <Kbd keys={searchCommandInfo.keyParts} />}
       </Button>
       <HelpMenu />
     </div>

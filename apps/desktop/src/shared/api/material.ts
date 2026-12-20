@@ -151,6 +151,20 @@ export interface VolumeView {
   appliedGainDb: number;
 }
 
+/**
+ * How far “Alle Dateien messen” (`measureVolumeLevels`) has come: the main process says it before each file and once
+ * all are done (`onVolumeLevelsMeasurement`).
+ */
+export interface VolumeLevelsMeasurement {
+  /** The session whose recordings are measured. */
+  sessionId: string;
+  /** How many recordings are done, of how many. */
+  done: number;
+  total: number;
+  /** The file being measured; empty once all are done. */
+  fileName: string;
+}
+
 /** Decision on conflicting time evidence (`decidePlacement`). */
 export interface DecideInput {
   sourceId: string;

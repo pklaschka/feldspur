@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { mergePeaks, getPeakLevel } from "@feldspur/core";
-import { getPeakSampleRate, readPeaks } from "../src/waveform.ts";
+import { FINE_MAX_PEAK_SAMPLE_RATE, getPeakSampleRate, readPeaks } from "../src/waveform.ts";
 import { hasFFmpeg } from "./fixtures.ts";
 
 describe("Waveform scale", () => {
@@ -48,6 +48,14 @@ describe("Waveform scale", () => {
     expect(getPeakSampleRate(120_000, 4000)).toBeGreaterThanOrEqual(1000);
     expect(getPeakSampleRate(10_000, 800)).toBe(4000);
     expect(getPeakSampleRate(8 * 3600_000, 1000)).toBe(500);
+  });
+
+  it("decodes a picture of a second at the rate of the recording only when asked to", () => {
+    // One second on 9000 columns (fine alignment at its closest) would want 288 kHz
+    expect(getPeakSampleRate(1_000, 9000)).toBe(16_000);
+    expect(getPeakSampleRate(1_000, 9000, FINE_MAX_PEAK_SAMPLE_RATE)).toBe(48_000);
+    // A long section stays coarse whatever is allowed.
+    expect(getPeakSampleRate(120_000, 4000, FINE_MAX_PEAK_SAMPLE_RATE)).toBe(4000);
   });
 });
 

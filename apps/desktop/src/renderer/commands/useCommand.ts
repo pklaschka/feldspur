@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import { attachHandler, isActive, runCommand, subscribeActive } from "./active.ts";
 import { getAriaKeys, getCurrentLayout, getCurrentPlatform, subscribeLayout } from "./binding.ts";
 import { getKeysOn, type Command } from "./define.ts";
-import { formatKeyLabel } from "./label.ts";
+import { formatKeyLabel, getKeyLabelParts } from "./label.ts";
 
 /**
  * Defines what a command does while this component is open.
@@ -66,8 +66,10 @@ export function useCommand(command: Command, handler: () => void, enabled = true
 export interface CommandInfo {
   /** Translated name. */
   label: string;
-  /** Label of the key, `undefined` for commands without a key. */
+  /** Label of the key as one text (“Strg+K”), `undefined` for commands without a key. */
   keys: string | undefined;
+  /** The same keys one by one (“Strg”, “K”), for `<Kbd keys>`; `undefined` for commands without a key. */
+  keyParts: readonly string[] | undefined;
   /** Value for `aria-keyshortcuts`. */
   ariaKeys: string | undefined;
   /** Whether the command currently applies; otherwise a button is greyed out. */
@@ -88,6 +90,7 @@ export function useCommandInfo(command: Command): CommandInfo {
   return {
     label: i18n._(command.label),
     keys: key ? formatKeyLabel(key, platform, layout, i18n) : undefined,
+    keyParts: key ? getKeyLabelParts(key, platform, layout, i18n) : undefined,
     ariaKeys: key ? getAriaKeys(key, platform, layout) : undefined,
     active,
     run: () => void runCommand(command),
@@ -100,11 +103,11 @@ export function useCommandInfo(command: Command): CommandInfo {
  *
  * @returns One label per key, the one buttons show first; empty for a command without a key.
  */
-export function useKeyLabels(command: Command): string[] {
+export function useKeyLabels(command: Command): string[][] {
   const { i18n } = useLingui();
   const layout = useSyncExternalStore(subscribeLayout, getCurrentLayout);
   const platform = getCurrentPlatform();
-  return getKeysOn(command, platform).map((key) => formatKeyLabel(key, platform, layout, i18n));
+  return getKeysOn(command, platform).map((key) => getKeyLabelParts(key, platform, layout, i18n));
 }
 
 /**

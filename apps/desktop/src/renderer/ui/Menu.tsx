@@ -185,7 +185,7 @@ export function MenuButton(props: MenuButtonProps) {
 export interface MenuItemProps {
   icon?: IconName;
   /** Key of the action, shown at the right edge. */
-  keys?: string;
+  keys?: readonly string[];
   /** Value for `aria-keyshortcuts` belonging to `keys`. */
   ariaKeys?: string;
   /** What is set now, in a word at the right edge (“TB”, “UTC+2”); read as part of the entry's name. */
@@ -227,7 +227,7 @@ export function MenuItem(props: MenuItemProps) {
       {props.keys && (
         // The key is told to screen readers by `aria-keyshortcuts`.
         <span aria-hidden="true">
-          <Kbd>{props.keys}</Kbd>
+          <Kbd keys={props.keys} />
         </span>
       )}
     </button>
@@ -240,7 +240,7 @@ export function CommandMenuItem(props: { command: Command; icon?: IconName }) {
   return (
     <MenuItem
       icon={props.icon}
-      keys={commandInfo.keys}
+      keys={commandInfo.keyParts}
       ariaKeys={commandInfo.ariaKeys}
       disabled={!commandInfo.active}
       onSelect={commandInfo.run}

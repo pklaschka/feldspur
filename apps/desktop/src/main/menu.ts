@@ -5,7 +5,8 @@
  *
  * Keys are only shown here, not bound, wherever Electron allows that (Windows, Linux): the window binds them itself and
  * follows the keyboard layout (`apps/desktop/src/renderer/commands`). macOS always binds the keys of its menu; there
- * the window still sees a key first, and the menu only gets what the window left alone.
+ * the window still sees a key first, and the menu gets what the window left alone, which includes a space typed into a
+ * field. So on the Mac the UI sends no keys without Cmd or Option (`showsKeyInMenu` in `renderer/shell/menu.ts`).
  */
 import { app, Menu, type MenuItemConstructorOptions } from "electron";
 import { IPC, MENU_ROLES, SUBMENU_ROLES, type AppMenu, type MenuEntry } from "../shared/api.ts";

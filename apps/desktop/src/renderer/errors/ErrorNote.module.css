@@ -9,6 +9,8 @@
      * still count them whole for the note's smallest width: a grid or flex column around it then grows past its edge.
      */
     overflow-wrap: anywhere;
+    /* An error can be copied into a question or a report. */
+    user-select: text;
 
     /* The hint below the sentence. */
     & p {

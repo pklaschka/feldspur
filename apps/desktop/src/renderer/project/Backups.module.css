@@ -53,6 +53,8 @@
     color: var(--muted);
     font-size: var(--text-small);
     overflow-wrap: anywhere;
+    /* A path, to find the backups by hand. */
+    user-select: text;
 
     & > svg {
       flex: none;

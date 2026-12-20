@@ -41,6 +41,8 @@ export function DeviceClockMenu(props: DeviceClockMenuProps) {
   const deviceLabel = device.label;
   const hasOffset = device.offsetMs !== null;
   const isOffsetGiven = device.offsetBasis === "anchor" || device.offsetBasis === "spoken";
+  // “Uhr stimmt” and a typed offset both stand by hand; an anchor set later comes first (Zuri's test, 20.12.2026).
+  const isOffsetByHand = device.offsetBasis === "manual" && !device.isReference;
   return (
     <MenuButton
       iconOnly
@@ -60,7 +62,8 @@ export function DeviceClockMenu(props: DeviceClockMenuProps) {
           onClockRight={() => onChange((platform) => platform.setDeviceOffset(device.id, 0))}
         />
       )}
-      {(proposal || deviceClockState.kind === "unsynced") && <MenuSeparator />}
+      {isOffsetByHand && <ByHandMenuItems device={device} />}
+      {(proposal || deviceClockState.kind === "unsynced" || isOffsetByHand) && <MenuSeparator />}
       {/* lingui-set comment="Entry in a device's menu in the table of clocks in the room “Zeitachse”" */}
       {anchor && <AnchorMenuItems anchor={anchor} referenceRecordingLabel={referenceRecordingLabel} />}
       <MenuItem
@@ -159,6 +162,30 @@ function ProposalMenuItems(props: { proposal: ProposalView; onAccept: () => void
         })}
       </MenuItem>
     </>
+  );
+}
+
+/**
+ * The entry for a clock whose offset stands by hand (“Uhr stimmt” or typed): set an anchor all the same. The anchor then
+ * gives the offset, the one by hand steps back; the detail says so before choosing.
+ */
+function ByHandMenuItems(props: { device: DeviceView }) {
+  const { t } = useLingui();
+  return (
+    <MenuItem
+      icon="anchor"
+      detail={t({
+        comment:
+          "Next to “Anker setzen…” in the menu of a device whose offset was given by hand: the anchor will replace that offset",
+        message: "ersetzt die Angabe von Hand",
+      })}
+      onSelect={() => timeline.send({ type: "startFlow", flow: { kind: "anchor", deviceId: props.device.id } })}
+    >
+      {t({
+        comment: "Entry in a device's menu in the table of clocks in the room “Zeitachse”",
+        message: "Anker setzen…",
+      })}
+    </MenuItem>
   );
 }
 

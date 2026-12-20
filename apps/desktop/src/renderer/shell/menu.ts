@@ -65,6 +65,22 @@ interface MenuEntryMaker {
   toCommandEntry: (command: Command) => MenuEntry;
 }
 
+/** Modifier keys that keep a key from typing: with one of them, a key in a text field is no input. */
+const NON_TYPING_MODIFIERS = new Set(["Mod", "Alt"]);
+
+/**
+ * Whether the menu may show (and so on the Mac bind) this key. On macOS the menu takes every key the window did not
+ * handle, and a focused field, button or switch leaves Space, Delete and Esc unhandled on purpose: typing a space in
+ * a field would also start playing, Delete in a field would remove an anchor (Zuri's test, 20.12.2026). There, keys
+ * without Mod or Alt stay out of the menu; the window binds them anyway (`commands/binding.ts`), and the help on keys
+ * and the buttons still name them. Elsewhere the menu only shows its keys and binds none (`main/menu.ts`).
+ *
+ * @param key As registered: `Space`, `Mod+Shift+Z`.
+ */
+function showsKeyInMenu(key: string, platform: KeyPlatform): boolean {
+  return platform !== "mac" || key.split("+").some((part) => NON_TYPING_MODIFIERS.has(part));
+}
+
 /**
  * Builds the application menu in the UI language: one function per menu, read top to bottom like the menu bar.
  *
@@ -81,7 +97,7 @@ export function getAppMenus(i18n: I18n, platform: KeyPlatform, active: ReadonlyS
         kind: "command",
         id: command.id,
         label: i18n._(command.label),
-        accelerator: firstKey ? toAccelerator(firstKey) : undefined,
+        accelerator: firstKey && showsKeyInMenu(firstKey, platform) ? toAccelerator(firstKey) : undefined,
         // Undo and redo always have the typing in a text field to act on.
         enabled: active.has(command.id) || getTextEdit(command.id) !== undefined,
       };

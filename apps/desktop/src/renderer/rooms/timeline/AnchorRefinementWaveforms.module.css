@@ -1,15 +1,39 @@
 /*
- * The two waveforms of fine alignment over each other (`AnchorRefinementWaveforms.tsx`), the line of the moment through
- * their middle and the mark of where the lower waveform lay before.
+ * The two waveforms of fine alignment laid over each other (`AnchorRefinementWaveforms.tsx`): the area that is dragged,
+ * the pictures of both waveforms in it, the line of the moment through its middle, the mark of where the lower
+ * waveform lay before, and a caption in each half.
  */
 @layer app {
   .anchorRefinementWaveforms {
-    display: grid;
     position: relative;
-    gap: var(--space-1);
   }
 
-  /* The moment both waveforms are tied at: a line through the middle of both strips. */
+  /* What is dragged: both waveforms, the upper half for the one that stands still, the lower for the moved one. */
+  .waveformArea {
+    --waveform-area-height: calc(42 * var(--grid));
+
+    position: relative;
+    block-size: var(--waveform-area-height);
+    overflow: hidden;
+    border: var(--hairline) solid var(--accent);
+    border-radius: var(--radius-row);
+    background-color: var(--panel-2);
+    box-shadow: 0 0 0 var(--space-1) var(--accent-soft);
+    cursor: ew-resize;
+    touch-action: none;
+  }
+
+  /* Where both waveforms stand on: the line between the two halves. */
+  .middleLine {
+    position: absolute;
+    inset-block-start: calc(50% - var(--hairline) / 2);
+    inset-inline: 0;
+    block-size: var(--hairline);
+    background-color: var(--line-2);
+    pointer-events: none;
+  }
+
+  /* The moment both waveforms are tied at: a line down the middle of the area. */
   .momentLine {
     --moment-line-width: 1.5px;
 
@@ -17,20 +41,66 @@
     inset-block: 0;
     inset-inline-start: calc(50% - var(--moment-line-width) / 2);
     inline-size: var(--moment-line-width);
-    background-color: var(--accent);
+    background-color: var(--ink);
     pointer-events: none;
   }
 
-  /* Where the lower waveform lay before: a dashed line down the lower strip, in the colour of its waveform. */
+  /* Where the lower waveform lay before: a dashed line down its half, in the colour of the waveform. */
   .previousAlignmentMark {
-    --mark-strip-fraction: 50%;
+    --mark-area-fraction: 50%;
     --mark-width: 1.5px;
 
     position: absolute;
-    inset-block: var(--space-5) var(--space-1);
-    inset-inline-start: var(--mark-strip-fraction);
-    border-inline-start: var(--mark-width) dashed currentcolor;
-    opacity: 0.7;
+    inset-block: 50% var(--space-1);
+    inset-inline-start: var(--mark-area-fraction);
+    border-inline-start: var(--mark-width) dashed var(--accent);
     pointer-events: none;
+  }
+
+  /* Names the waveform of the upper half, in its corner; the dragged one's caption stands in the lower corner. */
+  .caption {
+    display: flex;
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-start: var(--space-2);
+    align-items: center;
+    gap: var(--space-2);
+    border-radius: var(--radius-row);
+    padding-inline: var(--space-1);
+    background-color: color-mix(in oklch, var(--panel-2) 85%, transparent);
+    color: var(--ink-2);
+    font-size: var(--text-label);
+    pointer-events: none;
+
+    &[data-moved] {
+      inset-block: auto var(--space-2);
+    }
+  }
+
+  /* A patch in the colour its waveform is painted in, filled like the waveform's own half. */
+  .captionPatch {
+    --patch-width: var(--space-3);
+    --patch-height: var(--space-2);
+
+    flex: none;
+    inline-size: var(--patch-width);
+    block-size: var(--patch-height);
+    border: var(--hairline) solid var(--ink-2);
+    border-radius: var(--hairline);
+    background-color: color-mix(in oklch, var(--ink-2) 50%, transparent);
+
+    [data-moved] > & {
+      border-color: var(--accent);
+      background-color: color-mix(in oklch, var(--accent) 50%, transparent);
+    }
+  }
+
+  /* The short name of the recording, in the colour of its kind as on the time axis. */
+  .recordingLabel {
+    color: var(--kind-audio);
+
+    &[data-kind="video"] {
+      color: var(--kind-video);
+    }
   }
 }

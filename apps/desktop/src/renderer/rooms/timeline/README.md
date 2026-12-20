@@ -30,7 +30,7 @@ einordnen und Widersprüche entscheiden stehen als Reiter da, sind aber nicht ge
 | `anchorPoints.ts`, `AnchorFlow.tsx`, `AnchorPointPane.tsx`, `DeviceClockPointPane.tsx`, `ReferencePointPane.tsx`, `ObservedTimeSenseChoice.tsx`, `FramePicker.tsx`, `MediaScrubber.tsx`, `FilePicker.tsx`, `AnchorFlowResult.tsx`, `useAnchorFlowDevice.ts`, `useAnchorFlowPlayback.ts`, `useAnchorFlowReference.ts` | „Anker setzen“: zwei Stellen nebeneinander, was daraus folgt, Genauigkeit und Notiz                                                                    |
 | `TaskPanelFlowHeader.tsx`                                                                                                                                                                                                                                                                                            | Kopf eines Ablaufs im Arbeitsbereich: Titel und ein Satz, wahlweise mit Weg zurück zu „Uhren“                                                          |
 | `anchors.ts`, `AnchorMark.tsx`, `AnchorLink.tsx`, `AnchorCard.tsx`, `anchorNote.ts`, `useOpenAnchor.ts`                                                                                                                                                                                                              | Gesetzte Anker auf der Achse: Marke an jedem Ende, gestrichelte Linie dazwischen, Karte zum Ansehen und Löschen; ihre Notiz oder was die Analyse fand. |
-| `anchorRefinement.ts`, `useAnchorRefinement.ts`, `AnchorRefinementFlow.tsx`, `AnchorRefinementWaveforms.tsx`, `WaveformStrip.tsx`, `AnchorRefinementControls.tsx`, `AnchorRefinementResult.tsx`                                                                                                                      | Feinabgleich eines Ankers im Arbeitsbereich: zwei Wellen, die untere wird gezogen; automatisch ausrichten, anhören, übernehmen.                        |
+| `anchorRefinement.ts`, `useAnchorRefinement.ts`, `AnchorRefinementFlow.tsx`, `AnchorRefinementWaveforms.tsx`, `WaveformPicture.tsx`, `devicePixelSize.ts`, `AnchorRefinementControls.tsx`, `AnchorRefinementResult.tsx`                                                                                              | Feinabgleich eines Ankers im Arbeitsbereich: zwei Wellen, die untere wird gezogen; automatisch ausrichten, anhören, übernehmen.                        |
 | `EmptyTimelineMessage.tsx`                                                                                                                                                                                                                                                                                           | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                                                            |
 | `store.ts`                                                                                                                                                                                                                                                                                                           | was der Raum sich merkt: Zoom und Rollstand beim Verlassen, offener Ablauf, Anker im Entstehen, eben abgeglichene Uhren                                |
 | `placementPreview.ts`, `useGetPlacementPreview.ts`, `usePendingAnchorOnAxis.ts`, `TimelineItemGhost.tsx`, `PendingAnchorMark.tsx`, `PlacementChangeLabel.tsx`                                                                                                                                                        | Vorschau auf der Achse, wenn sich eine Uhr ändert: erste Stelle, Umrisse vorher oder nachher, „rückt … Min. später“                                    |
@@ -78,7 +78,8 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Karte eines Ankers, und welcher gerade offen ist                                  | `AnchorCard`; in der Adresse `?anchor=`, `useOpenAnchorId()`                                                                                                                                                                 |
 | Gerät, dessen Uhr ein Anker stellt                                                | `findAnchoredDevice()` (in `platform`)                                                                                                                                                                                       |
 | „Feinabgleich“                                                                    | `AnchorRefinementFlow` (Ablauf `anchorRefinement`), Daten `AnchorRefinement`, rechte Spalte `AnchorRefinementResult`                                                                                                         |
-| Die zwei Wellen: steht still, wird gezogen                                        | `referencePoint` und `deviceClockPoint`; je ein `WaveformStrip` in `AnchorRefinementWaveforms`                                                                                                                               |
+| Die zwei Wellen: steht still, wird gezogen                                        | `referencePoint` und `deviceClockPoint`; je ein `WaveformPicture` in `AnchorRefinementWaveforms`, beide in derselben Fläche                                                                                                  |
+| Abspielstelle beim „Anhören“ im Feinabgleich                                      | `ListenPlayhead` (ein `Playhead` mit `onlyWhilePlaying`)                                                                                                                                                                     |
 | Wie weit die untere Welle verschoben ist                                          | `refinementOffsetMs`                                                                                                                                                                                                         |
 | „Ausschnitt“                                                                      | `VisibleDuration`, `VISIBLE_DURATIONS_MS`, `visibleDurationMs`                                                                                                                                                               |
 | „Automatisch ausrichten“ und sein Ergebnis                                        | `alignAutomatically()`, `AutomaticAlignmentResult`                                                                                                                                                                           |
@@ -421,9 +422,26 @@ weit die Welle nach rechts gerückt ist (`-refinementOffsetMs`), so dass → ihn
 in ihrer Aufnahme (`clampRefinementOffsetMs`); ein Fund von „Automatisch ausrichten“, der erst nach einem Zug von Hand
 ankommt, gilt nicht mehr.
 
-Eine Welle (`WaveformStrip`) wird einmal über das Dreifache des Ausschnitts gezeichnet und per CSS verschoben; erst
-wenn sie um einen ganzen Ausschnitt gewandert ist, holt `getWaveformPeaksQuery` den nächsten Teil (`getPictureMediaRange`).
+Beide Wellen liegen übereinander in einer Fläche (`AnchorRefinementWaveforms`), wie in v0.5.0 und anders als im
+Entwurf, der sie in zwei Streifen untereinander zeigt (Zuris Test vom 20.12.2026: übereinander richtet es sich leichter
+aus). Die stehende Welle ist oberhalb der Mittellinie gefüllt, die gezogene unterhalb; jede ist zusätzlich als Linie in
+der Hälfte der anderen nachgezogen, so dass jeder Ausschlag zweimal direkt neben dem der anderen Aufnahme steht. Die
+Farben folgen der Rolle, nicht der Art der Datei (zwei Rekorder hätten sonst dieselbe Farbe): `--ink-2` für die
+stehende, `--accent` für die gezogene Welle; die Beschriftung in jeder Hälfte nennt die Aufnahme. Die Fläche ist der
+Regler; die Beschriftungen liegen daneben im DOM, damit Screenreader sie vorlesen.
+
+Eine Welle (`WaveformPicture`) wird einmal über das Fünffache des Ausschnitts gezeichnet
+(`WAVEFORM_PICTURE_OVERSCAN_FACTOR`) und per CSS verschoben; erst wenn sie um einen ganzen Ausschnitt gewandert ist,
+holt `getWaveformPeaksQuery` den nächsten Teil (`getPictureMediaRange`). Das Bild hat eine Spalte je Gerätepixel der
+Fläche (`observeDevicePixelSize`, `getWaveformPictureSize`: aufgerundet auf 256er-Schritte, höchstens
+`MAX_PEAK_BUCKETS`), und der Hauptprozess dekodiert genau diesen Teil der Datei mit bis zu 48 kHz
+(`FINE_MAX_PEAK_SAMPLE_RATE`), nicht aus der gespeicherten Hüllkurve. Der kleinste Ausschnitt ist 0,2 s
+(`VISIBLE_DURATIONS_MS`).
 Jede Welle ist auf ihre lauteste Spalte gestreckt, damit leise und laute Geräte gleich gut vergleichbar sind.
+
+Während „Anhören“ klingt, läuft die Abspielstelle über beide Wellen (`ListenPlayhead`): derselbe `Playhead` wie auf
+der Zeitachse, der dem gemeinsamen Abspielstand ohne Neuzeichnen durch React folgt, hier nur sichtbar, solange etwas
+spielt. Er braucht die Lage der stehenden Aufnahme auf der Zeitachse; ohne sie fehlt er.
 
 „Automatisch ausrichten“ fragt den Hauptprozess (`platform.alignRefine`) um die jetzige Lage herum, höchstens den
 halben Ausschnitt weit; ab `CLEAR_DISTINCTNESS` gilt der Fund als eindeutig. „Anhören“ spielt drei Sekunden um den

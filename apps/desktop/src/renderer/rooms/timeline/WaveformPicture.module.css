@@ -1,0 +1,27 @@
+/*
+ * One waveform of fine alignment (`WaveformPicture.tsx`): a picture that fills the area it lies in. It is wider than
+ * the area (`--waveform-picture-overscan-factor` times) and hangs centred; `--picture-shift` moves it as the point
+ * moves. Its text colour is the colour the waveform is painted in.
+ */
+@layer app {
+  .waveformPicture {
+    --picture-shift: 0%;
+    --waveform-picture-overscan-factor: 5;
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc((1 - var(--waveform-picture-overscan-factor)) * 50%);
+    inline-size: calc(var(--waveform-picture-overscan-factor) * 100%);
+    block-size: 100%;
+
+    /* The waveform that stands still: calm, in the colour of text. */
+    color: var(--ink-2);
+    pointer-events: none;
+    translate: var(--picture-shift) 0;
+
+    /* The waveform that is dragged: in the colour of what one acts on, like the frame of its area. */
+    &[data-moved] {
+      color: var(--accent);
+    }
+  }
+}

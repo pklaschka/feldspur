@@ -37,7 +37,7 @@ export function SessionMenu(props: { session: ProjectSession; className?: string
         {t(SESSION_COMMANDS.sessionDetails.label)}
       </MenuItem>
       <MenuItem
-        keys={renameCommandInfo.keys}
+        keys={renameCommandInfo.keyParts}
         ariaKeys={renameCommandInfo.ariaKeys}
         onSelect={() => sessionActions.startRenaming(sessionId)}
       >

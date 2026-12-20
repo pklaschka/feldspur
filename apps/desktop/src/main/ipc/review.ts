@@ -10,7 +10,7 @@ import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { dialog } from "electron";
 import { contextKey, type ProjectStore } from "@feldspur/core";
-import { parseTranscript, readPeaks, TRANSCRIPT_EXTENSIONS } from "@feldspur/media";
+import { FINE_MAX_PEAK_SAMPLE_RATE, parseTranscript, readPeaks, TRANSCRIPT_EXTENSIONS } from "@feldspur/media";
 import {
   IPC,
   type ContextDetails,
@@ -167,7 +167,11 @@ function registerTranscriptAndNoteIpc(): void {
   handle(IPC.getWaveformPeaks, (_event, sourceId: string, fromMediaMs: number, toMediaMs: number, buckets: number) => {
     const source = requireStore().getSource(sourceId);
     if (source.kind !== "audio" && source.kind !== "video") throw E.noSoundTrack({ label: source.label });
-    return readPeaks(source.originalPath, fromMediaMs, toMediaMs, buckets);
+    // The UI draws these peaks column by column (fine alignment down to a fifth of a second): decoded as finely as
+    // the columns ask for, not capped at the rate that is enough for comparing.
+    return readPeaks(source.originalPath, fromMediaMs, toMediaMs, buckets, {
+      maxSampleRate: FINE_MAX_PEAK_SAMPLE_RATE,
+    });
   });
 
   handle(IPC.importTranscript, (_event, sourceId: string, options: { mode: TranscriptImportMode; path?: string }) =>

@@ -14,6 +14,8 @@ import {
   getPictureMediaRange,
   getRefinedAnchorOffsetMs,
   getRefinementStereoPair,
+  getWaveformPictureSize,
+  VISIBLE_DURATIONS_MS,
   getWaveformShape,
   isRefinedPointInFile,
   toRefinedAnchorInput,
@@ -129,6 +131,26 @@ describe("the picture of a waveform", () => {
     expect(getPictureMediaRange(62_600, 5_000)).toEqual({ startMediaMs: 52_500, pictureDurationMs: 25_000 });
     // Near the start of a file the picture reaches before it.
     expect(getPictureMediaRange(300, 1_000).startMediaMs).toBe(-2_500);
+  });
+
+  it.each`
+    areaSize                            | columnCount | heightPx | reason
+    ${{ widthPx: 1736, heightPx: 332 }} | ${8960}     | ${332}   | ${"a column per device pixel, rounded up to the next 256, times five"}
+    ${{ widthPx: 1792, heightPx: 332 }} | ${8960}     | ${332}   | ${"the same picture after a small resize"}
+    ${{ widthPx: 5120, heightPx: 400 }} | ${16384}    | ${400}   | ${"never more columns than peaks can be asked for"}
+    ${{ widthPx: 0, heightPx: 0 }}      | ${3000}     | ${160}   | ${"a default while the area is not laid out"}
+    ${null}                             | ${3000}     | ${160}   | ${"a default while the area is not measured"}
+  `("is $columnCount by $heightPx pixels for an area of $areaSize: $reason", ({ areaSize, columnCount, heightPx }) => {
+    expect(getWaveformPictureSize(areaSize)).toEqual({ columnCount, heightPx });
+  });
+
+  it("offers a fifth of a second as the closest view", () => {
+    expect(Object.values(VISIBLE_DURATIONS_MS)).toEqual([200, 1_000, 5_000, 30_000]);
+    // One view around the point, two more to each side.
+    expect(getPictureMediaRange(60_000, VISIBLE_DURATIONS_MS.fifthOfASecond)).toEqual({
+      startMediaMs: 59_500,
+      pictureDurationMs: 1_000,
+    });
   });
 
   it("puts each peak in its column, the loudest at full height, and leaves empty what the peaks do not cover", () => {

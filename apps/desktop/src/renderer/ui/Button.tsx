@@ -93,7 +93,7 @@ export interface IconButtonProps extends Omit<ComponentProps<"button">, "childre
   /** Name of the button: read by screen readers and shown as a tooltip. */
   label: string;
   /** Key of the action, shown in the tooltip next to the name. */
-  keys?: string;
+  keys?: readonly string[];
   /**
    * What the action would hit right now, where the name alone does not say (“Rückgängig” → “Quelle entfernt”). Shown
    * in the tooltip after the name and read as the button's description.
@@ -128,7 +128,7 @@ export function IconButton(props: IconButtonProps) {
       <Tooltip id={tooltipId}>
         {label}
         {detail && <span className={styles.detail}>{detail}</span>}
-        {keys && <Kbd className={styles.keys}>{keys}</Kbd>}
+        {keys && <Kbd className={styles.keys} keys={keys} />}
       </Tooltip>
     </>
   );
@@ -157,7 +157,7 @@ export function CommandButton(props: CommandBound<Omit<ButtonProps, "tooltip">>)
       </Button>
       {info.keys && (
         <Tooltip id={tooltipId}>
-          <Kbd>{info.keys}</Kbd>
+          <Kbd keys={info.keyParts} />
         </Tooltip>
       )}
     </>
@@ -172,7 +172,7 @@ export function CommandIconButton(props: CommandBound<Omit<IconButtonProps, "lab
     <IconButton
       {...rest}
       label={info.label}
-      keys={info.keys}
+      keys={info.keyParts}
       onClick={info.run}
       disabled={!info.active}
       aria-keyshortcuts={info.ariaKeys}

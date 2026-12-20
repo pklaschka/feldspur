@@ -124,6 +124,14 @@
   /* The box above the files stands in the head row without making it taller. */
   .chooseAll {
     padding-block: 0;
+    /* Not on the baseline of the row: a box that is ticked or shows a dash has another baseline than an empty one, and
+       the box moved down as the first file was chosen (Zuri's test, 20.12.2026). */
+    vertical-align: middle;
+
+    /* A block, so no line box with its own baseline sits around it either. */
+    & > label {
+      display: flex;
+    }
   }
 
   .labelColumn {

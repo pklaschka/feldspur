@@ -16,12 +16,27 @@ html {
 }
 
 body {
+  /* An app, not a page: names of buttons, tabs and headings cannot be selected, so a click that slips or Cmd+A selects
+     no stretch of the window (Zuri's test, 20.12.2026). Content worth copying opens itself below or in its module
+     with `user-select: text` (Stylelint allows only `text` and `none`); Cmd+A acts only in text fields
+     (`shell/selectAll.ts`). */
+  user-select: none;
   background-color: var(--background);
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: var(--text-body);
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
+}
+
+/* What one types, reads as code or finds as a value in a list of details (a path, a checksum) can be selected. */
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]),
+pre,
+code,
+dd {
+  user-select: text;
 }
 
 h1,

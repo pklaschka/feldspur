@@ -55,6 +55,11 @@
     margin-block-start: var(--space-1);
   }
 
+  /* A note someone wrote, worth copying. */
+  .note {
+    user-select: text;
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;

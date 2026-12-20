@@ -41,6 +41,8 @@ let lastFailedPath: string | null = null;
 export const runningImports = new Map<string, AbortController>();
 /** Sessions whose audio tracks are currently being analysed, for cancelling. */
 export const runningAnalyses = new Map<string, AbortController>();
+/** Sessions whose recordings are all being measured (“Alle Dateien messen”), for stopping when the project closes. */
+export const runningVolumeMeasurements = new Map<string, AbortController>();
 /** Automatic backups of the open project; `main.ts` triggers them regularly (`backup.ts`). */
 export const autoBackup = new AutoBackup();
 
@@ -147,6 +149,7 @@ export function closeStore(): void {
   // A running analysis, collecting run, check of originals or export reads and writes this project; it ends with the
   // project. A search for originals cannot stop early; it ends as usual and then names the switch (`runWhileOpen`).
   for (const controller of runningAnalyses.values()) controller.abort();
+  for (const controller of runningVolumeMeasurements.values()) controller.abort();
   for (const controller of runningImports.values()) controller.abort();
   cancelFileCheckRun();
   abortExport();
