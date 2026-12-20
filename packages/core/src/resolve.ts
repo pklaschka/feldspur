@@ -37,6 +37,7 @@ import type {
   TimeEvidence,
 } from "./model.ts";
 import { getDiaryEntryKind } from "./model.ts";
+import { compareShortLabels } from "./reading-order.ts";
 import {
   addDays,
   formatDuration,
@@ -1075,30 +1076,56 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   };
 }
 
-// Sorts after every real short label.
-const LAST = "\uffff";
-const compareByCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+/**
+ * Where a context item lies, for its order among those without a desired position: first the diary by scan, further
+ * image, page and position, then photos and notes by short label, as in the notebook.
+ */
+interface ContextLocation {
+  /** 0 for a diary entry with a frame, 1 for a file, 2 for an entry without a scan (after everything with a location). */
+  group: 0 | 1 | 2;
+  /** Short label of the scan or file; null if it is unknown (sorts last in its group). */
+  label: string | null;
+  /** Short label of the further image of a page the frame lies on; empty on the main file. */
+  partLabel: string;
+  page: number;
+  y: number;
+  x: number;
+}
 
-/** Width to which every number in a short label is padded for sorting: “T-99” before “T-100”. */
-const LABEL_NUMBER_DIGITS = 6;
-
-/** A short label as it sorts by code: every number padded with zeros, so “T-100” comes after “T-99”. */
-const toSortableLabel = (label: string) => label.replace(/\d+/g, (digits) => digits.padStart(LABEL_NUMBER_DIGITS, "0"));
-
-/** Sort key by location: short label of the page, additional image, PDF page, position on the page. */
-function findKey(input: ResolveInput, item: { entryId?: Id; sourceId?: Id }): string {
+/** The location of a context item: its file, or the first frame of its entry. */
+function findContextLocation(input: ResolveInput, item: { entryId?: Id; sourceId?: Id }): ContextLocation {
   const byId = new Map(input.sources.map((inputSource) => [inputSource.id, inputSource]));
-  // As in the notebook: first the diary by page and position, then photos and notes by short label.
-  if (item.sourceId) {
-    const label = byId.get(item.sourceId)?.label;
-    return `1:${label === undefined ? LAST : toSortableLabel(label)}`;
-  }
+  const withoutPlace = { partLabel: "", page: 0, y: 0, x: 0 };
+  if (item.sourceId) return { group: 1, label: byId.get(item.sourceId)?.label ?? null, ...withoutPlace };
   const diaryEntry = input.diaryEntries.find((inputEntry) => inputEntry.id === item.entryId);
   const first = diaryEntry?.regions[0];
-  if (!first) return LAST; // text without scan: after everything with a location
+  if (!first) return { group: 2, label: null, ...withoutPlace };
   const source = byId.get(first.sourceId);
   const main = source?.partOf ? byId.get(source.partOf) : source;
-  return `0:${main ? toSortableLabel(main.label) : LAST}:${source?.partOf ? toSortableLabel(source.label) : ""}:${String(first.page).padStart(4, "0")}:${first.y.toFixed(4)}:${first.x.toFixed(4)}`;
+  return {
+    group: 0,
+    label: main?.label ?? null,
+    partLabel: source?.partOf ? source.label : "",
+    page: first.page ?? 0,
+    y: first.y,
+    x: first.x,
+  };
+}
+
+/** Compares two context locations; short labels by their number (“T-99” before “T-100”, `compareShortLabels`). */
+function compareContextLocations(a: ContextLocation, b: ContextLocation): number {
+  const compareLabels = (labelA: string | null, labelB: string | null) =>
+    labelA === null || labelB === null
+      ? (labelA === null ? 1 : 0) - (labelB === null ? 1 : 0)
+      : compareShortLabels(labelA, labelB);
+  return (
+    a.group - b.group ||
+    compareLabels(a.label, b.label) ||
+    compareShortLabels(a.partLabel, b.partLabel) ||
+    a.page - b.page ||
+    a.y - b.y ||
+    a.x - b.x
+  );
 }
 
 /** The session's context items in export order: desired position, then location. */
@@ -1107,7 +1134,7 @@ export function getContextItems(
   diary: Map<Id, DiaryPlacement>,
   wouldStart: Map<Id, PlainDateTimeMs> = new Map(),
 ): ContextItem[] {
-  type Raw = Omit<ContextItem, "position" | "mentionedBy"> & { order: number | null; find: string };
+  type Raw = Omit<ContextItem, "position" | "mentionedBy"> & { order: number | null; location: ContextLocation };
   const raw: Raw[] = [];
   for (const source of input.sources) {
     if (source.role !== "context" || source.partOf || source.kind === "diary") continue;
@@ -1117,7 +1144,7 @@ export function getContextItems(
       notedAtPlainDateTimeMs: null,
       wouldStartPlainDateTimeMs: wouldStart.get(source.id) ?? null,
       order: source.contextOrder,
-      find: findKey(input, item),
+      location: findContextLocation(input, item),
     });
   }
   for (const diaryEntry of input.diaryEntries) {
@@ -1128,12 +1155,14 @@ export function getContextItems(
       notedAtPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
       wouldStartPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
       order: diaryEntry.contextOrder,
-      find: findKey(input, it),
+      location: findContextLocation(input, it),
     });
   }
   raw.sort(
     (a, b) =>
-      (a.order ?? Infinity) - (b.order ?? Infinity) || compareByCode(a.find, b.find) || compareByCode(a.key, b.key),
+      (a.order ?? Infinity) - (b.order ?? Infinity) ||
+      compareContextLocations(a.location, b.location) ||
+      (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
   );
   const mentions = new Map<string, { entryId: Id; notedAtPlainDateTimeMs: PlainDateTimeMs }[]>();
   for (const entry of input.diaryEntries) {
@@ -1145,7 +1174,7 @@ export function getContextItems(
         { entryId: entry.id, notedAtPlainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs },
       ]);
   }
-  return raw.map(({ order: _o, find: _f, ...rest }, index) => ({
+  return raw.map(({ order: _o, location: _l, ...rest }, index) => ({
     ...rest,
     position: index + 1,
     mentionedBy: (mentions.get(rest.key) ?? []).toSorted((a, b) => a.notedAtPlainDateTimeMs - b.notedAtPlainDateTimeMs),

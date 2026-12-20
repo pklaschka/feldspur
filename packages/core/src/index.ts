@@ -18,3 +18,4 @@ export * from "./montage.ts";
 export * from "./waveform.ts";
 export * from "./volume.ts";
 export * from "./pages.ts";
+export * from "./reading-order.ts";

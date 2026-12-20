@@ -145,4 +145,49 @@ describe("Diary entries in the session transcript", () => {
     expect(diaryLines[0]!.images.map((image) => image.region?.x)).toEqual([0, 0.75]);
     store.close();
   });
+
+  it("lists margin notes and entries with the same noted-at time in reading order, not in the order they were made", () => {
+    // Given: on one scan page an entry at the top, two entries noted at 10:20 made bottom first, and two margin
+    // notes of the top entry made bottom first
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+    const device = store.addDevice({ sessionId, label: "Tagebuch" });
+    const page = store.addSource({
+      sessionId,
+      deviceId: device.id,
+      originalPath: "/x",
+      sizeBytes: 1,
+      metadata: {},
+      kind: "diary",
+      fileName: "S01.jpg",
+      sha256: fakeSha256(1),
+      durationMs: null,
+    });
+    const addEntry = (shortText: string, top: number, notedAt: number | null, marginNoteOfEntryId?: string) =>
+      store.addDiaryEntry({
+        sessionId,
+        regions: [{ sourceId: page.id, page: 0, x: 0, y: top, width: 0.6, height: 0.1 }],
+        notedAtPlainDateTimeMs: notedAt,
+        mode: "short",
+        shortText,
+        ...(marginNoteOfEntryId ? { marginNoteOfEntryId } : {}),
+      });
+    const top = addEntry("Oben", 0, getPlainDateTimeMsAt(10, 5));
+    addEntry("Unten", 0.8, getPlainDateTimeMsAt(10, 20));
+    addEntry("Mitte", 0.5, getPlainDateTimeMsAt(10, 20));
+    addEntry("Zweite Randnotiz", 0.3, null, top.id);
+    addEntry("Erste Randnotiz", 0.15, null, top.id);
+    // When: the session transcript is built
+    const transcript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+    // Then: the margin notes and the entries noted at the same time stand from top to bottom, as the task lists them
+    const diaryBodies = transcript.entries
+      .filter((transcriptEntry) => transcriptEntry.kind === "diary")
+      .map((diaryLine) => diaryLine.body);
+    expect(diaryBodies).toEqual([
+      "Kurzform: Oben\nRandnotiz: Kurzform: Erste Randnotiz\nRandnotiz: Kurzform: Zweite Randnotiz",
+      "Kurzform: Mitte",
+      "Kurzform: Unten",
+    ]);
+    store.close();
+  });
 });

@@ -29,14 +29,13 @@ import {
   type Source,
   getDiaryPageLabel,
   getPagedScan,
+  compareShortLabels,
+  getDiaryEntriesInReadingOrder,
   type DiaryEntry,
 } from "@feldspur/core";
 import { getSessionEpisodes } from "./analyze.ts";
 import { formatContextBody, formatContextHeadDetails, getLabelledContextItems } from "./context.ts";
 import { getDatasetLines, getSessionDataset } from "./dataset.ts";
-
-/** Orders short labels by their number where they have one: “A-99” before “A-100”, not after it as text would. */
-const SHORT_LABEL_COLLATOR = new Intl.Collator("de", { numeric: true });
 
 /**
  * Kind of a line of the chronology:
@@ -270,7 +269,7 @@ export function createSessionTranscript(
   for (const seg of plan.segments) {
     if (seg.kind === "episode") {
       if (!named) continue;
-      const names = seg.episode.sourceIds.map(getSourceLabel).toSorted(SHORT_LABEL_COLLATOR.compare);
+      const names = seg.episode.sourceIds.map(getSourceLabel).toSorted(compareShortLabels);
       push({
         montageMs: seg.montageStartMs,
         kind: "episode",
@@ -383,15 +382,20 @@ export function createSessionTranscript(
     images: contextItem.images,
   }));
 
-  // Diary: at the start of the lookback.
-  const numbered = input.diaryEntries.toSorted((entryA, entryB) => {
+  // Diary: at the start of the lookback. In reading order (= „Lesereihenfolge“, as the task “Tagebuch” lists them),
+  // so that entries with the same noted-at time and the margin notes of one entry stand as they do there.
+  const entriesInReadingOrder = getDiaryEntriesInReadingOrder(input.diaryEntries, {
+    sources: input.sources,
+    scanPages,
+  });
+  const numbered = entriesInReadingOrder.toSorted((entryA, entryB) => {
     const notedAtA = resolvedTimeline.diary.get(entryA.id)?.notedAtPlainDateTimeMs ?? Infinity;
     const notedAtB = resolvedTimeline.diary.get(entryB.id)?.notedAtPlainDateTimeMs ?? Infinity;
-    return notedAtA - notedAtB;
+    return notedAtA === notedAtB ? 0 : notedAtA - notedAtB;
   });
   // Margin notes (= „Randnotizen“) have no position of their own; they go with the entry they belong to.
   const marginNotesByEntryId = new Map<Id, DiaryEntry[]>();
-  for (const marginNote of input.diaryEntries)
+  for (const marginNote of entriesInReadingOrder)
     if (marginNote.marginNoteOfEntryId !== null)
       marginNotesByEntryId.set(marginNote.marginNoteOfEntryId, [
         ...(marginNotesByEntryId.get(marginNote.marginNoteOfEntryId) ?? []),

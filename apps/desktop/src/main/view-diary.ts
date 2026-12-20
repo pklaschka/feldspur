@@ -5,8 +5,8 @@
  */
 import {
   CONTINUATION_EDGE,
+  getDiaryEntriesInReadingOrder,
   getDiaryEntryKind,
-  getPageSideSortKey,
   getRegionPageLabel,
   toPlainTimeString,
   type DiaryEntry,
@@ -16,28 +16,6 @@ import { getLabelledContextItems, type LabelledContextItem } from "@feldspur/med
 import type { ContextView, DiaryEntryContinuation, DiaryEntryView } from "../shared/api.ts";
 import { getCountedScanPageOf, getPageId, isPdf, isPreviewableImage, type SessionViewBasis } from "./view-basis.ts";
 import { getLookbackMinutes } from "./lookback.ts";
-
-/**
- * Where an entry stands in reading order: by scan (main file, then its further images), scan page, on a double page
- * first the left, then the right page, then by place on the page from top to bottom. Entries without a scan come last,
- * in the order they were made.
- */
-function getDiaryEntrySortKey(basis: SessionViewBasis, diaryEntry: DiaryEntry): string {
-  const firstRegion = diaryEntry.regions[0];
-  if (!firstRegion) return "~";
-  const source = basis.sourceById.get(firstRegion.sourceId);
-  const mainSource = source?.partOf ? basis.sourceById.get(source.partOf) : source;
-  const pageText = String(firstRegion.page ?? 0).padStart(4, "0");
-  const pageSide = getPageSideSortKey(getCountedScanPageOf(basis, firstRegion), firstRegion);
-  const partLabel = source?.partOf ? source.label : "";
-  const yText = firstRegion.y.toFixed(4);
-  const xText = firstRegion.x.toFixed(4);
-  // The scan's place in the list of scans (`getDiaryScansInListOrder`), not its short label as text: “T-100” comes
-  // after “T-99”.
-  const scanPosition = mainSource ? [...basis.countedScanPagesBySourceId.keys()].indexOf(mainSource.id) : -1;
-  const scanText = scanPosition === -1 ? "~" : String(scanPosition).padStart(4, "0");
-  return `${scanText}:${partLabel}:${pageText}:${pageSide}:${yText}:${xText}`;
-}
 
 /** The label of an entry as the time axis writes it: “T-02 · 2”, “K 2”, “T · 3”. */
 function getDiaryEntryLabel(
@@ -141,17 +119,20 @@ function getDiaryEntryView(
   };
 }
 
-/** The session's diary entries in reading order (`getDiaryEntrySortKey`). */
-export function getDiaryEntriesInReadingOrder(basis: SessionViewBasis): DiaryEntry[] {
-  return basis.input.diaryEntries
-    .map((diaryEntry) => ({ diaryEntry, sortKey: getDiaryEntrySortKey(basis, diaryEntry) }))
-    .sort((a, b) => a.sortKey.localeCompare(b.sortKey))
-    .map(({ diaryEntry }) => diaryEntry);
+/**
+ * The session's diary entries in reading order, as the task “Tagebuch” lists them and the export writes them
+ * (`getDiaryEntriesInReadingOrder` in the core).
+ */
+export function getSessionDiaryEntriesInReadingOrder(basis: SessionViewBasis): DiaryEntry[] {
+  return getDiaryEntriesInReadingOrder(basis.input.diaryEntries, {
+    sources: basis.input.sources,
+    scanPages: basis.scanPages,
+  });
 }
 
 /** The session's diary entries in reading order, numbered in that order. */
 export function getDiaryEntryViews(basis: SessionViewBasis): DiaryEntryView[] {
-  const sortedEntries = getDiaryEntriesInReadingOrder(basis);
+  const sortedEntries = getSessionDiaryEntriesInReadingOrder(basis);
   const marginNoteIdsByEntryId = new Map<Id, string[]>();
   for (const marginNote of sortedEntries)
     if (marginNote.marginNoteOfEntryId !== null)

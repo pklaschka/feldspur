@@ -19,7 +19,7 @@ import type { DiaryPatch, Region } from "../shared/api.ts";
 import { dropRefsTo, setDiaryEntryContext } from "./context.ts";
 import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
 import { getCountedScanPageOf, getSessionViewBasis } from "./view-basis.ts";
-import { getDiaryEntriesInReadingOrder } from "./view-diary.ts";
+import { getSessionDiaryEntriesInReadingOrder } from "./view-diary.ts";
 import { parsePlainTimeStringNear, getSessionPlainDateTimeRange } from "./typed-times.ts";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
 import { getLookbackDurationMs } from "./lookback.ts";
@@ -236,7 +236,7 @@ function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId
     return host.id;
   }
   const basis = getSessionViewBasis(store, diaryEntry.sessionId);
-  const entriesInReadingOrder = getDiaryEntriesInReadingOrder(basis).map((candidate) => ({
+  const entriesInReadingOrder = getSessionDiaryEntriesInReadingOrder(basis).map((candidate) => ({
     id: candidate.id,
     isTimed: getDiaryEntryKind(candidate) === "timed",
     frames: candidate.regions.map((region) => {

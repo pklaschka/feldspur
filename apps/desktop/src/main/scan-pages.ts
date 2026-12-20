@@ -8,6 +8,7 @@
  */
 import {
   getContinuedPageLabels,
+  getDiaryScansInListOrder,
   getSpreadOfLabel,
   isPdfName,
   type Id,
@@ -30,21 +31,6 @@ export type ScanPagesErrors = ErrorsOf<typeof E>;
 
 /** The longest label a scan page takes; a label is a page's name (“A12–A13”), not a sentence. */
 const MAX_PAGE_LABEL_LENGTH = 40;
-
-/** Compares short labels by their number where they have one: “T-99” before “T-100”, not after it as text would. */
-const SHORT_LABEL_COLLATOR = new Intl.Collator("en", { numeric: true });
-
-/**
- * The diary scans of a session (main files, not further images of a page) in the order the task “Tagebuch” lists
- * them, which is the order of collecting: by short label, counting its number as a number.
- *
- * @param sources The session's sources, in any order.
- */
-export function getDiaryScansInListOrder(sources: readonly Source[]): Source[] {
-  return sources
-    .filter((source) => source.kind === "diary" && !source.partOf)
-    .toSorted((a, b) => SHORT_LABEL_COLLATOR.compare(a.label, b.label));
-}
 
 /** A diary scan (main file, not a further image of a page), or the error that it is none. */
 function requireDiaryScan(store: ProjectStore, sourceId: Id): Source {
