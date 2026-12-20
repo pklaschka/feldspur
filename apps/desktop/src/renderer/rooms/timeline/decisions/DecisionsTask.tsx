@@ -122,13 +122,16 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
       const evidenceId = point.source.decision?.evidenceId;
       if (evidenceId === undefined) return;
       sessionChangeMutation.mutate((platform) => platform.removeEvidence(evidenceId), {
-        onSuccess: () =>
+        onSuccess: () => {
           announce(
             t({
               comment: "Read out after a decision on a file's place was taken back",
               message: "Entscheidung zurückgenommen.",
             }),
-          ),
+          );
+          // The row and its link leave the list (or the filter “Entschieden”): the focus stays in the list.
+          listRef.current?.focus();
+        },
       });
     },
     onClockIsRight: (deviceId) => sessionChangeMutation.mutate((platform) => platform.setDeviceOffset(deviceId, 0)),

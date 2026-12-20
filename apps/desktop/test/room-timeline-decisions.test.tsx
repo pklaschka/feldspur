@@ -287,6 +287,19 @@ describe("task “Zu entscheiden”", () => {
     expect(document.activeElement).toBe(getInspector());
   });
 
+  it("takes a decision back from its row and keeps the focus in the list", async () => {
+    // Given
+    const removeEvidence = vi.fn(async () => VIEW_TO_DECIDE);
+    await openTask("?filter=decided", VIEW_DECIDED, { removeEvidence });
+
+    // When
+    await click(getButton(getRow("v3"), "Zurücknehmen"));
+
+    // Then
+    expect(removeEvidence).toHaveBeenCalledWith("checked-v3");
+    expect(document.activeElement).toBe(getList());
+  });
+
   it("says what changed since a decision that needs a second look, and starts from that decision", async () => {
     // When
     await openTask("?source=v3", VIEW_STALE);
