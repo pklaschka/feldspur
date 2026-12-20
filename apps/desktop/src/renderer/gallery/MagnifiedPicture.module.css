@@ -1,0 +1,19 @@
+/*
+ * The photo under the magnifier in the gallery (`MagnifiedPicture.tsx`): the area the lens lies in is exactly the
+ * picture.
+ */
+@layer app {
+  .pictureArea {
+    /* Wide enough for the lens to sit inside. */
+    --picture-width: 30rem;
+
+    position: relative;
+    inline-size: var(--picture-width);
+    container-type: inline-size;
+  }
+
+  .picture {
+    display: block;
+    inline-size: 100%;
+  }
+}

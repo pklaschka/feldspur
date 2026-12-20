@@ -97,6 +97,10 @@ export function Magnifier(props: MagnifierProps) {
         lensCanvas.hidden = true;
         return;
       }
+      // A picture still loading is drawn once it is there.
+      if (element instanceof HTMLImageElement && !element.complete) {
+        element.addEventListener("load", () => showAt(point), { once: true });
+      }
       lensCanvas.hidden = false;
       lensCanvas.style.setProperty("--lens-x", `${point.x * 100}%`);
       lensCanvas.style.setProperty("--lens-y", `${point.y * 100}%`);

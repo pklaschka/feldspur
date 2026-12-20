@@ -17,6 +17,7 @@ import {
   TextInput,
   ToastRegion,
 } from "../ui/index.ts";
+import { MagnifiedPicture } from "./MagnifiedPicture.tsx";
 import { Column, Row, Spacer, Stage, ToastPlace } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 
@@ -189,4 +190,5 @@ export const UI_OVERLAYS: readonly GalleryState[] = [
   },
   { id: "ui-menu", group: "ui", title: "Menu: commands, options, icon only", render: () => <Menus /> },
   { id: "ui-toast", group: "ui", title: "Message with undo", render: () => <Toasts /> },
+  { id: "ui-magnifier", group: "ui", title: "Magnifier over a photo", render: () => <MagnifiedPicture /> },
 ];

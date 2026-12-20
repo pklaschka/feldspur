@@ -1,0 +1,26 @@
+/**
+ * The magnifier of `ui` over a photo, for the state gallery: the lens resting where the keyboard would be, as it stands
+ * until the pointer comes.
+ */
+import { Magnifier } from "../ui/index.ts";
+import { Row, Stage } from "./stage/index.ts";
+import styles from "./MagnifiedPicture.module.css";
+
+const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
+
+/** Finds the photo the lens copies from. */
+const getPicture = () => document.querySelector<HTMLImageElement>("[data-magnified-picture]");
+
+/** A photo with the magnifier resting on a spot of it. */
+export function MagnifiedPicture() {
+  return (
+    <Stage title="Magnifier">
+      <Row label="Resting on a spot, twice as large">
+        <div className={styles.pictureArea}>
+          <img className={styles.picture} src={PICTURE_ADDRESS} alt="Beispielfoto" data-magnified-picture />
+          <Magnifier getMagnifiedElement={getPicture} restingPoint={{ x: 0.4, y: 0.5 }} />
+        </div>
+      </Row>
+    </Stage>
+  );
+}
