@@ -136,28 +136,42 @@ export function IconButton(props: IconButtonProps) {
 
 type CommandBound<P> = Omit<P, "onClick" | "disabled" | "aria-keyshortcuts"> & { command: Command };
 
+/** Properties of `CommandButton`. */
+type CommandButtonProps = CommandBound<Omit<ButtonProps, "tooltip">> & {
+  /**
+   * What the button does, where its short name does not say it (“Lupe” → “Zeigt die Stelle unter dem Zeiger doppelt so
+   * groß”): shown in the tooltip before the key and read as the button's description.
+   */
+  detail?: string;
+};
+
 /**
- * A button for a command: name from the catalog, greyed out while the command does not apply, the key as a tooltip.
- * `children` replaces the name where the button should say more than the command (“Alles da? Weiter zur Zeitachse”).
+ * A button for a command: name from the catalog, greyed out while the command does not apply, the key as a tooltip
+ * (after `detail`, if given). `children` replaces the name where the button should say more than the command (“Alles
+ * da? Weiter zur Zeitachse”).
  */
-export function CommandButton(props: CommandBound<Omit<ButtonProps, "tooltip">>) {
-  const { command, children, ...rest } = props;
+export function CommandButton(props: CommandButtonProps) {
+  const { command, children, detail, ...rest } = props;
   const info = useCommandInfo(command);
   const tooltipId = useId();
+  const hasTooltip = Boolean(info.keys || detail);
   return (
     <>
       <Button
         {...rest}
-        {...(info.keys ? getTooltipProps(tooltipId) : undefined)}
+        {...(hasTooltip ? getTooltipProps(tooltipId) : undefined)}
+        // The tooltip itself stays hidden from screen readers (it repeats the key); the detail is said here.
+        {...(detail ? { "aria-description": detail } : undefined)}
         onClick={info.run}
         disabled={!info.active}
         aria-keyshortcuts={info.ariaKeys}
       >
         {children ?? info.label}
       </Button>
-      {info.keys && (
+      {hasTooltip && (
         <Tooltip id={tooltipId}>
-          <Kbd keys={info.keyParts} />
+          {detail}
+          {info.keys && <Kbd className={detail ? styles.keys : undefined} keys={info.keyParts} />}
         </Tooltip>
       )}
     </>

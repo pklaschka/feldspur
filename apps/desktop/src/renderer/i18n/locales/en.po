@@ -6994,6 +6994,11 @@ msgstr "First show the same moment in step 2. Then this says how far the clock i
 msgid "Zeigen"
 msgstr "Show"
 
+#. Tooltip of the button “Lupe” above a diary scan, before its key L
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageToolbar.tsx
+msgid "Zeigt die Stelle unter dem Zeiger doppelt so groß"
+msgstr "Shows the spot under the pointer twice as large"
+
 #. Search, key hint after “Alt Enter”
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "zeigt sie in der Vorschau"

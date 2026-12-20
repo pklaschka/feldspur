@@ -248,6 +248,10 @@ describe("task “Tagebuch”: around the scan", () => {
     await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`);
     const getLens = () => getTaskPanel().querySelector('canvas[aria-hidden="true"]');
     expect(getLens()).toBeNull();
+    // And: the button says what the magnifier does, as in the design's tooltip
+    expect(getButton("Lupe")!.getAttribute("aria-description")).toBe(
+      "Zeigt die Stelle unter dem Zeiger doppelt so groß",
+    );
 
     // When
     await press({ key: "l", code: "KeyL" });
