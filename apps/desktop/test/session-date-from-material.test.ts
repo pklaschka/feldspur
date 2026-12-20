@@ -79,6 +79,7 @@ function createRecordingCandidate(deviceLabel: string, startPlainDateTimeMs: Pla
       },
     ],
     warnings: [],
+    pdfPageCount: null,
   };
 }
 

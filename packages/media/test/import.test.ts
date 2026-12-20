@@ -363,6 +363,7 @@ describe("Summary when collecting (issue #197)", () => {
     deviceLabel: "K",
     evidence: [],
     warnings: [],
+    pdfPageCount: null,
     ...patch,
   });
   const createEvidence = (plainDateTimeMs: PlainDateTimeMs, epochMs: number | null = null) => ({

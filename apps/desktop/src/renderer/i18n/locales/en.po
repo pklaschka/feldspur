@@ -2057,6 +2057,10 @@ msgstr "The file will then start at <0>{plainTimeString}</0> on the timeline, as
 msgid "Die Datei bleibt deshalb unverändert ({backupFailureReason})."
 msgstr "So the file stays unchanged ({backupFailureReason})."
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Die Datei fehlt oder ist kein lesbares PDF."
+msgstr "The file is missing or is not a readable PDF."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Datei gehört zu keinem Gerät."
 msgstr "The file belongs to no device."
@@ -2196,6 +2200,11 @@ msgstr "The page belongs to another field session."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Seite im Tagebuch darf höchstens {maxLength} Zeichen lang sein."
 msgstr "The page in the diary can be at most {maxLength} characters long."
+
+#. {fileName}: file name of a PDF
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Die Seiten von {fileName} ließen sich nicht zählen."
+msgstr "The pages of {fileName} could not be counted."
 
 #. {sourceLabel}: short name of a file as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts

@@ -1,0 +1,93 @@
+/**
+ * Page count of a PDF (= how many scan pages a diary scan as PDF has), read with pdf.js (`pdfjs-dist`, legacy build
+ * for Node). Images have one scan page each and are not read here.
+ *
+ * Counted when a PDF is collected (`inspectFile`, stored by `applyImport`) and afterwards for PDFs collected before
+ * (`countMissingScanPages`, called by the main process when a session's view is built). The count is kept in the cache
+ * table `scan_page_counts` with the checksum it was read from, so a replaced original is counted anew.
+ */
+import { readFile } from "node:fs/promises";
+import { basename } from "node:path";
+import { isPdfName, type Id, type ProjectStore } from "@feldspur/core";
+import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+import { log } from "./log.ts";
+
+const E = defineErrors("media/pdf-pages", {
+  pdfUnreadable: outside<{ fileName: string }>(),
+});
+/** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
+export type PdfPagesErrors = ErrorsOf<typeof E>;
+
+/** pdf.js, loaded once on first use: it is large, and most sessions have no PDF. */
+let pdfjsLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
+
+/**
+ * pdf.js for Node. Its worker runs in this process: pdf.js finds it as `globalThis.pdfjsWorker` instead of loading a
+ * worker file by path, which the bundled main process would not have.
+ */
+function loadPdfjs() {
+  pdfjsLoading ??= (async () => {
+    const worker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+    (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;
+    return import("pdfjs-dist/legacy/build/pdf.mjs");
+  })();
+  return pdfjsLoading;
+}
+
+/**
+ * How many pages a PDF has. Reads the whole file, but draws nothing.
+ *
+ * @throws `media/pdf-pages.pdfUnreadable` if the file is missing or is no PDF pdf.js can open.
+ */
+export async function countPdfPages(path: string): Promise<number> {
+  const fileName = basename(path);
+  try {
+    const pdfjs = await loadPdfjs();
+    // verbosity 0: pdf.js would otherwise write warnings on the console (e.g. that it draws without canvas).
+    const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await readFile(path)), verbosity: 0 });
+    try {
+      const document = await loadingTask.promise;
+      return document.numPages;
+    } finally {
+      await loadingTask.destroy();
+    }
+  } catch (error) {
+    throw E.pdfUnreadable({ fileName }, { cause: error });
+  }
+}
+
+/**
+ * Count the pages of the session's PDF scans that have no count yet, or whose original changed since; store each count
+ * (`ProjectStore.saveScanPageCount`). A PDF that cannot be read is logged and left uncounted; it counts as one page.
+ *
+ * @param skipSha256 Checksums not to try again (files that could not be read before); those that fail now are added.
+ * @returns How many PDFs got a count.
+ */
+export async function countMissingScanPages(
+  store: ProjectStore,
+  sessionId: Id,
+  skipSha256: Set<string> = new Set(),
+): Promise<number> {
+  const pageCounts = store.getScanPageCounts(sessionId);
+  const uncountedScans = store
+    .listSources(sessionId)
+    .filter((source) => source.kind === "diary" && isPdfName(source.fileName))
+    .filter((source) => !pageCounts.has(source.id) && !skipSha256.has(source.sha256));
+  let counted = 0;
+  for (const scan of uncountedScans) {
+    try {
+      const pageCount = await countPdfPages(scan.originalPath);
+      store.saveScanPageCount(scan.id, scan.sha256, pageCount);
+      log("collect", `counts ${pageCount} pages in ${scan.label} ${scan.fileName}`);
+      counted++;
+    } catch (error) {
+      skipSha256.add(scan.sha256);
+      const cause = (error as Error).cause;
+      log(
+        "collect",
+        `cannot count the pages of ${scan.label} ${scan.fileName}: ${cause instanceof Error ? cause.message : String(cause)}`,
+      );
+    }
+  }
+  return counted;
+}
