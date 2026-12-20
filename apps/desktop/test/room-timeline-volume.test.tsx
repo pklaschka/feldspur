@@ -377,4 +377,31 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
     expect(getMeasureButton()!.textContent).toBe("Pegel messen");
     expect(getMeasureButton()!.getAttribute("aria-disabled")).toBeNull();
   });
+
+  it("says that Feldspur measures by itself, and measures every file at once by comparing the audio tracks", async () => {
+    // Given: a comparison of the audio tracks that takes a while
+    let finishAnalysis: () => void = () => {};
+    const analyze = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finishAnalysis = () => resolve({ sessionView: VIEW_AFTER_MEASURING, analyzed: 2, failed: null, cancelled: false });
+        }),
+    );
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => VIEW_BEFORE_MEASURING, analyze });
+    const getMeasureAllButton = () =>
+      [...getInspector().querySelectorAll("button")].find((button) => button.textContent.startsWith("Alle"));
+    expect(getInspector().textContent).toContain("Feldspur misst ihn von selbst vor dem Ausgeben");
+
+    // When
+    await click(getMeasureAllButton());
+
+    // Then: the comparison of this session runs, and its button rests
+    expect(analyze).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
+    expect(getMeasureAllButton()!.textContent).toBe("Alle werden gemessen …");
+
+    // When: it is done, then: the level is there and the buttons are gone
+    await settleAfter(() => finishAnalysis());
+    expect(getMeasureAllButton()).toBeUndefined();
+    expect(getInspector().textContent).toContain("+6 dB");
+  });
 });

@@ -8,6 +8,7 @@ import type { VolumeView } from "../../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../../errors/index.ts";
 import { announce, Button, Segmented, Slider, Switch } from "../../ui/index.ts";
 import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
+import { useAnalysis } from "./useAnalysis.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import { useVolumeLevelMeasureMutation } from "./useVolumeLevelMeasureMutation.ts";
 import styles from "./VolumeControl.module.css";
@@ -120,9 +121,11 @@ function ManualGainSlider(props: { manualGainDb: number; onDraft: (gainDb: numbe
 }
 
 /**
- * “Pegel messen” under the sentence that says the volume level is not measured yet: starts the measurement, rests
- * and says so while it runs (also when the sidebar was closed and opened again meanwhile), and says below itself why
- * it failed. Once the level is measured, `VolumeControl` leaves it out.
+ * “Pegel messen” and “Alle Dateien messen” under the sentence that says the volume level is not measured yet. The
+ * first measures this recording: it rests and says so while it runs (also when the sidebar was closed and opened again
+ * meanwhile), and says below itself why it failed. The second starts the comparison of all audio tracks of the session
+ * (“Vorschläge aus den Tonspuren suchen”, `useAnalysis`), which measures every recording on the way and shows its
+ * progress in the task panel. Once the level is measured, `VolumeControl` leaves both out.
  */
 function VolumeLevelMeasurement(props: { sourceId: string; sessionId: string; onMeasured: () => void }) {
   const { t } = useLingui();
@@ -143,20 +146,44 @@ function VolumeLevelMeasurement(props: { sourceId: string; sessionId: string; on
   };
   return (
     <div className={styles.measurement}>
-      {/* Rests with `aria-disabled`, so it keeps the focus while it measures. */}
-      <Button size="sm" aria-disabled={isMeasuring || undefined} onClick={measure}>
-        {isMeasuring ? (
-          <Trans comment="Button in “Lautstärke im Montagevideo” while the recording's volume level is being measured, which takes a while">
-            Pegel wird gemessen …
-          </Trans>
-        ) : (
-          <Trans comment="Button in “Lautstärke im Montagevideo”: measures how loud the recording is (any sound, not only speech), so “automatisch” can match it to the others">
-            Pegel messen
-          </Trans>
-        )}
-      </Button>
+      <div className={styles.measurementButtons}>
+        {/* Rests with `aria-disabled`, so it keeps the focus while it measures. */}
+        <Button size="sm" aria-disabled={isMeasuring || undefined} onClick={measure}>
+          {isMeasuring ? (
+            <Trans comment="Button in “Lautstärke im Montagevideo” while the recording's volume level is being measured, which takes a while">
+              Pegel wird gemessen …
+            </Trans>
+          ) : (
+            <Trans comment="Button in “Lautstärke im Montagevideo”: measures how loud the recording is (any sound, not only speech), so “automatisch” can match it to the others">
+              Pegel messen
+            </Trans>
+          )}
+        </Button>
+        <AllVolumeLevelsMeasurementButton sessionId={props.sessionId} />
+      </div>
       {measureMutation.error && !isMeasuring && <ErrorNote error={measureMutation.error} />}
     </div>
+  );
+}
+
+/**
+ * “Alle Dateien messen”: starts the comparison of the session's audio tracks, which measures every recording on the
+ * way. Rests with `aria-disabled` while a comparison runs; its progress shows in the task panel.
+ */
+function AllVolumeLevelsMeasurementButton(props: { sessionId: string }) {
+  const analysis = useAnalysis(props.sessionId);
+  return (
+    <Button size="sm" aria-disabled={analysis.isRunning || undefined} onClick={analysis.start}>
+      {analysis.isRunning ? (
+        <Trans comment="Button in “Lautstärke im Montagevideo” while all audio tracks of the session are being compared and measured">
+          Alle werden gemessen …
+        </Trans>
+      ) : (
+        <Trans comment="Button in “Lautstärke im Montagevideo”: measures the volume level of every recording of the session at once (by comparing all audio tracks, which also finds suggestions for the clocks)">
+          Alle Dateien messen
+        </Trans>
+      )}
+    </Button>
   );
 }
 
@@ -209,7 +236,8 @@ function VolumeEffectSentence({ volume }: { volume: VolumeView }) {
   if (!volume.isVolumeLevelMeasured) {
     return (
       <Trans comment="Under the volume setting “automatisch” while the recording's volume level is not measured yet">
-        Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt.
+        Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt. Feldspur
+        misst ihn von selbst vor dem Ausgeben und beim Suchen nach Vorschlägen aus den Tonspuren.
       </Trans>
     );
   }

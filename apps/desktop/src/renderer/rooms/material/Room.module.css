@@ -39,10 +39,16 @@
     z-index: 2;
     container: selection-bar / inline-size scroll-state;
     display: grid;
-    /* Its own height, not that of its row: stretched, the margins below would add to it. */
+    /*
+     * In the same cell as the line of filters, so the row is as high as the higher of the two and nothing below moves
+     * when the first file is chosen or the last let go. A row of its own with negative margins left the gap of the
+     * grid behind: the list jumped by it (Zuri's test, 20.12.2026).
+     */
+    grid-area: 1 / 1;
+    /* Its own height, not that of its row: stretched, it would reach over the line of filters where that wraps. */
     align-self: start;
     min-block-size: calc(var(--room-padding-top) + var(--toolbar-height));
-    margin-block: calc(-1 * var(--room-padding-top)) calc(-1 * (var(--toolbar-height) + var(--room-gap)));
+    margin-block-start: calc(-1 * var(--room-padding-top));
     padding-block-start: var(--room-padding-top);
     background-color: var(--background);
   }
@@ -51,6 +57,7 @@
      (`inert`), so the list below does not move when the first file is chosen or the last is let go. */
   .listToolbar {
     display: flex;
+    grid-area: 1 / 1;
     min-block-size: var(--toolbar-height);
 
     &[data-covered] {

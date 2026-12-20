@@ -34,4 +34,10 @@
     justify-items: start;
     gap: var(--space-2);
   }
+
+  .measurementButtons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
 }
