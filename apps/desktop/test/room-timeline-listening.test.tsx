@@ -53,6 +53,7 @@ describe("what the room remembers about listening", () => {
     // Given
     const state: TimelineState = {
       rememberedViewport: null,
+      lastOpenTaskId: "clocks",
       isTaskPanelCollapsed: true,
       taskPanelFlow: null,
       pendingAnchor: null,

@@ -4,6 +4,7 @@
  * Pure calculation, tested in `apps/desktop/test/diary-scan-pages.test.ts`.
  */
 import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../../shared/api.ts";
+import { isOpenScanPage } from "./diaryProgress.ts";
 import type { DiaryTaskSearch } from "./diaryTaskSearch.ts";
 
 /** A diary scan with its scan pages, in the order of the pages: one group of the list at the left. */
@@ -100,9 +101,7 @@ export function findDiaryPlace(
   const scanPage =
     namedScanPage ??
     (firstRegion && scanPages.find((candidate) => isOnScanPage(firstRegion, candidate))) ??
-    (selectedEntry && !firstRegion
-      ? undefined
-      : (scanPages.find((candidate) => candidate.state === "open") ?? scanPages[0]));
+    (selectedEntry && !firstRegion ? undefined : (scanPages.find(isOpenScanPage) ?? scanPages[0]));
   if (!scanPage) {
     return selectedEntry || getEntriesWithoutScan(sessionView).length > 0 ? { kind: "withoutScan" } : null;
   }

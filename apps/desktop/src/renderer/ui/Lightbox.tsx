@@ -32,7 +32,7 @@ export interface LightboxProps {
   title: ReactNode;
   /**
    * Whether “Lupe” (key L) is offered: a lens that shows the spot under the pointer twice as large (`Magnifier`). Only
-   * for a single `<img>` or `<canvas>` as `children`, which it magnifies.
+   * for a single `<img>` as `children`, which it magnifies.
    */
   isMagnifiable?: boolean;
   /** The picture or video, which fills the room below the heading and keeps its proportions. */
@@ -109,7 +109,7 @@ export function Lightbox(props: LightboxProps) {
 function MagnifiedArea(props: { isMagnifierOn: boolean; children: ReactNode }) {
   const magnifiedArea = useRef<HTMLDivElement>(null);
   const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
-  const getMagnifiedPicture = () => magnifiedArea.current?.querySelector("img, canvas") ?? null;
+  const getMagnifiedPicture = () => magnifiedArea.current?.querySelector<HTMLImageElement>("img") ?? null;
   useEffect(() => {
     const picture = magnifiedArea.current?.querySelector("img");
     if (!picture) return;

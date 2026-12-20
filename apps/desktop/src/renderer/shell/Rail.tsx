@@ -13,12 +13,13 @@ import { APP_NAME, formatDate } from "../i18n/index.ts";
 import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
 import { CollectingCard } from "../rooms/material/index.ts";
+import { useOpenTask } from "../rooms/timeline/index.ts";
 import { Caption, toCSSVars, Icon, LinkButton } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { getHandbookUrl } from "./help.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
 import { FIRST_ROOM, findRoom, getRoomAddress } from "./rooms.ts";
-import { useOpenRoomId, useOpenTimelineTaskId } from "./useOpenRoomId.ts";
+import { useOpenRoomId } from "./useOpenRoomId.ts";
 import styles from "./Rail.module.css";
 
 /**
@@ -83,7 +84,7 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
   // Switching the session keeps the room, and in the room “Zeitachse” the task: whoever compares clocks across days
   // stays at the clocks, whoever puts diaries in place stays at the diary.
   const openRoomId = useOpenRoomId();
-  const openTimelineTaskId = useOpenTimelineTaskId();
+  const openTimelineTaskId = useOpenTask() ?? undefined;
   const room = openRoomId && findRoom(openRoomId) ? openRoomId : FIRST_ROOM;
   if (!props.sessions.length) {
     return (

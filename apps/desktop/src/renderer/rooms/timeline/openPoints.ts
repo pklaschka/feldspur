@@ -14,6 +14,7 @@ import {
 } from "../../platform/index.ts";
 import { formatDurationDigitsWithDays, formatLabelList } from "../../i18n/index.ts";
 import { getDecisionPoints, isOpenDecisionPoint } from "./decisions/decisionPoints.ts";
+import { isOpenScanPage } from "./diary/diaryProgress.ts";
 import { TIMELINE_TASKS } from "./tasks.ts";
 
 /**
@@ -112,10 +113,7 @@ function getClockPoints(sessionView: SessionView, locale: string): OpenPoint[] {
 
 /** One point per diary scan with open scan pages: “3 Scanseiten von T-02 nicht eingeordnet”, leading to the first. */
 function getScanPagePoints(sessionView: SessionView): OpenPoint[] {
-  const openPagesByScan = getGroupedBy(
-    sessionView.scanPages.filter((scanPage) => scanPage.state === "open"),
-    (scanPage) => scanPage.sourceId,
-  );
+  const openPagesByScan = getGroupedBy(sessionView.scanPages.filter(isOpenScanPage), (scanPage) => scanPage.sourceId);
   return [...openPagesByScan].map(([sourceId, openPages]) => {
     const scanLabel = sessionView.sources.find((source) => source.id === sourceId)?.label ?? "";
     const openPageCount = openPages.length;

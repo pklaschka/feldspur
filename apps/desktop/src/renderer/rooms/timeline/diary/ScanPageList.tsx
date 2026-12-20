@@ -5,6 +5,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type { ScanPageView } from "../../../../shared/api.ts";
+import { isOpenScanPage } from "./diaryProgress.ts";
 import type { DiaryPlace, ScanGroup } from "./scanPages.ts";
 import styles from "./ScanPageList.module.css";
 
@@ -119,7 +120,7 @@ interface ScanPageListItemProps {
 function ScanPageListItem(props: ScanPageListItemProps) {
   const { scanPage, numberInScan } = props;
   const pageLabel = scanPage.pageLabel;
-  const isOpen = scanPage.state === "open";
+  const isOpen = isOpenScanPage(scanPage);
   return (
     <button
       type="button"

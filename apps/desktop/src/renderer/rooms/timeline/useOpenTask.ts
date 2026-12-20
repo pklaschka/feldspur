@@ -3,9 +3,11 @@ import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
 
 /**
  * The room's task that the address shows (`/session/<session>/timeline/<task>`), for what the room does differently
- * per task (the device set off on the axis belongs to “Uhren”).
+ * per task (the device set off on the axis belongs to “Uhren”), and for `shell`, whose bar keeps the task when the
+ * session switches.
  *
- * @returns `null` while the address names no task, as for a moment before it leads on to “Uhren”.
+ * @returns `null` outside the room “Zeitachse” and while the address names no task, as for a moment before it leads
+ *   on to the task open last.
  */
 export function useOpenTask(): TimelineTaskId | null {
   const matchRoute = useMatchRoute();
