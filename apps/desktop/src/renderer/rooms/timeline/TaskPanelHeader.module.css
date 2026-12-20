@@ -10,6 +10,8 @@
     align-items: center;
     gap: var(--space-2) var(--space-3);
     padding: var(--space-2) var(--space-3);
+    /* The tools of a task shorten themselves where the head is narrow (`DecisionsTask.module.css`). */
+    container: task-panel-header / inline-size;
   }
 
   /*
@@ -18,17 +20,22 @@
    */
   .end {
     display: flex;
-    flex: none;
+    /*
+     * As narrow as the longest word of the help link at least: where the line gets tight (1280 px with the sidebar,
+     * task “Zu entscheiden”), the link breaks into two lines as in the design instead of the group going below. It
+     * takes the free space before the tools (which grow by 1) until the link stands on one line again.
+     */
+    flex: 100 0 min-content;
+    max-inline-size: max-content;
+    justify-content: flex-end;
     align-items: center;
     gap: var(--space-3);
     margin-inline-start: auto;
 
     /* Right after “Die Zeitachse steht.”, as in the design (`zeitachse-fertig`). */
-    [data-timeline-done] + & {
-      margin-inline-start: 0;
-    }
-
+    [data-timeline-done] + &,
     [data-listening] > & {
+      flex: none;
       margin-inline-start: 0;
     }
   }
@@ -39,7 +46,7 @@
     --link-target-height: calc(6 * var(--grid));
 
     display: inline-flex;
-    flex: none;
+    flex: 0 1 auto;
     align-items: center;
     min-block-size: var(--link-target-height);
     font-size: var(--text-small);
