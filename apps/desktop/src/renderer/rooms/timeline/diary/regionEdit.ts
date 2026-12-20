@@ -152,3 +152,40 @@ export function getShownRegionBox(fileBox: RegionBox, quarterTurns: number): Reg
 export function getFileRegionBox(shownBox: RegionBox, quarterTurns: number): RegionBox {
   return getShownRegionBox(shownBox, 4 - (((quarterTurns % 4) + 4) % 4));
 }
+
+/** How high the frame is that continues an entry at the top of the next scan page: a quarter of the page as shown. */
+const CONTINUATION_HEIGHT = 0.25;
+
+/** A scan page as far as the frames on it need it: how it is turned and whether it shows a double page. */
+interface PageLayout {
+  quarterTurns: number;
+  isSpread: boolean;
+}
+
+/**
+ * The frame with which an entry goes on at the top of the next scan page (“Ja, Rahmen auf S. 4 fortsetzen”): as wide
+ * as the entry's last frame and in the same column, a quarter of the page high. On a double page it starts on the
+ * left page, where reading goes on; the person then drags it into shape.
+ *
+ * @param lastFileBox The entry's last frame, in the coordinates of its file.
+ * @param lastPage The scan page that frame lies on.
+ * @param nextPage The scan page the entry goes on on.
+ * @returns The new frame in the coordinates of the next page's file, as it is stored.
+ */
+export function getContinuationRegionBox(
+  lastFileBox: RegionBox,
+  lastPage: PageLayout,
+  nextPage: PageLayout,
+): RegionBox {
+  const lastShownBox = getShownRegionBox(lastFileBox, lastPage.quarterTurns);
+  // Column and width within one page of the notebook, 0 … 1: half of a double page counts as a whole page.
+  const isOnRightPage = lastPage.isSpread && lastShownBox.x >= 0.5;
+  const columnLeft = lastPage.isSpread ? (lastShownBox.x - (isOnRightPage ? 0.5 : 0)) * 2 : lastShownBox.x;
+  const columnWidth = clamp(lastPage.isSpread ? lastShownBox.width * 2 : lastShownBox.width, MIN_REGION_SIZE, 1);
+  const left = clamp(columnLeft, 0, 1 - columnWidth);
+  const pageScale = nextPage.isSpread ? 0.5 : 1;
+  return getFileRegionBox(
+    { x: left * pageScale, y: 0, width: columnWidth * pageScale, height: CONTINUATION_HEIGHT },
+    nextPage.quarterTurns,
+  );
+}

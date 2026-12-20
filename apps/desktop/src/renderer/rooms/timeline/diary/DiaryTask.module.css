@@ -1,0 +1,44 @@
+/*
+ * The body of the task “Tagebuch” (`DiaryTask.tsx`): three columns below the head of the task panel, the list of scan
+ * pages, the scan page and its entries, each scrolling by itself.
+ */
+@layer app {
+  .diaryTask {
+    --scan-page-list-width: 10.5rem;
+    --entry-list-width: 19rem;
+
+    display: grid;
+    flex: 1;
+    grid-template-columns: var(--scan-page-list-width) minmax(0, 1fr) var(--entry-list-width);
+    min-block-size: 0;
+    border-block-start: var(--hairline) solid var(--line);
+
+    /* A narrow task panel (a file's sidebar is open beside it): the outer columns give way to the scan. */
+    @container (inline-size < 56rem) {
+      --scan-page-list-width: 7.5rem;
+      --entry-list-width: 16.5rem;
+    }
+  }
+
+  /* “+ Eintrag ohne Scan” stands at the right end of the head, before the help link, as in the design. */
+  .withoutScanButton {
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  /* In the place of the scan while the entries without a scan are shown, or the session has no diary yet. */
+  .note {
+    padding: var(--space-4);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* Without anything to list, the sentence takes the whole body. */
+  .emptyNote {
+    grid-column: 1 / -1;
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-4);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

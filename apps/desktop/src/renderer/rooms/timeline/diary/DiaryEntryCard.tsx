@@ -93,7 +93,9 @@ export function DiaryEntryCard(props: DiaryEntryCardProps) {
           onChange={changeMutation.mutate}
         />
       )}
-      {diaryEntry.kind === "context" && <DiaryEntryTitleField diaryEntry={diaryEntry} onChange={changeMutation.mutate} />}
+      {diaryEntry.kind === "context" && (
+        <DiaryEntryTitleField diaryEntry={diaryEntry} onChange={changeMutation.mutate} />
+      )}
       <DiaryEntryKindChoice
         diaryEntry={diaryEntry}
         marginNoteTargets={props.marginNoteTargets}

@@ -55,6 +55,14 @@ export function getEntriesWithoutScan(sessionView: SessionView): DiaryEntryView[
 const isOnScanPage = (region: { sourceId: string; page?: number }, scanPage: ScanPageView) =>
   region.sourceId === scanPage.sourceId && (region.page ?? 0) === scanPage.pageIndex;
 
+/** The scan page a frame lies on; `undefined` for a frame on a scan page the session's view does not list. */
+export function findScanPageOfRegion(
+  sessionView: SessionView,
+  region: { sourceId: string; page?: number },
+): ScanPageView | undefined {
+  return sessionView.scanPages.find((scanPage) => isOnScanPage(region, scanPage));
+}
+
 /**
  * The place the task shows for an address: the scan page it names (`?scan=&page=`); else that of the selected entry
  * (`?entry=`: the page its first frame lies on, or “Ohne Scan” for an entry without one); else the first scan page

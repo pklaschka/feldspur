@@ -1,6 +1,6 @@
 /*
  * The head line of the task panel (`TaskPanelHeader.tsx`): tabs, tools, help and folding in one row. The explanation
- * of every task hangs below its link (`--task-panel-help-link`, as in `DeviceClockHelp.module.css`).
+ * of every task hangs below its link (`--task-panel-help-link`, as in `TaskHelp.module.css`).
  */
 @layer app {
   .taskPanelHeader {
@@ -28,7 +28,7 @@
     }
   }
 
-  /* The explanation hangs below its link (`DeviceClockHelp.module.css`). */
+  /* The explanation hangs below its link (`TaskHelp.module.css`). */
   .helpLink {
     /* High enough to hit, also where the head gets narrow and its neighbours come close. */
     --link-target-height: calc(6 * var(--grid));
