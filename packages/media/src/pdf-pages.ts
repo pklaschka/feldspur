@@ -29,17 +29,26 @@ const DRAWING_SETUP_WARNING =
   /^Warning: Cannot (load "@napi-rs\/canvas"|polyfill `(DOMMatrix|Path2D)`|access the `require`)/;
 
 /**
+ * Whether a warning is one of those pdf.js writes while it loads without a way to draw (`DRAWING_SETUP_WARNING`);
+ * every other warning, also from pdf.js, is not.
+ */
+export function isPdfjsDrawingSetupWarning(message: unknown): boolean {
+  return typeof message === "string" && DRAWING_SETUP_WARNING.test(message);
+}
+
+/**
  * pdf.js for Node. Its worker runs in this process: pdf.js finds it as `globalThis.pdfjsWorker` instead of loading a
  * worker file by path, which the bundled main process would not have. The warnings about drawing that pdf.js writes
  * while its module loads (`DRAWING_SETUP_WARNING`) are held back; every other warning passes.
  */
 function loadPdfjs() {
-  pdfjsLoading ??= (async () => {
+  if (pdfjsLoading) return pdfjsLoading;
+  pdfjsLoading = (async () => {
     const worker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
     (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;
     const consoleWarn = console.warn;
     console.warn = (...args: unknown[]) => {
-      if (typeof args[0] === "string" && DRAWING_SETUP_WARNING.test(args[0])) return;
+      if (isPdfjsDrawingSetupWarning(args[0])) return;
       consoleWarn(...args);
     };
     try {
@@ -48,6 +57,8 @@ function loadPdfjs() {
       console.warn = consoleWarn;
     }
   })();
+  // A load that failed is tried again next time instead of failing every later count the same way.
+  pdfjsLoading.catch(() => (pdfjsLoading = null));
   return pdfjsLoading;
 }
 

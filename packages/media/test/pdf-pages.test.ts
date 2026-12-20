@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectStore, type Source } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { countMissingScanPages, countPdfPages } from "../src/pdf-pages.ts";
+import { countMissingScanPages, countPdfPages, isPdfjsDrawingSetupWarning } from "../src/pdf-pages.ts";
 import { makePdf } from "./fixtures.ts";
 
 let dir: string;
@@ -111,5 +111,24 @@ describe("Counting the pages of a PDF scan", () => {
     store.updateSource(scans[0]!.id, { sha256: "9".padStart(64, "0") });
     expect(await countMissingScanPages(store, sessionId, uncountablePdfSha256)).toBe(1);
     expect(store.getScanPageCounts(sessionId).get(scans[0]!.id)).toBe(3);
+  });
+});
+
+describe("warnings of pdf.js while it loads", () => {
+  it.each`
+    warning                                                                           | isHeldBack
+    ${'Warning: Cannot load "@napi-rs/canvas" package: "Error: Cannot find module".'} | ${true}
+    ${'Warning: Cannot access the `require` function: "TypeError: x".'}               | ${true}
+    ${"Warning: Cannot polyfill `DOMMatrix`, rendering may be broken."}               | ${true}
+    ${"Warning: Cannot polyfill `Path2D`, rendering may be broken."}                  | ${true}
+    ${"Warning: Indexing all PDF objects"}                                            | ${false}
+    ${"Cannot polyfill `DOMMatrix`"}                                                  | ${false}
+    ${"something else entirely"}                                                      | ${false}
+  `("holds back “$warning”: $isHeldBack", ({ warning, isHeldBack }) => {
+    expect(isPdfjsDrawingSetupWarning(warning)).toBe(isHeldBack);
+  });
+
+  it("holds back nothing that is not text", () => {
+    expect(isPdfjsDrawingSetupWarning(new Error("Warning: Cannot polyfill `Path2D`"))).toBe(false);
   });
 });
