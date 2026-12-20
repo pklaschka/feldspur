@@ -8,7 +8,7 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { getMediaUrl } from "../../shared/api.ts";
 
 /** One page of a PDF source. */
-export interface PdfPage {
+interface PdfPage {
   /** The source (a diary scan) whose original is the PDF. */
   sourceId: string;
   /** Which page of the PDF, counted from 0. */

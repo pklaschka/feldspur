@@ -11,7 +11,6 @@
     --frame-height: 0%;
     --frame-color: var(--kind-diary);
     --frame-border-width: 2px;
-    --frame-radius: 3px;
     --ring-width: 3px;
     --handle-size: 9px;
     --flag-line-height: 17px;
@@ -22,7 +21,7 @@
     inline-size: var(--frame-width);
     block-size: var(--frame-height);
     border: var(--frame-border-width) solid var(--frame-color);
-    border-radius: var(--frame-radius);
+    border-radius: var(--radius-row);
     /* The area inside lets the pointer through: further frames can be drawn in it. */
     pointer-events: none;
 
@@ -33,7 +32,7 @@
     &[data-selected] {
       --frame-color: var(--accent);
 
-      box-shadow: 0 0 0 var(--ring-width) rgb(from var(--accent) r g b / 0.2);
+      box-shadow: 0 0 0 var(--ring-width) color-mix(in srgb, var(--accent) 20%, transparent);
     }
 
     /* The entry goes on below: the frame stays open at its bottom edge, as in the design. */
@@ -50,8 +49,8 @@
     position: absolute;
     inset-block-start: calc(-1 * var(--frame-border-width));
     inset-inline-start: calc(-1 * var(--frame-border-width));
-    border-start-start-radius: var(--frame-radius);
-    border-end-end-radius: var(--frame-radius);
+    border-start-start-radius: var(--radius-row);
+    border-end-end-radius: var(--radius-row);
     padding-inline: var(--space-2);
     background-color: var(--frame-color);
     color: var(--accent-ink);
@@ -70,7 +69,7 @@
     position: absolute;
     inset-block-end: 0;
     inset-inline-end: calc(-1 * var(--frame-border-width));
-    border-start-start-radius: var(--frame-radius);
+    border-start-start-radius: var(--radius-row);
     padding-inline: var(--space-2);
     background-color: var(--accent);
     color: var(--accent-ink);
@@ -94,7 +93,7 @@
     inline-size: var(--handle-size);
     block-size: var(--handle-size);
     border: var(--frame-border-width) solid var(--accent);
-    border-radius: var(--frame-radius);
+    border-radius: var(--radius-row);
     background-color: var(--panel);
     cursor: var(--handle-cursor);
     pointer-events: auto;

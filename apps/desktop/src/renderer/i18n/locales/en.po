@@ -5045,7 +5045,7 @@ msgstr "In “Type up diary”, frame only what is context."
 msgid "Rahmen gehen nur auf Tagebuchseiten."
 msgstr "Frames only work on diary pages."
 
-#. Command in the task “Tagebuch”: removes the frame on the scan whose flag has the keyboard focus; an entry that loses its only frame stays as an entry without scan
+#. Command in the task “Tagebuch”: removes the frame on the scan whose flag has the keyboard focus; the last frame of an entry takes the entry with it
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Rahmen löschen"
 msgstr "Remove frame"

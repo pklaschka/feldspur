@@ -93,7 +93,7 @@ function EntryCount({ count }: { count: number }) {
 }
 
 /** Properties of `ScanPageListItem`. */
-export interface ScanPageListItemProps {
+interface ScanPageListItemProps {
   scanPage: ScanPageView;
   /** Where the scan page stands in its scan, counted from 1: its name while it has no page label. */
   numberInScan: number;
@@ -108,7 +108,7 @@ export interface ScanPageListItemProps {
  * before goes on here, “Fortsetzung” where that is all, “kein Eintrag” for a page marked so, “noch offen” with a dot
  * for one still to be sorted.
  */
-export function ScanPageListItem(props: ScanPageListItemProps) {
+function ScanPageListItem(props: ScanPageListItemProps) {
   const { scanPage, numberInScan } = props;
   const pageLabel = scanPage.pageLabel;
   const isOpen = scanPage.state === "open";

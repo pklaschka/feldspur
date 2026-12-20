@@ -5045,7 +5045,7 @@ msgstr "Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist."
 msgid "Rahmen gehen nur auf Tagebuchseiten."
 msgstr "Rahmen gehen nur auf Tagebuchseiten."
 
-#. Command in the task “Tagebuch”: removes the frame on the scan whose flag has the keyboard focus; an entry that loses its only frame stays as an entry without scan
+#. Command in the task “Tagebuch”: removes the frame on the scan whose flag has the keyboard focus; the last frame of an entry takes the entry with it
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Rahmen löschen"
 msgstr "Rahmen löschen"
