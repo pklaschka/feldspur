@@ -31,6 +31,21 @@ export type ScanPagesErrors = ErrorsOf<typeof E>;
 /** The longest label a scan page takes; a label is a page's name (“A12–A13”), not a sentence. */
 const MAX_PAGE_LABEL_LENGTH = 40;
 
+/** Compares short labels by their number where they have one: “T-99” before “T-100”, not after it as text would. */
+const SHORT_LABEL_COLLATOR = new Intl.Collator("en", { numeric: true });
+
+/**
+ * The diary scans of a session (main files, not further images of a page) in the order the task “Tagebuch” lists
+ * them, which is the order of collecting: by short label, counting its number as a number.
+ *
+ * @param sources The session's sources, in any order.
+ */
+export function getDiaryScansInListOrder(sources: readonly Source[]): Source[] {
+  return sources
+    .filter((source) => source.kind === "diary" && !source.partOf)
+    .toSorted((a, b) => SHORT_LABEL_COLLATOR.compare(a.label, b.label));
+}
+
 /** A diary scan (main file, not a further image of a page), or the error that it is none. */
 function requireDiaryScan(store: ProjectStore, sourceId: Id): Source {
   const source = store.getSource(sourceId);
@@ -86,7 +101,7 @@ export function setScanPageNumbering(store: ProjectStore, sourceId: Id, pages: r
 /**
  * Count on in the following scans of the same device (= „In den folgenden Scans weiterzählen“): each following scan's
  * first page gets the label that comes after the last page of the scan before it, as in one notebook. Labels entered
- * further into a following scan stay.
+ * further into a following scan stay. “Following” as the task lists the scans (`getDiaryScansInListOrder`).
  */
 export function continuePageNumbering(store: ProjectStore, sourceId: Id): Id {
   const source = requireDiaryScan(store, sourceId);
@@ -97,12 +112,11 @@ export function continuePageNumbering(store: ProjectStore, sourceId: Id): Id {
     if (pageCount === null) throw E.pageCountUnknown({ label: scan.label });
     return { id: scan.id, scanPages: scanPages.filter((scanPage) => scanPage.sourceId === scan.id), pageCount };
   };
-  // listSources is sorted by short label: the order in which the scans were collected.
-  const following = store
-    .listSources(source.sessionId)
-    .filter(
-      (scan) => scan.kind === "diary" && !scan.partOf && scan.deviceId === source.deviceId && scan.label > source.label,
-    );
+  // The scans after this one as the task “Tagebuch” lists them.
+  const diaryScans = getDiaryScansInListOrder(store.listSources(source.sessionId));
+  const following = diaryScans
+    .slice(diaryScans.findIndex((scan) => scan.id === source.id) + 1)
+    .filter((scan) => scan.deviceId === source.deviceId);
   const continued = getContinuedPageLabels(toCountedScan(source), following.map(toCountedScan));
   store.transaction(() => {
     for (const { id, ownPageLabel, isSpread } of continued) store.updateScanPage(id, 0, { ownPageLabel, isSpread });
