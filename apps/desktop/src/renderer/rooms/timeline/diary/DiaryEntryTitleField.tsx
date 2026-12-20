@@ -20,10 +20,11 @@ export interface DiaryEntryTitleFieldProps {
  */
 export function DiaryEntryTitleField(props: DiaryEntryTitleFieldProps) {
   const { diaryEntry, onChange } = props;
-  const [titleDraft, setTitleDraft, discardTitleDraft] = useDraft(diaryEntry.title);
+  const [titleDraft, setTitleDraft, discardTitleDraft, saveTitleOnce] = useDraft(diaryEntry.title);
   const saveTitle = () => {
     const title = titleDraft.trim();
-    if (title !== diaryEntry.title) onChange((platform) => platform.patchDiaryEntry(diaryEntry.id, { title }));
+    if (title !== diaryEntry.title)
+      saveTitleOnce(title, () => onChange((platform) => platform.patchDiaryEntry(diaryEntry.id, { title })));
     else discardTitleDraft();
   };
   return (

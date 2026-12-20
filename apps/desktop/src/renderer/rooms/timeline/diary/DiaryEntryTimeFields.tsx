@@ -32,16 +32,18 @@ export function DiaryEntryTimeFields(props: DiaryEntryTimeFieldsProps) {
   const savedNotedAt = diaryEntry.notedAtPlainTimeString ?? "";
   const [notedAtDraft, setNotedAtDraft, discardNotedAtDraft] = useDraft(savedNotedAt);
   const savedLookback = String(diaryEntry.lookbackMinutes ?? props.defaultLookbackMinutes);
-  const [lookbackDraft, setLookbackDraft, discardLookbackDraft] = useDraft(savedLookback);
+  const [lookbackDraft, setLookbackDraft, discardLookbackDraft, saveLookbackOnce] = useDraft(savedLookback);
   const saveLookback = () => {
     const lookbackMinutes = /^\d+$/.test(lookbackDraft.trim()) ? Number(lookbackDraft.trim()) : null;
     if (lookbackMinutes === null || lookbackMinutes > MAX_LOOKBACK_MINUTES) return discardLookbackDraft();
     if (String(lookbackMinutes) === savedLookback) return discardLookbackDraft();
-    onChange((platform) =>
-      platform.patchDiaryEntry(diaryEntry.id, {
-        // The session's own value again means: no value of its own.
-        lookbackMinutes: lookbackMinutes === props.defaultLookbackMinutes ? null : lookbackMinutes,
-      }),
+    saveLookbackOnce(String(lookbackMinutes), () =>
+      onChange((platform) =>
+        platform.patchDiaryEntry(diaryEntry.id, {
+          // The session's own value again means: no value of its own.
+          lookbackMinutes: lookbackMinutes === props.defaultLookbackMinutes ? null : lookbackMinutes,
+        }),
+      ),
     );
   };
   const lookbackStart =

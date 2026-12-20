@@ -58,7 +58,11 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
     // Closing a closed popover would throw; `togglePopover(false)` does nothing then.
     return () => void element.togglePopover(false);
   }, [link]);
+  // Whether the sheet itself closed (“Abbrechen”, “Übernehmen”, “In den folgenden Scans weiterzählen”) and already
+  // said so: the `toggle` that follows then reports nothing a second time; Esc and a click elsewhere report through it.
+  const isClosedBySheetRef = useRef(false);
   const close = () => {
+    isClosedBySheetRef.current = true;
     sheet.current?.togglePopover(false);
     onClose();
   };
@@ -77,7 +81,7 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
       className={styles.pageNumberingSheet}
       aria-labelledby={headingId}
       onToggle={(event) => {
-        if (event.newState === "closed") onClose();
+        if (event.newState === "closed" && !isClosedBySheetRef.current) onClose();
       }}
     >
       <form

@@ -8,7 +8,9 @@ import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import { DIARY_VIEW, IMAGE_SCAN_ID, PDF_SCAN_ID } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import type { SessionView } from "../src/shared/api.ts";
+import { PageNumberingSheet } from "../src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx";
 import { click, closeApps, openApp } from "./shell-app.tsx";
+import { interact, mount } from "./ui-render.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 // happy-dom cannot run pdf.js: every PDF page fails to draw, and the page says so in the picture's place.
@@ -110,5 +112,43 @@ describe("task “Tagebuch”: sheets", () => {
 
     // Then
     expect(openCitationLink).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("#sec-tagebuch"));
+  });
+});
+
+describe("sheet “Seitenzählung” on its own", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each`
+    button
+    ${"Abbrechen"}
+    ${"Übernehmen"}
+  `("says once that it closed on “$button”, although the browser reports the closing as well", async ({ button }) => {
+    // Given: a browser that reports closing a popover with `toggle`, as Chromium does
+    vi.spyOn(HTMLElement.prototype, "showPopover").mockImplementation(() => {});
+    vi.spyOn(HTMLElement.prototype, "togglePopover").mockImplementation(function (this: HTMLElement) {
+      this.dispatchEvent(Object.assign(new Event("toggle"), { newState: "closed" }));
+      return false;
+    });
+    const onClose = vi.fn();
+    const scan = DIARY_VIEW.sources.find((source) => source.id === PDF_SCAN_ID)!;
+    const scanPages = DIARY_VIEW.scanPages.filter((scanPage) => scanPage.sourceId === PDF_SCAN_ID);
+    const sheet = await mount(
+      <PageNumberingSheet
+        scan={scan}
+        scanPages={scanPages}
+        link={document.body}
+        hasFollowingScans={false}
+        onChange={() => {}}
+        onClose={onClose}
+      />,
+    );
+
+    // When
+    const shownButton = [...sheet.host.querySelectorAll("button")].find((element) => element.textContent === button)!;
+    await interact(() => shownButton.click());
+
+    // Then
+    expect(onClose).toHaveBeenCalledOnce();
+    sheet.unmount();
   });
 });
