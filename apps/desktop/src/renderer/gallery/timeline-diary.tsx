@@ -1,7 +1,7 @@
 /**
  * States of the gallery for the task “Tagebuch” of the room “Zeitachse”: a scanned double page with the frames of its
- * entries and the card of the selected one, one half of it in full width, a scan page still open, the card of a
- * context entry, and the entries without a scan. The session is `DIARY_VIEW` (`timeline-diary-fixture.ts`).
+ * entries and the card of the selected one, one half of it in full width, a further frame of an entry about to be
+ * drawn, a scan page still open, the card of a context entry, and the entries without a scan. The session is `DIARY_VIEW` (`timeline-diary-fixture.ts`).
  */
 import type { ReactNode } from "react";
 import type { SessionView } from "../../shared/api.ts";
@@ -15,6 +15,7 @@ import {
   DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN,
   ENTRY_REACHING_EDGE,
   ENTRY_WITHOUT_SCAN,
+  FIRST_ENTRY_ON_SPREAD,
   PDF_SCAN_ID,
 } from "./timeline-diary-fixture.ts";
 
@@ -35,6 +36,9 @@ const PAGE_NUMBERING_LINK_SELECTOR = 'main button[aria-haspopup="dialog"]:not([c
 /** The button “Lupe” above the scan: the one toggle button with a key (the flags of the frames are toggles too). */
 const MAGNIFIER_BUTTON_SELECTOR = "main button[aria-pressed][aria-keyshortcuts]";
 
+/** The link “Weiteren Rahmen ziehen” on the card of the selected entry: the one toggle button in the card. */
+const EXTRA_FRAME_LINK_SELECTOR = "main article button[aria-pressed]";
+
 /** From this scan page on the PDF of the fixture shows single pages (S. 8, S. A1); before it double pages. */
 const FIRST_SINGLE_PAGE_INDEX = 3;
 
@@ -52,8 +56,11 @@ const paintPagePicture: PaintPdfPage = async (canvas, pdfPage, widthPx, signal) 
   canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height);
 };
 
-/** Shows the state with drawn pages in place of the diary scans. */
-function withScanPictures(render: () => ReactNode): () => ReactNode {
+/**
+ * Shows the state with drawn pages in place of the diary scans: images and PDF pages (the gallery has neither the files
+ * nor the worker of pdf.js). Also for other rooms' states that show a diary scan, such as the sidebar of a file.
+ */
+export function withScanPictures(render: () => ReactNode): () => ReactNode {
   return () => (
     <MediaAddressProvider value={() => PAGE_PICTURE_ADDRESS}>
       <PdfPagePainterProvider value={paintPagePicture}>{render()}</PdfPagePainterProvider>
@@ -110,6 +117,16 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Task “Tagebuch” opened from typing up: “Du kommst vom Abtippen.” and the way back",
     render: showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}&returnTo=transcription`),
+  },
+  {
+    id: "timeline-diary-extra-frame",
+    group: "rooms/timeline",
+    title:
+      "Task “Tagebuch”: “Weiteren Rahmen ziehen” on, the next frame drawn belongs to T-02 · 1 (no design; Zuri, 20.12.2026)",
+    render: showAfterSteps(
+      [{ click: EXTRA_FRAME_LINK_SELECTOR }],
+      showDiaryTask(`${SPREAD}&entry=${FIRST_ENTRY_ON_SPREAD.id}`),
+    ),
   },
   {
     id: "timeline-diary-context-entry",

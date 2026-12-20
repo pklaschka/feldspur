@@ -11,7 +11,6 @@ import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { clipboard, ClipboardItem, dialog, shell } from "electron";
-import type { TouchedRow } from "@feldspur/core";
 import { createFieldCalendarSvg, getProjectDataset, setProjectDataset, type CalendarDay } from "@feldspur/media";
 import type { DatasetInfo } from "@feldspur/core";
 import { getNativeText, setNativeTexts } from "../native-texts.ts";
@@ -22,9 +21,7 @@ import {
   type AppMenu,
   type ChangeLogRequest,
   type HistoryResult,
-  type HistoryTarget,
   type PlaceInProject,
-  type SessionView,
   type TextEdit,
   TEXT_EDITS,
 } from "../../shared/api.ts";
@@ -32,6 +29,7 @@ import { formatChangeLogCsv, getChangeLogSteps } from "../changelog.ts";
 import { setAppMenu } from "../menu.ts";
 import { getOverviewSessions } from "../export-settings.ts";
 import { getSessionView } from "../view.ts";
+import { findHistoryTarget } from "../history-target.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { forgetProject, getRecentProjects, rememberLastPlace } from "../recent.ts";
 import { cancelCitationLookup, getCitationInfo, lookupCitationDoi } from "../citation.ts";
@@ -71,41 +69,6 @@ function stepThroughHistory(redo: boolean, sessionId: string | null): HistoryRes
     sessionView,
     target: label && sessionView ? findHistoryTarget(store.history.getLastTouchedRows(), sessionView) : null,
   };
-}
-
-/** The first changed row that can be shown in the UI (transcript, note, diary, source). */
-function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView): HistoryTarget | null {
-  const known = new Set(sessionView.sources.map((source) => source.id));
-  const toStringOrNull = (value: unknown) => (typeof value === "string" ? value : null);
-  for (const { table, row } of rows) {
-    const sourceId = toStringOrNull(row.source_id);
-    if (table === "transcript_lines" && sourceId && known.has(sourceId))
-      return { kind: "line", sourceId, atMediaMs: Number(row.at_media_ms) };
-    if (table === "source_notes" && sourceId && known.has(sourceId))
-      return { kind: "note", sourceId, atMediaMs: row.from_media_ms == null ? undefined : Number(row.from_media_ms) };
-    if (table === "diary_entries") {
-      let regions: { sourceId?: string }[] = [];
-      try {
-        regions = JSON.parse(String(row.regions)) as { sourceId?: string }[];
-      } catch {
-        // Without readable areas there is nothing to show.
-      }
-      const regionSourceId = regions[0]?.sourceId;
-      const entryId = toStringOrNull(row.id);
-      if (regionSourceId && entryId && known.has(regionSourceId))
-        return { kind: "diary", entryId, sourceId: regionSourceId };
-      // An entry without a scan (= „Eintrag ohne Scan“) belongs to the open session by its own session id.
-      if (!regionSourceId && entryId && row.session_id === sessionView.session.id)
-        return { kind: "diary", entryId, sourceId: null };
-    }
-  }
-  // Otherwise the source concerned (time evidence, anchors, episode adjustments, the source itself).
-  for (const { table, row } of rows) {
-    const rowSourceId =
-      table === "sources" ? toStringOrNull(row.id) : (toStringOrNull(row.source_id) ?? toStringOrNull(row.a_source_id));
-    if (rowSourceId && known.has(rowSourceId)) return { kind: "source", sourceId: rowSourceId };
-  }
-  return null;
 }
 
 /** Registers the calls for the project, one group after the other. */

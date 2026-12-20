@@ -32,7 +32,7 @@ export interface LightboxProps {
   title: ReactNode;
   /**
    * Whether “Lupe” (key L) is offered: a lens that shows the spot under the pointer twice as large (`Magnifier`). Only
-   * for a single `<img>` as `children`, which it magnifies.
+   * for a single `<img>` or `<canvas>` (a drawn PDF page) in `children`, which it magnifies.
    */
   isMagnifiable?: boolean;
   /** The picture or video, which fills the room below the heading and keeps its proportions. */
@@ -101,26 +101,39 @@ export function Lightbox(props: LightboxProps) {
   );
 }
 
+/** The picture the magnifier copies from: a photo or image scan, or a PDF page drawn into a canvas. */
+const MAGNIFIED_PICTURE_SELECTOR = "img, canvas";
+
 /**
  * The picture under the magnifier, as large as the room allows in its own proportions: the area is exactly the
  * picture, so the lens lies over the picture and maps the pointer to the right spot of it (`Magnifier` relies on it).
- * The proportions are read from the picture once it has loaded.
+ * The proportions are read from the picture once it has loaded (an image) or been drawn (a canvas).
  */
 function MagnifiedArea(props: { isMagnifierOn: boolean; children: ReactNode }) {
   const magnifiedArea = useRef<HTMLDivElement>(null);
   const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
-  const getMagnifiedPicture = () => magnifiedArea.current?.querySelector<HTMLImageElement>("img") ?? null;
+  const getMagnifiedPicture = () =>
+    magnifiedArea.current?.querySelector<HTMLImageElement | HTMLCanvasElement>(MAGNIFIED_PICTURE_SELECTOR) ?? null;
   useEffect(() => {
-    const picture = magnifiedArea.current?.querySelector("img");
-    if (!picture) return;
+    const area = magnifiedArea.current;
+    if (!area) return;
     const measure = () => {
-      if (picture.naturalWidth > 0 && picture.naturalHeight > 0) {
-        setPictureAspectRatio(picture.naturalWidth / picture.naturalHeight);
-      }
+      const picture = getMagnifiedPicture();
+      const [pictureWidth, pictureHeight] =
+        picture instanceof HTMLImageElement
+          ? [picture.naturalWidth, picture.naturalHeight]
+          : [picture?.width ?? 0, picture?.height ?? 0];
+      if (pictureWidth > 0 && pictureHeight > 0) setPictureAspectRatio(pictureWidth / pictureHeight);
     };
     measure();
-    picture.addEventListener("load", measure);
-    return () => picture.removeEventListener("load", measure);
+    // An image says when it has loaded; a canvas gets its size when its page has been drawn into it.
+    area.addEventListener("load", measure, { capture: true });
+    const canvasSizeObserver = new MutationObserver(measure);
+    canvasSizeObserver.observe(area, { subtree: true, attributeFilter: ["width", "height"] });
+    return () => {
+      area.removeEventListener("load", measure, { capture: true });
+      canvasSizeObserver.disconnect();
+    };
   }, []);
   return (
     <div

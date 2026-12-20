@@ -6,10 +6,25 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
+import { DIARY_VIEW, PDF_SCAN_ID } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { VIEW_WITH_EVIDENCE } from "../src/renderer/gallery/timeline-inspector.tsx";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, settleAfter } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
+
+// happy-dom cannot run pdf.js: a stand-in opens every PDF as one page of 600 × 800 points and draws nothing.
+const pdfPageRender = vi.hoisted(() => vi.fn(() => ({ promise: Promise.resolve(), cancel: () => undefined })));
+vi.mock("pdfjs-dist", () => ({
+  GlobalWorkerOptions: {},
+  getDocument: () => ({
+    promise: Promise.resolve({
+      getPage: async () => ({
+        getViewport: ({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale }),
+        render: pdfPageRender,
+      }),
+    }),
+  }),
+}));
 
 const ROOM = `/session/${SESSION_ID}/timeline/clocks`;
 const VIDEO = VIEW_WITH_EVIDENCE.sources.find((source) => source.id === "v2")!;
@@ -131,6 +146,24 @@ describe("the picture in a file's sidebar", () => {
     // Then
     const videoLightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
     expect([...videoLightbox.querySelectorAll("button")].some((button) => button.textContent === "Lupe")).toBe(false);
+  });
+
+  it("shows the first scan page of a PDF scan, drawn by pdf.js, and large with “Lupe”", async () => {
+    // Given
+    await openApp(`${ROOM}?source=${PDF_SCAN_ID}`, PROJECT, { getSession: async () => DIARY_VIEW });
+
+    // Then: the first page is drawn into the sidebar, in its proportions
+    const sidebarCanvas = getSidebar().querySelector("canvas")!;
+    expect(pdfPageRender).toHaveBeenCalled();
+    expect(sidebarCanvas.width / sidebarCanvas.height).toBeCloseTo(600 / 800);
+
+    // When
+    await click(getEnlargeButton());
+
+    // Then: shown large, with “Lupe”
+    const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
+    expect(lightbox.querySelector('canvas[role="img"]')).not.toBeNull();
+    expect([...lightbox.querySelectorAll("button")].some((button) => button.textContent === "Lupe")).toBe(true);
   });
 
   it("offers no “Groß ansehen” for a sound recording", async () => {

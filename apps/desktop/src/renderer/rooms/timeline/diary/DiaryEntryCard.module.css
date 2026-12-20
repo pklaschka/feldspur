@@ -30,4 +30,9 @@
   .deleteButton {
     margin-inline-start: auto;
   }
+
+  /* “Weiteren Rahmen ziehen”, a link of its own below the kind of the entry. */
+  .extraFrame {
+    font-size: var(--text-label);
+  }
 }

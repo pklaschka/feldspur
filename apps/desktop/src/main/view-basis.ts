@@ -3,7 +3,7 @@
  * resolution and the lookups built once from both. Each part (`view-sources.ts`, `view-devices.ts`, `view-anchors.ts`,
  * `view-episodes.ts`, `view-diary.ts`, `view-notes.ts`) takes it instead of loading or resolving anything itself.
  */
-import { getScanPageCount } from "./scan-pages.ts";
+import { getDiaryScansInListOrder, getScanPageCount } from "./scan-pages.ts";
 import {
   findDeviceClockEvidence,
   getScanPageLabel,
@@ -57,15 +57,13 @@ export function getSessionViewBasis(store: ProjectStore, sessionId: Id): Session
   const scanPages = store.listScanPages(sessionId);
   const scanPageCounts = store.getScanPageCounts(sessionId);
   const countedScanPagesBySourceId = new Map(
-    input.sources
-      .filter((source) => source.kind === "diary" && !source.partOf)
-      .map((scan) => [
-        scan.id,
-        getScanPageLabels(
-          scanPages.filter((scanPage) => scanPage.sourceId === scan.id),
-          getScanPageCount(scan, scanPageCounts) ?? 1,
-        ),
-      ]),
+    getDiaryScansInListOrder(input.sources).map((scan) => [
+      scan.id,
+      getScanPageLabels(
+        scanPages.filter((scanPage) => scanPage.sourceId === scan.id),
+        getScanPageCount(scan, scanPageCounts) ?? 1,
+      ),
+    ]),
   );
   const evidenceBySourceId = new Map<Id, TimeEvidence[]>();
   for (const evidenceItem of [...input.evidence, ...resolvedTimeline.derivedEvidence]) {

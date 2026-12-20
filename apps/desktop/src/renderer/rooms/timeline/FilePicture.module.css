@@ -17,6 +17,7 @@
     color: var(--muted);
 
     & img,
+    & canvas,
     & video {
       inline-size: 100%;
       block-size: 100%;

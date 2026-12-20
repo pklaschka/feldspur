@@ -24,6 +24,7 @@ import {
   getMarginNoteTargets,
   getRegionsOnScanPage,
   getScanGroups,
+  hasFollowingScansOfDevice,
 } from "../src/renderer/rooms/timeline/diary/scanPages.ts";
 
 /** The scan page a place shows, as “<scan>#<page index>”; “Ohne Scan” or nothing otherwise. */
@@ -153,5 +154,31 @@ describe("entries and frames of a place", () => {
   it("writes the entry's number on its scan onto the flag of a frame, for context the whole label", () => {
     expect(getFrameFlagText(FIRST_ENTRY_ON_SPREAD)).toBe("1");
     expect(getFrameFlagText(CONTEXT_ENTRY_ON_SPREAD)).toBe("K 2");
+  });
+
+  it("counts a scan as following when the list shows it later, whatever its short label says as text", () => {
+    // Given: the image scan is labelled so that it would come before the PDF as text, but is listed after it
+    const [imageScan, pdfScan] = [IMAGE_SCAN_ID, PDF_SCAN_ID].map((scanId) =>
+      DIARY_VIEW.sources.find((source) => source.id === scanId)!,
+    );
+    const sameDevice = { deviceId: "diary-device" };
+    const view = {
+      ...DIARY_VIEW,
+      sources: DIARY_VIEW.sources.map((source) =>
+        source.id === IMAGE_SCAN_ID
+          ? { ...source, ...sameDevice, label: "T-100" }
+          : source.id === PDF_SCAN_ID
+            ? { ...source, ...sameDevice, label: "T-99" }
+            : source,
+      ),
+      scanPages: [
+        ...DIARY_VIEW.scanPages.filter((scanPage) => scanPage.sourceId === PDF_SCAN_ID),
+        ...DIARY_VIEW.scanPages.filter((scanPage) => scanPage.sourceId === IMAGE_SCAN_ID),
+      ],
+    };
+
+    // Then
+    expect(hasFollowingScansOfDevice(view, { ...pdfScan!, ...sameDevice, label: "T-99" })).toBe(true);
+    expect(hasFollowingScansOfDevice(view, { ...imageScan!, ...sameDevice, label: "T-100" })).toBe(false);
   });
 });

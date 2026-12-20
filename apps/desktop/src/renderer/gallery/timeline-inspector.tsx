@@ -9,6 +9,7 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
+import { withScanPictures } from "./timeline-diary.tsx";
 import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -92,8 +93,11 @@ export const VIEW_WITH_LONG_RECORDING: SessionView = {
   ),
 };
 
-/** “Groß ansehen” in the sidebar, in German and in English. */
-const ENLARGE_BUTTON_SELECTOR = 'aside button[aria-label="Groß ansehen"], aside button[aria-label="View large"]';
+/**
+ * “Groß ansehen” on the picture in the sidebar, in any language: the button that opens a dialog right after the picture,
+ * which is hidden from screen readers (`FilePicture`).
+ */
+const ENLARGE_BUTTON_SELECTOR = 'aside [aria-hidden="true"] + button[aria-haspopup="dialog"]';
 
 /** The states of the sidebar. */
 export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
@@ -144,8 +148,11 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
   {
     id: "timeline-file-inspector-context",
     group: "rooms/timeline",
-    title: "Sidebar of a diary kept as context: it belongs to the whole day instead of having a place",
-    render: withPicturesAndPlayableRecordings(showApp(`${ROOM}?source=t2`, { getSession: async () => VIEW })),
+    title:
+      "Sidebar of a diary kept as context: it belongs to the whole day instead of having a place; the picture is the first scan page of the PDF",
+    render: withScanPictures(
+      withPicturesAndPlayableRecordings(showApp(`${ROOM}?source=t2`, { getSession: async () => VIEW })),
+    ),
   },
   {
     id: "timeline-file-inspector-long-recording",

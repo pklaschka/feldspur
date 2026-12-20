@@ -28,6 +28,10 @@ export interface ScanPageEntryListProps {
   onContinueEntry: (diaryEntry: DiaryEntryView) => void;
   /** × on the card of an entry. */
   onDeleteEntry: (diaryEntry: DiaryEntryView) => void;
+  /** “Weiteren Rahmen ziehen” on the card of an entry on a scan page; again on the same entry: off. */
+  onDrawExtraFrame: (diaryEntry: DiaryEntryView) => void;
+  /** The entry the next frame drawn belongs to (`useExtraFrame`); `null` while none does. */
+  extraFrameEntryId: string | null;
   /** “Auf dieser Scanseite steht kein Eintrag” (`true`) and “zurücknehmen” (`false`). */
   onMarkScanPageEmpty: (hasNoEntry: boolean) => void;
   /** What went wrong in a change made from this column or on the scan, shown below the entries. */
@@ -63,6 +67,8 @@ export function ScanPageEntryList(props: ScanPageEntryListProps) {
                 onFocusTaken={props.onFreshEntryFocused}
                 onContinue={() => props.onContinueEntry(diaryEntry)}
                 onDelete={() => props.onDeleteEntry(diaryEntry)}
+                onDrawExtraFrame={place.kind === "scanPage" ? () => props.onDrawExtraFrame(diaryEntry) : undefined}
+                isDrawingExtraFrame={diaryEntry.id === props.extraFrameEntryId}
               />
             ) : (
               <DiaryEntryLine

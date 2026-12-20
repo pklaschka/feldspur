@@ -2,11 +2,11 @@
  * The card of the selected diary entry in the right column of the task “Tagebuch”: its fields, its kind, the question
  * whether it goes on, and deleting it (design `zeitachse-tagebuch`).
  */
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
-import { IconButton, SavedMark } from "../../../ui/index.ts";
+import { IconButton, LinkButton, SavedMark } from "../../../ui/index.ts";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { ContinuationPrompt } from "./ContinuationPrompt.tsx";
 import { DiaryEntryKindChoice } from "./DiaryEntryKindChoice.tsx";
@@ -30,12 +30,20 @@ export interface DiaryEntryCardProps {
   onContinue: () => void;
   /** “Eintrag und Rahmen löschen”. */
   onDelete: () => void;
+  /**
+   * “Weiteren Rahmen ziehen”: the next frame drawn on the scan page shown belongs to this entry. Not given where no
+   * scan page is shown (the entries without a scan).
+   */
+  onDrawExtraFrame?: () => void;
+  /** Whether the next frame drawn belongs to this entry (“Weiteren Rahmen ziehen” is on). */
+  isDrawingExtraFrame: boolean;
 }
 
 /**
  * The card of a diary entry: its label, “Gespeichert” after each save, and × (“Eintrag und Rahmen löschen”); for an
  * entry “Mit Uhrzeit” the fields “Notiert um” and “Bezieht sich auf”, for context “Titel”; “Art des Eintrags”; and,
- * while it is asked, whether the entry goes on (`ContinuationPrompt`). Fields save when they are left; Esc in a field
+ * while it is asked, whether the entry goes on (`ContinuationPrompt`); on a scan page the link “Weiteren Rahmen ziehen”,
+ * after which the next frame drawn belongs to this entry. Fields save when they are left; Esc in a field
  * puts back what was saved and stays with the field (no command of the room hears it). Each save is a step of the
  * project's history. What fails is said on the card.
  */
@@ -101,6 +109,15 @@ export function DiaryEntryCard(props: DiaryEntryCardProps) {
         marginNoteTargets={props.marginNoteTargets}
         onChange={changeMutation.mutate}
       />
+      {props.onDrawExtraFrame && (
+        <p className={styles.extraFrame}>
+          <LinkButton aria-pressed={props.isDrawingExtraFrame} onClick={props.onDrawExtraFrame}>
+            <Trans comment="Link on the card of a diary entry on a scan page: the next frame drawn on the scan belongs to this entry instead of becoming a new one, for an entry that stands in two places of the same page">
+              Weiteren Rahmen ziehen
+            </Trans>
+          </LinkButton>
+        </p>
+      )}
       {changeMutation.isError && <ErrorNote error={changeMutation.error} />}
       {diaryEntry.continuation && (
         <ContinuationPrompt

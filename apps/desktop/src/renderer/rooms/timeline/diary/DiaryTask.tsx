@@ -31,6 +31,7 @@ import {
 import { ScanPageView, type ScanPageViewProps } from "./ScanPageView.tsx";
 import { useDiaryEntryCreateMutation } from "./useDiaryEntryCreateMutation.ts";
 import { useDiaryPlace } from "./useDiaryPlace.ts";
+import { useExtraFrame } from "./useExtraFrame.ts";
 import styles from "./DiaryTask.module.css";
 
 /**
@@ -152,7 +153,8 @@ interface DiaryTaskBodyProps {
 /**
  * The three columns of the task “Tagebuch” and what a handling in one does to the others: a frame drawn on the scan
  * becomes a new entry that is selected and takes the focus; “Ja, Rahmen auf S. 4 fortsetzen” puts a frame at the top
- * of the next scan page and shows it; deleting an entry leaves its scan page shown. A session without a diary says so.
+ * of the next scan page and shows it; after “Weiteren Rahmen ziehen” the next frame drawn belongs to that entry
+ * (`useExtraFrame`); deleting an entry leaves its scan page shown. A session without a diary says so.
  */
 // long-function: the handlers that tie the three columns together read as one piece
 function DiaryTaskBody(props: DiaryTaskBodyProps) {
@@ -163,6 +165,8 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
   const [pageNumberingLink, setPageNumberingLink] = useState<HTMLElement | null>(null);
   // The magnifier stays on from one scan page to the next, until it is switched off.
   const [isMagnifierOn, setMagnifierOn] = useState(false);
+  const entries = place ? getEntriesAtPlace(sessionView, place) : [];
+  const extraFrame = useExtraFrame(place ?? { kind: "withoutScan" }, entries);
   if (!place) {
     return (
       <div className={styles.diaryTask}>
@@ -176,8 +180,19 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
       </div>
     );
   }
-  const entries = getEntriesAtPlace(sessionView, place);
-  const drawRegion = (scanPlace: Extract<DiaryPlace, { kind: "scanPage" }>, fileBox: RegionBox) =>
+  const drawRegion = (scanPlace: Extract<DiaryPlace, { kind: "scanPage" }>, fileBox: RegionBox) => {
+    const { extraFrameEntry } = extraFrame;
+    if (extraFrameEntry) {
+      const { sourceId, pageIndex } = scanPlace.scanPage;
+      changeMutation.mutate(
+        (platform) => platform.addDiaryRegion(extraFrameEntry.id, sourceId, { ...fileBox, page: pageIndex }),
+        {
+          onSuccess: () => diaryPlace.selectEntry(extraFrameEntry.id),
+        },
+      );
+      // One frame per “Weiteren Rahmen ziehen”: the frame after it is a new entry again.
+      return extraFrame.stopExtraFrame();
+    }
     createMutation.mutate(
       (platform) => platform.createDiaryEntry(scanPlace.scan.id, { ...fileBox, page: scanPlace.scanPage.pageIndex }),
       {
@@ -187,6 +202,7 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
         },
       },
     );
+  };
   const continueEntry = (diaryEntry: DiaryEntryView) => {
     const { continuation } = diaryEntry;
     const lastRegion = diaryEntry.regions.at(-1);
@@ -229,6 +245,8 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
           onSelectEntry={diaryPlace.selectEntry}
           onShowNeighbour={getNeighbourHandlers(sessionView, place, diaryPlace.showScanPage)}
           onDrawRegion={(fileBox) => drawRegion(place, fileBox)}
+          extraFrameEntry={extraFrame.extraFrameEntry}
+          onStopExtraFrame={extraFrame.stopExtraFrame}
           onChange={(change) => changeMutation.mutateAsync(change).catch(() => undefined)}
           onOpenPageNumbering={setPageNumberingLink}
           isMagnifierOn={isMagnifierOn}
@@ -262,6 +280,12 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
         onFreshEntryFocused={() => props.onFreshEntryChange(null)}
         onSelectEntry={diaryPlace.selectEntry}
         onContinueEntry={continueEntry}
+        extraFrameEntryId={extraFrame.extraFrameEntry?.id ?? null}
+        onDrawExtraFrame={(diaryEntry) =>
+          extraFrame.extraFrameEntry?.id === diaryEntry.id
+            ? extraFrame.stopExtraFrame()
+            : extraFrame.startExtraFrame(diaryEntry)
+        }
         onDeleteEntry={(diaryEntry) =>
           changeMutation.mutate((platform) => platform.deleteDiaryEntry(diaryEntry.id), {
             onSuccess: () => diaryPlace.selectEntry(null),

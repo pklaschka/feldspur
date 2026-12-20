@@ -32,7 +32,11 @@ function getDiaryEntrySortKey(basis: SessionViewBasis, diaryEntry: DiaryEntry): 
   const partLabel = source?.partOf ? source.label : "";
   const yText = firstRegion.y.toFixed(4);
   const xText = firstRegion.x.toFixed(4);
-  return `${mainSource?.label ?? "~"}:${partLabel}:${pageText}:${pageSide}:${yText}:${xText}`;
+  // The scan's place in the list of scans (`getDiaryScansInListOrder`), not its short label as text: “T-100” comes
+  // after “T-99”.
+  const scanPosition = mainSource ? [...basis.countedScanPagesBySourceId.keys()].indexOf(mainSource.id) : -1;
+  const scanText = scanPosition === -1 ? "~" : String(scanPosition).padStart(4, "0");
+  return `${scanText}:${partLabel}:${pageText}:${pageSide}:${yText}:${xText}`;
 }
 
 /** The label of an entry as the time axis writes it: “T-02 · 2”, “K 2”, “T · 3”. */

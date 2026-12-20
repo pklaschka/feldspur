@@ -8,6 +8,7 @@
  */
 import type { HistoryTarget, SessionView } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
+import type { DiaryTaskSearch } from "../rooms/timeline/index.ts";
 import { getPlace, type RoomPlace, type SpotSearch } from "./spot.ts";
 
 /** The names of the steps after which a message with “Rückgängig” appears, as the main process assigns them. */
@@ -30,8 +31,12 @@ export function getStepName(label: string): string {
   return label.split(":")[0]!;
 }
 
-/** Where a step changed something: a place in the open session (room, and task where the room has tasks) and the spot in it. */
-export type ShownPlace = RoomPlace & { search: SpotSearch };
+/**
+ * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the spot
+ * in it. A scan page is a spot only the task “Tagebuch” knows (`?scan=&page=`), so it stands beside the spot of every
+ * room.
+ */
+export type ShownPlace = RoomPlace & { search: SpotSearch & Pick<DiaryTaskSearch, "scan" | "page"> };
 
 /**
  * Where “Zeigen” leads after undoing or redoing a step.
@@ -43,6 +48,15 @@ export type ShownPlace = RoomPlace & { search: SpotSearch };
  */
 export function findShownPlace(target: HistoryTarget | null, sessionView: SessionView | null): ShownPlace | null {
   if (!target || !sessionView) return null;
+  // A scan page is no spot the search finds (`SpotKind`): its place is the task “Tagebuch”, where it is shown.
+  if (target.kind === "scanPage") {
+    const isScanPageThere = sessionView.scanPages.some(
+      (scanPage) => scanPage.sourceId === target.sourceId && scanPage.pageIndex === target.pageIndex,
+    );
+    return isScanPageThere
+      ? { room: "timeline", task: "diary", search: { scan: target.sourceId, page: target.pageIndex } }
+      : null;
+  }
   const place = getPlace(target.kind);
   // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`); also one without a
   // scan, and none that the step took away.

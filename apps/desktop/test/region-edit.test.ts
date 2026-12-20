@@ -6,6 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   editRegionBox,
   getContinuationRegionBox,
+  getExtraRegionBox,
   getFileRegionBox,
   getRegionBoxBetween,
   getShownRegionBox,
@@ -130,5 +131,24 @@ describe("continuing an entry on the next scan page", () => {
         height: 0.25,
       });
     }
+  });
+});
+
+describe("a further frame put in with the keyboard", () => {
+  it.each`
+    case                                        | lastBox                                         | page                                    | expected
+    ${"left page of a spread: the right page"}  | ${{ x: 0.1, y: 0.2, width: 0.3, height: 0.2 }}  | ${{ quarterTurns: 0, isSpread: true }}  | ${{ x: 0.6, y: 0.2, width: 0.3, height: 0.2 }}
+    ${"right page of a spread: the left page"}  | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.3 }} | ${{ quarterTurns: 0, isSpread: true }}  | ${{ x: 0.1, y: 0.5, width: 0.35, height: 0.3 }}
+    ${"single page: below the frame"}           | ${{ x: 0.2, y: 0.1, width: 0.6, height: 0.3 }}  | ${{ quarterTurns: 0, isSpread: false }} | ${{ x: 0.2, y: 0.42, width: 0.6, height: 0.3 }}
+    ${"single page, no room below: at the top"} | ${{ x: 0.2, y: 0.6, width: 0.6, height: 0.39 }} | ${{ quarterTurns: 0, isSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.39 }}
+    ${"frame as high as the page: fits"}        | ${{ x: 0.2, y: 0, width: 0.6, height: 1 }}      | ${{ quarterTurns: 0, isSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.98 }}
+  `("$case", ({ lastBox, page, expected }) => {
+    expect(getRoundedBox(getExtraRegionBox(lastBox, page))).toEqual(expected);
+  });
+
+  it("lies on the other page as shown on a double page turned a quarter", () => {
+    const shownBox = { x: 0.1, y: 0.2, width: 0.3, height: 0.2 };
+    const fileBox = getExtraRegionBox(getFileRegionBox(shownBox, 1), { quarterTurns: 1, isSpread: true });
+    expect(getRoundedBox(getShownRegionBox(fileBox, 1))).toEqual({ x: 0.6, y: 0.2, width: 0.3, height: 0.2 });
   });
 });

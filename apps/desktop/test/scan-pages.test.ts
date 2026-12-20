@@ -15,6 +15,7 @@ import {
   setScanPageNumbering,
   setScanPageRotation,
 } from "../src/main/scan-pages.ts";
+import { findHistoryTarget } from "../src/main/history-target.ts";
 import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
@@ -84,6 +85,52 @@ describe("Numbering of scan pages", () => {
     expect(getPageLabels(session.id).at(-1)).toEqual([image.id, 0, "A4"]);
   });
 
+  it("lists the scans and counts on by the number in their short label: T-100 after T-99", () => {
+    // Given: two image scans of one diary, collected as the 99th and the 100th
+    const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
+    const device = store.addDevice({ sessionId: session.id, label: "Tagebuch" });
+    const base = { sessionId: session.id, deviceId: device.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
+    const addImageScan = (label: string, digit: string) =>
+      store.addSource({
+        ...base,
+        kind: "diary",
+        label,
+        fileName: `${label}.jpg`,
+        sha256: digit.padStart(64, "0"),
+        durationMs: null,
+      });
+    const scan100 = addImageScan("T-100", "5");
+    const scan99 = addImageScan("T-99", "4");
+    const entryOn100 = createEntry(store, scan100.id, { x: 0, y: 0, width: 1, height: 0.5 }).entry;
+    const entryOn99 = createEntry(store, scan99.id, { x: 0, y: 0, width: 1, height: 0.5 }).entry;
+    setScanPageNumbering(store, scan99.id, [{ pageIndex: 0, ownPageLabel: "12", isSpread: null }]);
+
+    // When
+    continuePageNumbering(store, scan99.id);
+
+    // Then: the task lists T-99 first, and T-100 goes on after it
+    expect(getPageLabels(session.id)).toEqual([
+      [scan99.id, 0, "12"],
+      [scan100.id, 0, "13"],
+    ]);
+    // And: its entries are read in that order too
+    expect(getSessionView(store, session.id).diaryEntries.map((diaryEntry) => diaryEntry.id)).toEqual([
+      entryOn99.id,
+      entryOn100.id,
+    ]);
+  });
+
+  it("a PDF read as having no page still shows as one scan page", () => {
+    // Given
+    const { session, pdf } = seed();
+
+    // When
+    store.saveScanPageCount(pdf.id, pdf.sha256, 0);
+
+    // Then
+    expect(getPageLabels(session.id).filter(([sourceId]) => sourceId === pdf.id)).toEqual([[pdf.id, 0, null]]);
+  });
+
   it("a range as label makes a double page, a single number a single page", () => {
     const { session, image } = seed();
     // When
@@ -138,4 +185,29 @@ describe("State of scan pages", () => {
     expect(getSessionView(store, session.id).scanPages.at(-1)!.quarterTurns).toBe(3);
     expect(() => setScanPageRotation(store, image.id, 0, 4)).toThrow("main/scan-pages.quarterTurns");
   });
+
+  it.each`
+    step                     | change
+    ${"turning"}             | ${(pdfId: string) => setScanPageRotation(store, pdfId, 1, 1)}
+    ${"marking as no entry"} | ${(pdfId: string) => setScanPageEmpty(store, pdfId, 1, true)}
+    ${"numbering"}           | ${(pdfId: string) => setScanPageNumbering(store, pdfId, [{ pageIndex: 1, ownPageLabel: "7", isSpread: null }])}
+  `(
+    "“Zeigen” after undoing $step leads to the scan page, not to the scan in the material",
+    ({ change }: { change: (pdfId: string) => void }) => {
+      // Given
+      const { session, pdf } = seed();
+      store.saveScanPageCount(pdf.id, pdf.sha256, 3);
+      store.history.record("Schritt", () => change(pdf.id));
+
+      // When
+      store.history.undo();
+
+      // Then
+      expect(findHistoryTarget(store.history.getLastTouchedRows(), getSessionView(store, session.id))).toEqual({
+        kind: "scanPage",
+        sourceId: pdf.id,
+        pageIndex: 1,
+      });
+    },
+  );
 });

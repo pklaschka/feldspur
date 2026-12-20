@@ -52,6 +52,11 @@ export interface ScanPageCanvasProps {
   onSelectEntry: (entryId: string) => void;
   /** A frame was drawn where none was: in the coordinates of the file. */
   onDrawRegion: (fileBox: RegionBox) => void;
+  /**
+   * The flag of the frame being drawn while it belongs to an entry that has a frame already (“Weiteren Rahmen
+   * ziehen”): the entry's number, as its other frames carry it; `null` while the frame drawn will be a new entry.
+   */
+  drawnFlagText: string | null;
   /** A frame was moved or resized: in the coordinates of the file. The frame is drawn there until the promise settles. */
   onMoveRegion: (entryId: string, regionIndex: number, fileBox: RegionBox) => Promise<unknown>;
   onRemoveRegion: (entryId: string, regionIndex: number) => void;
@@ -241,7 +246,9 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
                   "frame-width": formatPercent(drawnBox.width),
                   "frame-height": formatPercent(drawnBox.height),
                 })}
-              />
+              >
+                {props.drawnFlagText !== null && <span className={styles.drawnFlag}>{props.drawnFlagText}</span>}
+              </span>
             )}
           </div>
         </div>

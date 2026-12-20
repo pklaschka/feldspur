@@ -54,12 +54,14 @@ export function getScanPagesOfScan(sessionView: SessionView, scanId: string): Sc
 
 /**
  * Whether more diary scans of the same device follow this one in the session, which “In den folgenden Scans
- * weiterzählen” counts on into. “Follow” as the main process takes it: a later short label (the order of collecting).
+ * weiterzählen” counts on into. “Follow” as the list at the left shows them, which is the order the main process
+ * counts on in (`getDiaryScansInListOrder`).
  */
 export function hasFollowingScansOfDevice(sessionView: SessionView, scan: SourceView): boolean {
-  return getScanGroups(sessionView).some(
-    (scanGroup) => scanGroup.scan.deviceId === scan.deviceId && scanGroup.scan.label > scan.label,
-  );
+  const scanGroups = getScanGroups(sessionView);
+  const scanIndex = scanGroups.findIndex((scanGroup) => scanGroup.scan.id === scan.id);
+  if (scanIndex === -1) return false;
+  return scanGroups.slice(scanIndex + 1).some((scanGroup) => scanGroup.scan.deviceId === scan.deviceId);
 }
 
 /** The entries that have no frame on any scan (“Eintrag ohne Scan”), in the order of the session's view. */
