@@ -167,9 +167,21 @@ try {
     await page.getByRole("heading", { name: "Vorschau" }).waitFor();
   });
 
-  await step("Ctrl (Cmd on the Mac) and a digit key open the room at that position", async () => {
+  await step("Ctrl (Cmd on the Mac) and a digit key open the room at that position; the empty time axis has its tasks", async () => {
     await page.keyboard.press("ControlOrMeta+2");
     await page.getByRole("heading", { name: "Zeitachse" }).waitFor();
+    // And: the session without files already shows its task panel below the message (Zuri, 20.12.2026)
+    await page.getByRole("heading", { name: "Noch liegt nichts auf der Zeitachse." }).waitFor();
+    const tasks = page.getByRole("region", { name: "Arbeitsbereich" });
+    for (const task of [/^Uhren/, /^Tagebuch/, /^Zu entscheiden/]) await tasks.getByRole("link", { name: task }).waitFor();
+    // When: “2” opens the diary, where an entry without a scan can be made at once
+    await page.keyboard.press("2");
+    await page.waitForURL(/\/timeline\/diary/);
+    await tasks.getByRole("button", { name: "Eintrag ohne Scan" }).waitFor();
+    // Then: nothing in an empty session says the time axis is done
+    if (await page.getByText("Die Zeitachse steht.").count()) throw new Error("“Die Zeitachse steht.” in an empty session");
+    await page.keyboard.press("1");
+    await page.waitForURL(/\/timeline\/clocks/);
     await page.keyboard.press("ControlOrMeta+4");
     await page.getByRole("heading", { name: "Vorschau" }).waitFor();
   });
