@@ -30,7 +30,9 @@ function getFrameGap(frameA: PlacedFrame, frameB: PlacedFrame): number {
 
 /**
  * The entry a new margin note belongs to when nobody names one: the entry “Mit Uhrzeit” (timed) with a frame closest
- * to the note's first frame on the same scan page, otherwise the timed entry before it in reading order.
+ * to the note's first frame on the same scan page, otherwise the timed entry before it in reading order, otherwise
+ * (a note before every timed entry, such as on the first scan page) the timed entry after it. The card offers
+ * “Randnotiz” as soon as the session has any timed entry, so there is one whenever it can be chosen.
  *
  * @param entriesInReadingOrder The session's entries in reading order, each with its frames placed on scan pages.
  * @returns null if there is no timed entry to belong to.
@@ -52,6 +54,8 @@ export function findMarginNoteHost<T extends { id: Id; isTimed: boolean; frames:
   const nearest = nearbyCandidates.toSorted((a, b) => a.gap - b.gap)[0];
   if (nearest) return nearest.candidate;
   return (
-    entriesInReadingOrder.slice(0, marginNoteIndex).findLast((candidate) => candidates.includes(candidate)) ?? null
+    entriesInReadingOrder.slice(0, marginNoteIndex).findLast((candidate) => candidates.includes(candidate)) ??
+    entriesInReadingOrder.slice(marginNoteIndex + 1).find((candidate) => candidates.includes(candidate)) ??
+    null
   );
 }

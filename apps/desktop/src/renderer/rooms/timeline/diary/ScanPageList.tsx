@@ -160,7 +160,8 @@ function getStatus(scanPage: ScanPageView, timedEntryIds: ReadonlySet<string>): 
   const ownTimedCount = scanPage.entryIds.filter(
     (entryId) => timedEntryIds.has(entryId) && !continuedEntryIds.has(entryId),
   ).length;
-  if (scanPage.hasNoEntry) {
+  // Marked as holding no entry, but a frame was drawn on it after all: the frames count, as they do for its state.
+  if (scanPage.hasNoEntry && scanPage.entryIds.length === 0) {
     return (
       <Trans comment="Status of a scan page in the list of the task “Tagebuch”: it was marked as holding no diary entry">
         kein Eintrag

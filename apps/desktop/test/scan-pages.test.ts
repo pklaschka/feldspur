@@ -120,6 +120,17 @@ describe("Numbering of scan pages", () => {
     ]);
   });
 
+  it("a PDF read as having no page still shows as one scan page", () => {
+    // Given
+    const { session, pdf } = seed();
+
+    // When
+    store.saveScanPageCount(pdf.id, pdf.sha256, 0);
+
+    // Then
+    expect(getPageLabels(session.id).filter(([sourceId]) => sourceId === pdf.id)).toEqual([[pdf.id, 0, null]]);
+  });
+
   it("a range as label makes a double page, a single number a single page", () => {
     const { session, image } = seed();
     // When

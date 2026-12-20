@@ -126,6 +126,21 @@ describe("Margin notes", () => {
     expect(getEntryView(session.id, marginNote.id)).toMatchObject({ kind: "timed", marginNoteOfEntryId: null });
   });
 
+  it("a margin note before every entry with a time belongs to the next one", () => {
+    // Given: an entry on page 1 without a time, and the only entry with a time on page 2
+    const { session, p1, p2 } = seed();
+    const firstEntry = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).entry;
+    const timedEntry = createEntry(store, p2.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).entry;
+    patchEntry(store, timedEntry.id, { notedAtPlainTimeString: "10:50" });
+    // When
+    setEntryKind(store, firstEntry.id, "marginNote");
+    // Then
+    expect(getEntryView(session.id, firstEntry.id)).toMatchObject({
+      kind: "marginNote",
+      marginNoteOfEntryId: timedEntry.id,
+    });
+  });
+
   it("without an entry with a time, or with a wrong one named, there is nothing to belong to", () => {
     // Given: a single entry and a context entry
     const { p1 } = seed();
