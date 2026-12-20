@@ -57,20 +57,7 @@ function SegmentedRows() {
           ]}
         />
       </Row>
-      <Row label="As links to places, one of them shown">
-        <SegmentedNav label="Aufgabe">
-          <SegmentedLink href="#clocks" label="Uhren" count={2} />
-          <SegmentedLink href="#diary" label="Tagebuch" count={3} aria-current="page" />
-          <SegmentedLink href="#decisions" label="Zu entscheiden" count={2} />
-        </SegmentedNav>
-      </Row>
-      <Row label="As links, none marked while something else stands in their place">
-        <SegmentedNav label="Aufgabe, beim Anhören">
-          <SegmentedLink href="#clocks" label="Uhren" count={2} aria-current="page" isCurrent={false} />
-          <SegmentedLink href="#diary" label="Tagebuch" count={3} />
-          <SegmentedLink href="#decisions" label="Zu entscheiden" count={2} />
-        </SegmentedNav>
-      </Row>
+      <SegmentedNavRows />
       <Row label="Small, with a choice that is not available">
         <Segmented
           size="sm"
@@ -98,6 +85,28 @@ function SegmentedRows() {
             ]}
           />
         </Column>
+      </Row>
+    </>
+  );
+}
+
+/** Rows of the segmented navigation: links to places, as the tasks of the time axis use them. */
+function SegmentedNavRows() {
+  return (
+    <>
+      <Row label="As links to places, one of them shown">
+        <SegmentedNav label="Aufgabe">
+          <SegmentedLink href="#clocks" label="Uhren" count={2} />
+          <SegmentedLink href="#diary" label="Tagebuch" count={3} aria-current="page" />
+          <SegmentedLink href="#decisions" label="Zu entscheiden" count={2} />
+        </SegmentedNav>
+      </Row>
+      <Row label="As links, none marked while something else stands in their place">
+        <SegmentedNav label="Aufgabe, beim Anhören">
+          <SegmentedLink href="#clocks" label="Uhren" count={2} aria-current="page" isCurrent={false} />
+          <SegmentedLink href="#diary" label="Tagebuch" count={3} />
+          <SegmentedLink href="#decisions" label="Zu entscheiden" count={2} />
+        </SegmentedNav>
       </Row>
     </>
   );

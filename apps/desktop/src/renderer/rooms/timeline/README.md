@@ -1,10 +1,14 @@
 # Raum „Zeitachse“
 
-**Wofür:** alles, was ein Einsatz hält, auf einer Achse der Zeit sehen, die Uhren der Geräte abgleichen. Das Tagebuch
-einordnen und Widersprüche entscheiden stehen als Reiter da, sind aber nicht gebaut. Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
+**Wofür:** alles, was ein Einsatz hält, auf einer Achse der Zeit sehen, die Uhren der Geräte abgleichen, das Tagebuch
+einordnen und Widersprüche entscheiden, jede dieser drei Aufgaben unter ihrer eigenen Adresse. „Tagebuch“ und „Zu
+entscheiden“ zeigen bisher nur ihren einleitenden Satz. Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
 `zeitachse…`).
 
-**Nach außen** (`index.ts`): die Raum-Komponente `TimelineRoom` und die Befehle `TIMELINE_COMMANDS`.
+**Nach außen** (`index.ts`): die Raum-Komponente `TimelineRoom`, die Befehle `TIMELINE_COMMANDS`, die Aufgaben
+`TIMELINE_TASKS` (Typ `TimelineTaskId`) und für die Routen in `shell/router.tsx` je Aufgabe ihre Komponente
+(`DeviceClockTask`, `DiaryTask`, `DecisionsTask`) und das Lesen ihrer Werte nach dem `?` (`parseDiaryTaskSearch`,
+`parseDecisionsTaskSearch`).
 
 ## Aufbau
 
@@ -22,7 +26,10 @@ einordnen und Widersprüche entscheiden stehen als Reiter da, sind aber nicht ge
 | `open.ts`                                                                                                                                                                                                                                                                                                            | wohin ein Doppelklick führt                                                                                                                            |
 | `episodes.ts`, `EpisodeTrack.tsx`, `EpisodeTrackItem.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useSessionChangeMutation.ts`, `useEpisodesSwitchMutation.ts`                                                                                                                                                        | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“                                      |
 | `Legend.tsx`                                                                                                                                                                                                                                                                                                         | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                                                               |
-| `TaskPanel.tsx`, `TaskPanelHeader.tsx`, `DeviceClockHelp.tsx`, `deviceClockProgress.ts`, `TimelineDoneSummary.tsx`                                                                                                                                                                                                   | Arbeitsbereich unter den Spuren: Aufgaben als Reiter, „Wie funktioniert das?“, einklappen                                                              |
+| `TaskPanel.tsx`, `TaskPanelHeader.tsx`, `TaskTabs.tsx`, `TaskLead.tsx`, `tasks.ts`, `useTaskCommands.ts`, `useOpenTask.ts`, `useTaskSessionView.ts`                                                                                                                                                                  | Arbeitsbereich unter den Spuren: Aufgaben als Links mit Zahl und Tooltip, Tasten 1 bis 3, Kopf mit Werkzeugen, Hilfe und Einklappen je Aufgabe         |
+| `DeviceClockTask.tsx`, `DeviceClockTaskTools.tsx`, `AnalysisErrorNote.tsx`, `DeviceClockHelp.tsx`, `deviceClockProgress.ts`, `TimelineDoneSummary.tsx`                                                                                                                                                               | Aufgabe „Uhren“ (`…/timeline/clocks`): Abläufe an der Stelle der Tabelle, Suche, „Wie funktioniert das?“                                               |
+| `diary/`                                                                                                                                                                                                                                                                                                             | Aufgabe „Tagebuch“ (`…/timeline/diary`): `DiaryTask.tsx`, Zahl `diaryProgress.ts`, Werte nach dem `?` `diaryTaskSearch.ts`                             |
+| `decisions/`                                                                                                                                                                                                                                                                                                         | Aufgabe „Zu entscheiden“ (`…/timeline/decisions`): `DecisionsTask.tsx`, Zahl `decisionPoints.ts`, Werte nach dem `?` `decisionsTaskSearch.ts`          |
 | `DeviceClockTable.tsx`, `DeviceClockRow.tsx`, `DeviceClockName.tsx`, `DeviceClockBasis.tsx`, `DeviceClockMenu.tsx`, `DeviceClockOffsetRow.tsx`, `deviceClockOffset.ts`                                                                                                                                               | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                                                           |
 | `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                                                                                                                                                                                               | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                                                              |
 | `proposals.ts`, `useCurrentDeviceId.ts`, `DeviceClockActions.tsx`, `ClearProposalsButton.tsx`                                                                                                                                                                                                                        | Vorschläge in der Uhrentabelle: „Übernehmen“, „Vorschlag verwerfen“ (Menü), „Alle eindeutigen übernehmen“                                              |
@@ -61,7 +68,7 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Arbeitsbereich unter den Spuren mit Reitern                                       | `TaskPanel` (in der Oberfläche „Arbeitsbereich“)                                                                                                                                                                             |
 | Uhrentabelle im Arbeitsbereich                                                    | `DeviceClockTable`, `DeviceClockRow`, `DeviceClockName`, `DeviceClockBasis`, `DeviceClockMenu`, …                                                                                                                            |
 | Was für eine Weile an die Stelle der Aufgabe tritt                                | `TaskPanelFlow` im Store (`startFlow`, `endFlow`); Arten `proposalCheck`, `anchorCheck`, `anchor`, `anchorRefinement`                                                                                                        |
-| Eine Aufgabe, also ein Reiter                                                     | `Task`, `TASKS`, `DeviceClockTask`                                                                                                                                                                                           |
+| Eine Aufgabe, also ein Reiter                                                     | `TIMELINE_TASKS`, `TimelineTaskId`, `TaskTabs`; je Aufgabe `DeviceClockTask`, `DiaryTask`, `DecisionsTask`                                                                                                                   |
 | Kopfzeile des Arbeitsbereichs, Kopfzeile eines Ablaufs                            | `TaskPanelHeader`, `TaskPanelFlowHeader`                                                                                                                                                                                     |
 | „Die Zeitachse steht.“ im Kopf des Arbeitsbereichs, wenn jede Uhr abgeglichen ist | `TimelineDoneSummary`, Prüfung `isEveryDeviceClockSynced()` (Vorschlag, noch nicht von Zuri gewählt)                                                                                                                         |
 | „Zur Kontrolle anhören“                                                           | `StereoPairCheck`; Vorschlag: `ProposalCheckFlow`, `useProposalCheck()`; gesetzter Anker: `AnchorCheckFlow`, `useAnchorCheck()`, `ListenedAnchor`                                                                            |
@@ -141,7 +148,7 @@ Die Achse wartet nicht auf die Kurven, und scheitert sie, bleiben die Balken ohn
 Über allen Dingen der Spuren liegt **eine** Karte (`TimelineItemHoverCard`), die auf Zeiger und Fokus an der Liste hört, statt
 je Ding ein eigener Tooltip (bei 708 Dateien wären das 708). Ein Doppelklick öffnet das Ding dort, wo man weiterarbeitet
 (`getOpenTarget`): eine Ton- oder Videoaufnahme zum Mitschreiben an der Stelle der Abspielmarke, einen
-Tagebucheintrag im Mitschreiben, jede andere Datei (Foto, GPS-Spur, Notiz) im Material. Das Ziel ist eine Adresse des
+Tagebucheintrag in der Aufgabe „Tagebuch“ (`?entry=`), jede andere Datei (Foto, GPS-Spur, Notiz) im Material. Das Ziel ist eine Adresse des
 Routers; was die Karte zum Doppelklick sagt, folgt derselben Unterscheidung (`getOpenAction`). Die Karte liegt außerhalb
 des rollenden Elements, damit ein Klick auf sie nicht spult.
 
@@ -171,8 +178,11 @@ das Blatt selbst, beim Schließen gibt der Browser ihn zurück. Der Befehl
 ## Arbeitsbereich und Uhren
 
 Unter den Spuren liegt der Arbeitsbereich mit den Aufgaben des Raums als Reiter. Gebaut ist „Uhren“; „Tagebuch“ und
-„Zu entscheiden“ sind nicht gebaut und darum nicht wählbar. Die Zahl am Reiter zählt die Uhren ohne
-Abgleich (`deviceClockProgress.ts`). Ob der Bereich eingeklappt ist, merkt sich `store.ts`.
+„Zu entscheiden“ zeigen bisher nur ihren einleitenden Satz. Die Zahl am Reiter zählt, was in der Aufgabe offen ist
+(`countOpen` in `tasks.ts`): die Uhren ohne Abgleich (`deviceClockProgress.ts`), die Scanseiten ohne Einordnung
+(`countOpenScanPages`) und die Punkte, die nur die Forschenden entscheiden (`countOpenDecisionPoints`); die beiden
+letzten liefern 0, bis ihre Aufgabe gebaut ist. Der Tooltip sagt es als Satz mit der Taste („Dann: 3 Scanseiten noch
+nicht eingeordnet“). Ob der Bereich eingeklappt ist, merkt sich `store.ts`.
 
 Ist jede Uhr abgeglichen (`isEveryDeviceClockSynced`), steht der Raum wie im Entwurf `zeitachse-fertig`: Im Kopf des
 Arbeitsbereichs sagt `TimelineDoneSummary` „Die Zeitachse steht. 3 Uhren abgeglichen.“ an der Stelle der Suche (läuft
@@ -181,12 +191,17 @@ Transkription“ im Kopf des Einsatzes wird der Hauptknopf: `shell` fragt dafür
 Funktion. Verschwindet die Suche mit dem Fokus (nach „Alle eindeutigen übernehmen“), nimmt ihn der Satz. Scanseiten und
 Entscheidungen, die der Satz im Entwurf auch zählt, zählt er nicht, weil der Raum diese Aufgaben nicht hat.
 
-**Aufgaben in der Adresse (Zuri, Review #391):** Hat mehr als eine Aufgabe eine Ansicht, ist die Aufgabe Teil der
-Adresse, wie die Teile von „Projekt und Datensatz“: Die Reiter werden `Link`s, der Inhalt des Bereichs ein `<Outlet />`,
-die Adresse heißt `/session/$sessionId/timeline/clocks` (`diary`, `decisions`). Dafür bekommt die Zeitachse in
-`shell/router.tsx` eine eigene Route neben dem allgemeinen `$room`, mit den Aufgaben als Kindern; ohne Aufgabe leitet
-sie auf `clocks` um, und die Konstante `TASKS` in `TaskPanelHeader.tsx` entfällt. Solange nur „Uhren“ eine Ansicht
-hat, sagt `TASKS`, welcher Reiter wählbar ist.
+**Aufgaben in der Adresse (Zuri, Review #391, umgesetzt in Stufe 5):** Jede Aufgabe ist eine Kind-Route der Zeitachse
+(`/session/$sessionId/timeline/clocks`, `diary`, `decisions`), die in `shell/router.tsx` neben dem allgemeinen `$room`
+steht; ohne Aufgabe leitet sie auf `clocks` um und behält, was nach dem `?` steht. Die Reiter sind `Link`s in einem
+`<nav>` mit `aria-current`, keine ARIA-Reiter (Modern Web Guidance, „tabs“: kein Reitermuster für Navigation), der
+Inhalt des Bereichs ist ein `<Outlet />`. Die Tasten 1, 2 und 3 wechseln die Aufgabe (`useTaskCommands`). Jede Aufgabe
+zeichnet ihren Kopf selbst (`TaskPanelHeader` mit `tools`, `help` und `bodyId`), liest die Ansicht des Einsatzes mit
+`useTaskSessionView` und ihre Werte nach dem `?` mit `useSearch({ strict: false })`: „Tagebuch“ `?scan=&page=`
+(Scanseite, ab 0) und `?returnTo=transcription` (vom Abtippen gekommen), „Zu entscheiden“ `?source=` (offener Punkt)
+und `?filter=` (`conflict`, `untimed`, `decided`). Was die Aufgabe offen hat, sagt `useOpenTask()`; die Spur des
+Geräts ist nur in „Uhren“ abgesetzt. Wer von anderswo einen Ablauf von „Uhren“ startet (Karte eines Ankers), geht mit
+`useShowClocksTask()` erst dorthin.
 
 Die Uhrentabelle zeigt je Gerät mit Uhr, wie weit sie abweicht und woraus das folgt (`getDeviceClockState` aus
 `platform`, dieselbe Aussage wie im Kopf der Spur und im Material). Die Abweichung von Hand wird in der Zeile selbst
@@ -250,7 +265,7 @@ heißt: Zuversicht über 0,5 (die Analyse gibt einem sicheren Treffer 0,5 … 1,
 eindeutigen übernehmen“ steht neben der Suche, sobald zwei eindeutige Vorschläge warten, und ist ein Schritt im
 Verlauf. Die Meldung mit „Rückgängig“ kommt vom Rahmen (`NOTIFYING_STEP.proposalConfirmed` mit dem Gerät bzw.
 `proposalsConfirmed` mit der Zahl hinter dem Doppelpunkt). Die Zeilen der eben abgeglichenen Uhren sagen „eben
-übernommen“, bis der Raum verlassen wird (der Zustand liegt in `TaskPanel`, weil Kopf und Tabelle ihn teilen). Die
+übernommen“, bis der Raum verlassen wird (der Zustand liegt im Store, weil Kopf und Tabelle ihn teilen; `TaskPanel` leert ihn beim Verlassen). Die
 Zeile, um die es gerade geht, ist abgesetzt (`aria-current`): die erste eben abgeglichene Uhr, sonst der erste
 wartende Vorschlag (`findCurrentDeviceId`). Die Spur desselben Geräts ist auf der Achse genauso hervorgehoben
 (`useCurrentDeviceId`, Entwurf `zeitachse-uebernommen`), solange die Tabelle zu sehen ist; ist eine Datei ausgewählt,
@@ -258,7 +273,7 @@ gilt die Aufmerksamkeit ihr, und weder Zeile noch Spur sind abgesetzt (Entwurf `
 „Alle eindeutigen übernehmen“ zur Suche daneben.
 
 „Anhören“ in der Zeile öffnet im Arbeitsbereich „Zur Kontrolle anhören“ (`ProposalCheckFlow`) an der Stelle der Tabelle;
-welcher Vorschlag das ist, hält der Store des Raums (`taskPanelFlow`). Er vergisst ihn beim Verlassen des Raums
+welcher Vorschlag das ist, hält der Store des Raums (`taskPanelFlow`). Er vergisst ihn beim Verlassen der Aufgabe
 und wenn der Vorschlag verschwindet (Rückgängig): beim Zurückkommen steht die Tabelle da, und nichts klingt von selbst.
 Beide Aufnahmen beginnen gleich weit vor dem Moment, den der Vorschlag nennt (`getStereoPair`), die Referenz im
 linken Ohr, die andere im rechten (`connectToEars`, Web Audio; die Player brauchen dafür `crossOrigin`). Ein Player
@@ -298,7 +313,7 @@ Wiedergabe der Achse. Stattdessen spielt sie, wie im Feinabgleich, die Aufnahme 
 über der Achse und die Leertaste spielen und halten sie an. Zeigt keine Spalte eine Aufnahme (ein Foto und eine darin
 abgelesene Uhrzeit), gibt es nichts zu hören: „Abspielen“ ruht und sagt im Tooltip, warum (`hasNoRecordingToPlay`, wie
 `aria-disabled` mit Tooltip bei „Vorschläge aus den Tonspuren suchen“), und die Leertaste spielt nichts. Öffnen und
-Schließen des Ablaufs halten die Wiedergabe an. Das Verlassen des Raums beendet jeden Ablauf (`TaskPanel`).
+Schließen des Ablaufs halten die Wiedergabe an. Das Verlassen der Aufgabe „Uhren“ (und damit des Raums) beendet jeden Ablauf (`DeviceClockTask`).
 
 Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu hören sein (`ReferenceTimeOrigin`
 `observedTime`: eine Uhr im Bild, eine angesagte Uhrzeit). Dann tritt ein Feld an die Stelle der zweiten Aufnahme, und

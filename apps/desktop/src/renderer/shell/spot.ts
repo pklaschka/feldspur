@@ -1,5 +1,6 @@
 /**
- * A spot inside a session, as the address carries it: the room in which something is looked at and what is meant there.
+ * A spot inside a session, as the address carries it: the place in which something is looked at (a room, in the time
+ * axis with its task) and what is meant there.
  * The search and “Zeigen” after undo both lead to a spot; the rooms read it from the address.
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
