@@ -10,6 +10,8 @@
     display: grid;
     flex: 1;
     grid-template-columns: var(--scan-page-list-width) minmax(0, 1fr) var(--entry-list-width);
+    /* One row as high as the body: the columns scroll, they do not stretch it. */
+    grid-template-rows: minmax(0, 1fr);
     min-block-size: 0;
     border-block-start: var(--hairline) solid var(--line);
 

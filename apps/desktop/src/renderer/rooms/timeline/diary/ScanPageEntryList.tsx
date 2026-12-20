@@ -47,15 +47,7 @@ export function ScanPageEntryList(props: ScanPageEntryListProps) {
   return (
     <section className={styles.scanPageEntryList} aria-labelledby={headingId}>
       <Caption as="h3" id={headingId} className={styles.heading}>
-        {place.kind === "scanPage" ? (
-          <Trans comment="Heading of the right column of the task “Tagebuch”: the diary entries on the scan page shown">
-            Auf dieser Scanseite
-          </Trans>
-        ) : (
-          <Trans comment="Heading of the right column of the task “Tagebuch” while the entries without a scan are shown">
-            Ohne Scan
-          </Trans>
-        )}
+        <PlaceHeading place={place} />
       </Caption>
       <ul className={styles.entries}>
         {entries.map((diaryEntry) => (
@@ -99,6 +91,19 @@ export function ScanPageEntryList(props: ScanPageEntryListProps) {
         </>
       )}
     </section>
+  );
+}
+
+/** The heading of the column: “Auf dieser Scanseite”, or “Ohne Scan” for the entries that have none. */
+function PlaceHeading({ place }: { place: DiaryPlace }) {
+  return place.kind === "scanPage" ? (
+    <Trans comment="Heading of the right column of the task “Tagebuch”: the diary entries on the scan page shown">
+      Auf dieser Scanseite
+    </Trans>
+  ) : (
+    <Trans comment="Heading of the right column of the task “Tagebuch” while the entries without a scan are shown">
+      Ohne Scan
+    </Trans>
   );
 }
 
