@@ -90,6 +90,16 @@ describe("where work stopped", () => {
     expect(getLastPlace()).toEqual(expect.objectContaining({ room: "transcription" }));
   });
 
+  it("keeps the task of the timeline the work stopped in", () => {
+    // Given
+    const session = addSession("Wochenmarkt");
+    // When
+    rememberLastPlace(store, store.path, { kind: "session", sessionId: session.id, room: "timeline", task: "diary" });
+    rememberProject(store.path, "Zoo");
+    // Then
+    expect(getLastPlace()).toEqual(expect.objectContaining({ room: "timeline", task: "diary" }));
+  });
+
   it.each`
     place                                                       | scenario
     ${{ kind: "session", sessionId: "gone", room: "timeline" }} | ${"a session not in the project"}
