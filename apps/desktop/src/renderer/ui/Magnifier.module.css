@@ -1,0 +1,33 @@
+/*
+ * The lens (`Magnifier.tsx`): a round canvas over the picture, its middle at `--lens-x`, `--lens-y` (percent of the
+ * area it lies in), written by the component while the pointer moves.
+ */
+@layer ui {
+  .magnifier {
+    --lens-x: 50%;
+    --lens-y: 50%;
+    /* As large as in the design, but never more than a third of a small picture. */
+    --lens-size: min(calc(52 * var(--grid)), 34cqi);
+    --lens-border-width: 2px;
+    --lens-ring-width: 3px;
+
+    position: absolute;
+    inset-block-start: var(--lens-y);
+    inset-inline-start: var(--lens-x);
+    z-index: 3;
+    inline-size: var(--lens-size);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: var(--lens-border-width) solid var(--ink);
+    border-radius: var(--radius-round);
+    background-color: var(--panel);
+    box-shadow:
+      var(--shadow-floating),
+      0 0 0 var(--lens-ring-width) var(--panel);
+    pointer-events: none;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}

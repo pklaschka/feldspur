@@ -105,6 +105,8 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
   const changeMutation = useSessionChangeMutation(sessionView.session.id);
   // The link “Seitenzählung…” while its sheet is open below it; `null` while it is closed.
   const [pageNumberingLink, setPageNumberingLink] = useState<HTMLElement | null>(null);
+  // The magnifier stays on from one scan page to the next, until it is switched off.
+  const [isMagnifierOn, setMagnifierOn] = useState(false);
   if (!place) {
     return (
       <div className={styles.diaryTask}>
@@ -170,6 +172,8 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
           onDrawRegion={(fileBox) => drawRegion(place, fileBox)}
           onChange={(change) => changeMutation.mutateAsync(change).catch(() => undefined)}
           onOpenPageNumbering={setPageNumberingLink}
+          isMagnifierOn={isMagnifierOn}
+          onToggleMagnifier={() => setMagnifierOn(!isMagnifierOn)}
         />
       ) : (
         <p className={styles.note}>

@@ -3,7 +3,7 @@
  * double page, the magnifier and turning the scan (design `zeitachse-tagebuch`).
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, CommandIconButton, LinkButton, Segmented } from "../../../ui/index.ts";
+import { CommandButton, CommandIconButton, LinkButton, Segmented } from "../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import { SCAN_PAGE_SIDES, type ScanPageSide } from "./scanPageSides.ts";
 import type { DiaryPlace } from "./scanPages.ts";
@@ -20,22 +20,20 @@ export interface ScanPageToolbarProps {
    * link rests (`aria-disabled`).
    */
   onOpenPageNumbering?: (link: HTMLElement) => void;
-  /** Whether the magnifier is on; the button shows it as pressed. */
-  isMagnifierOn?: boolean;
-  /** Switches the magnifier on and off. While nothing is given, the button rests (`aria-disabled`), as the link does. */
-  onToggleMagnifier?: () => void;
+  /** Whether the magnifier is on; the button “Lupe” (command `toggleScanPageMagnifier`) shows it as pressed. */
+  isMagnifierOn: boolean;
 }
 
 /**
  * The bar above a scan page: ‹ and › page through the scan pages of the session (commands `previousScanPage`,
  * `nextScanPage`), between them “Scanseite 1 von 5 · S. 2–3” (the page's number in its scan and its label in the
  * notebook), then “Seitenzählung…”. At the end the switch “Beide Seiten | Links | Rechts” (only for a double page),
- * “Lupe” and “Scan um 90° drehen” (command `rotateScanPage`). What the commands do is attached by `ScanPageView`.
+ * “Lupe” (command `toggleScanPageMagnifier`, key L) and “Scan um 90° drehen” (command `rotateScanPage`). What the commands do is attached by `ScanPageView`.
  */
 // long-function: one row of controls in the order of the design, each a few lines of markup
 export function ScanPageToolbar(props: ScanPageToolbarProps) {
   const { t } = useLingui();
-  const { place, onOpenPageNumbering, onToggleMagnifier } = props;
+  const { place, onOpenPageNumbering } = props;
   const { numberInScan, scanPageCount } = place;
   const pageLabel = place.scanPage.pageLabel;
   return (
@@ -91,17 +89,16 @@ export function ScanPageToolbar(props: ScanPageToolbarProps) {
             }))}
           />
         )}
-        <Button
+        <CommandButton
+          command={TIMELINE_COMMANDS.toggleScanPageMagnifier}
           size="sm"
           icon="zoom"
-          pressed={props.isMagnifierOn ?? false}
-          aria-disabled={onToggleMagnifier ? undefined : true}
-          onClick={onToggleMagnifier}
+          pressed={props.isMagnifierOn}
         >
           <Trans comment="Button above a diary scan: switches a magnifier on that shows the spot under the pointer twice as large">
             Lupe
           </Trans>
-        </Button>
+        </CommandButton>
         <CommandIconButton command={TIMELINE_COMMANDS.rotateScanPage} icon="rotate" variant="default" size="sm" />
       </span>
     </div>

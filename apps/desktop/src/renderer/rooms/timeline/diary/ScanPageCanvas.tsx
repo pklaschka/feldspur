@@ -4,10 +4,10 @@
  * calculation is in `regionEdit.ts`.
  */
 import { useLingui } from "@lingui/react/macro";
-import { useState, type PointerEvent, type RefObject } from "react";
+import { useRef, useState, type PointerEvent, type RefObject } from "react";
 import type { DiaryEntryView, ScanPageView, SourceView } from "../../../../shared/api.ts";
 import { useCommand } from "../../../commands/index.ts";
-import { announce, toCSSVars } from "../../../ui/index.ts";
+import { announce, Magnifier, toCSSVars } from "../../../ui/index.ts";
 import { formatPercent } from "../axis.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import {
@@ -42,6 +42,11 @@ export interface ScanPageCanvasProps {
   shownSide: ScanPageSide;
   /** How far the page is zoomed in: 1 = the whole page fits (`ScanPageZoom.zoomFactor`). */
   zoomFactor: number;
+  /**
+   * Whether the magnifier lies over the page: it follows the pointer, and otherwise stands on the frame whose flag has
+   * the focus, or on the selected entry's frame.
+   */
+  isMagnifierOn: boolean;
   /** Goes on the scrolling element around the page, by which the zoom measures and scrolls (`ScanPageZoom.stageRef`). */
   stageRef: RefObject<HTMLDivElement | null>;
   onSelectEntry: (entryId: string) => void;
@@ -143,6 +148,11 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
     setDrawnCorners(null);
   };
   const sideNote = SCAN_PAGE_SIDES[shownSide].note;
+  const picture = useRef<HTMLDivElement>(null);
+  const getMagnifiedElement = () =>
+    picture.current?.querySelector<HTMLImageElement | HTMLCanvasElement>("img, canvas") ?? null;
+  const magnifiedRegion = focusedRegion ?? regions.find((region) => region.diaryEntry.id === props.selectedEntryId);
+  const magnifiedBox = magnifiedRegion && getSavedShownBox(magnifiedRegion);
 
   if (!scan.previewable && !scan.isPdf) {
     const fileName = scan.fileName;
@@ -187,7 +197,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
             onFocus={(event) => setFocusedRegionKey(event.target.getAttribute(REGION_KEY_ATTRIBUTE))}
             onBlur={() => setFocusedRegionKey(null)}
           >
-            <div className={styles.picture}>
+            <div ref={picture} className={styles.picture}>
               <ScanPagePicture
                 scan={scan}
                 pageIndex={scanPage.pageIndex}
@@ -211,6 +221,17 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
                 />
               );
             })}
+            {props.isMagnifierOn && (
+              <Magnifier
+                getMagnifiedElement={getMagnifiedElement}
+                restingPoint={
+                  magnifiedBox
+                    ? { x: magnifiedBox.x + magnifiedBox.width / 2, y: magnifiedBox.y + magnifiedBox.height / 2 }
+                    : null
+                }
+                quarterTurns={quarterTurns}
+              />
+            )}
             {drawnBox && (
               <span
                 className={styles.drawnFrame}

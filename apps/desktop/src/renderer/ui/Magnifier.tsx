@@ -1,0 +1,121 @@
+/**
+ * Magnifier (= „Lupe“): a round lens over a picture that shows the spot under the pointer larger. For scans in the
+ * task “Tagebuch”, and meant for photos as well (a picture opened large).
+ */
+import { useEffect, useRef } from "react";
+import styles from "./Magnifier.module.css";
+
+/** A point on the picture as shown: fractions of its width (`x`) and height (`y`), 0 … 1 from the top left. */
+export interface MagnifierPoint {
+  x: number;
+  y: number;
+}
+
+/** What the lens can copy from: a picture, a drawn canvas or a video frame. */
+type MagnifiedElement = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
+
+/** Properties of `Magnifier`. */
+export interface MagnifierProps {
+  /**
+   * Finds the element to magnify (an `<img>`, a `<canvas>` or a `<video>`); asked at every drawing, so a picture
+   * drawn anew (a PDF page at another resolution) is taken as it is. `null` while there is none.
+   */
+  getMagnifiedElement: () => MagnifiedElement | null;
+  /**
+   * Where the lens stands while the pointer is not over the picture: the spot the keyboard is at (the frame with the
+   * focus), else the spot worked on. `null` hides the lens until the pointer comes.
+   */
+  restingPoint: MagnifierPoint | null;
+  /** How the picture is turned in its place, in quarter turns clockwise (0 … 3), as CSS turns it. */
+  quarterTurns?: number;
+  /** How many times larger the lens shows; 2 by default. */
+  magnification?: number;
+}
+
+/** Clockwise, as CSS turns a picture: a quarter turn. */
+const QUARTER_TURN_RADIANS = Math.PI / 2;
+
+/** The size of what the magnified element holds, as drawn into its place. */
+function getNaturalSize(element: MagnifiedElement): { width: number; height: number } {
+  if (element instanceof HTMLImageElement) return { width: element.naturalWidth, height: element.naturalHeight };
+  if (element instanceof HTMLVideoElement) return { width: element.videoWidth, height: element.videoHeight };
+  return { width: element.width, height: element.height };
+}
+
+/**
+ * Draws into the lens what lies around `point` of the shown area, `magnification` times larger: the element is drawn
+ * as it is shown (turned), scaled so that the point lands in the middle of the lens.
+ */
+function drawLens(
+  lensCanvas: HTMLCanvasElement,
+  shownArea: Element,
+  element: MagnifiedElement,
+  point: MagnifierPoint,
+  quarterTurns: number,
+  magnification: number,
+): void {
+  const context = lensCanvas.getContext("2d");
+  const { width: shownWidth, height: shownHeight } = shownArea.getBoundingClientRect();
+  const lensSizePx = lensCanvas.getBoundingClientRect().width;
+  if (!context || lensSizePx === 0 || getNaturalSize(element).width === 0) return;
+  const pixelRatio = window.devicePixelRatio || 1;
+  lensCanvas.width = Math.round(lensSizePx * pixelRatio);
+  lensCanvas.height = lensCanvas.width;
+  // In the file's own direction, the picture is as wide as the shown area is high when it is turned sideways.
+  const isTurnedSideways = quarterTurns % 2 === 1;
+  const fileWidth = isTurnedSideways ? shownHeight : shownWidth;
+  const fileHeight = isTurnedSideways ? shownWidth : shownHeight;
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  context.clearRect(0, 0, lensSizePx, lensSizePx);
+  context.translate(lensSizePx / 2, lensSizePx / 2);
+  context.scale(magnification, magnification);
+  context.translate(-point.x * shownWidth, -point.y * shownHeight);
+  context.translate(shownWidth / 2, shownHeight / 2);
+  context.rotate(quarterTurns * QUARTER_TURN_RADIANS);
+  context.drawImage(element, -fileWidth / 2, -fileHeight / 2, fileWidth, fileHeight);
+}
+
+/**
+ * A round lens that shows the spot of a picture under the pointer twice as large (`magnification`). Put it as the last
+ * child of the element that covers the shown picture exactly (positioned, the lens lies over it): it follows the
+ * pointer over that element by itself, without drawing React anew. While the pointer is elsewhere, it stands at
+ * `restingPoint`, which the caller sets to the spot the keyboard is at; with `null` it hides. Nothing in it can be
+ * clicked; the pointer goes through it to the picture. Only for the eye: screen readers have the picture itself.
+ * Mount it only while it is switched on.
+ */
+export function Magnifier(props: MagnifierProps) {
+  const { getMagnifiedElement, restingPoint, quarterTurns = 0, magnification = 2 } = props;
+  const lens = useRef<HTMLCanvasElement>(null);
+  const restingX = restingPoint?.x ?? null;
+  const restingY = restingPoint?.y ?? null;
+  useEffect(() => {
+    const lensCanvas = lens.current!;
+    const shownArea = lensCanvas.parentElement!;
+    const showAt = (point: MagnifierPoint | null) => {
+      const element = getMagnifiedElement();
+      if (!point || !element) {
+        lensCanvas.hidden = true;
+        return;
+      }
+      lensCanvas.hidden = false;
+      lensCanvas.style.setProperty("--lens-x", `${point.x * 100}%`);
+      lensCanvas.style.setProperty("--lens-y", `${point.y * 100}%`);
+      drawLens(lensCanvas, shownArea, element, point, quarterTurns, magnification);
+    };
+    const restingAt = restingX === null || restingY === null ? null : { x: restingX, y: restingY };
+    const onPointerMove = (event: PointerEvent) => {
+      const bounds = shownArea.getBoundingClientRect();
+      if (bounds.width === 0 || bounds.height === 0) return;
+      showAt({ x: (event.clientX - bounds.left) / bounds.width, y: (event.clientY - bounds.top) / bounds.height });
+    };
+    const onPointerLeave = () => showAt(restingAt);
+    shownArea.addEventListener("pointermove", onPointerMove);
+    shownArea.addEventListener("pointerleave", onPointerLeave);
+    showAt(restingAt);
+    return () => {
+      shownArea.removeEventListener("pointermove", onPointerMove);
+      shownArea.removeEventListener("pointerleave", onPointerLeave);
+    };
+  }, [getMagnifiedElement, restingX, restingY, quarterTurns, magnification]);
+  return <canvas ref={lens} className={styles.magnifier} aria-hidden="true" hidden />;
+}
