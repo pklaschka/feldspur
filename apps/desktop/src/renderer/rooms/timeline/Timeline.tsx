@@ -17,7 +17,7 @@ import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewpor
 import type { Envelope } from "./envelope.ts";
 import { EpisodeTrack } from "./EpisodeTrack.tsx";
 import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
-import { getOpenTarget } from "./open.ts";
+import { getOpenTarget, getOpenTargetAddress } from "./open.ts";
 import { Playhead } from "./Playhead.tsx";
 import { TimelineTrack } from "./TimelineTrack.tsx";
 import { useCurrentDeviceId } from "./useCurrentDeviceId.ts";
@@ -63,8 +63,7 @@ function useSelectedItem(sessionId: string) {
     void navigate({ to: ".", search, replace: true });
   };
   const openItem = (item: TimelineItem) => {
-    const { room, search } = getOpenTarget(item, playback.get().positionPlainDateTimeMs);
-    void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room }, search });
+    void navigate(getOpenTargetAddress(sessionId, getOpenTarget(item, playback.get().positionPlainDateTimeMs)));
   };
   return { selectedItemId, selectItem, openItem };
 }

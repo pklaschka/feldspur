@@ -17,7 +17,8 @@ import { Caption, toCSSVars, Icon, LinkButton } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { getHandbookUrl } from "./help.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
-import { FIRST_ROOM, findRoom } from "./rooms.ts";
+import { FIRST_ROOM, findRoom, getRoomAddress } from "./rooms.ts";
+import { useOpenRoomId } from "./useOpenRoomId.ts";
 import styles from "./Rail.module.css";
 
 /**
@@ -80,7 +81,8 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
   const { i18n } = useLingui();
   const openParams = useParams({ strict: false });
   // Switching the session keeps the room: whoever compares clocks across days stays at the clocks.
-  const room = openParams.room && findRoom(openParams.room) ? openParams.room : FIRST_ROOM;
+  const openRoomId = useOpenRoomId();
+  const room = openRoomId && findRoom(openRoomId) ? openRoomId : FIRST_ROOM;
   if (!props.sessions.length) {
     return (
       <p className={styles.none}>
@@ -93,8 +95,7 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
       {props.sessions.map((session) => (
         <li key={session.id}>
           <Link
-            to="/session/$sessionId/$room"
-            params={{ sessionId: session.id, room }}
+            {...getRoomAddress(session.id, room)}
             aria-current={openParams.sessionId === session.id ? "page" : undefined}
             className={styles.entry}
           >
@@ -118,7 +119,7 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
  */
 function HandbookLink() {
   const handbookCommand = useCommandInfo(HELP_COMMANDS.handbook);
-  const { room } = useParams({ strict: false });
+  const room = useOpenRoomId();
   return (
     <a
       href={getHandbookUrl(room)}

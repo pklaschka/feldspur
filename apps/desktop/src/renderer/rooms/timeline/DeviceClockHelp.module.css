@@ -8,7 +8,7 @@
     --help-width: 29rem;
     --window-gap: 1rem;
 
-    position-anchor: --clock-help-link;
+    position-anchor: --task-panel-help-link;
     position-area: block-end span-inline-start;
     position-try-fallbacks: flip-block;
     inset: auto;

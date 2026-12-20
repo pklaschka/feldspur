@@ -1,0 +1,12 @@
+/*
+ * The task “Uhren” in the task panel (`DeviceClockTask.tsx`): what stands between its sentence and the table.
+ */
+@layer app {
+  /* What went wrong in the last search for suggestions, with “Ausblenden” below. */
+  .searchError {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-4);
+  }
+}

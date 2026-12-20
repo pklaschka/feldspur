@@ -52,6 +52,6 @@
     /* At the right end also on a line of its own. */
     margin-inline-start: auto;
     font-size: var(--text-small);
-    anchor-name: --clock-help-link;
+    anchor-name: --task-panel-help-link;
   }
 }

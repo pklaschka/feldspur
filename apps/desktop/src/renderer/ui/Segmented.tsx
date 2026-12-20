@@ -1,10 +1,15 @@
 /**
  * Segmented choice (DESIGN.md, “Auswahl”): a connected row of buttons, of which one is chosen, such as the
- * resolution of the montage video or the tasks of the timeline. For screen readers and the keyboard it is a group of
- * radio buttons: one tab stop, arrow keys change the choice. While something else stands in the place of all choices
- * (`value` `null`), none is chosen; Tab then reaches the first choice that can be chosen, and Space chooses it.
+ * resolution of the montage video. For screen readers and the keyboard it is a group of radio buttons: one tab stop,
+ * arrow keys change the choice. While something else stands in the place of all choices (`value` `null`), none is
+ * chosen; Tab then reaches the first choice that can be chosen, and Space chooses it.
+ *
+ * The same row also leads to places, such as the tasks of the timeline, each with its own address: `SegmentedNav` with
+ * one `SegmentedLink` per place. Then it is navigation, not a choice and not an ARIA tab list (Modern Web Guidance,
+ * “tabs”: no tab pattern for page navigation): links in a `<nav>`, the current one marked by `aria-current="page"`.
+ * Both stand in this file because they are two kinds of one look and share its stylesheet.
  */
-import { useId } from "react";
+import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
 import { cx } from "./cx.ts";
 import styles from "./Segmented.module.css";
 
@@ -66,5 +71,57 @@ export function Segmented<T extends string>(props: SegmentedProps<T>) {
         </label>
       ))}
     </div>
+  );
+}
+
+/** Properties of `SegmentedNav`. */
+export interface SegmentedNavProps {
+  /** Name of the navigation for screen readers: where its links lead (“Aufgabe”). */
+  label: string;
+  /** The links, each a `SegmentedLink`; a tooltip may stand right after its link. */
+  children: ReactNode;
+  size?: keyof typeof SIZES;
+  className?: string;
+}
+
+/**
+ * A connected row of links to places with their own address, looking like a segmented choice: a `<nav>` around one
+ * `SegmentedLink` per place. The link of the place shown is marked by the router (`aria-current="page"`).
+ */
+export function SegmentedNav(props: SegmentedNavProps) {
+  return (
+    <nav aria-label={props.label} className={cx(styles.segmented, SIZES[props.size ?? "md"], props.className)}>
+      {props.children}
+    </nav>
+  );
+}
+
+/** Properties of `SegmentedLink`: those of an `<a>`, which a router fills in (`href`, `aria-current`, `onClick`). */
+export interface SegmentedLinkProps extends Omit<ComponentPropsWithRef<"a">, "children"> {
+  /** The link's text. */
+  label: string;
+  /** Small count behind the label: how much waits there (“Tagebuch 3”); none is drawn without it. */
+  count?: number;
+  /**
+   * Whether the link is drawn as the place shown. By default as `aria-current` says, which the router sets; `false`
+   * while something else stands in the place of all of them (then no link is marked, also for screen readers).
+   */
+  isCurrent?: boolean;
+}
+
+/**
+ * One link of a `SegmentedNav`: label and count, drawn like a segment of a segmented choice and marked as chosen while
+ * its place is shown (`aria-current="page"`). It renders a plain `<a>`; wrap it with the router's `createLink` to lead
+ * to an address of the app.
+ */
+export function SegmentedLink({ label, count, isCurrent, className, ...anchorProps }: SegmentedLinkProps) {
+  const ariaCurrent = isCurrent === false ? undefined : anchorProps["aria-current"];
+  return (
+    <a {...anchorProps} aria-current={ariaCurrent} className={cx(styles.segment, className)}>
+      <span className={styles.label} data-text={label}>
+        {label}
+      </span>
+      {count !== undefined && <span className={styles.count}>{count}</span>}
+    </a>
   );
 }

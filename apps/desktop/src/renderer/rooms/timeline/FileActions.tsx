@@ -5,7 +5,7 @@ import { useErrorToast } from "../../errors/index.ts";
 import { playback } from "../../platform/index.ts";
 import { Button, MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { isRecording } from "./anchorPoints.ts";
-import { getTranscriptionOpenTarget } from "./open.ts";
+import { getOpenTargetAddress, getTranscriptionOpenTarget } from "./open.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./FileActions.module.css";
 
@@ -30,8 +30,8 @@ export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) 
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const fileLabel = source.label;
   const transcribe = () => {
-    const { room, search } = getTranscriptionOpenTarget(source, playback.get().positionPlainDateTimeMs);
-    void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room }, search });
+    const openTarget = getTranscriptionOpenTarget(source, playback.get().positionPlainDateTimeMs);
+    void navigate(getOpenTargetAddress(sessionId, openTarget));
   };
   const showInMaterial = () =>
     void navigate({

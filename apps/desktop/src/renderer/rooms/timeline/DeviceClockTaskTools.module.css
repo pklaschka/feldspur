@@ -1,0 +1,14 @@
+/*
+ * The tools of the task “Uhren” in the head of the task panel (`DeviceClockTaskTools.tsx`).
+ */
+@layer app {
+  /* Accepting all clear suggestions and the search: they push themselves, help and folding to the right end. */
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    min-inline-size: 0;
+  }
+}

@@ -4,12 +4,12 @@
  * first, then those that apply everywhere.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useParams } from "@tanstack/react-router";
 import { HELP_COMMANDS, useKeyLabels, type Command } from "../commands/index.ts";
 import { Caption, Dialog, Kbd } from "../ui/index.ts";
 import { ALL_COMMANDS } from "./commands.ts";
 import { getKeySections, type KeySection } from "./help.ts";
 import { findRoom } from "./rooms.ts";
+import { useOpenRoomId } from "./useOpenRoomId.ts";
 import styles from "./KeySheet.module.css";
 
 /**
@@ -19,7 +19,7 @@ import styles from "./KeySheet.module.css";
  */
 export function KeySheet(props: { open: boolean; onClose: () => void }) {
   const { t } = useLingui();
-  const { room: roomId } = useParams({ strict: false });
+  const roomId = useOpenRoomId();
   const room = roomId ? findRoom(roomId) : undefined;
   const keySections = getKeySections(ALL_COMMANDS, room?.id);
   const roomName = room && keySections.some((keySection) => keySection.id === "room") ? t(room.label) : null;

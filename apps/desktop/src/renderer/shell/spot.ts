@@ -4,6 +4,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
+import { TIMELINE_TASKS, type TimelineTaskId } from "../rooms/timeline/index.ts";
 import type { RoomId } from "./rooms.ts";
 
 /** The part of a room's address after the `?`. All optional: a room without a spot simply opens. */
@@ -26,28 +27,46 @@ export interface SpotSearch {
 }
 
 /**
- * Everything that can be pointed at, each with the room in which it is looked at and worked on. This list is the
+ * A room of a session as a place: the room, and in the room “Zeitachse” also the task open in it, which is part of the
+ * address there (`/session/<session>/timeline/<task>`).
+ */
+export type RoomPlace =
+  // union: a place is a room, or the room with tasks and one of its tasks; both lists live elsewhere
+  { room: Exclude<RoomId, "timeline"> } | { room: "timeline"; task: TimelineTaskId };
+
+/**
+ * Everything that can be pointed at, each with the place in which it is looked at and worked on. This list is the
  * source of `SpotKind`: a new kind is added here.
  */
-const ROOM_OF = {
+const PLACE_OF = {
   /** A line of a transcript. */
-  line: "transcription",
+  line: { room: "transcription" },
   /** A work note on a source, at a point in a recording or on the source as a whole. */
-  note: "transcription",
-  /** An entry of the field diary. */
-  diary: "transcription",
+  note: { room: "transcription" },
+  /** An entry of the field diary: in the task “Tagebuch” of the time axis, where its frame and time are set. */
+  diary: { room: "timeline", task: "diary" },
   /** A source: a recording, a photo, a scan. */
-  source: "material",
+  source: { room: "material" },
   /** An episode on the timeline. */
-  episode: "timeline",
-} as const satisfies Record<string, RoomId>;
+  episode: { room: "timeline", task: "clocks" },
+} as const satisfies Record<string, RoomPlace>;
 
-/** What can be pointed at: the keys of `ROOM_OF` (transcript line, work note, diary entry, source, episode). */
-export type SpotKind = keyof typeof ROOM_OF;
+/** What can be pointed at: the keys of `PLACE_OF` (transcript line, work note, diary entry, source, episode). */
+export type SpotKind = keyof typeof PLACE_OF;
 
-/** Id of the room in which something of this kind is looked at. */
-export function getRoom(kind: SpotKind): RoomId {
-  return ROOM_OF[kind];
+/** The place in which something of this kind is looked at: a room, with the task in the room “Zeitachse”. */
+export function getPlace(kind: SpotKind): RoomPlace {
+  return PLACE_OF[kind];
+}
+
+/**
+ * The address of a place in a session with a spot in it, in the shape the router's `navigate` and `Link` take.
+ *
+ * @param search The spot in the place; the empty object for none.
+ */
+export function getPlaceAddress(sessionId: string, place: RoomPlace, search: SpotSearch) {
+  if (place.room === "timeline") return { to: TIMELINE_TASKS[place.task].to, params: { sessionId }, search };
+  return { to: "/session/$sessionId/$room", params: { sessionId, room: place.room }, search } as const;
 }
 
 /** Reads the spot out of the raw values after the `?`; whatever does not fit is dropped. */

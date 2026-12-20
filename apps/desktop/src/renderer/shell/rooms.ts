@@ -9,7 +9,7 @@ import type { SessionView } from "../../shared/api.ts";
 import { MaterialRoom } from "../rooms/material/index.ts";
 import { OutputRoom } from "../rooms/output/index.ts";
 import { PreviewRoom } from "../rooms/preview/index.ts";
-import { isEveryDeviceClockSynced, TimelineRoom } from "../rooms/timeline/index.ts";
+import { isEveryDeviceClockSynced, TimelineRoom, type TimelineTaskId } from "../rooms/timeline/index.ts";
 import { TranscriptionRoom } from "../rooms/transcription/index.ts";
 
 /** The words of the button in the header that leads on to a room (“Weiter zur Zeitachse”); translated when shown. */
@@ -33,6 +33,12 @@ export interface RoomEntry {
    * room that works on one file at a time has it, and only such a room keeps the file in the place (`place.ts`).
    */
   labelWithFile?: MessageDescriptor;
+  /**
+   * The room as the place where work stopped, with the task open in it (“Zeitachse · Tagebuch”), by the task's id in
+   * the address; only a room whose tasks are part of its address has it, and only such a room keeps the task in the
+   * place (`place.ts`).
+   */
+  taskPlaceLabels?: Readonly<Record<string, MessageDescriptor>>;
   /** Half a sentence on what happens in the room; the outlook of an empty project lists the five. */
   workSummary: MessageDescriptor;
   /**
@@ -70,6 +76,23 @@ export const ROOMS = [
       comment: "Half a sentence after a room's name on what happens there",
       message: "Geräte auf eine gemeinsame Zeit bringen",
     }),
+    taskPlaceLabels: {
+      clocks: msg({
+        comment:
+          "Start page, where work stopped: the room “Zeitachse” and, after the dot, the task open in it (the name of its tab)",
+        message: "Zeitachse · Uhren",
+      }),
+      diary: msg({
+        comment:
+          "Start page, where work stopped: the room “Zeitachse” and, after the dot, the task open in it (the name of its tab)",
+        message: "Zeitachse · Tagebuch",
+      }),
+      decisions: msg({
+        comment:
+          "Start page, where work stopped: the room “Zeitachse” and, after the dot, the task open in it (the name of its tab)",
+        message: "Zeitachse · Zu entscheiden",
+      }),
+    } satisfies Record<TimelineTaskId, MessageDescriptor>,
     isWorkDone: isEveryDeviceClockSynced,
     Component: TimelineRoom,
   },
@@ -141,15 +164,23 @@ export function findRoom(roomId: string): RoomEntry | undefined {
 }
 
 /**
- * The name of a room as a place where work stopped, untranslated: its name on the tab (“Zeitachse”), or with the file
- * open in it (“Transkription von V-02”) where the room has a wording for that.
+ * The name of a room as a place where work stopped, untranslated: its name on the tab (“Zeitachse”), with the task
+ * open in it (“Zeitachse · Tagebuch”) or with the file open in it (“Transkription von V-02”) where the room has a
+ * wording for that.
  *
  * @param sourceLabel Short label of the file open in the room (“V-02”); `undefined` if the place names none.
+ * @param taskId The task open in the room, as it stands in the address; `undefined` if the place names none.
  * @returns `undefined` for an id that names no room.
  */
-export function findRoomPlaceLabel(roomId: string, sourceLabel: string | undefined): MessageDescriptor | undefined {
+export function findRoomPlaceLabel(
+  roomId: string,
+  sourceLabel: string | undefined,
+  taskId: string | undefined,
+): MessageDescriptor | undefined {
   const room = findRoom(roomId);
   if (!room) return undefined;
+  const taskPlaceLabel = taskId === undefined ? undefined : room.taskPlaceLabels?.[taskId];
+  if (taskPlaceLabel) return taskPlaceLabel;
   if (!room.labelWithFile || sourceLabel === undefined) return room.label;
   return { ...room.labelWithFile, values: { fileLabel: sourceLabel } };
 }
@@ -158,4 +189,13 @@ export function findRoomPlaceLabel(roomId: string, sourceLabel: string | undefin
 export function findRoomAfter(roomId: string): RoomEntry | undefined {
   const roomIndex = ROOMS.findIndex((room) => room.id === roomId);
   return roomIndex < 0 ? undefined : ROOMS[roomIndex + 1];
+}
+
+/**
+ * The address of a room of a session, in the shape the router's `navigate` and `Link` take. The room “Zeitachse” has a
+ * route of its own (its tasks are part of the address, `router.tsx`); without a task it shows the first one.
+ */
+export function getRoomAddress(sessionId: string, roomId: string) {
+  if (roomId === "timeline") return { to: "/session/$sessionId/timeline", params: { sessionId } } as const;
+  return { to: "/session/$sessionId/$room", params: { sessionId, room: roomId } } as const;
 }

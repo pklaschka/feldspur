@@ -1,0 +1,45 @@
+/**
+ * The part after the `?` that only the task “Tagebuch” reads (`/session/<session>/timeline/diary`). The parameters the
+ * whole room reads (`?source=`, `?entry=`, `?anchor=`) come from the room's route and stand beside these.
+ */
+
+/**
+ * Where “← Zurück zum Abtippen” leads back to, each with the room it opens. Only the transcription sends someone to
+ * the diary to straighten a frame and expects them back.
+ */
+export const DIARY_RETURN_ROOMS = {
+  /** From typing up an entry in “Transkription”: back to that entry there. */
+  transcription: "transcription",
+} as const satisfies Record<string, string>;
+
+/** A place the task “Tagebuch” leads back to: the keys of `DIARY_RETURN_ROOMS`. */
+export type DiaryReturnTarget = keyof typeof DIARY_RETURN_ROOMS;
+
+/** The values after the `?` that belong to the task “Tagebuch”. All optional: without them the task opens as usual. */
+export interface DiaryTaskSearch {
+  /** Id of the diary scan (the source) whose scan page is shown. */
+  scan?: string;
+  /** Which scan page of that scan is shown, counted from 0 (`ScanPageView.pageIndex`); only together with `scan`. */
+  page?: number;
+  /** Whether the task was opened from elsewhere to come back there (“Du kommst vom Abtippen.”). */
+  returnTo?: DiaryReturnTarget;
+}
+
+/** Reads the values of the task “Tagebuch” out of the raw values after the `?`; whatever does not fit is dropped. */
+export function parseDiaryTaskSearch(search: Record<string, unknown>): DiaryTaskSearch {
+  const scan = typeof search.scan === "string" ? search.scan : undefined;
+  const page = scan !== undefined && isPageIndex(search.page) ? search.page : undefined;
+  return {
+    ...(scan !== undefined && { scan }),
+    ...(page !== undefined && { page }),
+    ...(isDiaryReturnTarget(search.returnTo) && { returnTo: search.returnTo }),
+  };
+}
+
+function isPageIndex(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isDiaryReturnTarget(value: unknown): value is DiaryReturnTarget {
+  return typeof value === "string" && Object.hasOwn(DIARY_RETURN_ROOMS, value);
+}

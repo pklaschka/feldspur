@@ -15,7 +15,7 @@ import { SESSION_COMMANDS, SessionName, useSessionActions } from "../project/ind
 import { Button, CommandButton, Kbd, Tooltip, getTooltipProps } from "../ui/index.ts";
 import { ROOM_COMMANDS } from "./commands.ts";
 import { HeaderTools } from "./PageHead.tsx";
-import { findRoom, findRoomAfter, ROOMS, type OnwardButtonText } from "./rooms.ts";
+import { findRoom, findRoomAfter, getRoomAddress, ROOMS, type OnwardButtonText } from "./rooms.ts";
 import styles from "./SessionHead.module.css";
 
 /**
@@ -125,7 +125,7 @@ function OnwardButton(props: { sessionId: string; roomId: string; onward: Onward
         </>
       }
       onClick={() =>
-        void navigate({ to: "/session/$sessionId/$room", params: { sessionId: props.sessionId, room: props.roomId } })
+        void navigate(getRoomAddress(props.sessionId, props.roomId))
       }
     >
       {i18n._(props.onward.label)}
@@ -137,10 +137,7 @@ function OnwardButton(props: { sessionId: string; roomId: string; onward: Onward
 function RoomTab(props: { sessionId: string; roomId: string; command: Command }) {
   const navigate = useNavigate();
   const tooltipId = useId();
-  const roomLinkTarget = {
-    to: "/session/$sessionId/$room",
-    params: { sessionId: props.sessionId, room: props.roomId },
-  } as const;
+  const roomLinkTarget = getRoomAddress(props.sessionId, props.roomId);
   useCommand(props.command, () => void navigate(roomLinkTarget));
   const commandInfo = useCommandInfo(props.command);
   const { i18n } = useLingui();

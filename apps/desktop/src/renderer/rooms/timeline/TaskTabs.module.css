@@ -1,0 +1,10 @@
+/*
+ * The tabs of the task panel (`TaskTabs.tsx`): the row itself is a `SegmentedNav` from `ui`; here only what its
+ * tooltips add.
+ */
+@layer app {
+  /* The key after the sentence in the tooltip of a task's tab, on the same line. */
+  .taskTabKeys {
+    margin-inline-start: var(--space-2);
+  }
+}

@@ -3,7 +3,6 @@
  * handbook. Mounted once at the root, so the commands apply on every page, the start page included, and the dialogs
  * outlive the menu that opened them.
  */
-import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { useCommand, HELP_COMMANDS, type Command } from "../commands/index.ts";
 import { useErrorToast } from "../errors/index.ts";
@@ -11,6 +10,7 @@ import { usePlatform } from "../platform/index.ts";
 import { Citation } from "./Citation.tsx";
 import { getHandbookUrl } from "./help.ts";
 import { KeySheet } from "./KeySheet.tsx";
+import { useOpenRoomId } from "./useOpenRoomId.ts";
 
 /** The dialogs of the help, each with the command that opens it. */
 const HELP_DIALOG_COMMANDS = {
@@ -32,7 +32,7 @@ type HelpDialog = keyof typeof HELP_DIALOG_COMMANDS;
 export function Help() {
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
-  const { room } = useParams({ strict: false });
+  const room = useOpenRoomId();
   const [openHelpDialog, setOpenHelpDialog] = useState<HelpDialog | null>(null);
   useCommand(HELP_DIALOG_COMMANDS.keySheetDialog, () => setOpenHelpDialog("keySheetDialog"));
   useCommand(HELP_DIALOG_COMMANDS.citationDialog, () => setOpenHelpDialog("citationDialog"));

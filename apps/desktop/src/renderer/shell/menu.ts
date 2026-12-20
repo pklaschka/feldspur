@@ -173,11 +173,18 @@ function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
   ];
 }
 
-/** The menu “Ansicht”: the overview and the rooms, playback, the messages, and the size of the window's content. */
+/**
+ * The menu “Ansicht”: the overview and the rooms, the tasks of the time axis, playback, the messages, and the size of
+ * the window's content.
+ */
 function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   return [
     toCommandEntry(NAV_COMMANDS.overview),
     ...Object.values(ROOM_COMMANDS).map(toCommandEntry),
+    SEPARATOR,
+    toCommandEntry(TIMELINE_COMMANDS["task.clocks"]),
+    toCommandEntry(TIMELINE_COMMANDS["task.diary"]),
+    toCommandEntry(TIMELINE_COMMANDS["task.decisions"]),
     SEPARATOR,
     toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
     toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
