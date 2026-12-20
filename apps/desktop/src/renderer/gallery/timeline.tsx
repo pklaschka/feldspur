@@ -1,7 +1,8 @@
 /**
  * States of the gallery for the room “Zeitachse”: the time axis zoomed
  * in as the design shows it, with a file the address points at, a session in which nothing has a position, and a
- * long day with as many files as the large test project holds, a session that forms episodes, and the legend. The
+ * long day with as many files as the large test project holds, a session that forms episodes, the legend, and the
+ * tasks “Tagebuch” and “Zu entscheiden” in the task panel. The
  * states of the table of clocks, of anchors and of the sidebar live in their own files and are listed here.
  */
 import { toMilliseconds } from "@feldspur/core/time";
@@ -162,6 +163,18 @@ export const TIMELINE_STATES: GalleryState[] = [
     title: "Time axis with a recording the address points at, and its sidebar",
     // Not the first video: its bar gets narrow beside the sidebar and lies under an anchor's mark.
     render: showApp(`${ROOM}?source=v4`),
+  },
+  {
+    id: "timeline-diary-task",
+    group: "rooms/timeline",
+    title: "Time axis with the task “Tagebuch” in the task panel: its tab marked, the sentence in the head",
+    render: showApp(`${ROOM}/diary`),
+  },
+  {
+    id: "timeline-decisions-task",
+    group: "rooms/timeline",
+    title: "Time axis with the task “Zu entscheiden” in the task panel: its tab marked, the sentence below the head",
+    render: showApp(`${ROOM}/decisions`),
   },
   {
     id: "timeline-empty",
