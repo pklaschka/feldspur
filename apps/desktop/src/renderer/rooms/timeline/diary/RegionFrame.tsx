@@ -49,6 +49,7 @@ export interface RegionFrameProps {
  * drawn in it; dragging itself is handled by the canvas, which finds flag and handles by their attributes
  * (`REGION_KEY_ATTRIBUTE`, `REGION_EDIT_ATTRIBUTE`).
  */
+// long-function: the flag with its keys and tooltip is the frame; the continuation flag is already a part of its own
 export function RegionFrame(props: RegionFrameProps) {
   const { t } = useLingui();
   const { regionOnScanPage, shownBox, isSelected } = props;
@@ -108,7 +109,9 @@ export function RegionFrame(props: RegionFrameProps) {
       </Tooltip>
       {(continuedOnPageLabel !== undefined || isContinuationAsked) && (
         <ContinuationFlag
-          pageLabel={isContinuationAsked ? (diaryEntry.continuation?.nextPageLabel ?? null) : (continuedOnPageLabel ?? null)}
+          pageLabel={
+            isContinuationAsked ? (diaryEntry.continuation?.nextPageLabel ?? null) : (continuedOnPageLabel ?? null)
+          }
           isAsked={isContinuationAsked}
         />
       )}

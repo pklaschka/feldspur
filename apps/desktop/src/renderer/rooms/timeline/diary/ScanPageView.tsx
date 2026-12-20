@@ -74,7 +74,8 @@ export function ScanPageView(props: ScanPageViewProps) {
         entries={props.entries}
         selectedEntryId={props.selectedEntryId}
         shownSide={scanPage.isSpread ? shownSide : "both"}
-        zoom={zoom}
+        zoomFactor={zoom.zoomFactor}
+        stageRef={zoom.stageRef}
         onSelectEntry={props.onSelectEntry}
         onDrawRegion={props.onDrawRegion}
         onMoveRegion={(entryId, regionIndex, fileBox) =>

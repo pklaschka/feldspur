@@ -2,16 +2,16 @@
  * The card of the selected diary entry in the right column of the task “Tagebuch”: its fields, its kind, the question
  * whether it goes on, and deleting it (design `zeitachse-tagebuch`).
  */
-import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
-import { Field, IconButton, SavedMark, TextInput } from "../../../ui/index.ts";
+import { IconButton, SavedMark } from "../../../ui/index.ts";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { ContinuationPrompt } from "./ContinuationPrompt.tsx";
 import { DiaryEntryKindChoice } from "./DiaryEntryKindChoice.tsx";
 import { DiaryEntryTimeFields } from "./DiaryEntryTimeFields.tsx";
-import { useDraft } from "./useDraft.ts";
+import { DiaryEntryTitleField } from "./DiaryEntryTitleField.tsx";
 import styles from "./DiaryEntryCard.module.css";
 
 /** Properties of `DiaryEntryCard`. */
@@ -39,20 +39,21 @@ export interface DiaryEntryCardProps {
  * puts back what was saved and stays with the field (no command of the room hears it). Each save is a step of the
  * project's history. What fails is said on the card.
  */
+// long-function: the card reads as one piece, head, fields by kind, kind, question; each part is a component of its own
 export function DiaryEntryCard(props: DiaryEntryCardProps) {
   const { t } = useLingui();
   const { diaryEntry } = props;
   const changeMutation = useSessionChangeMutation(props.sessionId);
   const cardRef = useRef<HTMLElement>(null);
   const reportFocusTaken = useEffectEvent(props.onFocusTaken);
-  const isFreshAtFirst = useRef(props.isFresh).current;
+  // Only an entry that is fresh as its card appears takes the focus; later changes of the prop do not.
+  const [isFreshAtFirst] = useState(props.isFresh);
   useEffect(() => {
     if (!isFreshAtFirst) return;
     cardRef.current?.scrollIntoView?.({ block: "nearest" });
     cardRef.current?.querySelector("input")?.focus({ preventScroll: true });
     reportFocusTaken();
   }, [isFreshAtFirst]);
-  const [titleDraft, setTitleDraft, discardTitleDraft] = useDraft(diaryEntry.title);
   const entryLabel = diaryEntry.label;
   return (
     <article
@@ -92,28 +93,7 @@ export function DiaryEntryCard(props: DiaryEntryCardProps) {
           onChange={changeMutation.mutate}
         />
       )}
-      {diaryEntry.kind === "context" && (
-        <Field
-          layout="row"
-          className={styles.field}
-          label={<Trans comment="Label of the field on the card of a diary entry of the kind “Kontext”: its title in the session transcript">Titel</Trans>}
-        >
-          <TextInput
-            value={titleDraft}
-            onChange={(event) => setTitleDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Escape") return;
-              // Esc puts back what is saved and stays with the field: no command of the room hears it.
-              event.stopPropagation();
-              discardTitleDraft();
-            }}
-            onBlur={() => {
-              const title = titleDraft.trim();
-              if (title !== diaryEntry.title) changeMutation.mutate((platform) => platform.patchDiaryEntry(diaryEntry.id, { title }));
-            }}
-          />
-        </Field>
-      )}
+      {diaryEntry.kind === "context" && <DiaryEntryTitleField diaryEntry={diaryEntry} onChange={changeMutation.mutate} />}
       <DiaryEntryKindChoice
         diaryEntry={diaryEntry}
         marginNoteTargets={props.marginNoteTargets}

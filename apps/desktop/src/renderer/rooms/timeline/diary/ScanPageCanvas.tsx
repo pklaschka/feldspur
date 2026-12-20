@@ -4,7 +4,7 @@
  * calculation is in `regionEdit.ts`.
  */
 import { useLingui } from "@lingui/react/macro";
-import { useState, type PointerEvent } from "react";
+import { useState, type PointerEvent, type RefObject } from "react";
 import type { DiaryEntryView, ScanPageView, SourceView } from "../../../../shared/api.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { announce, toCSSVars } from "../../../ui/index.ts";
@@ -23,7 +23,6 @@ import { getRegionsOnScanPage, type RegionOnScanPage } from "./scanPages.ts";
 import { ScanPagePicture } from "./ScanPagePicture.tsx";
 import { SCAN_PAGE_SIDES, type ScanPageSide } from "./scanPageSides.ts";
 import { useRegionEditing, type PagePoint } from "./useRegionEditing.ts";
-import type { ScanPageZoom } from "./useScanPageZoom.ts";
 import styles from "./ScanPageCanvas.module.css";
 
 /** Width divided by height of a page whose picture is not measured yet: an upright sheet (1 : √2). */
@@ -41,8 +40,10 @@ export interface ScanPageCanvasProps {
   selectedEntryId: string | null;
   /** Which part of a double page is shown; `both` for a single page. */
   shownSide: ScanPageSide;
-  /** Zoom of the page, whose `stageRef` goes on the scrolling element here. */
-  zoom: ScanPageZoom;
+  /** How far the page is zoomed in: 1 = the whole page fits (`ScanPageZoom.zoomFactor`). */
+  zoomFactor: number;
+  /** Goes on the scrolling element around the page, by which the zoom measures and scrolls (`ScanPageZoom.stageRef`). */
+  stageRef: RefObject<HTMLDivElement | null>;
   onSelectEntry: (entryId: string) => void;
   /** A frame was drawn where none was: in the coordinates of the file. */
   onDrawRegion: (fileBox: RegionBox) => void;
@@ -61,7 +62,7 @@ export interface ScanPageCanvasProps {
 // long-function: pointer handling of drawing and dragging reads as one piece with the page it acts on
 export function ScanPageCanvas(props: ScanPageCanvasProps) {
   const { t } = useLingui();
-  const { scan, scanPage, shownSide, zoom } = props;
+  const { scan, scanPage, shownSide, zoomFactor, stageRef } = props;
   const { quarterTurns } = scanPage;
   const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
   const fileAspectRatio = pictureAspectRatio ?? UNMEASURED_ASPECT_RATIO;
@@ -92,7 +93,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
   const focusedRegion = findRegion(focusedRegionKey);
   const removeRegion = (region: RegionOnScanPage) => {
     // The flag goes with its frame: the scrolling area takes the focus, so it does not fall to the start of the page.
-    zoom.stageRef.current?.focus();
+    stageRef.current?.focus();
     props.onRemoveRegion(region.diaryEntry.id, region.regionIndex);
   };
   useCommand(
@@ -157,14 +158,14 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
   return (
     <div className={styles.scanPageCanvas}>
       <div
-        ref={zoom.stageRef}
+        ref={stageRef}
         className={styles.stage}
         data-side={shownSide}
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a zoomed page scrolls and must be reachable by keyboard (axe: scrollable-region-focusable); it also takes the focus of a removed frame
         tabIndex={0}
         style={toCSSVars({
           "shown-aspect-ratio": String(shownAspectRatio),
-          "zoom-factor": String(zoom.zoomFactor),
+          "zoom-factor": String(zoomFactor),
         })}
       >
         <div className={styles.sideClip}>
@@ -190,7 +191,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
               <ScanPagePicture
                 scan={scan}
                 pageIndex={scanPage.pageIndex}
-                resolutionWidthPx={PDF_RESOLUTION_WIDTH_PX * (zoom.zoomFactor > FINE_RESOLUTION_ZOOM_FACTOR ? 2 : 1)}
+                resolutionWidthPx={PDF_RESOLUTION_WIDTH_PX * (zoomFactor > FINE_RESOLUTION_ZOOM_FACTOR ? 2 : 1)}
                 onMeasured={setPictureAspectRatio}
               />
             </div>

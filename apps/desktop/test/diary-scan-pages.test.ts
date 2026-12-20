@@ -144,11 +144,7 @@ describe("entries and frames of a place", () => {
 
   it("offers every other entry with a time as the entry a margin note hangs on, those of the place first", () => {
     // When
-    const targets = getMarginNoteTargets(
-      DIARY_VIEW,
-      ENTRY_REACHING_EDGE,
-      getEntriesAtPlace(DIARY_VIEW, spreadPlace),
-    );
+    const targets = getMarginNoteTargets(DIARY_VIEW, ENTRY_REACHING_EDGE, getEntriesAtPlace(DIARY_VIEW, spreadPlace));
 
     // Then
     expect(targets.map((target) => target.label)).toEqual(["T-02 · 1", "T-01 · 1", "T-02 · 3"]);

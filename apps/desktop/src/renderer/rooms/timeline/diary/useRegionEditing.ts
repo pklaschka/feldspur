@@ -47,7 +47,9 @@ export interface RegionEditing {
  *
  * @param onCommit Saves a frame at its new place; the frame is drawn there until the promise settles.
  */
-export function useRegionEditing(onCommit: (regionKey: string, shownBox: RegionBox) => Promise<unknown>): RegionEditing {
+export function useRegionEditing(
+  onCommit: (regionKey: string, shownBox: RegionBox) => Promise<unknown>,
+): RegionEditing {
   const [draggedRegion, setDraggedRegion] = useState<DraggedRegion | null>(null);
   // `serial` counts the changes: an older reply that comes back after a newer one does not clear the newer one.
   const [heldRegion, setHeldRegion] = useState<{ regionKey: string; box: RegionBox; serial: number } | null>(null);

@@ -113,12 +113,12 @@ export function isRegionBoxLargeEnough(box: RegionBox): boolean {
 }
 
 /** Whether two frames are the same, rounding noise aside. */
-export function isSameRegionBox(a: RegionBox, b: RegionBox): boolean {
+export function isSameRegionBox(firstBox: RegionBox, secondBox: RegionBox): boolean {
   return (
-    Math.abs(a.x - b.x) < SAME_BOX_TOLERANCE &&
-    Math.abs(a.y - b.y) < SAME_BOX_TOLERANCE &&
-    Math.abs(a.width - b.width) < SAME_BOX_TOLERANCE &&
-    Math.abs(a.height - b.height) < SAME_BOX_TOLERANCE
+    Math.abs(firstBox.x - secondBox.x) < SAME_BOX_TOLERANCE &&
+    Math.abs(firstBox.y - secondBox.y) < SAME_BOX_TOLERANCE &&
+    Math.abs(firstBox.width - secondBox.width) < SAME_BOX_TOLERANCE &&
+    Math.abs(firstBox.height - secondBox.height) < SAME_BOX_TOLERANCE
   );
 }
 

@@ -51,8 +51,7 @@ export function ScanPagePicture(props: ScanPagePictureProps) {
   }, [scan.id, scan.isPdf, pageIndex, resolutionWidthPx, paintPdfPage]);
   const fileName = scan.fileName;
   const pictureName = t({
-    comment:
-      "Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name",
+    comment: "Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name",
     message: `Scan ${fileName}`,
   });
   if (!scan.isPdf) {

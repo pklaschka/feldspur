@@ -52,7 +52,8 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   // lingui-reset
   previousScanPage: {
     label: msg({
-      comment: "Command in the task “Tagebuch” and name of the button ‹ above the scan: shows the scan page before this one",
+      comment:
+        "Command in the task “Tagebuch” and name of the button ‹ above the scan: shows the scan page before this one",
       message: "Vorige Scanseite",
     }),
     keys: ["PageUp"],
@@ -60,7 +61,8 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   },
   nextScanPage: {
     label: msg({
-      comment: "Command in the task “Tagebuch” and name of the button › above the scan: shows the scan page after this one",
+      comment:
+        "Command in the task “Tagebuch” and name of the button › above the scan: shows the scan page after this one",
       message: "Nächste Scanseite",
     }),
     keys: ["PageDown"],
@@ -89,14 +91,16 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   },
   rotateScanPage: {
     label: msg({
-      comment: "Command in the task “Tagebuch” and button above the scan: turns the scan page shown a quarter turn clockwise",
+      comment:
+        "Command in the task “Tagebuch” and button above the scan: turns the scan page shown a quarter turn clockwise",
       message: "Scan um 90° drehen",
     }),
     keys: [],
   },
   removeDiaryFrame: {
     label: msg({
-      comment: "Command in the task “Tagebuch”: removes the frame on the scan whose flag has the keyboard focus; an entry that loses its only frame stays as an entry without scan",
+      comment:
+        "Command in the task “Tagebuch”: removes the frame on the scan whose flag has the keyboard focus; an entry that loses its only frame stays as an entry without scan",
       message: "Rahmen löschen",
     }),
     keys: ["Backspace"],

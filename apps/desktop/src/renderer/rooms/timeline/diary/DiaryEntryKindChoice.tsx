@@ -8,7 +8,7 @@ import type { DiaryEntryKind, DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, FieldGroup, Segmented, Select } from "../../../ui/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import { DIARY_ENTRY_KIND_LABELS } from "./diaryEntryKinds.ts";
-import styles from "./DiaryEntryCard.module.css";
+import styles from "./DiaryEntryKindChoice.module.css";
 
 /** Properties of `DiaryEntryKindChoice`. */
 export interface DiaryEntryKindChoiceProps {
@@ -23,6 +23,7 @@ export interface DiaryEntryKindChoiceProps {
  * with a time exists that a margin note could hang on, “Randnotiz” rests and the line says why. A margin note that
  * could hang on several entries gets the choice “Hängt an”. Each change is saved at once.
  */
+// long-function: the switch and the choice “Hängt an” with their labels and translator comments, no logic beyond them
 export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
   const { t } = useLingui();
   const { diaryEntry, marginNoteTargets, onChange } = props;
@@ -31,8 +32,12 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
   return (
     <>
       <FieldGroup
-        className={styles.kindField}
-        label={<Trans comment="Label of the switch on the card of a diary entry: what kind of entry it is">Art des Eintrags</Trans>}
+        className={styles.diaryEntryKindChoice}
+        label={
+          <Trans comment="Label of the switch on the card of a diary entry: what kind of entry it is">
+            Art des Eintrags
+          </Trans>
+        }
         hint={
           <>
             {getKindNote(diaryEntry.kind, marginNoteTarget?.label)}
@@ -68,8 +73,12 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
       {diaryEntry.kind === "marginNote" && marginNoteTargets.length > 1 && (
         <Field
           layout="row"
-          className={styles.field}
-          label={<Trans comment="Label of the choice on the card of a margin note in the diary: the entry the note belongs to">Hängt an</Trans>}
+          className={styles.targetField}
+          label={
+            <Trans comment="Label of the choice on the card of a margin note in the diary: the entry the note belongs to">
+              Hängt an
+            </Trans>
+          }
         >
           <Select
             value={diaryEntry.marginNoteOfEntryId ?? ""}
@@ -80,7 +89,9 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
           >
             {marginNoteTargets.map((target) => (
               <option key={target.id} value={target.id}>
-                {target.notedAtPlainTimeString === null ? target.label : `${target.label} · ${target.notedAtPlainTimeString}`}
+                {target.notedAtPlainTimeString === null
+                  ? target.label
+                  : `${target.label} · ${target.notedAtPlainTimeString}`}
               </option>
             ))}
           </Select>

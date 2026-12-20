@@ -7,7 +7,7 @@ import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, PlainTimeInput, TextInput } from "../../../ui/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import { useDraft } from "./useDraft.ts";
-import styles from "./DiaryEntryCard.module.css";
+import styles from "./DiaryEntryTimeFields.module.css";
 
 /** The longest lookback that can be entered, in minutes: a day. */
 const MAX_LOOKBACK_MINUTES = 24 * 60;
@@ -26,6 +26,7 @@ export interface DiaryEntryTimeFieldsProps {
  * Enter, and only what changed; what cannot be read is put back. Esc puts back what is saved and stays with the field
  * (no command of the room hears it).
  */
+// long-function: two fields with their labels and translator comments; the logic is the few lines at the top
 export function DiaryEntryTimeFields(props: DiaryEntryTimeFieldsProps) {
   const { diaryEntry, onChange } = props;
   const savedNotedAt = diaryEntry.notedAtPlainTimeString ?? "";
@@ -44,11 +45,12 @@ export function DiaryEntryTimeFields(props: DiaryEntryTimeFieldsProps) {
     );
   };
   const lookbackStart =
-    diaryEntry.lookbackRange && toPlainTimeString(diaryEntry.lookbackRange.startPlainDateTimeMs, { smallestUnit: "minute" });
+    diaryEntry.lookbackRange &&
+    toPlainTimeString(diaryEntry.lookbackRange.startPlainDateTimeMs, { smallestUnit: "minute" });
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Esc belongs to the field it is pressed in; the group around the fields only puts back what is saved and keeps the key from the room's commands
     <div
-      className={styles.timeFields}
+      className={styles.diaryEntryTimeFields}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.stopPropagation();
@@ -59,7 +61,11 @@ export function DiaryEntryTimeFields(props: DiaryEntryTimeFieldsProps) {
       <Field
         layout="row"
         className={styles.field}
-        label={<Trans comment="Label of the field on the card of a diary entry: the time of day at which the entry was written down">Notiert um</Trans>}
+        label={
+          <Trans comment="Label of the field on the card of a diary entry: the time of day at which the entry was written down">
+            Notiert um
+          </Trans>
+        }
       >
         <PlainTimeInput
           className={styles.notedAtInput}
@@ -74,7 +80,11 @@ export function DiaryEntryTimeFields(props: DiaryEntryTimeFieldsProps) {
       <Field
         layout="row"
         className={styles.field}
-        label={<Trans comment="Label of the field on the card of a diary entry: the stretch of time before the noted time that the entry is about; followed by a number field and “Min. davor”">Bezieht sich auf</Trans>}
+        label={
+          <Trans comment="Label of the field on the card of a diary entry: the stretch of time before the noted time that the entry is about; followed by a number field and “Min. davor”">
+            Bezieht sich auf
+          </Trans>
+        }
       >
         <span className={styles.lookback}>
           <TextInput

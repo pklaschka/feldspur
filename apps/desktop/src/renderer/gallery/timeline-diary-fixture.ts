@@ -54,7 +54,9 @@ const ENTRY_ON_IMAGE = createTimedEntry(
     id: "e1",
     number: 1,
     label: "T-01 · 1",
-    regions: [{ sourceId: IMAGE_SCAN_ID, page: 0, pageNo: null, pageLabel: "1", x: 0.1, y: 0.11, width: 0.8, height: 0.32 }],
+    regions: [
+      { sourceId: IMAGE_SCAN_ID, page: 0, pageNo: null, pageLabel: "1", x: 0.1, y: 0.11, width: 0.8, height: 0.32 },
+    ],
   },
   10,
   8,
@@ -99,7 +101,16 @@ export const ENTRY_REACHING_EDGE: DiaryEntryView = {
       number: 4,
       label: "T-02 · 2",
       regions: [
-        { sourceId: PDF_SCAN_ID, page: 0, pageNo: null, pageLabel: "3", x: 0.577, y: 0.119, width: 0.406, height: 0.881 },
+        {
+          sourceId: PDF_SCAN_ID,
+          page: 0,
+          pageNo: null,
+          pageLabel: "3",
+          x: 0.577,
+          y: 0.119,
+          width: 0.406,
+          height: 0.881,
+        },
       ],
     },
     10,
