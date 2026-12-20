@@ -28,6 +28,7 @@ export function KeySheet(props: { open: boolean; onClose: () => void }) {
       open={props.open}
       onClose={props.onClose}
       size="md"
+      isTextOnly
       title={
         roomName
           ? t({

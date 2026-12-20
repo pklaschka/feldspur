@@ -99,6 +99,8 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   Feld, bei einer Rückfrage, die etwas löscht, die sichere Antwort. Ohne Markierung beginnt der Fokus an der
   Überschrift, nicht am Kreuz: Dessen Tooltip „Schließen“ stünde sonst gleich offen da. `dismiss="none"` für einen Schritt, der
   beantwortet werden muss.
+- **`Dialog` mit `isTextOnly`** für Inhalt ohne Bedienelement (Blatt „Alle Tasten“): der rollende Teil nimmt den
+  Fokus, damit die Tastatur ihn rollen kann (axe `scrollable-region-focusable`).
 - **`Dialog` mit `bare`** ist für einen Dialog, der ein einziges Bedienelement ist (die Suche): keine sichtbare
   Überschrift, kein Kreuz, kein Innenabstand, oben im Fenster. `title` benennt ihn weiterhin.
 - **`Lightbox`** ist ein modaler `<dialog>` (`closedby="any"`: Esc und Klick daneben schließen) für ein Bild oder
