@@ -19,7 +19,7 @@ import {
 } from "../src/renderer/platform/index.ts";
 import { getPlayableRecordings } from "../src/renderer/rooms/timeline/sounds.ts";
 import { connectToEars, getStereoPair, setEarVolumes } from "../src/renderer/rooms/timeline/stereoPair.ts";
-import type { SessionView, SourceView, VolumeView } from "../src/shared/api.ts";
+import type { SessionView, SourceView, VolumeLevelsMeasurement, VolumeView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, settleAfter } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
@@ -379,7 +379,7 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
     expect(getMeasureButton()!.getAttribute("aria-disabled")).toBeNull();
   });
 
-  it("says that Feldspur measures by itself, and measures every file of the session at once", async () => {
+  it("says that Feldspur measures by itself, and measures every file of the session at once, showing how far it is", async () => {
     // Given: a measurement of all files that takes a while
     let finishMeasuring: () => void = () => {};
     const measureVolumeLevels = vi.fn(
@@ -388,7 +388,17 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
           finishMeasuring = () => resolve({ sessionView: VIEW_AFTER_MEASURING, failed: null });
         }),
     );
-    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => VIEW_BEFORE_MEASURING, measureVolumeLevels });
+    let tellProgress: (measurement: VolumeLevelsMeasurement) => void = () => {};
+    const onVolumeLevelsMeasurement = vi.fn((listener: typeof tellProgress) => {
+      tellProgress = listener;
+      return () => {};
+    });
+    await openApp(`${ROOM}?source=v2`, PROJECT, {
+      getSession: async () => VIEW_BEFORE_MEASURING,
+      measureVolumeLevels,
+      onVolumeLevelsMeasurement,
+    });
+    const getProgressBar = () => getInspector().querySelector("progress");
     const getMeasureAllButton = () =>
       [...getInspector().querySelectorAll("button")].find((button) => button.textContent.startsWith("Alle"));
     expect(getInspector().textContent).toContain("Feldspur misst ihn von selbst vor dem Ausgeben");
@@ -400,10 +410,20 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
     expect(getMeasureAllButton()!.textContent).toBe("Alle werden gemessen …");
     await click(getMeasureAllButton());
     expect(measureVolumeLevels).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
+    // Before the first report, the bar only says that something runs
+    expect(getProgressBar()!.hasAttribute("value")).toBe(false);
+
+    // When: the main process is at the second of three files
+    await settleAfter(() => tellProgress({ sessionId: SESSION_ID, done: 1, total: 3, fileName: "zoom.wav" }));
+
+    // Then: the bar and the line below it say how far it is
+    expect(getProgressBar()!.value).toBeCloseTo(1 / 3);
+    expect(getInspector().textContent).toContain("Aufnahme 2 von 3 · zoom.wav");
 
     // When: the levels are there, then: the buttons are gone, and the focus is on the sentence with the result
     await settleAfter(() => finishMeasuring());
     expect(getMeasureAllButton()).toBeUndefined();
+    expect(getProgressBar()).toBeNull();
     expect(getInspector().textContent).toContain("+6 dB");
     expect(document.activeElement?.textContent).toContain("Gilt beim Anhören und im Montagevideo.");
   });

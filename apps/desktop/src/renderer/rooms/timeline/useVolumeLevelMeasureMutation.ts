@@ -1,6 +1,6 @@
 import { restoreFromWire } from "@feldspur/core/errors";
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
-import { setSessionView, usePlatform } from "../../platform/index.ts";
+import { resetVolumeLevelsMeasurement, setSessionView, usePlatform } from "../../platform/index.ts";
 
 /** Key of the mutation that measures the volume level of a recording; the recording's id is its variable. */
 const VOLUME_LEVEL_MEASURE_MUTATION_KEY = ["volumeLevelMeasure"] as const;
@@ -40,7 +40,8 @@ export function useVolumeLevelMeasureMutation(sessionId: string, sourceId: strin
 /**
  * Measures every recording of the session that is on “automatisch” and has no volume level yet (“Alle Dateien
  * messen”), like `useVolumeLevelMeasureMutation` for one: the reply replaces the session's view, and whether it runs
- * is asked of the mutations themselves, so every sidebar of the session knows it.
+ * is asked of the mutations themselves, so every sidebar of the session knows it. How far it has come comes from the
+ * main process into the cache (`getVolumeLevelsMeasurementQuery`).
  *
  * @returns `measureAllMutation`, whose `mutate()` starts it; `isMeasuringAll`: it runs for this session; `error`:
  *   why it failed, or which files could not be read (`null`: nothing to say).
@@ -51,6 +52,8 @@ export function useAllVolumeLevelsMeasureMutation(sessionId: string) {
   const measureAllMutation = useMutation({
     mutationKey: VOLUME_LEVELS_MEASURE_MUTATION_KEY,
     mutationFn: (measuredSessionId: string) => platform.measureVolumeLevels(measuredSessionId),
+    // The progress shown starts empty, not with the numbers of the run before.
+    onMutate: (measuredSessionId) => resetVolumeLevelsMeasurement(client, measuredSessionId),
     onSuccess: (reply, measuredSessionId) => setSessionView(client, measuredSessionId, reply.sessionView),
   });
   const failed = measureAllMutation.data?.failed;

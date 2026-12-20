@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { FeldspurError } from "@feldspur/core/errors";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { analyzeSession, getSessionAppliedVolumes } from "../src/analyze.ts";
+import { analyzeSession, getSessionAppliedVolumes, measureMissingVolumeLevels } from "../src/analyze.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFFmpeg, makeSyncDay } from "./fixtures.ts";
 
@@ -43,6 +43,27 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
     });
     // Then: it ends with a cancellation
     await expect(levels).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("“Alle Dateien messen” says before each file how far it is, and once all are done", async () => {
+    // Given: a fresh session, nothing measured yet
+    const fresh = ProjectStore.open(":memory:");
+    const id = fresh.addSession({ title: "Pegel", date: "2026-09-14" }).id;
+    applyImport(fresh, id, await scanPaths([dir]));
+    const reports: { done: number; total: number; fileName: string }[] = [];
+
+    // When
+    const { total } = await measureMissingVolumeLevels(fresh, id, {
+      onProgress: (done, totalCount, fileName) => reports.push({ done, total: totalCount, fileName }),
+    });
+    fresh.close();
+
+    // Then: one report per file, counting up, with its name, and a last one without a name
+    expect(total).toBeGreaterThan(0);
+    expect(reports.map(({ done }) => done)).toEqual([...Array(total + 1).keys()]);
+    expect(reports.every((report) => report.total === total)).toBe(true);
+    expect(reports.slice(0, -1).every(({ fileName }) => fileName !== "")).toBe(true);
+    expect(reports.at(-1)!.fileName).toBe("");
   });
 
   it("the audio analysis stops in the middle of a file without reporting it as unreadable", async () => {

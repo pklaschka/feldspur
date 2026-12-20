@@ -19,13 +19,21 @@ import {
   type DecideInput,
   type DecideManyInput,
   type TimeEvidenceInput,
+  type VolumeLevelsMeasurement,
 } from "../../shared/api.ts";
 import { addTimeEvidence, removeEvidence, setVolumeSetting, toggleEvidence } from "../edits.ts";
 import { confirmPlacement, decideMany, decidePlacement } from "../decisions.ts";
 import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../anchors.ts";
 import { getSessionView } from "../view.ts";
 import { findUnreachableSourcesForAnalysis } from "../originals.ts";
-import { runningAnalyses, runningVolumeMeasurements, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
+import {
+  getMainWindow,
+  runningAnalyses,
+  runningVolumeMeasurements,
+  requireStore,
+  requireStillOpen,
+  runWhileOpen,
+} from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
 import { formatKindHolds, getKindName } from "../evidence-kind-text.ts";
@@ -265,7 +273,10 @@ function registerFineAlignmentAndVolumeIpc(): void {
     runningVolumeMeasurements.set(sessionId, controller);
     const { total, errors } = await runWhileOpen(
       store,
-      measureMissingVolumeLevels(store, sessionId, { signal: controller.signal }),
+      measureMissingVolumeLevels(store, sessionId, {
+        signal: controller.signal,
+        onProgress: (done, total, fileName) => reportVolumeLevelsMeasurement({ sessionId, done, total, fileName }),
+      }),
     ).finally(() => runningVolumeMeasurements.delete(sessionId));
     // One aggregate error for the files that could not be read; what was measured stays and comes with the view.
     const failed = errors.length
@@ -273,4 +284,10 @@ function registerFineAlignmentAndVolumeIpc(): void {
       : null;
     return { sessionView: getSessionView(store, sessionId), failed };
   });
+}
+
+/** Tells the window how far “Alle Dateien messen” has come (`onVolumeLevelsMeasurement`). */
+function reportVolumeLevelsMeasurement(measurement: VolumeLevelsMeasurement): void {
+  const contents = getMainWindow()?.webContents;
+  if (contents && !contents.isDestroyed()) contents.send(IPC.volumeLevelsMeasurement, measurement);
 }

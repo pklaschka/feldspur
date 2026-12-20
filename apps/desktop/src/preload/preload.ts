@@ -23,6 +23,7 @@ import {
   type FileCheckRun,
   type ProjectExportProgress,
   type FolderCheckProgress,
+  type VolumeLevelsMeasurement,
 } from "../shared/api.ts";
 
 /**
@@ -146,6 +147,11 @@ const api: FeldspurApi = {
   setPageNumbering: (items) => call(IPC.setPageNumbering, items),
   measureVolumeLevel: (id) => call(IPC.measureVolumeLevel, id),
   measureVolumeLevels: (id) => call(IPC.measureVolumeLevels, id),
+  onVolumeLevelsMeasurement: (callback) => {
+    const listener = (_event: unknown, measurement: VolumeLevelsMeasurement) => callback(measurement);
+    ipcRenderer.on(IPC.volumeLevelsMeasurement, listener);
+    return () => ipcRenderer.removeListener(IPC.volumeLevelsMeasurement, listener);
+  },
   createDiaryEntry: (sourceId, region) => call(IPC.createDiaryEntry, sourceId, region),
   addDiaryRegion: (entryId, sourceId, region) => call(IPC.addDiaryRegion, entryId, sourceId, region),
   removeDiaryRegion: (entryId, index) => call(IPC.removeDiaryRegion, entryId, index),

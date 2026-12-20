@@ -4,6 +4,7 @@
  */
 import type { EvidenceKind } from "@feldspur/core";
 import type { EvidenceView, SessionView, SourceView } from "../../shared/api.ts";
+import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
@@ -184,6 +185,20 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     ),
   },
   {
+    id: "timeline-file-volume-measuring-all",
+    group: "rooms/timeline",
+    title: "Sidebar of a video while “Alle Dateien messen” runs: a bar and the file in hand below the buttons",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [
+          { click: `${INSPECTOR} details:first-of-type summary` },
+          { click: `${INSPECTOR} details:first-of-type p + div button:last-child` },
+        ],
+        showMeasuringAll(),
+      ),
+    ),
+  },
+  {
     id: "timeline-file-volume-measure-failed",
     group: "rooms/timeline",
     title: "Sidebar of a video whose volume level could not be measured: the reason under “Pegel messen”",
@@ -203,3 +218,24 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     ),
   },
 ];
+
+/**
+ * The app while “Alle Dateien messen” runs and never ends: once it is asked, the main process says it is at the second
+ * of three files.
+ */
+function showMeasuringAll() {
+  let tellProgress: Parameters<Platform["onVolumeLevelsMeasurement"]>[0] = () => {};
+  return showApp(`${ROOM}?source=v2`, {
+    getSession: async () => VIEW_WITH_UNMEASURED_VOLUME,
+    onVolumeLevelsMeasurement: (listener) => {
+      tellProgress = listener;
+      return () => {};
+    },
+    measureVolumeLevels: () => {
+      setTimeout(() =>
+        tellProgress({ sessionId: SESSION_ID, done: 1, total: 3, fileName: "2026-09-14_zoom-h5_marktstand.wav" }),
+      );
+      return new Promise(() => {});
+    },
+  });
+}

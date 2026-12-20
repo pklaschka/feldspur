@@ -9,12 +9,13 @@ import { followAnalysisRun } from "./analysis.ts";
 import { followCollecting } from "./collecting.ts";
 import { followFileCheckRun } from "./file-check.ts";
 import type { Platform } from "./platform.ts";
+import { followVolumeLevelsMeasurement } from "./volume-measurement.ts";
 
 const PlatformContext = createContext<Platform | null>(null);
 
 /**
  * Provides `Platform` and the TanStack Query cache to everything below, and keeps the cache in step with what the main
- * process says without being asked (the collecting run).
+ * process says without being asked (the collecting run, the audio analysis, the file check, “Alle Dateien messen”).
  */
 export function PlatformProvider(props: { platform: Platform; queryClient: QueryClient; children: ReactNode }) {
   const { platform, queryClient } = props;
@@ -22,6 +23,7 @@ export function PlatformProvider(props: { platform: Platform; queryClient: Query
   useEffect(() => followCollecting(platform, queryClient), [platform, queryClient]);
   useEffect(() => followAnalysisRun(platform, queryClient), [platform, queryClient]);
   useEffect(() => followFileCheckRun(platform, queryClient), [platform, queryClient]);
+  useEffect(() => followVolumeLevelsMeasurement(platform, queryClient), [platform, queryClient]);
   return (
     <PlatformContext value={props.platform}>
       <QueryClientProvider client={props.queryClient}>{props.children}</QueryClientProvider>

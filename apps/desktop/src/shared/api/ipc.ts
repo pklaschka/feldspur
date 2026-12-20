@@ -127,6 +127,7 @@ export const IPC = {
   setVolumeSetting: "volume-setting:set",
   measureVolumeLevel: "volume-level:measure",
   measureVolumeLevels: "volume-level:measure-all",
+  volumeLevelsMeasurement: "volume-level:measure-all-state",
   setPageNumbering: "diary:page-numbering",
   createDiaryEntry: "diary:create",
   addDiaryRegion: "diary:add-region",

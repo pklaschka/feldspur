@@ -1379,6 +1379,11 @@ msgstr "Aufgabe"
 msgid "Aufnahme"
 msgstr "Aufnahme"
 
+#. While “Alle Dateien messen” runs; {fileNumber}: the recording in hand, counted from 1; {totalCount}: all recordings it measures; {fileName}: the file in hand
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Aufnahme {fileNumber} von {totalCount} · <0>{fileName}</0>"
+msgstr "Aufnahme {fileNumber} von {totalCount} · <0>{fileName}</0>"
+
 #. Continuing a recording: name of the group of choices
 #: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Aufnahme davor"
@@ -4534,6 +4539,11 @@ msgstr "Ort, freiwillig"
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Passende Klatscher"
 msgstr "Passende Klatscher"
+
+#. Name of the progress bar while “Alle Dateien messen” measures the recordings of the session
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Pegel aller Aufnahmen"
+msgstr "Pegel aller Aufnahmen"
 
 #. Read out by screen readers once “Pegel messen” has measured a recording's volume level
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx

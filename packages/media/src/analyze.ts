@@ -197,13 +197,14 @@ export async function measureSource(
  * Measures the volume level of every audio and video source of a session that is on “automatic” and has none yet,
  * one after the other (decodes each whole file). Finds no anchor suggestions.
  *
+ * @param options.onProgress Called before each source, with the file name, and once all are done (empty name).
  * @returns `total`: how many sources were to measure; `errors`: one per source whose file could not be read (those
  *   stay unmeasured). A cancellation throws.
  */
 export async function measureMissingVolumeLevels(
   store: ProjectStore,
   sessionId: Id,
-  options: { signal?: AbortSignal } = {},
+  options: { signal?: AbortSignal; onProgress?: (done: number, total: number, fileName: string) => void } = {},
 ): Promise<{ total: number; errors: FeldspurError[] }> {
   const volumeLevelDbBySourceId = getVolumeLevels(store, sessionId);
   const unmeasuredSources = store
@@ -211,15 +212,17 @@ export async function measureMissingVolumeLevels(
     .filter((source) => source.kind === "audio" || source.kind === "video")
     .filter((source) => getVolumeSetting(source).mode === "auto" && !volumeLevelDbBySourceId.has(source.id));
   const errors: FeldspurError[] = [];
-  for (const source of unmeasuredSources) {
+  for (const [index, source] of unmeasuredSources.entries()) {
     options.signal?.throwIfAborted();
+    options.onProgress?.(index, unmeasuredSources.length, source.fileName);
     try {
-      await measureSource(store, source.id, options);
+      await measureSource(store, source.id, { signal: options.signal });
     } catch (error) {
       if (options.signal?.aborted) throw error;
       errors.push(E.sourceUnreadable({ fileName: source.fileName }, { cause: error }));
     }
   }
+  options.onProgress?.(unmeasuredSources.length, unmeasuredSources.length, "");
   return { total: unmeasuredSources.length, errors };
 }
 
