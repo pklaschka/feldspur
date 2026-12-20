@@ -15,6 +15,7 @@ import {
   setScanPageNumbering,
   setScanPageRotation,
 } from "../src/main/scan-pages.ts";
+import { findHistoryTarget } from "../src/main/history-target.ts";
 import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
@@ -138,4 +139,29 @@ describe("State of scan pages", () => {
     expect(getSessionView(store, session.id).scanPages.at(-1)!.quarterTurns).toBe(3);
     expect(() => setScanPageRotation(store, image.id, 0, 4)).toThrow("main/scan-pages.quarterTurns");
   });
+
+  it.each`
+    step                     | change
+    ${"turning"}             | ${(pdfId: string) => setScanPageRotation(store, pdfId, 1, 1)}
+    ${"marking as no entry"} | ${(pdfId: string) => setScanPageEmpty(store, pdfId, 1, true)}
+    ${"numbering"}           | ${(pdfId: string) => setScanPageNumbering(store, pdfId, [{ pageIndex: 1, ownPageLabel: "7", isSpread: null }])}
+  `(
+    "“Zeigen” after undoing $step leads to the scan page, not to the scan in the material",
+    ({ change }: { change: (pdfId: string) => void }) => {
+      // Given
+      const { session, pdf } = seed();
+      store.saveScanPageCount(pdf.id, pdf.sha256, 3);
+      store.history.record("Schritt", () => change(pdf.id));
+
+      // When
+      store.history.undo();
+
+      // Then
+      expect(findHistoryTarget(store.history.getLastTouchedRows(), getSessionView(store, session.id))).toEqual({
+        kind: "scanPage",
+        sourceId: pdf.id,
+        pageIndex: 1,
+      });
+    },
+  );
 });

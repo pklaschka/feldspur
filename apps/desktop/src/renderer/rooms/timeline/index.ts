@@ -11,7 +11,7 @@ export { getTimelineOpenPoints } from "./openPoints.ts";
 export { isTimelineWorkDone } from "./timelineProgress.ts";
 export { DeviceClockTask } from "./DeviceClockTask.tsx";
 export { DiaryTask } from "./diary/DiaryTask.tsx";
-export { parseDiaryTaskSearch } from "./diary/diaryTaskSearch.ts";
+export { parseDiaryTaskSearch, type DiaryTaskSearch } from "./diary/diaryTaskSearch.ts";
 export { DecisionsTask } from "./decisions/DecisionsTask.tsx";
 export { parseDecisionsTaskSearch } from "./decisions/decisionsTaskSearch.ts";
 export { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";

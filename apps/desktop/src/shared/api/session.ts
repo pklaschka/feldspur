@@ -131,6 +131,13 @@ export type HistoryTarget =
       entryId: string;
       /** The scan its first frame is on; `null` for an entry without a scan (= „Eintrag ohne Scan“). */
       sourceId: string | null;
+    }
+  | {
+      kind: "scanPage";
+      /** The diary scan; “Zeigen” leads to its scan page in the task “Tagebuch” (page numbering, no entry, turning). */
+      sourceId: string;
+      /** Which scan page of the scan, counted from 0 (`ScanPageView.pageIndex`). */
+      pageIndex: number;
     };
 
 /** Reply to moving files into another session. */

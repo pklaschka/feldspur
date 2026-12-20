@@ -18,6 +18,12 @@ import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, getToasts } from "./shell-app.tsx";
 
+// happy-dom cannot run pdf.js: every PDF page of the task “Tagebuch” fails to draw and says so in its place.
+vi.mock("pdfjs-dist", () => ({
+  GlobalWorkerOptions: {},
+  getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
+}));
+
 const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
   name: "Feldforschung",
@@ -114,6 +120,22 @@ describe("undo and redo in the header", () => {
     await click(getToastButton("Zeigen"));
     expect(history.location.pathname).toBe("/session/s1/timeline/diary");
     expect(history.location.search).toBe("?entry=e1");
+  });
+
+  it("leads with “Zeigen” after a change of a scan page to that scan page in the task “Tagebuch”", async () => {
+    const { sourceId, pageIndex } = DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN.scanPages[1]!;
+    const { host, history } = await openShell("/session/s1/material", {
+      getHistoryState: async () => createState("Scanseite gedreht"),
+      undo: async () =>
+        createHistoryResult("Scanseite gedreht", {
+          sessionView: { ...DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN, session: sessionView.session },
+          target: { kind: "scanPage", sourceId, pageIndex },
+        }),
+    });
+    await click(getButton(host, "Rückgängig"));
+    await click(getToastButton("Zeigen"));
+    expect(history.location.pathname).toBe("/session/s1/timeline/diary");
+    expect(history.location.search).toBe(`?scan=${sourceId}&page=${pageIndex}`);
   });
 
   it("offers no “Zeigen” when the spot is in another session", async () => {
@@ -227,6 +249,19 @@ describe("history without React", () => {
       });
     },
   );
+
+  it("shows a changed scan page in the task “Tagebuch” at that scan page, and none that is no longer there", () => {
+    const scanPage = DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN.scanPages[1]!;
+    const { sourceId, pageIndex } = scanPage;
+    expect(findShownPlace({ kind: "scanPage", sourceId, pageIndex }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN)).toEqual({
+      room: "timeline",
+      task: "diary",
+      search: { scan: sourceId, page: pageIndex },
+    });
+    expect(
+      findShownPlace({ kind: "scanPage", sourceId, pageIndex: 99 }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),
+    ).toBeNull();
+  });
 
   it("shows no diary entry that the step took away", () => {
     expect(
