@@ -4,6 +4,7 @@
  * (`focus="diary"`), the sheet “Seitenzählung”, the magnifier, the way back to typing up, and switching the session
  * without leaving the task.
  */
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import {
@@ -180,6 +181,38 @@ describe("task “Tagebuch”: around the scan", () => {
     // Then
     expect(getPageNumberingSheet()).toBeNull();
     expect(setScanPageNumbering).not.toHaveBeenCalled();
+  });
+
+  it("zooms the scan page with + and back with 0, and with Ctrl and the wheel", async () => {
+    // Given
+    await openDiaryTask(SPREAD);
+    const getZoomFactor = () =>
+      getTaskPanel().querySelector<HTMLElement>('[style*="--zoom-factor"]')!.style.getPropertyValue("--zoom-factor");
+    expect(getZoomFactor()).toBe("1");
+
+    // When
+    await press({ code: "Equal", key: "=" });
+
+    // Then
+    expect(Number(getZoomFactor())).toBeGreaterThan(1);
+
+    // When
+    await press({ code: "Digit0", key: "0" });
+
+    // Then
+    expect(getZoomFactor()).toBe("1");
+
+    // When: Ctrl and the wheel turned forward over the scan
+    const zoomedPage = getTaskPanel().querySelector<HTMLElement>('[style*="--zoom-factor"]')!;
+    const wheelEvent = new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true });
+    // happy-dom leaves the modifier keys of a `WheelEvent` out of its init.
+    Object.defineProperty(wheelEvent, "ctrlKey", { value: true });
+    await act(async () => {
+      zoomedPage.dispatchEvent(wheelEvent);
+    });
+
+    // Then
+    expect(Number(getZoomFactor())).toBeGreaterThan(1);
   });
 
   it("switches the magnifier on and off with its button and the key L", async () => {
