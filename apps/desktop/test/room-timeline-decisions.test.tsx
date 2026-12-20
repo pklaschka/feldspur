@@ -16,7 +16,7 @@ import {
   VIEW_WITH_GROUP,
 } from "../src/renderer/gallery/timeline-decisions.tsx";
 import type { Platform } from "../src/renderer/platform/index.ts";
-import { resetOneTimeHints, resetRoomStores } from "../src/renderer/platform/index.ts";
+import { playback, resetOneTimeHints, resetRoomStores } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, press, settle, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
@@ -51,6 +51,7 @@ describe("task “Zu entscheiden”", () => {
   afterEach(() => {
     closeApps();
     resetRoomStores();
+    playback.reset();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -133,6 +134,21 @@ describe("task “Zu entscheiden”", () => {
       inspector.querySelector<HTMLInputElement>("fieldset input:checked")!.closest("label")!.textContent,
     ).toContain("Dateiname");
     expect(getRow("v3").textContent).toContain("gerade geöffnet");
+  });
+
+  it("plays the axis from where the file of a contradiction lies with “Anhören”", async () => {
+    // Given: the contradiction of a video is open
+    await openTask("?source=v3", VIEW_TO_DECIDE);
+    const video = VIEW_TO_DECIDE.sources.find((source) => source.id === "v3")!;
+
+    // When
+    await click(getButton(getInspector()!, "Anhören"));
+
+    // Then: the playhead runs from the file's start
+    const startPlainDateTimeMs = video.startPlainDateTimeMs!;
+    expect(playback.get().positionPlainDateTimeMs).toBeGreaterThanOrEqual(startPlainDateTimeMs);
+    expect(playback.get().positionPlainDateTimeMs).toBeLessThan(startPlainDateTimeMs + 1000);
+    expect(playback.get().playing).toBe(true);
   });
 
   it("stores the decision with its reason and moves on to the next open point", async () => {
