@@ -12,6 +12,10 @@
 
     display: inline-flex;
     flex: none;
+    /* As wide as its choices, also where a grid or a column would stretch it: stretched, the frame grew past the last
+       choice and that one looked wider than the others (Zuri, 20.12.2026). `data-fill` spreads the choices instead. */
+    inline-size: fit-content;
+    max-inline-size: 100%;
     block-size: var(--control-height);
     /* On the dark ground the lighter line would vanish: there the border of controls carries the outline. */
     border: var(--hairline) solid light-dark(var(--line-2), var(--control-border));

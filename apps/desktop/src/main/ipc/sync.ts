@@ -9,7 +9,7 @@
  * which `packages/core/src/resolve.ts` recomputes it.
  */
 import type { ProjectStore, VolumeSetting } from "@feldspur/core";
-import { analyzeSession, getSessionAppliedVolumes, measureSource, refineAlignment } from "@feldspur/media";
+import { analyzeSession, measureMissingVolumeLevels, measureSource, refineAlignment } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { getCurrentAnalysisRun, reportAnalysisRun } from "../analysis-run.ts";
 import {
@@ -34,6 +34,7 @@ import { busy, defineErrors, type ErrorsOf, outside, toWire } from "@feldspur/co
 const E = defineErrors("main/ipc/sync", {
   analysisRunning: busy(),
   sourcesNotAnalyzed: outside<{ count: number; total: number }>(),
+  volumeLevelsNotMeasured: outside<{ count: number; total: number }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SyncIpcErrors = ErrorsOf<typeof E>;
@@ -255,7 +256,11 @@ function registerFineAlignmentAndVolumeIpc(): void {
   });
   handle(IPC.measureVolumeLevels, async (_event, sessionId: string) => {
     const store = requireStore();
-    await runWhileOpen(store, getSessionAppliedVolumes(store, sessionId, { measureMissing: true }));
-    return getSessionView(store, sessionId);
+    const { total, errors } = await runWhileOpen(store, measureMissingVolumeLevels(store, sessionId));
+    // One aggregate error for the files that could not be read; what was measured stays and comes with the view.
+    const failed = errors.length
+      ? toWire(E.volumeLevelsNotMeasured({ count: errors.length, total }, { errors }))
+      : null;
+    return { sessionView: getSessionView(store, sessionId), failed };
   });
 }

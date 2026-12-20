@@ -233,6 +233,11 @@ msgstr "{episodeEditCount} von Hand"
 msgid "{existingFilePath} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen."
 msgstr "{existingFilePath} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen."
 
+#. Aggregate error after “Alle Dateien messen”; below it, one sentence of its own per recording
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{failedCount, plural, one {Eine} other {#}} von {recordingCount} Aufnahmen {failedCount, plural, one {ließ} other {ließen}} sich nicht messen."
+msgstr "{failedCount, plural, one {Eine} other {#}} von {recordingCount} Aufnahmen {failedCount, plural, one {ließ} other {ließen}} sich nicht messen."
+
 #. Aggregate error after the audio track analysis; below it, one sentence of its own per recording
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{failedCount, plural, one {Eine} other {#}} von {recordingCount} Tonspuren {failedCount, plural, one {ließ} other {ließen}} sich nicht analysieren."
@@ -977,6 +982,11 @@ msgstr "Alle Originale sind da und unverändert."
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Alle Originale sind wieder da."
 msgstr "Alle Originale sind wieder da."
+
+#. Read out by screen readers once “Alle Dateien messen” has measured every recording
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Alle Pegel gemessen."
+msgstr "Alle Pegel gemessen."
 
 #. Button: reads every original of the project again and compares its checksum
 #: apps/desktop/src/renderer/project/Originals.tsx
@@ -4850,6 +4860,10 @@ msgstr "Sichtbar von {visibleStartPlainTimeString} bis {visibleEndPlainTimeStrin
 #: apps/desktop/src/renderer/rooms/timeline/Minimap.tsx
 msgid "Sichtbarer Ausschnitt der Zeitachse"
 msgstr "Sichtbarer Ausschnitt der Zeitachse"
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Sie bleiben, wie sie sind. Alle anderen sind gemessen."
+msgstr "Sie bleiben, wie sie sind. Alle anderen sind gemessen."
 
 #. Page “Originaldateien”: the sessions the files not found belong to; {sessionsText}: their titles in quotes, joined with “und”
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx

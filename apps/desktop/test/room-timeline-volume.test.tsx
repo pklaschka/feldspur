@@ -7,6 +7,7 @@
  */
 import { COMPRESSOR, LIMIT_DB, type AppliedVolume } from "@feldspur/core/volume";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { toWire } from "@feldspur/core/errors";
 import { createFailure } from "../src/renderer/gallery/errors.tsx";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import {
@@ -380,8 +381,13 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
 
   it("says that Feldspur measures by itself, and measures every file of the session at once", async () => {
     // Given: a measurement of all files that takes a while
-    const measurement = holdMeasurement();
-    const measureVolumeLevels = vi.fn(() => measurement.promise);
+    let finishMeasuring: () => void = () => {};
+    const measureVolumeLevels = vi.fn(
+      () =>
+        new Promise<{ sessionView: SessionView; failed: null }>((resolve) => {
+          finishMeasuring = () => resolve({ sessionView: VIEW_AFTER_MEASURING, failed: null });
+        }),
+    );
     await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => VIEW_BEFORE_MEASURING, measureVolumeLevels });
     const getMeasureAllButton = () =>
       [...getInspector().querySelectorAll("button")].find((button) => button.textContent.startsWith("Alle"));
@@ -395,9 +401,25 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
     await click(getMeasureAllButton());
     expect(measureVolumeLevels).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
 
-    // When: the levels are there, then: the buttons are gone
-    await settleAfter(() => measurement.resolve(VIEW_AFTER_MEASURING));
+    // When: the levels are there, then: the buttons are gone, and the focus is on the sentence with the result
+    await settleAfter(() => finishMeasuring());
     expect(getMeasureAllButton()).toBeUndefined();
     expect(getInspector().textContent).toContain("+6 dB");
+    expect(document.activeElement?.textContent).toContain("Gilt beim Anhören und im Montagevideo.");
+  });
+
+  it("says which files “Alle Dateien messen” could not read, and keeps what it measured", async () => {
+    // Given: one of two files cannot be read
+    const failed = toWire(createFailure("main/ipc/sync.volumeLevelsNotMeasured", "outside", { count: 1, total: 2 }));
+    const measureVolumeLevels = vi.fn().mockResolvedValue({ sessionView: VIEW_BEFORE_MEASURING, failed });
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => VIEW_BEFORE_MEASURING, measureVolumeLevels });
+
+    // When
+    await click([...getInspector().querySelectorAll("button")].find((button) => button.textContent.startsWith("Alle")));
+
+    // Then
+    expect(getInspector().querySelector('[role="alert"]')?.textContent).toContain(
+      "Eine von 2 Aufnahmen ließ sich nicht messen.",
+    );
   });
 });

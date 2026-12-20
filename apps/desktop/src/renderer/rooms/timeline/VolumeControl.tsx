@@ -158,31 +158,51 @@ function VolumeLevelMeasurement(props: { sourceId: string; sessionId: string; on
             </Trans>
           )}
         </Button>
-        <AllVolumeLevelsMeasurementButton sessionId={props.sessionId} measureAll={measureAll} />
+        <AllVolumeLevelsMeasurementButton
+          sessionId={props.sessionId}
+          sourceId={props.sourceId}
+          measureAll={measureAll}
+          onMeasured={props.onMeasured}
+        />
       </div>
       {measureMutation.error && !isMeasuring && <ErrorNote error={measureMutation.error} />}
-      {measureAll.measureAllMutation.error && !measureAll.isMeasuringAll && (
-        <ErrorNote error={measureAll.measureAllMutation.error} />
-      )}
+      {measureAll.error && !measureAll.isMeasuringAll && <ErrorNote error={measureAll.error} />}
     </div>
   );
 }
 
 /**
  * “Alle Dateien messen”: measures every recording of the session that is on “automatisch” and has no volume level yet,
- * one after the other. Rests with `aria-disabled` while it runs; `VolumeLevelMeasurement` says why it failed.
+ * one after the other. Rests with `aria-disabled` while it runs; once done, it says so to screen readers and hands
+ * the focus on (`onMeasured`) like “Pegel messen”. `VolumeLevelMeasurement` says what failed.
  */
 function AllVolumeLevelsMeasurementButton(props: {
   sessionId: string;
+  sourceId: string;
   measureAll: ReturnType<typeof useAllVolumeLevelsMeasureMutation>;
+  onMeasured: () => void;
 }) {
+  const { t } = useLingui();
   const { measureAllMutation, isMeasuringAll } = props.measureAll;
+  const measureAll = () => {
+    if (isMeasuringAll) return;
+    measureAllMutation.mutate(props.sessionId, {
+      onSuccess: ({ sessionView, failed }) => {
+        if (failed) return;
+        announce(
+          t({
+            comment: "Read out by screen readers once “Alle Dateien messen” has measured every recording",
+            message: "Alle Pegel gemessen.",
+          }),
+        );
+        // The button goes with the measurement once this recording has its level; the focus moves to the sentence.
+        const source = sessionView.sources.find(({ id }) => id === props.sourceId);
+        if (source?.volume?.isVolumeLevelMeasured) props.onMeasured();
+      },
+    });
+  };
   return (
-    <Button
-      size="sm"
-      aria-disabled={isMeasuringAll || undefined}
-      onClick={() => !isMeasuringAll && measureAllMutation.mutate(props.sessionId)}
-    >
+    <Button size="sm" aria-disabled={isMeasuringAll || undefined} onClick={measureAll}>
       {isMeasuringAll ? (
         <Trans comment="Button in “Lautstärke im Montagevideo” while the volume level of every recording of the session is being measured">
           Alle werden gemessen …

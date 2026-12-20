@@ -1,3 +1,4 @@
+import { restoreFromWire } from "@feldspur/core/errors";
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { setSessionView, usePlatform } from "../../platform/index.ts";
 
@@ -41,7 +42,8 @@ export function useVolumeLevelMeasureMutation(sessionId: string, sourceId: strin
  * messen”), like `useVolumeLevelMeasureMutation` for one: the reply replaces the session's view, and whether it runs
  * is asked of the mutations themselves, so every sidebar of the session knows it.
  *
- * @returns `measureAllMutation`, whose `mutate()` starts it, and `isMeasuringAll`: it runs for this session.
+ * @returns `measureAllMutation`, whose `mutate()` starts it; `isMeasuringAll`: it runs for this session; `error`:
+ *   why it failed, or which files could not be read (`null`: nothing to say).
  */
 export function useAllVolumeLevelsMeasureMutation(sessionId: string) {
   const platform = usePlatform();
@@ -49,12 +51,14 @@ export function useAllVolumeLevelsMeasureMutation(sessionId: string) {
   const measureAllMutation = useMutation({
     mutationKey: VOLUME_LEVELS_MEASURE_MUTATION_KEY,
     mutationFn: (measuredSessionId: string) => platform.measureVolumeLevels(measuredSessionId),
-    onSuccess: (sessionView, measuredSessionId) => setSessionView(client, measuredSessionId, sessionView),
+    onSuccess: (reply, measuredSessionId) => setSessionView(client, measuredSessionId, reply.sessionView),
   });
+  const failed = measureAllMutation.data?.failed;
+  const error = measureAllMutation.error ?? (failed ? restoreFromWire(failed) : null);
   const isMeasuringAll =
     useIsMutating({
       mutationKey: VOLUME_LEVELS_MEASURE_MUTATION_KEY,
       predicate: (mutation) => mutation.state.variables === sessionId,
     }) > 0;
-  return { measureAllMutation, isMeasuringAll };
+  return { measureAllMutation, isMeasuringAll, error };
 }
