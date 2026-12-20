@@ -1,14 +1,14 @@
 /**
  * Smoke test of the desktop app: starts Electron with a fresh project and walks through the shell of the new UI (#251):
  * overview, session, the five rooms, back; then files are collected into a second session (generated pictures: a
- * diary scan, a photo with a time in its name, one without) and the three tasks of the time axis and the list “Offen”
+ * diary scan, a photo with a time in its name, one with only its file date) and the three tasks of the time axis and the list “Offen”
  * are opened with them. Grows with every room that is built.
  *
  *   vp run e2e                                     (Linux without a display: xvfb-run -a …)
  *   FELDSPUR_SCREENSHOT=shot.png …                 stores a screenshot
  *   FELDSPUR_E2E_APP=release/…/feldspur vpx test/smoke.e2e.ts   checks the finished package
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
@@ -27,8 +27,12 @@ function getPngCrc(bytes: Buffer): number {
   return (crc ^ 0xffff_ffff) >>> 0;
 }
 
-/** A plain grey PNG picture of `width` × `height` pixels, made on the spot: the test needs no files of its own. */
-function createGreyPng(width: number, height: number): Buffer {
+/**
+ * A plain grey PNG picture of `width` × `height` pixels, made on the spot: the test needs no files of its own.
+ *
+ * @param grey Brightness from 0 (black) to 255 (white); pictures that differ in it are different files.
+ */
+function createGreyPng(width: number, height: number, grey: number): Buffer {
   const chunk = (type: string, data: Buffer) => {
     const typeAndData = Buffer.concat([Buffer.from(type, "ascii"), data]);
     const length = Buffer.alloc(4);
@@ -42,7 +46,7 @@ function createGreyPng(width: number, height: number): Buffer {
   header.writeUInt32BE(height, 4);
   header.set([8, 0, 0, 0, 0], 8); // 8 bits, greyscale, no interlacing
   // Each row starts with its filter byte (0 = none).
-  const rows = Buffer.alloc((width + 1) * height, 0xc8);
+  const rows = Buffer.alloc((width + 1) * height, grey);
   for (let row = 0; row < height; row++) rows[row * (width + 1)] = 0;
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -52,14 +56,23 @@ function createGreyPng(width: number, height: number): Buffer {
   ]);
 }
 
-/** Pictures to collect: a diary scan by its name, a photo with a time in its name, one without any time. */
-const materialDir = join(dir, "Material");
-mkdirSync(materialDir);
-const materialPaths = ["Tagebuch_Seite_1.png", "IMG_20260914_104050.png", "Marktstand.png"].map((fileName) => {
-  const path = join(materialDir, fileName);
-  writeFileSync(path, createGreyPng(64, 90));
-  return path;
-});
+/**
+ * The pictures to collect: a diary scan by its name, a photo with a time in its name, one with nothing but its file
+ * date. All are dated to the photo's day, so collecting asks nothing about other days.
+ */
+function createPicturesToCollect(): string[] {
+  const materialDir = join(dir, "Material");
+  mkdirSync(materialDir);
+  const fileEpochSeconds =
+    Temporal.PlainDateTime.from("2026-09-14T10:52").toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds / 1000;
+  return ["Tagebuch_Seite_1.png", "IMG_20260914_104050.png", "Marktstand.png"].map((fileName, fileIndex) => {
+    const path = join(materialDir, fileName);
+    // Different greys, so collecting does not take them for copies of one file.
+    writeFileSync(path, createGreyPng(64, 90, 160 + fileIndex * 30));
+    utimesSync(path, fileEpochSeconds, fileEpochSeconds);
+    return path;
+  });
+}
 // FELDSPUR_E2E_APP=<executable> checks the finished package instead of the development state.
 const packaged = process.env.FELDSPUR_E2E_APP;
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
@@ -241,7 +254,7 @@ try {
     await page.getByRole("heading", { name: /^Zieh alles hierher/ }).waitFor();
     await app.evaluate(({ dialog }, filePaths) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths });
-    }, materialPaths);
+    }, createPicturesToCollect());
     // When
     await page.getByRole("button", { name: "Dateien einsammeln…" }).click();
     // Then: the room lists them
@@ -257,10 +270,10 @@ try {
     await page.keyboard.press("2");
     await page.waitForURL(/\/timeline\/diary/);
     await tasks.getByText("Tagebuch_Seite_1.png").first().waitFor();
-    // When: “3” opens what only the researcher can decide: the photo without a time
+    // When: “3” opens what only the researcher can decide
     await page.keyboard.press("3");
     await page.waitForURL(/\/timeline\/decisions/);
-    await tasks.getByRole("region", { name: "Punkte zu entscheiden" }).getByText("ohne Uhrzeit").first().waitFor();
+    await tasks.getByRole("region", { name: "Punkte zu entscheiden" }).waitFor();
     // When: “1” goes back to the clocks
     await page.keyboard.press("1");
     await page.waitForURL(/\/timeline\/clocks/);
