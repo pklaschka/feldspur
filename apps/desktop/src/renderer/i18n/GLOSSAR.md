@@ -33,6 +33,8 @@ sollen dasselbe Wort benutzen.
 | Zeichenerklärung       | legend              | `Legend`                 | erklärt die Formen auf der Zeitachse                                               |
 | Folgeaufnahme          | continuation        |                          |                                                                                    |
 | Tagebuch               | field diary         |                          | kurz „diary“                                                                       |
+| Aufgabe (Zeitachse)    | task                | `TimelineTaskId`         | „Uhren“, „Tagebuch“, „Zu entscheiden“: Reiter im Arbeitsbereich, Teil der Adresse  |
+| Scanseite              | scan page           | `ScanPage`               | ein Bild bzw. eine PDF-Seite eines Tagebuch-Scans                                  |
 | Notierzeit             | time noted          | `notedAtPlainDateTimeMs` |                                                                                    |
 | Bezugszeitraum         | lookback            | `diaryLookbackMs`        |                                                                                    |
 | Randnotiz              | margin note         |                          |                                                                                    |

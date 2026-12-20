@@ -1,8 +1,13 @@
 /*
- * The tabs of the task panel (`TaskTabs.tsx`): the row itself is a `SegmentedNav` from `ui`; here only what its
- * tooltips add.
+ * The tabs of the task panel (`TaskTabs.tsx`): the row itself looks like a segmented choice (`SegmentedNav` from `ui`);
+ * here only where it stands in the head line and what its tooltips add.
  */
 @layer app {
+  /* Stays whole at the start of the head line: where the line gets narrow, tools and help go below it. */
+  .taskTabs {
+    flex: none;
+  }
+
   /* The key after the sentence in the tooltip of a task's tab, on the same line. */
   .taskTabKeys {
     margin-inline-start: var(--space-2);

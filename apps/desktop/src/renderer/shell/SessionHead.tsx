@@ -124,9 +124,7 @@ function OnwardButton(props: { sessionId: string; roomId: string; onward: Onward
           )}
         </>
       }
-      onClick={() =>
-        void navigate(getRoomAddress(props.sessionId, props.roomId))
-      }
+      onClick={() => void navigate(getRoomAddress(props.sessionId, props.roomId))}
     >
       {i18n._(props.onward.label)}
     </Button>

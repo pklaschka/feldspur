@@ -27,7 +27,10 @@ export function TaskTabs(props: { sessionView: SessionView; onShowClocks?: () =>
   const { t } = useLingui();
   const taskIds = Object.keys(TIMELINE_TASKS) as TimelineTaskId[];
   return (
-    <SegmentedNav label={t({ comment: "Name of the tabs in the task panel of the room “Zeitachse”", message: "Aufgabe" })}>
+    <SegmentedNav
+      className={styles.taskTabs}
+      label={t({ comment: "Name of the tabs in the task panel of the room “Zeitachse”", message: "Aufgabe" })}
+    >
       {taskIds.map((taskId) => (
         <TaskTab
           key={taskId}

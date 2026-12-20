@@ -5,15 +5,14 @@
 import { Trans } from "@lingui/react/macro";
 import { useEffect, useId, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
-import { ErrorNote } from "../../errors/index.ts";
-import { LinkButton } from "../../ui/index.ts";
+import { AnalysisErrorNote } from "./AnalysisErrorNote.tsx";
 import { AnchorCheckFlow } from "./AnchorCheckFlow.tsx";
 import { AnchorFlow } from "./AnchorFlow.tsx";
 import { AnchorRefinementFlow } from "./AnchorRefinementFlow.tsx";
 import { DeviceClockHelp } from "./DeviceClockHelp.tsx";
 import { isEveryDeviceClockSynced } from "./deviceClockProgress.ts";
 import { DeviceClockTable, type DeviceClockTableProps } from "./DeviceClockTable.tsx";
-import { TaskPanelHeaderTools } from "./DeviceClockTaskTools.tsx";
+import { DeviceClockTaskTools } from "./DeviceClockTaskTools.tsx";
 import { ProposalCheckFlow } from "./ProposalCheckFlow.tsx";
 import { TaskLead } from "./TaskLead.tsx";
 import { TaskPanelHeader } from "./TaskPanelHeader.tsx";
@@ -24,7 +23,6 @@ import { useAnchorFlowDevice } from "./useAnchorFlowDevice.ts";
 import { useAnchorRefinement } from "./useAnchorRefinement.ts";
 import { useProposalCheck } from "./useProposalCheck.ts";
 import { useTaskSessionView } from "./useTaskSessionView.ts";
-import styles from "./DeviceClockTask.module.css";
 
 const setJustSyncedDevices = (deviceIds: readonly string[]) =>
   timeline.send({ type: "setJustSyncedDevices", deviceIds });
@@ -112,18 +110,11 @@ function TableWithHeader(props: {
   // The suggestion or the set anchor that is listened to takes the place of the table.
   const proposalCheck = useProposalCheck(sessionView, (deviceId) => onDevicesSynced([deviceId]));
   const anchorCheck = useAnchorCheck(sessionView);
-  const { listenedProposal } = proposalCheck;
-  const { listenedAnchor } = anchorCheck;
-  // The device of the pane that was open last, whichever of the two it was: its row takes the focus as the table comes
-  // back, if the focus went with the pane. Kept apart from the store: still known once what the pane was about is gone.
+  const [{ listenedProposal }, { listenedAnchor }] = [proposalCheck, anchorCheck];
   const listenedDeviceId = listenedProposal?.proposal.deviceId ?? listenedAnchor?.device.id ?? null;
-  const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
-  if (listenedDeviceId !== null && listenedDeviceId !== lastListenedDeviceId) setLastListenedDeviceId(listenedDeviceId);
-  const showClocks = listenedProposal
-    ? () => proposalCheck.close(false)
-    : listenedAnchor
-      ? anchorCheck.close
-      : undefined;
+  const lastListenedDeviceId = useLastListenedDeviceId(listenedDeviceId);
+  const closeAnchorCheck = listenedAnchor ? anchorCheck.close : undefined;
+  const showClocks = listenedProposal ? () => proposalCheck.close(false) : closeAnchorCheck;
   return (
     <>
       <TaskPanelHeader
@@ -132,7 +123,7 @@ function TableWithHeader(props: {
         help={DeviceClockHelp}
         onShowClocks={showClocks}
         tools={
-          <TaskPanelHeaderTools
+          <DeviceClockTaskTools
             sessionView={sessionView}
             analysis={analysis}
             isDone={isDone}
@@ -166,6 +157,19 @@ function TableWithHeader(props: {
 }
 
 /**
+ * The device of the pane that was open last, whichever of the two it was (suggestion or set anchor): its row takes the
+ * focus as the table comes back, if the focus went with the pane. Kept apart from the store: still known once what the
+ * pane was about is gone.
+ *
+ * @param listenedDeviceId The device of the pane open now; `null` while none is.
+ */
+function useLastListenedDeviceId(listenedDeviceId: string | null): string | null {
+  const [lastListenedDeviceId, setLastListenedDeviceId] = useState<string | null>(null);
+  if (listenedDeviceId !== null && listenedDeviceId !== lastListenedDeviceId) setLastListenedDeviceId(listenedDeviceId);
+  return lastListenedDeviceId;
+}
+
+/**
  * The body of the task “Uhren”: a sentence that says what it is about (not once every clock is synced, when the head
  * says so), what went wrong in the last search for suggestions, if anything, and the table of clocks.
  */
@@ -187,14 +191,7 @@ function DeviceClockTaskBody(
           </Trans>
         </TaskLead>
       )}
-      {analysis.error != null && (
-        <div className={styles.searchError}>
-          <ErrorNote error={analysis.error} />
-          <LinkButton onClick={analysis.dismissError}>
-            <Trans comment="Link in a note: takes the note away, nothing else changes">Ausblenden</Trans>
-          </LinkButton>
-        </div>
-      )}
+      {analysis.error != null && <AnalysisErrorNote error={analysis.error} onDismiss={analysis.dismissError} />}
       <DeviceClockTable
         sessionView={sessionView}
         justSyncedDeviceIds={justSyncedDeviceIds}

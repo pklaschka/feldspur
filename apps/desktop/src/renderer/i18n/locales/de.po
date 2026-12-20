@@ -524,6 +524,21 @@ msgstr "{moveSeconds} s"
 msgid "{olderCount, plural, one {# ältere Sicherung zeigen} other {# ältere Sicherungen zeigen}}"
 msgstr "{olderCount, plural, one {# ältere Sicherung zeigen} other {# ältere Sicherungen zeigen}}"
 
+#. Tooltip of the tab “Tagebuch” in the task panel, before its key: the second of three tasks and how many scan pages of the diary are not yet sorted
+#: apps/desktop/src/renderer/rooms/timeline/tasks.ts
+msgid "{openCount, plural, =0 {Dann: Jede Scanseite ist eingeordnet} one {Dann: # Scanseite noch nicht eingeordnet} other {Dann: # Scanseiten noch nicht eingeordnet}}"
+msgstr "{openCount, plural, =0 {Dann: Jede Scanseite ist eingeordnet} one {Dann: # Scanseite noch nicht eingeordnet} other {Dann: # Scanseiten noch nicht eingeordnet}}"
+
+#. Tooltip of the tab “Uhren” in the task panel, before its key: the first of three tasks and how many clocks still wait for a sync
+#: apps/desktop/src/renderer/rooms/timeline/tasks.ts
+msgid "{openCount, plural, =0 {Zuerst: Jede Uhr ist abgeglichen} one {Zuerst: # Uhr noch nicht abgeglichen} other {Zuerst: # Uhren noch nicht abgeglichen}}"
+msgstr "{openCount, plural, =0 {Zuerst: Jede Uhr ist abgeglichen} one {Zuerst: # Uhr noch nicht abgeglichen} other {Zuerst: # Uhren noch nicht abgeglichen}}"
+
+#. Tooltip of the tab “Zu entscheiden” in the task panel, before its key: the last of three tasks and how many points wait for the researcher's decision
+#: apps/desktop/src/renderer/rooms/timeline/tasks.ts
+msgid "{openCount, plural, =0 {Zuletzt: Nichts, das nur du entscheiden kannst} one {Zuletzt: # Punkt, den nur du entscheiden kannst} other {Zuletzt: # Punkte, die nur du entscheiden kannst}}"
+msgstr "{openCount, plural, =0 {Zuletzt: Nichts, das nur du entscheiden kannst} one {Zuletzt: # Punkt, den nur du entscheiden kannst} other {Zuletzt: # Punkte, die nur du entscheiden kannst}}"
+
 #. Name of the “+1” after the time evidence a file's position rests on; #: how many more it has
 #: apps/desktop/src/renderer/rooms/material/OtherEvidence.tsx
 msgid "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
@@ -768,6 +783,11 @@ msgstr "<0>{fileLabel} · {fileName}</0>:"
 msgid "<0>{shiftKey}</0> + Klick wählt einen Bereich. Zieh Dateien auf ein anderes Gerät."
 msgstr "<0>{shiftKey}</0> + Klick wählt einen Bereich. Zieh Dateien auf ein anderes Gerät."
 
+#. In the head of the task panel, after the tabs: what the task “Tagebuch” is about. The first sentence is set bold.
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+msgid "<0>Dann das Tagebuch.</0> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später."
+msgstr "<0>Dann das Tagebuch.</0> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später."
+
 #. In the table of clocks next to “kein Vorschlag”. The first sentence is set stronger.
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
 msgid "<0>Kein gemeinsamer Ton mit einer anderen Aufnahme.</0> Die Aufnahmen liegen vorerst nach der Uhr des Geräts."
@@ -779,9 +799,14 @@ msgid "<0>Neues Gerät:</0> hier loslassen, wenn die Dateien von einem Gerät st
 msgstr "<0>Neues Gerät:</0> hier loslassen, wenn die Dateien von einem Gerät stammen, das noch nicht in der Liste steht"
 
 #. Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockTask.tsx
 msgid "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur den Anker vor."
 msgstr "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur den Anker vor."
+
+#. Below the head of the task panel: what the task “Zu entscheiden” is about. The first sentence is set bold.
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
+msgid "<0>Zuletzt, was nur du entscheiden kannst.</0> Widersprüche zwischen Zeitbelegen und Dateien ohne Uhrzeit."
+msgstr "<0>Zuletzt, was nur du entscheiden kannst.</0> Widersprüche zwischen Zeitbelegen und Dateien ohne Uhrzeit."
 
 #. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
@@ -1368,9 +1393,24 @@ msgid "Auf Zenodo ansehen"
 msgstr "Auf Zenodo ansehen"
 
 #. Name of the tabs in the task panel of the room “Zeitachse”
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskTabs.tsx
 msgid "Aufgabe"
 msgstr "Aufgabe"
+
+#. Command in the room “Zeitachse”: shows one of the room's tasks in the task panel below the tracks; the task's name is the name of its tab
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Aufgabe „Tagebuch“"
+msgstr "Aufgabe „Tagebuch“"
+
+#. Command in the room “Zeitachse”: shows one of the room's tasks in the task panel below the tracks; the task's name is the name of its tab
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Aufgabe „Uhren“"
+msgstr "Aufgabe „Uhren“"
+
+#. Command in the room “Zeitachse”: shows one of the room's tasks in the task panel below the tracks; the task's name is the name of its tab
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Aufgabe „Zu entscheiden“"
+msgstr "Aufgabe „Zu entscheiden“"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #. Name of the list in “Anker setzen” that chooses the recording with the known time
@@ -1430,7 +1470,7 @@ msgstr "aus einer angesagten Uhrzeit"
 #: apps/desktop/src/renderer/project/Originals.tsx
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
+#: apps/desktop/src/renderer/rooms/timeline/AnalysisErrorNote.tsx
 msgid "Ausblenden"
 msgstr "Ausblenden"
 
@@ -2672,6 +2712,11 @@ msgstr "Entfernen"
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Entscheidung"
 msgstr "Entscheidung"
+
+#. Filter mark above the list of points to decide in the room “Zeitachse”, followed by a count
+#: apps/desktop/src/renderer/rooms/timeline/decisions/decisionsTaskSearch.ts
+msgid "Entschieden"
+msgstr "Entschieden"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -4375,8 +4420,10 @@ msgstr "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 
 #. Badge on a file for which no time of day is known
 #. Filter above the list of a session's files; a count follows the word
+#. Filter mark above the list of points to decide in the room “Zeitachse”, followed by a count
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/decisionsTaskSearch.ts
 msgid "ohne Uhrzeit"
 msgstr "ohne Uhrzeit"
 
@@ -5085,7 +5132,7 @@ msgstr "SVG-Grafik"
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/project/FieldCalendarLegend.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
+#: apps/desktop/src/renderer/rooms/timeline/tasks.ts
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Tagebuch"
 msgstr "Tagebuch"
@@ -5271,7 +5318,7 @@ msgstr "Uhrabweichung"
 #. Button in the head of a flow in the task panel that leads back to the table of clocks
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanelFlowHeader.tsx
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
+#: apps/desktop/src/renderer/rooms/timeline/tasks.ts
 msgid "Uhren"
 msgstr "Uhren"
 
@@ -5729,7 +5776,9 @@ msgid "Wert für {shownName}"
 msgstr "Wert für {shownName}"
 
 #. Badge on a file whose pieces of time evidence contradict each other
+#. Filter mark above the list of points to decide in the room “Zeitachse”, followed by a count
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/decisionsTaskSearch.ts
 msgid "Widerspruch"
 msgstr "Widerspruch"
 
@@ -5883,6 +5932,21 @@ msgstr "Zeit (UTC)"
 msgid "Zeitachse"
 msgstr "Zeitachse"
 
+#. Start page, where work stopped: the room “Zeitachse” and, after the dot, the task open in it (the name of its tab)
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Zeitachse · Tagebuch"
+msgstr "Zeitachse · Tagebuch"
+
+#. Start page, where work stopped: the room “Zeitachse” and, after the dot, the task open in it (the name of its tab)
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Zeitachse · Uhren"
+msgstr "Zeitachse · Uhren"
+
+#. Start page, where work stopped: the room “Zeitachse” and, after the dot, the task open in it (the name of its tab)
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Zeitachse · Zu entscheiden"
+msgstr "Zeitachse · Zu entscheiden"
+
 #. Name of the slider above the time axis that sets how closely one looks at it
 #: apps/desktop/src/renderer/rooms/timeline/TimelineToolbar.tsx
 msgid "Zeitachse vergrößern"
@@ -6012,7 +6076,7 @@ msgid "Zu dieser ORCID iD fehlt der Name."
 msgstr "Zu dieser ORCID iD fehlt der Name."
 
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
-#: apps/desktop/src/renderer/rooms/timeline/TaskPanelHeader.tsx
+#: apps/desktop/src/renderer/rooms/timeline/tasks.ts
 msgid "Zu entscheiden"
 msgstr "Zu entscheiden"
 
@@ -6056,7 +6120,7 @@ msgstr "Zuletzt vollständig geprüft: <0>{checkedAtText}</0>"
 msgid "zuletzt: {sessionDayText} {sessionTitle}"
 msgstr "zuletzt: {sessionDayText} {sessionTitle}"
 
-#. Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse” or “Transkription von V-02”
+#. Recent projects: work last stopped in a session; {sessionDayText}: its day like 14.09.; {roomName}: the room, such as “Zeitachse”, “Zeitachse · Tagebuch” or “Transkription von V-02”
 #: apps/desktop/src/renderer/project/LastPlaceSentence.tsx
 msgid "zuletzt: {sessionDayText} {sessionTitle} · {roomName}"
 msgstr "zuletzt: {sessionDayText} {sessionTitle} · {roomName}"

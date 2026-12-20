@@ -8,8 +8,7 @@ import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
  */
 export function useTaskCommands(sessionId: string): void {
   const navigate = useNavigate();
-  const showTask = (taskId: TimelineTaskId) =>
-    void navigate({ to: TIMELINE_TASKS[taskId].to, params: { sessionId } });
+  const showTask = (taskId: TimelineTaskId) => void navigate({ to: TIMELINE_TASKS[taskId].to, params: { sessionId } });
   useCommand(TIMELINE_TASKS.clocks.command, () => showTask("clocks"));
   useCommand(TIMELINE_TASKS.diary.command, () => showTask("diary"));
   useCommand(TIMELINE_TASKS.decisions.command, () => showTask("decisions"));

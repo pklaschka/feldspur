@@ -1,6 +1,6 @@
 /**
  * What the task “Uhren” puts into the head of the task panel between the tabs and the help: its tools, or the
- * summary once every clock is synced. `TaskPanelTools` is a part of `TaskPanelHeaderTools` and stands here with it.
+ * summary once every clock is synced. `TaskPanelTools` is a part of `DeviceClockTaskTools` and stands here with it.
  */
 import { useRef, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
@@ -16,7 +16,7 @@ import styles from "./DeviceClockTaskTools.module.css";
  * clock is synced, “Die Zeitachse steht.” (`TimelineDoneSummary`). The summary takes the focus of the search it
  * replaces, but not when the head showed it from the start (the room opened so, or a flow closed into it).
  */
-export function TaskPanelHeaderTools(props: {
+export function DeviceClockTaskTools(props: {
   sessionView: SessionView;
   analysis: ReturnType<typeof useAnalysis>;
   /** Whether every clock is synced and no search runs. */
@@ -58,7 +58,7 @@ function TaskPanelTools(props: {
     searchButton?.focus();
   };
   return (
-    <span ref={toolsRef} className={styles.tools}>
+    <span ref={toolsRef} className={styles.deviceClockTaskTools}>
       <ClearProposalsButton
         sessionView={sessionView}
         onProposalsAccepted={props.onProposalsAccepted}

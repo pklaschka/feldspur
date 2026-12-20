@@ -7,13 +7,13 @@
  * Where “← Zurück zum Abtippen” leads back to, each with the room it opens. Only the transcription sends someone to
  * the diary to straighten a frame and expects them back.
  */
-export const DIARY_RETURN_ROOMS = {
+const DIARY_RETURN_ROOMS = {
   /** From typing up an entry in “Transkription”: back to that entry there. */
   transcription: "transcription",
 } as const satisfies Record<string, string>;
 
 /** A place the task “Tagebuch” leads back to: the keys of `DIARY_RETURN_ROOMS`. */
-export type DiaryReturnTarget = keyof typeof DIARY_RETURN_ROOMS;
+type DiaryReturnTarget = keyof typeof DIARY_RETURN_ROOMS;
 
 /** The values after the `?` that belong to the task “Tagebuch”. All optional: without them the task opens as usual. */
 export interface DiaryTaskSearch {
