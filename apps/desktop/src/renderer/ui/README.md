@@ -26,6 +26,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Navigation als Reihe    | `SegmentedNav`, `SegmentedLink`                              | Wie `Segmented`, aber Links zu Adressen (Aufgaben der Zeitachse), markiert per `aria-current`            |
 | Zeichen                 | `Icon`                                                       | Linienzeichen neben einem Wort, nie allein                                                               |
 | Dialog                  | `Dialog`                                                     | Frage oder Formular, das unterbricht und eine Antwort will                                               |
+| Groß ansehen            | `Lightbox`                                                   | Ein Bild oder Video fast fensterfüllend auf dunklem Grund, mit Titel und Kreuz                           |
 | Menü                    | `MenuButton`, `MenuItem`, `CommandMenuItem`, `MenuSeparator` | Knopf mit einer kurzen Liste von Handlungen                                                              |
 | Hinweis mit Rückgängig  | `showToast`, `ToastRegion`                                   | Kurze Meldung nach einer Handlung, oben über der Seite                                                   |
 | Tabelle                 | `Table`                                                      | Gleichartige Zeilen zum Vergleichen; der Inhalt ist schlichtes `<thead>`/`<tbody>`                       |
@@ -93,6 +94,10 @@ Alle drei liegen in der obersten Ebene des Browsers und brauchen keinen `z-index
   beantwortet werden muss.
 - **`Dialog` mit `bare`** ist für einen Dialog, der ein einziges Bedienelement ist (die Suche): keine sichtbare
   Überschrift, kein Kreuz, kein Innenabstand, oben im Fenster. `title` benennt ihn weiterhin.
+- **`Lightbox`** ist ein modaler `<dialog>` (`closedby="any"`: Esc und Klick daneben schließen) für ein Bild oder
+  Video in groß („Groß ansehen“, Zeichen `enlarge`). Wer ihn benutzt, hält `open` und `onClose` wie beim `Dialog`; der
+  Inhalt (`children`) wird nur gezeichnet, solange er offen ist. Eine spätere Lupe (`Magnifier`) legt sich einfach um
+  das Bild im Inhalt: Die Lightbox gibt nur Fläche, Titel und Schließen vor und weiß nichts vom Bild.
 - **`MenuGroup`** fasst Einträge unter einer kleinen Überschrift zusammen (die Sprachen im Hilfe-Menü).
 - **`MenuButton`** öffnet ein `popover="auto"` über `commandfor`; Lage am Knopf und Ausweichen am Fensterrand macht
   die Anker-Positionierung. Die Pfeiltasten stehen im Baustein, bis `focusgroup` in Electron ankommt. Einträge für

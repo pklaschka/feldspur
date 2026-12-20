@@ -18,7 +18,10 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `Rail.tsx`               | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“, „Handbuch“, die Version und „Zitieren“                                            |
 | `ProjectMenu.tsx`        | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog                                                             |
 | `SessionHead.tsx`        | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                                                                                   |
-| `PageHead.tsx`           | Schlichter Kopf (Übersicht, Projekt) und `HeaderTools`: Rückgängig, Wiederholen, Suche, Hilfe                                                              |
+| `PageHead.tsx`           | Schlichter Kopf (Übersicht, Projekt) und `HeaderTools`: im Einsatz „N offen“, Rückgängig, Wiederholen, Suche, Hilfe                                        |
+| `OpenPointsButton.tsx`   | Knopf „N offen“ / „Nichts offen“ im Kopf eines Einsatzes vor Rückgängig, F6; öffnet die Liste „Offen“                                                      |
+| `OpenPointsSheet.tsx`    | Die Liste „Offen“: Punkte aller Räume in Gruppen, je mit Link an ihre Stelle, darunter die eigenen Notizen (nicht gezählt)                                 |
+| `useOpenPoints.ts`       | Sammelt die Punkte der Räume (`RoomEntry.getOpenPoints`) mit Ansicht und Ausgabestand des Einsatzes und zählt sie                                          |
 | `History.tsx`            | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                                                                               |
 | `history.ts`             | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                                                                                     |
 | `Search.tsx`             | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                                                                                    |
@@ -111,3 +114,19 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   `rooms/<id>`), dann die für überall; was dort nicht angemeldet ist, steht nicht auf dem Blatt. Das Handbuch öffnet
   im Browser am Abschnitt des offenen Raums (`help.ts`). Hilfe, die zu einem Raum gehört (Zeichenerklärung, „Wie
   funktioniert das?“), bringt der Raum mit.
+
+## Liste „Offen“
+
+Ein Knopf im Kopf jedes Einsatzes (`OpenPointsButton`, F6, auch im Menü „Ansicht“) sagt, wie viel im Einsatz noch
+offen ist, und öffnet die Liste dazu (`OpenPointsSheet`, ein `popover="auto"` am Knopf). Jeder Raum meldet seine
+Punkte selbst über `RoomEntry.getOpenPoints(sessionView, context)` in `rooms.ts`; die Liste kennt keinen Raum.
+
+- Ein Punkt (`OpenPoint` aus `platform`) hat einen Satz, eine Zahl und eine Handlung mit Adresse (`ToOptions`). Was im
+  Satz fett steht, ist mit `<0>…</0>` markiert. Gruppen (`OpenPointGroup`) tragen die Rubrik („Zeitachse · Uhren“).
+- Gezählt wird `count` jedes Punkts (`countOpenPoints`). Ausgeben geht trotzdem: die Liste sperrt nichts.
+- Material meldet fehlende Originale, die Zeitachse Uhren ohne Abgleich, nicht eingeordnete Scanseiten und offene Punkte
+  von „Zu entscheiden“, die Ausgabe eine veraltete letzte Ausgabe (`getExportStatusQuery`).
+- Darunter stehen die eigenen Notizen, die noch nicht erledigt sind; abhaken geht in der Liste, ein abgehakter Eintrag
+  bleibt bis zum Schließen stehen. Sie zählen nicht mit („Mitschreiben und Abtippen zählt diese Liste nicht.“).
+- Ist nichts offen, sagt der Knopf „Nichts offen“ mit Haken, und die Liste führt zur Ausgabe.
+- Wer einem Link folgt, schließt die Liste.

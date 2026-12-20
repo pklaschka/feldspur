@@ -34,6 +34,10 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `getEnvelopesQuery()`, `invalidateEnvelopes()`: die Hüllkurven der ausgewerteten Tonspuren eines Einsatzes; nach
   jeder Auswertung gelten sie als veraltet, auch wenn gleich viele Tonspuren ausgewertet sind.
 - `getResearchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
+- `getExportStatusQuery()`: ob die letzte Ausgabe eines Einsatzes noch zum Stand passt (für die Liste „Offen“);
+  `setSessionView()` lässt sie nach jeder Änderung neu fragen.
+- `OpenPoint`, `OpenPointGroup`, `OpenPointContext`, `countOpenPoints()`: die Form, in der jeder Raum seine offenen
+  Punkte für die Liste „Offen“ meldet (`shell`, `RoomEntry.getOpenPoints`).
 - `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben.

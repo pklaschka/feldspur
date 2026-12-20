@@ -305,6 +305,22 @@ Punkt für Punkt.
 - **Für die Liste „Offen“:** `getDecisionPoints(sessionView).filter(isOpenDecisionPoint)` sind die offenen Punkte eines
   Einsatzes, in der Reihenfolge der Liste; ein Punkt öffnet sich unter `…/timeline/decisions?source=<point.id>`.
 
+## Liste „Offen“ und „Die Zeitachse steht“
+
+`openPoints.ts` meldet der Liste „Offen“ (`shell`, über `RoomEntry.getOpenPoints`) drei Gruppen: „Zeitachse · Uhren“
+(jede Uhr ohne Abgleich, „Anker setzen“; mit Vorschlag „Vorschlag prüfen“), „Zeitachse · Tagebuch“ (je Scan die nicht
+eingeordneten Seiten, „Einordnen“ an der ersten) und „Zeitachse · Zu entscheiden“ (Widersprüche, Dateien ohne Uhrzeit,
+unsichere Lagen, je Art eine Zeile mit den ersten drei Kurznamen, „Entscheiden“ / „Uhrzeit eintragen“ / „Lage prüfen“
+öffnet den ersten Punkt). Gezählt wird aus denselben Rechnungen wie an den Reitern.
+
+`timelineProgress.ts`: `isTimelineWorkDone` ist wahr, wenn alle drei Aufgaben getan sind (Uhren abgeglichen, keine
+Scanseite offen, kein Punkt offen); dann ist „Weiter zur Transkription“ der Hauptknopf und der Kopf der Aufgabe „Uhren“
+sagt „Die Zeitachse steht.“ mit den Zahlen aus `getTimelineDoneCounts` (`TimelineDoneSummary`, Bildschirm
+`zeitachse-fertig`).
+
+Im Kopf des Arbeitsbereichs nimmt die Gruppe aus „Wie funktioniert das?“ und Einklappen den freien Platz zuerst; wird
+der Kopf schmaler als 40rem (1280 px mit Seitenleiste), steht die Taste N nur noch im Tooltip von „Nächster Punkt“.
+
 ## Schmales Fenster
 
 Das Fenster ist mindestens 900 × 560 groß (`main/main.ts`); mit der Seitenleiste einer Datei bleiben dem Raum dann
@@ -469,7 +485,7 @@ je Spur aus (`TrackPlacementPreview`), `useGetPlacementPreview` reicht es an die
 ## Seitenleiste einer Datei
 
 Die Datei, die die Adresse als ausgewählt nennt (`?source=`, `useInspectedFile`), bekommt rechts neben der Zeitachse
-ihre Seitenleiste (`FileInspector`): Kurzname und Dateiname, Gerät und Länge, ihr Bild, darunter die Handlungen
+ihre Seitenleiste (`FileInspector`): Kurzname und Dateiname, Gerät und Länge, ihr Bild (`FilePicture`), darunter die Handlungen
 (`FileActions`), dann „Lage“ (`FilePlacement`: von wann bis wann, wie sicher nach `SourceView.status`, und in einem Satz, warum sie
 dort liegt; eine Kontext-Datei sagt stattdessen, dass sie für den ganzen Tag gilt), „Zeitbelege“ (`EvidenceList` mit je einem `EvidenceListItem`: die Marke ist gefüllt, wo die Lage auf dem
 Beleg ruht; der Schalter nimmt den Beleg in die Rechnung oder heraus, `platform.setEvidenceEnabled`, rückgängig zu
@@ -478,6 +494,10 @@ Montagevideo“ (`VolumeControl`, nur für Aufnahmen) und „Datei und Prüfsumm
 Werten der Ansicht (`fileInspector.ts`), nicht aus `detail` des Hauptprozesses. Schließen (Knopf oder Esc, Befehl
 `closeFileInspector`; Esc nur, wenn nichts darüber liegt, `useEscapeCommand`) nimmt `source` aus der Adresse und gibt
 den Fokus an die Datei auf der Achse zurück. Ein ausgewählter Tagebucheintrag öffnet keine Seitenleiste.
+
+`FilePicture`: Fotos und Scanseiten als Bild, ein Video als `<video>` an der Stelle unter dem Abspielkopf
+(`useVideoAtPlayhead`): Es läuft stumm mit, solange abgespielt wird und der Abspielkopf auf ihm liegt, sonst steht
+es (außerhalb auf dem ersten Bild). „Groß ansehen“ (Knopf unten rechts am Bild) zeigt dasselbe in `ui/Lightbox`.
 
 `FileActions`: „Mitschreiben“ (nur Aufnahmen) öffnet die Datei in „Transkription“ an der Stelle unter dem Abspielkopf,
 wie ein Doppelklick auf der Achse (`getTranscriptionOpenTarget` in `open.ts`); liegt der Abspielkopf nicht auf ihr, am
