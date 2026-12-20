@@ -188,9 +188,11 @@ try {
     // Then: an entry without a scan can be made at once, and nothing says the time axis is done
     await tasks.getByRole("button", { name: "Eintrag ohne Scan" }).waitFor();
     if (await page.getByText("Die Zeitachse steht.").count()) throw new Error("“Die Zeitachse steht.” while empty");
-    // And: back to “Uhren”, the task the room opens with later on
+    // And: back to “Uhren”, the task the room opens with later on, and on to “Vorschau”, where the next step begins
     await page.keyboard.press("1");
     await page.waitForURL(/\/timeline\/clocks/);
+    await page.keyboard.press("ControlOrMeta+4");
+    await page.getByRole("heading", { name: "Vorschau" }).waitFor();
   });
 
   await step("The language switches without reloading and stays chosen after reloading", async () => {
