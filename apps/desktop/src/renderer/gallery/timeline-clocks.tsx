@@ -9,7 +9,7 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
-import { VIEW_WITH_ACCEPTED_PROPOSAL, VIEW_WITH_EVERY_CLOCK_SYNCED } from "./timeline-views.ts";
+import { VIEW_WITH_ACCEPTED_PROPOSAL } from "./timeline-views.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
@@ -126,14 +126,6 @@ export const TIMELINE_CLOCK_STATES: GalleryState[] = [
       [{ click: `${PHONE_ROW_SELECTOR} td:last-child button:first-of-type` }],
       showApp(ROOM, getAcceptingCalls()),
     ),
-  },
-  {
-    id: "timeline-every-clock-synced",
-    design: "zeitachse-fertig",
-    group: "rooms/timeline",
-    title:
-      "Every clock synced: the head of the task panel says “Die Zeitachse steht.”, and “Weiter zur Transkription” is the main button",
-    render: showApp(ROOM, { getSession: async () => VIEW_WITH_EVERY_CLOCK_SYNCED }),
   },
   {
     id: "timeline-proposal-listening",
