@@ -1,6 +1,9 @@
 /* LinkButton (`LinkButton.tsx`): a button in running text that looks like the links around it (`base.css`). */
 @layer ui {
   .linkButton {
+    --pressed-padding: var(--space-1);
+    --pressed-border-width: 1px;
+
     border-radius: var(--radius-row);
     color: var(--accent);
     text-decoration: underline;
@@ -10,12 +13,17 @@
       text-decoration: none;
     }
 
-    /* A mode that is on (`aria-pressed`): pressed like the toggles of `Button`, no longer underlined. */
+    /*
+     * A mode that is on (`aria-pressed`): pressed like the chosen option of a segmented switch, a soft field with an
+     * accent border, no longer underlined. The ring is a shadow, so the text around it does not move.
+     */
     &[aria-pressed="true"] {
       background-color: var(--accent-soft);
       font-weight: var(--weight-strong);
       text-decoration: none;
-      box-shadow: 0 0 0 var(--space-1) var(--accent-soft);
+      box-shadow:
+        0 0 0 var(--pressed-padding) var(--accent-soft),
+        0 0 0 calc(var(--pressed-padding) + var(--pressed-border-width)) var(--accent);
     }
   }
 }
