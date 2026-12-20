@@ -2767,6 +2767,11 @@ msgstr "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 msgid "Dieser Einsatz"
 msgstr "Dieser Einsatz"
 
+#. In the task “Uhren” in place of the table of clocks, while the session has no file and so no device with a clock
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockTable.tsx
+msgid "Dieser Einsatz hat noch kein Gerät mit Uhr. Sobald im Material Dateien liegen, steht hier je Gerät eine Zeile."
+msgstr "Dieser Einsatz hat noch kein Gerät mit Uhr. Sobald im Material Dateien liegen, steht hier je Gerät eine Zeile."
+
 #. In the task “Tagebuch” of a session that has no diary scan and no diary entry yet
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
 msgid "Dieser Einsatz hat noch keinen Scan eines Tagebuchs. Sammle die Scans im Material ein, oder leg oben einen Eintrag ohne Scan an."
