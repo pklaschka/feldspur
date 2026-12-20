@@ -7,7 +7,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { contextKey } from "@feldspur/core/resolve";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
-import { useCommand } from "../../../commands/index.ts";
+import { useCommand, useCommandInfo } from "../../../commands/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { TimeEntry } from "../../../files/index.ts";
 import { announce, CommandButton, Kbd } from "../../../ui/index.ts";
@@ -67,13 +67,14 @@ export function DecisionsTask() {
 
 /** “Nächster Punkt” with its key in the head of the task panel; it pushes help and folding to the right end. */
 function NextPointButton() {
+  const { keyParts } = useCommandInfo(TIMELINE_COMMANDS["decisions.nextPoint"]);
   return (
     <span className={styles.tools}>
       <CommandButton command={TIMELINE_COMMANDS["decisions.nextPoint"]} size="sm">
         <Trans comment="Button in the head of the task “Zu entscheiden”: selects the next point that waits for a decision; its key stands beside it">
           Nächster Punkt
         </Trans>
-        <Kbd>N</Kbd>
+        <Kbd keys={keyParts} />
       </CommandButton>
     </span>
   );

@@ -55,7 +55,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
         "Command and button in the task “Zu entscheiden” of the room “Zeitachse”: selects the next point that waits for a decision",
       message: "Nächster Punkt",
     }),
-    keys: ["N"],
+    keys: ["[KeyN]"],
   },
   "decisions.previousPoint": {
     label: msg({
@@ -63,7 +63,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
         "Command in the task “Zu entscheiden” of the room “Zeitachse”: selects the previous point that waits for a decision",
       message: "Voriger Punkt",
     }),
-    keys: ["Shift+N"],
+    keys: ["Shift+[KeyN]"],
   },
   "decisions.confirm": {
     label: msg({

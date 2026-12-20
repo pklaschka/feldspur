@@ -4,6 +4,7 @@
 @layer app {
   .likelyCauseNote {
     margin-block-start: var(--space-3);
+    font-size: var(--text-small);
 
     & button {
       margin-block: var(--space-2);
