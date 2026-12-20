@@ -20,8 +20,8 @@ function createScrollingTracks() {
   return { page, tracks };
 }
 
-const pointer = (type: string, button: number, x: number, y: number) =>
-  new PointerEvent(type, { button, clientX: x, clientY: y, pointerId: 1, bubbles: true, cancelable: true });
+const pointer = (type: string, button: number, clientX: number, clientY: number) =>
+  new PointerEvent(type, { button, clientX, clientY, pointerId: 1, bubbles: true, cancelable: true });
 
 afterEach(() => document.body.replaceChildren());
 

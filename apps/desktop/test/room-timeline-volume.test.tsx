@@ -19,6 +19,7 @@ import {
 import { getPlayableRecordings } from "../src/renderer/rooms/timeline/sounds.ts";
 import { connectToEars, getStereoPair, setEarVolumes } from "../src/renderer/rooms/timeline/stereoPair.ts";
 import type { SessionView, SourceView, VolumeView } from "../src/shared/api.ts";
+import type { Platform } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, settleAfter } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
@@ -383,7 +384,7 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
     let finishAnalysis: () => void = () => {};
     const analyze = vi.fn(
       () =>
-        new Promise((resolve) => {
+        new Promise<Awaited<ReturnType<Platform["analyze"]>>>((resolve) => {
           finishAnalysis = () =>
             resolve({ sessionView: VIEW_AFTER_MEASURING, analyzed: 2, failed: null, cancelled: false });
         }),

@@ -6,7 +6,7 @@
  * every item. React hears only of what it draws differently (the step of the ruler); whoever follows the viewport
  * itself (the minimap, the slider) subscribes and writes to its own element.
  */
-import { attachMiddleButtonPan } from "./middleButtonPan";
+import { attachMiddleButtonPan } from "./middleButtonPan.ts";
 import {
   clampPxPerMinute,
   getAxisWidthPx,

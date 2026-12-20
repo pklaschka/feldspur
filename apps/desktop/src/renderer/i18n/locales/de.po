@@ -926,6 +926,11 @@ msgstr "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 msgid "Alle anderen Uhren werden an ihr gemessen."
 msgstr "Alle anderen Uhren werden an ihr gemessen."
 
+#. Button in “Lautstärke im Montagevideo”: measures the volume level of every recording of the session at once (by comparing all audio tracks, which also finds suggestions for the clocks)
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Alle Dateien messen"
+msgstr "Alle Dateien messen"
+
 #. Name of the box above a device's files that chooses all of them; {deviceLabel}: the device
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 msgid "Alle Dateien von {deviceLabel} auswählen"
@@ -987,6 +992,11 @@ msgstr "Alle Tasten"
 #: apps/desktop/src/renderer/shell/KeySheet.tsx
 msgid "Alle Tasten: {roomName}"
 msgstr "Alle Tasten: {roomName}"
+
+#. Button in “Lautstärke im Montagevideo” while all audio tracks of the session are being compared and measured
+#: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
+msgid "Alle werden gemessen …"
+msgstr "Alle werden gemessen …"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -1247,6 +1257,7 @@ msgstr "Anker löschen"
 msgid "Anker setzen"
 msgstr "Anker setzen"
 
+#. Entry in a device's menu in the table of clocks in the room “Zeitachse”
 #. Entry in a device's menu in the table of clocks in the room “Zeitachse”
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "Anker setzen…"
@@ -1910,8 +1921,8 @@ msgstr "Der Ordner der Sicherungen lässt sich nicht öffnen."
 
 #. Under the volume setting “automatisch” while the recording's volume level is not measured yet
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
-msgid "Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt."
-msgstr "Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt."
+msgid "Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt. Feldspur misst ihn von selbst vor dem Ausgeben und beim Suchen nach Vorschlägen aus den Tonspuren."
+msgstr "Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt. Feldspur misst ihn von selbst vor dem Ausgeben und beim Suchen nach Vorschlägen aus den Tonspuren."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Rahmen ist zu klein."
@@ -2722,6 +2733,11 @@ msgstr "Erneut versuchen"
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Erschienen"
 msgstr "Erschienen"
+
+#. Next to “Anker setzen…” in the menu of a device whose offset was given by hand: the anchor will replace that offset
+#: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
+msgid "ersetzt die Angabe von Hand"
+msgstr "ersetzt die Angabe von Hand"
 
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 msgid "Erst wenn alles gelesen ist, kommt es in den Einsatz, auf einmal. Abbrechen hinterlässt nichts."
