@@ -105,6 +105,13 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     ),
   },
   {
+    id: "timeline-diary-back-to-transcription",
+    design: "zeitachse-tagebuch-zurueck",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch” opened from typing up: “Du kommst vom Abtippen.” and the way back",
+    render: showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}&returnTo=transcription`),
+  },
+  {
     id: "timeline-diary-context-entry",
     group: "rooms/timeline",
     title: "Task “Tagebuch”: the card of a context entry with its title in place of the time fields",

@@ -36,6 +36,11 @@
     min-inline-size: var(--header-tools-min-width);
   }
 
+  /* “← Zurück zum Abtippen”, right after the sentence; the sentence gives way first. */
+  .returnButton {
+    flex: none;
+  }
+
   /* At the right end of the head, before the help link, as in the design. */
   .withoutScanButton {
     flex: none;

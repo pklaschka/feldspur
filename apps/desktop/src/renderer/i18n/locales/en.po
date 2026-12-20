@@ -905,6 +905,16 @@ msgstr "<0>{shiftKey}</0> + click chooses a range. Drag files onto another devic
 msgid "<0>Dann das Tagebuch.</0> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später."
 msgstr "<0>Then the diary.</0> A frame and a time for each entry. Typing up comes later."
 
+#. In the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”; {selectedEntryLabel}: the entry's short label, such as T-02 · 2. The first sentence is set bold.
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+msgid "<0>Du kommst vom Abtippen.</0> Rück den Rahmen von {selectedEntryLabel} zurecht, dein Text bleibt."
+msgstr "<0>You come from typing up.</0> Adjust the frame of {selectedEntryLabel}; your text stays."
+
+#. In the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”. The first sentence is set bold.
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+msgid "<0>Du kommst vom Abtippen.</0> Rück den Rahmen zurecht, dein Text bleibt."
+msgstr "<0>You come from typing up.</0> Adjust the frame; your text stays."
+
 #. In the table of clocks next to “kein Vorschlag”. The first sentence is set stronger.
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
 msgid "<0>Kein gemeinsamer Ton mit einer anderen Aufnahme.</0> Die Aufnahmen liegen vorerst nach der Uhr des Geräts."
@@ -7092,6 +7102,11 @@ msgstr "Go to Timeline"
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Zurück in die Chronologie"
 msgstr "Back into the chronology"
+
+#. Main button in the head of the task “Tagebuch” after coming from typing up: leads back to the room “Transkription”, to the entry being typed up
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+msgid "Zurück zum Abtippen"
+msgstr "Back to typing up"
 
 #. Link at the end of the row of a decided point: takes the decision back
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
