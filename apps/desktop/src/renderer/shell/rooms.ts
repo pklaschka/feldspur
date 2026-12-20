@@ -9,7 +9,12 @@ import type { SessionView } from "../../shared/api.ts";
 import { MaterialRoom } from "../rooms/material/index.ts";
 import { OutputRoom } from "../rooms/output/index.ts";
 import { PreviewRoom } from "../rooms/preview/index.ts";
-import { isEveryDeviceClockSynced, TimelineRoom, type TimelineTaskId } from "../rooms/timeline/index.ts";
+import {
+  isEveryDeviceClockSynced,
+  TIMELINE_TASKS,
+  TimelineRoom,
+  type TimelineTaskId,
+} from "../rooms/timeline/index.ts";
 import { TranscriptionRoom } from "../rooms/transcription/index.ts";
 
 /** The words of the button in the header that leads on to a room (“Weiter zur Zeitachse”); translated when shown. */
@@ -194,8 +199,11 @@ export function findRoomAfter(roomId: string): RoomEntry | undefined {
 /**
  * The address of a room of a session, in the shape the router's `navigate` and `Link` take. The room “Zeitachse” has a
  * route of its own (its tasks are part of the address, `router.tsx`); without a task it shows the first one.
+ *
+ * @param timelineTaskId For the room “Zeitachse”: the task to open there; `undefined` for the first one.
  */
-export function getRoomAddress(sessionId: string, roomId: string) {
+export function getRoomAddress(sessionId: string, roomId: string, timelineTaskId?: TimelineTaskId) {
+  if (roomId === "timeline" && timelineTaskId) return { to: TIMELINE_TASKS[timelineTaskId].to, params: { sessionId } };
   if (roomId === "timeline") return { to: "/session/$sessionId/timeline", params: { sessionId } } as const;
   return { to: "/session/$sessionId/$room", params: { sessionId, room: roomId } } as const;
 }

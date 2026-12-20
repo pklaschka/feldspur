@@ -3,6 +3,7 @@
  * their places, scan page by scan page (design `zeitachse-tagebuch`).
  */
 import { Trans } from "@lingui/react/macro";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
@@ -12,7 +13,9 @@ import { TaskPanelHeader } from "../TaskPanelHeader.tsx";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { useTaskSessionView } from "../useTaskSessionView.ts";
 import { DiaryHelp } from "./DiaryHelp.tsx";
+import { getDiaryReturnRoom, type DiaryTaskSearch } from "./diaryTaskSearch.ts";
 import { getContinuationRegionBox, type RegionBox } from "./regionEdit.ts";
+import { PageNumberingSheet } from "./PageNumberingSheet.tsx";
 import { ScanPageEntryList } from "./ScanPageEntryList.tsx";
 import { ScanPageList } from "./ScanPageList.tsx";
 import {
@@ -21,6 +24,8 @@ import {
   getEntriesAtPlace,
   getEntriesWithoutScan,
   getScanGroups,
+  getScanPagesOfScan,
+  hasFollowingScansOfDevice,
   type DiaryPlace,
 } from "./scanPages.ts";
 import { ScanPageView, type ScanPageViewProps } from "./ScanPageView.tsx";
@@ -31,7 +36,8 @@ import styles from "./DiaryTask.module.css";
 /**
  * The task “Tagebuch”, the content of the task panel at `/session/<session>/timeline/diary` (a child route of the
  * room): the head with the tabs, the sentence on what the task is about (“Dann das Tagebuch.”), “+ Eintrag ohne Scan”
- * and “Wie funktioniert das?”; below it three columns, the scan pages of the session (`ScanPageList`), the scan page
+ * and “Wie funktioniert das?” (coming from typing up, `?returnTo=transcription`: “Du kommst vom Abtippen.” and
+ * “← Zurück zum Abtippen”); below it three columns, the scan pages of the session (`ScanPageList`), the scan page
  * shown with the frames of its entries (`ScanPageView`) and those entries with the card of the selected one
  * (`ScanPageEntryList`). Which scan page is shown and which entry is selected stands in the address (`useDiaryPlace`).
  * Not folded: the work is the panel itself. Reads the session's view itself; the room's route has loaded it.
@@ -39,6 +45,8 @@ import styles from "./DiaryTask.module.css";
 export function DiaryTask() {
   const sessionView = useTaskSessionView();
   const diaryPlace = useDiaryPlace(sessionView);
+  const selectedEntryLabel =
+    sessionView.diaryEntries.find((diaryEntry) => diaryEntry.id === diaryPlace.selectedEntryId)?.label ?? null;
   const createMutation = useDiaryEntryCreateMutation(sessionView.session.id);
   // The entry that was just created: its card takes the focus once, in its field “Notiert um”.
   const [freshEntryId, setFreshEntryId] = useState<string | null>(null);
@@ -56,11 +64,7 @@ export function DiaryTask() {
         help={DiaryHelp}
         tools={
           <div className={styles.headerTools}>
-            <TaskLead placement="inHeader">
-              <Trans comment="In the head of the task panel, after the tabs: what the task “Tagebuch” is about. The first sentence is set bold.">
-                <b>Dann das Tagebuch.</b> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später.
-              </Trans>
-            </TaskLead>
+            <DiaryTaskLead selectedEntryLabel={selectedEntryLabel} />
             <Button size="sm" icon="plus" className={styles.withoutScanButton} onClick={createEntryWithoutScan}>
               <Trans comment="Button in the head of the task “Tagebuch”: creates a diary entry that has no frame on a scan, to be typed up later">
                 Eintrag ohne Scan
@@ -76,6 +80,61 @@ export function DiaryTask() {
         freshEntryId={freshEntryId}
         onFreshEntryChange={setFreshEntryId}
       />
+    </>
+  );
+}
+
+/**
+ * The sentence in the head of the task, and the way back where someone came from typing up
+ * (`?returnTo=transcription`): “Du kommst vom Abtippen. Rück den Rahmen von T-02 · 2 zurecht, dein Text bleibt.” and
+ * the main button “← Zurück zum Abtippen”, which opens the room the address names at the selected entry. Otherwise
+ * “Dann das Tagebuch. …”.
+ */
+function DiaryTaskLead({ selectedEntryLabel }: { selectedEntryLabel: string | null }) {
+  const navigate = useNavigate();
+  const search: DiaryTaskSearch & { entry?: string } = useSearch({ strict: false });
+  const { sessionId = "" } = useParams({ strict: false });
+  if (!search.returnTo) {
+    return (
+      <TaskLead placement="inHeader">
+        <Trans comment="In the head of the task panel, after the tabs: what the task “Tagebuch” is about. The first sentence is set bold.">
+          <b>Dann das Tagebuch.</b> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später.
+        </Trans>
+      </TaskLead>
+    );
+  }
+  const returnRoom = getDiaryReturnRoom(search.returnTo);
+  const entry = search.entry;
+  return (
+    <>
+      <TaskLead placement="inHeader">
+        {selectedEntryLabel === null ? (
+          <Trans comment="In the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”. The first sentence is set bold.">
+            <b>Du kommst vom Abtippen.</b> Rück den Rahmen zurecht, dein Text bleibt.
+          </Trans>
+        ) : (
+          <Trans comment="In the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”; {selectedEntryLabel}: the entry's short label, such as T-02 · 2. The first sentence is set bold.">
+            <b>Du kommst vom Abtippen.</b> Rück den Rahmen von {selectedEntryLabel} zurecht, dein Text bleibt.
+          </Trans>
+        )}
+      </TaskLead>
+      <Button
+        size="sm"
+        variant="primary"
+        icon="back"
+        className={styles.returnButton}
+        onClick={() =>
+          void navigate({
+            to: "/session/$sessionId/$room",
+            params: { sessionId, room: returnRoom },
+            search: entry === undefined ? {} : { entry },
+          })
+        }
+      >
+        <Trans comment="Main button in the head of the task “Tagebuch” after coming from typing up: leads back to the room “Transkription”, to the entry being typed up">
+          Zurück zum Abtippen
+        </Trans>
+      </Button>
     </>
   );
 }
@@ -100,6 +159,10 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
   const { sessionView, diaryPlace, createMutation } = props;
   const { place, selectedEntryId } = diaryPlace;
   const changeMutation = useSessionChangeMutation(sessionView.session.id);
+  // The link “Seitenzählung…” while its sheet is open below it; `null` while it is closed.
+  const [pageNumberingLink, setPageNumberingLink] = useState<HTMLElement | null>(null);
+  // The magnifier stays on from one scan page to the next, until it is switched off.
+  const [isMagnifierOn, setMagnifierOn] = useState(false);
   if (!place) {
     return (
       <div className={styles.diaryTask}>
@@ -144,6 +207,9 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
   return (
     <div className={styles.diaryTask}>
       <ScanPageList
+        timedEntryIds={
+          new Set(sessionView.diaryEntries.filter(({ kind }) => kind === "timed").map((diaryEntry) => diaryEntry.id))
+        }
         scanGroups={getScanGroups(sessionView)}
         entryWithoutScanCount={getEntriesWithoutScan(sessionView).length}
         place={place}
@@ -164,6 +230,9 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
           onShowNeighbour={getNeighbourHandlers(sessionView, place, diaryPlace.showScanPage)}
           onDrawRegion={(fileBox) => drawRegion(place, fileBox)}
           onChange={(change) => changeMutation.mutateAsync(change).catch(() => undefined)}
+          onOpenPageNumbering={setPageNumberingLink}
+          isMagnifierOn={isMagnifierOn}
+          onToggleMagnifier={() => setMagnifierOn(!isMagnifierOn)}
         />
       ) : (
         <p className={styles.note}>
@@ -172,6 +241,17 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
             du später in der Transkription.
           </Trans>
         </p>
+      )}
+      {pageNumberingLink && place.kind === "scanPage" && (
+        <PageNumberingSheet
+          key={place.scan.id}
+          scan={place.scan}
+          scanPages={getScanPagesOfScan(sessionView, place.scan.id)}
+          link={pageNumberingLink}
+          hasFollowingScans={hasFollowingScansOfDevice(sessionView, place.scan)}
+          onChange={(change) => changeMutation.mutate(change)}
+          onClose={() => setPageNumberingLink(null)}
+        />
       )}
       <ScanPageEntryList
         sessionView={sessionView}

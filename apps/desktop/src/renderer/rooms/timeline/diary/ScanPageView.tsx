@@ -29,16 +29,18 @@ export interface ScanPageViewProps {
   /** Makes a change to the session (move or remove a frame, turn the scan); resolves once it is saved. */
   onChange: (change: SessionChange) => Promise<unknown>;
   /** Opens the sheet of the page numbering; see `ScanPageToolbar`. */
-  onOpenPageNumbering?: () => void;
-  /** State and switch of the magnifier; see `ScanPageToolbar`. */
-  isMagnifierOn?: boolean;
-  onToggleMagnifier?: () => void;
+  onOpenPageNumbering?: (link: HTMLElement) => void;
+  /** Whether the magnifier is on: a lens over the scan follows the pointer, or the frame with the focus. */
+  isMagnifierOn: boolean;
+  /** Switches the magnifier on and off (button “Lupe”, key L). */
+  onToggleMagnifier: () => void;
 }
 
 /**
  * A scan page with its bar (`ScanPageToolbar`) and its frames (`ScanPageCanvas`). It keeps what belongs to looking at
  * this one page, the zoom and which half of a double page is shown; `DiaryTask` gives it a new `key` per scan page,
- * so both start anew there. It attaches what the commands of the bar do: paging, zooming (also `+`, `−`, `0`), turning.
+ * so both start anew there. It attaches what the commands of the bar do: paging, zooming (also `+`, `−`, `0`), turning,
+ * the magnifier (L).
  */
 export function ScanPageView(props: ScanPageViewProps) {
   const { place, onChange } = props;
@@ -51,6 +53,7 @@ export function ScanPageView(props: ScanPageViewProps) {
   useCommand(TIMELINE_COMMANDS.zoomScanPageIn, zoom.zoomIn, zoom.canZoomIn);
   useCommand(TIMELINE_COMMANDS.zoomScanPageOut, zoom.zoomOut, zoom.canZoomOut);
   useCommand(TIMELINE_COMMANDS.resetScanPageZoom, zoom.resetZoom, zoom.canZoomOut);
+  useCommand(TIMELINE_COMMANDS.toggleScanPageMagnifier, props.onToggleMagnifier);
   useCommand(
     TIMELINE_COMMANDS.rotateScanPage,
     () =>
@@ -66,7 +69,6 @@ export function ScanPageView(props: ScanPageViewProps) {
         onShownSideChange={setShownSide}
         onOpenPageNumbering={props.onOpenPageNumbering}
         isMagnifierOn={props.isMagnifierOn}
-        onToggleMagnifier={props.onToggleMagnifier}
       />
       <ScanPageCanvas
         scan={scan}
@@ -75,6 +77,7 @@ export function ScanPageView(props: ScanPageViewProps) {
         selectedEntryId={props.selectedEntryId}
         shownSide={scanPage.isSpread ? shownSide : "both"}
         zoomFactor={zoom.zoomFactor}
+        isMagnifierOn={props.isMagnifierOn}
         stageRef={zoom.stageRef}
         onSelectEntry={props.onSelectEntry}
         onDrawRegion={props.onDrawRegion}

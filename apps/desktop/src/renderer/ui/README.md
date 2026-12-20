@@ -43,7 +43,14 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Fortschritt             | `Progress`                                                   | Schmaler Balken: wie weit etwas ist, das dauert; ohne Wert „läuft“                                       |
 | Prüfen der Originale    | `FileCheckRunHeadline`                                       | Satz, was Feldspur beim Prüfen oder Suchen gerade tut; Seite „Originaldateien“, Material                 |
 | Aufklappen              | `Disclosure`                                                 | Zeile, die Seltenes aufklappt; am Ende in wenigen Worten, wie es drinnen steht                           |
+| Lupe                    | `Magnifier`                                                  | Runde Linse über einem Bild, Canvas oder Video: zeigt die Stelle unter dem Zeiger doppelt so groß        |
 | Ansagestelle            | `announce`                                                   | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                                     |
+
+`Magnifier` liegt als letztes Kind in dem Element, das das gezeigte Bild genau bedeckt (positioniert), und folgt dem
+Zeiger darüber selbst, ohne React neu zu zeichnen. Ohne Zeiger steht die Linse an `restingPoint` (die Stelle der
+Tastatur), mit `null` ist sie verborgen. Sie kopiert aus dem Element, das `getMagnifiedElement` liefert (`<img>`,
+`<canvas>`, `<video>`), auch gedreht (`quarterTurns`). Genutzt in der Aufgabe „Tagebuch“; für Fotos (groß ansehen)
+gedacht.
 
 `Placeholder` steht für einen Bereich, der nicht gebaut ist: Titel und ein Satz, wofür er da ist.
 

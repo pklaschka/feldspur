@@ -32,7 +32,8 @@ import styles from "./Room.module.css";
  * The room “Zeitachse” of a session: at the top the minimap with the whole day and a frame around the part one sees,
  * below it a bar with “Abspielen”, the time under the playhead and the zoom, and then the time axis itself, with a
  * ruler of times and one track per device (`Timeline`), and below it the task panel with the room's tasks
- * (`TaskPanel`). A session in which nothing has a position yet says so and
+ * (`TaskPanel`). While the task “Tagebuch” is open, the bar is left out and the axis shows only the diary and the
+ * recordings to compare (`focus="diary"`), so the scan below has the height. A session in which nothing has a position yet says so and
  * leads back to “Material”. Reads the session's view itself; the route has loaded it.
  */
 export function TimelineRoom({ sessionId }: { sessionId: string }) {
@@ -64,6 +65,8 @@ function TimelineRoomContent({ sessionView, axisRange }: { sessionView: SessionV
   const hasOwnPlayers = timeline.useValue((state) => state.taskPanelFlow !== null);
   usePlayer(getPlayableRecordings(sessionView), contentRange, hasOwnPlayers);
   const isPlaybackAvailable = !timeline.useValue(hasNoRecordingToPlay);
+  // While the diary is put in place, the axis shrinks to what the task needs, so the scan has the height.
+  const isDiaryTaskOpen = useOpenTask() === "diary";
   useCommand(
     TIMELINE_COMMANDS.togglePlayback,
     () => {
@@ -87,8 +90,11 @@ function TimelineRoomContent({ sessionView, axisRange }: { sessionView: SessionV
       />
       <div className={styles.body}>
         <div className={styles.column}>
-          <TimelineToolbar viewport={viewport} axisRange={axisRange} session={sessionView.session} />
+          {!isDiaryTaskOpen && (
+            <TimelineToolbar viewport={viewport} axisRange={axisRange} session={sessionView.session} />
+          )}
           <Timeline
+            focus={isDiaryTaskOpen ? "diary" : undefined}
             id={timelineId}
             sessionView={sessionView}
             tracks={tracks}

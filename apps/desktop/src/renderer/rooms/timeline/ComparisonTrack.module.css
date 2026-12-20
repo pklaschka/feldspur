@@ -1,0 +1,62 @@
+/*
+ * The row “Aufnahmen, zum Vergleich” (`ComparisonTrack.tsx`): header and track lane in the two columns of the time axis
+ * (`Timeline.module.css`), in the second row of its grid. Each recording is a thin line at its fraction of the axis:
+ * `--start-axis-fraction`, `--length-axis-fraction`.
+ */
+@layer app {
+  .comparisonTrack {
+    /* Lower than a device's track: one line of text. */
+    --row-height: calc(7.5 * var(--grid));
+    /* A recording drawn as a line. */
+    --recording-line-height: var(--grid);
+    /* Where the line of a sound recording and of a video lies from the top of the row. */
+    --audio-line-top: calc(2 * var(--grid));
+    --video-line-top: calc(4 * var(--grid));
+
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    min-block-size: var(--row-height);
+    border-block-start: var(--hairline) solid var(--line);
+  }
+
+  .header {
+    display: flex;
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 2;
+    align-items: center;
+    min-inline-size: 0;
+    border-inline-end: var(--hairline) solid var(--line);
+    padding-inline: var(--space-3);
+    background-color: var(--panel);
+    color: var(--muted);
+    font-size: var(--text-label);
+    font-weight: var(--weight-normal);
+    white-space: nowrap;
+  }
+
+  .trackLane {
+    position: relative;
+  }
+
+  .recordingLine {
+    --start-axis-fraction: 0%;
+    --length-axis-fraction: 0%;
+
+    position: absolute;
+    inset-block-start: var(--audio-line-top);
+    inset-inline-start: var(--start-axis-fraction);
+    inline-size: var(--length-axis-fraction);
+    min-inline-size: var(--hairline);
+    block-size: var(--recording-line-height);
+    border-radius: var(--radius-round);
+    background-color: var(--kind-audio);
+
+    &[data-kind="video"] {
+      inset-block-start: var(--video-line-top);
+      background-color: var(--kind-video);
+    }
+  }
+}

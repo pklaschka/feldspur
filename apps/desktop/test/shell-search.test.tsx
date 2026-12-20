@@ -21,7 +21,6 @@ const WORDS = {
   language: "de",
   untyped: "(noch nicht abgetippt)",
   done: "erledigt",
-  diary: "Tagebuch",
   episode: (episodeNumber: number) => `Episode ${episodeNumber}`,
 };
 

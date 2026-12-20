@@ -98,6 +98,15 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     }),
     keys: [],
   },
+  toggleScanPageMagnifier: {
+    label: msg({
+      comment:
+        "Command in the task “Tagebuch”: switches the magnifier on or off, a round lens that shows the spot of the scan under the pointer twice as large",
+      message: "Lupe",
+    }),
+    // As a position: a bare letter is refused by `defineCommands`; on QWERTZ and QWERTY it is the same key.
+    keys: ["[KeyL]"],
+  },
   removeDiaryFrame: {
     label: msg({
       comment:

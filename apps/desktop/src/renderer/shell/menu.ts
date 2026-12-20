@@ -176,7 +176,7 @@ function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
 
 /**
  * The menu “Ansicht”: the overview and the rooms, the tasks of the time axis with the steps through the points to
- * decide, the scan page of the task “Tagebuch” (paging, zoom, turning), playback, the messages, and the size of
+ * decide, the scan page of the task “Tagebuch” (paging, zoom, turning, magnifier), playback, the messages, and the size of
  * the window's content.
  */
 function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
@@ -197,6 +197,7 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS.zoomScanPageOut),
     toCommandEntry(TIMELINE_COMMANDS.resetScanPageZoom),
     toCommandEntry(TIMELINE_COMMANDS.rotateScanPage),
+    toCommandEntry(TIMELINE_COMMANDS.toggleScanPageMagnifier),
     SEPARATOR,
     toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
     toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),

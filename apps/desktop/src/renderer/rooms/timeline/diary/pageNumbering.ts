@@ -1,0 +1,87 @@
+/**
+ * What the sheet “Seitenzählung von …” (`PageNumberingSheet`) holds while it is open: per scan page of one scan the
+ * label typed and whether it shows a double page, and what that counts to. Pure calculation over the counting of the
+ * core (`getScanPageLabels`), tested in `apps/desktop/test/diary-page-numbering.test.ts`.
+ */
+import { getScanPageLabels, type CountedScanPage } from "@feldspur/core/pages";
+import type { ScanPageNumberingInput, ScanPageView } from "../../../../shared/api.ts";
+
+/** One row of the sheet: a scan page as it is being entered. */
+export interface PageNumberingRow {
+  /** Image or PDF page of the scan, from 0. */
+  pageIndex: number;
+  /** The label as typed; empty = counted on from the scan page before. */
+  typedPageLabel: string;
+  /** Entered by the box “Doppelseite”; `null` = from the label (a range is a double page), else like the page before. */
+  isSpread: boolean | null;
+}
+
+/** The rows as the core counts them: an empty field enters no label. */
+const toScanPageNumbering = (rows: readonly PageNumberingRow[]) =>
+  rows.map(({ pageIndex, typedPageLabel, isSpread }) => ({
+    pageIndex,
+    ownPageLabel: typedPageLabel.trim() || null,
+    isSpread,
+  }));
+
+/**
+ * What the rows count to: per scan page the label it is called by (the placeholder of an empty field) and whether it
+ * shows a double page (the box “Doppelseite”).
+ *
+ * @returns One entry per row, in the order of the rows.
+ */
+export function getCountedRows(rows: readonly PageNumberingRow[]): CountedScanPage[] {
+  return getScanPageLabels(toScanPageNumbering(rows), rows.length);
+}
+
+/**
+ * The rows the sheet opens with, from the scan pages of one scan as the session's view has them. The view says only
+ * whether a page shows a double page, not whether that was entered; a page gets an entry where counting alone would
+ * say otherwise, so taking the rows over unchanged changes nothing.
+ *
+ * @param scanPages The scan pages of the scan, in page order.
+ */
+export function getInitialRows(scanPages: readonly ScanPageView[]): PageNumberingRow[] {
+  const rows: PageNumberingRow[] = scanPages.map((scanPage) => ({
+    pageIndex: scanPage.pageIndex,
+    typedPageLabel: scanPage.ownPageLabel ?? "",
+    isSpread: null,
+  }));
+  for (const [rowIndex, scanPage] of scanPages.entries()) {
+    // Counting runs from the front: each page sees the entries made for the pages before it.
+    const countedRow = getScanPageLabels(toScanPageNumbering(rows), rowIndex + 1)[rowIndex]!;
+    if (countedRow.isSpread !== scanPage.isSpread) rows[rowIndex] = { ...rows[rowIndex]!, isSpread: scanPage.isSpread };
+  }
+  return rows;
+}
+
+/** The rows with a label typed for one scan page; whether it is a double page then follows from the label. */
+export function getRowsWithTypedLabel(
+  rows: readonly PageNumberingRow[],
+  pageIndex: number,
+  typedPageLabel: string,
+): PageNumberingRow[] {
+  return rows.map((row) => (row.pageIndex === pageIndex ? { ...row, typedPageLabel, isSpread: null } : row));
+}
+
+/** The rows with the box “Doppelseite” of one scan page ticked or not. */
+export function getRowsWithSpread(
+  rows: readonly PageNumberingRow[],
+  pageIndex: number,
+  isSpread: boolean,
+): PageNumberingRow[] {
+  return rows.map((row) => (row.pageIndex === pageIndex ? { ...row, isSpread } : row));
+}
+
+/**
+ * The rows after “Fortlaufend ab S. 2 zählen”: every label but the first is emptied, so all pages count on from the
+ * first. What is entered about double pages stays.
+ */
+export function getRowsCountingFromFirst(rows: readonly PageNumberingRow[]): PageNumberingRow[] {
+  return rows.map((row, rowIndex) => (rowIndex === 0 ? row : { ...row, typedPageLabel: "" }));
+}
+
+/** The rows as the main process takes them (`setScanPageNumbering`). */
+export function toScanPageNumberingInput(rows: readonly PageNumberingRow[]): ScanPageNumberingInput[] {
+  return toScanPageNumbering(rows);
+}

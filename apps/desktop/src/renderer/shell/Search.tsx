@@ -68,7 +68,6 @@ function useSearchWords(): SearchWords {
       message: "(noch nicht abgetippt)",
     }),
     done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
-    diary: t({ comment: "Search: short name of a diary entry whose page is unknown", message: "Tagebuch" }),
     episode: (episodeNumber) =>
       t({
         comment: "Search: short name of an episode; {episodeNumber}: its number",

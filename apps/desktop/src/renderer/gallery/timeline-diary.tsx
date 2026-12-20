@@ -29,6 +29,12 @@ const SPREAD_PICTURE_ADDRESS = new URL("./diary-spread.svg", import.meta.url).hr
 /** The choice “Rechts” of the switch “Beide Seiten | Links | Rechts” above the scan: its third radio button. */
 const RIGHT_SIDE_SELECTOR = 'main section [role="radiogroup"] label:nth-of-type(3)';
 
+/** The link “Seitenzählung…” above the scan (the other link that opens a dialog, “Wie funktioniert das?”, is an invoker). */
+const PAGE_NUMBERING_LINK_SELECTOR = 'main button[aria-haspopup="dialog"]:not([commandfor])';
+
+/** The button “Lupe” above the scan: the one toggle button with a key (the flags of the frames are toggles too). */
+const MAGNIFIER_BUTTON_SELECTOR = "main button[aria-pressed][aria-keyshortcuts]";
+
 /** From this scan page on the PDF of the fixture shows single pages (S. 8, S. A1); before it double pages. */
 const FIRST_SINGLE_PAGE_INDEX = 3;
 
@@ -77,6 +83,33 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
       [{ click: RIGHT_SIDE_SELECTOR }],
       showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`),
     ),
+  },
+  {
+    id: "timeline-diary-page-numbering",
+    design: "seitenzaehlung",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch”: the sheet “Seitenzählung” of the PDF scan, open below its link",
+    render: showAfterSteps(
+      [{ click: PAGE_NUMBERING_LINK_SELECTOR }],
+      showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`),
+    ),
+  },
+  {
+    id: "timeline-diary-magnifier",
+    design: "zeitachse-tagebuch-lupe",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch”: the magnifier switched on, resting on the selected entry's frame until the pointer comes",
+    render: showAfterSteps(
+      [{ click: MAGNIFIER_BUTTON_SELECTOR }],
+      showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`),
+    ),
+  },
+  {
+    id: "timeline-diary-back-to-transcription",
+    design: "zeitachse-tagebuch-zurueck",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch” opened from typing up: “Du kommst vom Abtippen.” and the way back",
+    render: showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}&returnTo=transcription`),
   },
   {
     id: "timeline-diary-context-entry",

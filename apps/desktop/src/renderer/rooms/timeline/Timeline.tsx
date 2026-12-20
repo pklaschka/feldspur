@@ -13,6 +13,8 @@ import {
   type AxisRange,
 } from "./axis.ts";
 import { AnchorCard } from "./AnchorCard.tsx";
+import { ComparisonTrack } from "./ComparisonTrack.tsx";
+import { countOpenScanPages } from "./diary/diaryProgress.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
 import type { Envelope } from "./envelope.ts";
 import { EpisodeTrack } from "./EpisodeTrack.tsx";
@@ -42,7 +44,16 @@ export interface TimelineProps {
   sessionView: SessionView;
   /** The envelopes of the session's analysed sound tracks, by the id of their source. */
   envelopes: Readonly<Record<string, Envelope>>;
+  /**
+   * `"diary"` while the task “Tagebuch” is open: the ruler's head names the stretch of time in sight instead of
+   * “Gerät und Uhr”, the row “Aufnahmen, zum Vergleich” (`ComparisonTrack`) takes the place of the episodes, and of the
+   * tracks only the diary's stay, set off, with the number of open scan pages. Without it, the whole axis.
+   */
+  focus?: "diary";
 }
+
+/** Whether a track is that of a diary, the only kind the axis keeps while the task “Tagebuch” is open. */
+const isDiaryTrack = (track: Track) => track.device?.kind === "diary";
 
 /** The id of the selected item as the address names it: a file by `source`, a diary entry by `entry`. */
 function getSelectedItemId(search: { source?: string; entry?: string }): string | null {
@@ -55,10 +66,21 @@ function getSelectedItemId(search: { source?: string; entry?: string }): string 
  * on working with it. Both functions depend on the session and the router only, which keeps them stable: the compiler
  * keeps them, and the `memo` of the tracks holds.
  */
-function useSelectedItem(sessionId: string) {
+function useSelectedItem(sessionId: string, focus: TimelineProps["focus"]) {
   const navigate = useNavigate();
   const selectedItemId = getSelectedItemId(useSearch({ strict: false }));
   const selectItem = (item: TimelineItem) => {
+    if (item.kind === "diaryEntry" && focus === "diary") {
+      // The task “Tagebuch” shows the scan page of the entry: the scan page the address named before must go, or it
+      // would stay in sight (`findDiaryPlace` takes `scan` before `entry`). What else the task holds stays.
+      const entry = item.diaryEntry.id;
+      void navigate({
+        to: ".",
+        search: (previous) => ({ ...previous, entry, scan: undefined, page: undefined, source: undefined }),
+        replace: true,
+      });
+      return;
+    }
     const search = item.kind === "diaryEntry" ? { entry: item.diaryEntry.id } : { source: item.id };
     void navigate({ to: ".", search, replace: true });
   };
@@ -93,11 +115,12 @@ function getSeekToPointer(viewport: TimelineViewport, axisRange: AxisRange) {
  */
 export function Timeline(props: TimelineProps) {
   const { t } = useLingui();
-  const { tracks, axisRange, viewport, sessionView } = props;
+  const { axisRange, viewport, sessionView, focus } = props;
+  const tracks = focus === "diary" ? props.tracks.filter(isDiaryTrack) : props.tracks;
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => viewport.attach(scroller.current!), [viewport]);
 
-  const { selectedItemId, selectItem, openItem } = useSelectedItem(sessionView.session.id);
+  const { selectedItemId, selectItem, openItem } = useSelectedItem(sessionView.session.id, focus);
   const { openAnchorId, openAnchor } = useOpenAnchorId();
   const anchorCardId = useId();
   const getPlacementPreview = useGetPlacementPreview(sessionView, axisRange);
@@ -106,6 +129,7 @@ export function Timeline(props: TimelineProps) {
   const hoverCardId = useId();
   const seekToPointer = getSeekToPointer(viewport, axisRange);
   const itemFocus = useItemFocus(tracks, selectedItemId);
+  const openScanPageCount = countOpenScanPages(sessionView);
   return (
     <section
       className={styles.timeline}
@@ -116,10 +140,7 @@ export function Timeline(props: TimelineProps) {
     >
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click on the axis is a shortcut for the pointer; by keyboard, the playback commands move the playhead */}
       <div ref={scroller} id={props.id} className={styles.scroller} onClick={seekToPointer}>
-        <Ruler axisRange={axisRange} viewport={viewport} />
-        {sessionView.session.episodes && (
-          <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />
-        )}
+        <RowsAboveTracks {...props} />
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys and focus of the items inside are handled once for the list (roving tabindex, useItemFocus) */}
         <ul ref={trackElements} className={styles.tracks} onKeyDown={itemFocus.onKeyDown} onFocus={itemFocus.onFocus}>
           {tracks.map((track) => {
@@ -138,7 +159,8 @@ export function Timeline(props: TimelineProps) {
                 anchorCardId={anchorCardId}
                 onOpenAnchor={openAnchor}
                 placementPreview={getPlacementPreview(track)}
-                isCurrent={track.device?.id === currentDeviceId}
+                isCurrent={focus === "diary" || track.device?.id === currentDeviceId}
+                openScanPageCount={focus === "diary" ? openScanPageCount : undefined}
               />
             );
           })}
@@ -155,11 +177,31 @@ export function Timeline(props: TimelineProps) {
 }
 
 /**
+ * What lies above the tracks: the ruler, then the episode track of a session that forms episodes, or, while the task
+ * “Tagebuch” is open, the row “Aufnahmen, zum Vergleich” with the recordings of all tracks.
+ */
+function RowsAboveTracks(props: TimelineProps) {
+  const { sessionView, axisRange, viewport, focus } = props;
+  return (
+    <>
+      <Ruler axisRange={axisRange} viewport={viewport} focus={focus} />
+      {focus === "diary" ? (
+        <ComparisonTrack tracks={props.tracks} />
+      ) : (
+        sessionView.session.episodes && (
+          <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />
+        )
+      )}
+    </>
+  );
+}
+
+/**
  * The ruler above the tracks: the heading of the headers' column, the times, and the lines of the times down over
  * all tracks. Of the zoom, React hears only the step between two times; the rest is one CSS variable on the scrolling
  * element.
  */
-function Ruler({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewport">) {
+function Ruler({ axisRange, viewport, focus }: Pick<TimelineProps, "axisRange" | "viewport" | "focus">) {
   const tickStepDurationMs = useSyncExternalStore(viewport.subscribe, () => viewport.getSnapshot().tickStepDurationMs);
   const tickPlainDateTimeMsList =
     tickStepDurationMs > 0 ? getTickPlainDateTimeMsList(axisRange, tickStepDurationMs) : [];
@@ -167,7 +209,11 @@ function Ruler({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewp
     <>
       <div className={styles.ruler}>
         <h2 className={styles.rulerHeader} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
-          <Trans comment="Heading of the column with the devices in front of the time axis">Gerät und Uhr</Trans>
+          {focus === "diary" ? (
+            <VisibleRange axisRange={axisRange} viewport={viewport} />
+          ) : (
+            <Trans comment="Heading of the column with the devices in front of the time axis">Gerät und Uhr</Trans>
+          )}
         </h2>
         <div className={styles.times} aria-hidden="true">
           {tickPlainDateTimeMsList.map((tickPlainDateTimeMs) => (
@@ -191,5 +237,28 @@ function Ruler({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewp
         ))}
       </div>
     </>
+  );
+}
+
+/**
+ * The stretch of time in sight, “10:00 – 11:00”, in the ruler's head while the task “Tagebuch” is open. It follows
+ * zooming and scrolling; React draws it anew only when one of the two times changes.
+ */
+function VisibleRange({ axisRange, viewport }: Pick<TimelineProps, "axisRange" | "viewport">) {
+  const startPlainTimeString = useSyncExternalStore(viewport.subscribe, () =>
+    toHourMinutePlainTimeString(
+      getPlainDateTimeMsAtAxisFraction(axisRange, viewport.getSnapshot().viewportStartAxisFraction),
+    ),
+  );
+  const endPlainTimeString = useSyncExternalStore(viewport.subscribe, () => {
+    const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
+    return toHourMinutePlainTimeString(
+      getPlainDateTimeMsAtAxisFraction(axisRange, viewportStartAxisFraction + viewportLengthAxisFraction),
+    );
+  });
+  return (
+    <Trans comment="Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”">
+      {startPlainTimeString} – {endPlainTimeString}
+    </Trans>
   );
 }

@@ -46,6 +46,21 @@ export function getScanGroups(sessionView: SessionView): ScanGroup[] {
   return [...scanGroups.values()];
 }
 
+/** The scan pages of one diary scan, in page order (as the session's view lists them). */
+export function getScanPagesOfScan(sessionView: SessionView, scanId: string): ScanPageView[] {
+  return sessionView.scanPages.filter((scanPage) => scanPage.sourceId === scanId);
+}
+
+/**
+ * Whether more diary scans of the same device follow this one in the session, which “In den folgenden Scans
+ * weiterzählen” counts on into. “Follow” as the main process takes it: a later short label (the order of collecting).
+ */
+export function hasFollowingScansOfDevice(sessionView: SessionView, scan: SourceView): boolean {
+  return getScanGroups(sessionView).some(
+    (scanGroup) => scanGroup.scan.deviceId === scan.deviceId && scanGroup.scan.label > scan.label,
+  );
+}
+
 /** The entries that have no frame on any scan (“Eintrag ohne Scan”), in the order of the session's view. */
 export function getEntriesWithoutScan(sessionView: SessionView): DiaryEntryView[] {
   return sessionView.diaryEntries.filter((diaryEntry) => diaryEntry.regions.length === 0);
