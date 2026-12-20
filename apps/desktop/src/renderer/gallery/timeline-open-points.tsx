@@ -17,7 +17,7 @@ import {
 const ROOM = `/session/${SESSION_ID}/timeline/clocks`;
 
 /** The button “10 offen” in the header, which F6 opens too. */
-export const OPEN_POINTS_BUTTON_SELECTOR = 'header button[aria-keyshortcuts="F6"]';
+const OPEN_POINTS_BUTTON_SELECTOR = 'header button[aria-keyshortcuts="F6"]';
 
 /** The researcher's two work notes, as the design shows them below the list. */
 const NOTES: SourceNoteView[] = [
