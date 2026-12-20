@@ -8,7 +8,9 @@ import { defineCommands } from "../../commands/index.ts";
 /**
  * Playing what lies under the playhead, the legend of the axis, deleting the anchor whose card is open, closing the
  * sidebar of the selected file, and going to one of the room's tasks (`1`, `2`, `3`, in the order of the tabs; as
- * positions, since digits lie behind Shift on some layouts).
+ * positions, since digits lie behind Shift on some layouts). For the task “Tagebuch”: paging through the scan pages,
+ * zooming the scan (as positions: the keys that carry `+`, `−` and `0` on a US keyboard), turning it, and removing the
+ * frame whose flag has the focus (Backspace; Delete is the anchor's, and the flag takes it itself).
  */
 export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   togglePlayback: {
@@ -48,4 +50,59 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   "task.diary": { label: msg`Aufgabe „Tagebuch“`, keys: ["[Digit2]"] },
   "task.decisions": { label: msg`Aufgabe „Zu entscheiden“`, keys: ["[Digit3]"] },
   // lingui-reset
+  previousScanPage: {
+    label: msg({
+      comment:
+        "Command in the task “Tagebuch” and name of the button ‹ above the scan: shows the scan page before this one",
+      message: "Vorige Scanseite",
+    }),
+    keys: ["PageUp"],
+    inInputs: true,
+  },
+  nextScanPage: {
+    label: msg({
+      comment:
+        "Command in the task “Tagebuch” and name of the button › above the scan: shows the scan page after this one",
+      message: "Nächste Scanseite",
+    }),
+    keys: ["PageDown"],
+    inInputs: true,
+  },
+  zoomScanPageIn: {
+    label: msg({
+      comment: "Command in the task “Tagebuch” and name of the button + above the scan: shows the scan page larger",
+      message: "Scan vergrößern",
+    }),
+    keys: ["[Equal]"],
+  },
+  zoomScanPageOut: {
+    label: msg({
+      comment: "Command in the task “Tagebuch” and name of the button − above the scan: shows the scan page smaller",
+      message: "Scan verkleinern",
+    }),
+    keys: ["[Minus]"],
+  },
+  resetScanPageZoom: {
+    label: msg({
+      comment: "Command in the task “Tagebuch”: shows the whole scan page again after zooming in",
+      message: "Ganze Scanseite zeigen",
+    }),
+    keys: ["[Digit0]"],
+  },
+  rotateScanPage: {
+    label: msg({
+      comment:
+        "Command in the task “Tagebuch” and button above the scan: turns the scan page shown a quarter turn clockwise",
+      message: "Scan um 90° drehen",
+    }),
+    keys: [],
+  },
+  removeDiaryFrame: {
+    label: msg({
+      comment:
+        "Command in the task “Tagebuch”: removes the frame on the scan whose flag has the keyboard focus; the last frame of an entry takes the entry with it",
+      message: "Rahmen löschen",
+    }),
+    keys: ["Backspace"],
+  },
 });

@@ -46,7 +46,7 @@
     }
   }
 
-  /* The explanation hangs below its link (`DeviceClockHelp.module.css`). */
+  /* The explanation hangs below its link (`TaskHelp.module.css`). */
   .helpLink {
     flex: none;
     /* At the right end also on a line of its own. */

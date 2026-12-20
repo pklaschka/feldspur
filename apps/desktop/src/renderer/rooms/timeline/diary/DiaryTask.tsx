@@ -3,28 +3,211 @@
  * their places, scan page by scan page (design `zeitachse-tagebuch`).
  */
 import { Trans } from "@lingui/react/macro";
+import { useState } from "react";
+import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
+import { ErrorNote } from "../../../errors/index.ts";
+import { Button } from "../../../ui/index.ts";
 import { TaskLead } from "../TaskLead.tsx";
 import { TaskPanelHeader } from "../TaskPanelHeader.tsx";
+import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { useTaskSessionView } from "../useTaskSessionView.ts";
+import { DiaryHelp } from "./DiaryHelp.tsx";
+import { getContinuationRegionBox, type RegionBox } from "./regionEdit.ts";
+import { ScanPageEntryList } from "./ScanPageEntryList.tsx";
+import { ScanPageList } from "./ScanPageList.tsx";
+import {
+  findNeighbourScanPage,
+  findScanPageOfRegion,
+  getEntriesAtPlace,
+  getEntriesWithoutScan,
+  getScanGroups,
+  type DiaryPlace,
+} from "./scanPages.ts";
+import { ScanPageView, type ScanPageViewProps } from "./ScanPageView.tsx";
+import { useDiaryEntryCreateMutation } from "./useDiaryEntryCreateMutation.ts";
+import { useDiaryPlace } from "./useDiaryPlace.ts";
+import styles from "./DiaryTask.module.css";
 
 /**
  * The task “Tagebuch”, the content of the task panel at `/session/<session>/timeline/diary` (a child route of the
- * room): the head with the tabs and, after them, the sentence on what the task is about (“Dann das Tagebuch.”), as in
- * the design. The task's own tools and its help go into the head (`tools`, `help` of `TaskPanelHeader`), its work
- * below it. Not folded: the work is the panel itself. Reads the session's view itself; the room's route has loaded it.
+ * room): the head with the tabs, the sentence on what the task is about (“Dann das Tagebuch.”), “+ Eintrag ohne Scan”
+ * and “Wie funktioniert das?”; below it three columns, the scan pages of the session (`ScanPageList`), the scan page
+ * shown with the frames of its entries (`ScanPageView`) and those entries with the card of the selected one
+ * (`ScanPageEntryList`). Which scan page is shown and which entry is selected stands in the address (`useDiaryPlace`).
+ * Not folded: the work is the panel itself. Reads the session's view itself; the room's route has loaded it.
  */
 export function DiaryTask() {
   const sessionView = useTaskSessionView();
+  const diaryPlace = useDiaryPlace(sessionView);
+  const createMutation = useDiaryEntryCreateMutation(sessionView.session.id);
+  // The entry that was just created: its card takes the focus once, in its field “Notiert um”.
+  const [freshEntryId, setFreshEntryId] = useState<string | null>(null);
+  const createEntryWithoutScan = () =>
+    createMutation.mutate((platform) => platform.createDiaryEntryWithoutScan(sessionView.session.id), {
+      onSuccess: ({ entryId }) => {
+        setFreshEntryId(entryId);
+        diaryPlace.showEntryWithoutScan(entryId);
+      },
+    });
   return (
-    <TaskPanelHeader
-      sessionView={sessionView}
-      tools={
-        <TaskLead placement="inHeader">
-          <Trans comment="In the head of the task panel, after the tabs: what the task “Tagebuch” is about. The first sentence is set bold.">
-            <b>Dann das Tagebuch.</b> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später.
-          </Trans>
-        </TaskLead>
-      }
-    />
+    <>
+      <TaskPanelHeader
+        sessionView={sessionView}
+        help={DiaryHelp}
+        tools={
+          <div className={styles.headerTools}>
+            <TaskLead placement="inHeader">
+              <Trans comment="In the head of the task panel, after the tabs: what the task “Tagebuch” is about. The first sentence is set bold.">
+                <b>Dann das Tagebuch.</b> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später.
+              </Trans>
+            </TaskLead>
+            <Button size="sm" icon="plus" className={styles.withoutScanButton} onClick={createEntryWithoutScan}>
+              <Trans comment="Button in the head of the task “Tagebuch”: creates a diary entry that has no frame on a scan, to be typed up later">
+                Eintrag ohne Scan
+              </Trans>
+            </Button>
+          </div>
+        }
+      />
+      <DiaryTaskBody
+        sessionView={sessionView}
+        diaryPlace={diaryPlace}
+        createMutation={createMutation}
+        freshEntryId={freshEntryId}
+        onFreshEntryChange={setFreshEntryId}
+      />
+    </>
   );
+}
+
+/** Properties of `DiaryTaskBody`. */
+interface DiaryTaskBodyProps {
+  sessionView: SessionView;
+  diaryPlace: ReturnType<typeof useDiaryPlace>;
+  /** The mutation that creates entries, shared with “+ Eintrag ohne Scan” in the head, so its failure shows here. */
+  createMutation: ReturnType<typeof useDiaryEntryCreateMutation>;
+  freshEntryId: string | null;
+  onFreshEntryChange: (entryId: string | null) => void;
+}
+
+/**
+ * The three columns of the task “Tagebuch” and what a handling in one does to the others: a frame drawn on the scan
+ * becomes a new entry that is selected and takes the focus; “Ja, Rahmen auf S. 4 fortsetzen” puts a frame at the top
+ * of the next scan page and shows it; deleting an entry leaves its scan page shown. A session without a diary says so.
+ */
+// long-function: the handlers that tie the three columns together read as one piece
+function DiaryTaskBody(props: DiaryTaskBodyProps) {
+  const { sessionView, diaryPlace, createMutation } = props;
+  const { place, selectedEntryId } = diaryPlace;
+  const changeMutation = useSessionChangeMutation(sessionView.session.id);
+  if (!place) {
+    return (
+      <div className={styles.diaryTask}>
+        <p className={styles.emptyNote}>
+          <Trans comment="In the task “Tagebuch” of a session that has no diary scan and no diary entry yet">
+            Dieser Einsatz hat noch keinen Scan eines Tagebuchs. Sammle die Scans im Material ein, oder leg oben einen
+            Eintrag ohne Scan an.
+          </Trans>
+        </p>
+        {createMutation.isError && <ErrorNote error={createMutation.error} />}
+      </div>
+    );
+  }
+  const entries = getEntriesAtPlace(sessionView, place);
+  const drawRegion = (scanPlace: Extract<DiaryPlace, { kind: "scanPage" }>, fileBox: RegionBox) =>
+    createMutation.mutate(
+      (platform) => platform.createDiaryEntry(scanPlace.scan.id, { ...fileBox, page: scanPlace.scanPage.pageIndex }),
+      {
+        onSuccess: ({ entryId }) => {
+          props.onFreshEntryChange(entryId);
+          diaryPlace.selectEntry(entryId);
+        },
+      },
+    );
+  const continueEntry = (diaryEntry: DiaryEntryView) => {
+    const { continuation } = diaryEntry;
+    const lastRegion = diaryEntry.regions.at(-1);
+    const lastScanPage = lastRegion && findScanPageOfRegion(sessionView, lastRegion);
+    const nextScanPage =
+      continuation &&
+      findScanPageOfRegion(sessionView, { sourceId: continuation.nextSourceId, page: continuation.nextPageIndex });
+    if (!lastRegion || !lastScanPage || !nextScanPage) return;
+    const fileBox = getContinuationRegionBox(lastRegion, lastScanPage, nextScanPage);
+    changeMutation.mutate(
+      (platform) =>
+        platform.addDiaryRegion(diaryEntry.id, nextScanPage.sourceId, { ...fileBox, page: nextScanPage.pageIndex }),
+      // The next scan page is shown with the entry still selected: its new frame carries the handles to adjust it.
+      { onSuccess: () => diaryPlace.showScanPage(nextScanPage, diaryEntry.id) },
+    );
+  };
+  const failedMutation = [changeMutation, createMutation].find((mutation) => mutation.isError);
+  return (
+    <div className={styles.diaryTask}>
+      <ScanPageList
+        scanGroups={getScanGroups(sessionView)}
+        entryWithoutScanCount={getEntriesWithoutScan(sessionView).length}
+        place={place}
+        onShowScanPage={(scanPage) => diaryPlace.showScanPage(scanPage)}
+        onShowEntriesWithoutScan={() => {
+          const firstEntryWithoutScan = getEntriesWithoutScan(sessionView)[0];
+          if (firstEntryWithoutScan) diaryPlace.showEntryWithoutScan(firstEntryWithoutScan.id);
+        }}
+      />
+      {place.kind === "scanPage" ? (
+        <ScanPageView
+          // Zoom and the half of a double page shown belong to one scan page: each starts with the whole page.
+          key={`${place.scan.id}#${place.scanPage.pageIndex}`}
+          place={place}
+          entries={entries}
+          selectedEntryId={selectedEntryId}
+          onSelectEntry={diaryPlace.selectEntry}
+          onShowNeighbour={getNeighbourHandlers(sessionView, place, diaryPlace.showScanPage)}
+          onDrawRegion={(fileBox) => drawRegion(place, fileBox)}
+          onChange={(change) => changeMutation.mutateAsync(change).catch(() => undefined)}
+        />
+      ) : (
+        <p className={styles.note}>
+          <Trans comment="In the place of the scan in the task “Tagebuch” while the diary entries without a scan are shown">
+            Diese Einträge haben keinen Rahmen auf einem Scan. Trag rechts ein, wann sie notiert wurden; den Text tippst
+            du später in der Transkription.
+          </Trans>
+        </p>
+      )}
+      <ScanPageEntryList
+        sessionView={sessionView}
+        place={place}
+        entries={entries}
+        selectedEntryId={selectedEntryId}
+        freshEntryId={props.freshEntryId}
+        onFreshEntryFocused={() => props.onFreshEntryChange(null)}
+        onSelectEntry={diaryPlace.selectEntry}
+        onContinueEntry={continueEntry}
+        onDeleteEntry={(diaryEntry) =>
+          changeMutation.mutate((platform) => platform.deleteDiaryEntry(diaryEntry.id), {
+            onSuccess: () => diaryPlace.selectEntry(null),
+          })
+        }
+        onMarkScanPageEmpty={(hasNoEntry) => {
+          if (place.kind !== "scanPage") return;
+          const { sourceId, pageIndex } = place.scanPage;
+          changeMutation.mutate((platform) => platform.setScanPageEmpty(sourceId, pageIndex, hasNoEntry));
+        }}
+        errorNote={failedMutation && <ErrorNote error={failedMutation.error} />}
+      />
+    </div>
+  );
+}
+
+/** What ‹ and › above a scan page do: show the scan page before or after it, where there is one. */
+function getNeighbourHandlers(
+  sessionView: SessionView,
+  place: Extract<DiaryPlace, { kind: "scanPage" }>,
+  showScanPage: ReturnType<typeof useDiaryPlace>["showScanPage"],
+): ScanPageViewProps["onShowNeighbour"] {
+  const previousScanPage = findNeighbourScanPage(sessionView, place.scanPage, -1);
+  const nextScanPage = findNeighbourScanPage(sessionView, place.scanPage, 1);
+  return {
+    previous: previousScanPage ? () => showScanPage(previousScanPage) : undefined,
+    next: nextScanPage ? () => showScanPage(nextScanPage) : undefined,
+  };
 }

@@ -10,5 +10,18 @@
     background-color: var(--panel);
     /* What stands in the panel measures itself by its width (`AnalysisSearch.module.css`). */
     container-type: inline-size;
+
+    /*
+     * “Tagebuch” is work on a scan, not a list: the sheet takes the height the window leaves below the tracks (never
+     * less than a scan page needs to be read), and its three columns scroll by themselves (`DiaryTask.module.css`).
+     */
+    &[data-task="diary"] {
+      --diary-task-min-height: 30rem;
+
+      display: flex;
+      flex: 1 0 var(--diary-task-min-height);
+      flex-direction: column;
+      min-block-size: 0;
+    }
   }
 }

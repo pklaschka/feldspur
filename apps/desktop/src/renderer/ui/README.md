@@ -31,6 +31,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Rollende Liste          | `ScrollList`                                                 | Lange Liste in fester Höhe; die Unterkante blendet aus, solange noch etwas folgt              |
 | Griff zum Ziehen        | `Resizer`                                                    | Kante einer Seitenleiste: ziehen, ← →, Pos1 und Ende, Doppelklick setzt zurück                |
 | „Setzt sich“            | `useSettle`                                                  | Die Stelle liegt kurz salbeigrün, wenn etwas seinen Platz gefunden hat                        |
+| „Gespeichert“           | `SavedMark`, `SAVED`                                         | Wort mit Haken neben einem Formular, das von selbst speichert; setzt sich bei jedem Speichern |
 | Feld                    | `Field`, `FieldGroup`, `TextInput`, `TextArea`, `Select`     | Beschriftung, Hilfe und Fehlerzeile um ein Eingabeelement                                     |
 | Auswahl                 | `Checkbox`, `RadioGroup`                                     | Mehrere aus einigen; eine aus wenigen, die untereinander stehen                               |
 | Filter (Chips)          | `FilterChips`                                                | Eine Wahl, die eine Liste eingrenzt, aus beliebig vielen; die Reihe bricht um                 |

@@ -1,0 +1,33 @@
+/*
+ * The card of the selected diary entry (`DiaryEntryCard.tsx`): a sheet in the soft accent colour; its parts
+ * (`DiaryEntryTimeFields`, `DiaryEntryTitleField`, `DiaryEntryKindChoice`, `ContinuationPrompt`) bring their own styles.
+ */
+@layer app {
+  .diaryEntryCard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-block: var(--space-2);
+    border-radius: var(--radius-control);
+    padding: var(--space-3);
+    background-color: var(--accent-soft);
+    font-size: var(--text-small);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* “T-02 · 2” in the diary's colour, as on the time axis. */
+  .label {
+    color: var(--kind-diary);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+  }
+
+  .deleteButton {
+    margin-inline-start: auto;
+  }
+}

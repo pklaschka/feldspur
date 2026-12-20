@@ -1,0 +1,209 @@
+/**
+ * The session of the gallery with a field diary as the design `zeitachse-tagebuch` shows it: the scan T-01
+ * (`Tagebuch_S1.jpg`, one page) and the scan T-02 (`Heft_Markt.pdf`) with the scan pages S. 2–3, 4–5, 6–7, 8 and A1,
+ * three entries with a time, one context entry and three scan pages still open. Shared by the states in
+ * `timeline-diary.tsx` and the tests of the task “Tagebuch”. All made up.
+ */
+import type { DiaryEntryView, ScanPageView, SessionView } from "../../shared/api.ts";
+import { VIEW } from "./fixtures.ts";
+import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
+
+/** The scan with one page, an image. */
+export const IMAGE_SCAN_ID = "t1";
+/** The scan with five scan pages, a PDF. */
+export const PDF_SCAN_ID = "t2";
+
+/** What every entry of the fixture has in common: nothing typed up, no context details, nothing confirmed. */
+const ENTRY_BASE = {
+  lookbackMinutes: null,
+  mode: "scan",
+  shortText: "",
+  fullText: "",
+  role: "timeline",
+  kind: "timed",
+  marginNoteOfEntryId: null,
+  marginNoteIds: [],
+  isEndConfirmed: false,
+  continuation: null,
+  title: "",
+  contextMade: "",
+  refs: [],
+  contextPosition: null,
+} as const satisfies Partial<DiaryEntryView>;
+
+/** An entry „Mit Uhrzeit“ noted at the given time, looking back a quarter of an hour. */
+function createTimedEntry(
+  entry: Pick<DiaryEntryView, "id" | "number" | "label" | "regions">,
+  notedAtHour: number,
+  notedAtMinute: number,
+): DiaryEntryView {
+  return {
+    ...ENTRY_BASE,
+    ...entry,
+    notedAtPlainTimeString: `${notedAtHour}:${String(notedAtMinute).padStart(2, "0")}`,
+    lookbackRange: {
+      startPlainDateTimeMs: getSessionPlainDateTimeMs(notedAtHour, notedAtMinute - 15),
+      endPlainDateTimeMs: getSessionPlainDateTimeMs(notedAtHour, notedAtMinute),
+    },
+  };
+}
+
+/** The entry on the image scan. */
+const ENTRY_ON_IMAGE = createTimedEntry(
+  {
+    id: "e1",
+    number: 1,
+    label: "T-01 · 1",
+    regions: [
+      { sourceId: IMAGE_SCAN_ID, page: 0, pageNo: null, pageLabel: "1", x: 0.1, y: 0.11, width: 0.8, height: 0.32 },
+    ],
+  },
+  10,
+  8,
+);
+
+/** The first entry on the double page S. 2–3: upper left, noted at 10:23. */
+export const FIRST_ENTRY_ON_SPREAD = createTimedEntry(
+  {
+    id: "e-spread-1",
+    number: 2,
+    label: "T-02 · 1",
+    regions: [
+      { sourceId: PDF_SCAN_ID, page: 0, pageNo: null, pageLabel: "2", x: 0.066, y: 0.123, width: 0.4, height: 0.214 },
+    ],
+  },
+  10,
+  23,
+);
+
+/** The context entry on S. 2: the site plan, without a time. */
+export const CONTEXT_ENTRY_ON_SPREAD: DiaryEntryView = {
+  ...ENTRY_BASE,
+  id: "e-spread-context",
+  number: 3,
+  label: "K 2",
+  notedAtPlainTimeString: null,
+  lookbackRange: null,
+  role: "context",
+  kind: "context",
+  title: "Lageplan",
+  contextPosition: 2,
+  regions: [
+    { sourceId: PDF_SCAN_ID, page: 0, pageNo: null, pageLabel: "2", x: 0.071, y: 0.383, width: 0.357, height: 0.247 },
+  ],
+};
+
+/** The entry that fills S. 3 down to its edge, noted at 10:56: it is asked whether it goes on on S. 4. */
+export const ENTRY_REACHING_EDGE: DiaryEntryView = {
+  ...createTimedEntry(
+    {
+      id: "e2",
+      number: 4,
+      label: "T-02 · 2",
+      regions: [
+        {
+          sourceId: PDF_SCAN_ID,
+          page: 0,
+          pageNo: null,
+          pageLabel: "3",
+          x: 0.577,
+          y: 0.119,
+          width: 0.406,
+          height: 0.881,
+        },
+      ],
+    },
+    10,
+    56,
+  ),
+  continuation: { nextSourceId: PDF_SCAN_ID, nextPageIndex: 1, nextPageLabel: "4" },
+};
+
+/** The entry on S. 4–5, noted at 11:20. */
+const ENTRY_ON_SECOND_SPREAD = createTimedEntry(
+  {
+    id: "e-spread-3",
+    number: 5,
+    label: "T-02 · 3",
+    regions: [
+      { sourceId: PDF_SCAN_ID, page: 1, pageNo: null, pageLabel: "5", x: 0.577, y: 0.119, width: 0.4, height: 0.3 },
+    ],
+  },
+  11,
+  20,
+);
+
+/** A scan page of the PDF on which nothing is entered or drawn yet. */
+function createOpenScanPage(pageIndex: number, pageLabel: string, isSpread: boolean): ScanPageView {
+  return {
+    sourceId: PDF_SCAN_ID,
+    pageIndex,
+    pageLabel,
+    ownPageLabel: null,
+    isSpread,
+    quarterTurns: 0,
+    hasNoEntry: false,
+    entryIds: [],
+    continuedEntryIds: [],
+    state: "open",
+  };
+}
+
+/** The scan pages of both scans, as the design's list at the left shows them. */
+const SCAN_PAGES: ScanPageView[] = [
+  {
+    ...createOpenScanPage(0, "1", false),
+    sourceId: IMAGE_SCAN_ID,
+    ownPageLabel: "1",
+    entryIds: [ENTRY_ON_IMAGE.id],
+    state: "sorted",
+  },
+  {
+    ...createOpenScanPage(0, "2–3", true),
+    ownPageLabel: "2–3",
+    entryIds: [FIRST_ENTRY_ON_SPREAD.id, CONTEXT_ENTRY_ON_SPREAD.id, ENTRY_REACHING_EDGE.id],
+    state: "sorted",
+  },
+  { ...createOpenScanPage(1, "4–5", true), entryIds: [ENTRY_ON_SECOND_SPREAD.id], state: "sorted" },
+  createOpenScanPage(2, "6–7", true),
+  { ...createOpenScanPage(3, "8", false), ownPageLabel: "8" },
+  { ...createOpenScanPage(4, "A1", false), ownPageLabel: "A1" },
+];
+
+/** The file names of the two scans as the design shows them. */
+const SCAN_FILE_NAMES: Record<string, string> = { [IMAGE_SCAN_ID]: "Tagebuch_S1.jpg", [PDF_SCAN_ID]: "Heft_Markt.pdf" };
+
+/** The session with its field diary: two scans, six scan pages (three of them open), four entries on them, one after. */
+export const DIARY_VIEW: SessionView = {
+  ...VIEW,
+  sources: VIEW.sources.map((source) =>
+    source.id in SCAN_FILE_NAMES
+      ? { ...source, fileName: SCAN_FILE_NAMES[source.id]!, previewable: true, status: "ok", role: "timeline" }
+      : source,
+  ),
+  diaryEntries: [
+    ENTRY_ON_IMAGE,
+    FIRST_ENTRY_ON_SPREAD,
+    CONTEXT_ENTRY_ON_SPREAD,
+    ENTRY_REACHING_EDGE,
+    ENTRY_ON_SECOND_SPREAD,
+  ],
+  scanPages: SCAN_PAGES,
+};
+
+/** An entry „Mit Uhrzeit“ without a scan and still without a time, as “+ Eintrag ohne Scan” creates it. */
+export const ENTRY_WITHOUT_SCAN: DiaryEntryView = {
+  ...ENTRY_BASE,
+  id: "e-without-scan",
+  number: 6,
+  label: "T · 6",
+  notedAtPlainTimeString: null,
+  lookbackRange: null,
+  regions: [],
+};
+
+/** The same session with one entry without a scan. */
+export const DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN: SessionView = {
+  ...DIARY_VIEW,
+  diaryEntries: [...DIARY_VIEW.diaryEntries, ENTRY_WITHOUT_SCAN],
+};

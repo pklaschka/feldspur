@@ -1,0 +1,99 @@
+/**
+ * States of the gallery for the task “Tagebuch” of the room “Zeitachse”: a scanned double page with the frames of its
+ * entries and the card of the selected one, one half of it in full width, a scan page still open, the card of a
+ * context entry, and the entries without a scan. The session is `DIARY_VIEW` (`timeline-diary-fixture.ts`).
+ */
+import type { ReactNode } from "react";
+import type { SessionView } from "../../shared/api.ts";
+import { MediaAddressProvider, PdfPagePainterProvider, type PaintPdfPage } from "../platform/index.ts";
+import { showAfterSteps, showApp } from "./acting.tsx";
+import { SESSION_ID } from "./fixtures.ts";
+import type { GalleryState } from "./states.tsx";
+import {
+  CONTEXT_ENTRY_ON_SPREAD,
+  DIARY_VIEW,
+  DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN,
+  ENTRY_REACHING_EDGE,
+  ENTRY_WITHOUT_SCAN,
+  PDF_SCAN_ID,
+} from "./timeline-diary-fixture.ts";
+
+const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
+/** The double page S. 2–3 of the PDF scan, the scan page the design shows. */
+const SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&page=0`;
+
+/** A scanned single page and a scanned double page, drawn: in place of every image scan and every PDF page. */
+const PAGE_PICTURE_ADDRESS = new URL("./diary-page.svg", import.meta.url).href;
+const SPREAD_PICTURE_ADDRESS = new URL("./diary-spread.svg", import.meta.url).href;
+
+/** The choice “Rechts” of the switch “Beide Seiten | Links | Rechts” above the scan: its third radio button. */
+const RIGHT_SIDE_SELECTOR = 'main section [role="radiogroup"] label:nth-of-type(3)';
+
+/** From this scan page on the PDF of the fixture shows single pages (S. 8, S. A1); before it double pages. */
+const FIRST_SINGLE_PAGE_INDEX = 3;
+
+/**
+ * Paints a drawn page onto the canvas in place of a PDF page, a double page or a single one as the fixture says: the
+ * gallery has neither the file nor the worker of pdf.js.
+ */
+const paintPagePicture: PaintPdfPage = async (canvas, pdfPage, widthPx, signal) => {
+  const picture = new Image();
+  picture.src = pdfPage.pageIndex < FIRST_SINGLE_PAGE_INDEX ? SPREAD_PICTURE_ADDRESS : PAGE_PICTURE_ADDRESS;
+  await picture.decode();
+  signal.throwIfAborted();
+  canvas.width = widthPx;
+  canvas.height = Math.round((widthPx * picture.naturalHeight) / picture.naturalWidth);
+  canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height);
+};
+
+/** Shows the state with drawn pages in place of the diary scans. */
+function withScanPictures(render: () => ReactNode): () => ReactNode {
+  return () => (
+    <MediaAddressProvider value={() => PAGE_PICTURE_ADDRESS}>
+      <PdfPagePainterProvider value={paintPagePicture}>{render()}</PdfPagePainterProvider>
+    </MediaAddressProvider>
+  );
+}
+
+/** The task “Tagebuch” at an address, in a session with the given view. */
+const showDiaryTask = (at: string, sessionView: SessionView = DIARY_VIEW) =>
+  withScanPictures(showApp(at, { getSession: async () => sessionView }));
+
+/** The states of the task “Tagebuch”. */
+export const TIMELINE_DIARY_STATES: GalleryState[] = [
+  {
+    id: "timeline-diary-scan-page",
+    design: "zeitachse-tagebuch",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch”: a double page with three frames, the entry that reaches the edge selected and asked on",
+    render: showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`),
+  },
+  {
+    id: "timeline-diary-right-side",
+    design: "zeitachse-tagebuch-rechts",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch”: the right page of a double page in full width, the rest scrolls",
+    render: showAfterSteps(
+      [{ click: RIGHT_SIDE_SELECTOR }],
+      showDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`),
+    ),
+  },
+  {
+    id: "timeline-diary-context-entry",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch”: the card of a context entry with its title in place of the time fields",
+    render: showDiaryTask(`${SPREAD}&entry=${CONTEXT_ENTRY_ON_SPREAD.id}`),
+  },
+  {
+    id: "timeline-diary-open-scan-page",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch”: a scan page still open, without a frame; it can be marked as holding no entry",
+    render: showDiaryTask(`${DIARY_TASK}?scan=${PDF_SCAN_ID}&page=3`),
+  },
+  {
+    id: "timeline-diary-without-scan",
+    group: "rooms/timeline",
+    title: "Task “Tagebuch”: an entry without a scan, its time still missing",
+    render: showDiaryTask(`${DIARY_TASK}?entry=${ENTRY_WITHOUT_SCAN.id}`, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),
+  },
+];

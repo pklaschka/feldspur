@@ -121,6 +121,11 @@ msgstr "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bes
 msgid "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
 msgstr "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
 
+#. How many diary entries a scan page (or the group of entries without a scan) holds; {count} is that number
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+msgid "{count, plural, one {# Eintrag} other {# Einträge}}"
+msgstr "{count, plural, one {# Eintrag} other {# Einträge}}"
+
 #. Change log: a moment in UTC, like 2026-09-14 08:40:50
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "{dateTimeString} UTC"
@@ -423,6 +428,11 @@ msgstr "{fileName}: Die Originaldatei ist nicht zu finden."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{fileName}: Die Tonspur ließ sich nicht lesen."
 msgstr "{fileName}: Die Tonspur ließ sich nicht lesen."
+
+#. In the place of a diary scan whose file format the app cannot show; {fileName} is the file's name
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageCanvas.tsx
+msgid "{fileName}: Dieses Format lässt sich nicht anzeigen."
+msgstr "{fileName}: Dieses Format lässt sich nicht anzeigen."
 
 #. Range of the project's sessions, first to last day: 07.09.2026 bis 19.09.2026
 #: apps/desktop/src/renderer/project/SessionDateRange.tsx
@@ -768,6 +778,26 @@ msgstr "{unsyncedCount, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Ab
 msgid "{warnedFileCount, plural, one {Bei # Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 msgstr "{warnedFileCount, plural, one {Bei # Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 
+#. Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {pageLabel} is its label such as “4” or “A1”
+#: apps/desktop/src/renderer/rooms/timeline/diary/RegionFrame.tsx
+msgid "↪ S. {pageLabel}?"
+msgstr "↪ S. {pageLabel}?"
+
+#. Flag at the bottom right of a frame on a scan: the entry goes on on the next scan page, which has no page label
+#: apps/desktop/src/renderer/rooms/timeline/diary/RegionFrame.tsx
+msgid "↪ weiter"
+msgstr "↪ weiter"
+
+#. Flag at the bottom right of a frame on a scan: the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {pageLabel} is its label such as “4” or “A1”
+#: apps/desktop/src/renderer/rooms/timeline/diary/RegionFrame.tsx
+msgid "↪ weiter auf S. {pageLabel}"
+msgstr "↪ weiter auf S. {pageLabel}"
+
+#. Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on the next scan page, which has no page label
+#: apps/desktop/src/renderer/rooms/timeline/diary/RegionFrame.tsx
+msgid "↪ weiter?"
+msgstr "↪ weiter?"
+
 #. Change log: how exact a time is, in seconds
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "± {seconds} s"
@@ -1080,6 +1110,11 @@ msgstr "Als Kontext führen"
 msgid "Als Kopie öffnen"
 msgstr "Als Kopie öffnen"
 
+#. Below the entries of a scan page that was marked as holding no diary entry; the link after the dot takes the mark back
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+msgid "Als leer markiert · <0>zurücknehmen</0>"
+msgstr "Als leer markiert · <0>zurücknehmen</0>"
+
 #. Key figures: copies the tables as Markdown text
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Als Markdown kopieren"
@@ -1135,6 +1170,11 @@ msgstr "älter als das Änderungsprotokoll"
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 msgid "am {sessionDateText}"
 msgstr "am {sessionDateText}"
+
+#. Tooltip of the flag on a frame around a diary entry: how the frame is moved, resized and removed
+#: apps/desktop/src/renderer/rooms/timeline/diary/RegionFrame.tsx
+msgid "Am Fähnchen ziehen verschiebt den Rahmen, die Griffe ändern die Größe. Mit der Tastatur: Pfeiltasten verschieben, mit Umschalt ändern sie die Größe, Entf löscht."
+msgstr "Am Fähnchen ziehen verschiebt den Rahmen, die Griffe ändern die Größe. Mit der Tastatur: Pfeiltasten verschieben, mit Umschalt ändern sie die Größe, Entf löscht."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "An diesem Eintrag kann keine Randnotiz hängen."
@@ -1377,6 +1417,12 @@ msgstr "Arbeitsbereich einklappen"
 msgid "Art"
 msgstr "Art"
 
+#. Label of the switch on the card of a diary entry: what kind of entry it is
+#. Name of the switch on the card of a diary entry for screen readers: what kind of entry it is
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryKindChoice.tsx
+msgid "Art des Eintrags"
+msgstr "Art des Eintrags"
+
 #. A choice of how exactly a time is known (“Wie genau?”); {uncertainty}: a length with its unit, like “1 s” or “5 Min.”
 #: apps/desktop/src/renderer/i18n/uncertainty.ts
 msgid "auf {uncertainty}"
@@ -1390,6 +1436,16 @@ msgstr "Auf dem Laufwerk mit der Projektdatei ist kein Platz mehr. Mach dort Pla
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Auf der Seite stehen datierte Einträge."
 msgstr "Auf der Seite stehen datierte Einträge."
+
+#. Heading of the right column of the task “Tagebuch”: the diary entries on the scan page shown
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+msgid "Auf dieser Scanseite"
+msgstr "Auf dieser Scanseite"
+
+#. Link below the entries of a scan page without any frame: marks the page as holding no diary entry, so it no longer counts as open
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+msgid "Auf dieser Scanseite steht kein Eintrag"
+msgstr "Auf dieser Scanseite steht kein Eintrag"
 
 #. Button: opens the page of this version on zenodo.org in the system's browser
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
@@ -1562,6 +1618,11 @@ msgstr "Bearbeiten…"
 msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
 msgstr "Beide Aufnahmen müssen zum selben Einsatz gehören."
 
+#. Choice of the switch above a scanned double page of the diary: show both pages of the notebook
+#: apps/desktop/src/renderer/rooms/timeline/diary/scanPageSides.ts
+msgid "Beide Seiten"
+msgstr "Beide Seiten"
+
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Version."
 msgstr "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geändert hat. Außerdem vor jeder Umstellung auf eine neue Feldspur-Version."
@@ -1595,6 +1656,11 @@ msgstr "Beschreibung"
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Beschriftung"
 msgstr "Beschriftung"
+
+#. Label of the field on the card of a diary entry: the stretch of time before the noted time that the entry is about; followed by a number field and “Min. davor”
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryTimeFields.tsx
+msgid "Bezieht sich auf"
+msgstr "Bezieht sich auf"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Bezugszeitraum bitte zwischen 0 und 1440 Minuten."
@@ -1991,6 +2057,16 @@ msgstr "Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lau
 msgid "Der Rahmen ist zu klein."
 msgstr "Der Rahmen ist zu klein."
 
+#. Question on the card of a diary entry whose frame reaches the bottom edge of the scan; the next scan page has no page number
+#: apps/desktop/src/renderer/rooms/timeline/diary/ContinuationPrompt.tsx
+msgid "Der Rahmen reicht bis zum Rand. Geht der Eintrag auf der nächsten Scanseite weiter?"
+msgstr "Der Rahmen reicht bis zum Rand. Geht der Eintrag auf der nächsten Scanseite weiter?"
+
+#. Question on the card of a diary entry whose frame reaches the bottom edge of the scan; “S.” = “Seite”, {pageLabel} is the page number of the next page in the notebook
+#: apps/desktop/src/renderer/rooms/timeline/diary/ContinuationPrompt.tsx
+msgid "Der Rahmen reicht bis zum Rand. Geht der Eintrag auf S. {pageLabel} weiter?"
+msgstr "Der Rahmen reicht bis zum Rand. Geht der Eintrag auf S. {pageLabel} weiter?"
+
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sich der Eintrag bezieht."
@@ -2233,6 +2309,11 @@ msgstr "Die Quelle liegt noch nicht auf der Zeitachse."
 msgid "Die Referenzuhr hat keine Abweichung."
 msgstr "Die Referenzuhr hat keine Abweichung."
 
+#. Tooltip of the link “Auf dieser Scanseite steht kein Eintrag”
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+msgid "Die Scanseite gilt dann als eingeordnet und zählt nicht mehr als offen"
+msgstr "Die Scanseite gilt dann als eingeordnet und zählt nicht mehr als offen"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Seite gehört zu einem anderen Einsatz."
 msgstr "Die Seite gehört zu einem anderen Einsatz."
@@ -2338,6 +2419,15 @@ msgstr "Die Zeitbelege stimmen schon mit den Dateien überein."
 msgid "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
 msgstr "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
 
+#. In the place of the scan in the task “Tagebuch” while the diary entries without a scan are shown
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+msgid "Diese Einträge haben keinen Rahmen auf einem Scan. Trag rechts ein, wann sie notiert wurden; den Text tippst du später in der Transkription."
+msgstr "Diese Einträge haben keinen Rahmen auf einem Scan. Trag rechts ein, wann sie notiert wurden; den Text tippst du später in der Transkription."
+
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPagePicture.tsx
+msgid "Diese PDF-Seite lässt sich nicht anzeigen."
+msgstr "Diese PDF-Seite lässt sich nicht anzeigen."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Diese Scanseite gibt es nicht."
 msgstr "Diese Scanseite gibt es nicht."
@@ -2363,6 +2453,11 @@ msgstr "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Dieser Einsatz"
 msgstr "Dieser Einsatz"
+
+#. In the task “Tagebuch” of a session that has no diary scan and no diary entry yet
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+msgid "Dieser Einsatz hat noch keinen Scan eines Tagebuchs. Sammle die Scans im Material ein, oder leg oben einen Eintrag ohne Scan an."
+msgstr "Dieser Einsatz hat noch keinen Scan eines Tagebuchs. Sammle die Scans im Material ein, oder leg oben einen Eintrag ohne Scan an."
 
 #. Note about files of another day; {sessionDateText}: the session's calendar day
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
@@ -2551,7 +2646,9 @@ msgstr "Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097.
 msgid "Eine Person braucht einen Namen."
 msgstr "Eine Person braucht einen Namen."
 
+#. Below the switch “Art des Eintrags” of a diary entry: why the choice “Randnotiz” cannot be chosen
 #: apps/desktop/src/renderer/errors/texts/main.ts
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryKindChoice.tsx
 msgid "Eine Randnotiz braucht einen Eintrag mit Uhrzeit, an dem sie hängt."
 msgstr "Eine Randnotiz braucht einen Eintrag mit Uhrzeit, an dem sie hängt."
 
@@ -2701,10 +2798,30 @@ msgstr "Einsatztranskript"
 msgid "Einsatztranskript und Montagevideo erstellen"
 msgstr "Einsatztranskript und Montagevideo erstellen"
 
+#. Name of the card of the selected diary entry for screen readers; {entryLabel} is the entry's short label such as “T-02 · 2”
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryCard.tsx
+msgid "Eintrag {entryLabel}"
+msgstr "Eintrag {entryLabel}"
+
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Eintrag endet hier"
 msgstr "Eintrag endet hier"
+
+#. Name of the button × on the card of a diary entry without a scan; can be undone
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryCard.tsx
+msgid "Eintrag löschen"
+msgstr "Eintrag löschen"
+
+#. Button in the head of the task “Tagebuch”: creates a diary entry that has no frame on a scan, to be typed up later
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+msgid "Eintrag ohne Scan"
+msgstr "Eintrag ohne Scan"
+
+#. Name of the button × on the card of a diary entry that has frames on a scan; can be undone
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryCard.tsx
+msgid "Eintrag und Rahmen löschen"
+msgstr "Eintrag und Rahmen löschen"
 
 #. Button that adds the typed time of day as evidence for the file
 #. Button that saves the time of day entered by hand
@@ -3110,10 +3227,20 @@ msgstr "Forschende des Projekts"
 msgid "Forschende eintragen und bearbeiten"
 msgstr "Forschende eintragen und bearbeiten"
 
+#. Status of a scan page in the list of the task “Tagebuch”: an entry of the page before goes on here (“Forts.” = “Fortsetzung”), and after the comma how many entries begin here
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+msgid "Forts., <0/>"
+msgstr "Forts., <0/>"
+
 #. Button that marks the recording as the continuation of the chosen one
 #: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Fortsetzen"
 msgstr "Fortsetzen"
+
+#. Status of a scan page in the list of the task “Tagebuch”: an entry of the page before goes on here, and no entry begins here
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+msgid "Fortsetzung"
+msgstr "Fortsetzung"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -3180,6 +3307,11 @@ msgstr "Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysi
 msgid "Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner. Das schaltest du beim Ausgeben ein."
 msgstr "Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner. Das schaltest du beim Ausgeben ein."
 
+#. Command in the task “Tagebuch”: shows the whole scan page again after zooming in
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Ganze Scanseite zeigen"
+msgstr "Ganze Scanseite zeigen"
+
 #. Change log: what happened to a row, behind the name of its area, as in “Zeitbeleg angelegt”
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "geändert"
@@ -3199,6 +3331,11 @@ msgstr "geführt von {researcherLabel}"
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Gefüllt: Lage sicher. Hohl und gestrichelt: Die Lage ist noch zu prüfen."
 msgstr "Gefüllt: Lage sicher. Hohl und gestrichelt: Die Lage ist noch zu prüfen."
+
+#. Explanation of the task “Tagebuch”, first paragraph. “Rahmen” and “Notiert um” are set bold.
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryHelp.tsx
+msgid "Geh die Scanseiten der Reihe nach durch. Zieh um jeden Eintrag einen <0>Rahmen</0> und trag ein, wann er notiert wurde (<1>Notiert um</1>). Damit steht er auf der Zeitachse. Abgetippt wird später, in der Transkription."
+msgstr "Geh die Scanseiten der Reihe nach durch. Zieh um jeden Eintrag einen <0>Rahmen</0> und trag ein, wann er notiert wurde (<1>Notiert um</1>). Damit steht er auf der Zeitachse. Abgetippt wird später, in der Transkription."
 
 #. Dataset details: label of what the dataset is part of
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -3328,7 +3465,7 @@ msgid "Gesichert: {backupPath}"
 msgstr "Gesichert: {backupPath}"
 
 #. Status after a form saved by itself; shown next to it and announced
-#: apps/desktop/src/renderer/project/SavedMark.tsx
+#: apps/desktop/src/renderer/ui/SavedMark.tsx
 msgid "Gespeichert"
 msgstr "Gespeichert"
 
@@ -3356,6 +3493,11 @@ msgstr "Gesucht in Transkription, Notizen, Tagebuch, Quellen und Episoden dieses
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Gesucht unter {searchedFolderPath}."
 msgstr "Gesucht unter {searchedFolderPath}."
+
+#. Name of the switch above a scanned double page of the diary: which of its two pages is shown
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageToolbar.tsx
+msgid "Gezeigte Seite"
+msgstr "Gezeigte Seite"
 
 #: apps/desktop/src/renderer/project/NewSessionForm.tsx
 msgid "Gib dem Einsatz einen Namen."
@@ -3429,6 +3571,21 @@ msgstr "Handbuch"
 #: apps/desktop/src/renderer/project/Start.tsx
 msgid "Handbuch im Browser öffnen"
 msgstr "Handbuch im Browser öffnen"
+
+#. Below the switch “Art des Eintrags” of a diary entry, for the kind “Randnotiz”
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryKindChoice.tsx
+msgid "Hängt am Eintrag daneben und steht im Einsatztranskript als Zusatz darunter."
+msgstr "Hängt am Eintrag daneben und steht im Einsatztranskript als Zusatz darunter."
+
+#. Label of the choice on the card of a margin note in the diary: the entry the note belongs to
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryKindChoice.tsx
+msgid "Hängt an"
+msgstr "Hängt an"
+
+#. Below the switch “Art des Eintrags” of a diary entry, for the kind “Randnotiz”; {marginNoteTargetLabel} is the short label of the entry the note belongs to, such as “T-02 · 1”
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryKindChoice.tsx
+msgid "Hängt an {marginNoteTargetLabel} und steht im Einsatztranskript als Zusatz darunter."
+msgstr "Hängt an {marginNoteTargetLabel} und steht im Einsatztranskript als Zusatz darunter."
 
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Hast du Material mit Feldspur aufbereitet, nenne das Programm mit der Version, die du verwendet hast."
@@ -3514,8 +3671,8 @@ msgstr "Im Einsatztranskript und im Begleitprotokoll steht zu jedem Gerät, wer 
 msgid "Im Einzelnen"
 msgstr "Im Einzelnen"
 
-#. Link below the explanation of syncing clocks: opens the handbook's section in the browser
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockHelp.tsx
+#. Link below the short explanation of a task of the time axis: opens the handbook's section in the browser
+#: apps/desktop/src/renderer/rooms/timeline/TaskHelp.tsx
 msgid "Im Handbuch weiterlesen"
 msgstr "Im Handbuch weiterlesen"
 
@@ -3665,6 +3822,16 @@ msgstr "Initialen"
 msgid "ist sie schon"
 msgstr "ist sie schon"
 
+#. Answer “yes” to the question whether a diary entry goes on on the next scan page: draws a frame there; “S.” = “Seite”, {pageLabel} is that page's number in the notebook
+#: apps/desktop/src/renderer/rooms/timeline/diary/ContinuationPrompt.tsx
+msgid "Ja, Rahmen auf S. {pageLabel} fortsetzen"
+msgstr "Ja, Rahmen auf S. {pageLabel} fortsetzen"
+
+#. Answer “yes” to the question whether a diary entry goes on on the next scan page, which has no page number: draws a frame there
+#: apps/desktop/src/renderer/rooms/timeline/diary/ContinuationPrompt.tsx
+msgid "Ja, Rahmen dort fortsetzen"
+msgstr "Ja, Rahmen dort fortsetzen"
+
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe mit."
 msgstr "Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe mit."
@@ -3687,6 +3854,11 @@ msgstr "Jetzt sichern"
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
 msgstr "Kein Einsatz hat ein Häkchen. Setz oben im Feldkalender eines, dann stehen hier die Kennwerte."
+
+#. Status of a scan page in the list of the task “Tagebuch”: it was marked as holding no diary entry
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+msgid "kein Eintrag"
+msgstr "kein Eintrag"
 
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
@@ -3758,13 +3930,25 @@ msgid "Kennwerte für den Methodenteil"
 msgstr "Kennwerte für den Methodenteil"
 
 #. Badge on a file kept without a time of day on purpose, beside the chronology
+#. Choice of the switch “Art des Eintrags” on the card of a diary entry
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/diaryEntryKinds.ts
 msgid "Kontext"
 msgstr "Kontext"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Kontext allein ergibt kein Einsatztranskript."
 msgstr "Kontext allein ergibt kein Einsatztranskript."
+
+#. After the label of a diary entry of the kind “Kontext” in the list of a scan page
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+msgid "Kontext, ohne Uhrzeit"
+msgstr "Kontext, ohne Uhrzeit"
+
+#. After the label of a diary entry of the kind “Kontext” in the list of a scan page; {title} is the title given to it
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+msgid "Kontext, ohne Uhrzeit · {title}"
+msgstr "Kontext, ohne Uhrzeit · {title}"
 
 #. Sidebar of a file on the time axis, under “Lage”: the file is context (= „Kontext“), kept without a time on purpose
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
@@ -3936,6 +4120,15 @@ msgstr "Liegen sie richtig, verschmelzen beide zu einem Klang."
 msgid "linear"
 msgstr "linear"
 
+#: apps/desktop/src/renderer/rooms/timeline/diary/scanPageSides.ts
+msgid "Linke Seite in voller Breite. Nach unten rollen für den Rest."
+msgstr "Linke Seite in voller Breite. Nach unten rollen für den Rest."
+
+#. Choice of the switch above a scanned double page of the diary: show only the left page, larger
+#: apps/desktop/src/renderer/rooms/timeline/diary/scanPageSides.ts
+msgid "Links"
+msgstr "Links"
+
 #. Session details: button that copies the project's people into the session
 #: apps/desktop/src/renderer/project/AddPersonArea.tsx
 msgid "Liste des Projekts übernehmen"
@@ -3957,6 +4150,11 @@ msgstr "Lizenziert unter der EUPL-1.2"
 #: apps/desktop/src/renderer/rooms/material/DropZone.tsx
 msgid "Loslassen, um die Dateien einzusammeln"
 msgstr "Loslassen, um die Dateien einzusammeln"
+
+#. Button above a diary scan: switches a magnifier on that shows the spot under the pointer twice as large
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageToolbar.tsx
+msgid "Lupe"
+msgstr "Lupe"
 
 #. Below the choice “Immer das Ende der Aufnahme”
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
@@ -4041,6 +4239,16 @@ msgstr "Metadaten"
 msgid "Metadaten der Datei"
 msgstr "Metadaten der Datei"
 
+#. After the number field “Bezieht sich auf” on the card of a diary entry without a noted time: the number counts minutes before the noted time
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryTimeFields.tsx
+msgid "Min. davor"
+msgstr "Min. davor"
+
+#. After the number field “Bezieht sich auf” on the card of a diary entry: the number counts minutes before the noted time; {lookbackStart} is the time of day at which that stretch begins, such as “10:41”
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryTimeFields.tsx
+msgid "Min. davor, ab {lookbackStart}"
+msgstr "Min. davor, ab {lookbackStart}"
+
 #. Entry in the menu of the row “Episoden” on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
 msgid "Mini-Episode an der Abspielmarke"
@@ -4085,6 +4293,11 @@ msgstr "Mit anderem Gerät zusammenlegen…"
 #: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
 msgstr "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
+
+#. Choice of the switch “Art des Eintrags” on the card of a diary entry
+#: apps/desktop/src/renderer/rooms/timeline/diary/diaryEntryKinds.ts
+msgid "Mit Uhrzeit"
+msgstr "Mit Uhrzeit"
 
 #. Button in the sidebar of a recording on the time axis: opens it in the room “Transkription”
 #: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
@@ -4139,6 +4352,11 @@ msgstr "Nach Ort gruppieren"
 msgid "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
 msgstr "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
 
+#. Command in the task “Tagebuch” and name of the button › above the scan: shows the scan page after this one
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Nächste Scanseite"
+msgstr "Nächste Scanseite"
+
 #. New session: label of the field for its name
 #. Preview: stands where the session's name will be
 #. Researcher: label of the field for the full name
@@ -4176,6 +4394,11 @@ msgstr "Name des Projekts:"
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Name oder Adresse der Lizenz."
 msgstr "Name oder Adresse der Lizenz."
+
+#. Answer “no” to the question whether a diary entry goes on on the next scan page
+#: apps/desktop/src/renderer/rooms/timeline/diary/ContinuationPrompt.tsx
+msgid "Nein, der Eintrag endet hier"
+msgstr "Nein, der Eintrag endet hier"
 
 #. Below a piece of time evidence: the time it names, hh:mm:ss
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
@@ -4352,10 +4575,30 @@ msgstr "Noch nichts verschoben. Zieh die untere Welle oder lass sie automatisch 
 msgid "Noch niemand eingetragen. Feldspur kommt auch ohne Namen aus; mit ihnen steht an jedem Gerät, wer es geführt hat."
 msgstr "Noch niemand eingetragen. Feldspur kommt auch ohne Namen aus; mit ihnen steht an jedem Gerät, wer es geführt hat."
 
+#. Status of a scan page in the list of the task “Tagebuch”: no frame drawn on it yet
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+msgid "noch offen"
+msgstr "noch offen"
+
 #. Sidebar of a file on the time axis, under “Lage”: the file has no time yet
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
 msgid "Noch ohne Uhrzeit. Die Datei liegt deshalb nicht auf der Zeitachse."
 msgstr "Noch ohne Uhrzeit. Die Datei liegt deshalb nicht auf der Zeitachse."
+
+#. After the label of a diary entry in the list of a scan page; {notedAt} is the time of day at which it was noted
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+msgid "notiert {notedAt}"
+msgstr "notiert {notedAt}"
+
+#. After the label of a diary entry in the list of a scan page; {notedAt} is the time of day at which it was noted, {lookbackStart} and {lookbackEnd} the stretch of time it is about
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+msgid "notiert {notedAt} · bezieht sich auf {lookbackStart} – {lookbackEnd}"
+msgstr "notiert {notedAt} · bezieht sich auf {lookbackStart} – {lookbackEnd}"
+
+#. Label of the field on the card of a diary entry: the time of day at which the entry was written down
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryTimeFields.tsx
+msgid "Notiert um"
+msgstr "Notiert um"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
@@ -4472,6 +4715,13 @@ msgstr "Ohne Gerät"
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Ohne Ort"
 msgstr "Ohne Ort"
+
+#. Heading in the list of scan pages of the task “Tagebuch”: the diary entries that were typed without a scan
+#. Heading of the right column of the task “Tagebuch” while the entries without a scan are shown
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+msgid "Ohne Scan"
+msgstr "Ohne Scan"
 
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
@@ -4795,6 +5045,33 @@ msgstr "Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist."
 msgid "Rahmen gehen nur auf Tagebuchseiten."
 msgstr "Rahmen gehen nur auf Tagebuchseiten."
 
+#. Command in the task “Tagebuch”: removes the frame on the scan whose flag has the keyboard focus; the last frame of an entry takes the entry with it
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Rahmen löschen"
+msgstr "Rahmen löschen"
+
+#. Name of the button on a frame drawn around a diary entry on a scan; {entryLabel} is the entry's short label such as “T-02 · 2” or “K 2”
+#: apps/desktop/src/renderer/rooms/timeline/diary/RegionFrame.tsx
+msgid "Rahmen von {entryLabel}"
+msgstr "Rahmen von {entryLabel}"
+
+#. Announced to screen readers after a frame on a scan was moved or resized; {entryLabel} is the entry's short label such as “T-02 · 2”
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageCanvas.tsx
+msgid "Rahmen von {entryLabel} geändert."
+msgstr "Rahmen von {entryLabel} geändert."
+
+#. After the label of a diary entry of the kind “Randnotiz” in the list of a scan page
+#. Choice of the switch “Art des Eintrags” on the card of a diary entry
+#: apps/desktop/src/renderer/rooms/timeline/diary/diaryEntryKinds.ts
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+msgid "Randnotiz"
+msgstr "Randnotiz"
+
+#. After the label of a diary entry of the kind “Randnotiz” in the list of a scan page; {marginNoteTargetLabel} is the short label of the entry it belongs to, such as “T-02 · 1”
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+msgid "Randnotiz zu {marginNoteTargetLabel}"
+msgstr "Randnotiz zu {marginNoteTargetLabel}"
+
 #. Name of the row of tabs with the five rooms of a session
 #: apps/desktop/src/renderer/shell/SessionHead.tsx
 msgid "Räume"
@@ -4804,6 +5081,15 @@ msgstr "Räume"
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "rechnet alle neu"
 msgstr "rechnet alle neu"
+
+#: apps/desktop/src/renderer/rooms/timeline/diary/scanPageSides.ts
+msgid "Rechte Seite in voller Breite. Nach unten rollen für den Rest."
+msgstr "Rechte Seite in voller Breite. Nach unten rollen für den Rest."
+
+#. Choice of the switch above a scanned double page of the diary: show only the right page, larger
+#: apps/desktop/src/renderer/rooms/timeline/diary/scanPageSides.ts
+msgid "Rechts"
+msgstr "Rechts"
 
 #. Badge on the device all other clocks are measured against
 #. Badge on the device all other clocks are measured against
@@ -4849,10 +5135,55 @@ msgstr "rückt {placementChangeDuration} früher"
 msgid "rückt {placementChangeDuration} später"
 msgstr "rückt {placementChangeDuration} später"
 
+#. Name of a scan page in the list of the task “Tagebuch”: “S.” = “Seite”, {pageLabel} is its page number in the notebook such as “2–3” or “A1”
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+msgid "S. {pageLabel}"
+msgstr "S. {pageLabel}"
+
+#. Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPagePicture.tsx
+msgid "Scan {fileName}"
+msgstr "Scan {fileName}"
+
+#. Command in the task “Tagebuch” and button above the scan: turns the scan page shown a quarter turn clockwise
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Scan um 90° drehen"
+msgstr "Scan um 90° drehen"
+
+#. Command in the task “Tagebuch” and name of the button + above the scan: shows the scan page larger
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Scan vergrößern"
+msgstr "Scan vergrößern"
+
+#. Command in the task “Tagebuch” and name of the button − above the scan: shows the scan page smaller
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Scan verkleinern"
+msgstr "Scan verkleinern"
+
 #. Change log: name of the area of the project a change was made in
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Scanseite"
 msgstr "Scanseite"
+
+#. Name of a scan page in the list of the task “Tagebuch” while it has no page number of the notebook: its position in the scan
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+msgid "Scanseite {numberInScan}"
+msgstr "Scanseite {numberInScan}"
+
+#. Above a diary scan: which scan page (image or PDF page) of the scan is shown; the page has no label in the notebook yet
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageToolbar.tsx
+msgid "Scanseite {numberInScan} von {scanPageCount}"
+msgstr "Scanseite {numberInScan} von {scanPageCount}"
+
+#. Above a diary scan: which scan page (image or PDF page) of the scan is shown, and after the dot how the page is called in the notebook (“S.” = “Seite”, e.g. “S. 2–3”)
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageToolbar.tsx
+msgid "Scanseite {numberInScan} von {scanPageCount} · S. {pageLabel}"
+msgstr "Scanseite {numberInScan} von {scanPageCount} · S. {pageLabel}"
+
+#. Name of the list at the left of the task “Tagebuch”: all scanned pages of the field diary
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+msgid "Scanseiten"
+msgstr "Scanseiten"
 
 #. Tooltip of “Automatisch ausrichten” in fine alignment
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
@@ -4867,11 +5198,11 @@ msgstr "Schlagworte"
 #. Button that closes a dialog which only reports something
 #. Button with a cross in the corner of a dialog
 #. Name of the button that closes the card of an anchor
-#. Name of the button that closes the explanation of syncing clocks
 #. Name of the button that closes the legend of the time axis
+#. Name of the button that closes the short explanation of a task of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-#: apps/desktop/src/renderer/rooms/timeline/DeviceClockHelp.tsx
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
+#: apps/desktop/src/renderer/rooms/timeline/TaskHelp.tsx
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 #: apps/desktop/src/renderer/ui/Dialog.tsx
 msgid "Schließen"
@@ -4914,6 +5245,11 @@ msgstr "Seitenleiste schließen"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Seitenzahl bitte als ganze Zahl ab 0."
 msgstr "Seitenzahl bitte als ganze Zahl ab 0."
+
+#. Link above a diary scan: opens the sheet in which the pages of the scan get the page numbers of the notebook
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageToolbar.tsx
+msgid "Seitenzählung…"
+msgstr "Seitenzählung…"
 
 #. Column “Zeitbeleg”: this recording continues another one; {linkedFileLabel}: its short label, e.g. V-04
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
@@ -5026,6 +5362,11 @@ msgstr "Skala"
 msgid "So gleichst du die Uhren ab"
 msgstr "So gleichst du die Uhren ab"
 
+#. Heading of the short explanation of the task “Tagebuch” of the time axis
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryHelp.tsx
+msgid "So ordnest du das Tagebuch ein"
+msgstr "So ordnest du das Tagebuch ein"
+
 #. Heading of the note on how backups work
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "So sichert Feldspur"
@@ -5121,6 +5462,16 @@ msgstr "Stand vom"
 #: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 msgid "Standbilder"
 msgstr "Standbilder"
+
+#. Below the switch “Art des Eintrags” of a diary entry, for the kind “Kontext”
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryKindChoice.tsx
+msgid "Steht für sich, ohne Uhrzeit."
+msgstr "Steht für sich, ohne Uhrzeit."
+
+#. Below the switch “Art des Eintrags” of a diary entry, for the kind “Mit Uhrzeit”
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryKindChoice.tsx
+msgid "Steht zur Notierzeit auf der Zeitachse."
+msgstr "Steht zur Notierzeit auf der Zeitachse."
 
 #. Name of the mark on the time axis that shows the first point of the anchor that is being set
 #: apps/desktop/src/renderer/rooms/timeline/PendingAnchorMark.tsx
@@ -5221,6 +5572,11 @@ msgstr "Tagebuchseiten bekommen ihre Zeit über die Notierzeit ihrer Einträge."
 #: apps/desktop/src/renderer/project/ProjectSettings.tsx
 msgid "Teile der Seite"
 msgstr "Teile der Seite"
+
+#. Label of the field on the card of a diary entry of the kind “Kontext”: its title in the session transcript
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryTitleField.tsx
+msgid "Titel"
+msgstr "Titel"
 
 #. Dataset details: label of the title of the dataset
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -5426,6 +5782,11 @@ msgstr "Uhrzeit eintragen oder Stelle mit Uhrzeit markieren"
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Uhrzeit eintragen…"
 msgstr "Uhrzeit eintragen…"
+
+#. After the label of a diary entry in the list of a scan page: the time at which it was noted is not entered yet
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+msgid "Uhrzeit fehlt"
+msgstr "Uhrzeit fehlt"
 
 #. Heading of the dialog that enters a time of day by hand; {fileLabel}: the file's short label
 #: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
@@ -5635,6 +5996,11 @@ msgstr "Von Seite {linkedFileLabel} lösen"
 msgid "vor neuer Version"
 msgstr "vor neuer Version"
 
+#. Command in the task “Tagebuch” and name of the button ‹ above the scan: shows the scan page before this one
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Vorige Scanseite"
+msgstr "Vorige Scanseite"
+
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -5747,6 +6113,11 @@ msgstr "Wann"
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Was"
 msgstr "Was"
+
+#. Explanation of the task “Tagebuch”, second paragraph. “Kontext” and “Randnotiz” are set bold.
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryHelp.tsx
+msgid "Was keine Uhrzeit hat, etwa ein Lageplan, führst du als <0>Kontext</0>. Eine <1>Randnotiz</1> hängt an einem Eintrag mit Uhrzeit. Fertig ist eine Scanseite, wenn jeder Eintrag darauf seine Uhrzeit hat, oder wenn du sie als leer markierst."
+msgstr "Was keine Uhrzeit hat, etwa ein Lageplan, führst du als <0>Kontext</0>. Eine <1>Randnotiz</1> hängt an einem Eintrag mit Uhrzeit. Fertig ist eine Scanseite, wenn jeder Eintrag darauf seine Uhrzeit hat, oder wenn du sie als leer markierst."
 
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Was zu sehen und zu hören ist, wo und wozu es entstand."
@@ -6087,6 +6458,11 @@ msgstr "Zenodo ist nicht erreichbar."
 #: apps/desktop/src/renderer/rooms/material/Empty.tsx
 msgid "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
 msgstr "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
+
+#. Hint below the diary entries of a scan page: how the next entry is created
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+msgid "Zieh auf dem Scan einen Rahmen um den nächsten Eintrag."
+msgstr "Zieh auf dem Scan einen Rahmen um den nächsten Eintrag."
 
 #. Hint in the second pane of “Anker setzen”
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx

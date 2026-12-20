@@ -1,0 +1,48 @@
+/*
+ * The bar above the scan page (`ScanPageToolbar.tsx`): one row that wraps where the column gets narrow.
+ */
+@layer app {
+  .scanPageToolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-small);
+    white-space: nowrap;
+  }
+
+  /* “Scanseite 1 von 5 · S. 2–3”, between ‹ and ›. */
+  .position {
+    font-size: var(--text-body);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ‹ and ›: the chevron of the icon set points down. */
+  .previous {
+    rotate: 90deg;
+  }
+
+  .next {
+    rotate: -90deg;
+  }
+
+  .pageNumberingLink {
+    margin-inline-start: var(--space-1);
+
+    /* Rests until the sheet of the page numbering hangs itself in. */
+    &[aria-disabled="true"] {
+      color: var(--muted);
+      text-decoration: none;
+      cursor: default;
+    }
+  }
+
+  /* The halves of a double page, the magnifier and turning: at the right end of the row. */
+  .end {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+}

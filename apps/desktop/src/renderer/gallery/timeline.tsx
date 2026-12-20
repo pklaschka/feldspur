@@ -13,6 +13,7 @@ import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 import { TIMELINE_CLOCK_STATES } from "./timeline-clocks.tsx";
 import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
+import { TIMELINE_DIARY_STATES } from "./timeline-diary.tsx";
 import { TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -129,6 +130,7 @@ export const TIMELINE_STATES: GalleryState[] = [
   ...TIMELINE_CLOCK_STATES,
   ...TIMELINE_ANCHOR_STATES,
   ...TIMELINE_INSPECTOR_STATES,
+  ...TIMELINE_DIARY_STATES,
   {
     id: "timeline-playhead",
     group: "rooms/timeline",
