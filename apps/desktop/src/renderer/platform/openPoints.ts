@@ -4,7 +4,7 @@
  * other; `shell` puts the groups together and counts them. The shape lives here, where every room and `shell` may
  * reach it.
  */
-import type { MessageDescriptor } from "@lingui/core";
+import type { I18n, MessageDescriptor } from "@lingui/core";
 import type { ToOptions } from "@tanstack/react-router";
 import type { ExportStatus } from "../../shared/api.ts";
 
@@ -42,6 +42,8 @@ export interface OpenPointGroup {
 export interface OpenPointContext {
   /** The language of the interface, for numbers written into a point's values (“0:12”). */
   locale: string;
+  /** The interface's translations, for counts in words written into a point's values (“40 Videos”). */
+  i18n: I18n;
   /**
    * The session's last export compared with the session now (`getExportStatusQuery`): `null` if never exported,
    * `undefined` while it is not known yet (asked, or the question failed).

@@ -2,7 +2,7 @@
  * What the room “Zeitachse” reports to the list “Offen” of the session (`RoomEntry.getOpenPoints`): one group per task,
  * read from the same functions as the numbers on the tasks' tabs, so list, tabs and “Die Zeitachse steht.” agree.
  */
-import type { MessageDescriptor } from "@lingui/core";
+import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { SessionView } from "../../../shared/api.ts";
 import {
@@ -13,7 +13,8 @@ import {
   type OpenPointGroup,
 } from "../../platform/index.ts";
 import { formatDurationDigitsWithDays, formatLabelList } from "../../i18n/index.ts";
-import { getDecisionPoints, isOpenDecisionPoint } from "./decisions/decisionPoints.ts";
+import { getDecisionPoints, isOpenDecisionPoint, type DecisionPoint } from "./decisions/decisionPoints.ts";
+import { formatFileCount } from "./decisions/pointText.ts";
 import { isOpenScanPage } from "./diary/diaryProgress.ts";
 import { TIMELINE_TASKS } from "./tasks.ts";
 
@@ -45,7 +46,7 @@ export function getTimelineOpenPoints(sessionView: SessionView, context: OpenPoi
         comment: "Heading in the list “Offen”: the room “Zeitachse” and, after the dot, its task (the name of its tab)",
         message: "Zeitachse · Zu entscheiden",
       }),
-      points: getDecisionOpenPoints(sessionView, context.locale),
+      points: getDecisionOpenPoints(sessionView, context.i18n),
     },
   ];
   return groups.filter((group) => group.points.length > 0);
@@ -195,33 +196,60 @@ type OpenDecisionKind = keyof typeof DECISION_POINT_TEXTS;
 
 const isOpenDecisionKind = (kind: string): kind is OpenDecisionKind => Object.hasOwn(DECISION_POINT_TEXTS, kind);
 
-/** One point per kind of open decision: “1 Widerspruch, V-03”, “1 Quelle ohne Uhrzeit, F-014”, leading to the first. */
-function getDecisionOpenPoints(sessionView: SessionView, locale: string): OpenPoint[] {
+/**
+ * One point per kind of open decision: “2 Widersprüche, V-03 und V-05”, “1 Quelle ohne Uhrzeit, F-014”, leading to the
+ * first. A group of similar contradictions is a point of its own and named like its row in “Zu entscheiden”: “1
+ * Widerspruch, 40 Videos von Handy Testperson A”, leading to the group.
+ */
+function getDecisionOpenPoints(sessionView: SessionView, i18n: I18n): OpenPoint[] {
   const openPoints = getDecisionPoints(sessionView).filter(isOpenDecisionPoint);
-  const pointsByKind = getGroupedBy(openPoints, (point) => point.kind);
-  return [...pointsByKind].flatMap(([kind, points]): OpenPoint[] => {
-    if (!isOpenDecisionKind(kind)) return [];
+  // In the order of the task's list: a group stands where its row stands, the other points by kind.
+  const pointsByKey = getGroupedBy(openPoints, (point): string =>
+    point.kind === "conflict" && point.group ? `group.${point.id}` : point.kind,
+  );
+  return [...pointsByKey.values()].flatMap((points): OpenPoint[] => {
+    const firstPoint = points[0]!;
+    const to = {
+      to: TIMELINE_TASKS.decisions.to,
+      params: { sessionId: sessionView.session.id },
+      search: { source: firstPoint.id },
+    } as const;
+    if (firstPoint.kind === "conflict" && firstPoint.group) return [getConflictGroupPoint(firstPoint, i18n, to)];
+    if (!isOpenDecisionKind(firstPoint.kind)) return [];
     const labelsText = formatLabelList(
       points.map((point) => point.source.label),
-      locale,
+      i18n.locale,
     );
-    const { text, label } = DECISION_POINT_TEXTS[kind](points.length, labelsText);
-    return [
-      {
-        id: `decision.${kind}`,
-        count: points.length,
-        text,
-        action: {
-          label,
-          to: {
-            to: TIMELINE_TASKS.decisions.to,
-            params: { sessionId: sessionView.session.id },
-            search: { source: points[0]!.id },
-          },
-        },
-      },
-    ];
+    const { text, label } = DECISION_POINT_TEXTS[firstPoint.kind](points.length, labelsText);
+    return [{ id: `decision.${firstPoint.kind}`, count: points.length, text, action: { label, to } }];
   });
+}
+
+/** The point of a group of similar contradictions: one decision for all its files, counted once like on the tab. */
+function getConflictGroupPoint(
+  point: Extract<DecisionPoint, { kind: "conflict" }>,
+  i18n: I18n,
+  to: OpenPoint["action"]["to"],
+): OpenPoint {
+  const fileCountText = formatFileCount(point.sources, i18n);
+  const deviceLabel = point.group?.deviceLabel ?? "";
+  const fileCount = point.sources.length;
+  return {
+    id: `decision.conflictGroup.${point.group?.key ?? point.id}`,
+    count: 1,
+    text: msg({
+      comment:
+        "Point in the list “Offen”: one group of similar contradictions; {fileCountText}: a count like “40 Videos”; {deviceLabel}: name of the device; <0>…</0> is bold",
+      message: `<0>1 Widerspruch</0>, ${fileCountText} von ${deviceLabel}`,
+    }),
+    action: {
+      label: msg({
+        comment: "Link at a point in the list “Offen”: leads to a group of similar contradictions, decided for all alike",
+        message: plural(fileCount, { one: "Für # entscheiden", other: "Für alle # entscheiden" }),
+      }),
+      to,
+    },
+  };
 }
 
 /** The items by a key, keys in the order they first appear (as `Map.groupBy`, which the app's TypeScript lib lacks). */

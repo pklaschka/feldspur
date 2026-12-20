@@ -12,9 +12,10 @@ import {
   VIEW_WITH_OPEN_POINTS,
   VIEW_WITH_TIMELINE_DONE,
 } from "../src/renderer/gallery/timeline-open-points.tsx";
+import { VIEW_WITH_GROUP } from "../src/renderer/gallery/timeline-decisions.tsx";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { isTimelineWorkDone } from "../src/renderer/rooms/timeline/index.ts";
-import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
+import { click, closeApps, getToasts, openApp, press, settle } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 // happy-dom cannot run pdf.js; the scan page a point leads to draws no page here.
@@ -89,6 +90,28 @@ describe("the list “Offen”", () => {
     );
   });
 
+  it("names a group of similar contradictions like its row in “Zu entscheiden”, with the count of its files", async () => {
+    // Given
+    const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_GROUP });
+    await settle();
+
+    // Then
+    expect(getGroups().find((group) => group.heading === "Zeitachse · Zu entscheiden")?.rows).toEqual([
+      ["1 Widerspruch, 40 Videos von Handy Testperson A", "Für alle 40 entscheiden"],
+      ["1 Widerspruch, V-03", "Entscheiden"],
+      ["1 Quelle ohne Uhrzeit, F-014", "Uhrzeit eintragen"],
+    ]);
+
+    // When
+    const groupRow = [...getSheet().querySelectorAll("li")].find((row) => row.textContent.includes("40 Videos"))!;
+    await click(groupRow.querySelector("a"));
+
+    // Then: it leads to the group's row, whose first file opens the group
+    expect(`${history.location.pathname}${history.location.search}`).toBe(
+      `/session/${SESSION_ID}/timeline/decisions?source=${VIEW_WITH_GROUP.conflictGroups[0]!.sourceIds[0]}`,
+    );
+  });
+
   it.each`
     point                                        | address
     ${"3 Scanseiten von T-02 nicht eingeordnet"} | ${`/session/${SESSION_ID}/timeline/diary?scan=t2&page=2`}
@@ -140,6 +163,22 @@ describe("the list “Offen”", () => {
     // Then
     expect(updateSourceNote).toHaveBeenCalledWith("note-a1", { done: true });
     expect(getOpenPointsButton().textContent).toBe("9 offen");
+  });
+
+  it("says so at the upper edge when a ticked note is not stored, and leaves the note open", async () => {
+    // Given: the project file does not take the change
+    const updateSourceNote = vi.fn().mockRejectedValue(new Error("not stored"));
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_POINTS, updateSourceNote });
+    await settle();
+    const getNoteBox = () => getSheet().querySelector<HTMLInputElement>('li input[type="checkbox"]')!;
+
+    // When
+    await click(getNoteBox());
+
+    // Then: a message says the change failed; the note stays in the list, not ticked
+    expect(updateSourceNote).toHaveBeenCalledWith("note-a1", { done: true });
+    expect(getToasts().length).toBeGreaterThan(0);
+    expect(getNoteBox().checked).toBe(false);
   });
 
   it("says “Nichts offen” when no room names anything, and leads on to the output", async () => {
